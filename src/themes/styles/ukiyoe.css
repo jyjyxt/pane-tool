@@ -1,0 +1,168 @@
+/* ============================================================================
+   THEME 1: UKIYO-E BLOCK REGISTRATION (浮世版画)
+   Pure CSS & typography styling applied onto the unified full-screen layout.
+   ============================================================================ */
+
+[data-theme='ukiyoe'] .pt-main-canvas {
+  background-color: var(--pt-bg);
+  background-image:
+    radial-gradient(ellipse at 18% 10%, rgba(255, 250, 238, 0.36), transparent 52%),
+    radial-gradient(ellipse at 88% 85%, rgba(168, 58, 38, 0.04), transparent 48%);
+}
+
+/* Kento woodblock registration top rule */
+[data-theme='ukiyoe'] .pt-top-rule {
+  position: relative;
+  height: 1px;
+  background-color: var(--pt-border);
+}
+
+[data-theme='ukiyoe'] .pt-top-rule::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 22%;
+  width: 26px;
+  height: 6px;
+  background-color: var(--pt-ink);
+}
+
+/* Stepped / Notched Cartouche Primary Button */
+[data-theme='ukiyoe'] .pt-btn-primary {
+  background-color: var(--pt-accent-2);
+  color: var(--pt-accent-2-ink);
+  border: 1px solid #132234;
+  border-radius: 0;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
+  clip-path: polygon(
+    6px 0%,
+    calc(100% - 6px) 0%,
+    calc(100% - 6px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 6px),
+    0% calc(100% - 6px),
+    0% 6px,
+    6px 6px
+  );
+  transition: background-color 140ms ease;
+}
+
+[data-theme='ukiyoe'] .pt-btn-primary:hover {
+  background-color: var(--pt-accent-2-hover);
+}
+
+[data-theme='ukiyoe'] .pt-btn-secondary {
+  background-color: transparent;
+  color: var(--pt-accent);
+  border: 1.5px solid var(--pt-accent);
+  border-radius: 0;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+[data-theme='ukiyoe'] .pt-btn-secondary:hover {
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+}
+
+[data-theme='ukiyoe'] .pt-btn-ghost {
+  background-color: transparent;
+  color: var(--pt-ink);
+  border: 1px solid var(--pt-border-subtle);
+  border-radius: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+[data-theme='ukiyoe'] .pt-btn-ghost:hover {
+  background-color: var(--pt-surface-alt);
+  border-color: var(--pt-border);
+}
+
+/* Dark Indigo Journal Card inner hairline */
+[data-theme='ukiyoe'] .pt-panel-dark {
+  box-shadow:
+    inset 0 0 0 3px #1c344d,
+    inset 0 0 0 4px rgba(239, 230, 212, 0.28);
+}
+
+/* Sidebar Hanko Seal Styling */
+[data-theme='ukiyoe'] .pt-stamp-rect {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  border: 1.5px solid #9d3222;
+  color: #9d3222;
+  padding: 6px 4px;
+  font-family: 'Noto Serif SC', Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.1;
+  box-shadow:
+    inset 0 0 0 1.5px var(--pt-sidebar-bg),
+    inset 0 0 0 2.5px rgba(157, 50, 34, 0.72);
+  border-radius: 3px;
+  opacity: 0.88;
+}
+
+[data-theme='ukiyoe'] .pt-stamp-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1.5px solid #9d3222;
+  color: #9d3222;
+  display: grid;
+  place-items: center;
+  font-family: 'Noto Serif SC', Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 1.5px var(--pt-sidebar-bg),
+    inset 0 0 0 2.5px rgba(157, 50, 34, 0.7);
+  opacity: 0.86;
+}
+
+[data-theme='ukiyoe'] .pt-stamp-pill {
+  border: 1px solid #9d3222;
+  color: #9d3222;
+  border-radius: 9999px;
+  font-family: 'Noto Serif SC', Georgia, serif;
+}
+
+/* Category Tab */
+[data-theme='ukiyoe'] .pt-tab {
+  border: 1px solid var(--pt-border);
+  border-radius: 0;
+  background-color: var(--pt-surface);
+  color: var(--pt-ink);
+  font-family: var(--pt-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+[data-theme='ukiyoe'] .pt-tab:hover {
+  background-color: var(--pt-surface-elevated);
+}
+
+[data-theme='ukiyoe'] .pt-tab[data-active='true'] {
+  border-color: var(--pt-accent);
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+}

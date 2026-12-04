@@ -1,0 +1,70 @@
+import {
+  Binary,
+  Braces,
+  Clock,
+  Globe,
+  ShieldCheck,
+  Type,
+} from 'lucide-react'
+import type { ToolCategory, ToolCategoryId } from './types'
+
+export const TOOL_CATEGORIES: readonly ToolCategory[] = [
+  {
+    id: 'crypto',
+    name: 'Crypto & Security',
+    shortName: 'Crypto',
+    kanji: '密',
+    hallZone: 'A',
+    description: 'Hashing, UUIDs, tokens, JWT inspection, and HMAC signatures.',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'encoders',
+    name: 'Encoders & Colors',
+    shortName: 'Encoders',
+    kanji: '码',
+    hallZone: 'B',
+    description: 'Base64, URL parsing, arbitrary radix conversion, and color spaces.',
+    icon: Binary,
+  },
+  {
+    id: 'data',
+    name: 'Data & Diff',
+    shortName: 'Data',
+    kanji: '格',
+    hallZone: 'C',
+    description: 'JSON formatting, YAML/CSV conversion, and line-level code diffing.',
+    icon: Braces,
+  },
+  {
+    id: 'web',
+    name: 'Web & Network',
+    shortName: 'Network',
+    kanji: '网',
+    hallZone: 'D',
+    description: 'Cron expressions, HTTP status codes, chmod permissions, and CIDR subnets.',
+    icon: Globe,
+  },
+  {
+    id: 'text',
+    name: 'Text & Regex',
+    shortName: 'Text',
+    kanji: '文',
+    hallZone: 'E',
+    description: 'Regular expressions, case transforms, slugs, and placeholder copy.',
+    icon: Type,
+  },
+  {
+    id: 'time',
+    name: 'Time & Media',
+    shortName: 'Time',
+    kanji: '时',
+    hallZone: 'F',
+    description: 'Unix timestamps, ISO dates, timezone previews, and vector QR codes.',
+    icon: Clock,
+  },
+] as const
+
+export function getCategory(id: ToolCategoryId): ToolCategory {
+  return TOOL_CATEGORIES.find((c) => c.id === id) ?? TOOL_CATEGORIES[0]
+}

@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@import "./themes/styles/tokens.css";
+@import "./themes/styles/ukiyoe.css";
+@import "./themes/styles/doujin.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
