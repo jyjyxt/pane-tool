@@ -11,6 +11,7 @@ import {
   GTM_NOSCRIPT_SRC,
   GTM_SCRIPT_SRC,
 } from '#/lib/analytics'
+import { DEFAULT_SEO, SITE_NAME, buildPageHeadMeta } from '#/lib/seo'
 import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import appCss from '../styles.css?url'
@@ -25,13 +26,18 @@ export const Route = createRootRoute({
         name: 'viewport',
         content: 'width=device-width, initial-scale=1',
       },
+      ...buildPageHeadMeta(DEFAULT_SEO),
       {
-        title: 'PaneTool — Everyday Local Toolbox · 浮世版画 & 同人目录',
+        property: 'og:type',
+        content: 'website',
       },
       {
-        name: 'description',
-        content:
-          'Local-first everyday toolbox for images, conversion, compression, data, and text—zero uploads, instant browser execution, switchable visual styles, and customizable tool visibility.',
+        property: 'og:site_name',
+        content: SITE_NAME,
+      },
+      {
+        name: 'twitter:card',
+        content: 'summary',
       },
       {
         name: 'theme-color',

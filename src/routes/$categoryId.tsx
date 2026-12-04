@@ -2,29 +2,15 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { CatalogView } from '#/components/catalog/CatalogView'
 import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
+import { buildPageHeadMeta, getCategoryMeta } from '#/lib/seo'
 import { findCategory } from '#/tools/categories'
 
 export const Route = createFileRoute('/$categoryId')({
-  head: ({ params }) => {
-    const category = findCategory(params.categoryId)
-    return {
-      meta: [
-        {
-          title: category
-            ? `${category.name} — PaneTool`
-            : 'Category Not Found — PaneTool',
-        },
-        ...(category
-          ? [
-              {
-                name: 'description',
-                content: category.description,
-              },
-            ]
-          : []),
-      ],
-    }
-  },
+  head: ({ params }) => ({
+    meta: buildPageHeadMeta(
+      getCategoryMeta(findCategory(params.categoryId), params.categoryId),
+    ),
+  }),
   component: CategoryPage,
 })
 

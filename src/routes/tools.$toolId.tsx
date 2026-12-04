@@ -2,21 +2,15 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { ToolWorkspace } from '#/components/catalog/ToolWorkspace'
 import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
+import { buildPageHeadMeta, getToolMeta } from '#/lib/seo'
 import { getToolById } from '#/tools/registry'
 
 export const Route = createFileRoute('/tools/$toolId')({
-  head: ({ params }) => {
-    const tool = getToolById(params.toolId)
-    return {
-      meta: [
-        {
-          title: tool
-            ? `${tool.name} (${tool.code}) — PaneTool`
-            : 'Tool Not Found — PaneTool',
-        },
-      ],
-    }
-  },
+  head: ({ params }) => ({
+    meta: buildPageHeadMeta(
+      getToolMeta(getToolById(params.toolId), params.toolId),
+    ),
+  }),
   component: ToolDetailPage,
 })
 
