@@ -8,6 +8,8 @@ import {
   ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -39,7 +41,96 @@ const ASPECT_MAP: Record<AspectPreset, number | null> = {
   '9:16': 9 / 16,
 }
 
+interface CropperCopy {
+  frameEyebrow: string
+  frameTitle: string
+  fullImage: string
+  aspectFree: string
+  cropSourceAlt: string
+  selectionEyebrow: string
+  selectionTitle: string
+  save: string
+  xLabel: string
+  yLabel: string
+  widthLabel: string
+  heightLabel: string
+  circleMaskToggle: string
+  outputFormatLabel: string
+  formatPng: string
+  formatWebp: string
+  formatJpeg: (circleMask: boolean) => string
+  croppedResultAlt: string
+}
+
+const CROPPER_COPY: Record<LocaleId, CropperCopy> = {
+  en: {
+    frameEyebrow: 'Interactive Frame',
+    frameTitle: 'Drag Frame or Corner Handles',
+    fullImage: 'Full Image',
+    aspectFree: 'Free',
+    cropSourceAlt: 'Crop source',
+    selectionEyebrow: 'Selection',
+    selectionTitle: 'Crop Coordinates & Export',
+    save: 'Save',
+    xLabel: 'X (px)',
+    yLabel: 'Y (px)',
+    widthLabel: 'Width (px)',
+    heightLabel: 'Height (px)',
+    circleMaskToggle: 'Circular avatar mask (PNG/WebP)',
+    outputFormatLabel: 'Output Format',
+    formatPng: 'PNG (Lossless + Alpha)',
+    formatWebp: 'WebP (Compact + Alpha)',
+    formatJpeg: (circleMask) =>
+      `JPEG${circleMask ? ' (disabled for circle mask)' : ''}`,
+    croppedResultAlt: 'Cropped result',
+  },
+  'zh-CN': {
+    frameEyebrow: '交互选框',
+    frameTitle: '拖动选框或四角控制点',
+    fullImage: '全图范围',
+    aspectFree: '自由',
+    cropSourceAlt: '裁剪原图',
+    selectionEyebrow: '选区参数',
+    selectionTitle: '裁剪坐标与导出',
+    save: '保存',
+    xLabel: 'X (px)',
+    yLabel: 'Y (px)',
+    widthLabel: '宽度 (px)',
+    heightLabel: '高度 (px)',
+    circleMaskToggle: '圆形头像遮罩（PNG/WebP）',
+    outputFormatLabel: '输出格式',
+    formatPng: 'PNG（无损 + 透明通道）',
+    formatWebp: 'WebP（小体积 + 透明通道）',
+    formatJpeg: (circleMask) =>
+      `JPEG${circleMask ? '（圆形遮罩不可用）' : ''}`,
+    croppedResultAlt: '裁剪预览',
+  },
+  ja: {
+    frameEyebrow: 'インタラクティブ枠',
+    frameTitle: '枠や四隅のハンドルをドラッグ',
+    fullImage: '画像全体',
+    aspectFree: 'フリー',
+    cropSourceAlt: '切り抜き元画像',
+    selectionEyebrow: '選択範囲',
+    selectionTitle: '切り抜き座標と出力',
+    save: '保存',
+    xLabel: 'X (px)',
+    yLabel: 'Y (px)',
+    widthLabel: '幅 (px)',
+    heightLabel: '高さ (px)',
+    circleMaskToggle: '円形アバターマスク（PNG/WebP）',
+    outputFormatLabel: '出力形式',
+    formatPng: 'PNG（可逆圧縮 + 透過）',
+    formatWebp: 'WebP（軽量 + 透過）',
+    formatJpeg: (circleMask) =>
+      `JPEG${circleMask ? '（円形マスク時は選択不可）' : ''}`,
+    croppedResultAlt: '切り抜き結果',
+  },
+}
+
 export function ImageCropperTool() {
+  const copy = useLocalizedCopy(CROPPER_COPY)
+
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, w: 300, h: 300 })
   const [aspect, setAspect] = useState<AspectPreset>('free')
@@ -244,8 +335,8 @@ export function ImageCropperTool() {
       {source && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
           <ToolPanel
-            eyebrow="Interactive Frame"
-            title="Drag Frame or Corner Handles"
+            eyebrow={copy.frameEyebrow}
+            title={copy.frameTitle}
             actions={
               <ToolButton
                 variant="ghost"
@@ -256,7 +347,7 @@ export function ImageCropperTool() {
                 }}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Full Image</span>
+                <span>{copy.fullImage}</span>
               </ToolButton>
             }
           >
@@ -270,7 +361,7 @@ export function ImageCropperTool() {
                     onClick={() => applyAspectPreset(p)}
                     className="pt-tab cursor-pointer px-2.5 py-1 text-[11px] uppercase"
                   >
-                    {p}
+                    {p === 'free' ? copy.aspectFree : p}
                   </button>
                 ),
               )}
@@ -283,7 +374,7 @@ export function ImageCropperTool() {
               >
                 <img
                   src={source.url}
-                  alt="Crop source"
+                  alt={copy.cropSourceAlt}
                   draggable={false}
                   className="block max-h-[460px] max-w-full object-contain opacity-45"
                 />
@@ -331,8 +422,8 @@ export function ImageCropperTool() {
           </ToolPanel>
 
           <ToolPanel
-            eyebrow="Selection"
-            title="Crop Coordinates & Export"
+            eyebrow={copy.selectionEyebrow}
+            title={copy.selectionTitle}
             actions={
               <ToolButton
                 variant="primary"
@@ -341,13 +432,13 @@ export function ImageCropperTool() {
                 disabled={!outBlob}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Save</span>
+                <span>{copy.save}</span>
               </ToolButton>
             }
           >
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5">
-                <ToolField label="X (px)">
+                <ToolField label={copy.xLabel}>
                   <ToolInput
                     type="number"
                     min={0}
@@ -361,7 +452,7 @@ export function ImageCropperTool() {
                     }
                   />
                 </ToolField>
-                <ToolField label="Y (px)">
+                <ToolField label={copy.yLabel}>
                   <ToolInput
                     type="number"
                     min={0}
@@ -375,7 +466,7 @@ export function ImageCropperTool() {
                     }
                   />
                 </ToolField>
-                <ToolField label="Width (px)">
+                <ToolField label={copy.widthLabel}>
                   <ToolInput
                     type="number"
                     min={1}
@@ -389,7 +480,7 @@ export function ImageCropperTool() {
                     }
                   />
                 </ToolField>
-                <ToolField label="Height (px)">
+                <ToolField label={copy.heightLabel}>
                   <ToolInput
                     type="number"
                     min={1}
@@ -411,20 +502,20 @@ export function ImageCropperTool() {
                   setCircleMask(v)
                   if (v) applyAspectPreset('1:1')
                 }}
-                label="Circular avatar mask (PNG/WebP)"
+                label={copy.circleMaskToggle}
               />
 
-              <ToolField label="Output Format">
+              <ToolField label={copy.outputFormatLabel}>
                 <ToolSelect
                   value={format}
                   onChange={(e) =>
                     setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
                   }
                 >
-                  <option value="image/png">PNG (Lossless + Alpha)</option>
-                  <option value="image/webp">WebP (Compact + Alpha)</option>
+                  <option value="image/png">{copy.formatPng}</option>
+                  <option value="image/webp">{copy.formatWebp}</option>
                   <option value="image/jpeg" disabled={circleMask}>
-                    JPEG{circleMask ? ' (disabled for circle mask)' : ''}
+                    {copy.formatJpeg(circleMask)}
                   </option>
                 </ToolSelect>
               </ToolField>
@@ -441,7 +532,7 @@ export function ImageCropperTool() {
                   {previewUrl && (
                     <img
                       src={previewUrl}
-                      alt="Cropped result"
+                      alt={copy.croppedResultAlt}
                       className="max-h-36 max-w-full object-contain"
                     />
                   )}

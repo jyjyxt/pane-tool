@@ -1,16 +1,71 @@
 import { ImagePlus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ToolButton, cn } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { createSampleImageFile, formatBytes } from './imageUtils'
 import type { LoadedImage } from './imageUtils'
 import type { ReactNode } from 'react'
+
+const DROPZONE_COPY: Record<
+  LocaleId,
+  {
+    defaultTitle: string
+    defaultSubtitle: string
+    addImages: string
+    replace: string
+    clear: string
+    chooseImages: string
+    chooseImage: string
+    generating: string
+    loadSample: string
+  }
+> = {
+  en: {
+    defaultTitle: 'Drop an image here, click to browse, or paste (⌘V / Ctrl+V)',
+    defaultSubtitle:
+      'PNG, JPEG, WebP, AVIF, SVG, BMP, GIF — 100% local in your browser',
+    addImages: 'Add Images',
+    replace: 'Replace',
+    clear: 'Clear',
+    chooseImages: 'Choose Images',
+    chooseImage: 'Choose Image',
+    generating: 'Generating…',
+    loadSample: 'Load Sample Image',
+  },
+  'zh-CN': {
+    defaultTitle: '将图片拖放到此处、点击选择，或直接粘贴 (⌘V / Ctrl+V)',
+    defaultSubtitle:
+      '支持 PNG、JPEG、WebP、AVIF、SVG、BMP、GIF —— 100% 在浏览器本地处理',
+    addImages: '添加图片',
+    replace: '更换图片',
+    clear: '清空',
+    chooseImages: '选择图片',
+    chooseImage: '选择图片',
+    generating: '生成中…',
+    loadSample: '加载示例图片',
+  },
+  ja: {
+    defaultTitle:
+      '画像をここにドロップ、クリックして選択、または貼り付け (⌘V / Ctrl+V)',
+    defaultSubtitle:
+      'PNG・JPEG・WebP・AVIF・SVG・BMP・GIF 対応 — すべてブラウザ内でローカル処理',
+    addImages: '画像を追加',
+    replace: '差し替え',
+    clear: 'クリア',
+    chooseImages: '画像を選択',
+    chooseImage: '画像を選択',
+    generating: '生成中…',
+    loadSample: 'サンプル画像を読み込む',
+  },
+}
 
 export function ImageDropzone({
   onFiles,
   accept = 'image/*',
   multiple = false,
-  title = 'Drop an image here, click to browse, or paste (⌘V / Ctrl+V)',
-  subtitle = 'PNG, JPEG, WebP, AVIF, SVG, BMP, GIF — 100% local in your browser',
+  title,
+  subtitle,
   sampleVariant = 'scene',
   compact = false,
   currentImage,
@@ -26,6 +81,9 @@ export function ImageDropzone({
   currentImage?: LoadedImage | null
   onClear?: () => void
 }) {
+  const copy = useLocalizedCopy(DROPZONE_COPY)
+  const resolvedTitle = title ?? copy.defaultTitle
+  const resolvedSubtitle = subtitle ?? copy.defaultSubtitle
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [loadingSample, setLoadingSample] = useState(false)
@@ -99,12 +157,12 @@ export function ImageDropzone({
             onClick={() => inputRef.current?.click()}
           >
             <Upload className="h-3.5 w-3.5" />
-            <span>{multiple ? 'Add Images' : 'Replace'}</span>
+            <span>{multiple ? copy.addImages : copy.replace}</span>
           </ToolButton>
           {onClear && (
             <ToolButton variant="ghost" size="sm" onClick={onClear}>
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Clear</span>
+              <span>{copy.clear}</span>
             </ToolButton>
           )}
         </div>
@@ -149,10 +207,10 @@ export function ImageDropzone({
       </div>
       <div className="space-y-1">
         <div className="pt-display text-base font-bold text-[var(--pt-ink)]">
-          {title}
+          {resolvedTitle}
         </div>
         <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-          {subtitle}
+          {resolvedSubtitle}
         </div>
       </div>
 
@@ -163,7 +221,7 @@ export function ImageDropzone({
           onClick={() => inputRef.current?.click()}
         >
           <Upload className="h-3.5 w-3.5" />
-          <span>{multiple ? 'Choose Images' : 'Choose Image'}</span>
+          <span>{multiple ? copy.chooseImages : copy.chooseImage}</span>
         </ToolButton>
 
         <ToolButton
@@ -173,7 +231,7 @@ export function ImageDropzone({
           disabled={loadingSample}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          <span>{loadingSample ? 'Generating…' : 'Load Sample Image'}</span>
+          <span>{loadingSample ? copy.generating : copy.loadSample}</span>
         </ToolButton>
       </div>
 

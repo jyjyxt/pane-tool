@@ -14,6 +14,8 @@ import {
   ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -47,7 +49,105 @@ function drawRoundedRectPath(
   ctx.closePath()
 }
 
+interface TransformCopy {
+  geometryEyebrow: string
+  geometryTitle: string
+  reset: string
+  rotateLeft90: string
+  rotateRight90: string
+  flipHorizontal: string
+  flipVertical: string
+  freeAngleLabel: (angle: number) => string
+  cornerRadiusLabel: (pct: number) => string
+  circleRadius: string
+  outerPaddingLabel: (px: number) => string
+  transparentBgToggle: string
+  backgroundFillLabel: string
+  exportFormatLabel: string
+  formatPng: string
+  formatWebp: string
+  formatJpeg: string
+  outputEyebrow: string
+  previewTitle: (w: number, h: number) => string
+  download: string
+  transformedPreviewAlt: string
+}
+
+const TRANSFORM_COPY: Record<LocaleId, TransformCopy> = {
+  en: {
+    geometryEyebrow: 'Geometry',
+    geometryTitle: 'Rotate, Flip & Frame',
+    reset: 'Reset',
+    rotateLeft90: 'Rotate -90°',
+    rotateRight90: 'Rotate +90°',
+    flipHorizontal: 'Flip Horizontal',
+    flipVertical: 'Flip Vertical',
+    freeAngleLabel: (angle) => `Free Angle: ${angle}°`,
+    cornerRadiusLabel: (pct) => `Corner Radius: ${pct}%`,
+    circleRadius: 'Circle (50%)',
+    outerPaddingLabel: (px) => `Outer Padding: ${px} px`,
+    transparentBgToggle: 'Transparent canvas background',
+    backgroundFillLabel: 'Background Fill',
+    exportFormatLabel: 'Export Format',
+    formatPng: 'PNG (Alpha supported)',
+    formatWebp: 'WebP (Alpha supported)',
+    formatJpeg: 'JPEG (Opaque)',
+    outputEyebrow: 'Output',
+    previewTitle: (w, h) => `Preview (${w} × ${h})`,
+    download: 'Download',
+    transformedPreviewAlt: 'Transformed preview',
+  },
+  'zh-CN': {
+    geometryEyebrow: '几何变换',
+    geometryTitle: '旋转、翻转与边框',
+    reset: '重置',
+    rotateLeft90: '逆时针 90°',
+    rotateRight90: '顺时针 90°',
+    flipHorizontal: '水平翻转',
+    flipVertical: '垂直翻转',
+    freeAngleLabel: (angle) => `自由旋转角度：${angle}°`,
+    cornerRadiusLabel: (pct) => `圆角半径：${pct}%`,
+    circleRadius: '圆形 (50%)',
+    outerPaddingLabel: (px) => `外边距留白：${px} px`,
+    transparentBgToggle: '透明画布背景',
+    backgroundFillLabel: '背景填充色',
+    exportFormatLabel: '导出格式',
+    formatPng: 'PNG（支持透明）',
+    formatWebp: 'WebP（支持透明）',
+    formatJpeg: 'JPEG（不透明）',
+    outputEyebrow: '输出',
+    previewTitle: (w, h) => `预览 (${w} × ${h})`,
+    download: '下载',
+    transformedPreviewAlt: '变换后的预览',
+  },
+  ja: {
+    geometryEyebrow: 'ジオメトリ',
+    geometryTitle: '回転・反転・フレーム',
+    reset: 'リセット',
+    rotateLeft90: '-90° 回転',
+    rotateRight90: '+90° 回転',
+    flipHorizontal: '左右反転',
+    flipVertical: '上下反転',
+    freeAngleLabel: (angle) => `自由角度: ${angle}°`,
+    cornerRadiusLabel: (pct) => `角丸半径: ${pct}%`,
+    circleRadius: '円形 (50%)',
+    outerPaddingLabel: (px) => `外側の余白: ${px} px`,
+    transparentBgToggle: '透過キャンバス背景',
+    backgroundFillLabel: '背景の塗りつぶし色',
+    exportFormatLabel: '出力形式',
+    formatPng: 'PNG（透過対応）',
+    formatWebp: 'WebP（透過対応）',
+    formatJpeg: 'JPEG（不透明）',
+    outputEyebrow: '出力',
+    previewTitle: (w, h) => `プレビュー (${w} × ${h})`,
+    download: 'ダウンロード',
+    transformedPreviewAlt: '変換後のプレビュー',
+  },
+}
+
 export function ImageTransformTool() {
+  const copy = useLocalizedCopy(TRANSFORM_COPY)
+
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [angle, setAngle] = useState(0)
   const [flipH, setFlipH] = useState(false)
@@ -181,11 +281,11 @@ export function ImageTransformTool() {
       {source && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[350px_1fr]">
           <ToolPanel
-            eyebrow="Geometry"
-            title="Rotate, Flip & Frame"
+            eyebrow={copy.geometryEyebrow}
+            title={copy.geometryTitle}
             actions={
               <ToolButton variant="ghost" size="sm" onClick={resetAll}>
-                Reset
+                {copy.reset}
               </ToolButton>
             }
           >
@@ -197,7 +297,7 @@ export function ImageTransformTool() {
                   onClick={() => setAngle((a) => ((a - 90 + 540) % 360) - 180)}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Rotate -90°</span>
+                  <span>{copy.rotateLeft90}</span>
                 </ToolButton>
                 <ToolButton
                   variant="secondary"
@@ -205,7 +305,7 @@ export function ImageTransformTool() {
                   onClick={() => setAngle((a) => ((a + 90 + 540) % 360) - 180)}
                 >
                   <RotateCw className="h-3.5 w-3.5" />
-                  <span>Rotate +90°</span>
+                  <span>{copy.rotateRight90}</span>
                 </ToolButton>
                 <ToolButton
                   variant={flipH ? 'primary' : 'secondary'}
@@ -213,7 +313,7 @@ export function ImageTransformTool() {
                   onClick={() => setFlipH((v) => !v)}
                 >
                   <FlipHorizontal2 className="h-3.5 w-3.5" />
-                  <span>Flip Horizontal</span>
+                  <span>{copy.flipHorizontal}</span>
                 </ToolButton>
                 <ToolButton
                   variant={flipV ? 'primary' : 'secondary'}
@@ -221,11 +321,11 @@ export function ImageTransformTool() {
                   onClick={() => setFlipV((v) => !v)}
                 >
                   <FlipVertical2 className="h-3.5 w-3.5" />
-                  <span>Flip Vertical</span>
+                  <span>{copy.flipVertical}</span>
                 </ToolButton>
               </div>
 
-              <ToolField label={`Free Angle: ${angle}°`}>
+              <ToolField label={copy.freeAngleLabel(angle)}>
                 <input
                   type="range"
                   min={-180}
@@ -236,7 +336,7 @@ export function ImageTransformTool() {
                 />
               </ToolField>
 
-              <ToolField label={`Corner Radius: ${radiusPct}%`}>
+              <ToolField label={copy.cornerRadiusLabel(radiusPct)}>
                 <input
                   type="range"
                   min={0}
@@ -253,13 +353,13 @@ export function ImageTransformTool() {
                       onClick={() => setRadiusPct(r)}
                       className="pt-chip px-2 py-0.5 text-[11px]"
                     >
-                      {r === 50 ? 'Circle (50%)' : `${r}%`}
+                      {r === 50 ? copy.circleRadius : `${r}%`}
                     </button>
                   ))}
                 </div>
               </ToolField>
 
-              <ToolField label={`Outer Padding: ${padding} px`}>
+              <ToolField label={copy.outerPaddingLabel(padding)}>
                 <input
                   type="range"
                   min={0}
@@ -273,11 +373,11 @@ export function ImageTransformTool() {
               <ToolToggle
                 checked={transparentBg}
                 onChange={setTransparentBg}
-                label="Transparent canvas background"
+                label={copy.transparentBgToggle}
               />
 
               {(!transparentBg || format === 'image/jpeg') && (
-                <ToolField label="Background Fill">
+                <ToolField label={copy.backgroundFillLabel}>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -293,24 +393,24 @@ export function ImageTransformTool() {
                 </ToolField>
               )}
 
-              <ToolField label="Export Format">
+              <ToolField label={copy.exportFormatLabel}>
                 <ToolSelect
                   value={format}
                   onChange={(e) =>
                     setFormat(e.target.value as 'image/png' | 'image/webp' | 'image/jpeg')
                   }
                 >
-                  <option value="image/png">PNG (Alpha supported)</option>
-                  <option value="image/webp">WebP (Alpha supported)</option>
-                  <option value="image/jpeg">JPEG (Opaque)</option>
+                  <option value="image/png">{copy.formatPng}</option>
+                  <option value="image/webp">{copy.formatWebp}</option>
+                  <option value="image/jpeg">{copy.formatJpeg}</option>
                 </ToolSelect>
               </ToolField>
             </div>
           </ToolPanel>
 
           <ToolPanel
-            eyebrow="Output"
-            title={`Preview (${outSize.w} × ${outSize.h})`}
+            eyebrow={copy.outputEyebrow}
+            title={copy.previewTitle(outSize.w, outSize.h)}
             actions={
               <div className="flex items-center gap-2">
                 {outBlob && (
@@ -325,7 +425,7 @@ export function ImageTransformTool() {
                   disabled={!outBlob}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download</span>
+                  <span>{copy.download}</span>
                 </ToolButton>
               </div>
             }
@@ -334,7 +434,7 @@ export function ImageTransformTool() {
               {previewUrl && (
                 <img
                   src={previewUrl}
-                  alt="Transformed preview"
+                  alt={copy.transformedPreviewAlt}
                   className="max-h-[460px] max-w-full object-contain"
                 />
               )}

@@ -6,6 +6,88 @@ import {
   ToolInput,
   ToolPanel,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const IPV4_SUBNET_COPY: Record<
+  LocaleId,
+  {
+    inputEyebrow: string
+    inputTitle: string
+    cidrLabel: string
+    invalidCidr: string
+    networkAddress: string
+    broadcast: string
+    usableHosts: string
+    totalSub: (total: string) => string
+    subnetMask: string
+    detailsEyebrow: string
+    detailsTitle: string
+    firstUsableHost: string
+    lastUsableHost: string
+    wildcardMask: string
+    ipBinary: string
+    maskBinary: string
+  }
+> = {
+  en: {
+    inputEyebrow: 'CIDR Input',
+    inputTitle: 'IPv4 Address & Prefix',
+    cidrLabel: 'IPv4 / CIDR Block',
+    invalidCidr:
+      'Enter a valid IPv4 CIDR block such as 192.168.1.0/24 or 10.0.0.1/16.',
+    networkAddress: 'Network Address',
+    broadcast: 'Broadcast',
+    usableHosts: 'Usable Hosts',
+    totalSub: (total) => `of ${total} total`,
+    subnetMask: 'Subnet Mask',
+    detailsEyebrow: 'Details',
+    detailsTitle: 'Address Boundaries & Binary',
+    firstUsableHost: 'First Usable Host',
+    lastUsableHost: 'Last Usable Host',
+    wildcardMask: 'Wildcard Mask',
+    ipBinary: 'IP Binary',
+    maskBinary: 'Mask Binary',
+  },
+  'zh-CN': {
+    inputEyebrow: 'CIDR 输入',
+    inputTitle: 'IPv4 地址与前缀',
+    cidrLabel: 'IPv4 / CIDR 网段',
+    invalidCidr:
+      '请输入有效的 IPv4 CIDR 网段，例如 192.168.1.0/24 或 10.0.0.1/16。',
+    networkAddress: '网络地址',
+    broadcast: '广播地址',
+    usableHosts: '可用主机数',
+    totalSub: (total) => `共 ${total} 个地址`,
+    subnetMask: '子网掩码',
+    detailsEyebrow: '详细信息',
+    detailsTitle: '地址边界与二进制表示',
+    firstUsableHost: '首个可用主机',
+    lastUsableHost: '末个可用主机',
+    wildcardMask: '通配符掩码',
+    ipBinary: 'IP 二进制',
+    maskBinary: '掩码二进制',
+  },
+  ja: {
+    inputEyebrow: 'CIDR 入力',
+    inputTitle: 'IPv4 アドレスとプレフィックス',
+    cidrLabel: 'IPv4 / CIDR ブロック',
+    invalidCidr:
+      '192.168.1.0/24 や 10.0.0.1/16 のような有効な IPv4 CIDR ブロックを入力してください。',
+    networkAddress: 'ネットワークアドレス',
+    broadcast: 'ブロードキャスト',
+    usableHosts: '利用可能ホスト数',
+    totalSub: (total) => `全 ${total} アドレス中`,
+    subnetMask: 'サブネットマスク',
+    detailsEyebrow: '詳細',
+    detailsTitle: 'アドレス範囲と 2 進表記',
+    firstUsableHost: '最初の利用可能ホスト',
+    lastUsableHost: '最後の利用可能ホスト',
+    wildcardMask: 'ワイルドカードマスク',
+    ipBinary: 'IP（2 進表記）',
+    maskBinary: 'マスク（2 進表記）',
+  },
+}
 
 function ipToUint32(ip: string): number | null {
   const parts = ip.trim().split('.')
@@ -39,6 +121,7 @@ function uint32ToBinary(n: number): string {
 }
 
 export function Ipv4SubnetTool() {
+  const copy = useLocalizedCopy(IPV4_SUBNET_COPY)
   const [cidr, setCidr] = useState('192.168.10.42/24')
 
   const parsed = useMemo(() => {
@@ -48,7 +131,7 @@ export function Ipv4SubnetTool() {
     if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
       return {
         ok: false as const,
-        error: 'Enter a valid IPv4 CIDR block such as 192.168.1.0/24 or 10.0.0.1/16.',
+        error: copy.invalidCidr,
       }
     }
     const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0
@@ -75,13 +158,13 @@ export function Ipv4SubnetTool() {
       ipBinary: uint32ToBinary(ip),
       maskBinary: uint32ToBinary(mask),
     }
-  }, [cidr])
+  }, [cidr, copy.invalidCidr])
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow="CIDR Input" title="IPv4 Address & Prefix">
+      <ToolPanel eyebrow={copy.inputEyebrow} title={copy.inputTitle}>
         <div className="space-y-3">
-          <ToolField label="IPv4 / CIDR Block">
+          <ToolField label={copy.cidrLabel}>
             <ToolInput
               value={cidr}
               onChange={(e) => setCidr(e.target.value)}
@@ -111,27 +194,29 @@ export function Ipv4SubnetTool() {
       {parsed.ok && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label="Network Address" value={`${parsed.network}/${parsed.prefix}`} />
-            <StatTile label="Broadcast" value={parsed.broadcast} />
+            <StatTile label={copy.networkAddress} value={`${parsed.network}/${parsed.prefix}`} />
+            <StatTile label={copy.broadcast} value={parsed.broadcast} />
             <StatTile
-              label="Usable Hosts"
+              label={copy.usableHosts}
               value={parsed.usableHosts.toLocaleString()}
-              sub={`of ${parsed.totalAddresses.toLocaleString()} total`}
+              sub={copy.totalSub(parsed.totalAddresses.toLocaleString())}
             />
-            <StatTile label="Subnet Mask" value={parsed.mask} />
+            <StatTile label={copy.subnetMask} value={parsed.mask} />
           </div>
 
-          <ToolPanel eyebrow="Details" title="Address Boundaries & Binary">
+          <ToolPanel eyebrow={copy.detailsEyebrow} title={copy.detailsTitle}>
             <div className="space-y-2.5">
-              {[
-                ['First Usable Host', parsed.firstHost],
-                ['Last Usable Host', parsed.lastHost],
-                ['Wildcard Mask', parsed.wildcard],
-                ['IP Binary', parsed.ipBinary],
-                ['Mask Binary', parsed.maskBinary],
-              ].map(([label, val]) => (
+              {(
+                [
+                  ['firstHost', copy.firstUsableHost, parsed.firstHost],
+                  ['lastHost', copy.lastUsableHost, parsed.lastHost],
+                  ['wildcard', copy.wildcardMask, parsed.wildcard],
+                  ['ipBinary', copy.ipBinary, parsed.ipBinary],
+                  ['maskBinary', copy.maskBinary, parsed.maskBinary],
+                ] as const
+              ).map(([key, label, val]) => (
                 <div
-                  key={label}
+                  key={key}
                   className="pt-row-card flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>

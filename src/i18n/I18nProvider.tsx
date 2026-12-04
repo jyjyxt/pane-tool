@@ -159,3 +159,8 @@ export function useI18n(): I18nContextValue {
   }
   return ctx
 }
+
+export function useLocalizedCopy<T>(copyByLocale: Record<LocaleId, T>): T {
+  const { locale } = useI18n()
+  return copyByLocale[locale]
+}

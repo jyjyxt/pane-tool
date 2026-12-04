@@ -8,6 +8,61 @@ import {
   ToolTextarea,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const HASH_COPY: Record<
+  LocaleId,
+  {
+    inputEyebrow: string
+    inputTitle: string
+    clear: string
+    inputPlaceholder: string
+    digestFormatLabel: string
+    encodingHex: string
+    encodingBase64: string
+    uppercaseHex: string
+    digestsEyebrow: string
+    digestsTitle: string
+  }
+> = {
+  en: {
+    inputEyebrow: 'Input',
+    inputTitle: 'Source Text',
+    clear: 'Clear',
+    inputPlaceholder: 'Enter text to hash…',
+    digestFormatLabel: 'Digest Format',
+    encodingHex: 'Hexadecimal',
+    encodingBase64: 'Base64',
+    uppercaseHex: 'Uppercase HEX',
+    digestsEyebrow: 'Digests',
+    digestsTitle: 'Generated Hashes',
+  },
+  'zh-CN': {
+    inputEyebrow: '输入',
+    inputTitle: '源文本',
+    clear: '清空',
+    inputPlaceholder: '输入要计算哈希的文本…',
+    digestFormatLabel: '摘要格式',
+    encodingHex: '十六进制 (Hex)',
+    encodingBase64: 'Base64',
+    uppercaseHex: '大写 HEX',
+    digestsEyebrow: '摘要结果',
+    digestsTitle: '生成的哈希值',
+  },
+  ja: {
+    inputEyebrow: '入力',
+    inputTitle: '入力テキスト',
+    clear: 'クリア',
+    inputPlaceholder: 'ハッシュ化するテキストを入力…',
+    digestFormatLabel: 'ダイジェスト形式',
+    encodingHex: '16進数 (Hex)',
+    encodingBase64: 'Base64',
+    uppercaseHex: '大文字 HEX',
+    digestsEyebrow: 'ダイジェスト',
+    digestsTitle: '生成されたハッシュ',
+  },
+}
 
 // Lightweight pure-JS MD5 implementation for UTF-8 strings
 function md5Bytes(input: Uint8Array): Uint8Array {
@@ -99,6 +154,7 @@ function formatDigest(bytes: Uint8Array, encoding: 'hex' | 'base64', upper: bool
 const ALGOS = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'] as const
 
 export function HashGenerator() {
+  const copy = useLocalizedCopy(HASH_COPY)
   const [text, setText] = useState('Hello, PaneTool!')
   const [encoding, setEncoding] = useState<'hex' | 'base64'>('hex')
   const [uppercase, setUppercase] = useState(false)
@@ -128,11 +184,11 @@ export function HashGenerator() {
   return (
     <div className="space-y-4">
       <ToolPanel
-        eyebrow="Input"
-        title="Source Text"
+        eyebrow={copy.inputEyebrow}
+        title={copy.inputTitle}
         actions={
           <ToolButton variant="ghost" size="sm" onClick={() => setText('')}>
-            Clear
+            {copy.clear}
           </ToolButton>
         }
       >
@@ -141,18 +197,18 @@ export function HashGenerator() {
             rows={4}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Enter text to hash…"
+            placeholder={copy.inputPlaceholder}
           />
 
           <div className="flex flex-wrap items-center gap-4">
             <div className="w-40">
-              <ToolField label="Digest Format">
+              <ToolField label={copy.digestFormatLabel}>
                 <ToolSelect
                   value={encoding}
                   onChange={(e) => setEncoding(e.target.value as 'hex' | 'base64')}
                 >
-                  <option value="hex">Hexadecimal</option>
-                  <option value="base64">Base64</option>
+                  <option value="hex">{copy.encodingHex}</option>
+                  <option value="base64">{copy.encodingBase64}</option>
                 </ToolSelect>
               </ToolField>
             </div>
@@ -161,7 +217,7 @@ export function HashGenerator() {
                 <ToolToggle
                   checked={uppercase}
                   onChange={setUppercase}
-                  label="Uppercase HEX"
+                  label={copy.uppercaseHex}
                 />
               </div>
             )}
@@ -169,7 +225,7 @@ export function HashGenerator() {
         </div>
       </ToolPanel>
 
-      <ToolPanel eyebrow="Digests" title="Generated Hashes">
+      <ToolPanel eyebrow={copy.digestsEyebrow} title={copy.digestsTitle}>
         <div className="space-y-3">
           {ALGOS.map((algo) => (
             <div

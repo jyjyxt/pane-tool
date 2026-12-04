@@ -1,5 +1,5 @@
 import { Download, SlidersHorizontal, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   StatTile,
   ToolBadge,
@@ -9,6 +9,8 @@ import {
   ToolPanel,
   ToolSelect,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -22,6 +24,206 @@ import {
 import type { LoadedImage, OutputImageFormat } from '#/tools/image/imageUtils'
 
 type CompressFormat = 'image/webp' | 'image/jpeg' | 'image/png'
+
+interface CompressorCopy {
+  loadError: string
+  compressionError: string
+  originalSize: string
+  compressedSize: string
+  calculating: string
+  sizeDelta: string
+  savedBytes: (size: string) => string
+  largerBy: (size: string) => string
+  effectiveQuality: string
+  lossless: string
+  targetCap: (kb: string) => string
+  manualSlider: string
+  compressionEyebrow: string
+  encoderSettingsTitle: string
+  download: string
+  outputFormat: string
+  formatWebp: string
+  formatJpeg: string
+  formatPng: string
+  qualityLabel: (q: number) => string
+  overriddenByTarget: string
+  presetCompact: string
+  presetBalanced: string
+  presetHigh: string
+  targetSizeLabel: string
+  targetSizeHint: string
+  targetSizePlaceholder: string
+  clear: string
+  maxDimensionLabel: string
+  dimOriginal: (w: number, h: number) => string
+  dim2560: string
+  dim1920: string
+  dim1280: string
+  dim800: string
+  dim512: string
+  transparencyMatte: string
+  filenameLabel: (name: string) => string
+  liveCompareEyebrow: string
+  liveCompareTitle: string
+  encoding: string
+  savedPercent: (pct: string) => string
+  noReduction: string
+  compressedPreviewAlt: string
+  originalPreviewAlt: string
+  originalBadge: string
+  compressedBadge: string
+  splitLabel: (pos: number) => string
+}
+
+const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
+  en: {
+    loadError: 'Failed to load image',
+    compressionError: 'Compression failed',
+    originalSize: 'Original Size',
+    compressedSize: 'Compressed Size',
+    calculating: 'Calculating',
+    sizeDelta: 'Size Delta',
+    savedBytes: (size) => `Saved ${size}`,
+    largerBy: (size) => `Larger by ${size}`,
+    effectiveQuality: 'Effective Quality',
+    lossless: 'Lossless',
+    targetCap: (kb) => `Target ≤ ${kb} KB`,
+    manualSlider: 'Manual slider',
+    compressionEyebrow: 'Compression',
+    encoderSettingsTitle: 'Encoder Settings',
+    download: 'Download',
+    outputFormat: 'Output Format',
+    formatWebp: 'WebP (Best size & alpha)',
+    formatJpeg: 'JPEG (Photos, universal)',
+    formatPng: 'PNG (Lossless, resize to shrink)',
+    qualityLabel: (q) => `Quality: ${q}%`,
+    overriddenByTarget: 'Overridden by target KB',
+    presetCompact: 'Compact (55%)',
+    presetBalanced: 'Balanced (78%)',
+    presetHigh: 'High (90%)',
+    targetSizeLabel: 'Target File Size (KB, optional)',
+    targetSizeHint: 'Auto-tunes quality',
+    targetSizePlaceholder: 'e.g. 120',
+    clear: 'Clear',
+    maxDimensionLabel: 'Max Width / Height Cap',
+    dimOriginal: (w, h) => `Original (${w} × ${h})`,
+    dim2560: '2560 px (2.5K)',
+    dim1920: '1920 px (Full HD)',
+    dim1280: '1280 px (Web Hero)',
+    dim800: '800 px (Blog / Card)',
+    dim512: '512 px (Thumbnail)',
+    transparencyMatte: 'Transparency Matte',
+    filenameLabel: (name) => `Filename: ${name}`,
+    liveCompareEyebrow: 'Live Compare',
+    liveCompareTitle: 'Original vs. Compressed',
+    encoding: 'Encoding…',
+    savedPercent: (pct) => `Saved ${pct}%`,
+    noReduction: 'No reduction',
+    compressedPreviewAlt: 'Compressed preview',
+    originalPreviewAlt: 'Original preview',
+    originalBadge: 'Original',
+    compressedBadge: 'Compressed',
+    splitLabel: (pos) => `Split ${pos}%`,
+  },
+  'zh-CN': {
+    loadError: '图片加载失败',
+    compressionError: '压缩失败',
+    originalSize: '原始大小',
+    compressedSize: '压缩后大小',
+    calculating: '计算中',
+    sizeDelta: '体积变化',
+    savedBytes: (size) => `节省 ${size}`,
+    largerBy: (size) => `增加 ${size}`,
+    effectiveQuality: '实际质量',
+    lossless: '无损',
+    targetCap: (kb) => `目标 ≤ ${kb} KB`,
+    manualSlider: '手动滑块',
+    compressionEyebrow: '压缩参数',
+    encoderSettingsTitle: '编码设置',
+    download: '下载',
+    outputFormat: '输出格式',
+    formatWebp: 'WebP（体积最小且支持透明）',
+    formatJpeg: 'JPEG（照片通用格式）',
+    formatPng: 'PNG（无损，可通过限宽缩小体积）',
+    qualityLabel: (q) => `压缩质量：${q}%`,
+    overriddenByTarget: '已由目标 KB 覆盖',
+    presetCompact: '紧凑 (55%)',
+    presetBalanced: '均衡 (78%)',
+    presetHigh: '高画质 (90%)',
+    targetSizeLabel: '目标文件大小（KB，可选）',
+    targetSizeHint: '自动调节质量',
+    targetSizePlaceholder: '例如 120',
+    clear: '清除',
+    maxDimensionLabel: '最大宽 / 高限制',
+    dimOriginal: (w, h) => `保持原尺寸 (${w} × ${h})`,
+    dim2560: '2560 px (2.5K)',
+    dim1920: '1920 px (Full HD)',
+    dim1280: '1280 px（网页头图）',
+    dim800: '800 px（博客 / 卡片）',
+    dim512: '512 px（缩略图）',
+    transparencyMatte: '透明背景填充色',
+    filenameLabel: (name) => `文件名：${name}`,
+    liveCompareEyebrow: '实时对比',
+    liveCompareTitle: '原图 vs. 压缩后',
+    encoding: '编码中…',
+    savedPercent: (pct) => `节省 ${pct}%`,
+    noReduction: '体积未减小',
+    compressedPreviewAlt: '压缩后预览',
+    originalPreviewAlt: '原图预览',
+    originalBadge: '原图',
+    compressedBadge: '压缩后',
+    splitLabel: (pos) => `对比分割 ${pos}%`,
+  },
+  ja: {
+    loadError: '画像の読み込みに失敗しました',
+    compressionError: '圧縮に失敗しました',
+    originalSize: '元のサイズ',
+    compressedSize: '圧縮後サイズ',
+    calculating: '計算中',
+    sizeDelta: 'サイズ増減',
+    savedBytes: (size) => `${size} 削減`,
+    largerBy: (size) => `${size} 増加`,
+    effectiveQuality: '適用品質',
+    lossless: '可逆圧縮',
+    targetCap: (kb) => `目標 ≤ ${kb} KB`,
+    manualSlider: '手動スライダー',
+    compressionEyebrow: '圧縮',
+    encoderSettingsTitle: 'エンコード設定',
+    download: 'ダウンロード',
+    outputFormat: '出力形式',
+    formatWebp: 'WebP（最小サイズ・透過対応）',
+    formatJpeg: 'JPEG（写真向け・汎用）',
+    formatPng: 'PNG（可逆圧縮・リサイズで軽量化）',
+    qualityLabel: (q) => `品質: ${q}%`,
+    overriddenByTarget: '目標 KB 設定により自動調整中',
+    presetCompact: '軽量 (55%)',
+    presetBalanced: 'バランス (78%)',
+    presetHigh: '高画質 (90%)',
+    targetSizeLabel: '目標ファイルサイズ（KB・任意）',
+    targetSizeHint: '品質を自動調整',
+    targetSizePlaceholder: '例: 120',
+    clear: 'クリア',
+    maxDimensionLabel: '最大幅 / 高さの上限',
+    dimOriginal: (w, h) => `元のサイズ (${w} × ${h})`,
+    dim2560: '2560 px (2.5K)',
+    dim1920: '1920 px (Full HD)',
+    dim1280: '1280 px（Web ヒーロー）',
+    dim800: '800 px（ブログ / カード）',
+    dim512: '512 px（サムネイル）',
+    transparencyMatte: '透過背景の塗りつぶし色',
+    filenameLabel: (name) => `ファイル名: ${name}`,
+    liveCompareEyebrow: 'リアルタイム比較',
+    liveCompareTitle: '元画像 vs. 圧縮後',
+    encoding: 'エンコード中…',
+    savedPercent: (pct) => `${pct}% 削減`,
+    noReduction: '削減なし',
+    compressedPreviewAlt: '圧縮後のプレビュー',
+    originalPreviewAlt: '元画像のプレビュー',
+    originalBadge: '元画像',
+    compressedBadge: '圧縮後',
+    splitLabel: (pos) => `分割位置 ${pos}%`,
+  },
+}
 
 interface CompressedResult {
   blob: Blob
@@ -53,6 +255,10 @@ function renderResizedCanvas(
 }
 
 export function ImageCompressorTool() {
+  const copy = useLocalizedCopy(COMPRESSOR_COPY)
+  const copyRef = useRef(copy)
+  copyRef.current = copy
+
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [format, setFormat] = useState<CompressFormat>('image/webp')
   const [quality, setQuality] = useState(78)
@@ -75,7 +281,7 @@ export function ImageCompressorTool() {
       })
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load image')
+      setError(err instanceof Error ? err.message : copyRef.current.loadError)
     }
   }, [])
 
@@ -141,7 +347,9 @@ export function ImageCompressorTool() {
         setError(null)
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Compression failed')
+          setError(
+            err instanceof Error ? err.message : copyRef.current.compressionError,
+          )
         }
       } finally {
         if (!cancelled) setBusy(false)
@@ -192,21 +400,21 @@ export function ImageCompressorTool() {
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile
-              label="Original Size"
+              label={copy.originalSize}
               value={formatBytes(source.size)}
               sub={`${source.width} × ${source.height} px`}
             />
             <StatTile
-              label="Compressed Size"
+              label={copy.compressedSize}
               value={result ? formatBytes(result.blob.size) : '…'}
               sub={
                 result
                   ? `${result.width} × ${result.height} px · ${FORMAT_META[format].label}`
-                  : 'Calculating'
+                  : copy.calculating
               }
             />
             <StatTile
-              label="Size Delta"
+              label={copy.sizeDelta}
               value={
                 result
                   ? `${savingsPct >= 0 ? '-' : '+'}${Math.abs(savingsPct).toFixed(1)}%`
@@ -215,28 +423,28 @@ export function ImageCompressorTool() {
               sub={
                 result
                   ? savingsBytes >= 0
-                    ? `Saved ${formatBytes(savingsBytes)}`
-                    : `Larger by ${formatBytes(-savingsBytes)}`
+                    ? copy.savedBytes(formatBytes(savingsBytes))
+                    : copy.largerBy(formatBytes(-savingsBytes))
                   : ''
               }
             />
             <StatTile
-              label="Effective Quality"
+              label={copy.effectiveQuality}
               value={
                 format === 'image/png'
-                  ? 'Lossless'
+                  ? copy.lossless
                   : result
                     ? `${result.qualityUsed}%`
                     : `${quality}%`
               }
-              sub={targetKb ? `Target ≤ ${targetKb} KB` : 'Manual slider'}
+              sub={targetKb ? copy.targetCap(targetKb) : copy.manualSlider}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
             <ToolPanel
-              eyebrow="Compression"
-              title="Encoder Settings"
+              eyebrow={copy.compressionEyebrow}
+              title={copy.encoderSettingsTitle}
               actions={
                 <ToolButton
                   variant="primary"
@@ -245,26 +453,26 @@ export function ImageCompressorTool() {
                   disabled={!result || busy}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download</span>
+                  <span>{copy.download}</span>
                 </ToolButton>
               }
             >
               <div className="space-y-4">
-                <ToolField label="Output Format">
+                <ToolField label={copy.outputFormat}>
                   <ToolSelect
                     value={format}
                     onChange={(e) => setFormat(e.target.value as CompressFormat)}
                   >
-                    <option value="image/webp">WebP (Best size & alpha)</option>
-                    <option value="image/jpeg">JPEG (Photos, universal)</option>
-                    <option value="image/png">PNG (Lossless, resize to shrink)</option>
+                    <option value="image/webp">{copy.formatWebp}</option>
+                    <option value="image/jpeg">{copy.formatJpeg}</option>
+                    <option value="image/png">{copy.formatPng}</option>
                   </ToolSelect>
                 </ToolField>
 
                 {format !== 'image/png' && (
                   <ToolField
-                    label={`Quality: ${quality}%`}
-                    hint={targetKb ? 'Overridden by target KB' : undefined}
+                    label={copy.qualityLabel(quality)}
+                    hint={targetKb ? copy.overriddenByTarget : undefined}
                   >
                     <input
                       type="range"
@@ -277,12 +485,12 @@ export function ImageCompressorTool() {
                     />
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {[
-                        { label: 'Compact (55%)', q: 55 },
-                        { label: 'Balanced (78%)', q: 78 },
-                        { label: 'High (90%)', q: 90 },
+                        { label: copy.presetCompact, q: 55 },
+                        { label: copy.presetBalanced, q: 78 },
+                        { label: copy.presetHigh, q: 90 },
                       ].map((p) => (
                         <button
-                          key={p.label}
+                          key={p.q}
                           type="button"
                           onClick={() => {
                             setTargetKb('')
@@ -299,14 +507,14 @@ export function ImageCompressorTool() {
 
                 {format !== 'image/png' && (
                   <ToolField
-                    label="Target File Size (KB, optional)"
-                    hint="Auto-tunes quality"
+                    label={copy.targetSizeLabel}
+                    hint={copy.targetSizeHint}
                   >
                     <div className="flex items-center gap-2">
                       <ToolInput
                         type="number"
                         min={10}
-                        placeholder="e.g. 120"
+                        placeholder={copy.targetSizePlaceholder}
                         value={targetKb}
                         onChange={(e) => setTargetKb(e.target.value)}
                       />
@@ -316,29 +524,29 @@ export function ImageCompressorTool() {
                           size="sm"
                           onClick={() => setTargetKb('')}
                         >
-                          Clear
+                          {copy.clear}
                         </ToolButton>
                       )}
                     </div>
                   </ToolField>
                 )}
 
-                <ToolField label="Max Width / Height Cap">
+                <ToolField label={copy.maxDimensionLabel}>
                   <ToolSelect
                     value={String(maxDimension)}
                     onChange={(e) => setMaxDimension(Number(e.target.value))}
                   >
-                    <option value="0">Original ({source.width} × {source.height})</option>
-                    <option value="2560">2560 px (2.5K)</option>
-                    <option value="1920">1920 px (Full HD)</option>
-                    <option value="1280">1280 px (Web Hero)</option>
-                    <option value="800">800 px (Blog / Card)</option>
-                    <option value="512">512 px (Thumbnail)</option>
+                    <option value="0">{copy.dimOriginal(source.width, source.height)}</option>
+                    <option value="2560">{copy.dim2560}</option>
+                    <option value="1920">{copy.dim1920}</option>
+                    <option value="1280">{copy.dim1280}</option>
+                    <option value="800">{copy.dim800}</option>
+                    <option value="512">{copy.dim512}</option>
                   </ToolSelect>
                 </ToolField>
 
                 {format === 'image/jpeg' && (
-                  <ToolField label="Transparency Matte">
+                  <ToolField label={copy.transparencyMatte}>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -357,23 +565,25 @@ export function ImageCompressorTool() {
                 <div className="flex items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-3 text-[11px] text-[var(--pt-ink-muted)]">
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                   <span>
-                    Filename: {replaceExtension(source.name, FORMAT_META[format].ext)}
+                    {copy.filenameLabel(
+                      replaceExtension(source.name, FORMAT_META[format].ext),
+                    )}
                   </span>
                 </div>
               </div>
             </ToolPanel>
 
             <ToolPanel
-              eyebrow="Live Compare"
-              title="Original vs. Compressed"
+              eyebrow={copy.liveCompareEyebrow}
+              title={copy.liveCompareTitle}
               actions={
                 <div className="flex items-center gap-2">
                   <ToolBadge tone={savingsBytes >= 0 ? 'success' : 'neutral'}>
                     {busy
-                      ? 'Encoding…'
+                      ? copy.encoding
                       : savingsBytes >= 0
-                        ? `Saved ${savingsPct.toFixed(1)}%`
-                        : 'No reduction'}
+                        ? copy.savedPercent(savingsPct.toFixed(1))
+                        : copy.noReduction}
                   </ToolBadge>
                 </div>
               }
@@ -384,7 +594,7 @@ export function ImageCompressorTool() {
                     {/* Base: Compressed */}
                     <img
                       src={result?.url ?? source.url}
-                      alt="Compressed preview"
+                      alt={copy.compressedPreviewAlt}
                       className="block max-h-[440px] max-w-full object-contain"
                     />
                     {/* Overlay: Original clipped to splitPos */}
@@ -394,7 +604,7 @@ export function ImageCompressorTool() {
                     >
                       <img
                         src={source.url}
-                        alt="Original preview"
+                        alt={copy.originalPreviewAlt}
                         className="block h-full w-full object-contain"
                       />
                     </div>
@@ -404,17 +614,17 @@ export function ImageCompressorTool() {
                       style={{ left: `${splitPos}%` }}
                     />
                     <span className="pointer-events-none absolute top-2 left-2 bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white uppercase">
-                      Original · {formatBytes(source.size)}
+                      {copy.originalBadge} · {formatBytes(source.size)}
                     </span>
                     <span className="pointer-events-none absolute top-2 right-2 bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white uppercase">
-                      Compressed · {result ? formatBytes(result.blob.size) : '…'}
+                      {copy.compressedBadge} · {result ? formatBytes(result.blob.size) : '…'}
                     </span>
                   </div>
                 </CheckerboardStage>
 
                 <div className="flex items-center gap-3">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
-                  <span className="pt-label shrink-0">Split {splitPos}%</span>
+                  <span className="pt-label shrink-0">{copy.splitLabel(splitPos)}</span>
                   <input
                     type="range"
                     min={0}

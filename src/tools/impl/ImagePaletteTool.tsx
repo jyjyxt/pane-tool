@@ -7,6 +7,8 @@ import {
   ToolField,
   ToolPanel,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   loadImageFromFile,
@@ -130,7 +132,75 @@ function extractPalette(img: HTMLImageElement, k: number): Swatch[] {
     .sort((a, b) => b.pct - a.pct)
 }
 
+interface ImagePaletteCopy {
+  eyedropperEyebrow: string
+  eyedropperTitle: string
+  canvasAria: string
+  eyedropperHint: string
+  paletteEyebrow: string
+  paletteTitle: string
+  swatchCountTitle: (count: number) => string
+  exportEyebrow: string
+  exportTitle: string
+  snippetFormatLabel: string
+  formatCss: string
+  formatTailwind: string
+  formatJson: string
+}
+
+const IMAGE_PALETTE_COPY: Record<LocaleId, ImagePaletteCopy> = {
+  en: {
+    eyedropperEyebrow: 'Pixel Eyedropper',
+    eyedropperTitle: 'Click Anywhere to Sample Color',
+    canvasAria: 'Interactive image canvas for color sampling',
+    eyedropperHint:
+      'Click any pixel on the image above to inspect exact HEX, RGB, and HSL values.',
+    paletteEyebrow: 'Dominant Colors',
+    paletteTitle: 'Extracted Palette',
+    swatchCountTitle: (count) => `Extract ${count} colors`,
+    exportEyebrow: 'Export',
+    exportTitle: 'Code Tokens',
+    snippetFormatLabel: 'Snippet Format',
+    formatCss: 'CSS Vars',
+    formatTailwind: 'Tailwind',
+    formatJson: 'JSON',
+  },
+  'zh-CN': {
+    eyedropperEyebrow: '像素吸管',
+    eyedropperTitle: '点击图片任意位置吸取颜色',
+    canvasAria: '用于取色的交互式图片画布',
+    eyedropperHint:
+      '点击上方图片中的任意像素，即可查看精确的 HEX、RGB 与 HSL 色值。',
+    paletteEyebrow: '主色调分析',
+    paletteTitle: '提取的配色方案',
+    swatchCountTitle: (count) => `提取 ${count} 种颜色`,
+    exportEyebrow: '导出',
+    exportTitle: '配色代码片段',
+    snippetFormatLabel: '导出格式',
+    formatCss: 'CSS 变量',
+    formatTailwind: 'Tailwind',
+    formatJson: 'JSON',
+  },
+  ja: {
+    eyedropperEyebrow: 'ピクセルスポイト',
+    eyedropperTitle: '画像の任意の場所をクリックして色を取得',
+    canvasAria: '色を取得するためのインタラクティブ画像キャンバス',
+    eyedropperHint:
+      '上の画像の任意のピクセルをクリックすると、正確な HEX・RGB・HSL 値を確認できます。',
+    paletteEyebrow: '主要カラー',
+    paletteTitle: '抽出されたパレット',
+    swatchCountTitle: (count) => `${count} 色を抽出`,
+    exportEyebrow: 'エクスポート',
+    exportTitle: 'コードトークン',
+    snippetFormatLabel: '出力形式',
+    formatCss: 'CSS 変数',
+    formatTailwind: 'Tailwind',
+    formatJson: 'JSON',
+  },
+}
+
 export function ImagePaletteTool() {
+  const copy = useLocalizedCopy(IMAGE_PALETTE_COPY)
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [swatchCount, setSwatchCount] = useState(6)
   const [palette, setPalette] = useState<Swatch[]>([])
@@ -236,8 +306,8 @@ export function ImagePaletteTool() {
       {source && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
           <ToolPanel
-            eyebrow="Pixel Eyedropper"
-            title="Click Anywhere to Sample Color"
+            eyebrow={copy.eyedropperEyebrow}
+            title={copy.eyedropperTitle}
             actions={
               picked && (
                 <div className="flex items-center gap-2">
@@ -254,6 +324,7 @@ export function ImagePaletteTool() {
               <canvas
                 ref={canvasRef}
                 onClick={samplePixel}
+                aria-label={copy.canvasAria}
                 className="max-h-[460px] max-w-full cursor-crosshair object-contain"
               />
             </CheckerboardStage>
@@ -282,15 +353,15 @@ export function ImagePaletteTool() {
             ) : (
               <div className="mt-3 flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <Pipette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                <span>Click any pixel on the image above to inspect exact HEX, RGB, and HSL values.</span>
+                <span>{copy.eyedropperHint}</span>
               </div>
             )}
           </ToolPanel>
 
           <div className="space-y-4">
             <ToolPanel
-              eyebrow="Dominant Colors"
-              title="Extracted Palette"
+              eyebrow={copy.paletteEyebrow}
+              title={copy.paletteTitle}
               actions={
                 <div className="flex items-center gap-1.5">
                   {[5, 6, 8, 10].map((n) => (
@@ -299,6 +370,8 @@ export function ImagePaletteTool() {
                       type="button"
                       data-active={swatchCount === n}
                       onClick={() => setSwatchCount(n)}
+                      title={copy.swatchCountTitle(n)}
+                      aria-label={copy.swatchCountTitle(n)}
                       className="pt-tab cursor-pointer px-2 py-0.5 text-[11px]"
                     >
                       {n}
@@ -349,15 +422,15 @@ export function ImagePaletteTool() {
               </div>
             </ToolPanel>
 
-            <ToolPanel eyebrow="Export" title="Code Tokens">
+            <ToolPanel eyebrow={copy.exportEyebrow} title={copy.exportTitle}>
               <div className="space-y-3">
-                <ToolField label="Snippet Format">
+                <ToolField label={copy.snippetFormatLabel}>
                   <div className="flex gap-1.5">
                     {(
                       [
-                        ['css', 'CSS Vars'],
-                        ['tailwind', 'Tailwind'],
-                        ['json', 'JSON'],
+                        ['css', copy.formatCss],
+                        ['tailwind', copy.formatTailwind],
+                        ['json', copy.formatJson],
                       ] as const
                     ).map(([id, label]) => (
                       <button

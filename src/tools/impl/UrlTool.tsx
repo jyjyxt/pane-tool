@@ -7,8 +7,112 @@ import {
   ToolPanel,
   ToolTextarea,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const URL_TOOL_COPY: Record<
+  LocaleId,
+  {
+    inspectorEyebrow: string
+    inspectorTitle: string
+    urlLabel: string
+    defaultPort: string
+    none: string
+    invalidUrl: string
+    malformedUri: string
+    parts: {
+      protocol: string
+      hostname: string
+      port: string
+      pathname: string
+      hash: string
+      origin: string
+    }
+    queryParams: (count: number) => string
+    noQueryParams: string
+    codecEyebrow: string
+    codecTitle: string
+    inputString: string
+    encodedLabel: string
+    decodedLabel: string
+  }
+> = {
+  en: {
+    inspectorEyebrow: 'Inspector',
+    inspectorTitle: 'URL Parser & Query Parameters',
+    urlLabel: 'URL to Inspect',
+    defaultPort: '(default)',
+    none: '(none)',
+    invalidUrl: 'Enter a valid absolute URL (including https://)',
+    malformedUri: '(Malformed URI escape sequence)',
+    parts: {
+      protocol: 'Protocol',
+      hostname: 'Hostname',
+      port: 'Port',
+      pathname: 'Pathname',
+      hash: 'Hash',
+      origin: 'Origin',
+    },
+    queryParams: (count) => `Query Parameters (${count})`,
+    noQueryParams: 'No query parameters present.',
+    codecEyebrow: 'Component Codec',
+    codecTitle: 'encodeURIComponent / decodeURIComponent',
+    inputString: 'Input String',
+    encodedLabel: 'Encoded (encodeURIComponent)',
+    decodedLabel: 'Decoded (decodeURIComponent)',
+  },
+  'zh-CN': {
+    inspectorEyebrow: '解析器',
+    inspectorTitle: 'URL 解析与查询参数',
+    urlLabel: '待解析的 URL',
+    defaultPort: '（默认）',
+    none: '（无）',
+    invalidUrl: '请输入有效的完整 URL（需包含 https:// 等协议）',
+    malformedUri: '（无效的 URI 转义序列）',
+    parts: {
+      protocol: '协议',
+      hostname: '主机名',
+      port: '端口',
+      pathname: '路径',
+      hash: '哈希锚点',
+      origin: '源（Origin）',
+    },
+    queryParams: (count) => `查询参数（${count}）`,
+    noQueryParams: '当前 URL 不包含查询参数。',
+    codecEyebrow: '组件编解码',
+    codecTitle: 'encodeURIComponent / decodeURIComponent',
+    inputString: '输入字符串',
+    encodedLabel: '编码结果 (encodeURIComponent)',
+    decodedLabel: '解码结果 (decodeURIComponent)',
+  },
+  ja: {
+    inspectorEyebrow: 'インスペクター',
+    inspectorTitle: 'URL 解析・クエリパラメータ',
+    urlLabel: '解析する URL',
+    defaultPort: '（デフォルト）',
+    none: '（なし）',
+    invalidUrl: '有効な絶対 URL（https:// などを含む）を入力してください',
+    malformedUri: '（不正な URI エスケープシーケンス）',
+    parts: {
+      protocol: 'プロトコル',
+      hostname: 'ホスト名',
+      port: 'ポート',
+      pathname: 'パス',
+      hash: 'ハッシュ',
+      origin: 'オリジン',
+    },
+    queryParams: (count) => `クエリパラメータ（${count}）`,
+    noQueryParams: 'クエリパラメータはありません。',
+    codecEyebrow: 'コンポーネント変換',
+    codecTitle: 'encodeURIComponent / decodeURIComponent',
+    inputString: '入力文字列',
+    encodedLabel: 'エンコード結果 (encodeURIComponent)',
+    decodedLabel: 'デコード結果 (decodeURIComponent)',
+  },
+}
 
 export function UrlTool() {
+  const copy = useLocalizedCopy(URL_TOOL_COPY)
   const [urlInput, setUrlInput] = useState(
     'https://api.panetool.dev:8443/v2/catalog/search?q=ukiyo-e+press&page=2&lang=zh-CN#featured',
   )
@@ -21,16 +125,16 @@ export function UrlTool() {
         error: null,
         protocol: u.protocol,
         hostname: u.hostname,
-        port: u.port || '(default)',
+        port: u.port || copy.defaultPort,
         pathname: u.pathname,
-        hash: u.hash || '(none)',
+        hash: u.hash || copy.none,
         origin: u.origin,
         params: Array.from(u.searchParams.entries()),
       }
     } catch {
-      return { error: 'Enter a valid absolute URL (including https://)', params: [] }
+      return { error: copy.invalidUrl, params: [] }
     }
-  }, [urlInput])
+  }, [urlInput, copy.defaultPort, copy.none, copy.invalidUrl])
 
   const encodedComponent = useMemo(() => {
     try {
@@ -44,15 +148,15 @@ export function UrlTool() {
     try {
       return decodeURIComponent(rawText)
     } catch {
-      return '(Malformed URI escape sequence)'
+      return copy.malformedUri
     }
-  }, [rawText])
+  }, [rawText, copy.malformedUri])
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow="Inspector" title="URL Parser & Query Parameters">
+      <ToolPanel eyebrow={copy.inspectorEyebrow} title={copy.inspectorTitle}>
         <div className="space-y-4">
-          <ToolField label="URL to Inspect">
+          <ToolField label={copy.urlLabel}>
             <ToolInput
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
@@ -65,16 +169,18 @@ export function UrlTool() {
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {[
-                  ['Protocol', parsed.protocol],
-                  ['Hostname', parsed.hostname],
-                  ['Port', parsed.port],
-                  ['Pathname', parsed.pathname],
-                  ['Hash', parsed.hash],
-                  ['Origin', parsed.origin],
-                ].map(([label, val]) => (
+                {(
+                  [
+                    ['protocol', copy.parts.protocol, parsed.protocol],
+                    ['hostname', copy.parts.hostname, parsed.hostname],
+                    ['port', copy.parts.port, parsed.port],
+                    ['pathname', copy.parts.pathname, parsed.pathname],
+                    ['hash', copy.parts.hash, parsed.hash],
+                    ['origin', copy.parts.origin, parsed.origin],
+                  ] as const
+                ).map(([key, label, val]) => (
                   <div
-                    key={label}
+                    key={key}
                     className="pt-row-card p-2.5"
                   >
                     <div className="pt-label">{label}</div>
@@ -90,11 +196,11 @@ export function UrlTool() {
 
               <div>
                 <div className="pt-label mb-2">
-                  Query Parameters ({parsed.params.length})
+                  {copy.queryParams(parsed.params.length)}
                 </div>
                 {parsed.params.length === 0 ? (
                   <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    No query parameters present.
+                    {copy.noQueryParams}
                   </div>
                 ) : (
                   <div className="pt-row-card divide-y divide-[var(--pt-border-subtle)]">
@@ -116,9 +222,9 @@ export function UrlTool() {
         </div>
       </ToolPanel>
 
-      <ToolPanel eyebrow="Component Codec" title="encodeURIComponent / decodeURIComponent">
+      <ToolPanel eyebrow={copy.codecEyebrow} title={copy.codecTitle}>
         <div className="space-y-3">
-          <ToolField label="Input String">
+          <ToolField label={copy.inputString}>
             <ToolTextarea
               rows={3}
               value={rawText}
@@ -126,10 +232,10 @@ export function UrlTool() {
             />
           </ToolField>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <ToolField label="Encoded (encodeURIComponent)">
+            <ToolField label={copy.encodedLabel}>
               <CodeOutput value={encodedComponent} />
             </ToolField>
-            <ToolField label="Decoded (decodeURIComponent)">
+            <ToolField label={copy.decodedLabel}>
               <CodeOutput value={decodedComponent} />
             </ToolField>
           </div>

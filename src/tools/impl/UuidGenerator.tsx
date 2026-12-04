@@ -9,8 +9,75 @@ import {
   ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 
 type IdFormat = 'uuid-v4' | 'uuid-v7' | 'nanoid'
+
+const UUID_COPY: Record<
+  LocaleId,
+  {
+    configEyebrow: string
+    configTitle: string
+    regenerate: string
+    formatLabel: string
+    formatUuidV4: string
+    formatUuidV7: string
+    formatNanoId: string
+    quantityLabel: string
+    uppercase: string
+    stripHyphens: string
+    resultsEyebrow: string
+    resultsTitle: (count: number) => string
+    copyAll: string
+  }
+> = {
+  en: {
+    configEyebrow: 'Configuration',
+    configTitle: 'Identifier Options',
+    regenerate: 'Regenerate',
+    formatLabel: 'Format',
+    formatUuidV4: 'UUID v4 (Random)',
+    formatUuidV7: 'UUID v7 (Time-ordered)',
+    formatNanoId: 'NanoID (21 chars)',
+    quantityLabel: 'Quantity (1–50)',
+    uppercase: 'Uppercase',
+    stripHyphens: 'Strip hyphens',
+    resultsEyebrow: 'Results',
+    resultsTitle: (count) => `Generated IDs (${count})`,
+    copyAll: 'Copy All',
+  },
+  'zh-CN': {
+    configEyebrow: '配置',
+    configTitle: '标识符选项',
+    regenerate: '重新生成',
+    formatLabel: '格式',
+    formatUuidV4: 'UUID v4（随机）',
+    formatUuidV7: 'UUID v7（时间有序）',
+    formatNanoId: 'NanoID（21 字符）',
+    quantityLabel: '生成数量（1–50）',
+    uppercase: '大写字母',
+    stripHyphens: '去除连字符',
+    resultsEyebrow: '结果',
+    resultsTitle: (count) => `已生成 ID（${count}）`,
+    copyAll: '复制全部',
+  },
+  ja: {
+    configEyebrow: '設定',
+    configTitle: '識別子オプション',
+    regenerate: '再生成',
+    formatLabel: '形式',
+    formatUuidV4: 'UUID v4（ランダム）',
+    formatUuidV7: 'UUID v7（時系列順）',
+    formatNanoId: 'NanoID（21文字）',
+    quantityLabel: '生成数（1–50）',
+    uppercase: '大文字',
+    stripHyphens: 'ハイフンを除去',
+    resultsEyebrow: '生成結果',
+    resultsTitle: (count) => `生成された ID（${count}件）`,
+    copyAll: 'すべてコピー',
+  },
+}
 
 function randomBytes(len: number): Uint8Array {
   const arr = new Uint8Array(len)
@@ -62,6 +129,7 @@ function generateNanoId(size = 21): string {
 }
 
 export function UuidGenerator() {
+  const copy = useLocalizedCopy(UUID_COPY)
   const [format, setFormat] = useState<IdFormat>('uuid-v4')
   const [count, setCount] = useState(5)
   const [uppercase, setUppercase] = useState(false)
@@ -94,28 +162,28 @@ export function UuidGenerator() {
   return (
     <div className="space-y-4">
       <ToolPanel
-        eyebrow="Configuration"
-        title="Identifier Options"
+        eyebrow={copy.configEyebrow}
+        title={copy.configTitle}
         actions={
           <ToolButton variant="primary" size="sm" onClick={regenerate}>
             <RefreshCw className="h-3.5 w-3.5" />
-            <span>Regenerate</span>
+            <span>{copy.regenerate}</span>
           </ToolButton>
         }
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <ToolField label="Format">
+          <ToolField label={copy.formatLabel}>
             <ToolSelect
               value={format}
               onChange={(e) => setFormat(e.target.value as IdFormat)}
             >
-              <option value="uuid-v4">UUID v4 (Random)</option>
-              <option value="uuid-v7">UUID v7 (Time-ordered)</option>
-              <option value="nanoid">NanoID (21 chars)</option>
+              <option value="uuid-v4">{copy.formatUuidV4}</option>
+              <option value="uuid-v7">{copy.formatUuidV7}</option>
+              <option value="nanoid">{copy.formatNanoId}</option>
             </ToolSelect>
           </ToolField>
 
-          <ToolField label="Quantity (1–50)">
+          <ToolField label={copy.quantityLabel}>
             <ToolInput
               type="number"
               min={1}
@@ -131,12 +199,12 @@ export function UuidGenerator() {
                 <ToolToggle
                   checked={uppercase}
                   onChange={setUppercase}
-                  label="Uppercase"
+                  label={copy.uppercase}
                 />
                 <ToolToggle
                   checked={noHyphens}
                   onChange={setNoHyphens}
-                  label="Strip hyphens"
+                  label={copy.stripHyphens}
                 />
               </>
             )}
@@ -145,9 +213,9 @@ export function UuidGenerator() {
       </ToolPanel>
 
       <ToolPanel
-        eyebrow="Results"
-        title={`Generated IDs (${ids.length})`}
-        actions={<CopyButton value={ids.join('\n')} label="Copy All" />}
+        eyebrow={copy.resultsEyebrow}
+        title={copy.resultsTitle(ids.length)}
+        actions={<CopyButton value={ids.join('\n')} label={copy.copyAll} />}
       >
         <div className="space-y-2">
           {ids.map((id, idx) => (

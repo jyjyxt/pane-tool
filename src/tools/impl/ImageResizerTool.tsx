@@ -9,6 +9,8 @@ import {
   ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -22,17 +24,157 @@ import type { LoadedImage } from '#/tools/image/imageUtils'
 
 type FitMode = 'stretch' | 'contain' | 'cover'
 type ExportFmt = 'image/png' | 'image/jpeg' | 'image/webp'
+type SocialPresetId = 'og' | 'youtube' | 'igSquare' | 'story' | 'fullHd' | 'avatar'
 
-const SOCIAL_PRESETS = [
-  { label: 'OG / Link Card', w: 1200, h: 630 },
-  { label: 'YouTube Thumb', w: 1280, h: 720 },
-  { label: 'Instagram Square', w: 1080, h: 1080 },
-  { label: 'Story / Reels', w: 1080, h: 1920 },
-  { label: 'Full HD 1080p', w: 1920, h: 1080 },
-  { label: 'Avatar 512', w: 512, h: 512 },
+const SOCIAL_PRESETS: readonly { id: SocialPresetId; w: number; h: number }[] = [
+  { id: 'og', w: 1200, h: 630 },
+  { id: 'youtube', w: 1280, h: 720 },
+  { id: 'igSquare', w: 1080, h: 1080 },
+  { id: 'story', w: 1080, h: 1920 },
+  { id: 'fullHd', w: 1920, h: 1080 },
+  { id: 'avatar', w: 512, h: 512 },
 ]
 
+interface ResizerCopy {
+  presets: Record<SocialPresetId, string>
+  statOriginal: string
+  statTarget: string
+  statScaleFactor: string
+  aspectLocked: string
+  customRatio: string
+  statOutputSize: string
+  dimensionsEyebrow: string
+  resizeControlsTitle: string
+  download: string
+  widthLabel: string
+  heightLabel: string
+  toggleAspectLockTitle: string
+  scalePercentage: string
+  socialPresets: string
+  fitModeLabel: string
+  fitCover: string
+  fitContain: string
+  fitStretch: string
+  paddingBackground: string
+  exportFormat: string
+  qualityLabel: (q: number) => string
+  pixelArtToggle: string
+  outputEyebrow: string
+  previewTitle: (w: number, h: number) => string
+  resizedPreviewAlt: string
+}
+
+const RESIZER_COPY: Record<LocaleId, ResizerCopy> = {
+  en: {
+    presets: {
+      og: 'OG / Link Card',
+      youtube: 'YouTube Thumb',
+      igSquare: 'Instagram Square',
+      story: 'Story / Reels',
+      fullHd: 'Full HD 1080p',
+      avatar: 'Avatar 512',
+    },
+    statOriginal: 'Original',
+    statTarget: 'Target',
+    statScaleFactor: 'Scale Factor',
+    aspectLocked: 'Aspect locked',
+    customRatio: 'Custom ratio',
+    statOutputSize: 'Output Size',
+    dimensionsEyebrow: 'Dimensions',
+    resizeControlsTitle: 'Resize Controls',
+    download: 'Download',
+    widthLabel: 'Width (px)',
+    heightLabel: 'Height (px)',
+    toggleAspectLockTitle: 'Toggle aspect ratio lock',
+    scalePercentage: 'Scale Percentage',
+    socialPresets: 'Social & Web Presets',
+    fitModeLabel: 'Fit Mode (when ratio differs)',
+    fitCover: 'Cover (crop excess edges)',
+    fitContain: 'Contain (letterbox padding)',
+    fitStretch: 'Stretch to exact size',
+    paddingBackground: 'Padding Background',
+    exportFormat: 'Export Format',
+    qualityLabel: (q) => `Quality (${q}%)`,
+    pixelArtToggle: 'Nearest-neighbor (crisp pixel art)',
+    outputEyebrow: 'Output',
+    previewTitle: (w, h) => `Preview (${w} × ${h})`,
+    resizedPreviewAlt: 'Resized preview',
+  },
+  'zh-CN': {
+    presets: {
+      og: 'OG / 链接卡片',
+      youtube: 'YouTube 封面',
+      igSquare: 'Instagram 方形',
+      story: '快拍 / Reels',
+      fullHd: 'Full HD 1080p',
+      avatar: '头像 512',
+    },
+    statOriginal: '原始尺寸',
+    statTarget: '目标尺寸',
+    statScaleFactor: '缩放比例',
+    aspectLocked: '已锁定宽高比',
+    customRatio: '自定义比例',
+    statOutputSize: '输出大小',
+    dimensionsEyebrow: '尺寸',
+    resizeControlsTitle: '缩放设置',
+    download: '下载',
+    widthLabel: '宽度 (px)',
+    heightLabel: '高度 (px)',
+    toggleAspectLockTitle: '切换宽高比锁定',
+    scalePercentage: '百分比缩放',
+    socialPresets: '社媒与网页预设',
+    fitModeLabel: '适配模式（宽高比不同时）',
+    fitCover: '填充裁切（裁去多余边缘）',
+    fitContain: '完整包含（留白补边）',
+    fitStretch: '拉伸至目标尺寸',
+    paddingBackground: '补边背景色',
+    exportFormat: '导出格式',
+    qualityLabel: (q) => `质量 (${q}%)`,
+    pixelArtToggle: '最近邻插值（清晰像素画）',
+    outputEyebrow: '输出',
+    previewTitle: (w, h) => `预览 (${w} × ${h})`,
+    resizedPreviewAlt: '调整尺寸后的预览',
+  },
+  ja: {
+    presets: {
+      og: 'OG / リンクカード',
+      youtube: 'YouTube サムネイル',
+      igSquare: 'Instagram 正方形',
+      story: 'ストーリー / リール',
+      fullHd: 'Full HD 1080p',
+      avatar: 'アバター 512',
+    },
+    statOriginal: '元のサイズ',
+    statTarget: '出力サイズ',
+    statScaleFactor: '拡大縮小率',
+    aspectLocked: '縦横比を固定',
+    customRatio: 'カスタム比率',
+    statOutputSize: 'ファイルサイズ',
+    dimensionsEyebrow: 'サイズ設定',
+    resizeControlsTitle: 'リサイズ設定',
+    download: 'ダウンロード',
+    widthLabel: '幅 (px)',
+    heightLabel: '高さ (px)',
+    toggleAspectLockTitle: '縦横比ロックの切り替え',
+    scalePercentage: 'パーセント指定',
+    socialPresets: 'SNS・Web プリセット',
+    fitModeLabel: 'フィットモード（比率が異なる場合）',
+    fitCover: 'カバー（はみ出しを切り抜き）',
+    fitContain: '収める（余白で補完）',
+    fitStretch: '指定サイズに引き伸ばし',
+    paddingBackground: '余白の背景色',
+    exportFormat: '出力形式',
+    qualityLabel: (q) => `品質 (${q}%)`,
+    pixelArtToggle: 'ニアレストネイバー（ドット絵を鮮明に）',
+    outputEyebrow: '出力',
+    previewTitle: (w, h) => `プレビュー (${w} × ${h})`,
+    resizedPreviewAlt: 'リサイズ後のプレビュー',
+  },
+}
+
 export function ImageResizerTool() {
+  const copy = useLocalizedCopy(RESIZER_COPY)
+
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [width, setWidth] = useState(800)
   const [height, setHeight] = useState(600)
@@ -169,22 +311,22 @@ export function ImageResizerTool() {
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile
-              label="Original"
+              label={copy.statOriginal}
               value={`${source.width} × ${source.height}`}
               sub={formatBytes(source.size)}
             />
             <StatTile
-              label="Target"
+              label={copy.statTarget}
               value={`${width} × ${height}`}
               sub={`${((width * height) / 1_000_000).toFixed(2)} MP`}
             />
             <StatTile
-              label="Scale Factor"
+              label={copy.statScaleFactor}
               value={`${Math.round((width / source.width) * 100)}%`}
-              sub={lockRatio ? 'Aspect locked' : 'Custom ratio'}
+              sub={lockRatio ? copy.aspectLocked : copy.customRatio}
             />
             <StatTile
-              label="Output Size"
+              label={copy.statOutputSize}
               value={outBlob ? formatBytes(outBlob.size) : '…'}
               sub={FORMAT_META[format].label}
             />
@@ -192,8 +334,8 @@ export function ImageResizerTool() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
             <ToolPanel
-              eyebrow="Dimensions"
-              title="Resize Controls"
+              eyebrow={copy.dimensionsEyebrow}
+              title={copy.resizeControlsTitle}
               actions={
                 <ToolButton
                   variant="primary"
@@ -202,13 +344,13 @@ export function ImageResizerTool() {
                   disabled={!outBlob}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Download</span>
+                  <span>{copy.download}</span>
                 </ToolButton>
               }
             >
               <div className="space-y-4">
                 <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                  <ToolField label="Width (px)">
+                  <ToolField label={copy.widthLabel}>
                     <ToolInput
                       type="number"
                       min={1}
@@ -223,7 +365,8 @@ export function ImageResizerTool() {
                     size="sm"
                     className="mb-0.5 h-9 px-2.5"
                     onClick={() => setLockRatio((v) => !v)}
-                    title="Toggle aspect ratio lock"
+                    title={copy.toggleAspectLockTitle}
+                    aria-label={copy.toggleAspectLockTitle}
                   >
                     {lockRatio ? (
                       <Link2 className="h-3.5 w-3.5" />
@@ -232,7 +375,7 @@ export function ImageResizerTool() {
                     )}
                   </ToolButton>
 
-                  <ToolField label="Height (px)">
+                  <ToolField label={copy.heightLabel}>
                     <ToolInput
                       type="number"
                       min={1}
@@ -244,7 +387,7 @@ export function ImageResizerTool() {
                 </div>
 
                 <div>
-                  <div className="pt-label mb-1.5">Scale Percentage</div>
+                  <div className="pt-label mb-1.5">{copy.scalePercentage}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {[25, 50, 75, 100, 150, 200].map((pct) => (
                       <button
@@ -260,11 +403,11 @@ export function ImageResizerTool() {
                 </div>
 
                 <div>
-                  <div className="pt-label mb-1.5">Social & Web Presets</div>
+                  <div className="pt-label mb-1.5">{copy.socialPresets}</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {SOCIAL_PRESETS.map((p) => (
                       <button
-                        key={p.label}
+                        key={p.id}
                         type="button"
                         onClick={() => {
                           setLockRatio(false)
@@ -273,7 +416,9 @@ export function ImageResizerTool() {
                         }}
                         className="pt-chip flex flex-col items-start px-2.5 py-1.5 text-left"
                       >
-                        <span className="text-[11px] font-bold">{p.label}</span>
+                        <span className="text-[11px] font-bold">
+                          {copy.presets[p.id]}
+                        </span>
                         <span className="text-[10px] opacity-70">
                           {p.w} × {p.h}
                         </span>
@@ -282,19 +427,19 @@ export function ImageResizerTool() {
                   </div>
                 </div>
 
-                <ToolField label="Fit Mode (when ratio differs)">
+                <ToolField label={copy.fitModeLabel}>
                   <ToolSelect
                     value={fitMode}
                     onChange={(e) => setFitMode(e.target.value as FitMode)}
                   >
-                    <option value="cover">Cover (crop excess edges)</option>
-                    <option value="contain">Contain (letterbox padding)</option>
-                    <option value="stretch">Stretch to exact size</option>
+                    <option value="cover">{copy.fitCover}</option>
+                    <option value="contain">{copy.fitContain}</option>
+                    <option value="stretch">{copy.fitStretch}</option>
                   </ToolSelect>
                 </ToolField>
 
                 {fitMode === 'contain' && (
-                  <ToolField label="Padding Background">
+                  <ToolField label={copy.paddingBackground}>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -311,7 +456,7 @@ export function ImageResizerTool() {
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
-                  <ToolField label="Export Format">
+                  <ToolField label={copy.exportFormat}>
                     <ToolSelect
                       value={format}
                       onChange={(e) => setFormat(e.target.value as ExportFmt)}
@@ -322,7 +467,7 @@ export function ImageResizerTool() {
                     </ToolSelect>
                   </ToolField>
 
-                  <ToolField label={`Quality (${quality}%)`}>
+                  <ToolField label={copy.qualityLabel(quality)}>
                     <input
                       type="range"
                       min={20}
@@ -338,17 +483,20 @@ export function ImageResizerTool() {
                 <ToolToggle
                   checked={pixelArt}
                   onChange={setPixelArt}
-                  label="Nearest-neighbor (crisp pixel art)"
+                  label={copy.pixelArtToggle}
                 />
               </div>
             </ToolPanel>
 
-            <ToolPanel eyebrow="Output" title={`Preview (${width} × ${height})`}>
+            <ToolPanel
+              eyebrow={copy.outputEyebrow}
+              title={copy.previewTitle(width, height)}
+            >
               <CheckerboardStage className="min-h-[340px]">
                 {previewUrl && (
                   <img
                     src={previewUrl}
-                    alt="Resized preview"
+                    alt={copy.resizedPreviewAlt}
                     className="max-h-[460px] max-w-full border border-[var(--pt-border)] object-contain"
                     style={{
                       imageRendering: pixelArt ? 'pixelated' : 'auto',

@@ -8,6 +8,8 @@ import {
   ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -42,7 +44,142 @@ const ANCHORS: Array<{ id: AnchorPos; label: string }> = [
   { id: 'br', label: '↘' },
 ]
 
+interface ImageWatermarkCopy {
+  settingsEyebrow: string
+  settingsTitle: string
+  download: string
+  textStampTab: string
+  logoTab: string
+  watermarkTextLabel: string
+  watermarkTextPlaceholder: string
+  sizeLabel: (size: number) => string
+  textColorLabel: string
+  uploadLogo: string
+  logoWidthLabel: (pct: number) => string
+  tiledLabel: string
+  tileSpacingLabel: (px: number) => string
+  anchorLabel: string
+  anchorNames: Record<AnchorPos, string>
+  edgeMarginLabel: (margin: number) => string
+  opacityLabel: (opacity: number) => string
+  angleLabel: (angle: number) => string
+  dropShadowLabel: string
+  outputFormatAria: string
+  outputEyebrow: string
+  outputTitle: string
+  previewAlt: string
+}
+
+const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
+  en: {
+    settingsEyebrow: 'Stamp Studio',
+    settingsTitle: 'Watermark Settings',
+    download: 'Download',
+    textStampTab: 'Text Stamp',
+    logoTab: 'Image / Logo',
+    watermarkTextLabel: 'Watermark Text',
+    watermarkTextPlaceholder: '© Your Brand',
+    sizeLabel: (size) => `Size: ${size}`,
+    textColorLabel: 'Text Color',
+    uploadLogo: 'Upload PNG / SVG logo',
+    logoWidthLabel: (pct) => `Logo Width: ${pct}% of image`,
+    tiledLabel: 'Repeat tiled diagonal pattern',
+    tileSpacingLabel: (px) => `Tile Spacing: ${px} px`,
+    anchorLabel: 'Anchor',
+    anchorNames: {
+      tl: 'Top Left',
+      tc: 'Top Center',
+      tr: 'Top Right',
+      ml: 'Middle Left',
+      c: 'Center',
+      mr: 'Middle Right',
+      bl: 'Bottom Left',
+      bc: 'Bottom Center',
+      br: 'Bottom Right',
+    },
+    edgeMarginLabel: (margin) => `Edge Margin: ${margin}`,
+    opacityLabel: (opacity) => `Opacity: ${opacity}%`,
+    angleLabel: (angle) => `Angle: ${angle}°`,
+    dropShadowLabel: 'Drop shadow',
+    outputFormatAria: 'Output Format',
+    outputEyebrow: 'Output',
+    outputTitle: 'Watermarked Preview',
+    previewAlt: 'Watermarked result',
+  },
+  'zh-CN': {
+    settingsEyebrow: '水印工坊',
+    settingsTitle: '水印设置',
+    download: '下载',
+    textStampTab: '文字水印',
+    logoTab: '图片 / Logo',
+    watermarkTextLabel: '水印文字',
+    watermarkTextPlaceholder: '© 你的品牌名',
+    sizeLabel: (size) => `字号：${size}`,
+    textColorLabel: '文字颜色',
+    uploadLogo: '上传 PNG / SVG Logo',
+    logoWidthLabel: (pct) => `Logo 宽度：占图片 ${pct}%`,
+    tiledLabel: '全图斜向平铺重复水印',
+    tileSpacingLabel: (px) => `平铺间距：${px} px`,
+    anchorLabel: '定位点',
+    anchorNames: {
+      tl: '左上',
+      tc: '上中',
+      tr: '右上',
+      ml: '左中',
+      c: '正中',
+      mr: '右中',
+      bl: '左下',
+      bc: '下中',
+      br: '右下',
+    },
+    edgeMarginLabel: (margin) => `边缘间距：${margin}`,
+    opacityLabel: (opacity) => `不透明度：${opacity}%`,
+    angleLabel: (angle) => `旋转角度：${angle}°`,
+    dropShadowLabel: '投影效果',
+    outputFormatAria: '输出格式',
+    outputEyebrow: '输出结果',
+    outputTitle: '水印效果预览',
+    previewAlt: '水印合成预览',
+  },
+  ja: {
+    settingsEyebrow: 'スタンプスタジオ',
+    settingsTitle: '透かし設定',
+    download: 'ダウンロード',
+    textStampTab: 'テキスト透かし',
+    logoTab: '画像 / ロゴ',
+    watermarkTextLabel: '透かしテキスト',
+    watermarkTextPlaceholder: '© ブランド名',
+    sizeLabel: (size) => `サイズ：${size}`,
+    textColorLabel: '文字色',
+    uploadLogo: 'PNG / SVG ロゴをアップロード',
+    logoWidthLabel: (pct) => `ロゴ幅：画像の ${pct}%`,
+    tiledLabel: '斜めタイル全面配置を繰り返す',
+    tileSpacingLabel: (px) => `タイル間隔：${px} px`,
+    anchorLabel: '配置位置',
+    anchorNames: {
+      tl: '左上',
+      tc: '上中央',
+      tr: '右上',
+      ml: '左中央',
+      c: '中央',
+      mr: '右中央',
+      bl: '左下',
+      bc: '下中央',
+      br: '右下',
+    },
+    edgeMarginLabel: (margin) => `余白マージン：${margin}`,
+    opacityLabel: (opacity) => `不透明度：${opacity}%`,
+    angleLabel: (angle) => `角度：${angle}°`,
+    dropShadowLabel: 'ドロップシャドウ',
+    outputFormatAria: '出力形式',
+    outputEyebrow: '出力',
+    outputTitle: '透かしプレビュー',
+    previewAlt: '透かし合成プレビュー',
+  },
+}
+
 export function ImageWatermarkTool() {
+  const copy = useLocalizedCopy(IMAGE_WATERMARK_COPY)
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [mode, setMode] = useState<'text' | 'logo'>('text')
   const [text, setText] = useState('© PaneTool Studio')
@@ -232,8 +369,8 @@ export function ImageWatermarkTool() {
       {source && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
           <ToolPanel
-            eyebrow="Stamp Studio"
-            title="Watermark Settings"
+            eyebrow={copy.settingsEyebrow}
+            title={copy.settingsTitle}
             actions={
               <ToolButton
                 variant="primary"
@@ -242,7 +379,7 @@ export function ImageWatermarkTool() {
                 disabled={!outBlob}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Download</span>
+                <span>{copy.download}</span>
               </ToolButton>
             }
           >
@@ -254,7 +391,7 @@ export function ImageWatermarkTool() {
                   onClick={() => setMode('text')}
                   className="pt-tab flex-1 cursor-pointer px-3 py-1.5 text-xs"
                 >
-                  Text Stamp
+                  {copy.textStampTab}
                 </button>
                 <button
                   type="button"
@@ -262,37 +399,39 @@ export function ImageWatermarkTool() {
                   onClick={() => setMode('logo')}
                   className="pt-tab flex-1 cursor-pointer px-3 py-1.5 text-xs"
                 >
-                  Image / Logo
+                  {copy.logoTab}
                 </button>
               </div>
 
               {mode === 'text' ? (
                 <>
-                  <ToolField label="Watermark Text">
+                  <ToolField label={copy.watermarkTextLabel}>
                     <ToolInput
                       value={text}
                       onChange={(e) => setText(e.target.value)}
-                      placeholder="© Your Brand"
+                      placeholder={copy.watermarkTextPlaceholder}
                     />
                   </ToolField>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <ToolField label={`Size: ${fontSize}`}>
+                    <ToolField label={copy.sizeLabel(fontSize)}>
                       <input
                         type="range"
                         min={14}
                         max={120}
                         value={fontSize}
+                        aria-label={copy.sizeLabel(fontSize)}
                         onChange={(e) => setFontSize(Number(e.target.value))}
                         className="mt-2 w-full accent-[var(--pt-accent)]"
                       />
                     </ToolField>
 
-                    <ToolField label="Text Color">
+                    <ToolField label={copy.textColorLabel}>
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
                           value={color}
+                          aria-label={copy.textColorLabel}
                           onChange={(e) => setColor(e.target.value)}
                           className="h-9 w-10 cursor-pointer border border-[var(--pt-border)]"
                         />
@@ -312,7 +451,7 @@ export function ImageWatermarkTool() {
                   >
                     <Upload className="h-4 w-4 text-[var(--pt-accent)]" />
                     <span className="truncate">
-                      {logo ? logo.name : 'Upload PNG / SVG logo'}
+                      {logo ? logo.name : copy.uploadLogo}
                     </span>
                     <input
                       type="file"
@@ -322,12 +461,13 @@ export function ImageWatermarkTool() {
                     />
                   </label>
 
-                  <ToolField label={`Logo Width: ${logoScale}% of image`}>
+                  <ToolField label={copy.logoWidthLabel(logoScale)}>
                     <input
                       type="range"
                       min={5}
                       max={70}
                       value={logoScale}
+                      aria-label={copy.logoWidthLabel(logoScale)}
                       onChange={(e) => setLogoScale(Number(e.target.value))}
                       className="w-full accent-[var(--pt-accent)]"
                     />
@@ -338,23 +478,24 @@ export function ImageWatermarkTool() {
               <ToolToggle
                 checked={tiled}
                 onChange={setTiled}
-                label="Repeat tiled diagonal pattern"
+                label={copy.tiledLabel}
               />
 
               {tiled ? (
-                <ToolField label={`Tile Spacing: ${tileGap} px`}>
+                <ToolField label={copy.tileSpacingLabel(tileGap)}>
                   <input
                     type="range"
                     min={80}
                     max={420}
                     value={tileGap}
+                    aria-label={copy.tileSpacingLabel(tileGap)}
                     onChange={(e) => setTileGap(Number(e.target.value))}
                     className="w-full accent-[var(--pt-accent)]"
                   />
                 </ToolField>
               ) : (
                 <div className="grid grid-cols-[120px_1fr] items-start gap-3">
-                  <ToolField label="Anchor">
+                  <ToolField label={copy.anchorLabel}>
                     <div className="grid grid-cols-3 gap-1">
                       {ANCHORS.map((a) => (
                         <button
@@ -362,6 +503,8 @@ export function ImageWatermarkTool() {
                           type="button"
                           onClick={() => setAnchor(a.id)}
                           data-active={anchor === a.id}
+                          title={copy.anchorNames[a.id]}
+                          aria-label={copy.anchorNames[a.id]}
                           className="pt-tab flex h-8 w-8 cursor-pointer items-center justify-center text-xs"
                         >
                           {a.label}
@@ -370,12 +513,13 @@ export function ImageWatermarkTool() {
                     </div>
                   </ToolField>
 
-                  <ToolField label={`Edge Margin: ${margin}`}>
+                  <ToolField label={copy.edgeMarginLabel(margin)}>
                     <input
                       type="range"
                       min={0}
                       max={150}
                       value={margin}
+                      aria-label={copy.edgeMarginLabel(margin)}
                       onChange={(e) => setMargin(Number(e.target.value))}
                       className="mt-2 w-full accent-[var(--pt-accent)]"
                     />
@@ -384,23 +528,25 @@ export function ImageWatermarkTool() {
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <ToolField label={`Opacity: ${opacity}%`}>
+                <ToolField label={copy.opacityLabel(opacity)}>
                   <input
                     type="range"
                     min={5}
                     max={100}
                     value={opacity}
+                    aria-label={copy.opacityLabel(opacity)}
                     onChange={(e) => setOpacity(Number(e.target.value))}
                     className="w-full accent-[var(--pt-accent)]"
                   />
                 </ToolField>
 
-                <ToolField label={`Angle: ${angle}°`}>
+                <ToolField label={copy.angleLabel(angle)}>
                   <input
                     type="range"
                     min={-90}
                     max={90}
                     value={angle}
+                    aria-label={copy.angleLabel(angle)}
                     onChange={(e) => setAngle(Number(e.target.value))}
                     className="w-full accent-[var(--pt-accent)]"
                   />
@@ -411,11 +557,12 @@ export function ImageWatermarkTool() {
                 <ToolToggle
                   checked={shadow}
                   onChange={setShadow}
-                  label="Drop shadow"
+                  label={copy.dropShadowLabel}
                 />
                 <div className="w-32">
                   <ToolSelect
                     value={format}
+                    aria-label={copy.outputFormatAria}
                     onChange={(e) =>
                       setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
                     }
@@ -430,8 +577,8 @@ export function ImageWatermarkTool() {
           </ToolPanel>
 
           <ToolPanel
-            eyebrow="Output"
-            title="Watermarked Preview"
+            eyebrow={copy.outputEyebrow}
+            title={copy.outputTitle}
             actions={
               outBlob && (
                 <span className="inline-flex items-center gap-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
@@ -445,7 +592,7 @@ export function ImageWatermarkTool() {
               {previewUrl && (
                 <img
                   src={previewUrl}
-                  alt="Watermarked result"
+                  alt={copy.previewAlt}
                   className="max-h-[500px] max-w-full object-contain"
                 />
               )}

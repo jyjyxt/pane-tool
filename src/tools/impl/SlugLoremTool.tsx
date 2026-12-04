@@ -6,6 +6,61 @@ import {
   ToolPanel,
   ToolSelect,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const SLUG_LOREM_COPY: Record<
+  LocaleId,
+  {
+    slugEyebrow: string
+    slugTitle: string
+    headlineLabel: string
+    separatorLabel: string
+    sepHyphen: string
+    sepUnderscore: string
+    loremEyebrow: string
+    loremTitle: string
+    paragraphsLabel: string
+    sentencesPerParaLabel: string
+  }
+> = {
+  en: {
+    slugEyebrow: 'URL Friendly',
+    slugTitle: 'Slug Generator',
+    headlineLabel: 'Headline / String',
+    separatorLabel: 'Separator',
+    sepHyphen: 'Hyphen (-)',
+    sepUnderscore: 'Underscore (_)',
+    loremEyebrow: 'Placeholder Copy',
+    loremTitle: 'Editorial Copy Generator',
+    paragraphsLabel: 'Paragraphs (1–8)',
+    sentencesPerParaLabel: 'Sentences / Para (1–6)',
+  },
+  'zh-CN': {
+    slugEyebrow: 'URL 友好',
+    slugTitle: 'Slug 生成器',
+    headlineLabel: '标题 / 字符串',
+    separatorLabel: '分隔符',
+    sepHyphen: '连字符 (-)',
+    sepUnderscore: '下划线 (_)',
+    loremEyebrow: '占位文案',
+    loremTitle: '编辑占位文案生成器',
+    paragraphsLabel: '段落数 (1–8)',
+    sentencesPerParaLabel: '每段句数 (1–6)',
+  },
+  ja: {
+    slugEyebrow: 'URL 向け',
+    slugTitle: 'スラッグ生成',
+    headlineLabel: '見出し / 文字列',
+    separatorLabel: '区切り文字',
+    sepHyphen: 'ハイフン (-)',
+    sepUnderscore: 'アンダースコア (_)',
+    loremEyebrow: 'ダミーテキスト',
+    loremTitle: 'エディトリアル文章生成',
+    paragraphsLabel: '段落数 (1–8)',
+    sentencesPerParaLabel: '1段落の文数 (1–6)',
+  },
+}
 
 const LOREM_SENTENCES = [
   'Precision woodblock registration aligns every color pass to a hairline tolerance.',
@@ -28,6 +83,7 @@ function slugify(input: string, separator: string): string {
 }
 
 export function SlugLoremTool() {
+  const copy = useLocalizedCopy(SLUG_LOREM_COPY)
   const [title, setTitle] = useState('Ukiyo-e Block Registration & Doujin Event Catalog 2026!')
   const [sep, setSep] = useState('-')
   const [paragraphs, setParagraphs] = useState(2)
@@ -53,19 +109,19 @@ export function SlugLoremTool() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow="URL Friendly" title="Slug Generator">
+      <ToolPanel eyebrow={copy.slugEyebrow} title={copy.slugTitle}>
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
-            <ToolField label="Headline / String">
+            <ToolField label={copy.headlineLabel}>
               <ToolInput
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </ToolField>
-            <ToolField label="Separator">
+            <ToolField label={copy.separatorLabel}>
               <ToolSelect value={sep} onChange={(e) => setSep(e.target.value)}>
-                <option value="-">Hyphen (-)</option>
-                <option value="_">Underscore (_)</option>
+                <option value="-">{copy.sepHyphen}</option>
+                <option value="_">{copy.sepUnderscore}</option>
               </ToolSelect>
             </ToolField>
           </div>
@@ -73,10 +129,10 @@ export function SlugLoremTool() {
         </div>
       </ToolPanel>
 
-      <ToolPanel eyebrow="Placeholder Copy" title="Editorial Copy Generator">
+      <ToolPanel eyebrow={copy.loremEyebrow} title={copy.loremTitle}>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-            <ToolField label="Paragraphs (1–8)">
+            <ToolField label={copy.paragraphsLabel}>
               <ToolInput
                 type="number"
                 min={1}
@@ -85,7 +141,7 @@ export function SlugLoremTool() {
                 onChange={(e) => setParagraphs(Number(e.target.value) || 1)}
               />
             </ToolField>
-            <ToolField label="Sentences / Para (1–6)">
+            <ToolField label={copy.sentencesPerParaLabel}>
               <ToolInput
                 type="number"
                 min={1}

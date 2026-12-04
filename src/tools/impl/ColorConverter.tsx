@@ -6,6 +6,77 @@ import {
   ToolInput,
   ToolPanel,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const COLOR_COPY: Record<
+  LocaleId,
+  {
+    pickerEyebrow: string
+    pickerTitle: string
+    invalidColor: string
+    pickColorAria: string
+    hexColorLabel: string
+    presetsLabel: string
+    formatsEyebrow: string
+    formatsTitle: string
+    accessibilityEyebrow: string
+    accessibilityTitle: string
+    withWhiteText: string
+    withBlackText: string
+    aaBadge: (pass: boolean) => string
+    aaaBadge: (pass: boolean) => string
+  }
+> = {
+  en: {
+    pickerEyebrow: 'Color Picker',
+    pickerTitle: 'Swatches & Input',
+    invalidColor: 'Invalid',
+    pickColorAria: 'Pick color',
+    hexColorLabel: 'HEX Color',
+    presetsLabel: 'Theme Pigment Presets',
+    formatsEyebrow: 'Formats',
+    formatsTitle: 'Color Representations',
+    accessibilityEyebrow: 'Accessibility',
+    accessibilityTitle: 'WCAG Contrast Ratios',
+    withWhiteText: 'With White Text (#FFFFFF)',
+    withBlackText: 'With Black Text (#000000)',
+    aaBadge: (pass) => `AA ${pass ? 'PASS' : 'FAIL'}`,
+    aaaBadge: (pass) => `AAA ${pass ? 'PASS' : 'FAIL'}`,
+  },
+  'zh-CN': {
+    pickerEyebrow: '拾色器',
+    pickerTitle: '色板与输入',
+    invalidColor: '无效色值',
+    pickColorAria: '选择颜色',
+    hexColorLabel: 'HEX 色值',
+    presetsLabel: '主题颜料预设',
+    formatsEyebrow: '格式',
+    formatsTitle: '色彩表示',
+    accessibilityEyebrow: '无障碍',
+    accessibilityTitle: 'WCAG 对比度',
+    withWhiteText: '搭配白色文字 (#FFFFFF)',
+    withBlackText: '搭配黑色文字 (#000000)',
+    aaBadge: (pass) => `AA ${pass ? '通过' : '未通过'}`,
+    aaaBadge: (pass) => `AAA ${pass ? '通过' : '未通过'}`,
+  },
+  ja: {
+    pickerEyebrow: 'カラーピッカー',
+    pickerTitle: 'スウォッチと入力',
+    invalidColor: '無効',
+    pickColorAria: '色を選択',
+    hexColorLabel: 'HEX カラー',
+    presetsLabel: 'テーマ顔料プリセット',
+    formatsEyebrow: 'フォーマット',
+    formatsTitle: 'カラー表記',
+    accessibilityEyebrow: 'アクセシビリティ',
+    accessibilityTitle: 'WCAG コントラスト比',
+    withWhiteText: '白文字との組み合わせ (#FFFFFF)',
+    withBlackText: '黒文字との組み合わせ (#000000)',
+    aaBadge: (pass) => `AA ${pass ? '合格' : '不合格'}`,
+    aaaBadge: (pass) => `AAA ${pass ? '合格' : '不合格'}`,
+  },
+}
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const clean = hex.trim().replace(/^#/, '')
@@ -87,6 +158,7 @@ function contrastRatio(l1: number, l2: number): number {
 const PRESETS = ['#A83A26', '#1D354F', '#E5DAC5', '#244078', '#A63429', '#2C5E3B']
 
 export function ColorConverter() {
+  const copy = useLocalizedCopy(COLOR_COPY)
   const [hex, setHex] = useState('#A83A26')
 
   const data = useMemo(() => {
@@ -113,7 +185,7 @@ export function ColorConverter() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow="Color Picker" title="Swatches & Input">
+      <ToolPanel eyebrow={copy.pickerEyebrow} title={copy.pickerTitle}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[160px_1fr]">
           <div
             className="flex h-32 flex-col justify-between border border-[var(--pt-border)] p-3"
@@ -128,19 +200,19 @@ export function ColorConverter() {
                 color: data && data.onWhite > data.onBlack ? '#ffffff' : '#111111',
               }}
             >
-              {data?.hex ?? 'Invalid'}
+              {data?.hex ?? copy.invalidColor}
             </span>
             <input
               type="color"
               value={data?.hex ?? '#a83a26'}
               onChange={(e) => setHex(e.target.value.toUpperCase())}
               className="h-8 w-full cursor-pointer border border-black/30 bg-transparent"
-              aria-label="Pick color"
+              aria-label={copy.pickColorAria}
             />
           </div>
 
           <div className="space-y-3">
-            <ToolField label="HEX Color">
+            <ToolField label={copy.hexColorLabel}>
               <ToolInput
                 value={hex}
                 onChange={(e) => setHex(e.target.value)}
@@ -149,7 +221,7 @@ export function ColorConverter() {
             </ToolField>
 
             <div>
-              <div className="pt-label mb-1.5">Theme Pigment Presets</div>
+              <div className="pt-label mb-1.5">{copy.presetsLabel}</div>
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((p) => (
                   <button
@@ -173,7 +245,7 @@ export function ColorConverter() {
 
       {data && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ToolPanel eyebrow="Formats" title="Color Representations">
+          <ToolPanel eyebrow={copy.formatsEyebrow} title={copy.formatsTitle}>
             <div className="space-y-2.5">
               {[
                 ['HEX', data.hex],
@@ -195,14 +267,17 @@ export function ColorConverter() {
             </div>
           </ToolPanel>
 
-          <ToolPanel eyebrow="Accessibility" title="WCAG Contrast Ratios">
+          <ToolPanel
+            eyebrow={copy.accessibilityEyebrow}
+            title={copy.accessibilityTitle}
+          >
             <div className="space-y-3">
               {[
-                { label: 'With White Text (#FFFFFF)', ratio: data.onWhite, fg: '#FFFFFF' },
-                { label: 'With Black Text (#000000)', ratio: data.onBlack, fg: '#000000' },
+                { label: copy.withWhiteText, ratio: data.onWhite, fg: '#FFFFFF' },
+                { label: copy.withBlackText, ratio: data.onBlack, fg: '#000000' },
               ].map((item) => (
                 <div
-                  key={item.label}
+                  key={item.fg}
                   className="flex items-center justify-between border border-[var(--pt-border)] p-3.5"
                   style={{
                     backgroundColor: data.hex,
@@ -218,10 +293,10 @@ export function ColorConverter() {
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <ToolBadge tone={item.ratio >= 4.5 ? 'success' : 'danger'}>
-                      AA {item.ratio >= 4.5 ? 'PASS' : 'FAIL'}
+                      {copy.aaBadge(item.ratio >= 4.5)}
                     </ToolBadge>
                     <ToolBadge tone={item.ratio >= 7 ? 'success' : 'neutral'}>
-                      AAA {item.ratio >= 7 ? 'PASS' : 'FAIL'}
+                      {copy.aaaBadge(item.ratio >= 7)}
                     </ToolBadge>
                   </div>
                 </div>

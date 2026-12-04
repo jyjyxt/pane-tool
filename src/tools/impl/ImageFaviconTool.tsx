@@ -9,6 +9,8 @@ import {
   ToolPanel,
   ToolSelect,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   canvasToBlob,
@@ -21,13 +23,156 @@ import {
 import type { LoadedImage } from '#/tools/image/imageUtils'
 
 const ICON_SIZES = [
-  { size: 16, name: 'favicon-16x16.png', role: 'Browser Tab' },
-  { size: 32, name: 'favicon-32x32.png', role: 'Retina Tab' },
-  { size: 48, name: 'favicon-48x48.png', role: 'Desktop / ICO' },
-  { size: 180, name: 'apple-touch-icon.png', role: 'Apple Touch' },
-  { size: 192, name: 'android-chrome-192x192.png', role: 'PWA Icon' },
-  { size: 512, name: 'android-chrome-512x512.png', role: 'PWA Splash' },
+  { size: 16, name: 'favicon-16x16.png' },
+  { size: 32, name: 'favicon-32x32.png' },
+  { size: 48, name: 'favicon-48x48.png' },
+  { size: 180, name: 'apple-touch-icon.png' },
+  { size: 192, name: 'android-chrome-192x192.png' },
+  { size: 512, name: 'android-chrome-512x512.png' },
 ] as const
+
+type IconSizeValue = (typeof ICON_SIZES)[number]['size']
+
+interface ImageFaviconCopy {
+  iconRoles: Record<IconSizeValue, string>
+  designerEyebrow: string
+  designerTitle: string
+  textEmojiTab: string
+  imageUploadTab: string
+  dropzoneTitle: string
+  dropzoneSubtitle: string
+  glyphLabel: string
+  glyphPlaceholder: string
+  typographyLabel: string
+  fontSerif: string
+  fontSans: string
+  fontMono: string
+  backgroundLabel: string
+  foregroundLabel: string
+  cornerRadiusLabel: (pct: number) => string
+  paddingLabel: (pct: number) => string
+  bundleEyebrow: string
+  bundleTitle: string
+  downloadIco: string
+  downloadIcoWithSize: (size: string) => string
+  tabPreviewAlt: string
+  tabPreviewTitle: string
+  icoBadge: string
+  htmlEyebrow: string
+  htmlTitle: string
+  htmlBadge: string
+}
+
+const IMAGE_FAVICON_COPY: Record<LocaleId, ImageFaviconCopy> = {
+  en: {
+    iconRoles: {
+      16: 'Browser Tab',
+      32: 'Retina Tab',
+      48: 'Desktop / ICO',
+      180: 'Apple Touch',
+      192: 'PWA Icon',
+      512: 'PWA Splash',
+    },
+    designerEyebrow: 'Icon Source',
+    designerTitle: 'Favicon Designer',
+    textEmojiTab: 'Text / Emoji',
+    imageUploadTab: 'Image Upload',
+    dropzoneTitle: 'Drop logo or square icon',
+    dropzoneSubtitle: 'PNG, SVG, WebP, or JPEG',
+    glyphLabel: 'Letters or Emoji (1–3 chars)',
+    glyphPlaceholder: 'PT or 🚀',
+    typographyLabel: 'Typography',
+    fontSerif: 'Editorial Serif',
+    fontSans: 'Geometric Sans',
+    fontMono: 'Monospace',
+    backgroundLabel: 'Background',
+    foregroundLabel: 'Foreground',
+    cornerRadiusLabel: (pct) => `Corner Radius: ${pct}%`,
+    paddingLabel: (pct) => `Padding: ${pct}%`,
+    bundleEyebrow: 'Multi-Resolution Bundle',
+    bundleTitle: 'Generated Favicons & App Icons',
+    downloadIco: 'Download favicon.ico',
+    downloadIcoWithSize: (size) => `Download favicon.ico (${size})`,
+    tabPreviewAlt: 'Browser tab preview',
+    tabPreviewTitle: 'PaneTool — Browser Tab Preview',
+    icoBadge: '16 + 32 + 48 ICO',
+    htmlEyebrow: 'HTML Head',
+    htmlTitle: 'Ready-to-Paste Markup',
+    htmlBadge: 'Standard & Apple Touch',
+  },
+  'zh-CN': {
+    iconRoles: {
+      16: '浏览器标签',
+      32: '高清标签',
+      48: '桌面 / ICO',
+      180: 'Apple Touch',
+      192: 'PWA 图标',
+      512: 'PWA 启动图',
+    },
+    designerEyebrow: '图标来源',
+    designerTitle: 'Favicon 图标设计器',
+    textEmojiTab: '文字 / Emoji',
+    imageUploadTab: '上传图片',
+    dropzoneTitle: '拖放 Logo 或方形图标',
+    dropzoneSubtitle: '支持 PNG、SVG、WebP 或 JPEG',
+    glyphLabel: '字母或 Emoji（1–3 个字符）',
+    glyphPlaceholder: 'PT 或 🚀',
+    typographyLabel: '字体风格',
+    fontSerif: '报刊衬线体 (Serif)',
+    fontSans: '几何无衬线 (Sans)',
+    fontMono: '等宽字体 (Monospace)',
+    backgroundLabel: '背景色',
+    foregroundLabel: '前景色',
+    cornerRadiusLabel: (pct) => `圆角半径：${pct}%`,
+    paddingLabel: (pct) => `内边距：${pct}%`,
+    bundleEyebrow: '多分辨率图标包',
+    bundleTitle: '已生成的 Favicon 与应用图标',
+    downloadIco: '下载 favicon.ico',
+    downloadIcoWithSize: (size) => `下载 favicon.ico (${size})`,
+    tabPreviewAlt: '浏览器标签页预览',
+    tabPreviewTitle: 'PaneTool —— 浏览器标签页预览',
+    icoBadge: '16 + 32 + 48 ICO',
+    htmlEyebrow: 'HTML Head 标签',
+    htmlTitle: '可直接粘贴的标记代码',
+    htmlBadge: '标准图标与 Apple Touch',
+  },
+  ja: {
+    iconRoles: {
+      16: 'ブラウザタブ',
+      32: 'Retina タブ',
+      48: 'デスクトップ / ICO',
+      180: 'Apple Touch',
+      192: 'PWA アイコン',
+      512: 'PWA スプラッシュ',
+    },
+    designerEyebrow: 'アイコンソース',
+    designerTitle: 'Favicon デザイナー',
+    textEmojiTab: 'テキスト / 絵文字',
+    imageUploadTab: '画像アップロード',
+    dropzoneTitle: 'ロゴまたは正方形アイコンをドロップ',
+    dropzoneSubtitle: 'PNG・SVG・WebP・JPEG 対応',
+    glyphLabel: '文字または絵文字（1〜3 文字）',
+    glyphPlaceholder: 'PT または 🚀',
+    typographyLabel: '書体スタイル',
+    fontSerif: 'エディトリアル明朝 (Serif)',
+    fontSans: 'ジオメトリック・サンセリフ',
+    fontMono: '等幅フォント (Monospace)',
+    backgroundLabel: '背景色',
+    foregroundLabel: '文字色',
+    cornerRadiusLabel: (pct) => `角丸半径：${pct}%`,
+    paddingLabel: (pct) => `余白パディング：${pct}%`,
+    bundleEyebrow: 'マルチ解像度バンドル',
+    bundleTitle: '生成された Favicon & アプリアイコン',
+    downloadIco: 'favicon.ico をダウンロード',
+    downloadIcoWithSize: (size) => `favicon.ico をダウンロード (${size})`,
+    tabPreviewAlt: 'ブラウザタブプレビュー',
+    tabPreviewTitle: 'PaneTool — ブラウザタブプレビュー',
+    icoBadge: '16 + 32 + 48 ICO',
+    htmlEyebrow: 'HTML Head',
+    htmlTitle: 'コピペ用マークアップ',
+    htmlBadge: '標準 & Apple Touch 対応',
+  },
+}
 
 function renderIconCanvas(
   size: number,
@@ -94,6 +239,7 @@ function renderIconCanvas(
 }
 
 export function ImageFaviconTool() {
+  const copy = useLocalizedCopy(IMAGE_FAVICON_COPY)
   const [mode, setMode] = useState<'text' | 'image'>('text')
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [glyph, setGlyph] = useState('PT')
@@ -174,7 +320,7 @@ export function ImageFaviconTool() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
-        <ToolPanel eyebrow="Icon Source" title="Favicon Designer">
+        <ToolPanel eyebrow={copy.designerEyebrow} title={copy.designerTitle}>
           <div className="space-y-4">
             <div className="flex gap-1.5">
               <button
@@ -183,7 +329,7 @@ export function ImageFaviconTool() {
                 onClick={() => setMode('text')}
                 className="pt-tab flex-1 cursor-pointer px-3 py-1.5 text-xs"
               >
-                Text / Emoji
+                {copy.textEmojiTab}
               </button>
               <button
                 type="button"
@@ -191,7 +337,7 @@ export function ImageFaviconTool() {
                 onClick={() => setMode('image')}
                 className="pt-tab flex-1 cursor-pointer px-3 py-1.5 text-xs"
               >
-                Image Upload
+                {copy.imageUploadTab}
               </button>
             </div>
 
@@ -201,8 +347,8 @@ export function ImageFaviconTool() {
                 sampleVariant="emblem"
                 compact={Boolean(source)}
                 currentImage={source}
-                title="Drop logo or square icon"
-                subtitle="PNG, SVG, WebP, or JPEG"
+                title={copy.dropzoneTitle}
+                subtitle={copy.dropzoneSubtitle}
                 onClear={() => {
                   setSource((prev) => {
                     revokeLoadedImage(prev)
@@ -212,12 +358,12 @@ export function ImageFaviconTool() {
               />
             ) : (
               <>
-                <ToolField label="Letters or Emoji (1–3 chars)">
+                <ToolField label={copy.glyphLabel}>
                   <ToolInput
                     value={glyph}
                     maxLength={4}
                     onChange={(e) => setGlyph(e.target.value)}
-                    placeholder="PT or 🚀"
+                    placeholder={copy.glyphPlaceholder}
                   />
                 </ToolField>
 
@@ -234,27 +380,28 @@ export function ImageFaviconTool() {
                   ))}
                 </div>
 
-                <ToolField label="Typography">
+                <ToolField label={copy.typographyLabel}>
                   <ToolSelect
                     value={fontStyle}
                     onChange={(e) =>
                       setFontStyle(e.target.value as 'serif' | 'sans' | 'mono')
                     }
                   >
-                    <option value="serif">Editorial Serif</option>
-                    <option value="sans">Geometric Sans</option>
-                    <option value="mono">Monospace</option>
+                    <option value="serif">{copy.fontSerif}</option>
+                    <option value="sans">{copy.fontSans}</option>
+                    <option value="mono">{copy.fontMono}</option>
                   </ToolSelect>
                 </ToolField>
               </>
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <ToolField label="Background">
+              <ToolField label={copy.backgroundLabel}>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
                     value={bg}
+                    aria-label={copy.backgroundLabel}
                     onChange={(e) => setBg(e.target.value)}
                     className="h-9 w-10 cursor-pointer border border-[var(--pt-border)]"
                   />
@@ -263,11 +410,12 @@ export function ImageFaviconTool() {
               </ToolField>
 
               {mode === 'text' && (
-                <ToolField label="Foreground">
+                <ToolField label={copy.foregroundLabel}>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="color"
                       value={fg}
+                      aria-label={copy.foregroundLabel}
                       onChange={(e) => setFg(e.target.value)}
                       className="h-9 w-10 cursor-pointer border border-[var(--pt-border)]"
                     />
@@ -278,23 +426,25 @@ export function ImageFaviconTool() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <ToolField label={`Corner Radius: ${radiusPct}%`}>
+              <ToolField label={copy.cornerRadiusLabel(radiusPct)}>
                 <input
                   type="range"
                   min={0}
                   max={50}
                   value={radiusPct}
+                  aria-label={copy.cornerRadiusLabel(radiusPct)}
                   onChange={(e) => setRadiusPct(Number(e.target.value))}
                   className="w-full accent-[var(--pt-accent)]"
                 />
               </ToolField>
 
-              <ToolField label={`Padding: ${paddingPct}%`}>
+              <ToolField label={copy.paddingLabel(paddingPct)}>
                 <input
                   type="range"
                   min={0}
                   max={30}
                   value={paddingPct}
+                  aria-label={copy.paddingLabel(paddingPct)}
                   onChange={(e) => setPaddingPct(Number(e.target.value))}
                   className="w-full accent-[var(--pt-accent)]"
                 />
@@ -305,8 +455,8 @@ export function ImageFaviconTool() {
 
         <div className="space-y-4">
           <ToolPanel
-            eyebrow="Multi-Resolution Bundle"
-            title="Generated Favicons & App Icons"
+            eyebrow={copy.bundleEyebrow}
+            title={copy.bundleTitle}
             actions={
               <ToolButton
                 variant="primary"
@@ -316,7 +466,9 @@ export function ImageFaviconTool() {
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>
-                  Download favicon.ico {icoBlob ? `(${formatBytes(icoBlob.size)})` : ''}
+                  {icoBlob
+                    ? copy.downloadIcoWithSize(formatBytes(icoBlob.size))
+                    : copy.downloadIco}
                 </span>
               </ToolButton>
             }
@@ -325,15 +477,15 @@ export function ImageFaviconTool() {
               {previews[32] && (
                 <img
                   src={previews[32]}
-                  alt="Browser tab preview"
+                  alt={copy.tabPreviewAlt}
                   className="h-5 w-5"
                 />
               )}
               <span className="truncate text-xs font-semibold text-[var(--pt-ink)]">
-                PaneTool — Browser Tab Preview
+                {copy.tabPreviewTitle}
               </span>
               <ToolBadge tone="accent" className="ml-auto">
-                16 + 32 + 48 ICO
+                {copy.icoBadge}
               </ToolBadge>
             </div>
 
@@ -348,7 +500,7 @@ export function ImageFaviconTool() {
                       {item.size}×{item.size}
                     </span>
                     <span className="text-[10px] text-[var(--pt-ink-muted)]">
-                      {item.role}
+                      {copy.iconRoles[item.size]}
                     </span>
                   </div>
 
@@ -380,12 +532,12 @@ export function ImageFaviconTool() {
           </ToolPanel>
 
           <ToolPanel
-            eyebrow="HTML Head"
-            title="Ready-to-Paste Markup"
+            eyebrow={copy.htmlEyebrow}
+            title={copy.htmlTitle}
             actions={
               <span className="inline-flex items-center gap-1 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
                 <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
-                Standard & Apple Touch
+                {copy.htmlBadge}
               </span>
             }
           >

@@ -6,6 +6,8 @@ import {
   ToolInput,
   ToolPanel,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 
 interface PermGroup {
   r: boolean
@@ -29,14 +31,95 @@ function octalToGroup(digit: number): PermGroup {
   }
 }
 
-const PRESETS = [
-  { label: '755 (Executable / Dir)', code: '755' },
-  { label: '644 (Standard File)', code: '644' },
-  { label: '600 (SSH Key)', code: '600' },
-  { label: '777 (All Open)', code: '777' },
-]
+const PRESET_CODES = ['755', '644', '600', '777'] as const
+type ChmodPresetCode = (typeof PRESET_CODES)[number]
+
+const CHMOD_COPY: Record<
+  LocaleId,
+  {
+    presets: Record<ChmodPresetCode, string>
+    matrixEyebrow: string
+    matrixTitle: string
+    ownerTitle: string
+    groupTitle: string
+    publicTitle: string
+    permRead: string
+    permWrite: string
+    permExecute: string
+    octalMode: string
+    symbolicMode: string
+    targetPath: string
+    cliEyebrow: string
+    cliTitle: string
+  }
+> = {
+  en: {
+    presets: {
+      '755': '755 (Executable / Dir)',
+      '644': '644 (Standard File)',
+      '600': '600 (SSH Key)',
+      '777': '777 (All Open)',
+    },
+    matrixEyebrow: 'POSIX Matrix',
+    matrixTitle: 'Unix Permission Builder',
+    ownerTitle: 'Owner (u)',
+    groupTitle: 'Group (g)',
+    publicTitle: 'Public (o)',
+    permRead: 'Read (4)',
+    permWrite: 'Write (2)',
+    permExecute: 'Execute (1)',
+    octalMode: 'Octal Mode',
+    symbolicMode: 'Symbolic Mode',
+    targetPath: 'Target Path',
+    cliEyebrow: 'CLI Ready',
+    cliTitle: 'Shell Command',
+  },
+  'zh-CN': {
+    presets: {
+      '755': '755（可执行文件 / 目录）',
+      '644': '644（标准文件）',
+      '600': '600（SSH 密钥）',
+      '777': '777（完全开放）',
+    },
+    matrixEyebrow: 'POSIX 权限矩阵',
+    matrixTitle: 'Unix 权限计算器',
+    ownerTitle: '所有者 (u)',
+    groupTitle: '所属组 (g)',
+    publicTitle: '其他用户 (o)',
+    permRead: '读取 r (4)',
+    permWrite: '写入 w (2)',
+    permExecute: '执行 x (1)',
+    octalMode: '八进制模式',
+    symbolicMode: '符号模式',
+    targetPath: '目标路径',
+    cliEyebrow: '可直接执行',
+    cliTitle: 'Shell 命令',
+  },
+  ja: {
+    presets: {
+      '755': '755（実行ファイル / ディレクトリ）',
+      '644': '644（標準ファイル）',
+      '600': '600（SSH 鍵）',
+      '777': '777（全権限付与）',
+    },
+    matrixEyebrow: 'POSIX 権限マトリクス',
+    matrixTitle: 'Unix パーミッションビルダー',
+    ownerTitle: '所有者 (u)',
+    groupTitle: 'グループ (g)',
+    publicTitle: 'その他 (o)',
+    permRead: '読み取り r (4)',
+    permWrite: '書き込み w (2)',
+    permExecute: '実行 x (1)',
+    octalMode: '8進数モード',
+    symbolicMode: '記号表記',
+    targetPath: '対象パス',
+    cliEyebrow: 'CLI コマンド',
+    cliTitle: 'シェルコマンド',
+  },
+}
 
 export function ChmodCalculator() {
+  const copy = useLocalizedCopy(CHMOD_COPY)
   const [owner, setOwner] = useState<PermGroup>({ r: true, w: true, x: true })
   const [group, setGroup] = useState<PermGroup>({ r: true, w: false, x: true })
   const [pub, setPub] = useState<PermGroup>({ r: true, w: false, x: true })
@@ -56,28 +139,29 @@ export function ChmodCalculator() {
   }
 
   const rows: Array<{
+    id: string
     title: string
     state: PermGroup
     setter: React.Dispatch<React.SetStateAction<PermGroup>>
   }> = [
-    { title: 'Owner (u)', state: owner, setter: setOwner },
-    { title: 'Group (g)', state: group, setter: setGroup },
-    { title: 'Public (o)', state: pub, setter: setPub },
+    { id: 'owner', title: copy.ownerTitle, state: owner, setter: setOwner },
+    { id: 'group', title: copy.groupTitle, state: group, setter: setGroup },
+    { id: 'public', title: copy.publicTitle, state: pub, setter: setPub },
   ]
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow="POSIX Matrix" title="Unix Permission Builder">
+      <ToolPanel eyebrow={copy.matrixEyebrow} title={copy.matrixTitle}>
         <div className="space-y-4">
           <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => (
+            {PRESET_CODES.map((code) => (
               <button
-                key={p.code}
+                key={code}
                 type="button"
-                onClick={() => applyOctal(p.code)}
+                onClick={() => applyOctal(code)}
                 className="pt-chip px-2.5 py-1"
               >
-                {p.label}
+                {copy.presets[code]}
               </button>
             ))}
           </div>
@@ -85,7 +169,7 @@ export function ChmodCalculator() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {rows.map((row) => (
               <div
-                key={row.title}
+                key={row.id}
                 className="pt-row-card p-3.5"
               >
                 <div className="mb-2.5 flex items-center justify-between border-b border-[var(--pt-border-subtle)] pb-1.5">
@@ -97,9 +181,9 @@ export function ChmodCalculator() {
                 <div className="space-y-2">
                   {(
                     [
-                      ['r', 'Read (4)'],
-                      ['w', 'Write (2)'],
-                      ['x', 'Execute (1)'],
+                      ['r', copy.permRead],
+                      ['w', copy.permWrite],
+                      ['x', copy.permExecute],
                     ] as const
                   ).map(([key, label]) => (
                     <label
@@ -123,9 +207,9 @@ export function ChmodCalculator() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatTile label="Octal Mode" value={octal} />
-            <StatTile label="Symbolic Mode" value={symbolic} />
-            <ToolField label="Target Path">
+            <StatTile label={copy.octalMode} value={octal} />
+            <StatTile label={copy.symbolicMode} value={symbolic} />
+            <ToolField label={copy.targetPath}>
               <ToolInput
                 value={filename}
                 onChange={(e) => setFilename(e.target.value)}
@@ -135,7 +219,7 @@ export function ChmodCalculator() {
         </div>
       </ToolPanel>
 
-      <ToolPanel eyebrow="CLI Ready" title="Shell Command">
+      <ToolPanel eyebrow={copy.cliEyebrow} title={copy.cliTitle}>
         <div className="pt-code-output flex items-center justify-between gap-2 px-3.5 py-3">
           <code className="pt-mono text-sm font-bold text-[var(--pt-ink)]">
             {command}

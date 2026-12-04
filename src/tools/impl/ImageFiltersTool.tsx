@@ -6,6 +6,8 @@ import {
   ToolPanel,
   ToolSelect,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -41,33 +43,201 @@ const DEFAULT_FILTERS: FilterState = {
   vignette: 0,
 }
 
-const PRESETS: Array<{ name: string; values: Partial<FilterState> }> = [
-  { name: 'Original', values: {} },
+type PresetId =
+  | 'original'
+  | 'ukiyoWarm'
+  | 'noirBw'
+  | 'vintageFilm'
+  | 'crispPunch'
+  | 'coolMatte'
+  | 'negative'
+
+const PRESETS: Array<{ id: PresetId; values: Partial<FilterState> }> = [
+  { id: 'original', values: {} },
   {
-    name: 'Ukiyo Warm',
+    id: 'ukiyoWarm',
     values: { contrast: 108, saturate: 118, sepia: 22, vignette: 25 },
   },
   {
-    name: 'Noir B&W',
+    id: 'noirBw',
     values: { grayscale: 100, contrast: 132, brightness: 96, vignette: 35 },
   },
   {
-    name: 'Vintage Film',
+    id: 'vintageFilm',
     values: { contrast: 92, saturate: 82, sepia: 38, brightness: 105, vignette: 30 },
   },
   {
-    name: 'Crisp Punch',
+    id: 'crispPunch',
     values: { contrast: 122, saturate: 128, brightness: 102 },
   },
   {
-    name: 'Cool Matte',
+    id: 'coolMatte',
     values: { hue: 190, saturate: 75, contrast: 95, brightness: 104 },
   },
   {
-    name: 'Negative',
+    id: 'negative',
     values: { invert: 100 },
   },
 ]
+
+const SLIDER_CONFIGS: Array<{
+  key: keyof FilterState
+  min: number
+  max: number
+  unit: string
+}> = [
+  { key: 'brightness', min: 20, max: 200, unit: '%' },
+  { key: 'contrast', min: 20, max: 200, unit: '%' },
+  { key: 'saturate', min: 0, max: 250, unit: '%' },
+  { key: 'hue', min: -180, max: 180, unit: '°' },
+  { key: 'grayscale', min: 0, max: 100, unit: '%' },
+  { key: 'sepia', min: 0, max: 100, unit: '%' },
+  { key: 'invert', min: 0, max: 100, unit: '%' },
+  { key: 'blur', min: 0, max: 20, unit: 'px' },
+  { key: 'vignette', min: 0, max: 100, unit: '%' },
+]
+
+interface ImageFiltersCopy {
+  presets: Record<PresetId, string>
+  sliders: Record<keyof FilterState, string>
+  controlsEyebrow: string
+  controlsTitle: string
+  reset: string
+  quickPresets: string
+  outputFormat: string
+  formatPng: string
+  formatWebp: string
+  formatJpeg: string
+  previewEyebrow: string
+  previewOriginalTitle: string
+  previewFilteredTitle: string
+  viewingOriginal: string
+  compareOriginal: string
+  save: string
+  saveWithSize: (size: string) => string
+  originalPreviewAlt: string
+  filteredPreviewAlt: string
+}
+
+const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
+  en: {
+    presets: {
+      original: 'Original',
+      ukiyoWarm: 'Ukiyo Warm',
+      noirBw: 'Noir B&W',
+      vintageFilm: 'Vintage Film',
+      crispPunch: 'Crisp Punch',
+      coolMatte: 'Cool Matte',
+      negative: 'Negative',
+    },
+    sliders: {
+      brightness: 'Brightness',
+      contrast: 'Contrast',
+      saturate: 'Saturation',
+      hue: 'Hue Rotate',
+      grayscale: 'Grayscale',
+      sepia: 'Sepia',
+      invert: 'Invert',
+      blur: 'Blur',
+      vignette: 'Vignette',
+    },
+    controlsEyebrow: 'Tone & Color',
+    controlsTitle: 'Adjustments & Presets',
+    reset: 'Reset',
+    quickPresets: 'Quick Presets',
+    outputFormat: 'Output Format',
+    formatPng: 'PNG (Lossless)',
+    formatWebp: 'WebP (92%)',
+    formatJpeg: 'JPEG (92%)',
+    previewEyebrow: 'Canvas Preview',
+    previewOriginalTitle: 'Original Image',
+    previewFilteredTitle: 'Filtered Result',
+    viewingOriginal: 'Viewing Original',
+    compareOriginal: 'Compare Original',
+    save: 'Save',
+    saveWithSize: (size) => `Save (${size})`,
+    originalPreviewAlt: 'Original preview',
+    filteredPreviewAlt: 'Filtered preview',
+  },
+  'zh-CN': {
+    presets: {
+      original: '原图',
+      ukiyoWarm: '浮世暖调',
+      noirBw: '黑白胶片',
+      vintageFilm: '复古胶卷',
+      crispPunch: '通透鲜明',
+      coolMatte: '冷调哑光',
+      negative: '负片反色',
+    },
+    sliders: {
+      brightness: '亮度',
+      contrast: '对比度',
+      saturate: '饱和度',
+      hue: '色相旋转',
+      grayscale: '黑白灰度',
+      sepia: '复古棕褐',
+      invert: '颜色反转',
+      blur: '模糊',
+      vignette: '暗角',
+    },
+    controlsEyebrow: '色调与色彩',
+    controlsTitle: '调节参数与预设',
+    reset: '重置',
+    quickPresets: '快捷预设',
+    outputFormat: '输出格式',
+    formatPng: 'PNG（无损）',
+    formatWebp: 'WebP（92%）',
+    formatJpeg: 'JPEG（92%）',
+    previewEyebrow: '画布预览',
+    previewOriginalTitle: '原始图片',
+    previewFilteredTitle: '滤镜效果',
+    viewingOriginal: '正在查看原图',
+    compareOriginal: '对比原图',
+    save: '保存',
+    saveWithSize: (size) => `保存 (${size})`,
+    originalPreviewAlt: '原图预览',
+    filteredPreviewAlt: '滤镜预览',
+  },
+  ja: {
+    presets: {
+      original: 'オリジナル',
+      ukiyoWarm: '浮世ウォーム',
+      noirBw: 'ノワール白黒',
+      vintageFilm: 'ヴィンテージ',
+      crispPunch: '鮮明コントラスト',
+      coolMatte: 'クールマット',
+      negative: 'ネガ反転',
+    },
+    sliders: {
+      brightness: '明るさ',
+      contrast: 'コントラスト',
+      saturate: '彩度',
+      hue: '色相回転',
+      grayscale: 'グレースケール',
+      sepia: 'セピア',
+      invert: '階調反転',
+      blur: 'ぼかし',
+      vignette: '周辺減光',
+    },
+    controlsEyebrow: '色調・カラー',
+    controlsTitle: '調整とプリセット',
+    reset: 'リセット',
+    quickPresets: 'クイックプリセット',
+    outputFormat: '出力形式',
+    formatPng: 'PNG（可逆圧縮）',
+    formatWebp: 'WebP（92%）',
+    formatJpeg: 'JPEG（92%）',
+    previewEyebrow: 'キャンバスプレビュー',
+    previewOriginalTitle: '元画像',
+    previewFilteredTitle: 'フィルター適用後',
+    viewingOriginal: '元画像を表示中',
+    compareOriginal: '元画像と比較',
+    save: '保存',
+    saveWithSize: (size) => `保存 (${size})`,
+    originalPreviewAlt: '元画像プレビュー',
+    filteredPreviewAlt: 'フィルタープレビュー',
+  },
+}
 
 function buildCssFilter(f: FilterState): string {
   return [
@@ -83,6 +253,7 @@ function buildCssFilter(f: FilterState): string {
 }
 
 export function ImageFiltersTool() {
+  const copy = useLocalizedCopy(IMAGE_FILTERS_COPY)
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
   const [showOriginal, setShowOriginal] = useState(false)
@@ -163,24 +334,6 @@ export function ImageFiltersTool() {
     downloadBlob(outBlob, `${base}-filtered.${ext}`)
   }
 
-  const sliders: Array<{
-    key: keyof FilterState
-    label: string
-    min: number
-    max: number
-    unit: string
-  }> = [
-    { key: 'brightness', label: 'Brightness', min: 20, max: 200, unit: '%' },
-    { key: 'contrast', label: 'Contrast', min: 20, max: 200, unit: '%' },
-    { key: 'saturate', label: 'Saturation', min: 0, max: 250, unit: '%' },
-    { key: 'hue', label: 'Hue Rotate', min: -180, max: 180, unit: '°' },
-    { key: 'grayscale', label: 'Grayscale', min: 0, max: 100, unit: '%' },
-    { key: 'sepia', label: 'Sepia', min: 0, max: 100, unit: '%' },
-    { key: 'invert', label: 'Invert', min: 0, max: 100, unit: '%' },
-    { key: 'blur', label: 'Blur', min: 0, max: 20, unit: 'px' },
-    { key: 'vignette', label: 'Vignette', min: 0, max: 100, unit: '%' },
-  ]
-
   return (
     <div className="space-y-4">
       <ImageDropzone
@@ -198,8 +351,8 @@ export function ImageFiltersTool() {
       {source && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
           <ToolPanel
-            eyebrow="Tone & Color"
-            title="Adjustments & Presets"
+            eyebrow={copy.controlsEyebrow}
+            title={copy.controlsTitle}
             actions={
               <ToolButton
                 variant="ghost"
@@ -207,32 +360,32 @@ export function ImageFiltersTool() {
                 onClick={() => setFilters(DEFAULT_FILTERS)}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
+                <span>{copy.reset}</span>
               </ToolButton>
             }
           >
             <div className="space-y-4">
               <div>
-                <div className="pt-label mb-1.5">Quick Presets</div>
+                <div className="pt-label mb-1.5">{copy.quickPresets}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {PRESETS.map((p) => (
                     <button
-                      key={p.name}
+                      key={p.id}
                       type="button"
                       onClick={() => setFilters({ ...DEFAULT_FILTERS, ...p.values })}
                       className="pt-chip px-2.5 py-1 text-[11px]"
                     >
-                      {p.name}
+                      {copy.presets[p.id]}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                {sliders.map((s) => (
+                {SLIDER_CONFIGS.map((s) => (
                   <div key={s.key} className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="pt-label">{s.label}</span>
+                      <span className="pt-label">{copy.sliders[s.key]}</span>
                       <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
                         {filters[s.key]}
                         {s.unit}
@@ -243,6 +396,7 @@ export function ImageFiltersTool() {
                       min={s.min}
                       max={s.max}
                       value={filters[s.key]}
+                      aria-label={copy.sliders[s.key]}
                       onChange={(e) => update(s.key, Number(e.target.value))}
                       className="w-full accent-[var(--pt-accent)]"
                     />
@@ -250,24 +404,24 @@ export function ImageFiltersTool() {
                 ))}
               </div>
 
-              <ToolField label="Output Format">
+              <ToolField label={copy.outputFormat}>
                 <ToolSelect
                   value={format}
                   onChange={(e) =>
                     setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
                   }
                 >
-                  <option value="image/png">PNG (Lossless)</option>
-                  <option value="image/webp">WebP (92%)</option>
-                  <option value="image/jpeg">JPEG (92%)</option>
+                  <option value="image/png">{copy.formatPng}</option>
+                  <option value="image/webp">{copy.formatWebp}</option>
+                  <option value="image/jpeg">{copy.formatJpeg}</option>
                 </ToolSelect>
               </ToolField>
             </div>
           </ToolPanel>
 
           <ToolPanel
-            eyebrow="Canvas Preview"
-            title={showOriginal ? 'Original Image' : 'Filtered Result'}
+            eyebrow={copy.previewEyebrow}
+            title={showOriginal ? copy.previewOriginalTitle : copy.previewFilteredTitle}
             actions={
               <div className="flex items-center gap-2">
                 <ToolButton
@@ -276,7 +430,7 @@ export function ImageFiltersTool() {
                   onClick={() => setShowOriginal((v) => !v)}
                 >
                   <Eye className="h-3.5 w-3.5" />
-                  <span>{showOriginal ? 'Viewing Original' : 'Compare Original'}</span>
+                  <span>{showOriginal ? copy.viewingOriginal : copy.compareOriginal}</span>
                 </ToolButton>
                 <ToolButton
                   variant="primary"
@@ -285,7 +439,7 @@ export function ImageFiltersTool() {
                   disabled={!outBlob}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>{outBlob ? `Save (${formatBytes(outBlob.size)})` : 'Save'}</span>
+                  <span>{outBlob ? copy.saveWithSize(formatBytes(outBlob.size)) : copy.save}</span>
                 </ToolButton>
               </div>
             }
@@ -293,7 +447,7 @@ export function ImageFiltersTool() {
             <CheckerboardStage className="min-h-[380px]">
               <img
                 src={showOriginal ? source.url : (previewUrl ?? source.url)}
-                alt="Filtered preview"
+                alt={showOriginal ? copy.originalPreviewAlt : copy.filteredPreviewAlt}
                 className="max-h-[500px] max-w-full object-contain"
               />
             </CheckerboardStage>

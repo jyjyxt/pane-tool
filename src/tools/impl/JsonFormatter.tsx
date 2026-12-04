@@ -9,6 +9,85 @@ import {
   ToolTextarea,
   ToolToggle,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const JSON_FORMATTER_COPY: Record<
+  LocaleId,
+  {
+    eyebrow: string
+    title: string
+    sample: string
+    clear: string
+    indentation: string
+    indent2: string
+    indent4: string
+    indent0: string
+    sortKeys: string
+    outputSize: string
+    totalKeys: string
+    maxDepth: string
+    rawInput: string
+    formattedOutput: string
+    syntaxError: string
+    invalidJson: string
+  }
+> = {
+  en: {
+    eyebrow: 'Formatter Controls',
+    title: 'JSON Prettifier & Minifier',
+    sample: 'Sample',
+    clear: 'Clear',
+    indentation: 'Indentation',
+    indent2: '2 Spaces (Pretty)',
+    indent4: '4 Spaces (Wide)',
+    indent0: 'Minified (Compact)',
+    sortKeys: 'Sort object keys alphabetically',
+    outputSize: 'Output Size',
+    totalKeys: 'Total Keys',
+    maxDepth: 'Max Depth',
+    rawInput: 'Raw JSON Input',
+    formattedOutput: 'Formatted Output',
+    syntaxError: 'Syntax Error:',
+    invalidJson: 'Invalid JSON',
+  },
+  'zh-CN': {
+    eyebrow: '格式化选项',
+    title: 'JSON 格式化与压缩',
+    sample: '示例',
+    clear: '清空',
+    indentation: '缩进',
+    indent2: '2 空格（标准）',
+    indent4: '4 空格（宽松）',
+    indent0: '压缩（单行紧凑）',
+    sortKeys: '按字母顺序排列对象键名',
+    outputSize: '输出大小',
+    totalKeys: '键总数',
+    maxDepth: '最大深度',
+    rawInput: '原始 JSON 输入',
+    formattedOutput: '格式化输出',
+    syntaxError: '语法错误：',
+    invalidJson: '无效的 JSON',
+  },
+  ja: {
+    eyebrow: 'フォーマット設定',
+    title: 'JSON 整形・圧縮',
+    sample: 'サンプル',
+    clear: 'クリア',
+    indentation: 'インデント',
+    indent2: 'スペース 2 文字（標準）',
+    indent4: 'スペース 4 文字（広め）',
+    indent0: '圧縮（ミニファイ）',
+    sortKeys: 'オブジェクトのキーをアルファベット順に並び替え',
+    outputSize: '出力サイズ',
+    totalKeys: 'キー総数',
+    maxDepth: '最大ネスト深度',
+    rawInput: '入力 JSON',
+    formattedOutput: '整形後の出力',
+    syntaxError: '構文エラー:',
+    invalidJson: '無効な JSON です',
+  },
+}
 
 const SAMPLE_JSON = `{"name":"PaneTool","version":"1.0.0","themes":["ukiyoe","doujin"],"features":{"offline":true,"zeroTelemetry":true,"toolsCount":21},"meta":{"framework":"TanStack Start","license":"MIT"}}`
 
@@ -50,6 +129,7 @@ function measureJson(val: unknown): { keys: number; depth: number } {
 }
 
 export function JsonFormatter() {
+  const copy = useLocalizedCopy(JSON_FORMATTER_COPY)
   const [raw, setRaw] = useState(SAMPLE_JSON)
   const [indent, setIndent] = useState<'2' | '4' | '0'>('2')
   const [sortKeys, setSortKeys] = useState(false)
@@ -74,17 +154,17 @@ export function JsonFormatter() {
     } catch (err) {
       return {
         output: '',
-        error: err instanceof Error ? err.message : 'Invalid JSON',
+        error: err instanceof Error ? err.message : copy.invalidJson,
         stats: null,
       }
     }
-  }, [raw, indent, sortKeys])
+  }, [raw, indent, sortKeys, copy.invalidJson])
 
   return (
     <div className="space-y-4">
       <ToolPanel
-        eyebrow="Formatter Controls"
-        title="JSON Prettifier & Minifier"
+        eyebrow={copy.eyebrow}
+        title={copy.title}
         actions={
           <>
             <ToolButton
@@ -92,10 +172,10 @@ export function JsonFormatter() {
               size="sm"
               onClick={() => setRaw(SAMPLE_JSON)}
             >
-              Sample
+              {copy.sample}
             </ToolButton>
             <ToolButton variant="ghost" size="sm" onClick={() => setRaw('')}>
-              Clear
+              {copy.clear}
             </ToolButton>
           </>
         }
@@ -103,14 +183,14 @@ export function JsonFormatter() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="w-52">
-              <ToolField label="Indentation">
+              <ToolField label={copy.indentation}>
                 <ToolSelect
                   value={indent}
                   onChange={(e) => setIndent(e.target.value as '2' | '4' | '0')}
                 >
-                  <option value="2">2 Spaces (Pretty)</option>
-                  <option value="4">4 Spaces (Wide)</option>
-                  <option value="0">Minified (Compact)</option>
+                  <option value="2">{copy.indent2}</option>
+                  <option value="4">{copy.indent4}</option>
+                  <option value="0">{copy.indent0}</option>
                 </ToolSelect>
               </ToolField>
             </div>
@@ -118,21 +198,21 @@ export function JsonFormatter() {
               <ToolToggle
                 checked={sortKeys}
                 onChange={setSortKeys}
-                label="Sort object keys alphabetically"
+                label={copy.sortKeys}
               />
             </div>
           </div>
 
           {parsed.stats && (
             <div className="grid grid-cols-3 gap-3">
-              <StatTile label="Output Size" value={`${parsed.stats.bytes} B`} />
-              <StatTile label="Total Keys" value={parsed.stats.keys} />
-              <StatTile label="Max Depth" value={parsed.stats.depth} />
+              <StatTile label={copy.outputSize} value={`${parsed.stats.bytes} B`} />
+              <StatTile label={copy.totalKeys} value={parsed.stats.keys} />
+              <StatTile label={copy.maxDepth} value={parsed.stats.depth} />
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ToolField label="Raw JSON Input">
+            <ToolField label={copy.rawInput}>
               <ToolTextarea
                 rows={13}
                 value={raw}
@@ -141,10 +221,10 @@ export function JsonFormatter() {
               />
             </ToolField>
 
-            <ToolField label="Formatted Output">
+            <ToolField label={copy.formattedOutput}>
               {parsed.error ? (
                 <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3.5 pt-mono text-xs text-[var(--pt-danger)]">
-                  <strong>Syntax Error:</strong> {parsed.error}
+                  <strong>{copy.syntaxError}</strong> {parsed.error}
                 </div>
               ) : (
                 <CodeOutput

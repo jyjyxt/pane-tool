@@ -7,8 +7,71 @@ import {
   ToolSelect,
   ToolTextarea,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 
 type ConvertMode = 'json-to-yaml' | 'yaml-to-json' | 'json-to-csv'
+
+const JSON_YAML_CSV_COPY: Record<
+  LocaleId,
+  {
+    eyebrow: string
+    title: string
+    direction: string
+    modes: Record<ConvertMode, string>
+    source: string
+    convertedOutput: string
+    csvExpectsArray: string
+    csvExpectsKeys: string
+    conversionFailed: string
+  }
+> = {
+  en: {
+    eyebrow: 'Structured Data',
+    title: 'JSON ↔ YAML & CSV Converter',
+    direction: 'Conversion Direction',
+    modes: {
+      'json-to-yaml': 'JSON → YAML',
+      'yaml-to-json': 'YAML → JSON',
+      'json-to-csv': 'JSON Array → CSV',
+    },
+    source: 'Source',
+    convertedOutput: 'Converted Output',
+    csvExpectsArray: 'JSON → CSV expects a non-empty array of objects.',
+    csvExpectsKeys: 'Array items must be JSON objects with keys.',
+    conversionFailed: 'Conversion failed',
+  },
+  'zh-CN': {
+    eyebrow: '结构化数据',
+    title: 'JSON ↔ YAML 与 CSV 转换器',
+    direction: '转换方向',
+    modes: {
+      'json-to-yaml': 'JSON → YAML',
+      'yaml-to-json': 'YAML → JSON',
+      'json-to-csv': 'JSON 数组 → CSV',
+    },
+    source: '源数据',
+    convertedOutput: '转换输出',
+    csvExpectsArray: 'JSON → CSV 需要一个非空的对象数组。',
+    csvExpectsKeys: '数组元素必须是包含键名的 JSON 对象。',
+    conversionFailed: '转换失败',
+  },
+  ja: {
+    eyebrow: '構造化データ',
+    title: 'JSON ↔ YAML・CSV 変換',
+    direction: '変換方向',
+    modes: {
+      'json-to-yaml': 'JSON → YAML',
+      'yaml-to-json': 'YAML → JSON',
+      'json-to-csv': 'JSON 配列 → CSV',
+    },
+    source: '入力データ',
+    convertedOutput: '変換結果',
+    csvExpectsArray: 'JSON → CSV には空でないオブジェクト配列が必要です。',
+    csvExpectsKeys: '配列の各要素はキーを持つ JSON オブジェクトである必要があります。',
+    conversionFailed: '変換に失敗しました',
+  },
+}
 
 const SAMPLES: Record<ConvertMode, string> = {
   'json-to-yaml': JSON.stringify(
@@ -48,9 +111,12 @@ function escapeCsvCell(val: unknown): string {
   return s
 }
 
-function jsonArrayToCsv(data: unknown): string {
+function jsonArrayToCsv(
+  data: unknown,
+  errors: { csvExpectsArray: string; csvExpectsKeys: string },
+): string {
   if (!Array.isArray(data) || data.length === 0) {
-    throw new Error('JSON → CSV expects a non-empty array of objects.')
+    throw new Error(errors.csvExpectsArray)
   }
   const headers = Array.from(
     new Set(
@@ -60,7 +126,7 @@ function jsonArrayToCsv(data: unknown): string {
     ),
   )
   if (headers.length === 0) {
-    throw new Error('Array items must be JSON objects with keys.')
+    throw new Error(errors.csvExpectsKeys)
   }
   const lines = [
     headers.map(escapeCsvCell).join(','),
@@ -73,6 +139,7 @@ function jsonArrayToCsv(data: unknown): string {
 }
 
 export function JsonYamlCsvTool() {
+  const copy = useLocalizedCopy(JSON_YAML_CSV_COPY)
   const [mode, setMode] = useState<ConvertMode>('json-to-yaml')
   const [input, setInput] = useState(SAMPLES['json-to-yaml'])
 
@@ -93,33 +160,33 @@ export function JsonYamlCsvTool() {
         return { output: JSON.stringify(obj, null, 2), error: null }
       }
       const arr = JSON.parse(input)
-      return { output: jsonArrayToCsv(arr), error: null }
+      return { output: jsonArrayToCsv(arr, copy), error: null }
     } catch (err) {
       return {
         output: '',
-        error: err instanceof Error ? err.message : 'Conversion failed',
+        error: err instanceof Error ? err.message : copy.conversionFailed,
       }
     }
-  }, [input, mode])
+  }, [input, mode, copy])
 
   return (
-    <ToolPanel eyebrow="Structured Data" title="JSON ↔ YAML & CSV Converter">
+    <ToolPanel eyebrow={copy.eyebrow} title={copy.title}>
       <div className="space-y-4">
         <div className="max-w-xs">
-          <ToolField label="Conversion Direction">
+          <ToolField label={copy.direction}>
             <ToolSelect
               value={mode}
               onChange={(e) => handleModeChange(e.target.value as ConvertMode)}
             >
-              <option value="json-to-yaml">JSON → YAML</option>
-              <option value="yaml-to-json">YAML → JSON</option>
-              <option value="json-to-csv">JSON Array → CSV</option>
+              <option value="json-to-yaml">{copy.modes['json-to-yaml']}</option>
+              <option value="yaml-to-json">{copy.modes['yaml-to-json']}</option>
+              <option value="json-to-csv">{copy.modes['json-to-csv']}</option>
             </ToolSelect>
           </ToolField>
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ToolField label="Source">
+          <ToolField label={copy.source}>
             <ToolTextarea
               rows={12}
               value={input}
@@ -127,7 +194,7 @@ export function JsonYamlCsvTool() {
             />
           </ToolField>
 
-          <ToolField label="Converted Output">
+          <ToolField label={copy.convertedOutput}>
             {result.error ? (
               <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs text-[var(--pt-danger)]">
                 {result.error}

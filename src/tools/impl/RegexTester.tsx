@@ -6,15 +6,116 @@ import {
   ToolPanel,
   ToolTextarea,
 } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 
-const PRESETS = [
-  { label: 'Booth Codes', pattern: '([A-F])-(\\d{2})', flags: 'g' },
-  { label: 'Emails', pattern: '[\\w.+-]+@[\\w-]+\\.[\\w.-]+', flags: 'gi' },
-  { label: 'HEX Colors', pattern: '#[0-9a-fA-F]{6}\\b', flags: 'g' },
-  { label: 'ISO Dates', pattern: '(\\d{4})-(\\d{2})-(\\d{2})', flags: 'g' },
+type PresetId = 'booth' | 'emails' | 'hexColors' | 'isoDates'
+
+const PRESETS: ReadonlyArray<{ id: PresetId; pattern: string; flags: string }> = [
+  { id: 'booth', pattern: '([A-F])-(\\d{2})', flags: 'g' },
+  { id: 'emails', pattern: '[\\w.+-]+@[\\w-]+\\.[\\w.-]+', flags: 'gi' },
+  { id: 'hexColors', pattern: '#[0-9a-fA-F]{6}\\b', flags: 'g' },
+  { id: 'isoDates', pattern: '(\\d{4})-(\\d{2})-(\\d{2})', flags: 'g' },
 ]
 
+const REGEX_COPY: Record<
+  LocaleId,
+  {
+    presets: Record<PresetId, string>
+    invalidRegex: string
+    patternEyebrow: string
+    patternTitle: string
+    patternLabel: string
+    flagsLabel: string
+    testStringLabel: string
+    previewEyebrow: string
+    previewTitle: string
+    matchesCount: (count: number) => string
+    replaceEyebrow: string
+    replaceTitle: string
+    replacementLabel: string
+    inspectEyebrow: string
+    inspectTitle: string
+    atIndex: (index: number) => string
+    groupsLabel: (groups: string[]) => string
+  }
+> = {
+  en: {
+    presets: {
+      booth: 'Booth Codes',
+      emails: 'Emails',
+      hexColors: 'HEX Colors',
+      isoDates: 'ISO Dates',
+    },
+    invalidRegex: 'Invalid regular expression',
+    patternEyebrow: 'Pattern Engine',
+    patternTitle: 'Regular Expression',
+    patternLabel: 'Pattern',
+    flagsLabel: 'Flags',
+    testStringLabel: 'Test String',
+    previewEyebrow: 'Live Preview',
+    previewTitle: 'Highlighted Matches',
+    matchesCount: (count) => `${count} ${count === 1 ? 'match' : 'matches'}`,
+    replaceEyebrow: 'Substitution',
+    replaceTitle: 'Replace Preview',
+    replacementLabel: 'Replacement Template ($1, $2…)',
+    inspectEyebrow: 'Inspect',
+    inspectTitle: 'Match & Capture Groups',
+    atIndex: (index) => `@ index ${index}`,
+    groupsLabel: (groups) => `groups: [${groups.map((g) => `"${g}"`).join(', ')}]`,
+  },
+  'zh-CN': {
+    presets: {
+      booth: '摊位编号',
+      emails: '电子邮箱',
+      hexColors: 'HEX 颜色',
+      isoDates: 'ISO 日期',
+    },
+    invalidRegex: '无效的正则表达式',
+    patternEyebrow: '匹配引擎',
+    patternTitle: '正则表达式',
+    patternLabel: '表达式',
+    flagsLabel: '标志位',
+    testStringLabel: '测试文本',
+    previewEyebrow: '实时预览',
+    previewTitle: '高亮匹配项',
+    matchesCount: (count) => `${count} 处匹配`,
+    replaceEyebrow: '替换',
+    replaceTitle: '替换预览',
+    replacementLabel: '替换模板 ($1, $2…)',
+    inspectEyebrow: '详情',
+    inspectTitle: '匹配项与捕获组',
+    atIndex: (index) => `索引 ${index}`,
+    groupsLabel: (groups) => `捕获组：[${groups.map((g) => `"${g}"`).join(', ')}]`,
+  },
+  ja: {
+    presets: {
+      booth: 'ブース番号',
+      emails: 'メールアドレス',
+      hexColors: 'HEX カラー',
+      isoDates: 'ISO 日付',
+    },
+    invalidRegex: '無効な正規表現です',
+    patternEyebrow: 'パターンエンジン',
+    patternTitle: '正規表現',
+    patternLabel: 'パターン',
+    flagsLabel: 'フラグ',
+    testStringLabel: 'テスト文字列',
+    previewEyebrow: 'ライブプレビュー',
+    previewTitle: 'マッチ結果のハイライト',
+    matchesCount: (count) => `${count} 件マッチ`,
+    replaceEyebrow: '置換',
+    replaceTitle: '置換プレビュー',
+    replacementLabel: '置換テンプレート ($1, $2…)',
+    inspectEyebrow: '詳細',
+    inspectTitle: 'マッチとキャプチャグループ',
+    atIndex: (index) => `位置 ${index}`,
+    groupsLabel: (groups) => `グループ: [${groups.map((g) => `"${g}"`).join(', ')}]`,
+  },
+}
+
 export function RegexTester() {
+  const copy = useLocalizedCopy(REGEX_COPY)
   const [pattern, setPattern] = useState('([A-F])-(\\d{2})')
   const [flags, setFlags] = useState('g')
   const [sample, setSample] = useState(
@@ -63,27 +164,27 @@ export function RegexTester() {
       return { error: null, matches, segments, replaced }
     } catch (err) {
       return {
-        error: err instanceof Error ? err.message : 'Invalid regular expression',
+        error: err instanceof Error ? err.message : copy.invalidRegex,
         matches: [],
         segments: [{ text: sample, match: false }],
         replaced: '',
       }
     }
-  }, [pattern, flags, sample, replacement])
+  }, [pattern, flags, sample, replacement, copy.invalidRegex])
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow="Pattern Engine" title="Regular Expression">
+      <ToolPanel eyebrow={copy.patternEyebrow} title={copy.patternTitle}>
         <div className="space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_110px]">
-            <ToolField label="Pattern">
+            <ToolField label={copy.patternLabel}>
               <ToolInput
                 value={pattern}
                 onChange={(e) => setPattern(e.target.value)}
                 placeholder="[a-z]+"
               />
             </ToolField>
-            <ToolField label="Flags">
+            <ToolField label={copy.flagsLabel}>
               <ToolInput
                 value={flags}
                 onChange={(e) => setFlags(e.target.value)}
@@ -95,7 +196,7 @@ export function RegexTester() {
           <div className="flex flex-wrap gap-1.5">
             {PRESETS.map((p) => (
               <button
-                key={p.label}
+                key={p.id}
                 type="button"
                 onClick={() => {
                   setPattern(p.pattern)
@@ -103,7 +204,7 @@ export function RegexTester() {
                 }}
                 className="pt-chip px-2.5 py-1"
               >
-                {p.label}
+                {copy.presets[p.id]}
               </button>
             ))}
           </div>
@@ -114,7 +215,7 @@ export function RegexTester() {
             </p>
           )}
 
-          <ToolField label="Test String">
+          <ToolField label={copy.testStringLabel}>
             <ToolTextarea
               rows={4}
               value={sample}
@@ -126,11 +227,11 @@ export function RegexTester() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ToolPanel
-          eyebrow="Live Preview"
-          title="Highlighted Matches"
+          eyebrow={copy.previewEyebrow}
+          title={copy.previewTitle}
           actions={
             <ToolBadge tone={evaluation.matches.length > 0 ? 'accent' : 'neutral'}>
-              {evaluation.matches.length} matches
+              {copy.matchesCount(evaluation.matches.length)}
             </ToolBadge>
           }
         >
@@ -150,9 +251,9 @@ export function RegexTester() {
           </div>
         </ToolPanel>
 
-        <ToolPanel eyebrow="Substitution" title="Replace Preview">
+        <ToolPanel eyebrow={copy.replaceEyebrow} title={copy.replaceTitle}>
           <div className="space-y-3">
-            <ToolField label="Replacement Template ($1, $2…)">
+            <ToolField label={copy.replacementLabel}>
               <ToolInput
                 value={replacement}
                 onChange={(e) => setReplacement(e.target.value)}
@@ -166,7 +267,7 @@ export function RegexTester() {
       </div>
 
       {evaluation.matches.length > 0 && (
-        <ToolPanel eyebrow="Inspect" title="Match & Capture Groups">
+        <ToolPanel eyebrow={copy.inspectEyebrow} title={copy.inspectTitle}>
           <div className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
             {evaluation.matches.map((m, i) => (
               <div key={i} className="flex flex-wrap items-center gap-3 py-2">
@@ -174,10 +275,10 @@ export function RegexTester() {
                 <span className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-0.5 font-semibold">
                   {m.full}
                 </span>
-                <span className="text-[var(--pt-ink-muted)]">@ index {m.index}</span>
+                <span className="text-[var(--pt-ink-muted)]">{copy.atIndex(m.index)}</span>
                 {m.groups.length > 0 && (
                   <span className="text-[var(--pt-ink-soft)]">
-                    groups: [{m.groups.map((g) => `"${g}"`).join(', ')}]
+                    {copy.groupsLabel(m.groups)}
                   </span>
                 )}
               </div>
