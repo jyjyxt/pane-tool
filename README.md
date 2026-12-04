@@ -1,183 +1,116 @@
-Welcome to your new TanStack Start app!
+# PaneTool
 
-# Getting Started
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-To run this application:
+**A fast, privacy-first developer toolbox with switchable visual worlds and customizable tool visibility.**
+
+Live at **[panetool.com](https://panetool.com)** · 21 everyday developer utilities running 100% locally in your browser.
+
+---
+
+## Switchable Visual Worlds
+
+Every visual style shares the exact same layout geometry — switching themes swaps only the paper palette, borders, ornaments, and typography with zero layout shift. All themes support **Light**, **Dark**, and **System** color modes.
+
+| **Ukiyo-e Press · 浮世版画** | **ANSI BBS · 夜猫终端** |
+| :---: | :---: |
+| ![PaneTool — Ukiyo-e Press visual style](docs/screenshots/style-ukiyoe.webp) | ![PaneTool — ANSI BBS visual style](docs/screenshots/style-ansi-bbs.webp) |
+| *Kozo paper, kento corner notches, stepped cartouches & double-line woodblock frames* | *CRT phosphor cyan, corner-node terminal boxes, cobalt `[BRACKET]` buttons & scanlines* |
+
+Includes three built-in visual worlds (also previewed with **Doujin Catalog · 同人目录** below):
+
+- **Ukiyo-e Press (`浮世版画`)** — Warm kozo paper, indigo & vermilion ink, editorial woodblock serif
+- **Doujin Catalog (`同人目录`)** — Newsprint pulp, hard-offset zine cards, dashed tear-off rules & blue pen bookmarks
+- **ANSI BBS (`夜猫终端`)** — CRT phosphor cyan, corner-node terminal boxes & cobalt bracket controls
+
+> Tip: Press `Alt + T` anywhere to cycle visual styles, or `Alt + D` to toggle Light / Dark mode. You can also deep-link via `?theme=ukiyoe|doujin|ansi-bbs&mode=light|dark|system`.
+
+---
+
+## Customizable Tool Selection
+
+Keep your workspace focused. Toggle individual tools or entire categories on and off from **Settings → Supported Tools** so only the utilities you actually use appear in the catalog, sidebar, saved list, and `⌘K` quick search. Preferences are stored locally in your browser.
+
+![PaneTool — Customizable tool catalog in Doujin Catalog style](docs/screenshots/tool-catalog-toggle.webp)
+*Managing visible tools and categories (shown in **Doujin Catalog · 同人目录** style)*
+
+---
+
+## Highlights
+
+- **100% Client-Side & Private** — Hashing, JWT decoding, diffing, encoding, and QR generation all run locally in the browser. Nothing leaves your machine.
+- **Instant Command Palette** — Press `⌘K` / `Ctrl+K` to search and jump to any enabled tool by name, code, or keyword.
+- **Bookmarks & Recent History** — Pin frequently used tools to **Saved** and pick up right where you left off.
+- **Trilingual UI (`EN` / `简体中文` / `日本語`)** — Switch interface copy, tool descriptions, and search keywords instantly.
+
+---
+
+## Included Tools (21)
+
+| Hall | Category | Tools |
+| :--- | :--- | :--- |
+| **A** | **Crypto & Security** | `A-01` Hash Generator (MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512) · `A-02` UUID (v4 / v7) & NanoID Generator · `A-03` Token & Password Generator · `A-04` JWT Decoder & Inspector · `A-05` HMAC Signature Generator |
+| **B** | **Encoders & Colors** | `B-01` Base64 & Data-URI Codec · `B-02` URL Parser & Codec · `B-03` Number Base Converter (Radix 2–36) · `B-04` Color Converter & WCAG Contrast |
+| **C** | **Data & Diff** | `C-01` JSON Formatter & Minifier · `C-02` JSON ↔ YAML & CSV · `C-03` Text & Code Diff Checker |
+| **D** | **Web & Network** | `D-01` Cron Expression Explainer · `D-02` HTTP Status Reference · `D-03` Chmod Permission Calculator · `D-04` IPv4 / CIDR Subnet Calculator |
+| **E** | **Text & Regex** | `E-01` Regex Tester & Replacer · `E-02` Case Converter & Stats · `E-03` Slug & Copy Generator |
+| **F** | **Time & Media** | `F-01` Unix Timestamp Converter · `F-02` Vector QR Code Generator (SVG) |
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `⌘K` / `Ctrl + K` | Open / close Command Palette |
+| `Alt + T` | Cycle visual style |
+| `Alt + D` | Toggle Light / Dark mode |
+| `Esc` | Close Command Palette |
+
+---
+
+## Tech Stack
+
+- **Framework**: [TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router) (file-based routing)
+- **UI**: React 19, TypeScript, [Tailwind CSS v4](https://tailwindcss.com/), [Lucide Icons](https://lucide.dev/)
+- **Styling Engine**: CSS custom properties (`[data-theme]` & `[data-color-mode]`) with shared DOM geometry across all themes
+- **Build & Hosting**: Vite 8 + Cloudflare Workers (`wrangler`)
+
+---
+
+## Development
+
+Requires **Node.js 22+** and **pnpm**.
 
 ```bash
+# Install dependencies
 pnpm install
+
+# Start local dev server (http://localhost:5539)
 pnpm dev
-```
 
-# Building For Production
-
-To build this application for production:
-
-```bash
+# Production build
 pnpm build
+
+# Preview production build
+pnpm preview
+
+# Build and deploy to Cloudflare Workers
+pnpm deploy
 ```
 
-## Styling
+### Project Structure
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
+```text
+src/
+├── components/
+│   ├── catalog/      # Tool catalog grid & tool workspace frame
+│   ├── settings/     # Appearance, language & tool visibility controls
+│   ├── shells/       # Unified AppShell shared across all visual worlds
+│   └── ui/           # Primitives, CommandPalette & theme ornaments
+├── i18n/             # English, Simplified Chinese & Japanese locales
+├── routes/           # File-based TanStack Router routes
+├── store/            # Local-storage backed favorites, recents & visibility
+├── themes/           # Theme registry, provider & CSS visual worlds
+└── tools/            # Category definitions, tool registry & 21 tool implementations
 ```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
