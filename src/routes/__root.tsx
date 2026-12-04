@@ -2,16 +2,18 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { AnalyticsTracker } from '#/components/AnalyticsTracker'
 import { AppShell } from '#/components/shells/AppShell'
 import { I18nProvider } from '#/i18n/I18nProvider'
+import {
+  GA_DIRECT_SCRIPT_SRC,
+  GTM_INIT_SCRIPT,
+  GTM_NOSCRIPT_SRC,
+  GTM_SCRIPT_SRC,
+} from '#/lib/analytics'
 import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import appCss from '../styles.css?url'
-
-const GA_SCRIPT_SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-NVJQZSH4'
-const GA_INIT_SCRIPT = `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`
 
 export const Route = createRootRoute({
   head: () => ({
@@ -87,10 +89,21 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
-        <script async src={GA_SCRIPT_SRC} />
-        <script dangerouslySetInnerHTML={{ __html: GA_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: GTM_INIT_SCRIPT }} />
+        <script async src={GTM_SCRIPT_SRC} />
+        {GA_DIRECT_SCRIPT_SRC ? <script async src={GA_DIRECT_SCRIPT_SRC} /> : null}
       </head>
       <body>
+        <noscript>
+          <iframe
+            src={GTM_NOSCRIPT_SRC}
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+            title="Google Tag Manager"
+          />
+        </noscript>
+        <AnalyticsTracker />
         <I18nProvider>
           <ThemeProvider>
             <ToolboxProvider>

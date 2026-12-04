@@ -1,0 +1,65 @@
+export const GTM_ID = 'GTM-NVJQZSH4'
+export const GTM_SCRIPT_SRC = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`
+export const GTM_NOSCRIPT_SRC = `https://www.googletagmanager.com/ns.html?id=${GTM_ID}`
+
+export const GA_MEASUREMENT_ID =
+  (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim() || ''
+
+export const GA_DIRECT_SCRIPT_SRC = GA_MEASUREMENT_ID
+  ? `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`
+  : ''
+
+const GA_DIRECT_CONFIG_LINE = GA_MEASUREMENT_ID
+  ? `\ngtag('config', ${JSON.stringify(GA_MEASUREMENT_ID)}, { send_page_view: false });`
+  : ''
+
+/**
+ * Inline head bootstrap for Google Tag Manager + gtag.
+ * Runs before gtm.js loads so the GTM container initialization event (`gtm.js`)
+ * and `window.gtag` are always available.
+ */
+export const GTM_INIT_SCRIPT = `window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+function gtag(){window.dataLayer.push(arguments);}
+window.gtag = gtag;
+gtag('js', new Date());${GA_DIRECT_CONFIG_LINE}`
+
+declare global {
+  interface Window {
+    dataLayer?: Array<Record<string, unknown> | IArguments>
+    gtag?: (...args: unknown[]) => void
+  }
+}
+
+export function normalizePagePath(pathname: string): string {
+  return pathname.replace(/\/+$/, '') || '/'
+}
+
+/**
+ * Report a page view keyed strictly by normalized pathname (ignoring query strings
+ * such as ?theme= / ?lang= so each tool path aggregates cleanly).
+ */
+export function trackPageView(pathname: string, pageTitle: string) {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  const pagePath = normalizePagePath(pathname)
+  const pageLocation = `${window.location.origin}${pagePath}`
+
+  window.dataLayer = window.dataLayer || []
+  window.dataLayer.push({
+    event: 'virtual_page_view',
+    page_path: pagePath,
+    page_location: pageLocation,
+    page_title: pageTitle,
+  })
+
+  if (GA_MEASUREMENT_ID && typeof window.gtag === 'function') {
+    window.gtag('event', 'page_view', {
+      page_path: pagePath,
+      page_location: pageLocation,
+      page_title: pageTitle,
+    })
+  }
+}
