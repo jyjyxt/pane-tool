@@ -104,10 +104,7 @@ export function DiffChecker() {
       </ToolPanel>
 
       <ToolPanel eyebrow="Unified Result" title="Highlighted Diff">
-        <div
-          className="overflow-x-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs leading-relaxed"
-          style={{ borderRadius: 'var(--pt-radius-input)' }}
-        >
+        <div className="pt-code-output overflow-x-auto p-3 pt-mono text-xs leading-relaxed">
           {granularity === 'lines' ? (
             <div className="space-y-0.5">
               {parts.map((part, idx) =>

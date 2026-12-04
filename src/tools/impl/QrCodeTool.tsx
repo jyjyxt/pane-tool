@@ -129,8 +129,7 @@ export function QrCodeTool() {
                   setFg(p.fg)
                   setBg(p.bg)
                 }}
-                className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] hover:border-[var(--pt-accent)]"
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                className="pt-chip px-2.5 py-1"
               >
                 {p.label}
               </button>

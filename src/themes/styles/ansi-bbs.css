@@ -1,0 +1,457 @@
+/* ============================================================================
+   THEME 3: ANSI BBS NIGHTBOARD (夜猫终端)
+   Inspired by classic dial-up ANSI BBS terminals (NightOwl BBS):
+   - CRT horizontal phosphor scanlines
+   - Double-line box-drawing frames with 4 corner square nodes (□)
+   - DOS Cobalt Blue [ BRACKET ] primary buttons & Cyan [ BRACKET ] outline buttons
+   - Parallel double-beam top rules (═══) & dotted leader dividers (····)
+   - Iconic Cobalt Blue "YOU HAVE MAIL" contrast box with crisp inner frame
+   - Magenta highlights for saved items & phosphor cyan hover glow
+   ============================================================================ */
+
+[data-theme='ansi-bbs'] .pt-main-canvas {
+  background-color: var(--pt-bg);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, var(--pt-bbs-glow), transparent 58%);
+}
+
+/* CRT Phosphor Horizontal Scanlines Overlay (replaces paper noise in ANSI BBS) */
+[data-theme='ansi-bbs'][data-color-mode='dark'] .pt-paper-grain::before {
+  opacity: 0.22;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.36) 0px,
+    rgba(0, 0, 0, 0.36) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: normal;
+}
+
+/* Subtle Phosphor Glow on Display Headlines in Dark Mode */
+[data-theme='ansi-bbs'][data-color-mode='dark'] .pt-display {
+  text-shadow: 0 0 12px rgba(68, 212, 218, 0.22);
+}
+
+/* ANSI Double-Beam Top Rule (═══) with Square Terminal Corner Nodes (□) */
+[data-theme='ansi-bbs'] .pt-top-rule {
+  position: relative;
+  height: 5px;
+  border-top: 1px solid var(--pt-border);
+  border-bottom: 1px solid var(--pt-border);
+  margin-inline: 4px;
+}
+
+[data-theme='ansi-bbs'] .pt-top-rule::before,
+[data-theme='ansi-bbs'] .pt-top-rule::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--pt-border-strong);
+  background-color: var(--pt-bg);
+}
+
+[data-theme='ansi-bbs'] .pt-top-rule::before {
+  left: -5px;
+}
+
+[data-theme='ansi-bbs'] .pt-top-rule::after {
+  right: -5px;
+}
+
+/* Dotted ANSI Menu Leader Section Divider (············) */
+[data-theme='ansi-bbs'] .pt-divider {
+  height: 1px;
+  border-top: 1px dotted var(--pt-border-strong);
+  opacity: 0.85;
+}
+
+/* ANSI Box-Drawing Panels with Outer Double Hairline + 4 Pixel Corner Square Nodes */
+[data-theme='ansi-bbs'] .pt-panel {
+  position: relative;
+  border: 1px solid var(--pt-border);
+  box-shadow:
+    inset 0 0 0 2px var(--pt-surface),
+    inset 0 0 0 3px var(--pt-border-subtle);
+  background-image:
+    linear-gradient(var(--pt-border-strong), var(--pt-border-strong)),
+    linear-gradient(var(--pt-border-strong), var(--pt-border-strong)),
+    linear-gradient(var(--pt-border-strong), var(--pt-border-strong)),
+    linear-gradient(var(--pt-border-strong), var(--pt-border-strong));
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-position:
+    top left,
+    top right,
+    bottom left,
+    bottom right;
+}
+
+[data-theme='ansi-bbs'] .pt-panel-alt {
+  border: 1px dashed var(--pt-border);
+}
+
+[data-theme='ansi-bbs'] .pt-panel-header {
+  border-bottom: 1px dashed var(--pt-border);
+}
+
+/* Iconic "YOU HAVE MAIL" Cobalt Blue Contrast Box with Crisp White Inner Frame */
+[data-theme='ansi-bbs'] .pt-panel-dark {
+  position: relative;
+  border: 1px solid var(--pt-border-strong);
+  box-shadow:
+    inset 0 0 0 4px var(--pt-surface-dark),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.72),
+    0 0 20px rgba(36, 64, 200, 0.25);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)),
+    linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)),
+    linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)),
+    linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9));
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-position:
+    6px 6px,
+    calc(100% - 6px) 6px,
+    6px calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px);
+}
+
+/* Terminal Door Cards: Crisp Corner Ticks, Cyan Phosphor Glow Hover, Magenta Saved */
+[data-theme='ansi-bbs'] .pt-tool-card {
+  border: 1px solid var(--pt-border-subtle);
+  background-image:
+    linear-gradient(var(--pt-border), var(--pt-border)),
+    linear-gradient(var(--pt-border), var(--pt-border)),
+    linear-gradient(var(--pt-border), var(--pt-border)),
+    linear-gradient(var(--pt-border), var(--pt-border));
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  background-position:
+    top left,
+    top right,
+    bottom left,
+    bottom right;
+}
+
+[data-theme='ansi-bbs'] .pt-tool-card:hover {
+  border-color: var(--pt-accent);
+  box-shadow:
+    0 0 0 1px var(--pt-accent),
+    0 0 16px var(--pt-bbs-glow);
+}
+
+[data-theme='ansi-bbs'] .pt-tool-card[data-saved='true'] {
+  border-color: var(--pt-bbs-magenta);
+  box-shadow:
+    inset 0 0 0 1px var(--pt-bbs-magenta-soft),
+    0 0 12px var(--pt-bbs-magenta-soft);
+}
+
+[data-theme='ansi-bbs'] .pt-tool-card[data-saved='true'] .pt-bookmark-btn {
+  color: var(--pt-bbs-magenta);
+}
+
+/* Sidebar Active Item: Cobalt Fill + Bright Phosphor Cyan Left Beam */
+[data-theme='ansi-bbs'] .pt-nav-item[data-active='true'] {
+  box-shadow: inset 3px 0 0 var(--pt-accent);
+}
+
+/* Primary Button: Classic DOS/ANSI Cobalt Blue [   LOG ON   ] Bracket Button */
+[data-theme='ansi-bbs'] .pt-btn-primary {
+  background-color: var(--pt-accent-2);
+  color: var(--pt-accent-2-ink);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 0;
+  font-family: var(--pt-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-primary::before {
+  content: '[';
+  opacity: 0.85;
+  margin-right: 0.25rem;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-primary::after {
+  content: ']';
+  opacity: 0.85;
+  margin-left: 0.25rem;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-primary:hover {
+  background-color: var(--pt-accent-2-hover);
+  border-color: var(--pt-accent);
+  box-shadow: 0 0 12px rgba(36, 64, 200, 0.45);
+}
+
+/* Secondary Button: Outlined Cyan [ NEW USER ] Terminal Bracket Button */
+[data-theme='ansi-bbs'] .pt-btn-secondary {
+  background-color: transparent;
+  color: var(--pt-accent);
+  border: 1px solid var(--pt-border-strong);
+  border-radius: 0;
+  font-family: var(--pt-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-secondary::before {
+  content: '[';
+  opacity: 0.8;
+  margin-right: 0.2rem;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-secondary::after {
+  content: ']';
+  opacity: 0.8;
+  margin-left: 0.2rem;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-secondary:hover {
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+  box-shadow: 0 0 12px var(--pt-bbs-glow);
+}
+
+/* Ghost Button: Subtle Dotted Terminal Command Button */
+[data-theme='ansi-bbs'] .pt-btn-ghost {
+  background-color: transparent;
+  color: var(--pt-ink-soft);
+  border: 1px dotted var(--pt-border);
+  border-radius: 0;
+  font-family: var(--pt-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+[data-theme='ansi-bbs'] .pt-btn-ghost:hover {
+  background-color: var(--pt-accent-soft);
+  border-style: solid;
+  border-color: var(--pt-accent);
+  color: var(--pt-ink);
+}
+
+/* Terminal Input Caret */
+[data-theme='ansi-bbs'] .pt-input,
+[data-theme='ansi-bbs'] .pt-textarea,
+[data-theme='ansi-bbs'] .pt-select {
+  caret-color: var(--pt-accent);
+}
+
+/* Sidebar Stamps -> Retro BBS Status Readout Tags */
+[data-theme='ansi-bbs'] .pt-stamp-rect {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  border: 1px solid var(--pt-border-strong);
+  background-color: var(--pt-surface-alt);
+  color: var(--pt-accent);
+  padding: 6px 4px;
+  font-family: var(--pt-font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  box-shadow: inset 0 0 0 1px var(--pt-bg);
+}
+
+[data-theme='ansi-bbs'] .pt-stamp-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  border: 1px solid var(--pt-bbs-magenta);
+  color: var(--pt-bbs-magenta);
+  background-color: var(--pt-bbs-magenta-soft);
+  display: grid;
+  place-items: center;
+  font-family: var(--pt-font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
+[data-theme='ansi-bbs'] .pt-stamp-pill {
+  border: 1px solid var(--pt-accent-2);
+  background-color: var(--pt-accent-2);
+  color: var(--pt-accent-2-ink);
+  border-radius: 0;
+  font-family: var(--pt-font-mono);
+  opacity: 1;
+}
+
+/* Category Tabs -> Terminal Command Tabs */
+[data-theme='ansi-bbs'] .pt-tab {
+  border: 1px solid var(--pt-border-subtle);
+  border-radius: 0;
+  background-color: var(--pt-surface);
+  color: var(--pt-ink-soft);
+  font-family: var(--pt-font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-theme='ansi-bbs'] .pt-tab:hover {
+  border-color: var(--pt-accent);
+  color: var(--pt-ink);
+  background-color: var(--pt-accent-soft);
+}
+
+[data-theme='ansi-bbs'] .pt-tab[data-active='true'] {
+  border-color: var(--pt-accent);
+  background-color: var(--pt-accent-2);
+  color: var(--pt-accent-2-ink);
+}
+
+/* Sidebar Double-Line CRT Rail + Active Command Prompt Arrow */
+[data-theme='ansi-bbs'] .pt-sidebar {
+  box-shadow:
+    inset -3px 0 0 var(--pt-bg),
+    inset -4px 0 0 var(--pt-border-subtle);
+}
+
+[data-theme='ansi-bbs'] .pt-nav-item[data-active='true'] {
+  box-shadow:
+    inset 3px 0 0 var(--pt-accent),
+    0 0 12px rgba(36, 64, 200, 0.32);
+}
+
+[data-theme='ansi-bbs'] .pt-nav-item[data-active='true']::after {
+  content: '»';
+  color: var(--pt-accent);
+  font-weight: 700;
+  margin-left: 0.25rem;
+}
+
+/* Deep Recessed CRT Terminal Inputs */
+[data-theme='ansi-bbs'] .pt-input,
+[data-theme='ansi-bbs'] .pt-textarea,
+[data-theme='ansi-bbs'] .pt-select {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border);
+}
+
+[data-theme='ansi-bbs'] .pt-input:focus,
+[data-theme='ansi-bbs'] .pt-textarea:focus,
+[data-theme='ansi-bbs'] .pt-select:focus {
+  border-color: var(--pt-accent);
+  box-shadow:
+    0 0 0 1px var(--pt-accent),
+    0 0 12px var(--pt-bbs-glow);
+}
+
+/* Stat Tile: Glowing CRT Readout Cell with Corner Ticks */
+[data-theme='ansi-bbs'] .pt-stat-tile {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border);
+  background-image:
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent));
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  background-position: top left, bottom right;
+}
+
+[data-theme='ansi-bbs'][data-color-mode='dark'] .pt-stat-value {
+  color: var(--pt-accent);
+  text-shadow: 0 0 10px rgba(68, 212, 218, 0.35);
+}
+
+/* Code Output: Recessed Terminal Output Viewport with Corner Nodes & Inner Glow */
+[data-theme='ansi-bbs'] .pt-code-output {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border-strong);
+  box-shadow: inset 0 0 18px var(--pt-accent-soft);
+  background-image:
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent));
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  background-position: top left, top right, bottom left, bottom right;
+}
+
+/* Row Card: Terminal Data Row */
+[data-theme='ansi-bbs'] .pt-row-card {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border-subtle);
+  border-left: 2px solid var(--pt-accent);
+}
+
+/* Preset Chip: Terminal [ PRESET ] Key */
+[data-theme='ansi-bbs'] .pt-chip {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border);
+  color: var(--pt-accent);
+}
+
+[data-theme='ansi-bbs'] .pt-chip::before {
+  content: '[ ';
+  opacity: 0.7;
+}
+
+[data-theme='ansi-bbs'] .pt-chip::after {
+  content: ' ]';
+  opacity: 0.7;
+}
+
+[data-theme='ansi-bbs'] .pt-chip:hover {
+  background-color: var(--pt-accent-2);
+  border-color: var(--pt-accent);
+  color: var(--pt-accent-2-ink);
+  box-shadow: 0 0 10px var(--pt-bbs-glow);
+}
+
+/* Badge: Iconic NightOwl [ NEW ] Bracket Tag */
+[data-theme='ansi-bbs'] .pt-badge::before {
+  content: '[';
+  opacity: 0.75;
+}
+
+[data-theme='ansi-bbs'] .pt-badge::after {
+  content: ']';
+  opacity: 0.75;
+}
+
+[data-theme='ansi-bbs'] .pt-badge[data-tone='accent'] {
+  background-color: var(--pt-accent-2);
+  border-color: var(--pt-accent);
+  color: var(--pt-accent-2-ink);
+}
+
+/* Toggle: Glowing Square Terminal Latch */
+[data-theme='ansi-bbs'] .pt-toggle-track[data-checked='true'] {
+  box-shadow: 0 0 10px var(--pt-bbs-glow);
+}
+
+/* Icon Box: Pixel-Cornered Terminal Emblem Box */
+[data-theme='ansi-bbs'] .pt-icon-box {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border-strong);
+  color: var(--pt-accent);
+  box-shadow: inset 0 0 10px var(--pt-accent-soft);
+}
+
+/* Command Palette: Double-Framed CRT Popup */
+[data-theme='ansi-bbs'] .pt-command-modal {
+  border: 1px solid var(--pt-border-strong);
+  box-shadow:
+    0 0 0 3px var(--pt-bg),
+    0 0 0 4px var(--pt-border),
+    0 0 32px var(--pt-bbs-glow);
+}

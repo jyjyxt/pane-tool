@@ -34,10 +34,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
       <header className="pt-panel p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
+            <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">
               <Icon className="h-6 w-6 stroke-[1.6]" />
             </div>
 
@@ -89,12 +86,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                 key={sib.id}
                 to="/tools/$toolId"
                 params={{ toolId: sib.id }}
-                className={`border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
-                  active
-                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                    : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-border)]'
-                }`}
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                data-active={active ? 'true' : 'false'}
+                className="pt-tab px-2.5 py-1 transition-colors"
               >
                 {sib.code} {sibCopy?.shortName ?? sib.shortName}
               </Link>

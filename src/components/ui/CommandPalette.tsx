@@ -70,8 +70,7 @@ export function CommandPalette() {
       onClick={() => setCommandOpen(false)}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden border-2 border-[var(--pt-border-strong)] bg-[var(--pt-surface)] shadow-2xl"
-        style={{ borderRadius: 'var(--pt-radius-card)' }}
+        className="pt-command-modal w-full max-w-2xl overflow-hidden bg-[var(--pt-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Header */}

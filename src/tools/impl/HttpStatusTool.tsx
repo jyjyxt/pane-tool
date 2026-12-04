@@ -68,12 +68,8 @@ export function HttpStatusTool() {
                 key={g}
                 type="button"
                 onClick={() => setGroup(g)}
-                className={`cursor-pointer border px-3 py-1 pt-mono text-xs font-bold uppercase transition-colors ${
-                  group === g
-                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-                }`}
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                data-active={group === g ? 'true' : 'false'}
+                className="pt-tab cursor-pointer px-3 py-1 transition-colors"
               >
                 {g}
               </button>
@@ -104,8 +100,7 @@ export function HttpStatusTool() {
             return (
               <div
                 key={item.code}
-                className="flex items-start gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
+                className="pt-row-card flex items-start gap-3 p-3"
               >
                 <ToolBadge tone={tone} className="mt-0.5 shrink-0">
                   {item.code}

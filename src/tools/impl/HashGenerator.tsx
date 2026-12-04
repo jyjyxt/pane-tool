@@ -174,8 +174,7 @@ export function HashGenerator() {
           {ALGOS.map((algo) => (
             <div
               key={algo}
-              className="flex flex-col gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3 sm:flex-row sm:items-center sm:justify-between"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
+              className="pt-row-card flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 flex-1">
                 <div className="pt-label mb-1">{algo}</div>

@@ -95,8 +95,7 @@ export function Ipv4SubnetTool() {
                   key={preset}
                   type="button"
                   onClick={() => setCidr(preset)}
-                  className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] hover:border-[var(--pt-accent)]"
-                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                  className="pt-chip px-2.5 py-1"
                 >
                   {preset}
                 </button>
@@ -133,8 +132,7 @@ export function Ipv4SubnetTool() {
               ].map(([label, val]) => (
                 <div
                   key={label}
-                  className="flex flex-col gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  className="pt-row-card flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <div className="pt-label">{label}</div>

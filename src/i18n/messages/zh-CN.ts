@@ -137,13 +137,18 @@ export const ZH_CN_MESSAGES: Messages = {
   themes: {
     ukiyoe: {
       name: '浮世版画',
-      tagline: '楮纸温润质感、靛蓝与朱砂印色、编辑部木版衬线排版',
-      details: ['Playfair & 思源宋体', '0px 利落直角', '见当对位线与朱印'],
+      tagline: '楮纸温润质感、见当折角装裱框、切角印章按钮与双细线分割',
+      details: ['见当折角框线', '切角印章按钮', '双细线版画分割'],
     },
     doujin: {
       name: '同人目录',
-      tagline: '再生新闻纸肌理、活动赤线、窄体无衬线与蓝笔圈注收藏',
-      details: ['Oswald & 等宽字族', '圆角墨线卡片', '圆珠笔蓝圈收藏标记'],
+      tagline: '再生新闻纸肌理、硬阴影印刷卡片、虚线裁切分割线与蓝笔圈注收藏',
+      details: ['硬偏移印刷阴影', '虚线票根按钮', '蓝笔双圈收藏'],
+    },
+    'ansi-bbs': {
+      name: '夜猫终端',
+      tagline: 'CRT 荧光青扫描线、四角方点终端框、钴蓝 [方括号] 按钮与双轨横线',
+      details: ['四角方点终端框', '[ 方括号 ] 按钮', '双轨线与 CRT 扫描'],
     },
   },
   categories: {

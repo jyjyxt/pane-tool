@@ -76,10 +76,7 @@ export function SettingsView() {
       <header className="pt-panel p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
+            <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">
               <Settings className="h-6 w-6 stroke-[1.6]" />
             </div>
 
@@ -135,13 +132,15 @@ export function SettingsView() {
           {messages.settings.styleDescription}
         </p>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {themes.map((t) => {
             const active = t.id === themeId
             const copy = getThemeCopy(t.id)
             const swatch =
               resolvedColorMode === 'dark' ? t.darkPreview : t.preview
             const cardRadius = t.id === 'doujin' ? '8px' : '0px'
+            const isAnsi = t.id === 'ansi-bbs'
+            const isDoujin = t.id === 'doujin'
 
             return (
               <button
@@ -158,66 +157,130 @@ export function SettingsView() {
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
                 <div className="space-y-3.5">
-                  {/* Miniature Paper & Ink Preview Frame */}
+                  {/* Miniature Medium-Native Frame Preview */}
                   <div
-                    className="overflow-hidden border p-3"
+                    className="relative overflow-hidden border p-3"
                     style={{
                       backgroundColor: swatch.paper,
-                      borderColor: swatch.ink,
+                      borderColor: isAnsi ? swatch.accent : swatch.ink,
                       borderRadius: cardRadius,
+                      boxShadow: isDoujin
+                        ? `3px 3px 0 ${swatch.ink}`
+                        : isAnsi
+                          ? `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.accent}55`
+                          : `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.ink}35`,
                     }}
                   >
-                    <div
-                      className="mb-2.5 h-[2px] w-full"
-                      style={{
-                        backgroundColor:
-                          t.id === 'doujin' ? swatch.accent : swatch.ink,
-                      }}
-                    />
+                    {/* Style-specific mini top rule */}
+                    {isAnsi ? (
+                      <div
+                        className="mb-2.5 h-[4px] w-full border-y"
+                        style={{ borderColor: swatch.accent }}
+                      />
+                    ) : isDoujin ? (
+                      <div
+                        className="mb-2.5 h-[3px] w-full rounded-sm"
+                        style={{ backgroundColor: swatch.accent }}
+                      />
+                    ) : (
+                      <div
+                        className="relative mb-2.5 h-[1px] w-full"
+                        style={{ backgroundColor: swatch.ink }}
+                      >
+                        <span
+                          className="absolute -top-[2px] left-[20%] h-[5px] w-4"
+                          style={{ backgroundColor: swatch.ink }}
+                        />
+                        <span
+                          className="absolute -top-[1.5px] right-[14%] h-[3px] w-2.5"
+                          style={{ backgroundColor: swatch.accent }}
+                        />
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between gap-2">
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <div
-                          className="text-sm font-bold leading-none"
+                          className="text-xs font-bold leading-none"
                           style={{
                             color: swatch.ink,
-                            fontFamily:
-                              t.id === 'ukiyoe'
-                                ? "'Playfair Display', 'Noto Serif SC', Georgia, serif"
-                                : "'Oswald', 'Noto Sans SC', sans-serif",
-                            letterSpacing: t.id === 'doujin' ? '0.04em' : '-0.01em',
+                            fontFamily: isAnsi
+                              ? "'JetBrains Mono', monospace"
+                              : isDoujin
+                                ? "'Oswald', 'Noto Sans SC', sans-serif"
+                                : "'Playfair Display', 'Noto Serif SC', Georgia, serif",
+                            letterSpacing: isAnsi
+                              ? '0.08em'
+                              : isDoujin
+                                ? '0.04em'
+                                : '-0.01em',
                           }}
                         >
                           {t.shortLabel} · {t.nativeName}
                         </div>
-                        <div
-                          className="h-1.5 w-24 opacity-45"
-                          style={{ backgroundColor: swatch.ink }}
-                        />
+
+                        {/* Style-specific mini button preview */}
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                            style={{
+                              backgroundColor: isDoujin
+                                ? swatch.ink
+                                : swatch.accentSecondary,
+                              color: isDoujin ? swatch.paper : '#FFFFFF',
+                              borderRadius: isDoujin ? '3px' : '0px',
+                              border: isAnsi ? '1px solid #FFFFFFaa' : 'none',
+                              boxShadow: isDoujin
+                                ? `1.5px 1.5px 0 ${swatch.accent}`
+                                : 'none',
+                              fontFamily: isAnsi
+                                ? "'JetBrains Mono', monospace"
+                                : undefined,
+                            }}
+                          >
+                            {isAnsi ? '[ OK ]' : 'ACTION'}
+                          </span>
+                          <span
+                            className="inline-block px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                            style={{
+                              color: isDoujin ? swatch.ink : swatch.accent,
+                              border: `1px ${isDoujin ? 'dashed' : 'solid'} ${
+                                isDoujin ? swatch.ink : swatch.accent
+                              }`,
+                              borderRadius: isDoujin ? '3px' : '0px',
+                              fontFamily: isAnsi
+                                ? "'JetBrains Mono', monospace"
+                                : undefined,
+                            }}
+                          >
+                            {isAnsi ? '[ MENU ]' : 'INDEX'}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span
-                          className="h-5 w-5 border"
+                          className="h-4 w-4 border"
                           style={{
                             backgroundColor: swatch.surface,
-                            borderColor: swatch.ink,
-                            borderRadius: t.id === 'doujin' ? '4px' : '0px',
+                            borderColor: isAnsi ? swatch.accent : swatch.ink,
+                            borderRadius: isDoujin ? '3px' : '0px',
                           }}
                         />
                         <span
-                          className="h-5 w-5 border"
+                          className="h-4 w-4 border"
                           style={{
                             backgroundColor: swatch.accent,
-                            borderColor: swatch.ink,
-                            borderRadius: t.id === 'doujin' ? '4px' : '0px',
+                            borderColor: isAnsi ? swatch.accent : swatch.ink,
+                            borderRadius: isDoujin ? '3px' : '0px',
                           }}
                         />
                         <span
-                          className="h-5 w-5 border"
+                          className="h-4 w-4 border"
                           style={{
                             backgroundColor: swatch.accentSecondary,
-                            borderColor: swatch.ink,
-                            borderRadius: t.id === 'doujin' ? '4px' : '0px',
+                            borderColor: isAnsi ? swatch.accent : swatch.ink,
+                            borderRadius: isDoujin ? '3px' : '0px',
                           }}
                         />
                       </div>
@@ -411,7 +474,8 @@ export function SettingsView() {
           title={messages.settings.previewTitle}
         >
           <div className="space-y-4">
-            <div className="pt-panel-alt p-4">
+            <div className="pt-panel-alt space-y-3.5 p-4">
+              <div className="pt-top-rule" />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="pt-display text-lg font-bold text-[var(--pt-ink)]">
                   {messages.settings.previewSampleTitle}
@@ -421,11 +485,13 @@ export function SettingsView() {
                   <ToolBadge tone="success">OK</ToolBadge>
                 </div>
               </div>
-              <p className="pt-editorial-copy mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              <p className="pt-editorial-copy text-xs leading-relaxed text-[var(--pt-ink-soft)]">
                 {messages.settings.previewSampleBody}
               </p>
 
-              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <div className="pt-divider" />
+
+              <div className="flex flex-wrap items-center gap-2">
                 <ToolButton variant="primary" size="sm">
                   {messages.settings.previewPrimaryBtn}
                 </ToolButton>
@@ -437,7 +503,7 @@ export function SettingsView() {
                 </ToolButton>
               </div>
 
-              <div className="mt-3.5">
+              <div>
                 <ToolInput
                   value={sampleInput}
                   onChange={(e) => setSampleInput(e.target.value)}

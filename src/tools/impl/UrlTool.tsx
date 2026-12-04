@@ -75,8 +75,7 @@ export function UrlTool() {
                 ].map(([label, val]) => (
                   <div
                     key={label}
-                    className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5"
-                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    className="pt-row-card p-2.5"
                   >
                     <div className="pt-label">{label}</div>
                     <div className="mt-1 flex items-center justify-between gap-2">
@@ -98,7 +97,7 @@ export function UrlTool() {
                     No query parameters present.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[var(--pt-border-subtle)] border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]">
+                  <div className="pt-row-card divide-y divide-[var(--pt-border-subtle)]">
                     {parsed.params.map(([k, v], i) => (
                       <div
                         key={`${k}-${i}`}

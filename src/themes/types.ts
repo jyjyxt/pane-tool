@@ -1,4 +1,4 @@
-export type ThemeId = 'ukiyoe' | 'doujin'
+export type ThemeId = 'ukiyoe' | 'doujin' | 'ansi-bbs'
 
 export type ColorMode = 'light' | 'dark' | 'system'
 

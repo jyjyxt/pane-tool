@@ -191,8 +191,8 @@ export function CatalogView() {
             </div>
           </section>
 
-          {/* Heavy Hairline Divider */}
-          <div className="border-t-2 border-[var(--pt-border-strong)]" />
+          {/* Theme-styled Section Divider */}
+          <div className="pt-divider" />
 
           {/* Current Edition Showcase Strip */}
           <section className="grid grid-cols-1 gap-4 xl:grid-cols-[200px_1fr_250px]">
@@ -302,7 +302,8 @@ export function CatalogView() {
       )}
 
       {/* Full-Width Tool Catalog Directory */}
-      <section ref={catalogRef} className="space-y-4 border-t border-[var(--pt-border)] pt-6">
+      <section ref={catalogRef} className="space-y-4">
+        <div className="pt-divider mb-6" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
@@ -402,10 +403,7 @@ export function CatalogView() {
                       params={{ toolId: tool.id }}
                       className="flex min-w-0 flex-1 items-start gap-3"
                     >
-                      <div
-                        className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]"
-                        style={{ borderRadius: 'var(--pt-radius-input)' }}
-                      >
+                      <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
                         <Icon className="h-5 w-5 stroke-[1.6]" />
                       </div>
                       <div className="min-w-0">

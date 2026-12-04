@@ -101,8 +101,7 @@ export function RegexTester() {
                   setPattern(p.pattern)
                   setFlags(p.flags)
                 }}
-                className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] hover:border-[var(--pt-accent)]"
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                className="pt-chip px-2.5 py-1"
               >
                 {p.label}
               </button>
@@ -135,10 +134,7 @@ export function RegexTester() {
             </ToolBadge>
           }
         >
-          <div
-            className="min-h-[120px] border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
-          >
+          <div className="pt-code-output min-h-[120px] p-3 pt-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
             {evaluation.segments.map((seg, i) =>
               seg.match ? (
                 <mark
@@ -162,10 +158,7 @@ export function RegexTester() {
                 onChange={(e) => setReplacement(e.target.value)}
               />
             </ToolField>
-            <div
-              className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
+            <div className="pt-code-output p-3 pt-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
               {evaluation.replaced}
             </div>
           </div>

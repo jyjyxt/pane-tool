@@ -2,6 +2,7 @@
 @import "./themes/styles/tokens.css";
 @import "./themes/styles/ukiyoe.css";
 @import "./themes/styles/doujin.css";
+@import "./themes/styles/ansi-bbs.css";
 
 * {
   box-sizing: border-box;

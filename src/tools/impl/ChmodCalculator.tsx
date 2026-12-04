@@ -75,8 +75,7 @@ export function ChmodCalculator() {
                 key={p.code}
                 type="button"
                 onClick={() => applyOctal(p.code)}
-                className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] hover:border-[var(--pt-accent)]"
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                className="pt-chip px-2.5 py-1"
               >
                 {p.label}
               </button>
@@ -87,8 +86,7 @@ export function ChmodCalculator() {
             {rows.map((row) => (
               <div
                 key={row.title}
-                className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
+                className="pt-row-card p-3.5"
               >
                 <div className="mb-2.5 flex items-center justify-between border-b border-[var(--pt-border-subtle)] pb-1.5">
                   <span className="pt-label">{row.title}</span>
@@ -138,10 +136,7 @@ export function ChmodCalculator() {
       </ToolPanel>
 
       <ToolPanel eyebrow="CLI Ready" title="Shell Command">
-        <div
-          className="flex items-center justify-between gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-3"
-          style={{ borderRadius: 'var(--pt-radius-input)' }}
-        >
+        <div className="pt-code-output flex items-center justify-between gap-2 px-3.5 py-3">
           <code className="pt-mono text-sm font-bold text-[var(--pt-ink)]">
             {command}
           </code>

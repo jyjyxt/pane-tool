@@ -1,6 +1,7 @@
 /* ============================================================================
    THEME 1: UKIYO-E BLOCK REGISTRATION (浮世版画)
-   Pure CSS & typography styling applied onto the unified full-screen layout.
+   Woodblock print matting, Kento registration marks, notched cartouche buttons,
+   vermilion double-line seals, and editorial double-hairline dividers.
    ============================================================================ */
 
 [data-theme='ukiyoe'] .pt-main-canvas {
@@ -17,7 +18,7 @@
     radial-gradient(ellipse at 88% 85%, rgba(212, 85, 62, 0.08), transparent 48%);
 }
 
-/* Kento woodblock registration top rule */
+/* Kento woodblock registration top rule (black kento block + vermilion tail dash) */
 [data-theme='ukiyoe'] .pt-top-rule {
   position: relative;
   height: 1px;
@@ -28,10 +29,89 @@
   content: '';
   position: absolute;
   top: -3px;
-  left: 22%;
-  width: 26px;
+  left: 18%;
+  width: 28px;
   height: 6px;
   background-color: var(--pt-ink);
+}
+
+[data-theme='ukiyoe'] .pt-top-rule::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: 12%;
+  width: 14px;
+  height: 4px;
+  background-color: var(--pt-accent);
+}
+
+/* Editorial Woodblock Double-Hairline Section Divider */
+[data-theme='ukiyoe'] .pt-divider {
+  height: 5px;
+  border-top: 2px solid var(--pt-border-strong);
+  border-bottom: 1px solid var(--pt-border);
+}
+
+/* Woodblock Print Matting Panels: crisp inset hairline + top-left Kento L-notch */
+[data-theme='ukiyoe'] .pt-panel {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 3px var(--pt-surface),
+    inset 0 0 0 4px var(--pt-border-subtle);
+}
+
+[data-theme='ukiyoe'] .pt-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 12px;
+  height: 12px;
+  border-top: 2.5px solid var(--pt-ink);
+  border-left: 2.5px solid var(--pt-ink);
+  pointer-events: none;
+}
+
+[data-theme='ukiyoe'] .pt-panel::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-right: 2.5px solid var(--pt-accent);
+  border-bottom: 2.5px solid var(--pt-accent);
+  pointer-events: none;
+}
+
+[data-theme='ukiyoe'] .pt-panel-header {
+  border-bottom: 1px solid var(--pt-border);
+  box-shadow: 0 3px 0 -2px var(--pt-surface), 0 3px 0 -1px var(--pt-border-subtle);
+}
+
+/* Tool Cards: Sharp Print Plates with Vermilion Hover Frame & Corner Seal for Saved */
+[data-theme='ukiyoe'] .pt-tool-card {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 2px var(--pt-surface),
+    inset 0 0 0 3px transparent;
+}
+
+[data-theme='ukiyoe'] .pt-tool-card:hover {
+  box-shadow:
+    inset 0 0 0 2px var(--pt-surface-elevated),
+    inset 0 0 0 3px var(--pt-accent);
+}
+
+[data-theme='ukiyoe'] .pt-tool-card[data-saved='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  background-color: var(--pt-accent);
+  pointer-events: none;
 }
 
 /* Stepped / Notched Cartouche Primary Button */
@@ -65,21 +145,26 @@
   background-color: var(--pt-accent-2-hover);
 }
 
+/* Vermilion Double-Line Seal Secondary Button */
 [data-theme='ukiyoe'] .pt-btn-secondary {
   background-color: transparent;
   color: var(--pt-accent);
   border: 1.5px solid var(--pt-accent);
+  box-shadow:
+    inset 0 0 0 2px var(--pt-bg),
+    inset 0 0 0 3px rgba(168, 58, 38, 0.35);
   border-radius: 0;
   letter-spacing: 0.13em;
   text-transform: uppercase;
   font-size: 0.75rem;
   font-weight: 600;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 [data-theme='ukiyoe'] .pt-btn-secondary:hover {
   background-color: var(--pt-accent);
   color: var(--pt-accent-ink);
+  box-shadow: none;
 }
 
 [data-theme='ukiyoe'] .pt-btn-ghost {
@@ -96,7 +181,7 @@
 
 [data-theme='ukiyoe'] .pt-btn-ghost:hover {
   background-color: var(--pt-surface-alt);
-  border-color: var(--pt-border);
+  border-color: var(--pt-ink);
 }
 
 /* Dark Indigo Journal Card inner hairline */
@@ -172,4 +257,67 @@
   border-color: var(--pt-accent);
   background-color: var(--pt-accent);
   color: var(--pt-accent-ink);
+}
+
+/* Sidebar Double Vertical Woodblock Rail */
+[data-theme='ukiyoe'] .pt-sidebar {
+  box-shadow:
+    inset -3px 0 0 var(--pt-sidebar-bg),
+    inset -4px 0 0 var(--pt-border-subtle);
+}
+
+/* Editorial Ledger Inputs (bold bottom ink rule) */
+[data-theme='ukiyoe'] .pt-input,
+[data-theme='ukiyoe'] .pt-textarea,
+[data-theme='ukiyoe'] .pt-select {
+  border-bottom: 2px solid var(--pt-ink);
+}
+
+[data-theme='ukiyoe'] .pt-input:focus,
+[data-theme='ukiyoe'] .pt-textarea:focus,
+[data-theme='ukiyoe'] .pt-select:focus {
+  border-color: var(--pt-accent);
+  border-bottom-color: var(--pt-accent);
+}
+
+/* Stat Tile: Woodblock Slip with Vermilion Left Vertical Bar */
+[data-theme='ukiyoe'] .pt-stat-tile {
+  border-left: 3px solid var(--pt-accent);
+  box-shadow: inset 0 0 0 2px var(--pt-surface-elevated), inset 0 0 0 3px var(--pt-border-subtle);
+}
+
+/* Code Output: Engraved Proof Sheet with Top Vermilion Proof Rule */
+[data-theme='ukiyoe'] .pt-code-output {
+  border-top: 2px solid var(--pt-accent);
+  box-shadow: inset 0 0 0 2px var(--pt-surface-elevated), inset 0 0 0 3px var(--pt-border-subtle);
+}
+
+/* Row Card: Subtle Indigo Left Edge */
+[data-theme='ukiyoe'] .pt-row-card {
+  border-left: 2.5px solid var(--pt-accent-2);
+}
+
+/* Chip: Crisp Editorial Slip */
+[data-theme='ukiyoe'] .pt-chip:hover {
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+}
+
+/* Badge: Woodblock Seal Slip */
+[data-theme='ukiyoe'] .pt-badge {
+  border-radius: 0;
+  letter-spacing: 0.14em;
+}
+
+/* Icon Box: Sharp Mat Frame */
+[data-theme='ukiyoe'] .pt-icon-box {
+  box-shadow: inset 0 0 0 2px var(--pt-surface-alt), inset 0 0 0 3px var(--pt-border-subtle);
+}
+
+/* Command Palette: Framed Folio */
+[data-theme='ukiyoe'] .pt-command-modal {
+  box-shadow:
+    inset 0 0 0 3px var(--pt-surface),
+    inset 0 0 0 4px var(--pt-border-subtle),
+    0 24px 50px rgba(0, 0, 0, 0.42);
 }

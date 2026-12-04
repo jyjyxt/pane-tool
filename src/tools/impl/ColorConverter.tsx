@@ -156,8 +156,7 @@ export function ColorConverter() {
                     key={p}
                     type="button"
                     onClick={() => setHex(p)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] hover:border-[var(--pt-accent)]"
-                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    className="pt-chip inline-flex items-center gap-1.5 px-2.5 py-1"
                   >
                     <span
                       className="h-3 w-3 border border-black/30"
@@ -184,8 +183,7 @@ export function ColorConverter() {
               ].map(([label, val]) => (
                 <div
                   key={label}
-                  className="flex items-center justify-between gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2"
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  className="pt-row-card flex items-center justify-between gap-2 px-3 py-2"
                 >
                   <div>
                     <div className="pt-label">{label}</div>

@@ -99,8 +99,7 @@ export function NumberBaseTool() {
             outputs.map((row) => (
               <div
                 key={row.label}
-                className="flex flex-col gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
+                className="pt-row-card flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="pt-label">{row.label}</div>

@@ -40,9 +40,7 @@ export function ToolPanel({
         <div
           className={cn(
             'mb-3.5 flex flex-wrap items-start justify-between gap-2 pb-2.5',
-            dark
-              ? 'border-b border-white/20'
-              : 'border-b border-[var(--pt-border-subtle)]',
+            dark ? 'border-b border-white/25' : 'pt-panel-header',
           )}
         >
           <div>
@@ -208,19 +206,18 @@ export function ToolToggle({
         type="button"
         role="switch"
         aria-checked={checked}
+        data-checked={checked ? 'true' : 'false'}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative inline-flex h-5 w-9 shrink-0 items-center border border-[var(--pt-border)] transition-colors',
+          'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 items-center transition-colors',
           checked ? 'bg-[var(--pt-accent)]' : 'bg-[var(--pt-surface-alt)]',
         )}
-        style={{ borderRadius: 'var(--pt-radius-pill)' }}
       >
         <span
           className={cn(
-            'inline-block h-3.5 w-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] transition-transform',
+            'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
             checked ? 'translate-x-4' : 'translate-x-0.5',
           )}
-          style={{ borderRadius: 'var(--pt-radius-pill)' }}
         />
       </button>
       <span>{label}</span>
@@ -244,10 +241,9 @@ export function CodeOutput({
   return (
     <div
       className={cn(
-        'relative border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs leading-relaxed break-all whitespace-pre-wrap',
+        'pt-code-output relative p-3 pt-mono text-xs leading-relaxed break-all whitespace-pre-wrap',
         className,
       )}
-      style={{ borderRadius: 'var(--pt-radius-input)' }}
     >
       {copyable && value && (
         <div className="float-right mb-1 ml-2">
@@ -273,12 +269,9 @@ export function StatTile({
   sub?: string
 }) {
   return (
-    <div
-      className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2.5"
-      style={{ borderRadius: 'var(--pt-radius-input)' }}
-    >
+    <div className="pt-stat-tile px-3 py-2.5">
       <div className="pt-label">{label}</div>
-      <div className="pt-mono mt-1 text-base font-bold text-[var(--pt-ink)]">
+      <div className="pt-stat-value pt-mono mt-1 text-base font-bold text-[var(--pt-ink)]">
         {value}
       </div>
       {sub && (
@@ -307,12 +300,12 @@ export function ToolBadge({
 
   return (
     <span
+      data-tone={tone}
       className={cn(
-        'inline-flex items-center gap-1 border px-2 py-0.5 pt-mono text-[11px] font-semibold uppercase tracking-wider',
+        'pt-badge inline-flex items-center gap-1 border px-2 py-0.5 pt-mono text-[11px] font-semibold uppercase tracking-wider',
         toneClass,
         className,
       )}
-      style={{ borderRadius: 'var(--pt-radius-pill)' }}
     >
       {children}
     </span>

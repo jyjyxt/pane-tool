@@ -1,8 +1,7 @@
 /* ============================================================================
    THEME 2: DOUJIN EVENT CATALOG (同人目录)
-   Pure CSS & typography styling applied onto the exact same unified layout.
-   Newsprint pulp, crimson rule, condensed Oswald display, rounded ink cards,
-   and blue ballpoint pen highlight on saved/bookmarked tools.
+   Newsprint pulp, bold crimson event strip, perforated dashed dividers,
+   tactile offset-shadow zine blocks & buttons, and blue ballpoint pen bookmarks.
    ============================================================================ */
 
 [data-theme='doujin'] .pt-main-canvas {
@@ -19,10 +18,42 @@
     radial-gradient(circle at 86% 80%, rgba(214, 77, 64, 0.06), transparent 50%);
 }
 
-/* Iconic 2px Event Crimson Divider Rule */
+/* Iconic Event Crimson Bar + Ticket Diagonal Stripe Tail */
 [data-theme='doujin'] .pt-top-rule {
-  height: 2px;
-  background-color: var(--pt-accent);
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background-image: linear-gradient(
+    90deg,
+    var(--pt-accent) 0%,
+    var(--pt-accent) 78%,
+    transparent 78%,
+    transparent 80%,
+    var(--pt-border) 80%,
+    var(--pt-border) 100%
+  );
+}
+
+/* Perforated Comic-Catalog Tear-Off Dashed Divider */
+[data-theme='doujin'] .pt-divider {
+  border-top: 2px dashed var(--pt-border);
+  opacity: 0.72;
+}
+
+/* Zine / Catalog Panel Blocks with Hard Offset Print Shadow */
+[data-theme='doujin'] .pt-panel {
+  box-shadow: 3px 3px 0 var(--pt-border);
+}
+
+[data-theme='doujin'] .pt-panel-header {
+  border-bottom: 1.5px dashed var(--pt-border-subtle);
+}
+
+/* Contrast Poster Card: Bold Crimson Left Stripe + Offset Shadow */
+[data-theme='doujin'] .pt-panel-dark {
+  box-shadow:
+    inset 5px 0 0 var(--pt-accent),
+    3px 3px 0 var(--pt-accent);
 }
 
 /* Active Sidebar Nav: Carbon Ink + Crimson Indicator Bar */
@@ -30,49 +61,67 @@
   box-shadow: inset 4px 0 0 var(--pt-accent);
 }
 
-/* Condensed Charcoal Primary & Outlined Secondary Buttons */
+/* Tactile Press Primary Button with Hard Crimson Offset Shadow */
 [data-theme='doujin'] .pt-btn-primary {
   background-color: var(--pt-btn-primary-bg);
   color: var(--pt-btn-primary-ink);
   border: 1.5px solid var(--pt-btn-primary-border);
   border-radius: var(--pt-radius-btn);
+  box-shadow: 2.5px 2.5px 0 var(--pt-accent);
   font-family: var(--pt-font-display);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   font-size: 0.85rem;
   font-weight: 600;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 100ms ease, box-shadow 100ms ease;
 }
 
 [data-theme='doujin'] .pt-btn-primary:hover {
   background-color: var(--pt-accent);
   border-color: var(--pt-accent);
   color: var(--pt-accent-ink);
+  box-shadow: 3px 3px 0 var(--pt-border-strong);
+  transform: translate(-0.5px, -0.5px);
 }
 
+[data-theme='doujin'] .pt-btn-primary:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0 var(--pt-border-strong);
+}
+
+/* Outlined Zine Secondary Button */
 [data-theme='doujin'] .pt-btn-secondary {
-  background-color: transparent;
+  background-color: var(--pt-surface-elevated);
   color: var(--pt-ink);
   border: 1.5px solid var(--pt-border);
   border-radius: var(--pt-radius-btn);
+  box-shadow: 2px 2px 0 var(--pt-border);
   font-family: var(--pt-font-display);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   font-size: 0.85rem;
   font-weight: 600;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 100ms ease, box-shadow 100ms ease;
 }
 
 [data-theme='doujin'] .pt-btn-secondary:hover {
   background-color: var(--pt-surface-elevated);
   border-color: var(--pt-accent);
   color: var(--pt-accent);
+  box-shadow: 2.5px 2.5px 0 var(--pt-accent);
+  transform: translate(-0.5px, -0.5px);
 }
 
+[data-theme='doujin'] .pt-btn-secondary:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0.5px 0.5px 0 var(--pt-accent);
+}
+
+/* Tear-Out Ticket Stub Ghost Button */
 [data-theme='doujin'] .pt-btn-ghost {
   background-color: transparent;
   color: var(--pt-ink);
-  border: 1px solid var(--pt-border-subtle);
+  border: 1.5px dashed var(--pt-border);
   border-radius: var(--pt-radius-btn);
   font-family: var(--pt-font-mono);
   font-size: 0.75rem;
@@ -82,7 +131,19 @@
 
 [data-theme='doujin'] .pt-btn-ghost:hover {
   background-color: var(--pt-surface-elevated);
-  border-color: var(--pt-border);
+  border-style: solid;
+  border-color: var(--pt-accent);
+}
+
+/* Booth Tool Cards with Tactile Offset Shadow + Pop Hover */
+[data-theme='doujin'] .pt-tool-card {
+  box-shadow: 2px 2px 0 var(--pt-border);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+}
+
+[data-theme='doujin'] .pt-tool-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--pt-accent);
 }
 
 /* Saved Tool Card: Blue Ballpoint Pen Double Ring inspired by circled catalog booths */
@@ -90,7 +151,8 @@
   border-color: var(--pt-accent-2);
   box-shadow:
     0 0 0 2px var(--pt-saved-ring-outer),
-    inset 0 0 0 1px var(--pt-saved-ring-inner);
+    inset 0 0 0 1px var(--pt-saved-ring-inner),
+    2.5px 2.5px 0 var(--pt-accent-2);
 }
 
 [data-theme='doujin'] .pt-tool-card[data-saved='true'] .pt-bookmark-btn {
@@ -111,6 +173,7 @@
   letter-spacing: 0.14em;
   line-height: 1.1;
   border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--pt-border);
 }
 
 [data-theme='doujin'] .pt-stamp-circle {
@@ -127,6 +190,7 @@
   font-weight: 700;
   line-height: 1.05;
   text-align: center;
+  box-shadow: 2px 2px 0 var(--pt-accent);
 }
 
 [data-theme='doujin'] .pt-stamp-pill {
@@ -158,4 +222,85 @@
   border-color: var(--pt-tab-active-bg);
   background-color: var(--pt-tab-active-bg);
   color: var(--pt-tab-active-ink);
+  box-shadow: 2px 2px 0 var(--pt-accent);
+}
+
+/* Sidebar Bold Zine Spine */
+[data-theme='doujin'] .pt-sidebar {
+  border-right-width: 2px;
+}
+
+[data-theme='doujin'] .pt-nav-item[data-active='true'] {
+  box-shadow:
+    inset 4px 0 0 var(--pt-accent),
+    2px 2px 0 var(--pt-accent);
+}
+
+/* Tactile Print-Offset Inputs */
+[data-theme='doujin'] .pt-input,
+[data-theme='doujin'] .pt-textarea,
+[data-theme='doujin'] .pt-select {
+  box-shadow: 2px 2px 0 var(--pt-border-subtle);
+}
+
+[data-theme='doujin'] .pt-input:focus,
+[data-theme='doujin'] .pt-textarea:focus,
+[data-theme='doujin'] .pt-select:focus {
+  box-shadow: 2.5px 2.5px 0 var(--pt-accent);
+}
+
+/* Stat Tile: Comic Ticket Counter with Hard Offset Shadow */
+[data-theme='doujin'] .pt-stat-tile {
+  border-radius: 6px;
+  box-shadow: 2.5px 2.5px 0 var(--pt-border);
+}
+
+/* Code Output: Rounded Zine Print Block with Offset Shadow */
+[data-theme='doujin'] .pt-code-output {
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--pt-border);
+}
+
+/* Row Card: Offset Zine Strip */
+[data-theme='doujin'] .pt-row-card {
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--pt-border);
+}
+
+/* Preset Chip: Tactile Offset Badge */
+[data-theme='doujin'] .pt-chip {
+  box-shadow: 1.5px 1.5px 0 var(--pt-border);
+}
+
+[data-theme='doujin'] .pt-chip:hover {
+  transform: translate(-0.5px, -0.5px);
+  box-shadow: 2.5px 2.5px 0 var(--pt-accent);
+  color: var(--pt-accent);
+}
+
+/* Badge: Comic Catalog Tag with Hard Offset */
+[data-theme='doujin'] .pt-badge {
+  border-width: 1.5px;
+  box-shadow: 1.5px 1.5px 0 var(--pt-border-strong);
+}
+
+/* Toggle: Rounded Pill Switch */
+[data-theme='doujin'] .pt-toggle-track,
+[data-theme='doujin'] .pt-toggle-thumb {
+  border-radius: 9999px;
+}
+
+[data-theme='doujin'] .pt-toggle-track {
+  box-shadow: 1.5px 1.5px 0 var(--pt-border);
+}
+
+/* Icon Box: Rounded Comic Badge */
+[data-theme='doujin'] .pt-icon-box {
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--pt-border);
+}
+
+/* Command Palette: Heavy Offset Zine Dialog */
+[data-theme='doujin'] .pt-command-modal {
+  box-shadow: 6px 6px 0 var(--pt-accent), 0 20px 44px rgba(0, 0, 0, 0.35);
 }

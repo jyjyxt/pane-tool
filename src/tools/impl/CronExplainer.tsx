@@ -140,8 +140,7 @@ export function CronExplainer() {
                 key={p.label}
                 type="button"
                 onClick={() => setExpr(p.expr)}
-                className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] hover:border-[var(--pt-accent)]"
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                className="pt-chip px-2.5 py-1"
               >
                 {p.label}: <strong>{p.expr}</strong>
               </button>
@@ -151,10 +150,7 @@ export function CronExplainer() {
           {result.error ? (
             <p className="pt-mono text-xs text-[var(--pt-danger)]">{result.error}</p>
           ) : (
-            <div
-              className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5 text-sm font-medium text-[var(--pt-ink)]"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
+            <div className="pt-code-output p-3.5 text-sm font-medium text-[var(--pt-ink)]">
               {result.summary}
             </div>
           )}

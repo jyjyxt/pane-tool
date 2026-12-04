@@ -3,8 +3,8 @@ import type { ColorMode, ThemeDefinition, ThemeId } from './types'
 /**
  * Central Theme Registry.
  * Every theme uses the exact same layout and DOM structure — switching themes
- * only swaps `[data-theme="..."]` and `[data-color-mode="..."]` CSS tokens,
- * typography, borders, and textures.
+ * swaps `[data-theme="..."]` and `[data-color-mode="..."]` CSS tokens,
+ * panel frames, button shapes, divider rules, typography, and textures.
  */
 export const THEMES: readonly ThemeDefinition[] = [
   {
@@ -24,8 +24,8 @@ export const THEMES: readonly ThemeDefinition[] = [
       paper: '#131820',
       surface: '#1A212C',
       ink: '#ECE3D2',
-      accent: '#D95B43',
-      accentSecondary: '#3B6998',
+      accent: '#D4553E',
+      accentSecondary: '#35608C',
     },
   },
   {
@@ -47,6 +47,27 @@ export const THEMES: readonly ThemeDefinition[] = [
       ink: '#EDE8DC',
       accent: '#D64D40',
       accentSecondary: '#5C88DB',
+    },
+  },
+  {
+    id: 'ansi-bbs',
+    name: 'ANSI BBS',
+    nativeName: '夜猫终端',
+    shortLabel: 'ANSI BBS',
+    tagline: 'CRT phosphor cyan, cobalt bracket buttons, corner-node box frames',
+    preview: {
+      paper: '#E7F0EF',
+      surface: '#F2F7F6',
+      ink: '#0E2629',
+      accent: '#0E7E87',
+      accentSecondary: '#1F3DB8',
+    },
+    darkPreview: {
+      paper: '#080B0D',
+      surface: '#0C1215',
+      ink: '#B8ECEC',
+      accent: '#44D4DA',
+      accentSecondary: '#2440C8',
     },
   },
 ] as const

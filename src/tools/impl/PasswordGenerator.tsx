@@ -106,10 +106,7 @@ export function PasswordGenerator() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatTile label="Charset Size" value={`${charset.length} chars`} />
             <StatTile label="Entropy" value={`${entropyBits} bits`} />
-            <div
-              className="flex flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2.5"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
+            <div className="pt-stat-tile flex flex-col justify-between px-3 py-2.5">
               <span className="pt-label">Strength</span>
               <div className="mt-1">
                 <ToolBadge tone={strength.tone}>{strength.label}</ToolBadge>
@@ -133,8 +130,7 @@ export function PasswordGenerator() {
             {tokens.map((tok, i) => (
               <div
                 key={`${tok}-${i}`}
-                className="flex items-center justify-between gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
+                className="pt-row-card flex items-center justify-between gap-2 px-3.5 py-2.5"
               >
                 <span className="pt-mono text-sm font-semibold break-all text-[var(--pt-ink)]">
                   {tok}

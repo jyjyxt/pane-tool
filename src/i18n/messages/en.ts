@@ -142,13 +142,18 @@ export const EN_MESSAGES: Messages = {
   themes: {
     ukiyoe: {
       name: 'Ukiyo-e Press',
-      tagline: 'Kozo paper, indigo & vermilion, editorial woodblock serif',
-      details: ['Playfair & Noto Serif', '0px Crisp Cuts', 'Kento & Hanko Seals'],
+      tagline: 'Kozo paper, kento corner notches, stepped cartouche & double-line woodblock frames',
+      details: ['Kento Corner Marks', 'Notched Cartouche', 'Double Hairline Rules'],
     },
     doujin: {
       name: 'Doujin Catalog',
-      tagline: 'Newsprint pulp, crimson rule, condensed grotesk & blue pen marks',
-      details: ['Oswald & JetBrains Mono', 'Rounded Ink Cards', 'Blue Pen Bookmarks'],
+      tagline: 'Newsprint pulp, hard-offset zine cards, dashed tear-off rules & blue pen bookmarks',
+      details: ['Offset Print Shadows', 'Dashed Stub Rules', 'Blue Pen Bookmarks'],
+    },
+    'ansi-bbs': {
+      name: 'ANSI BBS',
+      tagline: 'CRT phosphor cyan, corner-node terminal boxes, cobalt [BRACKET] buttons & scanlines',
+      details: ['Corner-Node Boxes', '[ BRACKET ] Buttons', 'Double-Beam & Scanlines'],
     },
   },
   categories: {
