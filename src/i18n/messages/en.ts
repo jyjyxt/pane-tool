@@ -35,7 +35,7 @@ export const EN_MESSAGES: Messages = {
     clientSideUtilities: (count) => `${count} CLIENT-SIDE UTILITIES`,
     heroHeadline: 'Craft every pixel & byte.',
     heroDescription:
-      'A fast, local-first everyday toolbox for images, conversion, compression, data, and text—zero uploads, instant browser execution, and pure CSS/font theme worlds that never shift your layout.',
+      'A fast, local-first everyday toolbox for image compression, conversion, cropping, watermarks, data, and text—zero uploads, instant in-browser use, seamless multi-style themes without layout shift, and customizable tool visibility.',
     browseCatalog: 'Browse Catalog',
     appearanceSettings: 'Appearance & Settings',
     quickJump: 'Quick Jump ⌘K',
@@ -46,7 +46,7 @@ export const EN_MESSAGES: Messages = {
       toolsSub: 'SEVEN CHAPTERS',
       latencyTop: 'ZERO LATENCY',
       latencySub: 'LIVE OUTPUT',
-      cssTop: 'PURE CSS/FONT',
+      cssTop: 'MULTI-STYLE',
       cssSub: 'FIXED LAYOUT',
     },
     currentEdition: 'Current Edition',

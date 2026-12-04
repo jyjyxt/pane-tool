@@ -8,6 +8,11 @@ import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import appCss from '../styles.css?url'
 
+const GA_SCRIPT_SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-NVJQZSH4'
+const GA_INIT_SCRIPT = `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -24,7 +29,7 @@ export const Route = createRootRoute({
       {
         name: 'description',
         content:
-          'Local-first everyday toolbox for images, conversion, compression, data, and text—built with TanStack Start and switchable visual worlds.',
+          'Local-first everyday toolbox for images, conversion, compression, data, and text—zero uploads, instant browser execution, switchable visual styles, and customizable tool visibility.',
       },
       {
         name: 'theme-color',
@@ -82,6 +87,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
+        <script async src={GA_SCRIPT_SRC} />
+        <script dangerouslySetInnerHTML={{ __html: GA_INIT_SCRIPT }} />
       </head>
       <body>
         <I18nProvider>
