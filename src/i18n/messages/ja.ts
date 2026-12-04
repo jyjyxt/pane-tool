@@ -2,7 +2,7 @@ import type { Messages } from '../types'
 
 export const JA_MESSAGES: Messages = {
   brand: {
-    subtitle: '開発者ツール箱',
+    subtitle: '実用ツール箱',
     localBadge: 'ローカル',
   },
   nav: {
@@ -33,9 +33,9 @@ export const JA_MESSAGES: Messages = {
   },
   catalog: {
     clientSideUtilities: (count) => `${count} 種のクライアント完結ツール`,
-    heroHeadline: '一バイトまで、端正に。',
+    heroHeadline: 'ピクセルもバイトも、端正に。',
     heroDescription:
-      'TanStack Start で構築されたローカル優先の開発者ツール箱。テレメトリ無し、ブラウザ即時実行、レイアウトを一切崩さずに CSS と書体だけで世界観を切り替えます。',
+      '画像圧縮・形式変換からデータ・テキスト・Web 作業まで完結するローカル優先の実用ツール箱。アップロード無し、ブラウザ即時実行、レイアウトを一切崩さずに CSS と書体だけで世界観を切り替えます。',
     browseCatalog: 'カタログを見る',
     appearanceSettings: '外観・言語設定',
     quickJump: 'クイック移動 ⌘K',
@@ -43,7 +43,7 @@ export const JA_MESSAGES: Messages = {
       localTop: '100% ローカル',
       localSub: 'ブラウザ完結',
       toolsTop: (count) => `${count} ツール`,
-      toolsSub: '6 つの区画',
+      toolsSub: '7 つの区画',
       latencyTop: 'ゼロ遅延',
       latencySub: 'リアルタイム出力',
       cssTop: '純粋 CSS 切替',
@@ -53,7 +53,7 @@ export const JA_MESSAGES: Messages = {
     workbenchLine1: 'PaneTool',
     workbenchLine2: '作業台',
     handcraftedUtilities: (count) => `${count} 種の手作りユーティリティ`,
-    developerDisciplines: (count) => `${count} つの開発カテゴリ`,
+    developerDisciplines: (count) => `${count} つのカテゴリ`,
     savedBookmarks: (count) => `${count} 件の保存済みツール`,
     styleWorld: 'スタイル世界観',
     styleCardNote: '共通のレイアウト構造のまま、紙質・墨色・タイポグラフィを自在に切替。',
@@ -62,7 +62,7 @@ export const JA_MESSAGES: Messages = {
     completeIndex: '全件インデックス',
     savedCollection: '保存コレクション',
     sectionZone: (zone) => `区画 ${zone}`,
-    allDeveloperTools: 'すべての開発ツール',
+    allDeveloperTools: 'すべてのツール',
     bookmarkedTools: 'ブックマーク済みツール',
     searchPlaceholder: 'ツール名・キーワード・番号 (A-01) で絞り込み…',
     tabAll: (count) => `すべて (${count})`,
@@ -82,7 +82,7 @@ export const JA_MESSAGES: Messages = {
     closeAria: 'クイック移動を閉じる',
     quickPreferences: '環境設定',
     openSettings: '設定ページを開く',
-    noResults: (query) => `「${query}」に一致する開発ツールはありません。`,
+    noResults: (query) => `「${query}」に一致するツールはありません。`,
     allToolsHidden: '現在すべてのツールが非表示です。設定ページから有効にしてください。',
     footerNavigate: '↑↓ 移動 · ↵ 開く · ESC 閉じる',
     footerShortcuts: 'ALT+T スタイル · ALT+D ダーク切替',
@@ -197,6 +197,11 @@ export const JA_MESSAGES: Messages = {
       name: '時刻・メディア',
       shortName: '時刻',
       description: 'Unix タイムスタンプ、ISO 日時変換、ベクター SVG QR コード生成。',
+    },
+    images: {
+      name: '画像・グラフィック',
+      shortName: '画像',
+      description: 'ローカル完結の画像圧縮・形式変換・リサイズ・切り抜き・透かし・EXIF 検査。',
     },
   },
   tools: {
@@ -325,6 +330,66 @@ export const JA_MESSAGES: Messages = {
       shortName: 'QR 生成',
       description: '墨色・紙色を自由に選べる高精細 SVG QR コードを作成し即座にダウンロード。',
       keywords: ['バーコード', '二次元コード'],
+    },
+    'image-compressor': {
+      name: '画像圧縮ツール',
+      shortName: '画像圧縮',
+      description: '品質スライダー・目標 KB 自動調整・分割比較で PNG / JPEG / WebP をローカル圧縮。',
+      keywords: ['画像圧縮', '軽量化', '容量削減', '画質'],
+    },
+    'image-converter': {
+      name: '画像形式バッチ変換',
+      shortName: '形式変換',
+      description: '複数画像や SVG を PNG・JPEG・WebP・AVIF・BMP・マルチサイズ ICO へ一括変換。',
+      keywords: ['画像変換', 'フォーマット変換', '一括変換', 'ico'],
+    },
+    'image-resizer': {
+      name: '画像リサイズ & プリセット',
+      shortName: 'リサイズ',
+      description: 'ピクセル・倍率・SNS プリセットでサイズ変更。カバー／フィットやドット絵補間に対応。',
+      keywords: ['サイズ変更', '縮小', '拡大', '解像度', 'SNS'],
+    },
+    'image-cropper': {
+      name: '画像トリミング & 丸アイコン',
+      shortName: '切り抜き',
+      description: 'ドラッグ操作と比率固定で正確に切り抜き。透過の円形プロフィール画像出力にも対応。',
+      keywords: ['切り抜き', 'トリミング', 'アイコン', 'アスペクト比'],
+    },
+    'image-transform': {
+      name: '回転・反転・角丸加工',
+      shortName: '回転・角丸',
+      description: '90°／自由角度の回転、左右上下反転、角丸クリッピング、余白パディングを一括適用。',
+      keywords: ['回転', '反転', '角丸', '余白'],
+    },
+    'image-filters': {
+      name: '写真フィルター & 色調補正',
+      shortName: 'フィルター',
+      description: '明るさ・コントラスト・彩度・色相・セピア・ぼかし・周辺減光をリアルタイム調整。',
+      keywords: ['フィルター', '色調補正', 'モノクロ', 'ぼかし'],
+    },
+    'image-watermark': {
+      name: '透かし（ウォーターマーク）作成',
+      shortName: '透かし入れ',
+      description: 'テキストやロゴ透かしを 9 点配置または斜めタイル全面配置で画像に合成します。',
+      keywords: ['透かし', 'コピーライト', 'ロゴ合成', 'タイル'],
+    },
+    'image-favicon': {
+      name: 'Favicon & アプリアイコン生成',
+      shortName: 'Favicon 生成',
+      description: '画像・文字・絵文字からマルチ解像度 favicon.ico と Apple/PWA 用 PNG・HTML を生成。',
+      keywords: ['ファビコン', 'アイコン作成', 'ico', 'PWA'],
+    },
+    'image-palette': {
+      name: '画像スポイト & 配色抽出',
+      shortName: '配色抽出',
+      description: '画像の任意ピクセルから色を抽出し、主要カラーパレットを CSS / Tailwind / JSON 出力。',
+      keywords: ['スポイト', 'カラー抽出', 'パレット', '配色'],
+    },
+    'image-metadata': {
+      name: 'EXIF 検査・削除 & Base64',
+      shortName: 'EXIF / Base64',
+      description: 'カメラ EXIF・GPS 情報の確認、無劣化メタデータ削除、Data URI / HTML 埋め込みコード生成。',
+      keywords: ['メタデータ', '個人情報削除', 'GPS', 'データURI'],
     },
   },
 }

@@ -19,12 +19,12 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'PaneTool — Developer Toolbox · 浮世版画 & 同人目录',
+        title: 'PaneTool — Everyday Local Toolbox · 浮世版画 & 同人目录',
       },
       {
         name: 'description',
         content:
-          'Client-side developer toolbox built with TanStack Start and switchable visual worlds (Ukiyo-e Press & Doujin Event Catalog).',
+          'Local-first everyday toolbox for images, conversion, compression, data, and text—built with TanStack Start and switchable visual worlds.',
       },
       {
         name: 'theme-color',

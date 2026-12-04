@@ -2,7 +2,7 @@ import type { Messages } from '../types'
 
 export const ZH_CN_MESSAGES: Messages = {
   brand: {
-    subtitle: '开发者工具箱',
+    subtitle: '实用工具箱',
     localBadge: '本地运行',
   },
   nav: {
@@ -33,9 +33,9 @@ export const ZH_CN_MESSAGES: Messages = {
   },
   catalog: {
     clientSideUtilities: (count) => `${count} 款纯本地实用工具`,
-    heroHeadline: '精工细作，每一字节。',
+    heroHeadline: '像素与字节，本地即成。',
     heroDescription:
-      '基于 TanStack Start 构建的本地优先开发者工具箱——零数据上报、浏览器即时计算，纯 CSS 与字体驱动的双重风格世界，切换外观绝不扰动布局。',
+      '基于 TanStack Start 构建的本地优先实用工具箱——涵盖图片压缩转换、裁剪水印、数据文本与常用工具，零上传、浏览器即时运行，纯 CSS 与字体驱动的多重风格世界，切换外观绝不扰动布局。',
     browseCatalog: '浏览工具目录',
     appearanceSettings: '外观与语言设置',
     quickJump: '快速跳转 ⌘K',
@@ -43,7 +43,7 @@ export const ZH_CN_MESSAGES: Messages = {
       localTop: '100% 本地',
       localSub: '纯浏览器运行',
       toolsTop: (count) => `${count} 款工具`,
-      toolsSub: '六大功能分区',
+      toolsSub: '七大功能分区',
       latencyTop: '零延迟响应',
       latencySub: '实时计算输出',
       cssTop: '纯 CSS 换肤',
@@ -53,7 +53,7 @@ export const ZH_CN_MESSAGES: Messages = {
     workbenchLine1: 'PaneTool',
     workbenchLine2: '工坊工作台',
     handcraftedUtilities: (count) => `${count} 款匠心小工具`,
-    developerDisciplines: (count) => `${count} 个开发工具分区`,
+    developerDisciplines: (count) => `${count} 个工具分区`,
     savedBookmarks: (count) => `${count} 个已收藏工具`,
     styleWorld: '视觉风格',
     styleCardNote: '统一固定骨架，截然不同的纸张肌理、墨色体系与排版气质。',
@@ -62,7 +62,7 @@ export const ZH_CN_MESSAGES: Messages = {
     completeIndex: '完整目录索引',
     savedCollection: '个人收藏夹',
     sectionZone: (zone) => `${zone} 分区`,
-    allDeveloperTools: '全部开发者工具',
+    allDeveloperTools: '全部实用工具',
     bookmarkedTools: '已收藏的工具',
     searchPlaceholder: '搜索工具名称、关键词或编号 (A-01)…',
     tabAll: (count) => `全部 (${count})`,
@@ -82,7 +82,7 @@ export const ZH_CN_MESSAGES: Messages = {
     closeAria: '关闭快速搜索',
     quickPreferences: '偏好设置',
     openSettings: '打开设置页面',
-    noResults: (query) => `未找到与“${query}”匹配的开发者工具。`,
+    noResults: (query) => `未找到与“${query}”匹配的工具。`,
     allToolsHidden: '当前已关闭全部工具，请打开设置页面重新启用需要的工具。',
     footerNavigate: '↑↓ 选择 · ↵ 打开工具 · ESC 关闭',
     footerShortcuts: 'ALT+T 切换风格 · ALT+D 深浅模式',
@@ -193,6 +193,11 @@ export const ZH_CN_MESSAGES: Messages = {
       name: '时间与媒体',
       shortName: '时间媒体',
       description: 'Unix 时间戳、ISO 日期时区转换与矢量 SVG 二维码生成。',
+    },
+    images: {
+      name: '图像工坊',
+      shortName: '图像工具',
+      description: '纯本地图片压缩、格式转换、尺寸缩放、裁剪、滤镜、水印与 EXIF 清理。',
     },
   },
   tools: {
@@ -321,6 +326,66 @@ export const ZH_CN_MESSAGES: Messages = {
       shortName: '二维码生成',
       description: '生成高清 SVG 矢量二维码，自定义墨色与纸色并一键导出下载。',
       keywords: ['二维码', '扫码', '矢量图'],
+    },
+    'image-compressor': {
+      name: '图片压缩器',
+      shortName: '图片压缩',
+      description: '支持质量滑块、目标 KB 自动匹配与滑块前后对比，纯本地压缩 PNG、JPEG 与 WebP。',
+      keywords: ['图片压缩', '体积缩小', '优化', '画质', '瘦身'],
+    },
+    'image-converter': {
+      name: '图片格式批量转换',
+      shortName: '格式转换',
+      description: '批量将图片及 SVG 转换为 PNG、JPEG、WebP、AVIF、BMP 与多尺寸 ICO 图标。',
+      keywords: ['图片转换', '格式转换', '转webp', '转png', '转jpg', '转ico', '批量'],
+    },
+    'image-resizer': {
+      name: '图片尺寸缩放与预设',
+      shortName: '尺寸缩放',
+      description: '按像素、百分比或社媒尺寸预设缩放图片，支持裁剪填充、留白适配与像素画模式。',
+      keywords: ['缩放', '改尺寸', '分辨率', '社媒封面', '头像'],
+    },
+    'image-cropper': {
+      name: '图片裁剪与圆形头像',
+      shortName: '图片裁剪',
+      description: '可视化拖拽裁剪框，支持自由/固定比例锁定、像素坐标微调与圆形透明头像导出。',
+      keywords: ['裁剪', '裁切', '头像', '比例', '抠圆'],
+    },
+    'image-transform': {
+      name: '旋转翻转与圆角留白',
+      shortName: '旋转圆角',
+      description: '90° 快速旋转或任意角度微调、水平/垂直镜像翻转、图片圆角化与外边距留白。',
+      keywords: ['旋转', '翻转', '镜像', '圆角', '留白', '边框'],
+    },
+    'image-filters': {
+      name: '图片滤镜与色彩调节',
+      shortName: '滤镜调色',
+      description: '实时调节亮度、对比度、饱和度、色相、复古、黑白、模糊与暗角，内置多款风格预设。',
+      keywords: ['滤镜', '调色', '黑白', '复古', '模糊', '暗角', '修图'],
+    },
+    'image-watermark': {
+      name: '图片水印工坊',
+      shortName: '图片水印',
+      description: '为图片添加文字或 Logo 水印，支持九宫格精准定位或全图斜向平铺防盗水印。',
+      keywords: ['水印', '版权', '防盗', '平铺', '文字水印', 'logo'],
+    },
+    'image-favicon': {
+      name: 'Favicon 与应用图标生成',
+      shortName: 'Favicon 生成',
+      description: '从图片、字母或 Emoji 一键生成多尺寸 favicon.ico、Apple Touch 与 PWA 图标及 HTML 标签。',
+      keywords: ['网站图标', 'ico', '图标生成', '浏览器图标', 'pwa'],
+    },
+    'image-palette': {
+      name: '图片取色与配色提取',
+      shortName: '图片取色',
+      description: '点击图片任意像素精准吸色，自动聚类提取主色调色板并导出 CSS 变量、Tailwind 或 JSON。',
+      keywords: ['取色', '吸管', '配色', '色板', '主色调', '颜色提取'],
+    },
+    'image-metadata': {
+      name: '图片 EXIF 检测与隐私清除',
+      shortName: 'EXIF 与 Base64',
+      description: '解析相机 EXIF 与 GPS 定位信息、无损一键清除隐私元数据，并生成 Base64 / HTML / CSS 代码。',
+      keywords: ['exif', '元数据', '去隐私', '定位信息', '图片转base64', 'data uri'],
     },
   },
 }

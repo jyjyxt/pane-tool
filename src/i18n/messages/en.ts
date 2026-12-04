@@ -2,7 +2,7 @@ import type { Messages } from '../types'
 
 export const EN_MESSAGES: Messages = {
   brand: {
-    subtitle: 'DEV TOOLBOX',
+    subtitle: 'EVERYDAY TOOLBOX',
     localBadge: 'LOCAL',
   },
   nav: {
@@ -33,9 +33,9 @@ export const EN_MESSAGES: Messages = {
   },
   catalog: {
     clientSideUtilities: (count) => `${count} CLIENT-SIDE UTILITIES`,
-    heroHeadline: 'Craft every byte whole.',
+    heroHeadline: 'Craft every pixel & byte.',
     heroDescription:
-      'A fast, local-first developer toolbox built on TanStack Start—zero telemetry, instant browser execution, and pure CSS/font theme worlds that never shift your layout.',
+      'A fast, local-first everyday toolbox for images, conversion, compression, data, and text—zero uploads, instant browser execution, and pure CSS/font theme worlds that never shift your layout.',
     browseCatalog: 'Browse Catalog',
     appearanceSettings: 'Appearance & Settings',
     quickJump: 'Quick Jump ⌘K',
@@ -43,7 +43,7 @@ export const EN_MESSAGES: Messages = {
       localTop: '100% LOCAL',
       localSub: 'BROWSER ONLY',
       toolsTop: (count) => `${count} TOOLS`,
-      toolsSub: 'SIX CHAPTERS',
+      toolsSub: 'SEVEN CHAPTERS',
       latencyTop: 'ZERO LATENCY',
       latencySub: 'LIVE OUTPUT',
       cssTop: 'PURE CSS/FONT',
@@ -53,7 +53,7 @@ export const EN_MESSAGES: Messages = {
     workbenchLine1: 'PaneTool',
     workbenchLine2: 'Workbench',
     handcraftedUtilities: (count) => `${count} handcrafted utilities`,
-    developerDisciplines: (count) => `${count} developer disciplines`,
+    developerDisciplines: (count) => `${count} tool categories`,
     savedBookmarks: (count) => `${count} saved bookmarks`,
     styleWorld: 'Style World',
     styleCardNote:
@@ -63,7 +63,7 @@ export const EN_MESSAGES: Messages = {
     completeIndex: 'Complete Index',
     savedCollection: 'Saved Collection',
     sectionZone: (zone) => `Section ${zone}`,
-    allDeveloperTools: 'All Developer Tools',
+    allDeveloperTools: 'All Tools',
     bookmarkedTools: 'Bookmarked Tools',
     searchPlaceholder: 'Filter tools, keywords, or codes (A-01)…',
     tabAll: (count) => `All (${count})`,
@@ -83,7 +83,7 @@ export const EN_MESSAGES: Messages = {
     closeAria: 'Close quick jump',
     quickPreferences: 'Preferences',
     openSettings: 'Settings Page',
-    noResults: (query) => `No matching developer tools found for “${query}”.`,
+    noResults: (query) => `No matching tools found for “${query}”.`,
     allToolsHidden: 'All tools are currently hidden. Open Settings to enable tools.',
     footerNavigate: '↑↓ NAVIGATE · ↵ OPEN TOOL · ESC CLOSE',
     footerShortcuts: 'ALT+T STYLE · ALT+D DARK',
@@ -200,6 +200,11 @@ export const EN_MESSAGES: Messages = {
       shortName: 'Time',
       description: 'Unix timestamps, ISO dates, timezone previews, and vector QR codes.',
     },
+    images: {
+      name: 'Images & Graphics',
+      shortName: 'Images',
+      description: 'Compress, convert, resize, crop, filter, watermark, and inspect images locally.',
+    },
   },
   tools: {
     'hash-generator': {
@@ -306,6 +311,66 @@ export const EN_MESSAGES: Messages = {
       name: 'Vector QR Code Generator',
       shortName: 'QR Generator',
       description: 'Create crisp SVG QR codes with custom ink/paper palettes and instant download.',
+    },
+    'image-compressor': {
+      name: 'Image Compressor',
+      shortName: 'Image Compress',
+      description:
+        'Shrink PNG, JPEG, and WebP file sizes with quality slider, target KB auto-fit, and split compare.',
+    },
+    'image-converter': {
+      name: 'Image Format Converter',
+      shortName: 'Image Convert',
+      description:
+        'Batch convert images (and SVG) between PNG, JPEG, WebP, AVIF, BMP, and multi-size ICO locally.',
+    },
+    'image-resizer': {
+      name: 'Image Resizer & Presets',
+      shortName: 'Image Resize',
+      description:
+        'Scale images by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode.',
+    },
+    'image-cropper': {
+      name: 'Image Cropper & Avatar Mask',
+      shortName: 'Image Crop',
+      description:
+        'Interactive crop frame with aspect ratio locks, pixel coordinates, and circular avatar cutout.',
+    },
+    'image-transform': {
+      name: 'Rotate, Flip & Round Corners',
+      shortName: 'Rotate & Round',
+      description:
+        'Rotate by 90° or free angle, mirror horizontally/vertically, round corners, and add canvas padding.',
+    },
+    'image-filters': {
+      name: 'Photo Filters & Adjustments',
+      shortName: 'Photo Filters',
+      description:
+        'Adjust brightness, contrast, saturation, hue, sepia, blur, and vignette with instant presets.',
+    },
+    'image-watermark': {
+      name: 'Image Watermark Studio',
+      shortName: 'Watermark',
+      description:
+        'Stamp custom text or logo watermarks with 9-point placement or diagonal tiled protection.',
+    },
+    'image-favicon': {
+      name: 'Favicon & App Icon Generator',
+      shortName: 'Favicon Gen',
+      description:
+        'Build real multi-size favicon.ico and Apple/PWA PNG icons from any logo, letters, or emoji.',
+    },
+    'image-palette': {
+      name: 'Image Color Picker & Palette',
+      shortName: 'Image Palette',
+      description:
+        'Pick exact pixel colors and extract dominant palettes ready for CSS variables, Tailwind, or JSON.',
+    },
+    'image-metadata': {
+      name: 'Image EXIF Inspector & Stripper',
+      shortName: 'EXIF & Base64',
+      description:
+        'Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly, and export Data URI snippets.',
     },
   },
 }

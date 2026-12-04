@@ -80,7 +80,7 @@ export function CatalogView() {
   }, [searchQuery, selectedCategory, visibleFavorites, visibleTools, getToolCopy, getCategoryCopy])
 
   const featuredTrio: ToolDefinition[] = useMemo(() => {
-    const preferredIds = ['json-formatter', 'jwt-decoder', 'cron-explainer']
+    const preferredIds = ['image-compressor', 'image-converter', 'json-formatter']
     const picked: ToolDefinition[] = []
     const pickedIds = new Set<string>()
 

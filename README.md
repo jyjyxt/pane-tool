@@ -2,9 +2,9 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-**A fast, privacy-first developer toolbox with switchable visual worlds and customizable tool visibility.**
+**A fast, privacy-first everyday local toolbox with switchable visual worlds and customizable tool visibility.**
 
-Live at **[panetool.com](https://panetool.com)** · 21 everyday developer utilities running 100% locally in your browser.
+Live at **[panetool.com](https://panetool.com)** · 31 everyday image, data, text, and web utilities running 100% locally in your browser.
 
 ---
 
@@ -45,16 +45,17 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 ---
 
-## Included Tools (21)
+## Included Tools (31)
 
 | Hall | Category | Tools |
 | :--- | :--- | :--- |
-| **A** | **Crypto & Security** | `A-01` Hash Generator (MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512) · `A-02` UUID (v4 / v7) & NanoID Generator · `A-03` Token & Password Generator · `A-04` JWT Decoder & Inspector · `A-05` HMAC Signature Generator |
-| **B** | **Encoders & Colors** | `B-01` Base64 & Data-URI Codec · `B-02` URL Parser & Codec · `B-03` Number Base Converter (Radix 2–36) · `B-04` Color Converter & WCAG Contrast |
-| **C** | **Data & Diff** | `C-01` JSON Formatter & Minifier · `C-02` JSON ↔ YAML & CSV · `C-03` Text & Code Diff Checker |
-| **D** | **Web & Network** | `D-01` Cron Expression Explainer · `D-02` HTTP Status Reference · `D-03` Chmod Permission Calculator · `D-04` IPv4 / CIDR Subnet Calculator |
-| **E** | **Text & Regex** | `E-01` Regex Tester & Replacer · `E-02` Case Converter & Stats · `E-03` Slug & Copy Generator |
-| **F** | **Time & Media** | `F-01` Unix Timestamp Converter · `F-02` Vector QR Code Generator (SVG) |
+| **A** | **Images & Graphics** | `A-01` Image Compressor · `A-02` Image Format Converter (PNG / JPEG / WebP / AVIF / BMP / ICO / SVG) · `A-03` Image Resizer & Presets · `A-04` Image Cropper & Avatar Mask · `A-05` Rotate, Flip & Round Corners · `A-06` Photo Filters & Adjustments · `A-07` Image Watermark Studio · `A-08` Favicon & App Icon Generator · `A-09` Image Color Picker & Palette · `A-10` Image EXIF Inspector & Stripper |
+| **B** | **Crypto & Security** | `B-01` Hash Generator (MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512) · `B-02` UUID (v4 / v7) & NanoID Generator · `B-03` Token & Password Generator · `B-04` JWT Decoder & Inspector · `B-05` HMAC Signature Generator |
+| **C** | **Encoders & Colors** | `C-01` Base64 & Data-URI Codec · `C-02` URL Parser & Codec · `C-03` Number Base Converter (Radix 2–36) · `C-04` Color Converter & WCAG Contrast |
+| **D** | **Data & Diff** | `D-01` JSON Formatter & Minifier · `D-02` JSON ↔ YAML & CSV · `D-03` Text & Code Diff Checker |
+| **E** | **Web & Network** | `E-01` Cron Expression Explainer · `E-02` HTTP Status Reference · `E-03` Chmod Permission Calculator · `E-04` IPv4 / CIDR Subnet Calculator |
+| **F** | **Text & Regex** | `F-01` Regex Tester & Replacer · `F-02` Case Converter & Stats · `F-03` Slug & Copy Generator |
+| **G** | **Time & Media** | `G-01` Unix Timestamp Converter · `G-02` Vector QR Code Generator (SVG) |
 
 ---
 

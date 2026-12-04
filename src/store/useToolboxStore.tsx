@@ -7,8 +7,8 @@ const FAVORITES_KEY = 'panetool:favorites:v1'
 const RECENT_KEY = 'panetool:recent:v1'
 const HIDDEN_TOOLS_KEY = 'panetool:hidden-tools:v1'
 
-const DEFAULT_FAVORITES = ['json-formatter', 'jwt-decoder', 'base64', 'regex-tester', 'timestamp']
-const DEFAULT_RECENT = ['json-formatter', 'base64', 'jwt-decoder', 'cron-explainer', 'color-converter']
+const DEFAULT_FAVORITES = ['image-compressor', 'image-converter', 'json-formatter', 'base64', 'timestamp']
+const DEFAULT_RECENT = ['image-compressor', 'image-converter', 'image-resizer', 'json-formatter', 'color-converter']
 const ALL_TOOL_IDS = TOOLS.map((t) => t.id)
 const VALID_TOOL_ID_SET = new Set(ALL_TOOL_IDS)
 

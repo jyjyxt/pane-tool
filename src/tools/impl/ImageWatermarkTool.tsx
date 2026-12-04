@@ -1,0 +1,458 @@
+import { Download, Stamp, Upload } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  ToolButton,
+  ToolField,
+  ToolInput,
+  ToolPanel,
+  ToolSelect,
+  ToolToggle,
+} from '#/components/ui/Primitives'
+import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  FORMAT_META,
+  canvasToBlob,
+  downloadBlob,
+  formatBytes,
+  loadImageFromFile,
+  revokeLoadedImage,
+} from '#/tools/image/imageUtils'
+import type { LoadedImage } from '#/tools/image/imageUtils'
+
+type AnchorPos =
+  | 'tl'
+  | 'tc'
+  | 'tr'
+  | 'ml'
+  | 'c'
+  | 'mr'
+  | 'bl'
+  | 'bc'
+  | 'br'
+
+const ANCHORS: Array<{ id: AnchorPos; label: string }> = [
+  { id: 'tl', label: '↖' },
+  { id: 'tc', label: '↑' },
+  { id: 'tr', label: '↗' },
+  { id: 'ml', label: '←' },
+  { id: 'c', label: '•' },
+  { id: 'mr', label: '→' },
+  { id: 'bl', label: '↙' },
+  { id: 'bc', label: '↓' },
+  { id: 'br', label: '↘' },
+]
+
+export function ImageWatermarkTool() {
+  const [source, setSource] = useState<LoadedImage | null>(null)
+  const [mode, setMode] = useState<'text' | 'logo'>('text')
+  const [text, setText] = useState('© PaneTool Studio')
+  const [logo, setLogo] = useState<LoadedImage | null>(null)
+  const [tiled, setTiled] = useState(false)
+  const [anchor, setAnchor] = useState<AnchorPos>('br')
+  const [fontSize, setFontSize] = useState(36)
+  const [logoScale, setLogoScale] = useState(22)
+  const [color, setColor] = useState('#FFFFFF')
+  const [opacity, setOpacity] = useState(55)
+  const [angle, setAngle] = useState(-24)
+  const [tileGap, setTileGap] = useState(180)
+  const [margin, setMargin] = useState(32)
+  const [shadow, setShadow] = useState(true)
+  const [format, setFormat] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png')
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [outBlob, setOutBlob] = useState<Blob | null>(null)
+
+  const handleFiles = useCallback(async (files: File[]) => {
+    const file = files[0]
+    if (!file) return
+    const loaded = await loadImageFromFile(file)
+    setSource((prev) => {
+      revokeLoadedImage(prev)
+      return loaded
+    })
+  }, [])
+
+  const handleLogoFile = async (file: File | undefined) => {
+    if (!file) return
+    const loaded = await loadImageFromFile(file)
+    setLogo((prev) => {
+      revokeLoadedImage(prev)
+      return loaded
+    })
+  }
+
+  useEffect(() => {
+    return () => {
+      revokeLoadedImage(source)
+      revokeLoadedImage(logo)
+    }
+  }, [source, logo])
+
+  useEffect(() => {
+    if (!source) {
+      setOutBlob(null)
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return null
+      })
+      return
+    }
+
+    let cancelled = false
+    const render = async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = source.width
+      canvas.height = source.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(source.element, 0, 0)
+
+      const drawStampAt = (cx: number, cy: number, rotDeg: number) => {
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.rotate((rotDeg * Math.PI) / 180)
+        ctx.globalAlpha = Math.max(0.05, Math.min(1, opacity / 100))
+
+        if (shadow) {
+          ctx.shadowColor = 'rgba(0,0,0,0.45)'
+          ctx.shadowBlur = 8
+          ctx.shadowOffsetX = 2
+          ctx.shadowOffsetY = 2
+        }
+
+        if (mode === 'text' && text.trim()) {
+          const scaledFont = Math.max(10, Math.round((fontSize * source.width) / 1000))
+          ctx.font = `700 ${scaledFont}px ui-sans-serif, system-ui, -apple-system, sans-serif`
+          ctx.fillStyle = color
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(text, 0, 0)
+        } else if (mode === 'logo' && logo) {
+          const targetW = Math.max(16, (source.width * logoScale) / 100)
+          const targetH = (targetW * logo.height) / Math.max(1, logo.width)
+          ctx.drawImage(logo.element, -targetW / 2, -targetH / 2, targetW, targetH)
+        }
+        ctx.restore()
+      }
+
+      if (tiled) {
+        const stepX = Math.max(80, Math.round((tileGap * source.width) / 800))
+        const stepY = Math.max(60, Math.round(stepX * 0.75))
+        for (let y = -stepY; y <= source.height + stepY; y += stepY) {
+          for (let x = -stepX; x <= source.width + stepX; x += stepX) {
+            const offsetX = (Math.floor(y / stepY) % 2) * (stepX / 2)
+            drawStampAt(x + offsetX, y, angle)
+          }
+        }
+      } else {
+        // Compute dimensions for accurate anchor placement
+        let stampW = 120
+        let stampH = 40
+        if (mode === 'text' && text.trim()) {
+          const scaledFont = Math.max(10, Math.round((fontSize * source.width) / 1000))
+          ctx.font = `700 ${scaledFont}px ui-sans-serif, system-ui, -apple-system, sans-serif`
+          stampW = ctx.measureText(text).width
+          stampH = scaledFont
+        } else if (mode === 'logo' && logo) {
+          stampW = Math.max(16, (source.width * logoScale) / 100)
+          stampH = (stampW * logo.height) / Math.max(1, logo.width)
+        }
+
+        const m = Math.max(0, Math.round((margin * source.width) / 1000))
+        const col = anchor[1] ?? anchor[0]
+        const row = anchor[0]
+
+        let cx = source.width / 2
+        let cy = source.height / 2
+
+        if (anchor === 'tl' || anchor === 'ml' || anchor === 'bl') cx = m + stampW / 2
+        if (anchor === 'tr' || anchor === 'mr' || anchor === 'br') cx = source.width - m - stampW / 2
+        if (row === 't') cy = m + stampH / 2
+        if (row === 'b') cy = source.height - m - stampH / 2
+        if (col === 'c' && row === 'c') {
+          cx = source.width / 2
+          cy = source.height / 2
+        }
+
+        drawStampAt(cx, cy, angle)
+      }
+
+      const blob = await canvasToBlob(canvas, format, 0.92)
+      if (cancelled) return
+      const url = URL.createObjectURL(blob)
+      setOutBlob(blob)
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return url
+      })
+    }
+
+    const t = window.setTimeout(render, 60)
+    return () => {
+      cancelled = true
+      window.clearTimeout(t)
+    }
+  }, [
+    source,
+    mode,
+    text,
+    logo,
+    tiled,
+    anchor,
+    fontSize,
+    logoScale,
+    color,
+    opacity,
+    angle,
+    tileGap,
+    margin,
+    shadow,
+    format,
+  ])
+
+  const handleDownload = () => {
+    if (!source || !outBlob) return
+    const ext = FORMAT_META[format].ext
+    const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(outBlob, `${base}-watermarked.${ext}`)
+  }
+
+  return (
+    <div className="space-y-4">
+      <ImageDropzone
+        onFiles={handleFiles}
+        compact={Boolean(source)}
+        currentImage={source}
+        onClear={() => {
+          setSource((prev) => {
+            revokeLoadedImage(prev)
+            return null
+          })
+        }}
+      />
+
+      {source && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+          <ToolPanel
+            eyebrow="Stamp Studio"
+            title="Watermark Settings"
+            actions={
+              <ToolButton
+                variant="primary"
+                size="sm"
+                onClick={handleDownload}
+                disabled={!outBlob}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download</span>
+              </ToolButton>
+            }
+          >
+            <div className="space-y-4">
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  data-active={mode === 'text'}
+                  onClick={() => setMode('text')}
+                  className="pt-tab flex-1 cursor-pointer px-3 py-1.5 text-xs"
+                >
+                  Text Stamp
+                </button>
+                <button
+                  type="button"
+                  data-active={mode === 'logo'}
+                  onClick={() => setMode('logo')}
+                  className="pt-tab flex-1 cursor-pointer px-3 py-1.5 text-xs"
+                >
+                  Image / Logo
+                </button>
+              </div>
+
+              {mode === 'text' ? (
+                <>
+                  <ToolField label="Watermark Text">
+                    <ToolInput
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      placeholder="© Your Brand"
+                    />
+                  </ToolField>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <ToolField label={`Size: ${fontSize}`}>
+                      <input
+                        type="range"
+                        min={14}
+                        max={120}
+                        value={fontSize}
+                        onChange={(e) => setFontSize(Number(e.target.value))}
+                        className="mt-2 w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+
+                    <ToolField label="Text Color">
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={color}
+                          onChange={(e) => setColor(e.target.value)}
+                          className="h-9 w-10 cursor-pointer border border-[var(--pt-border)]"
+                        />
+                        <ToolInput
+                          value={color}
+                          onChange={(e) => setColor(e.target.value)}
+                        />
+                      </div>
+                    </ToolField>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <label
+                    className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-4 text-xs font-semibold text-[var(--pt-ink)] hover:border-[var(--pt-accent)]"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <Upload className="h-4 w-4 text-[var(--pt-accent)]" />
+                    <span className="truncate">
+                      {logo ? logo.name : 'Upload PNG / SVG logo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleLogoFile(e.target.files?.[0])}
+                    />
+                  </label>
+
+                  <ToolField label={`Logo Width: ${logoScale}% of image`}>
+                    <input
+                      type="range"
+                      min={5}
+                      max={70}
+                      value={logoScale}
+                      onChange={(e) => setLogoScale(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </div>
+              )}
+
+              <ToolToggle
+                checked={tiled}
+                onChange={setTiled}
+                label="Repeat tiled diagonal pattern"
+              />
+
+              {tiled ? (
+                <ToolField label={`Tile Spacing: ${tileGap} px`}>
+                  <input
+                    type="range"
+                    min={80}
+                    max={420}
+                    value={tileGap}
+                    onChange={(e) => setTileGap(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              ) : (
+                <div className="grid grid-cols-[120px_1fr] items-start gap-3">
+                  <ToolField label="Anchor">
+                    <div className="grid grid-cols-3 gap-1">
+                      {ANCHORS.map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => setAnchor(a.id)}
+                          data-active={anchor === a.id}
+                          className="pt-tab flex h-8 w-8 cursor-pointer items-center justify-center text-xs"
+                        >
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={`Edge Margin: ${margin}`}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={150}
+                      value={margin}
+                      onChange={(e) => setMargin(Number(e.target.value))}
+                      className="mt-2 w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <ToolField label={`Opacity: ${opacity}%`}>
+                  <input
+                    type="range"
+                    min={5}
+                    max={100}
+                    value={opacity}
+                    onChange={(e) => setOpacity(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+
+                <ToolField label={`Angle: ${angle}°`}>
+                  <input
+                    type="range"
+                    min={-90}
+                    max={90}
+                    value={angle}
+                    onChange={(e) => setAngle(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <ToolToggle
+                  checked={shadow}
+                  onChange={setShadow}
+                  label="Drop shadow"
+                />
+                <div className="w-32">
+                  <ToolSelect
+                    value={format}
+                    onChange={(e) =>
+                      setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
+                    }
+                  >
+                    <option value="image/png">PNG</option>
+                    <option value="image/webp">WebP</option>
+                    <option value="image/jpeg">JPEG</option>
+                  </ToolSelect>
+                </div>
+              </div>
+            </div>
+          </ToolPanel>
+
+          <ToolPanel
+            eyebrow="Output"
+            title="Watermarked Preview"
+            actions={
+              outBlob && (
+                <span className="inline-flex items-center gap-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  <Stamp className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {formatBytes(outBlob.size)}
+                </span>
+              )
+            }
+          >
+            <CheckerboardStage className="min-h-[380px]">
+              {previewUrl && (
+                <img
+                  src={previewUrl}
+                  alt="Watermarked result"
+                  className="max-h-[500px] max-w-full object-contain"
+                />
+              )}
+            </CheckerboardStage>
+          </ToolPanel>
+        </div>
+      )}
+    </div>
+  )
+}

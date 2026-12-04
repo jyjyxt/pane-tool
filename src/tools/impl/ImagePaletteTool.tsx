@@ -1,0 +1,383 @@
+import { Pipette } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  CodeOutput,
+  CopyButton,
+  ToolBadge,
+  ToolField,
+  ToolPanel,
+} from '#/components/ui/Primitives'
+import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  loadImageFromFile,
+  revokeLoadedImage,
+} from '#/tools/image/imageUtils'
+import type { LoadedImage } from '#/tools/image/imageUtils'
+import type { MouseEvent as ReactMouseEvent } from 'react'
+
+interface Swatch {
+  hex: string
+  r: number
+  g: number
+  b: number
+  hsl: string
+  pct: number
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  return `#${[r, g, b]
+    .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`
+}
+
+function rgbToHslStr(r: number, g: number, b: number): string {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const l = (max + min) / 2
+  let h = 0
+  let s = 0
+  if (max !== min) {
+    const d = max - min
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0)
+    else if (max === gn) h = (bn - rn) / d + 2
+    else h = (rn - gn) / d + 4
+    h /= 6
+  }
+  return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`
+}
+
+function extractPalette(img: HTMLImageElement, k: number): Swatch[] {
+  const maxDim = 96
+  const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight))
+  const w = Math.max(1, Math.round(img.naturalWidth * scale))
+  const h = Math.max(1, Math.round(img.naturalHeight * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(img, 0, 0, w, h)
+  const { data } = ctx.getImageData(0, 0, w, h)
+
+  const pixels: Array<[number, number, number]> = []
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue
+    pixels.push([data[i], data[i + 1], data[i + 2]])
+  }
+  if (pixels.length === 0) return []
+
+  // Deterministic spread initialization
+  const centroids: Array<[number, number, number]> = []
+  const step = Math.max(1, Math.floor(pixels.length / k))
+  for (let i = 0; i < k; i++) {
+    const p = pixels[Math.min(pixels.length - 1, i * step)]
+    centroids.push([p[0], p[1], p[2]])
+  }
+
+  let counts = new Array<number>(k).fill(0)
+  for (let iter = 0; iter < 8; iter++) {
+    const sums = Array.from({ length: k }, () => [0, 0, 0])
+    counts = new Array<number>(k).fill(0)
+    for (const [r, g, b] of pixels) {
+      let bestIdx = 0
+      let bestDist = Infinity
+      for (let c = 0; c < k; c++) {
+        const dr = r - centroids[c][0]
+        const dg = g - centroids[c][1]
+        const db = b - centroids[c][2]
+        const dist = dr * dr + dg * dg + db * db
+        if (dist < bestDist) {
+          bestDist = dist
+          bestIdx = c
+        }
+      }
+      sums[bestIdx][0] += r
+      sums[bestIdx][1] += g
+      sums[bestIdx][2] += b
+      counts[bestIdx]++
+    }
+    for (let c = 0; c < k; c++) {
+      if (counts[c] > 0) {
+        centroids[c] = [
+          sums[c][0] / counts[c],
+          sums[c][1] / counts[c],
+          sums[c][2] / counts[c],
+        ]
+      }
+    }
+  }
+
+  const total = pixels.length
+  return centroids
+    .map((c, idx) => {
+      const r = Math.round(c[0])
+      const g = Math.round(c[1])
+      const b = Math.round(c[2])
+      return {
+        hex: rgbToHex(r, g, b),
+        r,
+        g,
+        b,
+        hsl: rgbToHslStr(r, g, b),
+        pct: (counts[idx] / total) * 100,
+      }
+    })
+    .filter((s) => s.pct > 0)
+    .sort((a, b) => b.pct - a.pct)
+}
+
+export function ImagePaletteTool() {
+  const [source, setSource] = useState<LoadedImage | null>(null)
+  const [swatchCount, setSwatchCount] = useState(6)
+  const [palette, setPalette] = useState<Swatch[]>([])
+  const [picked, setPicked] = useState<{
+    hex: string
+    rgb: string
+    hsl: string
+    x: number
+    y: number
+  } | null>(null)
+  const [exportFormat, setExportFormat] = useState<'css' | 'tailwind' | 'json'>('css')
+
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  const handleFiles = useCallback(async (files: File[]) => {
+    const file = files[0]
+    if (!file) return
+    const loaded = await loadImageFromFile(file)
+    setSource((prev) => {
+      revokeLoadedImage(prev)
+      return loaded
+    })
+    setPicked(null)
+  }, [])
+
+  useEffect(() => {
+    return () => revokeLoadedImage(source)
+  }, [source])
+
+  useEffect(() => {
+    if (!source) {
+      setPalette([])
+      return
+    }
+    setPalette(extractPalette(source.element, swatchCount))
+    const canvas = canvasRef.current
+    if (canvas) {
+      canvas.width = source.width
+      canvas.height = source.height
+      const ctx = canvas.getContext('2d')!
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(source.element, 0, 0)
+    }
+  }, [source, swatchCount])
+
+  const samplePixel = (e: ReactMouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const x = Math.max(
+      0,
+      Math.min(canvas.width - 1, Math.floor(((e.clientX - rect.left) / rect.width) * canvas.width)),
+    )
+    const y = Math.max(
+      0,
+      Math.min(canvas.height - 1, Math.floor(((e.clientY - rect.top) / rect.height) * canvas.height)),
+    )
+    const ctx = canvas.getContext('2d')!
+    const [r, g, b] = ctx.getImageData(x, y, 1, 1).data
+    setPicked({
+      hex: rgbToHex(r, g, b),
+      rgb: `rgb(${r}, ${g}, ${b})`,
+      hsl: rgbToHslStr(r, g, b),
+      x,
+      y,
+    })
+  }
+
+  const exportedCode = useMemo(() => {
+    if (palette.length === 0) return ''
+    if (exportFormat === 'css') {
+      return `:root {\n${palette.map((s, i) => `  --palette-${i + 1}: ${s.hex}; /* ${s.pct.toFixed(1)}% */`).join('\n')}\n}`
+    }
+    if (exportFormat === 'tailwind') {
+      return `colors: {\n  extracted: {\n${palette.map((s, i) => `    ${(i + 1) * 100}: '${s.hex}',`).join('\n')}\n  }\n}`
+    }
+    return JSON.stringify(
+      palette.map((s) => ({
+        hex: s.hex,
+        rgb: `rgb(${s.r}, ${s.g}, ${s.b})`,
+        hsl: s.hsl,
+        share: `${s.pct.toFixed(1)}%`,
+      })),
+      null,
+      2,
+    )
+  }, [palette, exportFormat])
+
+  return (
+    <div className="space-y-4">
+      <ImageDropzone
+        onFiles={handleFiles}
+        compact={Boolean(source)}
+        currentImage={source}
+        onClear={() => {
+          setSource((prev) => {
+            revokeLoadedImage(prev)
+            return null
+          })
+        }}
+      />
+
+      {source && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+          <ToolPanel
+            eyebrow="Pixel Eyedropper"
+            title="Click Anywhere to Sample Color"
+            actions={
+              picked && (
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-5 w-5 border border-[var(--pt-border)]"
+                    style={{ backgroundColor: picked.hex }}
+                  />
+                  <ToolBadge tone="accent">{picked.hex}</ToolBadge>
+                </div>
+              )
+            }
+          >
+            <CheckerboardStage className="min-h-[340px]">
+              <canvas
+                ref={canvasRef}
+                onClick={samplePixel}
+                className="max-h-[460px] max-w-full cursor-crosshair object-contain"
+              />
+            </CheckerboardStage>
+
+            {picked ? (
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {[
+                  ['HEX', picked.hex],
+                  ['RGB', picked.rgb],
+                  ['HSL', picked.hsl],
+                ].map(([label, val]) => (
+                  <div
+                    key={label}
+                    className="pt-row-card flex items-center justify-between gap-2 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="pt-label">
+                        {label} ({picked.x}, {picked.y})
+                      </div>
+                      <div className="truncate pt-mono text-xs font-bold">{val}</div>
+                    </div>
+                    <CopyButton value={val} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-3 flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                <Pipette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                <span>Click any pixel on the image above to inspect exact HEX, RGB, and HSL values.</span>
+              </div>
+            )}
+          </ToolPanel>
+
+          <div className="space-y-4">
+            <ToolPanel
+              eyebrow="Dominant Colors"
+              title="Extracted Palette"
+              actions={
+                <div className="flex items-center gap-1.5">
+                  {[5, 6, 8, 10].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      data-active={swatchCount === n}
+                      onClick={() => setSwatchCount(n)}
+                      className="pt-tab cursor-pointer px-2 py-0.5 text-[11px]"
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              {/* Proportional Color Strip */}
+              <div className="mb-3 flex h-7 w-full overflow-hidden border border-[var(--pt-border)]">
+                {palette.map((s) => (
+                  <div
+                    key={s.hex}
+                    title={`${s.hex} (${s.pct.toFixed(1)}%)`}
+                    style={{ backgroundColor: s.hex, width: `${s.pct}%` }}
+                  />
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                {palette.map((s) => (
+                  <div
+                    key={s.hex}
+                    className="pt-row-card flex items-center justify-between gap-2.5 px-3 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="h-8 w-8 shrink-0 border border-[var(--pt-border)]"
+                        style={{ backgroundColor: s.hex }}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                            {s.hex}
+                          </span>
+                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                            {s.pct.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="truncate pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          rgb({s.r}, {s.g}, {s.b})
+                        </div>
+                      </div>
+                    </div>
+                    <CopyButton value={s.hex} />
+                  </div>
+                ))}
+              </div>
+            </ToolPanel>
+
+            <ToolPanel eyebrow="Export" title="Code Tokens">
+              <div className="space-y-3">
+                <ToolField label="Snippet Format">
+                  <div className="flex gap-1.5">
+                    {(
+                      [
+                        ['css', 'CSS Vars'],
+                        ['tailwind', 'Tailwind'],
+                        ['json', 'JSON'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        data-active={exportFormat === id}
+                        onClick={() => setExportFormat(id)}
+                        className="pt-tab flex-1 cursor-pointer px-2.5 py-1 text-[11px]"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+                <CodeOutput value={exportedCode} className="max-h-52 overflow-y-auto" />
+              </div>
+            </ToolPanel>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

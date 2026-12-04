@@ -1,7 +1,14 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 
-export type ToolCategoryId = 'crypto' | 'encoders' | 'data' | 'web' | 'text' | 'time'
+export type ToolCategoryId =
+  | 'images'
+  | 'crypto'
+  | 'encoders'
+  | 'data'
+  | 'web'
+  | 'text'
+  | 'time'
 
 export interface HallCoord {
   /** Column index 0..7 representing A..H */
