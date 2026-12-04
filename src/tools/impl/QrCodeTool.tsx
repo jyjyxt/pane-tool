@@ -12,7 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 
 export function QrCodeTool() {
-  const [content, setContent] = useState('https://panetool.dev')
+  const [content, setContent] = useState('https://panetool.com')
   const [fg, setFg] = useState('#1D354F')
   const [bg, setBg] = useState('#F2EAD8')
   const [level, setLevel] = useState<'L' | 'M' | 'Q' | 'H'>('M')
