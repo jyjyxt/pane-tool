@@ -266,6 +266,20 @@
     inset -4px 0 0 var(--pt-border-subtle);
 }
 
+/* Brand Masthead: Woodblock Colophon Header */
+[data-theme='ukiyoe'] .pt-brand-header {
+  border-top: 3px solid var(--pt-accent);
+  border-bottom: 1px solid var(--pt-border);
+  box-shadow: 0 3px 0 -2px var(--pt-sidebar-bg), 0 3px 0 -1px var(--pt-border-subtle);
+}
+
+[data-theme='ukiyoe'] .pt-brand-mark {
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--pt-surface-elevated),
+    inset 0 0 0 3px var(--pt-border-subtle);
+}
+
 /* Editorial Ledger Inputs (bold bottom ink rule) */
 [data-theme='ukiyoe'] .pt-input,
 [data-theme='ukiyoe'] .pt-textarea,

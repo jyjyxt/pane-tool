@@ -5,54 +5,55 @@ import { useI18n } from '#/i18n/I18nProvider'
  * Colors and geometry derive strictly from CSS custom properties and theme stylesheets.
  */
 
-export function BrandCrest({ className = 'h-11 w-11' }: { className?: string }) {
+export function BrandCrest({ className = 'h-7 w-7' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+      {/* Subtle outer registration ring */}
       <circle
-        cx="32"
-        cy="18"
-        r="11"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-sidebar-bg)' }}
+        cx="24"
+        cy="24"
+        r="21.5"
+        style={{ stroke: 'var(--pt-border-subtle)' }}
+        strokeWidth="1"
+      />
+      {/* Four precision pane-petals */}
+      <circle
+        cx="24"
+        cy="13.5"
+        r="7.2"
+        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
         strokeWidth="1.5"
       />
       <circle
-        cx="32"
-        cy="46"
-        r="11"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-sidebar-bg)' }}
+        cx="24"
+        cy="34.5"
+        r="7.2"
+        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
         strokeWidth="1.5"
       />
       <circle
-        cx="18"
-        cy="32"
-        r="11"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-sidebar-bg)' }}
+        cx="13.5"
+        cy="24"
+        r="7.2"
+        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
         strokeWidth="1.5"
       />
       <circle
-        cx="46"
-        cy="32"
-        r="11"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-sidebar-bg)' }}
+        cx="34.5"
+        cy="24"
+        r="7.2"
+        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
         strokeWidth="1.5"
       />
+      {/* Center aperture & vermilion/accent seal core */}
       <circle
-        cx="32"
-        cy="32"
-        r="7.5"
+        cx="24"
+        cy="24"
+        r="5.6"
         style={{ fill: 'var(--pt-surface-elevated)', stroke: 'var(--pt-accent-2)' }}
-        strokeWidth="1.8"
+        strokeWidth="1.6"
       />
-      <circle cx="32" cy="32" r="3" style={{ fill: 'var(--pt-accent)' }} />
-      <circle
-        cx="32"
-        cy="32"
-        r="27"
-        style={{ stroke: 'var(--pt-ink)' }}
-        strokeWidth="1.1"
-        strokeDasharray="3 3"
-        opacity="0.4"
-      />
+      <circle cx="24" cy="24" r="2.6" style={{ fill: 'var(--pt-accent)' }} />
     </svg>
   )
 }

@@ -324,6 +324,40 @@
     inset -4px 0 0 var(--pt-border-subtle);
 }
 
+/* Brand Masthead: NightOwl BBS Node Header Box */
+[data-theme='ansi-bbs'] .pt-brand-header {
+  margin: 0.75rem 0.65rem 0.25rem;
+  padding: 0.85rem 0.85rem 0.7rem;
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border-strong);
+  box-shadow: inset 0 0 14px var(--pt-accent-soft);
+  background-image:
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent)),
+    linear-gradient(var(--pt-accent), var(--pt-accent));
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  background-position: top left, top right, bottom left, bottom right;
+}
+
+[data-theme='ansi-bbs'] .pt-brand-header:hover {
+  background-color: var(--pt-surface);
+  box-shadow:
+    inset 0 0 18px var(--pt-accent-soft),
+    0 0 12px var(--pt-bbs-glow);
+}
+
+[data-theme='ansi-bbs'] .pt-brand-mark {
+  background-color: var(--pt-surface-alt);
+  border: 1px solid var(--pt-accent);
+  box-shadow: 0 0 8px var(--pt-bbs-glow);
+}
+
+[data-theme='ansi-bbs'] .pt-brand-meta {
+  border-top: 1px dotted var(--pt-border);
+}
+
 [data-theme='ansi-bbs'] .pt-nav-item[data-active='true'] {
   box-shadow:
     inset 3px 0 0 var(--pt-accent),

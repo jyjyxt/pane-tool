@@ -7,6 +7,7 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
+import { TOOLS } from '#/tools/registry'
 import type { ToolCategoryId } from '#/tools/types'
 
 /**
@@ -47,23 +48,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (
     <div className="flex min-h-full flex-col justify-between">
       <div>
-        {/* Brand Header */}
+        {/* Brand Masthead */}
         <Link
           to="/"
           onClick={() => {
             setSelectedCategory('all')
             setMobileMenuOpen(false)
           }}
-          className="flex flex-col items-center gap-2 border-b border-[var(--pt-border-subtle)] px-4 py-5 text-center transition-colors hover:bg-[var(--pt-nav-hover)]"
+          className="pt-brand-header group block transition-all"
         >
-          <BrandCrest className="h-11 w-11" />
-          <div>
-            <div className="pt-display text-lg font-bold leading-none tracking-[0.18em] text-[var(--pt-ink)]">
-              PANETOOL
+          <div className="flex items-center gap-3">
+            <div className="pt-brand-mark flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-[1.04]">
+              <BrandCrest className="h-7 w-7" />
             </div>
-            <div className="mt-1 pt-mono text-[10px] font-semibold tracking-[0.22em] text-[var(--pt-ink-muted)] uppercase">
-              {messages.brand.subtitle}
+            <div className="min-w-0">
+              <div className="pt-display text-[20px] font-bold leading-none text-[var(--pt-ink)]">
+                <span>Pane</span>
+                <span className="text-[var(--pt-accent)]">Tool</span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[var(--pt-accent)]" />
+                <span className="truncate pt-mono text-[9.5px] font-semibold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {messages.brand.subtitle}
+                </span>
+              </div>
             </div>
+          </div>
+
+          <div className="pt-brand-meta mt-3 flex items-center justify-between pt-2 pt-mono text-[9.5px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+            <span>NO.{String(TOOLS.length).padStart(2, '0')}</span>
+            <span className="text-[var(--pt-ink-soft)]">{theme.nativeName}</span>
           </div>
         </Link>
 
@@ -157,12 +171,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setSelectedCategory('all')}
           className="flex items-center gap-2.5"
         >
-          <BrandCrest className="h-8 w-8" />
+          <div className="pt-brand-mark flex h-8 w-8 shrink-0 items-center justify-center">
+            <BrandCrest className="h-5 w-5" />
+          </div>
           <div>
-            <div className="pt-display text-base font-bold leading-none tracking-[0.14em]">
-              PANETOOL
+            <div className="pt-display text-base font-bold leading-none text-[var(--pt-ink)]">
+              <span>Pane</span>
+              <span className="text-[var(--pt-accent)]">Tool</span>
             </div>
-            <div className="mt-0.5 pt-mono text-[9px] tracking-[0.18em] text-[var(--pt-ink-muted)] uppercase">
+            <div className="mt-0.5 pt-mono text-[9px] tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
               {messages.brand.subtitle}
             </div>
           </div>

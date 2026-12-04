@@ -440,6 +440,25 @@ body {
   border-color: var(--pt-border);
 }
 
+.pt-brand-header {
+  padding: 1rem 0.95rem 0.85rem;
+  border-bottom: 1px solid var(--pt-border-subtle);
+}
+
+.pt-brand-header:hover {
+  background-color: var(--pt-nav-hover);
+}
+
+.pt-brand-mark {
+  background-color: var(--pt-surface-elevated);
+  border: var(--pt-border-width) solid var(--pt-border);
+  border-radius: var(--pt-radius-input);
+}
+
+.pt-brand-meta {
+  border-top: 1px solid var(--pt-border-subtle);
+}
+
 .pt-nav-item {
   display: flex;
   align-items: center;

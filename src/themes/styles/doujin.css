@@ -230,6 +230,32 @@
   border-right-width: 2px;
 }
 
+/* Brand Masthead: Indie Zine Catalog Cover Badge */
+[data-theme='doujin'] .pt-brand-header {
+  margin: 0.75rem 0.65rem 0.25rem;
+  padding: 0.85rem 0.85rem 0.7rem;
+  background-color: var(--pt-surface-elevated);
+  border: 1.5px solid var(--pt-border);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--pt-accent);
+}
+
+[data-theme='doujin'] .pt-brand-header:hover {
+  background-color: var(--pt-surface-elevated);
+  transform: translate(-0.5px, -0.5px);
+  box-shadow: 4px 4px 0 var(--pt-accent);
+}
+
+[data-theme='doujin'] .pt-brand-mark {
+  border-radius: 6px;
+  border-width: 1.5px;
+  box-shadow: 1.5px 1.5px 0 var(--pt-border);
+}
+
+[data-theme='doujin'] .pt-brand-meta {
+  border-top-style: dashed;
+}
+
 [data-theme='doujin'] .pt-nav-item[data-active='true'] {
   box-shadow:
     inset 4px 0 0 var(--pt-accent),
