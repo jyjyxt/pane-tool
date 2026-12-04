@@ -10,12 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CategoryIdRouteImport } from './routes/$categoryId'
+import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoryIdRoute = CategoryIdRouteImport.update({
+  id: '/$categoryId',
+  path: '/$categoryId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -31,30 +43,44 @@ const ToolsToolIdRoute = ToolsToolIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$categoryId': typeof CategoryIdRoute
+  '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$categoryId': typeof CategoryIdRoute
+  '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$categoryId': typeof CategoryIdRoute
+  '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/settings' | '/tools/$toolId'
+  fullPaths: '/' | '/$categoryId' | '/saved' | '/settings' | '/tools/$toolId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/settings' | '/tools/$toolId'
-  id: '__root__' | '/' | '/settings' | '/tools/$toolId'
+  to: '/' | '/$categoryId' | '/saved' | '/settings' | '/tools/$toolId'
+  id:
+    | '__root__'
+    | '/'
+    | '/$categoryId'
+    | '/saved'
+    | '/settings'
+    | '/tools/$toolId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CategoryIdRoute: typeof CategoryIdRoute
+  SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
 }
@@ -66,6 +92,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$categoryId': {
+      id: '/$categoryId'
+      path: '/$categoryId'
+      fullPath: '/$categoryId'
+      preLoaderRoute: typeof CategoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -87,6 +127,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CategoryIdRoute: CategoryIdRoute,
+  SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
 }

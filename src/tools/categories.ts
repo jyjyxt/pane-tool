@@ -75,6 +75,10 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
   },
 ] as const
 
+export function findCategory(id: string): ToolCategory | undefined {
+  return TOOL_CATEGORIES.find((c) => c.id === id)
+}
+
 export function getCategory(id: ToolCategoryId): ToolCategory {
   return TOOL_CATEGORIES.find((c) => c.id === id) ?? TOOL_CATEGORIES[0]
 }

@@ -20,10 +20,8 @@ interface ToolboxStoreValue {
   visibleTools: ToolDefinition[]
   visibleCategories: ToolCategory[]
   searchQuery: string
-  selectedCategory: ToolCategoryId | 'all' | 'favorites'
   commandOpen: boolean
   setSearchQuery: (q: string) => void
-  setSelectedCategory: (cat: ToolCategoryId | 'all' | 'favorites') => void
   setCommandOpen: (open: boolean) => void
   toggleFavorite: (toolId: string) => void
   isFavorite: (toolId: string) => boolean
@@ -67,7 +65,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [recentIds, setRecentIds] = useState<string[]>(DEFAULT_RECENT)
   const [hiddenToolIds, setHiddenToolIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<ToolCategoryId | 'all' | 'favorites'>('all')
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
@@ -94,17 +91,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     () => favorites.filter((id) => VALID_TOOL_ID_SET.has(id) && !hiddenToolSet.has(id)),
     [favorites, hiddenToolSet],
   )
-
-  // Reset selectedCategory to 'all' if the currently active category has no visible tools left
-  useEffect(() => {
-    if (
-      selectedCategory !== 'all' &&
-      selectedCategory !== 'favorites' &&
-      !visibleCategories.some((c) => c.id === selectedCategory)
-    ) {
-      setSelectedCategory('all')
-    }
-  }, [selectedCategory, visibleCategories])
 
   // Global Cmd+K / Ctrl+K shortcut for Command Palette
   useEffect(() => {
@@ -208,10 +194,8 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       visibleTools,
       visibleCategories,
       searchQuery,
-      selectedCategory,
       commandOpen,
       setSearchQuery,
-      setSelectedCategory,
       setCommandOpen,
       toggleFavorite,
       isFavorite,
@@ -232,7 +216,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       visibleTools,
       visibleCategories,
       searchQuery,
-      selectedCategory,
       commandOpen,
       toggleFavorite,
       isFavorite,

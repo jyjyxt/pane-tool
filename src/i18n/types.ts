@@ -105,6 +105,8 @@ export interface Messages {
     notFoundEyebrow: string
     notFoundTitle: string
     notFoundMessage: (toolId: string) => string
+    categoryNotFoundTitle: string
+    categoryNotFoundMessage: (categoryId: string) => string
   }
   commandPalette: {
     placeholder: string

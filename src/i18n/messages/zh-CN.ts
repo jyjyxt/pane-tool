@@ -76,6 +76,8 @@ export const ZH_CN_MESSAGES: Messages = {
     notFoundEyebrow: '404',
     notFoundTitle: '未找到工具',
     notFoundMessage: (toolId) => `未找到标识为 ${toolId} 的已注册工具。`,
+    categoryNotFoundTitle: '未找到分类',
+    categoryNotFoundMessage: (categoryId) => `未找到路径 /${categoryId} 对应的工具分类。`,
   },
   commandPalette: {
     placeholder: '跳转到工具、编号 (A-01) 或关键词…',

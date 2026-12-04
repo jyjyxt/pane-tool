@@ -77,6 +77,9 @@ export const EN_MESSAGES: Messages = {
     notFoundEyebrow: '404',
     notFoundTitle: 'Tool Not Found',
     notFoundMessage: (toolId) => `No tool registered under identifier ${toolId}.`,
+    categoryNotFoundTitle: 'Category Not Found',
+    categoryNotFoundMessage: (categoryId) =>
+      `No tool category registered under path /${categoryId}.`,
   },
   commandPalette: {
     placeholder: 'Jump to tool, booth code (A-01), or keyword…',

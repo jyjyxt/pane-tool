@@ -54,7 +54,13 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                 </Link>
                 <span className="text-[var(--pt-ink-muted)]">/</span>
                 <ToolBadge tone="accent">{tool.code}</ToolBadge>
-                <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
+                <Link
+                  to="/$categoryId"
+                  params={{ categoryId: tool.category }}
+                  className="transition-opacity hover:opacity-80"
+                >
+                  <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
+                </Link>
               </div>
 
               <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">

@@ -76,6 +76,9 @@ export const JA_MESSAGES: Messages = {
     notFoundEyebrow: '404',
     notFoundTitle: 'ツールが見つかりません',
     notFoundMessage: (toolId) => `識別子 ${toolId} に一致するツールは登録されていません。`,
+    categoryNotFoundTitle: 'カテゴリが見つかりません',
+    categoryNotFoundMessage: (categoryId) =>
+      `パス /${categoryId} に一致するカテゴリは登録されていません。`,
   },
   commandPalette: {
     placeholder: 'ツール名、ブース番号 (A-01)、キーワードで移動…',

@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { Bookmark, Home, Menu, Search, Settings, X } from 'lucide-react'
 import { useState } from 'react'
 import { CommandPalette } from '#/components/ui/CommandPalette'
@@ -6,20 +6,16 @@ import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import type { ToolCategoryId } from '#/tools/types'
 
 /**
  * Unified Full-Screen Fixed-Sidebar Shell.
  * Shared identically by all themes — visual worlds switch purely via CSS & fonts.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { messages, getCategoryCopy } = useI18n()
   const { theme } = useTheme()
   const {
-    selectedCategory,
-    setSelectedCategory,
     visibleFavorites,
     visibleTools,
     visibleCategories,
@@ -28,22 +24,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const isHome = pathname === '/'
+  const isSaved = pathname === '/saved'
   const isSettings = pathname === '/settings'
 
-  const goToCategory = (cat: ToolCategoryId | 'all' | 'favorites') => {
-    setSelectedCategory(cat)
-    setMobileMenuOpen(false)
-    if (!isHome) {
-      navigate({ to: '/' })
-    }
-  }
-
-  const goToSettings = () => {
-    setMobileMenuOpen(false)
-    if (!isSettings) {
-      navigate({ to: '/settings' })
-    }
-  }
+  const closeMobile = () => setMobileMenuOpen(false)
 
   const sidebarContent = (
     <div className="flex min-h-full flex-col justify-between">
@@ -51,10 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Brand Masthead */}
         <Link
           to="/"
-          onClick={() => {
-            setSelectedCategory('all')
-            setMobileMenuOpen(false)
-          }}
+          onClick={closeMobile}
           className="pt-brand-header group block transition-all"
         >
           <div className="flex items-center gap-3">
@@ -84,46 +65,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Clean Grouped Navigation */}
         <nav aria-label={messages.nav.primaryAria} className="space-y-4 px-2.5 py-3.5">
           <div className="space-y-0.5">
-            <button
-              type="button"
+            <Link
+              to="/"
               className="pt-nav-item"
-              data-active={isHome && selectedCategory === 'all'}
-              onClick={() => goToCategory('all')}
+              data-active={isHome}
+              onClick={closeMobile}
             >
               <Home className="h-4 w-4 shrink-0" />
               <span>{messages.nav.catalog}</span>
-            </button>
+            </Link>
 
-            <button
-              type="button"
+            <Link
+              to="/saved"
               className="pt-nav-item"
-              data-active={isHome && selectedCategory === 'favorites'}
-              onClick={() => goToCategory('favorites')}
+              data-active={isSaved}
+              onClick={closeMobile}
             >
               <Bookmark className="h-4 w-4 shrink-0" />
               <span className="flex-1">{messages.nav.saved}</span>
               <span className="pt-mono text-[10px] opacity-70">{visibleFavorites.length}</span>
-            </button>
+            </Link>
           </div>
 
           {visibleCategories.length > 0 && (
             <div className="space-y-0.5">
               {visibleCategories.map((cat) => {
                 const Icon = cat.icon
-                const active = isHome && selectedCategory === cat.id
+                const active = pathname === `/${cat.id}`
                 const catCopy = getCategoryCopy(cat.id)
                 return (
-                  <button
+                  <Link
                     key={cat.id}
-                    type="button"
+                    to="/$categoryId"
+                    params={{ categoryId: cat.id }}
                     className="pt-nav-item"
                     data-active={active}
-                    onClick={() => goToCategory(cat.id)}
+                    onClick={closeMobile}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="flex-1 truncate">{catCopy.shortName}</span>
                     <span className="pt-mono text-[10px] opacity-60">{cat.hallZone}</span>
-                  </button>
+                  </Link>
                 )
               })}
             </div>
@@ -143,16 +125,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="pt-mono text-[10px] opacity-65">⌘K</span>
             </button>
 
-            <button
-              type="button"
+            <Link
+              to="/settings"
               className="pt-nav-item"
               data-active={isSettings}
-              onClick={goToSettings}
+              onClick={closeMobile}
             >
               <Settings className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{messages.nav.settings}</span>
               <span className="pt-mono text-[10px] opacity-65">{theme.nativeName}</span>
-            </button>
+            </Link>
           </div>
         </nav>
       </div>
@@ -170,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="pt-sidebar sticky top-0 z-30 flex items-center justify-between border-b-[1.5px] px-4 py-3 lg:hidden">
         <Link
           to="/"
-          onClick={() => setSelectedCategory('all')}
+          onClick={closeMobile}
           className="flex items-center gap-2.5"
         >
           <div className="pt-brand-mark flex h-8 w-8 shrink-0 items-center justify-center">

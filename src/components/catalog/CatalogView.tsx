@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Bookmark,
@@ -18,21 +18,24 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { getCategory } from '#/tools/categories'
-import type { ToolDefinition } from '#/tools/types'
+import type { ToolCategoryId, ToolDefinition } from '#/tools/types'
 
 /**
  * Single Unified Catalog Layout.
  * Identical structure across all visual styles — switching themes only updates
  * CSS variables, fonts, borders, radii, and paper textures.
  */
-export function CatalogView() {
+export function CatalogView({
+  activeCategory = 'all',
+}: {
+  activeCategory?: ToolCategoryId | 'all' | 'favorites'
+}) {
+  const navigate = useNavigate()
   const { theme, themeId } = useTheme()
   const { messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
   const {
     searchQuery,
     setSearchQuery,
-    selectedCategory,
-    setSelectedCategory,
     visibleFavorites,
     visibleTools,
     visibleCategories,
@@ -42,6 +45,8 @@ export function CatalogView() {
     setCommandOpen,
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
+
+  const selectedCategory = activeCategory
 
   const themeCopy = getThemeCopy(themeId)
 
@@ -339,7 +344,7 @@ export function CatalogView() {
 
       {/* Full-Width Tool Catalog Directory */}
       <section ref={catalogRef} className="space-y-4">
-        <div className="pt-divider mb-6" />
+        {showHero && <div className="pt-divider mb-6" />}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
@@ -356,6 +361,11 @@ export function CatalogView() {
                   ? messages.catalog.bookmarkedTools
                   : getCategoryCopy(selectedCategory).name}
             </h2>
+            {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
+              <p className="mt-1 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
+                {getCategoryCopy(selectedCategory).description}
+              </p>
+            )}
           </div>
 
           {/* Inline Search Input */}
@@ -382,26 +392,30 @@ export function CatalogView() {
 
         {/* Category Filter Tabs */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: 'all' as const, label: messages.catalog.tabAll(visibleTools.length) },
-            {
-              id: 'favorites' as const,
-              label: messages.catalog.tabSaved(visibleFavorites.length),
-            },
-            ...visibleCategories.map((c) => ({
-              id: c.id,
-              label: `${c.hallZone} · ${getCategoryCopy(c.id).shortName}`,
-            })),
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
+          <Link
+            to="/"
+            className="pt-tab cursor-pointer px-3 py-1.5 transition-colors"
+            data-active={selectedCategory === 'all'}
+          >
+            {messages.catalog.tabAll(visibleTools.length)}
+          </Link>
+          <Link
+            to="/saved"
+            className="pt-tab cursor-pointer px-3 py-1.5 transition-colors"
+            data-active={selectedCategory === 'favorites'}
+          >
+            {messages.catalog.tabSaved(visibleFavorites.length)}
+          </Link>
+          {visibleCategories.map((c) => (
+            <Link
+              key={c.id}
+              to="/$categoryId"
+              params={{ categoryId: c.id }}
               className="pt-tab cursor-pointer px-3 py-1.5 transition-colors"
-              data-active={selectedCategory === tab.id}
-              onClick={() => setSelectedCategory(tab.id)}
+              data-active={selectedCategory === c.id}
             >
-              {tab.label}
-            </button>
+              {`${c.hallZone} · ${getCategoryCopy(c.id).shortName}`}
+            </Link>
           ))}
         </div>
 
@@ -435,7 +449,9 @@ export function CatalogView() {
               className="mt-3"
               onClick={() => {
                 setSearchQuery('')
-                setSelectedCategory('all')
+                if (selectedCategory !== 'all') {
+                  navigate({ to: '/' })
+                }
               }}
             >
               {messages.common.resetFilter}

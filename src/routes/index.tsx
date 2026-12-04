@@ -6,5 +6,5 @@ export const Route = createFileRoute('/')({
 })
 
 function CatalogPage() {
-  return <CatalogView />
+  return <CatalogView activeCategory="all" />
 }
