@@ -1,3 +1,5 @@
+import { useI18n } from '#/i18n/I18nProvider'
+
 /**
  * Theme-adaptive crest emblem and sidebar stamp cluster.
  * Colors and geometry derive strictly from CSS custom properties and theme stylesheets.
@@ -56,6 +58,7 @@ export function BrandCrest({ className = 'h-11 w-11' }: { className?: string }) 
 }
 
 export function SidebarStampCluster() {
+  const { messages } = useI18n()
   return (
     <div className="flex flex-col items-start gap-2.5 select-none">
       <div className="flex items-center gap-2.5">
@@ -70,7 +73,7 @@ export function SidebarStampCluster() {
       </div>
       <div className="pt-stamp-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-widest opacity-85">
         <span>極印</span>
-        <span className="text-[9px] opacity-75">LOCAL</span>
+        <span className="text-[9px] opacity-75">{messages.brand.localBadge}</span>
       </div>
     </div>
   )

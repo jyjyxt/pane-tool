@@ -1,10 +1,11 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Bookmark, Home, Menu, Search, X } from 'lucide-react'
+import { Bookmark, Home, Menu, Search, Settings, X } from 'lucide-react'
 import { useState } from 'react'
 import { CommandPalette } from '#/components/ui/CommandPalette'
-import { ThemeSwitcher } from '#/components/ui/ThemeSwitcher'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments'
+import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
+import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import type { ToolCategoryId } from '#/tools/types'
 
@@ -15,6 +16,8 @@ import type { ToolCategoryId } from '#/tools/types'
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const { messages, getCategoryCopy } = useI18n()
+  const { theme } = useTheme()
   const {
     selectedCategory,
     setSelectedCategory,
@@ -24,12 +27,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const isHome = pathname === '/'
+  const isSettings = pathname === '/settings'
 
   const goToCategory = (cat: ToolCategoryId | 'all' | 'favorites') => {
     setSelectedCategory(cat)
     setMobileMenuOpen(false)
     if (!isHome) {
       navigate({ to: '/' })
+    }
+  }
+
+  const goToSettings = () => {
+    setMobileMenuOpen(false)
+    if (!isSettings) {
+      navigate({ to: '/settings' })
     }
   }
 
@@ -43,7 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             setSelectedCategory('all')
             setMobileMenuOpen(false)
           }}
-          className="flex flex-col items-center gap-2 border-b border-[var(--pt-border)] px-4 py-5 text-center transition-colors hover:bg-black/5"
+          className="flex flex-col items-center gap-2 border-b border-[var(--pt-border-subtle)] px-4 py-5 text-center transition-colors hover:bg-[var(--pt-nav-hover)]"
         >
           <BrandCrest className="h-11 w-11" />
           <div>
@@ -51,70 +62,83 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               PANETOOL
             </div>
             <div className="mt-1 pt-mono text-[10px] font-semibold tracking-[0.22em] text-[var(--pt-ink-muted)] uppercase">
-              DEV TOOLBOX
+              {messages.brand.subtitle}
             </div>
           </div>
         </Link>
 
-        {/* Ruled Navigation List */}
-        <nav aria-label="Primary navigation">
-          <button
-            type="button"
-            className="pt-nav-item"
-            data-active={isHome && selectedCategory === 'all'}
-            onClick={() => goToCategory('all')}
-          >
-            <Home className="h-4 w-4 shrink-0" />
-            <span>Catalog</span>
-          </button>
+        {/* Clean Grouped Navigation */}
+        <nav aria-label={messages.nav.primaryAria} className="space-y-4 px-2.5 py-3.5">
+          <div className="space-y-0.5">
+            <button
+              type="button"
+              className="pt-nav-item"
+              data-active={isHome && selectedCategory === 'all'}
+              onClick={() => goToCategory('all')}
+            >
+              <Home className="h-4 w-4 shrink-0" />
+              <span>{messages.nav.catalog}</span>
+            </button>
 
-          <button
-            type="button"
-            className="pt-nav-item"
-            data-active={isHome && selectedCategory === 'favorites'}
-            onClick={() => goToCategory('favorites')}
-          >
-            <Bookmark className="h-4 w-4 shrink-0" />
-            <span className="flex-1">Saved</span>
-            <span className="pt-mono text-[10px] opacity-80">({favorites.length})</span>
-          </button>
+            <button
+              type="button"
+              className="pt-nav-item"
+              data-active={isHome && selectedCategory === 'favorites'}
+              onClick={() => goToCategory('favorites')}
+            >
+              <Bookmark className="h-4 w-4 shrink-0" />
+              <span className="flex-1">{messages.nav.saved}</span>
+              <span className="pt-mono text-[10px] opacity-70">{favorites.length}</span>
+            </button>
+          </div>
 
-          {TOOL_CATEGORIES.map((cat) => {
-            const Icon = cat.icon
-            const active = isHome && selectedCategory === cat.id
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                className="pt-nav-item"
-                data-active={active}
-                onClick={() => goToCategory(cat.id)}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="flex-1 truncate">{cat.shortName}</span>
-                <span className="pt-mono text-[11px] opacity-75">{cat.hallZone}</span>
-              </button>
-            )
-          })}
+          <div className="space-y-0.5">
+            {TOOL_CATEGORIES.map((cat) => {
+              const Icon = cat.icon
+              const active = isHome && selectedCategory === cat.id
+              const catCopy = getCategoryCopy(cat.id)
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="pt-nav-item"
+                  data-active={active}
+                  onClick={() => goToCategory(cat.id)}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1 truncate">{catCopy.shortName}</span>
+                  <span className="pt-mono text-[10px] opacity-60">{cat.hallZone}</span>
+                </button>
+              )
+            })}
+          </div>
 
-          <button
-            type="button"
-            className="pt-nav-item"
-            onClick={() => {
-              setMobileMenuOpen(false)
-              setCommandOpen(true)
-            }}
-          >
-            <Search className="h-4 w-4 shrink-0" />
-            <span className="flex-1">Search</span>
-            <span className="pt-mono text-[10px] opacity-75">⌘K</span>
-          </button>
+          <div className="space-y-0.5 border-t border-[var(--pt-border-subtle)] pt-3">
+            <button
+              type="button"
+              className="pt-nav-item"
+              onClick={() => {
+                setMobileMenuOpen(false)
+                setCommandOpen(true)
+              }}
+            >
+              <Search className="h-4 w-4 shrink-0" />
+              <span className="flex-1">{messages.nav.search}</span>
+              <span className="pt-mono text-[10px] opacity-65">⌘K</span>
+            </button>
+
+            <button
+              type="button"
+              className="pt-nav-item"
+              data-active={isSettings}
+              onClick={goToSettings}
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{messages.nav.settings}</span>
+              <span className="pt-mono text-[10px] opacity-65">{theme.nativeName}</span>
+            </button>
+          </div>
         </nav>
-
-        {/* Style Switcher */}
-        <div className="border-b border-[var(--pt-border)] p-3.5">
-          <ThemeSwitcher variant="stacked" />
-        </div>
       </div>
 
       {/* Bottom Stamp Cluster */}
@@ -139,28 +163,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               PANETOOL
             </div>
             <div className="mt-0.5 pt-mono text-[9px] tracking-[0.18em] text-[var(--pt-ink-muted)] uppercase">
-              DEV TOOLBOX
+              {messages.brand.subtitle}
             </div>
           </div>
         </Link>
 
         <div className="flex items-center gap-2">
-          <ThemeSwitcher variant="compact" />
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
             className="cursor-pointer border border-[var(--pt-border)] p-2 text-[var(--pt-ink)]"
             style={{ borderRadius: 'var(--pt-radius-btn)' }}
-            aria-label="Search tools"
+            aria-label={messages.nav.searchToolsAria}
           >
             <Search className="h-4 w-4" />
           </button>
+          <Link
+            to="/settings"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`cursor-pointer border p-2 transition-colors ${
+              isSettings
+                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                : 'border-[var(--pt-border)] text-[var(--pt-ink)]'
+            }`}
+            style={{ borderRadius: 'var(--pt-radius-btn)' }}
+            aria-label={messages.nav.openSettingsAria}
+          >
+            <Settings className="h-4 w-4" />
+          </Link>
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             className="cursor-pointer border border-[var(--pt-border)] p-2 text-[var(--pt-ink)]"
             style={{ borderRadius: 'var(--pt-radius-btn)' }}
-            aria-label="Toggle navigation"
+            aria-label={messages.nav.toggleNavAria}
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>

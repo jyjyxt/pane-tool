@@ -3,6 +3,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { AppShell } from '#/components/shells/AppShell'
+import { I18nProvider } from '#/i18n/I18nProvider'
 import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import appCss from '../styles.css?url'
@@ -25,8 +26,34 @@ export const Route = createRootRoute({
         content:
           'Client-side developer toolbox built with TanStack Start and switchable visual worlds (Ukiyo-e Press & Doujin Event Catalog).',
       },
+      {
+        name: 'theme-color',
+        media: '(prefers-color-scheme: light)',
+        content: '#E5DAC5',
+      },
+      {
+        name: 'theme-color',
+        media: '(prefers-color-scheme: dark)',
+        content: '#131820',
+      },
     ],
     links: [
+      {
+        rel: 'icon',
+        type: 'image/svg+xml',
+        href: '/favicon.svg',
+      },
+      {
+        rel: 'icon',
+        type: 'image/x-icon',
+        href: '/favicon.ico',
+        sizes: '32x32',
+      },
+      {
+        rel: 'apple-touch-icon',
+        sizes: '180x180',
+        href: '/apple-touch-icon.png',
+      },
       {
         rel: 'preconnect',
         href: 'https://fonts.googleapis.com',
@@ -38,7 +65,7 @@ export const Route = createRootRoute({
       },
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700;800&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700;800&display=swap',
       },
       {
         rel: 'stylesheet',
@@ -51,17 +78,19 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="ukiyoe" suppressHydrationWarning>
+    <html lang="en" data-theme="ukiyoe" data-color-mode="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
-        <ThemeProvider>
-          <ToolboxProvider>
-            <AppShell>{children}</AppShell>
-          </ToolboxProvider>
-        </ThemeProvider>
+        <I18nProvider>
+          <ThemeProvider>
+            <ToolboxProvider>
+              <AppShell>{children}</AppShell>
+            </ToolboxProvider>
+          </ThemeProvider>
+        </I18nProvider>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

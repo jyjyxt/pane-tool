@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .bg { fill: #E5DAC5; stroke: #1E2124; }
+    .petal { fill: #1D354F; stroke: #E5DAC5; }
+    .core { fill: #F2EAD8; stroke: #1D354F; }
+    .dot { fill: #A83A26; }
+    .ring { stroke: #1E2124; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #151C26; stroke: #526378; }
+      .petal { fill: #3B6998; stroke: #151C26; }
+      .core { fill: #243040; stroke: #ECE3D2; }
+      .dot { fill: #DF634C; }
+      .ring { stroke: #ECE3D2; }
+    }
+  </style>
+  <rect class="bg" x="2" y="2" width="60" height="60" rx="10" stroke-width="2.5" />
+  <circle class="petal" cx="32" cy="19" r="10.5" stroke-width="1.6" />
+  <circle class="petal" cx="32" cy="45" r="10.5" stroke-width="1.6" />
+  <circle class="petal" cx="19" cy="32" r="10.5" stroke-width="1.6" />
+  <circle class="petal" cx="45" cy="32" r="10.5" stroke-width="1.6" />
+  <circle class="core" cx="32" cy="32" r="7.5" stroke-width="2" />
+  <circle class="dot" cx="32" cy="32" r="3.4" />
+  <circle class="ring" cx="32" cy="32" r="24.5" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.42" />
+</svg>

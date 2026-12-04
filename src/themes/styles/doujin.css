@@ -12,35 +12,42 @@
     radial-gradient(circle at 86% 80%, rgba(35, 35, 33, 0.045), transparent 50%);
 }
 
+[data-theme='doujin'][data-color-mode='dark'] .pt-main-canvas {
+  background-color: var(--pt-bg);
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(237, 232, 220, 0.045), transparent 46%),
+    radial-gradient(circle at 86% 80%, rgba(214, 77, 64, 0.06), transparent 50%);
+}
+
 /* Iconic 2px Event Crimson Divider Rule */
 [data-theme='doujin'] .pt-top-rule {
   height: 2px;
-  background-color: #a63429;
+  background-color: var(--pt-accent);
 }
 
 /* Active Sidebar Nav: Carbon Ink + Crimson Indicator Bar */
 [data-theme='doujin'] .pt-nav-item[data-active='true'] {
-  box-shadow: inset 4px 0 0 #a63429;
+  box-shadow: inset 4px 0 0 var(--pt-accent);
 }
 
 /* Condensed Charcoal Primary & Outlined Secondary Buttons */
 [data-theme='doujin'] .pt-btn-primary {
-  background-color: #232321;
-  color: #ece7dc;
-  border: 1.5px solid #232321;
+  background-color: var(--pt-btn-primary-bg);
+  color: var(--pt-btn-primary-ink);
+  border: 1.5px solid var(--pt-btn-primary-border);
   border-radius: var(--pt-radius-btn);
   font-family: var(--pt-font-display);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   font-size: 0.85rem;
   font-weight: 600;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 [data-theme='doujin'] .pt-btn-primary:hover {
   background-color: var(--pt-accent);
   border-color: var(--pt-accent);
-  color: #f4efe6;
+  color: var(--pt-accent-ink);
 }
 
 [data-theme='doujin'] .pt-btn-secondary {
@@ -80,23 +87,23 @@
 
 /* Saved Tool Card: Blue Ballpoint Pen Double Ring inspired by circled catalog booths */
 [data-theme='doujin'] .pt-tool-card[data-saved='true'] {
-  border-color: #244078;
+  border-color: var(--pt-accent-2);
   box-shadow:
-    0 0 0 2px rgba(36, 64, 120, 0.2),
-    inset 0 0 0 1px rgba(36, 64, 120, 0.55);
+    0 0 0 2px var(--pt-saved-ring-outer),
+    inset 0 0 0 1px var(--pt-saved-ring-inner);
 }
 
 [data-theme='doujin'] .pt-tool-card[data-saved='true'] .pt-bookmark-btn {
-  color: #244078;
+  color: var(--pt-accent-2);
 }
 
 /* Sidebar Catalog Stamp Styling (same DOM as Ukiyo-e seals, pure CSS skin) */
 [data-theme='doujin'] .pt-stamp-rect {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  border: 1.5px solid #232321;
-  background-color: #e4dfd4;
-  color: #232321;
+  border: 1.5px solid var(--pt-border);
+  background-color: var(--pt-stamp-rect-bg);
+  color: var(--pt-ink);
   padding: 6px 4px;
   font-family: var(--pt-font-mono);
   font-size: 0.72rem;
@@ -110,9 +117,9 @@
   width: 44px;
   height: 44px;
   border-radius: 6px;
-  border: 1.5px solid #a63429;
-  color: #a63429;
-  background-color: rgba(166, 52, 41, 0.08);
+  border: 1.5px solid var(--pt-accent);
+  color: var(--pt-accent);
+  background-color: var(--pt-accent-soft);
   display: grid;
   place-items: center;
   font-family: var(--pt-font-mono);
@@ -123,11 +130,11 @@
 }
 
 [data-theme='doujin'] .pt-stamp-pill {
-  border: 1.25px solid #244078;
-  color: #244078;
+  border: 1.25px solid var(--pt-accent-2);
+  color: var(--pt-accent-2);
   border-radius: 4px;
   font-family: var(--pt-font-mono);
-  background-color: rgba(36, 64, 120, 0.08);
+  background-color: var(--pt-accent-2-soft);
 }
 
 /* Category Filter Tag Chips */
@@ -148,7 +155,7 @@
 }
 
 [data-theme='doujin'] .pt-tab[data-active='true'] {
-  border-color: #232321;
-  background-color: #232321;
-  color: #efeae0;
+  border-color: var(--pt-tab-active-bg);
+  background-color: var(--pt-tab-active-bg);
+  color: var(--pt-tab-active-ink);
 }

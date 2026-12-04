@@ -2,20 +2,22 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Bookmark } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { ToolBadge, ToolButton } from '#/components/ui/Primitives'
+import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
-import { getCategory } from '#/tools/categories'
 import { TOOLS } from '#/tools/registry'
 import type { ToolDefinition } from '#/tools/types'
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const { isFavorite, toggleFavorite, recordVisit } = useToolboxStore()
+  const { messages, getCategoryCopy, getToolCopy } = useI18n()
 
   useEffect(() => {
     recordVisit(tool.id)
   }, [tool.id, recordVisit])
 
   const fav = isFavorite(tool.id)
-  const category = getCategory(tool.category)
+  const categoryCopy = getCategoryCopy(tool.category)
+  const toolCopy = getToolCopy(tool.id)
   const Icon = tool.icon
   const ToolComponent = tool.component
 
@@ -46,18 +48,18 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                   className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
                 >
                   <ArrowLeft className="h-3 w-3" />
-                  <span>Catalog</span>
+                  <span>{messages.nav.catalog}</span>
                 </Link>
                 <span className="text-[var(--pt-ink-muted)]">/</span>
                 <ToolBadge tone="accent">{tool.code}</ToolBadge>
-                <ToolBadge tone="neutral">{category.name}</ToolBadge>
+                <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
               </div>
 
               <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
-                {tool.name}
+                {toolCopy?.name ?? tool.name}
               </h1>
               <p className="mt-1 text-sm text-[var(--pt-ink-soft)]">
-                {tool.description}
+                {toolCopy?.description ?? tool.description}
               </p>
             </div>
           </div>
@@ -69,16 +71,19 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
               onClick={() => toggleFavorite(tool.id)}
             >
               <Bookmark className={`h-3.5 w-3.5 ${fav ? 'fill-current' : ''}`} />
-              <span>{fav ? 'Saved' : 'Save Tool'}</span>
+              <span>{fav ? messages.common.saved : messages.common.saveTool}</span>
             </ToolButton>
           </div>
         </div>
 
         {/* Sibling Tools Quick Strip */}
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
-          <span className="pt-label mr-1">In {category.shortName}:</span>
+          <span className="pt-label mr-1">
+            {messages.workspace.inCategory(categoryCopy.shortName)}
+          </span>
           {siblingTools.map((sib) => {
             const active = sib.id === tool.id
+            const sibCopy = getToolCopy(sib.id)
             return (
               <Link
                 key={sib.id}
@@ -91,7 +96,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                 }`}
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
-                {sib.code} {sib.shortName}
+                {sib.code} {sibCopy?.shortName ?? sib.shortName}
               </Link>
             )
           })}

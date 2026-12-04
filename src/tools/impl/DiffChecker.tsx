@@ -119,9 +119,9 @@ export function DiffChecker() {
                       key={`${idx}-${lIdx}`}
                       className={`whitespace-pre px-2 py-0.5 ${
                         part.added
-                          ? 'bg-[#2c5e3b]/20 text-[#1d4d2c]'
+                          ? 'bg-[var(--pt-diff-add-bg)] text-[var(--pt-diff-add-ink)]'
                           : part.removed
-                            ? 'bg-[#a63429]/20 text-[#8a231a] line-through'
+                            ? 'bg-[var(--pt-diff-del-bg)] text-[var(--pt-diff-del-ink)] line-through'
                             : 'text-[var(--pt-ink)]'
                       }`}
                     >
@@ -140,9 +140,9 @@ export function DiffChecker() {
                   key={idx}
                   className={
                     part.added
-                      ? 'bg-[#2c5e3b]/25 font-semibold text-[#1d4d2c]'
+                      ? 'bg-[var(--pt-diff-add-bg)] font-semibold text-[var(--pt-diff-add-ink)]'
                       : part.removed
-                        ? 'bg-[#a63429]/25 text-[#8a231a] line-through'
+                        ? 'bg-[var(--pt-diff-del-bg)] text-[var(--pt-diff-del-ink)] line-through'
                         : ''
                   }
                 >

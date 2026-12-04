@@ -7,11 +7,13 @@ import {
   Layers,
   Palette,
   Search,
+  Settings,
   Shield,
   X,
 } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { ToolButton } from '#/components/ui/Primitives'
+import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES, getCategory } from '#/tools/categories'
@@ -24,7 +26,8 @@ import type { ToolDefinition } from '#/tools/types'
  * CSS variables, fonts, borders, radii, and paper textures.
  */
 export function CatalogView() {
-  const { theme, cycleTheme } = useTheme()
+  const { theme, themeId } = useTheme()
+  const { messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
   const {
     searchQuery,
     setSearchQuery,
@@ -36,6 +39,8 @@ export function CatalogView() {
     setCommandOpen,
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
+
+  const themeCopy = getThemeCopy(themeId)
 
   const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -51,16 +56,25 @@ export function CatalogView() {
         return false
       }
       if (!q) return true
+      const toolCopy = getToolCopy(tool.id)
+      const cat = getCategory(tool.category)
+      const catCopy = getCategoryCopy(tool.category)
       return (
         tool.name.toLowerCase().includes(q) ||
         tool.shortName.toLowerCase().includes(q) ||
         tool.code.toLowerCase().includes(q) ||
         tool.description.toLowerCase().includes(q) ||
         tool.keywords.some((k) => k.toLowerCase().includes(q)) ||
-        getCategory(tool.category).name.toLowerCase().includes(q)
+        cat.name.toLowerCase().includes(q) ||
+        (toolCopy?.name.toLowerCase().includes(q) ?? false) ||
+        (toolCopy?.shortName.toLowerCase().includes(q) ?? false) ||
+        (toolCopy?.description.toLowerCase().includes(q) ?? false) ||
+        (toolCopy?.keywords?.some((k) => k.toLowerCase().includes(q)) ?? false) ||
+        catCopy.name.toLowerCase().includes(q) ||
+        catCopy.shortName.toLowerCase().includes(q)
       )
     })
-  }, [searchQuery, selectedCategory, favorites])
+  }, [searchQuery, selectedCategory, favorites, getToolCopy, getCategoryCopy])
 
   const featuredTrio: ToolDefinition[] = useMemo(() => {
     const picks = ['json-formatter', 'jwt-decoder', 'cron-explainer']
@@ -84,22 +98,20 @@ export function CatalogView() {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
-                    {theme.name} · {theme.nativeName}
+                    {themeCopy.name} · {theme.nativeName}
                   </span>
                   <span className="text-[var(--pt-ink-muted)]">/</span>
                   <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
-                    {TOOLS.length} CLIENT-SIDE UTILITIES
+                    {messages.catalog.clientSideUtilities(TOOLS.length)}
                   </span>
                 </div>
 
                 <h1 className="pt-display text-4xl font-bold leading-[1.02] text-[var(--pt-ink)] sm:text-5xl xl:text-[56px]">
-                  Craft every byte whole.
+                  {messages.catalog.heroHeadline}
                 </h1>
 
                 <p className="pt-editorial-copy max-w-2xl text-base leading-relaxed text-[var(--pt-ink-soft)]">
-                  A fast, local-first developer toolbox built on TanStack Start—zero
-                  telemetry, instant browser execution, and pure CSS/font theme worlds
-                  that never shift your layout.
+                  {messages.catalog.heroDescription}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -110,18 +122,17 @@ export function CatalogView() {
                       catalogRef.current?.scrollIntoView({ behavior: 'smooth' })
                     }
                   >
-                    <span>Browse Catalog</span>
+                    <span>{messages.catalog.browseCatalog}</span>
                     <ChevronRight className="h-4 w-4" />
                   </ToolButton>
 
-                  <ToolButton
-                    variant="secondary"
-                    className="px-5 py-2.5"
-                    onClick={cycleTheme}
-                  >
-                    <span>Switch Style (Alt+T)</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </ToolButton>
+                  <Link to="/settings">
+                    <ToolButton variant="secondary" className="px-5 py-2.5">
+                      <Settings className="h-3.5 w-3.5" />
+                      <span>{messages.catalog.appearanceSettings}</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </ToolButton>
+                  </Link>
 
                   <ToolButton
                     variant="ghost"
@@ -129,7 +140,7 @@ export function CatalogView() {
                     onClick={() => setCommandOpen(true)}
                   >
                     <Search className="h-3.5 w-3.5" />
-                    <span>Quick Jump ⌘K</span>
+                    <span>{messages.catalog.quickJump}</span>
                   </ToolButton>
                 </div>
               </div>
@@ -137,10 +148,26 @@ export function CatalogView() {
               {/* Four Metadata Pillars Grid */}
               <div className="grid grid-cols-2 gap-3 border-t border-[var(--pt-border)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
                 {[
-                  { icon: Shield, top: '100% LOCAL', sub: 'BROWSER ONLY' },
-                  { icon: Layers, top: `${TOOLS.length} TOOLS`, sub: 'SIX CHAPTERS' },
-                  { icon: Cpu, top: 'ZERO LATENCY', sub: 'LIVE OUTPUT' },
-                  { icon: Palette, top: 'PURE CSS/FONT', sub: 'FIXED LAYOUT' },
+                  {
+                    icon: Shield,
+                    top: messages.catalog.pillars.localTop,
+                    sub: messages.catalog.pillars.localSub,
+                  },
+                  {
+                    icon: Layers,
+                    top: messages.catalog.pillars.toolsTop(TOOLS.length),
+                    sub: messages.catalog.pillars.toolsSub,
+                  },
+                  {
+                    icon: Cpu,
+                    top: messages.catalog.pillars.latencyTop,
+                    sub: messages.catalog.pillars.latencySub,
+                  },
+                  {
+                    icon: Palette,
+                    top: messages.catalog.pillars.cssTop,
+                    sub: messages.catalog.pillars.cssSub,
+                  },
                 ].map((pillar) => {
                   const Icon = pillar.icon
                   return (
@@ -173,19 +200,25 @@ export function CatalogView() {
             <div className="flex flex-col justify-between space-y-4 py-1">
               <div>
                 <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
-                  Current Edition
+                  {messages.catalog.currentEdition}
                 </div>
                 <h2 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)]">
-                  PaneTool
+                  {messages.catalog.workbenchLine1}
                   <br />
-                  Workbench
+                  {messages.catalog.workbenchLine2}
                 </h2>
               </div>
 
               <div className="pt-editorial-copy divide-y divide-[var(--pt-border-subtle)] border-t border-[var(--pt-border-subtle)] text-xs text-[var(--pt-ink-soft)]">
-                <div className="py-2">{TOOLS.length} handcrafted utilities</div>
-                <div className="py-2">6 developer disciplines</div>
-                <div className="py-2">{favorites.length} saved bookmarks</div>
+                <div className="py-2">
+                  {messages.catalog.handcraftedUtilities(TOOLS.length)}
+                </div>
+                <div className="py-2">
+                  {messages.catalog.developerDisciplines(TOOL_CATEGORIES.length)}
+                </div>
+                <div className="py-2">
+                  {messages.catalog.savedBookmarks(favorites.length)}
+                </div>
               </div>
             </div>
 
@@ -193,7 +226,8 @@ export function CatalogView() {
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
               {featuredTrio.map((tool, i) => {
                 const Icon = tool.icon
-                const cat = getCategory(tool.category)
+                const catCopy = getCategoryCopy(tool.category)
+                const toolCopy = getToolCopy(tool.id)
                 const fav = isFavorite(tool.id)
                 return (
                   <Link
@@ -205,13 +239,13 @@ export function CatalogView() {
                   >
                     <div>
                       <div className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
-                        {cat.shortName} · {tool.code}
+                        {catCopy.shortName} · {tool.code}
                       </div>
                       <h3 className="pt-display mt-1 text-xl font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
-                        {tool.shortName}
+                        {toolCopy?.shortName ?? tool.shortName}
                       </h3>
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                        {tool.description}
+                        {toolCopy?.description ?? tool.description}
                       </p>
                     </div>
 
@@ -234,33 +268,31 @@ export function CatalogView() {
             <div className="pt-panel-dark flex flex-col justify-between p-4">
               <div>
                 <div className="flex items-center justify-between border-b border-white/20 pb-2 pt-mono text-[10px] font-semibold tracking-[0.16em] text-[var(--pt-surface-dark-muted)] uppercase">
-                  <span>Style World</span>
+                  <span>{messages.catalog.styleWorld}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </div>
                 <h3 className="pt-display mt-3 text-xl font-bold leading-snug text-[var(--pt-surface-dark-ink)]">
-                  {theme.name}
+                  {themeCopy.name}
                 </h3>
                 <p className="pt-editorial-copy mt-2 text-xs leading-relaxed text-[var(--pt-surface-dark-muted)]">
-                  {theme.tagline}. Same fixed layout, completely distinct ink, paper,
-                  and typographic voice.
+                  {themeCopy.tagline}. {messages.catalog.styleCardNote}
                 </p>
               </div>
 
               <div className="mt-4 space-y-2 border-t border-white/20 pt-3">
-                <button
-                  type="button"
-                  onClick={cycleTheme}
+                <Link
+                  to="/settings"
                   className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-ink)] uppercase hover:opacity-80"
                 >
-                  <span>Switch Style (Alt+T)</span>
+                  <span>{messages.catalog.openStyleSettings}</span>
                   <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setCommandOpen(true)}
                   className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-muted)] uppercase hover:text-[var(--pt-surface-dark-ink)]"
                 >
-                  <span>Quick Jump (⌘K)</span>
+                  <span>{messages.catalog.quickJump}</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -275,17 +307,17 @@ export function CatalogView() {
           <div>
             <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
               {selectedCategory === 'all'
-                ? 'Complete Index'
+                ? messages.catalog.completeIndex
                 : selectedCategory === 'favorites'
-                  ? 'Saved Collection'
-                  : `Section ${getCategory(selectedCategory).hallZone}`}
+                  ? messages.catalog.savedCollection
+                  : messages.catalog.sectionZone(getCategory(selectedCategory).hallZone)}
             </div>
             <h2 className="pt-display mt-1 text-2xl font-bold text-[var(--pt-ink)] sm:text-3xl">
               {selectedCategory === 'all'
-                ? 'All Developer Tools'
+                ? messages.catalog.allDeveloperTools
                 : selectedCategory === 'favorites'
-                  ? 'Bookmarked Tools'
-                  : getCategory(selectedCategory).name}
+                  ? messages.catalog.bookmarkedTools
+                  : getCategoryCopy(selectedCategory).name}
             </h2>
           </div>
 
@@ -296,7 +328,7 @@ export function CatalogView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter tools, keywords, or codes (A-01)…"
+              placeholder={messages.catalog.searchPlaceholder}
               className="pt-input py-2 pr-8 pl-9 text-xs"
             />
             {searchQuery && (
@@ -314,11 +346,11 @@ export function CatalogView() {
         {/* Category Filter Tabs */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'all' as const, label: `All (${TOOLS.length})` },
-            { id: 'favorites' as const, label: `Saved (${favorites.length})` },
+            { id: 'all' as const, label: messages.catalog.tabAll(TOOLS.length) },
+            { id: 'favorites' as const, label: messages.catalog.tabSaved(favorites.length) },
             ...TOOL_CATEGORIES.map((c) => ({
               id: c.id,
-              label: `${c.hallZone} · ${c.shortName}`,
+              label: `${c.hallZone} · ${getCategoryCopy(c.id).shortName}`,
             })),
           ].map((tab) => (
             <button
@@ -337,7 +369,7 @@ export function CatalogView() {
         {filteredTools.length === 0 ? (
           <div className="pt-panel p-10 text-center">
             <p className="pt-editorial-copy text-base text-[var(--pt-ink-soft)]">
-              No tools match your current filter.
+              {messages.catalog.noMatchingTools}
             </p>
             <ToolButton
               variant="secondary"
@@ -348,14 +380,15 @@ export function CatalogView() {
                 setSelectedCategory('all')
               }}
             >
-              Reset Filter
+              {messages.common.resetFilter}
             </ToolButton>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filteredTools.map((tool) => {
               const Icon = tool.icon
-              const cat = getCategory(tool.category)
+              const catCopy = getCategoryCopy(tool.category)
+              const toolCopy = getToolCopy(tool.id)
               const fav = isFavorite(tool.id)
               return (
                 <div
@@ -380,11 +413,11 @@ export function CatalogView() {
                           <span>{tool.code}</span>
                           <span className="text-[var(--pt-ink-muted)]">·</span>
                           <span className="text-[var(--pt-ink-muted)]">
-                            {cat.shortName}
+                            {catCopy.shortName}
                           </span>
                         </div>
                         <h3 className="pt-display mt-0.5 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
-                          {tool.name}
+                          {toolCopy?.name ?? tool.name}
                         </h3>
                       </div>
                     </Link>
@@ -392,7 +425,11 @@ export function CatalogView() {
                     <button
                       type="button"
                       onClick={() => toggleFavorite(tool.id)}
-                      title={fav ? 'Remove bookmark' : 'Save tool'}
+                      title={
+                        fav
+                          ? messages.common.removeBookmark
+                          : messages.common.saveTool
+                      }
                       className={`pt-bookmark-btn cursor-pointer p-1.5 transition-colors ${
                         fav
                           ? 'text-[var(--pt-accent)]'
@@ -409,10 +446,10 @@ export function CatalogView() {
                     className="mt-3 block"
                   >
                     <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                      {tool.description}
+                      {toolCopy?.description ?? tool.description}
                     </p>
                     <div className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-ink)]">
-                      <span>Open Tool</span>
+                      <span>{messages.common.openTool}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </Link>

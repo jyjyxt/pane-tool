@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
+import { useI18n } from '#/i18n/I18nProvider'
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -99,7 +100,7 @@ export function ToolButton({
 
 export function CopyButton({
   value,
-  label = 'Copy',
+  label,
   size = 'sm',
   className,
 }: {
@@ -108,6 +109,7 @@ export function CopyButton({
   size?: 'sm' | 'md'
   className?: string
 }) {
+  const { messages } = useI18n()
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
@@ -128,10 +130,10 @@ export function CopyButton({
       onClick={handleCopy}
       disabled={!value}
       className={className}
-      title="Copy to clipboard"
+      title={messages.common.copyTitle}
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      <span>{copied ? 'Copied' : label}</span>
+      <span>{copied ? messages.common.copied : (label ?? messages.common.copy)}</span>
     </ToolButton>
   )
 }
@@ -228,7 +230,7 @@ export function ToolToggle({
 
 export function CodeOutput({
   value,
-  placeholder = 'Output will appear here…',
+  placeholder,
   copyable = true,
   className,
 }: {
@@ -237,6 +239,8 @@ export function CodeOutput({
   copyable?: boolean
   className?: string
 }) {
+  const { messages } = useI18n()
+  const resolvedPlaceholder = placeholder ?? messages.common.outputPlaceholder
   return (
     <div
       className={cn(
@@ -253,7 +257,7 @@ export function CodeOutput({
       {value ? (
         <span className="text-[var(--pt-ink)]">{value}</span>
       ) : (
-        <span className="text-[var(--pt-ink-muted)] italic">{placeholder}</span>
+        <span className="text-[var(--pt-ink-muted)] italic">{resolvedPlaceholder}</span>
       )}
     </div>
   )

@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ToolWorkspace } from '#/components/catalog/ToolWorkspace'
 import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
+import { useI18n } from '#/i18n/I18nProvider'
 import { getToolById } from '#/tools/registry'
 
 export const Route = createFileRoute('/tools/$toolId')({
@@ -21,18 +22,21 @@ export const Route = createFileRoute('/tools/$toolId')({
 
 function ToolDetailPage() {
   const { toolId } = Route.useParams()
+  const { messages } = useI18n()
   const tool = getToolById(toolId)
 
   if (!tool) {
     return (
-      <ToolPanel eyebrow="404" title="Tool Not Found">
+      <ToolPanel
+        eyebrow={messages.workspace.notFoundEyebrow}
+        title={messages.workspace.notFoundTitle}
+      >
         <p className="text-sm text-[var(--pt-ink-soft)]">
-          No tool registered under identifier{' '}
-          <code className="pt-mono font-bold">{toolId}</code>.
+          {messages.workspace.notFoundMessage(toolId)}
         </p>
         <div className="mt-4">
           <Link to="/">
-            <ToolButton variant="primary">Return to Catalog</ToolButton>
+            <ToolButton variant="primary">{messages.common.backToCatalog}</ToolButton>
           </Link>
         </div>
       </ToolPanel>

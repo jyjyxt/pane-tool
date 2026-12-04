@@ -1,4 +1,5 @@
 import { Palette } from 'lucide-react'
+import { useI18n } from '#/i18n/I18nProvider'
 import { useTheme } from '#/themes/ThemeProvider'
 import { cn } from './Primitives'
 
@@ -9,7 +10,8 @@ export function ThemeSwitcher({
   variant?: 'compact' | 'stacked'
   className?: string
 }) {
-  const { themeId, themes, setThemeId } = useTheme()
+  const { themeId, themes, setThemeId, resolvedColorMode } = useTheme()
+  const { messages, getThemeCopy } = useI18n()
 
   if (variant === 'stacked') {
     return (
@@ -17,13 +19,14 @@ export function ThemeSwitcher({
         <div className="flex items-center justify-between">
           <span className="pt-label flex items-center gap-1.5">
             <Palette className="h-3 w-3" />
-            Style World
+            {messages.catalog.styleWorld}
           </span>
           <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">ALT+T</span>
         </div>
         <div className="grid grid-cols-1 gap-1.5">
           {themes.map((t) => {
             const active = t.id === themeId
+            const swatch = resolvedColorMode === 'dark' ? t.darkPreview : t.preview
             return (
               <button
                 key={t.id}
@@ -48,15 +51,15 @@ export function ThemeSwitcher({
                 <div className="flex shrink-0 items-center gap-1">
                   <span
                     className="h-3 w-3 border border-black/40"
-                    style={{ backgroundColor: t.preview.paper }}
+                    style={{ backgroundColor: swatch.paper }}
                   />
                   <span
                     className="h-3 w-3 border border-black/40"
-                    style={{ backgroundColor: t.preview.accent }}
+                    style={{ backgroundColor: swatch.accent }}
                   />
                   <span
                     className="h-3 w-3 border border-black/40"
-                    style={{ backgroundColor: t.preview.accentSecondary }}
+                    style={{ backgroundColor: swatch.accentSecondary }}
                   />
                 </div>
               </button>
@@ -75,16 +78,18 @@ export function ThemeSwitcher({
       )}
       style={{ borderRadius: 'var(--pt-radius-btn)' }}
       role="group"
-      aria-label="Switch visual style"
+      aria-label={messages.catalog.styleWorld}
     >
       {themes.map((t) => {
         const active = t.id === themeId
+        const swatch = resolvedColorMode === 'dark' ? t.darkPreview : t.preview
+        const copy = getThemeCopy(t.id)
         return (
           <button
             key={t.id}
             type="button"
             onClick={() => setThemeId(t.id)}
-            title={`${t.name} (${t.nativeName}) — Alt+T`}
+            title={`${copy.name} (${t.nativeName}) — Alt+T`}
             className={cn(
               'inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase transition-colors',
               active
@@ -95,7 +100,7 @@ export function ThemeSwitcher({
           >
             <span
               className="h-2.5 w-2.5 border border-black/35"
-              style={{ backgroundColor: t.preview.accent }}
+              style={{ backgroundColor: swatch.accent }}
             />
             <span>{t.nativeName}</span>
           </button>

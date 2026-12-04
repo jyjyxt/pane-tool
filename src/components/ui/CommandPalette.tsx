@@ -1,14 +1,16 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Palette, Search, Star, X } from 'lucide-react'
+import { ArrowRight, Moon, Search, Settings, Star, Sun, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import { TOOLS } from '#/tools/registry'
 import { getCategory } from '#/tools/categories'
+import { TOOLS } from '#/tools/registry'
 
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, isFavorite } = useToolboxStore()
-  const { themeId, themes, setThemeId } = useTheme()
+  const { resolvedColorMode, toggleDarkMode } = useTheme()
+  const { messages, getCategoryCopy, getToolCopy } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [selectedIdx, setSelectedIdx] = useState(0)
@@ -25,15 +27,26 @@ export function CommandPalette() {
   const filteredTools = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return TOOLS
-    return TOOLS.filter(
-      (t) =>
+    return TOOLS.filter((t) => {
+      const toolCopy = getToolCopy(t.id)
+      const cat = getCategory(t.category)
+      const catCopy = getCategoryCopy(t.category)
+      return (
         t.name.toLowerCase().includes(q) ||
+        t.shortName.toLowerCase().includes(q) ||
         t.code.toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q) ||
         t.keywords.some((k) => k.toLowerCase().includes(q)) ||
-        getCategory(t.category).name.toLowerCase().includes(q),
-    )
-  }, [query])
+        cat.name.toLowerCase().includes(q) ||
+        (toolCopy?.name.toLowerCase().includes(q) ?? false) ||
+        (toolCopy?.shortName.toLowerCase().includes(q) ?? false) ||
+        (toolCopy?.description.toLowerCase().includes(q) ?? false) ||
+        (toolCopy?.keywords?.some((k) => k.toLowerCase().includes(q)) ?? false) ||
+        catCopy.name.toLowerCase().includes(q) ||
+        catCopy.shortName.toLowerCase().includes(q)
+      )
+    })
+  }, [query, getToolCopy, getCategoryCopy])
 
   useEffect(() => {
     setSelectedIdx(0)
@@ -44,6 +57,11 @@ export function CommandPalette() {
   const openTool = (toolId: string) => {
     setCommandOpen(false)
     navigate({ to: '/tools/$toolId', params: { toolId } })
+  }
+
+  const openSettings = () => {
+    setCommandOpen(false)
+    navigate({ to: '/settings' })
   }
 
   return (
@@ -75,47 +93,52 @@ export function CommandPalette() {
                 openTool(filteredTools[selectedIdx].id)
               }
             }}
-            placeholder="Jump to tool, booth code (A-01), or keyword…"
+            placeholder={messages.commandPalette.placeholder}
             className="w-full bg-transparent pt-mono text-sm text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setCommandOpen(false)}
             className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-            aria-label="Close quick jump"
+            aria-label={messages.commandPalette.closeAria}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Theme Switch Strip */}
+        {/* Preferences Quick Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-2">
           <span className="pt-label flex items-center gap-1.5">
-            <Palette className="h-3 w-3" />
-            Switch Visual Style
+            <Settings className="h-3 w-3" />
+            {messages.commandPalette.quickPreferences}
           </span>
           <div className="flex items-center gap-1.5">
-            {themes.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setThemeId(t.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
-                  t.id === themeId
-                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-                }`}
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
-              >
-                <span
-                  className="h-2.5 w-2.5 border border-black/30"
-                  style={{ backgroundColor: t.preview.paper }}
-                />
-                <span>
-                  {t.name} ({t.nativeName})
-                </span>
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+            >
+              {resolvedColorMode === 'dark' ? (
+                <Sun className="h-3 w-3 text-[var(--pt-accent)]" />
+              ) : (
+                <Moon className="h-3 w-3 text-[var(--pt-accent)]" />
+              )}
+              <span>
+                {resolvedColorMode === 'dark'
+                  ? messages.common.light
+                  : messages.common.dark}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={openSettings}
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] transition-colors hover:opacity-90"
+              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+            >
+              <Settings className="h-3 w-3" />
+              <span>{messages.commandPalette.openSettings}</span>
+            </button>
           </div>
         </div>
 
@@ -123,12 +146,13 @@ export function CommandPalette() {
         <div className="max-h-[54vh] overflow-y-auto divide-y divide-[var(--pt-border-subtle)]">
           {filteredTools.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
-              No matching developer tools found for &ldquo;{query}&rdquo;.
+              {messages.commandPalette.noResults(query)}
             </div>
           ) : (
             filteredTools.map((tool, idx) => {
               const Icon = tool.icon
-              const cat = getCategory(tool.category)
+              const catCopy = getCategoryCopy(tool.category)
+              const toolCopy = getToolCopy(tool.id)
               const active = idx === selectedIdx
               const fav = isFavorite(tool.id)
               return (
@@ -159,15 +183,19 @@ export function CommandPalette() {
                         <span className="pt-mono text-[11px] font-bold opacity-80">
                           {tool.code}
                         </span>
-                        <span className="truncate text-sm font-semibold">{tool.name}</span>
+                        <span className="truncate text-sm font-semibold">
+                          {toolCopy?.name ?? tool.name}
+                        </span>
                         {fav && <Star className="h-3 w-3 shrink-0 fill-current" />}
                       </div>
-                      <p className="truncate text-xs opacity-75">{tool.description}</p>
+                      <p className="truncate text-xs opacity-75">
+                        {toolCopy?.description ?? tool.description}
+                      </p>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="hidden pt-mono text-[10px] uppercase opacity-70 sm:inline">
-                      {cat.shortName}
+                      {catCopy.shortName}
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 opacity-75" />
                   </div>
@@ -179,8 +207,8 @@ export function CommandPalette() {
 
         {/* Footer Hints */}
         <div className="flex items-center justify-between border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
-          <span>↑↓ NAVIGATE · ↵ OPEN TOOL · ESC CLOSE</span>
-          <span>ALT+T SWITCH STYLE</span>
+          <span>{messages.commandPalette.footerNavigate}</span>
+          <span>{messages.commandPalette.footerShortcuts}</span>
         </div>
       </div>
     </div>

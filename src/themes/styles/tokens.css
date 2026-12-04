@@ -2,10 +2,13 @@
    PANETOOL UNIFIED THEME TOKENS
    Layout is 100% shared across all themes. Switching themes ONLY swaps
    these semantic CSS variables, font families, border geometry, and textures.
+   Dark mode is orthogonal via [data-color-mode='dark'] for every theme.
    ============================================================================ */
 
 :root,
 [data-theme='ukiyoe'] {
+  color-scheme: light;
+
   /* Surfaces (Full-bleed Kozo Washi Paper) */
   --pt-bg: #e5dac5;
   --pt-sidebar-bg: #e1d5be;
@@ -33,18 +36,28 @@
   --pt-accent-2: #1d354f;
   --pt-accent-2-hover: #14273b;
   --pt-accent-2-ink: #f3ebdb;
+  --pt-accent-2-border: #132234;
+
+  /* Stamps */
+  --pt-stamp-color: #9d3222;
+  --pt-stamp-ring: rgba(157, 50, 34, 0.72);
 
   /* Navigation */
+  --pt-nav-hover: rgba(30, 33, 36, 0.07);
   --pt-nav-active-bg: #a83a26;
   --pt-nav-active-ink: #f4ecdc;
   --pt-nav-font: var(--pt-font-sans);
   --pt-nav-size: 0.72rem;
   --pt-nav-tracking: 0.14em;
 
-  /* Status */
+  /* Status & Diff */
   --pt-success: #2c5e3b;
   --pt-warning: #a3621a;
   --pt-danger: #9e2a22;
+  --pt-diff-add-bg: rgba(44, 94, 59, 0.18);
+  --pt-diff-add-ink: #1d4d2c;
+  --pt-diff-del-bg: rgba(166, 52, 41, 0.18);
+  --pt-diff-del-ink: #8a231a;
 
   /* Geometry */
   --pt-radius-card: 0px;
@@ -54,9 +67,9 @@
   --pt-border-width: 1px;
 
   /* Typography */
-  --pt-font-display: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
-  --pt-font-body: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
-  --pt-font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-display: 'Playfair Display', 'Noto Serif SC', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
+  --pt-font-body: 'Playfair Display', 'Noto Serif SC', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
+  --pt-font-sans: 'Inter', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --pt-display-transform: none;
   --pt-display-tracking: -0.02em;
@@ -64,9 +77,61 @@
 
   /* Paper Texture */
   --pt-paper-grain-opacity: 0.05;
+  --pt-paper-grain-blend: multiply;
+}
+
+/* UKIYO-E DARK MODE — Nocturne Indigo Woodblock (藍摺夜版) */
+[data-theme='ukiyoe'][data-color-mode='dark'] {
+  color-scheme: dark;
+
+  --pt-bg: #131820;
+  --pt-sidebar-bg: #10151c;
+  --pt-surface: #1a212c;
+  --pt-surface-alt: #222b38;
+  --pt-surface-elevated: #252f3d;
+  --pt-surface-dark: #152538;
+  --pt-surface-dark-ink: #f0e7d5;
+  --pt-surface-dark-muted: #a6b7ca;
+
+  --pt-ink: #ece3d2;
+  --pt-ink-soft: #c9beaa;
+  --pt-ink-muted: #988e7e;
+  --pt-border: #3d4858;
+  --pt-border-subtle: rgba(236, 227, 210, 0.16);
+  --pt-border-strong: #606f83;
+
+  --pt-accent: #d4553e;
+  --pt-accent-hover: #e26750;
+  --pt-accent-ink: #fbf5ea;
+  --pt-accent-soft: rgba(212, 85, 62, 0.22);
+
+  --pt-accent-2: #35608c;
+  --pt-accent-2-hover: #4272a3;
+  --pt-accent-2-ink: #f5efe2;
+  --pt-accent-2-border: #527fab;
+
+  --pt-stamp-color: #df634c;
+  --pt-stamp-ring: rgba(223, 99, 76, 0.72);
+
+  --pt-nav-hover: rgba(236, 227, 210, 0.07);
+  --pt-nav-active-bg: #d4553e;
+  --pt-nav-active-ink: #fbf5ea;
+
+  --pt-success: #469660;
+  --pt-warning: #d9943d;
+  --pt-danger: #e05d4f;
+  --pt-diff-add-bg: rgba(70, 150, 96, 0.22);
+  --pt-diff-add-ink: #8ee0a8;
+  --pt-diff-del-bg: rgba(224, 93, 79, 0.22);
+  --pt-diff-del-ink: #f59a90;
+
+  --pt-paper-grain-opacity: 0.045;
+  --pt-paper-grain-blend: soft-light;
 }
 
 [data-theme='doujin'] {
+  color-scheme: light;
+
   /* Surfaces (Full-bleed Recycled Newsprint Pulp) */
   --pt-bg: #d5cfc3;
   --pt-sidebar-bg: #cec8bb;
@@ -94,18 +159,34 @@
   --pt-accent-2: #244078;
   --pt-accent-2-hover: #1b315e;
   --pt-accent-2-ink: #f1ede5;
+  --pt-accent-2-soft: rgba(36, 64, 120, 0.1);
+  --pt-saved-ring-outer: rgba(36, 64, 120, 0.2);
+  --pt-saved-ring-inner: rgba(36, 64, 120, 0.55);
+
+  /* Buttons & Active Controls */
+  --pt-btn-primary-bg: #232321;
+  --pt-btn-primary-ink: #ece7dc;
+  --pt-btn-primary-border: #232321;
+  --pt-tab-active-bg: #232321;
+  --pt-tab-active-ink: #efeae0;
+  --pt-stamp-rect-bg: #e4dfd4;
 
   /* Navigation */
+  --pt-nav-hover: rgba(35, 35, 33, 0.07);
   --pt-nav-active-bg: #232321;
   --pt-nav-active-ink: #efeae0;
   --pt-nav-font: var(--pt-font-display);
   --pt-nav-size: 0.85rem;
   --pt-nav-tracking: 0.08em;
 
-  /* Status */
+  /* Status & Diff */
   --pt-success: #2a5f3b;
   --pt-warning: #9c5b14;
   --pt-danger: #a63429;
+  --pt-diff-add-bg: rgba(42, 95, 59, 0.18);
+  --pt-diff-add-ink: #1d4d2c;
+  --pt-diff-del-bg: rgba(166, 52, 41, 0.18);
+  --pt-diff-del-ink: #8a231a;
 
   /* Geometry */
   --pt-radius-card: 8px;
@@ -115,9 +196,9 @@
   --pt-border-width: 1.5px;
 
   /* Typography */
-  --pt-font-display: 'Oswald', 'Impact', 'Noto Sans SC', sans-serif;
-  --pt-font-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-display: 'Oswald', 'Impact', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --pt-font-body: 'Inter', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-sans: 'Inter', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   --pt-display-transform: uppercase;
   --pt-display-tracking: 0.015em;
@@ -125,6 +206,62 @@
 
   /* Paper Texture */
   --pt-paper-grain-opacity: 0.075;
+  --pt-paper-grain-blend: multiply;
+}
+
+/* DOUJIN DARK MODE — Midnight Press (深夜印刷) */
+[data-theme='doujin'][data-color-mode='dark'] {
+  color-scheme: dark;
+
+  --pt-bg: #181816;
+  --pt-sidebar-bg: #131311;
+  --pt-surface: #20201d;
+  --pt-surface-alt: #282723;
+  --pt-surface-elevated: #2e2d28;
+  --pt-surface-dark: #11110f;
+  --pt-surface-dark-ink: #ede8dc;
+  --pt-surface-dark-muted: #aaa498;
+
+  --pt-ink: #ede8dc;
+  --pt-ink-soft: #cac5b8;
+  --pt-ink-muted: #969185;
+  --pt-border: #484640;
+  --pt-border-subtle: rgba(237, 232, 220, 0.16);
+  --pt-border-strong: #6b685f;
+
+  --pt-accent: #d64d40;
+  --pt-accent-hover: #e55e51;
+  --pt-accent-ink: #faf5ed;
+  --pt-accent-soft: rgba(214, 77, 64, 0.22);
+
+  --pt-accent-2: #5c88db;
+  --pt-accent-2-hover: #739be6;
+  --pt-accent-2-ink: #101622;
+  --pt-accent-2-soft: rgba(92, 136, 219, 0.16);
+  --pt-saved-ring-outer: rgba(92, 136, 219, 0.24);
+  --pt-saved-ring-inner: rgba(92, 136, 219, 0.6);
+
+  --pt-btn-primary-bg: #ede8dc;
+  --pt-btn-primary-ink: #181816;
+  --pt-btn-primary-border: #ede8dc;
+  --pt-tab-active-bg: #ede8dc;
+  --pt-tab-active-ink: #181816;
+  --pt-stamp-rect-bg: #2a2925;
+
+  --pt-nav-hover: rgba(237, 232, 220, 0.08);
+  --pt-nav-active-bg: #2e2d28;
+  --pt-nav-active-ink: #faf5ed;
+
+  --pt-success: #469660;
+  --pt-warning: #d9943d;
+  --pt-danger: #e25d4f;
+  --pt-diff-add-bg: rgba(70, 150, 96, 0.22);
+  --pt-diff-add-ink: #8ee0a8;
+  --pt-diff-del-bg: rgba(226, 93, 79, 0.22);
+  --pt-diff-del-ink: #f59a90;
+
+  --pt-paper-grain-opacity: 0.055;
+  --pt-paper-grain-blend: soft-light;
 }
 
 /* Full-bleed Canvas — NO outer mat/background frame */
@@ -136,6 +273,7 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
   overflow-x: hidden;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 /* Subtle procedural paper grain overlay */
@@ -151,7 +289,7 @@ body {
   z-index: 40;
   opacity: var(--pt-paper-grain-opacity);
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
+  mix-blend-mode: var(--pt-paper-grain-blend);
 }
 
 /* Shared Theme-Adaptive Primitives */
@@ -180,7 +318,7 @@ body {
 
 .pt-sidebar {
   background-color: var(--pt-sidebar-bg);
-  border-color: var(--pt-border-strong);
+  border-color: var(--pt-border);
 }
 
 .pt-nav-item {
@@ -188,8 +326,8 @@ body {
   align-items: center;
   gap: 0.65rem;
   width: 100%;
-  padding: 0.68rem 1rem;
-  border-bottom: 1px solid var(--pt-border);
+  padding: 0.56rem 0.75rem;
+  border-radius: var(--pt-radius-btn);
   font-family: var(--pt-nav-font);
   font-size: var(--pt-nav-size);
   font-weight: 600;
@@ -199,11 +337,11 @@ body {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+  transition: background-color 130ms ease, color 130ms ease;
 }
 
 .pt-nav-item:hover {
-  background-color: rgba(30, 33, 36, 0.07);
+  background-color: var(--pt-nav-hover);
 }
 
 .pt-nav-item[data-active='true'] {

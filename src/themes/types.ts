@@ -1,7 +1,12 @@
 export type ThemeId = 'ukiyoe' | 'doujin'
 
+export type ColorMode = 'light' | 'dark' | 'system'
+
+export type ResolvedColorMode = 'light' | 'dark'
+
 export interface ThemePalettePreview {
   paper: string
+  surface: string
   ink: string
   accent: string
   accentSecondary: string
@@ -14,4 +19,5 @@ export interface ThemeDefinition {
   shortLabel: string
   tagline: string
   preview: ThemePalettePreview
+  darkPreview: ThemePalettePreview
 }
