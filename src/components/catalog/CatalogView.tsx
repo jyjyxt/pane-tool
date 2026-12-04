@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronRight,
   Cpu,
+  Eye,
   Layers,
   Palette,
   Search,
@@ -16,8 +17,7 @@ import { ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import { TOOL_CATEGORIES, getCategory } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
+import { getCategory } from '#/tools/categories'
 import type { ToolDefinition } from '#/tools/types'
 
 /**
@@ -33,9 +33,12 @@ export function CatalogView() {
     setSearchQuery,
     selectedCategory,
     setSelectedCategory,
-    favorites,
+    visibleFavorites,
+    visibleTools,
+    visibleCategories,
     toggleFavorite,
     isFavorite,
+    showAllTools,
     setCommandOpen,
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
@@ -44,8 +47,8 @@ export function CatalogView() {
 
   const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return TOOLS.filter((tool) => {
-      if (selectedCategory === 'favorites' && !favorites.includes(tool.id)) {
+    return visibleTools.filter((tool) => {
+      if (selectedCategory === 'favorites' && !visibleFavorites.includes(tool.id)) {
         return false
       }
       if (
@@ -74,14 +77,43 @@ export function CatalogView() {
         catCopy.shortName.toLowerCase().includes(q)
       )
     })
-  }, [searchQuery, selectedCategory, favorites, getToolCopy, getCategoryCopy])
+  }, [searchQuery, selectedCategory, visibleFavorites, visibleTools, getToolCopy, getCategoryCopy])
 
   const featuredTrio: ToolDefinition[] = useMemo(() => {
-    const picks = ['json-formatter', 'jwt-decoder', 'cron-explainer']
-    return picks
-      .map((id) => TOOLS.find((t) => t.id === id))
-      .filter((t): t is ToolDefinition => Boolean(t))
-  }, [])
+    const preferredIds = ['json-formatter', 'jwt-decoder', 'cron-explainer']
+    const picked: ToolDefinition[] = []
+    const pickedIds = new Set<string>()
+
+    for (const id of preferredIds) {
+      const match = visibleTools.find((t) => t.id === id)
+      if (match) {
+        picked.push(match)
+        pickedIds.add(match.id)
+      }
+    }
+
+    if (picked.length < 3) {
+      for (const t of visibleTools) {
+        if (picked.length >= 3) break
+        if (t.featured && !pickedIds.has(t.id)) {
+          picked.push(t)
+          pickedIds.add(t.id)
+        }
+      }
+    }
+
+    if (picked.length < 3) {
+      for (const t of visibleTools) {
+        if (picked.length >= 3) break
+        if (!pickedIds.has(t.id)) {
+          picked.push(t)
+          pickedIds.add(t.id)
+        }
+      }
+    }
+
+    return picked
+  }, [visibleTools])
 
   const showHero = selectedCategory === 'all' && searchQuery.trim() === ''
 
@@ -102,7 +134,7 @@ export function CatalogView() {
                   </span>
                   <span className="text-[var(--pt-ink-muted)]">/</span>
                   <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
-                    {messages.catalog.clientSideUtilities(TOOLS.length)}
+                    {messages.catalog.clientSideUtilities(visibleTools.length)}
                   </span>
                 </div>
 
@@ -155,7 +187,7 @@ export function CatalogView() {
                   },
                   {
                     icon: Layers,
-                    top: messages.catalog.pillars.toolsTop(TOOLS.length),
+                    top: messages.catalog.pillars.toolsTop(visibleTools.length),
                     sub: messages.catalog.pillars.toolsSub,
                   },
                   {
@@ -191,113 +223,117 @@ export function CatalogView() {
             </div>
           </section>
 
-          {/* Theme-styled Section Divider */}
-          <div className="pt-divider" />
+          {featuredTrio.length > 0 && (
+            <>
+              {/* Theme-styled Section Divider */}
+              <div className="pt-divider" />
 
-          {/* Current Edition Showcase Strip */}
-          <section className="grid grid-cols-1 gap-4 xl:grid-cols-[200px_1fr_250px]">
-            {/* Current Edition Meta */}
-            <div className="flex flex-col justify-between space-y-4 py-1">
-              <div>
-                <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
-                  {messages.catalog.currentEdition}
-                </div>
-                <h2 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)]">
-                  {messages.catalog.workbenchLine1}
-                  <br />
-                  {messages.catalog.workbenchLine2}
-                </h2>
-              </div>
-
-              <div className="pt-editorial-copy divide-y divide-[var(--pt-border-subtle)] border-t border-[var(--pt-border-subtle)] text-xs text-[var(--pt-ink-soft)]">
-                <div className="py-2">
-                  {messages.catalog.handcraftedUtilities(TOOLS.length)}
-                </div>
-                <div className="py-2">
-                  {messages.catalog.developerDisciplines(TOOL_CATEGORIES.length)}
-                </div>
-                <div className="py-2">
-                  {messages.catalog.savedBookmarks(favorites.length)}
-                </div>
-              </div>
-            </div>
-
-            {/* 3 Featured Cards */}
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              {featuredTrio.map((tool, i) => {
-                const Icon = tool.icon
-                const catCopy = getCategoryCopy(tool.category)
-                const toolCopy = getToolCopy(tool.id)
-                const fav = isFavorite(tool.id)
-                return (
-                  <Link
-                    key={tool.id}
-                    to="/tools/$toolId"
-                    params={{ toolId: tool.id }}
-                    data-saved={fav ? 'true' : 'false'}
-                    className="pt-tool-card group flex flex-col justify-between p-4"
-                  >
-                    <div>
-                      <div className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
-                        {catCopy.shortName} · {tool.code}
-                      </div>
-                      <h3 className="pt-display mt-1 text-xl font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
-                        {toolCopy?.shortName ?? tool.shortName}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                        {toolCopy?.description ?? tool.description}
-                      </p>
+              {/* Current Edition Showcase Strip */}
+              <section className="grid grid-cols-1 gap-4 xl:grid-cols-[200px_1fr_250px]">
+                {/* Current Edition Meta */}
+                <div className="flex flex-col justify-between space-y-4 py-1">
+                  <div>
+                    <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
+                      {messages.catalog.currentEdition}
                     </div>
+                    <h2 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)]">
+                      {messages.catalog.workbenchLine1}
+                      <br />
+                      {messages.catalog.workbenchLine2}
+                    </h2>
+                  </div>
 
-                    <div
-                      className={`mt-4 flex h-20 items-center justify-center border border-[var(--pt-border)] ${
-                        i === 1
-                          ? 'bg-[var(--pt-surface-dark)] text-[var(--pt-surface-dark-ink)]'
-                          : 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]'
-                      }`}
-                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  <div className="pt-editorial-copy divide-y divide-[var(--pt-border-subtle)] border-t border-[var(--pt-border-subtle)] text-xs text-[var(--pt-ink-soft)]">
+                    <div className="py-2">
+                      {messages.catalog.handcraftedUtilities(visibleTools.length)}
+                    </div>
+                    <div className="py-2">
+                      {messages.catalog.developerDisciplines(visibleCategories.length)}
+                    </div>
+                    <div className="py-2">
+                      {messages.catalog.savedBookmarks(visibleFavorites.length)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3 Featured Cards */}
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  {featuredTrio.map((tool, i) => {
+                    const Icon = tool.icon
+                    const catCopy = getCategoryCopy(tool.category)
+                    const toolCopy = getToolCopy(tool.id)
+                    const fav = isFavorite(tool.id)
+                    return (
+                      <Link
+                        key={tool.id}
+                        to="/tools/$toolId"
+                        params={{ toolId: tool.id }}
+                        data-saved={fav ? 'true' : 'false'}
+                        className="pt-tool-card group flex flex-col justify-between p-4"
+                      >
+                        <div>
+                          <div className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                            {catCopy.shortName} · {tool.code}
+                          </div>
+                          <h3 className="pt-display mt-1 text-xl font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                            {toolCopy?.shortName ?? tool.shortName}
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                            {toolCopy?.description ?? tool.description}
+                          </p>
+                        </div>
+
+                        <div
+                          className={`mt-4 flex h-20 items-center justify-center border border-[var(--pt-border)] ${
+                            i === 1
+                              ? 'bg-[var(--pt-surface-dark)] text-[var(--pt-surface-dark-ink)]'
+                              : 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          <Icon className="h-8 w-8 stroke-[1.45] transition-transform duration-200 group-hover:scale-110" />
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+
+                {/* Dark Contrast Style Card */}
+                <div className="pt-panel-dark flex flex-col justify-between p-4">
+                  <div>
+                    <div className="flex items-center justify-between border-b border-white/20 pb-2 pt-mono text-[10px] font-semibold tracking-[0.16em] text-[var(--pt-surface-dark-muted)] uppercase">
+                      <span>{messages.catalog.styleWorld}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </div>
+                    <h3 className="pt-display mt-3 text-xl font-bold leading-snug text-[var(--pt-surface-dark-ink)]">
+                      {themeCopy.name}
+                    </h3>
+                    <p className="pt-editorial-copy mt-2 text-xs leading-relaxed text-[var(--pt-surface-dark-muted)]">
+                      {themeCopy.tagline}. {messages.catalog.styleCardNote}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 space-y-2 border-t border-white/20 pt-3">
+                    <Link
+                      to="/settings"
+                      className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-ink)] uppercase hover:opacity-80"
                     >
-                      <Icon className="h-8 w-8 stroke-[1.45] transition-transform duration-200 group-hover:scale-110" />
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-
-            {/* Dark Contrast Style Card */}
-            <div className="pt-panel-dark flex flex-col justify-between p-4">
-              <div>
-                <div className="flex items-center justify-between border-b border-white/20 pb-2 pt-mono text-[10px] font-semibold tracking-[0.16em] text-[var(--pt-surface-dark-muted)] uppercase">
-                  <span>{messages.catalog.styleWorld}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                      <span>{messages.catalog.openStyleSettings}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setCommandOpen(true)}
+                      className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-muted)] uppercase hover:text-[var(--pt-surface-dark-ink)]"
+                    >
+                      <span>{messages.catalog.quickJump}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <h3 className="pt-display mt-3 text-xl font-bold leading-snug text-[var(--pt-surface-dark-ink)]">
-                  {themeCopy.name}
-                </h3>
-                <p className="pt-editorial-copy mt-2 text-xs leading-relaxed text-[var(--pt-surface-dark-muted)]">
-                  {themeCopy.tagline}. {messages.catalog.styleCardNote}
-                </p>
-              </div>
-
-              <div className="mt-4 space-y-2 border-t border-white/20 pt-3">
-                <Link
-                  to="/settings"
-                  className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-ink)] uppercase hover:opacity-80"
-                >
-                  <span>{messages.catalog.openStyleSettings}</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setCommandOpen(true)}
-                  className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-muted)] uppercase hover:text-[var(--pt-surface-dark-ink)]"
-                >
-                  <span>{messages.catalog.quickJump}</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </section>
+              </section>
+            </>
+          )}
         </>
       )}
 
@@ -347,9 +383,12 @@ export function CatalogView() {
         {/* Category Filter Tabs */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'all' as const, label: messages.catalog.tabAll(TOOLS.length) },
-            { id: 'favorites' as const, label: messages.catalog.tabSaved(favorites.length) },
-            ...TOOL_CATEGORIES.map((c) => ({
+            { id: 'all' as const, label: messages.catalog.tabAll(visibleTools.length) },
+            {
+              id: 'favorites' as const,
+              label: messages.catalog.tabSaved(visibleFavorites.length),
+            },
+            ...visibleCategories.map((c) => ({
               id: c.id,
               label: `${c.hallZone} · ${getCategoryCopy(c.id).shortName}`,
             })),
@@ -367,7 +406,25 @@ export function CatalogView() {
         </div>
 
         {/* Full-Width Responsive Tool Cards Grid */}
-        {filteredTools.length === 0 ? (
+        {visibleTools.length === 0 ? (
+          <div className="pt-panel p-10 text-center">
+            <p className="pt-editorial-copy text-base text-[var(--pt-ink-soft)]">
+              {messages.catalog.allToolsHidden}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              <ToolButton variant="primary" size="sm" onClick={showAllTools}>
+                <Eye className="h-3.5 w-3.5" />
+                <span>{messages.settings.showAllTools}</span>
+              </ToolButton>
+              <Link to="/settings">
+                <ToolButton variant="secondary" size="sm">
+                  <Settings className="h-3.5 w-3.5" />
+                  <span>{messages.catalog.manageToolsInSettings}</span>
+                </ToolButton>
+              </Link>
+            </div>
+          </div>
+        ) : filteredTools.length === 0 ? (
           <div className="pt-panel p-10 text-center">
             <p className="pt-editorial-copy text-base text-[var(--pt-ink-soft)]">
               {messages.catalog.noMatchingTools}

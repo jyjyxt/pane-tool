@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useState } from 'react'
+import { ToolVisibilityPanel } from '#/components/settings/ToolVisibilityPanel'
 import {
   StatTile,
   ToolBadge,
@@ -25,6 +26,7 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { COLOR_MODES } from '#/themes/registry'
+import { TOOLS } from '#/tools/registry'
 import type { ColorMode } from '#/themes/types'
 
 const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
@@ -46,7 +48,7 @@ export function SettingsView() {
     resetAppearance,
   } = useTheme()
   const { locale, locales, setLocale, messages, getThemeCopy } = useI18n()
-  const { favorites, recentIds, clearRecent } = useToolboxStore()
+  const { visibleFavorites, visibleTools, recentIds, clearRecent } = useToolboxStore()
 
   const [sampleInput, setSampleInput] = useState('panetool --mode=local --zero-telemetry')
   const [clearedNotice, setClearedNotice] = useState(false)
@@ -113,6 +115,9 @@ export function SettingsView() {
                 : messages.common.light}
             </ToolBadge>
             <ToolBadge tone="neutral">{activeLocaleDef.nativeName}</ToolBadge>
+            <ToolBadge tone={visibleTools.length === 0 ? 'danger' : 'neutral'}>
+              {messages.settings.toolsCountBadge(visibleTools.length, TOOLS.length)}
+            </ToolBadge>
           </div>
         </div>
       </header>
@@ -466,7 +471,10 @@ export function SettingsView() {
         </ToolPanel>
       </div>
 
-      {/* 4. Live Appearance Preview & 5. Workspace Shortcuts / Storage */}
+      {/* 4. Supported Tools Visibility Manager */}
+      <ToolVisibilityPanel />
+
+      {/* 5. Live Appearance Preview & 6. Workspace Shortcuts / Storage */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Live Swatch */}
         <ToolPanel
@@ -550,7 +558,7 @@ export function SettingsView() {
             <div className="grid grid-cols-2 gap-3">
               <StatTile
                 label={messages.settings.savedCountLabel}
-                value={favorites.length}
+                value={visibleFavorites.length}
               />
               <StatTile
                 label={messages.settings.recentCountLabel}

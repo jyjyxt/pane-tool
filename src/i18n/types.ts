@@ -97,6 +97,8 @@ export interface Messages {
     tabAll: (count: number) => string
     tabSaved: (count: number) => string
     noMatchingTools: string
+    allToolsHidden: string
+    manageToolsInSettings: string
   }
   workspace: {
     inCategory: (name: string) => string
@@ -110,6 +112,7 @@ export interface Messages {
     quickPreferences: string
     openSettings: string
     noResults: (query: string) => string
+    allToolsHidden: string
     footerNavigate: string
     footerShortcuts: string
   }
@@ -134,6 +137,15 @@ export interface Messages {
     languageEyebrow: string
     languageTitle: string
     languageDescription: string
+    toolsEyebrow: string
+    toolsTitle: string
+    toolsDescription: string
+    toolsCountBadge: (visible: number, total: number) => string
+    showAllTools: string
+    hideAllTools: string
+    categoryShowAll: string
+    categoryHideAll: string
+    allToolsHiddenHint: string
     previewEyebrow: string
     previewTitle: string
     previewSampleTitle: string

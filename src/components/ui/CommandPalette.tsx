@@ -5,10 +5,9 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { getCategory } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
 
 export function CommandPalette() {
-  const { commandOpen, setCommandOpen, isFavorite } = useToolboxStore()
+  const { commandOpen, setCommandOpen, isFavorite, visibleTools } = useToolboxStore()
   const { resolvedColorMode, toggleDarkMode } = useTheme()
   const { messages, getCategoryCopy, getToolCopy } = useI18n()
   const navigate = useNavigate()
@@ -26,8 +25,8 @@ export function CommandPalette() {
 
   const filteredTools = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return TOOLS
-    return TOOLS.filter((t) => {
+    if (!q) return visibleTools
+    return visibleTools.filter((t) => {
       const toolCopy = getToolCopy(t.id)
       const cat = getCategory(t.category)
       const catCopy = getCategoryCopy(t.category)
@@ -46,7 +45,7 @@ export function CommandPalette() {
         catCopy.shortName.toLowerCase().includes(q)
       )
     })
-  }, [query, getToolCopy, getCategoryCopy])
+  }, [query, visibleTools, getToolCopy, getCategoryCopy])
 
   useEffect(() => {
     setSelectedIdx(0)
@@ -143,7 +142,11 @@ export function CommandPalette() {
 
         {/* Tool Results */}
         <div className="max-h-[54vh] overflow-y-auto divide-y divide-[var(--pt-border-subtle)]">
-          {filteredTools.length === 0 ? (
+          {visibleTools.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
+              {messages.commandPalette.allToolsHidden}
+            </div>
+          ) : filteredTools.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
               {messages.commandPalette.noResults(query)}
             </div>

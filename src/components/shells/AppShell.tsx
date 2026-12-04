@@ -6,8 +6,6 @@ import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
 import type { ToolCategoryId } from '#/tools/types'
 
 /**
@@ -22,7 +20,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     selectedCategory,
     setSelectedCategory,
-    favorites,
+    visibleFavorites,
+    visibleTools,
+    visibleCategories,
     setCommandOpen,
   } = useToolboxStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="pt-brand-meta mt-3 flex items-center justify-between pt-2 pt-mono text-[9.5px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
-            <span>NO.{String(TOOLS.length).padStart(2, '0')}</span>
+            <span>NO.{String(visibleTools.length).padStart(2, '0')}</span>
             <span className="text-[var(--pt-ink-soft)]">{theme.nativeName}</span>
           </div>
         </Link>
@@ -102,30 +102,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Bookmark className="h-4 w-4 shrink-0" />
               <span className="flex-1">{messages.nav.saved}</span>
-              <span className="pt-mono text-[10px] opacity-70">{favorites.length}</span>
+              <span className="pt-mono text-[10px] opacity-70">{visibleFavorites.length}</span>
             </button>
           </div>
 
-          <div className="space-y-0.5">
-            {TOOL_CATEGORIES.map((cat) => {
-              const Icon = cat.icon
-              const active = isHome && selectedCategory === cat.id
-              const catCopy = getCategoryCopy(cat.id)
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className="pt-nav-item"
-                  data-active={active}
-                  onClick={() => goToCategory(cat.id)}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="flex-1 truncate">{catCopy.shortName}</span>
-                  <span className="pt-mono text-[10px] opacity-60">{cat.hallZone}</span>
-                </button>
-              )
-            })}
-          </div>
+          {visibleCategories.length > 0 && (
+            <div className="space-y-0.5">
+              {visibleCategories.map((cat) => {
+                const Icon = cat.icon
+                const active = isHome && selectedCategory === cat.id
+                const catCopy = getCategoryCopy(cat.id)
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className="pt-nav-item"
+                    data-active={active}
+                    onClick={() => goToCategory(cat.id)}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="flex-1 truncate">{catCopy.shortName}</span>
+                    <span className="pt-mono text-[10px] opacity-60">{cat.hallZone}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           <div className="space-y-0.5 border-t border-[var(--pt-border-subtle)] pt-3">
             <button

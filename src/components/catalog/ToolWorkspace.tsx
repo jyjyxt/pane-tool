@@ -8,7 +8,7 @@ import { TOOLS } from '#/tools/registry'
 import type { ToolDefinition } from '#/tools/types'
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
-  const { isFavorite, toggleFavorite, recordVisit } = useToolboxStore()
+  const { isFavorite, toggleFavorite, isToolVisible, recordVisit } = useToolboxStore()
   const { messages, getCategoryCopy, getToolCopy } = useI18n()
 
   useEffect(() => {
@@ -22,8 +22,13 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const ToolComponent = tool.component
 
   const siblingTools = useMemo(
-    () => TOOLS.filter((t) => t.category === tool.category),
-    [tool.category],
+    () =>
+      TOOLS.filter(
+        (t) =>
+          t.category === tool.category &&
+          (isToolVisible(t.id) || t.id === tool.id),
+      ),
+    [tool.category, tool.id, isToolVisible],
   )
 
   return (

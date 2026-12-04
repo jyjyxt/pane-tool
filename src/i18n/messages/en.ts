@@ -69,6 +69,8 @@ export const EN_MESSAGES: Messages = {
     tabAll: (count) => `All (${count})`,
     tabSaved: (count) => `Saved (${count})`,
     noMatchingTools: 'No tools match your current filter.',
+    allToolsHidden: 'All tools are currently hidden. Enable the tools you want in Settings.',
+    manageToolsInSettings: 'Manage in Settings',
   },
   workspace: {
     inCategory: (name) => `In ${name}:`,
@@ -82,6 +84,7 @@ export const EN_MESSAGES: Messages = {
     quickPreferences: 'Preferences',
     openSettings: 'Settings Page',
     noResults: (query) => `No matching developer tools found for “${query}”.`,
+    allToolsHidden: 'All tools are currently hidden. Open Settings to enable tools.',
     footerNavigate: '↑↓ NAVIGATE · ↵ OPEN TOOL · ESC CLOSE',
     footerShortcuts: 'ALT+T STYLE · ALT+D DARK',
   },
@@ -89,7 +92,7 @@ export const EN_MESSAGES: Messages = {
     eyebrow: 'Preferences',
     title: 'Settings',
     description:
-      'Configure visual style worlds, light/dark color mode, display language, and local workspace preferences.',
+      'Configure visual style worlds, light/dark color mode, display language, visible tools, and local workspace preferences.',
     styleEyebrow: 'Visual World',
     styleTitle: 'Visual Style',
     styleDescription:
@@ -117,6 +120,16 @@ export const EN_MESSAGES: Messages = {
     languageTitle: 'Language',
     languageDescription:
       'Switch interface text, catalog metadata, and search keywords instantly.',
+    toolsEyebrow: 'Tool Catalog',
+    toolsTitle: 'Supported Tools',
+    toolsDescription:
+      'Choose which tools appear in the catalog, sidebar, and quick search by category. Changes are saved locally.',
+    toolsCountBadge: (visible, total) => `${visible} / ${total} shown`,
+    showAllTools: 'Show All',
+    hideAllTools: 'Hide All',
+    categoryShowAll: 'Show category',
+    categoryHideAll: 'Hide category',
+    allToolsHiddenHint: 'All tools are currently hidden from the catalog and quick search.',
     previewEyebrow: 'Live Swatch',
     previewTitle: 'Active Appearance Preview',
     previewSampleTitle: 'Woodblock & Ink Check',

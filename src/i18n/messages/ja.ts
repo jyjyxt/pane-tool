@@ -68,6 +68,8 @@ export const JA_MESSAGES: Messages = {
     tabAll: (count) => `すべて (${count})`,
     tabSaved: (count) => `保存済み (${count})`,
     noMatchingTools: '現在の条件に一致するツールが見つかりません。',
+    allToolsHidden: '現在すべてのツールが非表示です。設定から表示するツールを選択してください。',
+    manageToolsInSettings: '設定で管理',
   },
   workspace: {
     inCategory: (name) => `同カテゴリ「${name}」:`,
@@ -81,6 +83,7 @@ export const JA_MESSAGES: Messages = {
     quickPreferences: '環境設定',
     openSettings: '設定ページを開く',
     noResults: (query) => `「${query}」に一致する開発ツールはありません。`,
+    allToolsHidden: '現在すべてのツールが非表示です。設定ページから有効にしてください。',
     footerNavigate: '↑↓ 移動 · ↵ 開く · ESC 閉じる',
     footerShortcuts: 'ALT+T スタイル · ALT+D ダーク切替',
   },
@@ -88,7 +91,7 @@ export const JA_MESSAGES: Messages = {
     eyebrow: '環境設定',
     title: '設定',
     description:
-      'ビジュアルスタイル、ライト／ダークモード、表示言語、ローカル作業データをまとめて管理します。',
+      'ビジュアルスタイル、ライト／ダークモード、表示言語、対応ツールの表示設定、ローカル作業データをまとめて管理します。',
     styleEyebrow: '視覚世界',
     styleTitle: 'ビジュアルスタイル',
     styleDescription:
@@ -115,6 +118,16 @@ export const JA_MESSAGES: Messages = {
     languageEyebrow: '多言語対応',
     languageTitle: '表示言語',
     languageDescription: 'UI 文言、カタログ説明、検索キーワードを即座に切り替えます。',
+    toolsEyebrow: 'ツール一覧',
+    toolsTitle: '対応ツール',
+    toolsDescription:
+      'カタログ・サイドバー・クイック検索に表示するツールをカテゴリ別に選択できます。一括表示や一括非表示にも対応しています。',
+    toolsCountBadge: (visible, total) => `${visible} / ${total} 表示中`,
+    showAllTools: 'すべて表示',
+    hideAllTools: 'すべて非表示',
+    categoryShowAll: 'カテゴリ全表示',
+    categoryHideAll: 'カテゴリ全非表示',
+    allToolsHiddenHint: '現在すべてのツールが非表示になっています。カタログとクイック検索に表示されません。',
     previewEyebrow: 'ライブ見本',
     previewTitle: '現在の外観プレビュー',
     previewSampleTitle: '版面・墨色チェック',
