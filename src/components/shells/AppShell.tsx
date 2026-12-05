@@ -1,11 +1,20 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Bookmark, Home, Menu, Search, Settings, X } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CommandPalette } from '#/components/ui/CommandPalette'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
+import { TOOLS } from '#/tools/registry'
+import type { ToolCategoryId } from '#/tools/types'
+
+const TOTAL_TOOL_COUNT = TOOLS.length
+
+const CATEGORY_TOTAL_COUNTS: Partial<Record<ToolCategoryId, number>> = {}
+for (const tool of TOOLS) {
+  CATEGORY_TOTAL_COUNTS[tool.category] = (CATEGORY_TOTAL_COUNTS[tool.category] ?? 0) + 1
+}
 
 /**
  * Unified Full-Screen Fixed-Sidebar Shell.
@@ -22,6 +31,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCommandOpen,
   } = useToolboxStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const categoryVisibleCounts = useMemo(() => {
+    const counts: Partial<Record<ToolCategoryId, number>> = {}
+    for (const tool of visibleTools) {
+      counts[tool.category] = (counts[tool.category] ?? 0) + 1
+    }
+    return counts
+  }, [visibleTools])
 
   const isHome = pathname === '/'
   const isSaved = pathname === '/saved'
@@ -72,7 +89,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={closeMobile}
             >
               <Home className="h-4 w-4 shrink-0" />
-              <span>{messages.nav.catalog}</span>
+              <span className="flex-1 truncate">{messages.nav.catalog}</span>
+              <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-70">
+                {visibleTools.length}/{TOTAL_TOOL_COUNT}
+              </span>
             </Link>
 
             <Link
@@ -82,8 +102,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={closeMobile}
             >
               <Bookmark className="h-4 w-4 shrink-0" />
-              <span className="flex-1">{messages.nav.saved}</span>
-              <span className="pt-mono text-[10px] opacity-70">{visibleFavorites.length}</span>
+              <span className="flex-1 truncate">{messages.nav.saved}</span>
+              <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-70">
+                {visibleFavorites.length}
+              </span>
             </Link>
           </div>
 
@@ -93,6 +115,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 const Icon = cat.icon
                 const active = pathname === `/${cat.id}`
                 const catCopy = getCategoryCopy(cat.id)
+                const enabledCount = categoryVisibleCounts[cat.id] ?? 0
+                const totalCount = CATEGORY_TOTAL_COUNTS[cat.id] ?? 0
                 return (
                   <Link
                     key={cat.id}
@@ -104,7 +128,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="flex-1 truncate">{catCopy.shortName}</span>
-                    <span className="pt-mono text-[10px] opacity-60">{cat.hallZone}</span>
+                    <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-65">
+                      {enabledCount}/{totalCount}
+                    </span>
                   </Link>
                 )
               })}
