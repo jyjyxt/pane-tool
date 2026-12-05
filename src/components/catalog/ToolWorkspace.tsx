@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Bookmark } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
+import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolBadge, ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
@@ -117,8 +118,22 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
         </div>
       </header>
 
-      {/* Active Tool Implementation */}
-      <ToolComponent />
+      {/* Active Tool Implementation (code-split per tool) */}
+      <Suspense
+        fallback={
+          <div
+            aria-busy="true"
+            className="pt-panel flex min-h-[240px] items-center justify-center p-6"
+          >
+            <div className="h-2.5 w-40 animate-pulse bg-[var(--pt-border-subtle)]" />
+          </div>
+        }
+      >
+        <ToolComponent />
+      </Suspense>
+
+      {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
+      <ToolGuideSection toolId={tool.id} />
     </div>
   )
 }

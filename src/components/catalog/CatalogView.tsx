@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useMemo, useRef } from 'react'
+import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
@@ -532,6 +533,10 @@ export function CatalogView({
           </div>
         )}
       </section>
+
+      {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
+        <CategoryGuideSection categoryId={selectedCategory} />
+      )}
     </div>
   )
 }

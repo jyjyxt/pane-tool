@@ -36,48 +36,61 @@ import {
   Stamp,
   TerminalSquare,
 } from 'lucide-react'
-import { Base64Tool } from './impl/Base64Tool'
-import { CaseConverter } from './impl/CaseConverter'
-import { ChmodCalculator } from './impl/ChmodCalculator'
-import { ColorConverter } from './impl/ColorConverter'
-import { CronExplainer } from './impl/CronExplainer'
-import { DiffChecker } from './impl/DiffChecker'
-import { HashGenerator } from './impl/HashGenerator'
-import { HmacGenerator } from './impl/HmacGenerator'
-import { HttpStatusTool } from './impl/HttpStatusTool'
-import { ImageCompressorTool } from './impl/ImageCompressorTool'
-import { ImageConverterTool } from './impl/ImageConverterTool'
-import { ImageCropperTool } from './impl/ImageCropperTool'
-import { ImageFaviconTool } from './impl/ImageFaviconTool'
-import { ImageFiltersTool } from './impl/ImageFiltersTool'
-import { ImageMetadataTool } from './impl/ImageMetadataTool'
-import { ImagePaletteTool } from './impl/ImagePaletteTool'
-import { ImageResizerTool } from './impl/ImageResizerTool'
-import { ImageTransformTool } from './impl/ImageTransformTool'
-import { ImageWatermarkTool } from './impl/ImageWatermarkTool'
-import { Ipv4SubnetTool } from './impl/Ipv4SubnetTool'
-import { JsonFormatter } from './impl/JsonFormatter'
-import { JsonYamlCsvTool } from './impl/JsonYamlCsvTool'
-import { JwtDecoder } from './impl/JwtDecoder'
-import { NumberBaseTool } from './impl/NumberBaseTool'
-import { PasswordGenerator } from './impl/PasswordGenerator'
-import { QrCodeTool } from './impl/QrCodeTool'
-import { RegexTester } from './impl/RegexTester'
-import { SlugLoremTool } from './impl/SlugLoremTool'
-import { TimestampTool } from './impl/TimestampTool'
-import { UrlTool } from './impl/UrlTool'
-import { UuidGenerator } from './impl/UuidGenerator'
-import { VideoCompressorTool } from './impl/VideoCompressorTool'
-import { VideoConverterTool } from './impl/VideoConverterTool'
-import { VideoInspectorTool } from './impl/VideoInspectorTool'
-import { VideoResizeCropTool } from './impl/VideoResizeCropTool'
-import { VideoSpeedMuteTool } from './impl/VideoSpeedMuteTool'
-import { VideoToAudioTool } from './impl/VideoToAudioTool'
-import { VideoToFramesTool } from './impl/VideoToFramesTool'
-import { VideoToGifTool } from './impl/VideoToGifTool'
-import { VideoTransformTool } from './impl/VideoTransformTool'
-import { VideoTrimmerTool } from './impl/VideoTrimmerTool'
+import { lazy } from 'react'
+import type { ComponentType } from 'react'
 import type { ToolDefinition } from './types'
+
+function lazyTool<TModule extends Record<string, unknown>, TKey extends keyof TModule>(
+  loader: () => Promise<TModule>,
+  exportName: TKey,
+): ComponentType {
+  return lazy(async () => {
+    const mod = await loader()
+    return { default: mod[exportName] as ComponentType }
+  })
+}
+
+const Base64Tool = lazyTool(() => import('./impl/Base64Tool'), 'Base64Tool')
+const CaseConverter = lazyTool(() => import('./impl/CaseConverter'), 'CaseConverter')
+const ChmodCalculator = lazyTool(() => import('./impl/ChmodCalculator'), 'ChmodCalculator')
+const ColorConverter = lazyTool(() => import('./impl/ColorConverter'), 'ColorConverter')
+const CronExplainer = lazyTool(() => import('./impl/CronExplainer'), 'CronExplainer')
+const DiffChecker = lazyTool(() => import('./impl/DiffChecker'), 'DiffChecker')
+const HashGenerator = lazyTool(() => import('./impl/HashGenerator'), 'HashGenerator')
+const HmacGenerator = lazyTool(() => import('./impl/HmacGenerator'), 'HmacGenerator')
+const HttpStatusTool = lazyTool(() => import('./impl/HttpStatusTool'), 'HttpStatusTool')
+const ImageCompressorTool = lazyTool(() => import('./impl/ImageCompressorTool'), 'ImageCompressorTool')
+const ImageConverterTool = lazyTool(() => import('./impl/ImageConverterTool'), 'ImageConverterTool')
+const ImageCropperTool = lazyTool(() => import('./impl/ImageCropperTool'), 'ImageCropperTool')
+const ImageFaviconTool = lazyTool(() => import('./impl/ImageFaviconTool'), 'ImageFaviconTool')
+const ImageFiltersTool = lazyTool(() => import('./impl/ImageFiltersTool'), 'ImageFiltersTool')
+const ImageMetadataTool = lazyTool(() => import('./impl/ImageMetadataTool'), 'ImageMetadataTool')
+const ImagePaletteTool = lazyTool(() => import('./impl/ImagePaletteTool'), 'ImagePaletteTool')
+const ImageResizerTool = lazyTool(() => import('./impl/ImageResizerTool'), 'ImageResizerTool')
+const ImageTransformTool = lazyTool(() => import('./impl/ImageTransformTool'), 'ImageTransformTool')
+const ImageWatermarkTool = lazyTool(() => import('./impl/ImageWatermarkTool'), 'ImageWatermarkTool')
+const Ipv4SubnetTool = lazyTool(() => import('./impl/Ipv4SubnetTool'), 'Ipv4SubnetTool')
+const JsonFormatter = lazyTool(() => import('./impl/JsonFormatter'), 'JsonFormatter')
+const JsonYamlCsvTool = lazyTool(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool')
+const JwtDecoder = lazyTool(() => import('./impl/JwtDecoder'), 'JwtDecoder')
+const NumberBaseTool = lazyTool(() => import('./impl/NumberBaseTool'), 'NumberBaseTool')
+const PasswordGenerator = lazyTool(() => import('./impl/PasswordGenerator'), 'PasswordGenerator')
+const QrCodeTool = lazyTool(() => import('./impl/QrCodeTool'), 'QrCodeTool')
+const RegexTester = lazyTool(() => import('./impl/RegexTester'), 'RegexTester')
+const SlugLoremTool = lazyTool(() => import('./impl/SlugLoremTool'), 'SlugLoremTool')
+const TimestampTool = lazyTool(() => import('./impl/TimestampTool'), 'TimestampTool')
+const UrlTool = lazyTool(() => import('./impl/UrlTool'), 'UrlTool')
+const UuidGenerator = lazyTool(() => import('./impl/UuidGenerator'), 'UuidGenerator')
+const VideoCompressorTool = lazyTool(() => import('./impl/VideoCompressorTool'), 'VideoCompressorTool')
+const VideoConverterTool = lazyTool(() => import('./impl/VideoConverterTool'), 'VideoConverterTool')
+const VideoInspectorTool = lazyTool(() => import('./impl/VideoInspectorTool'), 'VideoInspectorTool')
+const VideoResizeCropTool = lazyTool(() => import('./impl/VideoResizeCropTool'), 'VideoResizeCropTool')
+const VideoSpeedMuteTool = lazyTool(() => import('./impl/VideoSpeedMuteTool'), 'VideoSpeedMuteTool')
+const VideoToAudioTool = lazyTool(() => import('./impl/VideoToAudioTool'), 'VideoToAudioTool')
+const VideoToFramesTool = lazyTool(() => import('./impl/VideoToFramesTool'), 'VideoToFramesTool')
+const VideoToGifTool = lazyTool(() => import('./impl/VideoToGifTool'), 'VideoToGifTool')
+const VideoTransformTool = lazyTool(() => import('./impl/VideoTransformTool'), 'VideoTransformTool')
+const VideoTrimmerTool = lazyTool(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool')
 
 export const TOOLS: readonly ToolDefinition[] = [
   // Hall A — Images & Graphics

@@ -1,18 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { canvasToBlob } from '#/tools/image/imageUtils'
 import {
-  createGifWithFfmpeg,
-  extractFramesWithFfmpeg,
-  runWithFfmpeg,
-} from './ffmpegDriver'
-import {
-  MediabunnyUnsupportedError,
-  checkMediabunnyCompatibility,
-  extractCanvasesWithMediabunny,
-  probeWithMediabunny,
-  runWithMediabunny,
-} from './mediabunnyDriver'
-import {
   FRAME_FORMAT_META,
   type ExtractedFrame,
   type FrameImageFormat,
@@ -29,6 +17,30 @@ import {
   ensureEven,
   seekVideoElement,
 } from './videoUtils'
+
+type MediabunnyDriverModule = typeof import('./mediabunnyDriver')
+type FfmpegDriverModule = typeof import('./ffmpegDriver')
+
+let mediabunnyDriverPromise: Promise<MediabunnyDriverModule> | null = null
+let ffmpegDriverPromise: Promise<FfmpegDriverModule> | null = null
+
+function loadMediabunnyDriver(): Promise<MediabunnyDriverModule> {
+  if (!mediabunnyDriverPromise) {
+    mediabunnyDriverPromise = import('./mediabunnyDriver')
+  }
+  return mediabunnyDriverPromise
+}
+
+function loadFfmpegDriver(): Promise<FfmpegDriverModule> {
+  if (!ffmpegDriverPromise) {
+    ffmpegDriverPromise = import('./ffmpegDriver')
+  }
+  return ffmpegDriverPromise
+}
+
+function isMediabunnyUnsupportedError(err: unknown): err is Error {
+  return err instanceof Error && err.name === 'MediabunnyUnsupportedError'
+}
 
 function isAbortError(err: unknown): boolean {
   return (
@@ -56,17 +68,22 @@ export async function runVideoJob(
   const engineMode: VideoEngineMode = options?.engineMode ?? 'auto'
 
   if (engineMode === 'ffmpeg') {
+    const { runWithFfmpeg } = await loadFfmpegDriver()
     return runWithFfmpeg(file, spec, {
       onProgress: options?.onProgress,
       signal: options?.signal,
     })
   }
 
+  const { checkMediabunnyCompatibility, runWithMediabunny } =
+    await loadMediabunnyDriver()
+
   const compat = checkMediabunnyCompatibility(spec)
   if (!compat.supported) {
     if (engineMode === 'webcodecs') {
       throw new Error(compat.reason ?? 'Requested operation is not supported by WebCodecs')
     }
+    const { runWithFfmpeg } = await loadFfmpegDriver()
     return runWithFfmpeg(file, spec, {
       onProgress: options?.onProgress,
       signal: options?.signal,
@@ -86,13 +103,13 @@ export async function runVideoJob(
     if (engineMode === 'webcodecs') {
       throw err
     }
-    const reason =
-      err instanceof MediabunnyUnsupportedError
-        ? err.message
-        : err instanceof Error
-          ? `WebCodecs fallback: ${err.message}`
-          : 'Switched to FFmpeg compatibility mode'
+    const reason = isMediabunnyUnsupportedError(err)
+      ? err.message
+      : err instanceof Error
+        ? `WebCodecs fallback: ${err.message}`
+        : 'Switched to FFmpeg compatibility mode'
 
+    const { runWithFfmpeg } = await loadFfmpegDriver()
     return runWithFfmpeg(file, spec, {
       onProgress: options?.onProgress,
       signal: options?.signal,
@@ -110,6 +127,7 @@ export async function probeVideoFile(
   loadedVideo?: LoadedVideo | null,
 ): Promise<VideoProbeInfo> {
   try {
+    const { probeWithMediabunny } = await loadMediabunnyDriver()
     return await probeWithMediabunny(file)
   } catch {
     const ext = file.name.split('.').pop()?.toUpperCase() || 'UNKNOWN'
@@ -233,6 +251,7 @@ export async function captureVideoCanvases(
   engine: 'webcodecs' | 'native'
 }> {
   try {
+    const { extractCanvasesWithMediabunny } = await loadMediabunnyDriver()
     const canvases = await extractCanvasesWithMediabunny(loaded.file, timestamps, {
       maxWidth: options?.maxWidth,
       signal: options?.signal,
@@ -292,6 +311,7 @@ export async function extractVideoFrames(
   const ext = FRAME_FORMAT_META[options.format].ext
 
   if (engineMode === 'ffmpeg') {
+    const { extractFramesWithFfmpeg } = await loadFfmpegDriver()
     const frames = await extractFramesWithFfmpeg(loaded.file, {
       startSec: options.startSec,
       endSec: options.endSec,
@@ -346,6 +366,7 @@ export async function extractVideoFrames(
     if (isAbortError(err) || engineMode === 'webcodecs') {
       throw err
     }
+    const { extractFramesWithFfmpeg } = await loadFfmpegDriver()
     const frames = await extractFramesWithFfmpeg(loaded.file, {
       startSec: options.startSec,
       endSec: options.endSec,
@@ -383,6 +404,7 @@ export async function createGifFromVideo(
   const engineMode = options.engineMode ?? 'auto'
 
   if (engineMode === 'ffmpeg') {
+    const { createGifWithFfmpeg } = await loadFfmpegDriver()
     return createGifWithFfmpeg(loaded.file, options)
   }
 
@@ -455,6 +477,7 @@ export async function createGifFromVideo(
     if (isAbortError(err) || engineMode === 'webcodecs') {
       throw err
     }
+    const { createGifWithFfmpeg } = await loadFfmpegDriver()
     return createGifWithFfmpeg(loaded.file, {
       ...options,
       fallbackReason:

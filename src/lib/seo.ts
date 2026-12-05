@@ -1,3 +1,4 @@
+import { getEnglishToolGuide } from '#/tools/guides'
 import type { ToolCategory, ToolCategoryId, ToolDefinition } from '#/tools/types'
 
 export const SITE_NAME = 'PaneTool'
@@ -236,59 +237,78 @@ export function buildToolJsonLd(
 ): Record<string, unknown> {
   const toolUrl = buildCanonicalUrl(`/tools/${tool.id}`)
   const categoryUrl = buildCanonicalUrl(`/${category.id}`)
+  const guide = getEnglishToolGuide(tool.id)
+  const featureList = guide?.specs.map((spec) => `${spec.label}: ${spec.value}`)
+
+  const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'WebApplication',
+      '@id': `${toolUrl}#app`,
+      name: tool.name,
+      alternateName: tool.shortName,
+      url: toolUrl,
+      description: buildToolDescription(tool),
+      applicationCategory: CATEGORY_SCHEMA_APP_TYPE[tool.category],
+      operatingSystem: 'Any (Web Browser)',
+      browserRequirements: 'Requires a modern web browser with JavaScript enabled',
+      isAccessibleForFree: true,
+      keywords: tool.keywords.join(', '),
+      ...(featureList ? { featureList } : {}),
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      publisher: {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${toolUrl}#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: SITE_NAME,
+          item: `${SITE_URL}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: category.name,
+          item: categoryUrl,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: tool.name,
+          item: toolUrl,
+        },
+      ],
+    },
+  ]
+
+  if (guide?.steps && guide.steps.length > 0) {
+    graph.push({
+      '@type': 'HowTo',
+      '@id': `${toolUrl}#howto`,
+      name: `How to use ${tool.name}`,
+      description: guide.summary,
+      step: guide.steps.map((text, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        text,
+      })),
+    })
+  }
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebApplication',
-        '@id': `${toolUrl}#app`,
-        name: tool.name,
-        alternateName: tool.shortName,
-        url: toolUrl,
-        description: buildToolDescription(tool),
-        applicationCategory: CATEGORY_SCHEMA_APP_TYPE[tool.category],
-        operatingSystem: 'Any (Web Browser)',
-        browserRequirements: 'Requires a modern web browser with JavaScript enabled',
-        isAccessibleForFree: true,
-        keywords: tool.keywords.join(', '),
-        offers: {
-          '@type': 'Offer',
-          price: '0',
-          priceCurrency: 'USD',
-        },
-        publisher: {
-          '@type': 'Organization',
-          '@id': `${SITE_URL}/#organization`,
-          name: SITE_NAME,
-          url: `${SITE_URL}/`,
-        },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        '@id': `${toolUrl}#breadcrumb`,
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: SITE_NAME,
-            item: `${SITE_URL}/`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: category.name,
-            item: categoryUrl,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: tool.name,
-            item: toolUrl,
-          },
-        ],
-      },
-    ],
+    '@graph': graph,
   }
 }
 
