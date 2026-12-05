@@ -43,7 +43,7 @@ export const EN_MESSAGES: Messages = {
       localTop: '100% LOCAL',
       localSub: 'BROWSER ONLY',
       toolsTop: (count) => `${count} TOOLS`,
-      toolsSub: 'SEVEN CHAPTERS',
+      toolsSub: 'EIGHT CHAPTERS',
       latencyTop: 'ZERO LATENCY',
       latencySub: 'LIVE OUTPUT',
       cssTop: 'MULTI-STYLE',
@@ -207,6 +207,12 @@ export const EN_MESSAGES: Messages = {
       name: 'Images & Graphics',
       shortName: 'Images',
       description: 'Compress, convert, resize, crop, filter, watermark, and inspect images locally.',
+    },
+    videos: {
+      name: 'Videos & Motion',
+      shortName: 'Videos',
+      description:
+        'Convert, compress, extract frames, make GIFs, trim, crop, rotate, adjust speed, and extract audio locally.',
     },
   },
   tools: {
@@ -374,6 +380,66 @@ export const EN_MESSAGES: Messages = {
       shortName: 'EXIF & Base64',
       description:
         'Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly, and export Data URI snippets.',
+    },
+    'video-converter': {
+      name: 'Video Format Converter',
+      shortName: 'Video Convert',
+      description:
+        'Convert videos between MP4, WebM, MOV, and MKV locally with WebCodecs hardware acceleration and FFmpeg fallback.',
+    },
+    'video-compressor': {
+      name: 'Video Compressor',
+      shortName: 'Video Compress',
+      description:
+        'Reduce video file size by quality preset, target MB bitrate auto-fit, resolution cap, and FPS limit.',
+    },
+    'video-to-frames': {
+      name: 'Video to Frames Extractor',
+      shortName: 'To Frames',
+      description:
+        'Extract PNG, JPEG, or WebP image sequences by FPS, fixed frame count, or single snapshot with one-click ZIP download.',
+    },
+    'video-to-gif': {
+      name: 'Video to GIF Maker',
+      shortName: 'Video to GIF',
+      description:
+        'Turn any video clip into an optimized looping animated GIF with custom FPS, width, and palette colors.',
+    },
+    'video-trimmer': {
+      name: 'Video Trimmer & Cutter',
+      shortName: 'Video Trim',
+      description:
+        'Cut video clips accurately with timeline sliders, playhead in/out points, and fast lossless copy or re-encode.',
+    },
+    'video-resize-crop': {
+      name: 'Video Resizer & Cropper',
+      shortName: 'Resize & Crop',
+      description:
+        'Crop videos to 16:9, 9:16, 1:1, or 4:5 with live framing preview and scale to 4K, 1080p, 720p, or custom pixels.',
+    },
+    'video-transform': {
+      name: 'Video Rotate & Flip',
+      shortName: 'Rotate & Flip',
+      description:
+        'Rotate videos by 90°, 180°, or 270° and mirror horizontally or vertically with live preview.',
+    },
+    'video-speed-mute': {
+      name: 'Video Speed & Mute',
+      shortName: 'Speed & Mute',
+      description:
+        'Change video playback speed from 0.25× to 4× with synced audio or strip the audio track completely.',
+    },
+    'video-to-audio': {
+      name: 'Video to Audio Extractor',
+      shortName: 'Extract Audio',
+      description:
+        'Extract audio tracks from video files into WAV, MP3, M4A (AAC), or OGG with optional clip trimming.',
+    },
+    'video-inspector': {
+      name: 'Video Inspector & Contact Sheet',
+      shortName: 'Video Info & Grid',
+      description:
+        'Inspect codecs, bitrate, FPS, color space, and audio streams, plus generate downloadable thumbnail contact sheets.',
     },
   },
 }

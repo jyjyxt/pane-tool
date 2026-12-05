@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 
 export type ToolCategoryId =
   | 'images'
+  | 'videos'
   | 'crypto'
   | 'encoders'
   | 'data'

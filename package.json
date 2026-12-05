@@ -14,14 +14,18 @@
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.15",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-router-devtools": "1.167.4",
     "@tanstack/react-start": "1.170.0",
     "diff": "^9.0.0",
+    "gifenc": "^1.0.3",
     "js-yaml": "^5.5.0",
     "lucide-react": "^1.87.0",
+    "mediabunny": "^1.66.5",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

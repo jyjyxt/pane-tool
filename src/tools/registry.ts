@@ -11,20 +11,25 @@ import {
   FileDiff,
   FileImage,
   FileSpreadsheet,
+  Film,
   Fingerprint,
+  Gauge,
   Hash,
   ImageDown,
+  Images,
   Info,
   KeyRound,
   Link2,
   Lock,
   Maximize2,
+  Music,
   Network,
   Palette,
   Pipette,
   QrCode,
   Regex,
   RotateCw,
+  Scissors,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -62,6 +67,16 @@ import { SlugLoremTool } from './impl/SlugLoremTool'
 import { TimestampTool } from './impl/TimestampTool'
 import { UrlTool } from './impl/UrlTool'
 import { UuidGenerator } from './impl/UuidGenerator'
+import { VideoCompressorTool } from './impl/VideoCompressorTool'
+import { VideoConverterTool } from './impl/VideoConverterTool'
+import { VideoInspectorTool } from './impl/VideoInspectorTool'
+import { VideoResizeCropTool } from './impl/VideoResizeCropTool'
+import { VideoSpeedMuteTool } from './impl/VideoSpeedMuteTool'
+import { VideoToAudioTool } from './impl/VideoToAudioTool'
+import { VideoToFramesTool } from './impl/VideoToFramesTool'
+import { VideoToGifTool } from './impl/VideoToGifTool'
+import { VideoTransformTool } from './impl/VideoTransformTool'
+import { VideoTrimmerTool } from './impl/VideoTrimmerTool'
 import type { ToolDefinition } from './types'
 
 export const TOOLS: readonly ToolDefinition[] = [
@@ -197,6 +212,140 @@ export const TOOLS: readonly ToolDefinition[] = [
     icon: Info,
     hallCoord: { col: 1, row: 1 },
     component: ImageMetadataTool,
+  },
+
+  // Hall V — Videos & Motion
+  {
+    id: 'video-converter',
+    code: 'V-01',
+    name: 'Video Format Converter',
+    shortName: 'Video Convert',
+    description:
+      'Convert videos between MP4, WebM, MOV, and MKV locally with WebCodecs hardware acceleration and FFmpeg fallback.',
+    category: 'videos',
+    keywords: ['video', 'convert', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'transcode', 'remux', 'ffmpeg'],
+    icon: ArrowLeftRight,
+    hallCoord: { col: 0, row: 1 },
+    featured: true,
+    component: VideoConverterTool,
+  },
+  {
+    id: 'video-compressor',
+    code: 'V-02',
+    name: 'Video Compressor',
+    shortName: 'Video Compress',
+    description:
+      'Reduce video file size by quality preset, target MB bitrate auto-fit, resolution cap, and FPS limit.',
+    category: 'videos',
+    keywords: ['video', 'compress', 'shrink', 'bitrate', 'size', 'optimize', 'mp4', 'webm'],
+    icon: SlidersHorizontal,
+    hallCoord: { col: 1, row: 1 },
+    featured: true,
+    component: VideoCompressorTool,
+  },
+  {
+    id: 'video-to-frames',
+    code: 'V-03',
+    name: 'Video to Frames Extractor',
+    shortName: 'To Frames',
+    description:
+      'Extract PNG, JPEG, or WebP image sequences by FPS, fixed frame count, or single snapshot with one-click ZIP download.',
+    category: 'videos',
+    keywords: ['video', 'frames', 'extract', 'screenshot', 'snapshot', 'png', 'jpg', 'sequence', 'zip'],
+    icon: Images,
+    hallCoord: { col: 2, row: 1 },
+    component: VideoToFramesTool,
+  },
+  {
+    id: 'video-to-gif',
+    code: 'V-04',
+    name: 'Video to GIF Maker',
+    shortName: 'Video to GIF',
+    description:
+      'Turn any video clip into an optimized looping animated GIF with custom FPS, width, and palette colors.',
+    category: 'videos',
+    keywords: ['video', 'gif', 'animated', 'meme', 'clip', 'loop', 'convert'],
+    icon: Sparkles,
+    hallCoord: { col: 3, row: 1 },
+    component: VideoToGifTool,
+  },
+  {
+    id: 'video-trimmer',
+    code: 'V-05',
+    name: 'Video Trimmer & Cutter',
+    shortName: 'Video Trim',
+    description:
+      'Cut video clips accurately with timeline sliders, playhead in/out points, and fast lossless copy or re-encode.',
+    category: 'videos',
+    keywords: ['video', 'trim', 'cut', 'clip', 'split', 'segment', 'range'],
+    icon: Scissors,
+    hallCoord: { col: 4, row: 1 },
+    component: VideoTrimmerTool,
+  },
+  {
+    id: 'video-resize-crop',
+    code: 'V-06',
+    name: 'Video Resizer & Cropper',
+    shortName: 'Resize & Crop',
+    description:
+      'Crop videos to 16:9, 9:16, 1:1, or 4:5 with live framing preview and scale to 4K, 1080p, 720p, or custom pixels.',
+    category: 'videos',
+    keywords: ['video', 'resize', 'crop', 'aspect ratio', '16:9', '9:16', 'vertical', '1080p', '720p'],
+    icon: Crop,
+    hallCoord: { col: 5, row: 1 },
+    component: VideoResizeCropTool,
+  },
+  {
+    id: 'video-transform',
+    code: 'V-07',
+    name: 'Video Rotate & Flip',
+    shortName: 'Rotate & Flip',
+    description:
+      'Rotate videos by 90°, 180°, or 270° and mirror horizontally or vertically with live preview.',
+    category: 'videos',
+    keywords: ['video', 'rotate', 'flip', 'mirror', 'orientation', '90', '180'],
+    icon: RotateCw,
+    hallCoord: { col: 6, row: 1 },
+    component: VideoTransformTool,
+  },
+  {
+    id: 'video-speed-mute',
+    code: 'V-08',
+    name: 'Video Speed & Mute',
+    shortName: 'Speed & Mute',
+    description:
+      'Change video playback speed from 0.25× to 4× with synced audio or strip the audio track completely.',
+    category: 'videos',
+    keywords: ['video', 'speed', 'slow motion', 'fast forward', 'timelapse', 'mute', 'remove audio', 'silent'],
+    icon: Gauge,
+    hallCoord: { col: 7, row: 1 },
+    component: VideoSpeedMuteTool,
+  },
+  {
+    id: 'video-to-audio',
+    code: 'V-09',
+    name: 'Video to Audio Extractor',
+    shortName: 'Extract Audio',
+    description:
+      'Extract audio tracks from video files into WAV, MP3, M4A (AAC), or OGG with optional clip trimming.',
+    category: 'videos',
+    keywords: ['video', 'audio', 'extract', 'mp3', 'wav', 'm4a', 'aac', 'ogg', 'sound'],
+    icon: Music,
+    hallCoord: { col: 0, row: 2 },
+    component: VideoToAudioTool,
+  },
+  {
+    id: 'video-inspector',
+    code: 'V-10',
+    name: 'Video Inspector & Contact Sheet',
+    shortName: 'Video Info & Grid',
+    description:
+      'Inspect codecs, bitrate, FPS, color space, and audio streams, plus generate downloadable thumbnail contact sheets.',
+    category: 'videos',
+    keywords: ['video', 'metadata', 'probe', 'ffprobe', 'codec', 'fps', 'bitrate', 'contact sheet', 'thumbnail', 'grid'],
+    icon: Film,
+    hallCoord: { col: 1, row: 2 },
+    component: VideoInspectorTool,
   },
 
   // Hall B — Crypto & Security

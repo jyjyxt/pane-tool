@@ -9,9 +9,9 @@ export interface PageSeoMeta {
 }
 
 export const DEFAULT_SEO: PageSeoMeta = {
-  title: 'PaneTool — Free Online Image, JSON & Developer Tools',
+  title: 'PaneTool — Free Online Image, Video, JSON & Developer Tools',
   description:
-    'Free local-first online toolbox for image compression, format conversion, JSON, Base64, regex, and 30+ utilities. Runs 100% in your browser with zero uploads.',
+    'Free local-first online toolbox for image and video compression, format conversion, frame extraction, JSON, Base64, regex, and 40+ utilities. Runs 100% in your browser with zero uploads.',
 }
 
 export const SAVED_SEO: PageSeoMeta = {
@@ -31,6 +31,11 @@ const CATEGORY_SEO: Record<ToolCategoryId, PageSeoMeta> = {
     title: `Free Online Image Tools — Compress, Convert & Crop | ${SITE_NAME}`,
     description:
       'Compress, convert (PNG, JPG, WebP, AVIF, ICO), resize, crop, watermark, filter, and inspect image EXIF locally in your browser. Free with zero uploads.',
+  },
+  videos: {
+    title: `Free Online Video Tools — Convert, Compress, Frames & GIF | ${SITE_NAME}`,
+    description:
+      'Convert MP4/WebM/MOV/MKV, compress video size, extract frames to ZIP, create GIFs, trim, crop, rotate, change speed, and extract audio locally in your browser.',
   },
   crypto: {
     title: `Crypto & Security Tools — Hash, UUID, JWT & HMAC | ${SITE_NAME}`,

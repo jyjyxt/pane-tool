@@ -1,0 +1,628 @@
+import type { FFmpeg } from '@ffmpeg/ffmpeg'
+import {
+  AUDIO_FORMAT_META,
+  FRAME_FORMAT_META,
+  VIDEO_FORMAT_META,
+  type AudioOutputFormat,
+  type ExtractedFrame,
+  type FrameImageFormat,
+  type VideoContainerFormat,
+  type VideoJobResult,
+  type VideoJobSpec,
+  type VideoProgressEvent,
+  type VideoQualityPreset,
+} from './types'
+import { buildOutputFilename, ensureEven } from './videoUtils'
+
+const FFMPEG_CORE_CDNS = [
+  'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm',
+  'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm',
+] as const
+
+let cachedInstance: FFmpeg | null = null
+let loadingPromise: Promise<FFmpeg> | null = null
+let jobQueue: Promise<unknown> = Promise.resolve()
+
+/**
+ * Serializes FFmpeg.wasm operations because a single WASM worker owns one virtual FS.
+ */
+function enqueueFfmpegTask<T>(task: () => Promise<T>): Promise<T> {
+  const next = jobQueue.then(task, task)
+  jobQueue = next.catch(() => {})
+  return next
+}
+
+export function isFfmpegLoaded(): boolean {
+  return Boolean(cachedInstance?.loaded)
+}
+
+export function terminateFfmpeg(): void {
+  if (cachedInstance) {
+    try {
+      cachedInstance.terminate()
+    } catch {
+      // ignore termination errors
+    }
+  }
+  cachedInstance = null
+  loadingPromise = null
+}
+
+async function loadFfmpegInstance(
+  onProgress?: (event: VideoProgressEvent) => void,
+): Promise<FFmpeg> {
+  if (cachedInstance?.loaded) {
+    return cachedInstance
+  }
+  if (loadingPromise) {
+    return loadingPromise
+  }
+
+  loadingPromise = (async () => {
+    onProgress?.({
+      progress: 0.04,
+      stage: 'loading-ffmpeg',
+      engine: 'ffmpeg',
+      detail: 'Loading FFmpeg.wasm core (~31 MB, cached locally)…',
+    })
+
+    const [{ FFmpeg: FFmpegCtor }, { toBlobURL }] = await Promise.all([
+      import('@ffmpeg/ffmpeg'),
+      import('@ffmpeg/util'),
+    ])
+
+    let lastError: unknown = null
+    for (const baseUrl of FFMPEG_CORE_CDNS) {
+      const instance = new FFmpegCtor()
+      try {
+        const coreURL = await toBlobURL(
+          `${baseUrl}/ffmpeg-core.js`,
+          'text/javascript',
+        )
+        onProgress?.({
+          progress: 0.1,
+          stage: 'loading-ffmpeg',
+          engine: 'ffmpeg',
+          detail: 'Downloading FFmpeg WebAssembly binary…',
+        })
+        const wasmURL = await toBlobURL(
+          `${baseUrl}/ffmpeg-core.wasm`,
+          'application/wasm',
+        )
+        await instance.load({ coreURL, wasmURL })
+        cachedInstance = instance
+        return instance
+      } catch (err) {
+        lastError = err
+        try {
+          instance.terminate()
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    loadingPromise = null
+    throw new Error(
+      `Failed to load FFmpeg.wasm from CDN: ${
+        lastError instanceof Error ? lastError.message : String(lastError)
+      }`,
+    )
+  })()
+
+  return loadingPromise
+}
+
+function qualityToCrf(quality: VideoQualityPreset = 'medium', isWebm = false): number {
+  const h264Map: Record<VideoQualityPreset, number> = {
+    'very-high': 18,
+    high: 22,
+    medium: 26,
+    low: 31,
+    'very-low': 36,
+  }
+  const vp9Map: Record<VideoQualityPreset, number> = {
+    'very-high': 24,
+    high: 30,
+    medium: 34,
+    low: 40,
+    'very-low': 46,
+  }
+  return isWebm ? vp9Map[quality] : h264Map[quality]
+}
+
+/**
+ * FFmpeg's `atempo` filter only supports [0.5, 2.0] per stage,
+ * so speeds outside that range are chained cleanly (e.g. 4x -> atempo=2,atempo=2).
+ */
+function buildAtempoChain(speed: number): string {
+  const filters: string[] = []
+  let remaining = Math.max(0.25, Math.min(4, speed))
+  while (remaining > 2.0) {
+    filters.push('atempo=2.0')
+    remaining /= 2.0
+  }
+  while (remaining < 0.5) {
+    filters.push('atempo=0.5')
+    remaining *= 2.0
+  }
+  filters.push(`atempo=${remaining.toFixed(4)}`)
+  return filters.join(',')
+}
+
+function getSafeExtension(filename: string): string {
+  const match = filename.match(/\.([a-z0-9]{1,8})$/i)
+  return match ? match[1].toLowerCase() : 'mp4'
+}
+
+function toArrayBufferCopy(data: Uint8Array | string): ArrayBuffer {
+  if (typeof data === 'string') {
+    const encoded = new TextEncoder().encode(data)
+    const copy = new Uint8Array(encoded.byteLength)
+    copy.set(encoded)
+    return copy.buffer
+  }
+  const copy = new Uint8Array(data.byteLength)
+  copy.set(data)
+  return copy.buffer
+}
+
+function buildFfmpegArgs(
+  inputName: string,
+  outputName: string,
+  spec: VideoJobSpec,
+): string[] {
+  const args: string[] = []
+
+  if (spec.trim?.start !== undefined && spec.trim.start > 0) {
+    args.push('-ss', spec.trim.start.toFixed(3))
+  }
+
+  args.push('-i', inputName)
+
+  if (spec.trim?.end !== undefined && spec.trim.end > 0) {
+    const start = spec.trim.start ?? 0
+    const clipDuration = Math.max(0.05, spec.trim.end - start)
+    args.push('-t', clipDuration.toFixed(3))
+  }
+
+  // Audio-only extraction
+  if (spec.audioOnly) {
+    const audioFormat: AudioOutputFormat = spec.audioFormat ?? 'wav'
+    args.push('-vn')
+    const bitrateKbps = spec.audioBitrate
+      ? `${Math.round(spec.audioBitrate / 1000)}k`
+      : '192k'
+
+    switch (audioFormat) {
+      case 'wav':
+        args.push('-c:a', 'pcm_s16le')
+        break
+      case 'mp3':
+        args.push('-c:a', 'libmp3lame', '-b:a', bitrateKbps)
+        break
+      case 'm4a':
+        args.push('-c:a', 'aac', '-b:a', bitrateKbps)
+        break
+      case 'ogg':
+        args.push('-c:a', 'libopus', '-b:a', bitrateKbps)
+        break
+    }
+    args.push(outputName)
+    return args
+  }
+
+  const videoFilters: string[] = []
+
+  // Rotation
+  if (spec.rotate === 90) videoFilters.push('transpose=1')
+  else if (spec.rotate === 180) videoFilters.push('transpose=1,transpose=1')
+  else if (spec.rotate === 270) videoFilters.push('transpose=2')
+
+  // Flips
+  if (spec.flipH) videoFilters.push('hflip')
+  if (spec.flipV) videoFilters.push('vflip')
+
+  // Crop
+  if (spec.crop) {
+    const cw = ensureEven(spec.crop.width)
+    const ch = ensureEven(spec.crop.height)
+    const cx = Math.max(0, Math.round(spec.crop.left))
+    const cy = Math.max(0, Math.round(spec.crop.top))
+    videoFilters.push(`crop=${cw}:${ch}:${cx}:${cy}`)
+  }
+
+  // Resize
+  if (spec.width && spec.height) {
+    const w = ensureEven(spec.width)
+    const h = ensureEven(spec.height)
+    if (spec.fit === 'cover') {
+      videoFilters.push(
+        `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`,
+      )
+    } else if (spec.fit === 'contain') {
+      videoFilters.push(
+        `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`,
+      )
+    } else {
+      videoFilters.push(`scale=${w}:${h}`)
+    }
+  } else if (spec.width) {
+    videoFilters.push(`scale=${ensureEven(spec.width)}:-2`)
+  } else if (spec.height) {
+    videoFilters.push(`scale=-2:${ensureEven(spec.height)}`)
+  }
+
+  // Frame rate
+  if (spec.frameRate) {
+    videoFilters.push(`fps=${spec.frameRate}`)
+  }
+
+  // Speed change
+  const hasSpeedChange = spec.speed !== undefined && Math.abs(spec.speed - 1) > 0.001
+  if (hasSpeedChange && spec.speed) {
+    const ptsFactor = (1 / spec.speed).toFixed(5)
+    videoFilters.push(`setpts=${ptsFactor}*PTS`)
+  }
+
+  const needsReencode =
+    Boolean(spec.forceTranscode) ||
+    videoFilters.length > 0 ||
+    Boolean(spec.videoBitrate) ||
+    Boolean(spec.quality) ||
+    !spec.fastCopy
+
+  const targetFormat: VideoContainerFormat = spec.format ?? 'mp4'
+  const isWebm = targetFormat === 'webm'
+
+  if (!needsReencode && spec.fastCopy) {
+    args.push('-c:v', 'copy')
+    if (spec.mute) {
+      args.push('-an')
+    } else {
+      args.push('-c:a', 'copy')
+    }
+  } else {
+    if (videoFilters.length > 0) {
+      args.push('-vf', videoFilters.join(','))
+    }
+
+    if (isWebm) {
+      args.push('-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '4')
+      if (spec.videoBitrate) {
+        args.push('-b:v', `${Math.max(150, Math.round(spec.videoBitrate / 1000))}k`)
+      } else {
+        args.push('-crf', String(qualityToCrf(spec.quality, true)), '-b:v', '0')
+      }
+    } else {
+      args.push('-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p')
+      if (spec.videoBitrate) {
+        const kbps = Math.max(150, Math.round(spec.videoBitrate / 1000))
+        args.push('-b:v', `${kbps}k`, '-maxrate', `${Math.round(kbps * 1.4)}k`, '-bufsize', `${kbps * 2}k`)
+      } else {
+        args.push('-crf', String(qualityToCrf(spec.quality, false)))
+      }
+    }
+
+    if (spec.mute) {
+      args.push('-an')
+    } else {
+      if (hasSpeedChange && spec.speed) {
+        args.push('-af', buildAtempoChain(spec.speed))
+      }
+      const audioBitrate = spec.audioBitrate
+        ? `${Math.round(spec.audioBitrate / 1000)}k`
+        : '128k'
+      args.push('-c:a', isWebm ? 'libopus' : 'aac', '-b:a', audioBitrate)
+    }
+
+    if (targetFormat === 'mp4' || targetFormat === 'mov') {
+      args.push('-movflags', '+faststart')
+    }
+  }
+
+  args.push(outputName)
+  return args
+}
+
+export async function runWithFfmpeg(
+  file: File,
+  spec: VideoJobSpec,
+  options?: {
+    onProgress?: (event: VideoProgressEvent) => void
+    signal?: AbortSignal
+    fallbackReason?: string
+  },
+): Promise<VideoJobResult> {
+  return enqueueFfmpegTask(async () => {
+    const startedAt = performance.now()
+    const ffmpeg = await loadFfmpegInstance(options?.onProgress)
+
+    if (options?.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError')
+    }
+
+    const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    const inputExt = getSafeExtension(file.name)
+    const isAudioOnly = Boolean(spec.audioOnly)
+    const targetFormat: VideoContainerFormat = spec.format ?? 'mp4'
+    const audioFormat: AudioOutputFormat = spec.audioFormat ?? 'wav'
+    const meta = isAudioOnly
+      ? AUDIO_FORMAT_META[audioFormat]
+      : VIDEO_FORMAT_META[targetFormat]
+
+    const inputName = `in_${jobId}.${inputExt}`
+    const outputName = `out_${jobId}.${meta.ext}`
+
+    const onProgressHandler = ({ progress }: { progress: number }) => {
+      const clamped = Number.isFinite(progress)
+        ? Math.min(0.98, Math.max(0.12, 0.12 + progress * 0.86))
+        : 0.5
+      options?.onProgress?.({
+        progress: clamped,
+        stage: 'processing',
+        engine: 'ffmpeg',
+        detail: options.fallbackReason,
+      })
+    }
+
+    const onAbort = () => {
+      terminateFfmpeg()
+    }
+    options?.signal?.addEventListener('abort', onAbort, { once: true })
+    ffmpeg.on('progress', onProgressHandler)
+
+    try {
+      options?.onProgress?.({
+        progress: 0.12,
+        stage: 'processing',
+        engine: 'ffmpeg',
+        detail: options.fallbackReason,
+      })
+
+      const fileBytes = new Uint8Array(await file.arrayBuffer())
+      await ffmpeg.writeFile(inputName, fileBytes)
+
+      const args = buildFfmpegArgs(inputName, outputName, spec)
+      let exitCode = await ffmpeg.exec(args)
+
+      // If fast stream copy failed (e.g. incompatible codec in container), retry with transcode
+      if (exitCode !== 0 && spec.fastCopy && !spec.forceTranscode) {
+        const retryArgs = buildFfmpegArgs(inputName, outputName, {
+          ...spec,
+          fastCopy: false,
+          forceTranscode: true,
+        })
+        exitCode = await ffmpeg.exec(retryArgs)
+      }
+
+      if (exitCode !== 0) {
+        throw new Error(`FFmpeg exited with status code ${exitCode}`)
+      }
+
+      options?.onProgress?.({
+        progress: 0.99,
+        stage: 'finalizing',
+        engine: 'ffmpeg',
+      })
+
+      const outData = await ffmpeg.readFile(outputName)
+      const buffer = toArrayBufferCopy(outData)
+      const blob = new Blob([buffer], { type: meta.mime })
+      const url = URL.createObjectURL(blob)
+      const filename = buildOutputFilename(
+        file.name,
+        spec.filenameSuffix ?? (isAudioOnly ? '-audio' : '-converted'),
+        meta.ext,
+      )
+
+      options?.onProgress?.({
+        progress: 1,
+        stage: 'finalizing',
+        engine: 'ffmpeg',
+      })
+
+      return {
+        blob,
+        url,
+        filename,
+        mimeType: meta.mime,
+        size: blob.size,
+        engine: 'ffmpeg',
+        elapsedMs: Math.round(performance.now() - startedAt),
+        fallbackReason: options?.fallbackReason,
+      }
+    } finally {
+      options?.signal?.removeEventListener('abort', onAbort)
+      ffmpeg.off('progress', onProgressHandler)
+      await ffmpeg.deleteFile(inputName).catch(() => {})
+      await ffmpeg.deleteFile(outputName).catch(() => {})
+    }
+  })
+}
+
+export async function extractFramesWithFfmpeg(
+  file: File,
+  options: {
+    startSec: number
+    endSec: number
+    fps: number
+    maxFrames: number
+    maxWidth?: number
+    format: FrameImageFormat
+    onProgress?: (event: VideoProgressEvent) => void
+    signal?: AbortSignal
+  },
+): Promise<ExtractedFrame[]> {
+  return enqueueFfmpegTask(async () => {
+    const ffmpeg = await loadFfmpegInstance(options.onProgress)
+    const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    const inputName = `frames_in_${jobId}.${getSafeExtension(file.name)}`
+    const outDir = `frames_${jobId}`
+    const ext = FRAME_FORMAT_META[options.format].ext
+
+    const onAbort = () => terminateFfmpeg()
+    options.signal?.addEventListener('abort', onAbort, { once: true })
+
+    try {
+      await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
+      await ffmpeg.createDir(outDir)
+
+      const vfParts = [`fps=${options.fps}`]
+      if (options.maxWidth) {
+        vfParts.push(`scale='min(${ensureEven(options.maxWidth)},iw)':-2`)
+      }
+
+      const args = [
+        '-ss',
+        Math.max(0, options.startSec).toFixed(3),
+        '-i',
+        inputName,
+        '-t',
+        Math.max(0.1, options.endSec - options.startSec).toFixed(3),
+        '-vf',
+        vfParts.join(','),
+        '-frames:v',
+        String(options.maxFrames),
+        `${outDir}/frame_%04d.${ext}`,
+      ]
+
+      options.onProgress?.({
+        progress: 0.25,
+        stage: 'processing',
+        engine: 'ffmpeg',
+      })
+
+      const code = await ffmpeg.exec(args)
+      if (code !== 0) {
+        throw new Error(`FFmpeg frame extraction failed (${code})`)
+      }
+
+      const entries = (await ffmpeg.listDir(outDir))
+        .filter((f) => !f.isDir && f.name.endsWith(`.${ext}`))
+        .sort((a, b) => a.name.localeCompare(b.name))
+
+      const results: ExtractedFrame[] = []
+      const base = file.name.replace(/\.[^/.]+$/, '') || 'video'
+
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i]
+        const data = await ffmpeg.readFile(`${outDir}/${entry.name}`)
+        const blob = new Blob([toArrayBufferCopy(data)], { type: options.format })
+        const url = URL.createObjectURL(blob)
+        const timestamp = options.startSec + i / Math.max(0.1, options.fps)
+        results.push({
+          index: i + 1,
+          timestamp,
+          width: options.maxWidth ?? 0,
+          height: 0,
+          blob,
+          url,
+          filename: `${base}-frame-${String(i + 1).padStart(4, '0')}.${ext}`,
+        })
+        options.onProgress?.({
+          progress: 0.5 + ((i + 1) / Math.max(1, entries.length)) * 0.5,
+          stage: 'finalizing',
+          engine: 'ffmpeg',
+        })
+      }
+
+      return results
+    } finally {
+      options.signal?.removeEventListener('abort', onAbort)
+      await ffmpeg.deleteFile(inputName).catch(() => {})
+      try {
+        const leftovers = await ffmpeg.listDir(outDir)
+        for (const f of leftovers) {
+          if (!f.isDir) {
+            await ffmpeg.deleteFile(`${outDir}/${f.name}`).catch(() => {})
+          }
+        }
+        await ffmpeg.deleteDir(outDir).catch(() => {})
+      } catch {
+        // ignore cleanup errors
+      }
+    }
+  })
+}
+
+export async function createGifWithFfmpeg(
+  file: File,
+  options: {
+    startSec: number
+    endSec: number
+    fps: number
+    width: number
+    maxColors: number
+    loop: boolean
+    onProgress?: (event: VideoProgressEvent) => void
+    signal?: AbortSignal
+    fallbackReason?: string
+  },
+): Promise<VideoJobResult> {
+  return enqueueFfmpegTask(async () => {
+    const startedAt = performance.now()
+    const ffmpeg = await loadFfmpegInstance(options.onProgress)
+    const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    const inputName = `gif_in_${jobId}.${getSafeExtension(file.name)}`
+    const outputName = `gif_out_${jobId}.gif`
+
+    const onAbort = () => terminateFfmpeg()
+    options.signal?.addEventListener('abort', onAbort, { once: true })
+
+    try {
+      await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
+      options.onProgress?.({
+        progress: 0.2,
+        stage: 'processing',
+        engine: 'ffmpeg',
+        detail: options.fallbackReason,
+      })
+
+      const filter = `fps=${options.fps},scale=${ensureEven(options.width)}:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=${options.maxColors}[p];[s1][p]paletteuse=dither=bayer`
+      const args = [
+        '-ss',
+        Math.max(0, options.startSec).toFixed(3),
+        '-i',
+        inputName,
+        '-t',
+        Math.max(0.1, options.endSec - options.startSec).toFixed(3),
+        '-vf',
+        filter,
+        '-loop',
+        options.loop ? '0' : '-1',
+        outputName,
+      ]
+
+      const code = await ffmpeg.exec(args)
+      if (code !== 0) {
+        throw new Error(`FFmpeg GIF encoding failed (${code})`)
+      }
+
+      const outData = await ffmpeg.readFile(outputName)
+      const blob = new Blob([toArrayBufferCopy(outData)], { type: 'image/gif' })
+      const url = URL.createObjectURL(blob)
+
+      options.onProgress?.({
+        progress: 1,
+        stage: 'finalizing',
+        engine: 'ffmpeg',
+      })
+
+      return {
+        blob,
+        url,
+        filename: buildOutputFilename(file.name, '-animated', 'gif'),
+        mimeType: 'image/gif',
+        size: blob.size,
+        engine: 'ffmpeg',
+        elapsedMs: Math.round(performance.now() - startedAt),
+        fallbackReason: options.fallbackReason,
+      }
+    } finally {
+      options.signal?.removeEventListener('abort', onAbort)
+      await ffmpeg.deleteFile(inputName).catch(() => {})
+      await ffmpeg.deleteFile(outputName).catch(() => {})
+    }
+  })
+}

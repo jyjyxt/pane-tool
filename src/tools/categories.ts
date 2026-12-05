@@ -2,6 +2,7 @@ import {
   Binary,
   Braces,
   Clock,
+  Film,
   Globe,
   Image,
   ShieldCheck,
@@ -18,6 +19,16 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     hallZone: 'A',
     description: 'Compress, convert, resize, crop, filter, watermark, and inspect images locally.',
     icon: Image,
+  },
+  {
+    id: 'videos',
+    name: 'Videos & Motion',
+    shortName: 'Videos',
+    kanji: '影',
+    hallZone: 'V',
+    description:
+      'Convert, compress, extract frames, make GIFs, trim, crop, rotate, adjust speed, and extract audio locally.',
+    icon: Film,
   },
   {
     id: 'crypto',
