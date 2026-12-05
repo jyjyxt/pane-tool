@@ -122,7 +122,143 @@ export function SettingsView() {
         </div>
       </header>
 
-      {/* 1. Dedicated Visual Style Switcher */}
+      {/* 1. Color Mode (Light / Dark / System) & 2. Language */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        {/* Color Mode */}
+        <ToolPanel
+          eyebrow={messages.settings.colorModeEyebrow}
+          title={messages.settings.colorModeTitle}
+          actions={
+            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              {resolvedColorMode === 'dark' ? (
+                <Moon className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+              ) : (
+                <Sun className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+              )}
+              <span>ALT+D</span>
+            </span>
+          }
+        >
+          <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+            {messages.settings.colorModeDescription}
+          </p>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {COLOR_MODES.map((mode) => {
+              const Icon = COLOR_MODE_ICONS[mode]
+              const active = colorMode === mode
+              const opt = messages.settings.colorModeOptions[mode]
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setColorMode(mode)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex cursor-pointer flex-col justify-between border p-3.5 text-left transition-all',
+                    active
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
+                  )}
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </div>
+                  <div className="mt-3">
+                    <div className="pt-mono text-xs font-bold tracking-wider uppercase">
+                      {opt.label}
+                    </div>
+                    <p
+                      className={cn(
+                        'mt-1 text-[11px] leading-snug',
+                        active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
+                      )}
+                    >
+                      {opt.description}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+
+          {colorMode === 'system' && (
+            <div className="mt-3 flex items-center gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <Monitor className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+              <span>{messages.settings.systemDetected(systemColorMode)}</span>
+            </div>
+          )}
+        </ToolPanel>
+
+        {/* Language */}
+        <ToolPanel
+          eyebrow={messages.settings.languageEyebrow}
+          title={messages.settings.languageTitle}
+          actions={
+            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <Languages className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+              <span>{activeLocaleDef.code}</span>
+            </span>
+          }
+        >
+          <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+            {messages.settings.languageDescription}
+          </p>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {locales.map((loc) => {
+              const active = locale === loc.id
+              return (
+                <button
+                  key={loc.id}
+                  type="button"
+                  onClick={() => setLocale(loc.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex cursor-pointer flex-col justify-between border p-3.5 text-left transition-all',
+                    active
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
+                  )}
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={cn(
+                        'border px-1.5 py-0.5 pt-mono text-[10px] font-bold',
+                        active
+                          ? 'border-current/40 bg-black/15'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      {loc.code}
+                    </span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </div>
+                  <div className="mt-3">
+                    <div className="text-sm font-bold leading-tight">
+                      {loc.nativeName}
+                    </div>
+                    <p
+                      className={cn(
+                        'mt-1 text-[11px] leading-snug',
+                        active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
+                      )}
+                    >
+                      {loc.description}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </ToolPanel>
+      </div>
+
+      {/* 3. Dedicated Visual Style Switcher */}
       <ToolPanel
         eyebrow={messages.settings.styleEyebrow}
         title={messages.settings.styleTitle}
@@ -334,142 +470,6 @@ export function SettingsView() {
           })}
         </div>
       </ToolPanel>
-
-      {/* 2. Color Mode (Light / Dark / System) & 3. Language */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Color Mode */}
-        <ToolPanel
-          eyebrow={messages.settings.colorModeEyebrow}
-          title={messages.settings.colorModeTitle}
-          actions={
-            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-              {resolvedColorMode === 'dark' ? (
-                <Moon className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-              ) : (
-                <Sun className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-              )}
-              <span>ALT+D</span>
-            </span>
-          }
-        >
-          <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-            {messages.settings.colorModeDescription}
-          </p>
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {COLOR_MODES.map((mode) => {
-              const Icon = COLOR_MODE_ICONS[mode]
-              const active = colorMode === mode
-              const opt = messages.settings.colorModeOptions[mode]
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setColorMode(mode)}
-                  aria-pressed={active}
-                  className={cn(
-                    'flex cursor-pointer flex-col justify-between border p-3.5 text-left transition-all',
-                    active
-                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
-                  )}
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                  </div>
-                  <div className="mt-3">
-                    <div className="pt-mono text-xs font-bold tracking-wider uppercase">
-                      {opt.label}
-                    </div>
-                    <p
-                      className={cn(
-                        'mt-1 text-[11px] leading-snug',
-                        active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
-                      )}
-                    >
-                      {opt.description}
-                    </p>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-
-          {colorMode === 'system' && (
-            <div className="mt-3 flex items-center gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-              <Monitor className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-              <span>{messages.settings.systemDetected(systemColorMode)}</span>
-            </div>
-          )}
-        </ToolPanel>
-
-        {/* Language */}
-        <ToolPanel
-          eyebrow={messages.settings.languageEyebrow}
-          title={messages.settings.languageTitle}
-          actions={
-            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-              <Languages className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-              <span>{activeLocaleDef.code}</span>
-            </span>
-          }
-        >
-          <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-            {messages.settings.languageDescription}
-          </p>
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {locales.map((loc) => {
-              const active = locale === loc.id
-              return (
-                <button
-                  key={loc.id}
-                  type="button"
-                  onClick={() => setLocale(loc.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    'flex cursor-pointer flex-col justify-between border p-3.5 text-left transition-all',
-                    active
-                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
-                  )}
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        'border px-1.5 py-0.5 pt-mono text-[10px] font-bold',
-                        active
-                          ? 'border-current/40 bg-black/15'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
-                      )}
-                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                    >
-                      {loc.code}
-                    </span>
-                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                  </div>
-                  <div className="mt-3">
-                    <div className="text-sm font-bold leading-tight">
-                      {loc.nativeName}
-                    </div>
-                    <p
-                      className={cn(
-                        'mt-1 text-[11px] leading-snug',
-                        active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
-                      )}
-                    >
-                      {loc.description}
-                    </p>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </ToolPanel>
-      </div>
 
       {/* 4. Supported Tools Visibility Manager */}
       <ToolVisibilityPanel />
