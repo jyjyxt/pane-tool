@@ -121,6 +121,8 @@ export function CatalogView({
   }, [visibleTools])
 
   const showHero = selectedCategory === 'all' && searchQuery.trim() === ''
+  const DirectoryHeading = showHero ? 'h2' : 'h1'
+  const CardHeading = showHero ? 'h3' : 'h2'
 
   return (
     <div className="space-y-7">
@@ -354,13 +356,13 @@ export function CatalogView({
                   ? messages.catalog.savedCollection
                   : messages.catalog.sectionZone(getCategory(selectedCategory).hallZone)}
             </div>
-            <h2 className="pt-display mt-1 text-2xl font-bold text-[var(--pt-ink)] sm:text-3xl">
+            <DirectoryHeading className="pt-display mt-1 text-2xl font-bold text-[var(--pt-ink)] sm:text-3xl">
               {selectedCategory === 'all'
                 ? messages.catalog.allDeveloperTools
                 : selectedCategory === 'favorites'
                   ? messages.catalog.bookmarkedTools
                   : getCategoryCopy(selectedCategory).name}
-            </h2>
+            </DirectoryHeading>
             {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
               <p className="mt-1 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
                 {getCategoryCopy(selectedCategory).description}
@@ -487,9 +489,9 @@ export function CatalogView({
                             {catCopy.shortName}
                           </span>
                         </div>
-                        <h3 className="pt-display mt-0.5 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                        <CardHeading className="pt-display mt-0.5 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
                           {toolCopy?.name ?? tool.name}
-                        </h3>
+                        </CardHeading>
                       </div>
                     </Link>
 

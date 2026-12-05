@@ -1,0 +1,57 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { SITE_URL, buildCanonicalUrl } from '#/lib/seo'
+import { TOOL_CATEGORIES } from '#/tools/categories'
+import { TOOLS } from '#/tools/registry'
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;')
+}
+
+function buildSitemapXml(): string {
+  const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
+    {
+      loc: `${SITE_URL}/`,
+      changefreq: 'weekly',
+      priority: '1.0',
+    },
+    ...TOOL_CATEGORIES.map((category) => ({
+      loc: buildCanonicalUrl(`/${category.id}`),
+      changefreq: 'weekly',
+      priority: '0.9',
+    })),
+    ...TOOLS.map((tool) => ({
+      loc: buildCanonicalUrl(`/tools/${tool.id}`),
+      changefreq: 'monthly',
+      priority: '0.8',
+    })),
+  ]
+
+  const entries = urls
+    .map(
+      ({ loc, changefreq, priority }) =>
+        `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
+    )
+    .join('\n')
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`
+}
+
+export const Route = createFileRoute('/sitemap.xml')({
+  server: {
+    handlers: {
+      GET: async () =>
+        new Response(buildSitemapXml(), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/xml; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+          },
+        }),
+    },
+  },
+})

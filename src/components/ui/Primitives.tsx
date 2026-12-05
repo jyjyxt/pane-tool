@@ -20,6 +20,7 @@ export function ToolPanel({
   children,
   className,
   dark = false,
+  headingLevel = 'h2',
 }: {
   title?: string
   eyebrow?: string
@@ -27,7 +28,10 @@ export function ToolPanel({
   children: ReactNode
   className?: string
   dark?: boolean
+  headingLevel?: 'h2' | 'h3'
 }) {
+  const Heading = headingLevel
+
   return (
     <section
       className={cn(
@@ -55,9 +59,9 @@ export function ToolPanel({
               </div>
             )}
             {title && (
-              <h3 className="pt-display text-lg font-bold leading-tight">
+              <Heading className="pt-display text-lg font-bold leading-tight">
                 {title}
-              </h3>
+              </Heading>
             )}
           </div>
           {actions && <div className="flex items-center gap-2">{actions}</div>}

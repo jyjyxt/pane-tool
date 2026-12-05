@@ -44,24 +44,34 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
             </div>
 
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
-                >
-                  <ArrowLeft className="h-3 w-3" />
-                  <span>{messages.nav.catalog}</span>
-                </Link>
-                <span className="text-[var(--pt-ink-muted)]">/</span>
-                <ToolBadge tone="accent">{tool.code}</ToolBadge>
-                <Link
-                  to="/$categoryId"
-                  params={{ categoryId: tool.category }}
-                  className="transition-opacity hover:opacity-80"
-                >
-                  <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
-                </Link>
-              </div>
+              <nav aria-label="Breadcrumb">
+                <ol className="flex flex-wrap items-center gap-2">
+                  <li>
+                    <Link
+                      to="/"
+                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                      <span>{messages.nav.catalog}</span>
+                    </Link>
+                  </li>
+                  <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
+                    /
+                  </li>
+                  <li>
+                    <ToolBadge tone="accent">{tool.code}</ToolBadge>
+                  </li>
+                  <li>
+                    <Link
+                      to="/$categoryId"
+                      params={{ categoryId: tool.category }}
+                      className="transition-opacity hover:opacity-80"
+                    >
+                      <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
+                    </Link>
+                  </li>
+                </ol>
+              </nav>
 
               <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
                 {toolCopy?.name ?? tool.name}

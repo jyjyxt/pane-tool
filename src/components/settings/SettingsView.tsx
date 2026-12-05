@@ -83,17 +83,25 @@ export function SettingsView() {
             </div>
 
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
-                >
-                  <ArrowLeft className="h-3 w-3" />
-                  <span>{messages.nav.catalog}</span>
-                </Link>
-                <span className="text-[var(--pt-ink-muted)]">/</span>
-                <ToolBadge tone="accent">{messages.settings.eyebrow}</ToolBadge>
-              </div>
+              <nav aria-label="Breadcrumb">
+                <ol className="flex flex-wrap items-center gap-2">
+                  <li>
+                    <Link
+                      to="/"
+                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                      <span>{messages.nav.catalog}</span>
+                    </Link>
+                  </li>
+                  <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
+                    /
+                  </li>
+                  <li>
+                    <ToolBadge tone="accent">{messages.settings.eyebrow}</ToolBadge>
+                  </li>
+                </ol>
+              </nav>
 
               <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
                 {messages.settings.title}
@@ -432,9 +440,9 @@ export function SettingsView() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-baseline gap-2">
-                        <h4 className="pt-display text-lg font-bold text-[var(--pt-ink)]">
+                        <h3 className="pt-display text-lg font-bold text-[var(--pt-ink)]">
                           {copy.name}
-                        </h4>
+                        </h3>
                         <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {t.nativeName}
                         </span>
@@ -485,9 +493,9 @@ export function SettingsView() {
             <div className="pt-panel-alt space-y-3.5 p-4">
               <div className="pt-top-rule" />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="pt-display text-lg font-bold text-[var(--pt-ink)]">
+                <h3 className="pt-display text-lg font-bold text-[var(--pt-ink)]">
                   {messages.settings.previewSampleTitle}
-                </h4>
+                </h3>
                 <div className="flex items-center gap-1.5">
                   <ToolBadge tone="accent">A-01</ToolBadge>
                   <ToolBadge tone="success">OK</ToolBadge>

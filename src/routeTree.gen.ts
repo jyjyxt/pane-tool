@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CategoryIdRouteImport } from './routes/$categoryId'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,6 +27,11 @@ const CategoryIdRoute = CategoryIdRouteImport.update({
   path: '/$categoryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SavedRoute = SavedRouteImport.update({
   id: '/saved',
   path: '/saved',
@@ -33,6 +40,11 @@ const SavedRoute = SavedRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsToolIdRoute = ToolsToolIdRouteImport.update({
@@ -44,44 +56,68 @@ const ToolsToolIdRoute = ToolsToolIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$categoryId': typeof CategoryIdRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$categoryId': typeof CategoryIdRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$categoryId': typeof CategoryIdRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$categoryId' | '/saved' | '/settings' | '/tools/$toolId'
+  fullPaths:
+    | '/'
+    | '/$categoryId'
+    | '/llms.txt'
+    | '/saved'
+    | '/settings'
+    | '/sitemap.xml'
+    | '/tools/$toolId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$categoryId' | '/saved' | '/settings' | '/tools/$toolId'
+  to:
+    | '/'
+    | '/$categoryId'
+    | '/llms.txt'
+    | '/saved'
+    | '/settings'
+    | '/sitemap.xml'
+    | '/tools/$toolId'
   id:
     | '__root__'
     | '/'
     | '/$categoryId'
+    | '/llms.txt'
     | '/saved'
     | '/settings'
+    | '/sitemap.xml'
     | '/tools/$toolId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CategoryIdRoute: typeof CategoryIdRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
 }
 
@@ -101,6 +137,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/saved': {
       id: '/saved'
       path: '/saved'
@@ -113,6 +156,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/$toolId': {
@@ -128,8 +178,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CategoryIdRoute: CategoryIdRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
 }
 export const routeTree = rootRouteImport

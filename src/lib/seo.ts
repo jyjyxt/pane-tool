@@ -1,125 +1,350 @@
 import type { ToolCategory, ToolCategoryId, ToolDefinition } from '#/tools/types'
 
 export const SITE_NAME = 'PaneTool'
+export const SITE_URL = 'https://panetool.com'
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`
+export const DEFAULT_OG_IMAGE_ALT =
+  'PaneTool — Free Local-First Online Image, Video & Developer Tools'
 
 export interface PageSeoMeta {
   title: string
   description: string
-  noIndex?: boolean
+  canonicalPath?: string
+  robots?: string
+  jsonLd?: Record<string, unknown>
+}
+
+export function buildCanonicalUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`
+  return `${SITE_URL}${normalized}`
 }
 
 export const DEFAULT_SEO: PageSeoMeta = {
-  title: 'PaneTool — Free Online Image, Video, JSON & Developer Tools',
+  title: 'PaneTool — Free Online Image, Video & Developer Tools',
   description:
-    'Free local-first online toolbox for image and video compression, format conversion, frame extraction, JSON, Base64, regex, and 40+ utilities. Runs 100% in your browser with zero uploads.',
+    'Free local-first online toolbox for image and video conversion, compression, JSON, Base64, regex, and 40+ tools. 100% in your browser with zero uploads.',
+  canonicalPath: '/',
 }
 
 export const SAVED_SEO: PageSeoMeta = {
   title: `Saved Tools — Local Bookmarks | ${SITE_NAME}`,
   description:
     'Access your bookmarked PaneTool utilities in one place. Saved privately in local browser storage for instant, zero-upload execution.',
+  canonicalPath: '/saved',
+  robots: 'noindex, follow',
 }
 
 export const SETTINGS_SEO: PageSeoMeta = {
-  title: `Settings — Appearance, Language & Tools | ${SITE_NAME}`,
+  title: `Settings — Theme, Language & Tools | ${SITE_NAME}`,
   description:
     'Customize PaneTool visual styles, light or dark color mode, display language, visible tools per category, and local workspace preferences.',
+  canonicalPath: '/settings',
+  robots: 'noindex, follow',
 }
 
-const CATEGORY_SEO: Record<ToolCategoryId, PageSeoMeta> = {
+const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> = {
   images: {
-    title: `Free Online Image Tools — Compress, Convert & Crop | ${SITE_NAME}`,
+    title: `Free Online Image Tools — Compress & Convert | ${SITE_NAME}`,
     description:
-      'Compress, convert (PNG, JPG, WebP, AVIF, ICO), resize, crop, watermark, filter, and inspect image EXIF locally in your browser. Free with zero uploads.',
+      'Compress, convert (PNG, JPG, WebP, AVIF, ICO), resize, crop, watermark, filter, and inspect image EXIF locally in your browser. Zero uploads.',
   },
   videos: {
-    title: `Free Online Video Tools — Convert, Compress, Frames & GIF | ${SITE_NAME}`,
+    title: `Free Online Video Tools — Convert & Compress | ${SITE_NAME}`,
     description:
-      'Convert MP4/WebM/MOV/MKV, compress video size, extract frames to ZIP, create GIFs, trim, crop, rotate, change speed, and extract audio locally in your browser.',
+      'Convert MP4/WebM/MOV/MKV, compress video size, extract frames to ZIP, make GIFs, trim, crop, rotate, adjust speed, and extract audio in your browser.',
   },
   crypto: {
-    title: `Crypto & Security Tools — Hash, UUID, JWT & HMAC | ${SITE_NAME}`,
+    title: `Crypto & Security Tools — Hash, UUID & JWT | ${SITE_NAME}`,
     description:
       'Generate MD5/SHA hashes, UUID v4/v7, NanoID, secure passwords, HMAC signatures, and decode JWT tokens locally in your browser with zero uploads.',
   },
   encoders: {
-    title: `Encoders & Color Tools — Base64, URL, Radix & HEX | ${SITE_NAME}`,
+    title: `Encoders & Color Tools — Base64, URL & HEX | ${SITE_NAME}`,
     description:
       'Encode or decode Base64 & Base64URL, parse URLs, convert binary/hex/radix numbers, and convert HEX/RGB/HSL/CMYK colors with WCAG contrast checks.',
   },
   data: {
-    title: `Data & Diff Tools — JSON, YAML, CSV & Text Diff | ${SITE_NAME}`,
+    title: `Data & Diff Tools — JSON, YAML, CSV & Diff | ${SITE_NAME}`,
     description:
       'Format, minify, and validate JSON, convert between JSON, YAML, and CSV, and compare text or code diffs side-by-side locally in your browser.',
   },
   web: {
-    title: `Web & Network Tools — Cron, HTTP, Chmod & Subnet | ${SITE_NAME}`,
+    title: `Web & Network Tools — Cron, HTTP & Subnet | ${SITE_NAME}`,
     description:
       'Explain cron expressions, search HTTP status codes, calculate Unix chmod permissions, and compute IPv4/CIDR subnets locally in your browser.',
   },
   text: {
-    title: `Text & Regex Tools — Regex, Case Converter & Slug | ${SITE_NAME}`,
+    title: `Text & Regex Tools — Regex, Case & Slug | ${SITE_NAME}`,
     description:
       'Test regular expressions with capture groups, convert camelCase/snake_case/kebab-case with byte stats, and generate URL slugs or placeholder copy.',
   },
   time: {
-    title: `Unix Timestamp Converter & SVG QR Code Generator | ${SITE_NAME}`,
+    title: `Timestamp Converter & SVG QR Code Generator | ${SITE_NAME}`,
     description:
       'Convert Unix epoch timestamps between seconds, milliseconds, ISO 8601, and local timezones, and generate crisp downloadable SVG QR codes locally.',
   },
 }
 
 const TOOL_TITLE_OVERRIDES: Partial<Record<string, string>> = {
-  'image-metadata': `Image EXIF Inspector & Stripper — Online Tool | ${SITE_NAME}`,
-  'json-yaml-csv': `JSON to YAML & CSV Converter — Free Online Tool | ${SITE_NAME}`,
-  'http-status': `HTTP Status Code Reference — Free Online Tool | ${SITE_NAME}`,
-  'case-converter': `Case Converter & Word Counter — Free Online Tool | ${SITE_NAME}`,
-  'slug-lorem': `URL Slug & Lorem Ipsum Generator — Online Tool | ${SITE_NAME}`,
+  'image-metadata': `Image EXIF Inspector & Stripper — Online | ${SITE_NAME}`,
+  'json-yaml-csv': `JSON to YAML & CSV Converter — Free Online | ${SITE_NAME}`,
+  'http-status': `HTTP Status Code Reference — Free Online | ${SITE_NAME}`,
+  'case-converter': `Case Converter & Word Counter — Free Tool | ${SITE_NAME}`,
+  'slug-lorem': `URL Slug & Lorem Ipsum Generator — Online | ${SITE_NAME}`,
+}
+
+const CATEGORY_SCHEMA_APP_TYPE: Record<ToolCategoryId, string> = {
+  images: 'MultimediaApplication',
+  videos: 'MultimediaApplication',
+  crypto: 'SecurityApplication',
+  encoders: 'DeveloperApplication',
+  data: 'DeveloperApplication',
+  web: 'DeveloperApplication',
+  text: 'DeveloperApplication',
+  time: 'DeveloperApplication',
+}
+
+function buildToolTitle(tool: ToolDefinition): string {
+  const override = TOOL_TITLE_OVERRIDES[tool.id]
+  if (override) return override
+
+  const candidates = [
+    `${tool.name} — Free Online Tool | ${SITE_NAME}`,
+    `${tool.name} — Online Tool | ${SITE_NAME}`,
+    `${tool.name} — Free Tool | ${SITE_NAME}`,
+    `${tool.name} | ${SITE_NAME}`,
+  ]
+
+  for (const candidate of candidates) {
+    if (candidate.length <= 60) return candidate
+  }
+  return candidates[candidates.length - 1]
+}
+
+function buildToolDescription(tool: ToolDefinition): string {
+  const base = tool.description.trim()
+  const mentionsLocally = /\blocal(ly)?\b/i.test(base)
+  const suffixes = mentionsLocally
+    ? [
+        'Runs free in your browser with zero uploads.',
+        'Free in your browser, zero uploads.',
+        'Zero uploads.',
+      ]
+    : [
+        'Free, 100% local in your browser with zero uploads.',
+        'Free, local in your browser, zero uploads.',
+        '100% local, zero uploads.',
+      ]
+
+  for (const suffix of suffixes) {
+    const combined = `${base} ${suffix}`
+    if (combined.length <= 155) return combined
+  }
+
+  if (base.length <= 155) return base
+  return `${base.slice(0, 152).replace(/\s+\S*$/, '')}…`
+}
+
+export function buildHomeJsonLd(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/apple-touch-icon.png`,
+          width: 180,
+          height: 180,
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        description: DEFAULT_SEO.description,
+        inLanguage: ['en', 'zh-CN', 'ja'],
+        publisher: {
+          '@id': `${SITE_URL}/#organization`,
+        },
+      },
+    ],
+  }
+}
+
+export function buildCategoryJsonLd(
+  category: ToolCategory,
+  tools: readonly ToolDefinition[],
+): Record<string, unknown> {
+  const categoryUrl = buildCanonicalUrl(`/${category.id}`)
+  const seo = CATEGORY_SEO[category.id]
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${categoryUrl}#webpage`,
+        name: seo.title,
+        description: seo.description,
+        url: categoryUrl,
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        mainEntity: {
+          '@type': 'ItemList',
+          name: `${category.name} — ${SITE_NAME}`,
+          numberOfItems: tools.length,
+          itemListElement: tools.map((tool, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: tool.name,
+            description: tool.description,
+            url: buildCanonicalUrl(`/tools/${tool.id}`),
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${categoryUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: category.name,
+            item: categoryUrl,
+          },
+        ],
+      },
+    ],
+  }
+}
+
+export function buildToolJsonLd(
+  tool: ToolDefinition,
+  category: ToolCategory,
+): Record<string, unknown> {
+  const toolUrl = buildCanonicalUrl(`/tools/${tool.id}`)
+  const categoryUrl = buildCanonicalUrl(`/${category.id}`)
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${toolUrl}#app`,
+        name: tool.name,
+        alternateName: tool.shortName,
+        url: toolUrl,
+        description: buildToolDescription(tool),
+        applicationCategory: CATEGORY_SCHEMA_APP_TYPE[tool.category],
+        operatingSystem: 'Any (Web Browser)',
+        browserRequirements: 'Requires a modern web browser with JavaScript enabled',
+        isAccessibleForFree: true,
+        keywords: tool.keywords.join(', '),
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        publisher: {
+          '@type': 'Organization',
+          '@id': `${SITE_URL}/#organization`,
+          name: SITE_NAME,
+          url: `${SITE_URL}/`,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${toolUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: category.name,
+            item: categoryUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: tool.name,
+            item: toolUrl,
+          },
+        ],
+      },
+    ],
+  }
+}
+
+export function getHomeMeta(): PageSeoMeta {
+  return {
+    ...DEFAULT_SEO,
+    jsonLd: buildHomeJsonLd(),
+  }
 }
 
 export function getCategoryMeta(
   category: ToolCategory | undefined,
   categoryId: string,
+  tools: readonly ToolDefinition[] = [],
 ): PageSeoMeta {
   if (!category) {
     return {
       title: `Category Not Found | ${SITE_NAME}`,
-      description: `No tool category registered under /${categoryId}. Browse all local-first image, data, text, and developer utilities in the ${SITE_NAME} catalog.`,
-      noIndex: true,
+      description: `No tool category registered under /${categoryId}. Browse all local-first image, video, data, and developer tools in ${SITE_NAME}.`,
+      robots: 'noindex, nofollow',
     }
   }
 
-  return CATEGORY_SEO[category.id]
+  return {
+    ...CATEGORY_SEO[category.id],
+    canonicalPath: `/${category.id}`,
+    jsonLd: buildCategoryJsonLd(category, tools),
+  }
 }
 
 export function getToolMeta(
   tool: ToolDefinition | undefined,
   toolId: string,
+  category?: ToolCategory,
 ): PageSeoMeta {
   if (!tool) {
     return {
       title: `Tool Not Found | ${SITE_NAME}`,
-      description: `No tool registered under "${toolId}". Browse all local-first image, data, text, and developer utilities in the ${SITE_NAME} catalog.`,
-      noIndex: true,
+      description: `No tool registered under "${toolId}". Browse all local-first image, video, data, and developer tools in ${SITE_NAME}.`,
+      robots: 'noindex, nofollow',
     }
   }
 
-  const title =
-    TOOL_TITLE_OVERRIDES[tool.id] ??
-    `${tool.name} — Free Online Tool | ${SITE_NAME}`
-
-  const mentionsLocally = /\blocal(ly)?\b/i.test(tool.description)
-  const suffix = mentionsLocally
-    ? 'Runs free in your browser with zero uploads.'
-    : 'Free, 100% local in your browser with zero uploads.'
-
   return {
-    title,
-    description: `${tool.description} ${suffix}`,
+    title: buildToolTitle(tool),
+    description: buildToolDescription(tool),
+    canonicalPath: `/tools/${tool.id}`,
+    jsonLd: category ? buildToolJsonLd(tool, category) : undefined,
   }
 }
 
 export function buildPageHeadMeta(meta: PageSeoMeta) {
+  const canonicalUrl = meta.canonicalPath
+    ? buildCanonicalUrl(meta.canonicalPath)
+    : undefined
+
   return [
     {
       title: meta.title,
@@ -136,6 +361,34 @@ export function buildPageHeadMeta(meta: PageSeoMeta) {
       property: 'og:description',
       content: meta.description,
     },
+    ...(canonicalUrl
+      ? [
+          {
+            property: 'og:url',
+            content: canonicalUrl,
+          },
+        ]
+      : []),
+    {
+      property: 'og:image',
+      content: DEFAULT_OG_IMAGE,
+    },
+    {
+      property: 'og:image:width',
+      content: '1200',
+    },
+    {
+      property: 'og:image:height',
+      content: '630',
+    },
+    {
+      property: 'og:image:alt',
+      content: DEFAULT_OG_IMAGE_ALT,
+    },
+    {
+      name: 'twitter:card',
+      content: 'summary_large_image',
+    },
     {
       name: 'twitter:title',
       content: meta.title,
@@ -144,13 +397,41 @@ export function buildPageHeadMeta(meta: PageSeoMeta) {
       name: 'twitter:description',
       content: meta.description,
     },
-    ...(meta.noIndex
+    {
+      name: 'twitter:image',
+      content: DEFAULT_OG_IMAGE,
+    },
+    ...(meta.robots
       ? [
           {
             name: 'robots',
-            content: 'noindex, nofollow',
+            content: meta.robots,
+          },
+        ]
+      : []),
+    ...(meta.jsonLd
+      ? [
+          {
+            'script:ld+json': meta.jsonLd,
           },
         ]
       : []),
   ]
+}
+
+export function buildPageHeadLinks(meta: PageSeoMeta) {
+  if (!meta.canonicalPath) return []
+  return [
+    {
+      rel: 'canonical',
+      href: buildCanonicalUrl(meta.canonicalPath),
+    },
+  ]
+}
+
+export function buildPageHead(meta: PageSeoMeta) {
+  return {
+    meta: buildPageHeadMeta(meta),
+    links: buildPageHeadLinks(meta),
+  }
 }

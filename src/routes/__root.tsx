@@ -26,7 +26,10 @@ export const Route = createRootRoute({
         name: 'viewport',
         content: 'width=device-width, initial-scale=1',
       },
-      ...buildPageHeadMeta(DEFAULT_SEO),
+      ...buildPageHeadMeta({
+        title: DEFAULT_SEO.title,
+        description: DEFAULT_SEO.description,
+      }),
       {
         property: 'og:type',
         content: 'website',
@@ -34,10 +37,6 @@ export const Route = createRootRoute({
       {
         property: 'og:site_name',
         content: SITE_NAME,
-      },
-      {
-        name: 'twitter:card',
-        content: 'summary',
       },
       {
         name: 'theme-color',

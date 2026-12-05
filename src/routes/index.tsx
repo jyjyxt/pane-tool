@@ -1,11 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { CatalogView } from '#/components/catalog/CatalogView'
-import { DEFAULT_SEO, buildPageHeadMeta } from '#/lib/seo'
+import { buildPageHead, getHomeMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/')({
-  head: () => ({
-    meta: buildPageHeadMeta(DEFAULT_SEO),
-  }),
+  head: () => buildPageHead(getHomeMeta()),
   component: CatalogPage,
 })
 
