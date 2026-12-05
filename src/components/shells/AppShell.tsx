@@ -6,15 +6,10 @@ import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import { TOOLS } from '#/tools/registry'
+import { TOOLS, getCategoryToolCount } from '#/tools/registry'
 import type { ToolCategoryId } from '#/tools/types'
 
 const TOTAL_TOOL_COUNT = TOOLS.length
-
-const CATEGORY_TOTAL_COUNTS: Partial<Record<ToolCategoryId, number>> = {}
-for (const tool of TOOLS) {
-  CATEGORY_TOTAL_COUNTS[tool.category] = (CATEGORY_TOTAL_COUNTS[tool.category] ?? 0) + 1
-}
 
 /**
  * Unified Full-Screen Fixed-Sidebar Shell.
@@ -116,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 const active = pathname === `/${cat.id}`
                 const catCopy = getCategoryCopy(cat.id)
                 const enabledCount = categoryVisibleCounts[cat.id] ?? 0
-                const totalCount = CATEGORY_TOTAL_COUNTS[cat.id] ?? 0
+                const totalCount = getCategoryToolCount(cat.id)
                 return (
                   <Link
                     key={cat.id}

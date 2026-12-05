@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { DEFAULT_SEO, SITE_NAME, SITE_URL, buildCanonicalUrl } from '#/lib/seo'
 import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
+import { TOOLS, getToolsByCategory } from '#/tools/registry'
 
 function buildLlmsTxt(): string {
   const lines: string[] = [
@@ -23,7 +23,7 @@ function buildLlmsTxt(): string {
   ]
 
   for (const category of TOOL_CATEGORIES) {
-    const categoryTools = TOOLS.filter((tool) => tool.category === category.id)
+    const categoryTools = getToolsByCategory(category.id)
     lines.push(
       `### ${category.name} (${buildCanonicalUrl(`/${category.id}`)})`,
     )

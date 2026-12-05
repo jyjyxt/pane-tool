@@ -5,10 +5,17 @@ import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolBadge, ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
-import { TOOLS } from '#/tools/registry'
+import type { LocalizedToolGuide } from '#/tools/guides/types'
+import { getToolsByCategory } from '#/tools/registry'
 import type { ToolDefinition } from '#/tools/types'
 
-export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
+export function ToolWorkspace({
+  tool,
+  guideEntry,
+}: {
+  tool: ToolDefinition
+  guideEntry?: LocalizedToolGuide
+}) {
   const { isFavorite, toggleFavorite, isToolVisible, recordVisit } = useToolboxStore()
   const { messages, getCategoryCopy, getToolCopy } = useI18n()
 
@@ -24,10 +31,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 
   const siblingTools = useMemo(
     () =>
-      TOOLS.filter(
-        (t) =>
-          t.category === tool.category &&
-          (isToolVisible(t.id) || t.id === tool.id),
+      getToolsByCategory(tool.category).filter(
+        (t) => isToolVisible(t.id) || t.id === tool.id,
       ),
     [tool.category, tool.id, isToolVisible],
   )
@@ -133,7 +138,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
       </Suspense>
 
       {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
-      <ToolGuideSection toolId={tool.id} />
+      <ToolGuideSection toolId={tool.id} guideEntry={guideEntry} />
     </div>
   )
 }

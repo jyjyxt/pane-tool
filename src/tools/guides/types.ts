@@ -1,3 +1,4 @@
+import type { LocaleId } from '#/i18n/types'
 import type { ToolCategoryId } from '#/tools/types'
 
 export interface CapabilityItem {
@@ -29,8 +30,9 @@ export interface GuideLabels {
   noteLabel: string
 }
 
-export interface GuideLocaleBundle {
+export interface GuideMetaBundle {
   labels: GuideLabels
   categories: Record<ToolCategoryId, CategoryGuide>
-  tools: Record<string, ToolGuide>
 }
+
+export type LocalizedToolGuide = Record<LocaleId, ToolGuide>

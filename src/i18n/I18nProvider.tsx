@@ -1,7 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { EN_MESSAGES } from './messages/en'
-import { JA_MESSAGES } from './messages/ja'
-import { ZH_CN_MESSAGES } from './messages/zh-CN'
 import type {
   LocaleDefinition,
   LocaleId,
@@ -54,10 +52,35 @@ export const LOCALES: readonly LocaleDefinition[] = [
   },
 ] as const
 
-const MESSAGE_MAP: Record<LocaleId, Messages> = {
-  en: EN_MESSAGES,
-  'zh-CN': ZH_CN_MESSAGES,
-  ja: JA_MESSAGES,
+const messageCache = new Map<LocaleId, Messages>([['en', EN_MESSAGES]])
+const pendingMessageLoads = new Map<LocaleId, Promise<Messages>>()
+
+async function loadMessages(locale: LocaleId): Promise<Messages> {
+  const cached = messageCache.get(locale)
+  if (cached) return cached
+
+  const inflight = pendingMessageLoads.get(locale)
+  if (inflight) return inflight
+
+  const promise = (async () => {
+    let loaded: Messages
+    if (locale === 'zh-CN') {
+      const mod = await import('./messages/zh-CN')
+      loaded = mod.ZH_CN_MESSAGES
+    } else if (locale === 'ja') {
+      const mod = await import('./messages/ja')
+      loaded = mod.JA_MESSAGES
+    } else {
+      loaded = EN_MESSAGES
+    }
+    messageCache.set(locale, loaded)
+    return loaded
+  })().finally(() => {
+    pendingMessageLoads.delete(locale)
+  })
+
+  pendingMessageLoads.set(locale, promise)
+  return promise
 }
 
 export function isLocaleId(value: string | null | undefined): value is LocaleId {
@@ -110,8 +133,9 @@ const I18nContext = createContext<I18nContextValue | null>(null)
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   // Always start with DEFAULT_LOCALE for deterministic SSR hydration,
-  // then sync with stored / URL / browser preference on mount.
+  // then sync with stored / URL preference on mount and lazy-load non-default bundles.
   const [locale, setLocaleState] = useState<LocaleId>(DEFAULT_LOCALE)
+  const [messages, setMessages] = useState<Messages>(EN_MESSAGES)
 
   useEffect(() => {
     const initial = readInitialLocale()
@@ -120,10 +144,36 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.lang = initial
     }
     ensureCjkFontsLoaded(initial)
+    const cached = messageCache.get(initial)
+    if (cached) {
+      setMessages(cached)
+    }
   }, [])
+
+  useEffect(() => {
+    const cached = messageCache.get(locale)
+    if (cached) {
+      setMessages(cached)
+      return
+    }
+
+    let cancelled = false
+    void loadMessages(locale).then((loaded) => {
+      if (!cancelled) {
+        setMessages(loaded)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [locale])
 
   const setLocale = useCallback((next: LocaleId) => {
     setLocaleState(next)
+    const cached = messageCache.get(next)
+    if (cached) {
+      setMessages(cached)
+    }
     if (typeof document !== 'undefined') {
       document.documentElement.lang = next
     }
@@ -134,8 +184,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
   }, [])
-
-  const messages = MESSAGE_MAP[locale]
 
   const getCategoryCopy = useCallback(
     (id: ToolCategoryId): LocalizedCategory => messages.categories[id],

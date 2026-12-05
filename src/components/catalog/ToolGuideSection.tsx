@@ -1,7 +1,7 @@
 import { Lightbulb } from 'lucide-react'
 import { ToolPanel } from '#/components/ui/Primitives'
-import { useGuideBundle } from '#/tools/guides'
-import type { CapabilityItem } from '#/tools/guides/types'
+import { useGuideMeta, useToolGuide } from '#/tools/guides'
+import type { CapabilityItem, LocalizedToolGuide } from '#/tools/guides/types'
 import type { ToolCategoryId } from '#/tools/types'
 
 function CapabilityGrid({
@@ -37,16 +37,22 @@ function CapabilityGrid({
   )
 }
 
-export function ToolGuideSection({ toolId }: { toolId: string }) {
-  const bundle = useGuideBundle()
-  const guide = bundle.tools[toolId]
+export function ToolGuideSection({
+  toolId,
+  guideEntry,
+}: {
+  toolId: string
+  guideEntry?: LocalizedToolGuide
+}) {
+  const meta = useGuideMeta()
+  const guide = useToolGuide(toolId, guideEntry)
   if (!guide) return null
 
   const hasSteps = Boolean(guide.steps && guide.steps.length > 0)
 
   return (
     <aside
-      aria-label={bundle.labels.capabilitiesTitle}
+      aria-label={meta.labels.capabilitiesTitle}
       className={
         hasSteps
           ? 'grid grid-cols-1 gap-5 lg:grid-cols-12'
@@ -55,8 +61,8 @@ export function ToolGuideSection({ toolId }: { toolId: string }) {
     >
       <ToolPanel
         className={hasSteps ? 'lg:col-span-7' : undefined}
-        eyebrow={bundle.labels.capabilitiesEyebrow}
-        title={bundle.labels.capabilitiesTitle}
+        eyebrow={meta.labels.capabilitiesEyebrow}
+        title={meta.labels.capabilitiesTitle}
       >
         <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
           {guide.summary}
@@ -72,7 +78,7 @@ export function ToolGuideSection({ toolId }: { toolId: string }) {
             <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
             <p>
               <span className="mr-1.5 pt-mono text-[10px] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
-                {bundle.labels.noteLabel}:
+                {meta.labels.noteLabel}:
               </span>
               {guide.note}
             </p>
@@ -83,8 +89,8 @@ export function ToolGuideSection({ toolId }: { toolId: string }) {
       {hasSteps && guide.steps && (
         <ToolPanel
           className="lg:col-span-5"
-          eyebrow={bundle.labels.howToEyebrow}
-          title={bundle.labels.howToTitle}
+          eyebrow={meta.labels.howToEyebrow}
+          title={meta.labels.howToTitle}
         >
           <ol className="space-y-3">
             {guide.steps.map((step, index) => (
@@ -115,15 +121,15 @@ export function CategoryGuideSection({
 }: {
   categoryId: ToolCategoryId
 }) {
-  const bundle = useGuideBundle()
-  const guide = bundle.categories[categoryId]
+  const meta = useGuideMeta()
+  const guide = meta.categories[categoryId]
   if (!guide) return null
 
   return (
-    <aside aria-label={bundle.labels.categoryCapabilitiesTitle}>
+    <aside aria-label={meta.labels.categoryCapabilitiesTitle}>
       <ToolPanel
-        eyebrow={bundle.labels.categoryCapabilitiesEyebrow}
-        title={bundle.labels.categoryCapabilitiesTitle}
+        eyebrow={meta.labels.categoryCapabilitiesEyebrow}
+        title={meta.labels.categoryCapabilitiesTitle}
       >
         <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
           {guide.summary}

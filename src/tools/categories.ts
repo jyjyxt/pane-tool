@@ -86,10 +86,14 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
   },
 ] as const
 
+export const CATEGORY_BY_ID: ReadonlyMap<string, ToolCategory> = new Map(
+  TOOL_CATEGORIES.map((category) => [category.id, category]),
+)
+
 export function findCategory(id: string): ToolCategory | undefined {
-  return TOOL_CATEGORIES.find((c) => c.id === id)
+  return CATEGORY_BY_ID.get(id)
 }
 
 export function getCategory(id: ToolCategoryId): ToolCategory {
-  return TOOL_CATEGORIES.find((c) => c.id === id) ?? TOOL_CATEGORIES[0]
+  return CATEGORY_BY_ID.get(id) ?? TOOL_CATEGORIES[0]
 }

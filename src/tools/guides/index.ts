@@ -2,63 +2,115 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import type { ToolCategoryId } from '#/tools/types'
-import { EN_GUIDES } from './en'
-import type { CategoryGuide, GuideLocaleBundle, ToolGuide } from './types'
+import { EN_GUIDE_META } from './meta/en'
+import type {
+  CategoryGuide,
+  GuideMetaBundle,
+  LocalizedToolGuide,
+  ToolGuide,
+} from './types'
 
-export { EN_GUIDES }
-export type { CategoryGuide, GuideLocaleBundle, ToolGuide }
+export { EN_GUIDE_META }
+export type { CategoryGuide, GuideMetaBundle, LocalizedToolGuide, ToolGuide }
 
-const bundleCache = new Map<LocaleId, GuideLocaleBundle>([['en', EN_GUIDES]])
+const metaBundleCache = new Map<LocaleId, GuideMetaBundle>([['en', EN_GUIDE_META]])
+const pendingMetaLoads = new Map<LocaleId, Promise<GuideMetaBundle>>()
 
-async function loadGuideBundle(locale: LocaleId): Promise<GuideLocaleBundle> {
-  const cached = bundleCache.get(locale)
+const toolGuideModules = import.meta.glob<{ default: LocalizedToolGuide }>(
+  './tools/*.ts',
+)
+const toolGuideCache = new Map<string, LocalizedToolGuide>()
+const pendingToolGuideLoads = new Map<
+  string,
+  Promise<LocalizedToolGuide | undefined>
+>()
+
+async function loadGuideMetaBundle(locale: LocaleId): Promise<GuideMetaBundle> {
+  const cached = metaBundleCache.get(locale)
   if (cached) return cached
 
-  let loaded: GuideLocaleBundle
-  if (locale === 'zh-CN') {
-    const mod = await import('./zh-CN')
-    loaded = mod.ZH_CN_GUIDES
-  } else if (locale === 'ja') {
-    const mod = await import('./ja')
-    loaded = mod.JA_GUIDES
-  } else {
-    loaded = EN_GUIDES
-  }
+  const inflight = pendingMetaLoads.get(locale)
+  if (inflight) return inflight
 
-  bundleCache.set(locale, loaded)
-  return loaded
+  const promise = (async () => {
+    let loaded: GuideMetaBundle
+    if (locale === 'zh-CN') {
+      const mod = await import('./meta/zh-CN')
+      loaded = mod.ZH_CN_GUIDE_META
+    } else if (locale === 'ja') {
+      const mod = await import('./meta/ja')
+      loaded = mod.JA_GUIDE_META
+    } else {
+      loaded = EN_GUIDE_META
+    }
+    metaBundleCache.set(locale, loaded)
+    return loaded
+  })().finally(() => {
+    pendingMetaLoads.delete(locale)
+  })
+
+  pendingMetaLoads.set(locale, promise)
+  return promise
 }
 
-export function getEnglishToolGuide(toolId: string): ToolGuide | undefined {
-  return EN_GUIDES.tools[toolId]
+export function getCachedToolGuideEntry(
+  toolId: string,
+): LocalizedToolGuide | undefined {
+  return toolGuideCache.get(toolId)
+}
+
+export async function loadToolGuideEntry(
+  toolId: string,
+): Promise<LocalizedToolGuide | undefined> {
+  const cached = toolGuideCache.get(toolId)
+  if (cached) return cached
+
+  const inflight = pendingToolGuideLoads.get(toolId)
+  if (inflight) return inflight
+
+  const loader = toolGuideModules[`./tools/${toolId}.ts`]
+  if (!loader) return undefined
+
+  const promise = loader()
+    .then((mod) => {
+      const entry = mod.default
+      toolGuideCache.set(toolId, entry)
+      return entry
+    })
+    .finally(() => {
+      pendingToolGuideLoads.delete(toolId)
+    })
+
+  pendingToolGuideLoads.set(toolId, promise)
+  return promise
 }
 
 export function getEnglishCategoryGuide(
   categoryId: ToolCategoryId,
 ): CategoryGuide | undefined {
-  return EN_GUIDES.categories[categoryId]
+  return EN_GUIDE_META.categories[categoryId]
 }
 
 /**
- * Returns the active locale's guide bundle.
- * Uses English synchronously during SSR and default hydration for zero layout shift,
- * and lazy-loads zh-CN / ja chunks strictly on demand.
+ * Returns the active locale's guide labels & category summaries.
+ * Uses English synchronously during SSR and initial hydration for zero layout shift,
+ * and lazy-loads zh-CN / ja metadata strictly on demand.
  */
-export function useGuideBundle(): GuideLocaleBundle {
+export function useGuideMeta(): GuideMetaBundle {
   const { locale } = useI18n()
-  const [bundle, setBundle] = useState<GuideLocaleBundle>(
-    () => bundleCache.get(locale) ?? EN_GUIDES,
+  const [bundle, setBundle] = useState<GuideMetaBundle>(
+    () => metaBundleCache.get(locale) ?? EN_GUIDE_META,
   )
 
   useEffect(() => {
-    const cached = bundleCache.get(locale)
+    const cached = metaBundleCache.get(locale)
     if (cached) {
       setBundle(cached)
       return
     }
 
     let cancelled = false
-    void loadGuideBundle(locale).then((next) => {
+    void loadGuideMetaBundle(locale).then((next) => {
       if (!cancelled) setBundle(next)
     })
     return () => {
@@ -67,4 +119,56 @@ export function useGuideBundle(): GuideLocaleBundle {
   }, [locale])
 
   return bundle
+}
+
+/**
+ * Returns the localized guide for a single tool.
+ * When `initialEntry` is supplied by the route loader, SSR and hydration are synchronous
+ * and switching languages is instant without fetching any other tool's guide.
+ */
+export function useToolGuide(
+  toolId: string,
+  initialEntry?: LocalizedToolGuide,
+): ToolGuide | undefined {
+  const { locale } = useI18n()
+  const [loadedState, setLoadedState] = useState<{
+    toolId: string
+    entry: LocalizedToolGuide | undefined
+  }>(() => {
+    const seed = initialEntry ?? toolGuideCache.get(toolId)
+    if (seed) {
+      toolGuideCache.set(toolId, seed)
+    }
+    return { toolId, entry: seed }
+  })
+
+  const resolvedEntry =
+    initialEntry ??
+    (loadedState.toolId === toolId ? loadedState.entry : toolGuideCache.get(toolId))
+
+  useEffect(() => {
+    if (initialEntry) {
+      toolGuideCache.set(toolId, initialEntry)
+      setLoadedState({ toolId, entry: initialEntry })
+      return
+    }
+
+    const cached = toolGuideCache.get(toolId)
+    if (cached) {
+      setLoadedState({ toolId, entry: cached })
+      return
+    }
+
+    let cancelled = false
+    void loadToolGuideEntry(toolId).then((entry) => {
+      if (!cancelled) {
+        setLoadedState({ toolId, entry })
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [toolId, initialEntry])
+
+  return resolvedEntry?.[locale] ?? resolvedEntry?.en
 }

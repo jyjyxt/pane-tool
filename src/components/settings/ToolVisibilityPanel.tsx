@@ -9,12 +9,12 @@ import {
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
+import { TOOLS, getToolsByCategory } from '#/tools/registry'
 import type { ToolCategory, ToolDefinition } from '#/tools/types'
 
 interface CategoryGroup {
   category: ToolCategory
-  tools: ToolDefinition[]
+  tools: readonly ToolDefinition[]
 }
 
 export function ToolVisibilityPanel() {
@@ -31,7 +31,7 @@ export function ToolVisibilityPanel() {
   const groupedTools = useMemo<CategoryGroup[]>(() => {
     return TOOL_CATEGORIES.map((category) => ({
       category,
-      tools: TOOLS.filter((tool) => tool.category === category.id),
+      tools: getToolsByCategory(category.id),
     }))
   }, [])
 

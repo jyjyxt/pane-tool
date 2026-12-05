@@ -4,14 +4,12 @@ import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { buildPageHead, getCategoryMeta } from '#/lib/seo'
 import { findCategory } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
+import { getToolsByCategory } from '#/tools/registry'
 
 export const Route = createFileRoute('/$categoryId')({
   head: ({ params }) => {
     const category = findCategory(params.categoryId)
-    const tools = category
-      ? TOOLS.filter((tool) => tool.category === category.id)
-      : []
+    const tools = category ? getToolsByCategory(category.id) : []
     return buildPageHead(getCategoryMeta(category, params.categoryId, tools))
   },
   component: CategoryPage,

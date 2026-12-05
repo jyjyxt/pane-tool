@@ -630,6 +630,40 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ] as const
 
+export const TOOL_BY_ID: ReadonlyMap<string, ToolDefinition> = new Map(
+  TOOLS.map((tool) => [tool.id, tool]),
+)
+
+export const ALL_TOOL_ID_SET: ReadonlySet<string> = new Set(TOOL_BY_ID.keys())
+
+export const TOOLS_BY_CATEGORY: ReadonlyMap<
+  ToolDefinition['category'],
+  readonly ToolDefinition[]
+> = (() => {
+  const grouped = new Map<ToolDefinition['category'], ToolDefinition[]>()
+  for (const tool of TOOLS) {
+    const bucket = grouped.get(tool.category)
+    if (bucket) {
+      bucket.push(tool)
+    } else {
+      grouped.set(tool.category, [tool])
+    }
+  }
+  return grouped
+})()
+
 export function getToolById(id: string): ToolDefinition | undefined {
-  return TOOLS.find((t) => t.id === id)
+  return TOOL_BY_ID.get(id)
+}
+
+export function getToolsByCategory(
+  categoryId: ToolDefinition['category'],
+): readonly ToolDefinition[] {
+  return TOOLS_BY_CATEGORY.get(categoryId) ?? []
+}
+
+export function getCategoryToolCount(
+  categoryId: ToolDefinition['category'],
+): number {
+  return TOOLS_BY_CATEGORY.get(categoryId)?.length ?? 0
 }

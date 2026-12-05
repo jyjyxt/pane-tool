@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
+import {
+  ALL_TOOL_ID_SET,
+  TOOLS,
+  getToolsByCategory,
+} from '#/tools/registry'
 import type { ToolCategory, ToolCategoryId, ToolDefinition } from '#/tools/types'
 
 const FAVORITES_KEY = 'panetool:favorites:v1'
@@ -9,8 +13,6 @@ const HIDDEN_TOOLS_KEY = 'panetool:hidden-tools:v1'
 
 const DEFAULT_FAVORITES = ['image-compressor', 'image-converter', 'json-formatter', 'base64', 'timestamp']
 const DEFAULT_RECENT = ['image-compressor', 'image-converter', 'image-resizer', 'json-formatter', 'color-converter']
-const ALL_TOOL_IDS = TOOLS.map((t) => t.id)
-const VALID_TOOL_ID_SET = new Set(ALL_TOOL_IDS)
 
 interface ToolboxStoreValue {
   favorites: string[]
@@ -71,24 +73,28 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     setFavorites(safeReadStringArray(FAVORITES_KEY, DEFAULT_FAVORITES))
     setRecentIds(safeReadStringArray(RECENT_KEY, DEFAULT_RECENT))
     const storedHidden = safeReadStringArray(HIDDEN_TOOLS_KEY, [])
-    const sanitized = Array.from(new Set(storedHidden.filter((id) => VALID_TOOL_ID_SET.has(id))))
+    const sanitized = Array.from(new Set(storedHidden.filter((id) => ALL_TOOL_ID_SET.has(id))))
     setHiddenToolIds(sanitized)
   }, [])
 
   const hiddenToolSet = useMemo(() => new Set(hiddenToolIds), [hiddenToolIds])
+  const favoriteSet = useMemo(() => new Set(favorites), [favorites])
 
   const visibleTools = useMemo(
-    () => TOOLS.filter((t) => !hiddenToolSet.has(t.id)),
+    () => (hiddenToolSet.size === 0 ? [...TOOLS] : TOOLS.filter((t) => !hiddenToolSet.has(t.id))),
     [hiddenToolSet],
   )
 
-  const visibleCategories = useMemo(
-    () => TOOL_CATEGORIES.filter((cat) => visibleTools.some((t) => t.category === cat.id)),
-    [visibleTools],
-  )
+  const visibleCategories = useMemo(() => {
+    const activeCategories = new Set<ToolCategoryId>()
+    for (const tool of visibleTools) {
+      activeCategories.add(tool.category)
+    }
+    return TOOL_CATEGORIES.filter((cat) => activeCategories.has(cat.id))
+  }, [visibleTools])
 
   const visibleFavorites = useMemo(
-    () => favorites.filter((id) => VALID_TOOL_ID_SET.has(id) && !hiddenToolSet.has(id)),
+    () => favorites.filter((id) => ALL_TOOL_ID_SET.has(id) && !hiddenToolSet.has(id)),
     [favorites, hiddenToolSet],
   )
 
@@ -117,8 +123,8 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const isFavorite = useCallback(
-    (toolId: string) => favorites.includes(toolId),
-    [favorites],
+    (toolId: string) => favoriteSet.has(toolId),
+    [favoriteSet],
   )
 
   const isToolVisible = useCallback(
@@ -150,7 +156,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const setCategoryVisible = useCallback((categoryId: ToolCategoryId, visible: boolean) => {
-    const categoryToolIds = TOOLS.filter((t) => t.category === categoryId).map((t) => t.id)
+    const categoryToolIds = getToolsByCategory(categoryId).map((t) => t.id)
     const categoryToolSet = new Set(categoryToolIds)
     setHiddenToolIds((prev) => {
       const next = visible
@@ -167,7 +173,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const hideAllTools = useCallback(() => {
-    const allIds = [...ALL_TOOL_IDS]
+    const allIds = Array.from(ALL_TOOL_ID_SET)
     setHiddenToolIds(allIds)
     safeWriteStringArray(HIDDEN_TOOLS_KEY, allIds)
   }, [])

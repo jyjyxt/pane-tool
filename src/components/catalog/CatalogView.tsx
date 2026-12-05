@@ -19,6 +19,7 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { getCategory } from '#/tools/categories'
+import { getToolById, getToolsByCategory } from '#/tools/registry'
 import type { ToolCategoryId, ToolDefinition } from '#/tools/types'
 
 /**
@@ -42,6 +43,7 @@ export function CatalogView({
     visibleCategories,
     toggleFavorite,
     isFavorite,
+    isToolVisible,
     showAllTools,
     setCommandOpen,
   } = useToolboxStore()
@@ -53,18 +55,18 @@ export function CatalogView({
 
   const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return visibleTools.filter((tool) => {
-      if (selectedCategory === 'favorites' && !visibleFavorites.includes(tool.id)) {
-        return false
-      }
-      if (
-        selectedCategory !== 'all' &&
-        selectedCategory !== 'favorites' &&
-        tool.category !== selectedCategory
-      ) {
-        return false
-      }
-      if (!q) return true
+    const baseTools =
+      selectedCategory === 'all'
+        ? visibleTools
+        : selectedCategory === 'favorites'
+          ? visibleFavorites
+              .map((id) => getToolById(id))
+              .filter((t): t is ToolDefinition => t !== undefined)
+          : getToolsByCategory(selectedCategory).filter((t) => isToolVisible(t.id))
+
+    if (!q) return baseTools
+
+    return baseTools.filter((tool) => {
       const toolCopy = getToolCopy(tool.id)
       const cat = getCategory(tool.category)
       const catCopy = getCategoryCopy(tool.category)
@@ -83,7 +85,15 @@ export function CatalogView({
         catCopy.shortName.toLowerCase().includes(q)
       )
     })
-  }, [searchQuery, selectedCategory, visibleFavorites, visibleTools, getToolCopy, getCategoryCopy])
+  }, [
+    searchQuery,
+    selectedCategory,
+    visibleFavorites,
+    visibleTools,
+    isToolVisible,
+    getToolCopy,
+    getCategoryCopy,
+  ])
 
   const featuredTrio: ToolDefinition[] = useMemo(() => {
     const preferredIds = ['image-compressor', 'image-converter', 'json-formatter']
@@ -91,8 +101,8 @@ export function CatalogView({
     const pickedIds = new Set<string>()
 
     for (const id of preferredIds) {
-      const match = visibleTools.find((t) => t.id === id)
-      if (match) {
+      const match = getToolById(id)
+      if (match && isToolVisible(match.id)) {
         picked.push(match)
         pickedIds.add(match.id)
       }
@@ -119,7 +129,7 @@ export function CatalogView({
     }
 
     return picked
-  }, [visibleTools])
+  }, [visibleTools, isToolVisible])
 
   const showHero = selectedCategory === 'all' && searchQuery.trim() === ''
   const DirectoryHeading = showHero ? 'h2' : 'h1'

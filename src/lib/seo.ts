@@ -1,4 +1,4 @@
-import { getEnglishToolGuide } from '#/tools/guides'
+import type { ToolGuide } from '#/tools/guides/types'
 import type { ToolCategory, ToolCategoryId, ToolDefinition } from '#/tools/types'
 
 export const SITE_NAME = 'PaneTool'
@@ -234,10 +234,10 @@ export function buildCategoryJsonLd(
 export function buildToolJsonLd(
   tool: ToolDefinition,
   category: ToolCategory,
+  guide?: ToolGuide,
 ): Record<string, unknown> {
   const toolUrl = buildCanonicalUrl(`/tools/${tool.id}`)
   const categoryUrl = buildCanonicalUrl(`/${category.id}`)
-  const guide = getEnglishToolGuide(tool.id)
   const featureList = guide?.specs.map((spec) => `${spec.label}: ${spec.value}`)
 
   const graph: Array<Record<string, unknown>> = [
@@ -343,6 +343,7 @@ export function getToolMeta(
   tool: ToolDefinition | undefined,
   toolId: string,
   category?: ToolCategory,
+  guide?: ToolGuide,
 ): PageSeoMeta {
   if (!tool) {
     return {
@@ -356,7 +357,7 @@ export function getToolMeta(
     title: buildToolTitle(tool),
     description: buildToolDescription(tool),
     canonicalPath: `/tools/${tool.id}`,
-    jsonLd: category ? buildToolJsonLd(tool, category) : undefined,
+    jsonLd: category ? buildToolJsonLd(tool, category, guide) : undefined,
   }
 }
 
