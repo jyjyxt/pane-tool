@@ -11,6 +11,7 @@ export const ZH_CN_MESSAGES: Messages = {
     saved: '已收藏',
     search: '快速搜索',
     settings: '外观与设置',
+    privacy: '隐私政策',
     searchToolsAria: '搜索工具',
     toggleNavAria: '展开或收起导航',
     openSettingsAria: '打开设置',

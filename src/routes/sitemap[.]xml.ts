@@ -29,6 +29,11 @@ function buildSitemapXml(): string {
       changefreq: 'monthly',
       priority: '0.8',
     })),
+    {
+      loc: buildCanonicalUrl('/privacy'),
+      changefreq: 'yearly',
+      priority: '0.3',
+    },
   ]
 
   const entries = urls

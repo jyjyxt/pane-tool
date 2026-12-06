@@ -16,6 +16,7 @@ function buildLlmsTxt(): string {
     '- **Hardware-Accelerated Video Pipeline**: Video tools use browser-native WebCodecs (via Mediabunny) with automatic FFmpeg.wasm fallback for broad container compatibility (MP4, WebM, MOV, MKV, AVI, GIF).',
     '- **Multi-Language UI**: Supports English, Simplified Chinese (zh-CN), and Japanese (ja).',
     `- **Canonical URL**: ${SITE_URL}/`,
+    `- **Privacy Policy**: ${SITE_URL}/privacy`,
     `- **Sitemap**: ${SITE_URL}/sitemap.xml`,
     '',
     `## Tool Categories (${TOOL_CATEGORIES.length} Categories, ${TOOLS.length} Tools)`,

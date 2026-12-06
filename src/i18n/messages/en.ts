@@ -11,6 +11,7 @@ export const EN_MESSAGES: Messages = {
     saved: 'Saved',
     search: 'Search',
     settings: 'Settings',
+    privacy: 'Privacy Policy',
     searchToolsAria: 'Search tools',
     toggleNavAria: 'Toggle navigation',
     openSettingsAria: 'Open settings',

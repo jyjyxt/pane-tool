@@ -43,6 +43,48 @@ export const SETTINGS_SEO: PageSeoMeta = {
   robots: 'noindex, follow',
 }
 
+export const PRIVACY_SEO: PageSeoMeta = {
+  title: `Privacy Policy | ${SITE_NAME}`,
+  description:
+    'Read the PaneTool Privacy Policy. All image, video, text, and developer tools run 100% locally in your browser with zero file uploads, no accounts, and transparent analytics disclosures.',
+  canonicalPath: '/privacy',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${SITE_URL}/privacy#webpage`,
+        name: `Privacy Policy | ${SITE_NAME}`,
+        description:
+          'PaneTool Privacy Policy covering client-side local processing, browser localStorage preferences, analytics, and third-party infrastructure.',
+        url: `${SITE_URL}/privacy`,
+        inLanguage: ['en', 'zh-CN', 'ja'],
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/privacy#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Privacy Policy',
+            item: `${SITE_URL}/privacy`,
+          },
+        ],
+      },
+    ],
+  },
+}
+
 const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> = {
   images: {
     title: `Free Online Image Tools — Compress & Convert | ${SITE_NAME}`,

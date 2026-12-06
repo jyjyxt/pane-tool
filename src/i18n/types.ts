@@ -41,6 +41,7 @@ export interface Messages {
     saved: string
     search: string
     settings: string
+    privacy: string
     searchToolsAria: string
     toggleNavAria: string
     openSettingsAria: string

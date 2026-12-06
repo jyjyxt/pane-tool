@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bookmark, Home, Menu, Search, Settings, X } from 'lucide-react'
+import { Bookmark, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CommandPalette } from '#/components/ui/CommandPalette'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments'
@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isHome = pathname === '/'
   const isSaved = pathname === '/saved'
   const isSettings = pathname === '/settings'
+  const isPrivacy = pathname === '/privacy'
 
   const closeMobile = () => setMobileMenuOpen(false)
 
@@ -156,6 +157,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="flex-1 truncate">{messages.nav.settings}</span>
               <span className="pt-mono text-[10px] opacity-65">{theme.nativeName}</span>
             </Link>
+
+            <Link
+              to="/privacy"
+              className="pt-nav-item"
+              data-active={isPrivacy}
+              onClick={closeMobile}
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{messages.nav.privacy}</span>
+            </Link>
           </div>
         </nav>
       </div>
@@ -236,8 +247,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Full-Screen Main Canvas */}
-      <div className="pt-main-canvas min-h-screen w-full lg:pl-[228px]">
-        <main className="w-full px-5 py-5 sm:px-8 sm:py-7 lg:px-10">{children}</main>
+      <div className="pt-main-canvas flex min-h-screen w-full flex-col lg:pl-[228px]">
+        <main className="w-full flex-1 px-5 py-5 sm:px-8 sm:py-7 lg:px-10">{children}</main>
+        <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-5 py-4 sm:px-8 lg:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span>
+              PaneTool · {messages.brand.localBadge}
+            </span>
+            <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+              <Link
+                to="/settings"
+                className="transition-colors hover:text-[var(--pt-accent)]"
+              >
+                {messages.nav.settings}
+              </Link>
+              <Link
+                to="/privacy"
+                className="transition-colors hover:text-[var(--pt-accent)]"
+              >
+                {messages.nav.privacy}
+              </Link>
+            </nav>
+          </div>
+        </footer>
       </div>
 
       <CommandPalette />
