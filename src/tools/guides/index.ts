@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { importWithRetry } from '#/lib/chunkRecovery'
 import type { ToolCategoryId } from '#/tools/types'
 import { EN_GUIDE_META } from './meta/en'
 import type {
@@ -35,10 +36,10 @@ async function loadGuideMetaBundle(locale: LocaleId): Promise<GuideMetaBundle> {
   const promise = (async () => {
     let loaded: GuideMetaBundle
     if (locale === 'zh-CN') {
-      const mod = await import('./meta/zh-CN')
+      const mod = await importWithRetry(() => import('./meta/zh-CN'))
       loaded = mod.ZH_CN_GUIDE_META
     } else if (locale === 'ja') {
-      const mod = await import('./meta/ja')
+      const mod = await importWithRetry(() => import('./meta/ja'))
       loaded = mod.JA_GUIDE_META
     } else {
       loaded = EN_GUIDE_META
@@ -61,6 +62,7 @@ export function getCachedToolGuideEntry(
 
 export async function loadToolGuideEntry(
   toolId: string,
+  options?: { reloadOnChunkError?: boolean; targetHref?: string },
 ): Promise<LocalizedToolGuide | undefined> {
   const cached = toolGuideCache.get(toolId)
   if (cached) return cached
@@ -71,7 +73,7 @@ export async function loadToolGuideEntry(
   const loader = toolGuideModules[`./tools/${toolId}.ts`]
   if (!loader) return undefined
 
-  const promise = loader()
+  const promise = importWithRetry(loader, options)
     .then((mod) => {
       const entry = mod.default
       toolGuideCache.set(toolId, entry)

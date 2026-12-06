@@ -8,10 +8,13 @@ import { loadToolGuideEntry } from '#/tools/guides'
 import { getToolById } from '#/tools/registry'
 
 export const Route = createFileRoute('/tools/$toolId')({
-  loader: async ({ params }) => {
+  loader: async ({ params, preload }) => {
     const tool = getToolById(params.toolId)
     if (!tool) return { guideEntry: undefined }
-    const guideEntry = await loadToolGuideEntry(tool.id)
+    const guideEntry = await loadToolGuideEntry(tool.id, {
+      reloadOnChunkError: !preload,
+      targetHref: `/tools/${tool.id}`,
+    })
     return { guideEntry }
   },
   head: ({ params, loaderData }) => {

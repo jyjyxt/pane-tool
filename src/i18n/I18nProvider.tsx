@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { importWithRetry } from '#/lib/chunkRecovery'
 import { EN_MESSAGES } from './messages/en'
 import type {
   LocaleDefinition,
@@ -65,10 +66,10 @@ async function loadMessages(locale: LocaleId): Promise<Messages> {
   const promise = (async () => {
     let loaded: Messages
     if (locale === 'zh-CN') {
-      const mod = await import('./messages/zh-CN')
+      const mod = await importWithRetry(() => import('./messages/zh-CN'))
       loaded = mod.ZH_CN_MESSAGES
     } else if (locale === 'ja') {
-      const mod = await import('./messages/ja')
+      const mod = await importWithRetry(() => import('./messages/ja'))
       loaded = mod.JA_MESSAGES
     } else {
       loaded = EN_MESSAGES

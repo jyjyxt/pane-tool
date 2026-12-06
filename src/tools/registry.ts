@@ -61,6 +61,7 @@ import {
 } from 'lucide-react'
 import { lazy } from 'react'
 import type { ComponentType } from 'react'
+import { importWithRetry } from '#/lib/chunkRecovery'
 import type { ToolDefinition } from './types'
 
 function lazyTool<TModule extends Record<string, unknown>, TKey extends keyof TModule>(
@@ -68,7 +69,7 @@ function lazyTool<TModule extends Record<string, unknown>, TKey extends keyof TM
   exportName: TKey,
 ): ComponentType {
   return lazy(async () => {
-    const mod = await loader()
+    const mod = await importWithRetry(loader)
     return { default: mod[exportName] as ComponentType }
   })
 }
