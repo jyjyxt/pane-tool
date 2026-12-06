@@ -1101,5 +1101,282 @@
       "曝光检查",
       "a11y"
     ]
+  },
+  "aes-text-cipher": {
+    "name": "AES-256-GCM 文本加解密器",
+    "shortName": "AES 加解密",
+    "description": "基于 Web Crypto API 与 PBKDF2-SHA256 密钥派生，在浏览器本地对敏感文本进行 AES-256-GCM 认证加密与解密。",
+    "keywords": [
+      "aes",
+      "加密",
+      "解密",
+      "对称加密",
+      "aes-gcm",
+      "口令加密",
+      "隐私保护"
+    ]
+  },
+  "password-strength-audit": {
+    "name": "密码强度与熵值检测器",
+    "shortName": "密码强度检测",
+    "description": "纯离线评估密码有效信息熵、识别常见弱口令与键盘顺位模式，并估算不同算力下的暴力破解耗时。",
+    "keywords": [
+      "密码强度",
+      "密码检测",
+      "信息熵",
+      "破解时间",
+      "弱口令",
+      "安全评估"
+    ]
+  },
+  "totp-2fa-generator": {
+    "name": "TOTP 2FA 动态验证码生成器",
+    "shortName": "TOTP 验证码",
+    "description": "输入 Base32 密钥或 otpauth:// 链接，本地实时倒计时生成标准 RFC 6238 双因素动态验证码（支持 6/8 位）。",
+    "keywords": [
+      "totp",
+      "2fa",
+      "动态验证码",
+      "谷歌验证器",
+      "双因素认证",
+      "otp",
+      "mfa"
+    ]
+  },
+  "html-entity-codec": {
+    "name": "HTML 实体字符编解码与速查",
+    "shortName": "HTML 实体",
+    "description": "在原始文本与 HTML 命名实体（&copy;）、十进制及十六进制数字实体间双向转换，内置常用实体速查表。",
+    "keywords": [
+      "html实体",
+      "转义",
+      "编码",
+      "解码",
+      "特殊符号",
+      "entity",
+      "xss"
+    ]
+  },
+  "unicode-inspector": {
+    "name": "Unicode 码点与 UTF-8 字节剖析器",
+    "shortName": "Unicode 剖析",
+    "description": "逐字拆解中英文、Emoji 组合与隐藏零宽字符（ZWSP/BOM），展示 U+XXXX 码点、UTF-8/UTF-16 字节并支持一键净化。",
+    "keywords": [
+      "unicode",
+      "utf8",
+      "utf16",
+      "码点",
+      "零宽字符",
+      "隐藏字符",
+      "bom",
+      "编码排查"
+    ]
+  },
+  "string-escape-unescape": {
+    "name": "多语言字符串转义与反转义",
+    "shortName": "字符串转义",
+    "description": "一键转义或还原 JSON、JavaScript、SQL、正则表达式、CSV、Bash Shell 与 XML 特殊字符，告别手敲反斜杠。",
+    "keywords": [
+      "字符串转义",
+      "反转义",
+      "escape",
+      "unescape",
+      "json转义",
+      "正则转义",
+      "sql转义"
+    ]
+  },
+  "json-to-code-types": {
+    "name": "JSON 转 TS / Zod / Go / Rust / Python 模型",
+    "shortName": "JSON 转代码",
+    "description": "粘贴任意 API 返回的 JSON，一键生成规范的 TypeScript 接口、Zod 校验 Schema、Go Struct、Rust Serde 或 Python Dataclass。",
+    "keywords": [
+      "json转ts",
+      "json转go",
+      "json转rust",
+      "json转python",
+      "zod",
+      "类型生成",
+      "代码生成"
+    ]
+  },
+  "sql-formatter-dialect": {
+    "name": "SQL 格式化与压缩美化器",
+    "shortName": "SQL 格式化",
+    "description": "本地美化或单行压缩 SQL 查询语句，支持 CTE/JOIN/子查询缩进对齐、关键字大小写统一与字节体积统计。",
+    "keywords": [
+      "sql",
+      "sql格式化",
+      "sql美化",
+      "sql压缩",
+      "mysql",
+      "postgresql",
+      "sqlite",
+      "数据库"
+    ]
+  },
+  "xml-formatter-converter": {
+    "name": "XML 格式化、校验与 JSON 互转",
+    "shortName": "XML / JSON",
+    "description": "本地校验并美化/压缩 XML 文档，支持 XML 与 JSON 双向无损互转（保留 @属性 与文本节点）。",
+    "keywords": [
+      "xml",
+      "xml格式化",
+      "xml校验",
+      "xml转json",
+      "json转xml",
+      "sitemap",
+      "rss"
+    ]
+  },
+  "env-ini-converter": {
+    "name": ".env / INI 配置校验、比对与互转",
+    "shortName": ".env 配置",
+    "description": "本地检查 .env 与 INI 配置文件的重复键/空值，一键对比 .env 与 .env.example 缺失变量，并导出 JSON/YAML。",
+    "keywords": [
+      "env",
+      "dotenv",
+      "ini",
+      "环境变量",
+      "配置比对",
+      "env转json",
+      "env转yaml"
+    ]
+  },
+  "utm-link-builder": {
+    "name": "UTM 营销追踪链接生成器与解析器",
+    "shortName": "UTM 链接",
+    "description": "规范拼接 utm_source / medium / campaign 等投放追踪参数，内置渠道预设并支持粘贴已有链接反向解析编辑。",
+    "keywords": [
+      "utm",
+      "推广链接",
+      "追踪参数",
+      "渠道统计",
+      "营销链接",
+      "ga",
+      "utm_source"
+    ]
+  },
+  "meta-og-tags-generator": {
+    "name": "SEO Meta 与 Open Graph 标签生成器",
+    "shortName": "SEO / OG 标签",
+    "description": "可视化配置网页 SEO Meta、Canonical、Open Graph 与 Twitter 卡片标签，实时预览搜索结果与社媒分享样式。",
+    "keywords": [
+      "seo",
+      "meta标签",
+      "open graph",
+      "og标签",
+      "twitter card",
+      "分享卡片",
+      "网站优化"
+    ]
+  },
+  "user-agent-parser": {
+    "name": "User-Agent 解析器与设备环境探测",
+    "shortName": "UA 解析",
+    "description": "一键解析任意 User-Agent（默认读取本机），识别浏览器、内核、操作系统、设备类型与爬虫标识，并展示本机视口参数。",
+    "keywords": [
+      "user-agent",
+      "ua解析",
+      "浏览器检测",
+      "设备信息",
+      "爬虫识别",
+      "dpr",
+      "分辨率"
+    ]
+  },
+  "markdown-live-editor": {
+    "name": "Markdown 实时双栏预览与 HTML 导出",
+    "shortName": "Markdown 预览",
+    "description": "本地双栏 Markdown 编辑器，支持 GFM 表格、待办勾选、代码块实时渲染、字数/阅读时长统计及 .md / .html 导出。",
+    "keywords": [
+      "markdown",
+      "md编辑器",
+      "markdown预览",
+      "markdown转html",
+      "写作",
+      "readme"
+    ]
+  },
+  "text-line-tools": {
+    "name": "文本行去重、排序、过滤与批处理",
+    "shortName": "文本行处理",
+    "description": "对多行文本一键去重、去空行、去首尾空格、按字典/自然数值/长度排序、关键词筛选并批量添加前后缀或拼接为逗号列表。",
+    "keywords": [
+      "文本去重",
+      "行排序",
+      "去空行",
+      "关键词过滤",
+      "批量加前缀",
+      "文本清洗"
+    ]
+  },
+  "list-set-operations": {
+    "name": "列表交集 / 并集 / 差集对比器",
+    "shortName": "列表集合比对",
+    "description": "输入清单 A 与清单 B，瞬间算出共同拥有（交集）、各自独有（差集）、合并去重（并集）与对称差，名单核对与对账神器。",
+    "keywords": [
+      "列表对比",
+      "交集",
+      "并集",
+      "差集",
+      "名单核对",
+      "数据对账",
+      "集合运算"
+    ]
+  },
+  "chinese-rmb-uppercase": {
+    "name": "数字金额转人民币大写工具",
+    "shortName": "人民币大写",
+    "description": "将阿拉伯数字金额精准转换为符合银行支票、报销单与合同规范的中文财务大写金额（精确到角、分，零浮点误差）。",
+    "keywords": [
+      "人民币大写",
+      "金额大写",
+      "财务大写",
+      "报销单",
+      "支票金额",
+      "数字转中文大写"
+    ]
+  },
+  "css-box-shadow": {
+    "name": "CSS 多层阴影可视化生成器",
+    "shortName": "CSS 阴影",
+    "description": "可视化叠加多层平滑拟真 CSS box-shadow（支持内阴影与多套质感预设），实时预览并一键复制标准 CSS 与 Tailwind 写法。",
+    "keywords": [
+      "css阴影",
+      "box-shadow",
+      "阴影生成器",
+      "tailwind",
+      "前端设计",
+      "ui阴影"
+    ]
+  },
+  "css-gradient-generator": {
+    "name": "CSS 渐变生成器与高清壁纸导出",
+    "shortName": "CSS 渐变",
+    "description": "可视化编辑多色标线性、径向与锥形 CSS 渐变，内置高颜值配色预设与随机灵感，支持一键复制 CSS 或导出 1920×1080 PNG。",
+    "keywords": [
+      "css渐变",
+      "渐变背景",
+      "linear-gradient",
+      "radial-gradient",
+      "壁纸生成",
+      "配色渐变"
+    ]
+  },
+  "barcode-generator": {
+    "name": "矢量一维条形码生成器 (Code128/EAN/UPC)",
+    "shortName": "条形码生成",
+    "description": "本地生成可扫描的 Code128、EAN-13、UPC-A 与 Code39 矢量条形码，自动计算校验位，支持自定义尺寸配色并导出 SVG/PNG。",
+    "keywords": [
+      "条形码",
+      "条码生成",
+      "code128",
+      "ean13",
+      "upc",
+      "code39",
+      "商品条码",
+      "矢量svg"
+    ]
   }
 }

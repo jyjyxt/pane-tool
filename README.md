@@ -4,7 +4,7 @@
 
 **A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles and customizable tool visibility.**
 
-Live at **[panetool.com](https://panetool.com)** · **87 free tools across 10 categories** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
+Live at **[panetool.com](https://panetool.com)** · **107 free tools across 10 categories** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
 
 ---
 
@@ -46,20 +46,20 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 ---
 
-## Included Tools (87)
+## Included Tools (107)
 
 | Hall | Category | Count | Tools |
 | :--- | :--- | :---: | :--- |
 | **A** | **Images & Graphics** | 33 | `A-01` Image Compressor · `A-02` Image Format Converter · `A-03` Image Resizer & Presets · `A-04` Image Cropper & Avatar Mask · `A-05` Rotate, Flip & Round Corners · `A-06` Photo Filters & Adjustments · `A-07` Image Watermark Studio · `A-08` Favicon & App Icon Generator · `A-09` Image Color Picker & Palette · `A-10` Image EXIF Inspector & Stripper · `A-11` Image Blur, Pixelate & Privacy Redact · `A-12` Image Stitcher & Collage Maker · `A-13` Image Grid Splitter & Slicer · `A-14` Image Annotator & Markup Board · `A-15` Screenshot Beautifier & Mockup · `A-16` Solid Background Remover & Color Key · `A-17` Meme & Caption Generator · `A-18` Image Diff & Visual Compare · `A-19` GIF Maker, Splitter & Optimizer · `A-20` Image ↔ PDF Converter · `A-21` HEIC / HEIF to JPG & PNG Converter · `A-22` SVG Optimizer, Recolor & JSX · `A-23` Image to SVG Vector Tracer · `A-24` Local AI Background Remover · `A-25` Image OCR / Text Extractor · `A-26` ID Photo Maker & 6-Inch Print Sheet · `A-27` Image Upscaler & Detail Enhancer · `A-28` QR & Barcode Image Scanner · `A-29` Pixel Art & Dithering Lab · `A-30` Image to ASCII & Braille Art · `A-31` CSS Sprite Sheet Packer & Slicer · `A-32` OG Social Card & Placeholder Generator · `A-33` Color Blindness Simulator & Histogram |
 | **V** | **Videos & Motion** | 10 | `V-01` Video Format Converter · `V-02` Video Compressor · `V-03` Video to Frames Extractor · `V-04` Video to GIF Maker · `V-05` Video Trimmer & Cutter · `V-06` Video Resizer & Cropper · `V-07` Video Rotate & Flip · `V-08` Video Speed & Mute · `V-09` Video to Audio Extractor · `V-10` Video Inspector & Contact Sheet |
 | **R** | **Random & Chance** | 10 | `R-01` Dice Roller & TRPG Formula · `R-02` Coin Flip & Batch Simulator · `R-03` Spin the Wheel Picker · `R-04` Random Name Picker & Raffle · `R-05` Team Generator & List Shuffler · `R-06` Playing Card Drawer & Shuffler · `R-07` Yes / No & Fortune Oracle · `R-08` Random Number Generator · `R-09` Lottery Number Generator · `R-10` Weighted & Gacha Simulator |
-| **H** | **Design & Generators** | 6 | `H-01` Random Color & Palette Generator · `H-02` Color Converter & Contrast · `H-03` Vector QR Code Generator · `H-04` Mock Data Generator · `H-05` Random Word, Letter & Emoji · `H-06` Random Date & Coordinates |
+| **H** | **Design & Generators** | 9 | `H-01` Random Color & Palette Generator · `H-02` Color Converter & Contrast · `H-03` Vector QR Code Generator · `H-04` Mock Data Generator · `H-05` Random Word, Letter & Emoji · `H-06` Random Date & Coordinates · `H-07` Layered CSS Box Shadow Generator · `H-08` CSS Gradient Generator & PNG Exporter · `H-09` Vector Barcode Generator (1D) |
 | **G** | **Time & Clocks** | 10 | `G-01` Unix Timestamp Converter · `G-02` Countdown Timer · `G-03` Fullscreen Clock & Flip Clock · `G-04` Pomodoro Focus Timer · `G-05` Stopwatch & Lap Timer · `G-06` World Clock & Timezone Converter · `G-07` Date Calculator & Day Counter · `G-08` Online Alarm Clock · `G-09` Interval & HIIT Timer · `G-10` Time Duration & Work Hours Calc |
-| **B** | **Crypto & Security** | 5 | `B-01` Hash Generator · `B-02` UUID & NanoID Generator · `B-03` Token & Password Generator · `B-04` JWT Decoder & Inspector · `B-05` HMAC Signature Generator |
-| **C** | **Encoders & Radix** | 3 | `C-01` Base64 Encoder & Decoder · `C-02` URL Parser & Codec · `C-03` Number Base Converter |
-| **D** | **Data & Diff** | 3 | `D-01` JSON Formatter & Minifier · `D-02` JSON ↔ YAML & CSV · `D-03` Text & Code Diff Checker |
-| **E** | **Web & Network** | 4 | `E-01` Cron Expression Explainer · `E-02` HTTP Status Reference · `E-03` Chmod Permission Calculator · `E-04` IPv4 / CIDR Subnet Calculator |
-| **F** | **Text & Regex** | 3 | `F-01` Regex Tester & Replacer · `F-02` Case Converter & Stats · `F-03` Slug & Copy Generator |
+| **B** | **Crypto & Security** | 8 | `B-01` Hash Generator · `B-02` UUID & NanoID Generator · `B-03` Token & Password Generator · `B-04` JWT Decoder & Inspector · `B-05` HMAC Signature Generator · `B-06` AES-256-GCM Text Encryptor · `B-07` Password Strength & Entropy Analyzer · `B-08` TOTP 2FA Authenticator |
+| **C** | **Encoders & Radix** | 6 | `C-01` Base64 Encoder & Decoder · `C-02` URL Parser & Codec · `C-03` Number Base Converter · `C-04` HTML Entities Encoder & Decoder · `C-05` Unicode Code Point & UTF-8 Inspector · `C-06` Multi-Language String Escape & Unescape |
+| **D** | **Data & Diff** | 7 | `D-01` JSON Formatter & Minifier · `D-02` JSON ↔ YAML & CSV · `D-03` Text & Code Diff Checker · `D-04` JSON to TS / Zod / Go / Rust / Python · `D-05` SQL Formatter & Minifier · `D-06` XML Formatter, Validator & JSON Converter · `D-07` .env & INI Config Inspector & Diff |
+| **E** | **Web & Network** | 7 | `E-01` Cron Expression Explainer · `E-02` HTTP Status Reference · `E-03` Chmod Permission Calculator · `E-04` IPv4 / CIDR Subnet Calculator · `E-05` UTM Campaign URL Builder & Parser · `E-06` SEO Meta & Open Graph Generator · `E-07` User-Agent & Device Inspector |
+| **F** | **Text & Regex** | 7 | `F-01` Regex Tester & Replacer · `F-02` Case Converter & Stats · `F-03` Slug & Copy Generator · `F-04` Markdown Live Editor & HTML Exporter · `F-05` Text Line Deduplicator, Sorter & Filter · `F-06` List Set Operations (Union/Intersect/Diff) · `F-07` Chinese RMB Financial Uppercase |
 
 ---
 

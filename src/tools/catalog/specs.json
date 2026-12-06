@@ -1430,6 +1430,66 @@
     "engineId": "random-date-coord"
   },
   {
+    "id": "css-box-shadow",
+    "code": "H-07",
+    "name": "Layered CSS Box Shadow Generator",
+    "shortName": "CSS Shadow",
+    "description": "Design smooth multi-layer CSS box-shadow elevations with inset support, presets, live preview, and CSS + Tailwind output.",
+    "category": "generators",
+    "keywords": [
+      "css",
+      "box shadow",
+      "shadow generator",
+      "elevation",
+      "tailwind shadow",
+      "ui design"
+    ],
+    "iconName": "layers",
+    "featured": true,
+    "engineId": "css-box-shadow"
+  },
+  {
+    "id": "css-gradient-generator",
+    "code": "H-08",
+    "name": "CSS Gradient Generator & PNG Exporter",
+    "shortName": "CSS Gradient",
+    "description": "Build multi-stop linear, radial, and conic CSS gradients with live angle control, curated presets, and 1920×1080 PNG export.",
+    "category": "generators",
+    "keywords": [
+      "css gradient",
+      "linear gradient",
+      "radial gradient",
+      "conic gradient",
+      "wallpaper",
+      "background"
+    ],
+    "iconName": "palette",
+    "featured": true,
+    "engineId": "css-gradient-generator"
+  },
+  {
+    "id": "barcode-generator",
+    "code": "H-09",
+    "name": "Vector Barcode Generator (1D)",
+    "shortName": "Barcode Gen",
+    "description": "Generate scannable Code 128, EAN-13, UPC-A, and Code 39 vector barcodes with automatic check digits and SVG/PNG download.",
+    "category": "generators",
+    "keywords": [
+      "barcode",
+      "code128",
+      "ean13",
+      "ean-13",
+      "upca",
+      "upc-a",
+      "code39",
+      "svg barcode",
+      "sku"
+    ],
+    "iconName": "scan-qr-code",
+    "featured": true,
+    "engineId": "barcode-generator"
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -1541,6 +1601,66 @@
     "engineId": "hmac-generator"
   },
   {
+    "id": "aes-text-cipher",
+    "code": "B-06",
+    "name": "AES-256-GCM Text Encryptor",
+    "shortName": "AES Encrypt",
+    "description": "Encrypt and decrypt sensitive text locally with AES-256-GCM authenticated encryption and PBKDF2-SHA256 key derivation.",
+    "category": "crypto",
+    "keywords": [
+      "aes",
+      "aes-gcm",
+      "encrypt",
+      "decrypt",
+      "cipher",
+      "pbkdf2",
+      "secret",
+      "privacy"
+    ],
+    "iconName": "lock",
+    "featured": true,
+    "engineId": "aes-text-cipher"
+  },
+  {
+    "id": "password-strength-audit",
+    "code": "B-07",
+    "name": "Password Strength & Entropy Analyzer",
+    "shortName": "Password Audit",
+    "description": "Measure password entropy bits, detect leaked words or keyboard walks, and estimate brute-force crack times offline.",
+    "category": "crypto",
+    "keywords": [
+      "password",
+      "strength",
+      "entropy",
+      "crack time",
+      "audit",
+      "security",
+      "zxcvbn"
+    ],
+    "iconName": "shield-alert",
+    "engineId": "password-strength-audit"
+  },
+  {
+    "id": "totp-2fa-generator",
+    "code": "B-08",
+    "name": "TOTP 2FA Authenticator",
+    "shortName": "TOTP 2FA",
+    "description": "Generate RFC 6238 6- or 8-digit 2FA verification codes from Base32 secrets or otpauth:// URIs with live countdown.",
+    "category": "crypto",
+    "keywords": [
+      "totp",
+      "2fa",
+      "otp",
+      "authenticator",
+      "mfa",
+      "rfc6238",
+      "base32",
+      "otpauth"
+    ],
+    "iconName": "key-round",
+    "engineId": "totp-2fa-generator"
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -1606,6 +1726,66 @@
       "row": 2
     },
     "engineId": "number-base"
+  },
+  {
+    "id": "html-entity-codec",
+    "code": "C-04",
+    "name": "HTML Entities Encoder & Decoder",
+    "shortName": "HTML Entities",
+    "description": "Encode or decode named, decimal, and hex HTML entities with a searchable quick-insert entity reference table.",
+    "category": "encoders",
+    "keywords": [
+      "html",
+      "entity",
+      "entities",
+      "escape",
+      "unescape",
+      "encode",
+      "decode",
+      "ampersand"
+    ],
+    "iconName": "code-2",
+    "engineId": "html-entity-codec"
+  },
+  {
+    "id": "unicode-inspector",
+    "code": "C-05",
+    "name": "Unicode Code Point & UTF-8 Inspector",
+    "shortName": "Unicode Inspect",
+    "description": "Dissect characters, emojis, and invisible zero-width spaces into U+XXXX code points, UTF-8/UTF-16 bytes, and JS escapes.",
+    "category": "encoders",
+    "keywords": [
+      "unicode",
+      "utf8",
+      "utf16",
+      "code point",
+      "grapheme",
+      "zero width",
+      "zwsp",
+      "bom",
+      "emoji"
+    ],
+    "iconName": "binary",
+    "engineId": "unicode-inspector"
+  },
+  {
+    "id": "string-escape-unescape",
+    "code": "C-06",
+    "name": "Multi-Language String Escape & Unescape",
+    "shortName": "String Escape",
+    "description": "Escape or unescape strings for JSON, JavaScript, SQL, RegExp, CSV, POSIX Shell, and XML syntaxes instantly.",
+    "category": "encoders",
+    "keywords": [
+      "escape",
+      "unescape",
+      "json string",
+      "sql escape",
+      "regex escape",
+      "shell quote",
+      "csv"
+    ],
+    "iconName": "terminal-square",
+    "engineId": "string-escape-unescape"
   },
   {
     "id": "json-formatter",
@@ -1676,6 +1856,89 @@
       "row": 3
     },
     "engineId": "text-diff"
+  },
+  {
+    "id": "json-to-code-types",
+    "code": "D-04",
+    "name": "JSON to TS / Zod / Go / Rust / Python",
+    "shortName": "JSON → Code",
+    "description": "Generate clean TypeScript interfaces, Zod schemas, Go structs, Rust serde models, or Python dataclasses from any JSON payload.",
+    "category": "data",
+    "keywords": [
+      "json to typescript",
+      "json to go",
+      "json to rust",
+      "json to zod",
+      "json to python",
+      "codegen",
+      "struct",
+      "interface"
+    ],
+    "iconName": "braces",
+    "featured": true,
+    "engineId": "json-to-code-types"
+  },
+  {
+    "id": "sql-formatter-dialect",
+    "code": "D-05",
+    "name": "SQL Formatter & Minifier",
+    "shortName": "SQL Format",
+    "description": "Beautify or minify SQL queries locally with clause indentation, CTE/JOIN alignment, and keyword case normalization.",
+    "category": "data",
+    "keywords": [
+      "sql",
+      "format",
+      "formatter",
+      "beautify",
+      "minify",
+      "postgres",
+      "mysql",
+      "sqlite",
+      "query"
+    ],
+    "iconName": "database",
+    "featured": true,
+    "engineId": "sql-formatter-dialect"
+  },
+  {
+    "id": "xml-formatter-converter",
+    "code": "D-06",
+    "name": "XML Formatter, Validator & JSON Converter",
+    "shortName": "XML / JSON",
+    "description": "Validate, pretty-print, or minify XML documents and convert bidirectionally between XML and JSON with attribute preservation.",
+    "category": "data",
+    "keywords": [
+      "xml",
+      "format",
+      "validate",
+      "xml to json",
+      "json to xml",
+      "minify",
+      "rss",
+      "sitemap"
+    ],
+    "iconName": "file-text",
+    "engineId": "xml-formatter-converter"
+  },
+  {
+    "id": "env-ini-converter",
+    "code": "D-07",
+    "name": ".env & INI Config Inspector & Diff",
+    "shortName": ".env / INI",
+    "description": "Validate .env and INI files, spot duplicate or empty keys, compare .env vs .env.example, and export JSON, YAML, or stripped templates.",
+    "category": "data",
+    "keywords": [
+      "env",
+      "dotenv",
+      "ini",
+      "config",
+      "env diff",
+      "env to json",
+      "env to yaml",
+      "environment variables"
+    ],
+    "iconName": "sliders-horizontal",
+    "engineId": "env-ini-converter"
   },
   {
     "id": "cron-explainer",
@@ -1770,6 +2033,65 @@
     "engineId": "ipv4-subnet"
   },
   {
+    "id": "utm-link-builder",
+    "code": "E-05",
+    "name": "UTM Campaign URL Builder & Parser",
+    "shortName": "UTM Builder",
+    "description": "Build clean, normalized UTM tracking links with channel presets or reverse-parse existing campaign URLs to inspect and edit.",
+    "category": "web",
+    "keywords": [
+      "utm",
+      "campaign",
+      "tracking url",
+      "google analytics",
+      "marketing",
+      "utm_source",
+      "utm_medium"
+    ],
+    "iconName": "link-2",
+    "engineId": "utm-link-builder"
+  },
+  {
+    "id": "meta-og-tags-generator",
+    "code": "E-06",
+    "name": "SEO Meta & Open Graph Generator",
+    "shortName": "SEO Meta / OG",
+    "description": "Generate SEO meta, Open Graph, and Twitter Card HTML tags with live Google SERP and social card previews.",
+    "category": "web",
+    "keywords": [
+      "seo",
+      "meta tags",
+      "open graph",
+      "og tags",
+      "twitter card",
+      "canonical",
+      "robots",
+      "head"
+    ],
+    "iconName": "layout-template",
+    "engineId": "meta-og-tags-generator"
+  },
+  {
+    "id": "user-agent-parser",
+    "code": "E-07",
+    "name": "User-Agent & Device Inspector",
+    "shortName": "UA Inspector",
+    "description": "Parse any browser or crawler User-Agent string into browser, engine, OS, device class, and inspect your live browser environment.",
+    "category": "web",
+    "keywords": [
+      "user agent",
+      "ua parser",
+      "browser info",
+      "device",
+      "viewport",
+      "dpr",
+      "bot",
+      "crawler"
+    ],
+    "iconName": "smartphone",
+    "engineId": "user-agent-parser"
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -1842,6 +2164,85 @@
       "titleOverride": "URL Slug & Lorem Ipsum Generator — Online | PaneTool",
       "indexable": true
     }
+  },
+  {
+    "id": "markdown-live-editor",
+    "code": "F-04",
+    "name": "Markdown Live Editor & HTML Exporter",
+    "shortName": "Markdown Live",
+    "description": "Split-pane Markdown editor with live GFM tables, checklists, code blocks, reading-time metrics, and .md / .html export.",
+    "category": "text",
+    "keywords": [
+      "markdown",
+      "md editor",
+      "markdown preview",
+      "markdown to html",
+      "gfm",
+      "readme",
+      "writer"
+    ],
+    "iconName": "file-text",
+    "featured": true,
+    "engineId": "markdown-live-editor"
+  },
+  {
+    "id": "text-line-tools",
+    "code": "F-05",
+    "name": "Text Line Deduplicator, Sorter & Filter",
+    "shortName": "Line Tools",
+    "description": "Deduplicate, trim, remove blanks, sort (A–Z, numeric, length), filter by keyword, and batch wrap lines with prefixes or suffixes.",
+    "category": "text",
+    "keywords": [
+      "dedupe",
+      "remove duplicates",
+      "sort lines",
+      "filter lines",
+      "trim",
+      "prefix",
+      "suffix",
+      "text cleaner"
+    ],
+    "iconName": "sliders-horizontal",
+    "featured": true,
+    "engineId": "text-line-tools"
+  },
+  {
+    "id": "list-set-operations",
+    "code": "F-06",
+    "name": "List Set Operations (Union/Intersect/Diff)",
+    "shortName": "List Compare",
+    "description": "Compare two lists line-by-line to compute intersection (A ∩ B), union (A ∪ B), A-only, B-only, and symmetric difference.",
+    "category": "text",
+    "keywords": [
+      "list compare",
+      "set operations",
+      "intersection",
+      "union",
+      "difference",
+      "diff lists",
+      "reconcile"
+    ],
+    "iconName": "columns-2",
+    "engineId": "list-set-operations"
+  },
+  {
+    "id": "chinese-rmb-uppercase",
+    "code": "F-07",
+    "name": "Chinese RMB Financial Uppercase",
+    "shortName": "RMB Uppercase",
+    "description": "Convert numeric amounts into standard Chinese bank-check and invoice financial uppercase characters (壹贰叁肆伍陆柒捌玖拾佰仟万亿).",
+    "category": "text",
+    "keywords": [
+      "rmb",
+      "chinese uppercase",
+      "financial amount",
+      "invoice",
+      "check",
+      "cny",
+      "人民币大写"
+    ],
+    "iconName": "coins",
+    "engineId": "chinese-rmb-uppercase"
   },
   {
     "id": "timestamp",

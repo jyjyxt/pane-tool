@@ -996,5 +996,264 @@
       "ヒストグラム",
       "RGB"
     ]
+  },
+  "aes-text-cipher": {
+    "name": "AES-256-GCM テキスト暗号化・復号",
+    "shortName": "AES 暗号化",
+    "description": "Web Crypto API と PBKDF2-SHA256 を用いて、機密テキストをブラウザ内でローカル AES-256-GCM 暗号化・復号します。",
+    "keywords": [
+      "aes",
+      "暗号化",
+      "復号",
+      "aes-gcm",
+      "pbkdf2",
+      "セキュリティ"
+    ]
+  },
+  "password-strength-audit": {
+    "name": "パスワード強度・エントロピー診断",
+    "shortName": "パスワード診断",
+    "description": "パスワードの実効エントロピー算出、脆弱パターン検出、4段階の総当たり解読時間を完全オフラインで診断します。",
+    "keywords": [
+      "パスワード強度",
+      "エントロピー",
+      "セキュリティ診断",
+      "解読時間"
+    ]
+  },
+  "totp-2fa-generator": {
+    "name": "TOTP 2FA ワンタイムコード生成",
+    "shortName": "TOTP 2FA",
+    "description": "Base32 シークレットまたは otpauth:// URI から RFC 6238 準拠の 6/8 桁 2FA 認証コードをローカル生成します。",
+    "keywords": [
+      "totp",
+      "2fa",
+      "二段階認証",
+      "ワンタイムパスワード",
+      "otpauth"
+    ]
+  },
+  "html-entity-codec": {
+    "name": "HTML エンティティ エンコード / デコード",
+    "shortName": "HTML エンティティ",
+    "description": "テキストと HTML 名前付き参照（&copy;）・数値文字参照（10進/16進）を相互変換。検索可能な早見表付き。",
+    "keywords": [
+      "html",
+      "エンティティ",
+      "文字実体参照",
+      "エスケープ",
+      "デコード"
+    ]
+  },
+  "unicode-inspector": {
+    "name": "Unicode コードポイント・UTF-8 解析",
+    "shortName": "Unicode 解析",
+    "description": "文字列や絵文字、不可視のゼロ幅スペースをコードポイント（U+XXXX）・UTF-8/UTF-16 バイト列へ分解し一括除去します。",
+    "keywords": [
+      "unicode",
+      "utf8",
+      "utf16",
+      "コードポイント",
+      "ゼロ幅スペース",
+      "不可視文字",
+      "絵文字"
+    ]
+  },
+  "string-escape-unescape": {
+    "name": "多言語 文字列エスケープ / アンエスケープ",
+    "shortName": "文字列エスケープ",
+    "description": "JSON・JavaScript・SQL・正規表現・CSV・Bash Shell・XML 向けに文字列を相互エスケープ変換します。",
+    "keywords": [
+      "エスケープ",
+      "アンエスケープ",
+      "json",
+      "sql",
+      "正規表現",
+      "shell",
+      "csv"
+    ]
+  },
+  "json-to-code-types": {
+    "name": "JSON → TS / Zod / Go / Rust / Python 型生成",
+    "shortName": "JSON → コード",
+    "description": "JSON から TypeScript インターフェース、Zod スキーマ、Go 構造体、Rust Serde、Python Dataclass を自動生成します。",
+    "keywords": [
+      "json",
+      "typescript",
+      "zod",
+      "go",
+      "rust",
+      "python",
+      "型生成",
+      "コード生成"
+    ]
+  },
+  "sql-formatter-dialect": {
+    "name": "SQL フォーマッタ・圧縮ツール",
+    "shortName": "SQL 整形",
+    "description": "SQL クエリをローカルで綺麗に整形・1行圧縮。CTE・JOIN・サブクエリのインデントやキーワード大文字化に対応。",
+    "keywords": [
+      "sql",
+      "整形",
+      "フォーマット",
+      "圧縮",
+      "postgresql",
+      "mysql",
+      "sqlite"
+    ]
+  },
+  "xml-formatter-converter": {
+    "name": "XML 整形・検証・JSON 相互変換",
+    "shortName": "XML / JSON",
+    "description": "XML の構文検証・整形・圧縮に加え、属性（@attr）を保持したまま XML ⇔ JSON を双方向変換します。",
+    "keywords": [
+      "xml",
+      "整形",
+      "検証",
+      "xml json 変換",
+      "rss",
+      "sitemap"
+    ]
+  },
+  "env-ini-converter": {
+    "name": ".env / INI 設定検証・比較・変換",
+    "shortName": ".env / INI",
+    "description": ".env や INI の重複キー・空値を検出し、.env.example との差分チェックや JSON / YAML 変換をローカル実行します。",
+    "keywords": [
+      "env",
+      "dotenv",
+      "ini",
+      "環境変数",
+      "差分比較",
+      "json",
+      "yaml"
+    ]
+  },
+  "utm-link-builder": {
+    "name": "UTM パラメータ生成・解析ツール",
+    "shortName": "UTM 生成",
+    "description": "GA4・マーケティング計測用の UTM 付き URL を作成。チャネル別プリセットや既存 URL からの逆解析にも対応します。",
+    "keywords": [
+      "utm",
+      "パラメータ",
+      "計測url",
+      "ga4",
+      "マーケティング",
+      "キャンペーン"
+    ]
+  },
+  "meta-og-tags-generator": {
+    "name": "SEO Meta・Open Graph タグ生成器",
+    "shortName": "SEO / OGP 生成",
+    "description": "SEO メタタグ・OGP・Twitter カード用 HTML を作成。Google 検索結果と SNS シェアカードのリアルタイムプレビュー付き。",
+    "keywords": [
+      "seo",
+      "meta",
+      "ogp",
+      "open graph",
+      "twitter card",
+      "メタタグ"
+    ]
+  },
+  "user-agent-parser": {
+    "name": "User-Agent 解析・端末情報インスペクタ",
+    "shortName": "UA 解析",
+    "description": "任意の User-Agent からブラウザ・エンジン・OS・デバイス種別・ボット判定を抽出し、現在の端末環境も表示します。",
+    "keywords": [
+      "user-agent",
+      "ua解析",
+      "ブラウザ判定",
+      "デバイス情報",
+      "クローラー"
+    ]
+  },
+  "markdown-live-editor": {
+    "name": "Markdown リアルタイムプレビュー & HTML 出力",
+    "shortName": "Markdown 編集",
+    "description": "GFM テーブル・チェックリスト・コードブロック対応の 2ペイン Markdown エディタ。HTML 変換や .md/.html 保存も可能。",
+    "keywords": [
+      "markdown",
+      "マークダウン",
+      "プレビュー",
+      "html変換",
+      "エディタ"
+    ]
+  },
+  "text-line-tools": {
+    "name": "テキスト行 重複削除・ソート・抽出",
+    "shortName": "行テキスト処理",
+    "description": "複数行テキストの重複削除・空行除去・昇降順/数値/文字数ソート・キーワード抽出・接頭辞/接尾辞一括付与を行います。",
+    "keywords": [
+      "重複削除",
+      "ソート",
+      "テキスト整形",
+      "行フィルタ",
+      "空行削除"
+    ]
+  },
+  "list-set-operations": {
+    "name": "リスト積集合・和集合・差集合比較",
+    "shortName": "リスト集合比較",
+    "description": "2つのリストを比較し、共通項目（積集合）・片方のみ（差集合）・重複統合（和集合）・対称差を瞬時に抽出します。",
+    "keywords": [
+      "リスト比較",
+      "積集合",
+      "和集合",
+      "差集合",
+      "突合",
+      "重複統合"
+    ]
+  },
+  "chinese-rmb-uppercase": {
+    "name": "中国元 (RMB) 財務大字金額変換",
+    "shortName": "人民元大字",
+    "description": "数値金額を中国の領収書・小切手・契約書で用いる正式な漢数字大字表記（壹贰叁…元角分整）へ正確に変換します。",
+    "keywords": [
+      "人民元",
+      "大字",
+      "漢数字",
+      "中国語金額",
+      "領収書",
+      "rmb"
+    ]
+  },
+  "css-box-shadow": {
+    "name": "CSS マルチレイヤー Box Shadow 生成",
+    "shortName": "CSS シャドウ",
+    "description": "複数レイヤーを重ねた滑らかな CSS box-shadow を視覚的に作成。inset 対応・プリセット付きで CSS と Tailwind を出力。",
+    "keywords": [
+      "css",
+      "box-shadow",
+      "シャドウ",
+      "影生成",
+      "tailwind",
+      "uiデザイン"
+    ]
+  },
+  "css-gradient-generator": {
+    "name": "CSS グラデーション生成・PNG 書き出し",
+    "shortName": "CSS グラデ",
+    "description": "線形・放射・円錐グラデーションを複数カラーストップで視覚的に作成。CSS コピーと 1920×1080 PNG 背景書き出しに対応。",
+    "keywords": [
+      "css",
+      "グラデーション",
+      "linear-gradient",
+      "radial-gradient",
+      "壁紙生成"
+    ]
+  },
+  "barcode-generator": {
+    "name": "1D ベクターバーコード生成器",
+    "shortName": "バーコード生成",
+    "description": "Code 128・EAN-13 (JAN)・UPC-A・Code 39 のベクターバーコードをローカル生成。チェックデジット自動計算＆SVG/PNG保存対応。",
+    "keywords": [
+      "バーコード",
+      "code128",
+      "ean13",
+      "janコード",
+      "upca",
+      "code39",
+      "svg"
+    ]
   }
 }

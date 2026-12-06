@@ -1,0 +1,332 @@
+import { ArrowLeftRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import {
+  CodeOutput,
+  ToolButton,
+  ToolField,
+  ToolInput,
+  ToolPanel,
+  ToolSelect,
+  ToolTextarea,
+} from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+const NAMED_ENCODE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+  '\u00A0': '&nbsp;',
+  '©': '&copy;',
+  '®': '&reg;',
+  '™': '&trade;',
+  '€': '&euro;',
+  '£': '&pound;',
+  '¥': '&yen;',
+  '¢': '&cent;',
+  '§': '&sect;',
+  '°': '&deg;',
+  '±': '&plusmn;',
+  '×': '&times;',
+  '÷': '&divide;',
+  '—': '&mdash;',
+  '–': '&ndash;',
+  '…': '&hellip;',
+  '←': '&larr;',
+  '→': '&rarr;',
+  '↑': '&uarr;',
+  '↓': '&darr;',
+  '≤': '&le;',
+  '≥': '&ge;',
+  '≠': '&ne;',
+  '∞': '&infin;',
+}
+
+const NAMED_DECODE_MAP: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(NAMED_ENCODE_MAP).map(([ch, ent]) => [ent, ch])),
+  '&apos;': "'",
+  '&laquo;': '«',
+  '&raquo;': '»',
+  '&bull;': '•',
+  '&middot;': '·',
+  '&lsquo;': '‘',
+  '&rsquo;': '’',
+  '&ldquo;': '“',
+  '&rdquo;': '”',
+}
+
+const REFERENCE_ENTITIES: Array<{ char: string; named: string; dec: string; hex: string; desc: string }> = [
+  { char: '&', named: '&amp;', dec: '&#38;', hex: '&#x26;', desc: 'Ampersand' },
+  { char: '<', named: '&lt;', dec: '&#60;', hex: '&#x3C;', desc: 'Less-than' },
+  { char: '>', named: '&gt;', dec: '&#62;', hex: '&#x3E;', desc: 'Greater-than' },
+  { char: '"', named: '&quot;', dec: '&#34;', hex: '&#x22;', desc: 'Double quote' },
+  { char: "'", named: '&apos;', dec: '&#39;', hex: '&#x27;', desc: 'Single quote' },
+  { char: '\u00A0', named: '&nbsp;', dec: '&#160;', hex: '&#xA0;', desc: 'Non-breaking space' },
+  { char: '©', named: '&copy;', dec: '&#169;', hex: '&#xA9;', desc: 'Copyright' },
+  { char: '®', named: '&reg;', dec: '&#174;', hex: '&#xAE;', desc: 'Registered' },
+  { char: '™', named: '&trade;', dec: '&#8482;', hex: '&#x2122;', desc: 'Trademark' },
+  { char: '€', named: '&euro;', dec: '&#8364;', hex: '&#x20AC;', desc: 'Euro' },
+  { char: '¥', named: '&yen;', dec: '&#165;', hex: '&#xA5;', desc: 'Yen / Yuan' },
+  { char: '£', named: '&pound;', dec: '&#163;', hex: '&#xA3;', desc: 'Pound' },
+  { char: '—', named: '&mdash;', dec: '&#8212;', hex: '&#x2014;', desc: 'Em dash' },
+  { char: '–', named: '&ndash;', dec: '&#8211;', hex: '&#x2013;', desc: 'En dash' },
+  { char: '…', named: '&hellip;', dec: '&#8230;', hex: '&#x2026;', desc: 'Ellipsis' },
+  { char: '×', named: '&times;', dec: '&#215;', hex: '&#xD7;', desc: 'Multiplication' },
+  { char: '÷', named: '&divide;', dec: '&#247;', hex: '&#xF7;', desc: 'Division' },
+  { char: '±', named: '&plusmn;', dec: '&#177;', hex: '&#xB1;', desc: 'Plus-minus' },
+  { char: '°', named: '&deg;', dec: '&#176;', hex: '&#xB0;', desc: 'Degree' },
+  { char: '→', named: '&rarr;', dec: '&#8594;', hex: '&#x2192;', desc: 'Right arrow' },
+  { char: '←', named: '&larr;', dec: '&#8592;', hex: '&#x2190;', desc: 'Left arrow' },
+  { char: '≤', named: '&le;', dec: '&#8804;', hex: '&#x2264;', desc: 'Less or equal' },
+  { char: '≥', named: '&ge;', dec: '&#8805;', hex: '&#x2265;', desc: 'Greater or equal' },
+  { char: '≠', named: '&ne;', dec: '&#8800;', hex: '&#x2260;', desc: 'Not equal' },
+]
+
+const COPY: Record<
+  LocaleId,
+  {
+    eyebrow: string
+    title: string
+    encodeTab: string
+    decodeTab: string
+    swap: string
+    formatLabel: string
+    fmtNamed: string
+    fmtMinimal: string
+    fmtDec: string
+    fmtHex: string
+    inputLabel: string
+    outputLabel: string
+    refEyebrow: string
+    refTitle: string
+    filterPlaceholder: string
+  }
+> = {
+  en: {
+    eyebrow: 'HTML Codec',
+    title: 'HTML Entities Encoder & Decoder',
+    encodeTab: 'Encode',
+    decodeTab: 'Decode',
+    swap: 'Swap',
+    formatLabel: 'Encoding Mode',
+    fmtNamed: 'Named + Non-ASCII (Recommended)',
+    fmtMinimal: 'HTML Syntax Minimal (& < > " \')',
+    fmtDec: 'Numeric Decimal (&#169;)',
+    fmtHex: 'Numeric Hex (&#xA9;)',
+    inputLabel: 'Input',
+    outputLabel: 'Output',
+    refEyebrow: 'Quick Reference',
+    refTitle: 'Common HTML Entities (Click to Insert)',
+    filterPlaceholder: 'Filter entities by name or symbol…',
+  },
+  'zh-CN': {
+    eyebrow: '网页实体编解码',
+    title: 'HTML 实体字符编解码与速查',
+    encodeTab: '编码',
+    decodeTab: '解码',
+    swap: '互换方向',
+    formatLabel: '编码格式',
+    fmtNamed: '命名实体 + 非 ASCII（推荐）',
+    fmtMinimal: '仅转义 HTML 语法符 (& < > " \')',
+    fmtDec: '十进制数字实体 (&#169;)',
+    fmtHex: '十六进制数字实体 (&#xA9;)',
+    inputLabel: '输入文本',
+    outputLabel: '转换结果',
+    refEyebrow: '速查表',
+    refTitle: '常用 HTML 实体（点击插入）',
+    filterPlaceholder: '按名称或符号筛选实体…',
+  },
+  ja: {
+    eyebrow: 'HTML エンティティ',
+    title: 'HTML 文字実体参照 エンコード / デコード',
+    encodeTab: 'エンコード',
+    decodeTab: 'デコード',
+    swap: '入替',
+    formatLabel: 'エンコード形式',
+    fmtNamed: '名前付き + 非ASCII（推奨）',
+    fmtMinimal: 'HTML構文文字のみ (& < > " \')',
+    fmtDec: '10進数値参照 (&#169;)',
+    fmtHex: '16進数値参照 (&#xA9;)',
+    inputLabel: '入力',
+    outputLabel: '出力',
+    refEyebrow: 'リファレンス',
+    refTitle: 'よく使う HTML エンティティ（クリックで挿入）',
+    filterPlaceholder: '名前や記号で絞り込み…',
+  },
+}
+
+type EncodeFormat = 'named' | 'minimal' | 'dec' | 'hex'
+
+function encodeHtml(str: string, format: EncodeFormat): string {
+  let out = ''
+  for (const ch of str) {
+    const cp = ch.codePointAt(0) ?? 0
+    if (format === 'minimal') {
+      if (ch === '&' || ch === '<' || ch === '>' || ch === '"' || ch === "'") {
+        out += NAMED_ENCODE_MAP[ch]
+      } else {
+        out += ch
+      }
+    } else if (format === 'named') {
+      if (NAMED_ENCODE_MAP[ch]) out += NAMED_ENCODE_MAP[ch]
+      else if (cp > 127) out += `&#${cp};`
+      else out += ch
+    } else if (format === 'dec') {
+      if (cp > 127 || '&<>"\''.includes(ch)) out += `&#${cp};`
+      else out += ch
+    } else {
+      if (cp > 127 || '&<>"\''.includes(ch)) out += `&#x${cp.toString(16).toUpperCase()};`
+      else out += ch
+    }
+  }
+  return out
+}
+
+function decodeHtml(str: string): string {
+  return str.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|([a-zA-Z]+));/g, (full, hex, dec, name) => {
+    if (hex) {
+      const cp = Number.parseInt(hex, 16)
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : full
+    }
+    if (dec) {
+      const cp = Number.parseInt(dec, 10)
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : full
+    }
+    if (name) {
+      const mapped = NAMED_DECODE_MAP[`&${name};`]
+      if (mapped) return mapped
+    }
+    return full
+  })
+}
+
+export function HtmlEntityTool() {
+  const copy = useLocalizedCopy(COPY)
+  const [mode, setMode] = useState<'encode' | 'decode'>('encode')
+  const [format, setFormat] = useState<EncodeFormat>('named')
+  const [input, setInput] = useState('<div class="card">© 2026 PaneTool — "Local & Fast" → 100%</div>')
+  const [query, setQuery] = useState('')
+
+  const output = useMemo(
+    () => (mode === 'encode' ? encodeHtml(input, format) : decodeHtml(input)),
+    [input, mode, format],
+  )
+
+  const filteredRefs = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return REFERENCE_ENTITIES
+    return REFERENCE_ENTITIES.filter(
+      (r) =>
+        r.char.includes(q) ||
+        r.named.toLowerCase().includes(q) ||
+        r.desc.toLowerCase().includes(q),
+    )
+  }, [query])
+
+  const handleSwap = () => {
+    setInput(output)
+    setMode((m) => (m === 'encode' ? 'decode' : 'encode'))
+  }
+
+  return (
+    <div className="space-y-4">
+      <ToolPanel
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolButton
+              size="sm"
+              variant={mode === 'encode' ? 'primary' : 'ghost'}
+              onClick={() => setMode('encode')}
+            >
+              {copy.encodeTab}
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={mode === 'decode' ? 'primary' : 'ghost'}
+              onClick={() => setMode('decode')}
+            >
+              {copy.decodeTab}
+            </ToolButton>
+            <ToolButton size="sm" variant="secondary" onClick={handleSwap}>
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span>{copy.swap}</span>
+            </ToolButton>
+          </div>
+        }
+      >
+        {mode === 'encode' && (
+          <div className="mb-4 max-w-sm">
+            <ToolField label={copy.formatLabel}>
+              <ToolSelect
+                value={format}
+                onChange={(e) => setFormat(e.target.value as EncodeFormat)}
+              >
+                <option value="named">{copy.fmtNamed}</option>
+                <option value="minimal">{copy.fmtMinimal}</option>
+                <option value="dec">{copy.fmtDec}</option>
+                <option value="hex">{copy.fmtHex}</option>
+              </ToolSelect>
+            </ToolField>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <ToolField label={copy.inputLabel}>
+            <ToolTextarea
+              rows={7}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+            />
+          </ToolField>
+          <ToolField label={copy.outputLabel}>
+            <CodeOutput value={output} className="min-h-[172px]" />
+          </ToolField>
+        </div>
+      </ToolPanel>
+
+      <ToolPanel
+        eyebrow={copy.refEyebrow}
+        title={copy.refTitle}
+        actions={
+          <ToolInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={copy.filterPlaceholder}
+            className="w-52 py-1 text-xs"
+          />
+        }
+      >
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          {filteredRefs.map((item) => (
+            <button
+              key={item.named}
+              type="button"
+              onClick={() =>
+                setInput((prev) => prev + (mode === 'encode' ? item.char : item.named))
+              }
+              className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5 text-left transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <div className="flex items-baseline justify-between">
+                <span className="text-lg font-bold text-[var(--pt-ink)]">
+                  {item.char === '\u00A0' ? 'NBSP' : item.char}
+                </span>
+                <span className="pt-mono text-[10px] text-[var(--pt-accent)]">{item.named}</span>
+              </div>
+              <div className="pt-mono mt-1 text-[10px] text-[var(--pt-ink-muted)]">
+                {item.dec} · {item.hex}
+              </div>
+              <div className="mt-0.5 truncate text-[10px] text-[var(--pt-ink-muted)]">
+                {item.desc}
+              </div>
+            </button>
+          ))}
+        </div>
+      </ToolPanel>
+    </div>
+  )
+}

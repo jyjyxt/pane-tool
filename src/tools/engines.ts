@@ -29,17 +29,29 @@ function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof 
  * the same engine while passing distinct serializable `engineConfig` presets.
  */
 export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
+  'aes-text-cipher': lazyEngine(() => import('./impl/AesTextCipherTool'), 'AesTextCipherTool'),
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
+  'barcode-generator': lazyEngine(
+    () => import('./impl/BarcodeGeneratorTool'),
+    'BarcodeGeneratorTool',
+  ),
   base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
   'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
+  'chinese-rmb-uppercase': lazyEngine(
+    () => import('./impl/ChineseRmbTool'),
+    'ChineseRmbTool',
+  ),
   'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
   'coin-flip': lazyEngine(() => import('./impl/CoinFlipTool'), 'CoinFlipTool'),
   'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
   'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
+  'css-box-shadow': lazyEngine(() => import('./impl/CssBoxShadowTool'), 'CssBoxShadowTool'),
+  'css-gradient-generator': lazyEngine(() => import('./impl/CssGradientTool'), 'CssGradientTool'),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
+  'env-ini-converter': lazyEngine(() => import('./impl/EnvIniTool'), 'EnvIniTool'),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
   'formula-calculator': lazyEngine(
     () => import('./impl/FormulaCalculatorTool'),
@@ -49,6 +61,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
   'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
   'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
+  'html-entity-codec': lazyEngine(() => import('./impl/HtmlEntityTool'), 'HtmlEntityTool'),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
   'image-annotator': lazyEngine(() => import('./impl/ImageAnnotatorTool'), 'ImageAnnotatorTool'),
   'image-ascii': lazyEngine(() => import('./impl/ImageAsciiTool'), 'ImageAsciiTool'),
@@ -86,12 +99,29 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'interval-timer': lazyEngine(() => import('./impl/IntervalTimerTool'), 'IntervalTimerTool'),
   'ipv4-subnet': lazyEngine(() => import('./impl/Ipv4SubnetTool'), 'Ipv4SubnetTool'),
   'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
+  'json-to-code-types': lazyEngine(() => import('./impl/JsonToCodeTool'), 'JsonToCodeTool'),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
+  'list-set-operations': lazyEngine(
+    () => import('./impl/ListSetOperationsTool'),
+    'ListSetOperationsTool',
+  ),
   'lottery-generator': lazyEngine(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool'),
+  'markdown-live-editor': lazyEngine(
+    () => import('./impl/MarkdownEditorTool'),
+    'MarkdownEditorTool',
+  ),
+  'meta-og-tags-generator': lazyEngine(
+    () => import('./impl/MetaOgGeneratorTool'),
+    'MetaOgGeneratorTool',
+  ),
   'mock-data-generator': lazyEngine(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool'),
   'number-base': lazyEngine(() => import('./impl/NumberBaseTool'), 'NumberBaseTool'),
   'password-generator': lazyEngine(() => import('./impl/PasswordGenerator'), 'PasswordGenerator'),
+  'password-strength-audit': lazyEngine(
+    () => import('./impl/PasswordStrengthTool'),
+    'PasswordStrengthTool',
+  ),
   'pomodoro-timer': lazyEngine(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool'),
   'qr-code': lazyEngine(() => import('./impl/QrCodeTool'), 'QrCodeTool'),
   'random-date-coord': lazyEngine(() => import('./impl/RandomDateCoordTool'), 'RandomDateCoordTool'),
@@ -102,15 +132,37 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'regex-tester': lazyEngine(() => import('./impl/RegexTester'), 'RegexTester'),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
+  'sql-formatter-dialect': lazyEngine(
+    () => import('./impl/SqlFormatterTool'),
+    'SqlFormatterTool',
+  ),
   stopwatch: lazyEngine(() => import('./impl/StopwatchTool'), 'StopwatchTool'),
+  'string-escape-unescape': lazyEngine(
+    () => import('./impl/StringEscapeTool'),
+    'StringEscapeTool',
+  ),
   'team-shuffler': lazyEngine(() => import('./impl/TeamShufflerTool'), 'TeamShufflerTool'),
+  'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
+  'totp-2fa-generator': lazyEngine(
+    () => import('./impl/TotpGeneratorTool'),
+    'TotpGeneratorTool',
+  ),
+  'unicode-inspector': lazyEngine(
+    () => import('./impl/UnicodeInspectorTool'),
+    'UnicodeInspectorTool',
+  ),
   'unit-converter': lazyEngine(
     () => import('./impl/UnitConverterTool'),
     'UnitConverterTool',
   ),
   'url-parser': lazyEngine(() => import('./impl/UrlTool'), 'UrlTool'),
+  'user-agent-parser': lazyEngine(
+    () => import('./impl/UserAgentParserTool'),
+    'UserAgentParserTool',
+  ),
+  'utm-link-builder': lazyEngine(() => import('./impl/UtmBuilderTool'), 'UtmBuilderTool'),
   'uuid-generator': lazyEngine(() => import('./impl/UuidGenerator'), 'UuidGenerator'),
   'video-compressor': lazyEngine(() => import('./impl/VideoCompressorTool'), 'VideoCompressorTool'),
   'video-converter': lazyEngine(() => import('./impl/VideoConverterTool'), 'VideoConverterTool'),
@@ -123,6 +175,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'video-transform': lazyEngine(() => import('./impl/VideoTransformTool'), 'VideoTransformTool'),
   'video-trimmer': lazyEngine(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool'),
   'world-clock': lazyEngine(() => import('./impl/WorldClockTool'), 'WorldClockTool'),
+  'xml-formatter-converter': lazyEngine(
+    () => import('./impl/XmlFormatterTool'),
+    'XmlFormatterTool',
+  ),
   'yes-no-oracle': lazyEngine(() => import('./impl/YesNoOracleTool'), 'YesNoOracleTool'),
 }
 

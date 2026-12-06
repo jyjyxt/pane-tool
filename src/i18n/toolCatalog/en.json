@@ -433,5 +433,105 @@
     "name": "Color Blindness Simulator & Histogram",
     "shortName": "Vision & Hist",
     "description": "Audit UI screenshots and photos for Protanopia, Deuteranopia, Tritanopia, and Achromatopsia alongside an interactive RGB & Luminance histogram."
+  },
+  "aes-text-cipher": {
+    "name": "AES-256-GCM Text Encryptor",
+    "shortName": "AES Encrypt",
+    "description": "Encrypt and decrypt sensitive text locally with AES-256-GCM authenticated encryption and PBKDF2-SHA256 key derivation."
+  },
+  "password-strength-audit": {
+    "name": "Password Strength & Entropy Analyzer",
+    "shortName": "Password Audit",
+    "description": "Measure password entropy bits, detect leaked words or keyboard walks, and estimate brute-force crack times offline."
+  },
+  "totp-2fa-generator": {
+    "name": "TOTP 2FA Authenticator",
+    "shortName": "TOTP 2FA",
+    "description": "Generate RFC 6238 6- or 8-digit 2FA verification codes from Base32 secrets or otpauth:// URIs with live countdown."
+  },
+  "html-entity-codec": {
+    "name": "HTML Entities Encoder & Decoder",
+    "shortName": "HTML Entities",
+    "description": "Encode or decode named, decimal, and hex HTML entities with a searchable quick-insert entity reference table."
+  },
+  "unicode-inspector": {
+    "name": "Unicode Code Point & UTF-8 Inspector",
+    "shortName": "Unicode Inspect",
+    "description": "Dissect characters, emojis, and invisible zero-width spaces into U+XXXX code points, UTF-8/UTF-16 bytes, and JS escapes."
+  },
+  "string-escape-unescape": {
+    "name": "Multi-Language String Escape & Unescape",
+    "shortName": "String Escape",
+    "description": "Escape or unescape strings for JSON, JavaScript, SQL, RegExp, CSV, POSIX Shell, and XML syntaxes instantly."
+  },
+  "json-to-code-types": {
+    "name": "JSON to TS / Zod / Go / Rust / Python",
+    "shortName": "JSON → Code",
+    "description": "Generate clean TypeScript interfaces, Zod schemas, Go structs, Rust serde models, or Python dataclasses from any JSON payload."
+  },
+  "sql-formatter-dialect": {
+    "name": "SQL Formatter & Minifier",
+    "shortName": "SQL Format",
+    "description": "Beautify or minify SQL queries locally with clause indentation, CTE/JOIN alignment, and keyword case normalization."
+  },
+  "xml-formatter-converter": {
+    "name": "XML Formatter, Validator & JSON Converter",
+    "shortName": "XML / JSON",
+    "description": "Validate, pretty-print, or minify XML documents and convert bidirectionally between XML and JSON with attribute preservation."
+  },
+  "env-ini-converter": {
+    "name": ".env & INI Config Inspector & Diff",
+    "shortName": ".env / INI",
+    "description": "Validate .env and INI files, spot duplicate or empty keys, compare .env vs .env.example, and export JSON, YAML, or stripped templates."
+  },
+  "utm-link-builder": {
+    "name": "UTM Campaign URL Builder & Parser",
+    "shortName": "UTM Builder",
+    "description": "Build clean, normalized UTM tracking links with channel presets or reverse-parse existing campaign URLs to inspect and edit."
+  },
+  "meta-og-tags-generator": {
+    "name": "SEO Meta & Open Graph Generator",
+    "shortName": "SEO Meta / OG",
+    "description": "Generate SEO meta, Open Graph, and Twitter Card HTML tags with live Google SERP and social card previews."
+  },
+  "user-agent-parser": {
+    "name": "User-Agent & Device Inspector",
+    "shortName": "UA Inspector",
+    "description": "Parse any browser or crawler User-Agent string into browser, engine, OS, device class, and inspect your live browser environment."
+  },
+  "markdown-live-editor": {
+    "name": "Markdown Live Editor & HTML Exporter",
+    "shortName": "Markdown Live",
+    "description": "Split-pane Markdown editor with live GFM tables, checklists, code blocks, reading-time metrics, and .md / .html export."
+  },
+  "text-line-tools": {
+    "name": "Text Line Deduplicator, Sorter & Filter",
+    "shortName": "Line Tools",
+    "description": "Deduplicate, trim, remove blanks, sort (A–Z, numeric, length), filter by keyword, and batch wrap lines with prefixes or suffixes."
+  },
+  "list-set-operations": {
+    "name": "List Set Operations (Union/Intersect/Diff)",
+    "shortName": "List Compare",
+    "description": "Compare two lists line-by-line to compute intersection (A ∩ B), union (A ∪ B), A-only, B-only, and symmetric difference."
+  },
+  "chinese-rmb-uppercase": {
+    "name": "Chinese RMB Financial Uppercase",
+    "shortName": "RMB Uppercase",
+    "description": "Convert numeric amounts into standard Chinese bank-check and invoice financial uppercase characters (壹贰叁肆伍陆柒捌玖拾佰仟万亿)."
+  },
+  "css-box-shadow": {
+    "name": "Layered CSS Box Shadow Generator",
+    "shortName": "CSS Shadow",
+    "description": "Design smooth multi-layer CSS box-shadow elevations with inset support, presets, live preview, and CSS + Tailwind output."
+  },
+  "css-gradient-generator": {
+    "name": "CSS Gradient Generator & PNG Exporter",
+    "shortName": "CSS Gradient",
+    "description": "Build multi-stop linear, radial, and conic CSS gradients with live angle control, curated presets, and 1920×1080 PNG export."
+  },
+  "barcode-generator": {
+    "name": "Vector Barcode Generator (1D)",
+    "shortName": "Barcode Gen",
+    "description": "Generate scannable Code 128, EAN-13, UPC-A, and Code 39 vector barcodes with automatic check digits and SVG/PNG download."
   }
 }
