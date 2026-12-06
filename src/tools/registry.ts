@@ -1,10 +1,13 @@
 import {
+  Activity,
+  AlarmClock,
   AppWindow,
   ArrowLeftRight,
   Binary,
   Braces,
   Calculator,
   CalendarClock,
+  CalendarDays,
   CaseSensitive,
   Clock,
   Crop,
@@ -13,8 +16,11 @@ import {
   FileSpreadsheet,
   Film,
   Fingerprint,
+  Flame,
   Gauge,
+  Globe2,
   Hash,
+  Hourglass,
   ImageDown,
   Images,
   Info,
@@ -22,6 +28,7 @@ import {
   Link2,
   Lock,
   Maximize2,
+  Monitor,
   Music,
   Network,
   Palette,
@@ -35,6 +42,8 @@ import {
   Sparkles,
   Stamp,
   TerminalSquare,
+  Timer,
+  Watch,
 } from 'lucide-react'
 import { lazy } from 'react'
 import type { ComponentType } from 'react'
@@ -50,12 +59,16 @@ function lazyTool<TModule extends Record<string, unknown>, TKey extends keyof TM
   })
 }
 
+const AlarmClockTool = lazyTool(() => import('./impl/AlarmClockTool'), 'AlarmClockTool')
 const Base64Tool = lazyTool(() => import('./impl/Base64Tool'), 'Base64Tool')
 const CaseConverter = lazyTool(() => import('./impl/CaseConverter'), 'CaseConverter')
 const ChmodCalculator = lazyTool(() => import('./impl/ChmodCalculator'), 'ChmodCalculator')
 const ColorConverter = lazyTool(() => import('./impl/ColorConverter'), 'ColorConverter')
+const CountdownTimerTool = lazyTool(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool')
 const CronExplainer = lazyTool(() => import('./impl/CronExplainer'), 'CronExplainer')
+const DateCalculatorTool = lazyTool(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool')
 const DiffChecker = lazyTool(() => import('./impl/DiffChecker'), 'DiffChecker')
+const FullscreenClockTool = lazyTool(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool')
 const HashGenerator = lazyTool(() => import('./impl/HashGenerator'), 'HashGenerator')
 const HmacGenerator = lazyTool(() => import('./impl/HmacGenerator'), 'HmacGenerator')
 const HttpStatusTool = lazyTool(() => import('./impl/HttpStatusTool'), 'HttpStatusTool')
@@ -69,15 +82,19 @@ const ImagePaletteTool = lazyTool(() => import('./impl/ImagePaletteTool'), 'Imag
 const ImageResizerTool = lazyTool(() => import('./impl/ImageResizerTool'), 'ImageResizerTool')
 const ImageTransformTool = lazyTool(() => import('./impl/ImageTransformTool'), 'ImageTransformTool')
 const ImageWatermarkTool = lazyTool(() => import('./impl/ImageWatermarkTool'), 'ImageWatermarkTool')
+const IntervalTimerTool = lazyTool(() => import('./impl/IntervalTimerTool'), 'IntervalTimerTool')
 const Ipv4SubnetTool = lazyTool(() => import('./impl/Ipv4SubnetTool'), 'Ipv4SubnetTool')
 const JsonFormatter = lazyTool(() => import('./impl/JsonFormatter'), 'JsonFormatter')
 const JsonYamlCsvTool = lazyTool(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool')
 const JwtDecoder = lazyTool(() => import('./impl/JwtDecoder'), 'JwtDecoder')
 const NumberBaseTool = lazyTool(() => import('./impl/NumberBaseTool'), 'NumberBaseTool')
 const PasswordGenerator = lazyTool(() => import('./impl/PasswordGenerator'), 'PasswordGenerator')
+const PomodoroTimerTool = lazyTool(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool')
 const QrCodeTool = lazyTool(() => import('./impl/QrCodeTool'), 'QrCodeTool')
 const RegexTester = lazyTool(() => import('./impl/RegexTester'), 'RegexTester')
 const SlugLoremTool = lazyTool(() => import('./impl/SlugLoremTool'), 'SlugLoremTool')
+const StopwatchTool = lazyTool(() => import('./impl/StopwatchTool'), 'StopwatchTool')
+const TimeDurationTool = lazyTool(() => import('./impl/TimeDurationTool'), 'TimeDurationTool')
 const TimestampTool = lazyTool(() => import('./impl/TimestampTool'), 'TimestampTool')
 const UrlTool = lazyTool(() => import('./impl/UrlTool'), 'UrlTool')
 const UuidGenerator = lazyTool(() => import('./impl/UuidGenerator'), 'UuidGenerator')
@@ -91,6 +108,7 @@ const VideoToFramesTool = lazyTool(() => import('./impl/VideoToFramesTool'), 'Vi
 const VideoToGifTool = lazyTool(() => import('./impl/VideoToGifTool'), 'VideoToGifTool')
 const VideoTransformTool = lazyTool(() => import('./impl/VideoTransformTool'), 'VideoTransformTool')
 const VideoTrimmerTool = lazyTool(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool')
+const WorldClockTool = lazyTool(() => import('./impl/WorldClockTool'), 'WorldClockTool')
 
 export const TOOLS: readonly ToolDefinition[] = [
   // Hall A — Images & Graphics
@@ -627,6 +645,125 @@ export const TOOLS: readonly ToolDefinition[] = [
     icon: QrCode,
     hallCoord: { col: 6, row: 5 },
     component: QrCodeTool,
+  },
+  {
+    id: 'countdown-timer',
+    code: 'G-03',
+    name: 'Countdown Timer',
+    shortName: 'Countdown',
+    description:
+      'Run one or multiple countdown timers with presets, synthesized alert chimes, tab sync, and fullscreen display.',
+    category: 'time',
+    keywords: ['timer', 'countdown', 'egg timer', 'alert', 'minutes', 'fullscreen', 'multi timer'],
+    icon: Timer,
+    hallCoord: { col: 0, row: 5 },
+    featured: true,
+    component: CountdownTimerTool,
+  },
+  {
+    id: 'fullscreen-clock',
+    code: 'G-04',
+    name: 'Fullscreen Clock & Flip Clock',
+    shortName: 'Fullscreen Clock',
+    description:
+      'Distraction-free fullscreen flip, digital, editorial, and analog clock with Wake Lock and theme styling.',
+    category: 'time',
+    keywords: ['clock', 'fullscreen clock', 'flip clock', 'digital clock', 'analog', 'desk clock', 'screen'],
+    icon: Monitor,
+    hallCoord: { col: 1, row: 5 },
+    featured: true,
+    component: FullscreenClockTool,
+  },
+  {
+    id: 'pomodoro-timer',
+    code: 'G-05',
+    name: 'Pomodoro Focus Timer',
+    shortName: 'Pomodoro',
+    description:
+      'Structured 25/5 focus sessions with custom intervals, local ambient noise, task queue, and daily stats.',
+    category: 'time',
+    keywords: ['pomodoro', 'focus', 'study timer', 'productivity', 'white noise', 'deep work'],
+    icon: Flame,
+    hallCoord: { col: 2, row: 5 },
+    component: PomodoroTimerTool,
+  },
+  {
+    id: 'stopwatch',
+    code: 'G-06',
+    name: 'Stopwatch & Lap Timer',
+    shortName: 'Stopwatch',
+    description:
+      'Millisecond-precision online stopwatch with split laps, fastest/slowest highlights, fullscreen mode, and CSV export.',
+    category: 'time',
+    keywords: ['stopwatch', 'chronograph', 'lap', 'split', 'millisecond', 'csv'],
+    icon: Watch,
+    hallCoord: { col: 3, row: 5 },
+    component: StopwatchTool,
+  },
+  {
+    id: 'world-clock',
+    code: 'G-07',
+    name: 'World Clock & Timezone Converter',
+    shortName: 'World Clock',
+    description:
+      'Compare live city clocks and slide through 24 hours to plan global meetings with automatic DST handling.',
+    category: 'time',
+    keywords: ['world clock', 'timezone', 'time zone', 'meeting planner', 'dst', 'utc', 'cities'],
+    icon: Globe2,
+    hallCoord: { col: 4, row: 5 },
+    component: WorldClockTool,
+  },
+  {
+    id: 'date-calculator',
+    code: 'G-08',
+    name: 'Date Calculator & Day Counter',
+    shortName: 'Date Calc',
+    description:
+      'Count calendar and working days between dates, add or subtract periods, and track saved event countdowns.',
+    category: 'time',
+    keywords: ['date calculator', 'days between', 'working days', 'business days', 'countdown days', 'calendar'],
+    icon: CalendarDays,
+    hallCoord: { col: 7, row: 5 },
+    component: DateCalculatorTool,
+  },
+  {
+    id: 'alarm-clock',
+    code: 'G-09',
+    name: 'Online Alarm Clock',
+    shortName: 'Alarm Clock',
+    description:
+      'Schedule browser alarms with custom labels, synthesized ringtones, weekday repeats, snooze, and notifications.',
+    category: 'time',
+    keywords: ['alarm', 'alarm clock', 'wake up', 'reminder', 'snooze', 'bell'],
+    icon: AlarmClock,
+    hallCoord: { col: 0, row: 4 },
+    component: AlarmClockTool,
+  },
+  {
+    id: 'interval-timer',
+    code: 'G-10',
+    name: 'Interval & HIIT Timer',
+    shortName: 'Interval / HIIT',
+    description:
+      'Tabata, HIIT, EMOM, and custom work/rest interval timer with 3-2-1 audio cues and fullscreen display.',
+    category: 'time',
+    keywords: ['interval', 'hiit', 'tabata', 'emom', 'workout', 'exercise', 'rounds'],
+    icon: Activity,
+    hallCoord: { col: 5, row: 4 },
+    component: IntervalTimerTool,
+  },
+  {
+    id: 'time-duration',
+    code: 'G-11',
+    name: 'Time Duration & Work Hours Calc',
+    shortName: 'Time Duration',
+    description:
+      'Add or subtract multiple HH:MM:SS durations and calculate weekly work hours with break deductions and pay.',
+    category: 'time',
+    keywords: ['time calculator', 'duration', 'work hours', 'timesheet', 'hours', 'minutes', 'add time'],
+    icon: Hourglass,
+    hallCoord: { col: 6, row: 4 },
+    component: TimeDurationTool,
   },
 ] as const
 

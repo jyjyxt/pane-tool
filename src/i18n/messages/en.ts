@@ -201,7 +201,8 @@ export const EN_MESSAGES: Messages = {
     time: {
       name: 'Time & Media',
       shortName: 'Time',
-      description: 'Unix timestamps, ISO dates, timezone previews, and vector QR codes.',
+      description:
+        'Countdown timers, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarms, date & duration math, timestamps, and SVG QR codes.',
     },
     images: {
       name: 'Images & Graphics',
@@ -440,6 +441,60 @@ export const EN_MESSAGES: Messages = {
       shortName: 'Video Info & Grid',
       description:
         'Inspect codecs, bitrate, FPS, color space, and audio streams, plus generate downloadable thumbnail contact sheets.',
+    },
+    'countdown-timer': {
+      name: 'Countdown Timer',
+      shortName: 'Countdown',
+      description:
+        'Run one or multiple countdown timers with presets, synthesized alert chimes, tab sync, and fullscreen display.',
+    },
+    'fullscreen-clock': {
+      name: 'Fullscreen Clock & Flip Clock',
+      shortName: 'Fullscreen Clock',
+      description:
+        'Distraction-free fullscreen flip, digital, editorial, and analog clock with Wake Lock and theme styling.',
+    },
+    'pomodoro-timer': {
+      name: 'Pomodoro Focus Timer',
+      shortName: 'Pomodoro',
+      description:
+        'Structured 25/5 focus sessions with custom intervals, local ambient noise, task queue, and daily stats.',
+    },
+    stopwatch: {
+      name: 'Stopwatch & Lap Timer',
+      shortName: 'Stopwatch',
+      description:
+        'Millisecond-precision online stopwatch with split laps, fastest/slowest highlights, fullscreen mode, and CSV export.',
+    },
+    'world-clock': {
+      name: 'World Clock & Timezone Converter',
+      shortName: 'World Clock',
+      description:
+        'Compare live city clocks and slide through 24 hours to plan global meetings with automatic DST handling.',
+    },
+    'date-calculator': {
+      name: 'Date Calculator & Day Counter',
+      shortName: 'Date Calc',
+      description:
+        'Count calendar and working days between dates, add or subtract periods, and track saved event countdowns.',
+    },
+    'alarm-clock': {
+      name: 'Online Alarm Clock',
+      shortName: 'Alarm Clock',
+      description:
+        'Schedule browser alarms with custom labels, synthesized ringtones, weekday repeats, snooze, and notifications.',
+    },
+    'interval-timer': {
+      name: 'Interval & HIIT Timer',
+      shortName: 'Interval / HIIT',
+      description:
+        'Tabata, HIIT, EMOM, and custom work/rest interval timer with 3-2-1 audio cues and fullscreen display.',
+    },
+    'time-duration': {
+      name: 'Time Duration & Work Hours Calc',
+      shortName: 'Time Duration',
+      description:
+        'Add or subtract multiple HH:MM:SS durations and calculate weekly work hours with break deductions and pay.',
     },
   },
 }

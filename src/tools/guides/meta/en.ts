@@ -159,23 +159,23 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "Bidirectional Unix timestamp conversion across seconds, milliseconds, ISO 8601, and timezones, plus vector SVG QR code generation.",
+      summary: "Eleven browser-native time and media utilities covering countdown timers, fullscreen flip clock, Pomodoro focus, stopwatch, world clock, alarms, HIIT intervals, date & work-hours calculators, Unix timestamps, and SVG QR codes.",
       specs: [
         {
-          label: "Timestamps",
-          value: "Unix seconds, milliseconds, ISO 8601, UTC & local",
+          label: "Timers & Clocks",
+          value: "Countdown, fullscreen flip/analog clock, Pomodoro, stopwatch, HIIT, alarms",
         },
         {
-          label: "QR Export",
-          value: "Scalable SVG & PNG with custom ink/paper colors",
+          label: "Date & Zones",
+          value: "World clock 24h slider, date diff/business days, duration & shift math",
         },
         {
-          label: "Precision",
-          value: "Live system clock + instant bidirectional parsing",
+          label: "Audio & Display",
+          value: "Offline Web Audio chimes/ambient noise, Fullscreen API & Wake Lock",
         },
         {
           label: "Privacy",
-          value: "Generated locally with no tracking redirects",
+          value: "100% client-side with localStorage persistence and zero tracking",
         },
       ],
     },

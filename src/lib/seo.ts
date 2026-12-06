@@ -23,7 +23,7 @@ export function buildCanonicalUrl(path: string): string {
 export const DEFAULT_SEO: PageSeoMeta = {
   title: 'PaneTool — Free Online Image, Video & Developer Tools',
   description:
-    'Free local-first online toolbox for image and video conversion, compression, JSON, Base64, regex, and 40+ tools. 100% in your browser with zero uploads.',
+    'Free local-first online toolbox for image and video conversion, timers, fullscreen clock, JSON, Base64, regex, and 50 tools. 100% in your browser with zero uploads.',
   canonicalPath: '/',
 }
 
@@ -80,9 +80,9 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
       'Test regular expressions with capture groups, convert camelCase/snake_case/kebab-case with byte stats, and generate URL slugs or placeholder copy.',
   },
   time: {
-    title: `Timestamp Converter & SVG QR Code Generator | ${SITE_NAME}`,
+    title: `Online Timers, Fullscreen Clock & Time Tools | ${SITE_NAME}`,
     description:
-      'Convert Unix epoch timestamps between seconds, milliseconds, ISO 8601, and local timezones, and generate crisp downloadable SVG QR codes locally.',
+      'Free online countdown timer, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarm clock, HIIT interval timer, date & duration calculators, timestamps, and SVG QR codes.',
   },
 }
 

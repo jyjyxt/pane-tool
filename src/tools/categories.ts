@@ -81,7 +81,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     shortName: 'Time',
     kanji: '时',
     hallZone: 'G',
-    description: 'Unix timestamps, ISO dates, timezone previews, and vector QR codes.',
+    description:
+      'Countdown timers, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarms, date & duration math, timestamps, and SVG QR codes.',
     icon: Clock,
   },
 ] as const

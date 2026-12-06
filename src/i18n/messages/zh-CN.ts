@@ -194,7 +194,7 @@ export const ZH_CN_MESSAGES: Messages = {
     time: {
       name: '时间与媒体',
       shortName: '时间媒体',
-      description: 'Unix 时间戳、ISO 日期时区转换与矢量 SVG 二维码生成。',
+      description: '倒计时、全屏翻页时钟、番茄钟、秒表、世界时钟、闹钟、日期与工时计算、时间戳及矢量二维码。',
     },
     images: {
       name: '图像工坊',
@@ -453,6 +453,60 @@ export const ZH_CN_MESSAGES: Messages = {
       shortName: '视频信息/拼图',
       description: '深度解析视频编码、码率、帧率、色彩空间与音轨参数，并一键生成带时间戳的网格缩略图（Contact Sheet）。',
       keywords: ['视频信息', '元数据', '编码检测', '帧率', '缩略图', '雪碧图', '拼图'],
+    },
+    'countdown-timer': {
+      name: '倒计时 / 定时器',
+      shortName: '倒计时',
+      description: '支持快捷预设、自定义时分秒与多组并行计时，内置本地提示音、标签页标题同步与一键全屏防熄屏。',
+      keywords: ['倒计时', '定时器', '计时器', '定时提醒', '会议计时', '多组计时', '全屏倒计时'],
+    },
+    'fullscreen-clock': {
+      name: '全屏时钟与翻页时钟',
+      shortName: '全屏时钟',
+      description: '支持翻页、数字等宽、主题衬线与模拟指针四种表盘风格，防熄屏全屏显示并适配三套视觉主题。',
+      keywords: ['全屏时钟', '全屏时间', '翻页时钟', '桌面时钟', '大屏时钟', '电子表', '自习时钟'],
+    },
+    'pomodoro-timer': {
+      name: '番茄钟 / 专注计时器',
+      shortName: '番茄钟',
+      description: '经典 25/5 专注工作法，支持自定义专注/短休/长休周期、本地白噪音、任务清单与今日专注统计。',
+      keywords: ['番茄钟', '专注', '学习计时', '白噪音', '番茄工作法', '自习'],
+    },
+    stopwatch: {
+      name: '秒表与计圈器',
+      shortName: '秒表计圈',
+      description: '毫秒级高精度在线秒表，支持多圈分段记录、最快/最慢圈自动高亮、全屏展示与 CSV 导出。',
+      keywords: ['秒表', '计圈', '计时', '毫秒', '分段计时', '运动计时'],
+    },
+    'world-clock': {
+      name: '世界时钟与时区换算',
+      shortName: '世界时钟',
+      description: '多城市实时时钟对照与 24 小时会议时间滑块，自动处理夏令时并一键复制多时区会议时间。',
+      keywords: ['世界时钟', '时区', '时差', '跨国会议', '夏令时', '全球时间'],
+    },
+    'date-calculator': {
+      name: '日期计算器与倒数日',
+      shortName: '日期计算',
+      description: '计算两个日期相差的自然日与工作日、推算 N 天/月/年前后日期，并在本地保存重要倒数日卡片。',
+      keywords: ['日期计算器', '天数计算', '工作日', '倒数日', '纪念日', '日历推算'],
+    },
+    'alarm-clock': {
+      name: '在线闹钟',
+      shortName: '在线闹钟',
+      description: '网页端定点定时提醒，支持多组闹钟、按星期重复、本地合成铃声试听、稍后小睡与桌面通知。',
+      keywords: ['闹钟', '在线闹钟', '定时提醒', '定点响铃', '午休闹钟', '会议提醒'],
+    },
+    'interval-timer': {
+      name: '间歇 / HIIT 计时器',
+      shortName: '间歇计时',
+      description: '内置 Tabata、HIIT、EMOM 与呼吸训练模板，支持热身/发力/休息/多组循环及 3-2-1 语音滴声提示。',
+      keywords: ['间歇计时', 'hiit', 'tabata', '健身计时', '循环计时', '拉伸计时'],
+    },
+    'time-duration': {
+      name: '时长累加与工时计算器',
+      shortName: '时长与工时',
+      description: '多段 HH:MM:SS 时长加减汇总，以及支持跨零点夜班、午休扣除与时薪预估的考勤工时计算器。',
+      keywords: ['时间计算', '时长累加', '工时计算', '考勤', '上下班', '时间加减'],
     },
   },
 }
