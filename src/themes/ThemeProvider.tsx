@@ -26,6 +26,26 @@ interface ThemeContextValue {
   hydrated: boolean
 }
 
+const THEME_FONT_URLS: Record<ThemeId, string> = {
+  ukiyoe:
+    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap',
+  doujin:
+    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap',
+  'ansi-bbs':
+    'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap',
+}
+
+function ensureThemeFontsLoaded(themeId: ThemeId) {
+  if (typeof document === 'undefined') return
+  const attr = `data-pt-theme-font-${themeId}`
+  if (document.querySelector(`link[${attr}="true"]`)) return
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = THEME_FONT_URLS[themeId]
+  link.setAttribute(attr, 'true')
+  document.head.appendChild(link)
+}
+
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function getSystemColorMode(): ResolvedColorMode {
@@ -136,6 +156,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated) return
     applyColorModeToDocument(resolvedColorMode)
   }, [resolvedColorMode, hydrated])
+
+  useEffect(() => {
+    if (!hydrated) return
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => ensureThemeFontsLoaded(themeId), {
+        timeout: 1200,
+      })
+      return () => win.cancelIdleCallback?.(idleId)
+    }
+    const timer = window.setTimeout(() => ensureThemeFontsLoaded(themeId), 100)
+    return () => window.clearTimeout(timer)
+  }, [themeId, hydrated])
 
   const setThemeId = useCallback((next: ThemeId) => {
     setThemeIdState(next)

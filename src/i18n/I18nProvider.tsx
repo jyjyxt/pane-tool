@@ -15,20 +15,6 @@ import type {
 export const LOCALE_STORAGE_KEY = 'panetool:locale:v1'
 export const DEFAULT_LOCALE: LocaleId = 'en'
 
-const CJK_FONT_STYLESHEET_URL =
-  'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap'
-
-function ensureCjkFontsLoaded(locale: LocaleId) {
-  if (typeof document === 'undefined') return
-  if (locale !== 'zh-CN' && locale !== 'ja') return
-  if (document.querySelector('link[data-pt-cjk-fonts="true"]')) return
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = CJK_FONT_STYLESHEET_URL
-  link.setAttribute('data-pt-cjk-fonts', 'true')
-  document.head.appendChild(link)
-}
-
 export const LOCALES: readonly LocaleDefinition[] = [
   {
     id: 'en',
@@ -144,7 +130,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = initial
     }
-    ensureCjkFontsLoaded(initial)
     const cachedMsg = messageCache.get(initial)
     if (cachedMsg) setMessages(cachedMsg)
   }, [])
@@ -173,7 +158,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = next
     }
-    ensureCjkFontsLoaded(next)
     try {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, next)
     } catch {
@@ -193,7 +177,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         name: tool.name,
         shortName: tool.shortName,
         description: tool.description,
-        keywords: tool.keywords,
       },
     [locale],
   )

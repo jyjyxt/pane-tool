@@ -37,7 +37,7 @@ export function escapeXml(value: string): string {
 export const DEFAULT_SEO: PageSeoMeta = {
   title: 'PaneTool — Free Online Image, Video, Random & Dev Tools',
   description:
-    'Free local-first online toolbox for image and video conversion, dice & wheel pickers, timers, mock data, JSON, Base64, and 64 tools. 100% in your browser.',
+    'Free local-first online toolbox for image and video conversion, dice & wheel pickers, timers, mock data, JSON, Base64, and 87 tools. 100% in your browser.',
   canonicalPath: '/',
 }
 
@@ -312,7 +312,7 @@ export function buildToolJsonLd(
       operatingSystem: 'Any (Web Browser)',
       browserRequirements: 'Requires a modern web browser with JavaScript enabled',
       isAccessibleForFree: true,
-      keywords: tool.keywords.join(', '),
+      ...(tool.keywords?.length ? { keywords: tool.keywords.join(', ') } : {}),
       ...(featureList ? { featureList } : {}),
       offers: {
         '@type': 'Offer',

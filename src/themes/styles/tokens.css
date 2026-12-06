@@ -67,9 +67,9 @@
   --pt-border-width: 1px;
 
   /* Typography */
-  --pt-font-display: 'Playfair Display', 'Noto Serif SC', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
-  --pt-font-body: 'Playfair Display', 'Noto Serif SC', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
-  --pt-font-sans: 'Inter', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-display: 'Playfair Display', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'STSong', Georgia, serif;
+  --pt-font-body: 'Playfair Display', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'STSong', Georgia, serif;
+  --pt-font-sans: 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --pt-display-transform: none;
   --pt-display-tracking: -0.02em;
@@ -196,9 +196,9 @@
   --pt-border-width: 1.5px;
 
   /* Typography */
-  --pt-font-display: 'Oswald', 'Impact', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', sans-serif;
-  --pt-font-body: 'Inter', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-sans: 'Inter', 'Noto Sans SC', 'Hiragino Sans', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-display: 'Oswald', 'Impact', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', sans-serif;
+  --pt-font-body: 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-sans: 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   --pt-display-transform: uppercase;
   --pt-display-tracking: 0.015em;
@@ -323,9 +323,9 @@
   --pt-radius-pill: 0px;
   --pt-border-width: 1px;
 
-  --pt-font-display: 'JetBrains Mono', 'Noto Sans SC', 'Hiragino Sans', monospace;
-  --pt-font-body: 'JetBrains Mono', 'Noto Sans SC', 'Hiragino Sans', monospace;
-  --pt-font-sans: 'JetBrains Mono', 'Noto Sans SC', 'Hiragino Sans', monospace;
+  --pt-font-display: 'JetBrains Mono', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', monospace;
+  --pt-font-body: 'JetBrains Mono', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', monospace;
+  --pt-font-sans: 'JetBrains Mono', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', monospace;
   --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --pt-display-transform: uppercase;
   --pt-display-tracking: 0.06em;

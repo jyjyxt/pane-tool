@@ -2,14 +2,23 @@ import { lazy } from 'react'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import type { ToolEngineComponent } from './types'
 
+interface LazyEngineEntry {
+  component: ToolEngineComponent
+  preload: () => Promise<unknown>
+}
+
 function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof TModule>(
   loader: () => Promise<TModule>,
   exportName: TKey,
-): ToolEngineComponent {
-  return lazy(async () => {
-    const mod = await importWithRetry(loader)
-    return { default: mod[exportName] as ToolEngineComponent }
-  })
+): LazyEngineEntry {
+  const load = () => importWithRetry(loader)
+  return {
+    preload: load,
+    component: lazy(async () => {
+      const mod = await load()
+      return { default: mod[exportName] as ToolEngineComponent }
+    }),
+  }
 }
 
 /**
@@ -19,7 +28,7 @@ function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof 
  * Multiple ToolSpecs (including future parameterized / declarative tools) can share
  * the same engine while passing distinct serializable `engineConfig` presets.
  */
-export const ENGINE_REGISTRY: Record<string, ToolEngineComponent> = {
+export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
   base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
@@ -118,5 +127,13 @@ export const ENGINE_REGISTRY: Record<string, ToolEngineComponent> = {
 }
 
 export function resolveToolEngine(engineId: string): ToolEngineComponent | undefined {
-  return ENGINE_REGISTRY[engineId]
+  return ENGINE_REGISTRY[engineId]?.component
+}
+
+export function preloadToolEngine(engineId: string): void {
+  const entry = ENGINE_REGISTRY[engineId]
+  if (!entry) return
+  void entry.preload().catch(() => {
+    // Ignore transient preload errors; Suspense / chunkRecovery handles real navigations.
+  })
 }

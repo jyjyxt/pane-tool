@@ -31,6 +31,32 @@ declare global {
   }
 }
 
+let analyticsScriptsLoaded = false
+
+/**
+ * Injects external GTM / GA scripts non-blockingly after initial paint so they
+ * never compete with FCP/LCP/hydration. Any early events pushed to `dataLayer`
+ * via `GTM_INIT_SCRIPT` are automatically replayed once GTM loads.
+ */
+export function loadAnalyticsScripts(): void {
+  if (analyticsScriptsLoaded || typeof document === 'undefined') return
+  analyticsScriptsLoaded = true
+
+  const inject = (src: string, attr: string) => {
+    if (!src || document.querySelector(`script[${attr}="true"]`)) return
+    const script = document.createElement('script')
+    script.async = true
+    script.src = src
+    script.setAttribute(attr, 'true')
+    document.head.appendChild(script)
+  }
+
+  inject(GTM_SCRIPT_SRC, 'data-pt-gtm')
+  if (GA_DIRECT_SCRIPT_SRC) {
+    inject(GA_DIRECT_SCRIPT_SRC, 'data-pt-ga')
+  }
+}
+
 export function normalizePagePath(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
 }

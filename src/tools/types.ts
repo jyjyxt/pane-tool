@@ -175,7 +175,7 @@ export interface ToolSummary {
   description: string
   category: ToolCategoryId
   family?: string
-  keywords: string[]
+  keywords?: string[]
   iconName: ToolIconName
   featured?: boolean
   seo?: ToolSeoConfig
@@ -187,6 +187,7 @@ export interface ToolSummary {
  * Full tool detail representation loaded only on `/tools/$toolId`.
  */
 export interface ToolDetail extends ToolSummary {
+  keywords: string[]
   engineId: string
   engineConfig?: Record<string, unknown>
   relatedIds?: string[]

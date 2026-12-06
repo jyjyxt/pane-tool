@@ -8,10 +8,19 @@ import {
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
+import { preloadToolEngine } from '#/tools/engines'
 
 export const Route = createFileRoute('/tools/$toolId')({
-  loader: async ({ params }) =>
-    catalogRepository.getToolPageData(params.toolId, DEFAULT_RELATED_LIMIT),
+  loader: async ({ params }) => {
+    const data = await catalogRepository.getToolPageData(
+      params.toolId,
+      DEFAULT_RELATED_LIMIT,
+    )
+    if (typeof window !== 'undefined' && data.tool) {
+      preloadToolEngine(data.tool.engineId)
+    }
+    return data
+  },
   head: ({ params, loaderData }) => {
     const tool = loaderData?.tool ?? null
     const category = tool ? getCategory(tool.category) : undefined

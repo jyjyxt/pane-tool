@@ -198,7 +198,7 @@
   border: 1.5px solid var(--pt-stamp-color);
   color: var(--pt-stamp-color);
   padding: 6px 4px;
-  font-family: 'Noto Serif SC', Georgia, serif;
+  font-family: 'Songti SC', 'Hiragino Mincho ProN', 'STSong', Georgia, serif;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -218,7 +218,7 @@
   color: var(--pt-stamp-color);
   display: grid;
   place-items: center;
-  font-family: 'Noto Serif SC', Georgia, serif;
+  font-family: 'Songti SC', 'Hiragino Mincho ProN', 'STSong', Georgia, serif;
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.05;
@@ -233,7 +233,7 @@
   border: 1px solid var(--pt-stamp-color);
   color: var(--pt-stamp-color);
   border-radius: 9999px;
-  font-family: 'Noto Serif SC', Georgia, serif;
+  font-family: 'Songti SC', 'Hiragino Mincho ProN', 'STSong', Georgia, serif;
 }
 
 /* Category Tab */

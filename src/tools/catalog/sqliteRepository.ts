@@ -36,7 +36,7 @@ interface RawToolRow {
   description: string
   category: string
   family: string | null
-  keywords_json: string
+  keywords_json?: string
   icon_name: string
   featured: number
   engine_id?: string
@@ -48,7 +48,7 @@ interface RawToolRow {
 
 const SUMMARY_COLUMNS = `
   id, seq, code, name, short_name, description, category, family,
-  keywords_json, icon_name, featured, seo_json, translations_json
+  icon_name, featured, seo_json, translations_json
 `
 
 const DETAIL_COLUMNS = `
@@ -123,7 +123,6 @@ function mapSummaryRow(row: RawToolRow): ToolSummary {
     description: row.description,
     category: row.category as ToolCategoryId,
     ...(row.family ? { family: row.family } : {}),
-    keywords: JSON.parse(row.keywords_json) as string[],
     iconName: row.icon_name as ToolIconName,
     ...(row.featured ? { featured: true } : {}),
     ...(seo ? { seo } : {}),
@@ -133,6 +132,7 @@ function mapSummaryRow(row: RawToolRow): ToolSummary {
 
 function mapDetailRow(row: RawToolRow): ToolDetail {
   const summary = mapSummaryRow(row)
+  const keywords = row.keywords_json ? (JSON.parse(row.keywords_json) as string[]) : []
   const engineConfig = row.engine_config_json
     ? (JSON.parse(row.engine_config_json) as Record<string, unknown>)
     : undefined
@@ -142,6 +142,7 @@ function mapDetailRow(row: RawToolRow): ToolDetail {
 
   return {
     ...summary,
+    keywords,
     engineId: row.engine_id || row.id,
     ...(engineConfig ? { engineConfig } : {}),
     ...(relatedIds ? { relatedIds } : {}),
@@ -325,38 +326,46 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
   const requestedPage = Math.max(1, Math.floor(params.page ?? 1))
   const rawQuery = params.query?.trim() || ''
 
-  // Saved / explicit ID subset mode (preserves exact requested ID order when no search query)
+  // Saved / explicit ID subset mode (preserves exact requested ID order)
   if (params.ids) {
     if (params.ids.length === 0) {
       return { items: [], total: 0, page: 1, pageSize, totalPages: 1 }
     }
-    const hiddenCats = new Set(params.hiddenCategoryIds ?? [])
-    const hiddenTools = new Set(params.hiddenToolIds ?? [])
-    let items = getToolsByIdsSync(params.ids).filter(
-      (item) =>
-        (!params.category || params.category === 'all' || item.category === params.category) &&
-        !hiddenCats.has(item.category) &&
-        !hiddenTools.has(item.id),
-    )
+    const uniqueIds = Array.from(new Set(params.ids))
+    const placeholders = uniqueIds.map(() => '?').join(', ')
+    const clauses: string[] = [`id IN (${placeholders})`]
+    const sqlParams: Array<string | number> = [...uniqueIds]
 
+    if (params.category && params.category !== 'all') {
+      clauses.push('category = ?')
+      sqlParams.push(params.category)
+    }
+    appendVisibilityClauses(
+      clauses,
+      sqlParams,
+      '',
+      params.hiddenCategoryIds,
+      params.hiddenToolIds,
+    )
     if (rawQuery) {
-      const tokens = rawQuery.toLowerCase().split(/\s+/).filter(Boolean)
-      items = items.filter((item) => {
-        const hay = [
-          item.id,
-          item.code,
-          item.name,
-          item.shortName,
-          item.description,
-          ...item.keywords,
-          ...Object.values(item.i18n ?? {}).flatMap((t) =>
-            t ? [t.name, t.shortName, t.description, ...(t.keywords ?? [])] : [],
-          ),
-        ]
-          .join(' ')
-          .toLowerCase()
-        return tokens.every((tk) => hay.includes(tk))
-      })
+      const like = buildLikeClauses(rawQuery, 'search_blob')
+      clauses.push(...like.sql)
+      sqlParams.push(...like.params)
+    }
+
+    const rows = db
+      .prepare(`SELECT ${SUMMARY_COLUMNS} FROM tools WHERE ${clauses.join(' AND ')}`)
+      .all(...sqlParams) as unknown as RawToolRow[]
+
+    const byId = new Map<string, ToolSummary>()
+    for (const row of rows) {
+      byId.set(row.id, mapSummaryRow(row))
+    }
+
+    const items: ToolSummary[] = []
+    for (const id of params.ids) {
+      const item = byId.get(id)
+      if (item) items.push(item)
     }
 
     const total = items.length
@@ -412,7 +421,7 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
           const rows = db
             .prepare(
               `SELECT t.id, t.seq, t.code, t.name, t.short_name, t.description,
-                      t.category, t.family, t.keywords_json, t.icon_name,
+                      t.category, t.family, t.icon_name,
                       t.featured, t.seo_json, t.translations_json
                FROM tools_fts
                JOIN tools t ON t.id = tools_fts.tool_id

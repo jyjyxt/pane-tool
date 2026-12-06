@@ -1,10 +1,15 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Bookmark, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { CommandPalette } from '#/components/ui/CommandPalette'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments'
 import { useI18n } from '#/i18n/I18nProvider'
+import { importWithRetry } from '#/lib/chunkRecovery'
 import { useToolboxStore } from '#/store/useToolboxStore'
+
+const LazyCommandPalette = lazy(async () => {
+  const mod = await importWithRetry(() => import('#/components/ui/CommandPalette'))
+  return { default: mod.CommandPalette }
+})
 import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
@@ -28,6 +33,7 @@ export function AppShell({
   const { messages, getCategoryCopy } = useI18n()
   const { theme } = useTheme()
   const {
+    commandOpen,
     visibleFavorites,
     visibleCategories,
     getVisibleCountForCategory,
@@ -35,6 +41,11 @@ export function AppShell({
     setCommandOpen,
   } = useToolboxStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [paletteMounted, setPaletteMounted] = useState(false)
+
+  useEffect(() => {
+    if (commandOpen) setPaletteMounted(true)
+  }, [commandOpen])
 
   const categoryCounts = overview?.categoryCounts ?? EMPTY_CATEGORY_COUNTS
   const totalToolCount = overview?.totalTools ?? 0
@@ -281,7 +292,11 @@ export function AppShell({
         </footer>
       </div>
 
-      <CommandPalette />
+      {paletteMounted && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette />
+        </Suspense>
+      )}
     </div>
   )
 }

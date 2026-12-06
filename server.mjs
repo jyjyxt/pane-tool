@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import http from 'node:http'
@@ -11,6 +12,25 @@ const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const CLIENT_DIR = path.resolve(ROOT_DIR, 'dist/client')
 const HOST = process.env.HOST || '127.0.0.1'
 const PORT = Number(process.env.PORT || 5541)
+
+const MAX_CACHE_ENTRIES = 400
+const MAX_CACHE_BYTES = 24 * 1024 * 1024
+const MAX_SINGLE_ENTRY_BYTES = 512 * 1024
+const MAX_CACHEABLE_URL_LENGTH = 512
+
+const IGNORED_HTML_QUERY_PARAMS = new Set([
+  'theme',
+  'mode',
+  'lang',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'fbclid',
+  'gclid',
+  'ref',
+])
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -33,6 +53,50 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.xml': 'application/xml; charset=utf-8',
 }
+
+/**
+ * Bounded process-local LRU cache for public SSR HTML, sitemaps, llms.txt,
+ * and public catalog API responses. Automatically cleared on PM2 reload/deploy.
+ */
+class ResponseLruCache {
+  constructor(maxEntries, maxBytes) {
+    this.maxEntries = maxEntries
+    this.maxBytes = maxBytes
+    this.totalBytes = 0
+    this.map = new Map()
+  }
+
+  get(key) {
+    const entry = this.map.get(key)
+    if (!entry) return undefined
+    this.map.delete(key)
+    this.map.set(key, entry)
+    return entry
+  }
+
+  set(key, entry) {
+    if (entry.body.length > MAX_SINGLE_ENTRY_BYTES) return
+
+    const existing = this.map.get(key)
+    if (existing) {
+      this.totalBytes -= existing.body.length
+      this.map.delete(key)
+    }
+
+    this.map.set(key, entry)
+    this.totalBytes += entry.body.length
+
+    while (this.map.size > this.maxEntries || this.totalBytes > this.maxBytes) {
+      const oldestKey = this.map.keys().next().value
+      if (oldestKey === undefined) break
+      const oldest = this.map.get(oldestKey)
+      this.map.delete(oldestKey)
+      if (oldest) this.totalBytes -= oldest.body.length
+    }
+  }
+}
+
+const responseCache = new ResponseLruCache(MAX_CACHE_ENTRIES, MAX_CACHE_BYTES)
 
 function getMimeType(filePath) {
   const ext = path.extname(filePath).toLowerCase()
@@ -106,6 +170,71 @@ async function tryServeStatic(req, res, pathname) {
   return true
 }
 
+function buildCacheKey(rawUrl, pathname) {
+  if (rawUrl.length > MAX_CACHEABLE_URL_LENGTH) return null
+  const qIndex = rawUrl.indexOf('?')
+  if (qIndex === -1) return pathname
+
+  const search = new URLSearchParams(rawUrl.slice(qIndex + 1))
+  const isApi = pathname.startsWith('/api/')
+  const entries = []
+
+  for (const [key, value] of search.entries()) {
+    if (!isApi && IGNORED_HTML_QUERY_PARAMS.has(key.toLowerCase())) continue
+    entries.push([key, value])
+  }
+
+  if (entries.length === 0) return pathname
+  entries.sort((a, b) => (a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])))
+  const canonical = new URLSearchParams(entries).toString()
+  return `${pathname}?${canonical}`
+}
+
+function computeEtag(buffer) {
+  const digest = createHash('sha1').update(buffer).digest('base64url').slice(0, 16)
+  return `"pt-${digest}"`
+}
+
+function etagMatches(ifNoneMatchHeader, etag) {
+  if (!ifNoneMatchHeader) return false
+  const raw = Array.isArray(ifNoneMatchHeader) ? ifNoneMatchHeader.join(',') : ifNoneMatchHeader
+  if (raw.trim() === '*') return true
+  return raw
+    .split(',')
+    .map((part) => part.trim().replace(/^W\//, ''))
+    .includes(etag)
+}
+
+function sendCachedEntry(req, res, entry, cacheStatus, durationMs) {
+  const timingMetric = cacheStatus === 'HIT' ? 'cache' : 'ssr'
+  const timingHeader = `${timingMetric};dur=${durationMs.toFixed(1)}`
+
+  if (etagMatches(req.headers['if-none-match'], entry.etag)) {
+    res.writeHead(304, {
+      etag: entry.etag,
+      'cache-control': entry.cacheControl,
+      'x-ssr-cache': cacheStatus,
+      'server-timing': timingHeader,
+    })
+    res.end()
+    return
+  }
+
+  res.writeHead(200, {
+    ...entry.headers,
+    etag: entry.etag,
+    'content-length': String(entry.body.length),
+    'x-ssr-cache': cacheStatus,
+    'server-timing': timingHeader,
+  })
+
+  if (req.method === 'HEAD') {
+    res.end()
+    return
+  }
+  res.end(entry.body)
+}
+
 function toWebRequest(req, signal) {
   const forwardedProto = req.headers['x-forwarded-proto']
   const proto =
@@ -144,7 +273,7 @@ function toWebRequest(req, signal) {
   return new Request(url, init)
 }
 
-async function sendWebResponse(req, res, response) {
+async function sendWebResponse(req, res, response, cacheKey, startedAt) {
   const headers = new Headers(response.headers)
 
   if (
@@ -162,18 +291,44 @@ async function sendWebResponse(req, res, response) {
     }
   }
 
+  const cacheControl = headers.get('cache-control') || ''
+  const isCacheable =
+    Boolean(cacheKey) &&
+    req.method === 'GET' &&
+    response.status === 200 &&
+    !headers.has('set-cookie') &&
+    cacheControl.includes('public') &&
+    !cacheControl.includes('no-store') &&
+    !cacheControl.includes('private')
+
   const setCookies =
     typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : []
   const nodeHeaders = {}
 
   for (const [key, value] of headers.entries()) {
-    if (key.toLowerCase() === 'set-cookie') continue
+    const lower = key.toLowerCase()
+    if (lower === 'set-cookie' || lower === 'content-length') continue
     nodeHeaders[key] = value
   }
   if (setCookies.length > 0) {
     nodeHeaders['set-cookie'] = setCookies
   }
 
+  if (isCacheable && response.body) {
+    const body = Buffer.from(await response.arrayBuffer())
+    const etag = computeEtag(body)
+    const entry = {
+      body,
+      etag,
+      cacheControl,
+      headers: nodeHeaders,
+    }
+    responseCache.set(cacheKey, entry)
+    sendCachedEntry(req, res, entry, 'MISS', performance.now() - startedAt)
+    return
+  }
+
+  nodeHeaders['server-timing'] = `ssr;dur=${(performance.now() - startedAt).toFixed(1)}`
   res.writeHead(response.status, response.statusText, nodeHeaders)
 
   if (req.method === 'HEAD' || !response.body) {
@@ -190,6 +345,7 @@ async function sendWebResponse(req, res, response) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const startedAt = performance.now()
   const rawUrl = req.url || '/'
   const pathname = rawUrl.split('?')[0] || '/'
 
@@ -207,6 +363,16 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
+    const canLookupCache = req.method === 'GET' || req.method === 'HEAD'
+    const cacheKey = canLookupCache ? buildCacheKey(rawUrl, pathname) : null
+    if (cacheKey) {
+      const cached = responseCache.get(cacheKey)
+      if (cached) {
+        sendCachedEntry(req, res, cached, 'HIT', performance.now() - startedAt)
+        return
+      }
+    }
+
     const abortController = new AbortController()
     res.on('close', () => {
       if (!res.writableEnded) abortController.abort()
@@ -214,7 +380,7 @@ const server = http.createServer(async (req, res) => {
 
     const request = toWebRequest(req, abortController.signal)
     const response = await serverEntry.fetch(request)
-    await sendWebResponse(req, res, response)
+    await sendWebResponse(req, res, response, cacheKey, startedAt)
   } catch (error) {
     console.error('[panetool] request error:', error)
     if (!res.headersSent) {

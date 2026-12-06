@@ -355,6 +355,25 @@ export async function buildCatalogDatabase(options = {}) {
         ja: jaCopy,
       }
 
+      const pickDisplayCopy = (copy) => ({
+        name: copy.name,
+        shortName: copy.shortName,
+        description: copy.description,
+      })
+
+      // Client UI never displays keywords (search runs server-side in SQLite FTS5),
+      // and English falls back directly to top-level name/shortName/description.
+      const displayTranslations = {}
+      if (
+        enCopy.name !== spec.name ||
+        enCopy.shortName !== spec.shortName ||
+        enCopy.description !== spec.description
+      ) {
+        displayTranslations.en = pickDisplayCopy(enCopy)
+      }
+      displayTranslations['zh-CN'] = pickDisplayCopy(zhCopy)
+      displayTranslations.ja = pickDisplayCopy(jaCopy)
+
       const indexable = spec.seo?.indexable === false ? 0 : 1
       const featured = spec.featured ? 1 : 0
       const searchBlob = buildSearchBlob(spec, translations)
@@ -376,7 +395,7 @@ export async function buildCatalogDatabase(options = {}) {
         spec.relatedIds ? JSON.stringify(spec.relatedIds) : null,
         spec.seo ? JSON.stringify(spec.seo) : null,
         indexable,
-        JSON.stringify(translations),
+        JSON.stringify(displayTranslations),
         searchBlob,
       )
 
@@ -402,7 +421,7 @@ export async function buildCatalogDatabase(options = {}) {
       )
 
       categoryCounts[spec.category] = (categoryCounts[spec.category] || 0) + 1
-      if (featured && featuredTools.length < 16) {
+      if (featured && featuredTools.length < 6) {
         featuredTools.push({
           id: spec.id,
           code: spec.code,
@@ -411,11 +430,10 @@ export async function buildCatalogDatabase(options = {}) {
           description: spec.description,
           category: spec.category,
           ...(spec.family ? { family: spec.family } : {}),
-          keywords: spec.keywords || [],
           iconName: spec.iconName,
           featured: true,
           ...(spec.seo ? { seo: spec.seo } : {}),
-          i18n: translations,
+          i18n: displayTranslations,
         })
       }
     }

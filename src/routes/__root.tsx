@@ -6,10 +6,8 @@ import { AnalyticsTracker } from '#/components/AnalyticsTracker'
 import { AppShell } from '#/components/shells/AppShell'
 import { I18nProvider } from '#/i18n/I18nProvider'
 import {
-  GA_DIRECT_SCRIPT_SRC,
   GTM_INIT_SCRIPT,
   GTM_NOSCRIPT_SRC,
-  GTM_SCRIPT_SRC,
 } from '#/lib/analytics'
 import { DEFAULT_SEO, SITE_NAME, buildPageHeadMeta } from '#/lib/seo'
 import { ToolboxProvider } from '#/store/useToolboxStore'
@@ -72,19 +70,6 @@ export const Route = createRootRoute({
         href: '/apple-touch-icon.png',
       },
       {
-        rel: 'preconnect',
-        href: 'https://fonts.googleapis.com',
-      },
-      {
-        rel: 'preconnect',
-        href: 'https://fonts.gstatic.com',
-        crossOrigin: 'anonymous',
-      },
-      {
-        rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700;800&display=swap',
-      },
-      {
         rel: 'stylesheet',
         href: appCss,
       },
@@ -103,8 +88,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: GTM_INIT_SCRIPT }} />
-        <script async src={GTM_SCRIPT_SRC} />
-        {GA_DIRECT_SCRIPT_SRC ? <script async src={GA_DIRECT_SCRIPT_SRC} /> : null}
       </head>
       <body>
         <noscript>
