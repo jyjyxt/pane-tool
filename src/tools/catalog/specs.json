@@ -1,0 +1,1526 @@
+[
+  {
+    "id": "image-compressor",
+    "code": "A-01",
+    "name": "Image Compressor",
+    "shortName": "Image Compress",
+    "description": "Shrink PNG, JPEG, and WebP file sizes with quality slider, target KB auto-fit, and split compare.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "compress",
+      "optimize",
+      "shrink",
+      "webp",
+      "jpeg",
+      "png",
+      "size",
+      "quality"
+    ],
+    "iconName": "image-down",
+    "hallCoord": {
+      "col": 0,
+      "row": 0
+    },
+    "featured": true,
+    "engineId": "image-compressor"
+  },
+  {
+    "id": "image-converter",
+    "code": "A-02",
+    "name": "Image Format Converter",
+    "shortName": "Image Convert",
+    "description": "Batch convert images (and SVG) between PNG, JPEG, WebP, AVIF, BMP, and multi-size ICO locally.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "convert",
+      "png",
+      "jpg",
+      "jpeg",
+      "webp",
+      "avif",
+      "bmp",
+      "ico",
+      "svg",
+      "batch"
+    ],
+    "iconName": "file-image",
+    "hallCoord": {
+      "col": 1,
+      "row": 0
+    },
+    "featured": true,
+    "engineId": "image-converter"
+  },
+  {
+    "id": "image-resizer",
+    "code": "A-03",
+    "name": "Image Resizer & Presets",
+    "shortName": "Image Resize",
+    "description": "Scale images by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "resize",
+      "scale",
+      "dimensions",
+      "social",
+      "og",
+      "thumbnail",
+      "pixel"
+    ],
+    "iconName": "maximize-2",
+    "hallCoord": {
+      "col": 2,
+      "row": 0
+    },
+    "engineId": "image-resizer"
+  },
+  {
+    "id": "image-cropper",
+    "code": "A-04",
+    "name": "Image Cropper & Avatar Mask",
+    "shortName": "Image Crop",
+    "description": "Interactive crop frame with aspect ratio locks, pixel coordinates, and circular avatar cutout.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "crop",
+      "trim",
+      "cut",
+      "aspect",
+      "avatar",
+      "circle",
+      "profile"
+    ],
+    "iconName": "crop",
+    "hallCoord": {
+      "col": 3,
+      "row": 0
+    },
+    "engineId": "image-cropper"
+  },
+  {
+    "id": "image-transform",
+    "code": "A-05",
+    "name": "Rotate, Flip & Round Corners",
+    "shortName": "Rotate & Round",
+    "description": "Rotate by 90° or free angle, mirror horizontally/vertically, round corners, and add canvas padding.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "rotate",
+      "flip",
+      "mirror",
+      "rounded",
+      "corners",
+      "border radius",
+      "padding"
+    ],
+    "iconName": "rotate-cw",
+    "hallCoord": {
+      "col": 4,
+      "row": 0
+    },
+    "engineId": "image-transform"
+  },
+  {
+    "id": "image-filters",
+    "code": "A-06",
+    "name": "Photo Filters & Adjustments",
+    "shortName": "Photo Filters",
+    "description": "Adjust brightness, contrast, saturation, hue, sepia, blur, and vignette with instant presets.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "filter",
+      "photo",
+      "brightness",
+      "contrast",
+      "grayscale",
+      "sepia",
+      "blur",
+      "vignette"
+    ],
+    "iconName": "sliders-horizontal",
+    "hallCoord": {
+      "col": 5,
+      "row": 0
+    },
+    "engineId": "image-filters"
+  },
+  {
+    "id": "image-watermark",
+    "code": "A-07",
+    "name": "Image Watermark Studio",
+    "shortName": "Watermark",
+    "description": "Stamp custom text or logo watermarks with 9-point placement or diagonal tiled protection.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "watermark",
+      "stamp",
+      "copyright",
+      "logo",
+      "tile",
+      "brand"
+    ],
+    "iconName": "stamp",
+    "hallCoord": {
+      "col": 6,
+      "row": 0
+    },
+    "engineId": "image-watermark"
+  },
+  {
+    "id": "image-favicon",
+    "code": "A-08",
+    "name": "Favicon & App Icon Generator",
+    "shortName": "Favicon Gen",
+    "description": "Build real multi-size favicon.ico and Apple/PWA PNG icons from any logo, letters, or emoji.",
+    "category": "images",
+    "keywords": [
+      "favicon",
+      "ico",
+      "icon",
+      "apple touch",
+      "pwa",
+      "logo",
+      "emoji",
+      "tab"
+    ],
+    "iconName": "app-window",
+    "hallCoord": {
+      "col": 7,
+      "row": 0
+    },
+    "engineId": "image-favicon"
+  },
+  {
+    "id": "image-palette",
+    "code": "A-09",
+    "name": "Image Color Picker & Palette",
+    "shortName": "Image Palette",
+    "description": "Pick exact pixel colors and extract dominant palettes ready for CSS variables, Tailwind, or JSON.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "color",
+      "picker",
+      "eyedropper",
+      "palette",
+      "swatch",
+      "dominant",
+      "css"
+    ],
+    "iconName": "pipette",
+    "hallCoord": {
+      "col": 0,
+      "row": 1
+    },
+    "engineId": "image-palette"
+  },
+  {
+    "id": "image-metadata",
+    "code": "A-10",
+    "name": "Image EXIF Inspector & Stripper",
+    "shortName": "EXIF & Base64",
+    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly, and export Data URI snippets.",
+    "category": "images",
+    "keywords": [
+      "image",
+      "exif",
+      "metadata",
+      "gps",
+      "privacy",
+      "strip",
+      "remove",
+      "base64",
+      "data uri"
+    ],
+    "iconName": "info",
+    "hallCoord": {
+      "col": 1,
+      "row": 1
+    },
+    "engineId": "image-metadata",
+    "seo": {
+      "titleOverride": "Image EXIF Inspector & Stripper — Online | PaneTool",
+      "indexable": true
+    }
+  },
+  {
+    "id": "video-converter",
+    "code": "V-01",
+    "name": "Video Format Converter",
+    "shortName": "Video Convert",
+    "description": "Convert videos between MP4, WebM, MOV, and MKV locally with WebCodecs hardware acceleration and FFmpeg fallback.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "convert",
+      "mp4",
+      "webm",
+      "mov",
+      "mkv",
+      "avi",
+      "transcode",
+      "remux",
+      "ffmpeg"
+    ],
+    "iconName": "arrow-left-right",
+    "hallCoord": {
+      "col": 0,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "video-converter"
+  },
+  {
+    "id": "video-compressor",
+    "code": "V-02",
+    "name": "Video Compressor",
+    "shortName": "Video Compress",
+    "description": "Reduce video file size by quality preset, target MB bitrate auto-fit, resolution cap, and FPS limit.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "compress",
+      "shrink",
+      "bitrate",
+      "size",
+      "optimize",
+      "mp4",
+      "webm"
+    ],
+    "iconName": "sliders-horizontal",
+    "hallCoord": {
+      "col": 1,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "video-compressor"
+  },
+  {
+    "id": "video-to-frames",
+    "code": "V-03",
+    "name": "Video to Frames Extractor",
+    "shortName": "To Frames",
+    "description": "Extract PNG, JPEG, or WebP image sequences by FPS, fixed frame count, or single snapshot with one-click ZIP download.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "frames",
+      "extract",
+      "screenshot",
+      "snapshot",
+      "png",
+      "jpg",
+      "sequence",
+      "zip"
+    ],
+    "iconName": "images",
+    "hallCoord": {
+      "col": 2,
+      "row": 1
+    },
+    "engineId": "video-to-frames"
+  },
+  {
+    "id": "video-to-gif",
+    "code": "V-04",
+    "name": "Video to GIF Maker",
+    "shortName": "Video to GIF",
+    "description": "Turn any video clip into an optimized looping animated GIF with custom FPS, width, and palette colors.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "gif",
+      "animated",
+      "meme",
+      "clip",
+      "loop",
+      "convert"
+    ],
+    "iconName": "sparkles",
+    "hallCoord": {
+      "col": 3,
+      "row": 1
+    },
+    "engineId": "video-to-gif"
+  },
+  {
+    "id": "video-trimmer",
+    "code": "V-05",
+    "name": "Video Trimmer & Cutter",
+    "shortName": "Video Trim",
+    "description": "Cut video clips accurately with timeline sliders, playhead in/out points, and fast lossless copy or re-encode.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "trim",
+      "cut",
+      "clip",
+      "split",
+      "segment",
+      "range"
+    ],
+    "iconName": "scissors",
+    "hallCoord": {
+      "col": 4,
+      "row": 1
+    },
+    "engineId": "video-trimmer"
+  },
+  {
+    "id": "video-resize-crop",
+    "code": "V-06",
+    "name": "Video Resizer & Cropper",
+    "shortName": "Resize & Crop",
+    "description": "Crop videos to 16:9, 9:16, 1:1, or 4:5 with live framing preview and scale to 4K, 1080p, 720p, or custom pixels.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "resize",
+      "crop",
+      "aspect ratio",
+      "16:9",
+      "9:16",
+      "vertical",
+      "1080p",
+      "720p"
+    ],
+    "iconName": "crop",
+    "hallCoord": {
+      "col": 5,
+      "row": 1
+    },
+    "engineId": "video-resize-crop"
+  },
+  {
+    "id": "video-transform",
+    "code": "V-07",
+    "name": "Video Rotate & Flip",
+    "shortName": "Rotate & Flip",
+    "description": "Rotate videos by 90°, 180°, or 270° and mirror horizontally or vertically with live preview.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "rotate",
+      "flip",
+      "mirror",
+      "orientation",
+      "90",
+      "180"
+    ],
+    "iconName": "rotate-cw",
+    "hallCoord": {
+      "col": 6,
+      "row": 1
+    },
+    "engineId": "video-transform"
+  },
+  {
+    "id": "video-speed-mute",
+    "code": "V-08",
+    "name": "Video Speed & Mute",
+    "shortName": "Speed & Mute",
+    "description": "Change video playback speed from 0.25× to 4× with synced audio or strip the audio track completely.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "speed",
+      "slow motion",
+      "fast forward",
+      "timelapse",
+      "mute",
+      "remove audio",
+      "silent"
+    ],
+    "iconName": "gauge",
+    "hallCoord": {
+      "col": 7,
+      "row": 1
+    },
+    "engineId": "video-speed-mute"
+  },
+  {
+    "id": "video-to-audio",
+    "code": "V-09",
+    "name": "Video to Audio Extractor",
+    "shortName": "Extract Audio",
+    "description": "Extract audio tracks from video files into WAV, MP3, M4A (AAC), or OGG with optional clip trimming.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "audio",
+      "extract",
+      "mp3",
+      "wav",
+      "m4a",
+      "aac",
+      "ogg",
+      "sound"
+    ],
+    "iconName": "music",
+    "hallCoord": {
+      "col": 0,
+      "row": 2
+    },
+    "engineId": "video-to-audio"
+  },
+  {
+    "id": "video-inspector",
+    "code": "V-10",
+    "name": "Video Inspector & Contact Sheet",
+    "shortName": "Video Info & Grid",
+    "description": "Inspect codecs, bitrate, FPS, color space, and audio streams, plus generate downloadable thumbnail contact sheets.",
+    "category": "videos",
+    "keywords": [
+      "video",
+      "metadata",
+      "probe",
+      "ffprobe",
+      "codec",
+      "fps",
+      "bitrate",
+      "contact sheet",
+      "thumbnail",
+      "grid"
+    ],
+    "iconName": "film",
+    "hallCoord": {
+      "col": 1,
+      "row": 2
+    },
+    "engineId": "video-inspector"
+  },
+  {
+    "id": "dice-roller",
+    "code": "R-01",
+    "name": "Dice Roller & TRPG Formula",
+    "shortName": "Dice Roller",
+    "description": "Roll standard d6 and polyhedral TRPG dice (d4–d100) with expressions like 2d6+3, advantage/disadvantage, audio, and stats.",
+    "category": "random",
+    "keywords": [
+      "dice",
+      "roller",
+      "d20",
+      "d6",
+      "dnd",
+      "trpg",
+      "random",
+      "roll",
+      "polyhedral"
+    ],
+    "iconName": "dices",
+    "hallCoord": {
+      "col": 0,
+      "row": 2
+    },
+    "featured": true,
+    "engineId": "dice-roller"
+  },
+  {
+    "id": "coin-flip",
+    "code": "R-02",
+    "name": "Coin Flip & Batch Simulator",
+    "shortName": "Coin Flip",
+    "description": "Flip a fair CSPRNG coin with custom labels, single or 1,000× batch simulation, streak tracking, and distribution stats.",
+    "category": "random",
+    "keywords": [
+      "coin",
+      "flip",
+      "heads",
+      "tails",
+      "toss",
+      "50/50",
+      "random",
+      "decision"
+    ],
+    "iconName": "coins",
+    "hallCoord": {
+      "col": 1,
+      "row": 2
+    },
+    "engineId": "coin-flip"
+  },
+  {
+    "id": "spin-wheel",
+    "code": "R-03",
+    "name": "Spin the Wheel Picker",
+    "shortName": "Spin Wheel",
+    "description": "Interactive weighted decision wheel with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio.",
+    "category": "random",
+    "keywords": [
+      "wheel",
+      "spin",
+      "roulette",
+      "picker",
+      "decision",
+      "lunch",
+      "raffle",
+      "random"
+    ],
+    "iconName": "disc-3",
+    "hallCoord": {
+      "col": 2,
+      "row": 2
+    },
+    "featured": true,
+    "engineId": "spin-wheel"
+  },
+  {
+    "id": "random-picker",
+    "code": "R-04",
+    "name": "Random Name Picker & Raffle",
+    "shortName": "Name Picker",
+    "description": "Draw one or multiple winners from any list with weighted tickets, elimination mode, live rolling reveal, and round history.",
+    "category": "random",
+    "keywords": [
+      "picker",
+      "raffle",
+      "draw",
+      "names",
+      "giveaway",
+      "winner",
+      "lottery",
+      "random"
+    ],
+    "iconName": "trophy",
+    "hallCoord": {
+      "col": 3,
+      "row": 2
+    },
+    "engineId": "random-picker"
+  },
+  {
+    "id": "team-shuffler",
+    "code": "R-05",
+    "name": "Team Generator & List Shuffler",
+    "shortName": "Teams & Shuffle",
+    "description": "Split rosters into balanced random teams, shuffle turn order, or generate single-cycle Secret Santa gift pairings.",
+    "category": "random",
+    "keywords": [
+      "team",
+      "group",
+      "shuffle",
+      "order",
+      "secret santa",
+      "pair",
+      "roster",
+      "random"
+    ],
+    "iconName": "users",
+    "hallCoord": {
+      "col": 4,
+      "row": 2
+    },
+    "engineId": "team-shuffler"
+  },
+  {
+    "id": "card-drawer",
+    "code": "R-06",
+    "name": "Playing Card Drawer & Shuffler",
+    "shortName": "Card Drawer",
+    "description": "Shuffle 1–8 decks of 52 or 54 playing cards with Fisher-Yates CSPRNG, deal hands, and track remaining cards by suit.",
+    "category": "random",
+    "keywords": [
+      "cards",
+      "playing cards",
+      "poker",
+      "deck",
+      "shuffle",
+      "deal",
+      "hand",
+      "random"
+    ],
+    "iconName": "spade",
+    "hallCoord": {
+      "col": 5,
+      "row": 2
+    },
+    "engineId": "card-drawer"
+  },
+  {
+    "id": "yes-no-oracle",
+    "code": "R-07",
+    "name": "Yes / No & Fortune Oracle",
+    "shortName": "Yes / No Oracle",
+    "description": "Quick unbiased Yes/No coin decisions, classic Magic 8-Ball replies, and traditional Omikuji fortune slips with reading history.",
+    "category": "random",
+    "keywords": [
+      "yes",
+      "no",
+      "oracle",
+      "8-ball",
+      "magic 8 ball",
+      "omikuji",
+      "fortune",
+      "decision"
+    ],
+    "iconName": "compass",
+    "hallCoord": {
+      "col": 6,
+      "row": 2
+    },
+    "engineId": "yes-no-oracle"
+  },
+  {
+    "id": "random-number",
+    "code": "R-08",
+    "name": "Random Number Generator",
+    "shortName": "Random Number",
+    "description": "Generate unbiased CSPRNG integers or decimals in uniform or normal Gaussian distributions with no-repeat mode, histogram, and CSV.",
+    "category": "random",
+    "keywords": [
+      "random number",
+      "rng",
+      "integer",
+      "decimal",
+      "gaussian",
+      "normal",
+      "histogram",
+      "csv"
+    ],
+    "iconName": "shuffle",
+    "hallCoord": {
+      "col": 7,
+      "row": 2
+    },
+    "engineId": "random-number"
+  },
+  {
+    "id": "lottery-generator",
+    "code": "R-09",
+    "name": "Lottery Number Generator",
+    "shortName": "Lottery Picker",
+    "description": "Quick-pick lottery combinations for Powerball, Mega Millions, EuroMillions, Loto 6/7, Double Color Ball, Super Lotto, or custom rules.",
+    "category": "random",
+    "keywords": [
+      "lottery",
+      "lotto",
+      "powerball",
+      "megamillions",
+      "euromillions",
+      "loto6",
+      "quick pick"
+    ],
+    "iconName": "ticket",
+    "hallCoord": {
+      "col": 0,
+      "row": 3
+    },
+    "engineId": "lottery-generator"
+  },
+  {
+    "id": "gacha-simulator",
+    "code": "R-10",
+    "name": "Weighted & Gacha Simulator",
+    "shortName": "Gacha Sim",
+    "description": "Configure custom weighted loot tables with optional hard pity guarantees and run 1×, 10×, or 10,000× Monte Carlo rate checks.",
+    "category": "random",
+    "keywords": [
+      "gacha",
+      "weighted",
+      "probability",
+      "drop rate",
+      "pity",
+      "loot",
+      "monte carlo",
+      "simulator"
+    ],
+    "iconName": "percent",
+    "hallCoord": {
+      "col": 1,
+      "row": 3
+    },
+    "engineId": "gacha-simulator"
+  },
+  {
+    "id": "random-palette",
+    "code": "H-01",
+    "name": "Random Color & Palette Generator",
+    "shortName": "Color Palette",
+    "description": "Generate harmonious palettes (analogous, complementary, triadic, pastel, earthy), lock swatches, and export CSS, Tailwind, or JSON.",
+    "category": "generators",
+    "keywords": [
+      "color",
+      "palette",
+      "random color",
+      "harmony",
+      "hex",
+      "rgb",
+      "hsl",
+      "tailwind",
+      "css"
+    ],
+    "iconName": "swatch-book",
+    "hallCoord": {
+      "col": 2,
+      "row": 3
+    },
+    "featured": true,
+    "engineId": "random-palette"
+  },
+  {
+    "id": "color-converter",
+    "code": "H-02",
+    "name": "Color Converter & Contrast",
+    "shortName": "Color Lab",
+    "description": "Convert HEX, RGB, HSL, and CMYK values with instant WCAG AA/AAA contrast ratios.",
+    "category": "generators",
+    "keywords": [
+      "color",
+      "hex",
+      "rgb",
+      "hsl",
+      "cmyk",
+      "wcag",
+      "contrast"
+    ],
+    "iconName": "palette",
+    "hallCoord": {
+      "col": 3,
+      "row": 3
+    },
+    "engineId": "color-converter"
+  },
+  {
+    "id": "qr-code",
+    "code": "H-03",
+    "name": "Vector QR Code Generator",
+    "shortName": "QR Generator",
+    "description": "Create crisp SVG QR codes with custom ink/paper palettes and instant download.",
+    "category": "generators",
+    "keywords": [
+      "qr",
+      "qrcode",
+      "barcode",
+      "svg",
+      "scan",
+      "link"
+    ],
+    "iconName": "qr-code",
+    "hallCoord": {
+      "col": 4,
+      "row": 3
+    },
+    "engineId": "qr-code"
+  },
+  {
+    "id": "mock-data-generator",
+    "code": "H-04",
+    "name": "Mock Data Generator",
+    "shortName": "Mock Data",
+    "description": "Build custom schemas with names, emails, UUIDs, dates, IPs, cities, and prices; export up to 500 rows to JSON, CSV, SQL, or Markdown.",
+    "category": "generators",
+    "keywords": [
+      "mock",
+      "fake data",
+      "seed",
+      "json",
+      "csv",
+      "sql",
+      "test data",
+      "dataset",
+      "generator"
+    ],
+    "iconName": "database",
+    "hallCoord": {
+      "col": 5,
+      "row": 3
+    },
+    "engineId": "mock-data-generator"
+  },
+  {
+    "id": "random-word-emoji",
+    "code": "H-05",
+    "name": "Random Word, Letter & Emoji",
+    "shortName": "Words & Emoji",
+    "description": "Generate random English or Chinese prompt words, letters with ambiguous-char filtering, and themed emoji batches for brainstorming.",
+    "category": "generators",
+    "keywords": [
+      "word",
+      "letter",
+      "character",
+      "emoji",
+      "brainstorm",
+      "prompt",
+      "icebreaker",
+      "random"
+    ],
+    "iconName": "smile",
+    "hallCoord": {
+      "col": 6,
+      "row": 3
+    },
+    "engineId": "random-word-emoji"
+  },
+  {
+    "id": "random-date-coord",
+    "code": "H-06",
+    "name": "Random Date & Coordinates",
+    "shortName": "Date & Coords",
+    "description": "Generate random dates within custom bounds (weekdays optional) and area-uniform spherical geographic coordinates with map links and CSV.",
+    "category": "generators",
+    "keywords": [
+      "random date",
+      "coordinates",
+      "latitude",
+      "longitude",
+      "geo",
+      "map",
+      "timestamp",
+      "csv"
+    ],
+    "iconName": "map-pin",
+    "hallCoord": {
+      "col": 7,
+      "row": 3
+    },
+    "engineId": "random-date-coord"
+  },
+  {
+    "id": "hash-generator",
+    "code": "B-01",
+    "name": "Hash Generator",
+    "shortName": "Hash Text",
+    "description": "Compute MD5, SHA-1, SHA-256, SHA-384, and SHA-512 digests in HEX or Base64.",
+    "category": "crypto",
+    "keywords": [
+      "md5",
+      "sha256",
+      "sha512",
+      "digest",
+      "checksum",
+      "crypto"
+    ],
+    "iconName": "hash",
+    "hallCoord": {
+      "col": 2,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "hash-generator"
+  },
+  {
+    "id": "uuid-generator",
+    "code": "B-02",
+    "name": "UUID & NanoID Generator",
+    "shortName": "UUID / NanoID",
+    "description": "Generate bulk UUID v4, time-ordered UUID v7, and compact NanoID strings.",
+    "category": "crypto",
+    "keywords": [
+      "uuid",
+      "guid",
+      "ulid",
+      "nanoid",
+      "id",
+      "random"
+    ],
+    "iconName": "fingerprint",
+    "hallCoord": {
+      "col": 3,
+      "row": 1
+    },
+    "engineId": "uuid-generator"
+  },
+  {
+    "id": "password-generator",
+    "code": "B-03",
+    "name": "Token & Password Generator",
+    "shortName": "Token Gen",
+    "description": "Cryptographically secure passwords and API tokens with entropy scoring.",
+    "category": "crypto",
+    "keywords": [
+      "password",
+      "token",
+      "secret",
+      "entropy",
+      "random",
+      "key"
+    ],
+    "iconName": "key-round",
+    "hallCoord": {
+      "col": 4,
+      "row": 1
+    },
+    "engineId": "password-generator"
+  },
+  {
+    "id": "jwt-decoder",
+    "code": "B-04",
+    "name": "JWT Decoder & Inspector",
+    "shortName": "JWT Decoder",
+    "description": "Decode JWT headers, payload claims, expiration windows, and signatures locally.",
+    "category": "crypto",
+    "keywords": [
+      "jwt",
+      "json web token",
+      "auth",
+      "bearer",
+      "claims",
+      "decode"
+    ],
+    "iconName": "lock",
+    "hallCoord": {
+      "col": 5,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "jwt-decoder"
+  },
+  {
+    "id": "hmac-generator",
+    "code": "B-05",
+    "name": "HMAC Signature Generator",
+    "shortName": "HMAC Signer",
+    "description": "Sign webhook payloads using HMAC-SHA256, SHA-512, or SHA-1 with a secret key.",
+    "category": "crypto",
+    "keywords": [
+      "hmac",
+      "signature",
+      "webhook",
+      "sha256",
+      "auth"
+    ],
+    "iconName": "shield-alert",
+    "hallCoord": {
+      "col": 6,
+      "row": 1
+    },
+    "engineId": "hmac-generator"
+  },
+  {
+    "id": "base64",
+    "code": "C-01",
+    "name": "Base64 Encoder & Decoder",
+    "shortName": "Base64 Codec",
+    "description": "UTF-8 safe Base64 and Base64URL codec plus local file-to-Data-URI encoder.",
+    "category": "encoders",
+    "keywords": [
+      "base64",
+      "encode",
+      "decode",
+      "data uri",
+      "binary",
+      "utf8"
+    ],
+    "iconName": "binary",
+    "hallCoord": {
+      "col": 1,
+      "row": 2
+    },
+    "featured": true,
+    "engineId": "base64"
+  },
+  {
+    "id": "url-parser",
+    "code": "C-02",
+    "name": "URL Parser & Codec",
+    "shortName": "URL Parser",
+    "description": "Inspect URL segments, query parameters, and encode/decode URI components.",
+    "category": "encoders",
+    "keywords": [
+      "url",
+      "uri",
+      "query",
+      "params",
+      "encodeURIComponent",
+      "parser"
+    ],
+    "iconName": "link-2",
+    "hallCoord": {
+      "col": 2,
+      "row": 2
+    },
+    "engineId": "url-parser"
+  },
+  {
+    "id": "number-base",
+    "code": "C-03",
+    "name": "Number Base Converter",
+    "shortName": "Radix Base",
+    "description": "Convert huge integers across Binary, Octal, Decimal, Hex, and custom radix 2–36.",
+    "category": "encoders",
+    "keywords": [
+      "binary",
+      "hex",
+      "octal",
+      "decimal",
+      "radix",
+      "bigint"
+    ],
+    "iconName": "calculator",
+    "hallCoord": {
+      "col": 3,
+      "row": 2
+    },
+    "engineId": "number-base"
+  },
+  {
+    "id": "json-formatter",
+    "code": "D-01",
+    "name": "JSON Formatter & Minifier",
+    "shortName": "JSON Format",
+    "description": "Prettify, minify, validate, and sort keys in JSON with size and depth metrics.",
+    "category": "data",
+    "keywords": [
+      "json",
+      "format",
+      "pretty",
+      "minify",
+      "validate",
+      "lint"
+    ],
+    "iconName": "braces",
+    "hallCoord": {
+      "col": 2,
+      "row": 3
+    },
+    "featured": true,
+    "engineId": "json-formatter"
+  },
+  {
+    "id": "json-yaml-csv",
+    "code": "D-02",
+    "name": "JSON ↔ YAML & CSV",
+    "shortName": "JSON/YAML/CSV",
+    "description": "Convert cleanly between JSON, YAML configs, and tabular CSV datasets.",
+    "category": "data",
+    "keywords": [
+      "json",
+      "yaml",
+      "yml",
+      "csv",
+      "convert",
+      "table"
+    ],
+    "iconName": "file-spreadsheet",
+    "hallCoord": {
+      "col": 4,
+      "row": 3
+    },
+    "engineId": "json-yaml-csv",
+    "seo": {
+      "titleOverride": "JSON to YAML & CSV Converter — Free Online | PaneTool",
+      "indexable": true
+    }
+  },
+  {
+    "id": "text-diff",
+    "code": "D-03",
+    "name": "Text & Code Diff Checker",
+    "shortName": "Diff Checker",
+    "description": "Compare two snippets side-by-side with line-level or inline word highlighting.",
+    "category": "data",
+    "keywords": [
+      "diff",
+      "compare",
+      "patch",
+      "changes",
+      "code"
+    ],
+    "iconName": "file-diff",
+    "hallCoord": {
+      "col": 6,
+      "row": 3
+    },
+    "engineId": "text-diff"
+  },
+  {
+    "id": "cron-explainer",
+    "code": "E-01",
+    "name": "Cron Expression Explainer",
+    "shortName": "Cron Parser",
+    "description": "Translate 5-field cron schedules into plain English and preview upcoming runs.",
+    "category": "web",
+    "keywords": [
+      "cron",
+      "schedule",
+      "crontab",
+      "timer",
+      "job"
+    ],
+    "iconName": "calendar-clock",
+    "hallCoord": {
+      "col": 1,
+      "row": 4
+    },
+    "engineId": "cron-explainer"
+  },
+  {
+    "id": "http-status",
+    "code": "E-02",
+    "name": "HTTP Status Reference",
+    "shortName": "HTTP Codes",
+    "description": "Fast searchable reference for HTTP 1xx through 5xx status codes and semantics.",
+    "category": "web",
+    "keywords": [
+      "http",
+      "status",
+      "404",
+      "500",
+      "rest",
+      "api",
+      "rfc"
+    ],
+    "iconName": "arrow-left-right",
+    "hallCoord": {
+      "col": 2,
+      "row": 4
+    },
+    "engineId": "http-status",
+    "seo": {
+      "titleOverride": "HTTP Status Code Reference — Free Online | PaneTool",
+      "indexable": true
+    }
+  },
+  {
+    "id": "chmod-calculator",
+    "code": "E-03",
+    "name": "Chmod Permission Calculator",
+    "shortName": "Chmod Calc",
+    "description": "Build Unix file permission octals, symbolic flags, and ready-to-run CLI commands.",
+    "category": "web",
+    "keywords": [
+      "chmod",
+      "unix",
+      "linux",
+      "permissions",
+      "octal",
+      "755"
+    ],
+    "iconName": "terminal-square",
+    "hallCoord": {
+      "col": 3,
+      "row": 4
+    },
+    "engineId": "chmod-calculator"
+  },
+  {
+    "id": "ipv4-subnet",
+    "code": "E-04",
+    "name": "IPv4 / CIDR Subnet Calculator",
+    "shortName": "IPv4 Subnet",
+    "description": "Calculate network, broadcast, usable host range, mask, and binary representation.",
+    "category": "web",
+    "keywords": [
+      "ip",
+      "ipv4",
+      "cidr",
+      "subnet",
+      "network",
+      "mask"
+    ],
+    "iconName": "network",
+    "hallCoord": {
+      "col": 4,
+      "row": 4
+    },
+    "engineId": "ipv4-subnet"
+  },
+  {
+    "id": "regex-tester",
+    "code": "F-01",
+    "name": "Regex Tester & Replacer",
+    "shortName": "Regex Lab",
+    "description": "Test regular expressions with live match highlights, capture groups, and replace.",
+    "category": "text",
+    "keywords": [
+      "regex",
+      "regexp",
+      "pattern",
+      "match",
+      "replace",
+      "groups"
+    ],
+    "iconName": "regex",
+    "hallCoord": {
+      "col": 1,
+      "row": 5
+    },
+    "engineId": "regex-tester"
+  },
+  {
+    "id": "case-converter",
+    "code": "F-02",
+    "name": "Case Converter & Stats",
+    "shortName": "Case & Stats",
+    "description": "Switch between camelCase, snake_case, kebab-case, PascalCase, and count bytes.",
+    "category": "text",
+    "keywords": [
+      "case",
+      "camel",
+      "snake",
+      "kebab",
+      "pascal",
+      "word count"
+    ],
+    "iconName": "case-sensitive",
+    "hallCoord": {
+      "col": 2,
+      "row": 5
+    },
+    "engineId": "case-converter",
+    "seo": {
+      "titleOverride": "Case Converter & Word Counter — Free Tool | PaneTool",
+      "indexable": true
+    }
+  },
+  {
+    "id": "slug-lorem",
+    "code": "F-03",
+    "name": "Slug & Copy Generator",
+    "shortName": "Slug & Copy",
+    "description": "Turn titles into clean URL slugs and generate editorial placeholder paragraphs.",
+    "category": "text",
+    "keywords": [
+      "slug",
+      "slugify",
+      "url",
+      "lorem",
+      "placeholder",
+      "copy"
+    ],
+    "iconName": "sparkles",
+    "hallCoord": {
+      "col": 3,
+      "row": 5
+    },
+    "engineId": "slug-lorem",
+    "seo": {
+      "titleOverride": "URL Slug & Lorem Ipsum Generator — Online | PaneTool",
+      "indexable": true
+    }
+  },
+  {
+    "id": "timestamp",
+    "code": "G-01",
+    "name": "Unix Timestamp Converter",
+    "shortName": "Timestamps",
+    "description": "Live Unix clock and instant converter between epoch seconds, ms, ISO, and local time.",
+    "category": "time",
+    "keywords": [
+      "timestamp",
+      "epoch",
+      "unix",
+      "date",
+      "iso",
+      "time"
+    ],
+    "iconName": "clock",
+    "hallCoord": {
+      "col": 5,
+      "row": 5
+    },
+    "engineId": "timestamp"
+  },
+  {
+    "id": "countdown-timer",
+    "code": "G-02",
+    "name": "Countdown Timer",
+    "shortName": "Countdown",
+    "description": "Run one or multiple countdown timers with presets, synthesized alert chimes, tab sync, and fullscreen display.",
+    "category": "time",
+    "keywords": [
+      "timer",
+      "countdown",
+      "egg timer",
+      "alert",
+      "minutes",
+      "fullscreen",
+      "multi timer"
+    ],
+    "iconName": "timer",
+    "hallCoord": {
+      "col": 0,
+      "row": 5
+    },
+    "featured": true,
+    "engineId": "countdown-timer"
+  },
+  {
+    "id": "fullscreen-clock",
+    "code": "G-03",
+    "name": "Fullscreen Clock & Flip Clock",
+    "shortName": "Fullscreen Clock",
+    "description": "Distraction-free fullscreen flip, digital, editorial, and analog clock with Wake Lock and theme styling.",
+    "category": "time",
+    "keywords": [
+      "clock",
+      "fullscreen clock",
+      "flip clock",
+      "digital clock",
+      "analog",
+      "desk clock",
+      "screen"
+    ],
+    "iconName": "monitor",
+    "hallCoord": {
+      "col": 1,
+      "row": 5
+    },
+    "featured": true,
+    "engineId": "fullscreen-clock"
+  },
+  {
+    "id": "pomodoro-timer",
+    "code": "G-04",
+    "name": "Pomodoro Focus Timer",
+    "shortName": "Pomodoro",
+    "description": "Structured 25/5 focus sessions with custom intervals, local ambient noise, task queue, and daily stats.",
+    "category": "time",
+    "keywords": [
+      "pomodoro",
+      "focus",
+      "study timer",
+      "productivity",
+      "white noise",
+      "deep work"
+    ],
+    "iconName": "flame",
+    "hallCoord": {
+      "col": 2,
+      "row": 5
+    },
+    "engineId": "pomodoro-timer"
+  },
+  {
+    "id": "stopwatch",
+    "code": "G-05",
+    "name": "Stopwatch & Lap Timer",
+    "shortName": "Stopwatch",
+    "description": "Millisecond-precision online stopwatch with split laps, fastest/slowest highlights, fullscreen mode, and CSV export.",
+    "category": "time",
+    "keywords": [
+      "stopwatch",
+      "chronograph",
+      "lap",
+      "split",
+      "millisecond",
+      "csv"
+    ],
+    "iconName": "watch",
+    "hallCoord": {
+      "col": 3,
+      "row": 5
+    },
+    "engineId": "stopwatch"
+  },
+  {
+    "id": "world-clock",
+    "code": "G-06",
+    "name": "World Clock & Timezone Converter",
+    "shortName": "World Clock",
+    "description": "Compare live city clocks and slide through 24 hours to plan global meetings with automatic DST handling.",
+    "category": "time",
+    "keywords": [
+      "world clock",
+      "timezone",
+      "time zone",
+      "meeting planner",
+      "dst",
+      "utc",
+      "cities"
+    ],
+    "iconName": "globe-2",
+    "hallCoord": {
+      "col": 4,
+      "row": 5
+    },
+    "engineId": "world-clock"
+  },
+  {
+    "id": "date-calculator",
+    "code": "G-07",
+    "name": "Date Calculator & Day Counter",
+    "shortName": "Date Calc",
+    "description": "Count calendar and working days between dates, add or subtract periods, and track saved event countdowns.",
+    "category": "time",
+    "keywords": [
+      "date calculator",
+      "days between",
+      "working days",
+      "business days",
+      "countdown days",
+      "calendar"
+    ],
+    "iconName": "calendar-days",
+    "hallCoord": {
+      "col": 7,
+      "row": 5
+    },
+    "engineId": "date-calculator"
+  },
+  {
+    "id": "alarm-clock",
+    "code": "G-08",
+    "name": "Online Alarm Clock",
+    "shortName": "Alarm Clock",
+    "description": "Schedule browser alarms with custom labels, synthesized ringtones, weekday repeats, snooze, and notifications.",
+    "category": "time",
+    "keywords": [
+      "alarm",
+      "alarm clock",
+      "wake up",
+      "reminder",
+      "snooze",
+      "bell"
+    ],
+    "iconName": "alarm-clock",
+    "hallCoord": {
+      "col": 0,
+      "row": 4
+    },
+    "engineId": "alarm-clock"
+  },
+  {
+    "id": "interval-timer",
+    "code": "G-09",
+    "name": "Interval & HIIT Timer",
+    "shortName": "Interval / HIIT",
+    "description": "Tabata, HIIT, EMOM, and custom work/rest interval timer with 3-2-1 audio cues and fullscreen display.",
+    "category": "time",
+    "keywords": [
+      "interval",
+      "hiit",
+      "tabata",
+      "emom",
+      "workout",
+      "exercise",
+      "rounds"
+    ],
+    "iconName": "activity",
+    "hallCoord": {
+      "col": 5,
+      "row": 4
+    },
+    "engineId": "interval-timer"
+  },
+  {
+    "id": "time-duration",
+    "code": "G-10",
+    "name": "Time Duration & Work Hours Calc",
+    "shortName": "Time Duration",
+    "description": "Add or subtract multiple HH:MM:SS durations and calculate weekly work hours with break deductions and pay.",
+    "category": "time",
+    "keywords": [
+      "time calculator",
+      "duration",
+      "work hours",
+      "timesheet",
+      "hours",
+      "minutes",
+      "add time"
+    ],
+    "iconName": "hourglass",
+    "hallCoord": {
+      "col": 6,
+      "row": 4
+    },
+    "engineId": "time-duration"
+  }
+]

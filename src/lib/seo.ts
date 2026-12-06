@@ -1,5 +1,10 @@
 import type { ToolGuide } from '#/tools/guides/types'
-import type { ToolCategory, ToolCategoryId, ToolDefinition } from '#/tools/types'
+import type {
+  ToolCategory,
+  ToolCategoryId,
+  ToolDetail,
+  ToolSummary,
+} from '#/tools/types'
 
 export const SITE_NAME = 'PaneTool'
 export const SITE_URL = 'https://panetool.com'
@@ -138,14 +143,6 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
   },
 }
 
-const TOOL_TITLE_OVERRIDES: Partial<Record<string, string>> = {
-  'image-metadata': `Image EXIF Inspector & Stripper — Online | ${SITE_NAME}`,
-  'json-yaml-csv': `JSON to YAML & CSV Converter — Free Online | ${SITE_NAME}`,
-  'http-status': `HTTP Status Code Reference — Free Online | ${SITE_NAME}`,
-  'case-converter': `Case Converter & Word Counter — Free Tool | ${SITE_NAME}`,
-  'slug-lorem': `URL Slug & Lorem Ipsum Generator — Online | ${SITE_NAME}`,
-}
-
 const CATEGORY_SCHEMA_APP_TYPE: Record<ToolCategoryId, string> = {
   images: 'MultimediaApplication',
   videos: 'MultimediaApplication',
@@ -159,8 +156,8 @@ const CATEGORY_SCHEMA_APP_TYPE: Record<ToolCategoryId, string> = {
   time: 'UtilitiesApplication',
 }
 
-function buildToolTitle(tool: ToolDefinition): string {
-  const override = TOOL_TITLE_OVERRIDES[tool.id]
+function buildToolTitle(tool: ToolSummary): string {
+  const override = tool.seo?.titleOverride
   if (override) return override
 
   const candidates = [
@@ -176,7 +173,7 @@ function buildToolTitle(tool: ToolDefinition): string {
   return candidates[candidates.length - 1]
 }
 
-function buildToolDescription(tool: ToolDefinition): string {
+function buildToolDescription(tool: ToolSummary): string {
   const base = tool.description.trim()
   const mentionsLocally = /\blocal(ly)?\b/i.test(base)
   const suffixes = mentionsLocally
@@ -233,7 +230,7 @@ export function buildHomeJsonLd(): Record<string, unknown> {
 
 export function buildCategoryJsonLd(
   category: ToolCategory,
-  tools: readonly ToolDefinition[],
+  tools: readonly ToolSummary[],
 ): Record<string, unknown> {
   const categoryUrl = buildCanonicalUrl(`/${category.id}`)
   const seo = CATEGORY_SEO[category.id]
@@ -286,7 +283,7 @@ export function buildCategoryJsonLd(
 }
 
 export function buildToolJsonLd(
-  tool: ToolDefinition,
+  tool: ToolSummary | ToolDetail,
   category: ToolCategory,
   guide?: ToolGuide,
 ): Record<string, unknown> {
@@ -376,7 +373,7 @@ export function getHomeMeta(): PageSeoMeta {
 export function getCategoryMeta(
   category: ToolCategory | undefined,
   categoryId: string,
-  tools: readonly ToolDefinition[] = [],
+  tools: readonly ToolSummary[] = [],
 ): PageSeoMeta {
   if (!category) {
     return {
@@ -394,7 +391,7 @@ export function getCategoryMeta(
 }
 
 export function getToolMeta(
-  tool: ToolDefinition | undefined,
+  tool: ToolSummary | ToolDetail | undefined | null,
   toolId: string,
   category?: ToolCategory,
   guide?: ToolGuide,
@@ -407,10 +404,12 @@ export function getToolMeta(
     }
   }
 
+  const canonicalId = tool.seo?.canonicalId ?? tool.id
   return {
     title: buildToolTitle(tool),
     description: buildToolDescription(tool),
-    canonicalPath: `/tools/${tool.id}`,
+    canonicalPath: `/tools/${canonicalId}`,
+    ...(tool.seo?.indexable === false ? { robots: 'noindex, follow' } : {}),
     jsonLd: category ? buildToolJsonLd(tool, category, guide) : undefined,
   }
 }

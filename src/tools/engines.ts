@@ -1,0 +1,91 @@
+import { lazy } from 'react'
+import { importWithRetry } from '#/lib/chunkRecovery'
+import type { ToolEngineComponent } from './types'
+
+function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof TModule>(
+  loader: () => Promise<TModule>,
+  exportName: TKey,
+): ToolEngineComponent {
+  return lazy(async () => {
+    const mod = await importWithRetry(loader)
+    return { default: mod[exportName] as ToolEngineComponent }
+  })
+}
+
+/**
+ * Runtime Engine Registry.
+ *
+ * Maps a bounded set of `engineId`s to code-split React runtime implementations.
+ * Multiple ToolSpecs (including future parameterized / declarative tools) can share
+ * the same engine while passing distinct serializable `engineConfig` presets.
+ */
+export const ENGINE_REGISTRY: Record<string, ToolEngineComponent> = {
+  'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
+  base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
+  'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
+  'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
+  'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
+  'coin-flip': lazyEngine(() => import('./impl/CoinFlipTool'), 'CoinFlipTool'),
+  'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
+  'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
+  'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
+  'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
+  'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
+  'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
+  'fullscreen-clock': lazyEngine(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool'),
+  'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
+  'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
+  'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
+  'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
+  'image-compressor': lazyEngine(() => import('./impl/ImageCompressorTool'), 'ImageCompressorTool'),
+  'image-converter': lazyEngine(() => import('./impl/ImageConverterTool'), 'ImageConverterTool'),
+  'image-cropper': lazyEngine(() => import('./impl/ImageCropperTool'), 'ImageCropperTool'),
+  'image-favicon': lazyEngine(() => import('./impl/ImageFaviconTool'), 'ImageFaviconTool'),
+  'image-filters': lazyEngine(() => import('./impl/ImageFiltersTool'), 'ImageFiltersTool'),
+  'image-metadata': lazyEngine(() => import('./impl/ImageMetadataTool'), 'ImageMetadataTool'),
+  'image-palette': lazyEngine(() => import('./impl/ImagePaletteTool'), 'ImagePaletteTool'),
+  'image-resizer': lazyEngine(() => import('./impl/ImageResizerTool'), 'ImageResizerTool'),
+  'image-transform': lazyEngine(() => import('./impl/ImageTransformTool'), 'ImageTransformTool'),
+  'image-watermark': lazyEngine(() => import('./impl/ImageWatermarkTool'), 'ImageWatermarkTool'),
+  'interval-timer': lazyEngine(() => import('./impl/IntervalTimerTool'), 'IntervalTimerTool'),
+  'ipv4-subnet': lazyEngine(() => import('./impl/Ipv4SubnetTool'), 'Ipv4SubnetTool'),
+  'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
+  'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
+  'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
+  'lottery-generator': lazyEngine(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool'),
+  'mock-data-generator': lazyEngine(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool'),
+  'number-base': lazyEngine(() => import('./impl/NumberBaseTool'), 'NumberBaseTool'),
+  'password-generator': lazyEngine(() => import('./impl/PasswordGenerator'), 'PasswordGenerator'),
+  'pomodoro-timer': lazyEngine(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool'),
+  'qr-code': lazyEngine(() => import('./impl/QrCodeTool'), 'QrCodeTool'),
+  'random-date-coord': lazyEngine(() => import('./impl/RandomDateCoordTool'), 'RandomDateCoordTool'),
+  'random-number': lazyEngine(() => import('./impl/RandomNumberTool'), 'RandomNumberTool'),
+  'random-palette': lazyEngine(() => import('./impl/RandomPaletteTool'), 'RandomPaletteTool'),
+  'random-picker': lazyEngine(() => import('./impl/RandomPickerTool'), 'RandomPickerTool'),
+  'random-word-emoji': lazyEngine(() => import('./impl/RandomWordEmojiTool'), 'RandomWordEmojiTool'),
+  'regex-tester': lazyEngine(() => import('./impl/RegexTester'), 'RegexTester'),
+  'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
+  'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
+  stopwatch: lazyEngine(() => import('./impl/StopwatchTool'), 'StopwatchTool'),
+  'team-shuffler': lazyEngine(() => import('./impl/TeamShufflerTool'), 'TeamShufflerTool'),
+  'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
+  timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
+  'url-parser': lazyEngine(() => import('./impl/UrlTool'), 'UrlTool'),
+  'uuid-generator': lazyEngine(() => import('./impl/UuidGenerator'), 'UuidGenerator'),
+  'video-compressor': lazyEngine(() => import('./impl/VideoCompressorTool'), 'VideoCompressorTool'),
+  'video-converter': lazyEngine(() => import('./impl/VideoConverterTool'), 'VideoConverterTool'),
+  'video-inspector': lazyEngine(() => import('./impl/VideoInspectorTool'), 'VideoInspectorTool'),
+  'video-resize-crop': lazyEngine(() => import('./impl/VideoResizeCropTool'), 'VideoResizeCropTool'),
+  'video-speed-mute': lazyEngine(() => import('./impl/VideoSpeedMuteTool'), 'VideoSpeedMuteTool'),
+  'video-to-audio': lazyEngine(() => import('./impl/VideoToAudioTool'), 'VideoToAudioTool'),
+  'video-to-frames': lazyEngine(() => import('./impl/VideoToFramesTool'), 'VideoToFramesTool'),
+  'video-to-gif': lazyEngine(() => import('./impl/VideoToGifTool'), 'VideoToGifTool'),
+  'video-transform': lazyEngine(() => import('./impl/VideoTransformTool'), 'VideoTransformTool'),
+  'video-trimmer': lazyEngine(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool'),
+  'world-clock': lazyEngine(() => import('./impl/WorldClockTool'), 'WorldClockTool'),
+  'yes-no-oracle': lazyEngine(() => import('./impl/YesNoOracleTool'), 'YesNoOracleTool'),
+}
+
+export function resolveToolEngine(engineId: string): ToolEngineComponent | undefined {
+  return ENGINE_REGISTRY[engineId]
+}

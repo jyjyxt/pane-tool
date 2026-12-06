@@ -1,0 +1,322 @@
+{
+  "hash-generator": {
+    "name": "Hash Generator",
+    "shortName": "Hash Text",
+    "description": "Compute MD5, SHA-1, SHA-256, SHA-384, and SHA-512 digests in HEX or Base64."
+  },
+  "uuid-generator": {
+    "name": "UUID & NanoID Generator",
+    "shortName": "UUID / NanoID",
+    "description": "Generate bulk UUID v4, time-ordered UUID v7, and compact NanoID strings."
+  },
+  "password-generator": {
+    "name": "Token & Password Generator",
+    "shortName": "Token Gen",
+    "description": "Cryptographically secure passwords and API tokens with entropy scoring."
+  },
+  "jwt-decoder": {
+    "name": "JWT Decoder & Inspector",
+    "shortName": "JWT Decoder",
+    "description": "Decode JWT headers, payload claims, expiration windows, and signatures locally."
+  },
+  "hmac-generator": {
+    "name": "HMAC Signature Generator",
+    "shortName": "HMAC Signer",
+    "description": "Sign webhook payloads using HMAC-SHA256, SHA-512, or SHA-1 with a secret key."
+  },
+  "base64": {
+    "name": "Base64 Encoder & Decoder",
+    "shortName": "Base64 Codec",
+    "description": "UTF-8 safe Base64 and Base64URL codec plus local file-to-Data-URI encoder."
+  },
+  "url-parser": {
+    "name": "URL Parser & Codec",
+    "shortName": "URL Parser",
+    "description": "Inspect URL segments, query parameters, and encode/decode URI components."
+  },
+  "number-base": {
+    "name": "Number Base Converter",
+    "shortName": "Radix Base",
+    "description": "Convert huge integers across Binary, Octal, Decimal, Hex, and custom radix 2–36."
+  },
+  "color-converter": {
+    "name": "Color Converter & Contrast",
+    "shortName": "Color Lab",
+    "description": "Convert HEX, RGB, HSL, and CMYK values with instant WCAG AA/AAA contrast ratios."
+  },
+  "json-formatter": {
+    "name": "JSON Formatter & Minifier",
+    "shortName": "JSON Format",
+    "description": "Prettify, minify, validate, and sort keys in JSON with size and depth metrics."
+  },
+  "json-yaml-csv": {
+    "name": "JSON ↔ YAML & CSV",
+    "shortName": "JSON/YAML/CSV",
+    "description": "Convert cleanly between JSON, YAML configs, and tabular CSV datasets."
+  },
+  "text-diff": {
+    "name": "Text & Code Diff Checker",
+    "shortName": "Diff Checker",
+    "description": "Compare two snippets side-by-side with line-level or inline word highlighting."
+  },
+  "cron-explainer": {
+    "name": "Cron Expression Explainer",
+    "shortName": "Cron Parser",
+    "description": "Translate 5-field cron schedules into plain English and preview upcoming runs."
+  },
+  "http-status": {
+    "name": "HTTP Status Reference",
+    "shortName": "HTTP Codes",
+    "description": "Fast searchable reference for HTTP 1xx through 5xx status codes and semantics."
+  },
+  "chmod-calculator": {
+    "name": "Chmod Permission Calculator",
+    "shortName": "Chmod Calc",
+    "description": "Build Unix file permission octals, symbolic flags, and ready-to-run CLI commands."
+  },
+  "ipv4-subnet": {
+    "name": "IPv4 / CIDR Subnet Calculator",
+    "shortName": "IPv4 Subnet",
+    "description": "Calculate network, broadcast, usable host range, mask, and binary representation."
+  },
+  "regex-tester": {
+    "name": "Regex Tester & Replacer",
+    "shortName": "Regex Lab",
+    "description": "Test regular expressions with live match highlights, capture groups, and replace."
+  },
+  "case-converter": {
+    "name": "Case Converter & Stats",
+    "shortName": "Case & Stats",
+    "description": "Switch between camelCase, snake_case, kebab-case, PascalCase, and count bytes."
+  },
+  "slug-lorem": {
+    "name": "Slug & Copy Generator",
+    "shortName": "Slug & Copy",
+    "description": "Turn titles into clean URL slugs and generate editorial placeholder paragraphs."
+  },
+  "timestamp": {
+    "name": "Unix Timestamp Converter",
+    "shortName": "Timestamps",
+    "description": "Live Unix clock and instant converter between epoch seconds, ms, ISO, and local time."
+  },
+  "qr-code": {
+    "name": "Vector QR Code Generator",
+    "shortName": "QR Generator",
+    "description": "Create crisp SVG QR codes with custom ink/paper palettes and instant download."
+  },
+  "image-compressor": {
+    "name": "Image Compressor",
+    "shortName": "Image Compress",
+    "description": "Shrink PNG, JPEG, and WebP file sizes with quality slider, target KB auto-fit, and split compare."
+  },
+  "image-converter": {
+    "name": "Image Format Converter",
+    "shortName": "Image Convert",
+    "description": "Batch convert images (and SVG) between PNG, JPEG, WebP, AVIF, BMP, and multi-size ICO locally."
+  },
+  "image-resizer": {
+    "name": "Image Resizer & Presets",
+    "shortName": "Image Resize",
+    "description": "Scale images by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode."
+  },
+  "image-cropper": {
+    "name": "Image Cropper & Avatar Mask",
+    "shortName": "Image Crop",
+    "description": "Interactive crop frame with aspect ratio locks, pixel coordinates, and circular avatar cutout."
+  },
+  "image-transform": {
+    "name": "Rotate, Flip & Round Corners",
+    "shortName": "Rotate & Round",
+    "description": "Rotate by 90° or free angle, mirror horizontally/vertically, round corners, and add canvas padding."
+  },
+  "image-filters": {
+    "name": "Photo Filters & Adjustments",
+    "shortName": "Photo Filters",
+    "description": "Adjust brightness, contrast, saturation, hue, sepia, blur, and vignette with instant presets."
+  },
+  "image-watermark": {
+    "name": "Image Watermark Studio",
+    "shortName": "Watermark",
+    "description": "Stamp custom text or logo watermarks with 9-point placement or diagonal tiled protection."
+  },
+  "image-favicon": {
+    "name": "Favicon & App Icon Generator",
+    "shortName": "Favicon Gen",
+    "description": "Build real multi-size favicon.ico and Apple/PWA PNG icons from any logo, letters, or emoji."
+  },
+  "image-palette": {
+    "name": "Image Color Picker & Palette",
+    "shortName": "Image Palette",
+    "description": "Pick exact pixel colors and extract dominant palettes ready for CSS variables, Tailwind, or JSON."
+  },
+  "image-metadata": {
+    "name": "Image EXIF Inspector & Stripper",
+    "shortName": "EXIF & Base64",
+    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly, and export Data URI snippets."
+  },
+  "video-converter": {
+    "name": "Video Format Converter",
+    "shortName": "Video Convert",
+    "description": "Convert videos between MP4, WebM, MOV, and MKV locally with WebCodecs hardware acceleration and FFmpeg fallback."
+  },
+  "video-compressor": {
+    "name": "Video Compressor",
+    "shortName": "Video Compress",
+    "description": "Reduce video file size by quality preset, target MB bitrate auto-fit, resolution cap, and FPS limit."
+  },
+  "video-to-frames": {
+    "name": "Video to Frames Extractor",
+    "shortName": "To Frames",
+    "description": "Extract PNG, JPEG, or WebP image sequences by FPS, fixed frame count, or single snapshot with one-click ZIP download."
+  },
+  "video-to-gif": {
+    "name": "Video to GIF Maker",
+    "shortName": "Video to GIF",
+    "description": "Turn any video clip into an optimized looping animated GIF with custom FPS, width, and palette colors."
+  },
+  "video-trimmer": {
+    "name": "Video Trimmer & Cutter",
+    "shortName": "Video Trim",
+    "description": "Cut video clips accurately with timeline sliders, playhead in/out points, and fast lossless copy or re-encode."
+  },
+  "video-resize-crop": {
+    "name": "Video Resizer & Cropper",
+    "shortName": "Resize & Crop",
+    "description": "Crop videos to 16:9, 9:16, 1:1, or 4:5 with live framing preview and scale to 4K, 1080p, 720p, or custom pixels."
+  },
+  "video-transform": {
+    "name": "Video Rotate & Flip",
+    "shortName": "Rotate & Flip",
+    "description": "Rotate videos by 90°, 180°, or 270° and mirror horizontally or vertically with live preview."
+  },
+  "video-speed-mute": {
+    "name": "Video Speed & Mute",
+    "shortName": "Speed & Mute",
+    "description": "Change video playback speed from 0.25× to 4× with synced audio or strip the audio track completely."
+  },
+  "video-to-audio": {
+    "name": "Video to Audio Extractor",
+    "shortName": "Extract Audio",
+    "description": "Extract audio tracks from video files into WAV, MP3, M4A (AAC), or OGG with optional clip trimming."
+  },
+  "video-inspector": {
+    "name": "Video Inspector & Contact Sheet",
+    "shortName": "Video Info & Grid",
+    "description": "Inspect codecs, bitrate, FPS, color space, and audio streams, plus generate downloadable thumbnail contact sheets."
+  },
+  "countdown-timer": {
+    "name": "Countdown Timer",
+    "shortName": "Countdown",
+    "description": "Run one or multiple countdown timers with presets, synthesized alert chimes, tab sync, and fullscreen display."
+  },
+  "fullscreen-clock": {
+    "name": "Fullscreen Clock & Flip Clock",
+    "shortName": "Fullscreen Clock",
+    "description": "Distraction-free fullscreen flip, digital, editorial, and analog clock with Wake Lock and theme styling."
+  },
+  "pomodoro-timer": {
+    "name": "Pomodoro Focus Timer",
+    "shortName": "Pomodoro",
+    "description": "Structured 25/5 focus sessions with custom intervals, local ambient noise, task queue, and daily stats."
+  },
+  "stopwatch": {
+    "name": "Stopwatch & Lap Timer",
+    "shortName": "Stopwatch",
+    "description": "Millisecond-precision online stopwatch with split laps, fastest/slowest highlights, fullscreen mode, and CSV export."
+  },
+  "world-clock": {
+    "name": "World Clock & Timezone Converter",
+    "shortName": "World Clock",
+    "description": "Compare live city clocks and slide through 24 hours to plan global meetings with automatic DST handling."
+  },
+  "date-calculator": {
+    "name": "Date Calculator & Day Counter",
+    "shortName": "Date Calc",
+    "description": "Count calendar and working days between dates, add or subtract periods, and track saved event countdowns."
+  },
+  "alarm-clock": {
+    "name": "Online Alarm Clock",
+    "shortName": "Alarm Clock",
+    "description": "Schedule browser alarms with custom labels, synthesized ringtones, weekday repeats, snooze, and notifications."
+  },
+  "interval-timer": {
+    "name": "Interval & HIIT Timer",
+    "shortName": "Interval / HIIT",
+    "description": "Tabata, HIIT, EMOM, and custom work/rest interval timer with 3-2-1 audio cues and fullscreen display."
+  },
+  "time-duration": {
+    "name": "Time Duration & Work Hours Calc",
+    "shortName": "Time Duration",
+    "description": "Add or subtract multiple HH:MM:SS durations and calculate weekly work hours with break deductions and pay."
+  },
+  "dice-roller": {
+    "name": "Dice Roller & TRPG Formula",
+    "shortName": "Dice Roller",
+    "description": "Roll standard d6 and polyhedral TRPG dice (d4–d100) with expressions like 2d6+3, advantage/disadvantage, audio, and stats."
+  },
+  "coin-flip": {
+    "name": "Coin Flip & Batch Simulator",
+    "shortName": "Coin Flip",
+    "description": "Flip a fair CSPRNG coin with custom labels, single or 1,000× batch simulation, streak tracking, and distribution stats."
+  },
+  "spin-wheel": {
+    "name": "Spin the Wheel Picker",
+    "shortName": "Spin Wheel",
+    "description": "Interactive weighted decision wheel with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio."
+  },
+  "random-picker": {
+    "name": "Random Name Picker & Raffle",
+    "shortName": "Name Picker",
+    "description": "Draw one or multiple winners from any list with weighted tickets, elimination mode, live rolling reveal, and round history."
+  },
+  "team-shuffler": {
+    "name": "Team Generator & List Shuffler",
+    "shortName": "Teams & Shuffle",
+    "description": "Split rosters into balanced random teams, shuffle turn order, or generate single-cycle Secret Santa gift pairings."
+  },
+  "card-drawer": {
+    "name": "Playing Card Drawer & Shuffler",
+    "shortName": "Card Drawer",
+    "description": "Shuffle 1–8 decks of 52 or 54 playing cards with Fisher-Yates CSPRNG, deal hands, and track remaining cards by suit."
+  },
+  "yes-no-oracle": {
+    "name": "Yes / No & Fortune Oracle",
+    "shortName": "Yes / No Oracle",
+    "description": "Quick unbiased Yes/No coin decisions, classic Magic 8-Ball replies, and traditional Omikuji fortune slips with reading history."
+  },
+  "random-number": {
+    "name": "Random Number Generator",
+    "shortName": "Random Number",
+    "description": "Generate unbiased CSPRNG integers or decimals in uniform or normal Gaussian distributions with no-repeat mode, histogram, and CSV."
+  },
+  "lottery-generator": {
+    "name": "Lottery Number Generator",
+    "shortName": "Lottery Picker",
+    "description": "Quick-pick lottery combinations for Powerball, Mega Millions, EuroMillions, Loto 6/7, Double Color Ball, Super Lotto, or custom rules."
+  },
+  "gacha-simulator": {
+    "name": "Weighted & Gacha Simulator",
+    "shortName": "Gacha Sim",
+    "description": "Configure custom weighted loot tables with optional hard pity guarantees and run 1×, 10×, or 10,000× Monte Carlo rate checks."
+  },
+  "random-palette": {
+    "name": "Random Color & Palette Generator",
+    "shortName": "Color Palette",
+    "description": "Generate harmonious palettes (analogous, complementary, triadic, pastel, earthy), lock swatches, and export CSS, Tailwind, or JSON."
+  },
+  "mock-data-generator": {
+    "name": "Mock Data Generator",
+    "shortName": "Mock Data",
+    "description": "Build custom schemas with names, emails, UUIDs, dates, IPs, cities, and prices; export up to 500 rows to JSON, CSV, SQL, or Markdown."
+  },
+  "random-word-emoji": {
+    "name": "Random Word, Letter & Emoji",
+    "shortName": "Words & Emoji",
+    "description": "Generate random English or Chinese prompt words, letters with ambiguous-char filtering, and themed emoji batches for brainstorming."
+  },
+  "random-date-coord": {
+    "name": "Random Date & Coordinates",
+    "shortName": "Date & Coords",
+    "description": "Generate random dates within custom bounds (weekdays optional) and area-uniform spherical geographic coordinates with map links and CSV."
+  }
+}

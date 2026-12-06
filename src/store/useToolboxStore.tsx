@@ -1,25 +1,40 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { TOOL_CATEGORIES } from '#/tools/categories'
-import {
-  ALL_TOOL_ID_SET,
-  TOOLS,
-  getToolsByCategory,
-} from '#/tools/registry'
-import type { ToolCategory, ToolCategoryId, ToolDefinition } from '#/tools/types'
+import { CATEGORY_BY_ID, TOOL_CATEGORIES } from '#/tools/categories'
+import type { ToolCategory, ToolCategoryId } from '#/tools/types'
 
 const FAVORITES_KEY = 'panetool:favorites:v1'
 const RECENT_KEY = 'panetool:recent:v1'
 const HIDDEN_TOOLS_KEY = 'panetool:hidden-tools:v1'
+const HIDDEN_CATEGORIES_KEY = 'panetool:hidden-categories:v1'
+const HIDDEN_TOOL_CATEGORIES_KEY = 'panetool:hidden-tool-categories:v1'
 
-const DEFAULT_FAVORITES = ['image-compressor', 'image-converter', 'json-formatter', 'base64', 'timestamp']
-const DEFAULT_RECENT = ['image-compressor', 'image-converter', 'image-resizer', 'json-formatter', 'color-converter']
+const DEFAULT_FAVORITES = [
+  'image-compressor',
+  'image-converter',
+  'json-formatter',
+  'base64',
+  'timestamp',
+]
+const DEFAULT_RECENT = [
+  'image-compressor',
+  'image-converter',
+  'image-resizer',
+  'json-formatter',
+  'color-converter',
+]
 
+/**
+ * Pure user-preference ID store.
+ *
+ * Intentionally decoupled from the full tool catalog so the client never needs
+ * all tool definitions in memory (supports scaling to 10k+ tools seamlessly).
+ */
 interface ToolboxStoreValue {
   favorites: string[]
   visibleFavorites: string[]
   recentIds: string[]
   hiddenToolIds: string[]
-  visibleTools: ToolDefinition[]
+  hiddenCategoryIds: ToolCategoryId[]
   visibleCategories: ToolCategory[]
   searchQuery: string
   commandOpen: boolean
@@ -27,12 +42,20 @@ interface ToolboxStoreValue {
   setCommandOpen: (open: boolean) => void
   toggleFavorite: (toolId: string) => void
   isFavorite: (toolId: string) => boolean
-  isToolVisible: (toolId: string) => boolean
-  toggleToolVisibility: (toolId: string) => void
-  setToolVisible: (toolId: string, visible: boolean) => void
-  setCategoryVisible: (categoryId: ToolCategoryId, visible: boolean) => void
+  isCategoryHidden: (categoryId: ToolCategoryId) => boolean
+  isToolVisible: (toolId: string, categoryId?: ToolCategoryId) => boolean
+  getHiddenCountForCategory: (categoryId: ToolCategoryId, totalInCategory: number) => number
+  getVisibleCountForCategory: (categoryId: ToolCategoryId, totalInCategory: number) => number
+  getTotalVisibleCount: (categoryCounts: Record<ToolCategoryId, number>) => number
+  toggleToolVisibility: (toolId: string, categoryId?: ToolCategoryId) => void
+  setToolVisible: (toolId: string, visible: boolean, categoryId?: ToolCategoryId) => void
+  setCategoryVisible: (
+    categoryId: ToolCategoryId,
+    visible: boolean,
+    categoryToolIds?: readonly string[],
+  ) => void
   showAllTools: () => void
-  hideAllTools: () => void
+  hideAllCategories: () => void
   recordVisit: (toolId: string) => void
   clearRecent: () => void
 }
@@ -54,7 +77,28 @@ function safeReadStringArray(key: string, fallback: string[]): string[] {
   return fallback
 }
 
-function safeWriteStringArray(key: string, value: string[]): void {
+function safeReadCategoryMap(key: string): Record<string, ToolCategoryId> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const result: Record<string, ToolCategoryId> = {}
+      for (const [toolId, catId] of Object.entries(parsed)) {
+        if (typeof catId === 'string' && CATEGORY_BY_ID.has(catId)) {
+          result[toolId] = catId as ToolCategoryId
+        }
+      }
+      return result
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return {}
+}
+
+function safeWriteJson(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
   } catch {
@@ -66,35 +110,41 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>(DEFAULT_FAVORITES)
   const [recentIds, setRecentIds] = useState<string[]>(DEFAULT_RECENT)
   const [hiddenToolIds, setHiddenToolIds] = useState<string[]>([])
+  const [hiddenCategoryIds, setHiddenCategoryIds] = useState<ToolCategoryId[]>([])
+  const [hiddenToolCategoryMap, setHiddenToolCategoryMap] = useState<
+    Record<string, ToolCategoryId>
+  >({})
   const [searchQuery, setSearchQuery] = useState('')
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
     setFavorites(safeReadStringArray(FAVORITES_KEY, DEFAULT_FAVORITES))
     setRecentIds(safeReadStringArray(RECENT_KEY, DEFAULT_RECENT))
-    const storedHidden = safeReadStringArray(HIDDEN_TOOLS_KEY, [])
-    const sanitized = Array.from(new Set(storedHidden.filter((id) => ALL_TOOL_ID_SET.has(id))))
-    setHiddenToolIds(sanitized)
+    const storedHidden = Array.from(new Set(safeReadStringArray(HIDDEN_TOOLS_KEY, [])))
+    setHiddenToolIds(storedHidden)
+
+    const storedHiddenCats = Array.from(
+      new Set(
+        safeReadStringArray(HIDDEN_CATEGORIES_KEY, []).filter((id): id is ToolCategoryId =>
+          CATEGORY_BY_ID.has(id),
+        ),
+      ),
+    )
+    setHiddenCategoryIds(storedHiddenCats)
+    setHiddenToolCategoryMap(safeReadCategoryMap(HIDDEN_TOOL_CATEGORIES_KEY))
   }, [])
 
   const hiddenToolSet = useMemo(() => new Set(hiddenToolIds), [hiddenToolIds])
+  const hiddenCategorySet = useMemo(() => new Set(hiddenCategoryIds), [hiddenCategoryIds])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
 
-  const visibleTools = useMemo(
-    () => (hiddenToolSet.size === 0 ? [...TOOLS] : TOOLS.filter((t) => !hiddenToolSet.has(t.id))),
-    [hiddenToolSet],
+  const visibleCategories = useMemo(
+    () => TOOL_CATEGORIES.filter((cat) => !hiddenCategorySet.has(cat.id)),
+    [hiddenCategorySet],
   )
 
-  const visibleCategories = useMemo(() => {
-    const activeCategories = new Set<ToolCategoryId>()
-    for (const tool of visibleTools) {
-      activeCategories.add(tool.category)
-    }
-    return TOOL_CATEGORIES.filter((cat) => activeCategories.has(cat.id))
-  }, [visibleTools])
-
   const visibleFavorites = useMemo(
-    () => favorites.filter((id) => ALL_TOOL_ID_SET.has(id) && !hiddenToolSet.has(id)),
+    () => favorites.filter((id) => !hiddenToolSet.has(id)),
     [favorites, hiddenToolSet],
   )
 
@@ -117,7 +167,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       const next = prev.includes(toolId)
         ? prev.filter((id) => id !== toolId)
         : [toolId, ...prev]
-      safeWriteStringArray(FAVORITES_KEY, next)
+      safeWriteJson(FAVORITES_KEY, next)
       return next
     })
   }, [])
@@ -127,68 +177,204 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     [favoriteSet],
   )
 
-  const isToolVisible = useCallback(
-    (toolId: string) => !hiddenToolSet.has(toolId),
-    [hiddenToolSet],
+  const isCategoryHidden = useCallback(
+    (categoryId: ToolCategoryId) => hiddenCategorySet.has(categoryId),
+    [hiddenCategorySet],
   )
 
-  const toggleToolVisibility = useCallback((toolId: string) => {
-    setHiddenToolIds((prev) => {
-      const next = prev.includes(toolId)
-        ? prev.filter((id) => id !== toolId)
-        : [...prev, toolId]
-      safeWriteStringArray(HIDDEN_TOOLS_KEY, next)
-      return next
-    })
-  }, [])
+  const isToolVisible = useCallback(
+    (toolId: string, categoryId?: ToolCategoryId) => {
+      if (categoryId && hiddenCategorySet.has(categoryId)) return false
+      return !hiddenToolSet.has(toolId)
+    },
+    [hiddenToolSet, hiddenCategorySet],
+  )
 
-  const setToolVisible = useCallback((toolId: string, visible: boolean) => {
-    setHiddenToolIds((prev) => {
-      const currentlyHidden = prev.includes(toolId)
-      if (visible && !currentlyHidden) return prev
-      if (!visible && currentlyHidden) return prev
-      const next = visible
-        ? prev.filter((id) => id !== toolId)
-        : [...prev, toolId]
-      safeWriteStringArray(HIDDEN_TOOLS_KEY, next)
-      return next
-    })
-  }, [])
+  const hiddenCountByCategory = useMemo(() => {
+    const counts: Partial<Record<ToolCategoryId, number>> = {}
+    for (const toolId of hiddenToolIds) {
+      const catId = hiddenToolCategoryMap[toolId]
+      if (catId) {
+        counts[catId] = (counts[catId] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [hiddenToolIds, hiddenToolCategoryMap])
 
-  const setCategoryVisible = useCallback((categoryId: ToolCategoryId, visible: boolean) => {
-    const categoryToolIds = getToolsByCategory(categoryId).map((t) => t.id)
-    const categoryToolSet = new Set(categoryToolIds)
-    setHiddenToolIds((prev) => {
-      const next = visible
-        ? prev.filter((id) => !categoryToolSet.has(id))
-        : Array.from(new Set([...prev, ...categoryToolIds]))
-      safeWriteStringArray(HIDDEN_TOOLS_KEY, next)
-      return next
-    })
-  }, [])
+  const getHiddenCountForCategory = useCallback(
+    (categoryId: ToolCategoryId, totalInCategory: number) => {
+      if (hiddenCategorySet.has(categoryId)) return totalInCategory
+      return Math.min(totalInCategory, hiddenCountByCategory[categoryId] ?? 0)
+    },
+    [hiddenCategorySet, hiddenCountByCategory],
+  )
+
+  const getVisibleCountForCategory = useCallback(
+    (categoryId: ToolCategoryId, totalInCategory: number) => {
+      return Math.max(0, totalInCategory - getHiddenCountForCategory(categoryId, totalInCategory))
+    },
+    [getHiddenCountForCategory],
+  )
+
+  const getTotalVisibleCount = useCallback(
+    (categoryCounts: Record<ToolCategoryId, number>) => {
+      let total = 0
+      for (const cat of TOOL_CATEGORIES) {
+        const count = categoryCounts[cat.id] ?? 0
+        total += getVisibleCountForCategory(cat.id, count)
+      }
+      return total
+    },
+    [getVisibleCountForCategory],
+  )
+
+  const toggleToolVisibility = useCallback(
+    (toolId: string, categoryId?: ToolCategoryId) => {
+      // If the tool's entire category was hidden, unhiding one tool unhides the category
+      // (unless caller uses setCategoryVisible). Keep behavior intuitive:
+      if (categoryId && hiddenCategorySet.has(categoryId)) {
+        setHiddenCategoryIds((prev) => {
+          const next = prev.filter((id) => id !== categoryId)
+          safeWriteJson(HIDDEN_CATEGORIES_KEY, next)
+          return next
+        })
+        setHiddenToolIds((prev) => {
+          const next = prev.filter((id) => id !== toolId)
+          safeWriteJson(HIDDEN_TOOLS_KEY, next)
+          return next
+        })
+        return
+      }
+
+      setHiddenToolIds((prev) => {
+        const isCurrentlyHidden = prev.includes(toolId)
+        const next = isCurrentlyHidden
+          ? prev.filter((id) => id !== toolId)
+          : [...prev, toolId]
+        safeWriteJson(HIDDEN_TOOLS_KEY, next)
+
+        setHiddenToolCategoryMap((prevMap) => {
+          const nextMap = { ...prevMap }
+          if (isCurrentlyHidden) {
+            delete nextMap[toolId]
+          } else if (categoryId) {
+            nextMap[toolId] = categoryId
+          }
+          safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, nextMap)
+          return nextMap
+        })
+
+        return next
+      })
+    },
+    [hiddenCategorySet],
+  )
+
+  const setToolVisible = useCallback(
+    (toolId: string, visible: boolean, categoryId?: ToolCategoryId) => {
+      setHiddenToolIds((prev) => {
+        const currentlyHidden = prev.includes(toolId)
+        if (visible && !currentlyHidden) return prev
+        if (!visible && currentlyHidden) return prev
+        const next = visible ? prev.filter((id) => id !== toolId) : [...prev, toolId]
+        safeWriteJson(HIDDEN_TOOLS_KEY, next)
+
+        setHiddenToolCategoryMap((prevMap) => {
+          const nextMap = { ...prevMap }
+          if (visible) {
+            delete nextMap[toolId]
+          } else if (categoryId) {
+            nextMap[toolId] = categoryId
+          }
+          safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, nextMap)
+          return nextMap
+        })
+
+        return next
+      })
+    },
+    [],
+  )
+
+  const setCategoryVisible = useCallback(
+    (
+      categoryId: ToolCategoryId,
+      visible: boolean,
+      categoryToolIds?: readonly string[],
+    ) => {
+      setHiddenCategoryIds((prev) => {
+        const currentlyHidden = prev.includes(categoryId)
+        if (visible && !currentlyHidden) return prev
+        if (!visible && currentlyHidden) return prev
+        const next = visible
+          ? prev.filter((id) => id !== categoryId)
+          : [...prev, categoryId]
+        safeWriteJson(HIDDEN_CATEGORIES_KEY, next)
+        return next
+      })
+
+      // Clear individual tool overrides inside this category so category toggle is authoritative
+      setHiddenToolIds((prev) => {
+        const idSet = categoryToolIds ? new Set(categoryToolIds) : null
+        const next = prev.filter((id) => {
+          if (idSet?.has(id)) return false
+          if (hiddenToolCategoryMap[id] === categoryId) return false
+          return true
+        })
+        if (next.length !== prev.length) {
+          safeWriteJson(HIDDEN_TOOLS_KEY, next)
+        }
+        return next
+      })
+
+      setHiddenToolCategoryMap((prevMap) => {
+        const nextMap = { ...prevMap }
+        let changed = false
+        for (const [toolId, catId] of Object.entries(nextMap)) {
+          if (catId === categoryId) {
+            delete nextMap[toolId]
+            changed = true
+          }
+        }
+        if (changed) {
+          safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, nextMap)
+        }
+        return changed ? nextMap : prevMap
+      })
+    },
+    [hiddenToolCategoryMap],
+  )
 
   const showAllTools = useCallback(() => {
     setHiddenToolIds([])
-    safeWriteStringArray(HIDDEN_TOOLS_KEY, [])
+    setHiddenCategoryIds([])
+    setHiddenToolCategoryMap({})
+    safeWriteJson(HIDDEN_TOOLS_KEY, [])
+    safeWriteJson(HIDDEN_CATEGORIES_KEY, [])
+    safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, {})
   }, [])
 
-  const hideAllTools = useCallback(() => {
-    const allIds = Array.from(ALL_TOOL_ID_SET)
-    setHiddenToolIds(allIds)
-    safeWriteStringArray(HIDDEN_TOOLS_KEY, allIds)
+  const hideAllCategories = useCallback(() => {
+    const allCats = TOOL_CATEGORIES.map((c) => c.id)
+    setHiddenCategoryIds(allCats)
+    setHiddenToolIds([])
+    setHiddenToolCategoryMap({})
+    safeWriteJson(HIDDEN_CATEGORIES_KEY, allCats)
+    safeWriteJson(HIDDEN_TOOLS_KEY, [])
+    safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, {})
   }, [])
 
   const recordVisit = useCallback((toolId: string) => {
     setRecentIds((prev) => {
       const next = [toolId, ...prev.filter((id) => id !== toolId)].slice(0, 8)
-      safeWriteStringArray(RECENT_KEY, next)
+      safeWriteJson(RECENT_KEY, next)
       return next
     })
   }, [])
 
   const clearRecent = useCallback(() => {
     setRecentIds([])
-    safeWriteStringArray(RECENT_KEY, [])
+    safeWriteJson(RECENT_KEY, [])
   }, [])
 
   const value = useMemo<ToolboxStoreValue>(
@@ -197,7 +383,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       visibleFavorites,
       recentIds,
       hiddenToolIds,
-      visibleTools,
+      hiddenCategoryIds,
       visibleCategories,
       searchQuery,
       commandOpen,
@@ -205,12 +391,16 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       setCommandOpen,
       toggleFavorite,
       isFavorite,
+      isCategoryHidden,
       isToolVisible,
+      getHiddenCountForCategory,
+      getVisibleCountForCategory,
+      getTotalVisibleCount,
       toggleToolVisibility,
       setToolVisible,
       setCategoryVisible,
       showAllTools,
-      hideAllTools,
+      hideAllCategories,
       recordVisit,
       clearRecent,
     }),
@@ -219,18 +409,22 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       visibleFavorites,
       recentIds,
       hiddenToolIds,
-      visibleTools,
+      hiddenCategoryIds,
       visibleCategories,
       searchQuery,
       commandOpen,
       toggleFavorite,
       isFavorite,
+      isCategoryHidden,
       isToolVisible,
+      getHiddenCountForCategory,
+      getVisibleCountForCategory,
+      getTotalVisibleCount,
       toggleToolVisibility,
       setToolVisible,
       setCategoryVisible,
       showAllTools,
-      hideAllTools,
+      hideAllCategories,
       recordVisit,
       clearRecent,
     ],

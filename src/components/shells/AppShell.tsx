@@ -6,34 +6,42 @@ import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import { TOOLS, getCategoryToolCount } from '#/tools/registry'
-import type { ToolCategoryId } from '#/tools/types'
+import { TOOL_CATEGORIES } from '#/tools/categories'
+import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
 
-const TOTAL_TOOL_COUNT = TOOLS.length
+const EMPTY_CATEGORY_COUNTS = Object.fromEntries(
+  TOOL_CATEGORIES.map((cat) => [cat.id, 0]),
+) as Record<ToolCategoryId, number>
 
 /**
  * Unified Full-Screen Fixed-Sidebar Shell.
  * Shared identically by all themes — visual worlds switch purely via CSS & fonts.
  */
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  overview,
+}: {
+  children: React.ReactNode
+  overview?: CatalogOverview
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { messages, getCategoryCopy } = useI18n()
   const { theme } = useTheme()
   const {
     visibleFavorites,
-    visibleTools,
     visibleCategories,
+    getVisibleCountForCategory,
+    getTotalVisibleCount,
     setCommandOpen,
   } = useToolboxStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const categoryVisibleCounts = useMemo(() => {
-    const counts: Partial<Record<ToolCategoryId, number>> = {}
-    for (const tool of visibleTools) {
-      counts[tool.category] = (counts[tool.category] ?? 0) + 1
-    }
-    return counts
-  }, [visibleTools])
+  const categoryCounts = overview?.categoryCounts ?? EMPTY_CATEGORY_COUNTS
+  const totalToolCount = overview?.totalTools ?? 0
+  const visibleToolCount = useMemo(
+    () => getTotalVisibleCount(categoryCounts),
+    [getTotalVisibleCount, categoryCounts],
+  )
 
   const isHome = pathname === '/'
   const isSaved = pathname === '/saved'
@@ -70,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="pt-brand-meta mt-3 flex items-center justify-between pt-2 pt-mono text-[9.5px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
-            <span>NO.{String(visibleTools.length).padStart(2, '0')}</span>
+            <span>NO.{String(visibleToolCount).padStart(2, '0')}</span>
             <span className="text-[var(--pt-ink-soft)]">{theme.nativeName}</span>
           </div>
         </Link>
@@ -87,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Home className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{messages.nav.catalog}</span>
               <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-70">
-                {visibleTools.length}/{TOTAL_TOOL_COUNT}
+                {visibleToolCount}/{totalToolCount}
               </span>
             </Link>
 
@@ -111,8 +119,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 const Icon = cat.icon
                 const active = pathname === `/${cat.id}`
                 const catCopy = getCategoryCopy(cat.id)
-                const enabledCount = categoryVisibleCounts[cat.id] ?? 0
-                const totalCount = getCategoryToolCount(cat.id)
+                const totalCount = categoryCounts[cat.id] ?? 0
+                const enabledCount = getVisibleCountForCategory(cat.id, totalCount)
+                if (enabledCount === 0) return null
                 return (
                   <Link
                     key={cat.id}

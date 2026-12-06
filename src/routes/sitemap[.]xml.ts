@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { SITE_URL, buildCanonicalUrl } from '#/lib/seo'
+import { catalogRepository } from '#/tools/catalog/repository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS } from '#/tools/registry'
 
 function escapeXml(value: string): string {
   return value
@@ -12,7 +12,9 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-function buildSitemapXml(): string {
+async function buildSitemapXml(): Promise<string> {
+  const indexableTools = await catalogRepository.listIndexableTools()
+
   const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
     {
       loc: `${SITE_URL}/`,
@@ -24,7 +26,7 @@ function buildSitemapXml(): string {
       changefreq: 'weekly',
       priority: '0.9',
     })),
-    ...TOOLS.map((tool) => ({
+    ...indexableTools.map((tool) => ({
       loc: buildCanonicalUrl(`/tools/${tool.id}`),
       changefreq: 'monthly',
       priority: '0.8',
@@ -50,7 +52,7 @@ export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
       GET: async () =>
-        new Response(buildSitemapXml(), {
+        new Response(await buildSitemapXml(), {
           status: 200,
           headers: {
             'Content-Type': 'application/xml; charset=utf-8',

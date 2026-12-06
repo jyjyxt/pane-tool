@@ -22,6 +22,13 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage, OutputImageFormat } from '#/tools/image/imageUtils'
+import type { ToolEngineProps } from '#/tools/types'
+
+export interface ImageConverterEngineConfig {
+  defaultFormat?: OutputImageFormat
+  defaultQuality?: number
+  defaultScale?: number
+}
 
 interface QueueItem {
   id: string
@@ -165,15 +172,19 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
   },
 }
 
-export function ImageConverterTool() {
+export function ImageConverterTool({
+  config,
+}: ToolEngineProps<ImageConverterEngineConfig>) {
   const copy = useLocalizedCopy(CONVERTER_COPY)
   const copyRef = useRef(copy)
   copyRef.current = copy
 
   const [items, setItems] = useState<QueueItem[]>([])
-  const [targetFormat, setTargetFormat] = useState<OutputImageFormat>('image/webp')
-  const [quality, setQuality] = useState(88)
-  const [scale, setScale] = useState(1)
+  const [targetFormat, setTargetFormat] = useState<OutputImageFormat>(
+    config?.defaultFormat ?? 'image/webp',
+  )
+  const [quality, setQuality] = useState(config?.defaultQuality ?? 88)
+  const [scale, setScale] = useState(config?.defaultScale ?? 1)
   const [matteColor, setMatteColor] = useState('#FFFFFF')
   const [avifSupported, setAvifSupported] = useState(false)
   const [converting, setConverting] = useState(false)

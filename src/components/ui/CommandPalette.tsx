@@ -1,17 +1,30 @@
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Moon, Search, Settings, Star, Sun, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
-import { getCategory } from '#/tools/categories'
+import {
+  DEFAULT_SEARCH_LIMIT,
+  catalogRepository,
+} from '#/tools/catalog/repository'
+import { ToolIcon } from '#/tools/icons'
+import type { ToolSummary } from '#/tools/types'
 
 export function CommandPalette() {
-  const { commandOpen, setCommandOpen, isFavorite, visibleTools } = useToolboxStore()
+  const {
+    commandOpen,
+    setCommandOpen,
+    isFavorite,
+    hiddenToolIds,
+    hiddenCategoryIds,
+  } = useToolboxStore()
   const { resolvedColorMode, toggleDarkMode } = useTheme()
-  const { messages, getCategoryCopy, getToolCopy } = useI18n()
+  const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [results, setResults] = useState<ToolSummary[]>([])
+  const [hasAnyVisibleTools, setHasAnyVisibleTools] = useState(true)
   const [selectedIdx, setSelectedIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -23,29 +36,33 @@ export function CommandPalette() {
     }
   }, [commandOpen])
 
-  const filteredTools = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return visibleTools
-    return visibleTools.filter((t) => {
-      const toolCopy = getToolCopy(t.id)
-      const cat = getCategory(t.category)
-      const catCopy = getCategoryCopy(t.category)
-      return (
-        t.name.toLowerCase().includes(q) ||
-        t.shortName.toLowerCase().includes(q) ||
-        t.code.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.keywords.some((k) => k.toLowerCase().includes(q)) ||
-        cat.name.toLowerCase().includes(q) ||
-        (toolCopy?.name.toLowerCase().includes(q) ?? false) ||
-        (toolCopy?.shortName.toLowerCase().includes(q) ?? false) ||
-        (toolCopy?.description.toLowerCase().includes(q) ?? false) ||
-        (toolCopy?.keywords?.some((k) => k.toLowerCase().includes(q)) ?? false) ||
-        catCopy.name.toLowerCase().includes(q) ||
-        catCopy.shortName.toLowerCase().includes(q)
-      )
-    })
-  }, [query, visibleTools, getToolCopy, getCategoryCopy])
+  useEffect(() => {
+    if (!commandOpen) return
+    let cancelled = false
+
+    const timer = window.setTimeout(() => {
+      void catalogRepository
+        .searchTools({
+          query,
+          locale,
+          limit: DEFAULT_SEARCH_LIMIT,
+          hiddenToolIds,
+          hiddenCategoryIds,
+        })
+        .then((items) => {
+          if (cancelled) return
+          setResults(items)
+          if (!query.trim()) {
+            setHasAnyVisibleTools(items.length > 0)
+          }
+        })
+    }, query.trim() ? 60 : 0)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [commandOpen, query, locale, hiddenToolIds, hiddenCategoryIds])
 
   useEffect(() => {
     setSelectedIdx(0)
@@ -82,13 +99,13 @@ export function CommandPalette() {
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
-                setSelectedIdx((i) => Math.min(i + 1, Math.max(0, filteredTools.length - 1)))
+                setSelectedIdx((i) => Math.min(i + 1, Math.max(0, results.length - 1)))
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault()
                 setSelectedIdx((i) => Math.max(0, i - 1))
-              } else if (e.key === 'Enter' && filteredTools[selectedIdx]) {
+              } else if (e.key === 'Enter' && results[selectedIdx]) {
                 e.preventDefault()
-                openTool(filteredTools[selectedIdx].id)
+                openTool(results[selectedIdx].id)
               }
             }}
             placeholder={messages.commandPalette.placeholder}
@@ -142,17 +159,16 @@ export function CommandPalette() {
 
         {/* Tool Results */}
         <div className="max-h-[54vh] overflow-y-auto divide-y divide-[var(--pt-border-subtle)]">
-          {visibleTools.length === 0 ? (
+          {!hasAnyVisibleTools && !query.trim() ? (
             <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
               {messages.commandPalette.allToolsHidden}
             </div>
-          ) : filteredTools.length === 0 ? (
+          ) : results.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
               {messages.commandPalette.noResults(query)}
             </div>
           ) : (
-            filteredTools.map((tool, idx) => {
-              const Icon = tool.icon
+            results.map((tool, idx) => {
               const catCopy = getCategoryCopy(tool.category)
               const toolCopy = getToolCopy(tool.id)
               const active = idx === selectedIdx
@@ -178,7 +194,7 @@ export function CommandPalette() {
                       }`}
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
-                      <Icon className="h-4 w-4" />
+                      <ToolIcon name={tool.iconName} className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">

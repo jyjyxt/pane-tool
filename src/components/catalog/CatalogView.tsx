@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Bookmark,
+  ChevronLeft,
   ChevronRight,
   Cpu,
   Eye,
@@ -12,15 +13,39 @@ import {
   Shield,
   X,
 } from 'lucide-react'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
+import {
+  DEFAULT_CATALOG_PAGE_SIZE,
+  catalogRepository,
+} from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
-import { getToolById, getToolsByCategory } from '#/tools/registry'
-import type { ToolCategoryId, ToolDefinition } from '#/tools/types'
+import { ToolIcon } from '#/tools/icons'
+import type {
+  CatalogOverview,
+  CatalogPageResult,
+  ToolCategoryId,
+  ToolSummary,
+} from '#/tools/types'
+
+function buildPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  const pages: Array<number | 'ellipsis'> = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+
+  if (start > 2) pages.push('ellipsis')
+  for (let p = start; p <= end; p++) pages.push(p)
+  if (end < total - 1) pages.push('ellipsis')
+  pages.push(total)
+  return pages
+}
 
 /**
  * Single Unified Catalog Layout.
@@ -29,111 +54,160 @@ import type { ToolCategoryId, ToolDefinition } from '#/tools/types'
  */
 export function CatalogView({
   activeCategory = 'all',
+  overview,
+  initialPage,
+  currentPage = 1,
 }: {
   activeCategory?: ToolCategoryId | 'all' | 'favorites'
+  overview: CatalogOverview
+  initialPage?: CatalogPageResult
+  currentPage?: number
 }) {
   const navigate = useNavigate()
   const { theme, themeId } = useTheme()
-  const { messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
+  const { locale, messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
   const {
     searchQuery,
     setSearchQuery,
     visibleFavorites,
-    visibleTools,
     visibleCategories,
+    hiddenToolIds,
+    hiddenCategoryIds,
     toggleFavorite,
     isFavorite,
     isToolVisible,
+    getVisibleCountForCategory,
+    getTotalVisibleCount,
     showAllTools,
     setCommandOpen,
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
 
   const selectedCategory = activeCategory
-
   const themeCopy = getThemeCopy(themeId)
 
-  const filteredTools = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    const baseTools =
-      selectedCategory === 'all'
-        ? visibleTools
-        : selectedCategory === 'favorites'
-          ? visibleFavorites
-              .map((id) => getToolById(id))
-              .filter((t): t is ToolDefinition => t !== undefined)
-          : getToolsByCategory(selectedCategory).filter((t) => isToolVisible(t.id))
+  const [pageData, setPageData] = useState<CatalogPageResult>(
+    () =>
+      initialPage ?? {
+        items: [],
+        total: 0,
+        page: currentPage,
+        pageSize: DEFAULT_CATALOG_PAGE_SIZE,
+        totalPages: 1,
+      },
+  )
 
-    if (!q) return baseTools
+  // Keep state synced synchronously when route loader delivers a fresh initialPage
+  // and no client-only filter (search / visibility overrides / favorites) is active.
+  const hasClientFilter =
+    selectedCategory === 'favorites' ||
+    searchQuery.trim() !== '' ||
+    hiddenToolIds.length > 0 ||
+    hiddenCategoryIds.length > 0
 
-    return baseTools.filter((tool) => {
-      const toolCopy = getToolCopy(tool.id)
-      const cat = getCategory(tool.category)
-      const catCopy = getCategoryCopy(tool.category)
-      return (
-        tool.name.toLowerCase().includes(q) ||
-        tool.shortName.toLowerCase().includes(q) ||
-        tool.code.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.keywords.some((k) => k.toLowerCase().includes(q)) ||
-        cat.name.toLowerCase().includes(q) ||
-        (toolCopy?.name.toLowerCase().includes(q) ?? false) ||
-        (toolCopy?.shortName.toLowerCase().includes(q) ?? false) ||
-        (toolCopy?.description.toLowerCase().includes(q) ?? false) ||
-        (toolCopy?.keywords?.some((k) => k.toLowerCase().includes(q)) ?? false) ||
-        catCopy.name.toLowerCase().includes(q) ||
-        catCopy.shortName.toLowerCase().includes(q)
-      )
-    })
+  useEffect(() => {
+    if (!hasClientFilter && initialPage) {
+      setPageData(initialPage)
+      return
+    }
+
+    let cancelled = false
+    const delay = searchQuery.trim() ? 60 : 0
+    const timer = window.setTimeout(() => {
+      const targetPage = searchQuery.trim() ? 1 : currentPage
+      void catalogRepository
+        .listTools({
+          category:
+            selectedCategory === 'favorites' ? undefined : selectedCategory,
+          ids: selectedCategory === 'favorites' ? visibleFavorites : undefined,
+          page: targetPage,
+          pageSize: DEFAULT_CATALOG_PAGE_SIZE,
+          query: searchQuery,
+          locale,
+          hiddenToolIds,
+          hiddenCategoryIds,
+        })
+        .then((next) => {
+          if (!cancelled) setPageData(next)
+        })
+    }, delay)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
   }, [
-    searchQuery,
+    hasClientFilter,
+    initialPage,
     selectedCategory,
     visibleFavorites,
-    visibleTools,
-    isToolVisible,
-    getToolCopy,
-    getCategoryCopy,
+    currentPage,
+    searchQuery,
+    locale,
+    hiddenToolIds,
+    hiddenCategoryIds,
   ])
 
-  const featuredTrio: ToolDefinition[] = useMemo(() => {
-    const preferredIds = ['image-compressor', 'image-converter', 'json-formatter']
-    const picked: ToolDefinition[] = []
-    const pickedIds = new Set<string>()
+  const visibleToolCount = useMemo(
+    () => getTotalVisibleCount(overview.categoryCounts),
+    [getTotalVisibleCount, overview.categoryCounts],
+  )
 
-    for (const id of preferredIds) {
-      const match = getToolById(id)
-      if (match && isToolVisible(match.id)) {
-        picked.push(match)
-        pickedIds.add(match.id)
-      }
-    }
+  const activeVisibleCategories = useMemo(
+    () =>
+      visibleCategories.filter(
+        (cat) => getVisibleCountForCategory(cat.id, overview.categoryCounts[cat.id] ?? 0) > 0,
+      ),
+    [visibleCategories, getVisibleCountForCategory, overview.categoryCounts],
+  )
 
-    if (picked.length < 3) {
-      for (const t of visibleTools) {
-        if (picked.length >= 3) break
-        if (t.featured && !pickedIds.has(t.id)) {
-          picked.push(t)
-          pickedIds.add(t.id)
-        }
-      }
-    }
+  const featuredTrio: ToolSummary[] = useMemo(() => {
+    const picked = overview.featuredTools
+      .filter((t) => isToolVisible(t.id, t.category))
+      .slice(0, 3)
 
     if (picked.length < 3) {
-      for (const t of visibleTools) {
+      const pickedIds = new Set(picked.map((t) => t.id))
+      for (const tool of pageData.items) {
         if (picked.length >= 3) break
-        if (!pickedIds.has(t.id)) {
-          picked.push(t)
-          pickedIds.add(t.id)
+        if (!pickedIds.has(tool.id) && isToolVisible(tool.id, tool.category)) {
+          picked.push(tool)
+          pickedIds.add(tool.id)
         }
       }
     }
 
     return picked
-  }, [visibleTools, isToolVisible])
+  }, [overview.featuredTools, pageData.items, isToolVisible])
 
-  const showHero = selectedCategory === 'all' && searchQuery.trim() === ''
+  const goToPage = (nextPage: number) => {
+    const normalized = nextPage <= 1 ? undefined : nextPage
+    if (selectedCategory === 'all') {
+      void navigate({ to: '/', search: normalized ? { page: normalized } : {} })
+    } else if (selectedCategory === 'favorites') {
+      void navigate({ to: '/saved', search: normalized ? { page: normalized } : {} })
+    } else {
+      void navigate({
+        to: '/$categoryId',
+        params: { categoryId: selectedCategory },
+        search: normalized ? { page: normalized } : {},
+      })
+    }
+    catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const showHero =
+    selectedCategory === 'all' && searchQuery.trim() === '' && currentPage <= 1
   const DirectoryHeading = showHero ? 'h2' : 'h1'
   const CardHeading = showHero ? 'h3' : 'h2'
+
+  const rangeStart =
+    pageData.total === 0 ? 0 : (pageData.page - 1) * pageData.pageSize + 1
+  const rangeEnd = Math.min(pageData.total, pageData.page * pageData.pageSize)
+  const pageNumbers = useMemo(
+    () => buildPageNumbers(pageData.page, pageData.totalPages),
+    [pageData.page, pageData.totalPages],
+  )
 
   return (
     <div className="space-y-7">
@@ -152,7 +226,7 @@ export function CatalogView({
                   </span>
                   <span className="text-[var(--pt-ink-muted)]">/</span>
                   <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
-                    {messages.catalog.clientSideUtilities(visibleTools.length)}
+                    {messages.catalog.clientSideUtilities(visibleToolCount)}
                   </span>
                 </div>
 
@@ -205,7 +279,7 @@ export function CatalogView({
                   },
                   {
                     icon: Layers,
-                    top: messages.catalog.pillars.toolsTop(visibleTools.length),
+                    top: messages.catalog.pillars.toolsTop(visibleToolCount),
                     sub: messages.catalog.pillars.toolsSub,
                   },
                   {
@@ -263,10 +337,12 @@ export function CatalogView({
 
                   <div className="pt-editorial-copy divide-y divide-[var(--pt-border-subtle)] border-t border-[var(--pt-border-subtle)] text-xs text-[var(--pt-ink-soft)]">
                     <div className="py-2">
-                      {messages.catalog.handcraftedUtilities(visibleTools.length)}
+                      {messages.catalog.handcraftedUtilities(visibleToolCount)}
                     </div>
                     <div className="py-2">
-                      {messages.catalog.developerDisciplines(visibleCategories.length)}
+                      {messages.catalog.developerDisciplines(
+                        activeVisibleCategories.length,
+                      )}
                     </div>
                     <div className="py-2">
                       {messages.catalog.savedBookmarks(visibleFavorites.length)}
@@ -277,7 +353,6 @@ export function CatalogView({
                 {/* 3 Featured Cards */}
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   {featuredTrio.map((tool, i) => {
-                    const Icon = tool.icon
                     const catCopy = getCategoryCopy(tool.category)
                     const toolCopy = getToolCopy(tool.id)
                     const fav = isFavorite(tool.id)
@@ -309,7 +384,10 @@ export function CatalogView({
                           }`}
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
-                          <Icon className="h-8 w-8 stroke-[1.45] transition-transform duration-200 group-hover:scale-110" />
+                          <ToolIcon
+                            name={tool.iconName}
+                            className="h-8 w-8 stroke-[1.45] transition-transform duration-200 group-hover:scale-110"
+                          />
                         </div>
                       </Link>
                     )
@@ -410,7 +488,7 @@ export function CatalogView({
             className="pt-tab cursor-pointer px-3 py-1.5 transition-colors"
             data-active={selectedCategory === 'all'}
           >
-            {messages.catalog.tabAll(visibleTools.length)}
+            {messages.catalog.tabAll(visibleToolCount)}
           </Link>
           <Link
             to="/saved"
@@ -419,7 +497,7 @@ export function CatalogView({
           >
             {messages.catalog.tabSaved(visibleFavorites.length)}
           </Link>
-          {visibleCategories.map((c) => (
+          {activeVisibleCategories.map((c) => (
             <Link
               key={c.id}
               to="/$categoryId"
@@ -433,7 +511,7 @@ export function CatalogView({
         </div>
 
         {/* Full-Width Responsive Tool Cards Grid */}
-        {visibleTools.length === 0 ? (
+        {visibleToolCount === 0 ? (
           <div className="pt-panel p-10 text-center">
             <p className="pt-editorial-copy text-base text-[var(--pt-ink-soft)]">
               {messages.catalog.allToolsHidden}
@@ -451,7 +529,7 @@ export function CatalogView({
               </Link>
             </div>
           </div>
-        ) : filteredTools.length === 0 ? (
+        ) : pageData.items.length === 0 ? (
           <div className="pt-panel p-10 text-center">
             <p className="pt-editorial-copy text-base text-[var(--pt-ink-soft)]">
               {messages.catalog.noMatchingTools}
@@ -463,7 +541,7 @@ export function CatalogView({
               onClick={() => {
                 setSearchQuery('')
                 if (selectedCategory !== 'all') {
-                  navigate({ to: '/' })
+                  void navigate({ to: '/' })
                 }
               }}
             >
@@ -471,76 +549,136 @@ export function CatalogView({
             </ToolButton>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {filteredTools.map((tool) => {
-              const Icon = tool.icon
-              const catCopy = getCategoryCopy(tool.category)
-              const toolCopy = getToolCopy(tool.id)
-              const fav = isFavorite(tool.id)
-              return (
-                <div
-                  key={tool.id}
-                  data-saved={fav ? 'true' : 'false'}
-                  className="pt-tool-card group relative flex flex-col justify-between p-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {pageData.items.map((tool) => {
+                const catCopy = getCategoryCopy(tool.category)
+                const toolCopy = getToolCopy(tool.id)
+                const fav = isFavorite(tool.id)
+                return (
+                  <div
+                    key={tool.id}
+                    data-saved={fav ? 'true' : 'false'}
+                    className="pt-tool-card group relative flex flex-col justify-between p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <Link
+                        to="/tools/$toolId"
+                        params={{ toolId: tool.id }}
+                        className="flex min-w-0 flex-1 items-start gap-3"
+                      >
+                        <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
+                          <ToolIcon
+                            name={tool.iconName}
+                            className="h-5 w-5 stroke-[1.6]"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+                            <span>{tool.code}</span>
+                            <span className="text-[var(--pt-ink-muted)]">·</span>
+                            <span className="text-[var(--pt-ink-muted)]">
+                              {catCopy.shortName}
+                            </span>
+                          </div>
+                          <CardHeading className="pt-display mt-0.5 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                            {toolCopy?.name ?? tool.name}
+                          </CardHeading>
+                        </div>
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(tool.id)}
+                        title={
+                          fav
+                            ? messages.common.removeBookmark
+                            : messages.common.saveTool
+                        }
+                        className={`pt-bookmark-btn cursor-pointer p-1.5 transition-colors ${
+                          fav
+                            ? 'text-[var(--pt-accent)]'
+                            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
+                        }`}
+                      >
+                        <Bookmark className={`h-4 w-4 ${fav ? 'fill-current' : ''}`} />
+                      </button>
+                    </div>
+
                     <Link
                       to="/tools/$toolId"
                       params={{ toolId: tool.id }}
-                      className="flex min-w-0 flex-1 items-start gap-3"
+                      className="mt-3 block"
                     >
-                      <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
-                        <Icon className="h-5 w-5 stroke-[1.6]" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
-                          <span>{tool.code}</span>
-                          <span className="text-[var(--pt-ink-muted)]">·</span>
-                          <span className="text-[var(--pt-ink-muted)]">
-                            {catCopy.shortName}
-                          </span>
-                        </div>
-                        <CardHeading className="pt-display mt-0.5 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
-                          {toolCopy?.name ?? tool.name}
-                        </CardHeading>
+                      <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                        {toolCopy?.description ?? tool.description}
+                      </p>
+                      <div className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-ink)]">
+                        <span>{messages.common.openTool}</span>
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </div>
                     </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleFavorite(tool.id)}
-                      title={
-                        fav
-                          ? messages.common.removeBookmark
-                          : messages.common.saveTool
-                      }
-                      className={`pt-bookmark-btn cursor-pointer p-1.5 transition-colors ${
-                        fav
-                          ? 'text-[var(--pt-accent)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
-                      }`}
-                    >
-                      <Bookmark className={`h-4 w-4 ${fav ? 'fill-current' : ''}`} />
-                    </button>
                   </div>
+                )
+              })}
+            </div>
 
-                  <Link
-                    to="/tools/$toolId"
-                    params={{ toolId: tool.id }}
-                    className="mt-3 block"
+            {/* Pagination Bar (scales cleanly to thousands of tools) */}
+            {pageData.totalPages > 1 && (
+              <nav
+                aria-label="Pagination"
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-4"
+              >
+                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  {messages.catalog.showingRange(rangeStart, rangeEnd, pageData.total)}
+                </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={pageData.page <= 1}
+                    onClick={() => goToPage(pageData.page - 1)}
                   >
-                    <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                      {toolCopy?.description ?? tool.description}
-                    </p>
-                    <div className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-ink)]">
-                      <span>{messages.common.openTool}</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </div>
-                  </Link>
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>{messages.catalog.prevPage}</span>
+                  </ToolButton>
+
+                  {pageNumbers.map((entry, idx) =>
+                    entry === 'ellipsis' ? (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="px-2 pt-mono text-xs text-[var(--pt-ink-muted)]"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={entry}
+                        type="button"
+                        onClick={() => goToPage(entry)}
+                        data-active={entry === pageData.page}
+                        aria-current={entry === pageData.page ? 'page' : undefined}
+                        className="pt-tab min-w-[32px] cursor-pointer px-2.5 py-1 text-center pt-mono text-xs tabular-nums transition-colors"
+                      >
+                        {entry}
+                      </button>
+                    ),
+                  )}
+
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={pageData.page >= pageData.totalPages}
+                    onClick={() => goToPage(pageData.page + 1)}
+                  >
+                    <span>{messages.catalog.nextPage}</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </ToolButton>
                 </div>
-              )
-            })}
-          </div>
+              </nav>
+            )}
+          </>
         )}
       </section>
 

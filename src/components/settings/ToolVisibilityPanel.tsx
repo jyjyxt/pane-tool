@@ -1,5 +1,5 @@
-import { Eye, EyeOff } from 'lucide-react'
-import { useMemo } from 'react'
+import { Eye, EyeOff, Search, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import {
   ToolBadge,
   ToolButton,
@@ -8,35 +8,84 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
-import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS, getToolsByCategory } from '#/tools/registry'
-import type { ToolCategory, ToolDefinition } from '#/tools/types'
+import type { CategoryToolsGroup } from '#/tools/catalog/repository'
+import { getCategory } from '#/tools/categories'
+import { ToolIcon } from '#/tools/icons'
+import type { CatalogOverview, ToolCategory, ToolSummary } from '#/tools/types'
 
-interface CategoryGroup {
+interface CategoryGroupView {
   category: ToolCategory
-  tools: readonly ToolDefinition[]
+  tools: readonly ToolSummary[]
+  totalInCategory: number
 }
 
-export function ToolVisibilityPanel() {
+export function ToolVisibilityPanel({
+  overview,
+  groupedTools,
+}: {
+  overview: CatalogOverview
+  groupedTools: readonly CategoryToolsGroup[]
+}) {
   const { messages, getCategoryCopy, getToolCopy } = useI18n()
   const {
-    visibleTools,
     isToolVisible,
     toggleToolVisibility,
     setCategoryVisible,
     showAllTools,
-    hideAllTools,
+    hideAllCategories,
+    getTotalVisibleCount,
   } = useToolboxStore()
+  const [filterQuery, setFilterQuery] = useState('')
 
-  const groupedTools = useMemo<CategoryGroup[]>(() => {
-    return TOOL_CATEGORIES.map((category) => ({
-      category,
-      tools: getToolsByCategory(category.id),
-    }))
-  }, [])
+  const filteredGroups = useMemo<CategoryGroupView[]>(() => {
+    const q = filterQuery.trim().toLowerCase()
+    const result: CategoryGroupView[] = []
 
-  const totalCount = TOOLS.length
-  const visibleCount = visibleTools.length
+    for (const group of groupedTools) {
+      const category = getCategory(group.categoryId)
+      const catCopy = getCategoryCopy(group.categoryId)
+      if (!q) {
+        result.push({
+          category,
+          tools: group.tools,
+          totalInCategory: group.tools.length,
+        })
+        continue
+      }
+
+      const categoryMatched =
+        category.name.toLowerCase().includes(q) ||
+        category.shortName.toLowerCase().includes(q) ||
+        catCopy.name.toLowerCase().includes(q) ||
+        catCopy.shortName.toLowerCase().includes(q)
+
+      const matchedTools = categoryMatched
+        ? group.tools
+        : group.tools.filter((tool) => {
+            const copy = getToolCopy(tool.id)
+            return (
+              tool.name.toLowerCase().includes(q) ||
+              tool.code.toLowerCase().includes(q) ||
+              tool.description.toLowerCase().includes(q) ||
+              (copy?.name.toLowerCase().includes(q) ?? false) ||
+              (copy?.description.toLowerCase().includes(q) ?? false)
+            )
+          })
+
+      if (matchedTools.length > 0) {
+        result.push({
+          category,
+          tools: matchedTools,
+          totalInCategory: group.tools.length,
+        })
+      }
+    }
+
+    return result
+  }, [groupedTools, filterQuery, getCategoryCopy, getToolCopy])
+
+  const totalCount = overview.totalTools
+  const visibleCount = getTotalVisibleCount(overview.categoryCounts)
   const allVisible = visibleCount === totalCount
   const noneVisible = visibleCount === 0
 
@@ -65,7 +114,7 @@ export function ToolVisibilityPanel() {
           <ToolButton
             variant="ghost"
             size="sm"
-            onClick={hideAllTools}
+            onClick={hideAllCategories}
             disabled={noneVisible}
           >
             <EyeOff className="h-3.5 w-3.5" />
@@ -74,9 +123,31 @@ export function ToolVisibilityPanel() {
         </div>
       }
     >
-      <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-        {messages.settings.toolsDescription}
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+          {messages.settings.toolsDescription}
+        </p>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pt-ink-muted)]" />
+          <input
+            type="text"
+            value={filterQuery}
+            onChange={(e) => setFilterQuery(e.target.value)}
+            placeholder={messages.settings.filterToolsPlaceholder}
+            className="pt-input py-1.5 pr-8 pl-9 text-xs"
+          />
+          {filterQuery && (
+            <button
+              type="button"
+              onClick={() => setFilterQuery('')}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
 
       {noneVisible && (
         <div
@@ -89,11 +160,15 @@ export function ToolVisibilityPanel() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {groupedTools.map(({ category, tools }) => {
+        {filteredGroups.map(({ category, tools, totalInCategory }) => {
           const CategoryIcon = category.icon
           const catCopy = getCategoryCopy(category.id)
-          const catVisibleCount = tools.filter((t) => isToolVisible(t.id)).length
-          const catAllVisible = catVisibleCount === tools.length
+          const allCategoryTools =
+            groupedTools.find((g) => g.categoryId === category.id)?.tools ?? tools
+          const catVisibleCount = allCategoryTools.filter((t) =>
+            isToolVisible(t.id, category.id),
+          ).length
+          const catAllVisible = catVisibleCount === totalInCategory
 
           return (
             <div
@@ -116,7 +191,7 @@ export function ToolVisibilityPanel() {
                         {catCopy.name}
                       </h4>
                       <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
-                        {catVisibleCount}/{tools.length}
+                        {catVisibleCount}/{totalInCategory}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
@@ -129,7 +204,13 @@ export function ToolVisibilityPanel() {
                   variant="ghost"
                   size="sm"
                   className="shrink-0 px-2.5 py-1 text-[11px]"
-                  onClick={() => setCategoryVisible(category.id, !catAllVisible)}
+                  onClick={() =>
+                    setCategoryVisible(
+                      category.id,
+                      !catAllVisible,
+                      allCategoryTools.map((t) => t.id),
+                    )
+                  }
                 >
                   {catAllVisible ? (
                     <EyeOff className="h-3 w-3" />
@@ -147,9 +228,8 @@ export function ToolVisibilityPanel() {
               {/* Tool Switches */}
               <div className="mt-3 space-y-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
                 {tools.map((tool) => {
-                  const ToolIcon = tool.icon
                   const toolCopy = getToolCopy(tool.id)
-                  const visible = isToolVisible(tool.id)
+                  const visible = isToolVisible(tool.id, category.id)
 
                   return (
                     <button
@@ -157,7 +237,7 @@ export function ToolVisibilityPanel() {
                       type="button"
                       role="switch"
                       aria-checked={visible}
-                      onClick={() => toggleToolVisibility(tool.id)}
+                      onClick={() => toggleToolVisibility(tool.id, category.id)}
                       className={cn(
                         'flex w-full cursor-pointer items-center justify-between gap-3 border px-3 py-2 text-left transition-all',
                         visible
@@ -168,6 +248,7 @@ export function ToolVisibilityPanel() {
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <ToolIcon
+                          name={tool.iconName}
                           className={cn(
                             'h-4 w-4 shrink-0 stroke-[1.6]',
                             visible

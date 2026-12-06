@@ -13,6 +13,67 @@ export type ToolCategoryId =
   | 'text'
   | 'time'
 
+export type ToolIconName =
+  | 'activity'
+  | 'alarm-clock'
+  | 'app-window'
+  | 'arrow-left-right'
+  | 'binary'
+  | 'braces'
+  | 'calculator'
+  | 'calendar-clock'
+  | 'calendar-days'
+  | 'case-sensitive'
+  | 'clock'
+  | 'coins'
+  | 'compass'
+  | 'crop'
+  | 'database'
+  | 'dices'
+  | 'disc-3'
+  | 'file-diff'
+  | 'file-image'
+  | 'file-spreadsheet'
+  | 'film'
+  | 'fingerprint'
+  | 'flame'
+  | 'gauge'
+  | 'globe-2'
+  | 'hash'
+  | 'hourglass'
+  | 'image-down'
+  | 'images'
+  | 'info'
+  | 'key-round'
+  | 'link-2'
+  | 'lock'
+  | 'map-pin'
+  | 'maximize-2'
+  | 'monitor'
+  | 'music'
+  | 'network'
+  | 'palette'
+  | 'percent'
+  | 'pipette'
+  | 'qr-code'
+  | 'regex'
+  | 'rotate-cw'
+  | 'scissors'
+  | 'shield-alert'
+  | 'shuffle'
+  | 'sliders-horizontal'
+  | 'smile'
+  | 'spade'
+  | 'sparkles'
+  | 'stamp'
+  | 'swatch-book'
+  | 'terminal-square'
+  | 'ticket'
+  | 'timer'
+  | 'trophy'
+  | 'users'
+  | 'watch'
+
 export interface HallCoord {
   /** Column index 0..7 representing A..H */
   col: number
@@ -30,7 +91,33 @@ export interface ToolCategory {
   icon: LucideIcon
 }
 
-export interface ToolDefinition {
+export interface ToolSeoConfig {
+  /** Explicit SEO title override when auto-generated title is suboptimal */
+  titleOverride?: string
+  /** Whether search engines should index this tool page (default: true) */
+  indexable?: boolean
+  /** Optional canonical tool ID when consolidating near-duplicate variants */
+  canonicalId?: string
+}
+
+/**
+ * Props accepted by any tool runtime engine component.
+ * Existing custom tools taking no props remain assignable to this contract.
+ */
+export interface ToolEngineProps<TConfig = Record<string, unknown>> {
+  toolId?: string
+  config?: TConfig
+}
+
+export type ToolEngineComponent<TConfig = Record<string, unknown>> = ComponentType<
+  ToolEngineProps<TConfig>
+>
+
+/**
+ * Pure JSON-serializable tool specification (no React components or icon functions).
+ * Stored locally in Phase 1 and directly ingestible into Cloudflare D1 / R2 in Phase 2.
+ */
+export interface ToolSpec {
   id: string
   /** Booth / Block edition code, e.g. A-01 */
   code: string
@@ -38,9 +125,57 @@ export interface ToolDefinition {
   shortName: string
   description: string
   category: ToolCategoryId
+  /** Optional family grouping for parameterized variants (e.g. 'image-format-conversion') */
+  family?: string
   keywords: string[]
-  icon: LucideIcon
-  hallCoord: HallCoord
+  iconName: ToolIconName
+  hallCoord?: HallCoord
   featured?: boolean
-  component: ComponentType
+  /** Key into ENGINE_REGISTRY (shared across parameterized variants) */
+  engineId: string
+  /** Serializable initial preset / declarative schema consumed by the engine */
+  engineConfig?: Record<string, unknown>
+  /** Optional explicit related tool IDs (falls back to same-family / same-category neighbors) */
+  relatedIds?: string[]
+  seo?: ToolSeoConfig
+}
+
+/**
+ * Lightweight tool representation for catalog cards, search results, related strips, and sitemaps.
+ */
+export interface ToolSummary {
+  id: string
+  code: string
+  name: string
+  shortName: string
+  description: string
+  category: ToolCategoryId
+  family?: string
+  keywords: string[]
+  iconName: ToolIconName
+  featured?: boolean
+  seo?: ToolSeoConfig
+}
+
+/**
+ * Full tool detail representation loaded only on `/tools/$toolId`.
+ */
+export interface ToolDetail extends ToolSummary {
+  engineId: string
+  engineConfig?: Record<string, unknown>
+  relatedIds?: string[]
+}
+
+export interface CatalogPageResult {
+  items: ToolSummary[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+export interface CatalogOverview {
+  totalTools: number
+  categoryCounts: Record<ToolCategoryId, number>
+  featuredTools: ToolSummary[]
 }

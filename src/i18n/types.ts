@@ -100,9 +100,15 @@ export interface Messages {
     noMatchingTools: string
     allToolsHidden: string
     manageToolsInSettings: string
+    prevPage: string
+    nextPage: string
+    pageIndicator: (page: number, totalPages: number) => string
+    showingRange: (start: number, end: number, total: number) => string
   }
   workspace: {
     inCategory: (name: string) => string
+    relatedTools: string
+    viewAllInCategory: (name: string) => string
     notFoundEyebrow: string
     notFoundTitle: string
     notFoundMessage: (toolId: string) => string
@@ -149,6 +155,7 @@ export interface Messages {
     categoryShowAll: string
     categoryHideAll: string
     allToolsHiddenHint: string
+    filterToolsPlaceholder: string
     previewEyebrow: string
     previewTitle: string
     previewSampleTitle: string
@@ -172,5 +179,4 @@ export interface Messages {
   }
   themes: Record<ThemeId, LocalizedTheme>
   categories: Record<ToolCategoryId, LocalizedCategory>
-  tools: Record<string, LocalizedTool>
 }

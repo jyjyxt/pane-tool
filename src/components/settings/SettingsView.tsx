@@ -26,8 +26,9 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { COLOR_MODES } from '#/themes/registry'
-import { TOOLS } from '#/tools/registry'
 import type { ColorMode } from '#/themes/types'
+import type { CategoryToolsGroup } from '#/tools/catalog/repository'
+import type { CatalogOverview } from '#/tools/types'
 
 const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
   light: Sun,
@@ -35,7 +36,13 @@ const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
   system: Monitor,
 }
 
-export function SettingsView() {
+export function SettingsView({
+  overview,
+  groupedTools,
+}: {
+  overview: CatalogOverview
+  groupedTools: readonly CategoryToolsGroup[]
+}) {
   const {
     themeId,
     theme,
@@ -48,7 +55,9 @@ export function SettingsView() {
     resetAppearance,
   } = useTheme()
   const { locale, locales, setLocale, messages, getThemeCopy } = useI18n()
-  const { visibleFavorites, visibleTools, recentIds, clearRecent } = useToolboxStore()
+  const { visibleFavorites, recentIds, clearRecent, getTotalVisibleCount } =
+    useToolboxStore()
+  const visibleToolCount = getTotalVisibleCount(overview.categoryCounts)
 
   const [sampleInput, setSampleInput] = useState('panetool --mode=local --zero-telemetry')
   const [clearedNotice, setClearedNotice] = useState(false)
@@ -123,8 +132,8 @@ export function SettingsView() {
                 : messages.common.light}
             </ToolBadge>
             <ToolBadge tone="neutral">{activeLocaleDef.nativeName}</ToolBadge>
-            <ToolBadge tone={visibleTools.length === 0 ? 'danger' : 'neutral'}>
-              {messages.settings.toolsCountBadge(visibleTools.length, TOOLS.length)}
+            <ToolBadge tone={visibleToolCount === 0 ? 'danger' : 'neutral'}>
+              {messages.settings.toolsCountBadge(visibleToolCount, overview.totalTools)}
             </ToolBadge>
           </div>
         </div>
@@ -480,7 +489,7 @@ export function SettingsView() {
       </ToolPanel>
 
       {/* 4. Supported Tools Visibility Manager */}
-      <ToolVisibilityPanel />
+      <ToolVisibilityPanel overview={overview} groupedTools={groupedTools} />
 
       {/* 5. Live Appearance Preview & 6. Workspace Shortcuts / Storage */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

@@ -1,6 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { importWithRetry } from '#/lib/chunkRecovery'
+import type { ThemeId } from '#/themes/types'
+import type { ToolCategoryId } from '#/tools/types'
 import { EN_MESSAGES } from './messages/en'
+import {
+  getCachedToolCatalog,
+  getEnglishToolCatalog,
+  loadToolCatalog,
+} from './toolCatalog'
+import type { ToolCatalogDictionary } from './toolCatalog'
 import type {
   LocaleDefinition,
   LocaleId,
@@ -9,8 +17,6 @@ import type {
   LocalizedTool,
   Messages,
 } from './types'
-import type { ThemeId } from '#/themes/types'
-import type { ToolCategoryId } from '#/tools/types'
 
 export const LOCALE_STORAGE_KEY = 'panetool:locale:v1'
 export const DEFAULT_LOCALE: LocaleId = 'en'
@@ -137,6 +143,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   // then sync with stored / URL preference on mount and lazy-load non-default bundles.
   const [locale, setLocaleState] = useState<LocaleId>(DEFAULT_LOCALE)
   const [messages, setMessages] = useState<Messages>(EN_MESSAGES)
+  const [toolCatalog, setToolCatalog] = useState<ToolCatalogDictionary>(
+    getEnglishToolCatalog,
+  )
 
   useEffect(() => {
     const initial = readInitialLocale()
@@ -145,25 +154,33 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.lang = initial
     }
     ensureCjkFontsLoaded(initial)
-    const cached = messageCache.get(initial)
-    if (cached) {
-      setMessages(cached)
-    }
+    const cachedMsg = messageCache.get(initial)
+    if (cachedMsg) setMessages(cachedMsg)
+    const cachedCatalog = getCachedToolCatalog(initial)
+    if (cachedCatalog) setToolCatalog(cachedCatalog)
   }, [])
 
   useEffect(() => {
-    const cached = messageCache.get(locale)
-    if (cached) {
-      setMessages(cached)
-      return
+    let cancelled = false
+
+    const cachedMsg = messageCache.get(locale)
+    if (cachedMsg) {
+      setMessages(cachedMsg)
+    } else {
+      void loadMessages(locale).then((loaded) => {
+        if (!cancelled) setMessages(loaded)
+      })
     }
 
-    let cancelled = false
-    void loadMessages(locale).then((loaded) => {
-      if (!cancelled) {
-        setMessages(loaded)
-      }
-    })
+    const cachedCatalog = getCachedToolCatalog(locale)
+    if (cachedCatalog) {
+      setToolCatalog(cachedCatalog)
+    } else {
+      void loadToolCatalog(locale).then((loaded) => {
+        if (!cancelled) setToolCatalog(loaded)
+      })
+    }
+
     return () => {
       cancelled = true
     }
@@ -171,10 +188,10 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const setLocale = useCallback((next: LocaleId) => {
     setLocaleState(next)
-    const cached = messageCache.get(next)
-    if (cached) {
-      setMessages(cached)
-    }
+    const cachedMsg = messageCache.get(next)
+    if (cachedMsg) setMessages(cachedMsg)
+    const cachedCatalog = getCachedToolCatalog(next)
+    if (cachedCatalog) setToolCatalog(cachedCatalog)
     if (typeof document !== 'undefined') {
       document.documentElement.lang = next
     }
@@ -192,8 +209,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   )
 
   const getToolCopy = useCallback(
-    (id: string): LocalizedTool | undefined => messages.tools[id],
-    [messages],
+    (id: string): LocalizedTool | undefined => toolCatalog[id],
+    [toolCatalog],
   )
 
   const getThemeCopy = useCallback(

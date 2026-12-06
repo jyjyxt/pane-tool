@@ -1,9 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { DEFAULT_SEO, SITE_NAME, SITE_URL, buildCanonicalUrl } from '#/lib/seo'
+import { catalogRepository } from '#/tools/catalog/repository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
-import { TOOLS, getToolsByCategory } from '#/tools/registry'
+import type { ToolCategoryId, ToolSummary } from '#/tools/types'
 
-function buildLlmsTxt(): string {
+async function buildLlmsTxt(): Promise<string> {
+  const indexableTools = await catalogRepository.listIndexableTools()
+  const byCategory = new Map<ToolCategoryId, ToolSummary[]>()
+  for (const tool of indexableTools) {
+    const bucket = byCategory.get(tool.category)
+    if (bucket) {
+      bucket.push(tool)
+    } else {
+      byCategory.set(tool.category, [tool])
+    }
+  }
+
   const lines: string[] = [
     `# ${SITE_NAME}`,
     '',
@@ -19,12 +31,12 @@ function buildLlmsTxt(): string {
     `- **Privacy Policy**: ${SITE_URL}/privacy`,
     `- **Sitemap**: ${SITE_URL}/sitemap.xml`,
     '',
-    `## Tool Categories (${TOOL_CATEGORIES.length} Categories, ${TOOLS.length} Tools)`,
+    `## Tool Categories (${TOOL_CATEGORIES.length} Categories, ${indexableTools.length} Tools)`,
     '',
   ]
 
   for (const category of TOOL_CATEGORIES) {
-    const categoryTools = getToolsByCategory(category.id)
+    const categoryTools = byCategory.get(category.id) ?? []
     lines.push(
       `### ${category.name} (${buildCanonicalUrl(`/${category.id}`)})`,
     )
@@ -46,7 +58,7 @@ export const Route = createFileRoute('/llms.txt')({
   server: {
     handlers: {
       GET: async () =>
-        new Response(buildLlmsTxt(), {
+        new Response(await buildLlmsTxt(), {
           status: 200,
           headers: {
             'Content-Type': 'text/plain; charset=utf-8',

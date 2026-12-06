@@ -1,4 +1,4 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
@@ -14,9 +14,13 @@ import {
 import { DEFAULT_SEO, SITE_NAME, buildPageHeadMeta } from '#/lib/seo'
 import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
+import { catalogRepository } from '#/tools/catalog/repository'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
+  loader: async () => ({
+    overview: await catalogRepository.getOverview(),
+  }),
   head: () => ({
     meta: [
       {
@@ -89,6 +93,9 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const rootMatch = useMatch({ from: '__root__', shouldThrow: false })
+  const overview = rootMatch?.loaderData?.overview
+
   return (
     <html lang="en" data-theme="ukiyoe" data-color-mode="light" suppressHydrationWarning>
       <head>
@@ -112,7 +119,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <I18nProvider>
           <ThemeProvider>
             <ToolboxProvider>
-              <AppShell>{children}</AppShell>
+              <AppShell overview={overview}>{children}</AppShell>
             </ToolboxProvider>
           </ThemeProvider>
         </I18nProvider>
