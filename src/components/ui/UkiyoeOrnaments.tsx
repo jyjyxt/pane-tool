@@ -1,59 +1,18 @@
 import { useI18n } from '#/i18n/I18nProvider'
 
 /**
- * Theme-adaptive crest emblem and sidebar stamp cluster.
- * Colors and geometry derive strictly from CSS custom properties and theme stylesheets.
+ * PaneTool brand mark and sidebar stamp cluster.
  */
 
 export function BrandCrest({ className = 'h-7 w-7' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-      {/* Subtle outer registration ring */}
-      <circle
-        cx="24"
-        cy="24"
-        r="21.5"
-        style={{ stroke: 'var(--pt-border-subtle)' }}
-        strokeWidth="1"
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <path d="M9 13.7L25 6.5V22.8L9 30V13.7Z" fill="#00D6A3" />
+      <path d="M9 34.2L25 27V50.3L9 57.5V34.2Z" fill="#583BFF" />
+      <path
+        d="M28.8 6.5H37.5C47.6 6.5 55.5 13.5 55.5 22.5C55.5 31.3 49.8 36.15 40.8 40.2L28.8 45.6V33.9L37.8 29.85C41.4 28.23 43.8 26.2 43.8 22.8C43.8 19.7 40.8 17.5 36.8 17.5H28.8V6.5Z"
+        fill="#FF4226"
       />
-      {/* Four precision pane-petals */}
-      <circle
-        cx="24"
-        cy="13.5"
-        r="7.2"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
-        strokeWidth="1.5"
-      />
-      <circle
-        cx="24"
-        cy="34.5"
-        r="7.2"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
-        strokeWidth="1.5"
-      />
-      <circle
-        cx="13.5"
-        cy="24"
-        r="7.2"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
-        strokeWidth="1.5"
-      />
-      <circle
-        cx="34.5"
-        cy="24"
-        r="7.2"
-        style={{ fill: 'var(--pt-accent-2)', stroke: 'var(--pt-surface-elevated)' }}
-        strokeWidth="1.5"
-      />
-      {/* Center aperture & vermilion/accent seal core */}
-      <circle
-        cx="24"
-        cy="24"
-        r="5.6"
-        style={{ fill: 'var(--pt-surface-elevated)', stroke: 'var(--pt-accent-2)' }}
-        strokeWidth="1.6"
-      />
-      <circle cx="24" cy="24" r="2.6" style={{ fill: 'var(--pt-accent)' }} />
     </svg>
   )
 }
