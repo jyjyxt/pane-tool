@@ -112,7 +112,7 @@ export function CatalogView({
     }
 
     let cancelled = false
-    const delay = searchQuery.trim() ? 60 : 0
+    const delay = searchQuery.trim() ? 120 : 0
     const timer = window.setTimeout(() => {
       const targetPage = searchQuery.trim() ? 1 : currentPage
       void catalogRepository
@@ -354,7 +354,7 @@ export function CatalogView({
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   {featuredTrio.map((tool, i) => {
                     const catCopy = getCategoryCopy(tool.category)
-                    const toolCopy = getToolCopy(tool.id)
+                    const toolCopy = getToolCopy(tool)
                     const fav = isFavorite(tool.id)
                     return (
                       <Link
@@ -553,7 +553,7 @@ export function CatalogView({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {pageData.items.map((tool) => {
                 const catCopy = getCategoryCopy(tool.category)
-                const toolCopy = getToolCopy(tool.id)
+                const toolCopy = getToolCopy(tool)
                 const fav = isFavorite(tool.id)
                 return (
                   <div

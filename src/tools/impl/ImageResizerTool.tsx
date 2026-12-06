@@ -21,9 +21,20 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import type { ToolEngineProps } from '#/tools/types'
 
 type FitMode = 'stretch' | 'contain' | 'cover'
 type ExportFmt = 'image/png' | 'image/jpeg' | 'image/webp'
+
+export interface ImageResizerEngineConfig {
+  defaultWidth?: number
+  defaultHeight?: number
+  lockRatio?: boolean
+  defaultFitMode?: FitMode
+  defaultFormat?: ExportFmt
+  defaultQuality?: number
+  preservePresetOnUpload?: boolean
+}
 type SocialPresetId = 'og' | 'youtube' | 'igSquare' | 'story' | 'fullHd' | 'avatar'
 
 const SOCIAL_PRESETS: readonly { id: SocialPresetId; w: number; h: number }[] = [
@@ -172,32 +183,41 @@ const RESIZER_COPY: Record<LocaleId, ResizerCopy> = {
   },
 }
 
-export function ImageResizerTool() {
+export function ImageResizerTool({
+  config,
+}: ToolEngineProps<ImageResizerEngineConfig> = {}) {
   const copy = useLocalizedCopy(RESIZER_COPY)
 
+  const hasPresetSize =
+    typeof config?.defaultWidth === 'number' || typeof config?.defaultHeight === 'number'
   const [source, setSource] = useState<LoadedImage | null>(null)
-  const [width, setWidth] = useState(800)
-  const [height, setHeight] = useState(600)
-  const [lockRatio, setLockRatio] = useState(true)
-  const [fitMode, setFitMode] = useState<FitMode>('cover')
+  const [width, setWidth] = useState(config?.defaultWidth ?? 800)
+  const [height, setHeight] = useState(config?.defaultHeight ?? 600)
+  const [lockRatio, setLockRatio] = useState(config?.lockRatio ?? !hasPresetSize)
+  const [fitMode, setFitMode] = useState<FitMode>(config?.defaultFitMode ?? 'cover')
   const [bgColor, setBgColor] = useState('#F2EAD8')
   const [pixelArt, setPixelArt] = useState(false)
-  const [format, setFormat] = useState<ExportFmt>('image/png')
-  const [quality, setQuality] = useState(90)
+  const [format, setFormat] = useState<ExportFmt>(config?.defaultFormat ?? 'image/png')
+  const [quality, setQuality] = useState(config?.defaultQuality ?? 90)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [outBlob, setOutBlob] = useState<Blob | null>(null)
 
-  const handleFiles = useCallback(async (files: File[]) => {
-    const file = files[0]
-    if (!file) return
-    const loaded = await loadImageFromFile(file)
-    setSource((prev) => {
-      revokeLoadedImage(prev)
-      return loaded
-    })
-    setWidth(loaded.width)
-    setHeight(loaded.height)
-  }, [])
+  const handleFiles = useCallback(
+    async (files: File[]) => {
+      const file = files[0]
+      if (!file) return
+      const loaded = await loadImageFromFile(file)
+      setSource((prev) => {
+        revokeLoadedImage(prev)
+        return loaded
+      })
+      if (!(config?.preservePresetOnUpload ?? hasPresetSize)) {
+        setWidth(loaded.width)
+        setHeight(loaded.height)
+      }
+    },
+    [config?.preservePresetOnUpload, hasPresetSize],
+  )
 
   useEffect(() => {
     return () => revokeLoadedImage(source)

@@ -8,25 +8,10 @@ import {
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
-import { loadToolGuideEntry } from '#/tools/guides'
 
 export const Route = createFileRoute('/tools/$toolId')({
-  loader: async ({ params, preload }) => {
-    const tool = await catalogRepository.getToolDetail(params.toolId)
-    if (!tool) {
-      return { tool: null, relatedTools: [], guideEntry: undefined }
-    }
-
-    const [relatedTools, guideEntry] = await Promise.all([
-      catalogRepository.getRelatedTools(tool.id, DEFAULT_RELATED_LIMIT),
-      loadToolGuideEntry(tool.id, {
-        reloadOnChunkError: !preload,
-        targetHref: `/tools/${tool.id}`,
-      }),
-    ])
-
-    return { tool, relatedTools, guideEntry }
-  },
+  loader: async ({ params }) =>
+    catalogRepository.getToolPageData(params.toolId, DEFAULT_RELATED_LIMIT),
   head: ({ params, loaderData }) => {
     const tool = loaderData?.tool ?? null
     const category = tool ? getCategory(tool.category) : undefined

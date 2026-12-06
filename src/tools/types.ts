@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
+import type { LocaleId, LocalizedTool } from '#/i18n/types'
+import type { LocalizedToolGuide } from '#/tools/guides/types'
 
 export type ToolCategoryId =
   | 'images'
@@ -155,6 +157,8 @@ export interface ToolSummary {
   iconName: ToolIconName
   featured?: boolean
   seo?: ToolSeoConfig
+  /** Per-tool localized metadata shipped inline on paged/queried items (zero whole-catalog bundles) */
+  i18n?: Partial<Record<LocaleId, LocalizedTool>>
 }
 
 /**
@@ -164,6 +168,17 @@ export interface ToolDetail extends ToolSummary {
   engineId: string
   engineConfig?: Record<string, unknown>
   relatedIds?: string[]
+}
+
+export interface ToolPageData {
+  tool: ToolDetail | null
+  relatedTools: ToolSummary[]
+  guideEntry?: LocalizedToolGuide
+}
+
+export interface IndexableToolRef {
+  id: string
+  category: ToolCategoryId
 }
 
 export interface CatalogPageResult {

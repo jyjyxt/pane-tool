@@ -6,9 +6,13 @@
     "#/*": "./src/*"
   },
   "scripts": {
+    "predev": "pnpm build:catalog",
     "dev": "vite dev --port 5539",
-    "generate-routes": "vite build",
-    "build": "vite build",
+    "build:catalog": "node scripts/build-catalog.mjs",
+    "validate:catalog": "node scripts/validate-catalog.mjs",
+    "benchmark:5k": "node scripts/benchmark-5k.mjs",
+    "generate-routes": "vite build && pnpm build:catalog",
+    "build": "vite build && pnpm build:catalog",
     "preview": "node server.mjs",
     "start": "node server.mjs"
   },

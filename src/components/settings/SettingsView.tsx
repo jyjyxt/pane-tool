@@ -27,7 +27,6 @@ import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { COLOR_MODES } from '#/themes/registry'
 import type { ColorMode } from '#/themes/types'
-import type { CategoryToolsGroup } from '#/tools/catalog/repository'
 import type { CatalogOverview } from '#/tools/types'
 
 const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
@@ -38,10 +37,8 @@ const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
 
 export function SettingsView({
   overview,
-  groupedTools,
 }: {
   overview: CatalogOverview
-  groupedTools: readonly CategoryToolsGroup[]
 }) {
   const {
     themeId,
@@ -489,7 +486,7 @@ export function SettingsView({
       </ToolPanel>
 
       {/* 4. Supported Tools Visibility Manager */}
-      <ToolVisibilityPanel overview={overview} groupedTools={groupedTools} />
+      <ToolVisibilityPanel overview={overview} />
 
       {/* 5. Live Appearance Preview & 6. Workspace Shortcuts / Storage */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

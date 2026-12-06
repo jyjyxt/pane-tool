@@ -16,7 +16,12 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SitemapsNameRouteImport } from './routes/sitemaps.$name'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
+import { Route as ApiCatalogOverviewRouteImport } from './routes/api.catalog.overview'
+import { Route as ApiCatalogSearchRouteImport } from './routes/api.catalog.search'
+import { Route as ApiCatalogToolsRouteImport } from './routes/api.catalog.tools'
+import { Route as ApiCatalogToolsToolIdRouteImport } from './routes/api.catalog.tools.$toolId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,10 +58,35 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapsNameRoute = SitemapsNameRouteImport.update({
+  id: '/sitemaps/$name',
+  path: '/sitemaps/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsToolIdRoute = ToolsToolIdRouteImport.update({
   id: '/tools/$toolId',
   path: '/tools/$toolId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogOverviewRoute = ApiCatalogOverviewRouteImport.update({
+  id: '/api/catalog/overview',
+  path: '/api/catalog/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogSearchRoute = ApiCatalogSearchRouteImport.update({
+  id: '/api/catalog/search',
+  path: '/api/catalog/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogToolsRoute = ApiCatalogToolsRouteImport.update({
+  id: '/api/catalog/tools',
+  path: '/api/catalog/tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogToolsToolIdRoute = ApiCatalogToolsToolIdRouteImport.update({
+  id: '/$toolId',
+  path: '/$toolId',
+  getParentRoute: () => ApiCatalogToolsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -67,7 +97,12 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
+  '/api/catalog/overview': typeof ApiCatalogOverviewRoute
+  '/api/catalog/search': typeof ApiCatalogSearchRoute
+  '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
+  '/api/catalog/tools/$toolId': typeof ApiCatalogToolsToolIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,7 +112,12 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
+  '/api/catalog/overview': typeof ApiCatalogOverviewRoute
+  '/api/catalog/search': typeof ApiCatalogSearchRoute
+  '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
+  '/api/catalog/tools/$toolId': typeof ApiCatalogToolsToolIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,7 +128,12 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
+  '/api/catalog/overview': typeof ApiCatalogOverviewRoute
+  '/api/catalog/search': typeof ApiCatalogSearchRoute
+  '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
+  '/api/catalog/tools/$toolId': typeof ApiCatalogToolsToolIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,7 +145,12 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/sitemap.xml'
+    | '/sitemaps/$name'
     | '/tools/$toolId'
+    | '/api/catalog/overview'
+    | '/api/catalog/search'
+    | '/api/catalog/tools'
+    | '/api/catalog/tools/$toolId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,7 +160,12 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/sitemap.xml'
+    | '/sitemaps/$name'
     | '/tools/$toolId'
+    | '/api/catalog/overview'
+    | '/api/catalog/search'
+    | '/api/catalog/tools'
+    | '/api/catalog/tools/$toolId'
   id:
     | '__root__'
     | '/'
@@ -120,7 +175,12 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/sitemap.xml'
+    | '/sitemaps/$name'
     | '/tools/$toolId'
+    | '/api/catalog/overview'
+    | '/api/catalog/search'
+    | '/api/catalog/tools'
+    | '/api/catalog/tools/$toolId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,7 +191,11 @@ export interface RootRouteChildren {
   SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SitemapsNameRoute: typeof SitemapsNameRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
+  ApiCatalogOverviewRoute: typeof ApiCatalogOverviewRoute
+  ApiCatalogSearchRoute: typeof ApiCatalogSearchRoute
+  ApiCatalogToolsRoute: typeof ApiCatalogToolsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -185,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemaps/$name': {
+      id: '/sitemaps/$name'
+      path: '/sitemaps/$name'
+      fullPath: '/sitemaps/$name'
+      preLoaderRoute: typeof SitemapsNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/$toolId': {
       id: '/tools/$toolId'
       path: '/tools/$toolId'
@@ -192,8 +263,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsToolIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/catalog/overview': {
+      id: '/api/catalog/overview'
+      path: '/api/catalog/overview'
+      fullPath: '/api/catalog/overview'
+      preLoaderRoute: typeof ApiCatalogOverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/search': {
+      id: '/api/catalog/search'
+      path: '/api/catalog/search'
+      fullPath: '/api/catalog/search'
+      preLoaderRoute: typeof ApiCatalogSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/tools': {
+      id: '/api/catalog/tools'
+      path: '/api/catalog/tools'
+      fullPath: '/api/catalog/tools'
+      preLoaderRoute: typeof ApiCatalogToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/tools/$toolId': {
+      id: '/api/catalog/tools/$toolId'
+      path: '/$toolId'
+      fullPath: '/api/catalog/tools/$toolId'
+      preLoaderRoute: typeof ApiCatalogToolsToolIdRouteImport
+      parentRoute: typeof ApiCatalogToolsRoute
+    }
   }
 }
+
+interface ApiCatalogToolsRouteChildren {
+  ApiCatalogToolsToolIdRoute: typeof ApiCatalogToolsToolIdRoute
+}
+
+const ApiCatalogToolsRouteChildren: ApiCatalogToolsRouteChildren = {
+  ApiCatalogToolsToolIdRoute: ApiCatalogToolsToolIdRoute,
+}
+
+const ApiCatalogToolsRouteWithChildren = ApiCatalogToolsRoute._addFileChildren(
+  ApiCatalogToolsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -203,7 +314,11 @@ const rootRouteChildren: RootRouteChildren = {
   SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SitemapsNameRoute: SitemapsNameRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
+  ApiCatalogOverviewRoute: ApiCatalogOverviewRoute,
+  ApiCatalogSearchRoute: ApiCatalogSearchRoute,
+  ApiCatalogToolsRoute: ApiCatalogToolsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

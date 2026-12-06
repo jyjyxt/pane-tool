@@ -35,7 +35,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Node SSR bundle
+      - name: Validate catalog data
+        run: pnpm validate:catalog
+
+      - name: Build Node SSR bundle and catalog SQLite DB
         run: pnpm build
 
       - name: Pack release archive

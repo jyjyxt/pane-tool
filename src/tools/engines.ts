@@ -32,6 +32,10 @@ export const ENGINE_REGISTRY: Record<string, ToolEngineComponent> = {
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
+  'formula-calculator': lazyEngine(
+    () => import('./impl/FormulaCalculatorTool'),
+    'FormulaCalculatorTool',
+  ),
   'fullscreen-clock': lazyEngine(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool'),
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
   'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
@@ -70,6 +74,10 @@ export const ENGINE_REGISTRY: Record<string, ToolEngineComponent> = {
   'team-shuffler': lazyEngine(() => import('./impl/TeamShufflerTool'), 'TeamShufflerTool'),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
+  'unit-converter': lazyEngine(
+    () => import('./impl/UnitConverterTool'),
+    'UnitConverterTool',
+  ),
   'url-parser': lazyEngine(() => import('./impl/UrlTool'), 'UrlTool'),
   'uuid-generator': lazyEngine(() => import('./impl/UuidGenerator'), 'UuidGenerator'),
   'video-compressor': lazyEngine(() => import('./impl/VideoCompressorTool'), 'VideoCompressorTool'),

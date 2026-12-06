@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { SITE_URL, buildCanonicalUrl } from '#/lib/seo'
-import { catalogRepository } from '#/tools/catalog/repository'
+import { buildCanonicalUrl } from '#/lib/seo'
+import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 
 function escapeXml(value: string): string {
@@ -12,47 +12,27 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-async function buildSitemapXml(): Promise<string> {
-  const indexableTools = await catalogRepository.listIndexableTools()
-
-  const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
-    {
-      loc: `${SITE_URL}/`,
-      changefreq: 'weekly',
-      priority: '1.0',
-    },
-    ...TOOL_CATEGORIES.map((category) => ({
-      loc: buildCanonicalUrl(`/${category.id}`),
-      changefreq: 'weekly',
-      priority: '0.9',
-    })),
-    ...indexableTools.map((tool) => ({
-      loc: buildCanonicalUrl(`/tools/${tool.id}`),
-      changefreq: 'monthly',
-      priority: '0.8',
-    })),
-    {
-      loc: buildCanonicalUrl('/privacy'),
-      changefreq: 'yearly',
-      priority: '0.3',
-    },
+async function buildSitemapIndexXml(): Promise<string> {
+  const overview = await sqliteCatalogRepository.getOverview()
+  const locations = [
+    buildCanonicalUrl('/sitemaps/pages.xml'),
+    ...TOOL_CATEGORIES.filter((cat) => (overview.categoryCounts[cat.id] ?? 0) > 0).map(
+      (cat) => buildCanonicalUrl(`/sitemaps/${cat.id}.xml`),
+    ),
   ]
 
-  const entries = urls
-    .map(
-      ({ loc, changefreq, priority }) =>
-        `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
-    )
+  const entries = locations
+    .map((loc) => `  <sitemap>\n    <loc>${escapeXml(loc)}</loc>\n  </sitemap>`)
     .join('\n')
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</sitemapindex>\n`
 }
 
 export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
       GET: async () =>
-        new Response(await buildSitemapXml(), {
+        new Response(await buildSitemapIndexXml(), {
           status: 200,
           headers: {
             'Content-Type': 'application/xml; charset=utf-8',

@@ -28,7 +28,7 @@ export function ToolWorkspace({
 
   const fav = isFavorite(tool.id)
   const categoryCopy = getCategoryCopy(tool.category)
-  const toolCopy = getToolCopy(tool.id)
+  const toolCopy = getToolCopy(tool)
   const ToolEngine = resolveToolEngine(tool.engineId)
 
   const visibleRelatedTools = useMemo(
@@ -103,7 +103,7 @@ export function ToolWorkspace({
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
           <span className="pt-label mr-1">{messages.workspace.relatedTools}</span>
           {visibleRelatedTools.map((rel) => {
-            const relCopy = getToolCopy(rel.id)
+            const relCopy = getToolCopy(rel)
             return (
               <Link
                 key={rel.id}

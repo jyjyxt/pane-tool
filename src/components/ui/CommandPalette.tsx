@@ -56,7 +56,7 @@ export function CommandPalette() {
             setHasAnyVisibleTools(items.length > 0)
           }
         })
-    }, query.trim() ? 60 : 0)
+    }, query.trim() ? 120 : 0)
 
     return () => {
       cancelled = true
@@ -170,7 +170,7 @@ export function CommandPalette() {
           ) : (
             results.map((tool, idx) => {
               const catCopy = getCategoryCopy(tool.category)
-              const toolCopy = getToolCopy(tool.id)
+              const toolCopy = getToolCopy(tool)
               const active = idx === selectedIdx
               const fav = isFavorite(tool.id)
               return (

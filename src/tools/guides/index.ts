@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
+import { catalogRepository } from '#/tools/catalog/repository'
 import type { ToolCategoryId } from '#/tools/types'
 import { EN_GUIDE_META } from './meta/en'
 import type {
@@ -17,9 +18,6 @@ export type { CategoryGuide, GuideMetaBundle, LocalizedToolGuide, ToolGuide }
 const metaBundleCache = new Map<LocaleId, GuideMetaBundle>([['en', EN_GUIDE_META]])
 const pendingMetaLoads = new Map<LocaleId, Promise<GuideMetaBundle>>()
 
-const toolGuideModules = import.meta.glob<{ default: LocalizedToolGuide }>(
-  './tools/*.ts',
-)
 const toolGuideCache = new Map<string, LocalizedToolGuide>()
 const pendingToolGuideLoads = new Map<
   string,
@@ -60,9 +58,13 @@ export function getCachedToolGuideEntry(
   return toolGuideCache.get(toolId)
 }
 
+/**
+ * Loads a single tool's localized guide from the catalog repository
+ * (SQLite on server, `/api/catalog/tools/$toolId` on client).
+ * Zero per-tool guide chunks are bundled by Vite, allowing seamless scaling to 5k+ tools.
+ */
 export async function loadToolGuideEntry(
   toolId: string,
-  options?: { reloadOnChunkError?: boolean; targetHref?: string },
 ): Promise<LocalizedToolGuide | undefined> {
   const cached = toolGuideCache.get(toolId)
   if (cached) return cached
@@ -70,13 +72,10 @@ export async function loadToolGuideEntry(
   const inflight = pendingToolGuideLoads.get(toolId)
   if (inflight) return inflight
 
-  const loader = toolGuideModules[`./tools/${toolId}.ts`]
-  if (!loader) return undefined
-
-  const promise = importWithRetry(loader, options)
-    .then((mod) => {
-      const entry = mod.default
-      toolGuideCache.set(toolId, entry)
+  const promise = catalogRepository
+    .getToolGuide(toolId)
+    .then((entry) => {
+      if (entry) toolGuideCache.set(toolId, entry)
       return entry
     })
     .finally(() => {
@@ -93,11 +92,6 @@ export function getEnglishCategoryGuide(
   return EN_GUIDE_META.categories[categoryId]
 }
 
-/**
- * Returns the active locale's guide labels & category summaries.
- * Uses English synchronously during SSR and initial hydration for zero layout shift,
- * and lazy-loads zh-CN / ja metadata strictly on demand.
- */
 export function useGuideMeta(): GuideMetaBundle {
   const { locale } = useI18n()
   const [bundle, setBundle] = useState<GuideMetaBundle>(
@@ -123,11 +117,6 @@ export function useGuideMeta(): GuideMetaBundle {
   return bundle
 }
 
-/**
- * Returns the localized guide for a single tool.
- * When `initialEntry` is supplied by the route loader, SSR and hydration are synchronous
- * and switching languages is instant without fetching any other tool's guide.
- */
 export function useToolGuide(
   toolId: string,
   initialEntry?: LocalizedToolGuide,
