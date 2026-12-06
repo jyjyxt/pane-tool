@@ -53,6 +53,48 @@ export const JA_GUIDE_META: GuideMetaBundle = {
         },
       ],
     },
+    random: {
+      summary: "Web Crypto CSPRNG を採用した 10 種のランダム・抽選・確率検証ツール。多面体ダイス、コイントス、ルーレット、名前抽選、チーム分け、トランプ、おみくじ、乱数、ロト番号、ガチャ検証を網羅。",
+      specs: [
+        {
+          label: "乱数品質",
+          value: "Web Crypto CSPRNG＋棄却サンプリングで偏りゼロ",
+        },
+        {
+          label: "対話ツール",
+          value: "TRPG ダイス式、コイントス、SVG ルーレット、トランプ山札",
+        },
+        {
+          label: "確率・統計",
+          value: "一様／正規分布乱数、ロトプリセット、10,000回ガチャ検証",
+        },
+        {
+          label: "音声・全画面",
+          value: "オフライン Web Audio 効果音・全画面ルーレット対応",
+        },
+      ],
+    },
+    generators: {
+      summary: "配色パレット生成、WCAG カラー変換、ベクター SVG QR コード、モックデータ、ランダム単語・絵文字、ランダム日時・座標をまとめた 6 種のクリエイティブ／開発生成ツール。",
+      specs: [
+        {
+          label: "カラー・QR",
+          value: "配色ルール生成、HEX/RGB/HSL/CMYK コントラスト検証、SVG QR",
+        },
+        {
+          label: "モックデータ",
+          value: "カスタムスキーマから JSON / CSV / SQL / Markdown を生成",
+        },
+        {
+          label: "単語・座標",
+          value: "英単語・漢字・絵文字バッチ生成、期間指定日時と球面一様座標",
+        },
+        {
+          label: "動作方式",
+          value: "100% ローカル処理・ワンクリックコピー＆ファイル出力",
+        },
+      ],
+    },
     crypto: {
       summary: "Web Crypto API ベースのローカル暗号・セキュリティツール。ハッシュ計算、UUID/NanoID、パスワード生成、JWT解析、HMAC署名に対応。",
       specs: [
@@ -75,7 +117,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
       ],
     },
     encoders: {
-      summary: "Base64・URL解析・BigInt任意進数変換・WCAGコントラスト比付きカラー変換を瞬時に実行できるエンコードツール集。",
+      summary: "UTF-8 Base64・URL 解析・BigInt 任意進数変換をローカルで高速に処理できるエンコードツール集。",
       specs: [
         {
           label: "エンコード",
@@ -86,8 +128,8 @@ export const JA_GUIDE_META: GuideMetaBundle = {
           value: "BigInt 2/8/10/16進および2〜36進数",
         },
         {
-          label: "カラー",
-          value: "HEX, RGB, HSL, CMYK + WCAG AA/AAA 判定",
+          label: "URL 解析",
+          value: "パス構成・クエリパラメータの分解と即座の変換",
         },
         {
           label: "動作方式",
@@ -159,7 +201,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "カウントダウンタイマー、全画面フリップ時計、ポモドーロ、ストップウォッチ、世界時計、目覚まし、HIIT インターバル、日数・勤務時間計算、Unix タイムスタンプ、SVG QR 生成をまとめた 11 種のローカルツール群。",
+      summary: "カウントダウンタイマー、全画面フリップ時計、ポモドーロ、ストップウォッチ、世界時計、目覚まし、HIIT インターバル、日数・勤務時間計算、Unix タイムスタンプをまとめた 10 種のローカル時計・タイマー群。",
       specs: [
         {
           label: "タイマー・時計",

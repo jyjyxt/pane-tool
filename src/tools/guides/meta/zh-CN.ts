@@ -53,6 +53,48 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
         },
       ],
     },
+    random: {
+      summary: "10 款基于 Web Crypto 密码学真随机算法的互动抽签与概率工具，覆盖多面骰子、抛硬币、大转盘、名单抽奖、随机分组、扑克发牌、求签决策、随机数、彩票选号与抽卡模拟。",
+      specs: [
+        {
+          label: "随机算法",
+          value: "Web Crypto CSPRNG + 拒绝采样，无取模偏差",
+        },
+        {
+          label: "互动体验",
+          value: "TRPG 骰子表达式、硬币翻转、SVG 大转盘与扑克牌靴",
+        },
+        {
+          label: "数值概率",
+          value: "均匀/正态随机数、多国彩票规则、万次抽卡蒙特卡洛模拟",
+        },
+        {
+          label: "音效大屏",
+          value: "离线 Web Audio 合成音效，大转盘支持全屏演示",
+        },
+      ],
+    },
+    generators: {
+      summary: "6 款设计与开发生成工具，涵盖和谐随机配色板、WCAG 色彩转换、高清 SVG 二维码、自定义 Schema 模拟测试数据、随机词汇/Emoji 以及随机日期与球面经纬度。",
+      specs: [
+        {
+          label: "色彩与码",
+          value: "和谐配色生成、HEX/RGB/HSL/CMYK 对比度校验、矢量二维码",
+        },
+        {
+          label: "模拟数据",
+          value: "自定义字段批量生成 JSON、CSV、SQL INSERT 与 Markdown 表格",
+        },
+        {
+          label: "创意坐标",
+          value: "中英文灵感词、易混字符过滤、分类 Emoji、日期与地理坐标",
+        },
+        {
+          label: "运行方式",
+          value: "100% 纯本地运行，一键复制与文件导出",
+        },
+      ],
+    },
     crypto: {
       summary: "基于浏览器 Web Crypto API 的本地加密与安全工具集，支持多算法哈希、UUID/NanoID、强密码生成、JWT 解析与 HMAC 签名。",
       specs: [
@@ -75,7 +117,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     encoders: {
-      summary: "轻量编解码、URL 参数解析、BigInt 任意进制转换及色彩空间转换工具，内置实时 WCAG 无障碍对比度校验。",
+      summary: "轻量编解码、URL 参数解析与 BigInt 任意进制转换工具，支持 UTF-8 与大整数精准处理。",
       specs: [
         {
           label: "编码方式",
@@ -86,8 +128,8 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
           value: "BigInt 二/八/十/十六进制与 2–36 任意进制",
         },
         {
-          label: "色彩模型",
-          value: "HEX、RGB、HSL、CMYK + WCAG AA/AAA 对比度",
+          label: "链接解析",
+          value: "URL 协议、路径与查询参数拆解与即时编辑",
         },
         {
           label: "运行方式",
@@ -159,7 +201,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "11 款本地时间与媒体工具，覆盖倒计时、全屏翻页时钟、番茄钟、毫秒秒表、世界时钟、在线闹钟、HIIT 间歇计时、日期与工时计算、Unix 时间戳及矢量 SVG 二维码。",
+      summary: "10 款本地时间与计时工具，覆盖倒计时、全屏翻页时钟、番茄钟、毫秒秒表、世界时钟、在线闹钟、HIIT 间歇计时、日期与工时计算及 Unix 时间戳。",
       specs: [
         {
           label: "计时与时钟",

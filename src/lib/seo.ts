@@ -21,9 +21,9 @@ export function buildCanonicalUrl(path: string): string {
 }
 
 export const DEFAULT_SEO: PageSeoMeta = {
-  title: 'PaneTool — Free Online Image, Video & Developer Tools',
+  title: 'PaneTool — Free Online Image, Video, Random & Dev Tools',
   description:
-    'Free local-first online toolbox for image and video conversion, timers, fullscreen clock, JSON, Base64, regex, and 50 tools. 100% in your browser with zero uploads.',
+    'Free local-first online toolbox for image and video conversion, dice & wheel pickers, timers, mock data, JSON, Base64, and 64 tools. 100% in your browser.',
   canonicalPath: '/',
 }
 
@@ -54,15 +54,25 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
     description:
       'Convert MP4/WebM/MOV/MKV, compress video size, extract frames to ZIP, make GIFs, trim, crop, rotate, adjust speed, and extract audio in your browser.',
   },
+  random: {
+    title: `Random & Chance Tools — Dice, Wheel, Coin & RNG | ${SITE_NAME}`,
+    description:
+      'Roll polyhedral dice, flip coins, spin decision wheels, draw raffle names, split teams, deal playing cards, pick lottery numbers, and simulate gacha odds locally.',
+  },
+  generators: {
+    title: `Design & Data Generators — Palettes, QR & Mock Data | ${SITE_NAME}`,
+    description:
+      'Generate harmonious color palettes, convert colors with WCAG contrast, create SVG QR codes, build JSON/CSV/SQL mock data, random words, emoji, dates, and coordinates.',
+  },
   crypto: {
     title: `Crypto & Security Tools — Hash, UUID & JWT | ${SITE_NAME}`,
     description:
       'Generate MD5/SHA hashes, UUID v4/v7, NanoID, secure passwords, HMAC signatures, and decode JWT tokens locally in your browser with zero uploads.',
   },
   encoders: {
-    title: `Encoders & Color Tools — Base64, URL & HEX | ${SITE_NAME}`,
+    title: `Encoders & Radix Tools — Base64, URL & Number Base | ${SITE_NAME}`,
     description:
-      'Encode or decode Base64 & Base64URL, parse URLs, convert binary/hex/radix numbers, and convert HEX/RGB/HSL/CMYK colors with WCAG contrast checks.',
+      'Encode or decode UTF-8 Base64 & Base64URL, parse URLs and query parameters, and convert arbitrary BigInt numbers across binary, hex, and radix 2–36.',
   },
   data: {
     title: `Data & Diff Tools — JSON, YAML, CSV & Diff | ${SITE_NAME}`,
@@ -82,7 +92,7 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
   time: {
     title: `Online Timers, Fullscreen Clock & Time Tools | ${SITE_NAME}`,
     description:
-      'Free online countdown timer, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarm clock, HIIT interval timer, date & duration calculators, timestamps, and SVG QR codes.',
+      'Free online countdown timer, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarm clock, HIIT interval timer, date & duration calculators, and Unix timestamps.',
   },
 }
 
@@ -97,12 +107,14 @@ const TOOL_TITLE_OVERRIDES: Partial<Record<string, string>> = {
 const CATEGORY_SCHEMA_APP_TYPE: Record<ToolCategoryId, string> = {
   images: 'MultimediaApplication',
   videos: 'MultimediaApplication',
+  random: 'UtilitiesApplication',
+  generators: 'DesignApplication',
   crypto: 'SecurityApplication',
   encoders: 'DeveloperApplication',
   data: 'DeveloperApplication',
   web: 'DeveloperApplication',
   text: 'DeveloperApplication',
-  time: 'DeveloperApplication',
+  time: 'UtilitiesApplication',
 }
 
 function buildToolTitle(tool: ToolDefinition): string {

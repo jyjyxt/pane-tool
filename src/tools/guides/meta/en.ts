@@ -53,6 +53,48 @@ export const EN_GUIDE_META: GuideMetaBundle = {
         },
       ],
     },
+    random: {
+      summary: "Ten unbiased browser-native chance and probability utilities powered by Web Crypto CSPRNG — covering polyhedral dice, coins, spin wheels, raffles, team shuffling, playing cards, oracles, numbers, lotteries, and gacha simulation.",
+      specs: [
+        {
+          label: "Randomness",
+          value: "Web Crypto CSPRNG with rejection sampling (zero modulo bias)",
+        },
+        {
+          label: "Interactive",
+          value: "TRPG dice formulas, 3D coin flip, SVG spin wheel, card shoe",
+        },
+        {
+          label: "Probability",
+          value: "Uniform & Gaussian RNG, lottery presets, 10,000× gacha Monte Carlo",
+        },
+        {
+          label: "Audio & Display",
+          value: "Synthesized offline Web Audio effects & fullscreen wheel stage",
+        },
+      ],
+    },
+    generators: {
+      summary: "Six creative and developer generators for harmonious color palettes, WCAG color contrast, crisp SVG QR codes, customizable mock datasets, brainstorming words & emoji, and random dates or geographic coordinates.",
+      specs: [
+        {
+          label: "Color & QR",
+          value: "Harmony palette generator, HEX/RGB/HSL/CMYK contrast lab, vector QR",
+        },
+        {
+          label: "Mock Data",
+          value: "Custom schemas exported to JSON, CSV, SQL INSERT, and Markdown",
+        },
+        {
+          label: "Creative & Geo",
+          value: "Prompt words, filtered chars, themed emoji, dates & uniform sphere coords",
+        },
+        {
+          label: "Runtime",
+          value: "100% client-side with instant copy and file downloads",
+        },
+      ],
+    },
     crypto: {
       summary: "Client-side cryptography and security utilities built on Web Crypto API for digests, UUIDs, passwords, JWT inspection, and HMAC signing.",
       specs: [
@@ -75,19 +117,19 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     encoders: {
-      summary: "Fast encoding, URL parsing, BigInt radix conversion, and color space tools with live WCAG accessibility contrast checks.",
+      summary: "Fast local encoding, URL parsing, and arbitrary-precision BigInt radix conversion utilities.",
       specs: [
         {
           label: "Encodings",
-          value: "UTF-8 Base64, Base64URL, Data URI, URI codec",
+          value: "UTF-8 Base64, Base64URL, Data URI & URI component codec",
         },
         {
           label: "Numbers",
           value: "BigInt Binary, Octal, Decimal, Hex & radix 2–36",
         },
         {
-          label: "Colors",
-          value: "HEX, RGB, HSL, CMYK + WCAG AA/AAA ratios",
+          label: "URLs",
+          value: "Segment breakdown, live query table & quick copy",
         },
         {
           label: "Runtime",
@@ -159,7 +201,7 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "Eleven browser-native time and media utilities covering countdown timers, fullscreen flip clock, Pomodoro focus, stopwatch, world clock, alarms, HIIT intervals, date & work-hours calculators, Unix timestamps, and SVG QR codes.",
+      summary: "Ten browser-native time and clock utilities covering countdown timers, fullscreen flip clock, Pomodoro focus, stopwatch, world clock, alarms, HIIT intervals, date & work-hours calculators, and Unix timestamps.",
       specs: [
         {
           label: "Timers & Clocks",

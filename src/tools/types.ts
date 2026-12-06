@@ -4,6 +4,8 @@ import type { ComponentType } from 'react'
 export type ToolCategoryId =
   | 'images'
   | 'videos'
+  | 'random'
+  | 'generators'
   | 'crypto'
   | 'encoders'
   | 'data'

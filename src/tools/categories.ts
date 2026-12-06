@@ -2,10 +2,12 @@ import {
   Binary,
   Braces,
   Clock,
+  Dices,
   Film,
   Globe,
   Image,
   ShieldCheck,
+  Sparkles,
   Type,
 } from 'lucide-react'
 import type { ToolCategory, ToolCategoryId } from './types'
@@ -31,6 +33,36 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     icon: Film,
   },
   {
+    id: 'random',
+    name: 'Random & Chance',
+    shortName: 'Random',
+    kanji: '运',
+    hallZone: 'R',
+    description:
+      'Dice roller, coin flip, decision wheel, raffle picker, team shuffler, playing cards, oracle, random numbers, lottery, and gacha simulator.',
+    icon: Dices,
+  },
+  {
+    id: 'generators',
+    name: 'Design & Generators',
+    shortName: 'Generators',
+    kanji: '生',
+    hallZone: 'H',
+    description:
+      'Random color palettes, color contrast lab, vector QR codes, mock datasets, random words & emoji, and dates or coordinates.',
+    icon: Sparkles,
+  },
+  {
+    id: 'time',
+    name: 'Time & Clocks',
+    shortName: 'Time',
+    kanji: '时',
+    hallZone: 'G',
+    description:
+      'Countdown timers, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarms, HIIT intervals, date & work-hours math, and timestamps.',
+    icon: Clock,
+  },
+  {
     id: 'crypto',
     name: 'Crypto & Security',
     shortName: 'Crypto',
@@ -41,11 +73,11 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
   },
   {
     id: 'encoders',
-    name: 'Encoders & Colors',
+    name: 'Encoders & Radix',
     shortName: 'Encoders',
     kanji: '码',
     hallZone: 'C',
-    description: 'Base64, URL parsing, arbitrary radix conversion, and color spaces.',
+    description: 'UTF-8 Base64, Data URI, URL parsing, and arbitrary radix number conversion.',
     icon: Binary,
   },
   {
@@ -74,16 +106,6 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     hallZone: 'F',
     description: 'Regular expressions, case transforms, slugs, and placeholder copy.',
     icon: Type,
-  },
-  {
-    id: 'time',
-    name: 'Time & Media',
-    shortName: 'Time',
-    kanji: '时',
-    hallZone: 'G',
-    description:
-      'Countdown timers, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarms, date & duration math, timestamps, and SVG QR codes.',
-    icon: Clock,
   },
 ] as const
 

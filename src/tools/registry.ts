@@ -10,7 +10,12 @@ import {
   CalendarDays,
   CaseSensitive,
   Clock,
+  Coins,
+  Compass,
   Crop,
+  Database,
+  Dices,
+  Disc3,
   FileDiff,
   FileImage,
   FileSpreadsheet,
@@ -27,22 +32,31 @@ import {
   KeyRound,
   Link2,
   Lock,
+  MapPin,
   Maximize2,
   Monitor,
   Music,
   Network,
   Palette,
+  Percent,
   Pipette,
   QrCode,
   Regex,
   RotateCw,
   Scissors,
   ShieldAlert,
+  Shuffle,
   SlidersHorizontal,
+  Smile,
+  Spade,
   Sparkles,
   Stamp,
+  SwatchBook,
   TerminalSquare,
+  Ticket,
   Timer,
+  Trophy,
+  Users,
   Watch,
 } from 'lucide-react'
 import { lazy } from 'react'
@@ -61,14 +75,18 @@ function lazyTool<TModule extends Record<string, unknown>, TKey extends keyof TM
 
 const AlarmClockTool = lazyTool(() => import('./impl/AlarmClockTool'), 'AlarmClockTool')
 const Base64Tool = lazyTool(() => import('./impl/Base64Tool'), 'Base64Tool')
+const CardDrawerTool = lazyTool(() => import('./impl/CardDrawerTool'), 'CardDrawerTool')
 const CaseConverter = lazyTool(() => import('./impl/CaseConverter'), 'CaseConverter')
 const ChmodCalculator = lazyTool(() => import('./impl/ChmodCalculator'), 'ChmodCalculator')
+const CoinFlipTool = lazyTool(() => import('./impl/CoinFlipTool'), 'CoinFlipTool')
 const ColorConverter = lazyTool(() => import('./impl/ColorConverter'), 'ColorConverter')
 const CountdownTimerTool = lazyTool(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool')
 const CronExplainer = lazyTool(() => import('./impl/CronExplainer'), 'CronExplainer')
 const DateCalculatorTool = lazyTool(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool')
+const DiceRollerTool = lazyTool(() => import('./impl/DiceRollerTool'), 'DiceRollerTool')
 const DiffChecker = lazyTool(() => import('./impl/DiffChecker'), 'DiffChecker')
 const FullscreenClockTool = lazyTool(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool')
+const GachaSimulatorTool = lazyTool(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool')
 const HashGenerator = lazyTool(() => import('./impl/HashGenerator'), 'HashGenerator')
 const HmacGenerator = lazyTool(() => import('./impl/HmacGenerator'), 'HmacGenerator')
 const HttpStatusTool = lazyTool(() => import('./impl/HttpStatusTool'), 'HttpStatusTool')
@@ -87,13 +105,22 @@ const Ipv4SubnetTool = lazyTool(() => import('./impl/Ipv4SubnetTool'), 'Ipv4Subn
 const JsonFormatter = lazyTool(() => import('./impl/JsonFormatter'), 'JsonFormatter')
 const JsonYamlCsvTool = lazyTool(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool')
 const JwtDecoder = lazyTool(() => import('./impl/JwtDecoder'), 'JwtDecoder')
+const LotteryGeneratorTool = lazyTool(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool')
+const MockDataGeneratorTool = lazyTool(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool')
 const NumberBaseTool = lazyTool(() => import('./impl/NumberBaseTool'), 'NumberBaseTool')
 const PasswordGenerator = lazyTool(() => import('./impl/PasswordGenerator'), 'PasswordGenerator')
 const PomodoroTimerTool = lazyTool(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool')
 const QrCodeTool = lazyTool(() => import('./impl/QrCodeTool'), 'QrCodeTool')
+const RandomDateCoordTool = lazyTool(() => import('./impl/RandomDateCoordTool'), 'RandomDateCoordTool')
+const RandomNumberTool = lazyTool(() => import('./impl/RandomNumberTool'), 'RandomNumberTool')
+const RandomPaletteTool = lazyTool(() => import('./impl/RandomPaletteTool'), 'RandomPaletteTool')
+const RandomPickerTool = lazyTool(() => import('./impl/RandomPickerTool'), 'RandomPickerTool')
+const RandomWordEmojiTool = lazyTool(() => import('./impl/RandomWordEmojiTool'), 'RandomWordEmojiTool')
 const RegexTester = lazyTool(() => import('./impl/RegexTester'), 'RegexTester')
 const SlugLoremTool = lazyTool(() => import('./impl/SlugLoremTool'), 'SlugLoremTool')
+const SpinWheelTool = lazyTool(() => import('./impl/SpinWheelTool'), 'SpinWheelTool')
 const StopwatchTool = lazyTool(() => import('./impl/StopwatchTool'), 'StopwatchTool')
+const TeamShufflerTool = lazyTool(() => import('./impl/TeamShufflerTool'), 'TeamShufflerTool')
 const TimeDurationTool = lazyTool(() => import('./impl/TimeDurationTool'), 'TimeDurationTool')
 const TimestampTool = lazyTool(() => import('./impl/TimestampTool'), 'TimestampTool')
 const UrlTool = lazyTool(() => import('./impl/UrlTool'), 'UrlTool')
@@ -109,6 +136,7 @@ const VideoToGifTool = lazyTool(() => import('./impl/VideoToGifTool'), 'VideoToG
 const VideoTransformTool = lazyTool(() => import('./impl/VideoTransformTool'), 'VideoTransformTool')
 const VideoTrimmerTool = lazyTool(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool')
 const WorldClockTool = lazyTool(() => import('./impl/WorldClockTool'), 'WorldClockTool')
+const YesNoOracleTool = lazyTool(() => import('./impl/YesNoOracleTool'), 'YesNoOracleTool')
 
 export const TOOLS: readonly ToolDefinition[] = [
   // Hall A — Images & Graphics
@@ -379,6 +407,219 @@ export const TOOLS: readonly ToolDefinition[] = [
     component: VideoInspectorTool,
   },
 
+  // Hall R — Random & Chance
+  {
+    id: 'dice-roller',
+    code: 'R-01',
+    name: 'Dice Roller & TRPG Formula',
+    shortName: 'Dice Roller',
+    description:
+      'Roll standard d6 and polyhedral TRPG dice (d4–d100) with expressions like 2d6+3, advantage/disadvantage, audio, and stats.',
+    category: 'random',
+    keywords: ['dice', 'roller', 'd20', 'd6', 'dnd', 'trpg', 'random', 'roll', 'polyhedral'],
+    icon: Dices,
+    hallCoord: { col: 0, row: 2 },
+    featured: true,
+    component: DiceRollerTool,
+  },
+  {
+    id: 'coin-flip',
+    code: 'R-02',
+    name: 'Coin Flip & Batch Simulator',
+    shortName: 'Coin Flip',
+    description:
+      'Flip a fair CSPRNG coin with custom labels, single or 1,000× batch simulation, streak tracking, and distribution stats.',
+    category: 'random',
+    keywords: ['coin', 'flip', 'heads', 'tails', 'toss', '50/50', 'random', 'decision'],
+    icon: Coins,
+    hallCoord: { col: 1, row: 2 },
+    component: CoinFlipTool,
+  },
+  {
+    id: 'spin-wheel',
+    code: 'R-03',
+    name: 'Spin the Wheel Picker',
+    shortName: 'Spin Wheel',
+    description:
+      'Interactive weighted decision wheel with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio.',
+    category: 'random',
+    keywords: ['wheel', 'spin', 'roulette', 'picker', 'decision', 'lunch', 'raffle', 'random'],
+    icon: Disc3,
+    hallCoord: { col: 2, row: 2 },
+    featured: true,
+    component: SpinWheelTool,
+  },
+  {
+    id: 'random-picker',
+    code: 'R-04',
+    name: 'Random Name Picker & Raffle',
+    shortName: 'Name Picker',
+    description:
+      'Draw one or multiple winners from any list with weighted tickets, elimination mode, live rolling reveal, and round history.',
+    category: 'random',
+    keywords: ['picker', 'raffle', 'draw', 'names', 'giveaway', 'winner', 'lottery', 'random'],
+    icon: Trophy,
+    hallCoord: { col: 3, row: 2 },
+    component: RandomPickerTool,
+  },
+  {
+    id: 'team-shuffler',
+    code: 'R-05',
+    name: 'Team Generator & List Shuffler',
+    shortName: 'Teams & Shuffle',
+    description:
+      'Split rosters into balanced random teams, shuffle turn order, or generate single-cycle Secret Santa gift pairings.',
+    category: 'random',
+    keywords: ['team', 'group', 'shuffle', 'order', 'secret santa', 'pair', 'roster', 'random'],
+    icon: Users,
+    hallCoord: { col: 4, row: 2 },
+    component: TeamShufflerTool,
+  },
+  {
+    id: 'card-drawer',
+    code: 'R-06',
+    name: 'Playing Card Drawer & Shuffler',
+    shortName: 'Card Drawer',
+    description:
+      'Shuffle 1–8 decks of 52 or 54 playing cards with Fisher-Yates CSPRNG, deal hands, and track remaining cards by suit.',
+    category: 'random',
+    keywords: ['cards', 'playing cards', 'poker', 'deck', 'shuffle', 'deal', 'hand', 'random'],
+    icon: Spade,
+    hallCoord: { col: 5, row: 2 },
+    component: CardDrawerTool,
+  },
+  {
+    id: 'yes-no-oracle',
+    code: 'R-07',
+    name: 'Yes / No & Fortune Oracle',
+    shortName: 'Yes / No Oracle',
+    description:
+      'Quick unbiased Yes/No coin decisions, classic Magic 8-Ball replies, and traditional Omikuji fortune slips with reading history.',
+    category: 'random',
+    keywords: ['yes', 'no', 'oracle', '8-ball', 'magic 8 ball', 'omikuji', 'fortune', 'decision'],
+    icon: Compass,
+    hallCoord: { col: 6, row: 2 },
+    component: YesNoOracleTool,
+  },
+  {
+    id: 'random-number',
+    code: 'R-08',
+    name: 'Random Number Generator',
+    shortName: 'Random Number',
+    description:
+      'Generate unbiased CSPRNG integers or decimals in uniform or normal Gaussian distributions with no-repeat mode, histogram, and CSV.',
+    category: 'random',
+    keywords: ['random number', 'rng', 'integer', 'decimal', 'gaussian', 'normal', 'histogram', 'csv'],
+    icon: Shuffle,
+    hallCoord: { col: 7, row: 2 },
+    component: RandomNumberTool,
+  },
+  {
+    id: 'lottery-generator',
+    code: 'R-09',
+    name: 'Lottery Number Generator',
+    shortName: 'Lottery Picker',
+    description:
+      'Quick-pick lottery combinations for Powerball, Mega Millions, EuroMillions, Loto 6/7, Double Color Ball, Super Lotto, or custom rules.',
+    category: 'random',
+    keywords: ['lottery', 'lotto', 'powerball', 'megamillions', 'euromillions', 'loto6', 'quick pick'],
+    icon: Ticket,
+    hallCoord: { col: 0, row: 3 },
+    component: LotteryGeneratorTool,
+  },
+  {
+    id: 'gacha-simulator',
+    code: 'R-10',
+    name: 'Weighted & Gacha Simulator',
+    shortName: 'Gacha Sim',
+    description:
+      'Configure custom weighted loot tables with optional hard pity guarantees and run 1×, 10×, or 10,000× Monte Carlo rate checks.',
+    category: 'random',
+    keywords: ['gacha', 'weighted', 'probability', 'drop rate', 'pity', 'loot', 'monte carlo', 'simulator'],
+    icon: Percent,
+    hallCoord: { col: 1, row: 3 },
+    component: GachaSimulatorTool,
+  },
+
+  // Hall H — Design & Generators
+  {
+    id: 'random-palette',
+    code: 'H-01',
+    name: 'Random Color & Palette Generator',
+    shortName: 'Color Palette',
+    description:
+      'Generate harmonious palettes (analogous, complementary, triadic, pastel, earthy), lock swatches, and export CSS, Tailwind, or JSON.',
+    category: 'generators',
+    keywords: ['color', 'palette', 'random color', 'harmony', 'hex', 'rgb', 'hsl', 'tailwind', 'css'],
+    icon: SwatchBook,
+    hallCoord: { col: 2, row: 3 },
+    featured: true,
+    component: RandomPaletteTool,
+  },
+  {
+    id: 'color-converter',
+    code: 'H-02',
+    name: 'Color Converter & Contrast',
+    shortName: 'Color Lab',
+    description: 'Convert HEX, RGB, HSL, and CMYK values with instant WCAG AA/AAA contrast ratios.',
+    category: 'generators',
+    keywords: ['color', 'hex', 'rgb', 'hsl', 'cmyk', 'wcag', 'contrast'],
+    icon: Palette,
+    hallCoord: { col: 3, row: 3 },
+    component: ColorConverter,
+  },
+  {
+    id: 'qr-code',
+    code: 'H-03',
+    name: 'Vector QR Code Generator',
+    shortName: 'QR Generator',
+    description: 'Create crisp SVG QR codes with custom ink/paper palettes and instant download.',
+    category: 'generators',
+    keywords: ['qr', 'qrcode', 'barcode', 'svg', 'scan', 'link'],
+    icon: QrCode,
+    hallCoord: { col: 4, row: 3 },
+    component: QrCodeTool,
+  },
+  {
+    id: 'mock-data-generator',
+    code: 'H-04',
+    name: 'Mock Data Generator',
+    shortName: 'Mock Data',
+    description:
+      'Build custom schemas with names, emails, UUIDs, dates, IPs, cities, and prices; export up to 500 rows to JSON, CSV, SQL, or Markdown.',
+    category: 'generators',
+    keywords: ['mock', 'fake data', 'seed', 'json', 'csv', 'sql', 'test data', 'dataset', 'generator'],
+    icon: Database,
+    hallCoord: { col: 5, row: 3 },
+    component: MockDataGeneratorTool,
+  },
+  {
+    id: 'random-word-emoji',
+    code: 'H-05',
+    name: 'Random Word, Letter & Emoji',
+    shortName: 'Words & Emoji',
+    description:
+      'Generate random English or Chinese prompt words, letters with ambiguous-char filtering, and themed emoji batches for brainstorming.',
+    category: 'generators',
+    keywords: ['word', 'letter', 'character', 'emoji', 'brainstorm', 'prompt', 'icebreaker', 'random'],
+    icon: Smile,
+    hallCoord: { col: 6, row: 3 },
+    component: RandomWordEmojiTool,
+  },
+  {
+    id: 'random-date-coord',
+    code: 'H-06',
+    name: 'Random Date & Coordinates',
+    shortName: 'Date & Coords',
+    description:
+      'Generate random dates within custom bounds (weekdays optional) and area-uniform spherical geographic coordinates with map links and CSV.',
+    category: 'generators',
+    keywords: ['random date', 'coordinates', 'latitude', 'longitude', 'geo', 'map', 'timestamp', 'csv'],
+    icon: MapPin,
+    hallCoord: { col: 7, row: 3 },
+    component: RandomDateCoordTool,
+  },
+
   // Hall B — Crypto & Security
   {
     id: 'hash-generator',
@@ -443,7 +684,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     component: HmacGenerator,
   },
 
-  // Hall C — Encoders & Colors
+  // Hall C — Encoders & Radix
   {
     id: 'base64',
     code: 'C-01',
@@ -480,18 +721,6 @@ export const TOOLS: readonly ToolDefinition[] = [
     icon: Calculator,
     hallCoord: { col: 3, row: 2 },
     component: NumberBaseTool,
-  },
-  {
-    id: 'color-converter',
-    code: 'C-04',
-    name: 'Color Converter & Contrast',
-    shortName: 'Color Lab',
-    description: 'Convert HEX, RGB, HSL, and CMYK values with instant WCAG AA/AAA contrast ratios.',
-    category: 'encoders',
-    keywords: ['color', 'hex', 'rgb', 'hsl', 'cmyk', 'wcag', 'contrast'],
-    icon: Palette,
-    hallCoord: { col: 5, row: 2 },
-    component: ColorConverter,
   },
 
   // Hall D — Data & Diff
@@ -621,7 +850,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     component: SlugLoremTool,
   },
 
-  // Hall G — Time & Media
+  // Hall G — Time & Clocks
   {
     id: 'timestamp',
     code: 'G-01',
@@ -635,20 +864,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     component: TimestampTool,
   },
   {
-    id: 'qr-code',
-    code: 'G-02',
-    name: 'Vector QR Code Generator',
-    shortName: 'QR Generator',
-    description: 'Create crisp SVG QR codes with custom ink/paper palettes and instant download.',
-    category: 'time',
-    keywords: ['qr', 'qrcode', 'barcode', 'svg', 'scan', 'link'],
-    icon: QrCode,
-    hallCoord: { col: 6, row: 5 },
-    component: QrCodeTool,
-  },
-  {
     id: 'countdown-timer',
-    code: 'G-03',
+    code: 'G-02',
     name: 'Countdown Timer',
     shortName: 'Countdown',
     description:
@@ -662,7 +879,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'fullscreen-clock',
-    code: 'G-04',
+    code: 'G-03',
     name: 'Fullscreen Clock & Flip Clock',
     shortName: 'Fullscreen Clock',
     description:
@@ -676,7 +893,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'pomodoro-timer',
-    code: 'G-05',
+    code: 'G-04',
     name: 'Pomodoro Focus Timer',
     shortName: 'Pomodoro',
     description:
@@ -689,7 +906,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'stopwatch',
-    code: 'G-06',
+    code: 'G-05',
     name: 'Stopwatch & Lap Timer',
     shortName: 'Stopwatch',
     description:
@@ -702,7 +919,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'world-clock',
-    code: 'G-07',
+    code: 'G-06',
     name: 'World Clock & Timezone Converter',
     shortName: 'World Clock',
     description:
@@ -715,7 +932,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'date-calculator',
-    code: 'G-08',
+    code: 'G-07',
     name: 'Date Calculator & Day Counter',
     shortName: 'Date Calc',
     description:
@@ -728,7 +945,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'alarm-clock',
-    code: 'G-09',
+    code: 'G-08',
     name: 'Online Alarm Clock',
     shortName: 'Alarm Clock',
     description:
@@ -741,7 +958,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'interval-timer',
-    code: 'G-10',
+    code: 'G-09',
     name: 'Interval & HIIT Timer',
     shortName: 'Interval / HIIT',
     description:
@@ -754,7 +971,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     id: 'time-duration',
-    code: 'G-11',
+    code: 'G-10',
     name: 'Time Duration & Work Hours Calc',
     shortName: 'Time Duration',
     description:

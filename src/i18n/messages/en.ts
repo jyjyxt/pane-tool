@@ -179,9 +179,9 @@ export const EN_MESSAGES: Messages = {
       description: 'Hashing, UUIDs, tokens, JWT inspection, and HMAC signatures.',
     },
     encoders: {
-      name: 'Encoders & Colors',
+      name: 'Encoders & Radix',
       shortName: 'Encoders',
-      description: 'Base64, URL parsing, arbitrary radix conversion, and color spaces.',
+      description: 'UTF-8 Base64, Data URI, URL parsing, and arbitrary radix number conversion.',
     },
     data: {
       name: 'Data & Diff',
@@ -199,10 +199,22 @@ export const EN_MESSAGES: Messages = {
       description: 'Regular expressions, case transforms, slugs, and placeholder copy.',
     },
     time: {
-      name: 'Time & Media',
+      name: 'Time & Clocks',
       shortName: 'Time',
       description:
-        'Countdown timers, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarms, date & duration math, timestamps, and SVG QR codes.',
+        'Countdown timers, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarms, HIIT intervals, date & duration math, and timestamps.',
+    },
+    random: {
+      name: 'Random & Chance',
+      shortName: 'Random',
+      description:
+        'Dice roller, coin flip, spin wheel, raffle picker, team shuffler, playing cards, oracle, random numbers, lottery, and gacha simulator.',
+    },
+    generators: {
+      name: 'Design & Generators',
+      shortName: 'Generators',
+      description:
+        'Random color palettes, WCAG color lab, vector QR codes, mock datasets, random words & emoji, and dates or coordinates.',
     },
     images: {
       name: 'Images & Graphics',
@@ -495,6 +507,90 @@ export const EN_MESSAGES: Messages = {
       shortName: 'Time Duration',
       description:
         'Add or subtract multiple HH:MM:SS durations and calculate weekly work hours with break deductions and pay.',
+    },
+    'dice-roller': {
+      name: 'Dice Roller & TRPG Formula',
+      shortName: 'Dice Roller',
+      description:
+        'Roll standard d6 and polyhedral TRPG dice (d4–d100) with expressions like 2d6+3, advantage/disadvantage, audio, and stats.',
+    },
+    'coin-flip': {
+      name: 'Coin Flip & Batch Simulator',
+      shortName: 'Coin Flip',
+      description:
+        'Flip a fair CSPRNG coin with custom labels, single or 1,000× batch simulation, streak tracking, and distribution stats.',
+    },
+    'spin-wheel': {
+      name: 'Spin the Wheel Picker',
+      shortName: 'Spin Wheel',
+      description:
+        'Interactive weighted decision wheel with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio.',
+    },
+    'random-picker': {
+      name: 'Random Name Picker & Raffle',
+      shortName: 'Name Picker',
+      description:
+        'Draw one or multiple winners from any list with weighted tickets, elimination mode, live rolling reveal, and round history.',
+    },
+    'team-shuffler': {
+      name: 'Team Generator & List Shuffler',
+      shortName: 'Teams & Shuffle',
+      description:
+        'Split rosters into balanced random teams, shuffle turn order, or generate single-cycle Secret Santa gift pairings.',
+    },
+    'card-drawer': {
+      name: 'Playing Card Drawer & Shuffler',
+      shortName: 'Card Drawer',
+      description:
+        'Shuffle 1–8 decks of 52 or 54 playing cards with Fisher-Yates CSPRNG, deal hands, and track remaining cards by suit.',
+    },
+    'yes-no-oracle': {
+      name: 'Yes / No & Fortune Oracle',
+      shortName: 'Yes / No Oracle',
+      description:
+        'Quick unbiased Yes/No coin decisions, classic Magic 8-Ball replies, and traditional Omikuji fortune slips with reading history.',
+    },
+    'random-number': {
+      name: 'Random Number Generator',
+      shortName: 'Random Number',
+      description:
+        'Generate unbiased CSPRNG integers or decimals in uniform or normal Gaussian distributions with no-repeat mode, histogram, and CSV.',
+    },
+    'lottery-generator': {
+      name: 'Lottery Number Generator',
+      shortName: 'Lottery Picker',
+      description:
+        'Quick-pick lottery combinations for Powerball, Mega Millions, EuroMillions, Loto 6/7, Double Color Ball, Super Lotto, or custom rules.',
+    },
+    'gacha-simulator': {
+      name: 'Weighted & Gacha Simulator',
+      shortName: 'Gacha Sim',
+      description:
+        'Configure custom weighted loot tables with optional hard pity guarantees and run 1×, 10×, or 10,000× Monte Carlo rate checks.',
+    },
+    'random-palette': {
+      name: 'Random Color & Palette Generator',
+      shortName: 'Color Palette',
+      description:
+        'Generate harmonious palettes (analogous, complementary, triadic, pastel, earthy), lock swatches, and export CSS, Tailwind, or JSON.',
+    },
+    'mock-data-generator': {
+      name: 'Mock Data Generator',
+      shortName: 'Mock Data',
+      description:
+        'Build custom schemas with names, emails, UUIDs, dates, IPs, cities, and prices; export up to 500 rows to JSON, CSV, SQL, or Markdown.',
+    },
+    'random-word-emoji': {
+      name: 'Random Word, Letter & Emoji',
+      shortName: 'Words & Emoji',
+      description:
+        'Generate random English or Chinese prompt words, letters with ambiguous-char filtering, and themed emoji batches for brainstorming.',
+    },
+    'random-date-coord': {
+      name: 'Random Date & Coordinates',
+      shortName: 'Date & Coords',
+      description:
+        'Generate random dates within custom bounds (weekdays optional) and area-uniform spherical geographic coordinates with map links and CSV.',
     },
   },
 }
