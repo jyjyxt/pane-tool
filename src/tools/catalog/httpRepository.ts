@@ -1,8 +1,6 @@
 import type {
   CatalogOverview,
   CatalogPageResult,
-  IndexableToolRef,
-  ToolDetail,
   ToolPageData,
   ToolSummary,
 } from '#/tools/types'
@@ -13,7 +11,6 @@ import {
 } from './repository'
 import type {
   CatalogRepository,
-  CategoryToolsGroup,
   ListToolsParams,
   SearchToolsParams,
 } from './repository'
@@ -44,6 +41,8 @@ class LruCache<T> {
 let cachedOverview: CatalogOverview | null = null
 const toolPageCache = new LruCache<ToolPageData>()
 const listCache = new LruCache<CatalogPageResult>()
+const searchCache = new LruCache<ToolSummary[]>()
+const inflightRequests = new Map<string, Promise<unknown>>()
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
@@ -53,10 +52,21 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T
 }
 
+function fetchGetDeduped<T>(url: string): Promise<T> {
+  const inflight = inflightRequests.get(url)
+  if (inflight) return inflight as Promise<T>
+
+  const promise = fetchJson<T>(url).finally(() => {
+    inflightRequests.delete(url)
+  })
+  inflightRequests.set(url, promise)
+  return promise
+}
+
 export const httpCatalogRepository: CatalogRepository = {
   async getOverview(): Promise<CatalogOverview> {
     if (cachedOverview) return cachedOverview
-    const data = await fetchJson<CatalogOverview>('/api/catalog/overview')
+    const data = await fetchGetDeduped<CatalogOverview>('/api/catalog/overview')
     cachedOverview = data
     return data
   },
@@ -70,39 +80,11 @@ export const httpCatalogRepository: CatalogRepository = {
     if (cached) return cached
 
     const qs = new URLSearchParams({ relatedLimit: String(relatedLimit) })
-    const data = await fetchJson<ToolPageData>(
+    const data = await fetchGetDeduped<ToolPageData>(
       `/api/catalog/tools/${encodeURIComponent(id)}?${qs.toString()}`,
     )
     toolPageCache.set(cacheKey, data)
     return data
-  },
-
-  async getToolDetail(id: string): Promise<ToolDetail | null> {
-    const data = await this.getToolPageData(id)
-    return data.tool
-  },
-
-  async getToolGuide(id: string) {
-    const data = await this.getToolPageData(id)
-    return data.guideEntry
-  },
-
-  async getRelatedTools(
-    toolId: string,
-    limit = DEFAULT_RELATED_LIMIT,
-  ): Promise<ToolSummary[]> {
-    const data = await this.getToolPageData(toolId, limit)
-    return data.relatedTools
-  },
-
-  async getToolsByIds(ids: readonly string[]): Promise<ToolSummary[]> {
-    if (ids.length === 0) return []
-    const page = await this.listTools({
-      ids,
-      page: 1,
-      pageSize: Math.min(100, ids.length),
-    })
-    return page.items
   },
 
   async listTools(params: ListToolsParams = {}): Promise<CatalogPageResult> {
@@ -120,7 +102,6 @@ export const httpCatalogRepository: CatalogRepository = {
           page: params.page ?? 1,
           pageSize: params.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE,
           query: params.query ?? '',
-          locale: params.locale ?? 'en',
           hiddenToolIds: params.hiddenToolIds ?? [],
           hiddenCategoryIds: params.hiddenCategoryIds ?? [],
         }),
@@ -134,7 +115,6 @@ export const httpCatalogRepository: CatalogRepository = {
       qs.set('pageSize', String(params.pageSize))
     }
     if (params.query?.trim()) qs.set('q', params.query.trim())
-    if (params.locale) qs.set('locale', params.locale)
     if (params.hiddenToolIds?.length) qs.set('hiddenTools', params.hiddenToolIds.join(','))
     if (params.hiddenCategoryIds?.length) {
       qs.set('hiddenCategories', params.hiddenCategoryIds.join(','))
@@ -144,7 +124,7 @@ export const httpCatalogRepository: CatalogRepository = {
     const cached = listCache.get(url)
     if (cached) return cached
 
-    const data = await fetchJson<CatalogPageResult>(url)
+    const data = await fetchGetDeduped<CatalogPageResult>(url)
     listCache.set(url, data)
     return data
   },
@@ -154,7 +134,6 @@ export const httpCatalogRepository: CatalogRepository = {
     if (params.hiddenToolIds && params.hiddenToolIds.length > 10) {
       const page = await this.listTools({
         query: params.query,
-        locale: params.locale,
         page: 1,
         pageSize: limit,
         hiddenToolIds: params.hiddenToolIds,
@@ -165,21 +144,18 @@ export const httpCatalogRepository: CatalogRepository = {
 
     const qs = new URLSearchParams()
     if (params.query.trim()) qs.set('q', params.query.trim())
-    if (params.locale) qs.set('locale', params.locale)
     qs.set('limit', String(limit))
     if (params.hiddenToolIds?.length) qs.set('hiddenTools', params.hiddenToolIds.join(','))
     if (params.hiddenCategoryIds?.length) {
       qs.set('hiddenCategories', params.hiddenCategoryIds.join(','))
     }
 
-    return fetchJson<ToolSummary[]>(`/api/catalog/search?${qs.toString()}`)
-  },
+    const url = `/api/catalog/search?${qs.toString()}`
+    const cached = searchCache.get(url)
+    if (cached) return cached
 
-  async listFeaturedByCategory(): Promise<CategoryToolsGroup[]> {
-    throw new Error('listFeaturedByCategory is server-only')
-  },
-
-  async listIndexableToolRefs(): Promise<IndexableToolRef[]> {
-    throw new Error('listIndexableToolRefs is server-only')
+    const data = await fetchGetDeduped<ToolSummary[]>(url)
+    searchCache.set(url, data)
+    return data
   },
 }

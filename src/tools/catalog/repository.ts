@@ -1,12 +1,9 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
-import type { LocaleId } from '#/i18n/types'
-import type { LocalizedToolGuide } from '#/tools/guides/types'
 import type {
   CatalogOverview,
   CatalogPageResult,
   IndexableToolRef,
   ToolCategoryId,
-  ToolDetail,
   ToolPageData,
   ToolSummary,
 } from '#/tools/types'
@@ -19,14 +16,12 @@ export interface ListToolsParams {
   page?: number
   pageSize?: number
   query?: string
-  locale?: LocaleId
   hiddenToolIds?: readonly string[]
   hiddenCategoryIds?: readonly ToolCategoryId[]
 }
 
 export interface SearchToolsParams {
   query: string
-  locale?: LocaleId
   limit?: number
   hiddenToolIds?: readonly string[]
   hiddenCategoryIds?: readonly ToolCategoryId[]
@@ -47,13 +42,12 @@ export interface CategoryToolsGroup {
  */
 export interface CatalogRepository {
   getOverview(): Promise<CatalogOverview>
-  getToolDetail(id: string): Promise<ToolDetail | null>
-  getToolGuide(id: string): Promise<LocalizedToolGuide | undefined>
   getToolPageData(id: string, relatedLimit?: number): Promise<ToolPageData>
-  getToolsByIds(ids: readonly string[]): Promise<ToolSummary[]>
   listTools(params?: ListToolsParams): Promise<CatalogPageResult>
-  getRelatedTools(toolId: string, limit?: number): Promise<ToolSummary[]>
   searchTools(params: SearchToolsParams): Promise<ToolSummary[]>
+}
+
+export interface ServerCatalogRepository extends CatalogRepository {
   listFeaturedByCategory(perCategoryLimit?: number): Promise<CategoryToolsGroup[]>
   listIndexableToolRefs(category?: ToolCategoryId): Promise<IndexableToolRef[]>
 }
@@ -73,31 +67,13 @@ export const catalogRepository: CatalogRepository = {
   async getOverview() {
     return (await resolveRepository()).getOverview()
   },
-  async getToolDetail(id) {
-    return (await resolveRepository()).getToolDetail(id)
-  },
-  async getToolGuide(id) {
-    return (await resolveRepository()).getToolGuide(id)
-  },
   async getToolPageData(id, relatedLimit) {
     return (await resolveRepository()).getToolPageData(id, relatedLimit)
-  },
-  async getToolsByIds(ids) {
-    return (await resolveRepository()).getToolsByIds(ids)
   },
   async listTools(params) {
     return (await resolveRepository()).listTools(params)
   },
-  async getRelatedTools(toolId, limit) {
-    return (await resolveRepository()).getRelatedTools(toolId, limit)
-  },
   async searchTools(params) {
     return (await resolveRepository()).searchTools(params)
-  },
-  async listFeaturedByCategory(perCategoryLimit) {
-    return (await resolveRepository()).listFeaturedByCategory(perCategoryLimit)
-  },
-  async listIndexableToolRefs(category) {
-    return (await resolveRepository()).listIndexableToolRefs(category)
   },
 }

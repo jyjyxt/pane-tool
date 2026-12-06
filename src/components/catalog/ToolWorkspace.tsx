@@ -152,7 +152,7 @@ export function ToolWorkspace({
       )}
 
       {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
-      <ToolGuideSection toolId={tool.id} guideEntry={guideEntry} />
+      <ToolGuideSection guideEntry={guideEntry} />
     </div>
   )
 }

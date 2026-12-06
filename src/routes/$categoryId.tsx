@@ -1,19 +1,16 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { CatalogView } from '#/components/catalog/CatalogView'
 import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { buildPageHead, getCategoryMeta } from '#/lib/seo'
+import { parsePageParam } from '#/tools/catalog/params'
 import {
   DEFAULT_CATALOG_PAGE_SIZE,
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { findCategory } from '#/tools/categories'
 
-function parsePageParam(raw: unknown): number | undefined {
-  const num = Number(raw)
-  if (!Number.isFinite(num) || num <= 1) return undefined
-  return Math.floor(num)
-}
+const rootRoute = getRouteApi('__root__')
 
 export const Route = createFileRoute('/$categoryId')({
   validateSearch: (search: Record<string, unknown>): { page?: number } => {
@@ -23,16 +20,15 @@ export const Route = createFileRoute('/$categoryId')({
   loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
   loader: async ({ params, deps }) => {
     const category = findCategory(params.categoryId)
-    const overview = await catalogRepository.getOverview()
     if (!category) {
-      return { overview, initialPage: null }
+      return { initialPage: null }
     }
     const initialPage = await catalogRepository.listTools({
       category: category.id,
       page: deps.page,
       pageSize: DEFAULT_CATALOG_PAGE_SIZE,
     })
-    return { overview, initialPage }
+    return { initialPage }
   },
   head: ({ params, loaderData }) => {
     const category = findCategory(params.categoryId)
@@ -44,7 +40,8 @@ export const Route = createFileRoute('/$categoryId')({
 
 function CategoryPage() {
   const { categoryId } = Route.useParams()
-  const { overview, initialPage } = Route.useLoaderData()
+  const { overview } = rootRoute.useLoaderData()
+  const { initialPage } = Route.useLoaderData()
   const { page } = Route.useSearch()
   const { messages } = useI18n()
   const category = findCategory(categoryId)

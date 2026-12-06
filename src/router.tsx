@@ -5,12 +5,15 @@ import { routeTree } from './routeTree.gen'
 
 let preloadListenerAttached = false
 
+const ROUTE_CACHE_STALE_MS = 10 * 60 * 1000
+
 export function getRouter() {
   const router = createTanStackRouter({
     routeTree,
     scrollRestoration: true,
     defaultPreload: 'intent',
-    defaultPreloadStaleTime: 0,
+    defaultStaleTime: ROUTE_CACHE_STALE_MS,
+    defaultPreloadStaleTime: ROUTE_CACHE_STALE_MS,
     defaultErrorComponent: RouteErrorFallback,
   })
 

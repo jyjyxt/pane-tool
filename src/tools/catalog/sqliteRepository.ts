@@ -21,10 +21,10 @@ import {
   DEFAULT_SEARCH_LIMIT,
 } from './repository'
 import type {
-  CatalogRepository,
   CategoryToolsGroup,
   ListToolsParams,
   SearchToolsParams,
+  ServerCatalogRepository,
 } from './repository'
 
 interface RawToolRow {
@@ -71,8 +71,17 @@ function resolveCatalogDbPath(): string {
   return path.resolve(process.cwd(), 'dist/data/catalog.db')
 }
 
+const IS_PRODUCTION = process.env.NODE_ENV === 'production'
+
 function getDb(): DatabaseSync {
   const dbPath = resolveCatalogDbPath()
+
+  // In production, each release restarts the Node process in a fresh directory,
+  // so avoid synchronous fs.existsSync + fs.statSync on every single query.
+  if (IS_PRODUCTION && cachedDb && cachedDbPath === dbPath) {
+    return cachedDb
+  }
+
   if (!existsSync(dbPath)) {
     throw new Error(
       `Catalog database not found at ${dbPath}. Run "pnpm build:catalog" first.`,
@@ -527,25 +536,9 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
   }
 }
 
-export const sqliteCatalogRepository: CatalogRepository = {
+export const sqliteCatalogRepository: ServerCatalogRepository = {
   async getOverview(): Promise<CatalogOverview> {
     return getOverviewSync()
-  },
-
-  async getToolDetail(id: string): Promise<ToolDetail | null> {
-    const db = getDb()
-    const row = db
-      .prepare(`SELECT ${DETAIL_COLUMNS} FROM tools WHERE id = ?`)
-      .get(id) as unknown as RawToolRow | undefined
-    return row ? mapDetailRow(row) : null
-  },
-
-  async getToolGuide(id: string): Promise<LocalizedToolGuide | undefined> {
-    const db = getDb()
-    const row = db
-      .prepare('SELECT guide_json FROM tool_guides WHERE tool_id = ?')
-      .get(id) as { guide_json: string } | undefined
-    return row ? (JSON.parse(row.guide_json) as LocalizedToolGuide) : undefined
   },
 
   async getToolPageData(
@@ -573,26 +566,14 @@ export const sqliteCatalogRepository: CatalogRepository = {
     return { tool, relatedTools, guideEntry }
   },
 
-  async getToolsByIds(ids: readonly string[]): Promise<ToolSummary[]> {
-    return getToolsByIdsSync(ids)
-  },
-
   async listTools(params: ListToolsParams = {}): Promise<CatalogPageResult> {
     return listToolsSync(params)
-  },
-
-  async getRelatedTools(
-    toolId: string,
-    limit = DEFAULT_RELATED_LIMIT,
-  ): Promise<ToolSummary[]> {
-    return getRelatedToolsSync(toolId, limit)
   },
 
   async searchTools(params: SearchToolsParams): Promise<ToolSummary[]> {
     const limit = Math.max(1, Math.min(50, Math.floor(params.limit ?? DEFAULT_SEARCH_LIMIT)))
     const page = listToolsSync({
       query: params.query,
-      locale: params.locale,
       page: 1,
       pageSize: limit,
       hiddenToolIds: params.hiddenToolIds,

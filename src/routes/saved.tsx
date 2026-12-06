@@ -1,28 +1,21 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { CatalogView } from '#/components/catalog/CatalogView'
 import { SAVED_SEO, buildPageHead } from '#/lib/seo'
-import { catalogRepository } from '#/tools/catalog/repository'
+import { parsePageParam } from '#/tools/catalog/params'
 
-function parsePageParam(raw: unknown): number | undefined {
-  const num = Number(raw)
-  if (!Number.isFinite(num) || num <= 1) return undefined
-  return Math.floor(num)
-}
+const rootRoute = getRouteApi('__root__')
 
 export const Route = createFileRoute('/saved')({
   validateSearch: (search: Record<string, unknown>): { page?: number } => {
     const page = parsePageParam(search.page)
     return page ? { page } : {}
   },
-  loader: async () => ({
-    overview: await catalogRepository.getOverview(),
-  }),
   head: () => buildPageHead(SAVED_SEO),
   component: SavedPage,
 })
 
 function SavedPage() {
-  const { overview } = Route.useLoaderData()
+  const { overview } = rootRoute.useLoaderData()
   const { page } = Route.useSearch()
   return (
     <CatalogView

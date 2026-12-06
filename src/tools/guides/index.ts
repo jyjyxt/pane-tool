@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
-import { catalogRepository } from '#/tools/catalog/repository'
-import type { ToolCategoryId } from '#/tools/types'
 import { EN_GUIDE_META } from './meta/en'
 import type {
   CategoryGuide,
@@ -17,12 +15,6 @@ export type { CategoryGuide, GuideMetaBundle, LocalizedToolGuide, ToolGuide }
 
 const metaBundleCache = new Map<LocaleId, GuideMetaBundle>([['en', EN_GUIDE_META]])
 const pendingMetaLoads = new Map<LocaleId, Promise<GuideMetaBundle>>()
-
-const toolGuideCache = new Map<string, LocalizedToolGuide>()
-const pendingToolGuideLoads = new Map<
-  string,
-  Promise<LocalizedToolGuide | undefined>
->()
 
 async function loadGuideMetaBundle(locale: LocaleId): Promise<GuideMetaBundle> {
   const cached = metaBundleCache.get(locale)
@@ -52,46 +44,6 @@ async function loadGuideMetaBundle(locale: LocaleId): Promise<GuideMetaBundle> {
   return promise
 }
 
-export function getCachedToolGuideEntry(
-  toolId: string,
-): LocalizedToolGuide | undefined {
-  return toolGuideCache.get(toolId)
-}
-
-/**
- * Loads a single tool's localized guide from the catalog repository
- * (SQLite on server, `/api/catalog/tools/$toolId` on client).
- * Zero per-tool guide chunks are bundled by Vite, allowing seamless scaling to 5k+ tools.
- */
-export async function loadToolGuideEntry(
-  toolId: string,
-): Promise<LocalizedToolGuide | undefined> {
-  const cached = toolGuideCache.get(toolId)
-  if (cached) return cached
-
-  const inflight = pendingToolGuideLoads.get(toolId)
-  if (inflight) return inflight
-
-  const promise = catalogRepository
-    .getToolGuide(toolId)
-    .then((entry) => {
-      if (entry) toolGuideCache.set(toolId, entry)
-      return entry
-    })
-    .finally(() => {
-      pendingToolGuideLoads.delete(toolId)
-    })
-
-  pendingToolGuideLoads.set(toolId, promise)
-  return promise
-}
-
-export function getEnglishCategoryGuide(
-  categoryId: ToolCategoryId,
-): CategoryGuide | undefined {
-  return EN_GUIDE_META.categories[categoryId]
-}
-
 export function useGuideMeta(): GuideMetaBundle {
   const { locale } = useI18n()
   const [bundle, setBundle] = useState<GuideMetaBundle>(
@@ -118,48 +70,8 @@ export function useGuideMeta(): GuideMetaBundle {
 }
 
 export function useToolGuide(
-  toolId: string,
-  initialEntry?: LocalizedToolGuide,
+  guideEntry?: LocalizedToolGuide,
 ): ToolGuide | undefined {
   const { locale } = useI18n()
-  const [loadedState, setLoadedState] = useState<{
-    toolId: string
-    entry: LocalizedToolGuide | undefined
-  }>(() => {
-    const seed = initialEntry ?? toolGuideCache.get(toolId)
-    if (seed) {
-      toolGuideCache.set(toolId, seed)
-    }
-    return { toolId, entry: seed }
-  })
-
-  const resolvedEntry =
-    initialEntry ??
-    (loadedState.toolId === toolId ? loadedState.entry : toolGuideCache.get(toolId))
-
-  useEffect(() => {
-    if (initialEntry) {
-      toolGuideCache.set(toolId, initialEntry)
-      setLoadedState({ toolId, entry: initialEntry })
-      return
-    }
-
-    const cached = toolGuideCache.get(toolId)
-    if (cached) {
-      setLoadedState({ toolId, entry: cached })
-      return
-    }
-
-    let cancelled = false
-    void loadToolGuideEntry(toolId).then((entry) => {
-      if (!cancelled) {
-        setLoadedState({ toolId, entry })
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [toolId, initialEntry])
-
-  return resolvedEntry?.[locale] ?? resolvedEntry?.en
+  return guideEntry?.[locale] ?? guideEntry?.en
 }

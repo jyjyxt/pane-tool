@@ -25,6 +25,15 @@ export function buildCanonicalUrl(path: string): string {
   return `${SITE_URL}${normalized}`
 }
 
+export function escapeXml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;')
+}
+
 export const DEFAULT_SEO: PageSeoMeta = {
   title: 'PaneTool — Free Online Image, Video, Random & Dev Tools',
   description:

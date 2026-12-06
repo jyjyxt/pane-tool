@@ -108,7 +108,7 @@ export function ToolVisibilityPanel({
 }: {
   overview: CatalogOverview
 }) {
-  const { locale, messages, getCategoryCopy } = useI18n()
+  const { messages, getCategoryCopy } = useI18n()
   const {
     isToolVisible,
     toggleToolVisibility,
@@ -156,7 +156,6 @@ export function ToolVisibilityPanel({
       void catalogRepository
         .listTools({
           query: trimmedQuery,
-          locale,
           page: searchPage,
           pageSize: PANEL_PAGE_SIZE,
         })
@@ -175,7 +174,7 @@ export function ToolVisibilityPanel({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [trimmedQuery, searchPage, locale])
+  }, [trimmedQuery, searchPage])
 
   const loadCategoryPage = (categoryId: ToolCategoryId, page: number) => {
     setCategoryPageMap((prev) => ({ ...prev, [categoryId]: page }))
@@ -183,7 +182,6 @@ export function ToolVisibilityPanel({
     void catalogRepository
       .listTools({
         category: categoryId,
-        locale,
         page,
         pageSize: PANEL_PAGE_SIZE,
       })

@@ -1,54 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { LocaleId } from '#/i18n/types'
+import {
+  parseCategory,
+  parseCategoryList,
+  parseStringList,
+} from '#/tools/catalog/params'
 import {
   DEFAULT_CATALOG_PAGE_SIZE,
   type ListToolsParams,
 } from '#/tools/catalog/repository'
 import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
-import { findCategory } from '#/tools/categories'
-import type { ToolCategoryId } from '#/tools/types'
-
-function parseLocale(raw: string | null | undefined): LocaleId {
-  if (raw === 'zh-CN' || raw === 'ja') return raw
-  return 'en'
-}
-
-function parseCategory(raw: string | null | undefined): ToolCategoryId | 'all' {
-  if (!raw || raw === 'all') return 'all'
-  const found = findCategory(raw)
-  return found ? found.id : 'all'
-}
-
-function parseCategoryList(raw: unknown): ToolCategoryId[] {
-  const list = Array.isArray(raw)
-    ? raw
-    : typeof raw === 'string' && raw.trim()
-      ? raw.split(',')
-      : []
-  const out: ToolCategoryId[] = []
-  for (const item of list) {
-    if (typeof item !== 'string') continue
-    const found = findCategory(item.trim())
-    if (found) out.push(found.id)
-  }
-  return out
-}
-
-function parseStringList(raw: unknown, maxLen = 500): string[] {
-  const list = Array.isArray(raw)
-    ? raw
-    : typeof raw === 'string' && raw.trim()
-      ? raw.split(',')
-      : []
-  const out: string[] = []
-  for (const item of list) {
-    if (typeof item !== 'string') continue
-    const trimmed = item.trim()
-    if (trimmed) out.push(trimmed)
-    if (out.length >= maxLen) break
-  }
-  return out
-}
 
 function jsonResponse(payload: unknown, cacheControl: string) {
   return new Response(JSON.stringify(payload), {
@@ -74,7 +34,6 @@ export const Route = createFileRoute('/api/catalog/tools')({
             Math.min(100, Number(sp.get('pageSize')) || DEFAULT_CATALOG_PAGE_SIZE),
           ),
           query: sp.get('q') || undefined,
-          locale: parseLocale(sp.get('locale')),
           hiddenToolIds: parseStringList(sp.get('hiddenTools')),
           hiddenCategoryIds: parseCategoryList(sp.get('hiddenCategories')),
         }
@@ -115,9 +74,6 @@ export const Route = createFileRoute('/api/catalog/tools')({
             Math.min(100, Number(body.pageSize) || DEFAULT_CATALOG_PAGE_SIZE),
           ),
           query: typeof body.query === 'string' ? body.query : undefined,
-          locale: parseLocale(
-            typeof body.locale === 'string' ? body.locale : undefined,
-          ),
           hiddenToolIds: parseStringList(body.hiddenToolIds, 1000),
           hiddenCategoryIds: parseCategoryList(body.hiddenCategoryIds),
         }

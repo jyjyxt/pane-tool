@@ -1,16 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { buildCanonicalUrl } from '#/lib/seo'
+import { buildCanonicalUrl, escapeXml } from '#/lib/seo'
 import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
-
-function escapeXml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;')
-}
 
 async function buildSitemapIndexXml(): Promise<string> {
   const overview = await sqliteCatalogRepository.getOverview()

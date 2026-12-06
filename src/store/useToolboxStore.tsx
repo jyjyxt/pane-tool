@@ -48,7 +48,6 @@ interface ToolboxStoreValue {
   getVisibleCountForCategory: (categoryId: ToolCategoryId, totalInCategory: number) => number
   getTotalVisibleCount: (categoryCounts: Record<ToolCategoryId, number>) => number
   toggleToolVisibility: (toolId: string, categoryId?: ToolCategoryId) => void
-  setToolVisible: (toolId: string, visible: boolean, categoryId?: ToolCategoryId) => void
   setCategoryVisible: (
     categoryId: ToolCategoryId,
     visible: boolean,
@@ -270,32 +269,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     [hiddenCategorySet],
   )
 
-  const setToolVisible = useCallback(
-    (toolId: string, visible: boolean, categoryId?: ToolCategoryId) => {
-      setHiddenToolIds((prev) => {
-        const currentlyHidden = prev.includes(toolId)
-        if (visible && !currentlyHidden) return prev
-        if (!visible && currentlyHidden) return prev
-        const next = visible ? prev.filter((id) => id !== toolId) : [...prev, toolId]
-        safeWriteJson(HIDDEN_TOOLS_KEY, next)
-
-        setHiddenToolCategoryMap((prevMap) => {
-          const nextMap = { ...prevMap }
-          if (visible) {
-            delete nextMap[toolId]
-          } else if (categoryId) {
-            nextMap[toolId] = categoryId
-          }
-          safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, nextMap)
-          return nextMap
-        })
-
-        return next
-      })
-    },
-    [],
-  )
-
   const setCategoryVisible = useCallback(
     (
       categoryId: ToolCategoryId,
@@ -397,7 +370,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       getVisibleCountForCategory,
       getTotalVisibleCount,
       toggleToolVisibility,
-      setToolVisible,
       setCategoryVisible,
       showAllTools,
       hideAllCategories,
@@ -421,7 +393,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       getVisibleCountForCategory,
       getTotalVisibleCount,
       toggleToolVisibility,
-      setToolVisible,
       setCategoryVisible,
       showAllTools,
       hideAllCategories,

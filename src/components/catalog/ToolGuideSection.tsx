@@ -38,14 +38,12 @@ function CapabilityGrid({
 }
 
 export function ToolGuideSection({
-  toolId,
   guideEntry,
 }: {
-  toolId: string
   guideEntry?: LocalizedToolGuide
 }) {
   const meta = useGuideMeta()
-  const guide = useToolGuide(toolId, guideEntry)
+  const guide = useToolGuide(guideEntry)
   if (!guide) return null
 
   const hasSteps = Boolean(guide.steps && guide.steps.length > 0)

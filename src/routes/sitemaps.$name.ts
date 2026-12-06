@@ -1,16 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { SITE_URL, buildCanonicalUrl } from '#/lib/seo'
+import { SITE_URL, buildCanonicalUrl, escapeXml } from '#/lib/seo'
 import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES, findCategory } from '#/tools/categories'
-
-function escapeXml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;')
-}
 
 function renderUrlSet(
   urls: ReadonlyArray<{ loc: string; changefreq: string; priority: string }>,

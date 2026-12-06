@@ -20,7 +20,7 @@ export function CommandPalette() {
     hiddenCategoryIds,
   } = useToolboxStore()
   const { resolvedColorMode, toggleDarkMode } = useTheme()
-  const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
+  const { messages, getCategoryCopy, getToolCopy } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ToolSummary[]>([])
@@ -44,7 +44,6 @@ export function CommandPalette() {
       void catalogRepository
         .searchTools({
           query,
-          locale,
           limit: DEFAULT_SEARCH_LIMIT,
           hiddenToolIds,
           hiddenCategoryIds,
@@ -62,7 +61,7 @@ export function CommandPalette() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [commandOpen, query, locale, hiddenToolIds, hiddenCategoryIds])
+  }, [commandOpen, query, hiddenToolIds, hiddenCategoryIds])
 
   useEffect(() => {
     setSelectedIdx(0)

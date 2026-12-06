@@ -65,7 +65,7 @@ export function CatalogView({
 }) {
   const navigate = useNavigate()
   const { theme, themeId } = useTheme()
-  const { locale, messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
+  const { messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
   const {
     searchQuery,
     setSearchQuery,
@@ -123,7 +123,6 @@ export function CatalogView({
           page: targetPage,
           pageSize: DEFAULT_CATALOG_PAGE_SIZE,
           query: searchQuery,
-          locale,
           hiddenToolIds,
           hiddenCategoryIds,
         })
@@ -143,7 +142,6 @@ export function CatalogView({
     visibleFavorites,
     currentPage,
     searchQuery,
-    locale,
     hiddenToolIds,
     hiddenCategoryIds,
   ])

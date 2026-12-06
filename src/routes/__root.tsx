@@ -18,6 +18,7 @@ import { catalogRepository } from '#/tools/catalog/repository'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
+  staleTime: Infinity,
   loader: async () => ({
     overview: await catalogRepository.getOverview(),
   }),
@@ -123,17 +124,19 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             </ToolboxProvider>
           </ThemeProvider>
         </I18nProvider>
-        <TanStackDevtools
-          config={{
-            position: 'bottom-right',
-          }}
-          plugins={[
-            {
-              name: 'Tanstack Router',
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-          ]}
-        />
+        {import.meta.env.DEV ? (
+          <TanStackDevtools
+            config={{
+              position: 'bottom-right',
+            }}
+            plugins={[
+              {
+                name: 'Tanstack Router',
+                render: <TanStackRouterDevtoolsPanel />,
+              },
+            ]}
+          />
+        ) : null}
         <Scripts />
       </body>
     </html>
