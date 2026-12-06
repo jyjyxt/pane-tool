@@ -1,4 +1,4 @@
-name: Deploy to Cloudflare Workers
+name: Deploy to VPS
 
 on:
   push:
@@ -12,11 +12,10 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build & Deploy (panetool.com)
+    name: Build & Deploy to VPS (panetool.com)
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      deployments: write
 
     steps:
       - name: Checkout
@@ -30,19 +29,99 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build TanStack Start for Cloudflare Workers
+      - name: Build Node SSR bundle
         run: pnpm build
 
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          packageManager: pnpm
-          command: deploy
+      - name: Pack release archive
+        run: |
+          tar -czf /tmp/panetool-release.tar.gz \
+            dist \
+            server.mjs \
+            ecosystem.config.cjs \
+            package.json \
+            pnpm-lock.yaml
+
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${VPS_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload and activate release on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          RELEASE_ID: ${{ github.run_number }}-${{ github.sha }}
+        run: |
+          PORT="${VPS_PORT:-22}"
+          SHORT_SHA="${GITHUB_SHA::12}"
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          REL_NAME="${STAMP}-${SHORT_SHA}"
+          REMOTE_TAR="/tmp/panetool-${REL_NAME}.tar.gz"
+
+          scp -P "$PORT" -i ~/.ssh/deploy_key \
+            /tmp/panetool-release.tar.gz \
+            "${VPS_USER}@${VPS_HOST}:${REMOTE_TAR}"
+
+          ssh -p "$PORT" -i ~/.ssh/deploy_key "${VPS_USER}@${VPS_HOST}" \
+            "REL_NAME='${REL_NAME}' REMOTE_TAR='${REMOTE_TAR}' bash -se" << 'EOF'
+          set -euo pipefail
+          export PATH="$HOME/.local/share/pnpm:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
+          APP_DIR="$HOME/panetool"
+          RELEASES_DIR="$APP_DIR/releases"
+          RELEASE_DIR="$RELEASES_DIR/$REL_NAME"
+          STATIC_DIR="/var/www/panetool-static"
+
+          mkdir -p "$RELEASE_DIR" "$STATIC_DIR/assets"
+          tar -xzf "$REMOTE_TAR" -C "$RELEASE_DIR"
+          rm -f "$REMOTE_TAR"
+
+          cd "$RELEASE_DIR"
+          pnpm install --prod --frozen-lockfile
+
+          # Sync static assets additively before reload so active tabs never 404 old chunks
+          rsync -a --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r "$RELEASE_DIR/dist/client/" "$STATIC_DIR/"
+          find "$STATIC_DIR/assets" -type f -mtime +7 -delete || true
+
+          ln -sfn "$RELEASE_DIR" "$APP_DIR/current"
+
+          cd "$APP_DIR/current"
+          if pm2 describe panetool >/dev/null 2>&1; then
+            pm2 startOrReload ecosystem.config.cjs --update-env
+          else
+            pm2 start ecosystem.config.cjs
+          fi
+          pm2 save
+
+          # Health check
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:5541/healthz >/dev/null; then
+              echo "Health check passed."
+              break
+            fi
+            if [ "$i" -eq 20 ]; then
+              echo "Health check failed!" >&2
+              pm2 logs panetool --lines 50 --nostream || true
+              exit 1
+            fi
+            sleep 1
+          done
+
+          # Keep the latest 5 releases
+          ls -1dt "$RELEASES_DIR"/* | tail -n +6 | xargs -r rm -rf
+          EOF

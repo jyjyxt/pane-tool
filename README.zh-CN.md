@@ -75,7 +75,7 @@
 - **框架**：[TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router)（基于文件系统的路由）
 - **界面**：React 19、TypeScript、[Tailwind CSS v4](https://tailwindcss.com/)、[Lucide Icons](https://lucide.dev/)
 - **换肤引擎**：基于 CSS 变量（`[data-theme]` 与 `[data-color-mode]`）的纯 CSS 主题系统，多套风格复用同一 DOM 骨架
-- **构建与部署**：Vite 8 + Cloudflare Workers（`wrangler`）
+- **构建与部署**：Vite 8 + Node.js SSR（`server.mjs` + PM2 + Caddy）
 
 ---
 
@@ -93,11 +93,8 @@ pnpm dev
 # 构建生产版本
 pnpm build
 
-# 预览生产构建
-pnpm preview
-
-# 构建并部署到 Cloudflare Workers
-pnpm deploy
+# 本地运行生产 SSR 服务（http://127.0.0.1:5541）
+pnpm start
 ```
 
 ### 目录结构

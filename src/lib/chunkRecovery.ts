@@ -30,7 +30,7 @@ function extractErrorMessage(error: unknown): string {
 
 /**
  * Returns true when an error looks like a failed Vite/ESM dynamic import
- * (commonly caused by stale hashed chunks after a new Cloudflare Workers deploy
+ * (commonly caused by stale hashed chunks after a new deployment
  * or a transient network drop during client-side navigation).
  */
 export function isChunkLoadError(error: unknown): boolean {

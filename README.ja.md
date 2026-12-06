@@ -75,7 +75,7 @@
 - **フレームワーク**：[TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router)（ファイルベースルーティング）
 - **UI**：React 19、TypeScript、[Tailwind CSS v4](https://tailwindcss.com/)、[Lucide Icons](https://lucide.dev/)
 - **テーマ設計**：CSS カスタムプロパティ（`[data-theme]` / `[data-color-mode]`）による純粋 CSS 切替（共通 DOM 骨格）
-- **ビルド & デプロイ**：Vite 8 + Cloudflare Workers（`wrangler`）
+- **ビルド & デプロイ**：Vite 8 + Node.js SSR（`server.mjs` + PM2 + Caddy）
 
 ---
 
@@ -93,11 +93,8 @@ pnpm dev
 # 本番ビルド
 pnpm build
 
-# 本番ビルドをプレビュー
-pnpm preview
-
-# Cloudflare Workers へビルド＆デプロイ
-pnpm deploy
+# 本番 SSR サーバーをローカル起動（http://127.0.0.1:5541）
+pnpm start
 ```
 
 ### ディレクトリ構成

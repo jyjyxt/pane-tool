@@ -75,7 +75,7 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 - **Framework**: [TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router) (file-based routing)
 - **UI**: React 19, TypeScript, [Tailwind CSS v4](https://tailwindcss.com/), [Lucide Icons](https://lucide.dev/)
 - **Styling Engine**: CSS custom properties (`[data-theme]` & `[data-color-mode]`) with shared DOM geometry across all themes
-- **Build & Hosting**: Vite 8 + Cloudflare Workers (`wrangler`)
+- **Build & Hosting**: Vite 8 + Node.js SSR (`server.mjs` + PM2 + Caddy)
 
 ---
 
@@ -93,11 +93,8 @@ pnpm dev
 # Production build
 pnpm build
 
-# Preview production build
-pnpm preview
-
-# Build and deploy to Cloudflare Workers
-pnpm deploy
+# Run production SSR server locally (http://127.0.0.1:5541)
+pnpm start
 ```
 
 ### Project Structure
