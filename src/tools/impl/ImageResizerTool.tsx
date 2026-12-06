@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -190,7 +191,9 @@ export function ImageResizerTool({
 
   const hasPresetSize =
     typeof config?.defaultWidth === 'number' || typeof config?.defaultHeight === 'number'
-  const [source, setSource] = useState<LoadedImage | null>(null)
+  const [batch, setBatch] = useState<LoadedImage[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const source = batch[activeIndex] ?? null
   const [width, setWidth] = useState(config?.defaultWidth ?? 800)
   const [height, setHeight] = useState(config?.defaultHeight ?? 600)
   const [lockRatio, setLockRatio] = useState(config?.lockRatio ?? !hasPresetSize)
@@ -204,24 +207,31 @@ export function ImageResizerTool({
 
   const handleFiles = useCallback(
     async (files: File[]) => {
-      const file = files[0]
-      if (!file) return
-      const loaded = await loadImageFromFile(file)
-      setSource((prev) => {
-        revokeLoadedImage(prev)
-        return loaded
-      })
-      if (!(config?.preservePresetOnUpload ?? hasPresetSize)) {
-        setWidth(loaded.width)
-        setHeight(loaded.height)
+      if (files.length === 0) return
+      const loaded: LoadedImage[] = []
+      for (const f of files) {
+        loaded.push(await loadImageFromFile(f))
       }
+      setBatch((prev) => {
+        if (prev.length === 0) {
+          setActiveIndex(0)
+          if (!(config?.preservePresetOnUpload ?? hasPresetSize)) {
+            setWidth(loaded[0].width)
+            setHeight(loaded[0].height)
+          }
+        }
+        return [...prev, ...loaded]
+      })
     },
     [config?.preservePresetOnUpload, hasPresetSize],
   )
 
   useEffect(() => {
-    return () => revokeLoadedImage(source)
-  }, [source])
+    return () => {
+      batch.forEach((b) => revokeLoadedImage(b))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleWidthChange = (nextW: number) => {
     const clamped = Math.max(1, Math.min(8192, Math.round(nextW || 1)))
@@ -245,6 +255,40 @@ export function ImageResizerTool({
     setHeight(Math.max(1, Math.round((source.height * pct) / 100)))
   }
 
+  const renderOne = useCallback(
+    async (img: LoadedImage): Promise<Blob> => {
+      const w = Math.max(1, Math.min(8192, width))
+      const h = Math.max(1, Math.min(8192, height))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')!
+      ctx.imageSmoothingEnabled = !pixelArt
+      ctx.imageSmoothingQuality = pixelArt ? 'low' : 'high'
+
+      if (fitMode === 'contain') {
+        ctx.fillStyle = bgColor
+        ctx.fillRect(0, 0, w, h)
+        const scale = Math.min(w / img.width, h / img.height)
+        const dw = img.width * scale
+        const dh = img.height * scale
+        ctx.drawImage(img.element, (w - dw) / 2, (h - dh) / 2, dw, dh)
+      } else if (fitMode === 'cover') {
+        const scale = Math.max(w / img.width, h / img.height)
+        const sw = w / scale
+        const sh = h / scale
+        const sx = (img.width - sw) / 2
+        const sy = (img.height - sh) / 2
+        ctx.drawImage(img.element, sx, sy, sw, sh, 0, 0, w, h)
+      } else {
+        ctx.drawImage(img.element, 0, 0, w, h)
+      }
+
+      return canvasToBlob(canvas, format, quality / 100, bgColor)
+    },
+    [width, height, fitMode, bgColor, pixelArt, format, quality],
+  )
+
   useEffect(() => {
     if (!source) {
       setOutBlob(null)
@@ -257,39 +301,7 @@ export function ImageResizerTool({
 
     let cancelled = false
     const render = async () => {
-      const w = Math.max(1, Math.min(8192, width))
-      const h = Math.max(1, Math.min(8192, height))
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')!
-      ctx.imageSmoothingEnabled = !pixelArt
-      ctx.imageSmoothingQuality = pixelArt ? 'low' : 'high'
-
-      if (fitMode === 'contain') {
-        if (format === 'image/jpeg') {
-          ctx.fillStyle = bgColor
-          ctx.fillRect(0, 0, w, h)
-        } else {
-          ctx.fillStyle = bgColor
-          ctx.fillRect(0, 0, w, h)
-        }
-        const scale = Math.min(w / source.width, h / source.height)
-        const dw = source.width * scale
-        const dh = source.height * scale
-        ctx.drawImage(source.element, (w - dw) / 2, (h - dh) / 2, dw, dh)
-      } else if (fitMode === 'cover') {
-        const scale = Math.max(w / source.width, h / source.height)
-        const sw = w / scale
-        const sh = h / scale
-        const sx = (source.width - sw) / 2
-        const sy = (source.height - sh) / 2
-        ctx.drawImage(source.element, sx, sy, sw, sh, 0, 0, w, h)
-      } else {
-        ctx.drawImage(source.element, 0, 0, w, h)
-      }
-
-      const blob = await canvasToBlob(canvas, format, quality / 100, bgColor)
+      const blob = await renderOne(source)
       if (cancelled) return
       const url = URL.createObjectURL(blob)
       setOutBlob(blob)
@@ -304,7 +316,7 @@ export function ImageResizerTool({
       cancelled = true
       window.clearTimeout(t)
     }
-  }, [source, width, height, fitMode, bgColor, pixelArt, format, quality])
+  }, [source, renderOne])
 
   const handleDownload = () => {
     if (!source || !outBlob) return
@@ -316,15 +328,41 @@ export function ImageResizerTool({
   return (
     <div className="space-y-4">
       <ImageDropzone
+        multiple
         onFiles={handleFiles}
         compact={Boolean(source)}
         currentImage={source}
         onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+      />
+
+      <BatchQueueBar
+        items={batch}
+        activeIndex={activeIndex}
+        onSelect={setActiveIndex}
+        onRemove={(idx) => {
+          setBatch((prev) => {
+            revokeLoadedImage(prev[idx])
+            const next = prev.filter((_, i) => i !== idx)
+            setActiveIndex((cur) => Math.max(0, Math.min(cur, next.length - 1)))
+            return next
           })
         }}
+        onClearAll={() => {
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+        processItem={async (img) => {
+          const blob = await renderOne(img)
+          const ext = FORMAT_META[format].ext
+          const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
+          return { name: `${base}-${width}x${height}.${ext}`, blob }
+        }}
+        zipFilename={`resized-batch-${batch.length}.zip`}
       />
 
       {source && (

@@ -4,7 +4,7 @@
     "code": "A-01",
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Shrink PNG, JPEG, and WebP file sizes with quality slider, target KB auto-fit, and split compare.",
+    "description": "Shrink PNG, JPEG, and WebP sizes (single or batch ZIP) with quality slider, target KB auto-fit, and split compare.",
     "category": "images",
     "keywords": [
       "image",
@@ -15,7 +15,9 @@
       "jpeg",
       "png",
       "size",
-      "quality"
+      "quality",
+      "batch",
+      "zip"
     ],
     "iconName": "image-down",
     "hallCoord": {
@@ -58,7 +60,7 @@
     "code": "A-03",
     "name": "Image Resizer & Presets",
     "shortName": "Image Resize",
-    "description": "Scale images by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode.",
+    "description": "Scale images (single or batch ZIP) by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode.",
     "category": "images",
     "keywords": [
       "image",
@@ -68,7 +70,9 @@
       "social",
       "og",
       "thumbnail",
-      "pixel"
+      "pixel",
+      "batch",
+      "zip"
     ],
     "iconName": "maximize-2",
     "hallCoord": {
@@ -155,7 +159,7 @@
     "code": "A-07",
     "name": "Image Watermark Studio",
     "shortName": "Watermark",
-    "description": "Stamp custom text or logo watermarks with 9-point placement or diagonal tiled protection.",
+    "description": "Stamp text or logo watermarks (single or batch ZIP) with 9-point placement or diagonal tiled protection.",
     "category": "images",
     "keywords": [
       "image",
@@ -164,7 +168,9 @@
       "copyright",
       "logo",
       "tile",
-      "brand"
+      "brand",
+      "batch",
+      "zip"
     ],
     "iconName": "stamp",
     "hallCoord": {
@@ -226,7 +232,7 @@
     "code": "A-10",
     "name": "Image EXIF Inspector & Stripper",
     "shortName": "EXIF & Base64",
-    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly, and export Data URI snippets.",
+    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly (single or batch ZIP), and export Data URI snippets.",
     "category": "images",
     "keywords": [
       "image",
@@ -237,7 +243,9 @@
       "strip",
       "remove",
       "base64",
-      "data uri"
+      "data uri",
+      "batch",
+      "zip"
     ],
     "iconName": "info",
     "hallCoord": {
@@ -249,6 +257,545 @@
       "titleOverride": "Image EXIF Inspector & Stripper — Online | PaneTool",
       "indexable": true
     }
+  },
+  {
+    "id": "image-redact",
+    "code": "A-11",
+    "name": "Image Blur, Pixelate & Privacy Redact",
+    "shortName": "Blur & Mosaic",
+    "description": "Mask faces, license plates, phone numbers, and private text with brush or box mosaic, blur, and blackout bars locally.",
+    "category": "images",
+    "keywords": [
+      "blur",
+      "mosaic",
+      "pixelate",
+      "censor",
+      "redact",
+      "privacy",
+      "hide face",
+      "mask"
+    ],
+    "iconName": "eye-off",
+    "hallCoord": {
+      "col": 2,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "image-redact"
+  },
+  {
+    "id": "image-collage",
+    "code": "A-12",
+    "name": "Image Stitcher & Collage Maker",
+    "shortName": "Stitch & Collage",
+    "description": "Stitch multiple images into seamless vertical/horizontal long strips or custom 2×2 and 3×3 grid collages locally.",
+    "category": "images",
+    "keywords": [
+      "stitch",
+      "collage",
+      "merge",
+      "combine",
+      "long screenshot",
+      "grid",
+      "join images"
+    ],
+    "iconName": "layout-grid",
+    "hallCoord": {
+      "col": 3,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "image-collage"
+  },
+  {
+    "id": "image-splitter",
+    "code": "A-13",
+    "name": "Image Grid Splitter & Slicer",
+    "shortName": "Grid Splitter",
+    "description": "Slice any photo into a 3×3 Instagram/WeChat grid, custom rows × columns, or fixed pixel tiles with one-click ZIP export.",
+    "category": "images",
+    "keywords": [
+      "split",
+      "slice",
+      "grid",
+      "9 grid",
+      "instagram grid",
+      "cut image",
+      "tiles",
+      "zip"
+    ],
+    "iconName": "grid-3x3",
+    "hallCoord": {
+      "col": 4,
+      "row": 1
+    },
+    "engineId": "image-splitter"
+  },
+  {
+    "id": "image-annotator",
+    "code": "A-14",
+    "name": "Image Annotator & Markup Board",
+    "shortName": "Annotate",
+    "description": "Mark up screenshots with arrows, boxes, circles, numbered step badges (①②③), highlighter strokes, and text labels.",
+    "category": "images",
+    "keywords": [
+      "annotate",
+      "markup",
+      "arrow",
+      "callout",
+      "screenshot editor",
+      "draw",
+      "step numbers"
+    ],
+    "iconName": "pen-tool",
+    "hallCoord": {
+      "col": 5,
+      "row": 1
+    },
+    "engineId": "image-annotator"
+  },
+  {
+    "id": "image-mockup",
+    "code": "A-15",
+    "name": "Screenshot Beautifier & Mockup",
+    "shortName": "Mockup Frame",
+    "description": "Wrap screenshots in gradient backdrops, macOS window chrome, browser bars, rounded corners, and soft drop shadows.",
+    "category": "images",
+    "keywords": [
+      "screenshot",
+      "beautify",
+      "mockup",
+      "macos window",
+      "browser frame",
+      "gradient",
+      "shots"
+    ],
+    "iconName": "frame",
+    "hallCoord": {
+      "col": 6,
+      "row": 1
+    },
+    "featured": true,
+    "engineId": "image-mockup"
+  },
+  {
+    "id": "image-chroma",
+    "code": "A-16",
+    "name": "Solid Background Remover & Color Key",
+    "shortName": "Magic Wand",
+    "description": "Remove white or solid-color backgrounds to transparent PNG or swap colors using contiguous Magic Wand flood-fill.",
+    "category": "images",
+    "keywords": [
+      "transparent",
+      "remove white background",
+      "magic wand",
+      "chroma key",
+      "color replace",
+      "flood fill",
+      "logo"
+    ],
+    "iconName": "eraser",
+    "hallCoord": {
+      "col": 7,
+      "row": 1
+    },
+    "engineId": "image-chroma"
+  },
+  {
+    "id": "image-meme",
+    "code": "A-17",
+    "name": "Meme & Caption Generator",
+    "shortName": "Meme Maker",
+    "description": "Add classic outlined top/bottom Impact captions, modern white header bars, or cinema subtitles to any image locally.",
+    "category": "images",
+    "keywords": [
+      "meme",
+      "caption",
+      "text on image",
+      "impact",
+      "subtitle",
+      "funny",
+      "macro"
+    ],
+    "iconName": "message-square-text",
+    "hallCoord": {
+      "col": 0,
+      "row": 2
+    },
+    "engineId": "image-meme"
+  },
+  {
+    "id": "image-diff",
+    "code": "A-18",
+    "name": "Image Diff & Visual Compare",
+    "shortName": "Image Diff",
+    "description": "Compare two images with a split curtain slider, pixel-level Diff Map highlight, onion-skin overlay, and similarity score.",
+    "category": "images",
+    "keywords": [
+      "diff",
+      "compare",
+      "visual diff",
+      "pixel diff",
+      "before after",
+      "qa",
+      "ui check"
+    ],
+    "iconName": "columns-2",
+    "hallCoord": {
+      "col": 1,
+      "row": 2
+    },
+    "engineId": "image-diff"
+  },
+  {
+    "id": "image-gif-studio",
+    "code": "A-19",
+    "name": "GIF Maker, Splitter & Optimizer",
+    "shortName": "GIF Studio",
+    "description": "Build animated GIFs from multiple images, split GIFs into PNG frame ZIPs, or shrink GIF size by resizing and reducing colors.",
+    "category": "images",
+    "keywords": [
+      "gif",
+      "gif maker",
+      "gif splitter",
+      "gif compressor",
+      "animated gif",
+      "frames",
+      "ezgif"
+    ],
+    "iconName": "film",
+    "hallCoord": {
+      "col": 2,
+      "row": 2
+    },
+    "featured": true,
+    "engineId": "image-gif-studio"
+  },
+  {
+    "id": "image-pdf",
+    "code": "A-20",
+    "name": "Image ↔ PDF Converter",
+    "shortName": "Image / PDF",
+    "description": "Merge multiple images into an A4, Letter, or fit-to-image PDF, or render PDF pages into high-DPI PNG/JPEG/WebP ZIP archives.",
+    "category": "images",
+    "keywords": [
+      "image to pdf",
+      "jpg to pdf",
+      "png to pdf",
+      "pdf to image",
+      "pdf to png",
+      "pdf to jpg",
+      "merge pdf"
+    ],
+    "iconName": "file-text",
+    "hallCoord": {
+      "col": 3,
+      "row": 2
+    },
+    "featured": true,
+    "engineId": "image-pdf"
+  },
+  {
+    "id": "image-heic",
+    "code": "A-21",
+    "name": "HEIC / HEIF to JPG & PNG Converter",
+    "shortName": "HEIC Convert",
+    "description": "Batch convert iPhone .heic and .heif photos locally to universal JPEG, PNG, or WebP via WebAssembly with ZIP export.",
+    "category": "images",
+    "keywords": [
+      "heic",
+      "heif",
+      "heic to jpg",
+      "heic to png",
+      "iphone photo",
+      "apple photo",
+      "convert"
+    ],
+    "iconName": "smartphone",
+    "hallCoord": {
+      "col": 4,
+      "row": 2
+    },
+    "engineId": "image-heic"
+  },
+  {
+    "id": "image-svg-optimizer",
+    "code": "A-22",
+    "name": "SVG Optimizer, Recolor & JSX",
+    "shortName": "SVG Optimizer",
+    "description": "Minify SVG markup, strip editor metadata, round path precision, recolor fills/strokes, and export React JSX or CSS Data URIs.",
+    "category": "images",
+    "keywords": [
+      "svg",
+      "svgo",
+      "svgomg",
+      "minify svg",
+      "optimize svg",
+      "svg to jsx",
+      "svg data uri",
+      "recolor"
+    ],
+    "iconName": "code-2",
+    "hallCoord": {
+      "col": 5,
+      "row": 2
+    },
+    "engineId": "image-svg-optimizer"
+  },
+  {
+    "id": "image-to-svg",
+    "code": "A-23",
+    "name": "Image to SVG Vector Tracer",
+    "shortName": "Image → SVG",
+    "description": "Trace raster PNG/JPG logos, icons, and line art into clean, infinitely scalable multi-color or monochrome SVG vectors locally.",
+    "category": "images",
+    "keywords": [
+      "image to svg",
+      "png to svg",
+      "jpg to svg",
+      "vectorize",
+      "tracer",
+      "bitmap to vector"
+    ],
+    "iconName": "spline",
+    "hallCoord": {
+      "col": 6,
+      "row": 2
+    },
+    "engineId": "image-to-svg"
+  },
+  {
+    "id": "image-bg-remover",
+    "code": "A-24",
+    "name": "Local AI Background Remover",
+    "shortName": "AI Cutout",
+    "description": "Automatically isolate people, products, and objects with in-browser AI segmentation and swap transparent, solid, or gradient backdrops.",
+    "category": "images",
+    "keywords": [
+      "remove background",
+      "ai cutout",
+      "bg remover",
+      "remove bg",
+      "transparent background",
+      "portrait",
+      "product photo"
+    ],
+    "iconName": "wand-2",
+    "hallCoord": {
+      "col": 7,
+      "row": 2
+    },
+    "featured": true,
+    "engineId": "image-bg-remover"
+  },
+  {
+    "id": "image-ocr",
+    "code": "A-25",
+    "name": "Image OCR / Text Extractor",
+    "shortName": "Image OCR",
+    "description": "Extract editable text from screenshots, receipts, and documents locally in English, Simplified Chinese, and Japanese via Tesseract WASM.",
+    "category": "images",
+    "keywords": [
+      "ocr",
+      "image to text",
+      "extract text",
+      "tesseract",
+      "scan text",
+      "chinese ocr",
+      "japanese ocr"
+    ],
+    "iconName": "scan-text",
+    "hallCoord": {
+      "col": 0,
+      "row": 3
+    },
+    "featured": true,
+    "engineId": "image-ocr"
+  },
+  {
+    "id": "image-id-photo",
+    "code": "A-26",
+    "name": "ID Photo Maker & 6-Inch Print Sheet",
+    "shortName": "ID Photo",
+    "description": "Crop 300 DPI passport/visa/resume ID photos, swap studio backgrounds (white/blue/red), and auto-layout a 4×6\" printable sheet.",
+    "category": "images",
+    "keywords": [
+      "id photo",
+      "passport photo",
+      "visa photo",
+      "resume photo",
+      "print sheet",
+      "4x6",
+      "background color"
+    ],
+    "iconName": "id-card",
+    "hallCoord": {
+      "col": 1,
+      "row": 3
+    },
+    "engineId": "image-id-photo"
+  },
+  {
+    "id": "image-upscaler",
+    "code": "A-27",
+    "name": "Image Upscaler & Detail Enhancer",
+    "shortName": "Upscaler",
+    "description": "Enlarge images 2×, 3×, or 4× locally with progressive Lanczos-3, edge-preserving denoise, AMD CAS sharpening, and EPX pixel-art scaling.",
+    "category": "images",
+    "keywords": [
+      "upscale",
+      "enlarge",
+      "super resolution",
+      "enhance",
+      "sharpen",
+      "lanczos",
+      "scale2x",
+      "hd"
+    ],
+    "iconName": "zoom-in",
+    "hallCoord": {
+      "col": 2,
+      "row": 3
+    },
+    "engineId": "image-upscaler"
+  },
+  {
+    "id": "image-qr-reader",
+    "code": "A-28",
+    "name": "QR & Barcode Image Scanner",
+    "shortName": "QR Scanner",
+    "description": "Decode QR codes and barcodes from uploaded or pasted screenshots locally using BarcodeDetector API and jsQR fallback.",
+    "category": "images",
+    "keywords": [
+      "qr reader",
+      "qr scanner",
+      "decode qr",
+      "barcode reader",
+      "scan screenshot",
+      "read qr image"
+    ],
+    "iconName": "scan-qr-code",
+    "hallCoord": {
+      "col": 3,
+      "row": 3
+    },
+    "engineId": "image-qr-reader"
+  },
+  {
+    "id": "image-pixel-dither",
+    "code": "A-29",
+    "name": "Pixel Art & Dithering Lab",
+    "shortName": "Pixel & Dither",
+    "description": "Transform photos into crisp pixel art and retro dithered prints with Floyd-Steinberg, Atkinson, Bayer matrices, and curated palettes.",
+    "category": "images",
+    "keywords": [
+      "pixel art",
+      "dither",
+      "dithering",
+      "floyd steinberg",
+      "atkinson",
+      "bayer",
+      "gameboy",
+      "retro"
+    ],
+    "iconName": "grid-2x2",
+    "hallCoord": {
+      "col": 4,
+      "row": 3
+    },
+    "engineId": "image-pixel-dither"
+  },
+  {
+    "id": "image-ascii",
+    "code": "A-30",
+    "name": "Image to ASCII & Braille Art",
+    "shortName": "ASCII Art",
+    "description": "Convert photos into classic ASCII, Unicode shade blocks (█▓▒░), or high-resolution Braille (⣿) text art with PNG snapshot export.",
+    "category": "images",
+    "keywords": [
+      "ascii art",
+      "image to ascii",
+      "braille art",
+      "text art",
+      "unicode blocks",
+      "terminal art"
+    ],
+    "iconName": "terminal",
+    "hallCoord": {
+      "col": 5,
+      "row": 3
+    },
+    "engineId": "image-ascii"
+  },
+  {
+    "id": "image-sprite",
+    "code": "A-31",
+    "name": "CSS Sprite Sheet Packer & Slicer",
+    "shortName": "Sprite Sheet",
+    "description": "Pack multiple icons or game frames into a PNG sprite sheet with CSS & JSON atlas, or slice a sheet with live animation playback.",
+    "category": "images",
+    "keywords": [
+      "sprite sheet",
+      "css sprite",
+      "atlas",
+      "game sprite",
+      "packer",
+      "slicer",
+      "animation preview"
+    ],
+    "iconName": "layers",
+    "hallCoord": {
+      "col": 6,
+      "row": 3
+    },
+    "engineId": "image-sprite"
+  },
+  {
+    "id": "image-og-placeholder",
+    "code": "A-32",
+    "name": "OG Social Card & Placeholder Generator",
+    "shortName": "OG & Placeholder",
+    "description": "Design 1200×630 Open Graph / Twitter share cards with curated themes, or generate custom W×H PNG/SVG placeholder images and Data URIs.",
+    "category": "images",
+    "keywords": [
+      "og image",
+      "open graph",
+      "twitter card",
+      "social card",
+      "placeholder image",
+      "dummy image",
+      "banner"
+    ],
+    "iconName": "layout-template",
+    "hallCoord": {
+      "col": 7,
+      "row": 3
+    },
+    "engineId": "image-og-placeholder"
+  },
+  {
+    "id": "image-colorblind",
+    "code": "A-33",
+    "name": "Color Blindness Simulator & Histogram",
+    "shortName": "Vision & Hist",
+    "description": "Audit UI screenshots and photos for Protanopia, Deuteranopia, Tritanopia, and Achromatopsia alongside an interactive RGB & Luminance histogram.",
+    "category": "images",
+    "keywords": [
+      "colorblind",
+      "accessibility",
+      "a11y",
+      "protanopia",
+      "deuteranopia",
+      "tritanopia",
+      "histogram",
+      "rgb"
+    ],
+    "iconName": "eye",
+    "hallCoord": {
+      "col": 0,
+      "row": 4
+    },
+    "engineId": "image-colorblind"
   },
   {
     "id": "video-converter",

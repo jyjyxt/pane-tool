@@ -107,7 +107,7 @@
   "image-compressor": {
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Shrink PNG, JPEG, and WebP file sizes with quality slider, target KB auto-fit, and split compare."
+    "description": "Shrink PNG, JPEG, and WebP sizes (single or batch ZIP) with quality slider, target KB auto-fit, and split compare."
   },
   "image-converter": {
     "name": "Image Format Converter",
@@ -117,7 +117,7 @@
   "image-resizer": {
     "name": "Image Resizer & Presets",
     "shortName": "Image Resize",
-    "description": "Scale images by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode."
+    "description": "Scale images (single or batch ZIP) by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode."
   },
   "image-cropper": {
     "name": "Image Cropper & Avatar Mask",
@@ -137,7 +137,7 @@
   "image-watermark": {
     "name": "Image Watermark Studio",
     "shortName": "Watermark",
-    "description": "Stamp custom text or logo watermarks with 9-point placement or diagonal tiled protection."
+    "description": "Stamp text or logo watermarks (single or batch ZIP) with 9-point placement or diagonal tiled protection."
   },
   "image-favicon": {
     "name": "Favicon & App Icon Generator",
@@ -152,7 +152,7 @@
   "image-metadata": {
     "name": "Image EXIF Inspector & Stripper",
     "shortName": "EXIF & Base64",
-    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly, and export Data URI snippets."
+    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly (single or batch ZIP), and export Data URI snippets."
   },
   "video-converter": {
     "name": "Video Format Converter",
@@ -318,5 +318,120 @@
     "name": "Random Date & Coordinates",
     "shortName": "Date & Coords",
     "description": "Generate random dates within custom bounds (weekdays optional) and area-uniform spherical geographic coordinates with map links and CSV."
+  },
+  "image-redact": {
+    "name": "Image Blur, Pixelate & Privacy Redact",
+    "shortName": "Blur & Mosaic",
+    "description": "Mask faces, license plates, phone numbers, and private text with brush or box mosaic, blur, and blackout bars locally."
+  },
+  "image-collage": {
+    "name": "Image Stitcher & Collage Maker",
+    "shortName": "Stitch & Collage",
+    "description": "Stitch multiple images into seamless vertical/horizontal long strips or custom 2×2 and 3×3 grid collages locally."
+  },
+  "image-splitter": {
+    "name": "Image Grid Splitter & Slicer",
+    "shortName": "Grid Splitter",
+    "description": "Slice any photo into a 3×3 Instagram/WeChat grid, custom rows × columns, or fixed pixel tiles with one-click ZIP export."
+  },
+  "image-annotator": {
+    "name": "Image Annotator & Markup Board",
+    "shortName": "Annotate",
+    "description": "Mark up screenshots with arrows, boxes, circles, numbered step badges (①②③), highlighter strokes, and text labels."
+  },
+  "image-mockup": {
+    "name": "Screenshot Beautifier & Mockup",
+    "shortName": "Mockup Frame",
+    "description": "Wrap screenshots in gradient backdrops, macOS window chrome, browser bars, rounded corners, and soft drop shadows."
+  },
+  "image-chroma": {
+    "name": "Solid Background Remover & Color Key",
+    "shortName": "Magic Wand",
+    "description": "Remove white or solid-color backgrounds to transparent PNG or swap colors using contiguous Magic Wand flood-fill."
+  },
+  "image-meme": {
+    "name": "Meme & Caption Generator",
+    "shortName": "Meme Maker",
+    "description": "Add classic outlined top/bottom Impact captions, modern white header bars, or cinema subtitles to any image locally."
+  },
+  "image-diff": {
+    "name": "Image Diff & Visual Compare",
+    "shortName": "Image Diff",
+    "description": "Compare two images with a split curtain slider, pixel-level Diff Map highlight, onion-skin overlay, and similarity score."
+  },
+  "image-gif-studio": {
+    "name": "GIF Maker, Splitter & Optimizer",
+    "shortName": "GIF Studio",
+    "description": "Build animated GIFs from multiple images, split GIFs into PNG frame ZIPs, or shrink GIF size by resizing and reducing colors."
+  },
+  "image-pdf": {
+    "name": "Image ↔ PDF Converter",
+    "shortName": "Image / PDF",
+    "description": "Merge multiple images into an A4, Letter, or fit-to-image PDF, or render PDF pages into high-DPI PNG/JPEG/WebP ZIP archives."
+  },
+  "image-heic": {
+    "name": "HEIC / HEIF to JPG & PNG Converter",
+    "shortName": "HEIC Convert",
+    "description": "Batch convert iPhone .heic and .heif photos locally to universal JPEG, PNG, or WebP via WebAssembly with ZIP export."
+  },
+  "image-svg-optimizer": {
+    "name": "SVG Optimizer, Recolor & JSX",
+    "shortName": "SVG Optimizer",
+    "description": "Minify SVG markup, strip editor metadata, round path precision, recolor fills/strokes, and export React JSX or CSS Data URIs."
+  },
+  "image-to-svg": {
+    "name": "Image to SVG Vector Tracer",
+    "shortName": "Image → SVG",
+    "description": "Trace raster PNG/JPG logos, icons, and line art into clean, infinitely scalable multi-color or monochrome SVG vectors locally."
+  },
+  "image-bg-remover": {
+    "name": "Local AI Background Remover",
+    "shortName": "AI Cutout",
+    "description": "Automatically isolate people, products, and objects with in-browser AI segmentation and swap transparent, solid, or gradient backdrops."
+  },
+  "image-ocr": {
+    "name": "Image OCR / Text Extractor",
+    "shortName": "Image OCR",
+    "description": "Extract editable text from screenshots, receipts, and documents locally in English, Simplified Chinese, and Japanese via Tesseract WASM."
+  },
+  "image-id-photo": {
+    "name": "ID Photo Maker & 6-Inch Print Sheet",
+    "shortName": "ID Photo",
+    "description": "Crop 300 DPI passport/visa/resume ID photos, swap studio backgrounds (white/blue/red), and auto-layout a 4×6\" printable sheet."
+  },
+  "image-upscaler": {
+    "name": "Image Upscaler & Detail Enhancer",
+    "shortName": "Upscaler",
+    "description": "Enlarge images 2×, 3×, or 4× locally with progressive Lanczos-3, edge-preserving denoise, AMD CAS sharpening, and EPX pixel-art scaling."
+  },
+  "image-qr-reader": {
+    "name": "QR & Barcode Image Scanner",
+    "shortName": "QR Scanner",
+    "description": "Decode QR codes and barcodes from uploaded or pasted screenshots locally using BarcodeDetector API and jsQR fallback."
+  },
+  "image-pixel-dither": {
+    "name": "Pixel Art & Dithering Lab",
+    "shortName": "Pixel & Dither",
+    "description": "Transform photos into crisp pixel art and retro dithered prints with Floyd-Steinberg, Atkinson, Bayer matrices, and curated palettes."
+  },
+  "image-ascii": {
+    "name": "Image to ASCII & Braille Art",
+    "shortName": "ASCII Art",
+    "description": "Convert photos into classic ASCII, Unicode shade blocks (█▓▒░), or high-resolution Braille (⣿) text art with PNG snapshot export."
+  },
+  "image-sprite": {
+    "name": "CSS Sprite Sheet Packer & Slicer",
+    "shortName": "Sprite Sheet",
+    "description": "Pack multiple icons or game frames into a PNG sprite sheet with CSS & JSON atlas, or slice a sheet with live animation playback."
+  },
+  "image-og-placeholder": {
+    "name": "OG Social Card & Placeholder Generator",
+    "shortName": "OG & Placeholder",
+    "description": "Design 1200×630 Open Graph / Twitter share cards with curated themes, or generate custom W×H PNG/SVG placeholder images and Data URIs."
+  },
+  "image-colorblind": {
+    "name": "Color Blindness Simulator & Histogram",
+    "shortName": "Vision & Hist",
+    "description": "Audit UI screenshots and photos for Protanopia, Deuteranopia, Tritanopia, and Achromatopsia alongside an interactive RGB & Luminance histogram."
   }
 }

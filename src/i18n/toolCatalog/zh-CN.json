@@ -227,13 +227,14 @@
   "image-compressor": {
     "name": "图片压缩器",
     "shortName": "图片压缩",
-    "description": "支持质量滑块、目标 KB 自动匹配与滑块前后对比，纯本地压缩 PNG、JPEG 与 WebP。",
+    "description": "支持单张与多图批量 ZIP 压缩 PNG/JPEG/WebP，提供画质滑块、目标 KB 自动拟合与分屏对比。",
     "keywords": [
       "图片压缩",
       "体积缩小",
       "优化",
       "画质",
-      "瘦身"
+      "瘦身",
+      "批量"
     ]
   },
   "image-converter": {
@@ -253,13 +254,14 @@
   "image-resizer": {
     "name": "图片尺寸缩放与预设",
     "shortName": "尺寸缩放",
-    "description": "按像素、百分比或社媒尺寸预设缩放图片，支持裁剪填充、留白适配与像素画模式。",
+    "description": "按像素、百分比或社媒预设缩放图片（支持单张与批量 ZIP），提供裁剪填充、留白适配与像素画模式。",
     "keywords": [
       "缩放",
       "改尺寸",
       "分辨率",
       "社媒封面",
-      "头像"
+      "头像",
+      "批量"
     ]
   },
   "image-cropper": {
@@ -304,14 +306,15 @@
   "image-watermark": {
     "name": "图片水印工坊",
     "shortName": "图片水印",
-    "description": "为图片添加文字或 Logo 水印，支持九宫格精准定位或全图斜向平铺防盗水印。",
+    "description": "为单张或多张图片批量添加文字/Logo 水印并打包 ZIP，支持九宫格定位或全图斜向平铺防盗。",
     "keywords": [
       "水印",
       "版权",
       "防盗",
       "平铺",
       "文字水印",
-      "logo"
+      "logo",
+      "批量"
     ]
   },
   "image-favicon": {
@@ -342,14 +345,15 @@
   "image-metadata": {
     "name": "图片 EXIF 检测与隐私清除",
     "shortName": "EXIF 与 Base64",
-    "description": "解析相机 EXIF 与 GPS 定位信息、无损一键清除隐私元数据，并生成 Base64 / HTML / CSS 代码。",
+    "description": "解析相机 EXIF 与 GPS 定位信息、无损清除隐私元数据（支持批量 ZIP），并生成 Base64 / HTML / CSS 代码。",
     "keywords": [
       "exif",
       "元数据",
       "去隐私",
       "定位信息",
       "图片转base64",
-      "data uri"
+      "data uri",
+      "批量"
     ]
   },
   "video-converter": {
@@ -780,6 +784,322 @@
       "随机经纬度",
       "随机坐标",
       "地图盲盒"
+    ]
+  },
+  "image-redact": {
+    "name": "图片局部打码与隐私马赛克",
+    "shortName": "局部打码",
+    "description": "用矩形框或画笔精准对人脸、手机号、身份证与聊天截图局部打马赛克、高斯模糊或纯色涂黑，100% 本地处理。",
+    "keywords": [
+      "打码",
+      "马赛克",
+      "局部模糊",
+      "涂黑",
+      "隐私脱敏",
+      "遮挡",
+      "人脸打码"
+    ]
+  },
+  "image-collage": {
+    "name": "长图拼接与网格拼图工坊",
+    "shortName": "长图拼图",
+    "description": "多图纵向/横向无缝拼接长图（聊天记录/字幕），或制作 2×2、3×3 自定义间距圆角网格拼图。",
+    "keywords": [
+      "长图拼接",
+      "拼图",
+      "合图",
+      "多图合并",
+      "聊天记录拼接",
+      "网格拼图",
+      "无缝拼接"
+    ]
+  },
+  "image-splitter": {
+    "name": "图片切割与九宫格切图",
+    "shortName": "九宫格切图",
+    "description": "一键将图片切分为朋友圈/Instagram 3×3 九宫格、自定义行列网格或固定像素图块，支持打包 ZIP 下载。",
+    "keywords": [
+      "九宫格",
+      "切图",
+      "图片切割",
+      "等分切图",
+      "朋友圈九宫格",
+      "分割图片"
+    ]
+  },
+  "image-annotator": {
+    "name": "图片标注与轻量画板",
+    "shortName": "截图标注",
+    "description": "给截图快速添加箭头、方框、圆框、步骤序号（①②③）、荧光笔高亮与文字说明，写文档提 Bug 必备。",
+    "keywords": [
+      "标注",
+      "截图标注",
+      "画箭头",
+      "序号标注",
+      "批注",
+      "画板",
+      "荧光笔"
+    ]
+  },
+  "image-mockup": {
+    "name": "截图美化与设备套壳",
+    "shortName": "截图美化",
+    "description": "一键为截图添加高颜值渐变背景、macOS 窗口栏、浏览器地址栏、磨砂边框与柔和阴影，支持复制图片与高清导出。",
+    "keywords": [
+      "截图美化",
+      "套壳",
+      "样机",
+      "mac窗口",
+      "渐变背景",
+      "带壳截图",
+      "分享图"
+    ]
+  },
+  "image-chroma": {
+    "name": "纯色去背与魔棒换色抠图",
+    "shortName": "纯色去背",
+    "description": "基于连续区域魔棒与容差羽化，一键去除白底/纯色背景导出透明 PNG 或替换指定颜色，适合 Logo、签名与印章。",
+    "keywords": [
+      "去白底",
+      "纯色抠图",
+      "背景透明",
+      "魔棒",
+      "换颜色",
+      "透明png",
+      "logo去背"
+    ]
+  },
+  "image-meme": {
+    "name": "表情包与配字生成器",
+    "shortName": "表情包配字",
+    "description": "一键制作经典白字黑边梗图、顶部留白配字表情包或电影字幕条，支持中英日自动换行与字号描边自定义。",
+    "keywords": [
+      "表情包",
+      "配字",
+      "梗图",
+      "加文字",
+      "电影字幕",
+      "斗图",
+      "meme"
+    ]
+  },
+  "image-diff": {
+    "name": "图片差异对比与像素比对",
+    "shortName": "图片对比",
+    "description": "上传两张图片进行卷帘滑块对比、像素级差异高亮（Diff Map）、叠影透视与相似度统计，适合 UI 走查与画质验收。",
+    "keywords": [
+      "图片对比",
+      "像素对比",
+      "diff",
+      "找不同",
+      "ui走查",
+      "卷帘对比",
+      "差异检测"
+    ]
+  },
+  "image-gif-studio": {
+    "name": "GIF 动图制作、拆帧与压缩",
+    "shortName": "GIF 工坊",
+    "description": "多张图片一键合成循环 GIF 动图，或上传 GIF 逐帧拆解导出 PNG/ZIP，支持变速、抽帧、缩尺寸与降色压缩。",
+    "keywords": [
+      "gif制作",
+      "多图转gif",
+      "gif拆帧",
+      "gif分解",
+      "gif压缩",
+      "动图优化",
+      "表情包"
+    ]
+  },
+  "image-pdf": {
+    "name": "图片转 PDF 与 PDF 转图片",
+    "shortName": "图片/PDF 互转",
+    "description": "多张图片自由排序合并生成 A4/Letter/自适应 PDF 文档，或将本地 PDF 逐页高清渲染导出 PNG/JPG/WebP（ZIP 打包）。",
+    "keywords": [
+      "图片转pdf",
+      "多图转pdf",
+      "pdf转图片",
+      "pdf转png",
+      "pdf转jpg",
+      "扫描件合并"
+    ]
+  },
+  "image-heic": {
+    "name": "苹果 HEIC / HEIF 批量转换器",
+    "shortName": "HEIC 转换",
+    "description": "将 iPhone 拍摄的 .heic / .heif 照片纯本地批量转换为通用 JPG、PNG 或 WebP，支持画质调节与一键打包 ZIP。",
+    "keywords": [
+      "heic转jpg",
+      "heic转png",
+      "heif",
+      "苹果照片",
+      "iphone照片转换",
+      "批量转换"
+    ]
+  },
+  "image-svg-optimizer": {
+    "name": "SVG 压缩优化与代码转换",
+    "shortName": "SVG 优化",
+    "description": "清理 SVG 编辑器冗余元数据与注释、控制小数精度压缩体积、一键在线改色，并导出优化 .svg、React JSX 组件或 CSS Data URI。",
+    "keywords": [
+      "svg优化",
+      "svg压缩",
+      "svgomg",
+      "svg改色",
+      "svg转jsx",
+      "data uri",
+      "矢量优化"
+    ]
+  },
+  "image-to-svg": {
+    "name": "位图转 SVG 矢量化工具",
+    "shortName": "图片转 SVG",
+    "description": "将 PNG/JPG 图标、Logo、黑白线稿或海报纯本地聚类追踪为可无限缩放的矢量 SVG 路径，内置多种预设。",
+    "keywords": [
+      "图片转svg",
+      "png转svg",
+      "矢量化",
+      "位图转矢量",
+      "描摹",
+      "logo转矢量"
+    ]
+  },
+  "image-bg-remover": {
+    "name": "本地 AI 智能抠图与换背景",
+    "shortName": "AI 智能抠图",
+    "description": "基于浏览器端 ONNX/WASM 本地 AI 模型一键发丝级识别主体去背，支持透明导出或替换纯色/渐变背景，照片零上传。",
+    "keywords": [
+      "ai抠图",
+      "智能抠图",
+      "去背景",
+      "人像抠图",
+      "商品抠图",
+      "换背景",
+      "remove bg"
+    ]
+  },
+  "image-ocr": {
+    "name": "图片文字识别（本地 OCR）",
+    "shortName": "图片 OCR",
+    "description": "基于 Tesseract WASM 纯本地提取截图、发票与扫描件中的文字，支持简体中文、英文、日语及混合识别，一键复制导出 TXT。",
+    "keywords": [
+      "ocr",
+      "文字识别",
+      "图片转文字",
+      "提取文字",
+      "截图识字",
+      "日语ocr",
+      "中文ocr"
+    ]
+  },
+  "image-id-photo": {
+    "name": "证件照制作与六寸冲印排版",
+    "shortName": "证件照排版",
+    "description": "内置一寸、小二寸、二寸、日本履历书、申根与美国护照 300 DPI 规格，支持 AI/纯色换白蓝红底并一键生成 6 寸冲印排版照。",
+    "keywords": [
+      "证件照",
+      "一寸照",
+      "二寸照",
+      "护照照片",
+      "换底色",
+      "六寸排版",
+      "履历书照片"
+    ]
+  },
+  "image-upscaler": {
+    "name": "图片高清放大与清晰化增强",
+    "shortName": "高清放大",
+    "description": "支持 2× / 3× / 4× 纯本地无损放大，内置保边降噪、渐进 Lanczos-3 + CAS 自适应锐化及像素画 EPX 放大引擎，带分屏对比。",
+    "keywords": [
+      "图片放大",
+      "无损放大",
+      "变清晰",
+      "超分辨率",
+      "锐化增强",
+      "高清修复",
+      "像素画放大"
+    ]
+  },
+  "image-qr-reader": {
+    "name": "二维码与条形码图片识别",
+    "shortName": "图片扫码",
+    "description": "上传或直接粘贴（⌘V / Ctrl+V）含二维码或条形码的图片截图，本地极速解析内容并标注码框位置，支持一键打开链接或复制。",
+    "keywords": [
+      "识别二维码",
+      "图片扫码",
+      "二维码解析",
+      "条形码识别",
+      "截图扫码",
+      "qr解码"
+    ]
+  },
+  "image-pixel-dither": {
+    "name": "像素画与复古抖动艺术",
+    "shortName": "像素抖动",
+    "description": "将照片转化为复古像素画与半调版画，内置 Floyd-Steinberg、Atkinson、Bayer 抖动算法及浮世绘、GameBoy、ANSI 16 色板。",
+    "keywords": [
+      "像素画",
+      "抖动算法",
+      "dither",
+      "半调网点",
+      "gameboy",
+      "复古滤镜",
+      "1-bit"
+    ]
+  },
+  "image-ascii": {
+    "name": "图片转 ASCII 与盲文字符画",
+    "shortName": "字符画生成",
+    "description": "将图片转换为经典 ASCII、Unicode 灰度方块（█▓▒░）或 2×4 高清盲文点阵（⣿）字符画，支持彩色渲染、复制文本与导出 PNG。",
+    "keywords": [
+      "ascii字符画",
+      "图片转字符画",
+      "盲文字符画",
+      "终端艺术",
+      "文本画",
+      "braille"
+    ]
+  },
+  "image-sprite": {
+    "name": "CSS 精灵图打包与雪碧图切分",
+    "shortName": "精灵图工具",
+    "description": "将多张图标/游戏帧图合并为 PNG 精灵图并自动输出 CSS 样式与 JSON 坐标图集，或反向切分精灵图并支持实时帧动画预览与 ZIP 导出。",
+    "keywords": [
+      "精灵图",
+      "雪碧图",
+      "css sprite",
+      "游戏序列帧",
+      "图集打包",
+      "切分精灵图",
+      "动画预览"
+    ]
+  },
+  "image-og-placeholder": {
+    "name": "社媒 OG 封面卡片与占位图生成",
+    "shortName": "OG 封面/占位图",
+    "description": "输入标题、副标题与标签快速生成 1200×630 Open Graph / 博客 / 社媒分享卡片，或定制任意宽高 PNG/SVG 开发占位图与 Data URI。",
+    "keywords": [
+      "og图片",
+      "社交卡片",
+      "封面图生成",
+      "占位图",
+      "placeholder",
+      "博客头图",
+      "假图"
+    ]
+  },
+  "image-colorblind": {
+    "name": "色盲视觉模拟与 RGB 直方图",
+    "shortName": "色盲模拟/直方图",
+    "description": "上传 UI 截图或照片模拟红色盲、绿色盲、蓝黄色盲与全色盲视觉（支持四联总览），同步分析 RGB 与亮度直方图及高光暗部溢出。",
+    "keywords": [
+      "色盲模拟",
+      "无障碍检查",
+      "色觉障碍",
+      "直方图",
+      "rgb分析",
+      "曝光检查",
+      "a11y"
     ]
   }
 }

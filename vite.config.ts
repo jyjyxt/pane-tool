@@ -7,7 +7,13 @@ import tailwindcss from '@tailwindcss/vite'
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   optimizeDeps: {
-    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+    exclude: [
+      '@ffmpeg/ffmpeg',
+      '@ffmpeg/util',
+      '@imgly/background-removal',
+      'onnxruntime-web',
+      'heic-to',
+    ],
   },
   plugins: [
     devtools(),

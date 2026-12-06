@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   canvasToBlob,
@@ -251,7 +252,9 @@ const IMAGE_METADATA_COPY: Record<LocaleId, ImageMetadataCopy> = {
 
 export function ImageMetadataTool() {
   const copy = useLocalizedCopy(IMAGE_METADATA_COPY)
-  const [source, setSource] = useState<LoadedImage | null>(null)
+  const [batch, setBatch] = useState<LoadedImage[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const source = batch[activeIndex] ?? null
   const [report, setReport] = useState<ImageMetadataReport | null>(null)
   const [dataUri, setDataUri] = useState('')
   const [embedTab, setEmbedTab] = useState<'datauri' | 'html' | 'css'>('datauri')
@@ -263,55 +266,81 @@ export function ImageMetadataTool() {
   const [stripping, setStripping] = useState(false)
 
   const handleFiles = useCallback(async (files: File[]) => {
-    const file = files[0]
-    if (!file) return
-    const loaded = await loadImageFromFile(file)
-    setSource((prev) => {
-      revokeLoadedImage(prev)
-      return loaded
-    })
-    setStrippedInfo(null)
-    const meta = await inspectImageMetadata(file, loaded.element)
-    setReport(meta)
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setDataUri(reader.result)
+    if (files.length === 0) return
+    const loaded: LoadedImage[] = []
+    for (const f of files) {
+      loaded.push(await loadImageFromFile(f))
     }
-    reader.readAsDataURL(file)
+    setBatch((prev) => {
+      if (prev.length === 0) setActiveIndex(0)
+      return [...prev, ...loaded]
+    })
   }, [])
 
   useEffect(() => {
-    return () => revokeLoadedImage(source)
+    return () => {
+      batch.forEach((b) => revokeLoadedImage(b))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!source) {
+      setReport(null)
+      setDataUri('')
+      setStrippedInfo(null)
+      return
+    }
+    let cancelled = false
+    setStrippedInfo(null)
+    void inspectImageMetadata(source.file, source.element).then((meta) => {
+      if (!cancelled) setReport(meta)
+    })
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (!cancelled && typeof reader.result === 'string') setDataUri(reader.result)
+    }
+    reader.readAsDataURL(source.file)
+    return () => {
+      cancelled = true
+    }
   }, [source])
+
+  const stripOneImage = useCallback(
+    async (
+      img: LoadedImage,
+    ): Promise<{ blob: Blob; method: StripMethodId; savedBytes: number }> => {
+      const buffer = await img.file.arrayBuffer()
+      const losslessJpeg = stripJpegMetadataLossless(buffer)
+      if (losslessJpeg) {
+        return {
+          blob: losslessJpeg,
+          method: 'lossless-jpeg',
+          savedBytes: Math.max(0, img.size - losslessJpeg.size),
+        }
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img.element, 0, 0)
+      const fmt = img.type === 'image/webp' ? 'image/webp' : 'image/png'
+      const blob = await canvasToBlob(canvas, fmt, 0.95)
+      return {
+        blob,
+        method: fmt === 'image/webp' ? 'reencode-webp' : 'reencode-png',
+        savedBytes: Math.max(0, img.size - blob.size),
+      }
+    },
+    [],
+  )
 
   const handleStripMetadata = async () => {
     if (!source) return
     setStripping(true)
     try {
-      const buffer = await source.file.arrayBuffer()
-      const losslessJpeg = stripJpegMetadataLossless(buffer)
-      if (losslessJpeg) {
-        setStrippedInfo({
-          blob: losslessJpeg,
-          method: 'lossless-jpeg',
-          savedBytes: Math.max(0, source.size - losslessJpeg.size),
-        })
-      } else {
-        // Re-encode via canvas to cleanly strip all metadata chunks
-        const canvas = document.createElement('canvas')
-        canvas.width = source.width
-        canvas.height = source.height
-        const ctx = canvas.getContext('2d')!
-        ctx.drawImage(source.element, 0, 0)
-        const fmt = source.type === 'image/webp' ? 'image/webp' : 'image/png'
-        const blob = await canvasToBlob(canvas, fmt, 0.95)
-        setStrippedInfo({
-          blob,
-          method: fmt === 'image/webp' ? 'reencode-webp' : 'reencode-png',
-          savedBytes: Math.max(0, source.size - blob.size),
-        })
-      }
+      const info = await stripOneImage(source)
+      setStrippedInfo(info)
     } finally {
       setStripping(false)
     }
@@ -352,20 +381,51 @@ export function ImageMetadataTool() {
   return (
     <div className="space-y-4">
       <ImageDropzone
+        multiple
         onFiles={handleFiles}
         compact={Boolean(source)}
         currentImage={source}
         title={copy.dropzoneTitle}
         subtitle={copy.dropzoneSubtitle}
         onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
-          })
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
           setReport(null)
           setDataUri('')
           setStrippedInfo(null)
         }}
+      />
+
+      <BatchQueueBar
+        items={batch}
+        activeIndex={activeIndex}
+        onSelect={setActiveIndex}
+        onRemove={(idx) => {
+          setBatch((prev) => {
+            revokeLoadedImage(prev[idx])
+            const next = prev.filter((_, i) => i !== idx)
+            setActiveIndex((cur) => Math.max(0, Math.min(cur, next.length - 1)))
+            return next
+          })
+        }}
+        onClearAll={() => {
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+        processItem={async (img) => {
+          const info = await stripOneImage(img)
+          const ext =
+            info.blob.type === 'image/jpeg'
+              ? 'jpg'
+              : info.blob.type === 'image/webp'
+                ? 'webp'
+                : 'png'
+          const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
+          return { name: `${base}-clean.${ext}`, blob: info.blob }
+        }}
+        zipFilename={`exif-stripped-batch-${batch.length}.zip`}
       />
 
       {source && report && (

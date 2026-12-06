@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -180,7 +181,9 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
 
 export function ImageWatermarkTool() {
   const copy = useLocalizedCopy(IMAGE_WATERMARK_COPY)
-  const [source, setSource] = useState<LoadedImage | null>(null)
+  const [batch, setBatch] = useState<LoadedImage[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const source = batch[activeIndex] ?? null
   const [mode, setMode] = useState<'text' | 'logo'>('text')
   const [text, setText] = useState('© PaneTool Studio')
   const [logo, setLogo] = useState<LoadedImage | null>(null)
@@ -199,12 +202,14 @@ export function ImageWatermarkTool() {
   const [outBlob, setOutBlob] = useState<Blob | null>(null)
 
   const handleFiles = useCallback(async (files: File[]) => {
-    const file = files[0]
-    if (!file) return
-    const loaded = await loadImageFromFile(file)
-    setSource((prev) => {
-      revokeLoadedImage(prev)
-      return loaded
+    if (files.length === 0) return
+    const loaded: LoadedImage[] = []
+    for (const f of files) {
+      loaded.push(await loadImageFromFile(f))
+    }
+    setBatch((prev) => {
+      if (prev.length === 0) setActiveIndex(0)
+      return [...prev, ...loaded]
     })
   }, [])
 
@@ -219,28 +224,19 @@ export function ImageWatermarkTool() {
 
   useEffect(() => {
     return () => {
-      revokeLoadedImage(source)
+      batch.forEach((b) => revokeLoadedImage(b))
       revokeLoadedImage(logo)
     }
-  }, [source, logo])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  useEffect(() => {
-    if (!source) {
-      setOutBlob(null)
-      setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
-        return null
-      })
-      return
-    }
-
-    let cancelled = false
-    const render = async () => {
+  const renderWatermarked = useCallback(
+    async (img: LoadedImage): Promise<Blob> => {
       const canvas = document.createElement('canvas')
-      canvas.width = source.width
-      canvas.height = source.height
+      canvas.width = img.width
+      canvas.height = img.height
       const ctx = canvas.getContext('2d')!
-      ctx.drawImage(source.element, 0, 0)
+      ctx.drawImage(img.element, 0, 0)
 
       const drawStampAt = (cx: number, cy: number, rotDeg: number) => {
         ctx.save()
@@ -256,14 +252,14 @@ export function ImageWatermarkTool() {
         }
 
         if (mode === 'text' && text.trim()) {
-          const scaledFont = Math.max(10, Math.round((fontSize * source.width) / 1000))
+          const scaledFont = Math.max(10, Math.round((fontSize * img.width) / 1000))
           ctx.font = `700 ${scaledFont}px ui-sans-serif, system-ui, -apple-system, sans-serif`
           ctx.fillStyle = color
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           ctx.fillText(text, 0, 0)
         } else if (mode === 'logo' && logo) {
-          const targetW = Math.max(16, (source.width * logoScale) / 100)
+          const targetW = Math.max(16, (img.width * logoScale) / 100)
           const targetH = (targetW * logo.height) / Math.max(1, logo.width)
           ctx.drawImage(logo.element, -targetW / 2, -targetH / 2, targetW, targetH)
         }
@@ -271,48 +267,64 @@ export function ImageWatermarkTool() {
       }
 
       if (tiled) {
-        const stepX = Math.max(80, Math.round((tileGap * source.width) / 800))
+        const stepX = Math.max(80, Math.round((tileGap * img.width) / 800))
         const stepY = Math.max(60, Math.round(stepX * 0.75))
-        for (let y = -stepY; y <= source.height + stepY; y += stepY) {
-          for (let x = -stepX; x <= source.width + stepX; x += stepX) {
+        for (let y = -stepY; y <= img.height + stepY; y += stepY) {
+          for (let x = -stepX; x <= img.width + stepX; x += stepX) {
             const offsetX = (Math.floor(y / stepY) % 2) * (stepX / 2)
             drawStampAt(x + offsetX, y, angle)
           }
         }
       } else {
-        // Compute dimensions for accurate anchor placement
         let stampW = 120
         let stampH = 40
         if (mode === 'text' && text.trim()) {
-          const scaledFont = Math.max(10, Math.round((fontSize * source.width) / 1000))
+          const scaledFont = Math.max(10, Math.round((fontSize * img.width) / 1000))
           ctx.font = `700 ${scaledFont}px ui-sans-serif, system-ui, -apple-system, sans-serif`
           stampW = ctx.measureText(text).width
           stampH = scaledFont
         } else if (mode === 'logo' && logo) {
-          stampW = Math.max(16, (source.width * logoScale) / 100)
+          stampW = Math.max(16, (img.width * logoScale) / 100)
           stampH = (stampW * logo.height) / Math.max(1, logo.width)
         }
 
-        const m = Math.max(0, Math.round((margin * source.width) / 1000))
+        const m = Math.max(0, Math.round((margin * img.width) / 1000))
         const col = anchor[1] ?? anchor[0]
         const row = anchor[0]
 
-        let cx = source.width / 2
-        let cy = source.height / 2
+        let cx = img.width / 2
+        let cy = img.height / 2
 
         if (anchor === 'tl' || anchor === 'ml' || anchor === 'bl') cx = m + stampW / 2
-        if (anchor === 'tr' || anchor === 'mr' || anchor === 'br') cx = source.width - m - stampW / 2
+        if (anchor === 'tr' || anchor === 'mr' || anchor === 'br') cx = img.width - m - stampW / 2
         if (row === 't') cy = m + stampH / 2
-        if (row === 'b') cy = source.height - m - stampH / 2
+        if (row === 'b') cy = img.height - m - stampH / 2
         if (col === 'c' && row === 'c') {
-          cx = source.width / 2
-          cy = source.height / 2
+          cx = img.width / 2
+          cy = img.height / 2
         }
 
         drawStampAt(cx, cy, angle)
       }
 
-      const blob = await canvasToBlob(canvas, format, 0.92)
+      return canvasToBlob(canvas, format, 0.92)
+    },
+    [mode, text, logo, tiled, anchor, fontSize, logoScale, color, opacity, angle, tileGap, margin, shadow, format],
+  )
+
+  useEffect(() => {
+    if (!source) {
+      setOutBlob(null)
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return null
+      })
+      return
+    }
+
+    let cancelled = false
+    const render = async () => {
+      const blob = await renderWatermarked(source)
       if (cancelled) return
       const url = URL.createObjectURL(blob)
       setOutBlob(blob)
@@ -327,23 +339,7 @@ export function ImageWatermarkTool() {
       cancelled = true
       window.clearTimeout(t)
     }
-  }, [
-    source,
-    mode,
-    text,
-    logo,
-    tiled,
-    anchor,
-    fontSize,
-    logoScale,
-    color,
-    opacity,
-    angle,
-    tileGap,
-    margin,
-    shadow,
-    format,
-  ])
+  }, [source, renderWatermarked])
 
   const handleDownload = () => {
     if (!source || !outBlob) return
@@ -355,15 +351,41 @@ export function ImageWatermarkTool() {
   return (
     <div className="space-y-4">
       <ImageDropzone
+        multiple
         onFiles={handleFiles}
         compact={Boolean(source)}
         currentImage={source}
         onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+      />
+
+      <BatchQueueBar
+        items={batch}
+        activeIndex={activeIndex}
+        onSelect={setActiveIndex}
+        onRemove={(idx) => {
+          setBatch((prev) => {
+            revokeLoadedImage(prev[idx])
+            const next = prev.filter((_, i) => i !== idx)
+            setActiveIndex((cur) => Math.max(0, Math.min(cur, next.length - 1)))
+            return next
           })
         }}
+        onClearAll={() => {
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+        processItem={async (img) => {
+          const blob = await renderWatermarked(img)
+          const ext = FORMAT_META[format].ext
+          const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
+          return { name: `${base}-watermarked.${ext}`, blob }
+        }}
+        zipFilename={`watermarked-batch-${batch.length}.zip`}
       />
 
       {source && (

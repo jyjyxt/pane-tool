@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -259,7 +260,9 @@ export function ImageCompressorTool() {
   const copyRef = useRef(copy)
   copyRef.current = copy
 
-  const [source, setSource] = useState<LoadedImage | null>(null)
+  const [batch, setBatch] = useState<LoadedImage[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const source = batch[activeIndex] ?? null
   const [format, setFormat] = useState<CompressFormat>('image/webp')
   const [quality, setQuality] = useState(78)
   const [maxDimension, setMaxDimension] = useState(0)
@@ -270,14 +273,56 @@ export function ImageCompressorTool() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const compressOne = useCallback(
+    async (
+      img: LoadedImage,
+    ): Promise<{ blob: Blob; width: number; height: number; qualityUsed: number }> => {
+      const canvas = renderResizedCanvas(img.element, maxDimension)
+      const targetBytes = Number(targetKb) > 0 ? Number(targetKb) * 1024 : 0
+      let chosenQuality = quality / 100
+      let blob: Blob
+
+      if (targetBytes > 0 && format !== 'image/png') {
+        let lo = 0.05
+        let hi = 0.98
+        let bestBlob = await canvasToBlob(canvas, format, lo, matteColor)
+        let bestQ = lo
+        for (let step = 0; step < 7; step++) {
+          const mid = (lo + hi) / 2
+          const attempt = await canvasToBlob(canvas, format, mid, matteColor)
+          if (attempt.size <= targetBytes) {
+            bestBlob = attempt
+            bestQ = mid
+            lo = mid
+          } else {
+            hi = mid
+          }
+        }
+        blob = bestBlob
+        chosenQuality = bestQ
+      } else {
+        blob = await canvasToBlob(canvas, format, chosenQuality, matteColor)
+      }
+      return {
+        blob,
+        width: canvas.width,
+        height: canvas.height,
+        qualityUsed: Math.round(chosenQuality * 100),
+      }
+    },
+    [format, quality, maxDimension, targetKb, matteColor],
+  )
+
   const handleFiles = useCallback(async (files: File[]) => {
-    const file = files[0]
-    if (!file) return
+    if (files.length === 0) return
     try {
-      const loaded = await loadImageFromFile(file)
-      setSource((prev) => {
-        revokeLoadedImage(prev)
-        return loaded
+      const loaded: LoadedImage[] = []
+      for (const f of files) {
+        loaded.push(await loadImageFromFile(f))
+      }
+      setBatch((prev) => {
+        if (prev.length === 0) setActiveIndex(0)
+        return [...prev, ...loaded]
       })
       setError(null)
     } catch (err) {
@@ -287,9 +332,10 @@ export function ImageCompressorTool() {
 
   useEffect(() => {
     return () => {
-      revokeLoadedImage(source)
+      batch.forEach((b) => revokeLoadedImage(b))
     }
-  }, [source])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!source) {
@@ -304,45 +350,12 @@ export function ImageCompressorTool() {
     const run = async () => {
       setBusy(true)
       try {
-        const canvas = renderResizedCanvas(source.element, maxDimension)
-        const targetBytes = Number(targetKb) > 0 ? Number(targetKb) * 1024 : 0
-        let chosenQuality = quality / 100
-        let blob: Blob
-
-        if (targetBytes > 0 && format !== 'image/png') {
-          // Binary search quality to hit target file size
-          let lo = 0.05
-          let hi = 0.98
-          let bestBlob = await canvasToBlob(canvas, format, lo, matteColor)
-          let bestQ = lo
-          for (let step = 0; step < 7; step++) {
-            const mid = (lo + hi) / 2
-            const attempt = await canvasToBlob(canvas, format, mid, matteColor)
-            if (attempt.size <= targetBytes) {
-              bestBlob = attempt
-              bestQ = mid
-              lo = mid
-            } else {
-              hi = mid
-            }
-          }
-          blob = bestBlob
-          chosenQuality = bestQ
-        } else {
-          blob = await canvasToBlob(canvas, format, chosenQuality, matteColor)
-        }
-
+        const res = await compressOne(source)
         if (cancelled) return
-        const url = URL.createObjectURL(blob)
+        const url = URL.createObjectURL(res.blob)
         setResult((prev) => {
           if (prev?.url) URL.revokeObjectURL(prev.url)
-          return {
-            blob,
-            url,
-            width: canvas.width,
-            height: canvas.height,
-            qualityUsed: Math.round(chosenQuality * 100),
-          }
+          return { ...res, url }
         })
         setError(null)
       } catch (err) {
@@ -361,7 +374,7 @@ export function ImageCompressorTool() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [source, format, quality, maxDimension, targetKb, matteColor])
+  }, [source, compressOne])
 
   const savingsBytes = source && result ? source.size - result.blob.size : 0
   const savingsPct =
@@ -379,15 +392,41 @@ export function ImageCompressorTool() {
   return (
     <div className="space-y-4">
       <ImageDropzone
+        multiple
         onFiles={handleFiles}
         compact={Boolean(source)}
         currentImage={source}
         onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+      />
+
+      <BatchQueueBar
+        items={batch}
+        activeIndex={activeIndex}
+        onSelect={setActiveIndex}
+        onRemove={(idx) => {
+          setBatch((prev) => {
+            revokeLoadedImage(prev[idx])
+            const next = prev.filter((_, i) => i !== idx)
+            setActiveIndex((cur) => Math.max(0, Math.min(cur, next.length - 1)))
+            return next
           })
         }}
+        onClearAll={() => {
+          batch.forEach((b) => revokeLoadedImage(b))
+          setBatch([])
+          setActiveIndex(0)
+        }}
+        processItem={async (img) => {
+          const res = await compressOne(img)
+          const ext = FORMAT_META[format as OutputImageFormat].ext
+          const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
+          return { name: `${base}-compressed.${ext}`, blob: res.blob }
+        }}
+        zipFilename={`compressed-batch-${batch.length}.zip`}
       />
 
       {error && (

@@ -1,0 +1,614 @@
+import { Download, Eye, Redo2, RotateCcw, Undo2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ToolButton,
+  ToolField,
+  ToolPanel,
+  ToolSelect,
+} from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  FORMAT_META,
+  canvasToBlob,
+  downloadBlob,
+  loadImageFromFile,
+  replaceExtension,
+  revokeLoadedImage,
+} from '#/tools/image/imageUtils'
+import type { LoadedImage } from '#/tools/image/imageUtils'
+
+type RedactEffect = 'mosaic' | 'blur' | 'solid'
+type RedactShape = 'rect' | 'brush'
+type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp'
+
+interface RedactOp {
+  shape: RedactShape
+  effect: RedactEffect
+  intensity: number // block size for mosaic, blur px for blur
+  color: string
+  // rect coords in image px
+  x?: number
+  y?: number
+  w?: number
+  h?: number
+  // brush points in image px
+  points?: Array<{ x: number; y: number }>
+  brushSize?: number
+}
+
+interface RedactCopy {
+  loadError: string
+  controlsEyebrow: string
+  controlsTitle: string
+  shapeLabel: string
+  shapeRect: string
+  shapeBrush: string
+  effectLabel: string
+  effectMosaic: string
+  effectBlur: string
+  effectSolid: string
+  intensityMosaic: (v: number) => string
+  intensityBlur: (v: number) => string
+  brushSizeLabel: (v: number) => string
+  solidColorLabel: string
+  formatLabel: string
+  undo: string
+  redo: string
+  clearMarks: string
+  holdOriginal: string
+  download: string
+  previewEyebrow: string
+  previewTitle: string
+  dragHint: string
+  marksCount: (n: number) => string
+}
+
+const COPY: Record<LocaleId, RedactCopy> = {
+  en: {
+    loadError: 'Unable to load image',
+    controlsEyebrow: 'Privacy Redaction',
+    controlsTitle: 'Mosaic, Blur & Blackout',
+    shapeLabel: 'Tool Mode',
+    shapeRect: 'Rectangle Box',
+    shapeBrush: 'Freehand Brush',
+    effectLabel: 'Mask Effect',
+    effectMosaic: 'Pixelate Mosaic',
+    effectBlur: 'Gaussian Blur',
+    effectSolid: 'Solid Redact Bar',
+    intensityMosaic: (v) => `Mosaic Block (${v} px)`,
+    intensityBlur: (v) => `Blur Radius (${v} px)`,
+    brushSizeLabel: (v) => `Brush Diameter (${v} px)`,
+    solidColorLabel: 'Bar Color',
+    formatLabel: 'Export Format',
+    undo: 'Undo',
+    redo: 'Redo',
+    clearMarks: 'Reset Marks',
+    holdOriginal: 'Hold Original',
+    download: 'Export Redacted',
+    previewEyebrow: 'Interactive Stage',
+    previewTitle: 'Drag on Image to Mask Sensitive Areas',
+    dragHint: 'Click and drag to cover faces, phone numbers, IDs, or chat names.',
+    marksCount: (n) => `${n} mask(s)`,
+  },
+  'zh-CN': {
+    loadError: '无法读取图片',
+    controlsEyebrow: '隐私脱敏',
+    controlsTitle: '局部打码、模糊与涂黑',
+    shapeLabel: '涂抹方式',
+    shapeRect: '矩形框选',
+    shapeBrush: '画笔涂抹',
+    effectLabel: '打码效果',
+    effectMosaic: '像素马赛克',
+    effectBlur: '局部高斯模糊',
+    effectSolid: '纯色遮挡条',
+    intensityMosaic: (v) => `马赛克颗粒（${v} px）`,
+    intensityBlur: (v) => `模糊强度（${v} px）`,
+    brushSizeLabel: (v) => `画笔粗细（${v} px）`,
+    solidColorLabel: '遮挡颜色',
+    formatLabel: '导出格式',
+    undo: '撤销',
+    redo: '重做',
+    clearMarks: '清空打码',
+    holdOriginal: '按住看原图',
+    download: '导出脱敏图片',
+    previewEyebrow: '交互画布',
+    previewTitle: '在图片上拖拽或涂抹敏感区域',
+    dragHint: '支持框选或涂抹人脸、手机号、身份证号、车牌与聊天昵称，100% 本地完成。',
+    marksCount: (n) => `${n} 处打码`,
+  },
+  ja: {
+    loadError: '画像を読み込めませんでした',
+    controlsEyebrow: 'プライバシー保護',
+    controlsTitle: 'モザイク・ぼかし・黒塗り',
+    shapeLabel: 'ツール形状',
+    shapeRect: '矩形選択',
+    shapeBrush: 'フリーハンドブラシ',
+    effectLabel: 'マスク効果',
+    effectMosaic: 'モザイク処理',
+    effectBlur: 'ガウスぼかし',
+    effectSolid: '塗りつぶし',
+    intensityMosaic: (v) => `モザイク粒度（${v} px）`,
+    intensityBlur: (v) => `ぼかし半径（${v} px）`,
+    brushSizeLabel: (v) => `ブラシサイズ（${v} px）`,
+    solidColorLabel: '塗りつぶし色',
+    formatLabel: '出力形式',
+    undo: '戻す',
+    redo: 'やり直し',
+    clearMarks: 'マスク消去',
+    holdOriginal: '長押しで元画像',
+    download: '加工画像を保存',
+    previewEyebrow: '編集キャンバス',
+    previewTitle: '隠したい箇所をドラッグで指定',
+    dragHint: '顔・電話番号・ナンバープレート・名前などをドラッグして保護します。',
+    marksCount: (n) => `${n} 箇所`,
+  },
+}
+
+function renderEffectLayer(
+  baseImg: HTMLImageElement,
+  w: number,
+  h: number,
+  effect: RedactEffect,
+  intensity: number,
+  color: string,
+): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d')
+  if (!ctx) return c
+
+  if (effect === 'solid') {
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, w, h)
+    return c
+  }
+
+  if (effect === 'blur') {
+    ctx.filter = `blur(${Math.max(2, intensity)}px)`
+    ctx.drawImage(baseImg, 0, 0, w, h)
+    ctx.filter = 'none'
+    return c
+  }
+
+  // Pixelate mosaic
+  const block = Math.max(4, Math.round(intensity))
+  const sw = Math.max(1, Math.ceil(w / block))
+  const sh = Math.max(1, Math.ceil(h / block))
+  const small = document.createElement('canvas')
+  small.width = sw
+  small.height = sh
+  const sCtx = small.getContext('2d')
+  if (sCtx) {
+    sCtx.drawImage(baseImg, 0, 0, sw, sh)
+  }
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(small, 0, 0, sw, sh, 0, 0, w, h)
+  return c
+}
+
+function drawRedactedCanvas(
+  target: HTMLCanvasElement,
+  img: LoadedImage,
+  ops: RedactOp[],
+  activeOp: RedactOp | null,
+  showOriginal: boolean,
+) {
+  const w = img.width
+  const h = img.height
+  if (target.width !== w || target.height !== h) {
+    target.width = w
+    target.height = h
+  }
+  const ctx = target.getContext('2d')
+  if (!ctx) return
+  ctx.clearRect(0, 0, w, h)
+  ctx.drawImage(img.element, 0, 0, w, h)
+  if (showOriginal) return
+
+  const allOps = activeOp ? [...ops, activeOp] : ops
+  if (allOps.length === 0) return
+
+  // Cache rendered effect canvases per unique effect+intensity+color
+  const cache = new Map<string, HTMLCanvasElement>()
+
+  for (const op of allOps) {
+    const key = `${op.effect}:${op.intensity}:${op.color}`
+    let layer = cache.get(key)
+    if (!layer) {
+      layer = renderEffectLayer(img.element, w, h, op.effect, op.intensity, op.color)
+      cache.set(key, layer)
+    }
+
+    ctx.save()
+    ctx.beginPath()
+    if (op.shape === 'rect' && op.x !== undefined && op.y !== undefined && op.w !== undefined && op.h !== undefined) {
+      const rx = op.w >= 0 ? op.x : op.x + op.w
+      const ry = op.h >= 0 ? op.y : op.y + op.h
+      const rw = Math.abs(op.w)
+      const rh = Math.abs(op.h)
+      if (rw > 1 && rh > 1) {
+        ctx.rect(rx, ry, rw, rh)
+        ctx.clip()
+        ctx.drawImage(layer, 0, 0)
+      }
+    } else if (op.shape === 'brush' && op.points && op.points.length > 0) {
+      const r = (op.brushSize ?? 36) / 2
+      // Build brush stroke mask on temp canvas for smooth strokes
+      const maskC = document.createElement('canvas')
+      maskC.width = w
+      maskC.height = h
+      const mCtx = maskC.getContext('2d')
+      if (mCtx) {
+        mCtx.lineCap = 'round'
+        mCtx.lineJoin = 'round'
+        mCtx.lineWidth = r * 2
+        mCtx.strokeStyle = '#000'
+        mCtx.fillStyle = '#000'
+        if (op.points.length === 1) {
+          mCtx.beginPath()
+          mCtx.arc(op.points[0].x, op.points[0].y, r, 0, Math.PI * 2)
+          mCtx.fill()
+        } else {
+          mCtx.beginPath()
+          mCtx.moveTo(op.points[0].x, op.points[0].y)
+          for (let i = 1; i < op.points.length; i++) {
+            mCtx.lineTo(op.points[i].x, op.points[i].y)
+          }
+          mCtx.stroke()
+        }
+        mCtx.globalCompositeOperation = 'source-in'
+        mCtx.drawImage(layer, 0, 0)
+        ctx.drawImage(maskC, 0, 0)
+      }
+    }
+    ctx.restore()
+  }
+
+  // Draw dashed guide box while dragging rectangle
+  if (activeOp && activeOp.shape === 'rect' && activeOp.x !== undefined && activeOp.y !== undefined && activeOp.w !== undefined && activeOp.h !== undefined) {
+    ctx.save()
+    ctx.strokeStyle = '#ef4444'
+    ctx.lineWidth = Math.max(2, Math.round(Math.max(w, h) / 400))
+    ctx.setLineDash([8, 6])
+    ctx.strokeRect(activeOp.x, activeOp.y, activeOp.w, activeOp.h)
+    ctx.restore()
+  }
+}
+
+export function ImageRedactTool() {
+  const copy = useLocalizedCopy(COPY)
+  const [image, setImage] = useState<LoadedImage | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [shape, setShape] = useState<RedactShape>('rect')
+  const [effect, setEffect] = useState<RedactEffect>('mosaic')
+  const [intensity, setIntensity] = useState(18)
+  const [brushSize, setBrushSize] = useState(44)
+  const [solidColor, setSolidColor] = useState('#111827')
+  const [format, setFormat] = useState<ExportFormat>('image/png')
+  const [ops, setOps] = useState<RedactOp[]>([])
+  const [redoStack, setRedoStack] = useState<RedactOp[]>([])
+  const [activeOp, setActiveOp] = useState<RedactOp | null>(null)
+  const [showOriginal, setShowOriginal] = useState(false)
+
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const isDrawingRef = useRef(false)
+
+  useEffect(() => {
+    return () => revokeLoadedImage(image)
+  }, [image])
+
+  const handleFiles = useCallback(
+    async (files: File[]) => {
+      try {
+        setError(null)
+        const loaded = await loadImageFromFile(files[0])
+        setImage((prev) => {
+          revokeLoadedImage(prev)
+          return loaded
+        })
+        setOps([])
+        setRedoStack([])
+        setActiveOp(null)
+      } catch {
+        setError(copy.loadError)
+      }
+    },
+    [copy.loadError],
+  )
+
+  useEffect(() => {
+    if (!image || !canvasRef.current) return
+    drawRedactedCanvas(canvasRef.current, image, ops, activeOp, showOriginal)
+  }, [image, ops, activeOp, showOriginal])
+
+  const getImageCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    if (!canvas || !image) return { x: 0, y: 0 }
+    const rect = canvas.getBoundingClientRect()
+    const scaleX = image.width / Math.max(1, rect.width)
+    const scaleY = image.height / Math.max(1, rect.height)
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+    }
+  }
+
+  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!image) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    isDrawingRef.current = true
+    const pt = getImageCoords(e)
+    if (shape === 'rect') {
+      setActiveOp({
+        shape: 'rect',
+        effect,
+        intensity,
+        color: solidColor,
+        x: pt.x,
+        y: pt.y,
+        w: 0,
+        h: 0,
+      })
+    } else {
+      setActiveOp({
+        shape: 'brush',
+        effect,
+        intensity,
+        color: solidColor,
+        brushSize,
+        points: [pt],
+      })
+    }
+  }
+
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current) return
+    const pt = getImageCoords(e)
+    setActiveOp((prev) => {
+      if (!prev) return null
+      if (prev.shape === 'rect') {
+        return { ...prev, w: pt.x - (prev.x ?? 0), h: pt.y - (prev.y ?? 0) }
+      }
+      return { ...prev, points: [...(prev.points ?? []), pt] }
+    })
+  }
+
+  const onPointerUp = () => {
+    if (!isDrawingRef.current) return
+    isDrawingRef.current = false
+    setActiveOp((prev) => {
+      if (prev) {
+        const valid =
+          prev.shape === 'brush'
+            ? (prev.points?.length ?? 0) > 0
+            : Math.abs(prev.w ?? 0) > 2 && Math.abs(prev.h ?? 0) > 2
+        if (valid) {
+          setOps((old) => [...old, prev])
+          setRedoStack([])
+        }
+      }
+      return null
+    })
+  }
+
+  const handleUndo = () => {
+    setOps((prev) => {
+      if (prev.length === 0) return prev
+      const last = prev[prev.length - 1]
+      setRedoStack((r) => [...r, last])
+      return prev.slice(0, -1)
+    })
+  }
+
+  const handleRedo = () => {
+    setRedoStack((prev) => {
+      if (prev.length === 0) return prev
+      const last = prev[prev.length - 1]
+      setOps((o) => [...o, last])
+      return prev.slice(0, -1)
+    })
+  }
+
+  const handleDownload = async () => {
+    if (!image) return
+    const out = document.createElement('canvas')
+    drawRedactedCanvas(out, image, ops, null, false)
+    const blob = await canvasToBlob(out, format, 0.92)
+    downloadBlob(
+      blob,
+      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-redacted`, FORMAT_META[format].ext),
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <ImageDropzone
+        onFiles={handleFiles}
+        compact={Boolean(image)}
+        currentImage={image}
+        onClear={() => {
+          revokeLoadedImage(image)
+          setImage(null)
+          setOps([])
+          setRedoStack([])
+        }}
+      />
+
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+          {error}
+        </div>
+      )}
+
+      {image && (
+        <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+            <div className="space-y-4">
+              <ToolField label={copy.shapeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton
+                    variant={shape === 'rect' ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setShape('rect')}
+                  >
+                    {copy.shapeRect}
+                  </ToolButton>
+                  <ToolButton
+                    variant={shape === 'brush' ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setShape('brush')}
+                  >
+                    {copy.shapeBrush}
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.effectLabel}>
+                <ToolSelect
+                  value={effect}
+                  onChange={(e) => setEffect(e.target.value as RedactEffect)}
+                >
+                  <option value="mosaic">{copy.effectMosaic}</option>
+                  <option value="blur">{copy.effectBlur}</option>
+                  <option value="solid">{copy.effectSolid}</option>
+                </ToolSelect>
+              </ToolField>
+
+              {effect !== 'solid' ? (
+                <ToolField
+                  label={
+                    effect === 'mosaic'
+                      ? copy.intensityMosaic(intensity)
+                      : copy.intensityBlur(intensity)
+                  }
+                >
+                  <input
+                    type="range"
+                    min={effect === 'mosaic' ? 6 : 4}
+                    max={effect === 'mosaic' ? 64 : 40}
+                    value={intensity}
+                    onChange={(e) => setIntensity(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              ) : (
+                <ToolField label={copy.solidColorLabel}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={solidColor}
+                      onChange={(e) => setSolidColor(e.target.value)}
+                      className="h-9 w-12 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                    />
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                      {solidColor}
+                    </span>
+                  </div>
+                </ToolField>
+              )}
+
+              {shape === 'brush' && (
+                <ToolField label={copy.brushSizeLabel(brushSize)}>
+                  <input
+                    type="range"
+                    min={12}
+                    max={140}
+                    value={brushSize}
+                    onChange={(e) => setBrushSize(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              )}
+
+              <ToolField label={copy.formatLabel}>
+                <ToolSelect
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value as ExportFormat)}
+                >
+                  <option value="image/png">PNG (.png)</option>
+                  <option value="image/jpeg">JPEG (.jpg)</option>
+                  <option value="image/webp">WebP (.webp)</option>
+                </ToolSelect>
+              </ToolField>
+
+              <div className="grid grid-cols-2 gap-2">
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleUndo}
+                  disabled={ops.length === 0}
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  <span>{copy.undo}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleRedo}
+                  disabled={redoStack.length === 0}
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                  <span>{copy.redo}</span>
+                </ToolButton>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onPointerDown={() => setShowOriginal(true)}
+                  onPointerUp={() => setShowOriginal(false)}
+                  onPointerLeave={() => setShowOriginal(false)}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{copy.holdOriginal}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setOps([])
+                    setRedoStack([])
+                  }}
+                  disabled={ops.length === 0}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.clearMarks}</span>
+                </ToolButton>
+              </div>
+
+              <ToolButton variant="primary" className="w-full" onClick={handleDownload}>
+                <Download className="h-4 w-4" />
+                <span>{copy.download}</span>
+              </ToolButton>
+            </div>
+          </ToolPanel>
+
+          <ToolPanel
+            eyebrow={copy.previewEyebrow}
+            title={copy.previewTitle}
+            actions={
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                {copy.marksCount(ops.length)}
+              </span>
+            }
+          >
+            <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+            <CheckerboardStage className="min-h-[320px]">
+              <canvas
+                ref={canvasRef}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                className="max-h-[620px] max-w-full cursor-crosshair touch-none shadow-sm"
+              />
+            </CheckerboardStage>
+          </ToolPanel>
+        </div>
+      )}
+    </div>
+  )
+}

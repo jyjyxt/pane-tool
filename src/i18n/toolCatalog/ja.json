@@ -205,12 +205,13 @@
   "image-compressor": {
     "name": "画像圧縮ツール",
     "shortName": "画像圧縮",
-    "description": "品質スライダー・目標 KB 自動調整・分割比較で PNG / JPEG / WebP をローカル圧縮。",
+    "description": "PNG・JPEG・WebP を単体または複数一括ZIPでローカル圧縮。目標KB自動調整と分割比較に対応。",
     "keywords": [
       "画像圧縮",
       "軽量化",
       "容量削減",
-      "画質"
+      "画質",
+      "一括"
     ]
   },
   "image-converter": {
@@ -227,13 +228,14 @@
   "image-resizer": {
     "name": "画像リサイズ & プリセット",
     "shortName": "リサイズ",
-    "description": "ピクセル・倍率・SNS プリセットでサイズ変更。カバー／フィットやドット絵補間に対応。",
+    "description": "ピクセル・倍率・SNSプリセットで単体または複数一括ZIPリサイズ。Cover/Containやドット絵モード対応。",
     "keywords": [
       "サイズ変更",
       "縮小",
       "拡大",
       "解像度",
-      "SNS"
+      "SNS",
+      "一括"
     ]
   },
   "image-cropper": {
@@ -272,12 +274,13 @@
   "image-watermark": {
     "name": "透かし（ウォーターマーク）作成",
     "shortName": "透かし入れ",
-    "description": "テキストやロゴ透かしを 9 点配置または斜めタイル全面配置で画像に合成します。",
+    "description": "単体・複数画像へ文字やロゴ透かしを一括適用しZIP出力。9点配置や斜めタイル配置に対応。",
     "keywords": [
       "透かし",
       "コピーライト",
       "ロゴ合成",
-      "タイル"
+      "タイル",
+      "一括"
     ]
   },
   "image-favicon": {
@@ -305,12 +308,13 @@
   "image-metadata": {
     "name": "EXIF 検査・削除 & Base64",
     "shortName": "EXIF / Base64",
-    "description": "カメラ EXIF・GPS 情報の確認、無劣化メタデータ削除、Data URI / HTML 埋め込みコード生成。",
+    "description": "EXIF・GPS検査とメタデータ無劣化削除（複数一括ZIP対応）、Base64 Data URI 生成を実行。",
     "keywords": [
       "メタデータ",
       "個人情報削除",
       "GPS",
-      "データURI"
+      "データURI",
+      "一括"
     ]
   },
   "video-converter": {
@@ -704,6 +708,293 @@
       "座標",
       "マップ",
       "テスト"
+    ]
+  },
+  "image-redact": {
+    "name": "画像モザイク・部分ぼかし加工",
+    "shortName": "モザイク加工",
+    "description": "顔や個人情報・ナンバープレートを矩形またはブラシでモザイク・ぼかし・黒塗り保護します。",
+    "keywords": [
+      "モザイク",
+      "ぼかし",
+      "黒塗り",
+      "個人情報保護",
+      "プライバシー",
+      "目隠し"
+    ]
+  },
+  "image-collage": {
+    "name": "画像連結・グリッドコラージュ作成",
+    "shortName": "画像連結・コラージュ",
+    "description": "複数の画像を縦長・横長に連結、または2×2・3×3などのグリッドコラージュに合成します。",
+    "keywords": [
+      "画像結合",
+      "縦連結",
+      "コラージュ",
+      "グリッド",
+      "まとめ画像",
+      "長尺スクショ"
+    ]
+  },
+  "image-splitter": {
+    "name": "画像グリッド分割・9分割スライサー",
+    "shortName": "画像分割",
+    "description": "画像を3×3のSNS用9分割や任意の行×列・固定ピクセルサイズで切り出し、ZIPで一括保存します。",
+    "keywords": [
+      "画像分割",
+      "9分割",
+      "グリッド分割",
+      "インスタ分割",
+      "タイル切り出し"
+    ]
+  },
+  "image-annotator": {
+    "name": "画像注釈・マークアップボード",
+    "shortName": "画像注釈",
+    "description": "スクリーンショットに矢印・枠線・連番バッジ（①②③）・マーカー・文字注釈を手早く書き込めます。",
+    "keywords": [
+      "注釈",
+      "マークアップ",
+      "矢印",
+      "連番",
+      "スクショ編集",
+      "手書き"
+    ]
+  },
+  "image-mockup": {
+    "name": "スクショ装飾・ウィンドウモックアップ",
+    "shortName": "スクショ装飾",
+    "description": "スクリーンショットにグラデーション背景・macOS風枠・ブラウザバー・角丸ドロップシャドウを付けて美しく仕上げます。",
+    "keywords": [
+      "スクショ装飾",
+      "モックアップ",
+      "macOS枠",
+      "ブラウザ枠",
+      "グラデーション背景"
+    ]
+  },
+  "image-chroma": {
+    "name": "単色背景透過・マジックワンド色置換",
+    "shortName": "単色透過",
+    "description": "白背景や単色背景をクリックひとつで透過PNG化、または別カラーへ置換します。ロゴ・署名・スタンプ素材に最適。",
+    "keywords": [
+      "背景透過",
+      "白背景削除",
+      "マジックワンド",
+      "色置換",
+      "透過PNG",
+      "ロゴ加工"
+    ]
+  },
+  "image-meme": {
+    "name": "ミーム・キャプション文字入れ作成",
+    "shortName": "ミーム作成",
+    "description": "定番の縁取り上下テキスト、上部白帯キャプション、映画風字幕バーを画像に追加してローカル出力します。",
+    "keywords": [
+      "ミーム",
+      "文字入れ",
+      "キャプション",
+      "ネタ画像",
+      "字幕バー",
+      "大喜利"
+    ]
+  },
+  "image-diff": {
+    "name": "画像比較・ピクセル差分チェッカー",
+    "shortName": "画像比較",
+    "description": "2枚の画像をスプリット比較・ピクセル差分マップ・オニオン重ね合わせで検証し、一致率を算出します。",
+    "keywords": [
+      "画像比較",
+      "差分チェック",
+      "ピクセル差分",
+      "UI検証",
+      "ビフォーアフター"
+    ]
+  },
+  "image-gif-studio": {
+    "name": "GIF作成・フレーム分解・圧縮最適化",
+    "shortName": "GIF工房",
+    "description": "複数画像からGIFアニメを作成、または既存GIFを全フレームPNG分解・リサイズ・速度変更・減色圧縮します。",
+    "keywords": [
+      "GIF作成",
+      "GIF分解",
+      "GIF圧縮",
+      "アニメGIF",
+      "フレーム抽出",
+      "軽量化"
+    ]
+  },
+  "image-pdf": {
+    "name": "画像 ↔ PDF 相互変換",
+    "shortName": "画像・PDF変換",
+    "description": "複数画像をA4/Letter/画像サイズのPDFに結合、またはPDFの全ページを高解像度PNG/JPEG/WebP画像へ一括書き出しします。",
+    "keywords": [
+      "画像PDF変換",
+      "PDF画像化",
+      "JPGからPDF",
+      "PDFからPNG",
+      "ページ書き出し"
+    ]
+  },
+  "image-heic": {
+    "name": "HEIC / HEIF → JPG・PNG 一括変換",
+    "shortName": "HEIC 変換",
+    "description": "iPhone で撮影した .heic / .heif 写真をブラウザ内 WASM で汎用的な JPEG / PNG / WebP へ一括変換します。",
+    "keywords": [
+      "HEIC変換",
+      "HEIF",
+      "iPhone写真",
+      "HEICからJPG",
+      "一括変換"
+    ]
+  },
+  "image-svg-optimizer": {
+    "name": "SVG 最適化・リカラー・JSX変換",
+    "shortName": "SVG 最適化",
+    "description": "SVGの不要メタデータやコメントを除去して軽量化し、色の一括変更やReact JSX・CSS Data URIへの変換を行います。",
+    "keywords": [
+      "SVG最適化",
+      "SVG圧縮",
+      "SVGOMG",
+      "React JSX",
+      "Data URI",
+      "色変更"
+    ]
+  },
+  "image-to-svg": {
+    "name": "画像 → SVG ベクター変換（トレース）",
+    "shortName": "画像→SVG",
+    "description": "PNG・JPGのロゴや線画を色量子化＋輪郭トレースで拡大しても劣化しないSVGベクターへローカル変換します。",
+    "keywords": [
+      "PNGからSVG",
+      "ベクター化",
+      "トレース",
+      "ラスタ変換",
+      "ロゴSVG化"
+    ]
+  },
+  "image-bg-remover": {
+    "name": "ローカルAI 背景切り抜き・背景合成",
+    "shortName": "AI 背景透過",
+    "description": "ブラウザ内AIモデルで人物や商品を自動切り抜き。透過PNG保存や単色・グラデーション背景への差し替えに対応します。",
+    "keywords": [
+      "AI切り抜き",
+      "背景透過",
+      "背景削除",
+      "人物切り抜き",
+      "商品写真",
+      "ローカルAI"
+    ]
+  },
+  "image-ocr": {
+    "name": "画像文字起こし（ローカル OCR）",
+    "shortName": "画像 OCR",
+    "description": "Tesseract WASM によりスクリーンショットや書類から日本語・英語・中国語のテキストをブラウザ内でローカル抽出します。",
+    "keywords": [
+      "OCR",
+      "文字起こし",
+      "画像からテキスト",
+      "テキスト抽出",
+      "日本語OCR"
+    ]
+  },
+  "image-id-photo": {
+    "name": "証明写真作成＆4×6プリント配置",
+    "shortName": "証明写真",
+    "description": "履歴書（30×40mm）・パスポート（35×45mm）・米国ビザ等の300 DPI証明写真作成と背景変更、4×6印刷シート自動配置に対応。",
+    "keywords": [
+      "証明写真",
+      "履歴書写真",
+      "パスポート写真",
+      "背景変更",
+      "L判プリント",
+      "面付け"
+    ]
+  },
+  "image-upscaler": {
+    "name": "画像高画質拡大・アップスケーラー",
+    "shortName": "高画質拡大",
+    "description": "画像を2〜4倍へローカル拡大。エッジ保持ノイズ除去＋Lanczos-3＋CASシャープ化やドット絵向けEPX拡大に対応します。",
+    "keywords": [
+      "画像拡大",
+      "高画質化",
+      "アップスケール",
+      "超解像",
+      "シャープ化",
+      "ドット絵拡大"
+    ]
+  },
+  "image-qr-reader": {
+    "name": "QRコード・バーコード画像読み取り",
+    "shortName": "QR読み取り",
+    "description": "画像やスクリーンショットをドロップ・貼り付けするだけでQRコードやバーコードをローカル解析し、位置枠と中身を表示します。",
+    "keywords": [
+      "QR読み取り",
+      "QRコード解析",
+      "バーコードスキャン",
+      "画像からQR"
+    ]
+  },
+  "image-pixel-dither": {
+    "name": "ドット絵＆ディザリング加工ラボ",
+    "shortName": "ドット絵・ディザ",
+    "description": "写真をドット絵やレトロ印刷風のディザリング画像へ変換。Floyd-Steinberg・Atkinson・Bayer方式と浮世絵/GameBoyパレットを搭載。",
+    "keywords": [
+      "ドット絵",
+      "ディザリング",
+      "ピクセルアート",
+      "ゲームボーイ",
+      "レトロ加工",
+      "減色"
+    ]
+  },
+  "image-ascii": {
+    "name": "画像 → ASCII・点字アート変換",
+    "shortName": "ASCII アート",
+    "description": "画像を定番ASCII、Unicodeブロック（█▓▒░）、高精細な点字（⣿）テキストアートへ変換し、コピーやPNG書き出しに対応します。",
+    "keywords": [
+      "アスキーアート",
+      "AA変換",
+      "点字アート",
+      "テキストアート",
+      "ターミナル"
+    ]
+  },
+  "image-sprite": {
+    "name": "CSSスプライト結合＆シート分割",
+    "shortName": "スプライト作成",
+    "description": "複数アイコンをPNGスプライトシート＋CSS/JSONアトラスに結合、またはシート分割とFPSアニメーション再生に対応します。",
+    "keywords": [
+      "スプライトシート",
+      "CSSスプライト",
+      "アトラス",
+      "ゲーム素材",
+      "コマ割り",
+      "アニメ確認"
+    ]
+  },
+  "image-og-placeholder": {
+    "name": "OGPカード＆プレースホルダー画像生成",
+    "shortName": "OGP・ダミー画像",
+    "description": "1200×630 のブログ・SNS用OGPカードを瞬時にデザイン、または任意サイズのPNG/SVGダミー画像とData URIを生成します。",
+    "keywords": [
+      "OGP画像",
+      "SNSカード",
+      "プレースホルダー",
+      "ダミー画像",
+      "サムネイル生成"
+    ]
+  },
+  "image-colorblind": {
+    "name": "色覚シミュレーター＆RGBヒストグラム",
+    "shortName": "色覚・ヒストグラム",
+    "description": "UI画面や写真のP型・D型・T型・全色盲シミュレーション（4画面比較対応）とRGB・輝度ヒストグラム解析を行います。",
+    "keywords": [
+      "色覚シミュレーション",
+      "アクセシビリティ",
+      "カラーユニバーサルデザイン",
+      "ヒストグラム",
+      "RGB"
     ]
   }
 }
