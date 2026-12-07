@@ -172,6 +172,11 @@ export const ZH_CN_MESSAGES: Messages = {
       tagline: 'CRT 荧光青扫描线、四角方点终端框、钴蓝 [方括号] 按钮与双轨横线',
       details: ['四角方点终端框', '[ 方括号 ] 按钮', '双轨线与 CRT 扫描'],
     },
+    nudge: {
+      name: '旋钮触感',
+      tagline: '哑光冷曜石机身、洋红粉 3D 硬件胶囊、精密刻度指针与微倾明黄贴纸',
+      details: ['洋红粉 3D 胶囊', '精密刻度与红指针', '微倾明黄贴纸徽章'],
+    },
   },
   categories: {
     crypto: {

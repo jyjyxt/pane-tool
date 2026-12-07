@@ -3,6 +3,7 @@
 @import "./themes/styles/ukiyoe.css";
 @import "./themes/styles/doujin.css";
 @import "./themes/styles/ansi-bbs.css";
+@import "./themes/styles/nudge.css";
 
 * {
   box-sizing: border-box;

@@ -1,0 +1,554 @@
+/* ============================================================================
+   THEME 4: NUDGE TACTILE DIAL (旋钮触感)
+   Inspired by nudge-try.vercel.app:
+   - Matte cool obsidian chassis (#0B0B0C) & industrial ceramic light (#F4F4F1)
+   - Precision rotary-dial tick ruler with a single #FF473C signal needle
+   - 3D tactile hardware pill buttons with top specular rim & physical bottom lip
+   - Primary Rose Duration (#F5326F), Secondary Violet (#8457EA), Cyan saved glow
+   - Signature tilted yellow sticker badge (#F5E648 + #FBFAF7 border)
+   - Spring-bounce micro-interactions with reduced-motion fallback
+   ============================================================================ */
+
+[data-theme='nudge'] .pt-main-canvas {
+  background-color: var(--pt-bg);
+  background-image:
+    radial-gradient(ellipse 68% 36% at 50% 0%, rgba(245, 50, 111, 0.055), transparent 65%);
+}
+
+[data-theme='nudge'][data-color-mode='dark'] .pt-main-canvas {
+  background-color: var(--pt-bg);
+  background-image:
+    radial-gradient(ellipse 64% 34% at 50% 0%, rgba(245, 50, 111, 0.085), transparent 64%),
+    radial-gradient(ellipse 46% 30% at 88% 92%, rgba(132, 87, 234, 0.055), transparent 60%);
+}
+
+/* Precision Rotary Dial Tick Ruler + Single Signal Red Needle (#FF473C) */
+[data-theme='nudge'] .pt-top-rule {
+  position: relative;
+  height: 12px;
+  border-bottom: 1px solid var(--pt-border);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 13px,
+    var(--pt-border) 13px,
+    var(--pt-border) 14px
+  );
+  background-size: 100% 6px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+
+[data-theme='nudge'] .pt-top-rule::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2.5px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--pt-nudge-needle);
+  transform: translateX(-50%);
+  box-shadow: 0 0 10px rgba(255, 71, 60, 0.45);
+}
+
+/* Fine Graphite Dial Divider */
+[data-theme='nudge'] .pt-divider {
+  border-top: 1px dashed var(--pt-border);
+  opacity: 0.85;
+}
+
+/* Matte Hardware Chassis Panels with Delicate Top Specular Rim */
+[data-theme='nudge'] .pt-panel {
+  border: 1px solid var(--pt-border);
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='nudge'][data-color-mode='dark'] .pt-panel {
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme='nudge'] .pt-panel-alt {
+  border: 1px solid var(--pt-border-subtle);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='nudge'][data-color-mode='dark'] .pt-panel-alt {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='nudge'] .pt-panel-header {
+  border-bottom: 1px solid var(--pt-border-subtle);
+}
+
+/* Contrast Instrument Panel */
+[data-theme='nudge'] .pt-panel-dark {
+  border: 1px solid var(--pt-border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 30px rgba(0, 0, 0, 0.32);
+}
+
+/* Sidebar Rail & Brand Masthead */
+[data-theme='nudge'] .pt-sidebar {
+  border-right-color: var(--pt-border-subtle);
+}
+
+[data-theme='nudge'] .pt-brand-header {
+  margin: 0.75rem 0.65rem 0.25rem;
+  padding: 0.85rem 0.85rem 0.75rem;
+  border-radius: var(--pt-radius-card);
+  background-color: var(--pt-surface);
+  border: 1px solid var(--pt-border);
+  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-brand-header:hover {
+  background-color: var(--pt-surface-elevated);
+  border-color: var(--pt-border-strong);
+}
+
+[data-theme='nudge'] .pt-brand-mark {
+  border-radius: 12px;
+  background-color: #121214;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme='nudge'] .pt-brand-meta {
+  border-top: 1px solid var(--pt-border-subtle);
+}
+
+/* Tactile Pill Sidebar Navigation */
+[data-theme='nudge'] .pt-nav-item {
+  border-radius: var(--pt-radius-btn);
+  padding: 0.54rem 0.85rem;
+  text-transform: none;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-nav-item:active {
+  transform: scale(0.985);
+}
+
+[data-theme='nudge'] .pt-nav-item[data-active='true'] {
+  background-color: var(--pt-nav-active-bg);
+  color: var(--pt-nav-active-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2.5px 0 var(--pt-accent-lip),
+    0 4px 12px var(--pt-accent-soft);
+}
+
+/* Primary 3D Tactile Rose Duration Pill Button */
+[data-theme='nudge'] .pt-btn-primary {
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--pt-radius-btn);
+  font-family: var(--pt-font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -3px 0 var(--pt-accent-lip),
+    0 4px 14px var(--pt-accent-soft);
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-btn-primary:hover:not(:disabled) {
+  background-color: var(--pt-accent-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -3px 0 var(--pt-accent-lip),
+    0 6px 18px var(--pt-accent-soft);
+}
+
+[data-theme='nudge'] .pt-btn-primary:active:not(:disabled) {
+  transform: translateY(1.5px) scale(0.985);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 var(--pt-accent-lip);
+}
+
+/* Secondary Tactile Hardware Pill Button */
+[data-theme='nudge'] .pt-btn-secondary {
+  background-color: var(--pt-surface-elevated);
+  color: var(--pt-ink);
+  border: 1px solid var(--pt-border-strong);
+  border-radius: var(--pt-radius-btn);
+  font-family: var(--pt-font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    inset 0 -2.5px 0 var(--pt-nudge-surface-lip);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-btn-secondary:hover:not(:disabled) {
+  border-color: var(--pt-accent);
+  color: var(--pt-accent);
+  transform: translateY(-1px);
+}
+
+[data-theme='nudge'] .pt-btn-secondary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  box-shadow: inset 0 -1px 0 var(--pt-nudge-surface-lip);
+}
+
+/* Ghost Pill Button */
+[data-theme='nudge'] .pt-btn-ghost {
+  background-color: transparent;
+  color: var(--pt-ink-soft);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-btn);
+  font-family: var(--pt-font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-btn-ghost:hover:not(:disabled) {
+  background-color: var(--pt-surface-elevated);
+  border-color: var(--pt-border-strong);
+  color: var(--pt-ink);
+}
+
+[data-theme='nudge'] .pt-btn-ghost:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Tool Cards: Matte Squircle Tiles with Tactile Lift & Rose Saved Indicator */
+[data-theme='nudge'] .pt-tool-card {
+  position: relative;
+  border: 1px solid var(--pt-border);
+  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 180ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-tool-card:hover {
+  border-color: var(--pt-accent);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    0 10px 24px rgba(0, 0, 0, 0.14),
+    0 0 0 1px var(--pt-accent-soft);
+}
+
+[data-theme='nudge'][data-color-mode='dark'] .pt-tool-card:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 14px 28px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--pt-accent-soft);
+}
+
+/* Saved Tool Card: Cyan Radius Highlight Accent */
+[data-theme='nudge'] .pt-tool-card[data-saved='true'] {
+  border-color: var(--pt-nudge-saved);
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    0 0 0 1px var(--pt-nudge-saved-soft);
+}
+
+[data-theme='nudge'] .pt-tool-card[data-saved='true']::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 28px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--pt-nudge-saved);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+[data-theme='nudge'] .pt-tool-card[data-saved='true'] .pt-bookmark-btn {
+  color: var(--pt-nudge-saved);
+}
+
+/* Category Tabs: Hardware Dial Selector Pills */
+[data-theme='nudge'] .pt-tab {
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-pill);
+  background-color: var(--pt-surface);
+  color: var(--pt-ink-soft);
+  font-family: var(--pt-font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-tab:hover {
+  background-color: var(--pt-surface-elevated);
+  border-color: var(--pt-border-strong);
+  color: var(--pt-ink);
+}
+
+[data-theme='nudge'] .pt-tab[data-active='true'] {
+  border-color: transparent;
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2.5px 0 var(--pt-accent-lip),
+    0 4px 12px var(--pt-accent-soft);
+}
+
+/* Recessed Instrument Inputs */
+[data-theme='nudge'] .pt-input,
+[data-theme='nudge'] .pt-textarea,
+[data-theme='nudge'] .pt-select {
+  background-color: var(--pt-surface-elevated);
+  border: 1px solid var(--pt-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  caret-color: var(--pt-accent);
+}
+
+[data-theme='nudge'][data-color-mode='dark'] .pt-input,
+[data-theme='nudge'][data-color-mode='dark'] .pt-textarea,
+[data-theme='nudge'][data-color-mode='dark'] .pt-select {
+  background-color: var(--pt-bg);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='nudge'] .pt-input:focus,
+[data-theme='nudge'] .pt-textarea:focus,
+[data-theme='nudge'] .pt-select:focus {
+  border-color: var(--pt-accent);
+  box-shadow: 0 0 0 3px var(--pt-accent-soft);
+}
+
+/* Stat Tiles, Code Output & Row Cards */
+[data-theme='nudge'] .pt-stat-tile {
+  background-color: var(--pt-surface-alt);
+  border: 1px solid var(--pt-border-subtle);
+  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
+}
+
+[data-theme='nudge'] .pt-code-output {
+  background-color: var(--pt-surface-alt);
+  border: 1px solid var(--pt-border);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+[data-theme='nudge'][data-color-mode='dark'] .pt-code-output {
+  background-color: var(--pt-bg);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='nudge'] .pt-row-card {
+  background-color: var(--pt-surface-elevated);
+  border: 1px solid var(--pt-border-subtle);
+  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
+}
+
+/* Preset Chips: Compact Hardware Keys */
+[data-theme='nudge'] .pt-chip {
+  background-color: var(--pt-surface-elevated);
+  border: 1px solid var(--pt-border);
+  color: var(--pt-ink-soft);
+  box-shadow: inset 0 -1.5px 0 var(--pt-nudge-surface-lip);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-chip:hover {
+  border-color: var(--pt-accent);
+  color: var(--pt-accent);
+  transform: translateY(-1px);
+}
+
+[data-theme='nudge'] .pt-chip:active {
+  transform: translateY(1px);
+}
+
+/* Badges: Hardware Status Pills */
+[data-theme='nudge'] .pt-badge {
+  border-radius: var(--pt-radius-pill);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+[data-theme='nudge'] .pt-badge[data-tone='accent'] {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 var(--pt-accent-lip);
+}
+
+[data-theme='nudge'] .pt-badge[data-tone='accent2'] {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -2px 0 var(--pt-accent-2-lip);
+}
+
+[data-theme='nudge'] .pt-badge[data-tone='success'] {
+  background-color: var(--pt-nudge-lime);
+  border-color: transparent;
+  color: var(--pt-nudge-lime-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.24);
+}
+
+[data-theme='nudge'] .pt-badge[data-tone='danger'] {
+  background-color: var(--pt-nudge-needle);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -2px 0 #bb352d;
+}
+
+/* Icon Box: Tactile Recessed Hardware Well */
+[data-theme='nudge'] .pt-icon-box {
+  background-color: var(--pt-surface-elevated);
+  border: 1px solid var(--pt-border);
+  border-radius: 12px;
+  color: var(--pt-accent);
+  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
+}
+
+/* Toggle Switch: Spring-Bounce Tactile Pill */
+[data-theme='nudge'] .pt-toggle-track {
+  border-radius: 9999px;
+  border: 1px solid var(--pt-border-strong);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme='nudge'] .pt-toggle-track[data-checked='true'] {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 10px var(--pt-accent-soft);
+}
+
+[data-theme='nudge'] .pt-toggle-thumb {
+  border-radius: 9999px;
+  border: none;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Sidebar Stamps -> Hardware Spec Tag + Signature Tilted Yellow Sticker (#F5E648) */
+[data-theme='nudge'] .pt-stamp-rect {
+  border: 1px solid var(--pt-border);
+  background-color: var(--pt-surface);
+  color: var(--pt-ink-muted);
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-family: var(--pt-font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
+}
+
+[data-theme='nudge'] .pt-stamp-circle {
+  min-width: 46px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 2px solid var(--pt-nudge-sticker-border);
+  background-color: var(--pt-nudge-sticker-bg);
+  color: var(--pt-nudge-sticker-ink);
+  display: grid;
+  place-items: center;
+  font-family: var(--pt-font-sans);
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  transform: rotate(6deg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='nudge'] .pt-stamp-circle:hover {
+  transform: rotate(2deg) scale(1.06);
+}
+
+[data-theme='nudge'] .pt-stamp-pill {
+  border: none;
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+  border-radius: 9999px;
+  font-family: var(--pt-font-mono);
+  padding: 3px 10px;
+  opacity: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 var(--pt-accent-lip);
+}
+
+/* Command Palette: Floating Obsidian Hardware Modal */
+[data-theme='nudge'] .pt-command-modal {
+  border: 1px solid var(--pt-border-strong);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    0 28px 64px rgba(0, 0, 0, 0.52);
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='nudge'] .pt-btn-primary,
+  [data-theme='nudge'] .pt-btn-secondary,
+  [data-theme='nudge'] .pt-btn-ghost,
+  [data-theme='nudge'] .pt-tool-card,
+  [data-theme='nudge'] .pt-nav-item,
+  [data-theme='nudge'] .pt-tab,
+  [data-theme='nudge'] .pt-chip,
+  [data-theme='nudge'] .pt-toggle-thumb,
+  [data-theme='nudge'] .pt-stamp-circle,
+  [data-theme='nudge'] .pt-brand-header {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

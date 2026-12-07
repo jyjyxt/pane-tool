@@ -179,6 +179,11 @@ export const EN_MESSAGES: Messages = {
       tagline: 'CRT phosphor cyan, corner-node terminal boxes, cobalt [BRACKET] buttons & scanlines',
       details: ['Corner-Node Boxes', '[ BRACKET ] Buttons', 'Double-Beam & Scanlines'],
     },
+    nudge: {
+      name: 'Nudge Dial',
+      tagline: 'Matte obsidian chassis, 3D rose duration pills, rotary dial ticks & tilted yellow sticker',
+      details: ['3D Rose Pink Pills', 'Dial Ticks & Red Needle', 'Tilted Yellow Sticker'],
+    },
   },
   categories: {
     crypto: {

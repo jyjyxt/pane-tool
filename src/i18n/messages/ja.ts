@@ -177,6 +177,11 @@ export const JA_MESSAGES: Messages = {
       tagline: 'CRT 蛍光シアン走査線、四隅ノード端末枠、コバルト [括弧] ボタンと二重罫',
       details: ['四隅ノード端末枠', '[ 括弧 ] ボタン', '二重罫と CRT 走査線'],
     },
+    nudge: {
+      name: 'Nudge ダイヤル',
+      tagline: 'マット黒曜石ボディ、立体ローズピンクカプセル、目盛りと赤針、斜めイエローシール',
+      details: ['立体ローズピンクカプセル', '精密目盛りと赤針', '斜めイエローシール'],
+    },
   },
   categories: {
     crypto: {

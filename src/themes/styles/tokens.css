@@ -383,6 +383,157 @@
   --pt-paper-grain-blend: normal;
 }
 
+/* ============================================================================
+   THEME 4 TOKENS: NUDGE TACTILE DIAL (旋钮触感)
+   Light mode = Matte Ceramic Hardware White + Cyan Radius Pills
+   Dark mode  = Authentic Obsidian #0B0B0C + 3D Tactile Cyan/Violet/Yellow Pills
+   ============================================================================ */
+
+[data-theme='nudge'] {
+  color-scheme: light;
+
+  /* Surfaces (Matte Industrial Ceramic Light) */
+  --pt-bg: #f4f4f1;
+  --pt-sidebar-bg: #ecece8;
+  --pt-surface: #fbfaf7;
+  --pt-surface-alt: #eeeeea;
+  --pt-surface-elevated: #ffffff;
+  --pt-surface-dark: #121214;
+  --pt-surface-dark-ink: #f5f5f7;
+  --pt-surface-dark-muted: #9a9aa0;
+
+  /* Ink & Borders */
+  --pt-ink: #121214;
+  --pt-ink-soft: #46464c;
+  --pt-ink-muted: #74747c;
+  --pt-border: #d6d6da;
+  --pt-border-subtle: rgba(18, 18, 20, 0.09);
+  --pt-border-strong: #aeaeb6;
+
+  /* Primary Accent: Rose Duration (#F5326F family) */
+  --pt-accent: #e0245e;
+  --pt-accent-hover: #c71c51;
+  --pt-accent-ink: #ffffff;
+  --pt-accent-soft: rgba(224, 36, 94, 0.14);
+  --pt-accent-lip: #94143c;
+
+  /* Secondary Accent: Violet Easing */
+  --pt-accent-2: #7346d9;
+  --pt-accent-2-hover: #6237c4;
+  --pt-accent-2-ink: #ffffff;
+  --pt-accent-2-lip: #4d289e;
+
+  /* Hardware Spectrum Auxiliaries */
+  --pt-nudge-saved: #0d92b2;
+  --pt-nudge-saved-soft: rgba(16, 168, 203, 0.15);
+  --pt-nudge-lime: #6b9b00;
+  --pt-nudge-lime-ink: #ffffff;
+  --pt-nudge-sticker-bg: #f5e648;
+  --pt-nudge-sticker-ink: #121214;
+  --pt-nudge-sticker-border: #121214;
+  --pt-nudge-needle: #ff473c;
+  --pt-nudge-rim: rgba(255, 255, 255, 0.85);
+  --pt-nudge-surface-lip: rgba(18, 18, 20, 0.12);
+
+  /* Navigation */
+  --pt-nav-hover: rgba(18, 18, 20, 0.055);
+  --pt-nav-active-bg: #e0245e;
+  --pt-nav-active-ink: #ffffff;
+  --pt-nav-font: var(--pt-font-sans);
+  --pt-nav-size: 0.78rem;
+  --pt-nav-tracking: 0.01em;
+
+  /* Status & Diff */
+  --pt-success: #5f8c00;
+  --pt-warning: #c27803;
+  --pt-danger: #e0342a;
+  --pt-diff-add-bg: rgba(107, 155, 0, 0.14);
+  --pt-diff-add-ink: #436400;
+  --pt-diff-del-bg: rgba(224, 52, 42, 0.14);
+  --pt-diff-del-ink: #a81f17;
+
+  /* Geometry (Squircle + Full Pill) */
+  --pt-radius-card: 16px;
+  --pt-radius-btn: 9999px;
+  --pt-radius-input: 12px;
+  --pt-radius-pill: 9999px;
+  --pt-border-width: 1px;
+
+  /* Typography */
+  --pt-font-display: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
+  --pt-font-body: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
+  --pt-font-sans: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pt-display-transform: none;
+  --pt-display-tracking: -0.025em;
+  --pt-label-tracking: 0.11em;
+
+  /* Pure Matte Finish (no paper grain) */
+  --pt-paper-grain-opacity: 0;
+  --pt-paper-grain-blend: normal;
+}
+
+/* NUDGE DARK MODE — Authentic Tactile Obsidian (#0B0B0C) */
+[data-theme='nudge'][data-color-mode='dark'] {
+  color-scheme: dark;
+
+  --pt-bg: #0b0b0c;
+  --pt-sidebar-bg: #09090a;
+  --pt-surface: #121214;
+  --pt-surface-alt: #17171a;
+  --pt-surface-elevated: #1f1f22;
+  --pt-surface-dark: #161619;
+  --pt-surface-dark-ink: #f5f5f7;
+  --pt-surface-dark-muted: #8f8f94;
+
+  --pt-ink: #f5f5f7;
+  --pt-ink-soft: #c2c2c8;
+  --pt-ink-muted: #8f8f94;
+  --pt-border: #2d2d2e;
+  --pt-border-subtle: rgba(255, 255, 255, 0.08);
+  --pt-border-strong: #454548;
+
+  /* Primary Accent: Rose Duration (#F5326F) */
+  --pt-accent: #f5326f;
+  --pt-accent-hover: #ff4d84;
+  --pt-accent-ink: #ffffff;
+  --pt-accent-soft: rgba(245, 50, 111, 0.22);
+  --pt-accent-lip: #9e1c46;
+
+  /* Secondary Accent: Violet Easing (#8457EA) */
+  --pt-accent-2: #8457ea;
+  --pt-accent-2-hover: #966df2;
+  --pt-accent-2-ink: #ffffff;
+  --pt-accent-2-lip: #5c38ad;
+
+  /* Hardware Spectrum Auxiliaries */
+  --pt-nudge-saved: #10a8cb;
+  --pt-nudge-saved-soft: rgba(16, 168, 203, 0.2);
+  --pt-nudge-lime: #b8e62d;
+  --pt-nudge-lime-ink: #0b0b0c;
+  --pt-nudge-sticker-bg: #f5e648;
+  --pt-nudge-sticker-ink: #0b0b0c;
+  --pt-nudge-sticker-border: #fbfaf7;
+  --pt-nudge-needle: #ff473c;
+  --pt-nudge-rim: rgba(255, 255, 255, 0.06);
+  --pt-nudge-surface-lip: rgba(0, 0, 0, 0.45);
+
+  --pt-nav-hover: rgba(255, 255, 255, 0.06);
+  --pt-nav-active-bg: #f5326f;
+  --pt-nav-active-ink: #ffffff;
+
+  --pt-success: #b8e62d;
+  --pt-warning: #f5e648;
+  --pt-danger: #ff473c;
+  --pt-diff-add-bg: rgba(184, 230, 45, 0.16);
+  --pt-diff-add-ink: #ccf25c;
+  --pt-diff-del-bg: rgba(255, 71, 60, 0.18);
+  --pt-diff-del-ink: #ff8a82;
+
+  --pt-paper-grain-opacity: 0;
+  --pt-paper-grain-blend: normal;
+}
+
 /* Full-bleed Canvas — NO outer mat/background frame */
 html,
 body {

@@ -70,11 +70,32 @@ export const THEMES: readonly ThemeDefinition[] = [
       accentSecondary: '#2440C8',
     },
   },
+  {
+    id: 'nudge',
+    name: 'Nudge Dial',
+    nativeName: '旋钮触感',
+    shortLabel: 'NUDGE',
+    tagline: 'Matte obsidian chassis, 3D rose duration pills, dial tick ruler & yellow sticker badge',
+    preview: {
+      paper: '#F4F4F1',
+      surface: '#FBFAF7',
+      ink: '#121214',
+      accent: '#E0245E',
+      accentSecondary: '#7346D9',
+    },
+    darkPreview: {
+      paper: '#0B0B0C',
+      surface: '#121214',
+      ink: '#F5F5F7',
+      accent: '#F5326F',
+      accentSecondary: '#8457EA',
+    },
+  },
 ] as const
 
 export const COLOR_MODES: readonly ColorMode[] = ['light', 'dark', 'system'] as const
 
-export const DEFAULT_THEME_ID: ThemeId = 'ukiyoe'
+export const DEFAULT_THEME_ID: ThemeId = 'nudge'
 export const DEFAULT_COLOR_MODE: ColorMode = 'system'
 
 export const THEME_STORAGE_KEY = 'panetool:theme:v1'

@@ -44,12 +44,12 @@ export const Route = createRootRoute({
       {
         name: 'theme-color',
         media: '(prefers-color-scheme: light)',
-        content: '#E5DAC5',
+        content: '#F4F4F1',
       },
       {
         name: 'theme-color',
         media: '(prefers-color-scheme: dark)',
-        content: '#131820',
+        content: '#0B0B0C',
       },
     ],
     links: [
@@ -83,7 +83,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const overview = rootMatch?.loaderData?.overview
 
   return (
-    <html lang="en" data-theme="ukiyoe" data-color-mode="light" suppressHydrationWarning>
+    <html lang="en" data-theme="nudge" data-color-mode="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />

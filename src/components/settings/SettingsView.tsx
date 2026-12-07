@@ -287,15 +287,16 @@ export function SettingsView({
           {messages.settings.styleDescription}
         </p>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {themes.map((t) => {
             const active = t.id === themeId
             const copy = getThemeCopy(t.id)
             const swatch =
               resolvedColorMode === 'dark' ? t.darkPreview : t.preview
-            const cardRadius = t.id === 'doujin' ? '8px' : '0px'
             const isAnsi = t.id === 'ansi-bbs'
             const isDoujin = t.id === 'doujin'
+            const isNudge = t.id === 'nudge'
+            const cardRadius = isNudge ? '14px' : isDoujin ? '8px' : '0px'
 
             return (
               <button
@@ -317,17 +318,48 @@ export function SettingsView({
                     className="relative overflow-hidden border p-3"
                     style={{
                       backgroundColor: swatch.paper,
-                      borderColor: isAnsi ? swatch.accent : swatch.ink,
-                      borderRadius: cardRadius,
-                      boxShadow: isDoujin
-                        ? `3px 3px 0 ${swatch.ink}`
+                      borderColor: isNudge
+                        ? resolvedColorMode === 'dark'
+                          ? '#2D2D2E'
+                          : '#D6D6DA'
                         : isAnsi
-                          ? `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.accent}55`
-                          : `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.ink}35`,
+                          ? swatch.accent
+                          : swatch.ink,
+                      borderRadius: cardRadius,
+                      boxShadow: isNudge
+                        ? resolvedColorMode === 'dark'
+                          ? 'inset 0 1px 0 rgba(255,255,255,0.07)'
+                          : 'inset 0 1px 0 rgba(255,255,255,0.85)'
+                        : isDoujin
+                          ? `3px 3px 0 ${swatch.ink}`
+                          : isAnsi
+                            ? `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.accent}55`
+                            : `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.ink}35`,
                     }}
                   >
                     {/* Style-specific mini top rule */}
-                    {isAnsi ? (
+                    {isNudge ? (
+                      <div
+                        className="relative mb-2.5 h-[7px] w-full border-b"
+                        style={{
+                          borderColor:
+                            resolvedColorMode === 'dark' ? '#2D2D2E' : '#D6D6DA',
+                          backgroundImage: `repeating-linear-gradient(90deg, transparent 0px, transparent 9px, ${
+                            resolvedColorMode === 'dark' ? '#2D2D2E' : '#C8C8CE'
+                          } 9px, ${
+                            resolvedColorMode === 'dark' ? '#2D2D2E' : '#C8C8CE'
+                          } 10px)`,
+                          backgroundSize: '100% 4px',
+                          backgroundPosition: 'bottom',
+                          backgroundRepeat: 'no-repeat',
+                        }}
+                      >
+                        <span
+                          className="absolute bottom-0 left-1/2 h-[7px] w-[2px] -translate-x-1/2 rounded-full"
+                          style={{ backgroundColor: '#FF473C' }}
+                        />
+                      </div>
+                    ) : isAnsi ? (
                       <div
                         className="mb-2.5 h-[4px] w-full border-y"
                         style={{ borderColor: swatch.accent }}
@@ -359,16 +391,20 @@ export function SettingsView({
                           className="text-xs font-bold leading-none"
                           style={{
                             color: swatch.ink,
-                            fontFamily: isAnsi
-                              ? "'JetBrains Mono', monospace"
-                              : isDoujin
-                                ? "'Oswald', 'Noto Sans SC', sans-serif"
-                                : "'Playfair Display', 'Noto Serif SC', Georgia, serif",
-                            letterSpacing: isAnsi
-                              ? '0.08em'
-                              : isDoujin
-                                ? '0.04em'
-                                : '-0.01em',
+                            fontFamily: isNudge
+                              ? "'Plus Jakarta Sans', 'Inter', sans-serif"
+                              : isAnsi
+                                ? "'JetBrains Mono', monospace"
+                                : isDoujin
+                                  ? "'Oswald', 'Noto Sans SC', sans-serif"
+                                  : "'Playfair Display', 'Noto Serif SC', Georgia, serif",
+                            letterSpacing: isNudge
+                              ? '-0.02em'
+                              : isAnsi
+                                ? '0.08em'
+                                : isDoujin
+                                  ? '0.04em'
+                                  : '-0.01em',
                           }}
                         >
                           {t.shortLabel} · {t.nativeName}
@@ -377,38 +413,60 @@ export function SettingsView({
                         {/* Style-specific mini button preview */}
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="inline-block px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                            className="inline-block px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase"
                             style={{
-                              backgroundColor: isDoujin
-                                ? swatch.ink
-                                : swatch.accentSecondary,
+                              backgroundColor: isNudge
+                                ? swatch.accent
+                                : isDoujin
+                                  ? swatch.ink
+                                  : swatch.accentSecondary,
                               color: isDoujin ? swatch.paper : '#FFFFFF',
-                              borderRadius: isDoujin ? '3px' : '0px',
+                              borderRadius: isNudge
+                                ? '9999px'
+                                : isDoujin
+                                  ? '3px'
+                                  : '0px',
                               border: isAnsi ? '1px solid #FFFFFFaa' : 'none',
-                              boxShadow: isDoujin
-                                ? `1.5px 1.5px 0 ${swatch.accent}`
-                                : 'none',
+                              boxShadow: isNudge
+                                ? 'inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -2px 0 #9E1C46'
+                                : isDoujin
+                                  ? `1.5px 1.5px 0 ${swatch.accent}`
+                                  : 'none',
                               fontFamily: isAnsi
                                 ? "'JetBrains Mono', monospace"
                                 : undefined,
                             }}
                           >
-                            {isAnsi ? '[ OK ]' : 'ACTION'}
+                            {isAnsi ? '[ OK ]' : isNudge ? '320ms' : 'ACTION'}
                           </span>
                           <span
-                            className="inline-block px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                            className="inline-block px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase"
                             style={{
-                              color: isDoujin ? swatch.ink : swatch.accent,
-                              border: `1px ${isDoujin ? 'dashed' : 'solid'} ${
-                                isDoujin ? swatch.ink : swatch.accent
-                              }`,
-                              borderRadius: isDoujin ? '3px' : '0px',
+                              backgroundColor: isNudge
+                                ? '#F5E648'
+                                : 'transparent',
+                              color: isNudge
+                                ? '#0B0B0C'
+                                : isDoujin
+                                  ? swatch.ink
+                                  : swatch.accent,
+                              border: isNudge
+                                ? `1.5px solid ${resolvedColorMode === 'dark' ? '#FBFAF7' : '#121214'}`
+                                : `1px ${isDoujin ? 'dashed' : 'solid'} ${
+                                    isDoujin ? swatch.ink : swatch.accent
+                                  }`,
+                              borderRadius: isNudge
+                                ? '6px'
+                                : isDoujin
+                                  ? '3px'
+                                  : '0px',
+                              transform: isNudge ? 'rotate(4deg)' : undefined,
                               fontFamily: isAnsi
                                 ? "'JetBrains Mono', monospace"
                                 : undefined,
                             }}
                           >
-                            {isAnsi ? '[ MENU ]' : 'INDEX'}
+                            {isAnsi ? '[ MENU ]' : isNudge ? '0.1' : 'INDEX'}
                           </span>
                         </div>
                       </div>
@@ -418,24 +476,50 @@ export function SettingsView({
                           className="h-4 w-4 border"
                           style={{
                             backgroundColor: swatch.surface,
-                            borderColor: isAnsi ? swatch.accent : swatch.ink,
-                            borderRadius: isDoujin ? '3px' : '0px',
+                            borderColor: isNudge
+                              ? resolvedColorMode === 'dark'
+                                ? '#454548'
+                                : '#C8C8CE'
+                              : isAnsi
+                                ? swatch.accent
+                                : swatch.ink,
+                            borderRadius: isNudge
+                              ? '9999px'
+                              : isDoujin
+                                ? '3px'
+                                : '0px',
                           }}
                         />
                         <span
                           className="h-4 w-4 border"
                           style={{
                             backgroundColor: swatch.accent,
-                            borderColor: isAnsi ? swatch.accent : swatch.ink,
-                            borderRadius: isDoujin ? '3px' : '0px',
+                            borderColor: isNudge
+                              ? 'transparent'
+                              : isAnsi
+                                ? swatch.accent
+                                : swatch.ink,
+                            borderRadius: isNudge
+                              ? '9999px'
+                              : isDoujin
+                                ? '3px'
+                                : '0px',
                           }}
                         />
                         <span
                           className="h-4 w-4 border"
                           style={{
                             backgroundColor: swatch.accentSecondary,
-                            borderColor: isAnsi ? swatch.accent : swatch.ink,
-                            borderRadius: isDoujin ? '3px' : '0px',
+                            borderColor: isNudge
+                              ? 'transparent'
+                              : isAnsi
+                                ? swatch.accent
+                                : swatch.ink,
+                            borderRadius: isNudge
+                              ? '9999px'
+                              : isDoujin
+                                ? '3px'
+                                : '0px',
                           }}
                         />
                       </div>
