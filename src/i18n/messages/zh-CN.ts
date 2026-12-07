@@ -155,6 +155,13 @@ export const ZH_CN_MESSAGES: Messages = {
     recentCleared: '已清空最近访问记录',
     resetDefaults: '恢复默认外观设置',
     defaultsRestored: '已恢复默认设置',
+    contactEyebrow: '交流与反馈',
+    contactTitle: '联系我们与 Bug 反馈',
+    contactDescription:
+      '遇到 Bug、有新工具建议或想交流使用体验？扫描二维码或直接加入我们的 Telegram 群组。',
+    contactQrAlt: 'PaneTool Telegram 群组二维码',
+    contactJoinTelegram: '加入 Telegram 群组',
+    contactCopyLink: '复制链接',
   },
   themes: {
     ukiyoe: {

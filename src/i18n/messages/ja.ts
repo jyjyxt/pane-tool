@@ -160,6 +160,13 @@ export const JA_MESSAGES: Messages = {
     recentCleared: '閲覧履歴をクリアしました',
     resetDefaults: '外観設定を初期値に戻す',
     defaultsRestored: '初期設定に戻しました',
+    contactEyebrow: 'コミュニティ',
+    contactTitle: 'お問い合わせ・バグ報告',
+    contactDescription:
+      'バグ報告や新しいツールのリクエスト、ご意見などがありましたら、QR コードを読み取るか Telegram グループからお気軽にご連絡ください。',
+    contactQrAlt: 'PaneTool Telegram グループ QR コード',
+    contactJoinTelegram: 'Telegram グループに参加',
+    contactCopyLink: 'リンクをコピー',
   },
   themes: {
     ukiyoe: {

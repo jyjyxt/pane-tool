@@ -162,6 +162,13 @@ export const EN_MESSAGES: Messages = {
     recentCleared: 'Recent history cleared',
     resetDefaults: 'Reset Appearance Defaults',
     defaultsRestored: 'Defaults restored',
+    contactEyebrow: 'Community',
+    contactTitle: 'Contact & Bug Reports',
+    contactDescription:
+      'Found a bug, have a tool request, or want to share feedback? Scan the QR code or join our Telegram group directly.',
+    contactQrAlt: 'PaneTool Telegram group QR code',
+    contactJoinTelegram: 'Join Telegram Group',
+    contactCopyLink: 'Copy Link',
   },
   themes: {
     ukiyoe: {

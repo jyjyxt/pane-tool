@@ -71,3 +71,14 @@
 | `Alt + T` | ビジュアルスタイルを切替 |
 | `Alt + D` | ライト／ダークモードを切替 |
 | `Esc` | クイック検索を閉じる |
+
+---
+
+## お問い合わせ・フィードバック
+
+バグ報告、新しいツールのリクエスト、ご意見・ご感想などは Telegram グループまでお気軽にご参加ください：
+
+- **Telegram：** [https://t.me/+i8FQUwBJl6ZmMzdl](https://t.me/+i8FQUwBJl6ZmMzdl)
+
+<img src="public/panetool-qrcode.svg" alt="PaneTool Telegram QRコード" width="180" />
+

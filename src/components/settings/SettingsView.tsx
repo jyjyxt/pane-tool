@@ -2,8 +2,10 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
   Check,
+  ExternalLink,
   Keyboard,
   Languages,
+  MessageCircle,
   Monitor,
   Moon,
   Palette,
@@ -15,6 +17,7 @@ import {
 import { useState } from 'react'
 import { ToolVisibilityPanel } from '#/components/settings/ToolVisibilityPanel'
 import {
+  CopyButton,
   StatTile,
   ToolBadge,
   ToolButton,
@@ -28,6 +31,8 @@ import { useTheme } from '#/themes/ThemeProvider'
 import { COLOR_MODES } from '#/themes/registry'
 import type { ColorMode } from '#/themes/types'
 import type { CatalogOverview } from '#/tools/types'
+
+const TELEGRAM_GROUP_URL = 'https://t.me/+i8FQUwBJl6ZmMzdl'
 
 const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
   light: Sun,
@@ -695,6 +700,68 @@ export function SettingsView({
           </div>
         </ToolPanel>
       </div>
+
+      {/* 7. Community, Contact & Bug Reports */}
+      <ToolPanel
+        eyebrow={messages.settings.contactEyebrow}
+        title={messages.settings.contactTitle}
+        actions={
+          <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <MessageCircle className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+            <span>TELEGRAM</span>
+          </span>
+        }
+      >
+        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+          <a
+            href={TELEGRAM_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 border border-[var(--pt-border)] bg-white p-2 transition-colors hover:border-[var(--pt-accent)]"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+            title={messages.settings.contactJoinTelegram}
+          >
+            <img
+              src="/panetool-qrcode.svg"
+              alt={messages.settings.contactQrAlt}
+              width={144}
+              height={144}
+              className="block h-36 w-36"
+              loading="lazy"
+            />
+          </a>
+
+          <div className="min-w-0 flex-1 space-y-3">
+            <p className="max-w-xl text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              {messages.settings.contactDescription}
+            </p>
+
+            <div
+              className="inline-block max-w-full border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs break-all text-[var(--pt-ink)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              {TELEGRAM_GROUP_URL}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <a
+                href={TELEGRAM_GROUP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pt-btn-primary inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>{messages.settings.contactJoinTelegram}</span>
+              </a>
+
+              <CopyButton
+                value={TELEGRAM_GROUP_URL}
+                label={messages.settings.contactCopyLink}
+              />
+            </div>
+          </div>
+        </div>
+      </ToolPanel>
     </div>
   )
 }

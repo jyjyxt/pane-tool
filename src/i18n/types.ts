@@ -176,6 +176,12 @@ export interface Messages {
     recentCleared: string
     resetDefaults: string
     defaultsRestored: string
+    contactEyebrow: string
+    contactTitle: string
+    contactDescription: string
+    contactQrAlt: string
+    contactJoinTelegram: string
+    contactCopyLink: string
   }
   themes: Record<ThemeId, LocalizedTheme>
   categories: Record<ToolCategoryId, LocalizedCategory>

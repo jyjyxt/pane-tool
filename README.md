@@ -71,3 +71,14 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 | `Alt + T` | Cycle visual style |
 | `Alt + D` | Toggle Light / Dark mode |
 | `Esc` | Close Command Palette |
+
+---
+
+## Contact & Feedback
+
+Found a bug, have a tool request, or want to get in touch? Join our Telegram group:
+
+- **Telegram:** [https://t.me/+i8FQUwBJl6ZmMzdl](https://t.me/+i8FQUwBJl6ZmMzdl)
+
+<img src="public/panetool-qrcode.svg" alt="PaneTool Telegram QR Code" width="180" />
+

@@ -71,3 +71,14 @@
 | `Alt + T` | 循环切换视觉风格 |
 | `Alt + D` | 切换浅色 / 深色模式 |
 | `Esc` | 关闭快速搜索面板 |
+
+---
+
+## 联系我们与反馈
+
+如果遇到 Bug、有新工具建议或想联系我们交流使用体验，欢迎扫码或点击链接加入 Telegram 群组：
+
+- **Telegram 群组：** [https://t.me/+i8FQUwBJl6ZmMzdl](https://t.me/+i8FQUwBJl6ZmMzdl)
+
+<img src="public/panetool-qrcode.svg" alt="PaneTool Telegram 群组二维码" width="180" />
+
