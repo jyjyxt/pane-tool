@@ -31,6 +31,7 @@ function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof 
 export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'aes-text-cipher': lazyEngine(() => import('./impl/AesTextCipherTool'), 'AesTextCipherTool'),
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
+  'ascii-text-art': lazyEngine(() => import('./impl/AsciiTextArtTool'), 'AsciiTextArtTool'),
   'barcode-generator': lazyEngine(
     () => import('./impl/BarcodeGeneratorTool'),
     'BarcodeGeneratorTool',

@@ -1378,5 +1378,24 @@
       "商品条码",
       "矢量svg"
     ]
+  },
+  "ascii-text-art": {
+    "name": "ASCII 艺术字与终端横幅工坊",
+    "shortName": "ASCII 艺术字",
+    "description": "将中英日文字转为 ANSI 3D 阴影、经典斜体、体素立体、高密盲文、Emoji 万物拼大字等 10 种风格，支持装饰框、24 位终端彩字脚本、SVG/PNG 及动态 GIF 导出。",
+    "keywords": [
+      "ascii",
+      "ascii art",
+      "艺术字",
+      "字符画",
+      "figlet",
+      "终端横幅",
+      "ansi",
+      "cli logo",
+      "注释大字",
+      "中文字符画",
+      "emoji拼字",
+      "盲文"
+    ]
   }
 }

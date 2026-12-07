@@ -1490,6 +1490,31 @@
     "engineId": "barcode-generator"
   },
   {
+    "id": "ascii-text-art",
+    "code": "H-10",
+    "name": "ASCII Text Art & Terminal Banner Studio",
+    "shortName": "ASCII Art",
+    "description": "Turn English, CJK, or Emoji text into 10 ASCII art styles (ANSI Shadow, Slant, 3D Voxel, Braille, Custom Stamp) with frames, 24-bit ANSI CLI code, SVG, PNG & animated GIF export.",
+    "category": "generators",
+    "keywords": [
+      "ascii",
+      "ascii art",
+      "figlet",
+      "text art",
+      "banner",
+      "ansi shadow",
+      "cli logo",
+      "terminal banner",
+      "readme",
+      "braille",
+      "emoji art",
+      "gif"
+    ],
+    "iconName": "terminal-square",
+    "featured": true,
+    "engineId": "ascii-text-art"
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",

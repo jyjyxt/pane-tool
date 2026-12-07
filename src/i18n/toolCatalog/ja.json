@@ -1255,5 +1255,22 @@
       "code39",
       "svg"
     ]
+  },
+  "ascii-text-art": {
+    "name": "ASCII テキストアート・バナー工房",
+    "shortName": "ASCII 文字アート",
+    "description": "英数字や日本語を ANSI 3D 影・スラント・ボクセル・点字・絵文字アートなど 10 種のスタイルへ変換。飾り枠・24bit ANSI スクリプト・SVG/PNG/GIF 書き出し対応。",
+    "keywords": [
+      "ascii",
+      "アスキーアート",
+      "aa",
+      "figlet",
+      "テキストアート",
+      "ターミナルバナー",
+      "ansi",
+      "cliロゴ",
+      "絵文字アート",
+      "点字"
+    ]
   }
 }

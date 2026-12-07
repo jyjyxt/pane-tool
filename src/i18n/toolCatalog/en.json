@@ -533,5 +533,10 @@
     "name": "Vector Barcode Generator (1D)",
     "shortName": "Barcode Gen",
     "description": "Generate scannable Code 128, EAN-13, UPC-A, and Code 39 vector barcodes with automatic check digits and SVG/PNG download."
+  },
+  "ascii-text-art": {
+    "name": "ASCII Text Art & Terminal Banner Studio",
+    "shortName": "ASCII Art",
+    "description": "Turn English, CJK, or Emoji text into 10 ASCII art styles (ANSI Shadow, Slant, 3D Voxel, Braille, Custom Stamp) with frames, 24-bit ANSI CLI code, SVG, PNG & animated GIF export."
   }
 }
