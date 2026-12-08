@@ -1697,5 +1697,79 @@
       "スケジュール",
       "稼働日"
     ]
+  },
+  "svg-wave-divider": {
+    "name": "SVG ウェーブ・セクション区切り生成",
+    "shortName": "SVG ウェーブ",
+    "description": "多層 SVG ウェーブ・山脈ピーク・アーチ・斜めティルトのページ区切りをグラデーション付きで生成。SVG / CSS / React JSX 出力＆保存対応。",
+    "keywords": [
+      "svgウェーブ",
+      "区切り線",
+      "波型svg",
+      "セクション区切り",
+      "webデザイン"
+    ]
+  },
+  "base64-file-inspector": {
+    "name": "Base64 / Data URI ファイル復元・種別判定",
+    "shortName": "Base64→ファイル",
+    "description": "Base64 や Data URI のマジックバイトから PNG/PDF/ZIP/SVG/WASM/JSON を自動判定し、インライン表示・拡張子付き保存・逆変換を実行。",
+    "keywords": [
+      "base64復元",
+      "data uri",
+      "base64画像",
+      "base64 pdf",
+      "マジックバイト"
+    ]
+  },
+  "jsonl-ndjson-viewer": {
+    "name": "JSONL / NDJSON ログ解析・検索ビューア",
+    "shortName": "JSONL 解析",
+    "description": "改行区切り JSON ログや LLM データセットを耐障害パース。key=value 絞り込み・自動テーブル表示・JSON / CSV / JSONL 出力に対応。",
+    "keywords": [
+      "jsonl",
+      "ndjson",
+      "ログ解析",
+      "データセット",
+      "jsonl csv変換"
+    ]
+  },
+  "ipv6-subnet-calculator": {
+    "name": "IPv6 サブネット計算＆ULA アドレス生成",
+    "shortName": "IPv6 サブネット",
+    "description": "128ビット BigInt で IPv6 CIDR・RFC 5952 省略/完全展開・ip6.arpa 逆引き・子サブネット分割と RFC 4193 ランダム ULA を算出。",
+    "keywords": [
+      "ipv6",
+      "cidr",
+      "サブネット計算",
+      "ula",
+      "rfc 4193",
+      "ip6.arpa"
+    ]
+  },
+  "batch-find-replace": {
+    "name": "複数ルール一括検索・置換エンジン",
+    "shortName": "一括検索・置換",
+    "description": "複数の通常文字／正規表現 ($1) 置換ルールを順次パイプライン実行。個別 ON/OFF・順序変更・一致回数表示・個人情報伏せ字プリセット搭載。",
+    "keywords": [
+      "一括置換",
+      "検索置換",
+      "正規表現置換",
+      "テキスト整形",
+      "マスキング"
+    ]
+  },
+  "age-milestone-calculator": {
+    "name": "正確な満年齢・数え年＆人生マイルストーン計算",
+    "shortName": "年齢・記念日",
+    "description": "満年齢（歳/ヶ月/日）・数え年・生後日数・星座＆干支を算出し、生後10,000日目や10億秒目などの記念日タイムラインを自動作成。",
+    "keywords": [
+      "年齢計算",
+      "満年齢",
+      "数え年",
+      "生後10000日",
+      "10億秒",
+      "干支"
+    ]
   }
 }

@@ -688,5 +688,35 @@
     "name": "Business & Working Days Calculator",
     "shortName": "Business Days",
     "description": "Count working days between dates or add/subtract N business days for deadlines with custom weekend rules, holiday exclusions, and weekday breakdowns."
+  },
+  "svg-wave-divider": {
+    "name": "SVG Wave & Section Divider Generator",
+    "shortName": "SVG Wave Divider",
+    "description": "Design layered SVG wave, mountain peak, arc, and diagonal tilt section dividers with gradients, flip options, and SVG/CSS/React JSX export."
+  },
+  "base64-file-inspector": {
+    "name": "Base64 / Data URI File Sniffer & Decoder",
+    "shortName": "Base64 → File",
+    "description": "Sniff magic bytes from Base64 or Data URI payloads (PNG/PDF/ZIP/SVG/WASM/JSON), preview inline, restore original files, or encode local files to Data URI."
+  },
+  "jsonl-ndjson-viewer": {
+    "name": "JSONL / NDJSON Log Explorer & Converter",
+    "shortName": "JSONL Explorer",
+    "description": "Parse newline-delimited JSON logs and LLM datasets with fault-tolerant line checks, key=value filtering, tabular preview, and JSON/CSV/JSONL export."
+  },
+  "ipv6-subnet-calculator": {
+    "name": "IPv6 Subnet & ULA Generator",
+    "shortName": "IPv6 Subnet",
+    "description": "128-bit BigInt IPv6 CIDR calculator with RFC 5952 compression/expansion, ip6.arpa reverse DNS, child subnet splitting, and RFC 4193 ULA prefix generator."
+  },
+  "batch-find-replace": {
+    "name": "Multi-Rule Batch Find & Replace Engine",
+    "shortName": "Batch Replace",
+    "description": "Chain ordered text and regex ($1) find-and-replace rules with live match counts, rule reordering, PII redaction presets, and instant side-by-side output."
+  },
+  "age-milestone-calculator": {
+    "name": "Exact Age & Life Milestone Calculator",
+    "shortName": "Age Milestones",
+    "description": "Compute exact age (years/months/days), nominal age, days lived, zodiac & Stem-Branch year, and milestone dates like your 10,000th day and 1Bth second."
   }
 }

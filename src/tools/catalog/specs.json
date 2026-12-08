@@ -1616,6 +1616,30 @@
     ]
   },
   {
+    "id": "svg-wave-divider",
+    "code": "H-15",
+    "name": "SVG Wave & Section Divider Generator",
+    "shortName": "SVG Wave Divider",
+    "description": "Design layered SVG wave, mountain peak, arc, and diagonal tilt section dividers with gradients, flip options, and SVG/CSS/React JSX export.",
+    "category": "generators",
+    "keywords": [
+      "svg wave",
+      "section divider",
+      "shape divider",
+      "wave generator",
+      "svg background",
+      "hero divider",
+      "css wave"
+    ],
+    "iconName": "layers",
+    "engineId": "svg-wave-divider",
+    "relatedIds": [
+      "css-gradient-generator",
+      "css-glassmorphism",
+      "image-svg-optimizer"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -2151,6 +2175,30 @@
     ]
   },
   {
+    "id": "base64-file-inspector",
+    "code": "C-11",
+    "name": "Base64 / Data URI File Sniffer & Decoder",
+    "shortName": "Base64 → File",
+    "description": "Sniff magic bytes from Base64 or Data URI payloads (PNG/PDF/ZIP/SVG/WASM/JSON), preview inline, restore original files, or encode local files to Data URI.",
+    "category": "encoders",
+    "keywords": [
+      "base64 to file",
+      "data uri",
+      "base64 decoder",
+      "base64 to image",
+      "base64 to pdf",
+      "magic bytes",
+      "mime sniffer"
+    ],
+    "iconName": "file-image",
+    "engineId": "base64-file-inspector",
+    "relatedIds": [
+      "base64",
+      "hex-dump-viewer",
+      "gzip-deflate-brotli-codec"
+    ]
+  },
+  {
     "id": "json-formatter",
     "code": "D-01",
     "name": "JSON Formatter & Minifier",
@@ -2430,6 +2478,30 @@
       "sql-formatter-dialect",
       "json-yaml-csv",
       "json-formatter"
+    ]
+  },
+  {
+    "id": "jsonl-ndjson-viewer",
+    "code": "D-13",
+    "name": "JSONL / NDJSON Log Explorer & Converter",
+    "shortName": "JSONL Explorer",
+    "description": "Parse newline-delimited JSON logs and LLM datasets with fault-tolerant line checks, key=value filtering, tabular preview, and JSON/CSV/JSONL export.",
+    "category": "data",
+    "keywords": [
+      "jsonl",
+      "ndjson",
+      "json lines",
+      "log viewer",
+      "llm dataset",
+      "jsonl to csv",
+      "jsonl to json"
+    ],
+    "iconName": "file-spreadsheet",
+    "engineId": "jsonl-ndjson-viewer",
+    "relatedIds": [
+      "json-formatter",
+      "json-path-jq-playground",
+      "json-yaml-csv"
     ]
   },
   {
@@ -2713,6 +2785,31 @@
     ]
   },
   {
+    "id": "ipv6-subnet-calculator",
+    "code": "E-13",
+    "name": "IPv6 Subnet & ULA Generator",
+    "shortName": "IPv6 Subnet",
+    "description": "128-bit BigInt IPv6 CIDR calculator with RFC 5952 compression/expansion, ip6.arpa reverse DNS, child subnet splitting, and RFC 4193 ULA prefix generator.",
+    "category": "web",
+    "keywords": [
+      "ipv6",
+      "cidr",
+      "subnet calculator",
+      "ula",
+      "rfc 4193",
+      "rfc 5952",
+      "ip6.arpa",
+      "ipv6 expand"
+    ],
+    "iconName": "network",
+    "engineId": "ipv6-subnet-calculator",
+    "relatedIds": [
+      "ipv4-subnet",
+      "nginx-caddy-config-gen",
+      "bitwise-calculator"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -2993,6 +3090,30 @@
     ]
   },
   {
+    "id": "batch-find-replace",
+    "code": "F-13",
+    "name": "Multi-Rule Batch Find & Replace Engine",
+    "shortName": "Batch Replace",
+    "description": "Chain ordered text and regex ($1) find-and-replace rules with live match counts, rule reordering, PII redaction presets, and instant side-by-side output.",
+    "category": "text",
+    "keywords": [
+      "batch replace",
+      "find and replace",
+      "regex replace",
+      "text pipeline",
+      "bulk replace",
+      "redact",
+      "sanitize"
+    ],
+    "iconName": "wand-2",
+    "engineId": "batch-find-replace",
+    "relatedIds": [
+      "regex-tester",
+      "text-line-tools",
+      "invisible-char-inspector"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -3266,6 +3387,30 @@
       "date-calculator",
       "time-duration",
       "meeting-timezone-planner"
+    ]
+  },
+  {
+    "id": "age-milestone-calculator",
+    "code": "G-13",
+    "name": "Exact Age & Life Milestone Calculator",
+    "shortName": "Age Milestones",
+    "description": "Compute exact age (years/months/days), nominal age, days lived, zodiac & Stem-Branch year, and milestone dates like your 10,000th day and 1Bth second.",
+    "category": "time",
+    "keywords": [
+      "age calculator",
+      "life milestones",
+      "10000 days",
+      "billion seconds",
+      "birthday countdown",
+      "zodiac",
+      "exact age"
+    ],
+    "iconName": "calendar-clock",
+    "engineId": "age-milestone-calculator",
+    "relatedIds": [
+      "date-calculator",
+      "business-days-calculator",
+      "timestamp"
     ]
   }
 ]

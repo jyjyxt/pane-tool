@@ -1851,5 +1851,87 @@
       "截止日",
       "sla"
     ]
+  },
+  "svg-wave-divider": {
+    "name": "SVG 波浪与页面分区分割线生成器",
+    "shortName": "SVG 波浪分割",
+    "description": "可视化定制多层 SVG 波浪、山峰、弧线与斜切页面过渡分割线，支持渐变色、上下翻转及 SVG / CSS 背景 / React JSX 一键导出。",
+    "keywords": [
+      "svg波浪",
+      "分割线",
+      "section divider",
+      "波浪背景",
+      "svg生成",
+      "网页装饰"
+    ]
+  },
+  "base64-file-inspector": {
+    "name": "Base64 / Data URI 任意文件还原与类型嗅探",
+    "shortName": "Base64 还原文件",
+    "description": "粘贴 Base64 或 Data URI 自动识别 PNG/PDF/ZIP/SVG/WASM/JSON 真实文件类型，支持在线预览与原扩展名下载，也可将本地文件转 Data URI。",
+    "keywords": [
+      "base64转文件",
+      "data uri",
+      "base64转图片",
+      "base64转pdf",
+      "魔数识别",
+      "文件还原"
+    ]
+  },
+  "jsonl-ndjson-viewer": {
+    "name": "JSONL / NDJSON 日志流解析与筛选器",
+    "shortName": "JSONL 日志解析",
+    "description": "逐行容错解析结构化日志与大模型 JSONL 数据集，支持坏行定位、key=value 条件筛选、自动表格预览以及 JSON / CSV / JSONL 导出。",
+    "keywords": [
+      "jsonl",
+      "ndjson",
+      "日志解析",
+      "大模型语料",
+      "jsonl转csv",
+      "jsonl转json",
+      "日志筛选"
+    ]
+  },
+  "ipv6-subnet-calculator": {
+    "name": "IPv6 子网划分与 ULA 地址生成器",
+    "shortName": "IPv6 子网划分",
+    "description": "128 位 BigInt 精准计算 IPv6 CIDR 网段范围、RFC 5952 缩写/展开、ip6.arpa 反向域名、子网切分预览以及 RFC 4193 内网 ULA 前缀生成。",
+    "keywords": [
+      "ipv6",
+      "cidr",
+      "子网划分",
+      "ula",
+      "rfc 4193",
+      "rfc 5952",
+      "ip6.arpa",
+      "ipv6展开"
+    ]
+  },
+  "batch-find-replace": {
+    "name": "多规则批量查找替换引擎",
+    "shortName": "批量查找替换",
+    "description": "串联多条有序文本或正则 ($1) 替换规则流水线，支持单条启停、上下排序、实时命中统计与敏感信息脱敏预设。",
+    "keywords": [
+      "批量替换",
+      "查找替换",
+      "正则替换",
+      "多规则替换",
+      "文本清洗",
+      "日志脱敏"
+    ]
+  },
+  "age-milestone-calculator": {
+    "name": "精准周岁年龄、虚岁与人生第 N 天里程碑",
+    "shortName": "年龄与里程碑",
+    "description": "计算精确周岁（岁/月/天）、传统虚岁、累计天数与心跳、星座与干支生肖，并列出人生第 1 万天、第 10 亿秒等纪念日时间轴。",
+    "keywords": [
+      "年龄计算",
+      "周岁",
+      "虚岁",
+      "人生一万天",
+      "十亿秒",
+      "生日倒计时",
+      "生肖干支"
+    ]
   }
 }

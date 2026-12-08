@@ -47,6 +47,10 @@ function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof 
  */
 export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'aes-text-cipher': lazyEngine(() => import('./impl/AesTextCipherTool'), 'AesTextCipherTool'),
+  'age-milestone-calculator': lazyEngine(
+    () => import('./impl/AgeMilestoneTool'),
+    'AgeMilestoneTool',
+  ),
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
   'ascii-text-art': lazyEngine(() => import('./impl/AsciiTextArtTool'), 'AsciiTextArtTool'),
   'barcode-generator': lazyEngine(
@@ -58,6 +62,14 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'BaseEncodingsTool',
   ),
   base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
+  'base64-file-inspector': lazyEngine(
+    () => import('./impl/Base64FileInspectorTool'),
+    'Base64FileInspectorTool',
+  ),
+  'batch-find-replace': lazyEngine(
+    () => import('./impl/BatchFindReplaceTool'),
+    'BatchFindReplaceTool',
+  ),
   'bitwise-calculator': lazyEngine(
     () => import('./impl/BitwiseCalculatorTool'),
     'BitwiseCalculatorTool',
@@ -168,6 +180,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'InvisibleCharInspectorTool',
   ),
   'ipv4-subnet': lazyEngine(() => import('./impl/Ipv4SubnetTool'), 'Ipv4SubnetTool'),
+  'ipv6-subnet-calculator': lazyEngine(
+    () => import('./impl/Ipv6SubnetTool'),
+    'Ipv6SubnetTool',
+  ),
   'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
   'json-path-jq-playground': lazyEngine(
     () => import('./impl/JsonPathPlaygroundTool'),
@@ -183,6 +199,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'JsonToSqlInsertTool',
   ),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
+  'jsonl-ndjson-viewer': lazyEngine(() => import('./impl/JsonlViewerTool'), 'JsonlViewerTool'),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
   'jwt-signer-builder': lazyEngine(() => import('./impl/JwtSignerTool'), 'JwtSignerTool'),
   'list-set-operations': lazyEngine(
@@ -247,6 +264,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'string-escape-unescape': lazyEngine(
     () => import('./impl/StringEscapeTool'),
     'StringEscapeTool',
+  ),
+  'svg-wave-divider': lazyEngine(
+    () => import('./impl/SvgWaveDividerTool'),
+    'SvgWaveDividerTool',
   ),
   'tailwind-color-shades': lazyEngine(
     () => import('./impl/TailwindColorShadesTool'),
