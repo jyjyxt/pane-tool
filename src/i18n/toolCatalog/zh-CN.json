@@ -1590,5 +1590,96 @@
       "文本净化",
       "防欺骗"
     ]
+  },
+  "hex-dump-viewer": {
+    "name": "十六进制查看器与二进制转储 (Hex Dump)",
+    "shortName": "十六进制查看器",
+    "description": "本地解析文件、UTF-8、Hex 或 Base64 原始字节流，自动识别文件头魔数与信息熵，点击字节实时解码大小端整数/浮点并导出 xxd/C/JS/Rust/Python。",
+    "keywords": [
+      "十六进制",
+      "hex dump",
+      "二进制",
+      "xxd",
+      "魔数",
+      "字节解析",
+      "大小端",
+      "信息熵",
+      "文件头"
+    ]
+  },
+  "ulid-ksuid-snowflake": {
+    "name": "ULID / KSUID / Snowflake 分布式 ID 工坊",
+    "shortName": "分布式 ID 工坊",
+    "description": "批量生成与自动反解 ULID、KSUID 与 Twitter/Discord/自定义 Snowflake 雪花 ID，提取精确 UTC 时间戳并可视化拆解 64 位二进制位段。",
+    "keywords": [
+      "ulid",
+      "ksuid",
+      "snowflake",
+      "雪花算法",
+      "分布式id",
+      "有序id",
+      "时间戳解析",
+      "base32",
+      "base62"
+    ]
+  },
+  "json-semantic-diff-patch": {
+    "name": "JSON 语义对比与 RFC 6902 Patch 工具",
+    "shortName": "JSON 语义对比",
+    "description": "忽略对象键顺序与缩进噪音进行结构化 JSON 对比，按 JSON Pointer 展示增删改并生成 RFC 6902 / RFC 7396 Patch，支持本地测试应用补丁。",
+    "keywords": [
+      "json diff",
+      "json对比",
+      "语义对比",
+      "rfc 6902",
+      "json patch",
+      "merge patch",
+      "json pointer",
+      "结构差异"
+    ]
+  },
+  "nginx-caddy-config-gen": {
+    "name": "Nginx / Caddy 反向代理与 HTTPS 配置生成器",
+    "shortName": "Nginx & Caddy",
+    "description": "双栏生成生产级 Nginx .conf 与 Caddy v2 Caddyfile，覆盖反向代理、SPA 静态托管、负载均衡、301 跳转、HTTPS/HTTP3、WebSocket 与限流。",
+    "keywords": [
+      "nginx",
+      "caddy",
+      "caddyfile",
+      "反向代理",
+      "https",
+      "spa",
+      "负载均衡",
+      "websocket",
+      "配置生成"
+    ]
+  },
+  "html-to-markdown": {
+    "name": "HTML / 网页富文本转干净 Markdown",
+    "shortName": "HTML 转 MD",
+    "description": "支持直接粘贴网页/Notion/文档富文本或编辑 HTML 源码，本地无损转为保留 GFM 表格、嵌套列表、待办复选框与代码围栏的干净 Markdown。",
+    "keywords": [
+      "html转markdown",
+      "富文本转markdown",
+      "网页转md",
+      "gfm表格",
+      "剪贴板粘贴",
+      "markdown转换"
+    ]
+  },
+  "meeting-timezone-planner": {
+    "name": "跨国团队会议时区重叠规划器",
+    "shortName": "跨时区会议规划",
+    "description": "用 24 小时三色矩阵直观对比多城市办公与深夜时段，自动标出全员黄金重叠窗口，一键复制多时区会议邀请并导出标准 .ics 日历文件。",
+    "keywords": [
+      "跨时区",
+      "会议规划",
+      "时区重叠",
+      "世界时钟",
+      "黄金时段",
+      "ics",
+      "远程办公",
+      "排期"
+    ]
   }
 }

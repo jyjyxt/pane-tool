@@ -598,5 +598,35 @@
     "name": "Invisible & Zero-Width Char Inspector",
     "shortName": "Invisible Chars",
     "description": "Highlight and sanitize invisible zero-width characters, BOM, NBSP, Trojan Source BiDi overrides, control bytes, and Cyrillic/Greek homoglyphs."
+  },
+  "hex-dump-viewer": {
+    "name": "Hex Dump & Binary File Inspector",
+    "shortName": "Hex Dump",
+    "description": "Inspect UTF-8, hex, Base64, or binary files up to 64 KiB with magic-byte detection, entropy analysis, endian byte decoding, and xxd/C/JS/Rust/Python export."
+  },
+  "ulid-ksuid-snowflake": {
+    "name": "ULID, KSUID & Snowflake ID Tool",
+    "shortName": "ULID & Snowflake",
+    "description": "Generate and decode sortable ULID, KSUID, and 64-bit Snowflake IDs (Twitter, Discord, Instagram, custom epochs) with UTC timestamp extraction and bitfield view."
+  },
+  "json-semantic-diff-patch": {
+    "name": "JSON Semantic Diff & RFC 6902 Patch",
+    "shortName": "JSON Diff & Patch",
+    "description": "Compare two JSON documents ignoring key order, inspect JSON Pointer changes, generate RFC 6902 JSON Patch or RFC 7396 Merge Patch, and test applying patches."
+  },
+  "nginx-caddy-config-gen": {
+    "name": "Nginx & Caddy Config Generator",
+    "shortName": "Nginx & Caddy",
+    "description": "Generate production-ready Nginx server blocks and Caddy v2 Caddyfiles for reverse proxies, SPAs, load balancers, and redirects with HTTPS, HTTP/3, and WebSockets."
+  },
+  "html-to-markdown": {
+    "name": "HTML & Rich Text to Markdown",
+    "shortName": "HTML to MD",
+    "description": "Paste rich text from webpages or edit raw HTML to convert headings, nested lists, GFM tables, task checkboxes, and fenced code blocks into clean Markdown locally."
+  },
+  "meeting-timezone-planner": {
+    "name": "Global Meeting Timezone Planner",
+    "shortName": "Meeting Planner",
+    "description": "Find golden working-hour overlap windows across global IANA timezones on a color-coded 24-hour matrix, copy multi-city invites, and export .ics calendar files."
   }
 }

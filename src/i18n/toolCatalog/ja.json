@@ -1455,5 +1455,88 @@
       "bidi",
       "文字浄化"
     ]
+  },
+  "hex-dump-viewer": {
+    "name": "16進ダンプ・バイナリファイル解析 (Hex Dump)",
+    "shortName": "Hex ダンプ解析",
+    "description": "ファイルや UTF-8/Hex/Base64 のバイト列をローカル解析。マジックバイト判定・エントロピー計算・エンディアン別数値変換・xxd/C/JS/Rust/Python 出力に対応。",
+    "keywords": [
+      "hex dump",
+      "16進ダンプ",
+      "バイナリ解析",
+      "xxd",
+      "マジックバイト",
+      "エンディアン",
+      "エントロピー"
+    ]
+  },
+  "ulid-ksuid-snowflake": {
+    "name": "ULID / KSUID / Snowflake 分散 ID 生成・解析",
+    "shortName": "ULID・Snowflake",
+    "description": "辞書順ソート可能な ULID・KSUID・Snowflake ID（Twitter/Discord/カスタム）を一括生成・自動判別解析。UTC 時刻抽出と 64ビット構成表示に対応。",
+    "keywords": [
+      "ulid",
+      "ksuid",
+      "snowflake",
+      "分散id",
+      "タイムスタンプ解析",
+      "base32",
+      "base62"
+    ]
+  },
+  "json-semantic-diff-patch": {
+    "name": "JSON 構造差分＆RFC 6902 Patch 生成・適用",
+    "shortName": "JSON 構造差分",
+    "description": "キー順や整形差を無視して JSON の意味的な差分を JSON Pointer 単位で比較。RFC 6902 JSON Patch / RFC 7396 Merge Patch 生成と適用検証に対応。",
+    "keywords": [
+      "json diff",
+      "json比較",
+      "構造差分",
+      "rfc 6902",
+      "json patch",
+      "merge patch",
+      "json pointer"
+    ]
+  },
+  "nginx-caddy-config-gen": {
+    "name": "Nginx / Caddy リバースプロキシ設定ジェネレーター",
+    "shortName": "Nginx & Caddy",
+    "description": "リバースプロキシ・SPA 配信・ロードバランサー・301転送向けの Nginx .conf と Caddyfile を並列生成。HTTPS/HTTP3・WebSocket・セキュリティヘッダー対応。",
+    "keywords": [
+      "nginx",
+      "caddy",
+      "caddyfile",
+      "リバースプロキシ",
+      "https",
+      "spa",
+      "ロードバランサー",
+      "設定生成"
+    ]
+  },
+  "html-to-markdown": {
+    "name": "HTML・リッチテキスト→Markdown 変換",
+    "shortName": "HTML→MD変換",
+    "description": "Web ページや Notion からのリッチテキスト直貼り・HTML ソースから見出し・ネスト箇条書き・GFM テーブル・チェックボックス・コードブロックをクリーン変換。",
+    "keywords": [
+      "html markdown",
+      "リッチテキスト変換",
+      "gfmテーブル",
+      "markdown変換",
+      "クリップボード"
+    ]
+  },
+  "meeting-timezone-planner": {
+    "name": "グローバル会議タイムゾーン重複プランナー",
+    "shortName": "会議時差調整",
+    "description": "複数都市の24時間を業務・早朝夕方・深夜に色分けし全員の最適重複枠を自動検出。マルチタイムゾーン案内文のコピーと .ics カレンダー出力に対応。",
+    "keywords": [
+      "タイムゾーン",
+      "時差調整",
+      "会議調整",
+      "重複時間帯",
+      "世界時計",
+      "ics",
+      "リモートワーク"
+    ]
   }
 }

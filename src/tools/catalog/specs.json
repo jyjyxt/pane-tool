@@ -1793,6 +1793,33 @@
     ]
   },
   {
+    "id": "ulid-ksuid-snowflake",
+    "code": "B-11",
+    "name": "ULID, KSUID & Snowflake ID Tool",
+    "shortName": "ULID & Snowflake",
+    "description": "Generate and decode sortable ULID, KSUID, and 64-bit Snowflake IDs (Twitter, Discord, Instagram, custom epochs) with UTC timestamp extraction and bitfield view.",
+    "category": "crypto",
+    "keywords": [
+      "ulid",
+      "ksuid",
+      "snowflake",
+      "distributed id",
+      "sortable id",
+      "twitter snowflake",
+      "discord id",
+      "timestamp",
+      "base32",
+      "base62"
+    ],
+    "iconName": "fingerprint",
+    "engineId": "ulid-ksuid-snowflake",
+    "relatedIds": [
+      "uuid-generator",
+      "password-generator",
+      "timestamp"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -1972,6 +1999,32 @@
       "number-base",
       "base64",
       "base32-base58-base85"
+    ]
+  },
+  {
+    "id": "hex-dump-viewer",
+    "code": "C-09",
+    "name": "Hex Dump & Binary File Inspector",
+    "shortName": "Hex Dump",
+    "description": "Inspect UTF-8, hex, Base64, or binary files up to 64 KiB with magic-byte detection, entropy analysis, endian byte decoding, and xxd/C/JS/Rust/Python export.",
+    "category": "encoders",
+    "keywords": [
+      "hex dump",
+      "binary inspector",
+      "xxd",
+      "hex viewer",
+      "magic bytes",
+      "endian",
+      "entropy",
+      "byte array",
+      "file signature"
+    ],
+    "iconName": "binary",
+    "engineId": "hex-dump-viewer",
+    "relatedIds": [
+      "bitwise-calculator",
+      "base64",
+      "unicode-inspector"
     ]
   },
   {
@@ -2183,6 +2236,31 @@
     ]
   },
   {
+    "id": "json-semantic-diff-patch",
+    "code": "D-10",
+    "name": "JSON Semantic Diff & RFC 6902 Patch",
+    "shortName": "JSON Diff & Patch",
+    "description": "Compare two JSON documents ignoring key order, inspect JSON Pointer changes, generate RFC 6902 JSON Patch or RFC 7396 Merge Patch, and test applying patches.",
+    "category": "data",
+    "keywords": [
+      "json diff",
+      "semantic diff",
+      "rfc 6902",
+      "json patch",
+      "rfc 7396",
+      "merge patch",
+      "json pointer",
+      "compare json"
+    ],
+    "iconName": "file-diff",
+    "engineId": "json-semantic-diff-patch",
+    "relatedIds": [
+      "json-formatter",
+      "text-diff",
+      "json-path-jq-playground"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -2383,6 +2461,33 @@
       "http-status",
       "meta-og-tags-generator",
       "docker-run-to-compose"
+    ]
+  },
+  {
+    "id": "nginx-caddy-config-gen",
+    "code": "E-10",
+    "name": "Nginx & Caddy Config Generator",
+    "shortName": "Nginx & Caddy",
+    "description": "Generate production-ready Nginx server blocks and Caddy v2 Caddyfiles for reverse proxies, SPAs, load balancers, and redirects with HTTPS, HTTP/3, and WebSockets.",
+    "category": "web",
+    "keywords": [
+      "nginx",
+      "caddy",
+      "caddyfile",
+      "reverse proxy",
+      "https",
+      "ssl",
+      "http3",
+      "load balancer",
+      "spa",
+      "websocket"
+    ],
+    "iconName": "network",
+    "engineId": "nginx-caddy-config-gen",
+    "relatedIds": [
+      "csp-security-headers",
+      "docker-run-to-compose",
+      "http-status"
     ]
   },
   {
@@ -2590,6 +2695,30 @@
       "unicode-inspector",
       "text-line-tools",
       "regex-tester"
+    ]
+  },
+  {
+    "id": "html-to-markdown",
+    "code": "F-10",
+    "name": "HTML & Rich Text to Markdown",
+    "shortName": "HTML to MD",
+    "description": "Paste rich text from webpages or edit raw HTML to convert headings, nested lists, GFM tables, task checkboxes, and fenced code blocks into clean Markdown locally.",
+    "category": "text",
+    "keywords": [
+      "html to markdown",
+      "rich text",
+      "markdown converter",
+      "gfm table",
+      "webpage to md",
+      "clipboard html",
+      "turndown"
+    ],
+    "iconName": "file-text",
+    "engineId": "html-to-markdown",
+    "relatedIds": [
+      "markdown-live-editor",
+      "markdown-table-generator",
+      "html-entity-codec"
     ]
   },
   {
@@ -2818,5 +2947,30 @@
       "row": 4
     },
     "engineId": "time-duration"
+  },
+  {
+    "id": "meeting-timezone-planner",
+    "code": "G-11",
+    "name": "Global Meeting Timezone Planner",
+    "shortName": "Meeting Planner",
+    "description": "Find golden working-hour overlap windows across global IANA timezones on a color-coded 24-hour matrix, copy multi-city invites, and export .ics calendar files.",
+    "category": "time",
+    "keywords": [
+      "meeting planner",
+      "timezone overlap",
+      "world clock",
+      "iana",
+      "utc",
+      "remote team",
+      "ics",
+      "schedule"
+    ],
+    "iconName": "globe-2",
+    "engineId": "meeting-timezone-planner",
+    "relatedIds": [
+      "world-clock",
+      "timestamp",
+      "date-calculator"
+    ]
   }
 ]

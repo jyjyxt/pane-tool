@@ -82,8 +82,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'fullscreen-clock': lazyEngine(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool'),
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
   'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
+  'hex-dump-viewer': lazyEngine(() => import('./impl/HexDumpViewerTool'), 'HexDumpViewerTool'),
   'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
   'html-entity-codec': lazyEngine(() => import('./impl/HtmlEntityTool'), 'HtmlEntityTool'),
+  'html-to-markdown': lazyEngine(() => import('./impl/HtmlToMarkdownTool'), 'HtmlToMarkdownTool'),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
   'image-annotator': lazyEngine(() => import('./impl/ImageAnnotatorTool'), 'ImageAnnotatorTool'),
   'image-ascii': lazyEngine(() => import('./impl/ImageAsciiTool'), 'ImageAsciiTool'),
@@ -129,6 +131,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/JsonPathPlaygroundTool'),
     'JsonPathPlaygroundTool',
   ),
+  'json-semantic-diff-patch': lazyEngine(
+    () => import('./impl/JsonSemanticDiffTool'),
+    'JsonSemanticDiffTool',
+  ),
   'json-to-code-types': lazyEngine(() => import('./impl/JsonToCodeTool'), 'JsonToCodeTool'),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
@@ -146,11 +152,19 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/MarkdownTableTool'),
     'MarkdownTableTool',
   ),
+  'meeting-timezone-planner': lazyEngine(
+    () => import('./impl/MeetingTimezonePlannerTool'),
+    'MeetingTimezonePlannerTool',
+  ),
   'meta-og-tags-generator': lazyEngine(
     () => import('./impl/MetaOgGeneratorTool'),
     'MetaOgGeneratorTool',
   ),
   'mock-data-generator': lazyEngine(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool'),
+  'nginx-caddy-config-gen': lazyEngine(
+    () => import('./impl/NginxCaddyConfigTool'),
+    'NginxCaddyConfigTool',
+  ),
   'number-base': lazyEngine(() => import('./impl/NumberBaseTool'), 'NumberBaseTool'),
   'password-generator': lazyEngine(() => import('./impl/PasswordGenerator'), 'PasswordGenerator'),
   'password-strength-audit': lazyEngine(
@@ -191,6 +205,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'totp-2fa-generator': lazyEngine(
     () => import('./impl/TotpGeneratorTool'),
     'TotpGeneratorTool',
+  ),
+  'ulid-ksuid-snowflake': lazyEngine(
+    () => import('./impl/UlidKsuidSnowflakeTool'),
+    'UlidKsuidSnowflakeTool',
   ),
   'unicode-inspector': lazyEngine(
     () => import('./impl/UnicodeInspectorTool'),
