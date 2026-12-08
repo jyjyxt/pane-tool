@@ -538,5 +538,35 @@
     "name": "ASCII Text Art & Terminal Banner Studio",
     "shortName": "ASCII Art",
     "description": "Turn English, CJK, or Emoji text into 10 ASCII art styles (ANSI Shadow, Slant, 3D Voxel, Braille, Custom Stamp) with frames, 24-bit ANSI CLI code, SVG, PNG & animated GIF export."
+  },
+  "css-glassmorphism": {
+    "name": "Glassmorphism CSS Generator",
+    "shortName": "Glassmorphism",
+    "description": "Craft frosted glass surfaces with live backdrop blur, saturation, tint opacity, border rim, and cross-browser CSS & Tailwind export."
+  },
+  "jwt-signer-builder": {
+    "name": "JWT Builder & Signature Verifier",
+    "shortName": "JWT Signer",
+    "description": "Sign and verify JSON Web Tokens locally with HS256/384/512, RS256, and ES256 using Web Crypto API and PEM keypairs."
+  },
+  "base32-base58-base85": {
+    "name": "Base32, Base58 & Base85 Codec",
+    "shortName": "Base32/58/85",
+    "description": "Encode and decode RFC 4648 Base32, Crockford Base32, Bitcoin Base58/Base58Check, ASCII85, and ZeroMQ Z85 with Hex byte view."
+  },
+  "curl-to-code": {
+    "name": "cURL to Code Converter",
+    "shortName": "cURL to Code",
+    "description": "Convert cURL commands into clean JavaScript fetch, Axios, Python requests, Go net/http, PHP cURL, and Raw HTTP snippets."
+  },
+  "docker-run-to-compose": {
+    "name": "Docker Run ↔ Compose Converter",
+    "shortName": "Docker Compose",
+    "description": "Bidirectionally convert between docker run CLI commands and multi-service docker-compose.yml files locally."
+  },
+  "markdown-table-generator": {
+    "name": "Markdown Table Generator & Formatter",
+    "shortName": "MD Table",
+    "description": "Edit Markdown tables visually like a spreadsheet, paste from Excel/CSV/JSON, align columns with CJK width awareness, and export HTML/CSV/LaTeX."
   }
 }

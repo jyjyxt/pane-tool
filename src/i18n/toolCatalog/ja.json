@@ -1272,5 +1272,96 @@
       "絵文字アート",
       "点字"
     ]
+  },
+  "css-glassmorphism": {
+    "name": "グラスモーフィズム CSS 生成ツール",
+    "shortName": "グラス CSS",
+    "description": "backdrop-filter のぼかし・透過度・彩度・光沢枠線を複数背景でライブ確認し、標準 CSS と Tailwind クラスを生成します。",
+    "keywords": [
+      "グラスモーフィズム",
+      "すりガラス",
+      "backdrop-filter",
+      "css",
+      "tailwind",
+      "ぼかし",
+      "uiデザイン"
+    ]
+  },
+  "jwt-signer-builder": {
+    "name": "JWT 発行・HS/RS/ES 署名検証ツール",
+    "shortName": "JWT 署名発行",
+    "description": "Web Crypto API で HS256/384/512・RS256・ES256 の JWT 発行と署名検証を完全ローカル実行。PEM 鍵ペア生成にも対応。",
+    "keywords": [
+      "jwt",
+      "署名",
+      "検証",
+      "発行",
+      "hs256",
+      "rs256",
+      "es256",
+      "トークン",
+      "認証"
+    ]
+  },
+  "base32-base58-base85": {
+    "name": "Base32 / Base58 / Base85 (Z85) エンコーダー",
+    "shortName": "Base32/58/85",
+    "description": "RFC 4648 Base32・Crockford・Bitcoin Base58 / Base58Check・ASCII85・ZeroMQ Z85 の相互変換と一括比較に対応。",
+    "keywords": [
+      "base32",
+      "base58",
+      "base58check",
+      "base85",
+      "ascii85",
+      "z85",
+      "エンコード",
+      "デコード"
+    ]
+  },
+  "curl-to-code": {
+    "name": "cURL → Fetch / Axios / Python / Go / PHP 変換",
+    "shortName": "cURL コード変換",
+    "description": "DevTools 等からコピーした cURL コマンドを JS fetch・Axios・Python requests・Go・PHP cURL に変換し、ヘッダーやクエリも解析します。",
+    "keywords": [
+      "curl",
+      "fetch",
+      "axios",
+      "python",
+      "requests",
+      "go",
+      "php",
+      "http",
+      "api",
+      "コード変換"
+    ]
+  },
+  "docker-run-to-compose": {
+    "name": "Docker Run ↔ Docker Compose 双方向変換",
+    "shortName": "Docker 変換",
+    "description": "docker run コマンドと docker-compose.yml をブラウザ内で双方向変換。ポート・ボリューム・環境変数・複数サービスに対応。",
+    "keywords": [
+      "docker",
+      "docker run",
+      "docker-compose",
+      "compose",
+      "コンテナ",
+      "yaml",
+      "devops"
+    ]
+  },
+  "markdown-table-generator": {
+    "name": "Markdown テーブル生成・整形ツール",
+    "shortName": "MD テーブル",
+    "description": "表計算ソフト感覚で Markdown テーブルを編集。Excel/CSV/JSON 貼り付け取込、全角幅対応の整形、HTML/CSV/LaTeX 出力に対応。",
+    "keywords": [
+      "markdown",
+      "テーブル",
+      "表作成",
+      "整形",
+      "excel",
+      "csv",
+      "latex",
+      "html"
+    ]
   }
 }

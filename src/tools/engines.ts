@@ -36,6 +36,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BarcodeGeneratorTool'),
     'BarcodeGeneratorTool',
   ),
+  'base32-base58-base85': lazyEngine(
+    () => import('./impl/BaseEncodingsTool'),
+    'BaseEncodingsTool',
+  ),
   base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
   'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
@@ -49,9 +53,18 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
   'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
   'css-box-shadow': lazyEngine(() => import('./impl/CssBoxShadowTool'), 'CssBoxShadowTool'),
+  'css-glassmorphism': lazyEngine(
+    () => import('./impl/CssGlassmorphismTool'),
+    'CssGlassmorphismTool',
+  ),
   'css-gradient-generator': lazyEngine(() => import('./impl/CssGradientTool'), 'CssGradientTool'),
+  'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
+  'docker-run-to-compose': lazyEngine(
+    () => import('./impl/DockerComposeTool'),
+    'DockerComposeTool',
+  ),
   'env-ini-converter': lazyEngine(() => import('./impl/EnvIniTool'), 'EnvIniTool'),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
   'formula-calculator': lazyEngine(
@@ -103,6 +116,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'json-to-code-types': lazyEngine(() => import('./impl/JsonToCodeTool'), 'JsonToCodeTool'),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
+  'jwt-signer-builder': lazyEngine(() => import('./impl/JwtSignerTool'), 'JwtSignerTool'),
   'list-set-operations': lazyEngine(
     () => import('./impl/ListSetOperationsTool'),
     'ListSetOperationsTool',
@@ -111,6 +125,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'markdown-live-editor': lazyEngine(
     () => import('./impl/MarkdownEditorTool'),
     'MarkdownEditorTool',
+  ),
+  'markdown-table-generator': lazyEngine(
+    () => import('./impl/MarkdownTableTool'),
+    'MarkdownTableTool',
   ),
   'meta-og-tags-generator': lazyEngine(
     () => import('./impl/MetaOgGeneratorTool'),

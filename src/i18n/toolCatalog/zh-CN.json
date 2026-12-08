@@ -1397,5 +1397,100 @@
       "emoji拼字",
       "盲文"
     ]
+  },
+  "css-glassmorphism": {
+    "name": "毛玻璃拟态 CSS 生成器 (Glassmorphism)",
+    "shortName": "毛玻璃 CSS",
+    "description": "实时预览 backdrop-filter 模糊度、透明度、饱和度与高光描边，支持多背景对比验证并输出跨浏览器 CSS 与 Tailwind 代码。",
+    "keywords": [
+      "毛玻璃",
+      "glassmorphism",
+      "磨砂玻璃",
+      "backdrop-filter",
+      "css生成器",
+      "拟态",
+      "透明卡片",
+      "tailwind"
+    ]
+  },
+  "jwt-signer-builder": {
+    "name": "JWT 签发器与 HS/RS/ES 签名验证",
+    "shortName": "JWT 签发验签",
+    "description": "基于 Web Crypto 本地构建并签发 JWT，支持 HS256/384/512、RS256、ES256 密钥生成与签名校验，密钥绝不上传。",
+    "keywords": [
+      "jwt",
+      "签发",
+      "签名验证",
+      "hs256",
+      "rs256",
+      "es256",
+      "令牌",
+      "pem",
+      "鉴权"
+    ]
+  },
+  "base32-base58-base85": {
+    "name": "Base32 / Base58 / Base85 (Z85) 编解码器",
+    "shortName": "Base32/58/85",
+    "description": "支持 RFC 4648 Base32、Crockford Base32、比特币 Base58/Base58Check（双重 SHA-256）、ASCII85 与 Z85 编解码及多格式对照。",
+    "keywords": [
+      "base32",
+      "base58",
+      "base58check",
+      "base85",
+      "ascii85",
+      "z85",
+      "crockford",
+      "编解码",
+      "比特币地址"
+    ]
+  },
+  "curl-to-code": {
+    "name": "cURL 转 Fetch / Axios / Python / Go / PHP",
+    "shortName": "cURL 转代码",
+    "description": "粘贴 DevTools 复制的 cURL 命令，一键生成干净的 JS fetch、Axios、Python requests、Go net/http、PHP cURL 代码并剖析请求结构。",
+    "keywords": [
+      "curl",
+      "fetch",
+      "axios",
+      "python",
+      "requests",
+      "go",
+      "php",
+      "接口调试",
+      "http请求",
+      "代码转换"
+    ]
+  },
+  "docker-run-to-compose": {
+    "name": "Docker Run ↔ Docker Compose 双向转换器",
+    "shortName": "Docker 互转",
+    "description": "在冗长的 docker run 命令行与结构清晰的 docker-compose.yml 之间双向互转，支持端口、卷、环境变量、网络与资源限制。",
+    "keywords": [
+      "docker",
+      "docker run",
+      "docker-compose",
+      "compose",
+      "容器",
+      "yaml",
+      "运维",
+      "devops"
+    ]
+  },
+  "markdown-table-generator": {
+    "name": "Markdown 表格可视化生成器与美化器",
+    "shortName": "MD 表格生成",
+    "description": "像电子表格一样增删行列、粘贴 Excel/CSV/JSON 一键导入，按中日文双宽字符精准对齐 Markdown 表格并导出 HTML/CSV/LaTeX。",
+    "keywords": [
+      "markdown",
+      "表格",
+      "table",
+      "美化",
+      "对齐",
+      "excel转markdown",
+      "csv",
+      "latex",
+      "排版"
+    ]
   }
 }
