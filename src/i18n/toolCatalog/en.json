@@ -568,5 +568,35 @@
     "name": "Markdown Table Generator & Formatter",
     "shortName": "MD Table",
     "description": "Edit Markdown tables visually like a spreadsheet, paste from Excel/CSV/JSON, align columns with CJK width awareness, and export HTML/CSV/LaTeX."
+  },
+  "tailwind-color-shades": {
+    "name": "Tailwind CSS Color Scale Generator",
+    "shortName": "Tailwind Shades",
+    "description": "Generate perceptually uniform 50–950 Tailwind color scales in OKLCH with WCAG contrast ratios, live UI preview, and v4/v3/CSS/SVG export."
+  },
+  "rsa-ecdsa-keygen": {
+    "name": "RSA / ECDSA / Ed25519 Keypair & Signer",
+    "shortName": "Keypair & Signer",
+    "description": "Generate RSA, ECDSA, and Ed25519 keypairs locally in PEM/JWK with SHA-256 fingerprints, message signing, verification, and RSA-OAEP crypto."
+  },
+  "bitwise-calculator": {
+    "name": "Bitwise & Two's Complement Calculator",
+    "shortName": "Bitwise Calc",
+    "description": "Interactive 8/16/32/64-bit clickable bit board for AND, OR, XOR, NOT, shifts, rotates, two's complement, popcount, and CLZ/CTZ."
+  },
+  "json-path-jq-playground": {
+    "name": "JSONPath & Filter Query Playground",
+    "shortName": "JSONPath Query",
+    "description": "Query and extract nested JSON fields locally with JSONPath wildcards, slices, recursive descent, filter predicates, and JSON/CSV/JSONL export."
+  },
+  "csp-security-headers": {
+    "name": "CSP & HTTP Security Headers Builder",
+    "shortName": "CSP Headers",
+    "description": "Build, import, and security-audit Content-Security-Policy and HSTS/COOP/Referrer headers with Nginx, Caddy, Apache, Vercel, and Netlify export."
+  },
+  "invisible-char-inspector": {
+    "name": "Invisible & Zero-Width Char Inspector",
+    "shortName": "Invisible Chars",
+    "description": "Highlight and sanitize invisible zero-width characters, BOM, NBSP, Trojan Source BiDi overrides, control bytes, and Cyrillic/Greek homoglyphs."
   }
 }

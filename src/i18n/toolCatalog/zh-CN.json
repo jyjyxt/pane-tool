@@ -1492,5 +1492,103 @@
       "latex",
       "排版"
     ]
+  },
+  "tailwind-color-shades": {
+    "name": "Tailwind 色阶生成器 (50–950 OKLCH)",
+    "shortName": "Tailwind 色阶",
+    "description": "输入任意品牌主色，基于 OKLCH 感知均匀亮度生成 50–950 完整 11 级色阶、WCAG 对比度及 Tailwind v4/v3/CSS/SVG 导出。",
+    "keywords": [
+      "tailwind",
+      "色阶",
+      "配色",
+      "50-950",
+      "oklch",
+      "设计系统",
+      "对比度",
+      "css变量",
+      "色板"
+    ]
+  },
+  "rsa-ecdsa-keygen": {
+    "name": "RSA / ECDSA / Ed25519 密钥对与签名工具",
+    "shortName": "非对称密钥签名",
+    "description": "本地调用 Web Crypto 生成 RSA/ECDSA/Ed25519 公私钥 PEM/JWK 与指纹，支持消息数字签名验签及 RSA-OAEP 加解密测试。",
+    "keywords": [
+      "rsa",
+      "ecdsa",
+      "ed25519",
+      "公私钥",
+      "密钥对",
+      "pem",
+      "jwk",
+      "数字签名",
+      "验签",
+      "非对称加密"
+    ]
+  },
+  "bitwise-calculator": {
+    "name": "程序员位运算与补码计算器 (8/16/32/64 位)",
+    "shortName": "位运算计算器",
+    "description": "可视化 8/16/32/64 位可点击二进制位板，支持 AND/OR/XOR/NOT/移位/循环移位以及原码/反码/补码与 Popcount 实时分析。",
+    "keywords": [
+      "位运算",
+      "二进制",
+      "补码",
+      "反码",
+      "移位",
+      "掩码",
+      "64位",
+      "bitwise",
+      "xor",
+      "popcount"
+    ]
+  },
+  "json-path-jq-playground": {
+    "name": "JSONPath 数据查询与条件过滤提取器",
+    "shortName": "JSONPath 查询",
+    "description": "本地编写 JSONPath 表达式提取深层嵌套 JSON 字段，支持通配符、递归扫描、切片与正则过滤，结果可导出 JSON/JSONL/CSV。",
+    "keywords": [
+      "jsonpath",
+      "jq",
+      "json查询",
+      "数据提取",
+      "过滤",
+      "切片",
+      "jsonl",
+      "csv",
+      "嵌套解析"
+    ]
+  },
+  "csp-security-headers": {
+    "name": "CSP 与 HTTP 安全响应头生成器与审计",
+    "shortName": "CSP 安全头",
+    "description": "可视化配置与审计 Content-Security-Policy 及 HSTS/COOP/Referrer 安全头，一键导出 Nginx/Caddy/Apache/Vercel/Netlify 配置。",
+    "keywords": [
+      "csp",
+      "安全头",
+      "hsts",
+      "xss防护",
+      "http响应头",
+      "nginx",
+      "caddy",
+      "vercel",
+      "安全审计"
+    ]
+  },
+  "invisible-char-inspector": {
+    "name": "隐藏字符、零宽空格与同形字检测清除器",
+    "shortName": "隐藏字符检测",
+    "description": "透视高亮并一键清除零宽字符 (ZWSP/BOM)、异常空格 (NBSP)、Trojan Source 双向控制符与西里尔/希腊同形混淆字符。",
+    "keywords": [
+      "隐藏字符",
+      "零宽空格",
+      "zwsp",
+      "bom",
+      "nbsp",
+      "同形字",
+      "bidi",
+      "文本净化",
+      "防欺骗"
+    ]
   }
 }

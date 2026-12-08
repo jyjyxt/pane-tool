@@ -1541,6 +1541,32 @@
     ]
   },
   {
+    "id": "tailwind-color-shades",
+    "code": "H-12",
+    "name": "Tailwind CSS Color Scale Generator",
+    "shortName": "Tailwind Shades",
+    "description": "Generate perceptually uniform 50–950 Tailwind color scales in OKLCH with WCAG contrast ratios, live UI preview, and v4/v3/CSS/SVG export.",
+    "category": "generators",
+    "keywords": [
+      "tailwind",
+      "color scale",
+      "shades",
+      "50-950",
+      "oklch",
+      "palette",
+      "wcag",
+      "design tokens",
+      "css variables"
+    ],
+    "iconName": "swatch-book",
+    "engineId": "tailwind-color-shades",
+    "relatedIds": [
+      "color-converter",
+      "random-palette",
+      "css-glassmorphism"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -1739,6 +1765,34 @@
     ]
   },
   {
+    "id": "rsa-ecdsa-keygen",
+    "code": "B-10",
+    "name": "RSA / ECDSA / Ed25519 Keypair & Signer",
+    "shortName": "Keypair & Signer",
+    "description": "Generate RSA, ECDSA, and Ed25519 keypairs locally in PEM/JWK with SHA-256 fingerprints, message signing, verification, and RSA-OAEP crypto.",
+    "category": "crypto",
+    "keywords": [
+      "rsa",
+      "ecdsa",
+      "ed25519",
+      "keypair",
+      "keygen",
+      "pem",
+      "jwk",
+      "sign",
+      "verify",
+      "oaep",
+      "web crypto"
+    ],
+    "iconName": "key-round",
+    "engineId": "rsa-ecdsa-keygen",
+    "relatedIds": [
+      "jwt-signer-builder",
+      "hmac-generator",
+      "aes-text-cipher"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -1890,6 +1944,34 @@
       "base64",
       "number-base",
       "unicode-inspector"
+    ]
+  },
+  {
+    "id": "bitwise-calculator",
+    "code": "C-08",
+    "name": "Bitwise & Two's Complement Calculator",
+    "shortName": "Bitwise Calc",
+    "description": "Interactive 8/16/32/64-bit clickable bit board for AND, OR, XOR, NOT, shifts, rotates, two's complement, popcount, and CLZ/CTZ.",
+    "category": "encoders",
+    "keywords": [
+      "bitwise",
+      "binary",
+      "twos complement",
+      "and",
+      "or",
+      "xor",
+      "shift",
+      "rotate",
+      "bitmask",
+      "64-bit",
+      "popcount"
+    ],
+    "iconName": "binary",
+    "engineId": "bitwise-calculator",
+    "relatedIds": [
+      "number-base",
+      "base64",
+      "base32-base58-base85"
     ]
   },
   {
@@ -2074,6 +2156,33 @@
     ]
   },
   {
+    "id": "json-path-jq-playground",
+    "code": "D-09",
+    "name": "JSONPath & Filter Query Playground",
+    "shortName": "JSONPath Query",
+    "description": "Query and extract nested JSON fields locally with JSONPath wildcards, slices, recursive descent, filter predicates, and JSON/CSV/JSONL export.",
+    "category": "data",
+    "keywords": [
+      "jsonpath",
+      "jq",
+      "json",
+      "query",
+      "filter",
+      "extract",
+      "slice",
+      "path",
+      "jsonl",
+      "csv"
+    ],
+    "iconName": "braces",
+    "engineId": "json-path-jq-playground",
+    "relatedIds": [
+      "json-formatter",
+      "json-yaml-csv",
+      "json-to-code-types"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -2247,6 +2356,33 @@
       "env-ini-converter",
       "chmod-calculator",
       "cron-explainer"
+    ]
+  },
+  {
+    "id": "csp-security-headers",
+    "code": "E-09",
+    "name": "CSP & HTTP Security Headers Builder",
+    "shortName": "CSP Headers",
+    "description": "Build, import, and security-audit Content-Security-Policy and HSTS/COOP/Referrer headers with Nginx, Caddy, Apache, Vercel, and Netlify export.",
+    "category": "web",
+    "keywords": [
+      "csp",
+      "content-security-policy",
+      "hsts",
+      "security headers",
+      "xss",
+      "nginx",
+      "caddy",
+      "vercel",
+      "netlify",
+      "http"
+    ],
+    "iconName": "shield-alert",
+    "engineId": "csp-security-headers",
+    "relatedIds": [
+      "http-status",
+      "meta-og-tags-generator",
+      "docker-run-to-compose"
     ]
   },
   {
@@ -2427,6 +2563,33 @@
       "markdown-live-editor",
       "json-yaml-csv",
       "text-line-tools"
+    ]
+  },
+  {
+    "id": "invisible-char-inspector",
+    "code": "F-09",
+    "name": "Invisible & Zero-Width Char Inspector",
+    "shortName": "Invisible Chars",
+    "description": "Highlight and sanitize invisible zero-width characters, BOM, NBSP, Trojan Source BiDi overrides, control bytes, and Cyrillic/Greek homoglyphs.",
+    "category": "text",
+    "keywords": [
+      "invisible",
+      "zero-width",
+      "zwsp",
+      "bom",
+      "nbsp",
+      "bidi",
+      "trojan source",
+      "homoglyph",
+      "unicode",
+      "sanitize"
+    ],
+    "iconName": "eye",
+    "engineId": "invisible-char-inspector",
+    "relatedIds": [
+      "unicode-inspector",
+      "text-line-tools",
+      "regex-tester"
     ]
   },
   {

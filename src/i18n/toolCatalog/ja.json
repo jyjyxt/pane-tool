@@ -1363,5 +1363,97 @@
       "latex",
       "html"
     ]
+  },
+  "tailwind-color-shades": {
+    "name": "Tailwind カラースケール生成 (50–950 OKLCH)",
+    "shortName": "Tailwind 色階",
+    "description": "ブランドカラーから OKLCH で 50–950 の 11 段階スケールを生成。WCAG コントラスト検証、UI プレビュー、v4/v3/CSS/SVG 出力対応。",
+    "keywords": [
+      "tailwind",
+      "カラースケール",
+      "配色",
+      "50-950",
+      "oklch",
+      "wcag",
+      "コントラスト",
+      "css変数"
+    ]
+  },
+  "rsa-ecdsa-keygen": {
+    "name": "RSA / ECDSA / Ed25519 鍵ペア生成・署名",
+    "shortName": "公開鍵・署名",
+    "description": "Web Crypto API で RSA/ECDSA/Ed25519 鍵ペアをローカル生成。PEM/JWK 出力、SHA-256 指紋、署名検証・RSA-OAEP 暗号化に対応。",
+    "keywords": [
+      "rsa",
+      "ecdsa",
+      "ed25519",
+      "鍵ペア",
+      "公開鍵",
+      "秘密鍵",
+      "pem",
+      "jwk",
+      "署名",
+      "検証"
+    ]
+  },
+  "bitwise-calculator": {
+    "name": "プログラマ向けビット演算・2の補数計算機",
+    "shortName": "ビット演算",
+    "description": "8/16/32/64 ビット対応のクリック可能なビットボード。AND/OR/XOR/NOT/シフト/ローテートと 1・2 の補数、Popcount を即座に解析。",
+    "keywords": [
+      "ビット演算",
+      "2進数",
+      "2の補数",
+      "ビットマスク",
+      "シフト",
+      "64bit",
+      "bitwise",
+      "xor"
+    ]
+  },
+  "json-path-jq-playground": {
+    "name": "JSONPath 検索 & フィルタ抽出プレイグラウンド",
+    "shortName": "JSONPath 検索",
+    "description": "JSONPath 式でネストされた JSON をローカル検索・抽出。ワイルドカード、再帰検索、スライス、正規表現フィルタと JSON/CSV 出力に対応。",
+    "keywords": [
+      "jsonpath",
+      "jq",
+      "json検索",
+      "抽出",
+      "フィルタ",
+      "スライス",
+      "jsonl",
+      "csv"
+    ]
+  },
+  "csp-security-headers": {
+    "name": "CSP & HTTP セキュリティヘッダ生成・監査",
+    "shortName": "CSP ヘッダ",
+    "description": "Content-Security-Policy と HSTS/COOP/Referrer ヘッダを視覚的に設計・監査。Nginx・Caddy・Apache・Vercel・Netlify 設定を出力。",
+    "keywords": [
+      "csp",
+      "セキュリティヘッダ",
+      "hsts",
+      "xss対策",
+      "nginx",
+      "caddy",
+      "vercel",
+      "監査"
+    ]
+  },
+  "invisible-char-inspector": {
+    "name": "不可視文字・ゼロ幅スペース・ホモグリフ検査",
+    "shortName": "不可視文字検査",
+    "description": "ゼロ幅文字 (ZWSP/BOM)・NBSP・全角空白・BiDi 制御文字 (Trojan Source)・キリル/ギリシャ類似文字を可視化し一括クレンジング。",
+    "keywords": [
+      "不可視文字",
+      "ゼロ幅スペース",
+      "zwsp",
+      "bom",
+      "nbsp",
+      "ホモグリフ",
+      "bidi",
+      "文字浄化"
+    ]
   }
 }

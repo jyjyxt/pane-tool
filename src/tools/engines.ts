@@ -41,6 +41,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'BaseEncodingsTool',
   ),
   base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
+  'bitwise-calculator': lazyEngine(
+    () => import('./impl/BitwiseCalculatorTool'),
+    'BitwiseCalculatorTool',
+  ),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
   'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
   'chinese-rmb-uppercase': lazyEngine(
@@ -52,6 +56,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
   'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
+  'csp-security-headers': lazyEngine(
+    () => import('./impl/CspSecurityHeadersTool'),
+    'CspSecurityHeadersTool',
+  ),
   'css-box-shadow': lazyEngine(() => import('./impl/CssBoxShadowTool'), 'CssBoxShadowTool'),
   'css-glassmorphism': lazyEngine(
     () => import('./impl/CssGlassmorphismTool'),
@@ -111,8 +119,16 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'image-upscaler': lazyEngine(() => import('./impl/ImageUpscalerTool'), 'ImageUpscalerTool'),
   'image-watermark': lazyEngine(() => import('./impl/ImageWatermarkTool'), 'ImageWatermarkTool'),
   'interval-timer': lazyEngine(() => import('./impl/IntervalTimerTool'), 'IntervalTimerTool'),
+  'invisible-char-inspector': lazyEngine(
+    () => import('./impl/InvisibleCharInspectorTool'),
+    'InvisibleCharInspectorTool',
+  ),
   'ipv4-subnet': lazyEngine(() => import('./impl/Ipv4SubnetTool'), 'Ipv4SubnetTool'),
   'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
+  'json-path-jq-playground': lazyEngine(
+    () => import('./impl/JsonPathPlaygroundTool'),
+    'JsonPathPlaygroundTool',
+  ),
   'json-to-code-types': lazyEngine(() => import('./impl/JsonToCodeTool'), 'JsonToCodeTool'),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
@@ -149,6 +165,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'random-picker': lazyEngine(() => import('./impl/RandomPickerTool'), 'RandomPickerTool'),
   'random-word-emoji': lazyEngine(() => import('./impl/RandomWordEmojiTool'), 'RandomWordEmojiTool'),
   'regex-tester': lazyEngine(() => import('./impl/RegexTester'), 'RegexTester'),
+  'rsa-ecdsa-keygen': lazyEngine(
+    () => import('./impl/RsaEcdsaKeygenTool'),
+    'RsaEcdsaKeygenTool',
+  ),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
   'sql-formatter-dialect': lazyEngine(
@@ -159,6 +179,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'string-escape-unescape': lazyEngine(
     () => import('./impl/StringEscapeTool'),
     'StringEscapeTool',
+  ),
+  'tailwind-color-shades': lazyEngine(
+    () => import('./impl/TailwindColorShadesTool'),
+    'TailwindColorShadesTool',
   ),
   'team-shuffler': lazyEngine(() => import('./impl/TeamShufflerTool'), 'TeamShufflerTool'),
   'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
