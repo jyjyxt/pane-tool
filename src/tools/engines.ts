@@ -4,21 +4,38 @@ import type { ToolEngineComponent } from './types'
 
 interface LazyEngineEntry {
   component: ToolEngineComponent
-  preload: () => Promise<unknown>
+  resolved?: ToolEngineComponent
+  preload: () => Promise<ToolEngineComponent>
 }
 
 function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof TModule>(
   loader: () => Promise<TModule>,
   exportName: TKey,
 ): LazyEngineEntry {
-  const load = () => importWithRetry(loader)
-  return {
-    preload: load,
+  let inflight: Promise<ToolEngineComponent> | undefined
+  const entry: LazyEngineEntry = {
+    preload: () => {
+      if (entry.resolved) return Promise.resolve(entry.resolved)
+      if (!inflight) {
+        inflight = importWithRetry(loader)
+          .then((mod) => {
+            const comp = mod[exportName] as ToolEngineComponent
+            entry.resolved = comp
+            return comp
+          })
+          .catch((error) => {
+            inflight = undefined
+            throw error
+          })
+      }
+      return inflight
+    },
     component: lazy(async () => {
-      const mod = await load()
-      return { default: mod[exportName] as ToolEngineComponent }
+      const comp = await entry.preload()
+      return { default: comp }
     }),
   }
+  return entry
 }
 
 /**
@@ -244,13 +261,28 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
 }
 
 export function resolveToolEngine(engineId: string): ToolEngineComponent | undefined {
-  return ENGINE_REGISTRY[engineId]?.component
+  const entry = ENGINE_REGISTRY[engineId]
+  if (!entry) return undefined
+  // On the server, return the preloaded component directly so cold-start SSR renders
+  // synchronously without emitting a Suspense fallback or streaming $RC swap script.
+  // On the client, keep returning the stable React.lazy wrapper so element type never
+  // flips mid-lifecycle and causes an unmount/remount.
+  if (typeof window === 'undefined' && entry.resolved) {
+    return entry.resolved
+  }
+  return entry.component
+}
+
+export async function preloadToolEngineAsync(engineId: string): Promise<void> {
+  const entry = ENGINE_REGISTRY[engineId]
+  if (!entry) return
+  try {
+    await entry.preload()
+  } catch {
+    // Ignore transient preload errors; Suspense / chunkRecovery handles real navigations.
+  }
 }
 
 export function preloadToolEngine(engineId: string): void {
-  const entry = ENGINE_REGISTRY[engineId]
-  if (!entry) return
-  void entry.preload().catch(() => {
-    // Ignore transient preload errors; Suspense / chunkRecovery handles real navigations.
-  })
+  void preloadToolEngineAsync(engineId)
 }
