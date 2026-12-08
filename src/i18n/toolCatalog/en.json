@@ -628,5 +628,35 @@
     "name": "Global Meeting Timezone Planner",
     "shortName": "Meeting Planner",
     "description": "Find golden working-hour overlap windows across global IANA timezones on a color-coded 24-hour matrix, copy multi-city invites, and export .ics calendar files."
+  },
+  "css-cubic-bezier": {
+    "name": "CSS Cubic-Bezier & Easing Lab",
+    "shortName": "Cubic-Bezier",
+    "description": "Drag P1/P2 handles on an interactive SVG curve canvas with spring overshoot, race live motion tracks, and export CSS, Tailwind, and Web Animations code."
+  },
+  "passphrase-diceware": {
+    "name": "Diceware EFF Passphrase Generator",
+    "shortName": "Diceware Phrase",
+    "description": "Generate high-entropy memorable passphrases with Web Crypto rejection sampling, custom separators, casing rules, entropy bits, and crack-time estimates."
+  },
+  "gzip-deflate-brotli-codec": {
+    "name": "Gzip & Deflate Stream Compressor",
+    "shortName": "Gzip / Deflate",
+    "description": "Compress and decompress UTF-8 text with native browser Gzip, Deflate (zlib), and Deflate-Raw streams in Base64, Base64URL, or Hex with ratio telemetry."
+  },
+  "toml-converter": {
+    "name": "TOML ↔ JSON & YAML Converter",
+    "shortName": "TOML Converter",
+    "description": "Convert Cargo.toml, pyproject.toml, and config files bidirectionally between TOML, JSON, and YAML with tables, arrays of tables, and live validation."
+  },
+  "gitignore-generator": {
+    "name": ".gitignore Multi-Stack Generator",
+    "shortName": ".gitignore Gen",
+    "description": "Combine curated .gitignore templates across 22+ OS, IDE, language, and framework stacks with smart deduplication, custom rules, and file download."
+  },
+  "email-phone-url-extractor": {
+    "name": "Email, URL, IP & Phone Extractor",
+    "shortName": "Entity Extractor",
+    "description": "Bulk extract emails, URLs, IPv4 addresses, phone numbers, domains, hex colors, and hashtags from logs or messy text with deduplication and CSV/JSON export."
   }
 }

@@ -1538,5 +1538,85 @@
       "ics",
       "リモートワーク"
     ]
+  },
+  "css-cubic-bezier": {
+    "name": "CSS Cubic-Bezier イージング編集ラボ",
+    "shortName": "Cubic-Bezier",
+    "description": "SVG キャンバスで P1/P2 ハンドルを直感ドラッグ（跳ね返り対応）。移動・拡大・回転の比較プレビューと CSS / Tailwind / Web Animations 出力に対応。",
+    "keywords": [
+      "cubic-bezier",
+      "イージング",
+      "ベジェ曲線",
+      "cssアニメーション",
+      "transition",
+      "スプリング"
+    ]
+  },
+  "passphrase-diceware": {
+    "name": "Diceware 高エントロピー・パスフレーズ生成",
+    "shortName": "パスフレーズ生成",
+    "description": "Web Crypto 棄却サンプリングで覚えやすく安全な英単語パスフレーズをローカル生成。区切り文字・大文字設定・エントロピー・推定解読時間を即時算出。",
+    "keywords": [
+      "diceware",
+      "パスフレーズ",
+      "パスワード生成",
+      "エントロピー",
+      "セキュリティ"
+    ]
+  },
+  "gzip-deflate-brotli-codec": {
+    "name": "Gzip / Deflate ストリーム圧縮・展開ツール",
+    "shortName": "Gzip / Deflate",
+    "description": "ブラウザ標準の CompressionStream で Gzip・Deflate・Deflate-Raw の圧縮/展開を実行。Base64 / Base64URL / Hex 出力と圧縮率計測に対応。",
+    "keywords": [
+      "gzip",
+      "deflate",
+      "zlib",
+      "圧縮",
+      "展開",
+      "base64",
+      "saml"
+    ]
+  },
+  "toml-converter": {
+    "name": "TOML ↔ JSON / YAML 設定ファイル変換",
+    "shortName": "TOML 変換",
+    "description": "Cargo.toml や pyproject.toml などの TOML を JSON・YAML と双方向変換。テーブル・配列テーブル・インライン表・コメントの解析と構文チェックに対応。",
+    "keywords": [
+      "toml",
+      "json変換",
+      "yaml変換",
+      "cargo.toml",
+      "pyproject.toml",
+      "設定ファイル"
+    ]
+  },
+  "gitignore-generator": {
+    "name": ".gitignore マルチスタック生成ツール",
+    "shortName": ".gitignore 生成",
+    "description": "22種以上の OS・IDE・言語・フレームワーク向け .gitignore テンプレートを組み合わせて生成。重複ルール自動除去・カスタム追記・ファイル保存に対応。",
+    "keywords": [
+      "gitignore",
+      "git",
+      "テンプレート",
+      "node",
+      "python",
+      "docker",
+      "vscode"
+    ]
+  },
+  "email-phone-url-extractor": {
+    "name": "メール・URL・IP・電話番号 一括抽出ツール",
+    "shortName": "エンティティ抽出",
+    "description": "ログや雑多なテキストからメールアドレス・URL・IPv4・電話番号・ドメイン・HEXカラー・ハッシュタグを一括抽出。重複除去・ソート・TXT/CSV/JSON 出力対応。",
+    "keywords": [
+      "メール抽出",
+      "url抽出",
+      "ip抽出",
+      "電話番号抽出",
+      "ログ解析",
+      "重複削除",
+      "csv"
+    ]
   }
 }

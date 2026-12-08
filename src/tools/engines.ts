@@ -78,6 +78,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'CspSecurityHeadersTool',
   ),
   'css-box-shadow': lazyEngine(() => import('./impl/CssBoxShadowTool'), 'CssBoxShadowTool'),
+  'css-cubic-bezier': lazyEngine(() => import('./impl/CssCubicBezierTool'), 'CssCubicBezierTool'),
   'css-glassmorphism': lazyEngine(
     () => import('./impl/CssGlassmorphismTool'),
     'CssGlassmorphismTool',
@@ -90,6 +91,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/DockerComposeTool'),
     'DockerComposeTool',
   ),
+  'email-phone-url-extractor': lazyEngine(
+    () => import('./impl/EntityExtractorTool'),
+    'EntityExtractorTool',
+  ),
   'env-ini-converter': lazyEngine(() => import('./impl/EnvIniTool'), 'EnvIniTool'),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
   'formula-calculator': lazyEngine(
@@ -98,6 +103,14 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'fullscreen-clock': lazyEngine(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool'),
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
+  'gitignore-generator': lazyEngine(
+    () => import('./impl/GitignoreGeneratorTool'),
+    'GitignoreGeneratorTool',
+  ),
+  'gzip-deflate-brotli-codec': lazyEngine(
+    () => import('./impl/GzipDeflateCodecTool'),
+    'GzipDeflateCodecTool',
+  ),
   'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
   'hex-dump-viewer': lazyEngine(() => import('./impl/HexDumpViewerTool'), 'HexDumpViewerTool'),
   'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
@@ -183,6 +196,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'NginxCaddyConfigTool',
   ),
   'number-base': lazyEngine(() => import('./impl/NumberBaseTool'), 'NumberBaseTool'),
+  'passphrase-diceware': lazyEngine(
+    () => import('./impl/PassphraseDicewareTool'),
+    'PassphraseDicewareTool',
+  ),
   'password-generator': lazyEngine(() => import('./impl/PasswordGenerator'), 'PasswordGenerator'),
   'password-strength-audit': lazyEngine(
     () => import('./impl/PasswordStrengthTool'),
@@ -219,6 +236,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
+  'toml-converter': lazyEngine(() => import('./impl/TomlConverterTool'), 'TomlConverterTool'),
   'totp-2fa-generator': lazyEngine(
     () => import('./impl/TotpGeneratorTool'),
     'TotpGeneratorTool',

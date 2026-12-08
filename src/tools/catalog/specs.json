@@ -1567,6 +1567,31 @@
     ]
   },
   {
+    "id": "css-cubic-bezier",
+    "code": "H-13",
+    "name": "CSS Cubic-Bezier & Easing Lab",
+    "shortName": "Cubic-Bezier",
+    "description": "Drag P1/P2 handles on an interactive SVG curve canvas with spring overshoot, race live motion tracks, and export CSS, Tailwind, and Web Animations code.",
+    "category": "generators",
+    "keywords": [
+      "cubic-bezier",
+      "easing",
+      "css animation",
+      "transition",
+      "spring",
+      "timing function",
+      "motion curve",
+      "tailwind ease"
+    ],
+    "iconName": "spline",
+    "engineId": "css-cubic-bezier",
+    "relatedIds": [
+      "css-box-shadow",
+      "css-gradient-generator",
+      "css-glassmorphism"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -1820,6 +1845,30 @@
     ]
   },
   {
+    "id": "passphrase-diceware",
+    "code": "B-12",
+    "name": "Diceware EFF Passphrase Generator",
+    "shortName": "Diceware Phrase",
+    "description": "Generate high-entropy memorable passphrases with Web Crypto rejection sampling, custom separators, casing rules, entropy bits, and crack-time estimates.",
+    "category": "crypto",
+    "keywords": [
+      "diceware",
+      "passphrase",
+      "password generator",
+      "memorable password",
+      "entropy",
+      "eff wordlist",
+      "csprng"
+    ],
+    "iconName": "dices",
+    "engineId": "passphrase-diceware",
+    "relatedIds": [
+      "password-generator",
+      "password-strength-audit",
+      "uuid-generator"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -2025,6 +2074,31 @@
       "bitwise-calculator",
       "base64",
       "unicode-inspector"
+    ]
+  },
+  {
+    "id": "gzip-deflate-brotli-codec",
+    "code": "C-10",
+    "name": "Gzip & Deflate Stream Compressor",
+    "shortName": "Gzip / Deflate",
+    "description": "Compress and decompress UTF-8 text with native browser Gzip, Deflate (zlib), and Deflate-Raw streams in Base64, Base64URL, or Hex with ratio telemetry.",
+    "category": "encoders",
+    "keywords": [
+      "gzip",
+      "deflate",
+      "zlib",
+      "decompress",
+      "compress",
+      "base64",
+      "saml",
+      "compression stream"
+    ],
+    "iconName": "layers",
+    "engineId": "gzip-deflate-brotli-codec",
+    "relatedIds": [
+      "base64",
+      "hex-dump-viewer",
+      "url-parser"
     ]
   },
   {
@@ -2261,6 +2335,30 @@
     ]
   },
   {
+    "id": "toml-converter",
+    "code": "D-11",
+    "name": "TOML ↔ JSON & YAML Converter",
+    "shortName": "TOML Converter",
+    "description": "Convert Cargo.toml, pyproject.toml, and config files bidirectionally between TOML, JSON, and YAML with tables, arrays of tables, and live validation.",
+    "category": "data",
+    "keywords": [
+      "toml",
+      "toml to json",
+      "toml to yaml",
+      "json to toml",
+      "cargo.toml",
+      "pyproject.toml",
+      "config converter"
+    ],
+    "iconName": "arrow-left-right",
+    "engineId": "toml-converter",
+    "relatedIds": [
+      "json-yaml-csv",
+      "env-ini-converter",
+      "json-formatter"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -2488,6 +2586,32 @@
       "csp-security-headers",
       "docker-run-to-compose",
       "http-status"
+    ]
+  },
+  {
+    "id": "gitignore-generator",
+    "code": "E-11",
+    "name": ".gitignore Multi-Stack Generator",
+    "shortName": ".gitignore Gen",
+    "description": "Combine curated .gitignore templates across 22+ OS, IDE, language, and framework stacks with smart deduplication, custom rules, and file download.",
+    "category": "web",
+    "keywords": [
+      "gitignore",
+      "git",
+      "template",
+      "node",
+      "python",
+      "docker",
+      "macos",
+      "vscode",
+      "ignore rules"
+    ],
+    "iconName": "code-2",
+    "engineId": "gitignore-generator",
+    "relatedIds": [
+      "docker-run-to-compose",
+      "nginx-caddy-config-gen",
+      "env-ini-converter"
     ]
   },
   {
@@ -2719,6 +2843,31 @@
       "markdown-live-editor",
       "markdown-table-generator",
       "html-entity-codec"
+    ]
+  },
+  {
+    "id": "email-phone-url-extractor",
+    "code": "F-11",
+    "name": "Email, URL, IP & Phone Extractor",
+    "shortName": "Entity Extractor",
+    "description": "Bulk extract emails, URLs, IPv4 addresses, phone numbers, domains, hex colors, and hashtags from logs or messy text with deduplication and CSV/JSON export.",
+    "category": "text",
+    "keywords": [
+      "extract email",
+      "extract url",
+      "ip extractor",
+      "phone extractor",
+      "domain extractor",
+      "log parser",
+      "dedupe",
+      "csv"
+    ],
+    "iconName": "scan-text",
+    "engineId": "email-phone-url-extractor",
+    "relatedIds": [
+      "regex-tester",
+      "text-line-tools",
+      "list-set-operations"
     ]
   },
   {

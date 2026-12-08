@@ -1681,5 +1681,89 @@
       "远程办公",
       "排期"
     ]
+  },
+  "css-cubic-bezier": {
+    "name": "CSS 缓动曲线编辑器 (Cubic-Bezier)",
+    "shortName": "贝塞尔缓动曲线",
+    "description": "在 SVG 画布上拖拽 P1/P2 手柄并支持弹簧过冲回弹，实时对比位移/缩放/旋转动效，一键导出 CSS、Tailwind 与 Web Animations 代码。",
+    "keywords": [
+      "cubic-bezier",
+      "贝塞尔曲线",
+      "缓动曲线",
+      "css动画",
+      "transition",
+      "弹簧动效",
+      "easing"
+    ]
+  },
+  "passphrase-diceware": {
+    "name": "Diceware 易记高熵短语密码生成器",
+    "shortName": "短语密码生成",
+    "description": "通过 Web Crypto 无偏拒绝采样生成易拼写高熵英文短语密码，支持自定义词数、分隔符与大小写，实时评估信息熵与离线抗破解时间。",
+    "keywords": [
+      "diceware",
+      "短语密码",
+      "助记密码",
+      "高熵密码",
+      "eff词库",
+      "密码生成",
+      "安全"
+    ]
+  },
+  "gzip-deflate-brotli-codec": {
+    "name": "Gzip / Deflate 流压缩与解压编解码器",
+    "shortName": "Gzip / Deflate",
+    "description": "调用浏览器原生 CompressionStream 对文本执行 Gzip、Deflate 与 Deflate-Raw 压缩/解压，支持 Base64 / Base64URL / Hex 互转与压缩率分析。",
+    "keywords": [
+      "gzip",
+      "deflate",
+      "zlib",
+      "压缩",
+      "解压",
+      "base64",
+      "saml",
+      "压缩率"
+    ]
+  },
+  "toml-converter": {
+    "name": "TOML ↔ JSON / YAML 配置文件互转器",
+    "shortName": "TOML 互转",
+    "description": "浏览器本地双向转换 TOML、JSON 与 YAML 配置文件，完整支持 [表段]、[[表数组]]、行内表与多行数组，适配 Cargo.toml 与 pyproject.toml。",
+    "keywords": [
+      "toml",
+      "toml转json",
+      "toml转yaml",
+      "cargo.toml",
+      "pyproject.toml",
+      "配置文件转换"
+    ]
+  },
+  "gitignore-generator": {
+    "name": ".gitignore 多技术栈模板组合生成器",
+    "shortName": ".gitignore 生成",
+    "description": "自由组合 22+ 操作系统、编辑器、编程语言与框架的 .gitignore 规则模板，支持自动去重、自定义追加规则与一键下载 .gitignore 文件。",
+    "keywords": [
+      "gitignore",
+      "git忽略",
+      "模板生成",
+      "node",
+      "python",
+      "docker",
+      "vscode"
+    ]
+  },
+  "email-phone-url-extractor": {
+    "name": "文本邮箱 / 链接 / IP / 手机号批量提取器",
+    "shortName": "实体批量提取",
+    "description": "从杂乱文本、日志或网页源码中一键批量提取邮箱、URL、IPv4、电话、域名、Hex 色值与话题标签，支持去重排序及 TXT/CSV/JSON 导出。",
+    "keywords": [
+      "提取邮箱",
+      "提取链接",
+      "提取ip",
+      "提取手机号",
+      "域名提取",
+      "日志提取",
+      "去重导出"
+    ]
   }
 }
