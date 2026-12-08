@@ -1592,6 +1592,30 @@
     ]
   },
   {
+    "id": "css-clamp-fluid-type",
+    "code": "H-14",
+    "name": "Fluid Typography CSS clamp() Calculator",
+    "shortName": "CSS clamp()",
+    "description": "Compute responsive CSS clamp() formulas across min/max viewports with an interactive width slider, accessible rem+vw units, and modular --text-* tokens.",
+    "category": "generators",
+    "keywords": [
+      "css clamp",
+      "fluid typography",
+      "responsive font",
+      "rem",
+      "vw",
+      "type scale",
+      "tailwind clamp"
+    ],
+    "iconName": "sliders-horizontal",
+    "engineId": "css-clamp-fluid-type",
+    "relatedIds": [
+      "css-cubic-bezier",
+      "tailwind-color-shades",
+      "css-box-shadow"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -1866,6 +1890,31 @@
       "password-generator",
       "password-strength-audit",
       "uuid-generator"
+    ]
+  },
+  {
+    "id": "file-checksum-verifier",
+    "code": "B-13",
+    "name": "File Checksum Calculator & Verifier",
+    "shortName": "File Checksum",
+    "description": "Compute SHA-1, SHA-256, SHA-384, SHA-512, and CRC32 for local files with zero upload, verify sha256sum digests, and compare two files bit-for-bit.",
+    "category": "crypto",
+    "keywords": [
+      "file hash",
+      "checksum",
+      "sha256",
+      "sha512",
+      "crc32",
+      "verify file",
+      "sha256sum",
+      "integrity"
+    ],
+    "iconName": "hash",
+    "engineId": "file-checksum-verifier",
+    "relatedIds": [
+      "hash-generator",
+      "hmac-generator",
+      "hex-dump-viewer"
     ]
   },
   {
@@ -2359,6 +2408,31 @@
     ]
   },
   {
+    "id": "json-to-sql-insert",
+    "code": "D-12",
+    "name": "JSON / CSV to SQL INSERT & DDL Builder",
+    "shortName": "JSON to SQL",
+    "description": "Convert JSON arrays or CSV datasets into PostgreSQL, MySQL, SQLite, or SQL Server CREATE TABLE DDL, batched INSERT VALUES, and UPSERT scripts.",
+    "category": "data",
+    "keywords": [
+      "json to sql",
+      "csv to sql",
+      "sql insert",
+      "create table",
+      "postgresql",
+      "mysql",
+      "sqlite",
+      "upsert"
+    ],
+    "iconName": "database",
+    "engineId": "json-to-sql-insert",
+    "relatedIds": [
+      "sql-formatter-dialect",
+      "json-yaml-csv",
+      "json-formatter"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -2612,6 +2686,30 @@
       "docker-run-to-compose",
       "nginx-caddy-config-gen",
       "env-ini-converter"
+    ]
+  },
+  {
+    "id": "robots-sitemap-generator",
+    "code": "E-12",
+    "name": "robots.txt & sitemap.xml Generator",
+    "shortName": "Robots & Sitemap",
+    "description": "Build SEO robots.txt with per-bot rules and AI crawler blocking alongside valid XML Sitemaps 0.9 with lastmod, changefreq, priority, and file download.",
+    "category": "web",
+    "keywords": [
+      "robots.txt",
+      "sitemap.xml",
+      "seo",
+      "crawler",
+      "gptbot",
+      "xml sitemap",
+      "googlebot"
+    ],
+    "iconName": "compass",
+    "engineId": "robots-sitemap-generator",
+    "relatedIds": [
+      "meta-og-tags-generator",
+      "nginx-caddy-config-gen",
+      "csp-security-headers"
     ]
   },
   {
@@ -2871,6 +2969,30 @@
     ]
   },
   {
+    "id": "word-frequency-readability",
+    "code": "F-12",
+    "name": "Word Frequency & Readability Analyzer",
+    "shortName": "Word & Readability",
+    "description": "Analyze multilingual word counts, reading time, Flesch readability scores, and top keyword density bars with stop-word filtering and CSV export.",
+    "category": "text",
+    "keywords": [
+      "word frequency",
+      "keyword density",
+      "readability",
+      "flesch",
+      "word counter",
+      "reading time",
+      "seo copy"
+    ],
+    "iconName": "gauge",
+    "engineId": "word-frequency-readability",
+    "relatedIds": [
+      "case-converter",
+      "text-line-tools",
+      "email-phone-url-extractor"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -3120,6 +3242,30 @@
       "world-clock",
       "timestamp",
       "date-calculator"
+    ]
+  },
+  {
+    "id": "business-days-calculator",
+    "code": "G-12",
+    "name": "Business & Working Days Calculator",
+    "shortName": "Business Days",
+    "description": "Count working days between dates or add/subtract N business days for deadlines with custom weekend rules, holiday exclusions, and weekday breakdowns.",
+    "category": "time",
+    "keywords": [
+      "business days",
+      "working days",
+      "workdays",
+      "holiday calculator",
+      "deadline",
+      "sla",
+      "date calculator"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "business-days-calculator",
+    "relatedIds": [
+      "date-calculator",
+      "time-duration",
+      "meeting-timezone-planner"
     ]
   }
 ]

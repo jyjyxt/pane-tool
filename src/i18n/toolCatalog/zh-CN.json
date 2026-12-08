@@ -1765,5 +1765,91 @@
       "日志提取",
       "去重导出"
     ]
+  },
+  "css-clamp-fluid-type": {
+    "name": "流体响应式字体计算器 (CSS clamp)",
+    "shortName": "CSS clamp()",
+    "description": "根据最小/最大视口宽度与尺寸边界精准推导 CSS clamp()，支持交互式视口滑块预览、rem+vw 无障碍单位与全套 --text-* 字号变量导出。",
+    "keywords": [
+      "css clamp",
+      "流体字体",
+      "响应式字体",
+      "rem",
+      "vw",
+      "字号阶梯",
+      "前端排版"
+    ]
+  },
+  "file-checksum-verifier": {
+    "name": "本地大文件校验和计算与比对 (SHA/CRC32)",
+    "shortName": "文件校验和",
+    "description": "零上传本地计算任意文件的 CRC32、SHA-1、SHA-256、SHA-384 与 SHA-512，支持粘贴官方摘要自动核验真伪及双文件字节级比对。",
+    "keywords": [
+      "文件哈希",
+      "校验和",
+      "sha256",
+      "sha512",
+      "crc32",
+      "sha256sum",
+      "文件比对",
+      "完整性校验"
+    ]
+  },
+  "json-to-sql-insert": {
+    "name": "JSON / CSV 批量转 SQL INSERT 与建表语句",
+    "shortName": "JSON 转 SQL",
+    "description": "将 JSON 数组或 CSV 表格自动推断字段类型，批量生成 PostgreSQL / MySQL / SQLite / SQL Server 的建表 DDL、分批 INSERT 与 UPSERT 脚本。",
+    "keywords": [
+      "json转sql",
+      "csv转sql",
+      "sql insert",
+      "建表语句",
+      "postgresql",
+      "mysql",
+      "sqlite",
+      "upsert"
+    ]
+  },
+  "robots-sitemap-generator": {
+    "name": "robots.txt 与 sitemap.xml SEO 生成器",
+    "shortName": "Robots & Sitemap",
+    "description": "双合一生成多爬虫 robots.txt（支持一键屏蔽 GPTBot/ClaudeBot 等 AI 爬虫）与标准 XML Sitemaps 0.9，支持直接下载部署。",
+    "keywords": [
+      "robots.txt",
+      "sitemap.xml",
+      "seo",
+      "爬虫规则",
+      "屏蔽ai爬虫",
+      "网站地图",
+      "收录"
+    ]
+  },
+  "word-frequency-readability": {
+    "name": "词频统计、关键词密度与可读性分析",
+    "shortName": "词频与可读性",
+    "description": "实时分析中英文章词数、预计阅读时长、Flesch 易读性评分与高频关键词密度柱状图，支持中英停用词过滤及 CSV 导出。",
+    "keywords": [
+      "词频统计",
+      "关键词密度",
+      "可读性",
+      "阅读时间",
+      "flesch",
+      "停用词",
+      "seo文案"
+    ]
+  },
+  "business-days-calculator": {
+    "name": "工作日天数计算器与节假日排除",
+    "shortName": "工作日计算器",
+    "description": "精确统计两日期间有效工作日与 8 小时制工时，或按增减 N 个工作日推算项目截止日，支持自定义周末规则与排除节假日列表。",
+    "keywords": [
+      "工作日",
+      "工作日计算器",
+      "节假日排除",
+      "项目排期",
+      "工期推算",
+      "截止日",
+      "sla"
+    ]
   }
 }

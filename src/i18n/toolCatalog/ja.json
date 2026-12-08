@@ -1618,5 +1618,84 @@
       "重複削除",
       "csv"
     ]
+  },
+  "css-clamp-fluid-type": {
+    "name": "流体タイポグラフィ CSS clamp() 計算機",
+    "shortName": "CSS clamp()",
+    "description": "最小・最大画面幅からレスポンシブな CSS clamp() を算出。画面幅スライダーで実寸を確認でき、rem+vw 出力や --text-* スケール一式を生成。",
+    "keywords": [
+      "css clamp",
+      "流体タイポグラフィ",
+      "レスポンシブ",
+      "rem",
+      "vw",
+      "フォントサイズ"
+    ]
+  },
+  "file-checksum-verifier": {
+    "name": "ローカルファイル チェックサム計算・検証",
+    "shortName": "ファイルハッシュ",
+    "description": "ローカルファイルの CRC32・SHA-1・SHA-256・SHA-384・SHA-512 をアップロード不要で一括計算。公式ハッシュ照合や2ファイル完全一致比較に対応。",
+    "keywords": [
+      "チェックサム",
+      "ハッシュ",
+      "sha256",
+      "sha512",
+      "crc32",
+      "整合性確認"
+    ]
+  },
+  "json-to-sql-insert": {
+    "name": "JSON・CSV → SQL INSERT / DDL 変換",
+    "shortName": "JSON→SQL",
+    "description": "JSON 配列や CSV から型推論付きで PostgreSQL / MySQL / SQLite / SQL Server の CREATE TABLE・一括 INSERT・UPSERT 文をローカル生成。",
+    "keywords": [
+      "json sql",
+      "csv sql",
+      "sql insert",
+      "create table",
+      "postgresql",
+      "mysql",
+      "upsert"
+    ]
+  },
+  "robots-sitemap-generator": {
+    "name": "robots.txt ＆ sitemap.xml 生成ツール",
+    "shortName": "Robots & Sitemap",
+    "description": "クローラー別ルールや AI ボットブロック対応の robots.txt と、XML Sitemaps 0.9 準拠の sitemap.xml をローカル生成してそのまま保存可能。",
+    "keywords": [
+      "robots.txt",
+      "sitemap.xml",
+      "seo",
+      "クローラー",
+      "サイトマップ",
+      "gptbot"
+    ]
+  },
+  "word-frequency-readability": {
+    "name": "単語出現頻度・キーワード密度・可読性分析",
+    "shortName": "単語頻度・可読性",
+    "description": "単語数・読了目安・Flesch 可読スコア・上位キーワード密度バーをリアルタイム分析。ストップワード除外と CSV コピーに対応。",
+    "keywords": [
+      "単語頻度",
+      "キーワード密度",
+      "可読性",
+      "読了時間",
+      "flesch",
+      "seoライティング"
+    ]
+  },
+  "business-days-calculator": {
+    "name": "営業日数計算・祝日除外ツール",
+    "shortName": "営業日数計算",
+    "description": "期間内の営業日数・8時間換算工数を集計、または基準日から N 営業日前後の納期を自動算出。休日パターン・カスタム祝日除外・曜日内訳表示に対応。",
+    "keywords": [
+      "営業日",
+      "営業日数",
+      "祝日除外",
+      "納期計算",
+      "スケジュール",
+      "稼働日"
+    ]
   }
 }

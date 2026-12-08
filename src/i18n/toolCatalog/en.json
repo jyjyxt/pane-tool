@@ -658,5 +658,35 @@
     "name": "Email, URL, IP & Phone Extractor",
     "shortName": "Entity Extractor",
     "description": "Bulk extract emails, URLs, IPv4 addresses, phone numbers, domains, hex colors, and hashtags from logs or messy text with deduplication and CSV/JSON export."
+  },
+  "css-clamp-fluid-type": {
+    "name": "Fluid Typography CSS clamp() Calculator",
+    "shortName": "CSS clamp()",
+    "description": "Compute responsive CSS clamp() formulas across min/max viewports with an interactive width slider, accessible rem+vw units, and modular --text-* tokens."
+  },
+  "file-checksum-verifier": {
+    "name": "File Checksum Calculator & Verifier",
+    "shortName": "File Checksum",
+    "description": "Compute SHA-1, SHA-256, SHA-384, SHA-512, and CRC32 for local files with zero upload, verify sha256sum digests, and compare two files bit-for-bit."
+  },
+  "json-to-sql-insert": {
+    "name": "JSON / CSV to SQL INSERT & DDL Builder",
+    "shortName": "JSON to SQL",
+    "description": "Convert JSON arrays or CSV datasets into PostgreSQL, MySQL, SQLite, or SQL Server CREATE TABLE DDL, batched INSERT VALUES, and UPSERT scripts."
+  },
+  "robots-sitemap-generator": {
+    "name": "robots.txt & sitemap.xml Generator",
+    "shortName": "Robots & Sitemap",
+    "description": "Build SEO robots.txt with per-bot rules and AI crawler blocking alongside valid XML Sitemaps 0.9 with lastmod, changefreq, priority, and file download."
+  },
+  "word-frequency-readability": {
+    "name": "Word Frequency & Readability Analyzer",
+    "shortName": "Word & Readability",
+    "description": "Analyze multilingual word counts, reading time, Flesch readability scores, and top keyword density bars with stop-word filtering and CSV export."
+  },
+  "business-days-calculator": {
+    "name": "Business & Working Days Calculator",
+    "shortName": "Business Days",
+    "description": "Count working days between dates or add/subtract N business days for deadlines with custom weekend rules, holiday exclusions, and weekday breakdowns."
   }
 }
