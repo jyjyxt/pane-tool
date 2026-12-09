@@ -1640,6 +1640,29 @@
     ]
   },
   {
+    "id": "css-grid-generator",
+    "code": "H-16",
+    "name": "CSS Grid Layout & Area Builder",
+    "shortName": "CSS Grid Builder",
+    "description": "Visually design CSS Grid rows, columns, gaps, and merged named grid-template-areas with live Pure CSS, Tailwind CSS, and HTML export.",
+    "category": "generators",
+    "keywords": [
+      "css grid",
+      "grid layout",
+      "grid-template-areas",
+      "bento grid",
+      "tailwind grid",
+      "layout builder"
+    ],
+    "iconName": "layout-grid",
+    "engineId": "css-grid-generator",
+    "relatedIds": [
+      "css-box-shadow",
+      "css-gradient-generator",
+      "css-clamp-fluid-type"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -1967,6 +1990,31 @@
     ]
   },
   {
+    "id": "x509-pem-cert-decoder",
+    "code": "B-15",
+    "name": "X.509 SSL/TLS Certificate & PEM Decoder",
+    "shortName": "X.509 Cert Decoder",
+    "description": "Offline ASN.1/DER decoder for X.509 PEM certificate chains and .crt/.der files with Subject, Issuer, SAN, validity, SHA-256 fingerprints, and ASN.1 tree.",
+    "category": "crypto",
+    "keywords": [
+      "x509",
+      "ssl certificate",
+      "tls",
+      "pem decoder",
+      "crt",
+      "asn1",
+      "san",
+      "fingerprint"
+    ],
+    "iconName": "shield-alert",
+    "engineId": "x509-pem-cert-decoder",
+    "relatedIds": [
+      "rsa-ecdsa-keygen",
+      "jwt-decoder",
+      "hash-generator"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -2246,6 +2294,30 @@
       "bitwise-calculator",
       "number-base",
       "hex-dump-viewer"
+    ]
+  },
+  {
+    "id": "morse-code-translator",
+    "code": "C-13",
+    "name": "Morse Code Translator & Audio/WAV Studio",
+    "shortName": "Morse Code Studio",
+    "description": "Bidirectional ITU Morse code encoder and decoder with local Web Audio CW beep playback, flashing signal lamp, WPM/Hz controls, and WAV export.",
+    "category": "encoders",
+    "keywords": [
+      "morse code",
+      "cw audio",
+      "sos",
+      "dit dah",
+      "morse wav",
+      "telegraph",
+      "itu morse"
+    ],
+    "iconName": "activity",
+    "engineId": "morse-code-translator",
+    "relatedIds": [
+      "base64",
+      "unicode-inspector",
+      "base64-file-inspector"
     ]
   },
   {
@@ -2579,6 +2651,30 @@
     ]
   },
   {
+    "id": "sql-ddl-to-erd-types",
+    "code": "D-15",
+    "name": "SQL DDL to ER Diagram, Mermaid & TypeScript",
+    "shortName": "SQL DDL to ERD",
+    "description": "Parse PostgreSQL, MySQL, or SQLite CREATE TABLE DDL locally into visual ER table cards, SVG diagram, Mermaid erDiagram, TypeScript, Prisma, and Zod.",
+    "category": "data",
+    "keywords": [
+      "sql ddl",
+      "er diagram",
+      "erd",
+      "mermaid erd",
+      "create table",
+      "prisma",
+      "sql to typescript"
+    ],
+    "iconName": "database",
+    "engineId": "sql-ddl-to-erd-types",
+    "relatedIds": [
+      "sql-formatter-dialect",
+      "json-to-sql-insert",
+      "json-to-code-types"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -2906,6 +3002,30 @@
       "chmod-calculator",
       "nginx-caddy-config-gen",
       "docker-run-to-compose"
+    ]
+  },
+  {
+    "id": "dns-spf-dmarc-builder",
+    "code": "E-15",
+    "name": "DNS SPF / DMARC Record Builder & Auditor",
+    "shortName": "SPF & DMARC Builder",
+    "description": "Build RFC-compliant DNS SPF (v=spf1) and DMARC (v=DMARC1) TXT records with provider presets, 10-lookup counter, and an offline SPF/DMARC/DKIM auditor.",
+    "category": "web",
+    "keywords": [
+      "spf generator",
+      "dmarc builder",
+      "dkim",
+      "dns txt",
+      "email authentication",
+      "rfc 7208",
+      "email deliverability"
+    ],
+    "iconName": "network",
+    "engineId": "dns-spf-dmarc-builder",
+    "relatedIds": [
+      "csp-security-headers",
+      "nginx-caddy-config-gen",
+      "ipv4-subnet"
     ]
   },
   {
@@ -3560,6 +3680,30 @@
       "world-clock",
       "date-calculator",
       "meeting-timezone-planner"
+    ]
+  },
+  {
+    "id": "ical-rrule-generator",
+    "code": "G-15",
+    "name": "iCalendar (.ics) & RRULE Recurrence Builder",
+    "shortName": "ICS & RRULE Builder",
+    "description": "Create RFC 5545 .ics calendar invites and RRULE recurrence schedules with upcoming occurrence previews, .ics download, Google Calendar links, and parser.",
+    "category": "time",
+    "keywords": [
+      "icalendar",
+      "ics generator",
+      "rrule",
+      "rfc 5545",
+      "calendar invite",
+      "recurrence rule",
+      "vevent"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "ical-rrule-generator",
+    "relatedIds": [
+      "cron-explainer",
+      "meeting-timezone-planner",
+      "date-calculator"
     ]
   }
 ]

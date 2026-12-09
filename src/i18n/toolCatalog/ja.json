@@ -1851,5 +1851,82 @@
       "薄明",
       "天体計算"
     ]
+  },
+  "css-grid-generator": {
+    "name": "CSS Grid レイアウト＆エリア生成ビルダー",
+    "shortName": "CSS Grid 生成",
+    "description": "CSS Grid の列・行トラック、ギャップ、名前付きエリア結合を視覚的に編集し、Pure CSS・Tailwind CSS・HTML を即座に出力。",
+    "keywords": [
+      "css grid",
+      "グリッドレイアウト",
+      "bento",
+      "grid-template-areas",
+      "tailwind"
+    ]
+  },
+  "x509-pem-cert-decoder": {
+    "name": "X.509 SSL/TLS 証明書＆PEM ローカルデコーダー",
+    "shortName": "X.509 証明書解析",
+    "description": "PEM 証明書チェーンや .crt/.der ファイルをオフライン解析し、Subject・Issuer・SAN・有効期限・SHA-256 指紋・ASN.1 ツリーを表示。",
+    "keywords": [
+      "x509",
+      "ssl証明書",
+      "tls",
+      "pem解析",
+      "asn1",
+      "フィンガープリント"
+    ]
+  },
+  "morse-code-translator": {
+    "name": "モールス符号変換＆CW 音声・WAV 書き出し",
+    "shortName": "モールス符号変換",
+    "description": "ITU 国際モールス符号の双方向変換ツール。Web Audio による CW ビープ再生、シグナルランプ点滅、WPM/Hz 調整、WAV 保存に対応。",
+    "keywords": [
+      "モールス信号",
+      "モールス符号",
+      "morse",
+      "cw音声",
+      "sos",
+      "wav書き出し"
+    ]
+  },
+  "sql-ddl-to-erd-types": {
+    "name": "SQL DDL → ER 図・Mermaid・TypeScript / Prisma 変換",
+    "shortName": "SQL DDL→ER図",
+    "description": "CREATE TABLE 文をブラウザ内で解析し、ビジュアル ER 図・SVG 保存・Mermaid erDiagram・TypeScript・Prisma・Zod を自動生成。",
+    "keywords": [
+      "sql ddl",
+      "er図",
+      "mermaid",
+      "prisma",
+      "typescript生成",
+      "テーブル設計"
+    ]
+  },
+  "dns-spf-dmarc-builder": {
+    "name": "DNS SPF / DMARC メール認証レコード生成＆監査",
+    "shortName": "SPF / DMARC 生成",
+    "description": "RFC 準拠の DNS SPF (v=spf1) と DMARC (v=DMARC1) TXT レコードをプリセットで生成。10 回ルックアップ監視と既存レコード監査に対応。",
+    "keywords": [
+      "spfレコード",
+      "dmarc",
+      "dkim",
+      "dns txt",
+      "メール認証",
+      "なりすまし対策"
+    ]
+  },
+  "ical-rrule-generator": {
+    "name": "iCalendar (.ics) ＆ RRULE 繰り返し予定ビルダー",
+    "shortName": "ICS・RRULE 生成",
+    "description": "RFC 5545 準拠の .ics カレンダーファイルと RRULE 繰り返しルールを作成。次回 10 回の発生日プレビュー・.ics 保存・Google カレンダー連携・解析に対応。",
+    "keywords": [
+      "ics生成",
+      "icalendar",
+      "rrule",
+      "繰り返し予定",
+      "カレンダー招待",
+      "rfc5545"
+    ]
   }
 }

@@ -108,9 +108,17 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'CssGlassmorphismTool',
   ),
   'css-gradient-generator': lazyEngine(() => import('./impl/CssGradientTool'), 'CssGradientTool'),
+  'css-grid-generator': lazyEngine(
+    () => import('./impl/CssGridGeneratorTool'),
+    'CssGridGeneratorTool',
+  ),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
+  'dns-spf-dmarc-builder': lazyEngine(
+    () => import('./impl/DnsSpfDmarcTool'),
+    'DnsSpfDmarcTool',
+  ),
   'docker-run-to-compose': lazyEngine(
     () => import('./impl/DockerComposeTool'),
     'DockerComposeTool',
@@ -145,6 +153,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'html-entity-codec': lazyEngine(() => import('./impl/HtmlEntityTool'), 'HtmlEntityTool'),
   'html-to-markdown': lazyEngine(() => import('./impl/HtmlToMarkdownTool'), 'HtmlToMarkdownTool'),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
+  'ical-rrule-generator': lazyEngine(
+    () => import('./impl/IcalRruleGeneratorTool'),
+    'IcalRruleGeneratorTool',
+  ),
   'ieee754-float-visualizer': lazyEngine(
     () => import('./impl/Ieee754FloatTool'),
     'Ieee754FloatTool',
@@ -240,6 +252,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'MetaOgGeneratorTool',
   ),
   'mock-data-generator': lazyEngine(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool'),
+  'morse-code-translator': lazyEngine(
+    () => import('./impl/MorseCodeTool'),
+    'MorseCodeTool',
+  ),
   'nginx-caddy-config-gen': lazyEngine(
     () => import('./impl/NginxCaddyConfigTool'),
     'NginxCaddyConfigTool',
@@ -272,6 +288,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
+  'sql-ddl-to-erd-types': lazyEngine(
+    () => import('./impl/SqlDdlToErdTool'),
+    'SqlDdlToErdTool',
+  ),
   'sql-formatter-dialect': lazyEngine(
     () => import('./impl/SqlFormatterTool'),
     'SqlFormatterTool',
@@ -340,6 +360,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'WordFrequencyReadabilityTool',
   ),
   'world-clock': lazyEngine(() => import('./impl/WorldClockTool'), 'WorldClockTool'),
+  'x509-pem-cert-decoder': lazyEngine(
+    () => import('./impl/X509CertDecoderTool'),
+    'X509CertDecoderTool',
+  ),
   'xml-formatter-converter': lazyEngine(
     () => import('./impl/XmlFormatterTool'),
     'XmlFormatterTool',

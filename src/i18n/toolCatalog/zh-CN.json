@@ -2018,5 +2018,86 @@
       "风光摄影",
       "天文计算"
     ]
+  },
+  "css-grid-generator": {
+    "name": "CSS Grid 网格布局与命名区域生成器",
+    "shortName": "CSS Grid 生成器",
+    "description": "可视化配置 CSS Grid 行列轨道、间距与合并命名区域（grid-template-areas），实时导出原生 CSS、Tailwind CSS 与完整 HTML。",
+    "keywords": [
+      "css grid",
+      "网格布局",
+      "bento布局",
+      "grid-template-areas",
+      "tailwind grid",
+      "前端布局"
+    ]
+  },
+  "x509-pem-cert-decoder": {
+    "name": "X.509 SSL/TLS 证书与 PEM/DER 本地解析器",
+    "shortName": "X.509 证书解析",
+    "description": "纯本地解析 X.509 PEM 证书链与 .crt/.der 文件，离线提取 Subject、Issuer、SAN 域名/IP、有效期倒计时、SHA-256 指纹与 ASN.1 结构树。",
+    "keywords": [
+      "ssl证书解析",
+      "x509",
+      "pem解码",
+      "tls证书",
+      "asn1",
+      "san域名",
+      "证书指纹"
+    ]
+  },
+  "morse-code-translator": {
+    "name": "摩斯电码编解码与蜂鸣 WAV 音频工坊",
+    "shortName": "摩斯电码音频",
+    "description": "国际 ITU 摩斯电码双向翻译器，内置 Web Audio CW 蜂鸣播放、同步信号灯闪烁、WPM 与音调调节，以及浏览器本地 WAV 音频导出。",
+    "keywords": [
+      "摩斯电码",
+      "摩尔斯密码",
+      "morse",
+      "电报音频",
+      "sos",
+      "wav导出"
+    ]
+  },
+  "sql-ddl-to-erd-types": {
+    "name": "SQL 建表 DDL 转 ER 图、Mermaid 与 TS/Prisma",
+    "shortName": "SQL DDL 转 ER 图",
+    "description": "本地解析 PostgreSQL/MySQL/SQLite 的 CREATE TABLE 语句，自动生成可视化 ER 实体关系卡片、SVG 图、Mermaid、TypeScript、Prisma 与 Zod。",
+    "keywords": [
+      "sql转er图",
+      "ddl解析",
+      "er图生成",
+      "mermaid",
+      "prisma",
+      "sql转typescript",
+      "数据库建模"
+    ]
+  },
+  "dns-spf-dmarc-builder": {
+    "name": "DNS SPF / DMARC 邮件认证记录生成与审计",
+    "shortName": "SPF / DMARC 工具",
+    "description": "可视化生成符合 RFC 标准的 DNS SPF (v=spf1) 与 DMARC (v=DMARC1) TXT 解析记录，实时监控 10 次查询上限，并支持存量记录解析与安全评级。",
+    "keywords": [
+      "spf记录",
+      "dmarc生成器",
+      "dkim解析",
+      "dns txt",
+      "邮件防伪",
+      "企业邮箱配置"
+    ]
+  },
+  "ical-rrule-generator": {
+    "name": "iCalendar (.ics) 日历邀请与 RRULE 生成器",
+    "shortName": "ICS / RRULE 日历",
+    "description": "可视化构建 RFC 5545 标准 .ics 日历邀请与 RRULE 周期重复规则，实时预览未来 10 次日期，支持下载 .ics、跳转 Google 日历与解析已有文件。",
+    "keywords": [
+      "ics生成",
+      "icalendar",
+      "rrule",
+      "日历邀请",
+      "重复规则",
+      "日历文件",
+      "google日历"
+    ]
   }
 }

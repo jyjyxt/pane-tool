@@ -748,5 +748,35 @@
     "name": "Sunrise, Sunset, Golden Hour & Moon Phase",
     "shortName": "Sun & Moon Calc",
     "description": "Offline NOAA solar and lunar ephemeris calculator for sunrise, sunset, solar noon elevation, photography golden & blue hours, twilight, and SVG moon phase."
+  },
+  "css-grid-generator": {
+    "name": "CSS Grid Layout & Area Builder",
+    "shortName": "CSS Grid Builder",
+    "description": "Visually design CSS Grid rows, columns, gaps, and merged named grid-template-areas with live Pure CSS, Tailwind CSS, and HTML export."
+  },
+  "x509-pem-cert-decoder": {
+    "name": "X.509 SSL/TLS Certificate & PEM Decoder",
+    "shortName": "X.509 Cert Decoder",
+    "description": "Offline ASN.1/DER decoder for X.509 PEM certificate chains and .crt/.der files with Subject, Issuer, SAN, validity, SHA-256 fingerprints, and ASN.1 tree."
+  },
+  "morse-code-translator": {
+    "name": "Morse Code Translator & Audio/WAV Studio",
+    "shortName": "Morse Code Studio",
+    "description": "Bidirectional ITU Morse code encoder and decoder with local Web Audio CW beep playback, flashing signal lamp, WPM/Hz controls, and WAV export."
+  },
+  "sql-ddl-to-erd-types": {
+    "name": "SQL DDL to ER Diagram, Mermaid & TypeScript",
+    "shortName": "SQL DDL to ERD",
+    "description": "Parse PostgreSQL, MySQL, or SQLite CREATE TABLE DDL locally into visual ER table cards, SVG diagram, Mermaid erDiagram, TypeScript, Prisma, and Zod."
+  },
+  "dns-spf-dmarc-builder": {
+    "name": "DNS SPF / DMARC Record Builder & Auditor",
+    "shortName": "SPF & DMARC Builder",
+    "description": "Build RFC-compliant DNS SPF (v=spf1) and DMARC (v=DMARC1) TXT records with provider presets, 10-lookup counter, and an offline SPF/DMARC/DKIM auditor."
+  },
+  "ical-rrule-generator": {
+    "name": "iCalendar (.ics) & RRULE Recurrence Builder",
+    "shortName": "ICS & RRULE Builder",
+    "description": "Create RFC 5545 .ics calendar invites and RRULE recurrence schedules with upcoming occurrence previews, .ics download, Google Calendar links, and parser."
   }
 }
