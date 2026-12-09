@@ -335,3 +335,36 @@
     inset 0 0 0 4px var(--pt-border-subtle),
     0 24px 50px rgba(0, 0, 0, 0.42);
 }
+
+/* Hero Precision Chronometer: Engraved Woodblock Proof Plate */
+[data-theme='ukiyoe'] .pt-hero-clock .pt-clock-screen {
+  background-color: var(--pt-surface);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 250, 238, 0.25),
+    transparent 65%
+  );
+}
+
+[data-theme='ukiyoe'][data-color-mode='dark'] .pt-hero-clock .pt-clock-screen {
+  background-image: linear-gradient(
+    180deg,
+    rgba(53, 96, 140, 0.14),
+    transparent 65%
+  );
+}
+
+[data-theme='ukiyoe'] .pt-clock-seconds-box {
+  border-color: var(--pt-accent);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--pt-surface);
+}
+
+[data-theme='ukiyoe'] .pt-clock-action-btn {
+  border-radius: 0;
+}
+
+[data-theme='ukiyoe'] .pt-clock-needle {
+  border-radius: 0;
+  width: 2px;
+}

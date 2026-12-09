@@ -489,3 +489,52 @@
     0 0 0 4px var(--pt-border),
     0 0 32px var(--pt-bbs-glow);
 }
+
+/* Hero Precision Chronometer: NightOwl CRT Phosphor Readout */
+[data-theme='ansi-bbs'] .pt-clock-header {
+  border-bottom: 1px dashed var(--pt-border);
+}
+
+[data-theme='ansi-bbs'] .pt-clock-footer {
+  border-top: 1px dashed var(--pt-border);
+}
+
+[data-theme='ansi-bbs'] .pt-clock-screen {
+  background-color: var(--pt-bg);
+  border: 1px solid var(--pt-border);
+  box-shadow: inset 0 0 18px var(--pt-accent-soft);
+}
+
+[data-theme='ansi-bbs'][data-color-mode='dark'] .pt-clock-hm {
+  color: var(--pt-ink);
+  text-shadow: 0 0 12px rgba(68, 212, 218, 0.28);
+}
+
+[data-theme='ansi-bbs'] .pt-clock-seconds-box {
+  border: 1px solid var(--pt-accent);
+  background-color: var(--pt-accent-soft);
+  box-shadow: 0 0 10px var(--pt-bbs-glow);
+}
+
+[data-theme='ansi-bbs'][data-color-mode='dark'] .pt-clock-seconds-box {
+  text-shadow: 0 0 10px rgba(68, 212, 218, 0.55);
+}
+
+[data-theme='ansi-bbs'] .pt-clock-action-btn {
+  border-radius: 0;
+  background-color: var(--pt-bg);
+  border-color: var(--pt-border);
+  color: var(--pt-accent);
+}
+
+[data-theme='ansi-bbs'] .pt-clock-action-btn:hover {
+  background-color: var(--pt-accent-2);
+  border-color: var(--pt-accent);
+  color: var(--pt-accent-2-ink);
+  box-shadow: 0 0 10px var(--pt-bbs-glow);
+}
+
+[data-theme='ansi-bbs'] .pt-clock-needle {
+  border-radius: 0;
+  box-shadow: 0 0 12px var(--pt-accent);
+}

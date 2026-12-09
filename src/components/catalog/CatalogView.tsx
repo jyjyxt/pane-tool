@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { HeroClock } from '#/components/catalog/HeroClock'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
@@ -267,48 +268,51 @@ export function CatalogView({
                 </div>
               </div>
 
-              {/* Four Metadata Pillars Grid */}
-              <div className="grid grid-cols-2 gap-3 border-t border-[var(--pt-border)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
-                {[
-                  {
-                    icon: Shield,
-                    top: messages.catalog.pillars.localTop,
-                    sub: messages.catalog.pillars.localSub,
-                  },
-                  {
-                    icon: Layers,
-                    top: messages.catalog.pillars.toolsTop(visibleToolCount),
-                    sub: messages.catalog.pillars.toolsSub,
-                  },
-                  {
-                    icon: Cpu,
-                    top: messages.catalog.pillars.latencyTop,
-                    sub: messages.catalog.pillars.latencySub,
-                  },
-                  {
-                    icon: Palette,
-                    top: messages.catalog.pillars.cssTop,
-                    sub: messages.catalog.pillars.cssSub,
-                  },
-                ].map((pillar) => {
-                  const Icon = pillar.icon
-                  return (
-                    <div
-                      key={pillar.top}
-                      className="pt-panel flex items-center gap-3 px-3.5 py-3"
-                    >
-                      <Icon className="h-5 w-5 shrink-0 stroke-[1.6] text-[var(--pt-accent)]" />
-                      <div className="min-w-0 leading-tight">
-                        <div className="pt-mono text-[11px] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
-                          {pillar.top}
-                        </div>
-                        <div className="mt-0.5 text-[10px] tracking-[0.08em] text-[var(--pt-ink-muted)] uppercase">
-                          {pillar.sub}
+              {/* Right Column: PC-only Live Chronometer + Four Metadata Pillars */}
+              <div className="flex flex-col gap-3 border-t border-[var(--pt-border)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+                <HeroClock />
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    {
+                      icon: Shield,
+                      top: messages.catalog.pillars.localTop,
+                      sub: messages.catalog.pillars.localSub,
+                    },
+                    {
+                      icon: Layers,
+                      top: messages.catalog.pillars.toolsTop(visibleToolCount),
+                      sub: messages.catalog.pillars.toolsSub,
+                    },
+                    {
+                      icon: Cpu,
+                      top: messages.catalog.pillars.latencyTop,
+                      sub: messages.catalog.pillars.latencySub,
+                    },
+                    {
+                      icon: Palette,
+                      top: messages.catalog.pillars.cssTop,
+                      sub: messages.catalog.pillars.cssSub,
+                    },
+                  ].map((pillar) => {
+                    const Icon = pillar.icon
+                    return (
+                      <div
+                        key={pillar.top}
+                        className="pt-panel flex items-center gap-3 px-3.5 py-3"
+                      >
+                        <Icon className="h-5 w-5 shrink-0 stroke-[1.6] text-[var(--pt-accent)]" />
+                        <div className="min-w-0 leading-tight">
+                          <div className="pt-mono text-[11px] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
+                            {pillar.top}
+                          </div>
+                          <div className="mt-0.5 text-[10px] tracking-[0.08em] text-[var(--pt-ink-muted)] uppercase">
+                            {pillar.sub}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </section>

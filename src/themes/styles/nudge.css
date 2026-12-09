@@ -536,6 +536,77 @@
     0 28px 64px rgba(0, 0, 0, 0.52);
 }
 
+/* Hero Precision Chronometer: Tactile Hardware OLED Instrument */
+[data-theme='nudge'] .pt-hero-clock .pt-clock-screen {
+  background-color: var(--pt-surface-dark);
+  color: var(--pt-surface-dark-ink);
+  border: 1px solid var(--pt-border-strong);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-hm {
+  color: var(--pt-surface-dark-ink);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-colon {
+  color: var(--pt-surface-dark-muted);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-seconds-box {
+  background-color: rgba(245, 50, 111, 0.16);
+  border: 1px solid rgba(245, 50, 111, 0.42);
+  color: #ff4d84;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-period {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--pt-surface-dark-ink);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-tick {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-tick[data-major='true'] {
+  background-color: rgba(255, 255, 255, 0.38);
+  opacity: 1;
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-tick[data-passed='true'] {
+  background-color: rgba(255, 255, 255, 0.48);
+  opacity: 1;
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-tick[data-passed='true'][data-major='true'] {
+  background-color: rgba(255, 255, 255, 0.78);
+  opacity: 1;
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-tick[data-active='true'],
+[data-theme='nudge'] .pt-hero-clock .pt-clock-needle {
+  background-color: var(--pt-nudge-needle);
+  box-shadow: 0 0 10px rgba(255, 71, 60, 0.65);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-beacon {
+  background-color: var(--pt-nudge-needle);
+  box-shadow: 0 0 8px rgba(255, 71, 60, 0.65);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-action-btn {
+  box-shadow: inset 0 -1.5px 0 var(--pt-nudge-surface-lip);
+}
+
+[data-theme='nudge'] .pt-hero-clock .pt-clock-action-btn:active {
+  transform: translateY(1px);
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='nudge'] .pt-btn-primary,
