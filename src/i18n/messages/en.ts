@@ -192,9 +192,9 @@ export const EN_MESSAGES: Messages = {
       details: ['3D Rose Pink Pills', 'Dial Ticks & Red Needle', 'Tilted Yellow Sticker'],
     },
     eink: {
-      name: 'E-Ink Bento',
-      tagline: 'Paper-first monochrome Bento cards, crisp 1px hairlines, ink-black pills & odometer clock cells',
-      details: ['Zero-Shadow 1px Hairlines', 'Monochrome Ink Pills', 'Odometer Clock Cells'],
+      name: 'E-Ink Sketch',
+      tagline: 'Dot-grid Carta paper, hand-inked double borders, 45° pen-hatched shadows & sketched display numerals',
+      details: ['Hand-Inked Double Frames', '45° Pen-Hatch Shadows', 'Sketched Display Type'],
     },
   },
   categories: {

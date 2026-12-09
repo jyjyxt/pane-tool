@@ -1,120 +1,195 @@
 /* ============================================================================
-   THEME 5: E-INK BENTO (纸墨便当)
-   Inspired by modern monochrome E-Ink dashboards (BookOrbit / KOReader Bento):
-   - Paper-first matte Carta canvas (#F2F1ED) & inverted night ink (#121211)
-   - Strict zero-shadow, zero-glassmorphism discipline: 1px crisp ink hairlines
-   - Inverted solid carbon-black hero card, full pill CTAs & genre-style chips
-   - Segmented reading-progress top rule & dot-pagination divider motifs
-   - Mechanical odometer / split-flap ink digit cells for the Hero Clock
-   - Pure monochrome UI container so content & covers remain the sole color focus
+   THEME 5: E-INK SKETCH BENTO (纸墨手绘)
+   Monochrome E-Ink Bento Dashboard × Hand-Inked Pen & Paper Sketchbook:
+   - Warm dot-grid Carta sketchbook paper (#F2F0E8) & night chalkpad (#131311)
+   - Organic hand-drawn corners (alternating radii across adjacent Bento cards)
+   - Fountain-pen double-traced borders & 45° diagonal pen-hatched cast shadows
+   - Inline SVG hand-drawn wobbly ink dividers & panel underlines
+   - 45° cross-hatched segmented progress top rule & saved-card bookmark tabs
+   - Hand-lettered Shantell Sans display headings, stat counts & odometer digits
    ============================================================================ */
 
+/* Dot-Grid Sketchbook Paper Canvas */
 [data-theme='eink'] .pt-main-canvas {
+  position: relative;
+  isolation: isolate;
   background-color: var(--pt-bg);
-  background-image: none;
+  background-image: radial-gradient(var(--pt-eink-dot-grid) 1.15px, transparent 1.15px);
+  background-size: 22px 22px;
+  background-position: 10px 10px;
 }
 
-/* Segmented Reading-Progress Top Rule (inspired by "1 of 7 read" track) */
+/* 45° Pen-Hatched Segmented Progress Top Rule */
 [data-theme='eink'] .pt-top-rule {
   position: relative;
-  height: 6px;
-  border-radius: 9999px;
-  background-image: linear-gradient(
-    90deg,
-    var(--pt-ink) 0%,
-    var(--pt-ink) 28%,
-    transparent 28%,
-    transparent 29.2%,
-    var(--pt-ink) 29.2%,
-    var(--pt-ink) 44%,
-    transparent 44%,
-    transparent 45.2%,
-    var(--pt-eink-track) 45.2%,
-    var(--pt-eink-track) 62%,
-    transparent 62%,
-    transparent 63.2%,
-    var(--pt-eink-track) 63.2%,
-    var(--pt-eink-track) 81%,
-    transparent 81%,
-    transparent 82.2%,
-    var(--pt-eink-track) 82.2%,
-    var(--pt-eink-track) 100%
-  );
+  height: 10px;
+  border: 1.5px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-pill);
+  background-color: var(--pt-surface-elevated);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent 28%,
+      var(--pt-surface-elevated) 28%,
+      var(--pt-surface-elevated) 29.5%,
+      transparent 29.5%,
+      transparent 45%,
+      var(--pt-surface-elevated) 45%,
+      var(--pt-surface-elevated) 100%
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      var(--pt-ink) 0px,
+      var(--pt-ink) 1.6px,
+      transparent 1.6px,
+      transparent 4.8px
+    );
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch);
 }
 
-/* Crisp Swiss Hairline Divider with Center E-Ink Pagination Pip */
+[data-theme='eink'] .pt-top-rule::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 45%;
+  width: 7px;
+  height: 7px;
+  border-radius: 55% 45% 52% 48% / 48% 54% 46% 52%;
+  background-color: var(--pt-ink);
+  transform: translate(-50%, -50%);
+}
+
+/* Hand-Drawn Wobbly Fountain-Pen Divider with Ink Sparkle Center */
 [data-theme='eink'] .pt-divider {
   position: relative;
-  border-top: 1px solid var(--pt-border-subtle);
+  height: 12px;
+  border-top: none;
+  background-image: var(--pt-eink-wavy-line);
+  background-repeat: repeat-x;
+  background-position: center;
+  background-size: 180px 10px;
 }
 
 [data-theme='eink'] .pt-divider::after {
-  content: '• ○ ○';
+  content: '✦ • ✦';
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 0 10px;
+  padding: 0 11px;
   background-color: var(--pt-bg);
-  color: var(--pt-ink-muted);
-  font-family: var(--pt-font-mono);
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  color: var(--pt-ink);
+  font-family: var(--pt-font-display);
+  font-size: 10px;
+  letter-spacing: 0.22em;
   line-height: 1;
 }
 
-/* Bento Cards: Flat Paper Tiles with Crisp 1px Hairline Border (Zero Blur Shadow) */
+/* Hand-Inked Double-Line Bento Panels with 45° Pen-Hatched Cast Shadow */
 [data-theme='eink'] .pt-panel {
+  position: relative;
   background-color: var(--pt-surface);
-  border: 1px solid var(--pt-border);
-  border-radius: var(--pt-radius-card);
-  box-shadow: none;
+  border: 1.6px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-card);
+  box-shadow:
+    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
+    inset -1px 1.5px 0 var(--pt-eink-sketch-double);
+}
+
+[data-theme='eink'] .pt-panel::after {
+  content: '';
+  position: absolute;
+  inset: 5px -5px -5px 5px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--pt-eink-r-card);
+  border: 1.15px solid var(--pt-border-subtle);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--pt-eink-hatch-strong) 0px,
+    var(--pt-eink-hatch-strong) 1.2px,
+    transparent 1.2px,
+    transparent 4.5px
+  );
+}
+
+[data-theme='eink'] .pt-panel .pt-panel::after {
+  display: none;
+}
+
+[data-theme='eink'] .pt-panel .pt-panel {
+  box-shadow:
+    inset 1px -1px 0 var(--pt-eink-sketch-double),
+    2.5px 2.5px 0 var(--pt-eink-hatch);
 }
 
 [data-theme='eink'] .pt-panel-alt {
   background-color: var(--pt-surface-alt);
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: var(--pt-radius-card);
+  border: 1.35px dashed var(--pt-border);
+  border-radius: var(--pt-eink-r-card-alt);
   box-shadow: none;
 }
 
+/* Wobbly Hand-Drawn Panel Header Underline */
 [data-theme='eink'] .pt-panel-header {
-  border-bottom: 1px solid var(--pt-border-subtle);
+  border-bottom: none;
+  padding-bottom: 0.85rem;
+  background-image: var(--pt-eink-wavy-subtle);
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: 140px 8px;
 }
 
-/* Inverted Carbon Ink Hero Card (inspired by "Continue reading" dark Bento tile) */
+/* Inverted Carbon Ink Sketch Hero Card */
 [data-theme='eink'] .pt-panel-dark {
+  position: relative;
   background-color: var(--pt-surface-dark);
   color: var(--pt-surface-dark-ink);
-  border: 1.5px solid var(--pt-border-strong);
-  border-radius: var(--pt-radius-card);
-  box-shadow: none;
+  border: 1.75px solid var(--pt-border-strong);
+  border-radius: var(--pt-eink-r-card-alt);
+  box-shadow:
+    inset 0 0 0 2px rgba(248, 246, 240, 0.14),
+    4px 4px 0 0 var(--pt-bg),
+    4px 4px 0 1.4px var(--pt-border-strong);
 }
 
-/* Sidebar Rail & Bento Brand Tile */
+/* Sidebar Rail & Hand-Pasted Notebook Cover Brand Tile */
 [data-theme='eink'] .pt-sidebar {
-  border-right: 1px solid var(--pt-border);
+  isolation: isolate;
+  border-right: 1.5px solid var(--pt-border);
+  background-image: radial-gradient(var(--pt-eink-dot-grid) 0.9px, transparent 0.9px);
+  background-size: 20px 20px;
 }
 
 [data-theme='eink'] .pt-brand-header {
-  margin: 0.75rem 0.65rem 0.25rem;
+  position: relative;
+  margin: 0.8rem 0.7rem 0.35rem;
   padding: 0.85rem 0.85rem 0.75rem;
-  border-radius: var(--pt-radius-card);
+  border-radius: var(--pt-eink-r-card);
   background-color: var(--pt-surface);
-  border: 1px solid var(--pt-border);
-  transition: background-color 120ms ease, border-color 120ms ease;
+  border: 1.6px solid var(--pt-border);
+  box-shadow:
+    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
+    3px 3px 0 var(--pt-eink-hatch-strong);
+  transform: rotate(-0.45deg);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 180ms ease, box-shadow 140ms ease;
 }
 
 [data-theme='eink'] .pt-brand-header:hover {
   background-color: var(--pt-surface-elevated);
   border-color: var(--pt-border-strong);
+  transform: rotate(0deg) translate(-1px, -1px);
+  box-shadow:
+    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
+    4px 4px 0 var(--pt-eink-hatch-strong);
 }
 
 [data-theme='eink'] .pt-brand-mark {
-  border-radius: 10px;
+  border-radius: var(--pt-eink-r-box);
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border);
-  box-shadow: none;
+  border: 1.5px solid var(--pt-border);
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch);
 }
 
 [data-theme='eink'][data-color-mode='dark'] .pt-brand-mark {
@@ -123,129 +198,187 @@
 }
 
 [data-theme='eink'] .pt-brand-meta {
-  border-top: 1px solid var(--pt-border-subtle);
+  border-top: 1px dashed var(--pt-border-subtle);
 }
 
-/* Pill Navigation Items (clean sentence-case Noto Sans, crisp ink-black active pill) */
+/* Hand-Drawn Pill Navigation Items */
 [data-theme='eink'] .pt-nav-item {
-  border-radius: var(--pt-radius-btn);
+  border-radius: var(--pt-eink-r-pill);
   padding: 0.52rem 0.85rem;
   text-transform: none;
   font-weight: 600;
-  border: 1px solid transparent;
-  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  border: 1.25px solid transparent;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
 
 [data-theme='eink'] .pt-nav-item:hover {
   background-color: var(--pt-nav-hover);
-  border-color: var(--pt-border-subtle);
+  border: 1.25px dashed var(--pt-border-subtle);
 }
 
 [data-theme='eink'] .pt-nav-item[data-active='true'] {
   background-color: var(--pt-nav-active-bg);
   color: var(--pt-nav-active-ink);
-  border-color: var(--pt-nav-active-bg);
-  box-shadow: none;
+  border: 1.4px solid var(--pt-border-strong);
+  box-shadow:
+    2px 2px 0 0 var(--pt-sidebar-bg),
+    2px 2px 0 1.2px var(--pt-border);
 }
 
-/* Primary Pill Button: Solid Ink-Black ("Download", "Continue", "Done") */
+/* Primary Pill Button: Hand-Inked Carbon Pill with Hollow Double-Line Offset */
 [data-theme='eink'] .pt-btn-primary {
   background-color: var(--pt-accent);
   color: var(--pt-accent-ink);
-  border: 1.25px solid var(--pt-accent);
-  border-radius: var(--pt-radius-btn);
-  font-family: var(--pt-font-sans);
-  font-size: 0.78rem;
+  border: 1.6px solid var(--pt-border-strong);
+  border-radius: var(--pt-eink-r-pill);
+  font-family: var(--pt-font-display);
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: -0.005em;
-  box-shadow: none;
-  transition: background-color 110ms ease, border-color 110ms ease, opacity 110ms ease;
+  letter-spacing: 0.01em;
+  box-shadow:
+    2.5px 2.5px 0 0 var(--pt-bg),
+    2.5px 2.5px 0 1.3px var(--pt-border-strong);
+  transition: background-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
 
 [data-theme='eink'] .pt-btn-primary:hover:not(:disabled) {
   background-color: var(--pt-accent-hover);
-  border-color: var(--pt-accent-hover);
+  transform: translate(-1px, -1px);
+  box-shadow:
+    3.5px 3.5px 0 0 var(--pt-bg),
+    3.5px 3.5px 0 1.35px var(--pt-border-strong);
 }
 
 [data-theme='eink'] .pt-btn-primary:active:not(:disabled) {
-  opacity: 0.84;
+  transform: translate(1.5px, 1.5px);
+  box-shadow:
+    1px 1px 0 0 var(--pt-bg),
+    1px 1px 0 1.2px var(--pt-border-strong);
 }
 
-/* Secondary Pill Button: Crisp Ink-Outlined Paper Pill ("Details", "Rereading") */
+/* Secondary Pill Button: Hand-Sketched Outlined Paper Pill with Pen-Hatch Hover */
 [data-theme='eink'] .pt-btn-secondary {
   background-color: var(--pt-surface-elevated);
   color: var(--pt-ink);
-  border: 1.25px solid var(--pt-border-strong);
-  border-radius: var(--pt-radius-btn);
-  font-family: var(--pt-font-sans);
-  font-size: 0.78rem;
+  border: 1.6px solid var(--pt-border-strong);
+  border-radius: var(--pt-eink-r-pill);
+  font-family: var(--pt-font-display);
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: -0.005em;
-  box-shadow: none;
-  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  letter-spacing: 0.01em;
+  box-shadow: 2.5px 2.5px 0 var(--pt-eink-hatch-strong);
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
 
 [data-theme='eink'] .pt-btn-secondary:hover:not(:disabled) {
-  background-color: var(--pt-ink);
-  color: var(--pt-accent-ink);
-  border-color: var(--pt-ink);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--pt-eink-hatch) 0px,
+    var(--pt-eink-hatch) 1.2px,
+    transparent 1.2px,
+    transparent 5px
+  );
+  transform: translate(-1px, -1px);
+  box-shadow: 3.5px 3.5px 0 var(--pt-eink-hatch-strong);
 }
 
 [data-theme='eink'] .pt-btn-secondary:active:not(:disabled) {
-  opacity: 0.85;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pt-eink-hatch-strong);
 }
 
-/* Ghost Pill Button: Lightweight Hairline Chip Button */
+/* Ghost Pill Button: Hand-Dashed Sketch Chip */
 [data-theme='eink'] .pt-btn-ghost {
   background-color: transparent;
   color: var(--pt-ink-soft);
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: var(--pt-radius-btn);
+  border: 1.35px dashed var(--pt-border);
+  border-radius: var(--pt-eink-r-pill);
   font-family: var(--pt-font-sans);
   font-size: 0.75rem;
   font-weight: 600;
-  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 [data-theme='eink'] .pt-btn-ghost:hover:not(:disabled) {
   background-color: var(--pt-surface-elevated);
+  border-style: solid;
   border-color: var(--pt-border-strong);
   color: var(--pt-ink);
 }
 
-/* Bento Tool Cards: Crisp 1px Hairline Border + Sharp Ink Double-Outline on Hover */
+/* Bento Tool Cards: Alternating Organic Hand-Drawn Borders + 45° Hatched Shadow */
 [data-theme='eink'] .pt-tool-card {
   position: relative;
   background-color: var(--pt-surface);
-  border: 1px solid var(--pt-border);
-  border-radius: var(--pt-radius-card);
-  box-shadow: none;
-  transition: background-color 110ms ease, border-color 110ms ease, box-shadow 110ms ease;
+  border: 1.6px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-card);
+  box-shadow:
+    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
+    inset -1px 1.5px 0 var(--pt-eink-sketch-double);
+  transition: background-color 130ms ease, border-color 130ms ease, transform 160ms ease, box-shadow 130ms ease;
+}
+
+[data-theme='eink'] .pt-tool-card:nth-child(2n) {
+  border-radius: var(--pt-eink-r-card-alt);
+}
+
+[data-theme='eink'] .pt-tool-card::after {
+  content: '';
+  position: absolute;
+  inset: 4.5px -4.5px -4.5px 4.5px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1.1px solid var(--pt-border-subtle);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--pt-eink-hatch-strong) 0px,
+    var(--pt-eink-hatch-strong) 1.25px,
+    transparent 1.25px,
+    transparent 4.5px
+  );
+  transition: transform 160ms ease, border-color 160ms ease;
 }
 
 [data-theme='eink'] .pt-tool-card:hover {
   background-color: var(--pt-surface-elevated);
   border-color: var(--pt-border-strong);
-  box-shadow: 0 0 0 1px var(--pt-border-strong);
+  transform: translate(-1.5px, -1.5px);
 }
 
-/* Saved Tool Card: Crisp Solid Ink Frame + Top Monochrome Bookmark Pill */
+[data-theme='eink'] .pt-tool-card:hover::after {
+  transform: translate(2px, 2px);
+  border-color: var(--pt-border);
+}
+
+/* Saved Tool Card: Double-Inked Sketch Frame + 45° Hatched Top Bookmark Tab */
 [data-theme='eink'] .pt-tool-card[data-saved='true'] {
+  border-width: 1.75px;
   border-color: var(--pt-border-strong);
   background-color: var(--pt-surface-elevated);
-  box-shadow: inset 0 0 0 0.5px var(--pt-border-strong);
+  box-shadow:
+    inset 0 0 0 2px var(--pt-surface-elevated),
+    inset 0 0 0 3px var(--pt-eink-sketch-double);
 }
 
 [data-theme='eink'] .pt-tool-card[data-saved='true']::before {
   content: '';
   position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 24px;
-  height: 3px;
-  border-radius: 9999px;
-  background-color: var(--pt-ink);
-  transform: translateX(-50%);
+  top: -1px;
+  right: 18px;
+  width: 22px;
+  height: 7px;
+  border: 1.35px solid var(--pt-border-strong);
+  border-top: none;
+  border-radius: 0 0 6px 5px;
+  background-color: var(--pt-surface-elevated);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--pt-ink) 0px,
+    var(--pt-ink) 1.3px,
+    transparent 1.3px,
+    transparent 3.6px
+  );
   pointer-events: none;
 }
 
@@ -253,10 +386,10 @@
   color: var(--pt-ink);
 }
 
-/* Category Tabs: Genre Tag Pills ("Fiction", "Mystery", "Thriller") */
+/* Category Tabs: Hand-Sketched Genre Tag Pills */
 [data-theme='eink'] .pt-tab {
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: var(--pt-radius-pill);
+  border: 1.35px solid var(--pt-border-subtle);
+  border-radius: var(--pt-eink-r-pill);
   background-color: var(--pt-surface-elevated);
   color: var(--pt-ink-soft);
   font-family: var(--pt-font-sans);
@@ -264,29 +397,32 @@
   font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: none;
-  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
 
 [data-theme='eink'] .pt-tab:hover {
   border-color: var(--pt-border-strong);
   color: var(--pt-ink);
+  box-shadow: 1.5px 1.5px 0 var(--pt-eink-hatch);
 }
 
 [data-theme='eink'] .pt-tab[data-active='true'] {
-  border-color: var(--pt-accent);
+  border-color: var(--pt-border-strong);
   background-color: var(--pt-accent);
   color: var(--pt-accent-ink);
-  box-shadow: none;
+  box-shadow:
+    2px 2px 0 0 var(--pt-bg),
+    2px 2px 0 1.15px var(--pt-border-strong);
 }
 
-/* Crisp Paper Inputs */
+/* Hand-Sketched Paper Inputs */
 [data-theme='eink'] .pt-input,
 [data-theme='eink'] .pt-textarea,
 [data-theme='eink'] .pt-select {
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border);
-  border-radius: var(--pt-radius-input);
-  box-shadow: none;
+  border: 1.5px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-box);
+  box-shadow: inset 1.5px 1.5px 0 var(--pt-eink-hatch);
   caret-color: var(--pt-ink);
 }
 
@@ -294,50 +430,65 @@
 [data-theme='eink'] .pt-textarea:focus,
 [data-theme='eink'] .pt-select:focus {
   border-color: var(--pt-border-strong);
-  box-shadow: 0 0 0 2px var(--pt-accent-soft);
+  box-shadow:
+    inset 1px 1px 0 var(--pt-eink-hatch),
+    2.5px 2.5px 0 var(--pt-eink-hatch-strong);
 }
 
-/* Stat Tiles, Code Output & Row Cards */
+/* Stat Tiles (with Sketched Display Numerals), Code Output & Row Cards */
 [data-theme='eink'] .pt-stat-tile {
-  background-color: var(--pt-surface-alt);
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: 12px;
-  box-shadow: none;
+  background-color: var(--pt-surface-elevated);
+  border: 1.4px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-box);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 10px,
+    var(--pt-eink-hatch) 10px,
+    var(--pt-eink-hatch) 11px
+  );
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch);
+}
+
+[data-theme='eink'] .pt-stat-value {
+  font-family: var(--pt-font-display);
+  letter-spacing: -0.01em;
 }
 
 [data-theme='eink'] .pt-code-output {
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border);
-  border-radius: var(--pt-radius-input);
-  box-shadow: none;
+  border: 1.5px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-box);
+  box-shadow: inset 1.5px 1.5px 0 var(--pt-eink-hatch);
 }
 
 [data-theme='eink'] .pt-row-card {
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: 12px;
-  box-shadow: none;
+  border: 1.35px solid var(--pt-border-subtle);
+  border-radius: var(--pt-eink-r-box);
+  box-shadow: 1.5px 1.5px 0 var(--pt-eink-hatch);
 }
 
-/* Preset Chips: Lightweight Outlined Genre Pills */
+/* Preset Chips: Hand-Sketched Paper Tags */
 [data-theme='eink'] .pt-chip {
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: var(--pt-radius-pill);
+  border: 1.3px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-pill);
   color: var(--pt-ink-soft);
-  box-shadow: none;
-  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+  box-shadow: 1.5px 1.5px 0 var(--pt-eink-hatch);
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease, transform 110ms ease;
 }
 
 [data-theme='eink'] .pt-chip:hover {
   border-color: var(--pt-border-strong);
   background-color: var(--pt-ink);
   color: var(--pt-accent-ink);
+  transform: translate(-0.5px, -0.5px);
 }
 
-/* Badges: Crisp Monochrome Pill Tags */
+/* Badges: Sketchbook Pill Tags */
 [data-theme='eink'] .pt-badge {
-  border-radius: var(--pt-radius-pill);
+  border-radius: var(--pt-eink-r-pill);
   font-weight: 600;
   letter-spacing: 0.04em;
   box-shadow: none;
@@ -345,7 +496,7 @@
 
 [data-theme='eink'] .pt-badge[data-tone='neutral'] {
   background-color: var(--pt-surface-elevated);
-  border-color: var(--pt-border-subtle);
+  border-color: var(--pt-border);
   color: var(--pt-ink-soft);
 }
 
@@ -363,23 +514,23 @@
 
 [data-theme='eink'][data-color-mode='dark'] .pt-badge[data-tone='success'],
 [data-theme='eink'][data-color-mode='dark'] .pt-badge[data-tone='danger'] {
-  color: #121211;
+  color: #131311;
 }
 
-/* Icon Box: Crisp Paper Well (matches Quick Toggle & Widget Icons) */
+/* Icon Box: Hand-Drawn Square Well */
 [data-theme='eink'] .pt-icon-box {
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border);
-  border-radius: 12px;
+  border: 1.5px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-box);
   color: var(--pt-ink);
-  box-shadow: none;
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch-strong);
 }
 
-/* Toggle Switch: Monochrome E-Ink Track & Crisp Dot Thumb */
+/* Toggle Switch: Hand-Sketched Ink Track & Organic Dot */
 [data-theme='eink'] .pt-toggle-track {
-  border-radius: 9999px;
-  border: 1.25px solid var(--pt-border-strong);
-  box-shadow: none;
+  border-radius: var(--pt-eink-r-pill);
+  border: 1.5px solid var(--pt-border-strong);
+  box-shadow: 1.5px 1.5px 0 var(--pt-eink-hatch);
 }
 
 [data-theme='eink'] .pt-toggle-track[data-checked='false'] {
@@ -392,7 +543,7 @@
 }
 
 [data-theme='eink'] .pt-toggle-thumb {
-  border-radius: 9999px;
+  border-radius: 56% 44% 52% 48% / 48% 55% 45% 52%;
   border: none;
   background-color: var(--pt-ink);
   box-shadow: none;
@@ -402,66 +553,84 @@
   background-color: var(--pt-accent-ink);
 }
 
-/* Sidebar Stamps -> E-Ink Widget Spec Badge + Inverted Glyph Tile + Dot Pagination Pill */
+/* Sidebar Stamps -> Hand-Carved Sketchbook Stamp Cluster */
 [data-theme='eink'] .pt-stamp-rect {
-  border: 1px solid var(--pt-border);
+  border: 1.4px solid var(--pt-border);
   background-color: var(--pt-surface-elevated);
   color: var(--pt-ink);
   padding: 5px 10px;
-  border-radius: 8px;
-  font-family: var(--pt-font-mono);
-  font-size: 0.66rem;
+  border-radius: var(--pt-eink-r-box);
+  font-family: var(--pt-font-display);
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   line-height: 1.2;
-  box-shadow: none;
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch-strong);
 }
 
 [data-theme='eink'] .pt-stamp-circle {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--pt-border-strong);
+  width: 40px;
+  height: 40px;
+  border-radius: 13px 9px 14px 10px / 10px 14px 9px 13px;
+  border: 1.5px solid var(--pt-border-strong);
   background-color: var(--pt-eink-cell-bg);
   color: var(--pt-eink-cell-ink);
   display: grid;
   place-items: center;
-  font-family: var(--pt-font-sans);
-  font-size: 0.62rem;
+  font-family: var(--pt-font-display);
+  font-size: 0.64rem;
   font-weight: 800;
   line-height: 1.05;
   text-align: center;
-  box-shadow: none;
+  transform: rotate(-4deg);
+  box-shadow:
+    inset 0 0 0 2px rgba(248, 246, 240, 0.22),
+    2.5px 2.5px 0 var(--pt-eink-hatch-strong);
+  transition: transform 180ms ease;
+}
+
+[data-theme='eink'] .pt-stamp-circle:hover {
+  transform: rotate(1deg) scale(1.04);
 }
 
 [data-theme='eink'] .pt-stamp-pill {
-  border: 1px solid var(--pt-border);
+  border: 1.35px dashed var(--pt-border);
   background-color: var(--pt-surface-elevated);
   color: var(--pt-ink);
-  border-radius: 9999px;
+  border-radius: var(--pt-eink-r-pill);
   font-family: var(--pt-font-mono);
   padding: 3px 10px;
   opacity: 1;
 }
 
-/* Command Palette: Crisp Bottom-Sheet / Widget-Picker Modal (Zero Blur Shadow) */
+/* Command Palette: Hand-Drawn Sketchbook Modal */
 [data-theme='eink'] .pt-command-modal {
-  border: 1.5px solid var(--pt-border-strong);
-  border-radius: 18px;
+  border: 1.8px solid var(--pt-border-strong);
+  border-radius: var(--pt-eink-r-card);
   background-color: var(--pt-surface);
-  box-shadow: 0 0 0 1px var(--pt-border-subtle);
+  box-shadow:
+    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
+    6px 6px 0 0 var(--pt-bg),
+    6px 6px 0 1.6px var(--pt-border-strong);
 }
 
 /* ============================================================================
-   HERO PRECISION CHRONOMETER -> E-INK MECHANICAL ODOMETER WIDGET
-   Inspired by the "Pages turned [0][0][0][0][1][3]" mechanical roller counter
-   and monochrome streak/progress indicators in the reference Decor dashboard.
+   HERO PRECISION CHRONOMETER -> HAND-INKED SKETCH ODOMETER WIDGET
+   Hand-lettered Shantell Sans numerals stamped inside organic ink blocks,
+   framed on a 45° micro-hatched paper readout with crisp monochrome ticks.
    ============================================================================ */
 [data-theme='eink'] .pt-hero-clock {
   background-color: var(--pt-surface);
-  border: 1px solid var(--pt-border);
-  border-radius: var(--pt-radius-card);
-  box-shadow: none;
+  border: 1.6px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-card);
+}
+
+[data-theme='eink'] .pt-hero-clock .pt-clock-header {
+  border-bottom: 1px dashed var(--pt-border-subtle);
+}
+
+[data-theme='eink'] .pt-hero-clock .pt-clock-footer {
+  border-top: 1px dashed var(--pt-border-subtle);
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-beacon {
@@ -470,10 +639,11 @@
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-action-btn {
-  border: 1px solid var(--pt-border);
-  border-radius: 9999px;
+  border: 1.35px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-pill);
   background-color: var(--pt-surface-elevated);
   color: var(--pt-ink);
+  box-shadow: 1.5px 1.5px 0 var(--pt-eink-hatch);
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-action-btn:hover {
@@ -483,48 +653,66 @@
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-screen {
-  background-color: var(--pt-surface-alt);
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: 10px;
+  background-color: var(--pt-surface-elevated);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 9px,
+    var(--pt-eink-hatch) 9px,
+    var(--pt-eink-hatch) 10px
+  );
+  border: 1.4px dashed var(--pt-border);
+  border-radius: var(--pt-eink-r-box);
   box-shadow: none;
 }
 
-/* Mechanical Ink-Black Odometer Digit Cells for HH & MM */
+/* Hand-Lettered Ink-Block Odometer Cells for HH & MM */
 [data-theme='eink'] .pt-hero-clock .pt-clock-hm {
-  gap: 3px;
+  gap: 4px;
+  font-family: var(--pt-font-display);
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-hm .pt-clock-digit-slot {
-  width: 0.78em;
-  padding: 0.1em 0;
-  border-radius: 6px;
+  width: 0.82em;
+  padding: 0.12em 0;
+  border-radius: 9px 6px 8px 6px / 6px 8px 6px 9px;
   background-color: var(--pt-eink-cell-bg);
   color: var(--pt-eink-cell-ink);
-  border: 1px solid var(--pt-border-strong);
+  border: 1.5px solid var(--pt-border-strong);
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch-strong);
+}
+
+[data-theme='eink'] .pt-hero-clock .pt-clock-hm .pt-clock-digit-slot:nth-child(even) {
+  border-radius: 6px 9px 6px 8px / 8px 6px 9px 6px;
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-colon {
+  font-family: var(--pt-font-display);
   color: var(--pt-ink);
   margin-left: 2px;
   margin-right: 2px;
 }
 
-/* Outlined Paper Cell for Seconds */
+/* Hand-Outlined Paper Cell for Seconds */
 [data-theme='eink'] .pt-hero-clock .pt-clock-seconds-box {
+  font-family: var(--pt-font-display);
   background-color: var(--pt-surface-elevated);
   color: var(--pt-ink);
-  border: 1.5px solid var(--pt-border-strong);
-  border-radius: 6px;
-  padding: 2px 6px;
+  border: 1.6px solid var(--pt-border-strong);
+  border-radius: 8px 6px 9px 6px / 6px 9px 6px 8px;
+  padding: 2px 7px;
+  box-shadow: 2px 2px 0 var(--pt-eink-hatch-strong);
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-period {
+  font-family: var(--pt-font-display);
   background-color: var(--pt-surface-elevated);
-  border: 1px solid var(--pt-border);
+  border: 1.35px solid var(--pt-border);
+  border-radius: var(--pt-eink-r-pill);
   color: var(--pt-ink);
 }
 
-/* Monochrome 60-Tick Precision Track (Zero Neon Glow) */
+/* Monochrome 60-Tick Sketch Track (Zero Neon Glow) */
 [data-theme='eink'] .pt-hero-clock .pt-clock-tick {
   background-color: var(--pt-eink-track);
   opacity: 1;
@@ -532,12 +720,12 @@
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-tick[data-major='true'] {
   background-color: var(--pt-ink-muted);
-  opacity: 0.7;
+  opacity: 0.78;
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-tick[data-passed='true'] {
   background-color: var(--pt-ink-soft);
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 [data-theme='eink'] .pt-hero-clock .pt-clock-tick[data-passed='true'][data-major='true'] {
@@ -557,11 +745,14 @@
   [data-theme='eink'] .pt-btn-secondary,
   [data-theme='eink'] .pt-btn-ghost,
   [data-theme='eink'] .pt-tool-card,
+  [data-theme='eink'] .pt-tool-card::after,
   [data-theme='eink'] .pt-nav-item,
   [data-theme='eink'] .pt-tab,
   [data-theme='eink'] .pt-chip,
   [data-theme='eink'] .pt-toggle-thumb,
+  [data-theme='eink'] .pt-stamp-circle,
   [data-theme='eink'] .pt-brand-header {
     transition-duration: 0.01ms !important;
+    transform: none !important;
   }
 }

@@ -36,7 +36,7 @@ const THEME_FONT_URLS: Record<ThemeId, string> = {
   nudge:
     'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap',
   eink:
-    'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700;800&display=swap',
+    'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700;800&family=Shantell+Sans:wght@500;600;700;800&display=swap',
 }
 
 function ensureThemeFontsLoaded(themeId: ThemeId) {

@@ -305,7 +305,7 @@ export function SettingsView({
             const cardRadius = isNudge
               ? '12px'
               : isEink
-                ? '10px'
+                ? '13px 9px 14px 10px / 10px 14px 9px 13px'
                 : isDoujin
                   ? '7px'
                   : '0px'
@@ -330,14 +330,22 @@ export function SettingsView({
                     className="relative overflow-hidden border p-2.5"
                     style={{
                       backgroundColor: swatch.paper,
+                      backgroundImage: isEink
+                        ? `radial-gradient(${
+                            resolvedColorMode === 'dark'
+                              ? 'rgba(240,238,230,0.14)'
+                              : 'rgba(24,24,22,0.16)'
+                          } 1px, transparent 1px)`
+                        : undefined,
+                      backgroundSize: isEink ? '10px 10px' : undefined,
                       borderColor: isNudge
                         ? resolvedColorMode === 'dark'
                           ? '#2D2D2E'
                           : '#D6D6DA'
                         : isEink
                           ? resolvedColorMode === 'dark'
-                            ? '#484843'
-                            : '#262624'
+                            ? '#5A5850'
+                            : '#252421'
                           : isAnsi
                             ? swatch.accent
                             : swatch.ink,
@@ -347,7 +355,11 @@ export function SettingsView({
                           ? 'inset 0 1px 0 rgba(255,255,255,0.07)'
                           : 'inset 0 1px 0 rgba(255,255,255,0.85)'
                         : isEink
-                          ? 'none'
+                          ? `inset 1px -1px 0 ${
+                              resolvedColorMode === 'dark'
+                                ? 'rgba(240,238,230,0.22)'
+                                : 'rgba(24,24,22,0.2)'
+                            }, 2.5px 2.5px 0 ${swatch.paper}, 2.5px 2.5px 0 1px ${swatch.ink}`
                           : isDoujin
                             ? `2.5px 2.5px 0 ${swatch.ink}`
                             : isAnsi
@@ -378,22 +390,15 @@ export function SettingsView({
                         />
                       </div>
                     ) : isEink ? (
-                      <div className="mb-2 flex items-center gap-1">
-                        {[0, 1, 2, 3, 4].map((seg) => (
-                          <span
-                            key={seg}
-                            className="h-[3.5px] flex-1 rounded-full"
-                            style={{
-                              backgroundColor:
-                                seg < 2
-                                  ? swatch.ink
-                                  : resolvedColorMode === 'dark'
-                                    ? '#2E2E2A'
-                                    : '#D6D4CD',
-                            }}
-                          />
-                        ))}
-                      </div>
+                      <div
+                        className="mb-2 h-[6px] w-full overflow-hidden border"
+                        style={{
+                          borderColor: swatch.ink,
+                          borderRadius: '255px 12px 225px 12px / 12px 225px 12px 255px',
+                          backgroundColor: swatch.surface,
+                          backgroundImage: `linear-gradient(90deg, transparent 0%, transparent 46%, ${swatch.surface} 46%, ${swatch.surface} 100%), repeating-linear-gradient(-45deg, ${swatch.ink} 0px, ${swatch.ink} 1.4px, transparent 1.4px, transparent 4px)`,
+                        }}
+                      />
                     ) : isAnsi ? (
                       <div
                         className="mb-2 h-[4px] w-full border-y"
@@ -429,7 +434,7 @@ export function SettingsView({
                             fontFamily: isNudge
                               ? "'Plus Jakarta Sans', 'Inter', sans-serif"
                               : isEink
-                                ? "'Noto Sans', 'Inter', sans-serif"
+                                ? "'Shantell Sans', 'Noto Sans', sans-serif"
                                 : isAnsi
                                   ? "'JetBrains Mono', monospace"
                                   : isDoujin
@@ -460,18 +465,21 @@ export function SettingsView({
                                   : swatch.accentSecondary,
                               color:
                                 isEink || isDoujin ? swatch.paper : '#FFFFFF',
-                              borderRadius:
-                                isNudge || isEink
-                                  ? '9999px'
+                              borderRadius: isNudge
+                                ? '9999px'
+                                : isEink
+                                  ? '255px 14px 225px 14px / 14px 225px 14px 255px'
                                   : isDoujin
                                     ? '3px'
                                     : '0px',
                               border: isAnsi ? '1px solid #FFFFFFaa' : 'none',
                               boxShadow: isNudge
                                 ? 'inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -2px 0 #9E1C46'
-                                : isDoujin
-                                  ? `1.5px 1.5px 0 ${swatch.accent}`
-                                  : 'none',
+                                : isEink
+                                  ? `1.5px 1.5px 0 ${swatch.paper}, 1.5px 1.5px 0 1px ${swatch.ink}`
+                                  : isDoujin
+                                    ? `1.5px 1.5px 0 ${swatch.accent}`
+                                    : 'none',
                               fontFamily: isAnsi
                                 ? "'JetBrains Mono', monospace"
                                 : undefined,
@@ -508,7 +516,7 @@ export function SettingsView({
                               borderRadius: isNudge
                                 ? '6px'
                                 : isEink
-                                  ? '9999px'
+                                  ? '255px 14px 225px 14px / 14px 225px 14px 255px'
                                   : isDoujin
                                     ? '3px'
                                     : '0px',

@@ -535,55 +535,68 @@
 }
 
 /* ============================================================================
-   THEME 5 TOKENS: E-INK BENTO (纸墨便当)
-   Inspired by modern E-Ink reader dashboards (BookOrbit / KOReader Bento):
-   Light mode = Matte Carta Paper (#F2F1ED), crisp 1px ink hairlines, pure
-                monochrome ink-black pill CTAs, zero drop-shadow
-   Dark mode  = Inverted Night E-Ink (#121211), warm paper-white ink pills
+   THEME 5 TOKENS: E-INK SKETCH BENTO (纸墨手绘)
+   Inspired by monochrome E-Ink Bento dashboards + hand-inked sketchbook notes:
+   Light mode = Dot-grid Carta paper (#F2F0E8), hand-drawn double borders,
+                45° pen-hatch shading & Shantell Sans sketched display titles
+   Dark mode  = Inverted night sketchpad (#131311), chalk dot-grid & paper ink
    ============================================================================ */
 
 [data-theme='eink'] {
   color-scheme: light;
 
-  /* Surfaces (Matte E-Ink Carta Paper) */
-  --pt-bg: #f2f1ed;
-  --pt-sidebar-bg: #eae8e2;
-  --pt-surface: #f7f6f2;
-  --pt-surface-alt: #e8e6df;
-  --pt-surface-elevated: #fdfcfa;
-  --pt-surface-dark: #141414;
-  --pt-surface-dark-ink: #f7f6f2;
-  --pt-surface-dark-muted: #a6a59f;
+  /* Surfaces (Warm Sketchbook E-Ink Carta Paper) */
+  --pt-bg: #f2f0e8;
+  --pt-sidebar-bg: #eae7dd;
+  --pt-surface: #f8f6f0;
+  --pt-surface-alt: #e7e4da;
+  --pt-surface-elevated: #fdfcf7;
+  --pt-surface-dark: #181816;
+  --pt-surface-dark-ink: #f8f6f0;
+  --pt-surface-dark-muted: #aba89f;
 
-  /* Ink & Borders (Crisp 1px Monochrome Hairlines) */
-  --pt-ink: #141414;
-  --pt-ink-soft: #3e3e3b;
-  --pt-ink-muted: #6e6d67;
-  --pt-border: #262624;
-  --pt-border-subtle: rgba(20, 20, 20, 0.16);
-  --pt-border-strong: #111110;
+  /* Ink & Borders (Fountain-Pen Monochrome Ink) */
+  --pt-ink: #181816;
+  --pt-ink-soft: #3f3e39;
+  --pt-ink-muted: #6f6d65;
+  --pt-border: #252421;
+  --pt-border-subtle: rgba(24, 24, 22, 0.2);
+  --pt-border-strong: #141412;
 
-  /* Primary Accent: Pure Carbon Ink */
-  --pt-accent: #141414;
-  --pt-accent-hover: #2d2d2a;
-  --pt-accent-ink: #f7f6f2;
-  --pt-accent-soft: rgba(20, 20, 20, 0.1);
+  /* Primary Accent: Pure Fountain-Pen Carbon Ink */
+  --pt-accent: #181816;
+  --pt-accent-hover: #2e2d29;
+  --pt-accent-ink: #f8f6f0;
+  --pt-accent-soft: rgba(24, 24, 22, 0.11);
 
-  /* Secondary Accent: Graphite Ink */
-  --pt-accent-2: #464642;
-  --pt-accent-2-hover: #2c2c29;
-  --pt-accent-2-ink: #f7f6f2;
+  /* Secondary Accent: Graphite Pencil */
+  --pt-accent-2: #4a4842;
+  --pt-accent-2-hover: #2f2e2a;
+  --pt-accent-2-ink: #f8f6f0;
 
-  /* E-Ink Structural Auxiliaries */
-  --pt-eink-track: #d6d4cd;
-  --pt-eink-dot: #141414;
-  --pt-eink-cell-bg: #141414;
-  --pt-eink-cell-ink: #f7f6f2;
+  /* E-Ink Sketchbook Structural Auxiliaries */
+  --pt-eink-track: #d6d3c9;
+  --pt-eink-dot: #181816;
+  --pt-eink-dot-grid: rgba(24, 24, 22, 0.15);
+  --pt-eink-cell-bg: #181816;
+  --pt-eink-cell-ink: #f8f6f0;
+  --pt-eink-hatch: rgba(24, 24, 22, 0.13);
+  --pt-eink-hatch-strong: rgba(24, 24, 22, 0.24);
+  --pt-eink-sketch-double: rgba(24, 24, 22, 0.22);
+  --pt-eink-sketch-shadow: rgba(24, 24, 22, 0.14);
+  --pt-eink-wavy-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='10' viewBox='0 0 180 10'%3E%3Cpath d='M0 5.5 Q 22 2.8, 45 5.3 T 90 5.1 T 135 5.8 T 180 5.5' fill='none' stroke='%23252421' stroke-width='1.35' stroke-linecap='round' opacity='0.78'/%3E%3C/svg%3E");
+  --pt-eink-wavy-subtle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='8' viewBox='0 0 140 8'%3E%3Cpath d='M0 4.5 Q 18 2.6, 35 4.6 T 70 4.2 T 105 4.8 T 140 4.5' fill='none' stroke='%23252421' stroke-width='1.1' stroke-linecap='round' opacity='0.34'/%3E%3C/svg%3E");
+
+  /* Hand-Drawn Organic Radii */
+  --pt-eink-r-card: 18px 13px 20px 14px / 14px 19px 13px 17px;
+  --pt-eink-r-card-alt: 13px 19px 14px 18px / 18px 13px 17px 14px;
+  --pt-eink-r-box: 12px 8px 13px 9px / 9px 13px 8px 12px;
+  --pt-eink-r-pill: 255px 16px 225px 16px / 16px 225px 16px 255px;
 
   /* Navigation */
-  --pt-nav-hover: rgba(20, 20, 20, 0.065);
-  --pt-nav-active-bg: #141414;
-  --pt-nav-active-ink: #f7f6f2;
+  --pt-nav-hover: rgba(24, 24, 22, 0.065);
+  --pt-nav-active-bg: #181816;
+  --pt-nav-active-ink: #f8f6f0;
   --pt-nav-font: var(--pt-font-sans);
   --pt-nav-size: 0.78rem;
   --pt-nav-tracking: 0.01em;
@@ -597,65 +610,72 @@
   --pt-diff-del-bg: rgba(143, 38, 34, 0.14);
   --pt-diff-del-ink: #751e1a;
 
-  /* Geometry (Bento Rounded Tiles + Full Pill Buttons & Chips) */
-  --pt-radius-card: 14px;
-  --pt-radius-btn: 9999px;
-  --pt-radius-input: 10px;
-  --pt-radius-pill: 9999px;
-  --pt-border-width: 1px;
+  /* Geometry */
+  --pt-radius-card: 16px 13px 18px 13px / 13px 17px 13px 16px;
+  --pt-radius-btn: 255px 16px 225px 16px / 16px 225px 16px 255px;
+  --pt-radius-input: 12px 8px 13px 9px / 9px 13px 8px 12px;
+  --pt-radius-pill: 255px 16px 225px 16px / 16px 225px 16px 255px;
+  --pt-border-width: 1.5px;
 
-  /* Typography (Swiss-Clean Noto Sans + Tabular JetBrains Mono) */
-  --pt-font-display: 'Noto Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
+  /* Typography (Hand-Sketched Display & Numerals + Crisp Noto Sans CJK/Body + JetBrains Mono) */
+  --pt-font-display: 'Shantell Sans', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
   --pt-font-body: 'Noto Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
   --pt-font-sans: 'Noto Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
   --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --pt-display-transform: none;
-  --pt-display-tracking: -0.025em;
+  --pt-display-tracking: -0.015em;
   --pt-label-tracking: 0.08em;
 
-  /* Subtle Matte Paper Micro-Grain */
-  --pt-paper-grain-opacity: 0.028;
+  /* Tactile Matte Sketchbook Paper Grain */
+  --pt-paper-grain-opacity: 0.042;
   --pt-paper-grain-blend: multiply;
 }
 
-/* E-INK DARK MODE — Inverted Night Reader (反色夜读) */
+/* E-INK DARK MODE — Inverted Night Sketchpad (夜墨手绘) */
 [data-theme='eink'][data-color-mode='dark'] {
   color-scheme: dark;
 
-  --pt-bg: #121211;
-  --pt-sidebar-bg: #0d0d0c;
-  --pt-surface: #181816;
-  --pt-surface-alt: #20201d;
-  --pt-surface-elevated: #242421;
+  --pt-bg: #131311;
+  --pt-sidebar-bg: #0e0e0c;
+  --pt-surface: #1a1a17;
+  --pt-surface-alt: #22221e;
+  --pt-surface-elevated: #272722;
   --pt-surface-dark: #0a0a09;
-  --pt-surface-dark-ink: #f0efea;
-  --pt-surface-dark-muted: #9b9a93;
+  --pt-surface-dark-ink: #f0eee6;
+  --pt-surface-dark-muted: #9e9c94;
 
-  --pt-ink: #f0efea;
-  --pt-ink-soft: #c4c2ba;
-  --pt-ink-muted: #8c8b84;
-  --pt-border: #484843;
-  --pt-border-subtle: rgba(240, 239, 234, 0.15);
-  --pt-border-strong: #d8d6ce;
+  --pt-ink: #f0eee6;
+  --pt-ink-soft: #c7c4ba;
+  --pt-ink-muted: #8f8d84;
+  --pt-border: #5a5850;
+  --pt-border-subtle: rgba(240, 238, 230, 0.17);
+  --pt-border-strong: #dedbd0;
 
-  /* Inverted Paper-White Primary Ink */
-  --pt-accent: #f0efea;
+  /* Inverted Paper-White Chalk Ink */
+  --pt-accent: #f0eee6;
   --pt-accent-hover: #ffffff;
-  --pt-accent-ink: #121211;
-  --pt-accent-soft: rgba(240, 239, 234, 0.14);
+  --pt-accent-ink: #131311;
+  --pt-accent-soft: rgba(240, 238, 230, 0.15);
 
-  --pt-accent-2: #c4c2ba;
-  --pt-accent-2-hover: #dedcd4;
-  --pt-accent-2-ink: #121211;
+  --pt-accent-2: #c7c4ba;
+  --pt-accent-2-hover: #e2dfd4;
+  --pt-accent-2-ink: #131311;
 
-  --pt-eink-track: #2e2e2a;
-  --pt-eink-dot: #f0efea;
-  --pt-eink-cell-bg: #f0efea;
-  --pt-eink-cell-ink: #121211;
+  --pt-eink-track: #2f2f2a;
+  --pt-eink-dot: #f0eee6;
+  --pt-eink-dot-grid: rgba(240, 238, 230, 0.1);
+  --pt-eink-cell-bg: #f0eee6;
+  --pt-eink-cell-ink: #131311;
+  --pt-eink-hatch: rgba(240, 238, 230, 0.11);
+  --pt-eink-hatch-strong: rgba(240, 238, 230, 0.22);
+  --pt-eink-sketch-double: rgba(240, 238, 230, 0.22);
+  --pt-eink-sketch-shadow: rgba(0, 0, 0, 0.42);
+  --pt-eink-wavy-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='10' viewBox='0 0 180 10'%3E%3Cpath d='M0 5.5 Q 22 2.8, 45 5.3 T 90 5.1 T 135 5.8 T 180 5.5' fill='none' stroke='%23dedbd0' stroke-width='1.35' stroke-linecap='round' opacity='0.65'/%3E%3C/svg%3E");
+  --pt-eink-wavy-subtle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='8' viewBox='0 0 140 8'%3E%3Cpath d='M0 4.5 Q 18 2.6, 35 4.6 T 70 4.2 T 105 4.8 T 140 4.5' fill='none' stroke='%23dedbd0' stroke-width='1.1' stroke-linecap='round' opacity='0.28'/%3E%3C/svg%3E");
 
-  --pt-nav-hover: rgba(240, 239, 234, 0.08);
-  --pt-nav-active-bg: #f0efea;
-  --pt-nav-active-ink: #121211;
+  --pt-nav-hover: rgba(240, 238, 230, 0.08);
+  --pt-nav-active-bg: #f0eee6;
+  --pt-nav-active-ink: #131311;
 
   --pt-success: #63b889;
   --pt-warning: #d9a24e;
@@ -665,7 +685,7 @@
   --pt-diff-del-bg: rgba(223, 107, 102, 0.18);
   --pt-diff-del-ink: #f5a6a2;
 
-  --pt-paper-grain-opacity: 0.025;
+  --pt-paper-grain-opacity: 0.032;
   --pt-paper-grain-blend: soft-light;
 }
 
