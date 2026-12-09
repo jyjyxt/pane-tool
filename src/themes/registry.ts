@@ -91,6 +91,27 @@ export const THEMES: readonly ThemeDefinition[] = [
       accentSecondary: '#8457EA',
     },
   },
+  {
+    id: 'eink',
+    name: 'E-Ink Bento',
+    nativeName: '纸墨便当',
+    shortLabel: 'E-INK',
+    tagline: 'Paper-first monochrome Bento tiles, crisp 1px hairlines, ink-black pills & mechanical odometer digits',
+    preview: {
+      paper: '#F2F1ED',
+      surface: '#F7F6F2',
+      ink: '#141414',
+      accent: '#141414',
+      accentSecondary: '#5A5954',
+    },
+    darkPreview: {
+      paper: '#121211',
+      surface: '#181816',
+      ink: '#F0EFEA',
+      accent: '#F0EFEA',
+      accentSecondary: '#9E9D96',
+    },
+  },
 ] as const
 
 export const COLOR_MODES: readonly ColorMode[] = ['light', 'dark', 'system'] as const

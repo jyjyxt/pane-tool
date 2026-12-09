@@ -184,6 +184,11 @@ export const ZH_CN_MESSAGES: Messages = {
       tagline: '哑光冷曜石机身、洋红粉 3D 硬件胶囊、精密刻度指针与微倾明黄贴纸',
       details: ['洋红粉 3D 胶囊', '精密刻度与红指针', '微倾明黄贴纸徽章'],
     },
+    eink: {
+      name: '纸墨便当',
+      tagline: '哑光墨水屏纸感底色、零阴影 1px 细线框、纯墨胶囊按钮与机械翻页数字钟',
+      details: ['零阴影 1px 细线框', '纯墨单色胶囊', '机械滚轮数字钟'],
+    },
   },
   categories: {
     crypto: {

@@ -4,6 +4,7 @@
 @import "./themes/styles/doujin.css";
 @import "./themes/styles/ansi-bbs.css";
 @import "./themes/styles/nudge.css";
+@import "./themes/styles/eink.css";
 
 * {
   box-sizing: border-box;

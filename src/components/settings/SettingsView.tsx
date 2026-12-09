@@ -288,11 +288,11 @@ export function SettingsView({
           </span>
         }
       >
-        <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+        <p className="mb-3 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
           {messages.settings.styleDescription}
         </p>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {themes.map((t) => {
             const active = t.id === themeId
             const copy = getThemeCopy(t.id)
@@ -301,7 +301,14 @@ export function SettingsView({
             const isAnsi = t.id === 'ansi-bbs'
             const isDoujin = t.id === 'doujin'
             const isNudge = t.id === 'nudge'
-            const cardRadius = isNudge ? '14px' : isDoujin ? '8px' : '0px'
+            const isEink = t.id === 'eink'
+            const cardRadius = isNudge
+              ? '12px'
+              : isEink
+                ? '10px'
+                : isDoujin
+                  ? '7px'
+                  : '0px'
 
             return (
               <button
@@ -310,42 +317,48 @@ export function SettingsView({
                 onClick={() => setThemeId(t.id)}
                 aria-pressed={active}
                 className={cn(
-                  'group flex cursor-pointer flex-col justify-between border p-4 text-left transition-all',
+                  'group flex cursor-pointer flex-col justify-between border p-3 text-left transition-all',
                   active
                     ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] ring-2 ring-[var(--pt-accent-soft)]'
                     : 'border-[var(--pt-border)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)] hover:bg-[var(--pt-surface-elevated)]',
                 )}
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
-                <div className="space-y-3.5">
+                <div className="space-y-2.5">
                   {/* Miniature Medium-Native Frame Preview */}
                   <div
-                    className="relative overflow-hidden border p-3"
+                    className="relative overflow-hidden border p-2.5"
                     style={{
                       backgroundColor: swatch.paper,
                       borderColor: isNudge
                         ? resolvedColorMode === 'dark'
                           ? '#2D2D2E'
                           : '#D6D6DA'
-                        : isAnsi
-                          ? swatch.accent
-                          : swatch.ink,
+                        : isEink
+                          ? resolvedColorMode === 'dark'
+                            ? '#484843'
+                            : '#262624'
+                          : isAnsi
+                            ? swatch.accent
+                            : swatch.ink,
                       borderRadius: cardRadius,
                       boxShadow: isNudge
                         ? resolvedColorMode === 'dark'
                           ? 'inset 0 1px 0 rgba(255,255,255,0.07)'
                           : 'inset 0 1px 0 rgba(255,255,255,0.85)'
-                        : isDoujin
-                          ? `3px 3px 0 ${swatch.ink}`
-                          : isAnsi
-                            ? `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.accent}55`
-                            : `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.ink}35`,
+                        : isEink
+                          ? 'none'
+                          : isDoujin
+                            ? `2.5px 2.5px 0 ${swatch.ink}`
+                            : isAnsi
+                              ? `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.accent}55`
+                              : `inset 0 0 0 2px ${swatch.paper}, inset 0 0 0 3px ${swatch.ink}35`,
                     }}
                   >
                     {/* Style-specific mini top rule */}
                     {isNudge ? (
                       <div
-                        className="relative mb-2.5 h-[7px] w-full border-b"
+                        className="relative mb-2 h-[6px] w-full border-b"
                         style={{
                           borderColor:
                             resolvedColorMode === 'dark' ? '#2D2D2E' : '#D6D6DA',
@@ -360,23 +373,40 @@ export function SettingsView({
                         }}
                       >
                         <span
-                          className="absolute bottom-0 left-1/2 h-[7px] w-[2px] -translate-x-1/2 rounded-full"
+                          className="absolute bottom-0 left-1/2 h-[6px] w-[2px] -translate-x-1/2 rounded-full"
                           style={{ backgroundColor: '#FF473C' }}
                         />
                       </div>
+                    ) : isEink ? (
+                      <div className="mb-2 flex items-center gap-1">
+                        {[0, 1, 2, 3, 4].map((seg) => (
+                          <span
+                            key={seg}
+                            className="h-[3.5px] flex-1 rounded-full"
+                            style={{
+                              backgroundColor:
+                                seg < 2
+                                  ? swatch.ink
+                                  : resolvedColorMode === 'dark'
+                                    ? '#2E2E2A'
+                                    : '#D6D4CD',
+                            }}
+                          />
+                        ))}
+                      </div>
                     ) : isAnsi ? (
                       <div
-                        className="mb-2.5 h-[4px] w-full border-y"
+                        className="mb-2 h-[4px] w-full border-y"
                         style={{ borderColor: swatch.accent }}
                       />
                     ) : isDoujin ? (
                       <div
-                        className="mb-2.5 h-[3px] w-full rounded-sm"
+                        className="mb-2 h-[3px] w-full rounded-sm"
                         style={{ backgroundColor: swatch.accent }}
                       />
                     ) : (
                       <div
-                        className="relative mb-2.5 h-[1px] w-full"
+                        className="relative mb-2 h-[1px] w-full"
                         style={{ backgroundColor: swatch.ink }}
                       >
                         <span
@@ -391,46 +421,51 @@ export function SettingsView({
                     )}
 
                     <div className="flex items-center justify-between gap-2">
-                      <div className="space-y-1.5">
+                      <div className="min-w-0 space-y-1.5">
                         <div
-                          className="text-xs font-bold leading-none"
+                          className="truncate text-[11px] font-bold leading-none"
                           style={{
                             color: swatch.ink,
                             fontFamily: isNudge
                               ? "'Plus Jakarta Sans', 'Inter', sans-serif"
-                              : isAnsi
-                                ? "'JetBrains Mono', monospace"
-                                : isDoujin
-                                  ? "'Oswald', 'Noto Sans SC', sans-serif"
-                                  : "'Playfair Display', 'Noto Serif SC', Georgia, serif",
-                            letterSpacing: isNudge
-                              ? '-0.02em'
-                              : isAnsi
-                                ? '0.08em'
-                                : isDoujin
-                                  ? '0.04em'
-                                  : '-0.01em',
+                              : isEink
+                                ? "'Noto Sans', 'Inter', sans-serif"
+                                : isAnsi
+                                  ? "'JetBrains Mono', monospace"
+                                  : isDoujin
+                                    ? "'Oswald', 'Noto Sans SC', sans-serif"
+                                    : "'Playfair Display', 'Noto Serif SC', Georgia, serif",
+                            letterSpacing:
+                              isNudge || isEink
+                                ? '-0.02em'
+                                : isAnsi
+                                  ? '0.08em'
+                                  : isDoujin
+                                    ? '0.04em'
+                                    : '-0.01em',
                           }}
                         >
                           {t.shortLabel} · {t.nativeName}
                         </div>
 
                         {/* Style-specific mini button preview */}
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                           <span
-                            className="inline-block px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                            className="inline-block px-1.5 py-0.5 text-[8.5px] font-bold tracking-wider uppercase"
                             style={{
                               backgroundColor: isNudge
                                 ? swatch.accent
-                                : isDoujin
+                                : isEink || isDoujin
                                   ? swatch.ink
                                   : swatch.accentSecondary,
-                              color: isDoujin ? swatch.paper : '#FFFFFF',
-                              borderRadius: isNudge
-                                ? '9999px'
-                                : isDoujin
-                                  ? '3px'
-                                  : '0px',
+                              color:
+                                isEink || isDoujin ? swatch.paper : '#FFFFFF',
+                              borderRadius:
+                                isNudge || isEink
+                                  ? '9999px'
+                                  : isDoujin
+                                    ? '3px'
+                                    : '0px',
                               border: isAnsi ? '1px solid #FFFFFFaa' : 'none',
                               boxShadow: isNudge
                                 ? 'inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -2px 0 #9E1C46'
@@ -442,89 +477,116 @@ export function SettingsView({
                                 : undefined,
                             }}
                           >
-                            {isAnsi ? '[ OK ]' : isNudge ? '320ms' : 'ACTION'}
+                            {isAnsi
+                              ? '[ OK ]'
+                              : isNudge
+                                ? '320ms'
+                                : isEink
+                                  ? 'Resume'
+                                  : 'ACTION'}
                           </span>
                           <span
-                            className="inline-block px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                            className="inline-block px-1.5 py-0.5 text-[8.5px] font-bold tracking-wider uppercase"
                             style={{
                               backgroundColor: isNudge
                                 ? '#F5E648'
-                                : 'transparent',
+                                : isEink
+                                  ? swatch.surface
+                                  : 'transparent',
                               color: isNudge
                                 ? '#0B0B0C'
-                                : isDoujin
+                                : isEink || isDoujin
                                   ? swatch.ink
                                   : swatch.accent,
                               border: isNudge
                                 ? `1.5px solid ${resolvedColorMode === 'dark' ? '#FBFAF7' : '#121214'}`
-                                : `1px ${isDoujin ? 'dashed' : 'solid'} ${
-                                    isDoujin ? swatch.ink : swatch.accent
-                                  }`,
+                                : isEink
+                                  ? `1px solid ${swatch.ink}`
+                                  : `1px ${isDoujin ? 'dashed' : 'solid'} ${
+                                      isDoujin ? swatch.ink : swatch.accent
+                                    }`,
                               borderRadius: isNudge
                                 ? '6px'
-                                : isDoujin
-                                  ? '3px'
-                                  : '0px',
+                                : isEink
+                                  ? '9999px'
+                                  : isDoujin
+                                    ? '3px'
+                                    : '0px',
                               transform: isNudge ? 'rotate(4deg)' : undefined,
                               fontFamily: isAnsi
                                 ? "'JetBrains Mono', monospace"
                                 : undefined,
                             }}
                           >
-                            {isAnsi ? '[ MENU ]' : isNudge ? '0.1' : 'INDEX'}
+                            {isAnsi
+                              ? '[ MENU ]'
+                              : isNudge
+                                ? '0.1'
+                                : isEink
+                                  ? 'Details'
+                                  : 'INDEX'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
                         <span
-                          className="h-4 w-4 border"
+                          className="h-3.5 w-3.5 border"
                           style={{
                             backgroundColor: swatch.surface,
                             borderColor: isNudge
                               ? resolvedColorMode === 'dark'
                                 ? '#454548'
                                 : '#C8C8CE'
-                              : isAnsi
-                                ? swatch.accent
-                                : swatch.ink,
-                            borderRadius: isNudge
-                              ? '9999px'
-                              : isDoujin
-                                ? '3px'
-                                : '0px',
+                              : isEink
+                                ? swatch.ink
+                                : isAnsi
+                                  ? swatch.accent
+                                  : swatch.ink,
+                            borderRadius:
+                              isNudge || isEink
+                                ? '9999px'
+                                : isDoujin
+                                  ? '3px'
+                                  : '0px',
                           }}
                         />
                         <span
-                          className="h-4 w-4 border"
+                          className="h-3.5 w-3.5 border"
                           style={{
                             backgroundColor: swatch.accent,
                             borderColor: isNudge
                               ? 'transparent'
-                              : isAnsi
-                                ? swatch.accent
-                                : swatch.ink,
-                            borderRadius: isNudge
-                              ? '9999px'
-                              : isDoujin
-                                ? '3px'
-                                : '0px',
+                              : isEink
+                                ? swatch.ink
+                                : isAnsi
+                                  ? swatch.accent
+                                  : swatch.ink,
+                            borderRadius:
+                              isNudge || isEink
+                                ? '9999px'
+                                : isDoujin
+                                  ? '3px'
+                                  : '0px',
                           }}
                         />
                         <span
-                          className="h-4 w-4 border"
+                          className="h-3.5 w-3.5 border"
                           style={{
                             backgroundColor: swatch.accentSecondary,
                             borderColor: isNudge
                               ? 'transparent'
-                              : isAnsi
-                                ? swatch.accent
-                                : swatch.ink,
-                            borderRadius: isNudge
-                              ? '9999px'
-                              : isDoujin
-                                ? '3px'
-                                : '0px',
+                              : isEink
+                                ? swatch.ink
+                                : isAnsi
+                                  ? swatch.accent
+                                  : swatch.ink,
+                            borderRadius:
+                              isNudge || isEink
+                                ? '9999px'
+                                : isDoujin
+                                  ? '3px'
+                                  : '0px',
                           }}
                         />
                       </div>
@@ -533,35 +595,35 @@ export function SettingsView({
 
                   {/* Style Metadata */}
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-baseline gap-2">
-                        <h3 className="pt-display text-lg font-bold text-[var(--pt-ink)]">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex min-w-0 items-baseline gap-1.5">
+                        <h3 className="pt-display truncate text-[15px] font-bold text-[var(--pt-ink)]">
                           {copy.name}
                         </h3>
-                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                        <span className="shrink-0 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
                           {t.nativeName}
                         </span>
                       </div>
                       {active && (
-                        <ToolBadge tone="accent">
-                          <Check className="h-3 w-3" />
+                        <ToolBadge tone="accent" className="shrink-0 px-1.5 py-0.5 text-[10px]">
+                          <Check className="h-2.5 w-2.5" />
                           <span>{messages.common.active}</span>
                         </ToolBadge>
                       )}
                     </div>
 
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--pt-ink-soft)]">
                       {copy.tagline}
                     </p>
                   </div>
                 </div>
 
                 {/* Style Trait Pills */}
-                <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
+                <div className="mt-2.5 flex flex-wrap gap-1 border-t border-[var(--pt-border-subtle)] pt-2">
                   {copy.details.map((trait) => (
                     <span
                       key={trait}
-                      className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-medium text-[var(--pt-ink-soft)]"
+                      className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[9.5px] font-medium text-[var(--pt-ink-soft)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {trait}

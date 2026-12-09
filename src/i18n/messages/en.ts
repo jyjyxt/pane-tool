@@ -191,6 +191,11 @@ export const EN_MESSAGES: Messages = {
       tagline: 'Matte obsidian chassis, 3D rose duration pills, rotary dial ticks & tilted yellow sticker',
       details: ['3D Rose Pink Pills', 'Dial Ticks & Red Needle', 'Tilted Yellow Sticker'],
     },
+    eink: {
+      name: 'E-Ink Bento',
+      tagline: 'Paper-first monochrome Bento cards, crisp 1px hairlines, ink-black pills & odometer clock cells',
+      details: ['Zero-Shadow 1px Hairlines', 'Monochrome Ink Pills', 'Odometer Clock Cells'],
+    },
   },
   categories: {
     crypto: {
