@@ -1933,5 +1933,90 @@
       "生日倒计时",
       "生肖干支"
     ]
+  },
+  "checksum-luhn-iban-validator": {
+    "name": "银行卡 Luhn / IBAN / 身份证校验码验证器",
+    "shortName": "Luhn / IBAN 校验",
+    "description": "纯离线验证信用卡号（Luhn 算法与测试卡号生成）、国际银行账号（IBAN MOD-97）、中国 18 位身份证与 ISBN/EAN/UPC 条码校验位。",
+    "keywords": [
+      "luhn",
+      "银行卡校验",
+      "iban",
+      "身份证校验码",
+      "isbn",
+      "ean13",
+      "校验位"
+    ]
+  },
+  "ieee754-float-visualizer": {
+    "name": "IEEE 754 浮点数二进制位结构可视化",
+    "shortName": "IEEE 754 浮点",
+    "description": "交互式点击翻转 Float32/Float64 符号位、指数位与尾数位，支持 ±1 ULP 步进与大小端 Hex 互转，直观揭示 0.1+0.2!==0.3。",
+    "keywords": [
+      "ieee 754",
+      "浮点数",
+      "float32",
+      "float64",
+      "尾数",
+      "指数位",
+      "二进制",
+      "ulp"
+    ]
+  },
+  "json-schema-validator-gen": {
+    "name": "JSON Schema 校验与自动推导生成器",
+    "shortName": "JSON Schema",
+    "description": "从样例 JSON 一键反推 Draft 2020-12 / Draft-07 Schema 并识别常用 format，同时支持本地实时校验数据并高亮 JSONPath 报错路径。",
+    "keywords": [
+      "json schema",
+      "schema生成",
+      "json校验",
+      "数据结构校验",
+      "draft 2020-12",
+      "draft-07"
+    ]
+  },
+  "ssh-config-generator": {
+    "name": "~/.ssh/config 多主机与跳板机配置生成器",
+    "shortName": "SSH Config 生成",
+    "description": "可视化编排多台服务器别名、Bastion 跳板机 ProxyJump 链路、GitHub 多密钥隔离及本地/SOCKS5 端口转发，一键下载 config。",
+    "keywords": [
+      "ssh config",
+      "跳板机",
+      "proxyjump",
+      "端口转发",
+      "socks5",
+      "openssh",
+      "服务器配置"
+    ]
+  },
+  "llm-token-counter": {
+    "name": "大模型 Token 用量与上下文费用估算器",
+    "shortName": "LLM Token 估算",
+    "description": "本地运行 BPE 校准估算中英文与代码的 Token 数量，可视化分词切块，并横向对比 GPT-4o、Claude、Gemini、DeepSeek 上下文与 API 成本。",
+    "keywords": [
+      "token计算",
+      "大模型费用",
+      "llm token",
+      "gpt-4o",
+      "claude",
+      "gemini",
+      "deepseek",
+      "api成本"
+    ]
+  },
+  "sun-moon-golden-hour": {
+    "name": "日出日落、蓝调/黄金时刻与月相天文计算器",
+    "shortName": "日出月相黄金时刻",
+    "description": "输入经纬度或城市与日期，离线算出精确日出日落、正午高度角、摄影黄金与蓝调时刻、三类晨昏蒙影及 SVG 月相盈亏。",
+    "keywords": [
+      "日出日落",
+      "黄金时刻",
+      "蓝调时刻",
+      "月相",
+      "晨昏蒙影",
+      "风光摄影",
+      "天文计算"
+    ]
   }
 }

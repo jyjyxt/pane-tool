@@ -80,6 +80,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
   'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
+  'checksum-luhn-iban-validator': lazyEngine(
+    () => import('./impl/ChecksumLuhnIbanTool'),
+    'ChecksumLuhnIbanTool',
+  ),
   'chinese-rmb-uppercase': lazyEngine(
     () => import('./impl/ChineseRmbTool'),
     'ChineseRmbTool',
@@ -141,6 +145,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'html-entity-codec': lazyEngine(() => import('./impl/HtmlEntityTool'), 'HtmlEntityTool'),
   'html-to-markdown': lazyEngine(() => import('./impl/HtmlToMarkdownTool'), 'HtmlToMarkdownTool'),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
+  'ieee754-float-visualizer': lazyEngine(
+    () => import('./impl/Ieee754FloatTool'),
+    'Ieee754FloatTool',
+  ),
   'image-annotator': lazyEngine(() => import('./impl/ImageAnnotatorTool'), 'ImageAnnotatorTool'),
   'image-ascii': lazyEngine(() => import('./impl/ImageAsciiTool'), 'ImageAsciiTool'),
   'image-bg-remover': lazyEngine(() => import('./impl/ImageBgRemoverTool'), 'ImageBgRemoverTool'),
@@ -189,6 +197,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/JsonPathPlaygroundTool'),
     'JsonPathPlaygroundTool',
   ),
+  'json-schema-validator-gen': lazyEngine(
+    () => import('./impl/JsonSchemaTool'),
+    'JsonSchemaTool',
+  ),
   'json-semantic-diff-patch': lazyEngine(
     () => import('./impl/JsonSemanticDiffTool'),
     'JsonSemanticDiffTool',
@@ -205,6 +217,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'list-set-operations': lazyEngine(
     () => import('./impl/ListSetOperationsTool'),
     'ListSetOperationsTool',
+  ),
+  'llm-token-counter': lazyEngine(
+    () => import('./impl/LlmTokenCounterTool'),
+    'LlmTokenCounterTool',
   ),
   'lottery-generator': lazyEngine(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool'),
   'markdown-live-editor': lazyEngine(
@@ -260,10 +276,18 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/SqlFormatterTool'),
     'SqlFormatterTool',
   ),
+  'ssh-config-generator': lazyEngine(
+    () => import('./impl/SshConfigGeneratorTool'),
+    'SshConfigGeneratorTool',
+  ),
   stopwatch: lazyEngine(() => import('./impl/StopwatchTool'), 'StopwatchTool'),
   'string-escape-unescape': lazyEngine(
     () => import('./impl/StringEscapeTool'),
     'StringEscapeTool',
+  ),
+  'sun-moon-golden-hour': lazyEngine(
+    () => import('./impl/SunMoonGoldenHourTool'),
+    'SunMoonGoldenHourTool',
   ),
   'svg-wave-divider': lazyEngine(
     () => import('./impl/SvgWaveDividerTool'),

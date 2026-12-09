@@ -1771,5 +1771,85 @@
       "10億秒",
       "干支"
     ]
+  },
+  "checksum-luhn-iban-validator": {
+    "name": "Luhn・IBAN・ID・ISBN チェックサム検証ツール",
+    "shortName": "Luhn / IBAN 検証",
+    "description": "クレジットカード（Luhn 検証＆テスト番号生成）、国際銀行口座 IBAN（MOD-97）、中国18桁ID、ISBN/EAN/UPC を完全オフラインで検証。",
+    "keywords": [
+      "luhn",
+      "クレジットカード検証",
+      "iban",
+      "チェックサム",
+      "isbn",
+      "ean13"
+    ]
+  },
+  "ieee754-float-visualizer": {
+    "name": "IEEE 754 浮動小数点ビット構造ビジュアライザー",
+    "shortName": "IEEE 754 ビット",
+    "description": "Float32/Float64 の符号・指数・仮数ビットをクリック反転。±1 ULP ステップや大小エンディアン 16 進数で 0.1+0.2!==0.3 を解説。",
+    "keywords": [
+      "ieee 754",
+      "浮動小数点",
+      "float32",
+      "float64",
+      "2進数",
+      "仮数部",
+      "ulp"
+    ]
+  },
+  "json-schema-validator-gen": {
+    "name": "JSON Schema 自動推論＆バリデーター",
+    "shortName": "JSON Schema",
+    "description": "JSON サンプルから Draft 2020-12 / Draft-07 スキーマを自動生成し、編集可能なスキーマに対して JSON パス単位でローカル検証を実行。",
+    "keywords": [
+      "json schema",
+      "スキーマ生成",
+      "json検証",
+      "draft 2020-12",
+      "draft-07"
+    ]
+  },
+  "ssh-config-generator": {
+    "name": "~/.ssh/config マルチホスト＆踏み台ビルダー",
+    "shortName": "SSH Config 生成",
+    "description": "複数サーバー・ProxyJump 踏み台チェーン・GitHub 複数鍵・ローカル/SOCKS5 ポート転送を GUI で組み立て config を生成・保存。",
+    "keywords": [
+      "ssh config",
+      "踏み台",
+      "proxyjump",
+      "ポート転送",
+      "socks5",
+      "openssh"
+    ]
+  },
+  "llm-token-counter": {
+    "name": "LLM トークン数＆API コスト試算ツール",
+    "shortName": "LLM トークン試算",
+    "description": "日本語・英語・コードの BPE 推定トークン数とセグメントをローカル計算し、GPT-4o・Claude・Gemini・DeepSeek のコンテキスト率と料金を比較。",
+    "keywords": [
+      "トークン計算",
+      "llm",
+      "api料金",
+      "gpt-4o",
+      "claude",
+      "gemini",
+      "deepseek"
+    ]
+  },
+  "sun-moon-golden-hour": {
+    "name": "日の出・日の入り・ゴールデンアワー＆月相計算",
+    "shortName": "日の出・月相計算",
+    "description": "任意の緯度経度・都市と日付から日の出/日の入り・南中高度・撮影ゴールデン/ブルーアワー・薄明時刻・SVG 月相をオフライン計算。",
+    "keywords": [
+      "日の出",
+      "日の入り",
+      "ゴールデンアワー",
+      "ブルーアワー",
+      "月相",
+      "薄明",
+      "天体計算"
+    ]
   }
 }

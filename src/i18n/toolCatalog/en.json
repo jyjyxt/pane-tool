@@ -718,5 +718,35 @@
     "name": "Exact Age & Life Milestone Calculator",
     "shortName": "Age Milestones",
     "description": "Compute exact age (years/months/days), nominal age, days lived, zodiac & Stem-Branch year, and milestone dates like your 10,000th day and 1Bth second."
+  },
+  "checksum-luhn-iban-validator": {
+    "name": "Luhn, IBAN & ID Checksum Validator",
+    "shortName": "Luhn / IBAN Check",
+    "description": "Offline validator for credit cards (Luhn Mod-10 + test generator), IBAN (ISO 13616 MOD-97), China 18-digit Resident ID (MOD 11-2), and ISBN/EAN/UPC barcodes."
+  },
+  "ieee754-float-visualizer": {
+    "name": "IEEE 754 Float32 / Float64 Bit Visualizer",
+    "shortName": "IEEE 754 Float",
+    "description": "Interactive 32-bit and 64-bit IEEE 754 floating-point visualizer with clickable Sign/Exponent/Mantissa bit tiles, ±1 ULP stepping, and Big/Little-Endian hex."
+  },
+  "json-schema-validator-gen": {
+    "name": "JSON Schema Generator & Validator",
+    "shortName": "JSON Schema",
+    "description": "Infer Draft 2020-12 or Draft-07 JSON Schema from sample JSON with format detection and validate JSON documents locally with path-level error diagnostics."
+  },
+  "ssh-config-generator": {
+    "name": "SSH Config & Bastion JumpHost Builder",
+    "shortName": "SSH Config",
+    "description": "Visually build ~/.ssh/config for multi-host servers, ProxyJump bastion chains, GitHub multi-key identities, and Local/SOCKS5 port forwarding."
+  },
+  "llm-token-counter": {
+    "name": "LLM Token Counter & Context Cost Estimator",
+    "shortName": "LLM Token Counter",
+    "description": "Estimate BPE token counts for English, CJK, JSON, and code locally, visualize token segments, and compare context usage and API costs across major LLMs."
+  },
+  "sun-moon-golden-hour": {
+    "name": "Sunrise, Sunset, Golden Hour & Moon Phase",
+    "shortName": "Sun & Moon Calc",
+    "description": "Offline NOAA solar and lunar ephemeris calculator for sunrise, sunset, solar noon elevation, photography golden & blue hours, twilight, and SVG moon phase."
   }
 }

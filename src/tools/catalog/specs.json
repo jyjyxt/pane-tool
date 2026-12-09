@@ -1942,6 +1942,31 @@
     ]
   },
   {
+    "id": "checksum-luhn-iban-validator",
+    "code": "B-14",
+    "name": "Luhn, IBAN & ID Checksum Validator",
+    "shortName": "Luhn / IBAN Check",
+    "description": "Offline validator for credit cards (Luhn Mod-10 + test generator), IBAN (ISO 13616 MOD-97), China 18-digit Resident ID (MOD 11-2), and ISBN/EAN/UPC barcodes.",
+    "category": "crypto",
+    "keywords": [
+      "luhn",
+      "credit card validator",
+      "iban",
+      "mod 97",
+      "checksum",
+      "isbn",
+      "ean13",
+      "cn id"
+    ],
+    "iconName": "id-card",
+    "engineId": "checksum-luhn-iban-validator",
+    "relatedIds": [
+      "file-checksum-verifier",
+      "hash-generator",
+      "mock-data-generator"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -2196,6 +2221,31 @@
       "base64",
       "hex-dump-viewer",
       "gzip-deflate-brotli-codec"
+    ]
+  },
+  {
+    "id": "ieee754-float-visualizer",
+    "code": "C-12",
+    "name": "IEEE 754 Float32 / Float64 Bit Visualizer",
+    "shortName": "IEEE 754 Float",
+    "description": "Interactive 32-bit and 64-bit IEEE 754 floating-point visualizer with clickable Sign/Exponent/Mantissa bit tiles, ±1 ULP stepping, and Big/Little-Endian hex.",
+    "category": "encoders",
+    "keywords": [
+      "ieee 754",
+      "float32",
+      "float64",
+      "floating point",
+      "binary",
+      "mantissa",
+      "exponent",
+      "ulp"
+    ],
+    "iconName": "binary",
+    "engineId": "ieee754-float-visualizer",
+    "relatedIds": [
+      "bitwise-calculator",
+      "number-base",
+      "hex-dump-viewer"
     ]
   },
   {
@@ -2505,6 +2555,30 @@
     ]
   },
   {
+    "id": "json-schema-validator-gen",
+    "code": "D-14",
+    "name": "JSON Schema Generator & Validator",
+    "shortName": "JSON Schema",
+    "description": "Infer Draft 2020-12 or Draft-07 JSON Schema from sample JSON with format detection and validate JSON documents locally with path-level error diagnostics.",
+    "category": "data",
+    "keywords": [
+      "json schema",
+      "schema generator",
+      "json validator",
+      "draft 2020-12",
+      "draft-07",
+      "api schema",
+      "json"
+    ],
+    "iconName": "braces",
+    "engineId": "json-schema-validator-gen",
+    "relatedIds": [
+      "json-formatter",
+      "json-to-code-types",
+      "json-semantic-diff-patch"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -2807,6 +2881,31 @@
       "ipv4-subnet",
       "nginx-caddy-config-gen",
       "bitwise-calculator"
+    ]
+  },
+  {
+    "id": "ssh-config-generator",
+    "code": "E-14",
+    "name": "SSH Config & Bastion JumpHost Builder",
+    "shortName": "SSH Config",
+    "description": "Visually build ~/.ssh/config for multi-host servers, ProxyJump bastion chains, GitHub multi-key identities, and Local/SOCKS5 port forwarding.",
+    "category": "web",
+    "keywords": [
+      "ssh config",
+      "proxyjump",
+      "bastion",
+      "jumphost",
+      "port forwarding",
+      "socks5",
+      "openssh",
+      "devops"
+    ],
+    "iconName": "terminal",
+    "engineId": "ssh-config-generator",
+    "relatedIds": [
+      "chmod-calculator",
+      "nginx-caddy-config-gen",
+      "docker-run-to-compose"
     ]
   },
   {
@@ -3114,6 +3213,31 @@
     ]
   },
   {
+    "id": "llm-token-counter",
+    "code": "F-14",
+    "name": "LLM Token Counter & Context Cost Estimator",
+    "shortName": "LLM Token Counter",
+    "description": "Estimate BPE token counts for English, CJK, JSON, and code locally, visualize token segments, and compare context usage and API costs across major LLMs.",
+    "category": "text",
+    "keywords": [
+      "llm token counter",
+      "token calculator",
+      "api cost",
+      "gpt-4o",
+      "claude",
+      "gemini",
+      "deepseek",
+      "context window"
+    ],
+    "iconName": "calculator",
+    "engineId": "llm-token-counter",
+    "relatedIds": [
+      "word-frequency-readability",
+      "text-line-tools",
+      "json-formatter"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -3411,6 +3535,31 @@
       "date-calculator",
       "business-days-calculator",
       "timestamp"
+    ]
+  },
+  {
+    "id": "sun-moon-golden-hour",
+    "code": "G-14",
+    "name": "Sunrise, Sunset, Golden Hour & Moon Phase",
+    "shortName": "Sun & Moon Calc",
+    "description": "Offline NOAA solar and lunar ephemeris calculator for sunrise, sunset, solar noon elevation, photography golden & blue hours, twilight, and SVG moon phase.",
+    "category": "time",
+    "keywords": [
+      "sunrise",
+      "sunset",
+      "golden hour",
+      "blue hour",
+      "moon phase",
+      "twilight",
+      "solar noon",
+      "astronomy"
+    ],
+    "iconName": "compass",
+    "engineId": "sun-moon-golden-hour",
+    "relatedIds": [
+      "world-clock",
+      "date-calculator",
+      "meeting-timezone-planner"
     ]
   }
 ]
