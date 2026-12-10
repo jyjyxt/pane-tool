@@ -22,7 +22,13 @@ export const Route = createFileRoute('/')({
       pageSize: DEFAULT_CATALOG_PAGE_SIZE,
     }),
   }),
-  head: () => buildPageHead(getHomeMeta()),
+  head: ({ loaderData }) =>
+    buildPageHead(
+      getHomeMeta(
+        loaderData?.initialPage?.total,
+        loaderData?.initialPage?.page ?? 1,
+      ),
+    ),
   component: CatalogPage,
 })
 

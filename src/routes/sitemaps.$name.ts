@@ -4,12 +4,12 @@ import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES, findCategory } from '#/tools/categories'
 
 function renderUrlSet(
-  urls: ReadonlyArray<{ loc: string; changefreq: string; priority: string }>,
+  urls: ReadonlyArray<{ loc: string; lastmod: string }>,
 ): string {
   const entries = urls
     .map(
-      ({ loc, changefreq, priority }) =>
-        `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
+      ({ loc, lastmod }) =>
+        `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
     )
     .join('\n')
 
@@ -26,18 +26,18 @@ export const Route = createFileRoute('/sitemaps/$name')({
         }
 
         const slug = rawName.slice(0, -4)
+        const lastmod = await sqliteCatalogRepository.getCatalogLastModified()
+
         if (slug === 'pages') {
           const urls = [
-            { loc: `${SITE_URL}/`, changefreq: 'weekly', priority: '1.0' },
+            { loc: `${SITE_URL}/`, lastmod },
             ...TOOL_CATEGORIES.map((category) => ({
               loc: buildCanonicalUrl(`/${category.id}`),
-              changefreq: 'weekly',
-              priority: '0.9',
+              lastmod,
             })),
             {
               loc: buildCanonicalUrl('/privacy'),
-              changefreq: 'yearly',
-              priority: '0.3',
+              lastmod,
             },
           ]
           return new Response(renderUrlSet(urls), {
@@ -57,8 +57,7 @@ export const Route = createFileRoute('/sitemaps/$name')({
         const refs = await sqliteCatalogRepository.listIndexableToolRefs(category.id)
         const urls = refs.map((ref) => ({
           loc: buildCanonicalUrl(`/tools/${ref.id}`),
-          changefreq: 'monthly',
-          priority: '0.8',
+          lastmod,
         }))
 
         return new Response(renderUrlSet(urls), {

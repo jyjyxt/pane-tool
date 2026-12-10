@@ -1,8 +1,15 @@
-import { Lightbulb } from 'lucide-react'
+import { Lightbulb, ShieldCheck } from 'lucide-react'
 import { ToolPanel } from '#/components/ui/Primitives'
+import { useI18n } from '#/i18n/I18nProvider'
 import { useGuideMeta, useToolGuide } from '#/tools/guides'
 import type { CapabilityItem, LocalizedToolGuide } from '#/tools/guides/types'
 import type { ToolCategoryId } from '#/tools/types'
+
+const PRIVACY_ASSURANCE_COPY = {
+  en: 'Free, no signup, no watermarks — runs 100% locally in your browser with zero file uploads to any server.',
+  'zh-CN': '免费使用、免注册、无水印——全程在本地浏览器内离线运算，文件不会上传至任何服务器。',
+  ja: '無料・登録不要・透かしなし——すべての処理はブラウザ内で完結し、ファイルがサーバーに送信されることはありません。',
+} as const
 
 function CapabilityGrid({
   specs,
@@ -39,18 +46,28 @@ function CapabilityGrid({
 
 export function ToolGuideSection({
   guideEntry,
+  toolName,
 }: {
   guideEntry?: LocalizedToolGuide
+  toolName?: string
 }) {
+  const { locale } = useI18n()
   const meta = useGuideMeta()
   const guide = useToolGuide(guideEntry)
   if (!guide) return null
 
   const hasSteps = Boolean(guide.steps && guide.steps.length > 0)
+  const capabilitiesHeading = toolName
+    ? `${toolName} — ${meta.labels.capabilitiesTitle}`
+    : meta.labels.capabilitiesTitle
+  const howToHeading = toolName
+    ? `${meta.labels.howToTitle} ${toolName}`
+    : meta.labels.howToTitle
+  const privacyCopy = PRIVACY_ASSURANCE_COPY[locale] ?? PRIVACY_ASSURANCE_COPY.en
 
   return (
-    <aside
-      aria-label={meta.labels.capabilitiesTitle}
+    <section
+      aria-label={capabilitiesHeading}
       className={
         hasSteps
           ? 'grid grid-cols-1 gap-5 lg:grid-cols-12'
@@ -60,7 +77,7 @@ export function ToolGuideSection({
       <ToolPanel
         className={hasSteps ? 'lg:col-span-7' : undefined}
         eyebrow={meta.labels.capabilitiesEyebrow}
-        title={meta.labels.capabilitiesTitle}
+        title={capabilitiesHeading}
       >
         <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
           {guide.summary}
@@ -68,9 +85,14 @@ export function ToolGuideSection({
 
         <CapabilityGrid specs={guide.specs} columns={hasSteps ? 2 : 4} />
 
+        <p className="mt-3.5 flex items-start gap-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+          <span>{privacyCopy}</span>
+        </p>
+
         {guide.note && (
           <div
-            className="mt-3.5 flex items-start gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]"
+            className="mt-3 flex items-start gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
             <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
@@ -88,7 +110,7 @@ export function ToolGuideSection({
         <ToolPanel
           className="lg:col-span-5"
           eyebrow={meta.labels.howToEyebrow}
-          title={meta.labels.howToTitle}
+          title={howToHeading}
         >
           <ol className="space-y-3">
             {guide.steps.map((step, index) => (
@@ -110,7 +132,7 @@ export function ToolGuideSection({
           </ol>
         </ToolPanel>
       )}
-    </aside>
+    </section>
   )
 }
 
@@ -124,7 +146,7 @@ export function CategoryGuideSection({
   if (!guide) return null
 
   return (
-    <aside aria-label={meta.labels.categoryCapabilitiesTitle}>
+    <section aria-label={meta.labels.categoryCapabilitiesTitle}>
       <ToolPanel
         eyebrow={meta.labels.categoryCapabilitiesEyebrow}
         title={meta.labels.categoryCapabilitiesTitle}
@@ -134,6 +156,6 @@ export function CategoryGuideSection({
         </p>
         <CapabilityGrid specs={guide.specs} columns={4} />
       </ToolPanel>
-    </aside>
+    </section>
   )
 }

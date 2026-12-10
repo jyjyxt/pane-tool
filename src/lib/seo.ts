@@ -34,10 +34,15 @@ export function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
+const FALLBACK_TOTAL_TOOLS = 168
+
+export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
+  return `Free local-first online toolbox for image and video conversion, dice & wheel pickers, timers, mock data, JSON, Base64, and ${totalTools} browser tools. 100% private with zero uploads.`
+}
+
 export const DEFAULT_SEO: PageSeoMeta = {
   title: 'PaneTool — Free Online Image, Video, Random & Dev Tools',
-  description:
-    'Free local-first online toolbox for image and video conversion, dice & wheel pickers, timers, mock data, JSON, Base64, and 87 tools. 100% in your browser.',
+  description: buildHomeDescription(),
   canonicalPath: '/',
 }
 
@@ -72,7 +77,7 @@ export const PRIVACY_SEO: PageSeoMeta = {
         description:
           'PaneTool Privacy Policy covering client-side local processing, browser localStorage preferences, analytics, and third-party infrastructure.',
         url: `${SITE_URL}/privacy`,
-        inLanguage: ['en', 'zh-CN', 'ja'],
+        inLanguage: 'en',
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
         },
@@ -206,7 +211,7 @@ function buildToolDescription(tool: ToolSummary): string {
   return `${base.slice(0, 152).replace(/\s+\S*$/, '')}…`
 }
 
-export function buildHomeJsonLd(): Record<string, unknown> {
+export function buildHomeJsonLd(totalTools = FALLBACK_TOTAL_TOOLS): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -227,8 +232,8 @@ export function buildHomeJsonLd(): Record<string, unknown> {
         '@id': `${SITE_URL}/#website`,
         name: SITE_NAME,
         url: `${SITE_URL}/`,
-        description: DEFAULT_SEO.description,
-        inLanguage: ['en', 'zh-CN', 'ja'],
+        description: buildHomeDescription(totalTools),
+        inLanguage: 'en',
         publisher: {
           '@id': `${SITE_URL}/#organization`,
         },
@@ -311,6 +316,7 @@ export function buildToolJsonLd(
       applicationCategory: CATEGORY_SCHEMA_APP_TYPE[tool.category],
       operatingSystem: 'Any (Web Browser)',
       browserRequirements: 'Requires a modern web browser with JavaScript enabled',
+      inLanguage: 'en',
       isAccessibleForFree: true,
       ...(tool.keywords?.length ? { keywords: tool.keywords.join(', ') } : {}),
       ...(featureList ? { featureList } : {}),
@@ -352,30 +358,22 @@ export function buildToolJsonLd(
     },
   ]
 
-  if (guide?.steps && guide.steps.length > 0) {
-    graph.push({
-      '@type': 'HowTo',
-      '@id': `${toolUrl}#howto`,
-      name: `How to use ${tool.name}`,
-      description: guide.summary,
-      step: guide.steps.map((text, index) => ({
-        '@type': 'HowToStep',
-        position: index + 1,
-        text,
-      })),
-    })
-  }
-
   return {
     '@context': 'https://schema.org',
     '@graph': graph,
   }
 }
 
-export function getHomeMeta(): PageSeoMeta {
+export function getHomeMeta(
+  totalTools = FALLBACK_TOTAL_TOOLS,
+  page = 1,
+): PageSeoMeta {
+  const isPaginated = page > 1
   return {
-    ...DEFAULT_SEO,
-    jsonLd: buildHomeJsonLd(),
+    title: isPaginated ? `${DEFAULT_SEO.title} — Page ${page}` : DEFAULT_SEO.title,
+    description: buildHomeDescription(totalTools),
+    canonicalPath: isPaginated ? `/?page=${page}` : '/',
+    jsonLd: buildHomeJsonLd(totalTools),
   }
 }
 
@@ -383,6 +381,7 @@ export function getCategoryMeta(
   category: ToolCategory | undefined,
   categoryId: string,
   tools: readonly ToolSummary[] = [],
+  page = 1,
 ): PageSeoMeta {
   if (!category) {
     return {
@@ -392,9 +391,12 @@ export function getCategoryMeta(
     }
   }
 
+  const base = CATEGORY_SEO[category.id]
+  const isPaginated = page > 1
   return {
-    ...CATEGORY_SEO[category.id],
-    canonicalPath: `/${category.id}`,
+    title: isPaginated ? `${base.title} — Page ${page}` : base.title,
+    description: base.description,
+    canonicalPath: isPaginated ? `/${category.id}?page=${page}` : `/${category.id}`,
     jsonLd: buildCategoryJsonLd(category, tools),
   }
 }

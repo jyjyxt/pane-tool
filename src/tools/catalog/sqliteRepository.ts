@@ -22,6 +22,7 @@ import {
 } from './repository'
 import type {
   CategoryToolsGroup,
+  CategoryToolsWithGuidesGroup,
   ListToolsParams,
   SearchToolsParams,
   ServerCatalogRepository,
@@ -608,6 +609,48 @@ export const sqliteCatalogRepository: ServerCatalogRepository = {
         tools: rows.map(mapSummaryRow),
       }
     })
+  },
+
+  async listAllIndexableToolsWithGuides(): Promise<CategoryToolsWithGuidesGroup[]> {
+    const db = getDb()
+    const rows = db
+      .prepare(
+        `SELECT t.id, t.seq, t.code, t.name, t.short_name, t.description, t.category,
+                t.family, t.icon_name, t.featured, t.seo_json, t.translations_json,
+                g.guide_json
+         FROM tools t
+         LEFT JOIN tool_guides g ON g.tool_id = t.id
+         WHERE t.indexable = 1
+         ORDER BY t.featured DESC, t.seq ASC`,
+      )
+      .all() as unknown as Array<RawToolRow & { guide_json: string | null }>
+
+    const byCategory = new Map<ToolCategoryId, CategoryToolsWithGuidesGroup['tools']>()
+    for (const category of TOOL_CATEGORIES) {
+      byCategory.set(category.id, [])
+    }
+
+    for (const row of rows) {
+      const summary = mapSummaryRow(row)
+      const parsedGuide = row.guide_json
+        ? (JSON.parse(row.guide_json) as LocalizedToolGuide).en
+        : undefined
+      byCategory.get(summary.category)?.push({
+        ...summary,
+        guide: parsedGuide,
+      })
+    }
+
+    return TOOL_CATEGORIES.map((category) => ({
+      categoryId: category.id,
+      tools: byCategory.get(category.id) ?? [],
+    }))
+  },
+
+  async getCatalogLastModified(): Promise<string> {
+    getDb()
+    const timestamp = cachedDbMtime > 0 ? cachedDbMtime : Date.now()
+    return new Date(timestamp).toISOString().slice(0, 10)
   },
 
   async listIndexableToolRefs(

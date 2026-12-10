@@ -295,6 +295,11 @@ function toWebRequest(req, signal) {
 async function sendWebResponse(req, res, response, cacheKey, startedAt) {
   const headers = new Headers(response.headers)
 
+  const pathname = (req.url || '/').split('?')[0] || '/'
+  if (pathname.startsWith('/api/') && !headers.has('x-robots-tag')) {
+    headers.set('x-robots-tag', 'noindex, nofollow')
+  }
+
   if (
     (req.method === 'GET' || req.method === 'HEAD') &&
     response.status === 200 &&
@@ -376,6 +381,31 @@ const server = http.createServer(async (req, res) => {
       'Cache-Control': 'no-store',
     })
     res.end(req.method === 'HEAD' ? undefined : 'ok\n')
+    return
+  }
+
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
+    res.writeHead(400, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+    })
+    res.end(req.method === 'HEAD' ? undefined : 'Bad Request\n')
+    return
+  }
+
+  if (
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    pathname.length > 1 &&
+    pathname.endsWith('/')
+  ) {
+    const normalizedPath = pathname.replace(/\/+$/, '') || '/'
+    const qIndex = rawUrl.indexOf('?')
+    const query = qIndex === -1 ? '' : rawUrl.slice(qIndex)
+    res.writeHead(301, {
+      Location: `${normalizedPath}${query}`,
+      'Cache-Control': 'public, max-age=86400',
+    })
+    res.end()
     return
   }
 

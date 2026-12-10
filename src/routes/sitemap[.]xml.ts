@@ -4,7 +4,10 @@ import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 
 async function buildSitemapIndexXml(): Promise<string> {
-  const overview = await sqliteCatalogRepository.getOverview()
+  const [overview, lastmod] = await Promise.all([
+    sqliteCatalogRepository.getOverview(),
+    sqliteCatalogRepository.getCatalogLastModified(),
+  ])
   const locations = [
     buildCanonicalUrl('/sitemaps/pages.xml'),
     ...TOOL_CATEGORIES.filter((cat) => (overview.categoryCounts[cat.id] ?? 0) > 0).map(
@@ -13,7 +16,10 @@ async function buildSitemapIndexXml(): Promise<string> {
   ]
 
   const entries = locations
-    .map((loc) => `  <sitemap>\n    <loc>${escapeXml(loc)}</loc>\n  </sitemap>`)
+    .map(
+      (loc) =>
+        `  <sitemap>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </sitemap>`,
+    )
     .join('\n')
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</sitemapindex>\n`

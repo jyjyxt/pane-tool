@@ -1,30 +1,39 @@
 # PaneTool robots.txt
 # Local-first browser utilities — https://panetool.com
 # LLM index: https://panetool.com/llms.txt
+# LLM full reference: https://panetool.com/llms-full.txt
 
 User-agent: *
 Allow: /
+Disallow: /api/
 
 # Explicitly welcome AI search & retrieval crawlers
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /api/
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /api/
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /api/
 
 Sitemap: https://panetool.com/sitemap.xml

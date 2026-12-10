@@ -1,4 +1,5 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
+import type { ToolGuide } from '#/tools/guides/types'
 import type {
   CatalogOverview,
   CatalogPageResult,
@@ -32,6 +33,15 @@ export interface CategoryToolsGroup {
   tools: ToolSummary[]
 }
 
+export interface ToolWithGuide extends ToolSummary {
+  guide?: ToolGuide
+}
+
+export interface CategoryToolsWithGuidesGroup {
+  categoryId: ToolCategoryId
+  tools: ToolWithGuide[]
+}
+
 /**
  * Asynchronous Catalog Repository Contract.
  *
@@ -49,10 +59,13 @@ export interface CatalogRepository {
 
 export interface ServerCatalogRepository extends CatalogRepository {
   listFeaturedByCategory(perCategoryLimit?: number): Promise<CategoryToolsGroup[]>
+  listAllIndexableToolsWithGuides(): Promise<CategoryToolsWithGuidesGroup[]>
   listIndexableToolRefs(category?: ToolCategoryId): Promise<IndexableToolRef[]>
+  getCatalogLastModified(): Promise<string>
 }
 
 export const DEFAULT_CATALOG_PAGE_SIZE = 24
+export const CATEGORY_CATALOG_PAGE_SIZE = 48
 export const DEFAULT_RELATED_LIMIT = 8
 export const DEFAULT_SEARCH_LIMIT = 24
 

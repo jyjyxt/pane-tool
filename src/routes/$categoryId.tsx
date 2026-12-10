@@ -5,7 +5,7 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { buildPageHead, getCategoryMeta } from '#/lib/seo'
 import { parsePageParam } from '#/tools/catalog/params'
 import {
-  DEFAULT_CATALOG_PAGE_SIZE,
+  CATEGORY_CATALOG_PAGE_SIZE,
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { findCategory } from '#/tools/categories'
@@ -26,14 +26,15 @@ export const Route = createFileRoute('/$categoryId')({
     const initialPage = await catalogRepository.listTools({
       category: category.id,
       page: deps.page,
-      pageSize: DEFAULT_CATALOG_PAGE_SIZE,
+      pageSize: CATEGORY_CATALOG_PAGE_SIZE,
     })
     return { initialPage }
   },
   head: ({ params, loaderData }) => {
     const category = findCategory(params.categoryId)
     const tools = loaderData?.initialPage?.items ?? []
-    return buildPageHead(getCategoryMeta(category, params.categoryId, tools))
+    const page = loaderData?.initialPage?.page ?? 1
+    return buildPageHead(getCategoryMeta(category, params.categoryId, tools, page))
   },
   notFoundComponent: CategoryNotFound,
   component: CategoryPage,

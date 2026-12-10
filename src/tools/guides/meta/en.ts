@@ -12,7 +12,7 @@ export const EN_GUIDE_META: GuideMetaBundle = {
   },
   categories: {
     images: {
-      summary: "Ten browser-native image utilities covering compression, format conversion, resizing, cropping, filters, watermarks, favicons, palettes, and EXIF scrubbing.",
+      summary: "Browser-native image utilities covering compression, format conversion, resizing, cropping, filters, watermarks, OCR, background removal, favicons, and EXIF scrubbing.",
       specs: [
         {
           label: "Formats",
@@ -33,7 +33,7 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     videos: {
-      summary: "Ten local-first video utilities powered by WebCodecs hardware acceleration with automatic FFmpeg.wasm fallback for broad container compatibility.",
+      summary: "Local-first video utilities powered by WebCodecs hardware acceleration with automatic FFmpeg.wasm fallback for broad container compatibility.",
       specs: [
         {
           label: "Containers",
@@ -54,7 +54,7 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     random: {
-      summary: "Ten unbiased browser-native chance and probability utilities powered by Web Crypto CSPRNG — covering polyhedral dice, coins, spin wheels, raffles, team shuffling, playing cards, oracles, numbers, lotteries, and gacha simulation.",
+      summary: "Unbiased browser-native chance and probability utilities powered by Web Crypto CSPRNG — covering polyhedral dice, coins, spin wheels, raffles, team shuffling, playing cards, oracles, numbers, lotteries, and gacha simulation.",
       specs: [
         {
           label: "Randomness",
@@ -75,7 +75,7 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     generators: {
-      summary: "Six creative and developer generators for harmonious color palettes, WCAG color contrast, crisp SVG QR codes, customizable mock datasets, brainstorming words & emoji, and random dates or geographic coordinates.",
+      summary: "Creative and developer generators for harmonious color palettes, WCAG color contrast, crisp SVG QR codes, customizable mock datasets, brainstorming words & emoji, and random dates or geographic coordinates.",
       specs: [
         {
           label: "Color & QR",
@@ -201,7 +201,7 @@ export const EN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "Ten browser-native time and clock utilities covering countdown timers, fullscreen flip clock, Pomodoro focus, stopwatch, world clock, alarms, HIIT intervals, date & work-hours calculators, and Unix timestamps.",
+      summary: "Browser-native time and clock utilities covering countdown timers, fullscreen flip clock, Pomodoro focus, stopwatch, world clock, alarms, HIIT intervals, date & work-hours calculators, and Unix timestamps.",
       specs: [
         {
           label: "Timers & Clocks",

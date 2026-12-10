@@ -87,13 +87,19 @@ export function CatalogView({
   const selectedCategory = activeCategory
   const themeCopy = getThemeCopy(themeId)
 
+  const effectivePageSize =
+    initialPage?.pageSize ??
+    (selectedCategory === 'all' || selectedCategory === 'favorites'
+      ? DEFAULT_CATALOG_PAGE_SIZE
+      : 48)
+
   const [pageData, setPageData] = useState<CatalogPageResult>(
     () =>
       initialPage ?? {
         items: [],
         total: 0,
         page: currentPage,
-        pageSize: DEFAULT_CATALOG_PAGE_SIZE,
+        pageSize: effectivePageSize,
         totalPages: 1,
       },
   )
@@ -122,7 +128,7 @@ export function CatalogView({
             selectedCategory === 'favorites' ? undefined : selectedCategory,
           ids: selectedCategory === 'favorites' ? visibleFavorites : undefined,
           page: targetPage,
-          pageSize: DEFAULT_CATALOG_PAGE_SIZE,
+          pageSize: effectivePageSize,
           query: searchQuery,
           hiddenToolIds,
           hiddenCategoryIds,
@@ -179,20 +185,24 @@ export function CatalogView({
     return picked
   }, [overview.featuredTools, pageData.items, isToolVisible])
 
-  const goToPage = (nextPage: number) => {
-    const normalized = nextPage <= 1 ? undefined : nextPage
-    if (selectedCategory === 'all') {
-      void navigate({ to: '/', search: normalized ? { page: normalized } : {} })
-    } else if (selectedCategory === 'favorites') {
-      void navigate({ to: '/saved', search: normalized ? { page: normalized } : {} })
-    } else {
-      void navigate({
-        to: '/$categoryId',
-        params: { categoryId: selectedCategory },
-        search: normalized ? { page: normalized } : {},
-      })
-    }
+  const scrollToCatalog = () => {
     catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const getPageLinkProps = (nextPage: number) => {
+    const normalized = nextPage <= 1 ? undefined : nextPage
+    const search = normalized ? { page: normalized } : {}
+    if (selectedCategory === 'all') {
+      return { to: '/' as const, search }
+    }
+    if (selectedCategory === 'favorites') {
+      return { to: '/saved' as const, search }
+    }
+    return {
+      to: '/$categoryId' as const,
+      params: { categoryId: selectedCategory },
+      search,
+    }
   }
 
   const showHero =
@@ -636,15 +646,22 @@ export function CatalogView({
                 </span>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    disabled={pageData.page <= 1}
-                    onClick={() => goToPage(pageData.page - 1)}
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    <span>{messages.catalog.prevPage}</span>
-                  </ToolButton>
+                  {pageData.page <= 1 ? (
+                    <ToolButton variant="secondary" size="sm" disabled>
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>{messages.catalog.prevPage}</span>
+                    </ToolButton>
+                  ) : (
+                    <Link
+                      {...getPageLinkProps(pageData.page - 1)}
+                      rel="prev"
+                      onClick={scrollToCatalog}
+                      className="pt-btn pt-btn-secondary inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>{messages.catalog.prevPage}</span>
+                    </Link>
+                  )}
 
                   {pageNumbers.map((entry, idx) =>
                     entry === 'ellipsis' ? (
@@ -655,28 +672,35 @@ export function CatalogView({
                         …
                       </span>
                     ) : (
-                      <button
+                      <Link
                         key={entry}
-                        type="button"
-                        onClick={() => goToPage(entry)}
+                        {...getPageLinkProps(entry)}
+                        onClick={scrollToCatalog}
                         data-active={entry === pageData.page}
                         aria-current={entry === pageData.page ? 'page' : undefined}
                         className="pt-tab min-w-[32px] cursor-pointer px-2.5 py-1 text-center pt-mono text-xs tabular-nums transition-colors"
                       >
                         {entry}
-                      </button>
+                      </Link>
                     ),
                   )}
 
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    disabled={pageData.page >= pageData.totalPages}
-                    onClick={() => goToPage(pageData.page + 1)}
-                  >
-                    <span>{messages.catalog.nextPage}</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </ToolButton>
+                  {pageData.page >= pageData.totalPages ? (
+                    <ToolButton variant="secondary" size="sm" disabled>
+                      <span>{messages.catalog.nextPage}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </ToolButton>
+                  ) : (
+                    <Link
+                      {...getPageLinkProps(pageData.page + 1)}
+                      rel="next"
+                      onClick={scrollToCatalog}
+                      className="pt-btn pt-btn-secondary inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                    >
+                      <span>{messages.catalog.nextPage}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
                 </div>
               </nav>
             )}
