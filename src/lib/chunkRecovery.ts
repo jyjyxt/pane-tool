@@ -12,8 +12,6 @@ const CHUNK_ERROR_PATTERNS = [
   /importing a module script failed/i,
   /error loading dynamically imported module/i,
   /unable to preload css/i,
-  /loading chunk [\w-]+ failed/i,
-  /chunkloaderror/i,
 ]
 
 function extractErrorMessage(error: unknown): string {

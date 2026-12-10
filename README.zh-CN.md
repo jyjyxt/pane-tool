@@ -12,18 +12,23 @@
 
 所有风格保持完全一致的页面布局——切换风格仅替换纸张色板、边框圆角、印章纹饰与字体排版，零布局抖动。每套风格均支持 **浅色**、**深色** 与 **跟随系统** 模式。
 
+![PaneTool — 纸墨手绘风格](docs/screenshots/style-eink.webp)
+**纸墨手绘 · E-Ink Sketch** — *点阵墨水屏纸面、手绘双描边轮廓、45° 钢笔斜线阴影与手写体大数字*
+
 | **浮世版画 · Ukiyo-e Press** | **夜猫终端 · ANSI BBS** |
 | :---: | :---: |
 | ![PaneTool — 浮世版画风格](docs/screenshots/style-ukiyoe.webp) | ![PaneTool — 夜猫终端风格](docs/screenshots/style-ansi-bbs.webp) |
 | *楮纸温润质感、见当折角装裱框、切角印章按钮与双细线分割* | *CRT 荧光青扫描线、四角方点终端框、钴蓝 `[方括号]` 按钮与双轨横线* |
 
-内置三套截然不同的视觉世界（第三套 **同人目录** 效果见下方）：
+内置五套截然不同的视觉世界（默认 **旋钮触感**，下方另附 **同人目录** 预览）：
 
+- **旋钮触感（Nudge Dial，默认）** — 哑光陶瓷/曜石硬件机身、3D 实体触感胶囊按钮、刻度表盘横尺与贴纸徽章
+- **纸墨手绘（E-Ink Sketch）** — 点阵墨水屏纸面、手绘双描边轮廓、45° 钢笔斜线阴影与手写体大数字
 - **浮世版画（Ukiyo-e Press）** — 温润楮纸、靛蓝与朱红墨色、编辑版画衬线排版
 - **同人目录（Doujin Catalog）** — 再生新闻纸肌理、硬偏移印刷阴影卡片、虚线裁切线与蓝笔圈注收藏
 - **夜猫终端（ANSI BBS）** — CRT 荧光青、四角方点终端框、钴蓝 `[方括号]` 按钮与扫描线质感
 
-> 提示：随时按 `Alt + T` 循环切换视觉风格，按 `Alt + D` 切换深浅模式；也支持通过链接参数直接指定外观与语言：`?theme=ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja`。
+> 提示：随时按 `Alt + T` 循环切换视觉风格，按 `Alt + D` 切换深浅模式；也支持通过链接参数直接指定外观与语言：`?theme=nudge|eink|ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja`。
 
 ---
 

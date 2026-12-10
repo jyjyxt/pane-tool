@@ -57,17 +57,14 @@ const DICEWARE_WORDS: readonly string[] = [
 const SYMBOLS = '!@#$%^&*+-=?'
 
 function secureRandomInt(maxExclusive: number): number {
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const buf = new Uint32Array(1)
-    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive
-    let val = 0
-    do {
-      crypto.getRandomValues(buf)
-      val = buf[0]
-    } while (val >= limit)
-    return val % maxExclusive
-  }
-  return Math.floor(Math.random() * maxExclusive)
+  const buf = new Uint32Array(1)
+  const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive
+  let val = 0
+  do {
+    crypto.getRandomValues(buf)
+    val = buf[0]
+  } while (val >= limit)
+  return val % maxExclusive
 }
 
 function applyCase(word: string, mode: CaseMode): string {

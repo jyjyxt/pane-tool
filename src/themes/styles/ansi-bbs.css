@@ -154,11 +154,6 @@
   color: var(--pt-bbs-magenta);
 }
 
-/* Sidebar Active Item: Cobalt Fill + Bright Phosphor Cyan Left Beam */
-[data-theme='ansi-bbs'] .pt-nav-item[data-active='true'] {
-  box-shadow: inset 3px 0 0 var(--pt-accent);
-}
-
 /* Primary Button: Classic DOS/ANSI Cobalt Blue [   LOG ON   ] Bracket Button */
 [data-theme='ansi-bbs'] .pt-btn-primary {
   background-color: var(--pt-accent-2);
@@ -242,13 +237,6 @@
   border-style: solid;
   border-color: var(--pt-accent);
   color: var(--pt-ink);
-}
-
-/* Terminal Input Caret */
-[data-theme='ansi-bbs'] .pt-input,
-[data-theme='ansi-bbs'] .pt-textarea,
-[data-theme='ansi-bbs'] .pt-select {
-  caret-color: var(--pt-accent);
 }
 
 /* Sidebar Stamps -> Retro BBS Status Readout Tags */
@@ -377,6 +365,7 @@
 [data-theme='ansi-bbs'] .pt-select {
   background-color: var(--pt-bg);
   border: 1px solid var(--pt-border);
+  caret-color: var(--pt-accent);
 }
 
 [data-theme='ansi-bbs'] .pt-input:focus,

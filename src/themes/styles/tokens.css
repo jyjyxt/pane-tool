@@ -385,8 +385,8 @@
 
 /* ============================================================================
    THEME 4 TOKENS: NUDGE TACTILE DIAL (旋钮触感)
-   Light mode = Matte Ceramic Hardware White + Cyan Radius Pills
-   Dark mode  = Authentic Obsidian #0B0B0C + 3D Tactile Cyan/Violet/Yellow Pills
+   Light mode = Matte Ceramic Hardware White + 3D Rose Duration Pills
+   Dark mode  = Authentic Obsidian #0B0B0C + 3D Tactile Rose/Violet/Yellow Pills
    ============================================================================ */
 
 [data-theme='nudge'] {
@@ -576,14 +576,12 @@
 
   /* E-Ink Sketchbook Structural Auxiliaries */
   --pt-eink-track: #d6d3c9;
-  --pt-eink-dot: #181816;
   --pt-eink-dot-grid: rgba(24, 24, 22, 0.15);
   --pt-eink-cell-bg: #181816;
   --pt-eink-cell-ink: #f8f6f0;
   --pt-eink-hatch: rgba(24, 24, 22, 0.13);
   --pt-eink-hatch-strong: rgba(24, 24, 22, 0.24);
   --pt-eink-sketch-double: rgba(24, 24, 22, 0.22);
-  --pt-eink-sketch-shadow: rgba(24, 24, 22, 0.14);
   --pt-eink-wavy-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='10' viewBox='0 0 180 10'%3E%3Cpath d='M0 5.5 Q 22 2.8, 45 5.3 T 90 5.1 T 135 5.8 T 180 5.5' fill='none' stroke='%23252421' stroke-width='1.35' stroke-linecap='round' opacity='0.78'/%3E%3C/svg%3E");
   --pt-eink-wavy-subtle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='8' viewBox='0 0 140 8'%3E%3Cpath d='M0 4.5 Q 18 2.6, 35 4.6 T 70 4.2 T 105 4.8 T 140 4.5' fill='none' stroke='%23252421' stroke-width='1.1' stroke-linecap='round' opacity='0.34'/%3E%3C/svg%3E");
 
@@ -662,14 +660,12 @@
   --pt-accent-2-ink: #131311;
 
   --pt-eink-track: #2f2f2a;
-  --pt-eink-dot: #f0eee6;
   --pt-eink-dot-grid: rgba(240, 238, 230, 0.1);
   --pt-eink-cell-bg: #f0eee6;
   --pt-eink-cell-ink: #131311;
   --pt-eink-hatch: rgba(240, 238, 230, 0.11);
   --pt-eink-hatch-strong: rgba(240, 238, 230, 0.22);
   --pt-eink-sketch-double: rgba(240, 238, 230, 0.22);
-  --pt-eink-sketch-shadow: rgba(0, 0, 0, 0.42);
   --pt-eink-wavy-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='10' viewBox='0 0 180 10'%3E%3Cpath d='M0 5.5 Q 22 2.8, 45 5.3 T 90 5.1 T 135 5.8 T 180 5.5' fill='none' stroke='%23dedbd0' stroke-width='1.35' stroke-linecap='round' opacity='0.65'/%3E%3C/svg%3E");
   --pt-eink-wavy-subtle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='8' viewBox='0 0 140 8'%3E%3Cpath d='M0 4.5 Q 18 2.6, 35 4.6 T 70 4.2 T 105 4.8 T 140 4.5' fill='none' stroke='%23dedbd0' stroke-width='1.1' stroke-linecap='round' opacity='0.28'/%3E%3C/svg%3E");
 

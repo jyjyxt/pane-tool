@@ -12,18 +12,23 @@
 
 すべてのスタイルは同一のレイアウトを保ち、切替時は紙色・枠線・装飾・書体のみを差し替えるためレイアウト崩れがありません。各スタイルとも **ライト**・**ダーク**・**システム連動** に対応しています。
 
+![PaneTool — 纸墨手绘（E-Ink Sketch）スタイル](docs/screenshots/style-eink.webp)
+**E-Ink Sketch · 纸墨手绘** — *ドット方眼 Carta 紙面、手描き二重線、45° ペン斜線ハッチングと手書き調ディスプレイ数字*
+
 | **浮世版画 · Ukiyo-e Press** | **ANSI BBS · 夜猫终端** |
 | :---: | :---: |
 | ![PaneTool — 浮世版画スタイル](docs/screenshots/style-ukiyoe.webp) | ![PaneTool — ANSI BBS スタイル](docs/screenshots/style-ansi-bbs.webp) |
 | *楮紙の風合い、見当コーナー枠、段差カルトゥーシュボタンと二重罫線* | *CRT 蛍光シアン走査線、四隅ノード端末枠、コバルト `[括弧]` ボタンと二重罫* |
 
-3 つの異なる視覚世界を標準搭載しています（3 つ目の **同人カタログ** は下記プレビューを参照）：
+5 つの異なる視覚世界を標準搭載しています（既定は **Nudge Dial · 旋钮触感**、**同人カタログ** は下記プレビューを参照）：
 
+- **Nudge Dial（旋钮触感・既定）** — マットなセラミック＆オブシディアン筐体、立体的なピルボタン、目盛り定規とステッカーバッジ
+- **E-Ink Sketch（纸墨手绘）** — ドット方眼 Carta 紙面、手描き二重線、45° ペン斜線ハッチングと手書き調ディスプレイ数字
 - **浮世版画（Ukiyo-e Press）** — 温かみのある楮紙、藍と朱の配色、見当コーナー枠と版画調セリフ体
 - **同人カタログ（Doujin Catalog）** — 再生新聞紙の質感、ハードオフセット印刷影、ミシン目罫線と青ペン保存枠
 - **ANSI BBS（夜猫终端）** — CRT 蛍光シアン、四隅ノード端末枠、コバルト `[括弧]` ボタンと走査線テクスチャ
 
-> ヒント：どこからでも `Alt + T` でスタイルを循環切替、`Alt + D` でライト／ダークを切替できます。URL パラメータ `?theme=ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja` での指定にも対応しています。
+> ヒント：どこからでも `Alt + T` でスタイルを循環切替、`Alt + D` でライト／ダークを切替できます。URL パラメータ `?theme=nudge|eink|ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja` での指定にも対応しています。
 
 ---
 

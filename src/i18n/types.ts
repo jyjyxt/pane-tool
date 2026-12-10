@@ -5,7 +5,6 @@ export type LocaleId = 'en' | 'zh-CN' | 'ja'
 
 export interface LocaleDefinition {
   id: LocaleId
-  name: string
   nativeName: string
   code: string
   description: string
@@ -54,7 +53,6 @@ export interface Messages {
     active: string
     light: string
     dark: string
-    system: string
     backToCatalog: string
     openTool: string
     saveTool: string
@@ -88,7 +86,6 @@ export interface Messages {
     styleWorld: string
     styleCardNote: string
     openStyleSettings: string
-    switchStyleShortcut: string
     completeIndex: string
     savedCollection: string
     sectionZone: (zone: string) => string
@@ -106,7 +103,6 @@ export interface Messages {
     showingRange: (start: number, end: number, total: number) => string
   }
   workspace: {
-    inCategory: (name: string) => string
     relatedTools: string
     viewAllInCategory: (name: string) => string
     notFoundEyebrow: string

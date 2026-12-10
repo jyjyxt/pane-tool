@@ -61,9 +61,7 @@ function formatClockMs(ms: number): string {
 
 function playBeep(freq = 540, durationMs = 45) {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    if (!AudioCtx) return
-    const ctx = new AudioCtx()
+    const ctx = new AudioContext()
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
     osc.type = 'triangle'

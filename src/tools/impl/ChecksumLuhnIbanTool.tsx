@@ -77,11 +77,7 @@ function generateTestCard(prefix: string, totalLen: number): string {
   const bodyLen = totalLen - 1
   let out = prefix
   const buf = new Uint8Array(Math.max(0, bodyLen - prefix.length))
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(buf)
-  } else {
-    for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256)
-  }
+  crypto.getRandomValues(buf)
   for (let i = 0; i < buf.length; i++) {
     out += String(buf[i] % 10)
   }

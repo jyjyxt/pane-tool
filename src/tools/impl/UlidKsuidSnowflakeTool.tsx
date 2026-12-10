@@ -86,11 +86,7 @@ const SNOWFLAKE_PRESETS: Record<SnowflakePresetId, SnowflakePreset> = {
 
 function randomBytes(len: number): Uint8Array {
   const out = new Uint8Array(len)
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(out)
-  } else {
-    for (let i = 0; i < len; i++) out[i] = Math.floor(Math.random() * 256)
-  }
+  crypto.getRandomValues(out)
   return out
 }
 

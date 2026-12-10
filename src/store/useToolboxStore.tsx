@@ -42,17 +42,11 @@ interface ToolboxStoreValue {
   setCommandOpen: (open: boolean) => void
   toggleFavorite: (toolId: string) => void
   isFavorite: (toolId: string) => boolean
-  isCategoryHidden: (categoryId: ToolCategoryId) => boolean
   isToolVisible: (toolId: string, categoryId?: ToolCategoryId) => boolean
-  getHiddenCountForCategory: (categoryId: ToolCategoryId, totalInCategory: number) => number
   getVisibleCountForCategory: (categoryId: ToolCategoryId, totalInCategory: number) => number
   getTotalVisibleCount: (categoryCounts: Record<ToolCategoryId, number>) => number
   toggleToolVisibility: (toolId: string, categoryId?: ToolCategoryId) => void
-  setCategoryVisible: (
-    categoryId: ToolCategoryId,
-    visible: boolean,
-    categoryToolIds?: readonly string[],
-  ) => void
+  setCategoryVisible: (categoryId: ToolCategoryId, visible: boolean) => void
   showAllTools: () => void
   hideAllCategories: () => void
   recordVisit: (toolId: string) => void
@@ -176,11 +170,6 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     [favoriteSet],
   )
 
-  const isCategoryHidden = useCallback(
-    (categoryId: ToolCategoryId) => hiddenCategorySet.has(categoryId),
-    [hiddenCategorySet],
-  )
-
   const isToolVisible = useCallback(
     (toolId: string, categoryId?: ToolCategoryId) => {
       if (categoryId && hiddenCategorySet.has(categoryId)) return false
@@ -270,11 +259,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   )
 
   const setCategoryVisible = useCallback(
-    (
-      categoryId: ToolCategoryId,
-      visible: boolean,
-      categoryToolIds?: readonly string[],
-    ) => {
+    (categoryId: ToolCategoryId, visible: boolean) => {
       setHiddenCategoryIds((prev) => {
         const currentlyHidden = prev.includes(categoryId)
         if (visible && !currentlyHidden) return prev
@@ -288,12 +273,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
       // Clear individual tool overrides inside this category so category toggle is authoritative
       setHiddenToolIds((prev) => {
-        const idSet = categoryToolIds ? new Set(categoryToolIds) : null
-        const next = prev.filter((id) => {
-          if (idSet?.has(id)) return false
-          if (hiddenToolCategoryMap[id] === categoryId) return false
-          return true
-        })
+        const next = prev.filter((id) => hiddenToolCategoryMap[id] !== categoryId)
         if (next.length !== prev.length) {
           safeWriteJson(HIDDEN_TOOLS_KEY, next)
         }
@@ -364,9 +344,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       setCommandOpen,
       toggleFavorite,
       isFavorite,
-      isCategoryHidden,
       isToolVisible,
-      getHiddenCountForCategory,
       getVisibleCountForCategory,
       getTotalVisibleCount,
       toggleToolVisibility,
@@ -387,9 +365,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       commandOpen,
       toggleFavorite,
       isFavorite,
-      isCategoryHidden,
       isToolVisible,
-      getHiddenCountForCategory,
       getVisibleCountForCategory,
       getTotalVisibleCount,
       toggleToolVisibility,

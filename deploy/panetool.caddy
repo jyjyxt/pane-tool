@@ -37,7 +37,7 @@ panetool.com {
         file_server
     }
 
-    @root_static path /favicon.ico /favicon.svg /apple-touch-icon.png /og-image.png /logo.svg /panetool-qrcode.svg /robots.txt
+    @root_static path /favicon.ico /favicon.svg /apple-touch-icon.png /og-image.png /panetool-qrcode.svg /robots.txt
     handle @root_static {
         root * /var/www/panetool-static
         header Cache-Control "public, max-age=3600"

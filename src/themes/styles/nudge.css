@@ -246,7 +246,7 @@
   transform: scale(0.98);
 }
 
-/* Tool Cards: Matte Squircle Tiles with Tactile Lift & Rose Saved Indicator */
+/* Tool Cards: Matte Squircle Tiles with Tactile Lift & Cyan Saved Indicator */
 [data-theme='nudge'] .pt-tool-card {
   position: relative;
   border: 1px solid var(--pt-border);

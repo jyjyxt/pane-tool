@@ -21,7 +21,6 @@ import {
   DEFAULT_SEARCH_LIMIT,
 } from './repository'
 import type {
-  CategoryToolsGroup,
   CategoryToolsWithGuidesGroup,
   ListToolsParams,
   SearchToolsParams,
@@ -595,25 +594,6 @@ export const sqliteCatalogRepository: ServerCatalogRepository = {
       hiddenCategoryIds: params.hiddenCategoryIds,
     })
     return page.items
-  },
-
-  async listFeaturedByCategory(
-    perCategoryLimit = 12,
-  ): Promise<CategoryToolsGroup[]> {
-    const db = getDb()
-    const stmt = db.prepare(
-      `SELECT ${SUMMARY_COLUMNS} FROM tools
-       WHERE category = ? AND indexable = 1
-       ORDER BY featured DESC, seq ASC
-       LIMIT ?`,
-    )
-    return TOOL_CATEGORIES.map((category) => {
-      const rows = stmt.all(category.id, perCategoryLimit) as unknown as RawToolRow[]
-      return {
-        categoryId: category.id,
-        tools: rows.map(mapSummaryRow),
-      }
-    })
   },
 
   async listAllIndexableToolsWithGuides(): Promise<CategoryToolsWithGuidesGroup[]> {

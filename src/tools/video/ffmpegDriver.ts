@@ -32,11 +32,7 @@ function enqueueFfmpegTask<T>(task: () => Promise<T>): Promise<T> {
   return next
 }
 
-export function isFfmpegLoaded(): boolean {
-  return Boolean(cachedInstance?.loaded)
-}
-
-export function terminateFfmpeg(): void {
+function terminateFfmpeg(): void {
   if (cachedInstance) {
     try {
       cachedInstance.terminate()

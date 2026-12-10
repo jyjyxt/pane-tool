@@ -24,7 +24,6 @@ export const EN_MESSAGES: Messages = {
     active: 'Active',
     light: 'Light',
     dark: 'Dark',
-    system: 'System',
     backToCatalog: 'Return to Catalog',
     openTool: 'Open Tool',
     saveTool: 'Save Tool',
@@ -60,7 +59,6 @@ export const EN_MESSAGES: Messages = {
     styleCardNote:
       'Same fixed layout, completely distinct ink, paper, and typographic voice.',
     openStyleSettings: 'Configure in Settings',
-    switchStyleShortcut: 'Switch Style (Alt+T)',
     completeIndex: 'Complete Index',
     savedCollection: 'Saved Collection',
     sectionZone: (zone) => `Section ${zone}`,
@@ -78,7 +76,6 @@ export const EN_MESSAGES: Messages = {
     showingRange: (start, end, total) => `Showing ${start}–${end} of ${total}`,
   },
   workspace: {
-    inCategory: (name) => `In ${name}:`,
     relatedTools: 'Related:',
     viewAllInCategory: (name) => `All ${name}`,
     notFoundEyebrow: '404',

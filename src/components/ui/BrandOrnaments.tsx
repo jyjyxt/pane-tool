@@ -19,7 +19,7 @@ export function BrandCrest({ className = 'h-7 w-7' }: { className?: string }) {
     <svg
       viewBox="0 0 64 64"
       fill="none"
-      className={`pt-brand-crest overflow-visible ${className}`}
+      className={`overflow-visible ${className}`}
       aria-hidden="true"
     >
       <defs>

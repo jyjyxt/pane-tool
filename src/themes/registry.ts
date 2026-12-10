@@ -9,10 +9,8 @@ import type { ColorMode, ThemeDefinition, ThemeId } from './types'
 export const THEMES: readonly ThemeDefinition[] = [
   {
     id: 'ukiyoe',
-    name: 'Ukiyo-e Press',
     nativeName: '浮世版画',
     shortLabel: 'UKIYO-E',
-    tagline: 'Kozo paper, indigo & vermilion, editorial woodblock serif',
     preview: {
       paper: '#E5DAC5',
       surface: '#ECE2CF',
@@ -30,10 +28,8 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
   {
     id: 'doujin',
-    name: 'Doujin Catalog',
     nativeName: '同人目录',
     shortLabel: 'DOUJIN',
-    tagline: 'Newsprint pulp, crimson rule, condensed grotesk & blue pen marks',
     preview: {
       paper: '#D5CFC3',
       surface: '#DDD8CC',
@@ -51,10 +47,8 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
   {
     id: 'ansi-bbs',
-    name: 'ANSI BBS',
     nativeName: '夜猫终端',
     shortLabel: 'ANSI BBS',
-    tagline: 'CRT phosphor cyan, cobalt bracket buttons, corner-node box frames',
     preview: {
       paper: '#E7F0EF',
       surface: '#F2F7F6',
@@ -72,10 +66,8 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
   {
     id: 'nudge',
-    name: 'Nudge Dial',
     nativeName: '旋钮触感',
     shortLabel: 'NUDGE',
-    tagline: 'Matte obsidian chassis, 3D rose duration pills, dial tick ruler & yellow sticker badge',
     preview: {
       paper: '#F4F4F1',
       surface: '#FBFAF7',
@@ -93,10 +85,8 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
   {
     id: 'eink',
-    name: 'E-Ink Sketch',
     nativeName: '纸墨手绘',
     shortLabel: 'E-INK',
-    tagline: 'Dot-grid Carta paper, hand-inked double borders, 45° pen hatching & sketched display numerals',
     preview: {
       paper: '#F2F0E8',
       surface: '#F8F6F0',

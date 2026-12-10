@@ -342,8 +342,7 @@ async function sendWebResponse(req, res, response, cacheKey, startedAt) {
     !cacheControl.includes('no-store') &&
     !cacheControl.includes('private')
 
-  const setCookies =
-    typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : []
+  const setCookies = headers.getSetCookie()
   const nodeHeaders = {}
 
   for (const [key, value] of headers.entries()) {

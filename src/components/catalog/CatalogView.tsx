@@ -220,7 +220,7 @@ export function CatalogView({
 
   return (
     <div className="space-y-7">
-      {/* Theme-styled Top Rule (Kento registration mark in Ukiyo-e / Crimson rule in Doujin) */}
+      {/* Theme-styled Top Rule */}
       <div className="pt-top-rule" />
 
       {showHero && (
@@ -661,7 +661,7 @@ export function CatalogView({
                       {...getPageLinkProps(pageData.page - 1)}
                       rel="prev"
                       onClick={scrollToCatalog}
-                      className="pt-btn pt-btn-secondary inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                      className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                       <span>{messages.catalog.prevPage}</span>
@@ -700,7 +700,7 @@ export function CatalogView({
                       {...getPageLinkProps(pageData.page + 1)}
                       rel="next"
                       onClick={scrollToCatalog}
-                      className="pt-btn pt-btn-secondary inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                      className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
                     >
                       <span>{messages.catalog.nextPage}</span>
                       <ChevronRight className="h-3.5 w-3.5" />

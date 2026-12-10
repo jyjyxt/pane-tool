@@ -12,18 +12,23 @@ Live at **[panetool.com](https://panetool.com)** · **168 free tools across 10 c
 
 Every visual style keeps the exact same layout — switching styles changes only the paper palette, borders, ornaments, and typography with zero layout shift. All styles support **Light**, **Dark**, and **System** color modes.
 
+![PaneTool — E-Ink Sketch visual style](docs/screenshots/style-eink.webp)
+**E-Ink Sketch · 纸墨手绘** — *Dot-grid Carta paper, hand-inked double borders, 45° pen hatching & sketched display numerals*
+
 | **Ukiyo-e Press · 浮世版画** | **ANSI BBS · 夜猫终端** |
 | :---: | :---: |
 | ![PaneTool — Ukiyo-e Press visual style](docs/screenshots/style-ukiyoe.webp) | ![PaneTool — ANSI BBS visual style](docs/screenshots/style-ansi-bbs.webp) |
 | *Kozo paper, kento corner notches, stepped cartouches & double-line woodblock frames* | *CRT phosphor cyan, corner-node terminal boxes, cobalt `[BRACKET]` buttons & scanlines* |
 
-Includes three built-in visual worlds (also previewed with **Doujin Catalog · 同人目录** below):
+Includes five built-in visual worlds (defaulting to **Nudge Dial · 旋钮触感**, with **Doujin Catalog · 同人目录** also previewed below):
 
+- **Nudge Dial (`旋钮触感`, default)** — Matte ceramic & obsidian hardware chassis, 3D tactile rose/violet pills, dial tick ruler & yellow sticker badge
+- **E-Ink Sketch (`纸墨手绘`)** — Dot-grid Carta paper, hand-inked double borders, 45° pen hatching & sketched display numerals
 - **Ukiyo-e Press (`浮世版画`)** — Warm kozo paper, indigo & vermilion ink, editorial woodblock serif
 - **Doujin Catalog (`同人目录`)** — Newsprint pulp, hard-offset zine cards, dashed tear-off rules & blue pen bookmarks
 - **ANSI BBS (`夜猫终端`)** — CRT phosphor cyan, corner-node terminal boxes & cobalt bracket controls
 
-> Tip: Press `Alt + T` anywhere to cycle visual styles, or `Alt + D` to toggle Light / Dark mode. You can also deep-link via `?theme=ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja`.
+> Tip: Press `Alt + T` anywhere to cycle visual styles, or `Alt + D` to toggle Light / Dark mode. You can also deep-link via `?theme=nudge|eink|ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja`.
 
 ---
 

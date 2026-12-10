@@ -21,7 +21,7 @@ async function buildLlmsTxt(): Promise<string> {
     '',
     '## Core Principles',
     '',
-    '- **100% Client-Side & Private**: All image, video, crypto, encoding, unit conversion, calculation, and data processing runs locally in the user browser with zero file uploads to remote servers.',
+    '- **100% Client-Side & Private**: All image, video, crypto, encoding, timing, calculation, and data processing runs locally in the user browser with zero file uploads to remote servers.',
     '- **Free & Zero Signup**: Every tool is free to use without accounts, paywalls, or watermarks.',
     '- **Hardware-Accelerated Video Pipeline**: Video tools use browser-native WebCodecs (via Mediabunny) with automatic FFmpeg.wasm fallback for broad container compatibility (MP4, WebM, MOV, MKV, AVI, GIF).',
     `- **Canonical URL**: ${SITE_URL}/`,

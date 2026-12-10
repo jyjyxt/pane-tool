@@ -1,7 +1,7 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Bookmark, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { BrandCrest, SidebarStampCluster } from '#/components/ui/UkiyoeOrnaments'
+import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
 import { useI18n } from '#/i18n/I18nProvider'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import { useToolboxStore } from '#/store/useToolboxStore'

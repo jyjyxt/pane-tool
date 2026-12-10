@@ -5,10 +5,4 @@ dist-ssr
 data
 *.local
 .env
-.nitro
 .tanstack
-.wrangler
-.output
-.vinxi
-__unconfig*
-todos.json

@@ -12,7 +12,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
   },
   categories: {
     images: {
-      summary: "圧縮・形式変換・リサイズ・トリミング・フィルター・透かし・Favicon作成・配色抽出・EXIF削除までを完結できる10種のブラウザ完結画像ツール。",
+      summary: "圧縮・形式変換・リサイズ・トリミング・フィルター・透かし・OCR・AI背景透過・Favicon作成・配色抽出・EXIF削除までを完結できるブラウザ完結画像ツール群。",
       specs: [
         {
           label: "対応形式",
@@ -33,7 +33,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
       ],
     },
     videos: {
-      summary: "WebCodecs ハードウェア支援と FFmpeg.wasm 自動フォールバックを組み合わせた、10種のローカル完結動画ツール群。",
+      summary: "WebCodecs ハードウェア支援と FFmpeg.wasm 自動フォールバックを組み合わせた、ローカル完結動画ツール群。",
       specs: [
         {
           label: "対応コンテナ",
@@ -54,7 +54,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
       ],
     },
     random: {
-      summary: "Web Crypto CSPRNG を採用した 10 種のランダム・抽選・確率検証ツール。多面体ダイス、コイントス、ルーレット、名前抽選、チーム分け、トランプ、おみくじ、乱数、ロト番号、ガチャ検証を網羅。",
+      summary: "Web Crypto CSPRNG を採用したランダム・抽選・確率検証ツール群。多面体ダイス、コイントス、ルーレット、名前抽選、チーム分け、トランプ、おみくじ、乱数、ロト番号、ガチャ検証を網羅。",
       specs: [
         {
           label: "乱数品質",
@@ -75,7 +75,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
       ],
     },
     generators: {
-      summary: "配色パレット生成、WCAG カラー変換、ベクター SVG QR コード、モックデータ、ランダム単語・絵文字、ランダム日時・座標をまとめた 6 種のクリエイティブ／開発生成ツール。",
+      summary: "配色パレット生成、WCAG カラー変換、ベクター SVG QR コード、モックデータ、ランダム単語・絵文字、ランダム日時・座標をまとめたクリエイティブ／開発生成ツール群。",
       specs: [
         {
           label: "カラー・QR",
@@ -201,7 +201,7 @@ export const JA_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "カウントダウンタイマー、全画面フリップ時計、ポモドーロ、ストップウォッチ、世界時計、目覚まし、HIIT インターバル、日数・勤務時間計算、Unix タイムスタンプをまとめた 10 種のローカル時計・タイマー群。",
+      summary: "カウントダウンタイマー、全画面フリップ時計、ポモドーロ、ストップウォッチ、世界時計、目覚まし、HIIT インターバル、日数・勤務時間計算、Unix タイムスタンプをまとめたローカル時計・タイマー群。",
       specs: [
         {
           label: "タイマー・時計",

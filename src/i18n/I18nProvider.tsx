@@ -12,27 +12,24 @@ import type {
   Messages,
 } from './types'
 
-export const LOCALE_STORAGE_KEY = 'panetool:locale:v1'
-export const DEFAULT_LOCALE: LocaleId = 'en'
+const LOCALE_STORAGE_KEY = 'panetool:locale:v1'
+const DEFAULT_LOCALE: LocaleId = 'en'
 
-export const LOCALES: readonly LocaleDefinition[] = [
+const LOCALES: readonly LocaleDefinition[] = [
   {
     id: 'en',
-    name: 'English',
     nativeName: 'English',
     code: 'EN',
     description: 'English interface & documentation',
   },
   {
     id: 'zh-CN',
-    name: 'Simplified Chinese',
     nativeName: '简体中文',
     code: 'ZH',
     description: '简体中文界面与中文检索关键词',
   },
   {
     id: 'ja',
-    name: 'Japanese',
     nativeName: '日本語',
     code: 'JA',
     description: '日本語インターフェースと検索キーワード',

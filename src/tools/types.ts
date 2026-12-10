@@ -98,18 +98,10 @@ export type ToolIconName =
   | 'watch'
   | 'zoom-in'
 
-export interface HallCoord {
-  /** Column index 0..7 representing A..H */
-  col: number
-  /** Row index 0..5 representing 1..6 */
-  row: number
-}
-
 export interface ToolCategory {
   id: ToolCategoryId
   name: string
   shortName: string
-  kanji: string
   hallZone: string
   description: string
   icon: LucideIcon
@@ -136,33 +128,6 @@ export interface ToolEngineProps<TConfig = Record<string, unknown>> {
 export type ToolEngineComponent<TConfig = Record<string, unknown>> = ComponentType<
   ToolEngineProps<TConfig>
 >
-
-/**
- * Pure JSON-serializable tool specification (no React components or icon functions).
- * Stored locally in Phase 1 and directly ingestible into Cloudflare D1 / R2 in Phase 2.
- */
-export interface ToolSpec {
-  id: string
-  /** Booth / Block edition code, e.g. A-01 */
-  code: string
-  name: string
-  shortName: string
-  description: string
-  category: ToolCategoryId
-  /** Optional family grouping for parameterized variants (e.g. 'image-format-conversion') */
-  family?: string
-  keywords: string[]
-  iconName: ToolIconName
-  hallCoord?: HallCoord
-  featured?: boolean
-  /** Key into ENGINE_REGISTRY (shared across parameterized variants) */
-  engineId: string
-  /** Serializable initial preset / declarative schema consumed by the engine */
-  engineConfig?: Record<string, unknown>
-  /** Optional explicit related tool IDs (falls back to same-family / same-category neighbors) */
-  relatedIds?: string[]
-  seo?: ToolSeoConfig
-}
 
 /**
  * Lightweight tool representation for catalog cards, search results, related strips, and sitemaps.

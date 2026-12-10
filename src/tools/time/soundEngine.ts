@@ -6,13 +6,8 @@ let sharedAudioCtx: AudioContext | null = null
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  const Ctor =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext
-  if (!Ctor) return null
   if (!sharedAudioCtx) {
-    sharedAudioCtx = new Ctor()
+    sharedAudioCtx = new AudioContext()
   }
   if (sharedAudioCtx.state === 'suspended') {
     void sharedAudioCtx.resume().catch(() => {})

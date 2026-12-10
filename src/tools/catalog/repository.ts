@@ -28,12 +28,7 @@ export interface SearchToolsParams {
   hiddenCategoryIds?: readonly ToolCategoryId[]
 }
 
-export interface CategoryToolsGroup {
-  categoryId: ToolCategoryId
-  tools: ToolSummary[]
-}
-
-export interface ToolWithGuide extends ToolSummary {
+interface ToolWithGuide extends ToolSummary {
   guide?: ToolGuide
 }
 
@@ -58,7 +53,6 @@ export interface CatalogRepository {
 }
 
 export interface ServerCatalogRepository extends CatalogRepository {
-  listFeaturedByCategory(perCategoryLimit?: number): Promise<CategoryToolsGroup[]>
   listAllIndexableToolsWithGuides(): Promise<CategoryToolsWithGuidesGroup[]>
   listIndexableToolRefs(category?: ToolCategoryId): Promise<IndexableToolRef[]>
   getCatalogLastModified(): Promise<string>

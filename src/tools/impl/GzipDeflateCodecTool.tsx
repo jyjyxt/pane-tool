@@ -25,7 +25,7 @@ function bytesToBase64(bytes: Uint8Array, urlSafe: boolean): string {
   return urlSafe ? b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : b64
 }
 
-function base64ToBytes(input: string): Uint8Array {
+function base64ToBytes(input: string): Uint8Array<ArrayBuffer> {
   const normalized = input.trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
   const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
   const bin = atob(padded)
@@ -38,7 +38,7 @@ function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-function hexToBytes(input: string): Uint8Array {
+function hexToBytes(input: string): Uint8Array<ArrayBuffer> {
   const clean = input.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, '')
   if (clean.length % 2 !== 0) throw new Error('Hex string must have an even number of digits')
   const out = new Uint8Array(clean.length / 2)
@@ -49,20 +49,14 @@ function hexToBytes(input: string): Uint8Array {
 }
 
 async function runStream(
-  input: Uint8Array,
+  input: Uint8Array<ArrayBuffer>,
   direction: CodecMode,
   format: StreamFormat,
-): Promise<Uint8Array> {
-  const StreamCtor =
+): Promise<Uint8Array<ArrayBuffer>> {
+  const cs =
     direction === 'compress'
-      ? (globalThis as { CompressionStream?: new (f: StreamFormat) => TransformStream }).CompressionStream
-      : (globalThis as { DecompressionStream?: new (f: StreamFormat) => TransformStream }).DecompressionStream
-
-  if (!StreamCtor) {
-    throw new Error('Browser CompressionStream / DecompressionStream API is unavailable')
-  }
-
-  const cs = new StreamCtor(format)
+      ? new CompressionStream(format)
+      : new DecompressionStream(format)
   const writer = cs.writable.getWriter()
   const writePromise = writer
     .write(input)

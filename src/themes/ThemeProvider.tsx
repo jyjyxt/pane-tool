@@ -16,14 +16,12 @@ interface ThemeContextValue {
   theme: ThemeDefinition
   themes: readonly ThemeDefinition[]
   setThemeId: (id: ThemeId) => void
-  cycleTheme: () => void
   colorMode: ColorMode
   resolvedColorMode: ResolvedColorMode
   systemColorMode: ResolvedColorMode
   setColorMode: (mode: ColorMode) => void
   toggleDarkMode: () => void
   resetAppearance: () => void
-  hydrated: boolean
 }
 
 const THEME_FONT_URLS: Record<ThemeId, string> = {
@@ -53,7 +51,7 @@ function ensureThemeFontsLoaded(themeId: ThemeId) {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function getSystemColorMode(): ResolvedColorMode {
-  if (typeof window === 'undefined' || !window.matchMedia) {
+  if (typeof window === 'undefined') {
     return 'light'
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -141,7 +139,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyColorModeToDocument(resolved)
     setHydrated(true)
 
-    if (!window.matchMedia) return
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = (e: MediaQueryListEvent) => {
       const nextSys: ResolvedColorMode = e.matches ? 'dark' : 'light'
@@ -253,26 +250,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       theme: getThemeDefinition(themeId),
       themes: THEMES,
       setThemeId,
-      cycleTheme,
       colorMode,
       resolvedColorMode,
       systemColorMode,
       setColorMode,
       toggleDarkMode,
       resetAppearance,
-      hydrated,
     }),
     [
       themeId,
       setThemeId,
-      cycleTheme,
       colorMode,
       resolvedColorMode,
       systemColorMode,
       setColorMode,
       toggleDarkMode,
       resetAppearance,
-      hydrated,
     ],
   )
 
@@ -291,4 +284,4 @@ export function useTheme(): ThemeContextValue {
  * Inline head script string to apply stored theme, color mode, and lang before
  * React hydrates, preventing any flash of wrong theme or light/dark mode on SSR reload.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var p=new URLSearchParams(location.search);var tk='${THEME_STORAGE_KEY}';var qt=p.get('theme');var tv=(qt==='ukiyoe'||qt==='doujin'||qt==='ansi-bbs'||qt==='nudge'||qt==='eink')?qt:localStorage.getItem(tk);if(tv==='ukiyoe'||tv==='doujin'||tv==='ansi-bbs'||tv==='nudge'||tv==='eink'){document.documentElement.setAttribute('data-theme',tv);if(qt)localStorage.setItem(tk,tv);}else{document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');}var mk='${COLOR_MODE_STORAGE_KEY}';var qm=p.get('mode');var mv=(qm==='light'||qm==='dark'||qm==='system')?qm:(localStorage.getItem(mk)||'${DEFAULT_COLOR_MODE}');if(qm&&(qm==='light'||qm==='dark'||qm==='system')){localStorage.setItem(mk,qm);}var sys=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';var rm=mv==='system'?sys:(mv==='dark'?'dark':'light');document.documentElement.setAttribute('data-color-mode',rm);var lk='panetool:locale:v1';var ql=p.get('lang');var lv=(ql==='en'||ql==='zh-CN'||ql==='ja')?ql:localStorage.getItem(lk);if(lv==='en'||lv==='zh-CN'||lv==='ja'){document.documentElement.lang=lv;if(ql)localStorage.setItem(lk,lv);}}catch(e){document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');document.documentElement.setAttribute('data-color-mode','light');}})();`
+export const THEME_INIT_SCRIPT = `(function(){try{var p=new URLSearchParams(location.search);var tk='${THEME_STORAGE_KEY}';var qt=p.get('theme');var tv=(qt==='ukiyoe'||qt==='doujin'||qt==='ansi-bbs'||qt==='nudge'||qt==='eink')?qt:localStorage.getItem(tk);if(tv==='ukiyoe'||tv==='doujin'||tv==='ansi-bbs'||tv==='nudge'||tv==='eink'){document.documentElement.setAttribute('data-theme',tv);if(qt)localStorage.setItem(tk,tv);}else{document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');}var mk='${COLOR_MODE_STORAGE_KEY}';var qm=p.get('mode');var mv=(qm==='light'||qm==='dark'||qm==='system')?qm:(localStorage.getItem(mk)||'${DEFAULT_COLOR_MODE}');if(qm&&(qm==='light'||qm==='dark'||qm==='system')){localStorage.setItem(mk,qm);}var sys=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var rm=mv==='system'?sys:(mv==='dark'?'dark':'light');document.documentElement.setAttribute('data-color-mode',rm);var lk='panetool:locale:v1';var ql=p.get('lang');var lv=(ql==='en'||ql==='zh-CN'||ql==='ja')?ql:localStorage.getItem(lk);if(lv==='en'||lv==='zh-CN'||lv==='ja'){document.documentElement.lang=lv;if(ql)localStorage.setItem(lk,lv);}}catch(e){document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');document.documentElement.setAttribute('data-color-mode','light');}})();`

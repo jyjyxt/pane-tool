@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -34,7 +34,10 @@ async function main() {
     await mkdir(i18nJaDir, { recursive: true })
     await mkdir(guidesDir, { recursive: true })
 
-    const syntheticCount = TARGET_TOTAL - 64
+    const existingSpecs = JSON.parse(
+      await readFile(path.resolve('src/tools/catalog/specs.json'), 'utf8'),
+    )
+    const syntheticCount = Math.max(0, TARGET_TOTAL - existingSpecs.length)
     const specs = []
     const enMap = {}
     const zhMap = {}
@@ -179,7 +182,7 @@ async function main() {
       return `tool=${tool.id}, guide=${guide ? 'yes' : 'no'}, related=${rel.length}`
     })
 
-    timeQuery('sitemap indexable refs (all 5,000 IDs)', () => {
+    timeQuery(`sitemap indexable refs (all ${buildStats.toolCount.toLocaleString()} IDs)`, () => {
       const rows = db.prepare('SELECT id, category FROM tools WHERE indexable = 1 ORDER BY seq ASC').all()
       return `${rows.length} URLs`
     })

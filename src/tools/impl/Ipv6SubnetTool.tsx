@@ -109,11 +109,7 @@ function classifyIpv6(n: bigint): string {
 
 function generateUlaPrefix(): { prefix48: string; first64: string; gateway: string } {
   const bytes = new Uint8Array(5)
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(bytes)
-  } else {
-    for (let i = 0; i < 5; i++) bytes[i] = (i * 53 + 17) & 0xff
-  }
+  crypto.getRandomValues(bytes)
   const g1 = (0xfd00 | bytes[0]).toString(16).padStart(4, '0')
   const g2 = ((bytes[1] << 8) | bytes[2]).toString(16).padStart(4, '0')
   const g3 = ((bytes[3] << 8) | bytes[4]).toString(16).padStart(4, '0')

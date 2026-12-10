@@ -55,11 +55,11 @@
 
 | Color Name | Base | 3D Lip / Shade | Ink | Assigned Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **Rose Duration (Primary)** | `#F5326F` (Light: `#E0245E`) | `#9E1C46` | `#FFFFFF` | `--pt-accent` primary CTA, active nav, focus rings |
-| **Violet Easing (Secondary)** | `#8457EA` (Light: `#7346D9`) | `#5C38AD` | `#FFFFFF` | `--pt-accent-2` secondary accent, secondary badges |
+| **Rose Duration (Primary)** | `#F5326F` (Light: `#E0245E`) | `#9E1C46` (Light: `#94143C`) | `#FFFFFF` | `--pt-accent` primary CTA, active nav, focus rings |
+| **Violet Easing (Secondary)** | `#8457EA` (Light: `#7346D9`) | `#5C38AD` (Light: `#4D289E`) | `#FFFFFF` | `--pt-accent-2` secondary accent, secondary badges |
 | **Cyan Radius** | `#10A8CB` (Light: `#0D92B2`) | `#0A6F87` | `#FFFFFF` | Saved tool indicator (`data-saved="true"`) & bookmark highlight |
-| **Lime Bounce** | `#B8E62D` (Light: `#6B9B00`) | `#688316` | `#0B0B0C` (Light: `#FFFFFF`) | `--pt-success` success states & diff additions |
-| **Sticker Yellow** | `#F5E648` | Border `#FBFAF7` | `#0B0B0C` | Tilted sticker badge (sidebar stamp / version tag) |
+| **Lime Bounce** | `#B8E62D` (Light: `#6B9B00` / `--pt-success: #5F8C00`) | `#688316` | `#0B0B0C` (Light: `#FFFFFF`) | `--pt-nudge-lime` / `--pt-success` success states & diff additions |
+| **Sticker Yellow** | `#F5E648` | Border `#FBFAF7` (Light: `#121214`) | `#0B0B0C` | Tilted sticker badge (sidebar stamp / version tag) |
 | **Needle Signal Red** | `#FF473C` (Light: `#E0342A`) | `#BB352D` | `#FFFFFF` | Top dial rule needle & `--pt-danger` destructive states |
 
 ---
@@ -72,11 +72,11 @@
    - `--pt-radius-btn`: `9999px`
    - `--pt-radius-pill`: `9999px`
 2. **3D Tactile Pill Bevel** (sampled directly from Nudge control pills):
-   - Resting: `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -3px 0 <shade>, 0 6px 16px rgba(0, 0, 0, 0.24)`
+   - Resting: `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -3px 0 <shade>, 0 4px 14px var(--pt-accent-soft)`
    - Pressed (`:active`): `transform: translateY(1.5px) scale(0.985)` with lip compressed to `inset 0 -1px 0 <shade>`.
 3. **Matte Noiseless Finish**:
    - Paper grain overlay is disabled (`--pt-paper-grain-opacity: 0`).
-   - Dark surfaces carry a delicate `inset 0 1px 0 rgba(255, 255, 255, 0.05)` top specular rim.
+   - Dark surfaces carry a delicate `inset 0 1px 0 rgba(255, 255, 255, 0.06)` top specular rim.
 4. **Signature Motifs Mapped to PaneTool Classes**:
    - `.pt-top-rule`: Rotary dial tick ruler (repeating vertical ticks + central `#FF473C` needle).
    - `.pt-divider`: Fine graphite dashed tick hairline.

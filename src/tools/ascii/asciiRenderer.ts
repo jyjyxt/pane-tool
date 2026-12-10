@@ -35,7 +35,6 @@ export interface AsciiRenderResult {
 }
 
 const ASCII_SHADE_RAMP = ' .:-=+*#%@'
-const MATRIX_TOKENS = '01<>/{}[]$#%&@=+*:;アイウエオカキクケコ'
 
 /**
  * Estimates terminal monospace cell width of a single Unicode grapheme/character.
@@ -82,11 +81,8 @@ export function getCharCellWidth(char: string): number {
 }
 
 export function splitGraphemes(text: string): string[] {
-  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    const seg = new Intl.Segmenter('en', { granularity: 'grapheme' })
-    return Array.from(seg.segment(text), (s) => s.segment)
-  }
-  return Array.from(text)
+  const seg = new Intl.Segmenter('en', { granularity: 'grapheme' })
+  return Array.from(seg.segment(text), (s) => s.segment)
 }
 
 export function getLineCellWidth(line: string): number {
@@ -764,5 +760,3 @@ export function renderAsciiText(options: RenderAsciiOptions): AsciiRenderResult 
     rowCount: lines.length,
   }
 }
-
-export { MATRIX_TOKENS }

@@ -20,10 +20,6 @@
       "zip"
     ],
     "iconName": "image-down",
-    "hallCoord": {
-      "col": 0,
-      "row": 0
-    },
     "featured": true,
     "engineId": "image-compressor"
   },
@@ -48,10 +44,6 @@
       "batch"
     ],
     "iconName": "file-image",
-    "hallCoord": {
-      "col": 1,
-      "row": 0
-    },
     "featured": true,
     "engineId": "image-converter"
   },
@@ -75,10 +67,6 @@
       "zip"
     ],
     "iconName": "maximize-2",
-    "hallCoord": {
-      "col": 2,
-      "row": 0
-    },
     "engineId": "image-resizer"
   },
   {
@@ -99,10 +87,6 @@
       "profile"
     ],
     "iconName": "crop",
-    "hallCoord": {
-      "col": 3,
-      "row": 0
-    },
     "engineId": "image-cropper"
   },
   {
@@ -123,10 +107,6 @@
       "padding"
     ],
     "iconName": "rotate-cw",
-    "hallCoord": {
-      "col": 4,
-      "row": 0
-    },
     "engineId": "image-transform"
   },
   {
@@ -148,10 +128,6 @@
       "vignette"
     ],
     "iconName": "sliders-horizontal",
-    "hallCoord": {
-      "col": 5,
-      "row": 0
-    },
     "engineId": "image-filters"
   },
   {
@@ -173,10 +149,6 @@
       "zip"
     ],
     "iconName": "stamp",
-    "hallCoord": {
-      "col": 6,
-      "row": 0
-    },
     "engineId": "image-watermark"
   },
   {
@@ -197,10 +169,6 @@
       "tab"
     ],
     "iconName": "app-window",
-    "hallCoord": {
-      "col": 7,
-      "row": 0
-    },
     "engineId": "image-favicon"
   },
   {
@@ -221,10 +189,6 @@
       "css"
     ],
     "iconName": "pipette",
-    "hallCoord": {
-      "col": 0,
-      "row": 1
-    },
     "engineId": "image-palette"
   },
   {
@@ -248,10 +212,6 @@
       "zip"
     ],
     "iconName": "info",
-    "hallCoord": {
-      "col": 1,
-      "row": 1
-    },
     "engineId": "image-metadata",
     "seo": {
       "titleOverride": "Image EXIF Inspector & Stripper — Online | PaneTool",
@@ -276,10 +236,6 @@
       "mask"
     ],
     "iconName": "eye-off",
-    "hallCoord": {
-      "col": 2,
-      "row": 1
-    },
     "featured": true,
     "engineId": "image-redact"
   },
@@ -300,10 +256,6 @@
       "join images"
     ],
     "iconName": "layout-grid",
-    "hallCoord": {
-      "col": 3,
-      "row": 1
-    },
     "featured": true,
     "engineId": "image-collage"
   },
@@ -325,10 +277,6 @@
       "zip"
     ],
     "iconName": "grid-3x3",
-    "hallCoord": {
-      "col": 4,
-      "row": 1
-    },
     "engineId": "image-splitter"
   },
   {
@@ -348,10 +296,6 @@
       "step numbers"
     ],
     "iconName": "pen-tool",
-    "hallCoord": {
-      "col": 5,
-      "row": 1
-    },
     "engineId": "image-annotator"
   },
   {
@@ -371,10 +315,6 @@
       "shots"
     ],
     "iconName": "frame",
-    "hallCoord": {
-      "col": 6,
-      "row": 1
-    },
     "featured": true,
     "engineId": "image-mockup"
   },
@@ -395,10 +335,6 @@
       "logo"
     ],
     "iconName": "eraser",
-    "hallCoord": {
-      "col": 7,
-      "row": 1
-    },
     "engineId": "image-chroma"
   },
   {
@@ -418,10 +354,6 @@
       "macro"
     ],
     "iconName": "message-square-text",
-    "hallCoord": {
-      "col": 0,
-      "row": 2
-    },
     "engineId": "image-meme"
   },
   {
@@ -441,10 +373,6 @@
       "ui check"
     ],
     "iconName": "columns-2",
-    "hallCoord": {
-      "col": 1,
-      "row": 2
-    },
     "engineId": "image-diff"
   },
   {
@@ -464,10 +392,6 @@
       "ezgif"
     ],
     "iconName": "film",
-    "hallCoord": {
-      "col": 2,
-      "row": 2
-    },
     "featured": true,
     "engineId": "image-gif-studio"
   },
@@ -488,10 +412,6 @@
       "merge pdf"
     ],
     "iconName": "file-text",
-    "hallCoord": {
-      "col": 3,
-      "row": 2
-    },
     "featured": true,
     "engineId": "image-pdf"
   },
@@ -512,10 +432,6 @@
       "convert"
     ],
     "iconName": "smartphone",
-    "hallCoord": {
-      "col": 4,
-      "row": 2
-    },
     "engineId": "image-heic"
   },
   {
@@ -536,10 +452,6 @@
       "recolor"
     ],
     "iconName": "code-2",
-    "hallCoord": {
-      "col": 5,
-      "row": 2
-    },
     "engineId": "image-svg-optimizer"
   },
   {
@@ -558,10 +470,6 @@
       "bitmap to vector"
     ],
     "iconName": "spline",
-    "hallCoord": {
-      "col": 6,
-      "row": 2
-    },
     "engineId": "image-to-svg"
   },
   {
@@ -581,10 +489,6 @@
       "product photo"
     ],
     "iconName": "wand-2",
-    "hallCoord": {
-      "col": 7,
-      "row": 2
-    },
     "featured": true,
     "engineId": "image-bg-remover"
   },
@@ -605,10 +509,6 @@
       "japanese ocr"
     ],
     "iconName": "scan-text",
-    "hallCoord": {
-      "col": 0,
-      "row": 3
-    },
     "featured": true,
     "engineId": "image-ocr"
   },
@@ -629,10 +529,6 @@
       "background color"
     ],
     "iconName": "id-card",
-    "hallCoord": {
-      "col": 1,
-      "row": 3
-    },
     "engineId": "image-id-photo"
   },
   {
@@ -653,10 +549,6 @@
       "hd"
     ],
     "iconName": "zoom-in",
-    "hallCoord": {
-      "col": 2,
-      "row": 3
-    },
     "engineId": "image-upscaler"
   },
   {
@@ -675,10 +567,6 @@
       "read qr image"
     ],
     "iconName": "scan-qr-code",
-    "hallCoord": {
-      "col": 3,
-      "row": 3
-    },
     "engineId": "image-qr-reader"
   },
   {
@@ -699,10 +587,6 @@
       "retro"
     ],
     "iconName": "grid-2x2",
-    "hallCoord": {
-      "col": 4,
-      "row": 3
-    },
     "engineId": "image-pixel-dither"
   },
   {
@@ -721,10 +605,6 @@
       "terminal art"
     ],
     "iconName": "terminal",
-    "hallCoord": {
-      "col": 5,
-      "row": 3
-    },
     "engineId": "image-ascii"
   },
   {
@@ -744,10 +624,6 @@
       "animation preview"
     ],
     "iconName": "layers",
-    "hallCoord": {
-      "col": 6,
-      "row": 3
-    },
     "engineId": "image-sprite"
   },
   {
@@ -767,10 +643,6 @@
       "banner"
     ],
     "iconName": "layout-template",
-    "hallCoord": {
-      "col": 7,
-      "row": 3
-    },
     "engineId": "image-og-placeholder"
   },
   {
@@ -791,10 +663,6 @@
       "rgb"
     ],
     "iconName": "eye",
-    "hallCoord": {
-      "col": 0,
-      "row": 4
-    },
     "engineId": "image-colorblind"
   },
   {
@@ -817,10 +685,6 @@
       "ffmpeg"
     ],
     "iconName": "arrow-left-right",
-    "hallCoord": {
-      "col": 0,
-      "row": 1
-    },
     "featured": true,
     "engineId": "video-converter"
   },
@@ -842,10 +706,6 @@
       "webm"
     ],
     "iconName": "sliders-horizontal",
-    "hallCoord": {
-      "col": 1,
-      "row": 1
-    },
     "featured": true,
     "engineId": "video-compressor"
   },
@@ -868,10 +728,6 @@
       "zip"
     ],
     "iconName": "images",
-    "hallCoord": {
-      "col": 2,
-      "row": 1
-    },
     "engineId": "video-to-frames"
   },
   {
@@ -891,10 +747,6 @@
       "convert"
     ],
     "iconName": "sparkles",
-    "hallCoord": {
-      "col": 3,
-      "row": 1
-    },
     "engineId": "video-to-gif"
   },
   {
@@ -914,10 +766,6 @@
       "range"
     ],
     "iconName": "scissors",
-    "hallCoord": {
-      "col": 4,
-      "row": 1
-    },
     "engineId": "video-trimmer"
   },
   {
@@ -939,10 +787,6 @@
       "720p"
     ],
     "iconName": "crop",
-    "hallCoord": {
-      "col": 5,
-      "row": 1
-    },
     "engineId": "video-resize-crop"
   },
   {
@@ -962,10 +806,6 @@
       "180"
     ],
     "iconName": "rotate-cw",
-    "hallCoord": {
-      "col": 6,
-      "row": 1
-    },
     "engineId": "video-transform"
   },
   {
@@ -986,10 +826,6 @@
       "silent"
     ],
     "iconName": "gauge",
-    "hallCoord": {
-      "col": 7,
-      "row": 1
-    },
     "engineId": "video-speed-mute"
   },
   {
@@ -1011,10 +847,6 @@
       "sound"
     ],
     "iconName": "music",
-    "hallCoord": {
-      "col": 0,
-      "row": 2
-    },
     "engineId": "video-to-audio"
   },
   {
@@ -1037,10 +869,6 @@
       "grid"
     ],
     "iconName": "film",
-    "hallCoord": {
-      "col": 1,
-      "row": 2
-    },
     "engineId": "video-inspector"
   },
   {
@@ -1110,10 +938,6 @@
       "polyhedral"
     ],
     "iconName": "dices",
-    "hallCoord": {
-      "col": 0,
-      "row": 2
-    },
     "featured": true,
     "engineId": "dice-roller"
   },
@@ -1135,10 +959,6 @@
       "decision"
     ],
     "iconName": "coins",
-    "hallCoord": {
-      "col": 1,
-      "row": 2
-    },
     "engineId": "coin-flip"
   },
   {
@@ -1159,10 +979,6 @@
       "random"
     ],
     "iconName": "disc-3",
-    "hallCoord": {
-      "col": 2,
-      "row": 2
-    },
     "featured": true,
     "engineId": "spin-wheel"
   },
@@ -1184,10 +1000,6 @@
       "random"
     ],
     "iconName": "trophy",
-    "hallCoord": {
-      "col": 3,
-      "row": 2
-    },
     "engineId": "random-picker"
   },
   {
@@ -1208,10 +1020,6 @@
       "random"
     ],
     "iconName": "users",
-    "hallCoord": {
-      "col": 4,
-      "row": 2
-    },
     "engineId": "team-shuffler"
   },
   {
@@ -1232,10 +1040,6 @@
       "random"
     ],
     "iconName": "spade",
-    "hallCoord": {
-      "col": 5,
-      "row": 2
-    },
     "engineId": "card-drawer"
   },
   {
@@ -1256,10 +1060,6 @@
       "decision"
     ],
     "iconName": "compass",
-    "hallCoord": {
-      "col": 6,
-      "row": 2
-    },
     "engineId": "yes-no-oracle"
   },
   {
@@ -1280,10 +1080,6 @@
       "csv"
     ],
     "iconName": "shuffle",
-    "hallCoord": {
-      "col": 7,
-      "row": 2
-    },
     "engineId": "random-number"
   },
   {
@@ -1303,10 +1099,6 @@
       "quick pick"
     ],
     "iconName": "ticket",
-    "hallCoord": {
-      "col": 0,
-      "row": 3
-    },
     "engineId": "lottery-generator"
   },
   {
@@ -1327,10 +1119,6 @@
       "simulator"
     ],
     "iconName": "percent",
-    "hallCoord": {
-      "col": 1,
-      "row": 3
-    },
     "engineId": "gacha-simulator"
   },
   {
@@ -1399,10 +1187,6 @@
       "css"
     ],
     "iconName": "swatch-book",
-    "hallCoord": {
-      "col": 2,
-      "row": 3
-    },
     "featured": true,
     "engineId": "random-palette"
   },
@@ -1423,10 +1207,6 @@
       "contrast"
     ],
     "iconName": "palette",
-    "hallCoord": {
-      "col": 3,
-      "row": 3
-    },
     "engineId": "color-converter"
   },
   {
@@ -1445,10 +1225,6 @@
       "link"
     ],
     "iconName": "qr-code",
-    "hallCoord": {
-      "col": 4,
-      "row": 3
-    },
     "engineId": "qr-code"
   },
   {
@@ -1470,10 +1246,6 @@
       "generator"
     ],
     "iconName": "database",
-    "hallCoord": {
-      "col": 5,
-      "row": 3
-    },
     "engineId": "mock-data-generator"
   },
   {
@@ -1494,10 +1266,6 @@
       "random"
     ],
     "iconName": "smile",
-    "hallCoord": {
-      "col": 6,
-      "row": 3
-    },
     "engineId": "random-word-emoji"
   },
   {
@@ -1518,10 +1286,6 @@
       "csv"
     ],
     "iconName": "map-pin",
-    "hallCoord": {
-      "col": 7,
-      "row": 3
-    },
     "engineId": "random-date-coord"
   },
   {
@@ -1797,10 +1561,6 @@
       "crypto"
     ],
     "iconName": "hash",
-    "hallCoord": {
-      "col": 2,
-      "row": 1
-    },
     "featured": true,
     "engineId": "hash-generator"
   },
@@ -1820,10 +1580,6 @@
       "random"
     ],
     "iconName": "fingerprint",
-    "hallCoord": {
-      "col": 3,
-      "row": 1
-    },
     "engineId": "uuid-generator"
   },
   {
@@ -1842,10 +1598,6 @@
       "key"
     ],
     "iconName": "key-round",
-    "hallCoord": {
-      "col": 4,
-      "row": 1
-    },
     "engineId": "password-generator"
   },
   {
@@ -1864,10 +1616,6 @@
       "decode"
     ],
     "iconName": "lock",
-    "hallCoord": {
-      "col": 5,
-      "row": 1
-    },
     "featured": true,
     "engineId": "jwt-decoder"
   },
@@ -1886,10 +1634,6 @@
       "auth"
     ],
     "iconName": "shield-alert",
-    "hallCoord": {
-      "col": 6,
-      "row": 1
-    },
     "engineId": "hmac-generator"
   },
   {
@@ -2173,10 +1917,6 @@
       "utf8"
     ],
     "iconName": "binary",
-    "hallCoord": {
-      "col": 1,
-      "row": 2
-    },
     "featured": true,
     "engineId": "base64"
   },
@@ -2196,10 +1936,6 @@
       "parser"
     ],
     "iconName": "link-2",
-    "hallCoord": {
-      "col": 2,
-      "row": 2
-    },
     "engineId": "url-parser"
   },
   {
@@ -2218,10 +1954,6 @@
       "bigint"
     ],
     "iconName": "calculator",
-    "hallCoord": {
-      "col": 3,
-      "row": 2
-    },
     "engineId": "number-base"
   },
   {
@@ -2527,10 +2259,6 @@
       "lint"
     ],
     "iconName": "braces",
-    "hallCoord": {
-      "col": 2,
-      "row": 3
-    },
     "featured": true,
     "engineId": "json-formatter"
   },
@@ -2550,10 +2278,6 @@
       "table"
     ],
     "iconName": "file-spreadsheet",
-    "hallCoord": {
-      "col": 4,
-      "row": 3
-    },
     "engineId": "json-yaml-csv",
     "seo": {
       "titleOverride": "JSON to YAML & CSV Converter — Free Online | PaneTool",
@@ -2575,10 +2299,6 @@
       "code"
     ],
     "iconName": "file-diff",
-    "hallCoord": {
-      "col": 6,
-      "row": 3
-    },
     "engineId": "text-diff"
   },
   {
@@ -2904,10 +2624,6 @@
       "job"
     ],
     "iconName": "calendar-clock",
-    "hallCoord": {
-      "col": 1,
-      "row": 4
-    },
     "engineId": "cron-explainer"
   },
   {
@@ -2927,10 +2643,6 @@
       "rfc"
     ],
     "iconName": "arrow-left-right",
-    "hallCoord": {
-      "col": 2,
-      "row": 4
-    },
     "engineId": "http-status",
     "seo": {
       "titleOverride": "HTTP Status Code Reference — Free Online | PaneTool",
@@ -2953,10 +2665,6 @@
       "755"
     ],
     "iconName": "terminal-square",
-    "hallCoord": {
-      "col": 3,
-      "row": 4
-    },
     "engineId": "chmod-calculator"
   },
   {
@@ -2975,10 +2683,6 @@
       "mask"
     ],
     "iconName": "network",
-    "hallCoord": {
-      "col": 4,
-      "row": 4
-    },
     "engineId": "ipv4-subnet"
   },
   {
@@ -3282,10 +2986,6 @@
       "groups"
     ],
     "iconName": "regex",
-    "hallCoord": {
-      "col": 1,
-      "row": 5
-    },
     "engineId": "regex-tester"
   },
   {
@@ -3304,10 +3004,6 @@
       "word count"
     ],
     "iconName": "case-sensitive",
-    "hallCoord": {
-      "col": 2,
-      "row": 5
-    },
     "engineId": "case-converter",
     "seo": {
       "titleOverride": "Case Converter & Word Counter — Free Tool | PaneTool",
@@ -3330,10 +3026,6 @@
       "copy"
     ],
     "iconName": "sparkles",
-    "hallCoord": {
-      "col": 3,
-      "row": 5
-    },
     "engineId": "slug-lorem",
     "seo": {
       "titleOverride": "URL Slug & Lorem Ipsum Generator — Online | PaneTool",
@@ -3635,10 +3327,6 @@
       "time"
     ],
     "iconName": "clock",
-    "hallCoord": {
-      "col": 5,
-      "row": 5
-    },
     "engineId": "timestamp"
   },
   {
@@ -3658,10 +3346,6 @@
       "multi timer"
     ],
     "iconName": "timer",
-    "hallCoord": {
-      "col": 0,
-      "row": 5
-    },
     "featured": true,
     "engineId": "countdown-timer"
   },
@@ -3682,10 +3366,6 @@
       "screen"
     ],
     "iconName": "monitor",
-    "hallCoord": {
-      "col": 1,
-      "row": 5
-    },
     "featured": true,
     "engineId": "fullscreen-clock"
   },
@@ -3705,10 +3385,6 @@
       "deep work"
     ],
     "iconName": "flame",
-    "hallCoord": {
-      "col": 2,
-      "row": 5
-    },
     "engineId": "pomodoro-timer"
   },
   {
@@ -3727,10 +3403,6 @@
       "csv"
     ],
     "iconName": "watch",
-    "hallCoord": {
-      "col": 3,
-      "row": 5
-    },
     "engineId": "stopwatch"
   },
   {
@@ -3750,10 +3422,6 @@
       "cities"
     ],
     "iconName": "globe-2",
-    "hallCoord": {
-      "col": 4,
-      "row": 5
-    },
     "engineId": "world-clock"
   },
   {
@@ -3772,10 +3440,6 @@
       "calendar"
     ],
     "iconName": "calendar-days",
-    "hallCoord": {
-      "col": 7,
-      "row": 5
-    },
     "engineId": "date-calculator"
   },
   {
@@ -3794,10 +3458,6 @@
       "bell"
     ],
     "iconName": "alarm-clock",
-    "hallCoord": {
-      "col": 0,
-      "row": 4
-    },
     "engineId": "alarm-clock"
   },
   {
@@ -3817,10 +3477,6 @@
       "rounds"
     ],
     "iconName": "activity",
-    "hallCoord": {
-      "col": 5,
-      "row": 4
-    },
     "engineId": "interval-timer"
   },
   {
@@ -3840,10 +3496,6 @@
       "add time"
     ],
     "iconName": "hourglass",
-    "hallCoord": {
-      "col": 6,
-      "row": 4
-    },
     "engineId": "time-duration"
   },
   {

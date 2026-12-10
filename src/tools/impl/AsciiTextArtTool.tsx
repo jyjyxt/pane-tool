@@ -1160,7 +1160,7 @@ export function AsciiTextArtTool() {
                   step={1}
                   value={letterSpacing}
                   onChange={(e) => setLetterSpacing(Number(e.target.value))}
-                  className="pt-range w-full"
+                  className="w-full"
                 />
               </ToolField>
 

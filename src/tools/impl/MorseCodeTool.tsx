@@ -413,11 +413,7 @@ export function MorseCodeTool() {
     if (typeof window === 'undefined' || timeline.length === 0) return
     stopAudio()
 
-    const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    if (!AudioCtx) return
-
-    const ctx = new AudioCtx()
+    const ctx = new AudioContext()
     audioCtxRef.current = ctx
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()

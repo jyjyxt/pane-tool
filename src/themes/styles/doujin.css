@@ -56,11 +56,6 @@
     3px 3px 0 var(--pt-accent);
 }
 
-/* Active Sidebar Nav: Carbon Ink + Crimson Indicator Bar */
-[data-theme='doujin'] .pt-nav-item[data-active='true'] {
-  box-shadow: inset 4px 0 0 var(--pt-accent);
-}
-
 /* Tactile Press Primary Button with Hard Crimson Offset Shadow */
 [data-theme='doujin'] .pt-btn-primary {
   background-color: var(--pt-btn-primary-bg);

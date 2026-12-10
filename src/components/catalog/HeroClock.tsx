@@ -116,7 +116,7 @@ const RollingDigit = memo(function RollingDigit({
 /**
  * PC-only precision chronometer for the homepage above-the-fold hero.
  * Uses aligned second-boundary ticking, rolling per-digit transitions,
- * and a 60-tick precision seconds rail that adapts to all four visual themes.
+ * and a 60-tick precision seconds rail that adapts to all five visual themes.
  */
 export function HeroClock() {
   const copy = useLocalizedCopy(COPY)
@@ -348,7 +348,7 @@ export function HeroClock() {
 
         {/* 60-Tick Precision Chronometer Seconds Scale */}
         <div
-          className="pt-clock-rail relative mt-2.5 flex h-3.5 items-end justify-between"
+          className="relative mt-2.5 flex h-3.5 items-end justify-between"
           aria-hidden="true"
         >
           {TICKS.map((tick) => {

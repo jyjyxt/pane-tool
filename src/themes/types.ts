@@ -4,7 +4,7 @@ export type ColorMode = 'light' | 'dark' | 'system'
 
 export type ResolvedColorMode = 'light' | 'dark'
 
-export interface ThemePalettePreview {
+interface ThemePalettePreview {
   paper: string
   surface: string
   ink: string
@@ -14,10 +14,8 @@ export interface ThemePalettePreview {
 
 export interface ThemeDefinition {
   id: ThemeId
-  name: string
   nativeName: string
   shortLabel: string
-  tagline: string
   preview: ThemePalettePreview
   darkPreview: ThemePalettePreview
 }

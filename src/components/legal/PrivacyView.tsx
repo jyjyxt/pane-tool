@@ -157,12 +157,12 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           purpose: 'Recently visited tool IDs (up to 8 entries) for quick access.',
         },
         {
-          key: 'panetool:hidden-tools:v1',
-          purpose: 'Customized tool visibility toggles configured in Settings.',
+          key: 'panetool:hidden-tools:v1 / hidden-categories:v1',
+          purpose: 'Customized tool and category visibility toggles configured in Settings.',
         },
         {
-          key: 'panetool:time:*',
-          purpose: 'Optional local presets for time utilities (such as saved world clocks, alarms, or timer settings).',
+          key: 'panetool:alarms:v1 / world-clock / pomodoro / date-calc / hero-clock-24h',
+          purpose: 'Optional local presets for time utilities (such as saved world clocks, alarms, Pomodoro tasks/stats, date events, or 24-hour clock mode).',
         },
       ],
       clearButton: 'Clear PaneTool Local Data',
@@ -201,14 +201,14 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           name: 'Google Fonts',
           role: 'Web Typography',
           detail:
-            'Delivers font stylesheets and font files (Inter, JetBrains Mono, Oswald, Playfair Display, and CJK fonts on demand).',
+            'Delivers font stylesheets and font files on demand for the active visual theme (Plus Jakarta Sans, Shantell Sans, Noto Sans, Inter, JetBrains Mono, Oswald, Playfair Display, and CJK fonts).',
           url: 'https://developers.google.com/fonts/faq/privacy',
         },
         {
-          name: 'jsDelivr & unpkg CDNs',
-          role: 'On-Demand FFmpeg.wasm Engine',
+          name: 'jsDelivr, unpkg & On-Demand Local Model CDNs',
+          role: 'On-Demand Local WASM & AI Model Assets',
           detail:
-            'Loaded only when you run browser video tools that require the FFmpeg WebAssembly fallback binary; video files themselves remain strictly on your device.',
+            'Loaded only when you open tools that require FFmpeg.wasm fallback binaries, local AI background-removal models (@imgly/background-removal), or Tesseract OCR language data; your files stay strictly on your device.',
           url: 'https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net',
         },
         {
@@ -323,12 +323,12 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           purpose: '记录最近访问的工具 ID（最多 8 条）以便快速返回。',
         },
         {
-          key: 'panetool:hidden-tools:v1',
-          purpose: '保存在设置页面中自定义的工具显示/隐藏状态。',
+          key: 'panetool:hidden-tools:v1 / hidden-categories:v1',
+          purpose: '保存在设置页面中自定义的工具与分类显示/隐藏状态。',
         },
         {
-          key: 'panetool:time:*',
-          purpose: '时间类工具的可选本地配置（例如世界时钟城市、闹钟或计时预设）。',
+          key: 'panetool:alarms:v1 / world-clock / pomodoro / date-calc / hero-clock-24h',
+          purpose: '时间类工具的可选本地配置（如世界时钟城市、闹钟、番茄钟任务与统计、日期事件及 24 小时制偏好）。',
         },
       ],
       clearButton: '清除 PaneTool 本地数据',
@@ -367,14 +367,14 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           name: 'Google Fonts',
           role: '网页字体加载',
           detail:
-            '用于加载网站字体样式与字体文件（Inter、JetBrains Mono、Oswald、Playfair Display 及按需加载的中日文字体）。',
+            '按当前视觉主题按需加载字体样式与字体文件（Plus Jakarta Sans、Shantell Sans、Noto Sans、Inter、JetBrains Mono、Oswald、Playfair Display 及中日文字体）。',
           url: 'https://developers.google.com/fonts/faq/privacy',
         },
         {
-          name: 'jsDelivr / unpkg CDN',
-          role: '按需加载 FFmpeg.wasm 内核',
+          name: 'jsDelivr / unpkg 及按需本地模型 CDN',
+          role: '按需加载本地 WASM 内核与 AI 模型资源',
           detail:
-            '仅在您使用需要 FFmpeg WebAssembly 兜底的视频工具时按需下载运行内核；视频文件本身仍在您本地处理，不会上传。',
+            '仅在您打开对应工具时按需下载 FFmpeg.wasm 兜底内核、本地 AI 抠图模型（@imgly/background-removal）或 Tesseract OCR 语言包；您的图片与视频文件始终在本地处理，绝不上传。',
           url: 'https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net',
         },
         {
@@ -489,12 +489,12 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           purpose: '最近使用したツール ID（最大 8 件）。',
         },
         {
-          key: 'panetool:hidden-tools:v1',
-          purpose: '設定画面でカスタマイズしたツールの表示・非表示状態。',
+          key: 'panetool:hidden-tools:v1 / hidden-categories:v1',
+          purpose: '設定画面でカスタマイズしたツールおよびカテゴリの表示・非表示状態。',
         },
         {
-          key: 'panetool:time:*',
-          purpose: '時計・タイマー系ツールの任意プリセット（世界時計やアラーム設定等）。',
+          key: 'panetool:alarms:v1 / world-clock / pomodoro / date-calc / hero-clock-24h',
+          purpose: '時計・タイマー系ツールの任意プリセット（世界時計・アラーム・ポモドーロ履歴・日付イベント・24時間表示等）。',
         },
       ],
       clearButton: 'PaneTool のローカルデータを削除',
@@ -533,14 +533,14 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           name: 'Google Fonts',
           role: 'Web フォント配信',
           detail:
-            'タイポグラフィ用のスタイルシートおよびフォントファイル（Inter、JetBrains Mono、Oswald、Playfair Display、および必要時の CJK フォント）を配信します。',
+            '選択中のビジュアルテーマに応じてフォントファイル（Plus Jakarta Sans、Shantell Sans、Noto Sans、Inter、JetBrains Mono、Oswald、Playfair Display、および必要時の CJK フォント）を配信します。',
           url: 'https://developers.google.com/fonts/faq/privacy',
         },
         {
-          name: 'jsDelivr / unpkg CDN',
-          role: 'FFmpeg.wasm コアのオンデマンド取得',
+          name: 'jsDelivr / unpkg・オンデマンドモデル CDN',
+          role: 'ローカル WASM・AI モデルのオンデマンド取得',
           detail:
-            'FFmpeg WebAssembly フォールバックを必要とする動画ツール利用時のみコアバイナリを取得します。動画ファイル自体の処理は端末内で完結します。',
+            'FFmpeg.wasm フォールバック、ローカル AI 背景透過モデル（@imgly/background-removal）、または Tesseract OCR 言語データを必要とするツール利用時のみ取得します。ファイル処理はすべて端末内で完結します。',
           url: 'https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net',
         },
         {

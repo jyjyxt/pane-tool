@@ -12,7 +12,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
   },
   categories: {
     images: {
-      summary: "10 款浏览器原生图片工具，覆盖体积压缩、批量格式转换、尺寸缩放、裁剪、滤镜调色、水印、Favicon 打包、取色与 EXIF 隐私清除。",
+      summary: "浏览器原生图片工具套件，覆盖体积压缩、批量格式转换、尺寸缩放、裁剪、滤镜调色、水印、OCR、AI 抠图、Favicon 打包、取色与 EXIF 隐私清除。",
       specs: [
         {
           label: "支持格式",
@@ -33,7 +33,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     videos: {
-      summary: "10 款本地优先视频工具，优先调用 WebCodecs 硬件加速并自动回退至 FFmpeg.wasm，兼顾极速处理与广泛容器兼容。",
+      summary: "本地优先视频工具套件，优先调用 WebCodecs 硬件加速并自动回退至 FFmpeg.wasm，兼顾极速处理与广泛容器兼容。",
       specs: [
         {
           label: "封装格式",
@@ -54,7 +54,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     random: {
-      summary: "10 款基于 Web Crypto 密码学真随机算法的互动抽签与概率工具，覆盖多面骰子、抛硬币、大转盘、名单抽奖、随机分组、扑克发牌、求签决策、随机数、彩票选号与抽卡模拟。",
+      summary: "基于 Web Crypto 密码学真随机算法的互动抽签与概率工具，覆盖多面骰子、抛硬币、大转盘、名单抽奖、随机分组、扑克发牌、求签决策、随机数、彩票选号与抽卡模拟。",
       specs: [
         {
           label: "随机算法",
@@ -75,7 +75,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     generators: {
-      summary: "6 款设计与开发生成工具，涵盖和谐随机配色板、WCAG 色彩转换、高清 SVG 二维码、自定义 Schema 模拟测试数据、随机词汇/Emoji 以及随机日期与球面经纬度。",
+      summary: "设计与开发生成工具套件，涵盖和谐随机配色板、WCAG 色彩转换、高清 SVG 二维码、自定义 Schema 模拟测试数据、随机词汇/Emoji 以及随机日期与球面经纬度。",
       specs: [
         {
           label: "色彩与码",
@@ -201,7 +201,7 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
       ],
     },
     time: {
-      summary: "10 款本地时间与计时工具，覆盖倒计时、全屏翻页时钟、番茄钟、毫秒秒表、世界时钟、在线闹钟、HIIT 间歇计时、日期与工时计算及 Unix 时间戳。",
+      summary: "本地时间与计时工具套件，覆盖倒计时、全屏翻页时钟、番茄钟、毫秒秒表、世界时钟、在线闹钟、HIIT 间歇计时、日期与工时计算及 Unix 时间戳。",
       specs: [
         {
           label: "计时与时钟",

@@ -159,11 +159,8 @@ export function UnicodeInspectorTool() {
     const encoder = new TextEncoder()
     const utf8All = encoder.encode(text)
     const points = Array.from(text)
-    let graphemeCount = points.length
-    if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-      const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-      graphemeCount = Array.from(seg.segment(text)).length
-    }
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    const graphemeCount = Array.from(seg.segment(text)).length
 
     let invisibleCount = 0
     const rows = points.slice(0, 200).map((ch, idx) => {
