@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ToolWorkspace } from '#/components/catalog/ToolWorkspace'
 import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
@@ -16,12 +16,13 @@ export const Route = createFileRoute('/tools/$toolId')({
       params.toolId,
       DEFAULT_RELATED_LIMIT,
     )
-    if (data.tool) {
-      if (typeof window === 'undefined') {
-        await preloadToolEngineAsync(data.tool.engineId)
-      } else {
-        preloadToolEngine(data.tool.engineId)
-      }
+    if (!data.tool) {
+      throw notFound({ data: { toolId: params.toolId } })
+    }
+    if (typeof window === 'undefined') {
+      await preloadToolEngineAsync(data.tool.engineId)
+    } else {
+      preloadToolEngine(data.tool.engineId)
     }
     return data
   },
@@ -32,8 +33,33 @@ export const Route = createFileRoute('/tools/$toolId')({
       getToolMeta(tool, params.toolId, category, loaderData?.guideEntry?.en),
     )
   },
+  notFoundComponent: ToolNotFound,
   component: ToolDetailPage,
 })
+
+function ToolNotFound({ data }: { data?: unknown }) {
+  const { messages } = useI18n()
+  const toolId =
+    data && typeof data === 'object' && 'toolId' in data && typeof data.toolId === 'string'
+      ? data.toolId
+      : ''
+
+  return (
+    <ToolPanel
+      eyebrow={messages.workspace.notFoundEyebrow}
+      title={messages.workspace.notFoundTitle}
+    >
+      <p className="text-sm text-[var(--pt-ink-soft)]">
+        {messages.workspace.notFoundMessage(toolId)}
+      </p>
+      <div className="mt-4">
+        <Link to="/">
+          <ToolButton variant="primary">{messages.common.backToCatalog}</ToolButton>
+        </Link>
+      </div>
+    </ToolPanel>
+  )
+}
 
 function ToolDetailPage() {
   const { toolId } = Route.useParams()

@@ -1,4 +1,4 @@
-import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
+import { Link, createFileRoute, getRouteApi, notFound } from '@tanstack/react-router'
 import { CatalogView } from '#/components/catalog/CatalogView'
 import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
@@ -21,7 +21,7 @@ export const Route = createFileRoute('/$categoryId')({
   loader: async ({ params, deps }) => {
     const category = findCategory(params.categoryId)
     if (!category) {
-      return { initialPage: null }
+      throw notFound({ data: { categoryId: params.categoryId } })
     }
     const initialPage = await catalogRepository.listTools({
       category: category.id,
@@ -35,8 +35,36 @@ export const Route = createFileRoute('/$categoryId')({
     const tools = loaderData?.initialPage?.items ?? []
     return buildPageHead(getCategoryMeta(category, params.categoryId, tools))
   },
+  notFoundComponent: CategoryNotFound,
   component: CategoryPage,
 })
+
+function CategoryNotFound({ data }: { data?: unknown }) {
+  const { messages } = useI18n()
+  const categoryId =
+    data &&
+    typeof data === 'object' &&
+    'categoryId' in data &&
+    typeof data.categoryId === 'string'
+      ? data.categoryId
+      : ''
+
+  return (
+    <ToolPanel
+      eyebrow={messages.workspace.notFoundEyebrow}
+      title={messages.workspace.categoryNotFoundTitle}
+    >
+      <p className="text-sm text-[var(--pt-ink-soft)]">
+        {messages.workspace.categoryNotFoundMessage(categoryId)}
+      </p>
+      <div className="mt-4">
+        <Link to="/">
+          <ToolButton variant="primary">{messages.common.backToCatalog}</ToolButton>
+        </Link>
+      </div>
+    </ToolPanel>
+  )
+}
 
 function CategoryPage() {
   const { categoryId } = Route.useParams()

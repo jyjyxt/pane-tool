@@ -449,7 +449,7 @@ export async function createGifFromVideo(
       detail: `Encoding ${frames.length} GIF frames…`,
     })
 
-    const blob = encodeImageDataToGif(frames, {
+    const blob = await encodeImageDataToGif(frames, {
       width: gifW,
       height: gifH,
       fps: options.fps,

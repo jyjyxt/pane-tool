@@ -235,7 +235,21 @@ function sendCachedEntry(req, res, entry, cacheStatus, durationMs) {
   res.end(entry.body)
 }
 
+class BadRequestError extends Error {
+  constructor(message = 'Bad Request') {
+    super(message)
+    this.name = 'BadRequestError'
+  }
+}
+
 function toWebRequest(req, signal) {
+  const rawUrl = req.url || '/'
+  // Reject non-origin-form or protocol-relative paths like "//" or "//evil.com"
+  // which otherwise throw ERR_INVALID_URL or override the request origin.
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
+    throw new BadRequestError('Invalid request URL')
+  }
+
   const forwardedProto = req.headers['x-forwarded-proto']
   const proto =
     (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)
@@ -250,7 +264,12 @@ function toWebRequest(req, signal) {
     req.headers.host ||
     `${HOST}:${PORT}`
 
-  const url = new URL(req.url || '/', `${proto}://${host}`)
+  let url
+  try {
+    url = new URL(rawUrl, `${proto}://${host}`)
+  } catch {
+    throw new BadRequestError('Invalid request URL')
+  }
   const headers = new Headers()
 
   for (const [key, value] of Object.entries(req.headers)) {
@@ -289,6 +308,8 @@ async function sendWebResponse(req, res, response, cacheKey, startedAt) {
         'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
       )
     }
+  } else if (response.status >= 400 && !headers.has('cache-control')) {
+    headers.set('cache-control', 'no-store')
   }
 
   const cacheControl = headers.get('cache-control') || ''
@@ -382,6 +403,18 @@ const server = http.createServer(async (req, res) => {
     const response = await serverEntry.fetch(request)
     await sendWebResponse(req, res, response, cacheKey, startedAt)
   } catch (error) {
+    if (error instanceof BadRequestError || error?.code === 'ERR_INVALID_URL') {
+      if (!res.headersSent) {
+        res.writeHead(400, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+        })
+        res.end('Bad Request\n')
+      } else if (!res.writableEnded) {
+        res.end()
+      }
+      return
+    }
     console.error('[panetool] request error:', error)
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })

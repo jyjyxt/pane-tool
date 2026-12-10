@@ -1,4 +1,3 @@
-import { GIFEncoder, applyPalette, quantize } from 'gifenc'
 import { canvasToBlob, formatBytes } from '#/tools/image/imageUtils'
 import type { FrameImageFormat, LoadedVideo } from './types'
 
@@ -382,7 +381,7 @@ export async function createSampleVideoFile(): Promise<File> {
 /**
  * Encodes an array of RGBA ImageData frames into an animated GIF using `gifenc`.
  */
-export function encodeImageDataToGif(
+export async function encodeImageDataToGif(
   frames: ImageData[],
   options: {
     width: number
@@ -391,9 +390,13 @@ export function encodeImageDataToGif(
     maxColors?: number
     repeat?: number
   },
-): Blob {
+): Promise<Blob> {
   const { width, height, fps, maxColors = 128, repeat = 0 } = options
   const delayMs = Math.max(20, Math.round(1000 / Math.max(1, fps)))
+  const gifencMod = await import('gifenc')
+  const gifenc =
+    (gifencMod as unknown as { default?: typeof gifencMod }).default ?? gifencMod
+  const { GIFEncoder, applyPalette, quantize } = gifenc
   const gif = GIFEncoder()
 
   for (let i = 0; i < frames.length; i++) {

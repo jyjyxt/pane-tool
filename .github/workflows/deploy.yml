@@ -90,7 +90,7 @@ jobs:
           RELEASE_DIR="$RELEASES_DIR/$REL_NAME"
           STATIC_DIR="/var/www/panetool-static"
 
-          mkdir -p "$RELEASE_DIR" "$STATIC_DIR/assets"
+          mkdir -p "$RELEASE_DIR" "$APP_DIR/shared/logs" "$STATIC_DIR/assets"
           tar -xzf "$REMOTE_TAR" -C "$RELEASE_DIR"
           rm -f "$REMOTE_TAR"
 
@@ -98,8 +98,9 @@ jobs:
           pnpm install --prod --frozen-lockfile
 
           # Sync static assets additively before reload so active tabs never 404 old chunks
-          rsync -a --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r "$RELEASE_DIR/dist/client/" "$STATIC_DIR/"
-          find "$STATIC_DIR/assets" -type f -mtime +7 -delete || true
+          rsync -a --exclude='._*' --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r "$RELEASE_DIR/dist/client/" "$STATIC_DIR/"
+          find "$STATIC_DIR" -name '._*' -delete || true
+          find "$STATIC_DIR/assets" -type f -mtime +2 -delete || true
 
           ln -sfn "$RELEASE_DIR" "$APP_DIR/current"
 

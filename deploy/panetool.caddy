@@ -3,7 +3,33 @@ www.panetool.com {
 }
 
 panetool.com {
+    log {
+        output file /var/log/caddy/panetool.access.log {
+            roll_size 20mb
+            roll_keep 5
+            roll_keep_for 168h
+        }
+        format filter {
+            wrap json {
+                time_format iso8601
+                duration_format string
+            }
+            fields {
+                request>headers>Cookie delete
+                request>headers>Authorization delete
+            }
+        }
+    }
+
     encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "SAMEORIGIN"
+        -Server
+    }
 
     handle /assets/* {
         root * /var/www/panetool-static
@@ -11,7 +37,7 @@ panetool.com {
         file_server
     }
 
-    @root_static path /favicon.ico /favicon.svg /apple-touch-icon.png /og-image.png /logo.svg /robots.txt
+    @root_static path /favicon.ico /favicon.svg /apple-touch-icon.png /og-image.png /logo.svg /panetool-qrcode.svg /robots.txt
     handle @root_static {
         root * /var/www/panetool-static
         header Cache-Control "public, max-age=3600"
