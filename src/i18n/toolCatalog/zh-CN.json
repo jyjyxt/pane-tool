@@ -2343,5 +2343,85 @@
       "人数统计",
       "积分排行"
     ]
+  },
+  "screen-recorder": {
+    "name": "浏览器本地录屏工具",
+    "shortName": "本地录屏",
+    "description": "免安装录制整个屏幕、应用窗口或浏览器标签页，支持系统音频与麦克风画外音混录、暂停续录与无水印 WebM/MP4 导出。",
+    "keywords": [
+      "录屏",
+      "屏幕录制",
+      "网页录屏",
+      "标签页录制",
+      "视频录制",
+      "screen recorder"
+    ]
+  },
+  "charset-mojibake-fixer": {
+    "name": "乱码恢复与文本字符集编码转换",
+    "shortName": "乱码修复转码",
+    "description": "本地横向对比解码 UTF-8、GB18030/GBK、Big5、Shift_JIS、EUC-KR 与 UTF-16 文件，智能恢复乱码文本并导出干净 UTF-8。",
+    "keywords": [
+      "乱码恢复",
+      "GBK转UTF8",
+      "Shift-JIS",
+      "字符集转换",
+      "CSV乱码",
+      "BOM",
+      "mojibake"
+    ]
+  },
+  "html-selector-xpath-tester": {
+    "name": "HTML CSS 选择器与 XPath 测试器",
+    "shortName": "CSS/XPath测试",
+    "description": "粘贴 HTML 实时测试 CSS Selector 与 XPath 1.0 抓取表达式，检查命中节点属性并批量导出为逐行文本、JSON 或 CSV。",
+    "keywords": [
+      "xpath",
+      "css选择器",
+      "网页抓取",
+      "html解析",
+      "爬虫调试",
+      "querySelector"
+    ]
+  },
+  "japanese-era-wareki": {
+    "name": "日本和历 (令和/平成/昭和) ↔ 公历换算",
+    "shortName": "日本和历换算",
+    "description": "精确到改元日的公历与日本和历（明治/大正/昭和/平成/令和）双向互转，附日本履历书入学毕业时间线与 1868–2035 年龄生肖表。",
+    "keywords": [
+      "日本和历",
+      "令和",
+      "平成",
+      "昭和",
+      "年号换算",
+      "日本履历书",
+      "wareki"
+    ]
+  },
+  "css-flexbox-playground": {
+    "name": "CSS Flexbox 可视化布局生成器",
+    "shortName": "CSS Flexbox",
+    "description": "可视化调节 Flex 容器主轴、折行、对齐与间距，点击子项单独配置 grow/shrink/basis/order 并导出 CSS 与 Tailwind 类名。",
+    "keywords": [
+      "flexbox",
+      "flex布局",
+      "弹性布局",
+      "css生成器",
+      "tailwind",
+      "居中对齐"
+    ]
+  },
+  "redirect-rules-generator": {
+    "name": "URL 重定向规则批量生成器",
+    "shortName": "重定向规则生成",
+    "description": "批量粘贴旧链接与新链接映射表，自动审计重复、死循环与多跳链，一键生成 Nginx、.htaccess、Vercel、Netlify、Cloudflare 与 Caddy 规则。",
+    "keywords": [
+      "301重定向",
+      "htaccess",
+      "nginx rewrite",
+      "vercel redirects",
+      "cloudflare",
+      "SEO迁移"
+    ]
   }
 }

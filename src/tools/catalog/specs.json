@@ -944,6 +944,30 @@
     ]
   },
   {
+    "id": "screen-recorder",
+    "code": "V-13",
+    "name": "Browser Screen & Tab Recorder",
+    "shortName": "Screen Recorder",
+    "description": "Record your screen, window, or browser tab locally with optional system audio and microphone voiceover mixing, pause/resume, and instant WebM/MP4 download.",
+    "category": "videos",
+    "keywords": [
+      "screen recorder",
+      "tab capture",
+      "screen capture",
+      "getDisplayMedia",
+      "MediaRecorder",
+      "webm recorder",
+      "local recording"
+    ],
+    "iconName": "monitor",
+    "engineId": "screen-recorder",
+    "relatedIds": [
+      "video-trimmer",
+      "video-compressor",
+      "video-teleprompter"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1613,6 +1637,30 @@
       "css-gradient-generator",
       "svg-pattern-background",
       "random-palette"
+    ]
+  },
+  {
+    "id": "css-flexbox-playground",
+    "code": "H-19",
+    "name": "CSS Flexbox Visual Playground & Generator",
+    "shortName": "CSS Flexbox Lab",
+    "description": "Visually configure CSS Flexbox container alignment, wrapping, gap, and per-item flex-grow/shrink/basis/order overrides with live stage resizing and CSS/Tailwind export.",
+    "category": "generators",
+    "keywords": [
+      "css flexbox",
+      "flexbox generator",
+      "flex layout",
+      "justify-content",
+      "align-items",
+      "tailwind flex",
+      "css playground"
+    ],
+    "iconName": "layout-grid",
+    "engineId": "css-flexbox-playground",
+    "relatedIds": [
+      "css-grid-generator",
+      "css-clamp-fluid-type",
+      "css-box-shadow"
     ]
   },
   {
@@ -2338,6 +2386,30 @@
     ]
   },
   {
+    "id": "charset-mojibake-fixer",
+    "code": "C-16",
+    "name": "Text Encoding & Mojibake Fixer",
+    "shortName": "Encoding & Mojibake",
+    "description": "Decode garbled TXT/CSV/SRT files across UTF-8, GB18030/GBK, Big5, Shift_JIS, EUC-KR, and UTF-16 side by side, rescue mojibake text, and export clean UTF-8.",
+    "category": "encoders",
+    "keywords": [
+      "mojibake",
+      "charset converter",
+      "gbk to utf-8",
+      "shift-jis",
+      "big5",
+      "text encoding",
+      "utf-8 bom"
+    ],
+    "iconName": "binary",
+    "engineId": "charset-mojibake-fixer",
+    "relatedIds": [
+      "unicode-inspector",
+      "hex-dump-viewer",
+      "base64"
+    ]
+  },
+  {
     "id": "json-formatter",
     "code": "D-01",
     "name": "JSON Formatter & Minifier",
@@ -2701,6 +2773,30 @@
       "json-formatter",
       "curl-to-code",
       "http-status"
+    ]
+  },
+  {
+    "id": "html-selector-xpath-tester",
+    "code": "D-17",
+    "name": "HTML CSS Selector & XPath Tester",
+    "shortName": "CSS & XPath Tester",
+    "description": "Live-test CSS selectors and XPath 1.0 expressions against HTML snippets, inspect matched element attributes, and bulk-export extracted values as lines, JSON, or CSV.",
+    "category": "data",
+    "keywords": [
+      "xpath tester",
+      "css selector",
+      "querySelectorAll",
+      "html scraper",
+      "dom query",
+      "extract attributes",
+      "html parser"
+    ],
+    "iconName": "code-2",
+    "engineId": "html-selector-xpath-tester",
+    "relatedIds": [
+      "json-path-jq-playground",
+      "xml-formatter-converter",
+      "html-to-markdown"
     ]
   },
   {
@@ -3086,6 +3182,30 @@
       "user-agent-parser",
       "http-status",
       "regex-tester"
+    ]
+  },
+  {
+    "id": "redirect-rules-generator",
+    "code": "E-18",
+    "name": "Bulk URL Redirect Rules Generator",
+    "shortName": "Redirect Rules Gen",
+    "description": "Convert bulk old-to-new URL mappings into ready-to-deploy Nginx, Apache .htaccess, Vercel, Netlify, Cloudflare Pages, and Caddy redirect rules with loop auditing.",
+    "category": "web",
+    "keywords": [
+      "301 redirect",
+      "htaccess redirect",
+      "nginx rewrite",
+      "vercel redirects",
+      "netlify redirects",
+      "cloudflare redirects",
+      "seo migration"
+    ],
+    "iconName": "arrow-left-right",
+    "engineId": "redirect-rules-generator",
+    "relatedIds": [
+      "nginx-caddy-config-gen",
+      "robots-sitemap-generator",
+      "http-status"
     ]
   },
   {
@@ -3784,6 +3904,30 @@
       "countdown-timer",
       "stopwatch",
       "interval-timer"
+    ]
+  },
+  {
+    "id": "japanese-era-wareki",
+    "code": "G-17",
+    "name": "Japanese Era (Wareki) ↔ Gregorian Calculator",
+    "shortName": "Japanese Era (Wareki)",
+    "description": "Convert exact dates between Gregorian and Japanese eras (Meiji, Taisho, Showa, Heisei, Reiwa), generate resume school timelines, and search a 1868–2035 age chart.",
+    "category": "time",
+    "keywords": [
+      "japanese era",
+      "wareki",
+      "reiwa",
+      "heisei",
+      "showa",
+      "gregorian converter",
+      "rirekisho"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "japanese-era-wareki",
+    "relatedIds": [
+      "age-milestone-calculator",
+      "date-calculator",
+      "business-days-calculator"
     ]
   }
 ]

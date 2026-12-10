@@ -80,6 +80,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
   'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
+  'charset-mojibake-fixer': lazyEngine(
+    () => import('./impl/CharsetMojibakeFixerTool'),
+    'CharsetMojibakeFixerTool',
+  ),
   'checksum-luhn-iban-validator': lazyEngine(
     () => import('./impl/ChecksumLuhnIbanTool'),
     'ChecksumLuhnIbanTool',
@@ -107,6 +111,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'CssClampFluidTypeTool',
   ),
   'css-cubic-bezier': lazyEngine(() => import('./impl/CssCubicBezierTool'), 'CssCubicBezierTool'),
+  'css-flexbox-playground': lazyEngine(
+    () => import('./impl/CssFlexboxPlaygroundTool'),
+    'CssFlexboxPlaygroundTool',
+  ),
   'css-glassmorphism': lazyEngine(
     () => import('./impl/CssGlassmorphismTool'),
     'CssGlassmorphismTool',
@@ -171,6 +179,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'hex-dump-viewer': lazyEngine(() => import('./impl/HexDumpViewerTool'), 'HexDumpViewerTool'),
   'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
   'html-entity-codec': lazyEngine(() => import('./impl/HtmlEntityTool'), 'HtmlEntityTool'),
+  'html-selector-xpath-tester': lazyEngine(
+    () => import('./impl/HtmlSelectorXpathTool'),
+    'HtmlSelectorXpathTool',
+  ),
   'html-to-markdown': lazyEngine(() => import('./impl/HtmlToMarkdownTool'), 'HtmlToMarkdownTool'),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
   'ical-rrule-generator': lazyEngine(
@@ -223,6 +235,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'ipv6-subnet-calculator': lazyEngine(
     () => import('./impl/Ipv6SubnetTool'),
     'Ipv6SubnetTool',
+  ),
+  'japanese-era-wareki': lazyEngine(
+    () => import('./impl/JapaneseEraWarekiTool'),
+    'JapaneseEraWarekiTool',
   ),
   'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
   'json-path-jq-playground': lazyEngine(
@@ -309,6 +325,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'random-palette': lazyEngine(() => import('./impl/RandomPaletteTool'), 'RandomPaletteTool'),
   'random-picker': lazyEngine(() => import('./impl/RandomPickerTool'), 'RandomPickerTool'),
   'random-word-emoji': lazyEngine(() => import('./impl/RandomWordEmojiTool'), 'RandomWordEmojiTool'),
+  'redirect-rules-generator': lazyEngine(
+    () => import('./impl/RedirectRulesGeneratorTool'),
+    'RedirectRulesGeneratorTool',
+  ),
   'regex-tester': lazyEngine(() => import('./impl/RegexTester'), 'RegexTester'),
   'robots-sitemap-generator': lazyEngine(
     () => import('./impl/RobotsSitemapTool'),
@@ -321,6 +341,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'scoreboard-tally-counter': lazyEngine(
     () => import('./impl/ScoreboardTallyTool'),
     'ScoreboardTallyTool',
+  ),
+  'screen-recorder': lazyEngine(
+    () => import('./impl/ScreenRecorderTool'),
+    'ScreenRecorderTool',
   ),
   'secret-santa-matcher': lazyEngine(
     () => import('./impl/SecretSantaMatcherTool'),

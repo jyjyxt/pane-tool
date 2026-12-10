@@ -868,5 +868,35 @@
     "name": "Multi-Team Scoreboard & Tally Counter",
     "shortName": "Scoreboard & Tally",
     "description": "Live multi-team scoreboard and tally counter with +1/+2/+5/-1 buttons, 1–9 keyboard shortcuts, winning target bar, undo history, Web Audio chimes, and CSV export."
+  },
+  "screen-recorder": {
+    "name": "Browser Screen & Tab Recorder",
+    "shortName": "Screen Recorder",
+    "description": "Record your screen, window, or browser tab locally with optional system audio and microphone voiceover mixing, pause/resume, and instant WebM/MP4 download."
+  },
+  "charset-mojibake-fixer": {
+    "name": "Text Encoding & Mojibake Fixer",
+    "shortName": "Encoding & Mojibake",
+    "description": "Decode garbled TXT/CSV/SRT files across UTF-8, GB18030/GBK, Big5, Shift_JIS, EUC-KR, and UTF-16 side by side, rescue mojibake text, and export clean UTF-8."
+  },
+  "html-selector-xpath-tester": {
+    "name": "HTML CSS Selector & XPath Tester",
+    "shortName": "CSS & XPath Tester",
+    "description": "Live-test CSS selectors and XPath 1.0 expressions against HTML snippets, inspect matched element attributes, and bulk-export extracted values as lines, JSON, or CSV."
+  },
+  "japanese-era-wareki": {
+    "name": "Japanese Era (Wareki) ↔ Gregorian Calculator",
+    "shortName": "Japanese Era (Wareki)",
+    "description": "Convert exact dates between Gregorian and Japanese eras (Meiji, Taisho, Showa, Heisei, Reiwa), generate resume school timelines, and search a 1868–2035 age chart."
+  },
+  "css-flexbox-playground": {
+    "name": "CSS Flexbox Visual Playground & Generator",
+    "shortName": "CSS Flexbox Lab",
+    "description": "Visually configure CSS Flexbox container alignment, wrapping, gap, and per-item flex-grow/shrink/basis/order overrides with live stage resizing and CSS/Tailwind export."
+  },
+  "redirect-rules-generator": {
+    "name": "Bulk URL Redirect Rules Generator",
+    "shortName": "Redirect Rules Gen",
+    "description": "Convert bulk old-to-new URL mappings into ready-to-deploy Nginx, Apache .htaccess, Vercel, Netlify, Cloudflare Pages, and Caddy redirect rules with loop auditing."
   }
 }

@@ -2148,5 +2148,78 @@
       "ボードゲーム",
       "集計"
     ]
+  },
+  "screen-recorder": {
+    "name": "ブラウザ画面・タブ録画ツール",
+    "shortName": "画面録画",
+    "description": "ソフト不要で画面全体・ウィンドウ・タブをローカル録画。システム音声＋マイク同時録音、一時停止、WebM/MP4 保存に対応。",
+    "keywords": [
+      "画面録画",
+      "スクリーンレコーダー",
+      "タブ録画",
+      "ブラウザ録画"
+    ]
+  },
+  "charset-mojibake-fixer": {
+    "name": "文字化け修復＆文字コード変換ツール",
+    "shortName": "文字化け修復",
+    "description": "Shift_JIS・EUC-JP・GBK・Big5・UTF-8・UTF-16 を一括比較してファイルを修復変換。貼り付けた文字化けテキストの逆変換復元にも対応。",
+    "keywords": [
+      "文字化け",
+      "文字コード変換",
+      "Shift_JIS",
+      "UTF-8",
+      "BOM",
+      "CSV文字化け"
+    ]
+  },
+  "html-selector-xpath-tester": {
+    "name": "HTML CSS セレクタ＆XPath テスター",
+    "shortName": "CSS/XPath検証",
+    "description": "HTML に対して CSS セレクタと XPath 1.0 式をリアルタイム検証。一致要素の属性確認やテキスト・属性値の一括抽出（改行／JSON／CSV）に対応。",
+    "keywords": [
+      "xpath",
+      "cssセレクタ",
+      "スクレイピング",
+      "html解析",
+      "dom"
+    ]
+  },
+  "japanese-era-wareki": {
+    "name": "和暦（令和・平成・昭和）↔ 西暦変換＆早見表",
+    "shortName": "和暦・西暦変換",
+    "description": "明治〜令和の改元日対応双方向変換、満年齢・干支、履歴書用の入学・卒業年度タイムライン自動算出、1868〜2035年検索表を搭載。",
+    "keywords": [
+      "和暦西暦変換",
+      "令和",
+      "平成",
+      "昭和",
+      "年齢早見表",
+      "履歴書"
+    ]
+  },
+  "css-flexbox-playground": {
+    "name": "CSS Flexbox ビジュアルレイアウト生成器",
+    "shortName": "CSS Flexbox",
+    "description": "Flex コンテナの配置・折り返し・gap と子要素ごとの grow/shrink/basis/order を視覚的に調整し、CSS と Tailwind クラスを即座に生成。",
+    "keywords": [
+      "flexbox",
+      "フレックスボックス",
+      "cssレイアウト",
+      "tailwind"
+    ]
+  },
+  "redirect-rules-generator": {
+    "name": "URL リダイレクトルール一括生成ツール",
+    "shortName": "リダイレクト生成",
+    "description": "旧URL→新URL一覧から重複・ループを監査し、Nginx・.htaccess・Vercel・Netlify・Cloudflare Pages・Caddy 向け設定を一括生成。",
+    "keywords": [
+      "301リダイレクト",
+      "htaccess",
+      "nginx",
+      "vercel",
+      "netlify",
+      "seo移転"
+    ]
   }
 }
