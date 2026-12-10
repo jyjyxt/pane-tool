@@ -2186,5 +2186,84 @@
       "文案排版",
       "全角转半角"
     ]
+  },
+  "video-teleprompter": {
+    "name": "全屏口播提词器与镜面翻转",
+    "shortName": "全屏口播提词器",
+    "description": "支持平滑滚屏调速、字号行距与边距控制、分光玻璃水平/垂直镜像翻转、3 秒起播倒计时、空格暂停与口播时长预估的纯本地提词器。",
+    "keywords": [
+      "提词器",
+      "口播提词",
+      "全屏提词器",
+      "镜面翻转",
+      "短视频提词",
+      "演讲提词"
+    ]
+  },
+  "secret-santa-matcher": {
+    "name": "秘密圣诞老人 / 匿名交换礼物配对器",
+    "shortName": "交换礼物配对",
+    "description": "支持设置情侣/同组禁止互抽规则与单一大循环错排，生成组织者盲发加密口令码，参与者可在本地解码台私密揭晓送礼对象。",
+    "keywords": [
+      "秘密圣诞老人",
+      "交换礼物",
+      "匿名抽签",
+      "禁止互抽",
+      "错排算法",
+      "年会抽奖"
+    ]
+  },
+  "svg-pattern-background": {
+    "name": "CSS / SVG 几何无缝底纹生成器",
+    "shortName": "SVG 无缝底纹",
+    "description": "内置圆点、网格、45°斜纹、棋盘、十字星、蜂窝六边形、等距立方体、波浪与青海波 9 种矢量底纹，实时调参并导出轻量 CSS Data URI、SVG 与 PNG。",
+    "keywords": [
+      "svg底纹",
+      "无缝背景",
+      "css背景图案",
+      "几何纹理",
+      "青海波",
+      "data uri",
+      "平铺壁纸"
+    ]
+  },
+  "punycode-idn-converter": {
+    "name": "Punycode 与中文/国际域名 (IDN) 互转",
+    "shortName": "Punycode 域名",
+    "description": "符合 RFC 3492 标准的中文、日文、Emoji 国际域名与 xn-- DNS 编码双向批处理工具，兼容完整 URL 与邮箱，并自动检测 IDN 同形字钓鱼域名。",
+    "keywords": [
+      "punycode",
+      "中文域名转换",
+      "idn域名",
+      "xn--解码",
+      "rfc3492",
+      "同形字钓鱼检测"
+    ]
+  },
+  "dockerfile-builder-linter": {
+    "name": "Dockerfile 多阶段构建模板生成器与安全审计",
+    "shortName": "Dockerfile 生成审计",
+    "description": "针对 Node、Python、Go、Rust 与静态 Nginx 一键生成非 root 多阶段精简 Dockerfile，并内置 12 条安全与体积 Linter 规则在线体检。",
+    "keywords": [
+      "dockerfile生成",
+      "dockerfile检查",
+      "多阶段构建",
+      "容器安全",
+      "distroless",
+      "镜像瘦身"
+    ]
+  },
+  "chess-dual-clock": {
+    "name": "国际象棋 / 围棋双人对战专业棋钟",
+    "shortName": "双人对战棋钟",
+    "description": "大屏触控双人专业棋钟，支持菲舍尔加秒、延时保护、围棋日式读秒、双人让子时间、步数记录、空格拍钟与 Web Audio 音效。",
+    "keywords": [
+      "棋钟",
+      "国际象棋计时器",
+      "围棋读秒",
+      "菲舍尔加秒",
+      "双人计时器",
+      "桌游棋钟"
+    ]
   }
 }

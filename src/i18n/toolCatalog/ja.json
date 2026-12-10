@@ -2006,5 +2006,78 @@
       "文章整形",
       "約物補正"
     ]
+  },
+  "video-teleprompter": {
+    "name": "全画面テレプロンプター＆ミラー反転",
+    "shortName": "テレプロンプター",
+    "description": "滑らかな自動スクロール、ハーフミラー対応の左右・上下反転、3秒カウントダウン、キーボード操作、読み上げ時間試算を備えたローカル提詞機。",
+    "keywords": [
+      "テレプロンプター",
+      "プロンプター",
+      "動画台本",
+      "鏡面反転",
+      "自動スクロール"
+    ]
+  },
+  "secret-santa-matcher": {
+    "name": "シークレットサンタ＆プレゼント交換抽選器",
+    "shortName": "プレゼント交換抽選",
+    "description": "除外ペア設定と単一ループ完全順列に対応。主催者が中身を見ずに配布できる個人用秘密コードと内蔵復号ボックス付き。",
+    "keywords": [
+      "シークレットサンタ",
+      "プレゼント交換",
+      "除外ルール抽選",
+      "完全順列",
+      "パーティー抽選"
+    ]
+  },
+  "svg-pattern-background": {
+    "name": "シームレス SVG / CSS 幾何学パターン生成器",
+    "shortName": "SVG パターン生成",
+    "description": "ドット・方眼・斜線・市松・ハニカム・等角キューブ・波・青海波など9種のシームレス幾何学背景をリアルタイム調整し CSS Data URI / SVG / PNG で出力。",
+    "keywords": [
+      "svgパターン",
+      "シームレス背景",
+      "css背景模様",
+      "青海波",
+      "幾何学テクスチャ",
+      "data uri"
+    ]
+  },
+  "punycode-idn-converter": {
+    "name": "Punycode ＆ 日本語・国際化ドメイン (IDN) 変換",
+    "shortName": "Punycode / IDN",
+    "description": "RFC 3492 準拠の日本語・多言語・絵文字ドメインと xn-- の双方向一括変換。URL・メールアドレス対応＆ホモグラフ偽装ドメイン自動警告。",
+    "keywords": [
+      "punycode変換",
+      "日本語ドメイン",
+      "idn",
+      "xn--デコード",
+      "ホモグラフ警告"
+    ]
+  },
+  "dockerfile-builder-linter": {
+    "name": "Dockerfile マルチステージ生成＆セキュリティ Linter",
+    "shortName": "Dockerfile 生成監査",
+    "description": "Node・Python・Go・Rust・Nginx 向けの非 root マルチステージ Dockerfile を生成し、12ルールのセキュリティ・肥大化監査を実行。",
+    "keywords": [
+      "dockerfile生成",
+      "dockerfile linter",
+      "マルチステージビルド",
+      "distroless",
+      "コンテナ監査"
+    ]
+  },
+  "chess-dual-clock": {
+    "name": "チェス・囲碁・ボードゲーム対局時計（デュアルクロック）",
+    "shortName": "チェス・囲碁対局時計",
+    "description": "フィッシャー加算・シンプルディレイ・日本式秒読みの3方式とハンデ時間、手数記録、キーボード切替、クリック音に対応した2人用対局時計。",
+    "keywords": [
+      "対局時計",
+      "チェスクロック",
+      "囲碁秒読み",
+      "フィッシャー加算",
+      "ボードゲームタイマー"
+    ]
   }
 }

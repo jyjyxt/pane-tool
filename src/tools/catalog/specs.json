@@ -1069,6 +1069,29 @@
     ]
   },
   {
+    "id": "video-teleprompter",
+    "code": "V-12",
+    "name": "Fullscreen Video Teleprompter & Mirror",
+    "shortName": "Teleprompter",
+    "description": "Smooth browser teleprompter with adjustable scroll speed, typography, horizontal/vertical beam-splitter mirroring, 3s countdown, and speaking time estimate.",
+    "category": "videos",
+    "keywords": [
+      "teleprompter",
+      "autocue",
+      "video script",
+      "mirror text",
+      "scrolling script",
+      "speech timer"
+    ],
+    "iconName": "monitor",
+    "engineId": "video-teleprompter",
+    "relatedIds": [
+      "subtitle-converter-sync",
+      "countdown-timer",
+      "fullscreen-clock"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1331,6 +1354,29 @@
     "relatedIds": [
       "team-shuffler",
       "random-picker",
+      "spin-wheel"
+    ]
+  },
+  {
+    "id": "secret-santa-matcher",
+    "code": "R-12",
+    "name": "Secret Santa & Gift Exchange Matcher",
+    "shortName": "Secret Santa",
+    "description": "Match Secret Santa gift exchanges locally with exclusion rules, optional single-loop derangement, confidential reveal cards, and private participant slip codes.",
+    "category": "random",
+    "keywords": [
+      "secret santa",
+      "gift exchange",
+      "derangement",
+      "random pairing",
+      "exclusion matcher",
+      "party raffle"
+    ],
+    "iconName": "users",
+    "engineId": "secret-santa-matcher",
+    "relatedIds": [
+      "random-picker",
+      "team-shuffler",
       "spin-wheel"
     ]
   },
@@ -1709,6 +1755,30 @@
       "css-box-shadow",
       "css-gradient-generator",
       "css-clamp-fluid-type"
+    ]
+  },
+  {
+    "id": "svg-pattern-background",
+    "code": "H-17",
+    "name": "Seamless SVG & CSS Geometric Pattern Maker",
+    "shortName": "SVG Pattern Maker",
+    "description": "Design 9 seamless geometric SVG background tiles (dots, grid, hatch, hex, isometric, waves, Seigaiha) with live palette controls and CSS Data URI, SVG, or PNG export.",
+    "category": "generators",
+    "keywords": [
+      "svg pattern",
+      "css background pattern",
+      "seamless tile",
+      "data uri background",
+      "geometric wallpaper",
+      "seigaiha",
+      "isometric grid"
+    ],
+    "iconName": "grid-2x2",
+    "engineId": "svg-pattern-background",
+    "relatedIds": [
+      "svg-wave-divider",
+      "css-gradient-generator",
+      "css-grid-generator"
     ]
   },
   {
@@ -2415,6 +2485,30 @@
       "hex-dump-viewer",
       "base64-file-inspector",
       "bitwise-calculator"
+    ]
+  },
+  {
+    "id": "punycode-idn-converter",
+    "code": "C-15",
+    "name": "Punycode & International Domain (IDN) Converter",
+    "shortName": "Punycode / IDN",
+    "description": "Bidirectional RFC 3492 Punycode (xn--) and Unicode IDN domain converter for batch domains, URLs, and emails with automatic IDN homograph spoof detection.",
+    "category": "encoders",
+    "keywords": [
+      "punycode",
+      "idn converter",
+      "xn--",
+      "rfc 3492",
+      "international domain",
+      "homograph check",
+      "chinese domain"
+    ],
+    "iconName": "globe-2",
+    "engineId": "punycode-idn-converter",
+    "relatedIds": [
+      "url-parser",
+      "unicode-inspector",
+      "invisible-char-inspector"
     ]
   },
   {
@@ -3150,6 +3244,29 @@
     ]
   },
   {
+    "id": "dockerfile-builder-linter",
+    "code": "E-16",
+    "name": "Dockerfile Multi-Stage Builder & Security Linter",
+    "shortName": "Dockerfile Builder",
+    "description": "Generate slim multi-stage Dockerfiles for Node, Python, Go, Rust, and Nginx with non-root & BuildKit caches, or lint existing Dockerfiles against 12 best-practice rules.",
+    "category": "web",
+    "keywords": [
+      "dockerfile generator",
+      "dockerfile linter",
+      "multi-stage docker",
+      "distroless",
+      "container security",
+      "buildkit cache"
+    ],
+    "iconName": "layers",
+    "engineId": "dockerfile-builder-linter",
+    "relatedIds": [
+      "docker-run-to-compose",
+      "gitignore-generator",
+      "nginx-caddy-config-gen"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -3849,6 +3966,30 @@
       "cron-explainer",
       "meeting-timezone-planner",
       "date-calculator"
+    ]
+  },
+  {
+    "id": "chess-dual-clock",
+    "code": "G-16",
+    "name": "Dual Chess, Go & Board Game Clock",
+    "shortName": "Chess & Go Clock",
+    "description": "Two-player digital game clock supporting Fischer increment, Simple Delay, Japanese Byo-yomi periods, custom handicap times, keyboard controls, and Web Audio clicks.",
+    "category": "time",
+    "keywords": [
+      "chess clock",
+      "go clock",
+      "byo-yomi",
+      "fischer increment",
+      "game timer",
+      "dual timer",
+      "board game clock"
+    ],
+    "iconName": "watch",
+    "engineId": "chess-dual-clock",
+    "relatedIds": [
+      "countdown-timer",
+      "stopwatch",
+      "interval-timer"
     ]
   }
 ]

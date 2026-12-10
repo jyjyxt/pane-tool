@@ -84,6 +84,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ChecksumLuhnIbanTool'),
     'ChecksumLuhnIbanTool',
   ),
+  'chess-dual-clock': lazyEngine(
+    () => import('./impl/ChessDualClockTool'),
+    'ChessDualClockTool',
+  ),
   'chinese-rmb-uppercase': lazyEngine(
     () => import('./impl/ChineseRmbTool'),
     'ChineseRmbTool',
@@ -122,6 +126,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'docker-run-to-compose': lazyEngine(
     () => import('./impl/DockerComposeTool'),
     'DockerComposeTool',
+  ),
+  'dockerfile-builder-linter': lazyEngine(
+    () => import('./impl/DockerfileBuilderLinterTool'),
+    'DockerfileBuilderLinterTool',
   ),
   'email-phone-url-extractor': lazyEngine(
     () => import('./impl/EntityExtractorTool'),
@@ -279,6 +287,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ProtobufRawDecoderTool'),
     'ProtobufRawDecoderTool',
   ),
+  'punycode-idn-converter': lazyEngine(
+    () => import('./impl/PunycodeIdnConverterTool'),
+    'PunycodeIdnConverterTool',
+  ),
   'qr-code': lazyEngine(() => import('./impl/QrCodeTool'), 'QrCodeTool'),
   'random-date-coord': lazyEngine(() => import('./impl/RandomDateCoordTool'), 'RandomDateCoordTool'),
   'random-number': lazyEngine(() => import('./impl/RandomNumberTool'), 'RandomNumberTool'),
@@ -293,6 +305,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'rsa-ecdsa-keygen': lazyEngine(
     () => import('./impl/RsaEcdsaKeygenTool'),
     'RsaEcdsaKeygenTool',
+  ),
+  'secret-santa-matcher': lazyEngine(
+    () => import('./impl/SecretSantaMatcherTool'),
+    'SecretSantaMatcherTool',
   ),
   'shamir-secret-sharing': lazyEngine(
     () => import('./impl/ShamirSecretSharingTool'),
@@ -328,6 +344,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'sun-moon-golden-hour': lazyEngine(
     () => import('./impl/SunMoonGoldenHourTool'),
     'SunMoonGoldenHourTool',
+  ),
+  'svg-pattern-background': lazyEngine(
+    () => import('./impl/SvgPatternBackgroundTool'),
+    'SvgPatternBackgroundTool',
   ),
   'svg-wave-divider': lazyEngine(
     () => import('./impl/SvgWaveDividerTool'),
@@ -374,6 +394,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'video-inspector': lazyEngine(() => import('./impl/VideoInspectorTool'), 'VideoInspectorTool'),
   'video-resize-crop': lazyEngine(() => import('./impl/VideoResizeCropTool'), 'VideoResizeCropTool'),
   'video-speed-mute': lazyEngine(() => import('./impl/VideoSpeedMuteTool'), 'VideoSpeedMuteTool'),
+  'video-teleprompter': lazyEngine(
+    () => import('./impl/VideoTeleprompterTool'),
+    'VideoTeleprompterTool',
+  ),
   'video-to-audio': lazyEngine(() => import('./impl/VideoToAudioTool'), 'VideoToAudioTool'),
   'video-to-frames': lazyEngine(() => import('./impl/VideoToFramesTool'), 'VideoToFramesTool'),
   'video-to-gif': lazyEngine(() => import('./impl/VideoToGifTool'), 'VideoToGifTool'),
