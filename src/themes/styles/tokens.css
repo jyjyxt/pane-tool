@@ -756,9 +756,115 @@ body {
 }
 
 .pt-brand-mark {
+  overflow: hidden;
   background-color: var(--pt-surface-elevated);
   border: var(--pt-border-width) solid var(--pt-border);
   border-radius: var(--pt-radius-input);
+}
+
+@keyframes pt-brand-pane-in-1 {
+  0% {
+    opacity: 0;
+    transform: translate(-8px, -10px) scale(0.86);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(0.5px, 0.6px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes pt-brand-pane-in-2 {
+  0% {
+    opacity: 0;
+    transform: translate(-7px, 11px) scale(0.86);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(0.4px, -0.6px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes pt-brand-pane-in-3 {
+  0% {
+    opacity: 0;
+    transform: translate(11px, -4px) scale(0.88);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-0.7px, 0.3px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes pt-brand-sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  20% {
+    opacity: 0.92;
+  }
+  78% {
+    opacity: 0.84;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(108px);
+  }
+}
+
+.pt-brand-pane {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.pt-brand-pane-1 {
+  animation: pt-brand-pane-in-1 520ms cubic-bezier(0.22, 1, 0.36, 1) 50ms 1 both;
+}
+
+.pt-brand-pane-2 {
+  animation: pt-brand-pane-in-2 520ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both;
+}
+
+.pt-brand-pane-3 {
+  animation: pt-brand-pane-in-3 540ms cubic-bezier(0.22, 1, 0.36, 1) 230ms 1 both;
+}
+
+.pt-brand-sheen {
+  animation: pt-brand-sheen-sweep 500ms cubic-bezier(0.25, 0.1, 0.25, 1) 560ms 1 both;
+}
+
+.pt-brand-pane-shape {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-brand-header:hover .pt-brand-pane-shape-1,
+.pt-brand-link:hover .pt-brand-pane-shape-1 {
+  transform: translate(-1.1px, -1.1px);
+}
+
+.pt-brand-header:hover .pt-brand-pane-shape-2,
+.pt-brand-link:hover .pt-brand-pane-shape-2 {
+  transform: translate(-1.1px, 1.1px);
+}
+
+.pt-brand-header:hover .pt-brand-pane-shape-3,
+.pt-brand-link:hover .pt-brand-pane-shape-3 {
+  transform: translate(1.4px, 0);
 }
 
 .pt-brand-meta {
@@ -1105,11 +1211,18 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pt-brand-pane,
+  .pt-brand-sheen,
   .pt-clock-digit-value,
   .pt-clock-beacon {
     animation: none !important;
   }
 
+  .pt-brand-sheen {
+    opacity: 0 !important;
+  }
+
+  .pt-brand-pane-shape,
   .pt-clock-needle,
   .pt-clock-colon,
   .pt-clock-tick {

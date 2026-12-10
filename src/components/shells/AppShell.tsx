@@ -42,6 +42,12 @@ export function AppShell({
   } = useToolboxStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [paletteMounted, setPaletteMounted] = useState(false)
+  const [logoPlayCount, setLogoPlayCount] = useState(0)
+
+  const handleBrandClick = () => {
+    setMobileMenuOpen(false)
+    setLogoPlayCount((count) => count + 1)
+  }
 
   useEffect(() => {
     if (commandOpen) setPaletteMounted(true)
@@ -67,12 +73,12 @@ export function AppShell({
         {/* Brand Masthead */}
         <Link
           to="/"
-          onClick={closeMobile}
+          onClick={handleBrandClick}
           className="pt-brand-header group block transition-all"
         >
           <div className="flex items-center gap-3">
             <div className="pt-brand-mark flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-[1.04]">
-              <BrandCrest className="h-7 w-7" />
+              <BrandCrest key={logoPlayCount} className="h-7 w-7" />
             </div>
             <div className="min-w-0">
               <div className="pt-display text-[20px] font-bold leading-none text-[var(--pt-ink)]">
@@ -204,11 +210,11 @@ export function AppShell({
       <header className="pt-sidebar sticky top-0 z-30 flex items-center justify-between border-b-[1.5px] px-4 py-3 lg:hidden">
         <Link
           to="/"
-          onClick={closeMobile}
-          className="flex items-center gap-2.5"
+          onClick={handleBrandClick}
+          className="pt-brand-link flex items-center gap-2.5"
         >
           <div className="pt-brand-mark flex h-8 w-8 shrink-0 items-center justify-center">
-            <BrandCrest className="h-5 w-5" />
+            <BrandCrest key={logoPlayCount} className="h-5 w-5" />
           </div>
           <div>
             <div className="pt-display text-base font-bold leading-none text-[var(--pt-ink)]">
