@@ -1928,5 +1928,83 @@
       "カレンダー招待",
       "rfc5545"
     ]
+  },
+  "subtitle-converter-sync": {
+    "name": "字幕形式変換＆タイムシフト同期ツール (SRT/VTT/ASS)",
+    "shortName": "字幕変換・同期",
+    "description": "SRT・WebVTT・ASS・SBV・LRC をローカル相互変換。ミリ秒単位の時間軸シフト、23.976/25/29.97 fps 伸縮、タグ除去、重複修復、インライン編集に対応。",
+    "keywords": [
+      "字幕変換",
+      "srt vtt 変換",
+      "字幕ズレ修正",
+      "タイムシフト",
+      "ass 字幕",
+      "lrc 歌詞"
+    ]
+  },
+  "tournament-bracket-gen": {
+    "name": "トーナメント表＆総当たりリーグ対戦表ジェネレーター",
+    "shortName": "トーナメント表生成",
+    "description": "自動不戦勝（BYE）付きシングルエリミネーション表と総当たり日程・リアルタイム順位表をローカル作成。ランダム抽選・クリック進出・SVG/Markdown 出力対応。",
+    "keywords": [
+      "トーナメント表",
+      "対戦表",
+      "総当たり戦",
+      "リーグ順位表",
+      "大会スケジュール",
+      "組み合わせ抽選"
+    ]
+  },
+  "shamir-secret-sharing": {
+    "name": "Shamir 秘密分散ツール (M-of-N しきい値分割)",
+    "shortName": "Shamir 秘密分散",
+    "description": "GF(256) 有限体と Web Crypto 乱数でシードフレーズや鍵を N 枚に分割。任意の M 枚で復元でき、内蔵 CRC-16 で改ざんや破損を自動検証します。",
+    "keywords": [
+      "shamir",
+      "秘密分散",
+      "しきい値暗号",
+      "シードフレーズ分割",
+      "バックアップ",
+      "オフライン復元"
+    ]
+  },
+  "protobuf-raw-decoder": {
+    "name": "Protobuf 生 Wire Format スキーマレス解析器",
+    "shortName": "Protobuf 生解析",
+    "description": ".proto なしで Hex / Base64 の Protobuf バイナリをローカル解析。Varint・ZigZag・浮動小数・ネスト構造を再帰展開し .proto3 ドラフトと JSON を自動生成。",
+    "keywords": [
+      "protobuf 解析",
+      "wire format",
+      "スキーマレス",
+      "grpc デバッグ",
+      "varint",
+      "proto3 生成"
+    ]
+  },
+  "har-archive-analyzer": {
+    "name": "HAR ネットワークキャプチャ解析＆パフォーマンス監査",
+    "shortName": "HAR 解析ツール",
+    "description": "DevTools の .har ファイルをローカル解析。ウォーターフォール表示、種別・エラー・低速絞り込み、ドメイン集計、パフォーマンス監査、cURL/CSV 出力に対応。",
+    "keywords": [
+      "har 解析",
+      "ウォーターフォール",
+      "ネットワーク分析",
+      "devtools har",
+      "curl 変換",
+      "表示速度監査"
+    ]
+  },
+  "smart-typography-fixer": {
+    "name": "和欧文タイポグラフィ整形＆引用符スマート補正",
+    "shortName": "タイポグラフィ整形",
+    "description": "和欧文・数字間の盤古スペース自動挿入、鉤括弧／カーリークォート統一、約物・全角英数字補正を Markdown コードや URL を保護しながら一括適用。",
+    "keywords": [
+      "タイポグラフィ",
+      "和欧文スペース",
+      "引用符変換",
+      "全角半角",
+      "文章整形",
+      "約物補正"
+    ]
   }
 }

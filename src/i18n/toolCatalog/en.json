@@ -778,5 +778,35 @@
     "name": "iCalendar (.ics) & RRULE Recurrence Builder",
     "shortName": "ICS & RRULE Builder",
     "description": "Create RFC 5545 .ics calendar invites and RRULE recurrence schedules with upcoming occurrence previews, .ics download, Google Calendar links, and parser."
+  },
+  "subtitle-converter-sync": {
+    "name": "Subtitle Converter & Time Shifter (SRT/VTT/ASS)",
+    "shortName": "Subtitle Sync",
+    "description": "Convert subtitles offline between SRT, WebVTT, ASS, SBV, LRC, and plain text with millisecond shifting, FPS scaling, tag stripping, and overlap repair."
+  },
+  "tournament-bracket-gen": {
+    "name": "Tournament Bracket & Round-Robin Schedule Maker",
+    "shortName": "Tournament Bracket",
+    "description": "Generate interactive single-elimination brackets with automatic BYEs and round-robin league schedules with live standings, SVG download, and Markdown export."
+  },
+  "shamir-secret-sharing": {
+    "name": "Shamir Secret Sharing Splitter (M-of-N Threshold)",
+    "shortName": "Shamir Secret Split",
+    "description": "Split secrets, seed phrases, or keys into N offline GF(256) Shamir shares requiring any M shares to reconstruct with Web Crypto CSPRNG and CRC-16 verification."
+  },
+  "protobuf-raw-decoder": {
+    "name": "Protobuf Raw Wire Format Decoder (Schema-Less)",
+    "shortName": "Protobuf Wire Decoder",
+    "description": "Decode raw Hex or Base64 Protocol Buffers wire payloads locally without a .proto file, inspecting varints, ZigZag, floats, nested messages, and inferred proto3."
+  },
+  "har-archive-analyzer": {
+    "name": "HAR HTTP Archive Waterfall Analyzer & Auditor",
+    "shortName": "HAR Analyzer",
+    "description": "Analyze browser DevTools .har network captures locally with interactive waterfall timeline, domain breakdown, performance audits, header/timing viewer, cURL, and CSV export."
+  },
+  "smart-typography-fixer": {
+    "name": "CJK & English Smart Typography & Quote Fixer",
+    "shortName": "Smart Typography",
+    "description": "Polish Chinese, Japanese, and English prose with Pangu CJK-Latin spacing, corner or curly smart quotes, punctuation and fullwidth fixes, and Markdown code/URL protection."
   }
 }

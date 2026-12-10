@@ -1044,6 +1044,31 @@
     "engineId": "video-inspector"
   },
   {
+    "id": "subtitle-converter-sync",
+    "code": "V-11",
+    "name": "Subtitle Converter & Time Shifter (SRT/VTT/ASS)",
+    "shortName": "Subtitle Sync",
+    "description": "Convert subtitles offline between SRT, WebVTT, ASS, SBV, LRC, and plain text with millisecond shifting, FPS scaling, tag stripping, and overlap repair.",
+    "category": "videos",
+    "keywords": [
+      "subtitle converter",
+      "srt to vtt",
+      "vtt to srt",
+      "ass subtitle",
+      "subtitle sync",
+      "time shift",
+      "fps sync",
+      "lrc lyrics"
+    ],
+    "iconName": "message-square-text",
+    "engineId": "subtitle-converter-sync",
+    "relatedIds": [
+      "video-inspector",
+      "video-trimmer",
+      "batch-find-replace"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1284,6 +1309,30 @@
       "row": 3
     },
     "engineId": "gacha-simulator"
+  },
+  {
+    "id": "tournament-bracket-gen",
+    "code": "R-11",
+    "name": "Tournament Bracket & Round-Robin Schedule Maker",
+    "shortName": "Tournament Bracket",
+    "description": "Generate interactive single-elimination brackets with automatic BYEs and round-robin league schedules with live standings, SVG download, and Markdown export.",
+    "category": "random",
+    "keywords": [
+      "tournament bracket",
+      "single elimination",
+      "round robin",
+      "schedule generator",
+      "matchups",
+      "seeding",
+      "league standings"
+    ],
+    "iconName": "trophy",
+    "engineId": "tournament-bracket-gen",
+    "relatedIds": [
+      "team-shuffler",
+      "random-picker",
+      "spin-wheel"
+    ]
   },
   {
     "id": "random-palette",
@@ -2015,6 +2064,30 @@
     ]
   },
   {
+    "id": "shamir-secret-sharing",
+    "code": "B-16",
+    "name": "Shamir Secret Sharing Splitter (M-of-N Threshold)",
+    "shortName": "Shamir Secret Split",
+    "description": "Split secrets, seed phrases, or keys into N offline GF(256) Shamir shares requiring any M shares to reconstruct with Web Crypto CSPRNG and CRC-16 verification.",
+    "category": "crypto",
+    "keywords": [
+      "shamir secret sharing",
+      "ssss",
+      "threshold cryptography",
+      "m of n",
+      "seed phrase split",
+      "gf256",
+      "key recovery"
+    ],
+    "iconName": "key-round",
+    "engineId": "shamir-secret-sharing",
+    "relatedIds": [
+      "aes-text-cipher",
+      "passphrase-diceware",
+      "rsa-ecdsa-keygen"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -2318,6 +2391,30 @@
       "base64",
       "unicode-inspector",
       "base64-file-inspector"
+    ]
+  },
+  {
+    "id": "protobuf-raw-decoder",
+    "code": "C-14",
+    "name": "Protobuf Raw Wire Format Decoder (Schema-Less)",
+    "shortName": "Protobuf Wire Decoder",
+    "description": "Decode raw Hex or Base64 Protocol Buffers wire payloads locally without a .proto file, inspecting varints, ZigZag, floats, nested messages, and inferred proto3.",
+    "category": "encoders",
+    "keywords": [
+      "protobuf decoder",
+      "wire format",
+      "protocol buffers",
+      "grpc payload",
+      "varint",
+      "zigzag",
+      "proto3 infer"
+    ],
+    "iconName": "binary",
+    "engineId": "protobuf-raw-decoder",
+    "relatedIds": [
+      "hex-dump-viewer",
+      "base64-file-inspector",
+      "bitwise-calculator"
     ]
   },
   {
@@ -2672,6 +2769,30 @@
       "sql-formatter-dialect",
       "json-to-sql-insert",
       "json-to-code-types"
+    ]
+  },
+  {
+    "id": "har-archive-analyzer",
+    "code": "D-16",
+    "name": "HAR HTTP Archive Waterfall Analyzer & Auditor",
+    "shortName": "HAR Analyzer",
+    "description": "Analyze browser DevTools .har network captures locally with interactive waterfall timeline, domain breakdown, performance audits, header/timing viewer, cURL, and CSV export.",
+    "category": "data",
+    "keywords": [
+      "har analyzer",
+      "http archive",
+      "network waterfall",
+      "devtools har",
+      "ttfb audit",
+      "har to curl",
+      "web performance"
+    ],
+    "iconName": "gauge",
+    "engineId": "har-archive-analyzer",
+    "relatedIds": [
+      "json-formatter",
+      "curl-to-code",
+      "http-status"
     ]
   },
   {
@@ -3355,6 +3476,30 @@
       "word-frequency-readability",
       "text-line-tools",
       "json-formatter"
+    ]
+  },
+  {
+    "id": "smart-typography-fixer",
+    "code": "F-15",
+    "name": "CJK & English Smart Typography & Quote Fixer",
+    "shortName": "Smart Typography",
+    "description": "Polish Chinese, Japanese, and English prose with Pangu CJK-Latin spacing, corner or curly smart quotes, punctuation and fullwidth fixes, and Markdown code/URL protection.",
+    "category": "text",
+    "keywords": [
+      "pangu spacing",
+      "cjk typography",
+      "smart quotes",
+      "corner brackets",
+      "punctuation fixer",
+      "fullwidth halfwidth",
+      "copy editing"
+    ],
+    "iconName": "sparkles",
+    "engineId": "smart-typography-fixer",
+    "relatedIds": [
+      "case-converter",
+      "text-line-tools",
+      "invisible-char-inspector"
     ]
   },
   {

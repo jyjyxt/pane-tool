@@ -2099,5 +2099,92 @@
       "日历文件",
       "google日历"
     ]
+  },
+  "subtitle-converter-sync": {
+    "name": "字幕格式转换与时间轴校准工坊 (SRT/VTT/ASS)",
+    "shortName": "字幕转换与同步",
+    "description": "纯本地实现 SRT、WebVTT、ASS、SBV、LRC 与纯文稿互转，支持毫秒级时间轴整体偏移、23.976/25/29.97 帧率拉伸、双语行拆分、标签清洗与重叠修复。",
+    "keywords": [
+      "字幕转换",
+      "srt转vtt",
+      "字幕时间轴偏移",
+      "字幕同步",
+      "ass字幕",
+      "lrc歌词",
+      "帧率校准",
+      "双语字幕拆分"
+    ]
+  },
+  "tournament-bracket-gen": {
+    "name": "淘汰赛对阵树与循环赛赛程表生成器",
+    "shortName": "赛事对阵与赛程",
+    "description": "在线生成交互式单淘汰对阵树（自动轮空 BYE 与种子排位）及 Berger 单/双循环赛赛程与实时积分榜，支持随机抽签、点击晋级及 SVG/Markdown 导出。",
+    "keywords": [
+      "淘汰赛",
+      "对阵表",
+      "赛程生成器",
+      "循环赛",
+      "积分榜",
+      "抽签分组",
+      "电子竞技赛程",
+      "比赛树"
+    ]
+  },
+  "shamir-secret-sharing": {
+    "name": "Shamir 密钥分片工具 (M-of-N 门限拆分)",
+    "shortName": "Shamir 密钥分片",
+    "description": "基于 GF(256) 有限域与浏览器 Web Crypto CSPRNG 的本地门限密钥拆分工具，将助记词或主密码拆为 N 份，凑齐任意 M 份即可恢复并自动执行 CRC-16 校验。",
+    "keywords": [
+      "shamir",
+      "密钥分片",
+      "门限加密",
+      "助记词拆分",
+      "秘密共享",
+      "冷备份",
+      "m-of-n",
+      "拉格朗日插值"
+    ]
+  },
+  "protobuf-raw-decoder": {
+    "name": "Protobuf 二进制 Wire Format 无 Schema 解码器",
+    "shortName": "Protobuf 原始解码",
+    "description": "无需 .proto 文件本地解析 Hex / Base64 原始 Protobuf 载荷，递归展开 Varint、ZigZag、浮点数、UTF-8 字符串、Packed 数组与嵌套子消息，并推断 .proto3 草案。",
+    "keywords": [
+      "protobuf解码",
+      "wire format",
+      "无schema解析",
+      "grpc抓包",
+      "varint",
+      "zigzag",
+      "proto3推断"
+    ]
+  },
+  "har-archive-analyzer": {
+    "name": "HAR 网络请求抓包瀑布流分析与审计器",
+    "shortName": "HAR 抓包分析",
+    "description": "本地解析浏览器 DevTools 导出的 .har 网络抓包文件，提供可视化瀑布流、资源类型与错误筛选、域名流量占比、性能压缩审计、请求详情与一键 cURL/CSV 导出。",
+    "keywords": [
+      "har分析",
+      "抓包分析",
+      "网络瀑布流",
+      "devtools",
+      "ttfb审计",
+      "har转curl",
+      "前端性能优化"
+    ]
+  },
+  "smart-typography-fixer": {
+    "name": "中英文排版规范化与智能引号修复器",
+    "shortName": "智能排版修复",
+    "description": "一键为中英文及数字自动补齐盘古之白空格，统一弯引号/直角引号，修复误用半角标点与全角数字字母，自动保护 Markdown 代码块与 URL 链接。",
+    "keywords": [
+      "中英文排版",
+      "盘古之白",
+      "自动加空格",
+      "直角引号",
+      "标点规范化",
+      "文案排版",
+      "全角转半角"
+    ]
   }
 }

@@ -147,6 +147,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/GzipDeflateCodecTool'),
     'GzipDeflateCodecTool',
   ),
+  'har-archive-analyzer': lazyEngine(
+    () => import('./impl/HarArchiveAnalyzerTool'),
+    'HarArchiveAnalyzerTool',
+  ),
   'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
   'hex-dump-viewer': lazyEngine(() => import('./impl/HexDumpViewerTool'), 'HexDumpViewerTool'),
   'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
@@ -271,6 +275,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PasswordStrengthTool',
   ),
   'pomodoro-timer': lazyEngine(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool'),
+  'protobuf-raw-decoder': lazyEngine(
+    () => import('./impl/ProtobufRawDecoderTool'),
+    'ProtobufRawDecoderTool',
+  ),
   'qr-code': lazyEngine(() => import('./impl/QrCodeTool'), 'QrCodeTool'),
   'random-date-coord': lazyEngine(() => import('./impl/RandomDateCoordTool'), 'RandomDateCoordTool'),
   'random-number': lazyEngine(() => import('./impl/RandomNumberTool'), 'RandomNumberTool'),
@@ -286,7 +294,15 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/RsaEcdsaKeygenTool'),
     'RsaEcdsaKeygenTool',
   ),
+  'shamir-secret-sharing': lazyEngine(
+    () => import('./impl/ShamirSecretSharingTool'),
+    'ShamirSecretSharingTool',
+  ),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
+  'smart-typography-fixer': lazyEngine(
+    () => import('./impl/SmartTypographyFixerTool'),
+    'SmartTypographyFixerTool',
+  ),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
   'sql-ddl-to-erd-types': lazyEngine(
     () => import('./impl/SqlDdlToErdTool'),
@@ -304,6 +320,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'string-escape-unescape': lazyEngine(
     () => import('./impl/StringEscapeTool'),
     'StringEscapeTool',
+  ),
+  'subtitle-converter-sync': lazyEngine(
+    () => import('./impl/SubtitleConverterSyncTool'),
+    'SubtitleConverterSyncTool',
   ),
   'sun-moon-golden-hour': lazyEngine(
     () => import('./impl/SunMoonGoldenHourTool'),
@@ -325,6 +345,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'totp-2fa-generator': lazyEngine(
     () => import('./impl/TotpGeneratorTool'),
     'TotpGeneratorTool',
+  ),
+  'tournament-bracket-gen': lazyEngine(
+    () => import('./impl/TournamentBracketTool'),
+    'TournamentBracketTool',
   ),
   'ulid-ksuid-snowflake': lazyEngine(
     () => import('./impl/UlidKsuidSnowflakeTool'),
