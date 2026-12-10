@@ -2265,5 +2265,83 @@
       "双人计时器",
       "桌游棋钟"
     ]
+  },
+  "signature-pad": {
+    "name": "电子手写签名板 (透明 PNG/SVG)",
+    "shortName": "手写签名板",
+    "description": "支持鼠标、触屏与手写笔流畅签字并自带速度笔锋，另提供文字艺术签模式，自动裁切留白导出透明 PNG 与矢量 SVG。",
+    "keywords": [
+      "电子签名",
+      "手写签名",
+      "透明签名",
+      "签章",
+      "png签名",
+      "svg签名"
+    ]
+  },
+  "css-mesh-gradient": {
+    "name": "流体弥散渐变背景生成器 (Mesh Gradient)",
+    "shortName": "弥散渐变",
+    "description": "在画布上拖拽多个光点自由塑形流体弥散渐变，支持叠加胶片噪点与随机配色，复制纯 CSS 并导出高达 2K 的 PNG/SVG 壁纸。",
+    "keywords": [
+      "弥散渐变",
+      "流体渐变",
+      "mesh gradient",
+      "背景生成器",
+      "渐变壁纸",
+      "毛玻璃背景"
+    ]
+  },
+  "ssh-key-inspector": {
+    "name": "SSH 公钥生成与指纹校验器",
+    "shortName": "SSH 公钥校验",
+    "description": "解析 OpenSSH 公钥（Ed25519/RSA/ECDSA）计算 SHA-256、MD5 指纹与 ssh-keygen 字符画，并支持浏览器离线生成密钥对。",
+    "keywords": [
+      "ssh公钥",
+      "ssh指纹",
+      "ed25519",
+      "ssh-keygen",
+      "randomart",
+      "密钥生成"
+    ]
+  },
+  "keycode-event-inspector": {
+    "name": "键盘 Keycode 与按键事件实时探测",
+    "shortName": "Keycode 探测",
+    "description": "按下任意按键或快捷键实时查看 event.key、event.code、keyCode、修饰键与事件流，一键复制 JS/TS 监听代码。",
+    "keywords": [
+      "keycode",
+      "键盘事件",
+      "快捷键检测",
+      "keyboardevent",
+      "键码查询",
+      "前端调试"
+    ]
+  },
+  "fullwidth-halfwidth": {
+    "name": "全角 ↔ 半角标点与字符转换器",
+    "shortName": "全角半角转换",
+    "description": "分维度转换全角与半角数字、字母、符号、全角空格、中文标点及日文片假名（含浊音合并拆分），实时统计转换字数。",
+    "keywords": [
+      "全角转半角",
+      "半角转全角",
+      "中文标点",
+      "全角空格",
+      "片假名半角",
+      "字符规整"
+    ]
+  },
+  "scoreboard-tally-counter": {
+    "name": "多队伍计分板与极简计数器",
+    "shortName": "多队计分板",
+    "description": "支持多队伍实时加减分、1–9 键盘快捷键、目标分进度条、按排名排序、撤销流水、合成提示音与 CSV 导出。",
+    "keywords": [
+      "计分板",
+      "计数器",
+      "桌游计分",
+      "比赛打分",
+      "人数统计",
+      "积分排行"
+    ]
   }
 }

@@ -838,5 +838,35 @@
     "name": "Dual Chess, Go & Board Game Clock",
     "shortName": "Chess & Go Clock",
     "description": "Two-player digital game clock supporting Fischer increment, Simple Delay, Japanese Byo-yomi periods, custom handicap times, keyboard controls, and Web Audio clicks."
+  },
+  "signature-pad": {
+    "name": "Handwritten Signature Pad",
+    "shortName": "Signature Pad",
+    "description": "Draw smooth velocity-sensitive electronic signatures or stylized calligraphy text locally, auto-trim margins, and export transparent PNG or SVG."
+  },
+  "css-mesh-gradient": {
+    "name": "Mesh Gradient Background Studio",
+    "shortName": "Mesh Gradient",
+    "description": "Drag multi-point color orbs on a live canvas to sculpt fluid CSS mesh gradients with optional film grain, copy CSS, and export up to 2K PNG or SVG."
+  },
+  "ssh-key-inspector": {
+    "name": "SSH Key Generator & Fingerprint Inspector",
+    "shortName": "SSH Key Inspector",
+    "description": "Parse OpenSSH public keys (Ed25519, RSA, ECDSA) to inspect SHA-256/MD5 fingerprints and ssh-keygen randomart, or generate fresh local SSH keypairs."
+  },
+  "keycode-event-inspector": {
+    "name": "JavaScript Keycode & Event Inspector",
+    "shortName": "Keycode Inspector",
+    "description": "Press any key or shortcut combo to inspect real-time KeyboardEvent properties (key, code, keyCode, location, modifiers) and copy JS/TS listener snippets."
+  },
+  "fullwidth-halfwidth": {
+    "name": "Full-Width ↔ Half-Width Converter",
+    "shortName": "Full ↔ Half Width",
+    "description": "Convert full-width and half-width digits, Latin letters, ASCII symbols, ideographic spaces, CJK punctuation, and Japanese Katakana (with dakuten merging) locally."
+  },
+  "scoreboard-tally-counter": {
+    "name": "Multi-Team Scoreboard & Tally Counter",
+    "shortName": "Scoreboard & Tally",
+    "description": "Live multi-team scoreboard and tally counter with +1/+2/+5/-1 buttons, 1–9 keyboard shortcuts, winning target bar, undo history, Web Audio chimes, and CSV export."
   }
 }

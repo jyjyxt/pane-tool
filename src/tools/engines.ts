@@ -116,6 +116,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CssGridGeneratorTool'),
     'CssGridGeneratorTool',
   ),
+  'css-mesh-gradient': lazyEngine(
+    () => import('./impl/CssMeshGradientTool'),
+    'CssMeshGradientTool',
+  ),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
@@ -146,6 +150,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'FormulaCalculatorTool',
   ),
   'fullscreen-clock': lazyEngine(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool'),
+  'fullwidth-halfwidth': lazyEngine(
+    () => import('./impl/FullwidthHalfwidthTool'),
+    'FullwidthHalfwidthTool',
+  ),
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
   'gitignore-generator': lazyEngine(
     () => import('./impl/GitignoreGeneratorTool'),
@@ -238,6 +246,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'jsonl-ndjson-viewer': lazyEngine(() => import('./impl/JsonlViewerTool'), 'JsonlViewerTool'),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
   'jwt-signer-builder': lazyEngine(() => import('./impl/JwtSignerTool'), 'JwtSignerTool'),
+  'keycode-event-inspector': lazyEngine(
+    () => import('./impl/KeycodeEventInspectorTool'),
+    'KeycodeEventInspectorTool',
+  ),
   'list-set-operations': lazyEngine(
     () => import('./impl/ListSetOperationsTool'),
     'ListSetOperationsTool',
@@ -306,6 +318,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/RsaEcdsaKeygenTool'),
     'RsaEcdsaKeygenTool',
   ),
+  'scoreboard-tally-counter': lazyEngine(
+    () => import('./impl/ScoreboardTallyTool'),
+    'ScoreboardTallyTool',
+  ),
   'secret-santa-matcher': lazyEngine(
     () => import('./impl/SecretSantaMatcherTool'),
     'SecretSantaMatcherTool',
@@ -314,6 +330,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ShamirSecretSharingTool'),
     'ShamirSecretSharingTool',
   ),
+  'signature-pad': lazyEngine(() => import('./impl/SignaturePadTool'), 'SignaturePadTool'),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'smart-typography-fixer': lazyEngine(
     () => import('./impl/SmartTypographyFixerTool'),
@@ -331,6 +348,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'ssh-config-generator': lazyEngine(
     () => import('./impl/SshConfigGeneratorTool'),
     'SshConfigGeneratorTool',
+  ),
+  'ssh-key-inspector': lazyEngine(
+    () => import('./impl/SshKeyInspectorTool'),
+    'SshKeyInspectorTool',
   ),
   stopwatch: lazyEngine(() => import('./impl/StopwatchTool'), 'StopwatchTool'),
   'string-escape-unescape': lazyEngine(

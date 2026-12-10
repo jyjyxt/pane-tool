@@ -666,6 +666,30 @@
     "engineId": "image-colorblind"
   },
   {
+    "id": "signature-pad",
+    "code": "A-34",
+    "name": "Handwritten Signature Pad",
+    "shortName": "Signature Pad",
+    "description": "Draw smooth velocity-sensitive electronic signatures or stylized calligraphy text locally, auto-trim margins, and export transparent PNG or SVG.",
+    "category": "images",
+    "keywords": [
+      "signature",
+      "handwritten",
+      "esign",
+      "draw signature",
+      "transparent png",
+      "svg signature",
+      "autograph"
+    ],
+    "iconName": "pen-tool",
+    "engineId": "signature-pad",
+    "relatedIds": [
+      "image-annotator",
+      "image-watermark",
+      "image-chroma"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1169,6 +1193,29 @@
     ]
   },
   {
+    "id": "scoreboard-tally-counter",
+    "code": "R-13",
+    "name": "Multi-Team Scoreboard & Tally Counter",
+    "shortName": "Scoreboard & Tally",
+    "description": "Live multi-team scoreboard and tally counter with +1/+2/+5/-1 buttons, 1–9 keyboard shortcuts, winning target bar, undo history, Web Audio chimes, and CSV export.",
+    "category": "random",
+    "keywords": [
+      "scoreboard",
+      "tally counter",
+      "score keeper",
+      "click counter",
+      "game score",
+      "leaderboard"
+    ],
+    "iconName": "trophy",
+    "engineId": "scoreboard-tally-counter",
+    "relatedIds": [
+      "tournament-bracket-gen",
+      "team-shuffler",
+      "dice-roller"
+    ]
+  },
+  {
     "id": "random-palette",
     "code": "H-01",
     "name": "Random Color & Palette Generator",
@@ -1546,6 +1593,29 @@
     ]
   },
   {
+    "id": "css-mesh-gradient",
+    "code": "H-18",
+    "name": "Mesh Gradient Background Studio",
+    "shortName": "Mesh Gradient",
+    "description": "Drag multi-point color orbs on a live canvas to sculpt fluid CSS mesh gradients with optional film grain, copy CSS, and export up to 2K PNG or SVG.",
+    "category": "generators",
+    "keywords": [
+      "mesh gradient",
+      "aura gradient",
+      "css background",
+      "fluid gradient",
+      "wallpaper generator",
+      "grain gradient"
+    ],
+    "iconName": "palette",
+    "engineId": "css-mesh-gradient",
+    "relatedIds": [
+      "css-gradient-generator",
+      "svg-pattern-background",
+      "random-palette"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -1899,6 +1969,30 @@
       "aes-text-cipher",
       "passphrase-diceware",
       "rsa-ecdsa-keygen"
+    ]
+  },
+  {
+    "id": "ssh-key-inspector",
+    "code": "B-17",
+    "name": "SSH Key Generator & Fingerprint Inspector",
+    "shortName": "SSH Key Inspector",
+    "description": "Parse OpenSSH public keys (Ed25519, RSA, ECDSA) to inspect SHA-256/MD5 fingerprints and ssh-keygen randomart, or generate fresh local SSH keypairs.",
+    "category": "crypto",
+    "keywords": [
+      "ssh key",
+      "ssh-keygen",
+      "ed25519",
+      "ssh-rsa",
+      "fingerprint",
+      "randomart",
+      "authorized_keys"
+    ],
+    "iconName": "key-round",
+    "engineId": "ssh-key-inspector",
+    "relatedIds": [
+      "rsa-ecdsa-keygen",
+      "ssh-config-generator",
+      "x509-pem-cert-decoder"
     ]
   },
   {
@@ -2971,6 +3065,30 @@
     ]
   },
   {
+    "id": "keycode-event-inspector",
+    "code": "E-17",
+    "name": "JavaScript Keycode & Event Inspector",
+    "shortName": "Keycode Inspector",
+    "description": "Press any key or shortcut combo to inspect real-time KeyboardEvent properties (key, code, keyCode, location, modifiers) and copy JS/TS listener snippets.",
+    "category": "web",
+    "keywords": [
+      "keycode",
+      "keyboardevent",
+      "event.code",
+      "event.key",
+      "shortcut tester",
+      "keydown",
+      "keyup"
+    ],
+    "iconName": "terminal",
+    "engineId": "keycode-event-inspector",
+    "relatedIds": [
+      "user-agent-parser",
+      "http-status",
+      "regex-tester"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -3309,6 +3427,30 @@
       "case-converter",
       "text-line-tools",
       "invisible-char-inspector"
+    ]
+  },
+  {
+    "id": "fullwidth-halfwidth",
+    "code": "F-16",
+    "name": "Full-Width ↔ Half-Width Converter",
+    "shortName": "Full ↔ Half Width",
+    "description": "Convert full-width and half-width digits, Latin letters, ASCII symbols, ideographic spaces, CJK punctuation, and Japanese Katakana (with dakuten merging) locally.",
+    "category": "text",
+    "keywords": [
+      "fullwidth",
+      "halfwidth",
+      "zenkaku",
+      "hankaku",
+      "katakana",
+      "cjk punctuation",
+      "width converter"
+    ],
+    "iconName": "arrow-left-right",
+    "engineId": "fullwidth-halfwidth",
+    "relatedIds": [
+      "smart-typography-fixer",
+      "invisible-char-inspector",
+      "case-converter"
     ]
   },
   {

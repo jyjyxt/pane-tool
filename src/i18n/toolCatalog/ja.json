@@ -2079,5 +2079,74 @@
       "フィッシャー加算",
       "ボードゲームタイマー"
     ]
+  },
+  "signature-pad": {
+    "name": "手書き電子サイン作成（透過 PNG / SVG）",
+    "shortName": "電子サイン",
+    "description": "マウス・タッチ・スタイラスで滑らかな電子サインを作成。テキスト署名や余白自動トリミング付き透過 PNG・SVG 保存に対応。",
+    "keywords": [
+      "電子サイン",
+      "手書き署名",
+      "透過png",
+      "svg署名",
+      "サイン作成"
+    ]
+  },
+  "css-mesh-gradient": {
+    "name": "メッシュグラデーション背景メーカー",
+    "shortName": "メッシュグラデ",
+    "description": "複数のカラーオーブをドラッグして有機的な流体メッシュグラデーションを生成。CSS コピーおよび最大 2K PNG / SVG 出力に対応。",
+    "keywords": [
+      "メッシュグラデーション",
+      "オーロラ背景",
+      "css背景",
+      "グラデーション生成"
+    ]
+  },
+  "ssh-key-inspector": {
+    "name": "SSH 公開鍵生成＆フィンガープリント解析",
+    "shortName": "SSH 鍵解析",
+    "description": "OpenSSH 公開鍵（Ed25519/RSA/ECDSA）の SHA-256・MD5 指紋や Randomart を即座に解析し、ローカルで新規 SSH 鍵ペアも生成可能。",
+    "keywords": [
+      "ssh鍵",
+      "フィンガープリント",
+      "ssh-keygen",
+      "ed25519",
+      "randomart"
+    ]
+  },
+  "keycode-event-inspector": {
+    "name": "JavaScript キーコード＆イベント解析",
+    "shortName": "キーコード解析",
+    "description": "キーを押すだけで event.key・event.code・keyCode・修飾キー・履歴ログをリアルタイム確認し、JS/TS リスナーコードを生成。",
+    "keywords": [
+      "キーコード",
+      "keyboardevent",
+      "ショートカット確認",
+      "イベント解析"
+    ]
+  },
+  "fullwidth-halfwidth": {
+    "name": "全角 ↔ 半角 文字・カナ変換器",
+    "shortName": "全角・半角変換",
+    "description": "英数字・記号・スペース・句読点・カタカナ（濁点・半濁点の結合分解対応）をカテゴリ別に全角／半角へ一括変換。",
+    "keywords": [
+      "全角半角変換",
+      "半角カナ",
+      "全角スペース",
+      "テキスト正規化"
+    ]
+  },
+  "scoreboard-tally-counter": {
+    "name": "マルチチーム得点板＆カウンター",
+    "shortName": "得点板・計数",
+    "description": "複数チームのリアルタイム得点管理、1〜9 キー操作、目標スコア進捗、順位ソート、履歴取消、効果音、CSV 出力に対応。",
+    "keywords": [
+      "得点板",
+      "スコアボード",
+      "カウンター",
+      "ボードゲーム",
+      "集計"
+    ]
   }
 }
