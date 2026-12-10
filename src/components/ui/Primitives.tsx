@@ -28,7 +28,7 @@ export function ToolPanel({
   children: ReactNode
   className?: string
   dark?: boolean
-  headingLevel?: 'h2' | 'h3'
+  headingLevel?: 'h1' | 'h2' | 'h3'
 }) {
   const Heading = headingLevel
 

@@ -9,25 +9,25 @@ import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 
 async function buildLlmsFullTxt(): Promise<string> {
-  const [overview, groups, lastmod] = await Promise.all([
-    sqliteCatalogRepository.getOverview(),
+  const [groups, lastmod] = await Promise.all([
     sqliteCatalogRepository.listAllIndexableToolsWithGuides(),
     sqliteCatalogRepository.getCatalogLastModified(),
   ])
 
   const groupMap = new Map(groups.map((g) => [g.categoryId, g.tools]))
+  const indexableTotal = groups.reduce((sum, g) => sum + g.tools.length, 0)
 
   const lines: string[] = [
     `# ${SITE_NAME} — Full Tool Reference`,
     '',
-    `> ${buildHomeDescription(overview.totalTools)}`,
+    `> ${buildHomeDescription(indexableTotal)}`,
     '',
     `- **Canonical URL**: ${SITE_URL}/`,
     `- **Concise Index**: ${SITE_URL}/llms.txt`,
     `- **Sitemap Index**: ${SITE_URL}/sitemap.xml`,
     `- **Privacy Policy**: ${SITE_URL}/privacy`,
     `- **Catalog Updated**: ${lastmod}`,
-    `- **Total Tools**: ${overview.totalTools} across ${TOOL_CATEGORIES.length} categories`,
+    `- **Total Tools**: ${indexableTotal} across ${TOOL_CATEGORIES.length} categories`,
     '- **Execution Model**: 100% client-side in-browser (Web APIs, Canvas, WebCodecs/Mediabunny, FFmpeg.wasm, Web Crypto, Tesseract WASM). Zero server uploads, zero accounts, zero watermarks.',
     '',
   ]

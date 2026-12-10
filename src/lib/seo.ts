@@ -37,7 +37,14 @@ export function escapeXml(value: string): string {
 const FALLBACK_TOTAL_TOOLS = 168
 
 export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
-  return `Free local-first online toolbox for image and video conversion, dice & wheel pickers, timers, mock data, JSON, Base64, and ${totalTools} browser tools. 100% private with zero uploads.`
+  return `Free local-first online toolbox for image & video conversion, dice, timers, mock data, JSON, Base64, and ${totalTools} browser tools. Zero uploads.`
+}
+
+export function buildHomePaginatedDescription(
+  page: number,
+  totalTools = FALLBACK_TOTAL_TOOLS,
+): string {
+  return `Browse page ${page} of ${totalTools} free local-first PaneTool utilities for images, videos, timers, data, crypto, and web dev. 100% private in your browser.`
 }
 
 export const DEFAULT_SEO: PageSeoMeta = {
@@ -65,7 +72,7 @@ export const SETTINGS_SEO: PageSeoMeta = {
 export const PRIVACY_SEO: PageSeoMeta = {
   title: `Privacy Policy | ${SITE_NAME}`,
   description:
-    'Read the PaneTool Privacy Policy. All image, video, text, and developer tools run 100% locally in your browser with zero file uploads, no accounts, and transparent analytics disclosures.',
+    'Read the PaneTool Privacy Policy. All browser tools run 100% locally with zero file uploads, no accounts, and transparent analytics disclosures.',
   canonicalPath: '/privacy',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -118,12 +125,12 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
   random: {
     title: `Random & Chance Tools — Dice, Wheel, Coin & RNG | ${SITE_NAME}`,
     description:
-      'Roll polyhedral dice, flip coins, spin decision wheels, draw raffle names, split teams, deal playing cards, pick lottery numbers, and simulate gacha odds locally.',
+      'Roll dice, flip coins, spin decision wheels, draw raffle names, split teams, deal cards, pick lottery numbers, and simulate gacha odds locally.',
   },
   generators: {
-    title: `Design & Data Generators — Palettes, QR & Mock Data | ${SITE_NAME}`,
+    title: `Design & Data Generators — Color, QR & Mock | ${SITE_NAME}`,
     description:
-      'Generate harmonious color palettes, convert colors with WCAG contrast, create SVG QR codes, build JSON/CSV/SQL mock data, random words, emoji, dates, and coordinates.',
+      'Generate color palettes, check WCAG contrast, build SVG QR codes, JSON/CSV/SQL mock data, CSS layouts, random words, emoji, dates, and coordinates.',
   },
   crypto: {
     title: `Crypto & Security Tools — Hash, UUID & JWT | ${SITE_NAME}`,
@@ -131,7 +138,7 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
       'Generate MD5/SHA hashes, UUID v4/v7, NanoID, secure passwords, HMAC signatures, and decode JWT tokens locally in your browser with zero uploads.',
   },
   encoders: {
-    title: `Encoders & Radix Tools — Base64, URL & Number Base | ${SITE_NAME}`,
+    title: `Encoders & Radix — Base64, URL & Number Base | ${SITE_NAME}`,
     description:
       'Encode or decode UTF-8 Base64 & Base64URL, parse URLs and query parameters, and convert arbitrary BigInt numbers across binary, hex, and radix 2–36.',
   },
@@ -153,7 +160,7 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
   time: {
     title: `Online Timers, Fullscreen Clock & Time Tools | ${SITE_NAME}`,
     description:
-      'Free online countdown timer, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarm clock, HIIT interval timer, date & duration calculators, and Unix timestamps.',
+      'Free online countdown timer, flip clock, Pomodoro, stopwatch, world clock, alarm, HIIT timer, date & duration calculators, and Unix timestamps.',
   },
 }
 
@@ -242,41 +249,109 @@ export function buildHomeJsonLd(totalTools = FALLBACK_TOTAL_TOOLS): Record<strin
   }
 }
 
+export function buildHomePaginatedJsonLd(
+  tools: readonly ToolSummary[],
+  totalTools: number,
+  page: number,
+  pageSize: number,
+): Record<string, unknown> {
+  const pageUrl = buildCanonicalUrl(`/?page=${page}`)
+  const startPosition = (page - 1) * pageSize + 1
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${pageUrl}#webpage`,
+        name: `All Tools (Page ${page}) — ${SITE_NAME}`,
+        description: buildHomePaginatedDescription(page, totalTools),
+        url: pageUrl,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        mainEntity: {
+          '@type': 'ItemList',
+          name: `${SITE_NAME} Tool Directory — Page ${page}`,
+          numberOfItems: tools.length,
+          itemListElement: tools.map((tool, index) => ({
+            '@type': 'ListItem',
+            position: startPosition + index,
+            name: tool.name,
+            description: tool.description,
+            url: buildCanonicalUrl(`/tools/${tool.seo?.canonicalId ?? tool.id}`),
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: `Page ${page}`,
+            item: pageUrl,
+          },
+        ],
+      },
+    ],
+  }
+}
+
 export function buildCategoryJsonLd(
   category: ToolCategory,
   tools: readonly ToolSummary[],
+  page = 1,
+  pageSize = 48,
 ): Record<string, unknown> {
+  const isPaginated = page > 1
   const categoryUrl = buildCanonicalUrl(`/${category.id}`)
+  const pageUrl = isPaginated
+    ? buildCanonicalUrl(`/${category.id}?page=${page}`)
+    : categoryUrl
   const seo = CATEGORY_SEO[category.id]
+  const startPosition = (page - 1) * pageSize + 1
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'CollectionPage',
-        '@id': `${categoryUrl}#webpage`,
-        name: seo.title,
-        description: seo.description,
-        url: categoryUrl,
+        '@id': `${pageUrl}#webpage`,
+        name: isPaginated ? `${seo.title} — Page ${page}` : seo.title,
+        description: isPaginated
+          ? `Page ${page} of ${category.name} tools on ${SITE_NAME}. ${seo.description}`
+          : seo.description,
+        url: pageUrl,
+        inLanguage: 'en',
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
         },
         mainEntity: {
           '@type': 'ItemList',
-          name: `${category.name} — ${SITE_NAME}`,
+          name: isPaginated
+            ? `${category.name} (Page ${page}) — ${SITE_NAME}`
+            : `${category.name} — ${SITE_NAME}`,
           numberOfItems: tools.length,
           itemListElement: tools.map((tool, index) => ({
             '@type': 'ListItem',
-            position: index + 1,
+            position: startPosition + index,
             name: tool.name,
             description: tool.description,
-            url: buildCanonicalUrl(`/tools/${tool.id}`),
+            url: buildCanonicalUrl(`/tools/${tool.seo?.canonicalId ?? tool.id}`),
           })),
         },
       },
       {
         '@type': 'BreadcrumbList',
-        '@id': `${categoryUrl}#breadcrumb`,
+        '@id': `${pageUrl}#breadcrumb`,
         itemListElement: [
           {
             '@type': 'ListItem',
@@ -290,6 +365,16 @@ export function buildCategoryJsonLd(
             name: category.name,
             item: categoryUrl,
           },
+          ...(isPaginated
+            ? [
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: `Page ${page}`,
+                  item: pageUrl,
+                },
+              ]
+            : []),
         ],
       },
     ],
@@ -301,7 +386,8 @@ export function buildToolJsonLd(
   category: ToolCategory,
   guide?: ToolGuide,
 ): Record<string, unknown> {
-  const toolUrl = buildCanonicalUrl(`/tools/${tool.id}`)
+  const canonicalId = tool.seo?.canonicalId ?? tool.id
+  const toolUrl = buildCanonicalUrl(`/tools/${canonicalId}`)
   const categoryUrl = buildCanonicalUrl(`/${category.id}`)
   const featureList = guide?.specs.map((spec) => `${spec.label}: ${spec.value}`)
 
@@ -310,14 +396,20 @@ export function buildToolJsonLd(
       '@type': 'WebApplication',
       '@id': `${toolUrl}#app`,
       name: tool.name,
-      alternateName: tool.shortName,
+      ...(tool.shortName && tool.shortName !== tool.name
+        ? { alternateName: tool.shortName }
+        : {}),
       url: toolUrl,
+      image: DEFAULT_OG_IMAGE,
       description: buildToolDescription(tool),
       applicationCategory: CATEGORY_SCHEMA_APP_TYPE[tool.category],
       operatingSystem: 'Any (Web Browser)',
       browserRequirements: 'Requires a modern web browser with JavaScript enabled',
       inLanguage: 'en',
       isAccessibleForFree: true,
+      isPartOf: {
+        '@id': `${SITE_URL}/#website`,
+      },
       ...(tool.keywords?.length ? { keywords: tool.keywords.join(', ') } : {}),
       ...(featureList ? { featureList } : {}),
       offers: {
@@ -364,16 +456,35 @@ export function buildToolJsonLd(
   }
 }
 
+export function getNotFoundMeta(
+  title = `Page Not Found | ${SITE_NAME}`,
+  description = `The requested page could not be found on ${SITE_NAME}. Browse all local-first image, video, data, and developer tools.`,
+): PageSeoMeta {
+  return {
+    title,
+    description,
+    robots: 'noindex, nofollow',
+  }
+}
+
 export function getHomeMeta(
   totalTools = FALLBACK_TOTAL_TOOLS,
   page = 1,
+  tools: readonly ToolSummary[] = [],
+  pageSize = 24,
 ): PageSeoMeta {
   const isPaginated = page > 1
   return {
-    title: isPaginated ? `${DEFAULT_SEO.title} — Page ${page}` : DEFAULT_SEO.title,
-    description: buildHomeDescription(totalTools),
+    title: isPaginated
+      ? `All Tools (Page ${page}) — Local Browser Utilities | ${SITE_NAME}`
+      : DEFAULT_SEO.title,
+    description: isPaginated
+      ? buildHomePaginatedDescription(page, totalTools)
+      : buildHomeDescription(totalTools),
     canonicalPath: isPaginated ? `/?page=${page}` : '/',
-    jsonLd: buildHomeJsonLd(totalTools),
+    jsonLd: isPaginated
+      ? buildHomePaginatedJsonLd(tools, totalTools, page, pageSize)
+      : buildHomeJsonLd(totalTools),
   }
 }
 
@@ -382,22 +493,29 @@ export function getCategoryMeta(
   categoryId: string,
   tools: readonly ToolSummary[] = [],
   page = 1,
+  pageSize = 48,
 ): PageSeoMeta {
   if (!category) {
-    return {
-      title: `Category Not Found | ${SITE_NAME}`,
-      description: `No tool category registered under /${categoryId}. Browse all local-first image, video, data, and developer tools in ${SITE_NAME}.`,
-      robots: 'noindex, nofollow',
-    }
+    return getNotFoundMeta(
+      `Category Not Found | ${SITE_NAME}`,
+      `No tool category registered under /${categoryId}. Browse all local-first image, video, data, and developer tools in ${SITE_NAME}.`,
+    )
   }
 
   const base = CATEGORY_SEO[category.id]
   const isPaginated = page > 1
+  const paginatedDesc = `Page ${page} of ${category.name} tools on ${SITE_NAME}. ${base.description}`
   return {
-    title: isPaginated ? `${base.title} — Page ${page}` : base.title,
-    description: base.description,
+    title: isPaginated
+      ? `${category.name} (Page ${page}) | ${SITE_NAME}`
+      : base.title,
+    description: isPaginated
+      ? paginatedDesc.length <= 155
+        ? paginatedDesc
+        : `${paginatedDesc.slice(0, 152).replace(/\s+\S*$/, '')}…`
+      : base.description,
     canonicalPath: isPaginated ? `/${category.id}?page=${page}` : `/${category.id}`,
-    jsonLd: buildCategoryJsonLd(category, tools),
+    jsonLd: buildCategoryJsonLd(category, tools, page, pageSize),
   }
 }
 

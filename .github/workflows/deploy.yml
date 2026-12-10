@@ -41,6 +41,9 @@ jobs:
       - name: Build Node SSR bundle and catalog SQLite DB
         run: pnpm build
 
+      - name: Run automated SEO & GEO verification
+        run: pnpm check:seo
+
       - name: Pack release archive
         run: |
           tar -czf /tmp/panetool-release.tar.gz \

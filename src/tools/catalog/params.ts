@@ -1,10 +1,25 @@
 import { findCategory } from '#/tools/categories'
 import type { ToolCategoryId } from '#/tools/types'
 
+const MAX_PAGE_PARAM = 10_000
+const POSITIVE_INT_RE = /^[1-9]\d*$/
+
 export function parsePageParam(raw: unknown): number | undefined {
-  const num = Number(raw)
-  if (!Number.isFinite(num) || num <= 1) return undefined
-  return Math.floor(num)
+  let num: number
+  if (typeof raw === 'number') {
+    if (!Number.isInteger(raw)) return undefined
+    num = raw
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (!POSITIVE_INT_RE.test(trimmed)) return undefined
+    num = Number(trimmed)
+  } else {
+    return undefined
+  }
+  if (!Number.isSafeInteger(num) || num < 2 || num > MAX_PAGE_PARAM) {
+    return undefined
+  }
+  return num
 }
 
 export function parseCategory(raw: string | null | undefined): ToolCategoryId | 'all' {

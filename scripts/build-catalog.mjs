@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
@@ -191,6 +192,28 @@ function buildFallbackGuide(spec, translations) {
   }
 }
 
+function resolveCatalogLastMod() {
+  try {
+    const out = execFileSync(
+      'git',
+      [
+        'log',
+        '-1',
+        '--format=%cs',
+        '--',
+        'src/tools/catalog/specs.json',
+        'src/tools/guides',
+        'src/tools/categories.ts',
+      ],
+      { cwd: ROOT_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim()
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out
+  } catch {
+    // Fall back to build date when git metadata is unavailable
+  }
+  return new Date().toISOString().slice(0, 10)
+}
+
 function buildSearchBlob(spec, translations) {
   const parts = [
     spec.id,
@@ -374,7 +397,10 @@ export async function buildCatalogDatabase(options = {}) {
       displayTranslations['zh-CN'] = pickDisplayCopy(zhCopy)
       displayTranslations.ja = pickDisplayCopy(jaCopy)
 
-      const indexable = spec.seo?.indexable === false ? 0 : 1
+      const hasForeignCanonical =
+        Boolean(spec.seo?.canonicalId) && spec.seo.canonicalId !== spec.id
+      const indexable =
+        spec.seo?.indexable === false || hasForeignCanonical ? 0 : 1
       const featured = spec.featured ? 1 : 0
       const searchBlob = buildSearchBlob(spec, translations)
 
@@ -444,8 +470,10 @@ export async function buildCatalogDatabase(options = {}) {
       featuredTools,
     }
 
+    const catalogLastMod = resolveCatalogLastMod()
     insertMeta.run('schema_version', '1')
     insertMeta.run('built_at', new Date().toISOString())
+    insertMeta.run('catalog_lastmod', catalogLastMod)
     insertMeta.run('total_tools', String(specs.length))
     insertMeta.run('overview_json', JSON.stringify(overview))
 

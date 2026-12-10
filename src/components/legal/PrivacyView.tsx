@@ -138,7 +138,7 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       items: [
         {
           key: 'panetool:theme:v1',
-          purpose: 'Selected visual style (Ukiyo-e Press, Doujin Catalog, or ANSI BBS).',
+          purpose: 'Selected visual style (Nudge, E-Ink, Ukiyo-e Press, Doujin Catalog, or ANSI BBS).',
         },
         {
           key: 'panetool:color-mode:v1',
@@ -191,10 +191,10 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       policyLinkLabel: 'Policy',
       items: [
         {
-          name: 'Cloudflare Workers',
-          role: 'Hosting & Edge Delivery',
+          name: 'Cloudflare CDN & Origin Server',
+          role: 'Edge Proxy & Hosting',
           detail:
-            'Serves the PaneTool web application globally and handles network routing, TLS termination, and standard security/abuse protection.',
+            'Serves the PaneTool web application globally and handles network routing, TLS termination, static caching, and standard security/abuse protection.',
           url: 'https://www.cloudflare.com/privacypolicy/',
         },
         {
@@ -304,7 +304,7 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       items: [
         {
           key: 'panetool:theme:v1',
-          purpose: '记住您选择的视觉风格（浮世版画 / 同人目录 / 夜猫终端）。',
+          purpose: '记住您选择的视觉风格（Nudge / E-Ink 墨水屏 / 浮世版画 / 同人目录 / 夜猫终端）。',
         },
         {
           key: 'panetool:color-mode:v1',
@@ -357,10 +357,10 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       policyLinkLabel: '查看政策',
       items: [
         {
-          name: 'Cloudflare Workers',
-          role: '托管与全球边缘分发',
+          name: 'Cloudflare CDN 与托管服务器',
+          role: '全球边缘代理与托管分发',
           detail:
-            '负责托管与分发 PaneTool 网页内容，并处理网络路由、TLS 加密传输与基础安全防护。',
+            '负责托管与分发 PaneTool 网页内容，并处理网络路由、TLS 加密传输、静态缓存与基础安全防护。',
           url: 'https://www.cloudflare.com/privacypolicy/',
         },
         {
@@ -470,7 +470,7 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       items: [
         {
           key: 'panetool:theme:v1',
-          purpose: '選択した視覚スタイル（浮世版画・同人カタログ・ANSI BBS）。',
+          purpose: '選択した視覚スタイル（Nudge・E-Ink・浮世版画・同人カタログ・ANSI BBS）。',
         },
         {
           key: 'panetool:color-mode:v1',
@@ -523,10 +523,10 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       policyLinkLabel: 'ポリシー',
       items: [
         {
-          name: 'Cloudflare Workers',
-          role: 'ホスティング・エッジ配信',
+          name: 'Cloudflare CDN・ホスティングサーバー',
+          role: 'エッジプロキシ・ホスティング配信',
           detail:
-            'PaneTool 本体の配信、ルーティング、TLS 暗号化、および不正アクセス対策を担います。',
+            'PaneTool 本体の配信、ルーティング、TLS 暗号化、静的キャッシュおよび不正アクセス対策を担います。',
           url: 'https://www.cloudflare.com/privacypolicy/',
         },
         {

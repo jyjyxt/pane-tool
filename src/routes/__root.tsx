@@ -1,15 +1,16 @@
-import { HeadContent, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
+import { HeadContent, Link, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { AnalyticsTracker } from '#/components/AnalyticsTracker'
 import { AppShell } from '#/components/shells/AppShell'
-import { I18nProvider } from '#/i18n/I18nProvider'
+import { ToolPanel } from '#/components/ui/Primitives'
+import { I18nProvider, useI18n } from '#/i18n/I18nProvider'
 import {
   GTM_INIT_SCRIPT,
   GTM_NOSCRIPT_SRC,
 } from '#/lib/analytics'
-import { DEFAULT_SEO, SITE_NAME, buildPageHeadMeta } from '#/lib/seo'
+import { DEFAULT_SEO, SITE_NAME, SITE_URL, buildPageHeadMeta } from '#/lib/seo'
 import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
@@ -41,16 +42,6 @@ export const Route = createRootRoute({
         property: 'og:site_name',
         content: SITE_NAME,
       },
-      {
-        name: 'theme-color',
-        media: '(prefers-color-scheme: light)',
-        content: '#F4F4F1',
-      },
-      {
-        name: 'theme-color',
-        media: '(prefers-color-scheme: dark)',
-        content: '#0B0B0C',
-      },
     ],
     links: [
       {
@@ -70,13 +61,45 @@ export const Route = createRootRoute({
         href: '/apple-touch-icon.png',
       },
       {
+        rel: 'alternate',
+        type: 'text/plain',
+        href: `${SITE_URL}/llms.txt`,
+        title: `${SITE_NAME} LLM Index`,
+      },
+      {
         rel: 'stylesheet',
         href: appCss,
       },
     ],
   }),
+  notFoundComponent: RootNotFound,
   shellComponent: RootDocument,
 })
+
+function RootNotFound() {
+  const { messages } = useI18n()
+
+  return (
+    <ToolPanel
+      eyebrow={messages.workspace.notFoundEyebrow}
+      title="Page Not Found"
+      headingLevel="h1"
+    >
+      <p className="text-sm text-[var(--pt-ink-soft)]">
+        The requested page could not be found on {SITE_NAME}. Browse the full catalog of
+        local-first browser tools below.
+      </p>
+      <div className="mt-4">
+        <Link
+          to="/"
+          className="pt-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs"
+        >
+          {messages.common.backToCatalog}
+        </Link>
+      </div>
+    </ToolPanel>
+  )
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const rootMatch = useMatch({ from: '__root__', shouldThrow: false })
@@ -85,6 +108,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="nudge" data-color-mode="light" suppressHydrationWarning>
       <head>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F4F1" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0B0C" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: GTM_INIT_SCRIPT }} />

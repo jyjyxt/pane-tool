@@ -15,6 +15,24 @@ const config = defineConfig({
       'heic-to',
     ],
   },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                {
+                  name: 'lucide-icons',
+                  test: /node_modules\/lucide-react\//,
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   plugins: [
     devtools(),
     tailwindcss(),

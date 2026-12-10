@@ -259,12 +259,13 @@ export function CatalogView({
                     <ChevronRight className="h-4 w-4" />
                   </ToolButton>
 
-                  <Link to="/settings">
-                    <ToolButton variant="secondary" className="px-5 py-2.5">
-                      <Settings className="h-3.5 w-3.5" />
-                      <span>{messages.catalog.appearanceSettings}</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </ToolButton>
+                  <Link
+                    to="/settings"
+                    className="pt-btn-secondary inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-5 py-2.5 text-xs"
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                    <span>{messages.catalog.appearanceSettings}</span>
+                    <ChevronRight className="h-4 w-4" />
                   </Link>
 
                   <ToolButton
@@ -463,6 +464,9 @@ export function CatalogView({
                 : selectedCategory === 'favorites'
                   ? messages.catalog.bookmarkedTools
                   : getCategoryCopy(selectedCategory).name}
+              {!showHero && pageData.page > 1
+                ? ` · ${messages.catalog.pageIndicator(pageData.page, pageData.totalPages)}`
+                : ''}
             </DirectoryHeading>
             {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
               <p className="mt-1 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
@@ -533,11 +537,12 @@ export function CatalogView({
                 <Eye className="h-3.5 w-3.5" />
                 <span>{messages.settings.showAllTools}</span>
               </ToolButton>
-              <Link to="/settings">
-                <ToolButton variant="secondary" size="sm">
-                  <Settings className="h-3.5 w-3.5" />
-                  <span>{messages.catalog.manageToolsInSettings}</span>
-                </ToolButton>
+              <Link
+                to="/settings"
+                className="pt-btn-secondary inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                <span>{messages.catalog.manageToolsInSettings}</span>
               </Link>
             </div>
           </div>

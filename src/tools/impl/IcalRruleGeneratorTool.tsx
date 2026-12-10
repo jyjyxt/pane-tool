@@ -865,7 +865,7 @@ export function IcalRruleGeneratorTool() {
                 <a
                   href={googleCalUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="pt-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />

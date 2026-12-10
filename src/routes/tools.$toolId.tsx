@@ -1,6 +1,6 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ToolWorkspace } from '#/components/catalog/ToolWorkspace'
-import { ToolButton, ToolPanel } from '#/components/ui/Primitives'
+import { ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { buildPageHead, getToolMeta } from '#/lib/seo'
 import {
@@ -48,13 +48,17 @@ function ToolNotFound({ data }: { data?: unknown }) {
     <ToolPanel
       eyebrow={messages.workspace.notFoundEyebrow}
       title={messages.workspace.notFoundTitle}
+      headingLevel="h1"
     >
       <p className="text-sm text-[var(--pt-ink-soft)]">
         {messages.workspace.notFoundMessage(toolId)}
       </p>
       <div className="mt-4">
-        <Link to="/">
-          <ToolButton variant="primary">{messages.common.backToCatalog}</ToolButton>
+        <Link
+          to="/"
+          className="pt-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs"
+        >
+          {messages.common.backToCatalog}
         </Link>
       </div>
     </ToolPanel>
@@ -71,13 +75,17 @@ function ToolDetailPage() {
       <ToolPanel
         eyebrow={messages.workspace.notFoundEyebrow}
         title={messages.workspace.notFoundTitle}
+        headingLevel="h1"
       >
         <p className="text-sm text-[var(--pt-ink-soft)]">
           {messages.workspace.notFoundMessage(toolId)}
         </p>
         <div className="mt-4">
-          <Link to="/">
-            <ToolButton variant="primary">{messages.common.backToCatalog}</ToolButton>
+          <Link
+            to="/"
+            className="pt-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs"
+          >
+            {messages.common.backToCatalog}
           </Link>
         </div>
       </ToolPanel>

@@ -14,6 +14,7 @@ export function getRouter() {
     defaultPreload: 'intent',
     defaultStaleTime: ROUTE_CACHE_STALE_MS,
     defaultPreloadStaleTime: ROUTE_CACHE_STALE_MS,
+    notFoundMode: 'root',
     defaultErrorComponent: RouteErrorFallback,
   })
 

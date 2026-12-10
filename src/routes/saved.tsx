@@ -6,10 +6,9 @@ import { parsePageParam } from '#/tools/catalog/params'
 const rootRoute = getRouteApi('__root__')
 
 export const Route = createFileRoute('/saved')({
-  validateSearch: (search: Record<string, unknown>): { page?: number } => {
-    const page = parsePageParam(search.page)
-    return page ? { page } : {}
-  },
+  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
+    page: parsePageParam(search.page),
+  }),
   head: () => buildPageHead(SAVED_SEO),
   component: SavedPage,
 })

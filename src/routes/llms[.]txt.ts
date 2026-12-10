@@ -9,17 +9,15 @@ import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 
 async function buildLlmsTxt(): Promise<string> {
-  const [overview, groups] = await Promise.all([
-    sqliteCatalogRepository.getOverview(),
-    sqliteCatalogRepository.listAllIndexableToolsWithGuides(),
-  ])
+  const groups = await sqliteCatalogRepository.listAllIndexableToolsWithGuides()
 
   const groupMap = new Map(groups.map((g) => [g.categoryId, g.tools]))
+  const indexableTotal = groups.reduce((sum, g) => sum + g.tools.length, 0)
 
   const lines: string[] = [
     `# ${SITE_NAME}`,
     '',
-    `> ${buildHomeDescription(overview.totalTools)}`,
+    `> ${buildHomeDescription(indexableTotal)}`,
     '',
     '## Core Principles',
     '',
@@ -31,15 +29,15 @@ async function buildLlmsTxt(): Promise<string> {
     `- **Privacy Policy**: ${SITE_URL}/privacy`,
     `- **Sitemap Index**: ${SITE_URL}/sitemap.xml`,
     '',
-    `## Complete Tool Directory (${TOOL_CATEGORIES.length} Categories, ${overview.totalTools} Tools)`,
+    `## Complete Tool Directory (${TOOL_CATEGORIES.length} Categories, ${indexableTotal} Tools)`,
     '',
   ]
 
   for (const category of TOOL_CATEGORIES) {
     const tools = groupMap.get(category.id) ?? []
-    const count = overview.categoryCounts[category.id] ?? tools.length
+    if (tools.length === 0) continue
     lines.push(
-      `### ${category.name} — ${count} tools (${buildCanonicalUrl(`/${category.id}`)})`,
+      `### ${category.name} — ${tools.length} tools (${buildCanonicalUrl(`/${category.id}`)})`,
     )
     lines.push('')
     lines.push(category.description)

@@ -15,22 +15,21 @@ const PORT = Number(process.env.PORT || 5541)
 
 const MAX_CACHE_ENTRIES = 400
 const MAX_CACHE_BYTES = 24 * 1024 * 1024
-const MAX_SINGLE_ENTRY_BYTES = 512 * 1024
+const MAX_SINGLE_ENTRY_BYTES = 2 * 1024 * 1024
 const MAX_CACHEABLE_URL_LENGTH = 512
 
-const IGNORED_HTML_QUERY_PARAMS = new Set([
-  'theme',
-  'mode',
-  'lang',
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_term',
-  'utm_content',
-  'fbclid',
-  'gclid',
-  'ref',
+const PAGINATED_PATH_NON_CATEGORIES = new Set([
+  '/privacy',
+  '/saved',
+  '/settings',
+  '/sitemap.xml',
+  '/llms.txt',
+  '/llms-full.txt',
+  '/robots.txt',
+  '/tools',
 ])
+
+const POSITIVE_INT_RE = /^[1-9]\d*$/
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -170,24 +169,40 @@ async function tryServeStatic(req, res, pathname) {
   return true
 }
 
+function supportsPageQuery(pathname) {
+  if (pathname === '/') return true
+  if (PAGINATED_PATH_NON_CATEGORIES.has(pathname)) return false
+  return /^\/[a-z0-9-]+$/.test(pathname)
+}
+
 function buildCacheKey(rawUrl, pathname) {
   if (rawUrl.length > MAX_CACHEABLE_URL_LENGTH) return null
   const qIndex = rawUrl.indexOf('?')
   if (qIndex === -1) return pathname
 
   const search = new URLSearchParams(rawUrl.slice(qIndex + 1))
-  const isApi = pathname.startsWith('/api/')
-  const entries = []
-
-  for (const [key, value] of search.entries()) {
-    if (!isApi && IGNORED_HTML_QUERY_PARAMS.has(key.toLowerCase())) continue
-    entries.push([key, value])
+  if (pathname.startsWith('/api/')) {
+    const entries = Array.from(search.entries())
+    if (entries.length === 0) return pathname
+    entries.sort((a, b) => (a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])))
+    const canonical = new URLSearchParams(entries).toString()
+    return `${pathname}?${canonical}`
   }
 
-  if (entries.length === 0) return pathname
-  entries.sort((a, b) => (a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])))
-  const canonical = new URLSearchParams(entries).toString()
-  return `${pathname}?${canonical}`
+  // Whitelist query params for public HTML/XML/TXT SSR responses so arbitrary
+  // tracking or junk query strings (?foo=bar, ?lang=, ?theme=, ?utm_=) can
+  // never pollute or evict the bounded LRU cache.
+  if (supportsPageQuery(pathname)) {
+    const rawPage = search.get('page')?.trim() || ''
+    if (POSITIVE_INT_RE.test(rawPage)) {
+      const pageNum = Number(rawPage)
+      if (Number.isSafeInteger(pageNum) && pageNum >= 2 && pageNum <= 10_000) {
+        return `${pathname}?page=${pageNum}`
+      }
+    }
+  }
+
+  return pathname
 }
 
 function computeEtag(buffer) {
@@ -296,7 +311,7 @@ async function sendWebResponse(req, res, response, cacheKey, startedAt) {
   const headers = new Headers(response.headers)
 
   const pathname = (req.url || '/').split('?')[0] || '/'
-  if (pathname.startsWith('/api/') && !headers.has('x-robots-tag')) {
+  if ((pathname.startsWith('/api/') || response.status >= 400) && !headers.has('x-robots-tag')) {
     headers.set('x-robots-tag', 'noindex, nofollow')
   }
 
@@ -393,6 +408,15 @@ const server = http.createServer(async (req, res) => {
     return
   }
 
+  if ((req.method === 'GET' || req.method === 'HEAD') && (pathname === '/tools' || pathname === '/tools/')) {
+    res.writeHead(301, {
+      Location: '/',
+      'Cache-Control': 'public, max-age=86400',
+    })
+    res.end()
+    return
+  }
+
   if (
     (req.method === 'GET' || req.method === 'HEAD') &&
     pathname.length > 1 &&
@@ -407,6 +431,33 @@ const server = http.createServer(async (req, res) => {
     })
     res.end()
     return
+  }
+
+  if (
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    (pathname === '/saved' || supportsPageQuery(pathname))
+  ) {
+    const qIndex = rawUrl.indexOf('?')
+    if (qIndex !== -1) {
+      const search = new URLSearchParams(rawUrl.slice(qIndex + 1))
+      if (search.has('page')) {
+        const rawPage = search.get('page')?.trim() || ''
+        const pageNum = POSITIVE_INT_RE.test(rawPage) ? Number(rawPage) : NaN
+        const isValidPage =
+          Number.isSafeInteger(pageNum) && pageNum >= 2 && pageNum <= 10_000
+        if (!isValidPage) {
+          search.delete('page')
+          const remaining = search.toString()
+          const location = remaining ? `${pathname}?${remaining}` : pathname
+          res.writeHead(301, {
+            Location: location,
+            'Cache-Control': 'public, max-age=86400',
+          })
+          res.end()
+          return
+        }
+      }
+    }
   }
 
   try {

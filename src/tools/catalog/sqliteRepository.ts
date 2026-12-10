@@ -323,8 +323,13 @@ function getRelatedToolsSync(
 
 function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
   const db = getDb()
-  const pageSize = Math.max(1, Math.min(100, Math.floor(params.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE)))
-  const requestedPage = Math.max(1, Math.floor(params.page ?? 1))
+  const rawPageSize = Number(params.pageSize)
+  const pageSize = Number.isFinite(rawPageSize)
+    ? Math.max(1, Math.min(100, Math.floor(rawPageSize)))
+    : DEFAULT_CATALOG_PAGE_SIZE
+  const rawPage = Number(params.page)
+  const requestedPage =
+    Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1
   const rawQuery = params.query?.trim() || ''
 
   // Saved / explicit ID subset mode (preserves exact requested ID order)
@@ -648,7 +653,13 @@ export const sqliteCatalogRepository: ServerCatalogRepository = {
   },
 
   async getCatalogLastModified(): Promise<string> {
-    getDb()
+    const db = getDb()
+    const row = db
+      .prepare('SELECT value FROM meta WHERE key = ?')
+      .get('catalog_lastmod') as { value: string } | undefined
+    if (row?.value && /^\d{4}-\d{2}-\d{2}$/.test(row.value)) {
+      return row.value
+    }
     const timestamp = cachedDbMtime > 0 ? cachedDbMtime : Date.now()
     return new Date(timestamp).toISOString().slice(0, 10)
   },

@@ -11,11 +11,11 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
-const SAMPLE_MD = `# PaneTool Markdown Studio
+const SAMPLE_MD = `## PaneTool Markdown Studio
 
 Write **clean** *Markdown* with \`inline code\`, [links](https://panetool.com), and live HTML preview.
 
-## Key Features
+### Key Features
 - [x] 100% browser-local rendering
 - [x] GFM tables, checklists, and fenced code blocks
 - [ ] Zero telemetry or cloud uploads

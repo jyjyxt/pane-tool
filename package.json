@@ -10,6 +10,7 @@
     "dev": "vite dev --port 5539",
     "build:catalog": "node scripts/build-catalog.mjs",
     "validate:catalog": "node scripts/validate-catalog.mjs",
+    "check:seo": "node scripts/check-seo.mjs",
     "benchmark:5k": "node scripts/benchmark-5k.mjs",
     "generate-routes": "vite build && pnpm build:catalog",
     "build": "vite build && pnpm build:catalog",
