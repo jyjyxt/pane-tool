@@ -238,9 +238,22 @@ for (const fullUrl of sitemapUrls) {
 
 notes.push(`Home <link rel="modulepreload"> count: ${homePreloads}`)
 
-// 3. Home pagination checks (/?page=2..7)
+// 3. Home pagination checks (/?page=2..N based on live catalog size)
+const homeCatalogRes = await fetchApp('/api/catalog/tools?page=1&pageSize=24')
+assert(homeCatalogRes.status === 200, `/api/catalog/tools returned ${homeCatalogRes.status}`)
+const homeCatalogData = JSON.parse(homeCatalogRes.text)
+const homeTotalPages = Number(homeCatalogData.totalPages) || 1
+assert(homeTotalPages >= 2, `Expected homeTotalPages >= 2, got ${homeTotalPages}`)
+
+const imagesCatalogRes = await fetchApp('/api/catalog/tools?category=images&page=1&pageSize=48')
+assert(imagesCatalogRes.status === 200, `/api/catalog/tools?category=images returned ${imagesCatalogRes.status}`)
+const imagesCatalogData = JSON.parse(imagesCatalogRes.text)
+const imagesTotalPages = Number(imagesCatalogData.totalPages) || 1
+
+notes.push(`Catalog pagination: home=${homeTotalPages} pages (${homeCatalogData.total} tools), images=${imagesTotalPages} page(s) (${imagesCatalogData.total} tools)`)
+
 const seenPagedH1s = new Set()
-for (let pNum = 2; pNum <= 7; pNum++) {
+for (let pNum = 2; pNum <= homeTotalPages; pNum++) {
   const pathStr = `/?page=${pNum}`
   const r = await fetchApp(pathStr)
   assert(r.status === 200, `${pathStr} returned ${r.status}`)
@@ -281,9 +294,9 @@ for (const [p, expectedLoc] of [
 
 // 5. P0 Edge cases: out-of-range pagination & deep 404s (must be 404 + noindex + no canonical + 1 H1)
 for (const p of [
-  '/?page=8',
+  `/?page=${homeTotalPages + 1}`,
   '/?page=999',
-  '/images?page=2',
+  `/images?page=${imagesTotalPages + 1}`,
   '/images?page=99',
   '/nonexistent-category',
   '/tools/nonexistent-tool',
