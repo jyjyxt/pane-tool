@@ -928,5 +928,35 @@
     "name": "Chinese Lunar Calendar & 24 Solar Terms",
     "shortName": "Chinese Lunar & Terms",
     "description": "Offline Gregorian ↔ Chinese Lunar converter (1900–2100) with leap months, Gan-Zhi Year/Day pillars, Chinese Zodiac, traditional festivals, dual monthly calendar, and astronomical 24 Solar Terms."
+  },
+  "webcam-recorder": {
+    "name": "Webcam Video Recorder & Snapshot",
+    "shortName": "Webcam Recorder",
+    "description": "Record local webcam video and capture PNG snapshots directly in your browser with mirror mode, resolution selection, countdown timer, mic metering, and pause/resume."
+  },
+  "bingo-card-generator": {
+    "name": "Custom Bingo Card Batch Generator",
+    "shortName": "Bingo Card Maker",
+    "description": "Batch-generate up to 20 shuffled 3×3, 4×4, or 5×5 Bingo cards from custom themes or classic 75-ball numbers, play interactively with auto BINGO detection, and export printable PNGs."
+  },
+  "color-contrast-matrix": {
+    "name": "Palette Contrast Matrix (WCAG & APCA)",
+    "shortName": "Contrast Matrix",
+    "description": "Paste a design system color palette or CSS variables to audit every N×N text-on-background pairing with WCAG 2.1 ratios (AA/AAA) and APCA Lc scores, live preview, and JSON export."
+  },
+  "sri-hash-generator": {
+    "name": "Subresource Integrity (SRI) Hash Generator",
+    "shortName": "SRI Hash Gen",
+    "description": "Compute SHA-256, SHA-384, and SHA-512 Subresource Integrity (SRI) hashes locally from scripts, stylesheets, or batch files, build HTML script/link tags, and verify integrity attributes."
+  },
+  "roman-numeral-converter": {
+    "name": "Roman Numeral Converter & Breakdown",
+    "shortName": "Roman Numerals",
+    "description": "Bidirectional Arabic (1–3,999) ↔ Roman numeral converter with canonical validation, step-by-step additive/subtractive breakdown, symbol reference, and bulk multi-line mode."
+  },
+  "japanese-kana-romaji": {
+    "name": "Japanese Hiragana, Katakana & Romaji Converter",
+    "shortName": "Kana ↔ Romaji",
+    "description": "Convert bidirectionally between Hiragana, full-width Katakana, half-width Katakana, and Hepburn or Kunrei-shiki Romaji with sokuon/yoon handling and an interactive Gojūon chart."
   }
 }

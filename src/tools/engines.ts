@@ -70,6 +70,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BatchFindReplaceTool'),
     'BatchFindReplaceTool',
   ),
+  'bingo-card-generator': lazyEngine(
+    () => import('./impl/BingoCardGeneratorTool'),
+    'BingoCardGeneratorTool',
+  ),
   'bitwise-calculator': lazyEngine(
     () => import('./impl/BitwiseCalculatorTool'),
     'BitwiseCalculatorTool',
@@ -103,6 +107,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
   'code-to-image': lazyEngine(() => import('./impl/CodeToImageTool'), 'CodeToImageTool'),
   'coin-flip': lazyEngine(() => import('./impl/CoinFlipTool'), 'CoinFlipTool'),
+  'color-contrast-matrix': lazyEngine(
+    () => import('./impl/ColorContrastMatrixTool'),
+    'ColorContrastMatrixTool',
+  ),
   'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
   'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
@@ -247,6 +255,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/JapaneseEraWarekiTool'),
     'JapaneseEraWarekiTool',
   ),
+  'japanese-kana-romaji': lazyEngine(
+    () => import('./impl/JapaneseKanaRomajiTool'),
+    'JapaneseKanaRomajiTool',
+  ),
   'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
   'json-path-jq-playground': lazyEngine(
     () => import('./impl/JsonPathPlaygroundTool'),
@@ -345,6 +357,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/RobotsSitemapTool'),
     'RobotsSitemapTool',
   ),
+  'roman-numeral-converter': lazyEngine(
+    () => import('./impl/RomanNumeralTool'),
+    'RomanNumeralTool',
+  ),
   'rsa-ecdsa-keygen': lazyEngine(
     () => import('./impl/RsaEcdsaKeygenTool'),
     'RsaEcdsaKeygenTool',
@@ -379,6 +395,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'sql-formatter-dialect': lazyEngine(
     () => import('./impl/SqlFormatterTool'),
     'SqlFormatterTool',
+  ),
+  'sri-hash-generator': lazyEngine(
+    () => import('./impl/SriHashGeneratorTool'),
+    'SriHashGeneratorTool',
   ),
   'ssh-config-generator': lazyEngine(
     () => import('./impl/SshConfigGeneratorTool'),
@@ -463,6 +483,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'video-to-gif': lazyEngine(() => import('./impl/VideoToGifTool'), 'VideoToGifTool'),
   'video-transform': lazyEngine(() => import('./impl/VideoTransformTool'), 'VideoTransformTool'),
   'video-trimmer': lazyEngine(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool'),
+  'webcam-recorder': lazyEngine(() => import('./impl/WebcamRecorderTool'), 'WebcamRecorderTool'),
   'word-frequency-readability': lazyEngine(
     () => import('./impl/WordFrequencyReadabilityTool'),
     'WordFrequencyReadabilityTool',

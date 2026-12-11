@@ -2502,5 +2502,81 @@
       "闰月",
       "老黄历"
     ]
+  },
+  "webcam-recorder": {
+    "name": "摄像头录像与自拍拍照器",
+    "shortName": "摄像头录像",
+    "description": "纯本地调用浏览器摄像头录像或拍摄高清 PNG 照片，支持水平镜像、480p–1080p 分辨率选择、开录倒计时、麦克风电平表与暂停续录。",
+    "keywords": [
+      "摄像头录像",
+      "在线自拍",
+      "webcam录制",
+      "本地拍照",
+      "镜像录像"
+    ]
+  },
+  "bingo-card-generator": {
+    "name": "自定义主题 Bingo 宾果卡批量生成器",
+    "shortName": "宾果卡生成",
+    "description": "按自定义词条或经典 75 球数字批量生成最多 20 张 3×3/4×4/5×5 宾果卡，支持在线点击打卡自动判定 BINGO 连线及高清 PNG/打印导出。",
+    "keywords": [
+      "bingo",
+      "宾果卡",
+      "破冰游戏",
+      "聚会抽签",
+      "团建卡片",
+      "打印游戏"
+    ]
+  },
+  "color-contrast-matrix": {
+    "name": "多色系 WCAG / APCA 对比度矩阵检测",
+    "shortName": "色板对比度矩阵",
+    "description": "一键粘贴整套设计系统色板或 CSS 变量，自动生成 N×N 两两文字/背景组合的 WCAG 2.1（AA/AAA）与 APCA Lc 无障碍对比度矩阵并导出合格配对。",
+    "keywords": [
+      "对比度矩阵",
+      "wcag",
+      "apca",
+      "无障碍配色",
+      "色板检测",
+      "设计系统"
+    ]
+  },
+  "sri-hash-generator": {
+    "name": "Subresource Integrity (SRI) 脚本完整性哈希生成",
+    "shortName": "SRI 哈希生成",
+    "description": "通过本地 Web Crypto 同步计算 JS/CSS 或批量本地文件的 SHA-256/384/512 SRI 哈希，生成标准 script/link 标签并支持反向校验 integrity 属性。",
+    "keywords": [
+      "sri",
+      "subresource integrity",
+      "sha384",
+      "cdn安全",
+      "脚本完整性",
+      "integrity校验"
+    ]
+  },
+  "roman-numeral-converter": {
+    "name": "罗马数字与阿拉伯数字互转与拆解",
+    "shortName": "罗马数字互转",
+    "description": "支持 1–3,999 阿拉伯整数与罗马数字双向实时转换，提供非标准写法一键规范化、逐位加减法则拆解表、基数速查与多行批量转换。",
+    "keywords": [
+      "罗马数字",
+      "阿拉伯数字",
+      "年份转罗马",
+      "roman numeral",
+      "数字转换"
+    ]
+  },
+  "japanese-kana-romaji": {
+    "name": "日语平假名 / 片假名 / 罗马音互转",
+    "shortName": "日语假名罗马音",
+    "description": "实现平假名、全角片假名、半角片假名与赫本式/训令式罗马音实时双向互转，准确处理促音、拗音与长音，附交互式五十音图快捷输入板。",
+    "keywords": [
+      "平假名",
+      "片假名",
+      "半角片假名",
+      "罗马音",
+      "五十音图",
+      "日语转换"
+    ]
   }
 }
