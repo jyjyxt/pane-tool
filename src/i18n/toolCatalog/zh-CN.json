@@ -2423,5 +2423,84 @@
       "cloudflare",
       "SEO迁移"
     ]
+  },
+  "code-to-image": {
+    "name": "代码高清美图截图生成器 (Carbon 风格)",
+    "shortName": "代码转高清图",
+    "description": "将多语言代码片段套上 macOS 窗口、语法高亮、行号、渐变/透明背景与重点行高亮，纯本地导出 1x/2x/3x 视网膜级 PNG 或直接复制图片。",
+    "keywords": [
+      "代码截图",
+      "代码美图",
+      "carbon",
+      "语法高亮",
+      "代码卡片",
+      "png导出"
+    ]
+  },
+  "css-clip-path": {
+    "name": "CSS Clip-Path 多边形裁切编辑器",
+    "shortName": "Clip-Path 生成",
+    "description": "交互式拖拽多边形顶点、点击边中点新增节点或调节 circle/ellipse/inset 裁切遮罩，支持网格吸附、自定义预览图与 CSS/Tailwind 一键复制。",
+    "keywords": [
+      "clip-path",
+      "多边形裁切",
+      "css形状",
+      "遮罩生成器",
+      "polygon",
+      "tailwind"
+    ]
+  },
+  "csv-table-editor": {
+    "name": "CSV / TSV 可视化表格编辑与清洗器",
+    "shortName": "CSV 表格清洗",
+    "description": "纯本地可视化浏览与编辑 CSV/TSV 表格，支持自动识别分隔符、数字排序、按列筛选、去空格、删空行、整行/按列去重、列统计及多格式导出。",
+    "keywords": [
+      "csv编辑",
+      "csv清洗",
+      "csv去重",
+      "tsv表格",
+      "csv转json",
+      "csv转markdown"
+    ]
+  },
+  "jsonld-schema-generator": {
+    "name": "Schema.org JSON-LD 结构化数据生成器",
+    "shortName": "JSON-LD 生成",
+    "description": "可视化生成文章、FAQ、商品评分、软件应用、面包屑、组织与教程的 Schema.org JSON-LD 代码，内置字段合规体检与搜索富结果预览。",
+    "keywords": [
+      "json-ld",
+      "schema.org",
+      "结构化数据",
+      "seo富结果",
+      "faq schema",
+      "面包屑"
+    ]
+  },
+  "transcript-cleaner": {
+    "name": "会议纪要与字幕纯文本清洗器",
+    "shortName": "字幕纪要清洗",
+    "description": "自动识别 SRT/VTT 字幕与会议转写稿，一键去除时间戳、序号、样式标签、连续重复句与口癖词，支持按说话人/停顿分段及批量重命名说话人。",
+    "keywords": [
+      "字幕清洗",
+      "会议纪要",
+      "srt转纯文本",
+      "vtt去时间戳",
+      "口癖过滤",
+      "逐字稿整理"
+    ]
+  },
+  "chinese-lunar-calendar": {
+    "name": "中国农历 / 公历互转与二十四节气",
+    "shortName": "农历与节气",
+    "description": "离线精准换算 1900–2100 年公历与农历日期（含闰月），查看干支纪年/日柱、十二生肖、传统节日、双排月历及天文级全年二十四节气时刻。",
+    "keywords": [
+      "农历转换",
+      "公历转农历",
+      "二十四节气",
+      "天干地支",
+      "生肖查询",
+      "闰月",
+      "老黄历"
+    ]
   }
 }

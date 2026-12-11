@@ -690,6 +690,30 @@
     ]
   },
   {
+    "id": "code-to-image",
+    "code": "A-35",
+    "name": "Code Snippet to Image Beautifier",
+    "shortName": "Code to Image",
+    "description": "Turn source code into crisp high-DPI PNG cards with syntax highlighting, macOS/minimal window frames, gradient or transparent backdrops, line focus, and 1x–3x export.",
+    "category": "images",
+    "keywords": [
+      "code to image",
+      "carbon",
+      "code screenshot",
+      "syntax highlight",
+      "code card",
+      "ray.so",
+      "png code snippet"
+    ],
+    "iconName": "code-2",
+    "engineId": "code-to-image",
+    "relatedIds": [
+      "image-mockup",
+      "image-og-placeholder",
+      "image-watermark"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1661,6 +1685,29 @@
       "css-grid-generator",
       "css-clamp-fluid-type",
       "css-box-shadow"
+    ]
+  },
+  {
+    "id": "css-clip-path",
+    "code": "H-20",
+    "name": "CSS Clip-Path Polygon & Shape Maker",
+    "shortName": "CSS Clip-Path",
+    "description": "Visually drag polygon vertices, insert points on edges, or tune circle(), ellipse(), and inset() clip-path masks with grid snapping, custom image preview, and CSS/Tailwind output.",
+    "category": "generators",
+    "keywords": [
+      "css clip-path",
+      "polygon generator",
+      "clip path maker",
+      "css shape mask",
+      "inset clip-path",
+      "tailwind clip-path"
+    ],
+    "iconName": "scissors",
+    "engineId": "css-clip-path",
+    "relatedIds": [
+      "svg-wave-divider",
+      "css-mesh-gradient",
+      "css-flexbox-playground"
     ]
   },
   {
@@ -2800,6 +2847,30 @@
     ]
   },
   {
+    "id": "csv-table-editor",
+    "code": "D-18",
+    "name": "CSV / TSV Table Viewer, Cleaner & Converter",
+    "shortName": "CSV Table Cleaner",
+    "description": "Open, edit, sort, filter, deduplicate, and clean CSV or TSV datasets locally in an interactive spreadsheet table, with column profiling and CSV, TSV, JSON, and Markdown export.",
+    "category": "data",
+    "keywords": [
+      "csv viewer",
+      "csv editor",
+      "csv cleaner",
+      "tsv table",
+      "deduplicate csv",
+      "csv to json",
+      "csv to markdown"
+    ],
+    "iconName": "file-spreadsheet",
+    "engineId": "csv-table-editor",
+    "relatedIds": [
+      "json-yaml-csv",
+      "json-to-sql-insert",
+      "markdown-table-generator"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -3209,6 +3280,30 @@
     ]
   },
   {
+    "id": "jsonld-schema-generator",
+    "code": "E-19",
+    "name": "Schema.org JSON-LD Structured Data Generator",
+    "shortName": "JSON-LD Schema",
+    "description": "Build and audit Schema.org JSON-LD markup for Article, FAQPage, Product, SoftwareApplication, BreadcrumbList, Organization, and HowTo with live SERP preview and script export.",
+    "category": "web",
+    "keywords": [
+      "json-ld",
+      "schema.org",
+      "structured data",
+      "seo rich snippets",
+      "faq schema",
+      "product schema",
+      "breadcrumb schema"
+    ],
+    "iconName": "braces",
+    "engineId": "jsonld-schema-generator",
+    "relatedIds": [
+      "meta-og-tags-generator",
+      "robots-sitemap-generator",
+      "redirect-rules-generator"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -3574,6 +3669,30 @@
     ]
   },
   {
+    "id": "transcript-cleaner",
+    "code": "F-17",
+    "name": "Transcript & Subtitle Text Cleaner",
+    "shortName": "Transcript Cleaner",
+    "description": "Strip timestamps, sequence numbers, markup tags, duplicate lines, and spoken fillers from SRT/VTT subtitles and meeting transcripts, then merge paragraphs by speaker or pause gap.",
+    "category": "text",
+    "keywords": [
+      "transcript cleaner",
+      "srt to text",
+      "vtt cleaner",
+      "subtitle to text",
+      "meeting notes",
+      "remove timestamps",
+      "remove filler words"
+    ],
+    "iconName": "file-text",
+    "engineId": "transcript-cleaner",
+    "relatedIds": [
+      "subtitle-converter-sync",
+      "text-line-tools",
+      "smart-typography-fixer"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -3928,6 +4047,30 @@
       "age-milestone-calculator",
       "date-calculator",
       "business-days-calculator"
+    ]
+  },
+  {
+    "id": "chinese-lunar-calendar",
+    "code": "G-18",
+    "name": "Chinese Lunar Calendar & 24 Solar Terms",
+    "shortName": "Chinese Lunar & Terms",
+    "description": "Offline Gregorian ↔ Chinese Lunar converter (1900–2100) with leap months, Gan-Zhi Year/Day pillars, Chinese Zodiac, traditional festivals, dual monthly calendar, and astronomical 24 Solar Terms.",
+    "category": "time",
+    "keywords": [
+      "chinese lunar calendar",
+      "lunar converter",
+      "24 solar terms",
+      "ganzhi",
+      "chinese zodiac",
+      "leap month",
+      "nongli"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "chinese-lunar-calendar",
+    "relatedIds": [
+      "japanese-era-wareki",
+      "date-calculator",
+      "sun-moon-golden-hour"
     ]
   }
 ]

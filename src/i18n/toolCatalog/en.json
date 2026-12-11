@@ -898,5 +898,35 @@
     "name": "Bulk URL Redirect Rules Generator",
     "shortName": "Redirect Rules Gen",
     "description": "Convert bulk old-to-new URL mappings into ready-to-deploy Nginx, Apache .htaccess, Vercel, Netlify, Cloudflare Pages, and Caddy redirect rules with loop auditing."
+  },
+  "code-to-image": {
+    "name": "Code Snippet to Image Beautifier",
+    "shortName": "Code to Image",
+    "description": "Turn source code into crisp high-DPI PNG cards with syntax highlighting, macOS/minimal window frames, gradient or transparent backdrops, line focus, and 1x–3x export."
+  },
+  "css-clip-path": {
+    "name": "CSS Clip-Path Polygon & Shape Maker",
+    "shortName": "CSS Clip-Path",
+    "description": "Visually drag polygon vertices, insert points on edges, or tune circle(), ellipse(), and inset() clip-path masks with grid snapping, custom image preview, and CSS/Tailwind output."
+  },
+  "csv-table-editor": {
+    "name": "CSV / TSV Table Viewer, Cleaner & Converter",
+    "shortName": "CSV Table Cleaner",
+    "description": "Open, edit, sort, filter, deduplicate, and clean CSV or TSV datasets locally in an interactive spreadsheet table, with column profiling and CSV, TSV, JSON, and Markdown export."
+  },
+  "jsonld-schema-generator": {
+    "name": "Schema.org JSON-LD Structured Data Generator",
+    "shortName": "JSON-LD Schema",
+    "description": "Build and audit Schema.org JSON-LD markup for Article, FAQPage, Product, SoftwareApplication, BreadcrumbList, Organization, and HowTo with live SERP preview and script export."
+  },
+  "transcript-cleaner": {
+    "name": "Transcript & Subtitle Text Cleaner",
+    "shortName": "Transcript Cleaner",
+    "description": "Strip timestamps, sequence numbers, markup tags, duplicate lines, and spoken fillers from SRT/VTT subtitles and meeting transcripts, then merge paragraphs by speaker or pause gap."
+  },
+  "chinese-lunar-calendar": {
+    "name": "Chinese Lunar Calendar & 24 Solar Terms",
+    "shortName": "Chinese Lunar & Terms",
+    "description": "Offline Gregorian ↔ Chinese Lunar converter (1900–2100) with leap months, Gan-Zhi Year/Day pillars, Chinese Zodiac, traditional festivals, dual monthly calendar, and astronomical 24 Solar Terms."
   }
 }

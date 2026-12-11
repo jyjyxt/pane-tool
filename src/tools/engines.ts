@@ -92,11 +92,16 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ChessDualClockTool'),
     'ChessDualClockTool',
   ),
+  'chinese-lunar-calendar': lazyEngine(
+    () => import('./impl/ChineseLunarCalendarTool'),
+    'ChineseLunarCalendarTool',
+  ),
   'chinese-rmb-uppercase': lazyEngine(
     () => import('./impl/ChineseRmbTool'),
     'ChineseRmbTool',
   ),
   'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
+  'code-to-image': lazyEngine(() => import('./impl/CodeToImageTool'), 'CodeToImageTool'),
   'coin-flip': lazyEngine(() => import('./impl/CoinFlipTool'), 'CoinFlipTool'),
   'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
@@ -110,6 +115,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CssClampFluidTypeTool'),
     'CssClampFluidTypeTool',
   ),
+  'css-clip-path': lazyEngine(() => import('./impl/CssClipPathTool'), 'CssClipPathTool'),
   'css-cubic-bezier': lazyEngine(() => import('./impl/CssCubicBezierTool'), 'CssCubicBezierTool'),
   'css-flexbox-playground': lazyEngine(
     () => import('./impl/CssFlexboxPlaygroundTool'),
@@ -128,6 +134,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CssMeshGradientTool'),
     'CssMeshGradientTool',
   ),
+  'csv-table-editor': lazyEngine(() => import('./impl/CsvTableEditorTool'), 'CsvTableEditorTool'),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
@@ -260,6 +267,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
   'jsonl-ndjson-viewer': lazyEngine(() => import('./impl/JsonlViewerTool'), 'JsonlViewerTool'),
+  'jsonld-schema-generator': lazyEngine(
+    () => import('./impl/JsonLdSchemaTool'),
+    'JsonLdSchemaTool',
+  ),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
   'jwt-signer-builder': lazyEngine(() => import('./impl/JwtSignerTool'), 'JwtSignerTool'),
   'keycode-event-inspector': lazyEngine(
@@ -414,6 +425,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'tournament-bracket-gen': lazyEngine(
     () => import('./impl/TournamentBracketTool'),
     'TournamentBracketTool',
+  ),
+  'transcript-cleaner': lazyEngine(
+    () => import('./impl/TranscriptCleanerTool'),
+    'TranscriptCleanerTool',
   ),
   'ulid-ksuid-snowflake': lazyEngine(
     () => import('./impl/UlidKsuidSnowflakeTool'),

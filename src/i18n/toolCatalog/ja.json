@@ -2221,5 +2221,82 @@
       "netlify",
       "seo移転"
     ]
+  },
+  "code-to-image": {
+    "name": "コードスニペット画像化ツール (Carbon 風)",
+    "shortName": "コード画像化",
+    "description": "シンタックスハイライト・macOS ウィンドウ枠・グラデーション背景・行強調を備えた高解像度 PNG コードカードをブラウザ内でローカル生成。",
+    "keywords": [
+      "コード画像",
+      "carbon",
+      "シンタックスハイライト",
+      "コードスクショ",
+      "png書き出し"
+    ]
+  },
+  "css-clip-path": {
+    "name": "CSS Clip-Path ポリゴン＆シェイプ生成器",
+    "shortName": "Clip-Path 生成",
+    "description": "頂点ドラッグや辺への点追加、circle/ellipse/inset 調整で CSS clip-path を直感的に作成。グリッドスナップ、画像確認、CSS/Tailwind 出力に対応。",
+    "keywords": [
+      "clip-path",
+      "ポリゴン",
+      "css切り抜き",
+      "シェイプマスク",
+      "tailwind"
+    ]
+  },
+  "csv-table-editor": {
+    "name": "CSV / TSV 表ビューア＆クレンジングツール",
+    "shortName": "CSV 表整形",
+    "description": "CSV/TSV をローカルで表形式編集・ソート・検索・重複削除・空欄補完。列統計の確認や CSV/TSV/JSON/Markdown テーブル書き出しに対応。",
+    "keywords": [
+      "csv編集",
+      "csv重複削除",
+      "tsvビューア",
+      "csv整形",
+      "csv json変換",
+      "markdown表"
+    ]
+  },
+  "jsonld-schema-generator": {
+    "name": "Schema.org JSON-LD 構造化データ生成器",
+    "shortName": "JSON-LD 生成",
+    "description": "Article・FAQPage・Product・SoftwareApplication・BreadcrumbList・Organization・HowTo の JSON-LD をフォーム作成し、構文検証と検索プレビューで確認。",
+    "keywords": [
+      "json-ld",
+      "schema.org",
+      "構造化データ",
+      "リッチリザルト",
+      "seo",
+      "faqスキーマ"
+    ]
+  },
+  "transcript-cleaner": {
+    "name": "議事録・字幕テキストクリーナー",
+    "shortName": "字幕・議事録整形",
+    "description": "SRT/VTT 字幕や会議文字起こしからタイムスタンプ・連番・装飾タグ・重複行・フィラー語を除去し、話者交代や無音間隔で読みやすく結合。",
+    "keywords": [
+      "字幕テキスト化",
+      "議事録整形",
+      "srt変換",
+      "vtt除去",
+      "タイムスタンプ削除",
+      "文字起こし"
+    ]
+  },
+  "chinese-lunar-calendar": {
+    "name": "中国旧暦（農暦）↔ 西暦変換＆二十四節気",
+    "shortName": "旧暦・二十四節気",
+    "description": "1900〜2100年の西暦と中国旧暦を閏月まで完全オフライン相互変換。年干支・日干支・十二支・伝統行事・月間カレンダー・年間二十四節気を表示。",
+    "keywords": [
+      "旧暦変換",
+      "農暦",
+      "二十四節気",
+      "干支",
+      "閏月",
+      "春節",
+      "中秋節"
+    ]
   }
 }
