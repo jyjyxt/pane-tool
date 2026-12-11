@@ -958,5 +958,35 @@
     "name": "Japanese Hiragana, Katakana & Romaji Converter",
     "shortName": "Kana ↔ Romaji",
     "description": "Convert bidirectionally between Hiragana, full-width Katakana, half-width Katakana, and Hepburn or Kunrei-shiki Romaji with sokuon/yoon handling and an interactive Gojūon chart."
+  },
+  "id-card-a4-watermark": {
+    "name": "ID Copy A4 Print Layout & Safety Watermark",
+    "shortName": "ID A4 Watermark",
+    "description": "Arrange front and back photos of ID cards, passports, or licenses at true 1:1 physical scale on A4 (300 DPI) with anti-theft tiled watermarks, photocopy filters, and offline PNG/PDF export."
+  },
+  "traditional-color-dict": {
+    "name": "Chinese & Japanese Traditional Color Atlas",
+    "shortName": "Traditional Colors",
+    "description": "Search 88 curated Chinese traditional colors and Japanese Wasoku swatches by name, reading, or hue with live HEX, RGB, HSL, OKLCH, CMYK conversions, WCAG contrast, and CSS palette export."
+  },
+  "json-tree-graph-viewer": {
+    "name": "JSON Interactive Tree & Node Graph Viewer",
+    "shortName": "JSON Graph Viewer",
+    "description": "Render nested JSON as an auto-laid-out interactive SVG node-relationship graph or collapsible searchable tree with JSONPath inspection, node highlighting, and SVG export."
+  },
+  "bandwidth-transfer-calc": {
+    "name": "Bandwidth, Download Time & CDN Traffic Calculator",
+    "shortName": "Bandwidth & Time",
+    "description": "Calculate real-world file download and backup transfer times with protocol overhead, convert Mbps/Gbps/MB/s speed units, and estimate monthly CDN egress traffic and peak bandwidth."
+  },
+  "text-column-extractor": {
+    "name": "Text Column Extractor & Template Formatter",
+    "shortName": "Column Extractor",
+    "description": "Split multi-line logs, CLI outputs, or CSV/TSV by whitespace, delimiter, or regex, select and reorder columns interactively like awk/cut, and export as templates, Markdown, SQL, or JSON."
+  },
+  "shift-roster-calendar": {
+    "name": "Shift Work & Rotation Schedule Planner",
+    "shortName": "Shift Roster",
+    "description": "Build repeating shift rotation cycles (4-on-2-off, 2D-2N-4Off, 3-shift, DuPont, or custom), preview color-coded monthly schedules and work hours, look up any future date, and export .ics calendars."
   }
 }

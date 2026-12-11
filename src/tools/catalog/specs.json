@@ -714,6 +714,30 @@
     ]
   },
   {
+    "id": "id-card-a4-watermark",
+    "code": "A-36",
+    "name": "ID Copy A4 Print Layout & Safety Watermark",
+    "shortName": "ID A4 Watermark",
+    "description": "Arrange front and back photos of ID cards, passports, or licenses at true 1:1 physical scale on A4 (300 DPI) with anti-theft tiled watermarks, photocopy filters, and offline PNG/PDF export.",
+    "category": "images",
+    "keywords": [
+      "id card a4",
+      "id copy watermark",
+      "passport a4 layout",
+      "safety watermark",
+      "anti-theft watermark",
+      "photocopy layout",
+      "300 dpi a4"
+    ],
+    "iconName": "id-card",
+    "engineId": "id-card-a4-watermark",
+    "relatedIds": [
+      "image-id-photo",
+      "image-watermark",
+      "image-pdf"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1779,6 +1803,29 @@
       "color-converter",
       "tailwind-color-shades",
       "random-palette"
+    ]
+  },
+  {
+    "id": "traditional-color-dict",
+    "code": "H-22",
+    "name": "Chinese & Japanese Traditional Color Atlas",
+    "shortName": "Traditional Colors",
+    "description": "Search 88 curated Chinese traditional colors and Japanese Wasoku swatches by name, reading, or hue with live HEX, RGB, HSL, OKLCH, CMYK conversions, WCAG contrast, and CSS palette export.",
+    "category": "generators",
+    "keywords": [
+      "chinese traditional colors",
+      "japanese traditional colors",
+      "wasoku",
+      "color atlas",
+      "oklch cmyk",
+      "traditional palette"
+    ],
+    "iconName": "swatch-book",
+    "engineId": "traditional-color-dict",
+    "relatedIds": [
+      "color-converter",
+      "random-palette",
+      "color-contrast-matrix"
     ]
   },
   {
@@ -2988,6 +3035,29 @@
     ]
   },
   {
+    "id": "json-tree-graph-viewer",
+    "code": "D-19",
+    "name": "JSON Interactive Tree & Node Graph Viewer",
+    "shortName": "JSON Graph Viewer",
+    "description": "Render nested JSON as an auto-laid-out interactive SVG node-relationship graph or collapsible searchable tree with JSONPath inspection, node highlighting, and SVG export.",
+    "category": "data",
+    "keywords": [
+      "json graph",
+      "json tree viewer",
+      "json crack",
+      "json visualizer",
+      "jsonpath inspector",
+      "json diagram"
+    ],
+    "iconName": "braces",
+    "engineId": "json-tree-graph-viewer",
+    "relatedIds": [
+      "json-formatter",
+      "json-path-jq-playground",
+      "json-schema-validator-gen"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -3421,6 +3491,29 @@
     ]
   },
   {
+    "id": "bandwidth-transfer-calc",
+    "code": "E-20",
+    "name": "Bandwidth, Download Time & CDN Traffic Calculator",
+    "shortName": "Bandwidth & Time",
+    "description": "Calculate real-world file download and backup transfer times with protocol overhead, convert Mbps/Gbps/MB/s speed units, and estimate monthly CDN egress traffic and peak bandwidth.",
+    "category": "web",
+    "keywords": [
+      "download time calculator",
+      "bandwidth calculator",
+      "mbps to mb/s",
+      "file transfer time",
+      "cdn traffic estimator",
+      "network throughput"
+    ],
+    "iconName": "gauge",
+    "engineId": "bandwidth-transfer-calc",
+    "relatedIds": [
+      "ipv4-subnet",
+      "http-status",
+      "cron-explainer"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -3835,6 +3928,29 @@
     ]
   },
   {
+    "id": "text-column-extractor",
+    "code": "F-19",
+    "name": "Text Column Extractor & Template Formatter",
+    "shortName": "Column Extractor",
+    "description": "Split multi-line logs, CLI outputs, or CSV/TSV by whitespace, delimiter, or regex, select and reorder columns interactively like awk/cut, and export as templates, Markdown, SQL, or JSON.",
+    "category": "text",
+    "keywords": [
+      "text column extractor",
+      "awk online",
+      "cut columns",
+      "log parser",
+      "split columns",
+      "sql in list"
+    ],
+    "iconName": "columns-2",
+    "engineId": "text-column-extractor",
+    "relatedIds": [
+      "text-line-tools",
+      "batch-find-replace",
+      "csv-table-editor"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -4213,6 +4329,29 @@
       "japanese-era-wareki",
       "date-calculator",
       "sun-moon-golden-hour"
+    ]
+  },
+  {
+    "id": "shift-roster-calendar",
+    "code": "G-19",
+    "name": "Shift Work & Rotation Schedule Planner",
+    "shortName": "Shift Roster",
+    "description": "Build repeating shift rotation cycles (4-on-2-off, 2D-2N-4Off, 3-shift, DuPont, or custom), preview color-coded monthly schedules and work hours, look up any future date, and export .ics calendars.",
+    "category": "time",
+    "keywords": [
+      "shift schedule",
+      "shift roster calendar",
+      "rotation planner",
+      "4 on 2 off",
+      "dupont schedule",
+      "ics calendar export"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "shift-roster-calendar",
+    "relatedIds": [
+      "date-calculator",
+      "business-days-calculator",
+      "ical-rrule-generator"
     ]
   }
 ]

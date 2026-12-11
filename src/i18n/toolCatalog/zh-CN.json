@@ -2578,5 +2578,83 @@
       "五十音图",
       "日语转换"
     ]
+  },
+  "id-card-a4-watermark": {
+    "name": "证件正反面 A4 排版与防盗水印",
+    "shortName": "证件 A4 水印",
+    "description": "纯本地将身份证/护照/驾照正反面按 1:1 真实物理尺寸排入 300 DPI A4 纸，叠加防盗专用斜向水印与黑白复印件滤镜，零上传导出 PNG/PDF。",
+    "keywords": [
+      "身份证复印件",
+      "A4排版",
+      "防盗水印",
+      "证件水印",
+      "护照复印",
+      "本地水印"
+    ]
+  },
+  "traditional-color-dict": {
+    "name": "中国传统色 / 日本和色辞典",
+    "shortName": "中日传统色卡",
+    "description": "收录 88 种中国传统色与日本和色，支持按色名、拼音、罗马音与 8 大色系筛选，实时换算 HEX/RGB/HSL/OKLCH/CMYK、对比度并导出 CSS 变量配色板。",
+    "keywords": [
+      "中国传统色",
+      "日本传统色",
+      "和色",
+      "天青",
+      "朱砂",
+      "色卡辞典",
+      "OKLCH"
+    ]
+  },
+  "json-tree-graph-viewer": {
+    "name": "JSON 节点关系图与交互树形浏览器",
+    "shortName": "JSON 关系图",
+    "description": "本地将深层嵌套 JSON 渲染为自动布局 SVG 节点连线图（类 JSON Crack）或可搜索折叠树，点击节点即查 JSONPath 与子树内容并支持导出 SVG。",
+    "keywords": [
+      "JSON节点图",
+      "JSON Crack",
+      "JSON树形浏览",
+      "JSON可视化",
+      "JSONPath"
+    ]
+  },
+  "bandwidth-transfer-calc": {
+    "name": "网络带宽、下载耗时与流量吞吐量计算器",
+    "shortName": "带宽与耗时计算",
+    "description": "含协议损耗模拟的文件下载/备份耗时计算、Mbps/Gbps/MB/s 全单位实时互转，以及月度 CDN 流量与峰值带宽估算器。",
+    "keywords": [
+      "下载时间计算",
+      "宽带换算",
+      "Mbps转MB/s",
+      "CDN流量估算",
+      "网络带宽",
+      "传输耗时"
+    ]
+  },
+  "text-column-extractor": {
+    "name": "文本分列提取与列重组工具 (类 Awk/Cut)",
+    "shortName": "文本分列提取",
+    "description": "按空白符、CSV/TSV、竖线、冒号或正则将日志与命令输出分列，点选调整列顺序，一键重组为自定义模板、Markdown 表格、SQL IN/VALUES 或 JSON。",
+    "keywords": [
+      "文本分列",
+      "awk在线",
+      "日志提取",
+      "列重组",
+      "SQL IN生成",
+      "CSV提取列"
+    ]
+  },
+  "shift-roster-calendar": {
+    "name": "倒班排班周期日历生成器",
+    "shortName": "倒班排班日历",
+    "description": "自定义做四休二、两白两夜四休、三班倒、杜邦等循环排班周期，秒查未来任意节假日班次与月度工时，支持一键导出 .ics 导入手机日历。",
+    "keywords": [
+      "倒班日历",
+      "排班表",
+      "做四休二",
+      "三班倒",
+      "轮班日历",
+      "ics日历导出"
+    ]
   }
 }

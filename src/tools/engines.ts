@@ -53,6 +53,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
   'ascii-text-art': lazyEngine(() => import('./impl/AsciiTextArtTool'), 'AsciiTextArtTool'),
+  'bandwidth-transfer-calc': lazyEngine(
+    () => import('./impl/BandwidthTransferCalcTool'),
+    'BandwidthTransferCalcTool',
+  ),
   'barcode-generator': lazyEngine(
     () => import('./impl/BarcodeGeneratorTool'),
     'BarcodeGeneratorTool',
@@ -204,6 +208,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/IcalRruleGeneratorTool'),
     'IcalRruleGeneratorTool',
   ),
+  'id-card-a4-watermark': lazyEngine(
+    () => import('./impl/IdCardA4WatermarkTool'),
+    'IdCardA4WatermarkTool',
+  ),
   'ieee754-float-visualizer': lazyEngine(
     () => import('./impl/Ieee754FloatTool'),
     'Ieee754FloatTool',
@@ -276,6 +284,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'json-to-sql-insert': lazyEngine(
     () => import('./impl/JsonToSqlInsertTool'),
     'JsonToSqlInsertTool',
+  ),
+  'json-tree-graph-viewer': lazyEngine(
+    () => import('./impl/JsonTreeGraphViewerTool'),
+    'JsonTreeGraphViewerTool',
   ),
   'json-yaml-csv': lazyEngine(() => import('./impl/JsonYamlCsvTool'), 'JsonYamlCsvTool'),
   'jsonl-ndjson-viewer': lazyEngine(() => import('./impl/JsonlViewerTool'), 'JsonlViewerTool'),
@@ -381,6 +393,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ShamirSecretSharingTool'),
     'ShamirSecretSharingTool',
   ),
+  'shift-roster-calendar': lazyEngine(
+    () => import('./impl/ShiftRosterCalendarTool'),
+    'ShiftRosterCalendarTool',
+  ),
   'signature-pad': lazyEngine(() => import('./impl/SignaturePadTool'), 'SignaturePadTool'),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'smart-typography-fixer': lazyEngine(
@@ -434,6 +450,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'TailwindColorShadesTool',
   ),
   'team-shuffler': lazyEngine(() => import('./impl/TeamShufflerTool'), 'TeamShufflerTool'),
+  'text-column-extractor': lazyEngine(
+    () => import('./impl/TextColumnExtractorTool'),
+    'TextColumnExtractorTool',
+  ),
   'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
@@ -445,6 +465,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'tournament-bracket-gen': lazyEngine(
     () => import('./impl/TournamentBracketTool'),
     'TournamentBracketTool',
+  ),
+  'traditional-color-dict': lazyEngine(
+    () => import('./impl/TraditionalColorDictTool'),
+    'TraditionalColorDictTool',
   ),
   'transcript-cleaner': lazyEngine(
     () => import('./impl/TranscriptCleanerTool'),

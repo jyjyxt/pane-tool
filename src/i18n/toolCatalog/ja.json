@@ -2371,5 +2371,81 @@
       "ヘボン式",
       "五十音図"
     ]
+  },
+  "id-card-a4-watermark": {
+    "name": "身分証明書 A4 実寸配置＆悪用防止透かし",
+    "shortName": "身分証 A4 透かし",
+    "description": "マイナンバーカード・免許証・パスポートの表裏を 300 DPI の A4 用紙へ 1:1 実寸配置。悪用防止の斜め透かしと白黒コピー風加工を施し完全オフラインで PNG/PDF 出力。",
+    "keywords": [
+      "身分証コピー",
+      "A4配置",
+      "透かし",
+      "本人確認書類",
+      "ウォーターマーク",
+      "マイナンバー"
+    ]
+  },
+  "traditional-color-dict": {
+    "name": "日本の伝統色・中国伝統色 辞典",
+    "shortName": "和色・伝統色辞典",
+    "description": "和色44色と中国伝統色44色の計88色を色名・読み・色相で即時検索。HEX/RGB/HSL/OKLCH/CMYK 変換、WCAG コントラスト確認、CSS 変数パレット出力に対応。",
+    "keywords": [
+      "日本の伝統色",
+      "和色",
+      "中国伝統色",
+      "色見本",
+      "カラーパレット",
+      "OKLCH"
+    ]
+  },
+  "json-tree-graph-viewer": {
+    "name": "JSON ノード関係図＆インタラクティブツリー",
+    "shortName": "JSON ノード図",
+    "description": "複雑な JSON を自動レイアウト SVG ノード関係図や折りたたみツリーで可視化。検索ハイライト、クリックでの JSONPath・部分 JSON 取得、SVG 出力に対応。",
+    "keywords": [
+      "JSON可視化",
+      "JSONノード図",
+      "JSONツリー",
+      "JSONPath",
+      "JSONビューア"
+    ]
+  },
+  "bandwidth-transfer-calc": {
+    "name": "回線速度・ダウンロード時間・CDN帯域計算",
+    "shortName": "帯域・転送時間計算",
+    "description": "プロトコル損失を考慮したファイル転送時間計算、Mbps/Gbps/MB/s の即時単位変換、日次アクセスからの月間 CDN トラフィック・ピーク帯域見積もり。",
+    "keywords": [
+      "ダウンロード時間",
+      "回線速度変換",
+      "Mbps MB/s",
+      "帯域計算",
+      "CDNトラフィック"
+    ]
+  },
+  "text-column-extractor": {
+    "name": "テキスト列抽出・テンプレート整形 (Awk/Cut風)",
+    "shortName": "テキスト列抽出",
+    "description": "ログや CLI 出力・CSV/TSV を空白・区切り文字・正規表現で分割し、クリックで列を抽出＆並び替え。テンプレート、Markdown 表、SQL、JSON へ即時変換。",
+    "keywords": [
+      "テキスト列抽出",
+      "awk",
+      "cut",
+      "ログ整形",
+      "SQL IN生成",
+      "CSV列抽出"
+    ]
+  },
+  "shift-roster-calendar": {
+    "name": "シフト勤務・交代制カレンダー作成",
+    "shortName": "シフト周期カレンダー",
+    "description": "4勤2休・3交代制・デュポン式などの繰り返しシフトを設定し、月間カレンダー表示・未来の祝日検索・労働時間集計・Apple/Google カレンダー向け .ics 書き出しに対応。",
+    "keywords": [
+      "シフトカレンダー",
+      "交代勤務",
+      "4勤2休",
+      "3交代制",
+      "シフト表",
+      "ics書き出し"
+    ]
   }
 }
