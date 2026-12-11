@@ -738,6 +738,29 @@
     ]
   },
   {
+    "id": "photo-exif-frame",
+    "code": "A-37",
+    "name": "Camera EXIF Photo Frame & Polaroid Maker",
+    "shortName": "EXIF Photo Frame",
+    "description": "Auto-read JPEG camera EXIF metadata (model, lens, focal length, aperture, shutter, ISO) locally and render Leica/Hasselblad EXIF bars, Polaroid frames, museum mats, 35mm film strips, or frosted blur frames.",
+    "category": "images",
+    "keywords": [
+      "camera exif frame",
+      "leica watermark frame",
+      "polaroid photo frame",
+      "hasselblad border",
+      "film frame maker",
+      "exif border"
+    ],
+    "iconName": "frame",
+    "engineId": "photo-exif-frame",
+    "relatedIds": [
+      "image-metadata",
+      "image-watermark",
+      "image-mockup"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1826,6 +1849,29 @@
       "color-converter",
       "random-palette",
       "color-contrast-matrix"
+    ]
+  },
+  {
+    "id": "aspect-ratio-calc",
+    "code": "H-23",
+    "name": "Aspect Ratio & Responsive Dimension Calculator",
+    "shortName": "Aspect Ratio Calc",
+    "description": "Calculate simplified aspect ratios and megapixels, scale locked dimensions across 12 standard presets, verify video codec mod-2/8/16 alignment, browse responsive ladders, and copy CSS aspect-ratio snippets.",
+    "category": "generators",
+    "keywords": [
+      "aspect ratio calculator",
+      "16:9 calculator",
+      "image resize ratio",
+      "css aspect-ratio",
+      "video resolution mod16",
+      "screen ratio"
+    ],
+    "iconName": "maximize-2",
+    "engineId": "aspect-ratio-calc",
+    "relatedIds": [
+      "image-resizer",
+      "css-clamp-fluid-type",
+      "css-grid-generator"
     ]
   },
   {
@@ -3058,6 +3104,29 @@
     ]
   },
   {
+    "id": "json-flatten-unflatten",
+    "code": "D-20",
+    "name": "JSON Flattener & Unflattener (i18n)",
+    "shortName": "JSON Flatten",
+    "description": "Flatten nested JSON objects into dot, underscore, or slash paths—or unflatten flat i18n dictionaries back into nested structures—with array modes, key filtering, sorting, and JSON/.env/CSV/TS export.",
+    "category": "data",
+    "keywords": [
+      "json flatten",
+      "json unflatten",
+      "i18n json keys",
+      "dot notation json",
+      "nested json converter",
+      "json to env"
+    ],
+    "iconName": "layers",
+    "engineId": "json-flatten-unflatten",
+    "relatedIds": [
+      "json-formatter",
+      "json-tree-graph-viewer",
+      "env-ini-converter"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -3514,6 +3583,29 @@
     ]
   },
   {
+    "id": "email-signature-generator",
+    "code": "E-21",
+    "name": "HTML Email Signature Generator",
+    "shortName": "Email Signature",
+    "description": "Design client-safe table-based HTML email signatures with 4 business layouts, brand accent colors, local avatar compression, social links, and one-click rich-HTML copy for Gmail, Outlook, and Apple Mail.",
+    "category": "web",
+    "keywords": [
+      "email signature generator",
+      "html email signature",
+      "gmail signature maker",
+      "outlook signature",
+      "apple mail signature",
+      "business signature"
+    ],
+    "iconName": "id-card",
+    "engineId": "email-signature-generator",
+    "relatedIds": [
+      "meta-og-tags-generator",
+      "utm-link-builder",
+      "jsonld-schema-generator"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -3951,6 +4043,29 @@
     ]
   },
   {
+    "id": "text-splitter-chunks",
+    "code": "F-20",
+    "name": "Long Text & LLM Token Chunk Splitter",
+    "shortName": "Text Chunk Splitter",
+    "description": "Split long text by characters, words, or estimated LLM tokens while preserving paragraph and sentence boundaries, with social/RAG presets, configurable overlap, auto numbering (1/N), and per-chunk copy.",
+    "category": "text",
+    "keywords": [
+      "text splitter",
+      "chunk splitter",
+      "llm token chunker",
+      "rag chunking",
+      "twitter thread splitter",
+      "split long text"
+    ],
+    "iconName": "scissors",
+    "engineId": "text-splitter-chunks",
+    "relatedIds": [
+      "llm-token-counter",
+      "text-line-tools",
+      "transcript-cleaner"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -4352,6 +4467,29 @@
       "date-calculator",
       "business-days-calculator",
       "ical-rrule-generator"
+    ]
+  },
+  {
+    "id": "iso-week-calendar",
+    "code": "G-20",
+    "name": "ISO 8601 Week Number & Year Calendar",
+    "shortName": "ISO Week Calendar",
+    "description": "Look up the ISO 8601 week number (W01–W53), Mon–Sun range, day of year, and quarter for any date, reverse-lookup any week number, browse a full 12-month ISO week calendar, and export CSV.",
+    "category": "time",
+    "keywords": [
+      "iso week number",
+      "week number calendar",
+      "iso 8601 week",
+      "current week number",
+      "day of year",
+      "yearly calendar"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "iso-week-calendar",
+    "relatedIds": [
+      "date-calculator",
+      "business-days-calculator",
+      "shift-roster-calendar"
     ]
   }
 ]

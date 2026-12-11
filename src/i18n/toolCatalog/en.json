@@ -988,5 +988,35 @@
     "name": "Shift Work & Rotation Schedule Planner",
     "shortName": "Shift Roster",
     "description": "Build repeating shift rotation cycles (4-on-2-off, 2D-2N-4Off, 3-shift, DuPont, or custom), preview color-coded monthly schedules and work hours, look up any future date, and export .ics calendars."
+  },
+  "photo-exif-frame": {
+    "name": "Camera EXIF Photo Frame & Polaroid Maker",
+    "shortName": "EXIF Photo Frame",
+    "description": "Auto-read JPEG camera EXIF metadata (model, lens, focal length, aperture, shutter, ISO) locally and render Leica/Hasselblad EXIF bars, Polaroid frames, museum mats, 35mm film strips, or frosted blur frames."
+  },
+  "aspect-ratio-calc": {
+    "name": "Aspect Ratio & Responsive Dimension Calculator",
+    "shortName": "Aspect Ratio Calc",
+    "description": "Calculate simplified aspect ratios and megapixels, scale locked dimensions across 12 standard presets, verify video codec mod-2/8/16 alignment, browse responsive ladders, and copy CSS aspect-ratio snippets."
+  },
+  "json-flatten-unflatten": {
+    "name": "JSON Flattener & Unflattener (i18n)",
+    "shortName": "JSON Flatten",
+    "description": "Flatten nested JSON objects into dot, underscore, or slash paths—or unflatten flat i18n dictionaries back into nested structures—with array modes, key filtering, sorting, and JSON/.env/CSV/TS export."
+  },
+  "email-signature-generator": {
+    "name": "HTML Email Signature Generator",
+    "shortName": "Email Signature",
+    "description": "Design client-safe table-based HTML email signatures with 4 business layouts, brand accent colors, local avatar compression, social links, and one-click rich-HTML copy for Gmail, Outlook, and Apple Mail."
+  },
+  "text-splitter-chunks": {
+    "name": "Long Text & LLM Token Chunk Splitter",
+    "shortName": "Text Chunk Splitter",
+    "description": "Split long text by characters, words, or estimated LLM tokens while preserving paragraph and sentence boundaries, with social/RAG presets, configurable overlap, auto numbering (1/N), and per-chunk copy."
+  },
+  "iso-week-calendar": {
+    "name": "ISO 8601 Week Number & Year Calendar",
+    "shortName": "ISO Week Calendar",
+    "description": "Look up the ISO 8601 week number (W01–W53), Mon–Sun range, day of year, and quarter for any date, reverse-lookup any week number, browse a full 12-month ISO week calendar, and export CSV."
   }
 }

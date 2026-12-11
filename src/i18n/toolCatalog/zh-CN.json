@@ -2656,5 +2656,83 @@
       "轮班日历",
       "ics日历导出"
     ]
+  },
+  "photo-exif-frame": {
+    "name": "相机参数边框与拍立得相框生成",
+    "shortName": "相机 EXIF 相框",
+    "description": "本地自动读取照片 EXIF 机型、镜头、焦段、光圈、快门与 ISO 参数，一键套用徕卡/哈苏参数白框、拍立得、美术馆宽白框、35mm 胶片或毛玻璃相框高清导出。",
+    "keywords": [
+      "相机水印",
+      "EXIF边框",
+      "徕卡水印",
+      "拍立得相框",
+      "胶片边框",
+      "摄影边框"
+    ]
+  },
+  "aspect-ratio-calc": {
+    "name": "画面宽高比与响应式尺寸计算器",
+    "shortName": "宽高比计算器",
+    "description": "计算任意分辨率最简宽高比与总像素，内置 12 款视频/社媒/印刷画幅预设并支持锁比联动缩放、视频编码 mod 2/8/16 校验与 CSS aspect-ratio 生成。",
+    "keywords": [
+      "宽高比计算",
+      "16:9换算",
+      "分辨率缩放",
+      "画幅比例",
+      "小红书尺寸",
+      "aspect-ratio"
+    ]
+  },
+  "json-flatten-unflatten": {
+    "name": "JSON 嵌套对象扁平化与展开 (i18n 利器)",
+    "shortName": "JSON 扁平化",
+    "description": "将深层嵌套 JSON 按点号/下划线/斜杠路径展平或反向还原嵌套结构，支持数组路径模式、键名筛选排序及 JSON/.env/CSV/TS 键名类型导出。",
+    "keywords": [
+      "JSON扁平化",
+      "JSON展开",
+      "i18n词条",
+      "点号路径",
+      "JSON还原",
+      "JSON转env"
+    ]
+  },
+  "email-signature-generator": {
+    "name": "商务 HTML 邮件签名生成器",
+    "shortName": "邮件签名生成",
+    "description": "可视化排版 4 套兼容 Gmail/Outlook/Apple Mail 的 Table 邮件签名，支持品牌色、本地头像压缩嵌入与免责声明，一键复制富文本直接粘贴生效。",
+    "keywords": [
+      "邮件签名",
+      "HTML签名",
+      "商务签名",
+      "Gmail签名",
+      "Outlook签名",
+      "企业邮箱签名"
+    ]
+  },
+  "text-splitter-chunks": {
+    "name": "长文本按字数 / Token 数智能分段器",
+    "shortName": "长文本智能分段",
+    "description": "按字符数、词数或近似 LLM Token 数沿段落与句末标点智能切分长文，内置 X/Threads/小红书与 RAG 切片预设，支持重叠区 Overlap 与自动 (1/N) 编号。",
+    "keywords": [
+      "文本分段",
+      "长文拆分",
+      "Token切片",
+      "RAG分块",
+      "推特串文",
+      "小红书字数拆分"
+    ]
+  },
+  "iso-week-calendar": {
+    "name": "ISO 周数查询与全年日历速览",
+    "shortName": "ISO 周数日历",
+    "description": "按严格 ISO 8601 标准双向互查任意日期的周数（W01–W53）、周一至周日起止、年中第几天与季度，提供全年 12 个月带周号紧凑日历与 CSV 导出。",
+    "keywords": [
+      "ISO周数",
+      "第几周查询",
+      "周次日历",
+      "全年日历",
+      "一年第几天",
+      "W01-W53"
+    ]
   }
 }

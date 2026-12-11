@@ -53,6 +53,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
   'ascii-text-art': lazyEngine(() => import('./impl/AsciiTextArtTool'), 'AsciiTextArtTool'),
+  'aspect-ratio-calc': lazyEngine(
+    () => import('./impl/AspectRatioCalcTool'),
+    'AspectRatioCalcTool',
+  ),
   'bandwidth-transfer-calc': lazyEngine(
     () => import('./impl/BandwidthTransferCalcTool'),
     'BandwidthTransferCalcTool',
@@ -166,6 +170,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/EntityExtractorTool'),
     'EntityExtractorTool',
   ),
+  'email-signature-generator': lazyEngine(
+    () => import('./impl/EmailSignatureGeneratorTool'),
+    'EmailSignatureGeneratorTool',
+  ),
   'env-ini-converter': lazyEngine(() => import('./impl/EnvIniTool'), 'EnvIniTool'),
   'file-checksum-verifier': lazyEngine(
     () => import('./impl/FileChecksumVerifierTool'),
@@ -259,6 +267,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/Ipv6SubnetTool'),
     'Ipv6SubnetTool',
   ),
+  'iso-week-calendar': lazyEngine(
+    () => import('./impl/IsoWeekCalendarTool'),
+    'IsoWeekCalendarTool',
+  ),
   'japanese-era-wareki': lazyEngine(
     () => import('./impl/JapaneseEraWarekiTool'),
     'JapaneseEraWarekiTool',
@@ -266,6 +278,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'japanese-kana-romaji': lazyEngine(
     () => import('./impl/JapaneseKanaRomajiTool'),
     'JapaneseKanaRomajiTool',
+  ),
+  'json-flatten-unflatten': lazyEngine(
+    () => import('./impl/JsonFlattenUnflattenTool'),
+    'JsonFlattenUnflattenTool',
   ),
   'json-formatter': lazyEngine(() => import('./impl/JsonFormatter'), 'JsonFormatter'),
   'json-path-jq-playground': lazyEngine(
@@ -344,6 +360,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'password-strength-audit': lazyEngine(
     () => import('./impl/PasswordStrengthTool'),
     'PasswordStrengthTool',
+  ),
+  'photo-exif-frame': lazyEngine(
+    () => import('./impl/PhotoExifFrameTool'),
+    'PhotoExifFrameTool',
   ),
   'pomodoro-timer': lazyEngine(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool'),
   'protobuf-raw-decoder': lazyEngine(
@@ -455,6 +475,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'TextColumnExtractorTool',
   ),
   'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
+  'text-splitter-chunks': lazyEngine(
+    () => import('./impl/TextSplitterChunksTool'),
+    'TextSplitterChunksTool',
+  ),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
   'toml-converter': lazyEngine(() => import('./impl/TomlConverterTool'), 'TomlConverterTool'),
