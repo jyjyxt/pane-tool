@@ -126,6 +126,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CspSecurityHeadersTool'),
     'CspSecurityHeadersTool',
   ),
+  'css-border-radius-blob': lazyEngine(
+    () => import('./impl/CssBorderRadiusBlobTool'),
+    'CssBorderRadiusBlobTool',
+  ),
   'css-box-shadow': lazyEngine(() => import('./impl/CssBoxShadowTool'), 'CssBoxShadowTool'),
   'css-clamp-fluid-type': lazyEngine(
     () => import('./impl/CssClampFluidTypeTool'),
@@ -166,6 +170,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/DockerfileBuilderLinterTool'),
     'DockerfileBuilderLinterTool',
   ),
+  'duplicate-file-finder': lazyEngine(
+    () => import('./impl/DuplicateFileFinderTool'),
+    'DuplicateFileFinderTool',
+  ),
   'email-phone-url-extractor': lazyEngine(
     () => import('./impl/EntityExtractorTool'),
     'EntityExtractorTool',
@@ -178,6 +186,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'file-checksum-verifier': lazyEngine(
     () => import('./impl/FileChecksumVerifierTool'),
     'FileChecksumVerifierTool',
+  ),
+  'file-magic-type-detector': lazyEngine(
+    () => import('./impl/FileMagicTypeDetectorTool'),
+    'FileMagicTypeDetectorTool',
   ),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
   'formula-calculator': lazyEngine(
@@ -342,6 +354,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/MetaOgGeneratorTool'),
     'MetaOgGeneratorTool',
   ),
+  metronome: lazyEngine(() => import('./impl/MetronomeTool'), 'MetronomeTool'),
   'mock-data-generator': lazyEngine(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool'),
   'morse-code-translator': lazyEngine(
     () => import('./impl/MorseCodeTool'),
@@ -444,6 +457,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/SshKeyInspectorTool'),
     'SshKeyInspectorTool',
   ),
+  'statistics-descriptive-calc': lazyEngine(
+    () => import('./impl/StatisticsDescriptiveCalcTool'),
+    'StatisticsDescriptiveCalcTool',
+  ),
   stopwatch: lazyEngine(() => import('./impl/StopwatchTool'), 'StopwatchTool'),
   'string-escape-unescape': lazyEngine(
     () => import('./impl/StringEscapeTool'),
@@ -460,6 +477,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'svg-pattern-background': lazyEngine(
     () => import('./impl/SvgPatternBackgroundTool'),
     'SvgPatternBackgroundTool',
+  ),
+  'svg-to-png-batch': lazyEngine(
+    () => import('./impl/SvgToPngBatchTool'),
+    'SvgToPngBatchTool',
   ),
   'svg-wave-divider': lazyEngine(
     () => import('./impl/SvgWaveDividerTool'),

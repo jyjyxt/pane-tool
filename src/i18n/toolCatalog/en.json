@@ -1018,5 +1018,35 @@
     "name": "ISO 8601 Week Number & Year Calendar",
     "shortName": "ISO Week Calendar",
     "description": "Look up the ISO 8601 week number (W01–W53), Mon–Sun range, day of year, and quarter for any date, reverse-lookup any week number, browse a full 12-month ISO week calendar, and export CSV."
+  },
+  "svg-to-png-batch": {
+    "name": "Batch SVG to Multi-Scale PNG & WebP",
+    "shortName": "SVG Batch Export",
+    "description": "Batch convert multiple SVG icons and vector graphics into @1x/@2x/@3x/@4x or fixed-width PNG and WebP raster assets with transparency control, padding, and instant local ZIP bundling."
+  },
+  "duplicate-file-finder": {
+    "name": "Local Duplicate File Finder (SHA-256)",
+    "shortName": "Duplicate Finder",
+    "description": "Scan local folders or batches of files in your browser to find byte-identical duplicates using fast size pre-grouping and Web Crypto SHA-256 hashing, then export CSV, JSON, or cleanup scripts."
+  },
+  "file-magic-type-detector": {
+    "name": "File Magic Bytes & True Type Detector",
+    "shortName": "Magic Bytes Sniffer",
+    "description": "Sniff true file formats directly from binary magic bytes and container sub-headers (PNG, WebP, HEIC, PDF, OOXML/ZIP, SQLite, WASM, ELF, Mach-O, WOFF2), detect spoofed extensions, and inspect header hex."
+  },
+  "statistics-descriptive-calc": {
+    "name": "Descriptive Statistics & Histogram Lab",
+    "shortName": "Descriptive Stats",
+    "description": "Compute mean, median, mode, variance, standard deviation, quartiles (IQR), P90/P95/P99 percentiles, skewness, kurtosis, and Tukey outliers with interactive histogram, box plot, PNG chart, and Markdown export."
+  },
+  "css-border-radius-blob": {
+    "name": "Fancy Border-Radius & SVG Blob Maker",
+    "shortName": "Blob & Border-Radius",
+    "description": "Design organic 8-point CSS border-radius shapes and smooth Catmull-Rom SVG blobs with live preview, curated presets, gradients, dual-layer shadow blobs, CSS Data URI copy, and SVG/PNG download."
+  },
+  "metronome": {
+    "name": "Precision Web Audio Metronome",
+    "shortName": "Metronome",
+    "description": "Drift-free Web Audio API lookahead metronome supporting 20–300 BPM, Tap Tempo, 8 time signatures (2/4 to 12/8), beat subdivisions, interactive accent/mute grid, 4 click timbres, and keyboard shortcuts."
   }
 }

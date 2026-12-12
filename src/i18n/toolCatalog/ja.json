@@ -2525,5 +2525,82 @@
       "通算日",
       "ISO 8601"
     ]
+  },
+  "svg-to-png-batch": {
+    "name": "SVG 一括マルチ倍率 PNG / WebP 書き出し",
+    "shortName": "SVG 一括書き出し",
+    "description": "複数の SVG アイコンを @1x/@2x/@3x/@4x または指定幅の PNG / WebP へ一括変換。透過・背景色・余白設定とローカル ZIP まとめ保存に対応。",
+    "keywords": [
+      "SVG PNG変換",
+      "一括書き出し",
+      "@2x @3x",
+      "SVG WebP",
+      "アイコン出力",
+      "Retina画像"
+    ]
+  },
+  "duplicate-file-finder": {
+    "name": "ローカル重複ファイル検出ツール (SHA-256)",
+    "shortName": "重複ファイル検出",
+    "description": "フォルダや複数ファイルをブラウザ内でサイズ一致＋SHA-256 照合し完全一致の重複を高速検出。削減可能容量を集計し CSV / JSON 出力に対応。",
+    "keywords": [
+      "重複ファイル検出",
+      "SHA-256重複",
+      "フォルダ重複チェック",
+      "容量削減",
+      "ローカル重複検索"
+    ]
+  },
+  "file-magic-type-detector": {
+    "name": "ファイル真の形式・マジックバイト解析ツール",
+    "shortName": "マジックバイト解析",
+    "description": "拡張子に頼らず先頭マジックバイトとコンテナ署名から真のファイル形式を特定。拡張子不一致アラートと強調 Hex/ASCII ビュー付き。",
+    "keywords": [
+      "マジックバイト",
+      "ファイル形式判定",
+      "拡張子偽装",
+      "MIME判定",
+      "バイナリヘッダー",
+      "Hex解析"
+    ]
+  },
+  "statistics-descriptive-calc": {
+    "name": "記述統計＆ヒストグラム・箱ひげ図ラボ",
+    "shortName": "記述統計＆グラフ",
+    "description": "数値データから平均・中央値・最頻値・分散・標準偏差・IQR・P95/P99・歪度・尖度・外れ値を一括算出し、ヒストグラムと箱ひげ図を PNG 保存。",
+    "keywords": [
+      "記述統計",
+      "標準偏差計算",
+      "ヒストグラム作成",
+      "箱ひげ図",
+      "外れ値検出",
+      "四分位数"
+    ]
+  },
+  "css-border-radius-blob": {
+    "name": "8点不規則 Border-Radius＆有機 SVG Blob 生成",
+    "shortName": "Blob＆不規則角丸",
+    "description": "8点 CSS border-radius と滑らかな有機 SVG Blob をライブ生成。グラデーション・2層演出・CSS Data URI コピー・SVG/PNG 保存に対応。",
+    "keywords": [
+      "border-radius生成",
+      "SVG Blob",
+      "有機シェイプ",
+      "CSS角丸",
+      "ベクター図形",
+      "グラデーション"
+    ]
+  },
+  "metronome": {
+    "name": "高精度 Web Audio メトロノーム",
+    "shortName": "メトロノーム",
+    "description": "Web Audio 先読みクロックによるズレのないプロ仕様メトロノーム。20〜300 BPM、タップテンポ、8種の拍子、音符分割、強弱編集と4音色に対応。",
+    "keywords": [
+      "オンラインメトロノーム",
+      "BPM計測",
+      "タップテンポ",
+      "拍子設定",
+      "リズム練習",
+      "クリック音"
+    ]
   }
 }

@@ -2734,5 +2734,83 @@
       "一年第几天",
       "W01-W53"
     ]
+  },
+  "svg-to-png-batch": {
+    "name": "SVG 批量多倍率导出 PNG/WebP (@1x/@2x/@3x)",
+    "shortName": "SVG 批量转图",
+    "description": "本地批量将多个 SVG 图标转为 @1x/@2x/@3x/@4x 或自定义像素宽度的 PNG/WebP，支持透明背景、底色填充、内边距与一键打包 ZIP。",
+    "keywords": [
+      "SVG转PNG",
+      "SVG批量导出",
+      "多倍率切图",
+      "@2x@3x图标",
+      "SVG转WebP",
+      "矢量转位图"
+    ]
+  },
+  "duplicate-file-finder": {
+    "name": "本地批量文件重复检测器 (SHA-256 指纹)",
+    "shortName": "重复文件查重",
+    "description": "拖入整个文件夹或数百个文件，纯本地按精确体积预分组 + Web Crypto SHA-256 指纹秒级揪出完全相同副本，统计浪费空间并导出清理清单。",
+    "keywords": [
+      "重复文件检测",
+      "文件查重",
+      "SHA256去重",
+      "文件夹去重",
+      "释放磁盘空间",
+      "本地查重"
+    ]
+  },
+  "file-magic-type-detector": {
+    "name": "文件真实格式魔数 (Magic Bytes) 嗅探器",
+    "shortName": "文件魔数嗅探",
+    "description": "忽略被修改或丢失的后缀名，直接读取文件头部魔数字节与容器子头识别真实格式，自动预警伪装扩展名并高亮展示文件头 Hex 视图。",
+    "keywords": [
+      "魔数检测",
+      "Magic Bytes",
+      "文件头识别",
+      "真实文件类型",
+      "后缀伪装检测",
+      "MIME嗅探"
+    ]
+  },
+  "statistics-descriptive-calc": {
+    "name": "描述性统计与箱线图 / 直方图分析器",
+    "shortName": "描述统计图表",
+    "description": "粘贴数值序列一键算出均值、中位数、众数、方差、标准差、四分位 IQR、P95/P99、偏度峰度与离群值，同步绘制直方图与箱线图并导出 PNG。",
+    "keywords": [
+      "描述性统计",
+      "标准差方差",
+      "直方图生成",
+      "箱线图",
+      "四分位数IQR",
+      "离群值检测"
+    ]
+  },
+  "css-border-radius-blob": {
+    "name": "不规则圆角与有机 Blob 形状生成器",
+    "shortName": "不规则圆角/Blob",
+    "description": "8 点 CSS border-radius 与平滑贝塞尔 SVG Blob 双模式生成，支持渐变配色、双层叠加、CSS Data URI 复制与 SVG/PNG 导出。",
+    "keywords": [
+      "不规则圆角",
+      "border-radius",
+      "SVG Blob",
+      "有机图形生成",
+      "CSS圆角",
+      "流体形状"
+    ]
+  },
+  "metronome": {
+    "name": "专业节拍器 (Web Audio 高精度)",
+    "shortName": "专业节拍器",
+    "description": "高精度 Web Audio 硬件时钟节拍器，支持 20–300 BPM、Tap Tempo 敲击测速、8 种拍号、细分节奏、自定义重弱拍休止网格与 4 种合成音色。",
+    "keywords": [
+      "在线节拍器",
+      "BPM节拍器",
+      "敲击测速",
+      "Tap Tempo",
+      "拍号细分",
+      "音乐练习工具"
+    ]
   }
 }
