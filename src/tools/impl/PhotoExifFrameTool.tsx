@@ -517,7 +517,7 @@ export function PhotoExifFrameTool() {
   const copy = useLocalizedCopy(COPY)
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
-  const [sourceImg, setSourceImg] = useState<HTMLImageElement | HTMLCanvasElement>(() => createDemoPhotoCanvas())
+  const [sourceImg, setSourceImg] = useState<HTMLImageElement | HTMLCanvasElement | null>(null)
   const [photoName, setPhotoName] = useState<string>('demo-harbor.jpg')
   const [exifStatus, setExifStatus] = useState<'demo' | 'found' | 'missing'>('demo')
   const [exif, setExif] = useState<ExifInfo>(DEFAULT_EXIF)
@@ -563,8 +563,13 @@ export function PhotoExifFrameTool() {
   }
 
   useEffect(() => {
+    const demoCanvas = createDemoPhotoCanvas()
+    setSourceImg((prev) => prev ?? demoCanvas)
+  }, [])
+
+  useEffect(() => {
     const canvas = previewCanvasRef.current
-    if (!canvas) return
+    if (!canvas || !sourceImg) return
     renderFramedPhoto(canvas, sourceImg, style, exif, {
       dark,
       showDate,
@@ -575,8 +580,9 @@ export function PhotoExifFrameTool() {
   }, [sourceImg, style, exif, dark, showDate, showShadow, borderPct])
 
   const handleDownload = () => {
+    const src = sourceImg ?? createDemoPhotoCanvas()
     const out = document.createElement('canvas')
-    renderFramedPhoto(out, sourceImg, style, exif, {
+    renderFramedPhoto(out, src, style, exif, {
       dark,
       showDate,
       showShadow,
