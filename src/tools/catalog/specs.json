@@ -807,6 +807,29 @@
     ]
   },
   {
+    "id": "pdf-splitter",
+    "code": "A-40",
+    "name": "PDF Splitter & Page Extractor",
+    "shortName": "PDF Splitter",
+    "description": "Split PDFs and extract selected pages 100% locally with visual PDF.js page thumbnails, range expressions (1-3, 5, odd, even), fixed N-page chunking, single-page bursting, and automatic local ZIP bundling.",
+    "category": "images",
+    "keywords": [
+      "pdf splitter",
+      "extract pdf pages",
+      "split pdf locally",
+      "pdf page extractor",
+      "burst pdf to zip",
+      "offline pdf cutter"
+    ],
+    "iconName": "scissors",
+    "engineId": "pdf-splitter",
+    "relatedIds": [
+      "pdf-merger",
+      "image-pdf",
+      "printable-grid-paper-pdf"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1990,6 +2013,29 @@
     ]
   },
   {
+    "id": "colorblind-safe-palette",
+    "code": "H-26",
+    "name": "Colorblind-Safe Data Viz Palette Studio",
+    "shortName": "CVD-Safe Palette",
+    "description": "Design and audit colorblind-safe chart palettes with Okabe-Ito, Paul Tol, IBM, Viridis, and Cividis presets, real-time 5-vision CVD simulation on charts, CIE Lab ΔE separation checks, and CSS/Tailwind/Python/SVG export.",
+    "category": "generators",
+    "keywords": [
+      "colorblind safe palette",
+      "okabe ito colors",
+      "viridis cividis palette",
+      "accessible data visualization",
+      "cvd chart simulator",
+      "deuteranopia color palette"
+    ],
+    "iconName": "palette",
+    "engineId": "colorblind-safe-palette",
+    "relatedIds": [
+      "color-contrast-matrix",
+      "color-converter",
+      "random-palette"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",
@@ -2416,6 +2462,29 @@
     ]
   },
   {
+    "id": "bcrypt-argon2-hasher",
+    "code": "B-20",
+    "name": "PBKDF2 & Scrypt Password Hasher / Verifier",
+    "shortName": "Password KDF Hasher",
+    "description": "Derive and verify password hashes locally via Web Crypto PBKDF2 (SHA-256/512) and standard RFC 7914 Scrypt with PHC output, constant-time verification, OWASP strength rating, and Bcrypt/Argon2 parameter inspection.",
+    "category": "crypto",
+    "keywords": [
+      "pbkdf2 hash generator",
+      "scrypt password hasher",
+      "bcrypt argon2 inspector",
+      "phc password hash verify",
+      "owasp password kdf",
+      "local password derivation"
+    ],
+    "iconName": "lock",
+    "engineId": "bcrypt-argon2-hasher",
+    "relatedIds": [
+      "hash-generator",
+      "password-strength-audit",
+      "password-generator"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -2825,6 +2894,29 @@
       "hex-dump-viewer",
       "base64-file-inspector",
       "charset-mojibake-fixer"
+    ]
+  },
+  {
+    "id": "ai-image-prompt-inspector",
+    "code": "C-19",
+    "name": "AI Image PNG Info & Workflow Inspector",
+    "shortName": "AI PNG Inspector",
+    "description": "Inspect Stable Diffusion (A1111/Forge), ComfyUI workflow JSON, and NovelAI prompts, seeds, samplers, and models directly from local PNG binary chunks, or strip all metadata losslessly before sharing.",
+    "category": "encoders",
+    "keywords": [
+      "ai image prompt inspector",
+      "png info reader",
+      "comfyui workflow extractor",
+      "stable diffusion metadata",
+      "strip png metadata lossless",
+      "sd prompt viewer"
+    ],
+    "iconName": "scan-text",
+    "engineId": "ai-image-prompt-inspector",
+    "relatedIds": [
+      "file-magic-type-detector",
+      "hex-dump-viewer",
+      "base64-file-inspector"
     ]
   },
   {
@@ -3331,6 +3423,29 @@
       "llm-token-counter",
       "rag-chunk-visualizer",
       "bandwidth-transfer-calc"
+    ]
+  },
+  {
+    "id": "ab-test-significance-calc",
+    "code": "D-23",
+    "name": "A/B Test Sample Size & Significance Calculator",
+    "shortName": "A/B Test Calc",
+    "description": "Compute A/B test statistical significance (two-proportion Z-test, p-value, confidence interval, observed power, normal curves) and plan pre-experiment sample sizes and test duration by Minimum Detectable Effect (MDE).",
+    "category": "data",
+    "keywords": [
+      "ab test significance calculator",
+      "p value calculator",
+      "ab test sample size",
+      "mde power calculator",
+      "conversion rate z test",
+      "experiment duration planner"
+    ],
+    "iconName": "activity",
+    "engineId": "ab-test-significance-calc",
+    "relatedIds": [
+      "statistics-descriptive-calc",
+      "csv-table-editor",
+      "llm-vram-quant-calc"
     ]
   },
   {
@@ -4766,6 +4881,29 @@
       "interval-timer",
       "stopwatch",
       "pomodoro-timer"
+    ]
+  },
+  {
+    "id": "ambient-noise-mixer",
+    "code": "G-22",
+    "name": "White/Pink/Brown Noise & Focus Sound Mixer",
+    "shortName": "Ambient Noise Mixer",
+    "description": "Real-time Web Audio API ambient soundscape mixer with 8 synthesized channels (White/Pink/Brown noise, Rain, Wind, Ocean Surf, Warm Drone, Binaural Beats), focus presets, auto fade-out timer, and live spectrum visualizer.",
+    "category": "time",
+    "keywords": [
+      "white noise generator",
+      "pink brown noise mixer",
+      "ambient focus soundscape",
+      "binaural beats online",
+      "rain ocean sleep sounds",
+      "web audio noise mixer"
+    ],
+    "iconName": "music",
+    "engineId": "ambient-noise-mixer",
+    "relatedIds": [
+      "pomodoro-timer",
+      "metronome",
+      "countdown-timer"
     ]
   }
 ]

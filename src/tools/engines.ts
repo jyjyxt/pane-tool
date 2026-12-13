@@ -46,12 +46,24 @@ function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof 
  * the same engine while passing distinct serializable `engineConfig` presets.
  */
 export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
+  'ab-test-significance-calc': lazyEngine(
+    () => import('./impl/AbTestSignificanceCalcTool'),
+    'AbTestSignificanceCalcTool',
+  ),
   'aes-text-cipher': lazyEngine(() => import('./impl/AesTextCipherTool'), 'AesTextCipherTool'),
   'age-milestone-calculator': lazyEngine(
     () => import('./impl/AgeMilestoneTool'),
     'AgeMilestoneTool',
   ),
+  'ai-image-prompt-inspector': lazyEngine(
+    () => import('./impl/AiImagePromptInspectorTool'),
+    'AiImagePromptInspectorTool',
+  ),
   'alarm-clock': lazyEngine(() => import('./impl/AlarmClockTool'), 'AlarmClockTool'),
+  'ambient-noise-mixer': lazyEngine(
+    () => import('./impl/AmbientNoiseMixerTool'),
+    'AmbientNoiseMixerTool',
+  ),
   'ascii-text-art': lazyEngine(() => import('./impl/AsciiTextArtTool'), 'AsciiTextArtTool'),
   'aspect-ratio-calc': lazyEngine(
     () => import('./impl/AspectRatioCalcTool'),
@@ -77,6 +89,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'batch-find-replace': lazyEngine(
     () => import('./impl/BatchFindReplaceTool'),
     'BatchFindReplaceTool',
+  ),
+  'bcrypt-argon2-hasher': lazyEngine(
+    () => import('./impl/BcryptArgon2HasherTool'),
+    'BcryptArgon2HasherTool',
   ),
   'bingo-card-generator': lazyEngine(
     () => import('./impl/BingoCardGeneratorTool'),
@@ -120,6 +136,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ColorContrastMatrixTool',
   ),
   'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
+  'colorblind-safe-palette': lazyEngine(
+    () => import('./impl/ColorblindSafePaletteTool'),
+    'ColorblindSafePaletteTool',
+  ),
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
   'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
   'csp-security-headers': lazyEngine(
@@ -383,6 +403,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PasswordStrengthTool',
   ),
   'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
+  'pdf-splitter': lazyEngine(() => import('./impl/PdfSplitterTool'), 'PdfSplitterTool'),
   'photo-exif-frame': lazyEngine(
     () => import('./impl/PhotoExifFrameTool'),
     'PhotoExifFrameTool',

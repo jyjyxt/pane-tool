@@ -2680,5 +2680,83 @@
       "トークン推定",
       "JSONL出力"
     ]
+  },
+  "pdf-splitter": {
+    "name": "ローカル PDF 分割＆ページ抽出ツール",
+    "shortName": "PDF 分割・抽出",
+    "description": "PDF.js サムネイル一覧から直感的にページを選んで抽出。範囲指定（1-3, 5, odd, even）、Nページごとの分割、全ページ個別化＋ローカル ZIP 書き出しに対応。",
+    "keywords": [
+      "PDF分割",
+      "PDFページ抽出",
+      "ローカルPDF分割",
+      "PDF切り出し",
+      "PDF ZIP保存",
+      "オフラインPDF"
+    ]
+  },
+  "colorblind-safe-palette": {
+    "name": "色覚バリアフリー データ可視化配色スタジオ",
+    "shortName": "色覚配慮パレット",
+    "description": "Okabe-Ito・Paul Tol・IBM・Viridis・Cividis 等の検証済み配色を収録。5種色覚のグラフ同時シミュレーション、CIE Lab ΔE 評価、CSS/Tailwind/Python/SVG 出力に対応。",
+    "keywords": [
+      "色覚バリアフリー配色",
+      "Okabe-Itoパレット",
+      "Viridis配色",
+      "カラーユニバーサルデザイン",
+      "色覚シミュレーション",
+      "グラフ配色"
+    ]
+  },
+  "bcrypt-argon2-hasher": {
+    "name": "PBKDF2 / Scrypt パスワードハッシュ生成・検証ツール",
+    "shortName": "パスワード KDF",
+    "description": "Web Crypto PBKDF2 と RFC 7914 Scrypt によるローカル KDF 生成・定数時間検証ツール。PHC 文字列出力、OWASP 強度評価、Bcrypt/Argon2 パラメータ解析に対応。",
+    "keywords": [
+      "PBKDF2ハッシュ",
+      "Scrypt計算",
+      "パスワードハッシュ検証",
+      "Bcrypt解析",
+      "Argon2パラメータ",
+      "PHCフォーマット"
+    ]
+  },
+  "ai-image-prompt-inspector": {
+    "name": "AI 画像 PNG Info・プロンプト＆ComfyUI ワークフロー解析",
+    "shortName": "AI 画像メタ解析",
+    "description": "Stable Diffusion (A1111/Forge)・ComfyUI・NovelAI の PNG チャンクからプロンプト・シード・ワークフロー JSON をローカル抽出し、無劣化でメタデータ削除も可能。",
+    "keywords": [
+      "PNG Info確認",
+      "ComfyUIワークフロー抽出",
+      "Stable Diffusionプロンプト",
+      "AI画像メタデータ削除",
+      "シード値確認",
+      "PNGチャンク解析"
+    ]
+  },
+  "ab-test-significance-calc": {
+    "name": "A/B テスト有意差検定＆必要サンプルサイズ計算機",
+    "shortName": "A/B テスト計算",
+    "description": "2標本比率 Z 検定によるリフト率・p 値・信頼区間・正規分布グラフを可視化し、MDE と日次トラフィックから事前必要サンプル数・実施日数を試算します。",
+    "keywords": [
+      "ABテスト有意差",
+      "p値計算機",
+      "必要サンプルサイズ",
+      "MDE検出力計算",
+      "CVR検定",
+      "統計的有意差"
+    ]
+  },
+  "ambient-noise-mixer": {
+    "name": "ホワイト/ピンク/ブラウンノイズ＆集中環境音ミキサー",
+    "shortName": "環境音ミキサー",
+    "description": "Web Audio リアルタイム合成でオフライン動作する8ch 環境音ミキサー。ノイズ3種・雨・風・波音・ドローン・バイノーラルビート、フェードアウトタイマー＆スペクトラム表示付。",
+    "keywords": [
+      "ホワイトノイズ",
+      "ピンクノイズ",
+      "ブラウンノイズ",
+      "集中環境音",
+      "バイノーラルビート",
+      "雨音作業用BGM"
+    ]
   }
 }

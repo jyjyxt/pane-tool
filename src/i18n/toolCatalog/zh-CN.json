@@ -2890,5 +2890,83 @@
       "知识库切片工具",
       "JSONL导出"
     ]
+  },
+  "pdf-splitter": {
+    "name": "PDF 拆分与页面提取工具",
+    "shortName": "PDF 拆分提取",
+    "description": "纯浏览器本地 PDF 拆分工具：逐页缩略图可视化勾选，支持按页码范围提取单个 PDF、按每 N 页定长拆分、或逐页拆散并自动打包 ZIP 下载，零文件上传。",
+    "keywords": [
+      "PDF拆分",
+      "PDF提取页面",
+      "本地分割PDF",
+      "PDF按页拆分",
+      "PDF转ZIP",
+      "无上传PDF切分"
+    ]
+  },
+  "colorblind-safe-palette": {
+    "name": "色盲友好数据可视化配色工作台",
+    "shortName": "色盲友好色板",
+    "description": "内置 Okabe-Ito、Paul Tol、IBM、Viridis、Cividis 等科学色板，实时模拟红/绿/蓝/全色盲视角下的图表区分度与 CIE Lab ΔE 色差，支持多格式导出。",
+    "keywords": [
+      "色盲友好配色",
+      "Okabe-Ito色板",
+      "Viridis配色",
+      "无障碍图表色板",
+      "红绿色盲模拟",
+      "数据可视化配色"
+    ]
+  },
+  "bcrypt-argon2-hasher": {
+    "name": "PBKDF2 / Scrypt 密码哈希与校验器",
+    "shortName": "密码 KDF 哈希",
+    "description": "基于 Web Crypto PBKDF2 与标准 RFC 7914 Scrypt 的本地密码派生与校验工具，输出标准 PHC 字符串、评估 OWASP 强度并解析 Bcrypt/Argon2 参数。",
+    "keywords": [
+      "PBKDF2密码哈希",
+      "Scrypt密钥派生",
+      "Bcrypt参数解析",
+      "Argon2校验",
+      "PHC哈希格式",
+      "密码加盐工具"
+    ]
+  },
+  "ai-image-prompt-inspector": {
+    "name": "AI 绘画图片 Prompt 元数据读取与清除器 (SD/ComfyUI)",
+    "shortName": "AI 图片信息解析",
+    "description": "本地直读 Stable Diffusion (A1111/Forge)、ComfyUI 与 NovelAI 生成 PNG 内的正反向提示词、种子、采样器与工作流 JSON，并支持零画质损失一键抹除隐私元数据。",
+    "keywords": [
+      "PNG Info读取",
+      "ComfyUI工作流提取",
+      "SD提示词查看",
+      "AI图片元数据",
+      "无损清除PNG信息",
+      "Stable Diffusion参数"
+    ]
+  },
+  "ab-test-significance-calc": {
+    "name": "A/B 实验样本量与统计显著性计算器 (p-value)",
+    "shortName": "A/B 实验显著性",
+    "description": "在线计算 A/B 测试转化率提升、双比例 Z 检验 p-value、置信区间与正态抽样分布图，并在实验前按 MDE、统计功效与日流量规划所需样本量及测试天数。",
+    "keywords": [
+      "AB测试显著性",
+      "p-value计算器",
+      "AB实验样本量",
+      "MDE最小可检测效应",
+      "双比例Z检验",
+      "转化率统计检验"
+    ]
+  },
+  "ambient-noise-mixer": {
+    "name": "白噪音与专注环境音混音台",
+    "shortName": "白噪音混音台",
+    "description": "100% Web Audio 实时合成的离线环境音混音台：8 路通道自由混配白/粉/棕噪音、雨声、微风、海浪、和声音垫与双耳节拍，附带渐弱定时与实时频谱。",
+    "keywords": [
+      "白噪音生成器",
+      "粉红噪音布朗噪音",
+      "专注环境音混音",
+      "雨声海浪助眠",
+      "双耳节拍专注",
+      "在线白噪音"
+    ]
   }
 }
