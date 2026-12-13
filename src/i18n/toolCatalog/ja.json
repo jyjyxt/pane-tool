@@ -2602,5 +2602,83 @@
       "リズム練習",
       "クリック音"
     ]
+  },
+  "pdf-merger": {
+    "name": "ローカル PDF 結合＆ページ範囲抽出ツール",
+    "shortName": "PDF 結合ツール",
+    "description": "複数 PDF をブラウザ内で安全に結合。1頁目サムネイル・ドラッグ並び替え・ページ範囲指定（1-3, 5, odd, even）・回転に対応し外部送信ゼロで即保存。",
+    "keywords": [
+      "PDF結合",
+      "ローカルPDF統合",
+      "PDFページ抽出",
+      "PDF並び替え",
+      "オフラインPDF",
+      "ファイル結合"
+    ]
+  },
+  "subtitle-editor": {
+    "name": "ビジュアル動画字幕エディタ (SRT / VTT)",
+    "shortName": "動画字幕エディタ",
+    "description": "ローカル動画と同期再生しながら SRT / WebVTT 字幕を編集。ライブ重ね表示・再生位置スナップ・分割／結合・一括シフト・CPS チェックと即時出力に対応。",
+    "keywords": [
+      "字幕エディタ",
+      "SRT編集",
+      "WebVTT作成",
+      "動画字幕同期",
+      "タイムコード編集",
+      "CPSチェック"
+    ]
+  },
+  "printable-grid-paper-pdf": {
+    "name": "印刷用ドット方眼・コーネルノート・五線譜 PDF 生成",
+    "shortName": "印刷方眼紙 PDF",
+    "description": "ドット方眼・方眼紙・横罫・コーネルノート・五線譜・30°等角グリッド・漢字練字マスを正確なミリ寸法のベクター PDF / SVG としてブラウザで即時生成。",
+    "keywords": [
+      "ドット方眼PDF",
+      "コーネルノート用紙",
+      "方眼紙印刷",
+      "五線譜PDF",
+      "アイソメトリック方眼",
+      "漢字練習マス"
+    ]
+  },
+  "llm-vram-quant-calc": {
+    "name": "ローカル LLM VRAM・量子化メモリ試算ツール",
+    "shortName": "LLM VRAM 計算",
+    "description": "Llama 3・Qwen 2.5・DeepSeek-R1 MoE・Gemma 3 など10種のプリセットを搭載。FP16〜Q2_K 量子化・GQA KV キャッシュ・GPU/Apple Silicon 適合性と推定 tok/s を算出。",
+    "keywords": [
+      "LLM VRAM計算",
+      "GPUメモリ試算",
+      "GGUF量子化",
+      "KVキャッシュ",
+      "ローカルLLM要件",
+      "Apple Silicon LLM"
+    ]
+  },
+  "css-units-px-rem": {
+    "name": "CSS PX ↔ REM / EM / VW / PT 単位変換ツール",
+    "shortName": "CSS 単位変換",
+    "description": "px・rem・em・vw・vh・pt・%・mm・cm の9単位を双方向リアルタイム変換。ルート文字サイズやビューポート設定、早見表、CSS コード一括変換に対応。",
+    "keywords": [
+      "px rem 変換",
+      "rem px 計算",
+      "px vw 変換",
+      "CSS単位変換",
+      "スタイルシート一括変換",
+      "レスポンシブ単位"
+    ]
+  },
+  "rag-chunk-visualizer": {
+    "name": "RAG テキスト分割＆オーバーラップ可視化デバッガ",
+    "shortName": "RAG チャンク可視化",
+    "description": "再帰文字・文境界・Markdown 見出し・固定ウィンドウの4方式で RAG 分割を色分け可視化。重複区間の強調・推定トークン計算・JSON / JSONL 書き出しに対応。",
+    "keywords": [
+      "RAGチャンク可視化",
+      "テキスト分割デバッグ",
+      "オーバーラップ確認",
+      "LangChain分割",
+      "トークン推定",
+      "JSONL出力"
+    ]
   }
 }

@@ -154,6 +154,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CssMeshGradientTool'),
     'CssMeshGradientTool',
   ),
+  'css-units-px-rem': lazyEngine(
+    () => import('./impl/CssUnitsPxRemTool'),
+    'CssUnitsPxRemTool',
+  ),
   'csv-table-editor': lazyEngine(() => import('./impl/CsvTableEditorTool'), 'CsvTableEditorTool'),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
@@ -337,6 +341,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/LlmTokenCounterTool'),
     'LlmTokenCounterTool',
   ),
+  'llm-vram-quant-calc': lazyEngine(
+    () => import('./impl/LlmVramQuantCalcTool'),
+    'LlmVramQuantCalcTool',
+  ),
   'lottery-generator': lazyEngine(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool'),
   'markdown-live-editor': lazyEngine(
     () => import('./impl/MarkdownEditorTool'),
@@ -374,11 +382,16 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PasswordStrengthTool'),
     'PasswordStrengthTool',
   ),
+  'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
   'photo-exif-frame': lazyEngine(
     () => import('./impl/PhotoExifFrameTool'),
     'PhotoExifFrameTool',
   ),
   'pomodoro-timer': lazyEngine(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool'),
+  'printable-grid-paper-pdf': lazyEngine(
+    () => import('./impl/PrintableGridPaperPdfTool'),
+    'PrintableGridPaperPdfTool',
+  ),
   'protobuf-raw-decoder': lazyEngine(
     () => import('./impl/ProtobufRawDecoderTool'),
     'ProtobufRawDecoderTool',
@@ -388,6 +401,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PunycodeIdnConverterTool',
   ),
   'qr-code': lazyEngine(() => import('./impl/QrCodeTool'), 'QrCodeTool'),
+  'rag-chunk-visualizer': lazyEngine(
+    () => import('./impl/RagChunkVisualizerTool'),
+    'RagChunkVisualizerTool',
+  ),
   'random-date-coord': lazyEngine(() => import('./impl/RandomDateCoordTool'), 'RandomDateCoordTool'),
   'random-number': lazyEngine(() => import('./impl/RandomNumberTool'), 'RandomNumberTool'),
   'random-palette': lazyEngine(() => import('./impl/RandomPaletteTool'), 'RandomPaletteTool'),
@@ -469,6 +486,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'subtitle-converter-sync': lazyEngine(
     () => import('./impl/SubtitleConverterSyncTool'),
     'SubtitleConverterSyncTool',
+  ),
+  'subtitle-editor': lazyEngine(
+    () => import('./impl/SubtitleEditorTool'),
+    'SubtitleEditorTool',
   ),
   'sun-moon-golden-hour': lazyEngine(
     () => import('./impl/SunMoonGoldenHourTool'),

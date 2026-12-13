@@ -2812,5 +2812,83 @@
       "拍号细分",
       "音乐练习工具"
     ]
+  },
+  "pdf-merger": {
+    "name": "PDF 合并与页码提取工具",
+    "shortName": "PDF 合并工具",
+    "description": "纯浏览器本地合并多个 PDF 文件，支持首页缩略图预览、拖拽排序、自定义页码范围提取（1-3, 5, odd, even）与单文件旋转，零上传秒级导出。",
+    "keywords": [
+      "PDF合并",
+      "本地合并PDF",
+      "PDF页码提取",
+      "无上传PDF合并",
+      "PDF拼接排序",
+      "pdf-lib合并"
+    ]
+  },
+  "subtitle-editor": {
+    "name": "可视化视频字幕编辑器 (SRT / VTT)",
+    "shortName": "视频字幕编辑器",
+    "description": "载入本地视频边播边改 SRT/WebVTT 字幕，支持实时画面叠加预览、播放头打点入出点、字幕拆分合并、全局毫秒偏移、CPS 语速质检与一键导出。",
+    "keywords": [
+      "字幕编辑器",
+      "SRT编辑",
+      "VTT字幕修改",
+      "视频打轴",
+      "字幕拆分合并",
+      "字幕语速CPS"
+    ]
+  },
+  "printable-grid-paper-pdf": {
+    "name": "可打印点阵纸 / 康奈尔笔记 / 五线谱 / 米字格 PDF",
+    "shortName": "打印纸 PDF 生成",
+    "description": "本地生成高清矢量打印纸 PDF 与 SVG：涵盖点阵纸、方格纸、横线纸、康奈尔笔记、五线谱、30° 等轴测网格与米字格/田字格，支持 A4/A5/B5/Letter。",
+    "keywords": [
+      "点阵纸PDF",
+      "康奈尔笔记模板",
+      "方格纸打印",
+      "五线谱PDF",
+      "米字格田字格",
+      "等轴测草图纸"
+    ]
+  },
+  "llm-vram-quant-calc": {
+    "name": "本地大模型显存 (VRAM) 与量化估算器",
+    "shortName": "LLM 显存估算",
+    "description": "内置 Llama 3、Qwen 2.5、DeepSeek-R1 MoE、Gemma 3 等 10 款架构预设，精准估算权重、GQA KV Cache 与上下文显存占用，评估主流显卡与 Apple 统一内存兼容性。",
+    "keywords": [
+      "大模型显存计算",
+      "LLM VRAM估算",
+      "GGUF量化显存",
+      "KV Cache显存",
+      "Ollama显卡配置",
+      "本地大模型部署"
+    ]
+  },
+  "css-units-px-rem": {
+    "name": "CSS 像素 / REM / EM / VW / PT 换算器",
+    "shortName": "CSS 单位换算",
+    "description": "支持 px、rem、em、vw、vh、pt、%、mm、cm 九大单位双向联动换算，自定义根字号与设计稿视口宽，内置实时字号预览、Tailwind 速查表及 CSS 代码批量转换。",
+    "keywords": [
+      "px转rem",
+      "rem转px",
+      "px转vw",
+      "CSS单位换算",
+      "CSS批量转rem",
+      "响应式单位工具"
+    ]
+  },
+  "rag-chunk-visualizer": {
+    "name": "RAG 文本分块与重叠区可视化调试器",
+    "shortName": "RAG 分块可视化",
+    "description": "粘贴长文档可视化调试递归字符、句子边界、Markdown 标题与固定窗口 4 种 RAG 切分策略，彩色高亮分块边界与 Overlap 重叠区，统计 Token 并导出 JSONL。",
+    "keywords": [
+      "RAG分块可视化",
+      "文本切片调试",
+      "Chunk Overlap高亮",
+      "LangChain分块预览",
+      "知识库切片工具",
+      "JSONL导出"
+    ]
   }
 }

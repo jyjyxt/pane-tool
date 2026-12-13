@@ -784,6 +784,29 @@
     ]
   },
   {
+    "id": "pdf-merger",
+    "code": "A-39",
+    "name": "PDF Merger & Page Range Combiner",
+    "shortName": "PDF Merger",
+    "description": "Merge multiple PDF files 100% locally in your browser with drag-and-drop reordering, first-page thumbnails, custom page range extraction (1-3, 5, odd, even, reverse), per-file rotation, and instant download.",
+    "category": "images",
+    "keywords": [
+      "pdf merger",
+      "merge pdf locally",
+      "combine pdf pages",
+      "pdf page range combiner",
+      "reorder pdf files",
+      "offline pdf joiner"
+    ],
+    "iconName": "layers",
+    "engineId": "pdf-merger",
+    "relatedIds": [
+      "image-pdf",
+      "id-card-a4-watermark",
+      "printable-grid-paper-pdf"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1083,6 +1106,29 @@
       "screen-recorder",
       "video-teleprompter",
       "video-trimmer"
+    ]
+  },
+  {
+    "id": "subtitle-editor",
+    "code": "V-15",
+    "name": "Visual Video Subtitle Editor (SRT / VTT)",
+    "shortName": "Subtitle Editor",
+    "description": "Edit SRT and WebVTT subtitles alongside your local video with live caption overlay, playhead In/Out snapping, cue splitting and merging, global time shifting, CPS reading-speed QC checks, and instant export.",
+    "category": "videos",
+    "keywords": [
+      "subtitle editor",
+      "srt editor online",
+      "webvtt editor",
+      "video caption sync",
+      "split merge subtitles",
+      "subtitle cps checker"
+    ],
+    "iconName": "message-square-text",
+    "engineId": "subtitle-editor",
+    "relatedIds": [
+      "subtitle-converter-sync",
+      "video-trimmer",
+      "video-teleprompter"
     ]
   },
   {
@@ -1918,6 +1964,29 @@
       "css-clip-path",
       "css-mesh-gradient",
       "css-box-shadow"
+    ]
+  },
+  {
+    "id": "printable-grid-paper-pdf",
+    "code": "H-25",
+    "name": "Printable Dot Grid, Cornell & Staff Paper PDF",
+    "shortName": "Printable Grid PDF",
+    "description": "Generate crisp vector PDF and SVG stationery templates locally — Dot Grid, Square Graph, Ruled Lined, Cornell Notes, 5-Line Music Staff, 30° Isometric Grid, and Mizige/Tianzige calligraphy sheets in A4/A5/B5/Letter.",
+    "category": "generators",
+    "keywords": [
+      "printable dot grid pdf",
+      "cornell notes template",
+      "graph paper generator",
+      "music staff paper pdf",
+      "isometric grid paper",
+      "mizige tianzige pdf"
+    ],
+    "iconName": "grid-3x3",
+    "engineId": "printable-grid-paper-pdf",
+    "relatedIds": [
+      "pdf-merger",
+      "image-pdf",
+      "aspect-ratio-calc"
     ]
   },
   {
@@ -3242,6 +3311,29 @@
     ]
   },
   {
+    "id": "llm-vram-quant-calc",
+    "code": "D-22",
+    "name": "LLM VRAM & Quantization Calculator",
+    "shortName": "LLM VRAM Calc",
+    "description": "Estimate local LLM GPU VRAM and Apple Silicon Unified Memory across FP16 to Q2_K quantizations, GQA KV cache, and context windows with 10 open-weight model presets, hardware fit matrix, and roofline tok/s estimates.",
+    "category": "data",
+    "keywords": [
+      "llm vram calculator",
+      "gpu memory estimator",
+      "gguf quantization calculator",
+      "kv cache vram",
+      "ollama gpu requirements",
+      "apple silicon llm memory"
+    ],
+    "iconName": "gauge",
+    "engineId": "llm-vram-quant-calc",
+    "relatedIds": [
+      "llm-token-counter",
+      "rag-chunk-visualizer",
+      "bandwidth-transfer-calc"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -3721,6 +3813,29 @@
     ]
   },
   {
+    "id": "css-units-px-rem",
+    "code": "E-22",
+    "name": "CSS PX ↔ REM / EM / VW / PT Converter",
+    "shortName": "CSS Units Converter",
+    "description": "Bidirectional CSS unit converter across px, rem, em, vw, vh, pt, %, mm, and cm with custom root font-size and viewport presets, live visual specimen preview, Tailwind spacing scale, and batch CSS/SCSS snippet conversion.",
+    "category": "web",
+    "keywords": [
+      "px to rem converter",
+      "rem to px calculator",
+      "css units converter",
+      "px to vw converter",
+      "batch css px rem",
+      "tailwind spacing scale"
+    ],
+    "iconName": "arrow-left-right",
+    "engineId": "css-units-px-rem",
+    "relatedIds": [
+      "css-clamp-fluid-type",
+      "css-box-shadow",
+      "css-border-radius-blob"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -4178,6 +4293,29 @@
       "llm-token-counter",
       "text-line-tools",
       "transcript-cleaner"
+    ]
+  },
+  {
+    "id": "rag-chunk-visualizer",
+    "code": "F-21",
+    "name": "RAG Text Chunking & Overlap Visualizer",
+    "shortName": "RAG Chunk Visualizer",
+    "description": "Visualize and debug RAG document chunking locally with Recursive, Sentence-Aware, Markdown-Aware, and Fixed Window splitters, color-coded chunk boundaries, distinct overlap zone highlights, token estimates, and JSONL export.",
+    "category": "text",
+    "keywords": [
+      "rag chunk visualizer",
+      "text chunking debugger",
+      "langchain splitter preview",
+      "chunk overlap highlighter",
+      "rag document splitter",
+      "jsonl chunk exporter"
+    ],
+    "iconName": "scissors",
+    "engineId": "rag-chunk-visualizer",
+    "relatedIds": [
+      "text-splitter-chunks",
+      "llm-token-counter",
+      "llm-vram-quant-calc"
     ]
   },
   {

@@ -1,0 +1,941 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  Download,
+  FilePlus2,
+  FileText,
+  GripVertical,
+  Layers,
+  RotateCw,
+  Sparkles,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  StatTile,
+  ToolBadge,
+  ToolButton,
+  ToolField,
+  ToolInput,
+  ToolPanel,
+} from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+interface PdfItem {
+  uid: string
+  name: string
+  size: number
+  bytes: Uint8Array
+  pageCount: number
+  rangeInput: string
+  rotation: 0 | 90 | 180 | 270
+  thumbnailUrl: string | null
+  encrypted: boolean
+}
+
+interface ParsedRangeResult {
+  indices: number[] // 0-based page indices
+  error: string | null
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+/**
+ * Parses page range expressions like "", "all", "odd", "even", "1-3, 5, 7-end", "4-1" (reverse).
+ * Returns 0-based indices.
+ */
+function parsePageRange(input: string, pageCount: number): ParsedRangeResult {
+  const raw = input.trim().toLowerCase()
+  if (!raw || raw === 'all' || raw === '*') {
+    return {
+      indices: Array.from({ length: pageCount }, (_, i) => i),
+      error: null,
+    }
+  }
+  if (raw === 'odd') {
+    const out: number[] = []
+    for (let i = 0; i < pageCount; i += 2) out.push(i)
+    return { indices: out, error: null }
+  }
+  if (raw === 'even') {
+    const out: number[] = []
+    for (let i = 1; i < pageCount; i += 2) out.push(i)
+    if (out.length === 0) return { indices: [], error: 'empty' }
+    return { indices: out, error: null }
+  }
+  if (raw === 'reverse') {
+    return {
+      indices: Array.from({ length: pageCount }, (_, i) => pageCount - 1 - i),
+      error: null,
+    }
+  }
+
+  const tokens = raw.split(/[,，\s]+/).filter(Boolean)
+  const out: number[] = []
+  for (const token of tokens) {
+    if (token.includes('-')) {
+      const parts = token.split('-')
+      if (parts.length !== 2) return { indices: [], error: token }
+      const start = parts[0] === '' ? 1 : Number.parseInt(parts[0], 10)
+      const end =
+        parts[1] === '' || parts[1] === 'end' || parts[1] === 'last'
+          ? pageCount
+          : Number.parseInt(parts[1], 10)
+      if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        start < 1 ||
+        end < 1 ||
+        start > pageCount ||
+        end > pageCount
+      ) {
+        return { indices: [], error: token }
+      }
+      if (start <= end) {
+        for (let p = start; p <= end; p++) out.push(p - 1)
+      } else {
+        for (let p = start; p >= end; p--) out.push(p - 1)
+      }
+    } else {
+      const p = token === 'end' || token === 'last' ? pageCount : Number.parseInt(token, 10)
+      if (!Number.isFinite(p) || p < 1 || p > pageCount) {
+        return { indices: [], error: token }
+      }
+      out.push(p - 1)
+    }
+  }
+
+  if (out.length === 0) return { indices: [], error: 'empty' }
+  return { indices: out, error: null }
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+const COPY: Record<
+  LocaleId,
+  {
+    dropTitle: string
+    dropSub: string
+    pickFiles: string
+    loadDemo: string
+    clearAll: string
+    sortAZ: string
+    reverseOrder: string
+    queueTitle: string
+    queueEyebrow: string
+    settingsTitle: string
+    settingsEyebrow: string
+    outputNameLabel: string
+    docTitleLabel: string
+    docTitlePlaceholder: string
+    mergeBtn: string
+    mergingBtn: string
+    downloadLast: string
+    statFiles: string
+    statPages: string
+    statInputSize: string
+    statOutputSize: string
+    pagesLabel: (selected: number, total: number) => string
+    rangeLabel: string
+    rangePlaceholder: string
+    rangeHint: string
+    rangeInvalid: (token: string, max: number) => string
+    rotateLabel: string
+    encryptedBadge: string
+    emptyTitle: string
+    emptyHint: string
+    mergedSuccess: (pages: number, size: string) => string
+    loadError: (name: string) => string
+    mergeError: string
+    moveUp: string
+    moveDown: string
+    remove: string
+    dragHint: string
+    quickAll: string
+    quickOdd: string
+    quickEven: string
+    quickFirst: string
+  }
+> = {
+  en: {
+    dropTitle: 'Drop PDF files here to merge locally',
+    dropSub: '100% browser-local via pdf-lib & PDF.js — your contracts and documents never leave your device',
+    pickFiles: 'Add PDF Files',
+    loadDemo: 'Load Sample PDFs',
+    clearAll: 'Clear Queue',
+    sortAZ: 'Sort A–Z',
+    reverseOrder: 'Reverse',
+    queueTitle: 'PDF Queue & Page Selection',
+    queueEyebrow: 'DRAG TO REORDER · CUSTOM PAGE RANGES',
+    settingsTitle: 'Merge Output',
+    settingsEyebrow: 'LOCAL PDF COMPILER',
+    outputNameLabel: 'Output Filename',
+    docTitleLabel: 'PDF Document Title (optional)',
+    docTitlePlaceholder: 'e.g. Q4 Combined Report',
+    mergeBtn: 'Merge & Download PDF',
+    mergingBtn: 'Merging PDFs…',
+    downloadLast: 'Download Merged PDF Again',
+    statFiles: 'Files',
+    statPages: 'Output Pages',
+    statInputSize: 'Input Size',
+    statOutputSize: 'Merged Size',
+    pagesLabel: (s, t) => `${s} / ${t} pages`,
+    rangeLabel: 'Page Range',
+    rangePlaceholder: 'all (e.g. 1-3, 5, 7-end)',
+    rangeHint: 'Supports 1-3, 5, odd, even, reverse, end',
+    rangeInvalid: (tok, max) => `Invalid range "${tok}" (valid pages: 1–${max})`,
+    rotateLabel: 'Rotate',
+    encryptedBadge: 'Protected',
+    emptyTitle: 'No PDF files queued yet',
+    emptyHint: 'Add 2 or more PDF files above, or click "Load Sample PDFs" to test merging right away.',
+    mergedSuccess: (pages, size) => `Merged ${pages} pages successfully (${size}). Download started.`,
+    loadError: (name) => `Could not read "${name}". Make sure it is a valid, uncorrupted PDF.`,
+    mergeError: 'Merge failed. One of the PDFs may be password-encrypted or corrupted.',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    remove: 'Remove',
+    dragHint: 'Drag rows or use arrows to set final document order',
+    quickAll: 'All',
+    quickOdd: 'Odd',
+    quickEven: 'Even',
+    quickFirst: '1st Page',
+  },
+  'zh-CN': {
+    dropTitle: '拖入多个 PDF 文件，纯本地无上传合并',
+    dropSub: '基于 pdf-lib 与 PDF.js 浏览器本地运行，合同、发票与扫描件绝不上传任何服务器',
+    pickFiles: '添加 PDF 文件',
+    loadDemo: '加载示例 PDF',
+    clearAll: '清空列表',
+    sortAZ: '按文件名排序',
+    reverseOrder: '倒序排列',
+    queueTitle: '待合并队列与页码范围',
+    queueEyebrow: '拖拽调整顺序 · 支持自定义提取页码',
+    settingsTitle: '导出设置',
+    settingsEyebrow: '本地 PDF 合成',
+    outputNameLabel: '输出文件名',
+    docTitleLabel: 'PDF 文档标题（可选元数据）',
+    docTitlePlaceholder: '例如：2026 季度合并报告',
+    mergeBtn: '合并并下载 PDF',
+    mergingBtn: '正在本地合并…',
+    downloadLast: '重新下载合并结果',
+    statFiles: '文件数',
+    statPages: '合并后总页数',
+    statInputSize: '源文件体积',
+    statOutputSize: '输出体积',
+    pagesLabel: (s, t) => `选定 ${s} / 共 ${t} 页`,
+    rangeLabel: '页码范围',
+    rangePlaceholder: '留空全选，如 1-3, 5, 7-end',
+    rangeHint: '支持 1-3, 5、odd（奇数页）、even（偶数页）、reverse（倒序）',
+    rangeInvalid: (tok, max) => `无效页码范围 "${tok}"（有效范围：1–${max}）`,
+    rotateLabel: '旋转角度',
+    encryptedBadge: '已加密',
+    emptyTitle: '尚未添加 PDF 文件',
+    emptyHint: '请拖入或选择 2 个以上 PDF，也可以点击“加载示例 PDF”立即体验合并与页码提取。',
+    mergedSuccess: (pages, size) => `合并完成！共 ${pages} 页（${size}），已自动触发下载。`,
+    loadError: (name) => `无法解析 “${name}”，请确认它是未损坏的 PDF 文件。`,
+    mergeError: '合并失败：部分 PDF 可能带有打开密码保护或结构损坏。',
+    moveUp: '上移',
+    moveDown: '下移',
+    remove: '移除',
+    dragHint: '拖拽卡片或点击上下箭头调整最终合并顺序',
+    quickAll: '全部',
+    quickOdd: '奇数页',
+    quickEven: '偶数页',
+    quickFirst: '仅首页',
+  },
+  ja: {
+    dropTitle: 'PDF ファイルをドロップしてローカル結合',
+    dropSub: 'pdf-lib と PDF.js によりブラウザ内で完結。機密文書や契約書を外部へ送信しません',
+    pickFiles: 'PDF を追加',
+    loadDemo: 'サンプル PDF を読込',
+    clearAll: 'すべてクリア',
+    sortAZ: '名前順',
+    reverseOrder: '逆順',
+    queueTitle: '結合キューとページ指定',
+    queueEyebrow: 'ドラッグで並び替え・ページ範囲抽出対応',
+    settingsTitle: '出力設定',
+    settingsEyebrow: 'ローカル PDF 結合',
+    outputNameLabel: '出力ファイル名',
+    docTitleLabel: 'PDF タイトルメタデータ（任意）',
+    docTitlePlaceholder: '例：統合レポート',
+    mergeBtn: '結合して PDF をダウンロード',
+    mergingBtn: 'PDF を結合中…',
+    downloadLast: '結合済み PDF を再ダウンロード',
+    statFiles: 'ファイル数',
+    statPages: '合計ページ数',
+    statInputSize: '入力サイズ',
+    statOutputSize: '結合サイズ',
+    pagesLabel: (s, t) => `${s} / ${t} ページ`,
+    rangeLabel: 'ページ範囲',
+    rangePlaceholder: '空欄ですべて (例: 1-3, 5, 7-end)',
+    rangeHint: '1-3, 5, odd（奇数）, even（偶数）, reverse に対応',
+    rangeInvalid: (tok, max) => `無効な範囲 "${tok}"（有効範囲: 1〜${max}）`,
+    rotateLabel: '回転',
+    encryptedBadge: '保護あり',
+    emptyTitle: 'PDF ファイルが追加されていません',
+    emptyHint: '2つ以上の PDF を追加するか、「サンプル PDF を読込」ですぐに動作を試せます。',
+    mergedSuccess: (pages, size) => `${pages} ページの結合が完了しました（${size}）。ダウンロードを開始しました。`,
+    loadError: (name) => `「${name}」を読み込めませんでした。有効な PDF ファイルか確認してください。`,
+    mergeError: '結合に失敗しました。パスワード保護または破損した PDF が含まれている可能性があります。',
+    moveUp: '上へ',
+    moveDown: '下へ',
+    remove: '削除',
+    dragHint: 'ドラッグまたは矢印ボタンで結合順を変更できます',
+    quickAll: '全ページ',
+    quickOdd: '奇数',
+    quickEven: '偶数',
+    quickFirst: '1頁のみ',
+  },
+}
+
+async function renderFirstPageThumbnail(bytes: Uint8Array): Promise<string | null> {
+  try {
+    const pdfjsLib = await import('pdfjs-dist')
+    const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
+
+    const dataCopy = new Uint8Array(bytes)
+    const loadingTask = pdfjsLib.getDocument({ data: dataCopy })
+    const pdf = await loadingTask.promise
+    const page = await pdf.getPage(1)
+    const rawVp = page.getViewport({ scale: 1 })
+    const targetWidth = 112
+    const scale = Math.min(1.2, targetWidth / Math.max(1, rawVp.width))
+    const viewport = page.getViewport({ scale })
+
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(viewport.width))
+    canvas.height = Math.max(1, Math.round(viewport.height))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise
+    const dataUrl = canvas.toDataURL('image/png')
+    await loadingTask.destroy()
+    return dataUrl
+  } catch {
+    return null
+  }
+}
+
+async function buildSamplePdf(
+  title: string,
+  subtitle: string,
+  pages: string[],
+  accent: [number, number, number],
+): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold)
+  const fontReg = await doc.embedFont(StandardFonts.Helvetica)
+
+  pages.forEach((body, idx) => {
+    const page = doc.addPage([595.28, 841.89]) // A4
+    const { width, height } = page.getSize()
+    page.drawRectangle({
+      x: 0,
+      y: height - 96,
+      width,
+      height: 96,
+      color: rgb(accent[0], accent[1], accent[2]),
+    })
+    page.drawText(title, {
+      x: 48,
+      y: height - 52,
+      size: 22,
+      font: fontBold,
+      color: rgb(1, 1, 1),
+    })
+    page.drawText(`${subtitle}  •  Page ${idx + 1} of ${pages.length}`, {
+      x: 48,
+      y: height - 76,
+      size: 11,
+      font: fontReg,
+      color: rgb(0.95, 0.95, 0.98),
+    })
+    page.drawText(body, {
+      x: 48,
+      y: height - 150,
+      size: 13,
+      font: fontReg,
+      color: rgb(0.15, 0.16, 0.2),
+      maxWidth: width - 96,
+      lineHeight: 20,
+    })
+    page.drawText('Generated 100% locally in PaneTool PDF Merger', {
+      x: 48,
+      y: 42,
+      size: 9,
+      font: fontReg,
+      color: rgb(0.45, 0.48, 0.54),
+    })
+  })
+
+  return doc.save()
+}
+
+export function PdfMergerTool() {
+  const copy = useLocalizedCopy(COPY)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [items, setItems] = useState<PdfItem[]>([])
+  const [outputName, setOutputName] = useState('merged-document.pdf')
+  const [docTitle, setDocTitle] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [loadingFiles, setLoadingFiles] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [lastMerged, setLastMerged] = useState<{
+    blob: Blob
+    filename: string
+    pages: number
+    size: number
+  } | null>(null)
+
+  const parsedMap = useMemo(() => {
+    const map = new Map<string, ParsedRangeResult>()
+    for (const item of items) {
+      map.set(item.uid, parsePageRange(item.rangeInput, item.pageCount))
+    }
+    return map
+  }, [items])
+
+  const totals = useMemo(() => {
+    let selectedPages = 0
+    let inputBytes = 0
+    let hasError = false
+    for (const item of items) {
+      inputBytes += item.size
+      const parsed = parsedMap.get(item.uid)
+      if (!parsed || parsed.error) hasError = true
+      else selectedPages += parsed.indices.length
+    }
+    return { selectedPages, inputBytes, hasError }
+  }, [items, parsedMap])
+
+  useEffect(() => {
+    return () => {
+      // Nothing to revoke since thumbnails use data URLs
+    }
+  }, [])
+
+  const ingestPdfBuffers = async (entries: Array<{ name: string; bytes: Uint8Array }>) => {
+    setLoadingFiles(true)
+    setErrorMsg(null)
+    setStatusMsg(null)
+    try {
+      const { PDFDocument } = await import('pdf-lib')
+      const added: PdfItem[] = []
+      const failedNames: string[] = []
+
+      for (const entry of entries) {
+        try {
+          const doc = await PDFDocument.load(entry.bytes, { ignoreEncryption: true })
+          const pageCount = doc.getPageCount()
+          if (pageCount <= 0) {
+            failedNames.push(entry.name)
+            continue
+          }
+          const uid = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+          const thumb = await renderFirstPageThumbnail(entry.bytes)
+          added.push({
+            uid,
+            name: entry.name,
+            size: entry.bytes.byteLength,
+            bytes: entry.bytes,
+            pageCount,
+            rangeInput: '',
+            rotation: 0,
+            thumbnailUrl: thumb,
+            encrypted: doc.isEncrypted,
+          })
+        } catch {
+          failedNames.push(entry.name)
+        }
+      }
+
+      if (added.length > 0) {
+        setItems((prev) => [...prev, ...added])
+      }
+      if (failedNames.length > 0) {
+        setErrorMsg(copy.loadError(failedNames.join(', ')))
+      }
+    } finally {
+      setLoadingFiles(false)
+    }
+  }
+
+  const handleFiles = async (fileList: FileList | File[]) => {
+    const pdfFiles = Array.from(fileList).filter(
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
+    )
+    if (pdfFiles.length === 0) return
+    const buffers = await Promise.all(
+      pdfFiles.map(async (f) => ({
+        name: f.name,
+        bytes: new Uint8Array(await f.arrayBuffer()),
+      })),
+    )
+    await ingestPdfBuffers(buffers)
+  }
+
+  const handleLoadDemo = async () => {
+    setLoadingFiles(true)
+    setErrorMsg(null)
+    try {
+      const [pdfA, pdfB] = await Promise.all([
+        buildSamplePdf(
+          'Project Proposal Brief',
+          'Executive Overview',
+          [
+            'This is Page 1 of the sample proposal PDF. Try reordering files, rotating pages, or specifying custom ranges such as "1, 2" or "odd".',
+            'This is Page 2 of the sample proposal PDF. Everything is processed strictly inside your browser memory using pdf-lib.',
+          ],
+          [0.95, 0.2, 0.43],
+        ),
+        buildSamplePdf(
+          'Appendix & Schedule',
+          'Supporting Materials',
+          [
+            'Appendix Page 1 — Architecture milestones and local privacy guarantees.',
+            'Appendix Page 2 — Budget breakdown and resource allocation summary.',
+            'Appendix Page 3 — Sign-off checklist and delivery timetable.',
+          ],
+          [0.52, 0.34, 0.92],
+        ),
+      ])
+      await ingestPdfBuffers([
+        { name: '01-project-proposal.pdf', bytes: pdfA },
+        { name: '02-appendix-schedule.pdf', bytes: pdfB },
+      ])
+    } finally {
+      setLoadingFiles(false)
+    }
+  }
+
+  const moveItem = (from: number, to: number) => {
+    if (to < 0 || to >= items.length || from === to) return
+    setItems((prev) => {
+      const next = [...prev]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+  }
+
+  const updateItem = (uid: string, patch: Partial<PdfItem>) => {
+    setItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, ...patch } : it)))
+  }
+
+  const removeItem = (uid: string) => {
+    setItems((prev) => prev.filter((it) => it.uid !== uid))
+  }
+
+  const handleMerge = async () => {
+    if (items.length === 0 || totals.selectedPages === 0 || totals.hasError) return
+    setBusy(true)
+    setErrorMsg(null)
+    setStatusMsg(null)
+    try {
+      const { PDFDocument, degrees } = await import('pdf-lib')
+      const merged = await PDFDocument.create()
+      if (docTitle.trim()) {
+        merged.setTitle(docTitle.trim())
+      }
+      merged.setProducer('PaneTool Local PDF Merger')
+      merged.setCreator('PaneTool')
+
+      for (const item of items) {
+        const parsed = parsedMap.get(item.uid)
+        if (!parsed || parsed.indices.length === 0) continue
+        const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: true })
+        const copiedPages = await merged.copyPages(srcDoc, parsed.indices)
+        for (const page of copiedPages) {
+          if (item.rotation !== 0) {
+            const current = page.getRotation().angle
+            page.setRotation(degrees((current + item.rotation) % 360))
+          }
+          merged.addPage(page)
+        }
+      }
+
+      const outBytes = await merged.save()
+      const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' })
+      const cleanName = outputName.trim() || 'merged-document.pdf'
+      const finalName = cleanName.toLowerCase().endsWith('.pdf') ? cleanName : `${cleanName}.pdf`
+      const pageTotal = merged.getPageCount()
+
+      setLastMerged({
+        blob,
+        filename: finalName,
+        pages: pageTotal,
+        size: blob.size,
+      })
+      downloadBlob(blob, finalName)
+      setStatusMsg(copy.mergedSuccess(pageTotal, formatBytes(blob.size)))
+    } catch {
+      setErrorMsg(copy.mergeError)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Dropzone */}
+      <ToolPanel>
+        <div
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragging(false)
+            if (e.dataTransfer.files.length > 0) {
+              void handleFiles(e.dataTransfer.files)
+            }
+          }}
+          className={`flex flex-col items-center justify-center gap-3 rounded-[var(--pt-radius-card)] border-2 border-dashed px-4 py-7 text-center transition-colors ${
+            dragging
+              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+          }`}
+        >
+          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]">
+            <Upload className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+            <p className="max-w-xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,application/pdf"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                  void handleFiles(e.target.files)
+                }
+                e.target.value = ''
+              }}
+            />
+            <ToolButton
+              variant="primary"
+              disabled={loadingFiles}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <FilePlus2 className="h-3.5 w-3.5" />
+              {copy.pickFiles}
+            </ToolButton>
+            <ToolButton variant="secondary" disabled={loadingFiles} onClick={() => void handleLoadDemo()}>
+              <Sparkles className="h-3.5 w-3.5" />
+              {copy.loadDemo}
+            </ToolButton>
+          </div>
+        </div>
+      </ToolPanel>
+
+      {/* Stats Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatTile label={copy.statFiles} value={items.length} />
+        <StatTile label={copy.statPages} value={totals.selectedPages} />
+        <StatTile label={copy.statInputSize} value={formatBytes(totals.inputBytes)} />
+        <StatTile
+          label={copy.statOutputSize}
+          value={lastMerged ? formatBytes(lastMerged.size) : '—'}
+        />
+      </div>
+
+      {/* Main Split */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Queue List */}
+        <ToolPanel
+          className="lg:col-span-8"
+          eyebrow={copy.queueEyebrow}
+          title={copy.queueTitle}
+          actions={
+            items.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name)))
+                  }
+                >
+                  {copy.sortAZ}
+                </ToolButton>
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setItems((prev) => [...prev].reverse())}
+                >
+                  {copy.reverseOrder}
+                </ToolButton>
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setItems([])
+                    setLastMerged(null)
+                    setStatusMsg(null)
+                    setErrorMsg(null)
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {copy.clearAll}
+                </ToolButton>
+              </div>
+            )
+          }
+        >
+          {items.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-12 text-center">
+              <Layers className="h-8 w-8 text-[var(--pt-ink-muted)] opacity-60" />
+              <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
+              <p className="max-w-md text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+              {items.map((item, idx) => {
+                const parsed = parsedMap.get(item.uid) ?? { indices: [], error: null }
+                return (
+                  <div
+                    key={item.uid}
+                    draggable
+                    onDragStart={() => setDragIndex(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragIndex !== null && dragIndex !== idx) {
+                        moveItem(dragIndex, idx)
+                      }
+                      setDragIndex(null)
+                    }}
+                    onDragEnd={() => setDragIndex(null)}
+                    className={`flex flex-col gap-3 rounded-[var(--pt-radius-input)] border p-3 transition-colors sm:flex-row sm:items-start ${
+                      dragIndex === idx
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                    }`}
+                  >
+                    {/* Handle + Thumbnail */}
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex flex-col items-center gap-1 text-[var(--pt-ink-muted)]">
+                        <GripVertical className="h-4 w-4 cursor-grab" />
+                        <span className="pt-mono text-[10px] font-bold">#{idx + 1}</span>
+                      </div>
+                      <div className="flex h-20 w-15 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--pt-border)] bg-white">
+                        {item.thumbnailUrl ? (
+                          <img
+                            src={item.thumbnailUrl}
+                            alt={item.name}
+                            className="h-full w-full object-contain transition-transform"
+                            style={{ transform: `rotate(${item.rotation}deg)` }}
+                          />
+                        ) : (
+                          <FileText className="h-6 w-6 text-slate-400" />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Info + Range Controls */}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-[var(--pt-ink)]">
+                          {item.name}
+                        </span>
+                        <ToolBadge tone="neutral">{formatBytes(item.size)}</ToolBadge>
+                        <ToolBadge tone={parsed.error ? 'danger' : 'accent2'}>
+                          {copy.pagesLabel(parsed.indices.length, item.pageCount)}
+                        </ToolBadge>
+                        {item.encrypted && (
+                          <ToolBadge tone="danger">{copy.encryptedBadge}</ToolBadge>
+                        )}
+                      </div>
+
+                      <div className="grid gap-2 sm:grid-cols-12">
+                        <div className="sm:col-span-8">
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <span className="pt-label">{copy.rangeLabel}</span>
+                            <div className="flex items-center gap-1">
+                              {[
+                                { label: copy.quickAll, val: '' },
+                                { label: copy.quickFirst, val: '1' },
+                                { label: copy.quickOdd, val: 'odd' },
+                                { label: copy.quickEven, val: 'even' },
+                              ].map((q) => (
+                                <button
+                                  key={q.label}
+                                  type="button"
+                                  onClick={() => updateItem(item.uid, { rangeInput: q.val })}
+                                  className="cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                                >
+                                  {q.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <ToolInput
+                            value={item.rangeInput}
+                            onChange={(e) =>
+                              updateItem(item.uid, { rangeInput: e.target.value })
+                            }
+                            placeholder={copy.rangePlaceholder}
+                            className="w-full pt-mono text-xs"
+                          />
+                          {parsed.error ? (
+                            <p className="mt-1 text-[11px] text-[var(--pt-danger)]">
+                              {copy.rangeInvalid(parsed.error, item.pageCount)}
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-[10px] text-[var(--pt-ink-muted)]">
+                              {copy.rangeHint}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="sm:col-span-4">
+                          <div className="mb-1">
+                            <span className="pt-label">{copy.rotateLabel}</span>
+                          </div>
+                          <ToolButton
+                            size="sm"
+                            variant="secondary"
+                            className="w-full"
+                            onClick={() =>
+                              updateItem(item.uid, {
+                                rotation: ((item.rotation + 90) % 360) as 0 | 90 | 180 | 270,
+                              })
+                            }
+                          >
+                            <RotateCw className="h-3.5 w-3.5" />
+                            <span className="pt-mono">{item.rotation}°</span>
+                          </ToolButton>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Row Actions */}
+                    <div className="flex shrink-0 items-center gap-1 sm:flex-col">
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        disabled={idx === 0}
+                        title={copy.moveUp}
+                        onClick={() => moveItem(idx, idx - 1)}
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        disabled={idx === items.length - 1}
+                        title={copy.moveDown}
+                        onClick={() => moveItem(idx, idx + 1)}
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        title={copy.remove}
+                        onClick={() => removeItem(item.uid)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-[var(--pt-danger)]" />
+                      </ToolButton>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </ToolPanel>
+
+        {/* Output Controls */}
+        <ToolPanel
+          className="lg:col-span-4"
+          eyebrow={copy.settingsEyebrow}
+          title={copy.settingsTitle}
+        >
+          <div className="space-y-4">
+            <ToolField label={copy.outputNameLabel}>
+              <ToolInput
+                value={outputName}
+                onChange={(e) => setOutputName(e.target.value)}
+                placeholder="merged-document.pdf"
+                className="w-full pt-mono text-xs"
+              />
+            </ToolField>
+
+            <ToolField label={copy.docTitleLabel}>
+              <ToolInput
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                placeholder={copy.docTitlePlaceholder}
+                className="w-full text-xs"
+              />
+            </ToolField>
+
+            <div className="space-y-2 pt-1">
+              <ToolButton
+                variant="primary"
+                className="w-full"
+                disabled={busy || items.length === 0 || totals.selectedPages === 0 || totals.hasError}
+                onClick={() => void handleMerge()}
+              >
+                <Layers className="h-4 w-4" />
+                {busy ? copy.mergingBtn : copy.mergeBtn}
+              </ToolButton>
+
+              {lastMerged && (
+                <ToolButton
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => downloadBlob(lastMerged.blob, lastMerged.filename)}
+                >
+                  <Download className="h-4 w-4" />
+                  {copy.downloadLast}
+                </ToolButton>
+              )}
+            </div>
+
+            {statusMsg && (
+              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
+                {statusMsg}
+              </div>
+            )}
+
+            {errorMsg && (
+              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+                {errorMsg}
+              </div>
+            )}
+          </div>
+        </ToolPanel>
+      </div>
+    </div>
+  )
+}

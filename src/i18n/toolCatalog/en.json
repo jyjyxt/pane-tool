@@ -1048,5 +1048,35 @@
     "name": "Precision Web Audio Metronome",
     "shortName": "Metronome",
     "description": "Drift-free Web Audio API lookahead metronome supporting 20–300 BPM, Tap Tempo, 8 time signatures (2/4 to 12/8), beat subdivisions, interactive accent/mute grid, 4 click timbres, and keyboard shortcuts."
+  },
+  "pdf-merger": {
+    "name": "PDF Merger & Page Range Combiner",
+    "shortName": "PDF Merger",
+    "description": "Merge multiple PDF files 100% locally in your browser with drag-and-drop reordering, first-page thumbnails, custom page range extraction (1-3, 5, odd, even, reverse), per-file rotation, and instant download."
+  },
+  "subtitle-editor": {
+    "name": "Visual Video Subtitle Editor (SRT / VTT)",
+    "shortName": "Subtitle Editor",
+    "description": "Edit SRT and WebVTT subtitles alongside your local video with live caption overlay, playhead In/Out snapping, cue splitting and merging, global time shifting, CPS reading-speed QC checks, and instant export."
+  },
+  "printable-grid-paper-pdf": {
+    "name": "Printable Dot Grid, Cornell & Staff Paper PDF",
+    "shortName": "Printable Grid PDF",
+    "description": "Generate crisp vector PDF and SVG stationery templates locally — Dot Grid, Square Graph, Ruled Lined, Cornell Notes, 5-Line Music Staff, 30° Isometric Grid, and Mizige/Tianzige calligraphy sheets in A4/A5/B5/Letter."
+  },
+  "llm-vram-quant-calc": {
+    "name": "LLM VRAM & Quantization Calculator",
+    "shortName": "LLM VRAM Calc",
+    "description": "Estimate local LLM GPU VRAM and Apple Silicon Unified Memory across FP16 to Q2_K quantizations, GQA KV cache, and context windows with 10 open-weight model presets, hardware fit matrix, and roofline tok/s estimates."
+  },
+  "css-units-px-rem": {
+    "name": "CSS PX ↔ REM / EM / VW / PT Converter",
+    "shortName": "CSS Units Converter",
+    "description": "Bidirectional CSS unit converter across px, rem, em, vw, vh, pt, %, mm, and cm with custom root font-size and viewport presets, live visual specimen preview, Tailwind spacing scale, and batch CSS/SCSS snippet conversion."
+  },
+  "rag-chunk-visualizer": {
+    "name": "RAG Text Chunking & Overlap Visualizer",
+    "shortName": "RAG Chunk Visualizer",
+    "description": "Visualize and debug RAG document chunking locally with Recursive, Sentence-Aware, Markdown-Aware, and Fixed Window splitters, color-coded chunk boundaries, distinct overlap zone highlights, token estimates, and JSONL export."
   }
 }
