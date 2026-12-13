@@ -2968,5 +2968,83 @@
       "双耳节拍专注",
       "在线白噪音"
     ]
+  },
+  "pdf-watermark": {
+    "name": "PDF 水印添加工具 (文字平铺 / Logo 印章)",
+    "shortName": "PDF 加水印",
+    "description": "纯本地给 PDF 批量添加中英文文字或透明 PNG 印章水印，支持斜向防盗平铺、居中与四角布局、自定义透明度旋转角、页码范围与首页实时预览，零上传。",
+    "keywords": [
+      "PDF加水印",
+      "PDF平铺水印",
+      "PDF中文水印",
+      "合同PDF防盗水印",
+      "本地PDF盖章",
+      "PDF水印工具"
+    ]
+  },
+  "svg-path-visualizer": {
+    "name": "SVG Path 路径命令可视化解析与变换编辑器",
+    "shortName": "SVG 路径解析",
+    "description": "逐条拆解 M/L/H/V/C/S/Q/T/A/Z 路径命令并在坐标网格中展示锚点与贝塞尔控制柄，支持绝对/相对坐标互转、缩放、平移、翻转与归一化到 100×100。",
+    "keywords": [
+      "SVG路径解析",
+      "SVG Path编辑器",
+      "贝塞尔控制点查看",
+      "SVG绝对转相对",
+      "SVG路径缩放",
+      "SVG d属性调试"
+    ]
+  },
+  "finetune-jsonl-validator": {
+    "name": "大模型微调数据集 (JSONL) 校验与格式互转",
+    "shortName": "微调 JSONL 校验",
+    "description": "离线审计微调 JSONL 的语法错误、角色交替断裂、空回复、重复样本与超限 Token，并在 OpenAI Messages、ShareGPT 与 Alpaca 格式间无损互转导出。",
+    "keywords": [
+      "微调数据集校验",
+      "JSONL检查器",
+      "OpenAI转ShareGPT",
+      "ShareGPT转Alpaca",
+      "大模型SFT清洗",
+      "LoRA微调数据"
+    ]
+  },
+  "keyboard-nkro-tester": {
+    "name": "键盘按键、全键无冲 (NKRO) 与连击检测仪",
+    "shortName": "键盘无冲连击测",
+    "description": "可视化 ANSI 键盘实时检测每颗按键触发状态、历史峰值同时按键数 (6KRO/NKRO) 与毫秒级机械轴双击连击故障，支持功能键拦截与音效反馈。",
+    "keywords": [
+      "在线键盘测试",
+      "全键无冲NKRO检测",
+      "机械键盘连击测试",
+      "轴体双击排查",
+      "键盘按键检测",
+      "防鬼键测试"
+    ]
+  },
+  "prompt-template-batch": {
+    "name": "Prompt 提示词模板变量管理与批量展开器",
+    "shortName": "Prompt 批量展开",
+    "description": "编写含 {{variable}} 与 {{variable|默认值}} 的 Prompt 模板，导入 CSV/JSON 批量渲染完整提示词并检查缺漏字段，支持逐条复制或导出 JSONL / Markdown。",
+    "keywords": [
+      "Prompt模板批量生成",
+      "提示词变量替换",
+      "CSV批量转Prompt",
+      "大模型批量评测",
+      "Prompt导出JSONL",
+      "提示词工程"
+    ]
+  },
+  "coffee-brew-ratio-calc": {
+    "name": "手冲咖啡粉水比与分段注水引导计时器",
+    "shortName": "手冲咖啡计时",
+    "description": "粉重/粉水比/冰手冲冰水双向联动计算，内置霍夫曼 V60、粕谷哲 4:6、Chemex、日式冰手冲与爱乐压 5 套经典方案，搭配分段电子秤目标克重计时与提示音。",
+    "keywords": [
+      "手冲咖啡粉水比",
+      "手冲咖啡计时器",
+      "V60冲煮方案",
+      "粕谷哲46法",
+      "冰手冲冰水比",
+      "咖啡萃取计时"
+    ]
   }
 }

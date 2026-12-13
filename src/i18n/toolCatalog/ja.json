@@ -2758,5 +2758,83 @@
       "バイノーラルビート",
       "雨音作業用BGM"
     ]
+  },
+  "pdf-watermark": {
+    "name": "ローカル PDF 透かし追加ツール（テキスト / ロゴ）",
+    "shortName": "PDF 透かし追加",
+    "description": "日本語テキストや透過 PNG ロゴ透かしをブラウザ内で PDF へ一括合成。斜めタイル防盗配置・中央・四隅配置、不透明度・回転・対象ページ指定とリアルタイム確認に対応。",
+    "keywords": [
+      "PDF透かし",
+      "PDFウォーターマーク",
+      "日本語PDF透かし",
+      "社印ロゴPDF",
+      "ローカルPDF加工",
+      "タイリング透かし"
+    ]
+  },
+  "svg-path-visualizer": {
+    "name": "SVG Path (d) コマンド可視化解析＆変換エディタ",
+    "shortName": "SVG Path 解析",
+    "description": "M/L/H/V/C/S/Q/T/A/Z 全コマンドを分解しアンカーとベジェ制御ハンドルをグリッド表示。絶対↔相対座標変換、拡大縮小、反転、100×100 正規化に対応。",
+    "keywords": [
+      "SVG Path解析",
+      "SVGパス可視化",
+      "ベジェ制御点",
+      "絶対相対座標変換",
+      "SVGパス最適化",
+      "SVG座標変換"
+    ]
+  },
+  "finetune-jsonl-validator": {
+    "name": "LLM ファインチューニング JSONL 検証＆相互変換ツール",
+    "shortName": "微調整 JSONL 検証",
+    "description": "OpenAI Messages・ShareGPT・Alpaca 形式を自動判定し、構文エラー・ロール交互・空応答・重複・トークン超過をローカル検査。正常行のみ形式変換して保存可能。",
+    "keywords": [
+      "ファインチューニングJSONL",
+      "OpenAI ShareGPT変換",
+      "Alpaca変換",
+      "LLM学習データ検証",
+      "JSONLバリデーター",
+      "SFTデータクレンジング"
+    ]
+  },
+  "keyboard-nkro-tester": {
+    "name": "キーボード全キー・NKRO 同時押し＆チャタリング診断",
+    "shortName": "キーボード NKRO",
+    "description": "ANSI 配列マトリクスで押下・確認済みキーを可視化。最大同時押し数（6KRO/NKRO）と 45ms 未満のメカニカルスイッチ二度打ち（チャタリング）を即検出。",
+    "keywords": [
+      "キーボードテスト",
+      "NKRO同時押し確認",
+      "チャタリングチェック",
+      "二度打ち診断",
+      "キー反応確認",
+      "メカニカルキーボード診断"
+    ]
+  },
+  "prompt-template-batch": {
+    "name": "プロンプトテンプレート変数管理＆CSV/JSON 一括展開",
+    "shortName": "プロンプト一括展開",
+    "description": "{{variable}} や {{variable|既定値}} を含むテンプレートへ CSV/JSON を流し込み一括生成。不足フィールド検証と JSONL / Markdown 出力に対応。",
+    "keywords": [
+      "プロンプトテンプレート",
+      "CSVプロンプト一括生成",
+      "変数展開ツール",
+      "LLMバッチ生成",
+      "JSONL出力",
+      "プロンプトエンジニアリング"
+    ]
+  },
+  "coffee-brew-ratio-calc": {
+    "name": "ハンドドリップ比率計算＆マルチステージ抽出タイマー",
+    "shortName": "珈琲ドリップタイマー",
+    "description": "粉量・比率・急冷アイス氷量を双方向計算。Hoffmann V60・粕谷哲 4:6・Chemex・エアロプレス等5レシピとスケール目標重量・チャイム通知タイマーを搭載。",
+    "keywords": [
+      "コーヒードリップタイマー",
+      "ハンドドリップ比率",
+      "V60レシピ",
+      "46メソッド",
+      "急冷アイスコーヒー",
+      "コーヒー粉湯量計算"
+    ]
   }
 }

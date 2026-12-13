@@ -830,6 +830,29 @@
     ]
   },
   {
+    "id": "pdf-watermark",
+    "code": "A-41",
+    "name": "PDF Watermark Stamper (Text & Logo)",
+    "shortName": "PDF Watermark",
+    "description": "Add diagonal tiled, centered, or 4-corner text and PNG logo watermarks to PDF files 100% locally with full CJK/Unicode support, custom opacity, rotation, page ranges, and live Page 1 preview.",
+    "category": "images",
+    "keywords": [
+      "pdf watermark",
+      "add watermark to pdf",
+      "tiled pdf stamp",
+      "cjk pdf watermark",
+      "local pdf watermark",
+      "confidential pdf stamp"
+    ],
+    "iconName": "stamp",
+    "engineId": "pdf-watermark",
+    "relatedIds": [
+      "pdf-merger",
+      "pdf-splitter",
+      "id-card-a4-watermark"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -2033,6 +2056,29 @@
       "color-contrast-matrix",
       "color-converter",
       "random-palette"
+    ]
+  },
+  {
+    "id": "svg-path-visualizer",
+    "code": "H-27",
+    "name": "SVG Path (d) Visualizer & Transformer",
+    "shortName": "SVG Path Editor",
+    "description": "Parse and visualize SVG path d commands (M/L/H/V/C/S/Q/T/A/Z) on an interactive grid with anchor points and Bézier handles, convert Absolute ↔ Relative, scale, translate, flip, and normalize to 100×100.",
+    "category": "generators",
+    "keywords": [
+      "svg path visualizer",
+      "svg path editor",
+      "svg d command parser",
+      "svg relative to absolute",
+      "bezier path inspector",
+      "scale translate svg path"
+    ],
+    "iconName": "spline",
+    "engineId": "svg-path-visualizer",
+    "relatedIds": [
+      "image-svg-optimizer",
+      "css-border-radius-blob",
+      "css-clip-path"
     ]
   },
   {
@@ -3449,6 +3495,29 @@
     ]
   },
   {
+    "id": "finetune-jsonl-validator",
+    "code": "D-24",
+    "name": "LLM Fine-Tuning JSONL Validator & Converter",
+    "shortName": "Fine-Tune JSONL",
+    "description": "Audit fine-tuning JSONL datasets offline for syntax errors, broken role alternation, empty replies, duplicates, and token limits, and convert losslessly between OpenAI Messages, ShareGPT, and Alpaca formats.",
+    "category": "data",
+    "keywords": [
+      "finetune jsonl validator",
+      "openai messages to sharegpt",
+      "sharegpt to alpaca",
+      "llm sft dataset checker",
+      "jsonl format converter",
+      "lora training data audit"
+    ],
+    "iconName": "database",
+    "engineId": "finetune-jsonl-validator",
+    "relatedIds": [
+      "jsonl-ndjson-viewer",
+      "rag-chunk-visualizer",
+      "llm-vram-quant-calc"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -3951,6 +4020,29 @@
     ]
   },
   {
+    "id": "keyboard-nkro-tester",
+    "code": "E-23",
+    "name": "Keyboard Key Rollover (NKRO) & Chatter Tester",
+    "shortName": "Keyboard NKRO Test",
+    "description": "Test mechanical and laptop keyboards locally with an interactive ANSI key matrix, real-time Peak NKRO simultaneous key counter, sub-45ms switch chatter double-click detection, and optional click sound.",
+    "category": "web",
+    "keywords": [
+      "keyboard tester online",
+      "nkro rollover test",
+      "keyboard chatter test",
+      "mechanical switch double click",
+      "key rollover detector",
+      "anti ghosting test"
+    ],
+    "iconName": "terminal-square",
+    "engineId": "keyboard-nkro-tester",
+    "relatedIds": [
+      "keycode-event-inspector",
+      "user-agent-parser",
+      "bandwidth-transfer-calc"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -4434,6 +4526,29 @@
     ]
   },
   {
+    "id": "prompt-template-batch",
+    "code": "F-22",
+    "name": "Prompt Template & CSV / JSON Batch Expander",
+    "shortName": "Prompt Batch Expander",
+    "description": "Build reusable {{variable}} prompt templates with fallback defaults, batch-expand rows from CSV or JSON with missing-field checks, and export ready-to-run JSONL or Markdown locally.",
+    "category": "text",
+    "keywords": [
+      "prompt template expander",
+      "csv to prompt batch",
+      "llm batch prompt generator",
+      "mustache variable prompt",
+      "export prompts jsonl",
+      "prompt engineering batch"
+    ],
+    "iconName": "braces",
+    "engineId": "prompt-template-batch",
+    "relatedIds": [
+      "rag-chunk-visualizer",
+      "finetune-jsonl-validator",
+      "llm-token-counter"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -4903,6 +5018,29 @@
     "relatedIds": [
       "pomodoro-timer",
       "metronome",
+      "countdown-timer"
+    ]
+  },
+  {
+    "id": "coffee-brew-ratio-calc",
+    "code": "G-23",
+    "name": "Coffee Brew Ratio & Pour-Over Guided Timer",
+    "shortName": "Coffee Brew Timer",
+    "description": "Calculate pour-over coffee-to-water ratios and iced flash-brew ice splits with 5 iconic recipes (Hoffmann V60, Kasuya 4:6, Chemex, Japanese Iced, AeroPress) and a live multi-stage scale timer with chimes.",
+    "category": "time",
+    "keywords": [
+      "coffee brew ratio calculator",
+      "pour over timer",
+      "v60 recipe timer",
+      "4 6 method coffee",
+      "japanese iced coffee ratio",
+      "coffee water ratio"
+    ],
+    "iconName": "hourglass",
+    "engineId": "coffee-brew-ratio-calc",
+    "relatedIds": [
+      "interval-timer",
+      "stopwatch",
       "countdown-timer"
     ]
   }

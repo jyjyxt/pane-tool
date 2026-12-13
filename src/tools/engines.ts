@@ -130,6 +130,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
   'code-to-image': lazyEngine(() => import('./impl/CodeToImageTool'), 'CodeToImageTool'),
+  'coffee-brew-ratio-calc': lazyEngine(
+    () => import('./impl/CoffeeBrewRatioCalcTool'),
+    'CoffeeBrewRatioCalcTool',
+  ),
   'coin-flip': lazyEngine(() => import('./impl/CoinFlipTool'), 'CoinFlipTool'),
   'color-contrast-matrix': lazyEngine(
     () => import('./impl/ColorContrastMatrixTool'),
@@ -214,6 +218,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'file-magic-type-detector': lazyEngine(
     () => import('./impl/FileMagicTypeDetectorTool'),
     'FileMagicTypeDetectorTool',
+  ),
+  'finetune-jsonl-validator': lazyEngine(
+    () => import('./impl/FinetuneJsonlValidatorTool'),
+    'FinetuneJsonlValidatorTool',
   ),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
   'formula-calculator': lazyEngine(
@@ -349,6 +357,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
   'jwt-signer-builder': lazyEngine(() => import('./impl/JwtSignerTool'), 'JwtSignerTool'),
+  'keyboard-nkro-tester': lazyEngine(
+    () => import('./impl/KeyboardNkroTesterTool'),
+    'KeyboardNkroTesterTool',
+  ),
   'keycode-event-inspector': lazyEngine(
     () => import('./impl/KeycodeEventInspectorTool'),
     'KeycodeEventInspectorTool',
@@ -404,6 +416,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
   'pdf-splitter': lazyEngine(() => import('./impl/PdfSplitterTool'), 'PdfSplitterTool'),
+  'pdf-watermark': lazyEngine(() => import('./impl/PdfWatermarkTool'), 'PdfWatermarkTool'),
   'photo-exif-frame': lazyEngine(
     () => import('./impl/PhotoExifFrameTool'),
     'PhotoExifFrameTool',
@@ -412,6 +425,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'printable-grid-paper-pdf': lazyEngine(
     () => import('./impl/PrintableGridPaperPdfTool'),
     'PrintableGridPaperPdfTool',
+  ),
+  'prompt-template-batch': lazyEngine(
+    () => import('./impl/PromptTemplateBatchTool'),
+    'PromptTemplateBatchTool',
   ),
   'protobuf-raw-decoder': lazyEngine(
     () => import('./impl/ProtobufRawDecoderTool'),
@@ -515,6 +532,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'sun-moon-golden-hour': lazyEngine(
     () => import('./impl/SunMoonGoldenHourTool'),
     'SunMoonGoldenHourTool',
+  ),
+  'svg-path-visualizer': lazyEngine(
+    () => import('./impl/SvgPathVisualizerTool'),
+    'SvgPathVisualizerTool',
   ),
   'svg-pattern-background': lazyEngine(
     () => import('./impl/SvgPatternBackgroundTool'),

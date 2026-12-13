@@ -1108,5 +1108,35 @@
     "name": "White/Pink/Brown Noise & Focus Sound Mixer",
     "shortName": "Ambient Noise Mixer",
     "description": "Real-time Web Audio API ambient soundscape mixer with 8 synthesized channels (White/Pink/Brown noise, Rain, Wind, Ocean Surf, Warm Drone, Binaural Beats), focus presets, auto fade-out timer, and live spectrum visualizer."
+  },
+  "pdf-watermark": {
+    "name": "PDF Watermark Stamper (Text & Logo)",
+    "shortName": "PDF Watermark",
+    "description": "Add diagonal tiled, centered, or 4-corner text and PNG logo watermarks to PDF files 100% locally with full CJK/Unicode support, custom opacity, rotation, page ranges, and live Page 1 preview."
+  },
+  "svg-path-visualizer": {
+    "name": "SVG Path (d) Visualizer & Transformer",
+    "shortName": "SVG Path Editor",
+    "description": "Parse and visualize SVG path d commands (M/L/H/V/C/S/Q/T/A/Z) on an interactive grid with anchor points and Bézier handles, convert Absolute ↔ Relative, scale, translate, flip, and normalize to 100×100."
+  },
+  "finetune-jsonl-validator": {
+    "name": "LLM Fine-Tuning JSONL Validator & Converter",
+    "shortName": "Fine-Tune JSONL",
+    "description": "Audit fine-tuning JSONL datasets offline for syntax errors, broken role alternation, empty replies, duplicates, and token limits, and convert losslessly between OpenAI Messages, ShareGPT, and Alpaca formats."
+  },
+  "keyboard-nkro-tester": {
+    "name": "Keyboard Key Rollover (NKRO) & Chatter Tester",
+    "shortName": "Keyboard NKRO Test",
+    "description": "Test mechanical and laptop keyboards locally with an interactive ANSI key matrix, real-time Peak NKRO simultaneous key counter, sub-45ms switch chatter double-click detection, and optional click sound."
+  },
+  "prompt-template-batch": {
+    "name": "Prompt Template & CSV / JSON Batch Expander",
+    "shortName": "Prompt Batch Expander",
+    "description": "Build reusable {{variable}} prompt templates with fallback defaults, batch-expand rows from CSV or JSON with missing-field checks, and export ready-to-run JSONL or Markdown locally."
+  },
+  "coffee-brew-ratio-calc": {
+    "name": "Coffee Brew Ratio & Pour-Over Guided Timer",
+    "shortName": "Coffee Brew Timer",
+    "description": "Calculate pour-over coffee-to-water ratios and iced flash-brew ice splits with 5 iconic recipes (Hoffmann V60, Kasuya 4:6, Chemex, Japanese Iced, AeroPress) and a live multi-stage scale timer with chimes."
   }
 }
