@@ -73,6 +73,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AspectRatioCalcTool'),
     'AspectRatioCalcTool',
   ),
+  'audio-speed-pitch-eq': lazyEngine(
+    () => import('./impl/AudioSpeedPitchEqTool'),
+    'AudioSpeedPitchEqTool',
+  ),
   'audio-waveform-trimmer': lazyEngine(
     () => import('./impl/AudioWaveformTrimmerTool'),
     'AudioWaveformTrimmerTool',
@@ -161,6 +165,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'csp-security-headers': lazyEngine(
     () => import('./impl/CspSecurityHeadersTool'),
     'CspSecurityHeadersTool',
+  ),
+  'css-animation-studio': lazyEngine(
+    () => import('./impl/CssAnimationStudioTool'),
+    'CssAnimationStudioTool',
   ),
   'css-border-radius-blob': lazyEngine(
     () => import('./impl/CssBorderRadiusBlobTool'),
@@ -421,6 +429,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'NginxCaddyConfigTool',
   ),
   'number-base': lazyEngine(() => import('./impl/NumberBaseTool'), 'NumberBaseTool'),
+  'openapi-spec-inspector': lazyEngine(
+    () => import('./impl/OpenApiSpecInspectorTool'),
+    'OpenApiSpecInspectorTool',
+  ),
   'passphrase-diceware': lazyEngine(
     () => import('./impl/PassphraseDicewareTool'),
     'PassphraseDicewareTool',
@@ -485,9 +497,17 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/RsaEcdsaKeygenTool'),
     'RsaEcdsaKeygenTool',
   ),
+  'running-pace-splits': lazyEngine(
+    () => import('./impl/RunningPaceSplitsTool'),
+    'RunningPaceSplitsTool',
+  ),
   'scoreboard-tally-counter': lazyEngine(
     () => import('./impl/ScoreboardTallyTool'),
     'ScoreboardTallyTool',
+  ),
+  'scratch-card-raffle': lazyEngine(
+    () => import('./impl/ScratchCardRaffleTool'),
+    'ScratchCardRaffleTool',
   ),
   'screen-recorder': lazyEngine(
     () => import('./impl/ScreenRecorderTool'),
@@ -583,6 +603,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'TextColumnExtractorTool',
   ),
   'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
+  'text-similarity-analyzer': lazyEngine(
+    () => import('./impl/TextSimilarityAnalyzerTool'),
+    'TextSimilarityAnalyzerTool',
+  ),
   'text-splitter-chunks': lazyEngine(
     () => import('./impl/TextSplitterChunksTool'),
     'TextSplitterChunksTool',

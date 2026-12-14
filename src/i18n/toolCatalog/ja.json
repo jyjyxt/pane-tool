@@ -2914,5 +2914,83 @@
       "OPTIONSプリフライト",
       "stale-while-revalidate"
     ]
+  },
+  "audio-speed-pitch-eq": {
+    "name": "音声スピード・ピッチ・リバーブ＆10バンドEQスタジオ",
+    "shortName": "音声速度・ピッチ・EQ",
+    "description": "ブラウザ完結のリアルタイム 10 バンド EQ・速度／ピッチ変更・空間リバーブ・逆再生・Slowed+Reverb / Nightcore プリセット＆16-bit WAV 書き出し。",
+    "keywords": [
+      "音声速度変更",
+      "ピッチ変更ツール",
+      "10バンドイコライザー",
+      "Slowed Reverb作成",
+      "音声逆再生",
+      "WAV書き出しローカル"
+    ]
+  },
+  "scratch-card-raffle": {
+    "name": "インタラクティブ金属箔スクラッチ抽選ボード",
+    "shortName": "スクラッチ抽選ボード",
+    "description": "賞品プールとレア度を自由に設定し、暗号学的シャッフル後に金属箔をなぞって削れるスクラッチ抽選板。残り在庫表示と CSV / Markdown 履歴出力に対応。",
+    "keywords": [
+      "スクラッチ抽選ツール",
+      "オンラインスクラッチカード",
+      "配信抽選ボード",
+      "教室ごほうび抽選",
+      "ミステリーボックス抽選",
+      "イベント景品抽選"
+    ]
+  },
+  "css-animation-studio": {
+    "name": "CSS @keyframes アニメーション＆タイムライン生成スタジオ",
+    "shortName": "CSS Keyframes スタジオ",
+    "description": "0%〜100% タイムラインで CSS @keyframes を視覚的に作成。10 種プリセット・スロー再生プレビュー・prefers-reduced-motion 付きで CSS / Tailwind v4・v3 出力。",
+    "keywords": [
+      "CSSアニメーション生成",
+      "keyframesエディタ",
+      "Tailwindアニメーション",
+      "CSSモーション作成",
+      "タイムラインCSS",
+      "prefers-reduced-motion"
+    ]
+  },
+  "openapi-spec-inspector": {
+    "name": "OpenAPI / Swagger ローカル解析・Linter＆TypeScript型生成",
+    "shortName": "OpenAPI / Swagger 解析",
+    "description": "OpenAPI 3.x・Swagger 2.0（YAML/JSON）を完全ローカル解析。$ref 展開エンドポイント検索、品質 Linter、cURL / fetch() 生成、TypeScript 型定義出力。",
+    "keywords": [
+      "OpenAPIローカルビューア",
+      "Swagger YAML解析",
+      "OpenAPI Linter",
+      "OpenAPI TypeScript変換",
+      "Swagger cURL生成",
+      "API仕様書チェッカー"
+    ]
+  },
+  "text-similarity-analyzer": {
+    "name": "文章類似度チェッカー・N-Gram 重複解析＆コピペ比較",
+    "shortName": "文章類似度チェッカー",
+    "description": "コサイン類似度・Jaccard・Dice・N-Gram 重複率・編集距離類似度を完全ローカル算出。欧文＋CJK ハイブリッド分割、一致フレーズ並列ハイライト、Markdown レポート出力。",
+    "keywords": [
+      "文章類似度チェック",
+      "コサイン類似度計算",
+      "コピペ重複チェック",
+      "NGram一致ハイライト",
+      "リライト比較",
+      "日本語類似度解析"
+    ]
+  },
+  "running-pace-splits": {
+    "name": "ランニングペース換算・マラソンラップ表＆練習ゾーン計算機",
+    "shortName": "ランニングペース＆ラップ",
+    "description": "目標タイムとペース（km/mi）を双方向換算。ネガティブ／イーブン／ポジティブ戦略ラップ表、5 段階練習ペースゾーン、Riegel 距離別タイム予測、CSV / Markdown 出力。",
+    "keywords": [
+      "ランニングペース計算",
+      "マラソンラップ表",
+      "ネガティブスプリット",
+      "リーゲル式タイム予測",
+      "マラソンペースバンド",
+      "トレーニングペースゾーン"
+    ]
   }
 }

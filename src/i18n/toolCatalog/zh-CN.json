@@ -3124,5 +3124,83 @@
       "OPTIONS预检模拟",
       "stale-while-revalidate"
     ]
+  },
+  "audio-speed-pitch-eq": {
+    "name": "音频变速变调、空间混响与 10 段均衡器工坊",
+    "shortName": "音频变速与 10 段 EQ",
+    "description": "纯本地 Web Audio 实时音频调音台：支持 0.5×–2.0× 变速变调、10 段图示均衡器、卷积混响、倒放、Slowed+Reverb / Nightcore 预设及无损 16-bit WAV 导出。",
+    "keywords": [
+      "音频变速变调",
+      "在线10段均衡器",
+      "Slowed Reverb制作",
+      "Nightcore音频",
+      "音频倒放工具",
+      "本地WAV导出"
+    ]
+  },
+  "scratch-card-raffle": {
+    "name": "交互式金属涂层刮刮乐与盲盒抽奖板",
+    "shortName": "刮刮乐盲盒抽奖",
+    "description": "自由定制奖池与稀有度的 Canvas 刮刮乐面板：密码学真随机洗牌、4 种金属涂层涂抹刮奖、实时余量看板、中奖音效及 CSV / Markdown 开奖留档。",
+    "keywords": [
+      "在线刮刮乐抽奖",
+      "课堂刮奖板",
+      "盲盒抽奖生成器",
+      "金属涂层刮刮卡",
+      "直播粉丝抽奖",
+      "年会刮刮乐"
+    ]
+  },
+  "css-animation-studio": {
+    "name": "CSS @keyframes 关键帧动画可视化工作台",
+    "shortName": "CSS 关键帧动画工坊",
+    "description": "在 0%–100% 可视化时间轴上编排 CSS @keyframes 动效，内置 10 套动效预设与实时慢放 GPU 舞台，一键导出原生 CSS、Tailwind v4 与 v3 配置及减弱动效保护。",
+    "keywords": [
+      "CSS动画生成器",
+      "keyframes可视化编辑器",
+      "Tailwind动画生成",
+      "前端动效代码",
+      "CSS关键帧时间轴",
+      "prefers-reduced-motion"
+    ]
+  },
+  "openapi-spec-inspector": {
+    "name": "OpenAPI / Swagger 本地接口浏览、规范审计与 TS 类型生成",
+    "shortName": "OpenAPI 接口剖析",
+    "description": "100% 本地解析 OpenAPI 3.x / Swagger 2.0 (YAML/JSON)，支持 $ref 展开检索接口、规范质量与安全 Linter、一键生成 cURL / fetch() 与 TypeScript Schema 类型。",
+    "keywords": [
+      "OpenAPI本地查看器",
+      "Swagger YAML解析",
+      "OpenAPI规范检查",
+      "Swagger转TypeScript",
+      "接口文档转cURL",
+      "API离线调试"
+    ]
+  },
+  "text-similarity-analyzer": {
+    "name": "文本相似度检测、N-Gram 重合分析与查重对比器",
+    "shortName": "文本相似度查重",
+    "description": "纯本地同步计算余弦相似度、Jaccard、Sørensen–Dice、N-Gram 切片重合率与编辑距离相似度，支持中英日韩混合分词、重合短语双栏高亮与 Markdown 报告。",
+    "keywords": [
+      "文本相似度检测",
+      "文章查重对比",
+      "余弦相似度计算",
+      "NGram重合高亮",
+      "洗稿检测工具",
+      "中文文本查重"
+    ]
+  },
+  "running-pace-splits": {
+    "name": "跑步配速换算、马拉松分段手环与训练区间计算器",
+    "shortName": "跑步配速与分段表",
+    "description": "支持目标成绩与配速双向换算（公里/英里）、负配速/匀速/正配速分段手环排表、5 级科学训练配速区间推导、Riegel 跨距离完赛预测及 CSV / Markdown 导出。",
+    "keywords": [
+      "跑步配速计算器",
+      "马拉松分段配速表",
+      "负配速策略",
+      "Riegel完赛预测",
+      "训练配速区间",
+      "全马配速手环"
+    ]
   }
 }
