@@ -3179,7 +3179,11 @@
       "protobuf-raw-decoder",
       "hex-dump-viewer",
       "base64-decoder"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "MessagePack & CBOR Encoder, Decoder & Inspector | PaneTool",
+      "indexable": true
+    }
   },
   {
     "id": "json-formatter",
