@@ -1,0 +1,735 @@
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Copy,
+  Download,
+  FileText,
+  FlipHorizontal2,
+  RotateCcw,
+  RotateCw,
+  Sparkles,
+  Trash2,
+  Undo2,
+  Upload,
+} from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import {
+  StatTile,
+  ToolBadge,
+  ToolButton,
+  ToolPanel,
+} from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+interface PageItem {
+  uid: string
+  sourceIndex: number // 0-based index in original PDF
+  originalNumber: number // 1-based original page label
+  rotation: number // 0 | 90 | 180 | 270
+  thumbUrl: string | null
+  widthPt: number
+  heightPt: number
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1800)
+}
+
+function normalizeDeg(deg: number): number {
+  return ((deg % 360) + 360) % 360
+}
+
+const COPY: Record<
+  LocaleId,
+  {
+    dropTitle: string
+    dropSub: string
+    pickPdf: string
+    loadDemo: string
+    toolbarTitle: string
+    toolbarEyebrow: string
+    rotateAllCw: string
+    rotateAllCcw: string
+    reverseOrder: string
+    deleteOdd: string
+    deleteEven: string
+    restoreAll: string
+    exportBtn: string
+    exportingBtn: string
+    statOriginal: string
+    statCurrent: string
+    statRotated: string
+    statSize: string
+    pageLabel: (n: number) => string
+    origBadge: (n: number) => string
+    dragHint: string
+    moveLeft: string
+    moveRight: string
+    rotateLeft: string
+    rotateRight: string
+    duplicate: string
+    remove: string
+    emptyTitle: string
+    emptyHint: string
+    doneMsg: (pages: number, size: string) => string
+    errPdf: string
+    errEmpty: string
+    renderingThumbs: string
+  }
+> = {
+  en: {
+    dropTitle: 'Drop a PDF to visually reorder, rotate, duplicate, or delete pages locally',
+    dropSub: 'Drag cards to rearrange, rotate pages 90°/180°/270°, duplicate or delete pages, and export clean PDFs via pdf-lib with zero uploads',
+    pickPdf: 'Choose PDF File',
+    loadDemo: 'Load 6-Page Demo PDF',
+    toolbarTitle: 'Batch Page Operations',
+    toolbarEyebrow: 'DRAG & DROP REORDER · ROTATE · DUPLICATE · DELETE',
+    rotateAllCw: 'Rotate All +90°',
+    rotateAllCcw: 'Rotate All -90°',
+    reverseOrder: 'Reverse Order',
+    deleteOdd: 'Remove Odd',
+    deleteEven: 'Remove Even',
+    restoreAll: 'Reset Pages',
+    exportBtn: 'Export Organized PDF',
+    exportingBtn: 'Building PDF…',
+    statOriginal: 'Original Pages',
+    statCurrent: 'Output Pages',
+    statRotated: 'Rotated Pages',
+    statSize: 'Source Size',
+    pageLabel: (n) => `Out #${n}`,
+    origBadge: (n) => `Orig P${n}`,
+    dragHint: 'Drag thumbnails to reorder or use the quick arrow buttons on each page card.',
+    moveLeft: 'Move earlier',
+    moveRight: 'Move later',
+    rotateLeft: 'Rotate -90°',
+    rotateRight: 'Rotate +90°',
+    duplicate: 'Duplicate page',
+    remove: 'Delete page',
+    emptyTitle: 'No PDF loaded yet',
+    emptyHint: 'Drop any local PDF above or click "Load 6-Page Demo PDF" to organize pages immediately.',
+    doneMsg: (pages, size) => `Exported ${pages}-page PDF (${size}) locally.`,
+    errPdf: 'Could not read PDF. Please make sure the file is valid and not password-encrypted.',
+    errEmpty: 'At least one page is required to export a PDF.',
+    renderingThumbs: 'Rendering page thumbnails locally…',
+  },
+  'zh-CN': {
+    dropTitle: '拖入 PDF 文件，纯本地可视化排序、旋转、复制与删除页面',
+    dropSub: '支持拖拽卡片调换顺序、单页或批量 90° 旋转、复制页面与删页，使用 pdf-lib 无损导出，绝不上传服务器',
+    pickPdf: '选择 PDF 文件',
+    loadDemo: '加载 6 页示例 PDF',
+    toolbarTitle: '页面批量操作',
+    toolbarEyebrow: '拖拽排序 · 单页/全页旋转 · 复制与删页',
+    rotateAllCw: '全部顺时针 +90°',
+    rotateAllCcw: '全部逆时针 -90°',
+    reverseOrder: '整本倒序',
+    deleteOdd: '删除奇数页',
+    deleteEven: '删除偶数页',
+    restoreAll: '恢复原始页序',
+    exportBtn: '导出整理后的 PDF',
+    exportingBtn: '正在本地打包 PDF…',
+    statOriginal: '原始总页数',
+    statCurrent: '导出页数',
+    statRotated: '已旋转页数',
+    statSize: '原文件大小',
+    pageLabel: (n) => `输出第 ${n} 页`,
+    origBadge: (n) => `原 P${n}`,
+    dragHint: '支持直接拖动页面缩略图卡片调整顺序，或使用每张卡片下方的快捷按钮。',
+    moveLeft: '前移一页',
+    moveRight: '后移一页',
+    rotateLeft: '逆时针 90°',
+    rotateRight: '顺时针 90°',
+    duplicate: '复制此页',
+    remove: '删除此页',
+    emptyTitle: '尚未加载 PDF 文件',
+    emptyHint: '拖入本地 PDF 或点击「加载 6 页示例 PDF」即可立刻体验页面排序与旋转。',
+    doneMsg: (pages, size) => `已本地导出 ${pages} 页整理后的 PDF（${size}），开始自动下载。`,
+    errPdf: '无法读取 PDF，请确认文件未损坏且无密码保护。',
+    errEmpty: '至少需要保留 1 个页面才能导出 PDF。',
+    renderingThumbs: '正在本地渲染页面缩略图…',
+  },
+  ja: {
+    dropTitle: 'PDF をドロップしてページ並び替え・回転・複製・削除をローカル実行',
+    dropSub: 'サムネイルのドラッグ移動、90°回転、ページ複製・不要ページ削除に対応。pdf-lib でサーバー送信ゼロのまま書き出します',
+    pickPdf: 'PDF を選択',
+    loadDemo: '6頁サンプル PDF を読込',
+    toolbarTitle: '一括ページ操作',
+    toolbarEyebrow: 'ドラッグ並び替え · 回転 · 複製 · 削除',
+    rotateAllCw: '全頁 +90°回転',
+    rotateAllCcw: '全頁 -90°回転',
+    reverseOrder: 'ページ順を反転',
+    deleteOdd: '奇数頁を削除',
+    deleteEven: '偶数頁を削除',
+    restoreAll: '元に戻す',
+    exportBtn: '整理済み PDF を保存',
+    exportingBtn: 'PDF を生成中…',
+    statOriginal: '元ページ数',
+    statCurrent: '出力ページ数',
+    statRotated: '回転済み',
+    statSize: '元サイズ',
+    pageLabel: (n) => `出力 #${n}`,
+    origBadge: (n) => `元 P${n}`,
+    dragHint: 'サムネイルをドラッグして順序を変更するか、各カード下のボタンで操作してください。',
+    moveLeft: '前へ移動',
+    moveRight: '後ろへ移動',
+    rotateLeft: '左へ 90°',
+    rotateRight: '右へ 90°',
+    duplicate: 'ページ複製',
+    remove: 'ページ削除',
+    emptyTitle: 'PDF が読み込まれていません',
+    emptyHint: 'ローカル PDF を選択するか、「6頁サンプル PDF を読込」でお試しください。',
+    doneMsg: (pages, size) => `${pages} ページの PDF（${size}）を書き出しました。`,
+    errPdf: 'PDF を読み込めませんでした。有効な PDF かご確認ください。',
+    errEmpty: '書き出すには最低 1 ページ残す必要があります。',
+    renderingThumbs: 'ページサムネイルを生成中…',
+  },
+}
+
+export function PdfPageOrganizerTool() {
+  const copy = useLocalizedCopy(COPY)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const uidCounter = useRef(1)
+
+  const [fileName, setFileName] = useState('')
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null)
+  const [initialPages, setInitialPages] = useState<PageItem[]>([])
+  const [pages, setPages] = useState<PageItem[]>([])
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
+  const [draggingFile, setDraggingFile] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [renderingThumbs, setRenderingThumbs] = useState(false)
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const rotatedCount = useMemo(
+    () => pages.filter((p) => p.rotation !== 0).length,
+    [pages],
+  )
+
+  const nextUid = () => {
+    uidCounter.current += 1
+    return `pg-${uidCounter.current}`
+  }
+
+  const loadPdf = async (name: string, bytes: Uint8Array) => {
+    setErrorMsg(null)
+    setStatusMsg(null)
+    setBusy(true)
+    try {
+      const { PDFDocument } = await import('pdf-lib')
+      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
+      const count = doc.getPageCount()
+      if (count <= 0) {
+        setErrorMsg(copy.errPdf)
+        return
+      }
+
+      const baseItems: PageItem[] = Array.from({ length: count }, (_, idx) => {
+        const page = doc.getPage(idx)
+        const { width, height } = page.getSize()
+        return {
+          uid: nextUid(),
+          sourceIndex: idx,
+          originalNumber: idx + 1,
+          rotation: 0,
+          thumbUrl: null,
+          widthPt: Math.round(width),
+          heightPt: Math.round(height),
+        }
+      })
+
+      setFileName(name)
+      setPdfBytes(bytes)
+      setInitialPages(baseItems)
+      setPages(baseItems)
+      setBusy(false)
+
+      // Render thumbnails asynchronously via pdfjs-dist (up to first 80 pages cleanly)
+      setRenderingThumbs(true)
+      try {
+        const pdfjsLib = await import('pdfjs-dist')
+        const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
+
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes) })
+        const pdf = await loadingTask.promise
+        const maxPreview = Math.min(count, 80)
+        const thumbMap = new Map<number, string>()
+
+        for (let i = 1; i <= maxPreview; i++) {
+          const pg = await pdf.getPage(i)
+          const vp0 = pg.getViewport({ scale: 1 })
+          const scale = Math.min(0.65, 220 / Math.max(1, vp0.width))
+          const vp = pg.getViewport({ scale })
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.max(1, Math.round(vp.width))
+          canvas.height = Math.max(1, Math.round(vp.height))
+          const ctx = canvas.getContext('2d')
+          if (ctx) {
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            await pg.render({ canvas, canvasContext: ctx, viewport: vp }).promise
+            thumbMap.set(i - 1, canvas.toDataURL('image/jpeg', 0.8))
+          }
+          if (i % 4 === 0 || i === maxPreview) {
+            setPages((prev) =>
+              prev.map((item) =>
+                thumbMap.has(item.sourceIndex)
+                  ? { ...item, thumbUrl: thumbMap.get(item.sourceIndex) ?? item.thumbUrl }
+                  : item,
+              ),
+            )
+            setInitialPages((prev) =>
+              prev.map((item) =>
+                thumbMap.has(item.sourceIndex)
+                  ? { ...item, thumbUrl: thumbMap.get(item.sourceIndex) ?? item.thumbUrl }
+                  : item,
+              ),
+            )
+          }
+        }
+        await loadingTask.destroy()
+      } catch {
+        // Keep vector fallback cards if pdfjs worker fails
+      } finally {
+        setRenderingThumbs(false)
+      }
+    } catch {
+      setErrorMsg(copy.errPdf)
+      setBusy(false)
+    }
+  }
+
+  const handleFilePick = async (file: File) => {
+    const ab = await file.arrayBuffer()
+    await loadPdf(file.name, new Uint8Array(ab))
+  }
+
+  const loadDemoPdf = async () => {
+    setErrorMsg(null)
+    setBusy(true)
+    try {
+      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+      const doc = await PDFDocument.create()
+      const fontBold = await doc.embedFont(StandardFonts.HelveticaBold)
+      const fontReg = await doc.embedFont(StandardFonts.Helvetica)
+
+      const sections = [
+        { title: 'Cover Page', sub: 'Q4 Product Architecture Proposal', accent: rgb(0.92, 0.2, 0.42), landscape: false },
+        { title: 'Executive Summary', sub: 'Key milestones, budgets & timeline overview', accent: rgb(0.14, 0.46, 0.84), landscape: false },
+        { title: 'System Diagram (Wide)', sub: 'Landscape figure — try rotating or moving this page', accent: rgb(0.47, 0.3, 0.86), landscape: true },
+        { title: 'Security & Privacy', sub: '100% browser-local zero-upload architecture', accent: rgb(0.08, 0.62, 0.48), landscape: false },
+        { title: 'Appendix: Raw Notes', sub: 'Draft scratchpad — try deleting this page', accent: rgb(0.82, 0.46, 0.1), landscape: false },
+        { title: 'Signature & Sign-off', sub: 'Final approval block & date fields', accent: rgb(0.18, 0.22, 0.3), landscape: false },
+      ]
+
+      sections.forEach((sec, idx) => {
+        const page = doc.addPage(sec.landscape ? [842, 595] : [595, 842])
+        const { width, height } = page.getSize()
+        page.drawRectangle({ x: 0, y: height - 92, width, height: 92, color: sec.accent })
+        page.drawText(`PAGE ${idx + 1} / ${sections.length}`, {
+          x: 42,
+          y: height - 38,
+          size: 12,
+          font: fontBold,
+          color: rgb(1, 1, 1),
+        })
+        page.drawText(sec.title, {
+          x: 42,
+          y: height - 70,
+          size: 24,
+          font: fontBold,
+          color: rgb(1, 1, 1),
+        })
+        page.drawText(sec.sub, {
+          x: 42,
+          y: height - 135,
+          size: 14,
+          font: fontReg,
+          color: rgb(0.18, 0.2, 0.24),
+        })
+        for (let line = 0; line < 7; line++) {
+          page.drawRectangle({
+            x: 42,
+            y: height - 190 - line * 36,
+            width: Math.max(180, width - 120 - ((line * 67) % 140)),
+            height: 12,
+            color: rgb(0.91, 0.92, 0.94),
+          })
+        }
+        page.drawText(`PaneTool Demo Document · Original Page ${idx + 1}`, {
+          x: 42,
+          y: 34,
+          size: 10,
+          font: fontReg,
+          color: rgb(0.5, 0.52, 0.56),
+        })
+      })
+
+      const bytes = await doc.save()
+      await loadPdf('demo-architecture-6pages.pdf', bytes)
+    } catch {
+      setErrorMsg(copy.errPdf)
+      setBusy(false)
+    }
+  }
+
+  const movePage = (from: number, to: number) => {
+    if (to < 0 || to >= pages.length || from === to) return
+    setPages((prev) => {
+      const next = [...prev]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+  }
+
+  const rotatePage = (idx: number, delta: number) => {
+    setPages((prev) =>
+      prev.map((p, i) =>
+        i === idx ? { ...p, rotation: normalizeDeg(p.rotation + delta) } : p,
+      ),
+    )
+  }
+
+  const duplicatePage = (idx: number) => {
+    setPages((prev) => {
+      const item = prev[idx]
+      if (!item) return prev
+      const clone: PageItem = { ...item, uid: nextUid() }
+      const next = [...prev]
+      next.splice(idx + 1, 0, clone)
+      return next
+    })
+  }
+
+  const removePage = (idx: number) => {
+    setPages((prev) => prev.filter((_, i) => i !== idx))
+  }
+
+  const rotateAll = (delta: number) => {
+    setPages((prev) =>
+      prev.map((p) => ({ ...p, rotation: normalizeDeg(p.rotation + delta) })),
+    )
+  }
+
+  const reverseOrder = () => {
+    setPages((prev) => [...prev].reverse())
+  }
+
+  const removeParity = (parity: 'odd' | 'even') => {
+    setPages((prev) =>
+      prev.filter((_, i) => (parity === 'odd' ? (i + 1) % 2 === 0 : (i + 1) % 2 === 1)),
+    )
+  }
+
+  const resetPages = () => {
+    setPages(initialPages.map((p) => ({ ...p, rotation: 0, uid: nextUid() })))
+    setStatusMsg(null)
+    setErrorMsg(null)
+  }
+
+  const exportPdf = async () => {
+    if (!pdfBytes) return
+    if (pages.length === 0) {
+      setErrorMsg(copy.errEmpty)
+      return
+    }
+    setBusy(true)
+    setErrorMsg(null)
+    setStatusMsg(null)
+    try {
+      const { PDFDocument, degrees } = await import('pdf-lib')
+      const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
+      const outDoc = await PDFDocument.create()
+
+      const indices = pages.map((p) => p.sourceIndex)
+      const copiedPages = await outDoc.copyPages(srcDoc, indices)
+      copiedPages.forEach((pg, idx) => {
+        const extraRot = pages[idx]?.rotation ?? 0
+        if (extraRot !== 0) {
+          const existing = pg.getRotation().angle
+          pg.setRotation(degrees(normalizeDeg(existing + extraRot)))
+        }
+        outDoc.addPage(pg)
+      })
+
+      const outBytes = await outDoc.save()
+      const blob = new Blob([outBytes.buffer as ArrayBuffer], { type: 'application/pdf' })
+      const baseName = fileName.replace(/\.pdf$/i, '') || 'document'
+      downloadBlob(blob, `${baseName}-organized.pdf`)
+      setStatusMsg(copy.doneMsg(pages.length, formatBytes(outBytes.byteLength)))
+    } catch {
+      setErrorMsg(copy.errPdf)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <ToolPanel>
+        <div
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDraggingFile(true)
+          }}
+          onDragLeave={() => setDraggingFile(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDraggingFile(false)
+            const file = e.dataTransfer.files?.[0]
+            if (file) void handleFilePick(file)
+          }}
+          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-7 text-center transition-colors ${
+            draggingFile
+              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+          }`}
+        >
+          <FileText className="mb-2 h-8 w-8 text-[var(--pt-accent)]" />
+          <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+          <div className="mt-1 max-w-2xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</div>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) void handleFilePick(file)
+                e.currentTarget.value = ''
+              }}
+            />
+            <ToolButton variant="primary" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="h-3.5 w-3.5" />
+              <span>{copy.pickPdf}</span>
+            </ToolButton>
+            <ToolButton variant="secondary" onClick={() => void loadDemoPdf()} disabled={busy}>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{copy.loadDemo}</span>
+            </ToolButton>
+          </div>
+          {fileName && (
+            <div className="mt-3 flex items-center gap-2">
+              <ToolBadge tone="accent">{fileName}</ToolBadge>
+              {renderingThumbs && <ToolBadge tone="neutral">{copy.renderingThumbs}</ToolBadge>}
+            </div>
+          )}
+        </div>
+      </ToolPanel>
+
+      {errorMsg && (
+        <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-danger)]">
+          {errorMsg}
+        </div>
+      )}
+
+      {statusMsg && (
+        <div className="rounded-lg border border-[var(--pt-success)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-success)]">
+          {statusMsg}
+        </div>
+      )}
+
+      {pdfBytes ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={copy.statOriginal} value={initialPages.length} />
+            <StatTile label={copy.statCurrent} value={pages.length} />
+            <StatTile label={copy.statRotated} value={rotatedCount} />
+            <StatTile label={copy.statSize} value={formatBytes(pdfBytes.byteLength)} />
+          </div>
+
+          <ToolPanel
+            title={copy.toolbarTitle}
+            eyebrow={copy.toolbarEyebrow}
+            actions={
+              <ToolButton
+                variant="primary"
+                onClick={() => void exportPdf()}
+                disabled={busy || pages.length === 0}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{busy ? copy.exportingBtn : copy.exportBtn}</span>
+              </ToolButton>
+            }
+          >
+            <div className="flex flex-wrap gap-2">
+              <ToolButton variant="secondary" size="sm" onClick={() => rotateAll(90)}>
+                <RotateCw className="h-3.5 w-3.5" />
+                <span>{copy.rotateAllCw}</span>
+              </ToolButton>
+              <ToolButton variant="secondary" size="sm" onClick={() => rotateAll(-90)}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.rotateAllCcw}</span>
+              </ToolButton>
+              <ToolButton variant="secondary" size="sm" onClick={reverseOrder}>
+                <FlipHorizontal2 className="h-3.5 w-3.5" />
+                <span>{copy.reverseOrder}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={() => removeParity('odd')}>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.deleteOdd}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={() => removeParity('even')}>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.deleteEven}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={resetPages}>
+                <Undo2 className="h-3.5 w-3.5" />
+                <span>{copy.restoreAll}</span>
+              </ToolButton>
+            </div>
+            <p className="mt-3 text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {pages.map((page, idx) => (
+                <div
+                  key={page.uid}
+                  draggable
+                  onDragStart={() => setDragIndex(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    if (dragOverIndex !== idx) setDragOverIndex(idx)
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverIndex === idx) setDragOverIndex(null)
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    if (dragIndex !== null && dragIndex !== idx) {
+                      movePage(dragIndex, idx)
+                    }
+                    setDragIndex(null)
+                    setDragOverIndex(null)
+                  }}
+                  onDragEnd={() => {
+                    setDragIndex(null)
+                    setDragOverIndex(null)
+                  }}
+                  className={`group flex cursor-grab flex-col rounded-xl border p-2.5 transition-all active:cursor-grabbing ${
+                    dragOverIndex === idx
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] ring-2 ring-[var(--pt-accent)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] hover:border-[var(--pt-border-strong)]'
+                  }`}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-1">
+                    <ToolBadge tone="accent">{copy.pageLabel(idx + 1)}</ToolBadge>
+                    <div className="flex items-center gap-1">
+                      <ToolBadge tone="neutral">{copy.origBadge(page.originalNumber)}</ToolBadge>
+                      {page.rotation !== 0 && (
+                        <ToolBadge tone="accent2">{page.rotation}°</ToolBadge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative flex h-44 items-center justify-center overflow-hidden rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] p-2">
+                    {page.thumbUrl ? (
+                      <img
+                        src={page.thumbUrl}
+                        alt={`Page ${page.originalNumber}`}
+                        draggable={false}
+                        style={{ transform: `rotate(${page.rotation}deg)` }}
+                        className="max-h-full max-w-full rounded shadow-sm transition-transform duration-200"
+                      />
+                    ) : (
+                      <div
+                        style={{ transform: `rotate(${page.rotation}deg)` }}
+                        className="flex h-28 w-20 flex-col items-center justify-center rounded border border-[var(--pt-border)] bg-white text-slate-700 shadow-sm transition-transform duration-200"
+                      >
+                        <FileText className="h-6 w-6 opacity-60" />
+                        <span className="pt-mono mt-1 text-xs font-bold">P{page.originalNumber}</span>
+                        <span className="pt-mono text-[9px] opacity-60">
+                          {page.widthPt}×{page.heightPt}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-6 gap-1">
+                    <button
+                      type="button"
+                      title={copy.moveLeft}
+                      disabled={idx === 0}
+                      onClick={() => movePage(idx, idx - 1)}
+                      className="flex items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1.5 text-[var(--pt-ink)] transition hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-35"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5 hidden sm:block" />
+                      <ArrowUp className="h-3.5 w-3.5 sm:hidden" />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.moveRight}
+                      disabled={idx === pages.length - 1}
+                      onClick={() => movePage(idx, idx + 1)}
+                      className="flex items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1.5 text-[var(--pt-ink)] transition hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-35"
+                    >
+                      <ArrowRight className="h-3.5 w-3.5 hidden sm:block" />
+                      <ArrowDown className="h-3.5 w-3.5 sm:hidden" />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.rotateLeft}
+                      onClick={() => rotatePage(idx, -90)}
+                      className="flex items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1.5 text-[var(--pt-ink)] transition hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.rotateRight}
+                      onClick={() => rotatePage(idx, 90)}
+                      className="flex items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1.5 text-[var(--pt-ink)] transition hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.duplicate}
+                      onClick={() => duplicatePage(idx)}
+                      className="flex items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1.5 text-[var(--pt-ink)] transition hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.remove}
+                      onClick={() => removePage(idx)}
+                      className="flex items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1.5 text-[var(--pt-danger)] transition hover:border-[var(--pt-danger)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ToolPanel>
+        </>
+      ) : (
+        <ToolPanel>
+          <div className="py-6 text-center">
+            <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
+            <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</div>
+          </div>
+        </ToolPanel>
+      )}
+    </div>
+  )
+}

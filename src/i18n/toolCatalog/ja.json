@@ -2836,5 +2836,83 @@
       "急冷アイスコーヒー",
       "コーヒー粉湯量計算"
     ]
+  },
+  "pdf-page-organizer": {
+    "name": "ローカル PDF ページ並び替え・回転・削除ツール",
+    "shortName": "PDF ページ整理",
+    "description": "PDF.js サムネイルをドラッグしてページ順変更、個別／一括 90°回転、ページ複製・逆順・不要ページ削除をブラウザ内だけで完結し pdf-lib で保存。",
+    "keywords": [
+      "PDFページ並び替え",
+      "PDF回転",
+      "PDFページ削除",
+      "ローカルPDF整理",
+      "PDFページ複製",
+      "PDF逆順"
+    ]
+  },
+  "audio-waveform-trimmer": {
+    "name": "音声波形トリマー＆フェード・WAV 切り出しツール",
+    "shortName": "音声波形トリマー",
+    "description": "音声・動画のオーディオを波形可視化し、ハンドル操作で切り出しや中抜き削除、フェードイン／アウト、ノーマライズを適用して無圧縮 16-bit WAV をローカル出力。",
+    "keywords": [
+      "音声トリミング",
+      "波形カット",
+      "着信音作成",
+      "音声フェードイン",
+      "中抜きカット",
+      "WAV書き出し"
+    ]
+  },
+  "seating-chart-generator": {
+    "name": "ランダム席替え＆円卓・教室座席表プランナー",
+    "shortName": "座席表プランナー",
+    "description": "教室グリッド・円卓テーブル対応のランダム席替えツール。「離す」「隣にする」制約ソルバー、指定席ロック、2席クリック交換、CSV / Markdown 出力に対応。",
+    "keywords": [
+      "ランダム席替え",
+      "教室座席表",
+      "披露宴円卓配置",
+      "席替え制約ソルバー",
+      "グループ席配置",
+      "座席表CSV出力"
+    ]
+  },
+  "aes-file-encryptor": {
+    "name": "ローカルファイル AES-256-GCM 暗号化・復号ツール",
+    "shortName": "ファイル AES 暗号化",
+    "description": "Web Crypto API（AES-256-GCM + PBKDF2-SHA256）で任意ファイルを完全オフライン暗号化・復号。改ざん検知 AAD ヘッダー付きで元ファイル名も秘匿保護。",
+    "keywords": [
+      "ファイル暗号化ローカル",
+      "AES256GCM暗号化",
+      "オフラインファイル復号",
+      "PBKDF2暗号化",
+      "機密ファイル保護",
+      "ゼロアップロード暗号化"
+    ]
+  },
+  "cbor-msgpack-codec": {
+    "name": "MessagePack / CBOR エンコード・デコード＆バイト解析",
+    "shortName": "MsgPack/CBOR 解析",
+    "description": "JSON と MessagePack・CBOR (RFC 8949) を双方向変換。Hex/Base64/バイナリファイル読込、サイズ削減率比較、オフセット付き Wire Format バイト表を表示。",
+    "keywords": [
+      "MessagePackデコード",
+      "CBOR解析ツール",
+      "MsgPack JSON変換",
+      "RFC8949デコーダー",
+      "バイナリプロトコル解析",
+      "WebAuthn CBOR"
+    ]
+  },
+  "http-cache-cors-builder": {
+    "name": "HTTP Cache-Control ＆ CORS プリフライト設計・診断",
+    "shortName": "Cache & CORS 診断",
+    "description": "RFC 9111 Cache-Control 設計・競合監査とブラウザ CORS OPTIONS プリフライト診断を統合。Nginx・Caddy・Express・Cloudflare Workers 設定を即生成。",
+    "keywords": [
+      "Cache-Control生成",
+      "CORSプリフライト診断",
+      "HTTPキャッシュ設計",
+      "Nginx CORS設定",
+      "OPTIONSプリフライト",
+      "stale-while-revalidate"
+    ]
   }
 }

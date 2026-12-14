@@ -3046,5 +3046,83 @@
       "冰手冲冰水比",
       "咖啡萃取计时"
     ]
+  },
+  "pdf-page-organizer": {
+    "name": "本地 PDF 页面排序、旋转与删页工具",
+    "shortName": "PDF 页面整理",
+    "description": "纯本地拖拽调整 PDF 页面顺序、单页或批量 90° 旋转、复制页面、整本倒序与奇偶删页，通过 PDF.js 实时预览缩略图并由 pdf-lib 无损导出。",
+    "keywords": [
+      "PDF页面排序",
+      "PDF旋转页面",
+      "PDF删除页面",
+      "本地PDF整理",
+      "PDF倒序重排",
+      "PDF复制页面"
+    ]
+  },
+  "audio-waveform-trimmer": {
+    "name": "音频波形可视化剪辑、淡入淡出与铃声裁剪",
+    "shortName": "音频波形剪辑",
+    "description": "拖入本地音频或视频文件，在交互式波形图上拖动首尾手柄精准截取或反向剪除中段，支持淡入淡出、响度归一化、循环试听与无损 16-bit WAV 导出。",
+    "keywords": [
+      "音频剪辑工具",
+      "音频波形裁剪",
+      "铃声制作截取",
+      "音频淡入淡出",
+      "在线本地剪音频",
+      "WAV导出"
+    ]
+  },
+  "seating-chart-generator": {
+    "name": "随机座位表与圆桌排座规划器（支持同组/避开约束）",
+    "shortName": "随机座位表规划",
+    "description": "支持教室行列网格与圆桌分组两种布局，内置「避开相邻」与「安排同桌」约束求解器、VIP 固定座位、点击两座互换与 CSV / Markdown 导出。",
+    "keywords": [
+      "随机排座生成器",
+      "教室座位表",
+      "婚礼圆桌排座",
+      "随机座位避开相邻",
+      "团建分组排座",
+      "座位表导出CSV"
+    ]
+  },
+  "aes-file-encryptor": {
+    "name": "本地文件 AES-256-GCM 离线加密与解密工具",
+    "shortName": "文件 AES 加密",
+    "description": "基于浏览器原生 Web Crypto API（AES-256-GCM + PBKDF2-SHA256）对任意本地文件离线加解密，防篡改 AAD 头校验且将原始文件名一并密文保护。",
+    "keywords": [
+      "本地文件加密",
+      "AES256文件加密",
+      "浏览器离线加密文件",
+      "PBKDF2文件解密",
+      "隐私文件保险箱",
+      "零上传加密"
+    ]
+  },
+  "cbor-msgpack-codec": {
+    "name": "MessagePack 与 CBOR 编解码及字节树剖析器",
+    "shortName": "MsgPack/CBOR 解析",
+    "description": "纯本地实现 JSON 与 MessagePack / CBOR (RFC 8949) 双向互转，支持 Hex/Base64/二进制文件解析、体积压缩率对比与逐字节 Wire Format 结构树剖析。",
+    "keywords": [
+      "MessagePack解码",
+      "CBOR解析器",
+      "MsgPack转JSON",
+      "RFC8949剖析",
+      "二进制协议调试",
+      "WebAuthn CBOR"
+    ]
+  },
+  "http-cache-cors-builder": {
+    "name": "HTTP Cache-Control 缓存与 CORS 跨域预检构建调试器",
+    "shortName": "缓存与 CORS 调试",
+    "description": "可视化构建与审计 RFC 9111 Cache-Control 响应头，按 Fetch 规范模拟浏览器 CORS OPTIONS 预检与凭据校验，一键生成 Nginx / Caddy / Express / Workers 配置。",
+    "keywords": [
+      "Cache-Control生成器",
+      "CORS跨域预检调试",
+      "HTTP缓存策略",
+      "Nginx跨域配置",
+      "OPTIONS预检模拟",
+      "stale-while-revalidate"
+    ]
   }
 }

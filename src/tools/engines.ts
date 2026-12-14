@@ -50,6 +50,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AbTestSignificanceCalcTool'),
     'AbTestSignificanceCalcTool',
   ),
+  'aes-file-encryptor': lazyEngine(
+    () => import('./impl/AesFileEncryptorTool'),
+    'AesFileEncryptorTool',
+  ),
   'aes-text-cipher': lazyEngine(() => import('./impl/AesTextCipherTool'), 'AesTextCipherTool'),
   'age-milestone-calculator': lazyEngine(
     () => import('./impl/AgeMilestoneTool'),
@@ -68,6 +72,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'aspect-ratio-calc': lazyEngine(
     () => import('./impl/AspectRatioCalcTool'),
     'AspectRatioCalcTool',
+  ),
+  'audio-waveform-trimmer': lazyEngine(
+    () => import('./impl/AudioWaveformTrimmerTool'),
+    'AudioWaveformTrimmerTool',
   ),
   'bandwidth-transfer-calc': lazyEngine(
     () => import('./impl/BandwidthTransferCalcTool'),
@@ -111,6 +119,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'charset-mojibake-fixer': lazyEngine(
     () => import('./impl/CharsetMojibakeFixerTool'),
     'CharsetMojibakeFixerTool',
+  ),
+  'cbor-msgpack-codec': lazyEngine(
+    () => import('./impl/CborMsgpackCodecTool'),
+    'CborMsgpackCodecTool',
   ),
   'checksum-luhn-iban-validator': lazyEngine(
     () => import('./impl/ChecksumLuhnIbanTool'),
@@ -255,6 +267,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'HtmlSelectorXpathTool',
   ),
   'html-to-markdown': lazyEngine(() => import('./impl/HtmlToMarkdownTool'), 'HtmlToMarkdownTool'),
+  'http-cache-cors-builder': lazyEngine(
+    () => import('./impl/HttpCacheCorsBuilderTool'),
+    'HttpCacheCorsBuilderTool',
+  ),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
   'ical-rrule-generator': lazyEngine(
     () => import('./impl/IcalRruleGeneratorTool'),
@@ -415,6 +431,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PasswordStrengthTool',
   ),
   'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
+  'pdf-page-organizer': lazyEngine(
+    () => import('./impl/PdfPageOrganizerTool'),
+    'PdfPageOrganizerTool',
+  ),
   'pdf-splitter': lazyEngine(() => import('./impl/PdfSplitterTool'), 'PdfSplitterTool'),
   'pdf-watermark': lazyEngine(() => import('./impl/PdfWatermarkTool'), 'PdfWatermarkTool'),
   'photo-exif-frame': lazyEngine(
@@ -472,6 +492,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'screen-recorder': lazyEngine(
     () => import('./impl/ScreenRecorderTool'),
     'ScreenRecorderTool',
+  ),
+  'seating-chart-generator': lazyEngine(
+    () => import('./impl/SeatingChartGeneratorTool'),
+    'SeatingChartGeneratorTool',
   ),
   'secret-santa-matcher': lazyEngine(
     () => import('./impl/SecretSantaMatcherTool'),

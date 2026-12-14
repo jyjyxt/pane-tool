@@ -1138,5 +1138,35 @@
     "name": "Coffee Brew Ratio & Pour-Over Guided Timer",
     "shortName": "Coffee Brew Timer",
     "description": "Calculate pour-over coffee-to-water ratios and iced flash-brew ice splits with 5 iconic recipes (Hoffmann V60, Kasuya 4:6, Chemex, Japanese Iced, AeroPress) and a live multi-stage scale timer with chimes."
+  },
+  "pdf-page-organizer": {
+    "name": "PDF Page Reorder, Rotate & Delete Studio",
+    "shortName": "PDF Page Organizer",
+    "description": "Visually drag-and-drop reorder, rotate (90°/180°/270°), duplicate, reverse, and delete PDF pages 100% locally with PDF.js page thumbnails and lossless pdf-lib export."
+  },
+  "audio-waveform-trimmer": {
+    "name": "Audio Waveform Trimmer, Fade & WAV Cutter",
+    "shortName": "Audio Waveform Trimmer",
+    "description": "Visualize, trim, fade-in/out, peak-normalize, or cut out the middle of local audio and video soundtracks on an interactive waveform canvas with loop preview and lossless 16-bit WAV export."
+  },
+  "seating-chart-generator": {
+    "name": "Random Seating Chart & Table Constraint Planner",
+    "shortName": "Seating Chart Planner",
+    "description": "Randomize classroom grids or round banquet tables with keep-apart and keep-together constraint solving, VIP seat pinning, click-to-swap editing, and CSV/Markdown export."
+  },
+  "aes-file-encryptor": {
+    "name": "Local AES-256-GCM File Encryptor & Decryptor",
+    "shortName": "AES File Encryptor",
+    "description": "Encrypt and decrypt any binary file 100% offline using Web Crypto AES-256-GCM and PBKDF2-SHA256 with random salt/IV, tamper-proof header AAD, and encrypted original filename metadata."
+  },
+  "cbor-msgpack-codec": {
+    "name": "MessagePack & CBOR Encoder, Decoder & Byte Inspector",
+    "shortName": "MsgPack & CBOR Codec",
+    "description": "Encode JSON to MessagePack or CBOR (RFC 8949), decode Hex/Base64/binary files back to JSON, compare byte savings side-by-side, and inspect wire-format offsets in an annotated token table."
+  },
+  "http-cache-cors-builder": {
+    "name": "HTTP Cache-Control & CORS Preflight Builder",
+    "shortName": "Cache & CORS Builder",
+    "description": "Build and audit RFC 9111 Cache-Control headers, simulate browser CORS OPTIONS preflights and credential rules, and export production snippets for Nginx, Caddy, Express, and Cloudflare Workers."
   }
 }

@@ -853,6 +853,29 @@
     ]
   },
   {
+    "id": "pdf-page-organizer",
+    "code": "A-42",
+    "name": "PDF Page Reorder, Rotate & Delete Studio",
+    "shortName": "PDF Page Organizer",
+    "description": "Visually drag-and-drop reorder, rotate (90°/180°/270°), duplicate, reverse, and delete PDF pages 100% locally with PDF.js page thumbnails and lossless pdf-lib export.",
+    "category": "images",
+    "keywords": [
+      "pdf page organizer",
+      "reorder pdf pages",
+      "rotate pdf pages locally",
+      "delete pdf pages",
+      "duplicate pdf page",
+      "rearrange pdf offline"
+    ],
+    "iconName": "layers",
+    "engineId": "pdf-page-organizer",
+    "relatedIds": [
+      "pdf-merger",
+      "pdf-splitter",
+      "pdf-watermark"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1178,6 +1201,29 @@
     ]
   },
   {
+    "id": "audio-waveform-trimmer",
+    "code": "V-16",
+    "name": "Audio Waveform Trimmer, Fade & WAV Cutter",
+    "shortName": "Audio Waveform Trimmer",
+    "description": "Visualize, trim, fade-in/out, peak-normalize, or cut out the middle of local audio and video soundtracks on an interactive waveform canvas with loop preview and lossless 16-bit WAV export.",
+    "category": "videos",
+    "keywords": [
+      "audio waveform trimmer",
+      "audio cutter online local",
+      "mp3 ringtone cutter",
+      "audio fade in fade out",
+      "cut middle of audio",
+      "export wav web audio"
+    ],
+    "iconName": "music",
+    "engineId": "audio-waveform-trimmer",
+    "relatedIds": [
+      "video-to-audio",
+      "video-trimmer",
+      "video-speed-mute"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1471,6 +1517,29 @@
       "random-picker",
       "spin-wheel",
       "scoreboard-tally-counter"
+    ]
+  },
+  {
+    "id": "seating-chart-generator",
+    "code": "R-15",
+    "name": "Random Seating Chart & Table Constraint Planner",
+    "shortName": "Seating Chart Planner",
+    "description": "Randomize classroom grids or round banquet tables with keep-apart and keep-together constraint solving, VIP seat pinning, click-to-swap editing, and CSV/Markdown export.",
+    "category": "random",
+    "keywords": [
+      "random seating chart",
+      "classroom seat generator",
+      "wedding table seating planner",
+      "keep apart seating solver",
+      "seat shuffle lock",
+      "seating chart csv"
+    ],
+    "iconName": "layout-grid",
+    "engineId": "seating-chart-generator",
+    "relatedIds": [
+      "team-shuffler",
+      "random-picker",
+      "secret-santa-matcher"
     ]
   },
   {
@@ -2531,6 +2600,29 @@
     ]
   },
   {
+    "id": "aes-file-encryptor",
+    "code": "B-21",
+    "name": "Local AES-256-GCM File Encryptor & Decryptor",
+    "shortName": "AES File Encryptor",
+    "description": "Encrypt and decrypt any binary file 100% offline using Web Crypto AES-256-GCM and PBKDF2-SHA256 with random salt/IV, tamper-proof header AAD, and encrypted original filename metadata.",
+    "category": "crypto",
+    "keywords": [
+      "aes file encryptor",
+      "encrypt file in browser",
+      "aes 256 gcm file encryption",
+      "offline file decryptor",
+      "pbkdf2 file vault",
+      "private local encryption"
+    ],
+    "iconName": "lock",
+    "engineId": "aes-file-encryptor",
+    "relatedIds": [
+      "aes-text-cipher",
+      "file-checksum-verifier",
+      "bcrypt-argon2-hasher"
+    ]
+  },
+  {
     "id": "base64",
     "code": "C-01",
     "name": "Base64 Encoder & Decoder",
@@ -2963,6 +3055,29 @@
       "file-magic-type-detector",
       "hex-dump-viewer",
       "base64-file-inspector"
+    ]
+  },
+  {
+    "id": "cbor-msgpack-codec",
+    "code": "C-20",
+    "name": "MessagePack & CBOR Encoder, Decoder & Byte Inspector",
+    "shortName": "MsgPack & CBOR Codec",
+    "description": "Encode JSON to MessagePack or CBOR (RFC 8949), decode Hex/Base64/binary files back to JSON, compare byte savings side-by-side, and inspect wire-format offsets in an annotated token table.",
+    "category": "encoders",
+    "keywords": [
+      "messagepack decoder",
+      "cbor decoder online",
+      "msgpack json converter",
+      "rfc 8949 cbor inspector",
+      "binary serialization debugger",
+      "webauthn cbor viewer"
+    ],
+    "iconName": "binary",
+    "engineId": "cbor-msgpack-codec",
+    "relatedIds": [
+      "protobuf-raw-decoder",
+      "hex-dump-viewer",
+      "base64"
     ]
   },
   {
@@ -4040,6 +4155,29 @@
       "keycode-event-inspector",
       "user-agent-parser",
       "bandwidth-transfer-calc"
+    ]
+  },
+  {
+    "id": "http-cache-cors-builder",
+    "code": "E-24",
+    "name": "HTTP Cache-Control & CORS Preflight Builder",
+    "shortName": "Cache & CORS Builder",
+    "description": "Build and audit RFC 9111 Cache-Control headers, simulate browser CORS OPTIONS preflights and credential rules, and export production snippets for Nginx, Caddy, Express, and Cloudflare Workers.",
+    "category": "web",
+    "keywords": [
+      "cache control builder",
+      "cors preflight simulator",
+      "http cache header generator",
+      "cors header debugger",
+      "nginx cors cache config",
+      "stale while revalidate"
+    ],
+    "iconName": "network",
+    "engineId": "http-cache-cors-builder",
+    "relatedIds": [
+      "csp-security-headers",
+      "nginx-caddy-config-gen",
+      "http-status"
     ]
   },
   {
