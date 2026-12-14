@@ -52,14 +52,28 @@
       "回调"
     ]
   },
-  "base64": {
-    "name": "Base64 编解码器",
-    "shortName": "Base64 编解码",
-    "description": "支持 UTF-8 的 Base64 / Base64URL 编解码，以及本地文件转 Data URI。",
+  "base64-encoder": {
+    "name": "Base64 编码器",
+    "shortName": "Base64 编码",
+    "description": "将 UTF-8 文本编码为标准 Base64 或 URL 安全 Base64URL，并将本地文件转为 Data URI。",
     "keywords": [
+      "base64 编码",
+      "文本转 base64",
       "编码",
+      "文件转码",
+      "data uri"
+    ]
+  },
+  "base64-decoder": {
+    "name": "Base64 解码器",
+    "shortName": "Base64 解码",
+    "description": "自动识别并解码标准 Base64、Base64URL 与 Data URI 字符串，快速还原为 UTF-8 文本。",
+    "keywords": [
+      "base64 解码",
+      "base64 转文本",
       "解码",
-      "文件转码"
+      "反编码",
+      "base64url"
     ]
   },
   "url-parser": {

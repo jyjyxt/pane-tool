@@ -24,10 +24,15 @@
     "shortName": "HMAC Signer",
     "description": "Sign webhook payloads using HMAC-SHA256, SHA-512, or SHA-1 with a secret key."
   },
-  "base64": {
-    "name": "Base64 Encoder & Decoder",
-    "shortName": "Base64 Codec",
-    "description": "UTF-8 safe Base64 and Base64URL codec plus local file-to-Data-URI encoder."
+  "base64-encoder": {
+    "name": "Base64 Encoder",
+    "shortName": "Base64 Encode",
+    "description": "Encode UTF-8 text to standard Base64 or URL-safe Base64URL and convert local files to Data URIs."
+  },
+  "base64-decoder": {
+    "name": "Base64 Decoder",
+    "shortName": "Base64 Decode",
+    "description": "Decode standard Base64, URL-safe Base64URL, and Data URI strings back into UTF-8 text with auto-detection."
   },
   "url-parser": {
     "name": "URL Parser & Codec",

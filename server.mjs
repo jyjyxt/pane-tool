@@ -29,6 +29,10 @@ const PAGINATED_PATH_NON_CATEGORIES = new Set([
   '/tools',
 ])
 
+const LEGACY_TOOL_REDIRECTS = new Map([
+  ['/tools/base64', '/tools/base64-encoder'],
+])
+
 const POSITIVE_INT_RE = /^[1-9]\d*$/
 
 const MIME_TYPES = {
@@ -414,6 +418,22 @@ const server = http.createServer(async (req, res) => {
     })
     res.end()
     return
+  }
+
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const normalizedForRedirect =
+      pathname.length > 1 && pathname.endsWith('/') ? pathname.replace(/\/+$/, '') : pathname
+    const legacyTarget = LEGACY_TOOL_REDIRECTS.get(normalizedForRedirect)
+    if (legacyTarget) {
+      const qIndex = rawUrl.indexOf('?')
+      const query = qIndex === -1 ? '' : rawUrl.slice(qIndex)
+      res.writeHead(301, {
+        Location: `${legacyTarget}${query}`,
+        'Cache-Control': 'public, max-age=86400',
+      })
+      res.end()
+      return
+    }
   }
 
   if (

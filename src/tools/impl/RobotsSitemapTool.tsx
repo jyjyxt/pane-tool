@@ -48,7 +48,7 @@ function downloadFile(name: string, content: string, mime: string) {
 }
 
 const SAMPLE_URLS = `/
-/tools/base64
+/tools/base64-encoder
 /tools/json-formatter
 /tools/nginx-caddy-config-gen
 /privacy`

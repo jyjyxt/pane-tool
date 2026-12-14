@@ -2692,27 +2692,59 @@
     ]
   },
   {
-    "id": "base64",
+    "id": "base64-encoder",
     "code": "C-01",
-    "name": "Base64 Encoder & Decoder",
-    "shortName": "Base64 Codec",
-    "description": "UTF-8 safe Base64 and Base64URL codec plus local file-to-Data-URI encoder.",
+    "name": "Base64 Encoder",
+    "shortName": "Base64 Encode",
+    "description": "Encode UTF-8 text to standard Base64 or URL-safe Base64URL and convert local files to Data URIs.",
     "category": "encoders",
     "keywords": [
       "base64",
-      "encode",
-      "decode",
+      "base64 encode",
+      "base64 encoder",
+      "text to base64",
+      "base64url",
       "data uri",
-      "binary",
+      "file to base64",
       "utf8"
     ],
     "iconName": "binary",
     "featured": true,
-    "engineId": "base64"
+    "engineId": "base64-encoder",
+    "relatedIds": [
+      "base64-decoder",
+      "base64-file-inspector",
+      "url-parser"
+    ]
+  },
+  {
+    "id": "base64-decoder",
+    "code": "C-02",
+    "name": "Base64 Decoder",
+    "shortName": "Base64 Decode",
+    "description": "Decode standard Base64, URL-safe Base64URL, and Data URI strings back into UTF-8 text with auto-detection.",
+    "category": "encoders",
+    "keywords": [
+      "base64",
+      "base64 decode",
+      "base64 decoder",
+      "base64 to text",
+      "base64url decode",
+      "data uri decode",
+      "utf8"
+    ],
+    "iconName": "binary",
+    "featured": true,
+    "engineId": "base64-decoder",
+    "relatedIds": [
+      "base64-encoder",
+      "base64-file-inspector",
+      "url-parser"
+    ]
   },
   {
     "id": "url-parser",
-    "code": "C-02",
+    "code": "C-03",
     "name": "URL Parser & Codec",
     "shortName": "URL Parser",
     "description": "Inspect URL segments, query parameters, and encode/decode URI components.",
@@ -2730,7 +2762,7 @@
   },
   {
     "id": "number-base",
-    "code": "C-03",
+    "code": "C-04",
     "name": "Number Base Converter",
     "shortName": "Radix Base",
     "description": "Convert huge integers across Binary, Octal, Decimal, Hex, and custom radix 2–36.",
@@ -2748,7 +2780,7 @@
   },
   {
     "id": "html-entity-codec",
-    "code": "C-04",
+    "code": "C-05",
     "name": "HTML Entities Encoder & Decoder",
     "shortName": "HTML Entities",
     "description": "Encode or decode named, decimal, and hex HTML entities with a searchable quick-insert entity reference table.",
@@ -2768,7 +2800,7 @@
   },
   {
     "id": "unicode-inspector",
-    "code": "C-05",
+    "code": "C-06",
     "name": "Unicode Code Point & UTF-8 Inspector",
     "shortName": "Unicode Inspect",
     "description": "Dissect characters, emojis, and invisible zero-width spaces into U+XXXX code points, UTF-8/UTF-16 bytes, and JS escapes.",
@@ -2789,7 +2821,7 @@
   },
   {
     "id": "string-escape-unescape",
-    "code": "C-06",
+    "code": "C-07",
     "name": "Multi-Language String Escape & Unescape",
     "shortName": "String Escape",
     "description": "Escape or unescape strings for JSON, JavaScript, SQL, RegExp, CSV, POSIX Shell, and XML syntaxes instantly.",
@@ -2808,7 +2840,7 @@
   },
   {
     "id": "base32-base58-base85",
-    "code": "C-07",
+    "code": "C-08",
     "name": "Base32, Base58 & Base85 Codec",
     "shortName": "Base32/58/85",
     "description": "Encode and decode RFC 4648 Base32, Crockford Base32, Bitcoin Base58/Base58Check, ASCII85, and ZeroMQ Z85 with Hex byte view.",
@@ -2828,14 +2860,14 @@
     "iconName": "binary",
     "engineId": "base32-base58-base85",
     "relatedIds": [
-      "base64",
-      "number-base",
-      "unicode-inspector"
+      "base64-encoder",
+      "base64-decoder",
+      "number-base"
     ]
   },
   {
     "id": "bitwise-calculator",
-    "code": "C-08",
+    "code": "C-09",
     "name": "Bitwise & Two's Complement Calculator",
     "shortName": "Bitwise Calc",
     "description": "Interactive 8/16/32/64-bit clickable bit board for AND, OR, XOR, NOT, shifts, rotates, two's complement, popcount, and CLZ/CTZ.",
@@ -2857,13 +2889,13 @@
     "engineId": "bitwise-calculator",
     "relatedIds": [
       "number-base",
-      "base64",
+      "base64-encoder",
       "base32-base58-base85"
     ]
   },
   {
     "id": "hex-dump-viewer",
-    "code": "C-09",
+    "code": "C-10",
     "name": "Hex Dump & Binary File Inspector",
     "shortName": "Hex Dump",
     "description": "Inspect UTF-8, hex, Base64, or binary files up to 64 KiB with magic-byte detection, entropy analysis, endian byte decoding, and xxd/C/JS/Rust/Python export.",
@@ -2883,13 +2915,13 @@
     "engineId": "hex-dump-viewer",
     "relatedIds": [
       "bitwise-calculator",
-      "base64",
+      "base64-decoder",
       "unicode-inspector"
     ]
   },
   {
     "id": "gzip-deflate-brotli-codec",
-    "code": "C-10",
+    "code": "C-11",
     "name": "Gzip & Deflate Stream Compressor",
     "shortName": "Gzip / Deflate",
     "description": "Compress and decompress UTF-8 text with native browser Gzip, Deflate (zlib), and Deflate-Raw streams in Base64, Base64URL, or Hex with ratio telemetry.",
@@ -2907,14 +2939,14 @@
     "iconName": "layers",
     "engineId": "gzip-deflate-brotli-codec",
     "relatedIds": [
-      "base64",
-      "hex-dump-viewer",
-      "url-parser"
+      "base64-encoder",
+      "base64-decoder",
+      "hex-dump-viewer"
     ]
   },
   {
     "id": "base64-file-inspector",
-    "code": "C-11",
+    "code": "C-12",
     "name": "Base64 / Data URI File Sniffer & Decoder",
     "shortName": "Base64 → File",
     "description": "Sniff magic bytes from Base64 or Data URI payloads (PNG/PDF/ZIP/SVG/WASM/JSON), preview inline, restore original files, or encode local files to Data URI.",
@@ -2931,14 +2963,14 @@
     "iconName": "file-image",
     "engineId": "base64-file-inspector",
     "relatedIds": [
-      "base64",
-      "hex-dump-viewer",
-      "gzip-deflate-brotli-codec"
+      "base64-decoder",
+      "base64-encoder",
+      "hex-dump-viewer"
     ]
   },
   {
     "id": "ieee754-float-visualizer",
-    "code": "C-12",
+    "code": "C-13",
     "name": "IEEE 754 Float32 / Float64 Bit Visualizer",
     "shortName": "IEEE 754 Float",
     "description": "Interactive 32-bit and 64-bit IEEE 754 floating-point visualizer with clickable Sign/Exponent/Mantissa bit tiles, ±1 ULP stepping, and Big/Little-Endian hex.",
@@ -2963,7 +2995,7 @@
   },
   {
     "id": "morse-code-translator",
-    "code": "C-13",
+    "code": "C-14",
     "name": "Morse Code Translator & Audio/WAV Studio",
     "shortName": "Morse Code Studio",
     "description": "Bidirectional ITU Morse code encoder and decoder with local Web Audio CW beep playback, flashing signal lamp, WPM/Hz controls, and WAV export.",
@@ -2980,14 +3012,14 @@
     "iconName": "activity",
     "engineId": "morse-code-translator",
     "relatedIds": [
-      "base64",
+      "base64-encoder",
       "unicode-inspector",
       "base64-file-inspector"
     ]
   },
   {
     "id": "protobuf-raw-decoder",
-    "code": "C-14",
+    "code": "C-15",
     "name": "Protobuf Raw Wire Format Decoder (Schema-Less)",
     "shortName": "Protobuf Wire Decoder",
     "description": "Decode raw Hex or Base64 Protocol Buffers wire payloads locally without a .proto file, inspecting varints, ZigZag, floats, nested messages, and inferred proto3.",
@@ -3011,7 +3043,7 @@
   },
   {
     "id": "punycode-idn-converter",
-    "code": "C-15",
+    "code": "C-16",
     "name": "Punycode & International Domain (IDN) Converter",
     "shortName": "Punycode / IDN",
     "description": "Bidirectional RFC 3492 Punycode (xn--) and Unicode IDN domain converter for batch domains, URLs, and emails with automatic IDN homograph spoof detection.",
@@ -3035,7 +3067,7 @@
   },
   {
     "id": "charset-mojibake-fixer",
-    "code": "C-16",
+    "code": "C-17",
     "name": "Text Encoding & Mojibake Fixer",
     "shortName": "Encoding & Mojibake",
     "description": "Decode garbled TXT/CSV/SRT files across UTF-8, GB18030/GBK, Big5, Shift_JIS, EUC-KR, and UTF-16 side by side, rescue mojibake text, and export clean UTF-8.",
@@ -3054,12 +3086,12 @@
     "relatedIds": [
       "unicode-inspector",
       "hex-dump-viewer",
-      "base64"
+      "base64-decoder"
     ]
   },
   {
     "id": "roman-numeral-converter",
-    "code": "C-17",
+    "code": "C-18",
     "name": "Roman Numeral Converter & Breakdown",
     "shortName": "Roman Numerals",
     "description": "Bidirectional Arabic (1–3,999) ↔ Roman numeral converter with canonical validation, step-by-step additive/subtractive breakdown, symbol reference, and bulk multi-line mode.",
@@ -3082,7 +3114,7 @@
   },
   {
     "id": "file-magic-type-detector",
-    "code": "C-18",
+    "code": "C-19",
     "name": "File Magic Bytes & True Type Detector",
     "shortName": "Magic Bytes Sniffer",
     "description": "Sniff true file formats directly from binary magic bytes and container sub-headers (PNG, WebP, HEIC, PDF, OOXML/ZIP, SQLite, WASM, ELF, Mach-O, WOFF2), detect spoofed extensions, and inspect header hex.",
@@ -3105,7 +3137,7 @@
   },
   {
     "id": "ai-image-prompt-inspector",
-    "code": "C-19",
+    "code": "C-20",
     "name": "AI Image PNG Info & Workflow Inspector",
     "shortName": "AI PNG Inspector",
     "description": "Inspect Stable Diffusion (A1111/Forge), ComfyUI workflow JSON, and NovelAI prompts, seeds, samplers, and models directly from local PNG binary chunks, or strip all metadata losslessly before sharing.",
@@ -3128,7 +3160,7 @@
   },
   {
     "id": "cbor-msgpack-codec",
-    "code": "C-20",
+    "code": "C-21",
     "name": "MessagePack & CBOR Encoder, Decoder & Byte Inspector",
     "shortName": "MsgPack & CBOR Codec",
     "description": "Encode JSON to MessagePack or CBOR (RFC 8949), decode Hex/Base64/binary files back to JSON, compare byte savings side-by-side, and inspect wire-format offsets in an annotated token table.",
@@ -3146,7 +3178,7 @@
     "relatedIds": [
       "protobuf-raw-decoder",
       "hex-dump-viewer",
-      "base64"
+      "base64-decoder"
     ]
   },
   {

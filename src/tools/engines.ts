@@ -93,7 +93,14 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BaseEncodingsTool'),
     'BaseEncodingsTool',
   ),
-  base64: lazyEngine(() => import('./impl/Base64Tool'), 'Base64Tool'),
+  'base64-decoder': lazyEngine(
+    () => import('./impl/Base64DecoderTool'),
+    'Base64DecoderTool',
+  ),
+  'base64-encoder': lazyEngine(
+    () => import('./impl/Base64EncoderTool'),
+    'Base64EncoderTool',
+  ),
   'base64-file-inspector': lazyEngine(
     () => import('./impl/Base64FileInspectorTool'),
     'Base64FileInspectorTool',

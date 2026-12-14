@@ -1,4 +1,4 @@
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { ToolWorkspace } from '#/components/catalog/ToolWorkspace'
 import { ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
@@ -10,8 +10,21 @@ import {
 import { getCategory } from '#/tools/categories'
 import { preloadToolEngine, preloadToolEngineAsync } from '#/tools/engines'
 
+const LEGACY_TOOL_REDIRECTS: Record<string, string> = {
+  base64: 'base64-encoder',
+}
+
 export const Route = createFileRoute('/tools/$toolId')({
   loader: async ({ params }) => {
+    const redirectToolId = LEGACY_TOOL_REDIRECTS[params.toolId]
+    if (redirectToolId) {
+      throw redirect({
+        to: '/tools/$toolId',
+        params: { toolId: redirectToolId },
+        statusCode: 301,
+        replace: true,
+      })
+    }
     const data = await catalogRepository.getToolPageData(
       params.toolId,
       DEFAULT_RELATED_LIMIT,

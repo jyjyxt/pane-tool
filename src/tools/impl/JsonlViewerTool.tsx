@@ -25,7 +25,7 @@ interface ParsedLine {
   error?: string
 }
 
-const SAMPLE_JSONL = `{"ts":"2026-12-09T06:01:12Z","level":"info","service":"edge-ssr","path":"/tools/base64","ms":14,"status":200}
+const SAMPLE_JSONL = `{"ts":"2026-12-09T06:01:12Z","level":"info","service":"edge-ssr","path":"/tools/base64-encoder","ms":14,"status":200}
 {"ts":"2026-12-09T06:01:15Z","level":"warn","service":"edge-ssr","path":"/api/catalog/search","ms":182,"status":200}
 {"ts":"2026-12-09T06:01:19Z","level":"error","service":"worker-pdf","path":"/jobs/ocr","ms":4210,"status":504,"err":"timeout"}
 {"ts":"2026-12-09T06:01:24Z","level":"info","service":"edge-ssr","path":"/tools/toml-converter","ms":9,"status":200}

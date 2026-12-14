@@ -12,9 +12,37 @@ const DEFAULT_FAVORITES = [
   'image-compressor',
   'image-converter',
   'json-formatter',
-  'base64',
+  'base64-encoder',
+  'base64-decoder',
   'timestamp',
 ]
+
+const LEGACY_TOOL_ID_EXPANSIONS: Record<string, readonly string[]> = {
+  base64: ['base64-encoder', 'base64-decoder'],
+}
+
+function migrateToolIds(ids: string[], expandAll: boolean): { list: string[]; changed: boolean } {
+  let changed = false
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const id of ids) {
+    const mapped = LEGACY_TOOL_ID_EXPANSIONS[id]
+    if (mapped) {
+      changed = true
+      const replacements = expandAll ? mapped : [mapped[0]]
+      for (const nextId of replacements) {
+        if (!seen.has(nextId)) {
+          seen.add(nextId)
+          out.push(nextId)
+        }
+      }
+    } else if (!seen.has(id)) {
+      seen.add(id)
+      out.push(id)
+    }
+  }
+  return { list: out, changed }
+}
 const DEFAULT_RECENT = [
   'image-compressor',
   'image-converter',
@@ -111,10 +139,26 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
-    setFavorites(safeReadStringArray(FAVORITES_KEY, DEFAULT_FAVORITES))
-    setRecentIds(safeReadStringArray(RECENT_KEY, DEFAULT_RECENT))
-    const storedHidden = Array.from(new Set(safeReadStringArray(HIDDEN_TOOLS_KEY, [])))
-    setHiddenToolIds(storedHidden)
+    const favMigration = migrateToolIds(
+      safeReadStringArray(FAVORITES_KEY, DEFAULT_FAVORITES),
+      true,
+    )
+    if (favMigration.changed) safeWriteJson(FAVORITES_KEY, favMigration.list)
+    setFavorites(favMigration.list)
+
+    const recentMigration = migrateToolIds(
+      safeReadStringArray(RECENT_KEY, DEFAULT_RECENT),
+      false,
+    )
+    if (recentMigration.changed) safeWriteJson(RECENT_KEY, recentMigration.list)
+    setRecentIds(recentMigration.list)
+
+    const hiddenMigration = migrateToolIds(
+      safeReadStringArray(HIDDEN_TOOLS_KEY, []),
+      true,
+    )
+    if (hiddenMigration.changed) safeWriteJson(HIDDEN_TOOLS_KEY, hiddenMigration.list)
+    setHiddenToolIds(hiddenMigration.list)
 
     const storedHiddenCats = Array.from(
       new Set(
@@ -124,7 +168,21 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       ),
     )
     setHiddenCategoryIds(storedHiddenCats)
-    setHiddenToolCategoryMap(safeReadCategoryMap(HIDDEN_TOOL_CATEGORIES_KEY))
+
+    const storedHiddenMap = safeReadCategoryMap(HIDDEN_TOOL_CATEGORIES_KEY)
+    let mapChanged = false
+    for (const [legacyId, replacements] of Object.entries(LEGACY_TOOL_ID_EXPANSIONS)) {
+      const catId = storedHiddenMap[legacyId]
+      if (catId) {
+        delete storedHiddenMap[legacyId]
+        for (const nextId of replacements) {
+          storedHiddenMap[nextId] = catId
+        }
+        mapChanged = true
+      }
+    }
+    if (mapChanged) safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, storedHiddenMap)
+    setHiddenToolCategoryMap(storedHiddenMap)
   }, [])
 
   const hiddenToolSet = useMemo(() => new Set(hiddenToolIds), [hiddenToolIds])

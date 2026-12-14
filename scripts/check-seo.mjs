@@ -369,10 +369,12 @@ try {
 
   const base = `http://127.0.0.1:${TEST_PORT}`
 
-  // 301 checks (tools alias, trailing slashes, malformed/redundant page params)
+  // 301 checks (tools alias, legacy tool redirects, trailing slashes, malformed/redundant page params)
   for (const [from, expectedLoc] of [
     ['/tools', '/'],
     ['/tools/', '/'],
+    ['/tools/base64', '/tools/base64-encoder'],
+    ['/tools/base64/', '/tools/base64-encoder'],
     ['/images/', '/images'],
     ['/tools/json-formatter/', '/tools/json-formatter'],
     ['/?page=1', '/'],

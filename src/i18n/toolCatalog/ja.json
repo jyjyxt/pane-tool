@@ -47,13 +47,26 @@
       "認証"
     ]
   },
-  "base64": {
-    "name": "Base64 エンコーダー／デコーダー",
-    "shortName": "Base64 変換",
-    "description": "UTF-8 対応 Base64 / Base64URL 変換とローカルファイルの Data URI 化。",
+  "base64-encoder": {
+    "name": "Base64 エンコーダー",
+    "shortName": "Base64 エンコード",
+    "description": "UTF-8 テキストを標準 Base64 / URL セーフ Base64URL に変換し、ローカルファイルを Data URI 化します。",
     "keywords": [
+      "base64 エンコード",
+      "テキストから base64",
       "エンコード",
-      "デコード"
+      "data uri"
+    ]
+  },
+  "base64-decoder": {
+    "name": "Base64 デコーダー",
+    "shortName": "Base64 デコード",
+    "description": "標準 Base64・Base64URL・Data URI 文字列を自動判定し、UTF-8 テキストへ即座にデコードします。",
+    "keywords": [
+      "base64 デコード",
+      "base64 からテキスト",
+      "デコード",
+      "復号"
     ]
   },
   "url-parser": {
