@@ -1270,6 +1270,29 @@
     ]
   },
   {
+    "id": "voice-recorder-studio",
+    "code": "V-19",
+    "name": "Online Voice Recorder & Live Spectrum Lab",
+    "shortName": "Voice Recorder Studio",
+    "description": "Record microphone audio locally into lossless 16-bit PCM WAV with real-time FFT spectrum and oscilloscope visualizers, dBFS VU meter, pause/resume, highlight markers, and session takes.",
+    "category": "videos",
+    "keywords": [
+      "online voice recorder wav",
+      "browser microphone recorder",
+      "local audio recorder spectrum",
+      "pcm wav voice memo",
+      "free audio recorder no upload",
+      "live vu meter mic test"
+    ],
+    "iconName": "music",
+    "engineId": "voice-recorder-studio",
+    "relatedIds": [
+      "audio-waveform-trimmer",
+      "audio-merger-normalizer",
+      "screen-recorder"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1632,6 +1655,29 @@
       "spin-wheel",
       "random-picker",
       "scratch-card-raffle"
+    ]
+  },
+  {
+    "id": "plinko-drop-picker",
+    "code": "R-18",
+    "name": "Plinko Drop Picker & Galton Board Lab",
+    "shortName": "Plinko & Galton Board",
+    "description": "Drop balls down an interactive CSPRNG Plinko pegboard into 5–13 custom slots with animated bounces, sound effects, bias slider, +100 instant simulation, and binomial curve comparison.",
+    "category": "random",
+    "keywords": [
+      "plinko random picker",
+      "galton board simulator",
+      "binomial distribution visualizer",
+      "plinko prize drop online",
+      "pegboard decision maker",
+      "pascal triangle probability lab"
+    ],
+    "iconName": "dices",
+    "engineId": "plinko-drop-picker",
+    "relatedIds": [
+      "ghost-leg-lottery",
+      "spin-wheel",
+      "gacha-simulator"
     ]
   },
   {
@@ -2761,6 +2807,29 @@
     ]
   },
   {
+    "id": "openpgp-packet-inspector",
+    "code": "B-23",
+    "name": "OpenPGP / GPG Key & Packet Inspector",
+    "shortName": "OpenPGP / GPG Inspector",
+    "description": "Inspect OpenPGP / GPG ASCII-armored public keys, detached signatures, and encrypted messages locally. Verifies RFC 4880 CRC-24 checksums, decodes packets, and computes v4 SHA-1 fingerprints.",
+    "category": "crypto",
+    "keywords": [
+      "openpgp packet inspector",
+      "gpg public key decoder",
+      "pgp fingerprint calculator",
+      "rfc 4880 crc24 verifier",
+      "pgp signature subpackets",
+      "asc key analyzer local"
+    ],
+    "iconName": "shield-alert",
+    "engineId": "openpgp-packet-inspector",
+    "relatedIds": [
+      "x509-pem-cert-decoder",
+      "ssh-key-inspector",
+      "jwk-pem-key-converter"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -3275,6 +3344,29 @@
       "x509-pem-cert-decoder",
       "protobuf-raw-decoder",
       "hex-dump-viewer"
+    ]
+  },
+  {
+    "id": "mime-quoted-printable-codec",
+    "code": "C-23",
+    "name": "Quoted-Printable & MIME Header Codec",
+    "shortName": "Quoted-Printable & MIME",
+    "description": "Encode and decode Quoted-Printable (RFC 2045), RFC 2047 email headers (=?UTF-8?B/Q?...?=), HTTP Content-Disposition filename* (RFC 5987), and batch-decode raw .eml headers locally.",
+    "category": "encoders",
+    "keywords": [
+      "quoted printable encoder decoder",
+      "rfc 2047 mime header decoder",
+      "email subject utf8 b q decode",
+      "rfc 5987 content disposition filename",
+      "eml header decoder online",
+      "mime encoded word converter"
+    ],
+    "iconName": "arrow-left-right",
+    "engineId": "mime-quoted-printable-codec",
+    "relatedIds": [
+      "base64-encoder",
+      "url-parser",
+      "charset-mojibake-fixer"
     ]
   },
   {
@@ -3849,6 +3941,29 @@
     "relatedIds": [
       "json-to-code-types",
       "json-schema-validator-gen",
+      "curl-to-code"
+    ]
+  },
+  {
+    "id": "graphql-formatter-inspector",
+    "code": "D-26",
+    "name": "GraphQL Formatter, Minifier & Query Builder",
+    "shortName": "GraphQL Formatter & Builder",
+    "description": "Format, minify, and statically audit GraphQL queries, mutations, fragments, and SDL schemas locally. Flags undeclared variables and unused fragments, and builds HTTP POST JSON and cURL.",
+    "category": "data",
+    "keywords": [
+      "graphql formatter online",
+      "graphql query minifier",
+      "graphql sdl prettifier",
+      "graphql curl builder",
+      "graphql variable linter",
+      "graphql json payload generator"
+    ],
+    "iconName": "braces",
+    "engineId": "graphql-formatter-inspector",
+    "relatedIds": [
+      "json-formatter",
+      "openapi-spec-inspector",
       "curl-to-code"
     ]
   },
@@ -5492,6 +5607,29 @@
       "interval-timer",
       "stopwatch",
       "time-duration"
+    ]
+  },
+  {
+    "id": "sleep-cycle-calculator",
+    "code": "G-25",
+    "name": "Sleep Cycle, Wake-Up & Caffeine Calculator",
+    "shortName": "Sleep Cycle & Caffeine",
+    "description": "Calculate optimal bedtimes and wake-up alarms across 90-minute REM/NREM sleep cycles with a 5-cycle hypnogram, NASA power nap windows, caffeine half-life cutoff planner, and .ics export.",
+    "category": "time",
+    "keywords": [
+      "sleep cycle calculator",
+      "bedtime wake up calculator",
+      "90 minute rem cycle alarm",
+      "caffeine half life calculator",
+      "nasa power nap timer",
+      "when should i go to sleep"
+    ],
+    "iconName": "alarm-clock",
+    "engineId": "sleep-cycle-calculator",
+    "relatedIds": [
+      "alarm-clock",
+      "ambient-noise-mixer",
+      "pomodoro-timer"
     ]
   }
 ]

@@ -281,6 +281,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/GlobPatternTesterTool'),
     'GlobPatternTesterTool',
   ),
+  'graphql-formatter-inspector': lazyEngine(
+    () => import('./impl/GraphqlFormatterInspectorTool'),
+    'GraphqlFormatterInspectorTool',
+  ),
   'gzip-deflate-brotli-codec': lazyEngine(
     () => import('./impl/GzipDeflateCodecTool'),
     'GzipDeflateCodecTool',
@@ -446,6 +450,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'MetaOgGeneratorTool',
   ),
   metronome: lazyEngine(() => import('./impl/MetronomeTool'), 'MetronomeTool'),
+  'mime-quoted-printable-codec': lazyEngine(
+    () => import('./impl/MimeQuotedPrintableCodecTool'),
+    'MimeQuotedPrintableCodecTool',
+  ),
   'mock-data-generator': lazyEngine(() => import('./impl/MockDataGeneratorTool'), 'MockDataGeneratorTool'),
   'morse-code-translator': lazyEngine(
     () => import('./impl/MorseCodeTool'),
@@ -459,6 +467,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'openapi-spec-inspector': lazyEngine(
     () => import('./impl/OpenApiSpecInspectorTool'),
     'OpenApiSpecInspectorTool',
+  ),
+  'openpgp-packet-inspector': lazyEngine(
+    () => import('./impl/OpenPgpPacketInspectorTool'),
+    'OpenPgpPacketInspectorTool',
   ),
   'passphrase-diceware': lazyEngine(
     () => import('./impl/PassphraseDicewareTool'),
@@ -479,6 +491,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'photo-exif-frame': lazyEngine(
     () => import('./impl/PhotoExifFrameTool'),
     'PhotoExifFrameTool',
+  ),
+  'plinko-drop-picker': lazyEngine(
+    () => import('./impl/PlinkoDropPickerTool'),
+    'PlinkoDropPickerTool',
   ),
   'pomodoro-timer': lazyEngine(() => import('./impl/PomodoroTimerTool'), 'PomodoroTimerTool'),
   'printable-grid-paper-pdf': lazyEngine(
@@ -557,6 +573,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ShiftRosterCalendarTool',
   ),
   'signature-pad': lazyEngine(() => import('./impl/SignaturePadTool'), 'SignaturePadTool'),
+  'sleep-cycle-calculator': lazyEngine(
+    () => import('./impl/SleepCycleCalculatorTool'),
+    'SleepCycleCalculatorTool',
+  ),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'smart-typography-fixer': lazyEngine(
     () => import('./impl/SmartTypographyFixerTool'),
@@ -694,6 +714,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'video-to-gif': lazyEngine(() => import('./impl/VideoToGifTool'), 'VideoToGifTool'),
   'video-transform': lazyEngine(() => import('./impl/VideoTransformTool'), 'VideoTransformTool'),
   'video-trimmer': lazyEngine(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool'),
+  'voice-recorder-studio': lazyEngine(
+    () => import('./impl/VoiceRecorderStudioTool'),
+    'VoiceRecorderStudioTool',
+  ),
   'webcam-recorder': lazyEngine(() => import('./impl/WebcamRecorderTool'), 'WebcamRecorderTool'),
   'word-frequency-readability': lazyEngine(
     () => import('./impl/WordFrequencyReadabilityTool'),

@@ -3083,5 +3083,83 @@
       "Glob 正規表現変換",
       "ファイルパスフィルタ"
     ]
+  },
+  "voice-recorder-studio": {
+    "name": "ブラウザ音声レコーダー＆ライブスペクトラム録音",
+    "shortName": "音声レコーダー",
+    "description": "ブラウザ内でマイク音声を無劣化 16-bit PCM WAV として直接録音。ライブ FFT スペクトラム・波形オシロスコープ・dBFS メーター・一時停止・マーカー記録・セッション管理に対応。",
+    "keywords": [
+      "オンラインボイスレコーダー",
+      "ブラウザ録音 WAV",
+      "マイク録音 ローカル",
+      "音声スペクトラム表示",
+      "無料音声録音",
+      "VUメーター マイクテスト"
+    ]
+  },
+  "plinko-drop-picker": {
+    "name": "Plinko ドロップ抽選＆ゴルトンボード二項分布ラボ",
+    "shortName": "Plinko / ゴルトンボード",
+    "description": "暗号論的乱数で動くインタラクティブ Plinko 抽選＆ゴルトンボード。5〜13 カスタムスロット、1球/10球/+100 高速試行、バイアス調整、理論二項分布とのリアルタイム比較に対応。",
+    "keywords": [
+      "Plinko 抽選",
+      "ゴルトンボード シミュレーター",
+      "二項分布 可視化",
+      "正規分布 確率実験",
+      "ピンボール抽選",
+      "パスカルの三角形 確率"
+    ]
+  },
+  "openpgp-packet-inspector": {
+    "name": "OpenPGP / GPG 公開鍵・パケット解析＆CRC-24 検証",
+    "shortName": "OpenPGP / GPG 解析",
+    "description": "OpenPGP / GPG の ASCII Armor 公開鍵・分離署名・暗号化メッセージをローカル解析。RFC 4880 CRC-24 チェックサム検証、パケット分解、v4 SHA-1 フィンガープリント算出に対応。",
+    "keywords": [
+      "OpenPGP パケット解析",
+      "GPG 公開鍵 デコーダー",
+      "PGP フィンガープリント計算",
+      "RFC 4880 CRC24 検証",
+      "PGP 署名 サブパケット",
+      "asc 鍵 解析"
+    ]
+  },
+  "mime-quoted-printable-codec": {
+    "name": "Quoted-Printable・RFC 2047 MIME ヘッダ＆filename* 変換",
+    "shortName": "MIME / QP 変換",
+    "description": "Quoted-Printable（RFC 2045）、RFC 2047 メールヘッダ（=?UTF-8?B/Q?）、HTTP Content-Disposition filename*（RFC 5987）、.eml 生ヘッダ一括デコードをブラウザ内で完結。",
+    "keywords": [
+      "Quoted-Printable 変換",
+      "RFC 2047 メールヘッダ デコード",
+      "メール件名 文字化け復元",
+      "Content-Disposition 日本語ファイル名",
+      "RFC 5987 エンコード",
+      "eml ヘッダ解析"
+    ]
+  },
+  "graphql-formatter-inspector": {
+    "name": "GraphQL 整形・圧縮・静的チェック＆cURL ビルダー",
+    "shortName": "GraphQL 整形＆監査",
+    "description": "GraphQL クエリ・ミューテーション・フラグメント・SDL スキーマをローカル整形・1行圧縮・静的監査。未宣言変数や未使用フラグメントを検出し、POST JSON と cURL を生成。",
+    "keywords": [
+      "GraphQL フォーマッタ",
+      "GraphQL クエリ圧縮",
+      "GraphQL SDL 整形",
+      "GraphQL cURL 生成",
+      "GraphQL 変数チェック",
+      "GraphQL POST JSON"
+    ]
+  },
+  "sleep-cycle-calculator": {
+    "name": "睡眠サイクル・起床時刻＆カフェイン半減期計算機",
+    "shortName": "睡眠サイクル＆カフェイン",
+    "description": "90 分睡眠サイクルに沿った就寝・起床時刻を双方向計算。5 サイクル睡眠段階図、NASA 20/90 分パワーナップ、就寝時カフェイン残存量＆カットオフ算出、.ics 出力に対応。",
+    "keywords": [
+      "睡眠サイクル計算機",
+      "起床時間 逆算",
+      "90分 レム睡眠 計算",
+      "カフェイン半減期 計算",
+      "パワーナップ 目安",
+      "ベストな就寝時間"
+    ]
   }
 }

@@ -1233,5 +1233,35 @@
     "name": "Glob Pattern & .gitignore Path Tester",
     "shortName": "Glob & .gitignore Tester",
     "description": "Test file glob expressions (*, **, ?, [abc], {a,b}, !negation) and multi-line .gitignore / .dockerignore rules against file paths locally with compiled RegExp and deciding rule line attribution."
+  },
+  "voice-recorder-studio": {
+    "name": "Online Voice Recorder & Live Spectrum Lab",
+    "shortName": "Voice Recorder Studio",
+    "description": "Record microphone audio locally into lossless 16-bit PCM WAV with real-time FFT spectrum and oscilloscope visualizers, dBFS VU meter, pause/resume, highlight markers, and session takes."
+  },
+  "plinko-drop-picker": {
+    "name": "Plinko Drop Picker & Galton Board Lab",
+    "shortName": "Plinko & Galton Board",
+    "description": "Drop balls down an interactive CSPRNG Plinko pegboard into 5–13 custom slots with animated bounces, sound effects, bias slider, +100 instant simulation, and binomial curve comparison."
+  },
+  "openpgp-packet-inspector": {
+    "name": "OpenPGP / GPG Key & Packet Inspector",
+    "shortName": "OpenPGP / GPG Inspector",
+    "description": "Inspect OpenPGP / GPG ASCII-armored public keys, detached signatures, and encrypted messages locally. Verifies RFC 4880 CRC-24 checksums, decodes packets, and computes v4 SHA-1 fingerprints."
+  },
+  "mime-quoted-printable-codec": {
+    "name": "Quoted-Printable & MIME Header Codec",
+    "shortName": "Quoted-Printable & MIME",
+    "description": "Encode and decode Quoted-Printable (RFC 2045), RFC 2047 email headers (=?UTF-8?B/Q?...?=), HTTP Content-Disposition filename* (RFC 5987), and batch-decode raw .eml headers locally."
+  },
+  "graphql-formatter-inspector": {
+    "name": "GraphQL Formatter, Minifier & Query Builder",
+    "shortName": "GraphQL Formatter & Builder",
+    "description": "Format, minify, and statically audit GraphQL queries, mutations, fragments, and SDL schemas locally. Flags undeclared variables and unused fragments, and builds HTTP POST JSON and cURL."
+  },
+  "sleep-cycle-calculator": {
+    "name": "Sleep Cycle, Wake-Up & Caffeine Calculator",
+    "shortName": "Sleep Cycle & Caffeine",
+    "description": "Calculate optimal bedtimes and wake-up alarms across 90-minute REM/NREM sleep cycles with a 5-cycle hypnogram, NASA power nap windows, caffeine half-life cutoff planner, and .ics export."
   }
 }

@@ -3294,5 +3294,83 @@
       "Glob转正则表达式",
       "路径匹配调试"
     ]
+  },
+  "voice-recorder-studio": {
+    "name": "浏览器本地录音棚、实时频谱仪与无损 WAV 录制",
+    "shortName": "在线本地录音棚",
+    "description": "纯本地浏览器麦克风录音棚：实时录制 16-bit 无损 PCM WAV 音频，集成 FFT 频谱仪、示波器波形、dBFS 电平表与削波告警、暂停续录、时间打点标记与片段库管理。",
+    "keywords": [
+      "在线录音机",
+      "浏览器本地录音",
+      "麦克风录音WAV",
+      "实时音频频谱仪",
+      "无损人声录制",
+      "会议录音打点"
+    ]
+  },
+  "plinko-drop-picker": {
+    "name": "Plinko 弹珠抽奖板与高尔顿二项分布实验室",
+    "shortName": "Plinko 弹珠 / 高尔顿板",
+    "description": "基于加密随机数的交互式 Plinko 弹珠钉板与高尔顿板模拟器：支持 5–13 个自定义槽位、单球/连投/+100 瞬时模拟、弹跳音效及实测占比与理论二项分布实时对比。",
+    "keywords": [
+      "Plinko弹珠抽奖",
+      "高尔顿板模拟",
+      "二项分布可视化",
+      "弹珠台决策器",
+      "正态分布概率实验",
+      "派对随机抽签"
+    ]
+  },
+  "openpgp-packet-inspector": {
+    "name": "OpenPGP / GPG 公钥、签名数据包解析与 CRC-24 校验",
+    "shortName": "OpenPGP / GPG 解析器",
+    "description": "100% 本地 OpenPGP / GPG 密钥、签名与加密包解析器：验证 RFC 4880 CRC-24 校验和，逐层拆解数据包、子包权限标志与 UID，并通过 Web Crypto 计算 40 位 SHA-1 指纹。",
+    "keywords": [
+      "OpenPGP解析器",
+      "GPG公钥查看",
+      "PGP指纹计算",
+      "RFC4880数据包",
+      "CRC24校验",
+      "asc密钥剖析"
+    ]
+  },
+  "mime-quoted-printable-codec": {
+    "name": "Quoted-Printable、RFC 2047 邮件头与 filename* 编解码器",
+    "shortName": "MIME / QP 编解码",
+    "description": "一站式本地 Quoted-Printable（RFC 2045）、邮件头 MIME（RFC 2047 =?UTF-8?B/Q?）、HTTP 下载文件名 filename*（RFC 5987）编解码与 .eml 原始邮件头批量还原工具。",
+    "keywords": [
+      "Quoted-Printable编解码",
+      "RFC2047邮件头解码",
+      "邮件主题乱码还原",
+      "Content-Disposition中文名",
+      "RFC5987编码",
+      "eml邮件头解析"
+    ]
+  },
+  "graphql-formatter-inspector": {
+    "name": "GraphQL 格式化、单行压缩、静态审计与 cURL 构建器",
+    "shortName": "GraphQL 格式化与审计",
+    "description": "纯本地 GraphQL 格式化、单行压缩与静态审计工具：支持 Query、Mutation、Fragment 与 SDL Schema，检测未声明变量与冗余片段，并一键合成 HTTP POST JSON 与 cURL。",
+    "keywords": [
+      "GraphQL格式化",
+      "GraphQL在线压缩",
+      "GraphQL SDL美化",
+      "GraphQL转cURL",
+      "GraphQL变量检查",
+      "GraphQL请求体构建"
+    ]
+  },
+  "sleep-cycle-calculator": {
+    "name": "科学睡眠周期、最佳起床时间与咖啡因代谢计算器",
+    "shortName": "睡眠周期与咖啡因",
+    "description": "按完整 90 分钟睡眠周期双向推算最佳入睡与起床闹钟，附 5 周期睡眠阶段脑电图、NASA 20/90 分钟午睡窗口、咖啡因半衰期睡前残留估算与 .ics 日历提醒导出。",
+    "keywords": [
+      "睡眠周期计算器",
+      "几点睡最精神",
+      "最佳起床时间",
+      "90分钟REM周期",
+      "咖啡因半衰期计算",
+      "科学午睡计时"
+    ]
   }
 }
