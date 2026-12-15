@@ -73,6 +73,14 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AspectRatioCalcTool'),
     'AspectRatioCalcTool',
   ),
+  'asn1-der-decoder': lazyEngine(
+    () => import('./impl/Asn1DerDecoderTool'),
+    'Asn1DerDecoderTool',
+  ),
+  'audio-merger-normalizer': lazyEngine(
+    () => import('./impl/AudioMergerNormalizerTool'),
+    'AudioMergerNormalizerTool',
+  ),
   'audio-speed-pitch-eq': lazyEngine(
     () => import('./impl/AudioSpeedPitchEqTool'),
     'AudioSpeedPitchEqTool',
@@ -261,9 +269,17 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'FullwidthHalfwidthTool',
   ),
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
+  'ghost-leg-lottery': lazyEngine(
+    () => import('./impl/GhostLegLotteryTool'),
+    'GhostLegLotteryTool',
+  ),
   'gitignore-generator': lazyEngine(
     () => import('./impl/GitignoreGeneratorTool'),
     'GitignoreGeneratorTool',
+  ),
+  'glob-pattern-tester': lazyEngine(
+    () => import('./impl/GlobPatternTesterTool'),
+    'GlobPatternTesterTool',
   ),
   'gzip-deflate-brotli-codec': lazyEngine(
     () => import('./impl/GzipDeflateCodecTool'),
@@ -385,6 +401,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'jsonld-schema-generator': lazyEngine(
     () => import('./impl/JsonLdSchemaTool'),
     'JsonLdSchemaTool',
+  ),
+  'jwk-pem-key-converter': lazyEngine(
+    () => import('./impl/JwkPemKeyConverterTool'),
+    'JwkPemKeyConverterTool',
   ),
   'jwt-decoder': lazyEngine(() => import('./impl/JwtDecoder'), 'JwtDecoder'),
   'jwt-signer-builder': lazyEngine(() => import('./impl/JwtSignerTool'), 'JwtSignerTool'),
@@ -599,6 +619,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'svg-wave-divider': lazyEngine(
     () => import('./impl/SvgWaveDividerTool'),
     'SvgWaveDividerTool',
+  ),
+  'systemd-service-builder': lazyEngine(
+    () => import('./impl/SystemdServiceBuilderTool'),
+    'SystemdServiceBuilderTool',
   ),
   'tailwind-color-shades': lazyEngine(
     () => import('./impl/TailwindColorShadesTool'),

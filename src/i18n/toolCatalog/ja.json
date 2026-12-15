@@ -3005,5 +3005,83 @@
       "マラソンペースバンド",
       "トレーニングペースゾーン"
     ]
+  },
+  "audio-merger-normalizer": {
+    "name": "音声ファイル結合・クロスフェード＆LUFS正規化ツール",
+    "shortName": "音声結合＆LUFS正規化",
+    "description": "複数の音声ファイルをローカルで結合し、クロスフェードや無音挿入、ITU-R BS.1770 LUFS 計測・正規化（-14/-16/-23 LUFS）、ピークリミッター付きで 16/24-bit WAV を書き出し。",
+    "keywords": [
+      "音声結合オンライン",
+      "MP3 WAV 連結",
+      "クロスフェード結合",
+      "LUFSラウドネス正規化",
+      "ポッドキャスト音量調整",
+      "無劣化WAV書き出し"
+    ]
+  },
+  "ghost-leg-lottery": {
+    "name": "あみだくじ・インタラクティブ抽選メーカー",
+    "shortName": "あみだくじメーカー",
+    "description": "2〜12 人対応のブラウザ完結あみだくじツール。暗号論的乱数による公平な横線生成、盤面クリックでの手動編集、目隠しモード、アニメーショントレース、効果音、CSV 出力に対応。",
+    "keywords": [
+      "あみだくじオンライン",
+      "あみだくじ作成",
+      "無料あみだくじ",
+      "当番決め抽選",
+      "1対1ランダム抽選",
+      "目隠しあみだくじ"
+    ]
+  },
+  "jwk-pem-key-converter": {
+    "name": "JWK ↔ PEM 鍵変換・JWKS インスペクタ＆RFC 7638 サムプリント",
+    "shortName": "JWK ↔ PEM 鍵変換",
+    "description": "Web Crypto API で JWK / JWKS JSON と PEM（SPKI / PKCS#8）をローカル双方向変換。RSA・EC P-256/384/521・Ed25519・秘密鍵からの公開鍵導出・RFC 7638 kid 算出に対応。",
+    "keywords": [
+      "JWK PEM 変換",
+      "PEM JWK 変換",
+      "JWKS 検査",
+      "RFC 7638 サムプリント",
+      "JWT kid 計算",
+      "OIDC 公開鍵変換"
+    ]
+  },
+  "asn1-der-decoder": {
+    "name": "ASN.1 DER / PEM デコーダー＆OID バイトマップ解析",
+    "shortName": "ASN.1 DER 解析",
+    "description": "ASN.1 DER・PEM・Base64・Hex バイナリをインタラクティブ TLV ツリーへローカル分解。主要 OID 解決、連動 16進バイト強調、内包鍵展開、ECDSA DER ↔ P1363 署名変換を搭載。",
+    "keywords": [
+      "ASN1 デコーダー",
+      "DER TLV 解析",
+      "PEM 構造ビューア",
+      "OID 検索ツリー",
+      "ECDSA DER P1363 変換",
+      "X690 バイナリ解析"
+    ]
+  },
+  "systemd-service-builder": {
+    "name": "Systemd .service / .timer ユニット生成＆監査ツール",
+    "shortName": "Systemd ユニット生成",
+    "description": "Node.js・Go・Python・定期バックアップ向けの堅牢な Linux systemd .service / .timer 設定を視覚的に生成。cgroups 制限、サンドボックス評価、設定監査、systemctl コマンドを出力。",
+    "keywords": [
+      "systemd service 生成",
+      "systemd timer 作成",
+      "Linux デーモン設定",
+      "systemd セキュリティ強化",
+      "OnCalendar 設定",
+      "systemctl デプロイ"
+    ]
+  },
+  "glob-pattern-tester": {
+    "name": "Glob パターン＆.gitignore パス一致テスター",
+    "shortName": "Glob / .gitignore テスター",
+    "description": "Glob 式（*、**、?、[abc]、{a,b}、!否定）と複数行の .gitignore / .dockerignore ルールをローカル検証。変換後の正規表現、トークン分解、各パスの適用ルール行番号を表示。",
+    "keywords": [
+      "Glob パターンテスト",
+      "gitignore ルール検証",
+      "ワイルドカード一致テスト",
+      "dockerignore テスト",
+      "Glob 正規表現変換",
+      "ファイルパスフィルタ"
+    ]
   }
 }

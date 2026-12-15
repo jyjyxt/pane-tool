@@ -1247,6 +1247,29 @@
     ]
   },
   {
+    "id": "audio-merger-normalizer",
+    "code": "V-18",
+    "name": "Audio Merger, Crossfade & LUFS Normalizer",
+    "shortName": "Audio Merger & LUFS",
+    "description": "Merge multiple local audio clips with equal-power crossfades or silence gaps, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS with true-peak limiting, and export 16/24-bit WAV.",
+    "category": "videos",
+    "keywords": [
+      "audio merger online",
+      "join mp3 wav locally",
+      "audio crossfade combiner",
+      "lufs loudness normalizer",
+      "podcast -16 lufs normalize",
+      "true peak limiter wav"
+    ],
+    "iconName": "music",
+    "engineId": "audio-merger-normalizer",
+    "relatedIds": [
+      "audio-waveform-trimmer",
+      "audio-speed-pitch-eq",
+      "video-to-audio"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1586,6 +1609,29 @@
       "spin-wheel",
       "gacha-simulator",
       "random-picker"
+    ]
+  },
+  {
+    "id": "ghost-leg-lottery",
+    "code": "R-17",
+    "name": "Ghost Leg & Amidakuji Ladder Picker",
+    "shortName": "Ghost Leg / Amidakuji",
+    "description": "Run fair 1-to-1 Ghost Leg (Amidakuji) ladder lotteries for 2–12 players with CSPRNG rungs, manual rung editing, curtain suspense mode, animated path tracing, sound effects, and CSV export.",
+    "category": "random",
+    "keywords": [
+      "ghost leg lottery",
+      "amidakuji online",
+      "ladder lottery generator",
+      "fair 1 to 1 randomizer",
+      "party chore picker",
+      "korean sadaritagi"
+    ],
+    "iconName": "shuffle",
+    "engineId": "ghost-leg-lottery",
+    "relatedIds": [
+      "spin-wheel",
+      "random-picker",
+      "scratch-card-raffle"
     ]
   },
   {
@@ -2692,6 +2738,29 @@
     ]
   },
   {
+    "id": "jwk-pem-key-converter",
+    "code": "B-22",
+    "name": "JWK ↔ PEM Key Converter & JWKS Inspector",
+    "shortName": "JWK ↔ PEM Converter",
+    "description": "Convert cryptographic keys between JWK / JWKS JSON and PEM (SPKI & PKCS#8) locally via Web Crypto. Supports RSA, EC P-256/384/521, Ed25519, public key derivation, and RFC 7638 kid thumbprints.",
+    "category": "crypto",
+    "keywords": [
+      "jwk to pem converter",
+      "pem to jwk online",
+      "jwks inspector",
+      "rfc 7638 jwk thumbprint",
+      "spki pkcs8 converter",
+      "oidc jwks key id kid"
+    ],
+    "iconName": "key-round",
+    "engineId": "jwk-pem-key-converter",
+    "relatedIds": [
+      "rsa-ecdsa-keygen",
+      "jwt-signer-builder",
+      "x509-pem-cert-decoder"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -3184,6 +3253,29 @@
       "titleOverride": "MessagePack & CBOR Encoder, Decoder & Inspector | PaneTool",
       "indexable": true
     }
+  },
+  {
+    "id": "asn1-der-decoder",
+    "code": "C-22",
+    "name": "ASN.1 DER / PEM Decoder & OID Inspector",
+    "shortName": "ASN.1 DER Decoder",
+    "description": "Decode ASN.1 DER, PEM, Base64, or Hex payloads into an interactive TLV tree with 55+ OID names, synchronized hex byte highlighting, encapsulated key inspection, and ECDSA DER ↔ P1363 conversion.",
+    "category": "encoders",
+    "keywords": [
+      "asn1 der decoder",
+      "pem tlv inspector",
+      "oid lookup tree",
+      "ecdsa der to p1363",
+      "x690 binary parser",
+      "spki pkcs8 asn1 viewer"
+    ],
+    "iconName": "binary",
+    "engineId": "asn1-der-decoder",
+    "relatedIds": [
+      "x509-pem-cert-decoder",
+      "protobuf-raw-decoder",
+      "hex-dump-viewer"
+    ]
   },
   {
     "id": "json-formatter",
@@ -4309,6 +4401,29 @@
     ]
   },
   {
+    "id": "systemd-service-builder",
+    "code": "E-25",
+    "name": "Systemd Service & Timer Unit Generator",
+    "shortName": "Systemd Unit Builder",
+    "description": "Generate hardened Linux systemd .service and .timer unit files for Node.js, Go, Python, and backups with cgroups limits, sandbox security score, audit warnings, and systemctl deploy commands.",
+    "category": "web",
+    "keywords": [
+      "systemd service generator",
+      "systemd timer oncalendar",
+      "linux daemon unit builder",
+      "systemd security hardening",
+      "node python systemd template",
+      "systemctl deploy commands"
+    ],
+    "iconName": "terminal-square",
+    "engineId": "systemd-service-builder",
+    "relatedIds": [
+      "cron-explainer",
+      "nginx-caddy-config-gen",
+      "dockerfile-builder-linter"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -4835,6 +4950,29 @@
       "text-diff",
       "word-frequency-readability",
       "list-set-operations"
+    ]
+  },
+  {
+    "id": "glob-pattern-tester",
+    "code": "F-24",
+    "name": "Glob Pattern & .gitignore Path Tester",
+    "shortName": "Glob & .gitignore Tester",
+    "description": "Test file glob expressions (*, **, ?, [abc], {a,b}, !negation) and multi-line .gitignore / .dockerignore rules against file paths locally with compiled RegExp and deciding rule line attribution.",
+    "category": "text",
+    "keywords": [
+      "glob pattern tester",
+      "gitignore rule tester",
+      "minimatch playground",
+      "dockerignore path matcher",
+      "glob to regex converter",
+      "github actions paths filter"
+    ],
+    "iconName": "regex",
+    "engineId": "glob-pattern-tester",
+    "relatedIds": [
+      "regex-tester",
+      "gitignore-generator",
+      "text-line-tools"
     ]
   },
   {

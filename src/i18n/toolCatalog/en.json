@@ -1203,5 +1203,35 @@
     "name": "Running Pace, Split & Training Zone Calculator",
     "shortName": "Running Pace & Splits",
     "description": "Calculate running pace and race finish times bidirectionally (km/mi), build negative/even/positive split pace bands, compute 5 training pace zones, and predict cross-distance race times via Riegel’s formula."
+  },
+  "audio-merger-normalizer": {
+    "name": "Audio Merger, Crossfade & LUFS Normalizer",
+    "shortName": "Audio Merger & LUFS",
+    "description": "Merge multiple local audio clips with equal-power crossfades or silence gaps, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS with true-peak limiting, and export 16/24-bit WAV."
+  },
+  "ghost-leg-lottery": {
+    "name": "Ghost Leg & Amidakuji Ladder Picker",
+    "shortName": "Ghost Leg / Amidakuji",
+    "description": "Run fair 1-to-1 Ghost Leg (Amidakuji) ladder lotteries for 2–12 players with CSPRNG rungs, manual rung editing, curtain suspense mode, animated path tracing, sound effects, and CSV export."
+  },
+  "jwk-pem-key-converter": {
+    "name": "JWK ↔ PEM Key Converter & JWKS Inspector",
+    "shortName": "JWK ↔ PEM Converter",
+    "description": "Convert cryptographic keys between JWK / JWKS JSON and PEM (SPKI & PKCS#8) locally via Web Crypto. Supports RSA, EC P-256/384/521, Ed25519, public key derivation, and RFC 7638 kid thumbprints."
+  },
+  "asn1-der-decoder": {
+    "name": "ASN.1 DER / PEM Decoder & OID Inspector",
+    "shortName": "ASN.1 DER Decoder",
+    "description": "Decode ASN.1 DER, PEM, Base64, or Hex payloads into an interactive TLV tree with 55+ OID names, synchronized hex byte highlighting, encapsulated key inspection, and ECDSA DER ↔ P1363 conversion."
+  },
+  "systemd-service-builder": {
+    "name": "Systemd Service & Timer Unit Generator",
+    "shortName": "Systemd Unit Builder",
+    "description": "Generate hardened Linux systemd .service and .timer unit files for Node.js, Go, Python, and backups with cgroups limits, sandbox security score, audit warnings, and systemctl deploy commands."
+  },
+  "glob-pattern-tester": {
+    "name": "Glob Pattern & .gitignore Path Tester",
+    "shortName": "Glob & .gitignore Tester",
+    "description": "Test file glob expressions (*, **, ?, [abc], {a,b}, !negation) and multi-line .gitignore / .dockerignore rules against file paths locally with compiled RegExp and deciding rule line attribution."
   }
 }

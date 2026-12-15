@@ -3216,5 +3216,83 @@
       "训练配速区间",
       "全马配速手环"
     ]
+  },
+  "audio-merger-normalizer": {
+    "name": "多段音频合并、交叉淡化与 LUFS 响度均衡器",
+    "shortName": "音频合并与响度均衡",
+    "description": "100% 本地多格式音频拼接与响度标准化：支持单段裁剪与增益、等功率交叉淡化、ITU-R BS.1770 LUFS 测量与一键标准化（-14/-16/-23 LUFS）及防削波限幅，导出 16/24-bit 无损 WAV。",
+    "keywords": [
+      "音频合并拼接",
+      "多段音频合成",
+      "交叉淡化过渡",
+      "LUFS响度标准化",
+      "播客音量均衡",
+      "无损WAV导出"
+    ]
+  },
+  "ghost-leg-lottery": {
+    "name": "画鬼脚 / 爬梯子抽签器（Amidakuji）",
+    "shortName": "画鬼脚 / 爬梯子抽签",
+    "description": "支持 2–12 人的互动画鬼脚（爬梯子 / あみだくじ）抽签工具：加密随机横杠、点击画布手动增删、遮幕悬念模式、动画路径追踪、音效反馈与 Markdown / CSV 导出。",
+    "keywords": [
+      "画鬼脚抽签",
+      "爬梯子抽奖",
+      "在线爬梯子",
+      "阿弥陀签",
+      "1对1公平抽签",
+      "派对随机分配"
+    ]
+  },
+  "jwk-pem-key-converter": {
+    "name": "JWK ↔ PEM 密钥互转、JWKS 解析与 RFC 7638 指纹工具",
+    "shortName": "JWK ↔ PEM 互转",
+    "description": "基于 Web Crypto 本地完成 JWK / JWKS 与 PEM（SPKI 公钥 / PKCS#8 私钥）双向转换，支持 RSA、EC P-256/384/521、Ed25519、私钥派生公钥与 RFC 7638 kid 指纹计算。",
+    "keywords": [
+      "JWK转PEM",
+      "PEM转JWK",
+      "JWKS解析器",
+      "RFC7638指纹",
+      "kid计算工具",
+      "OIDC公钥转换"
+    ]
+  },
+  "asn1-der-decoder": {
+    "name": "ASN.1 DER / PEM 结构解析器与 OID 字节图谱",
+    "shortName": "ASN.1 DER 解析器",
+    "description": "纯本地递归解析 ASN.1 DER / PEM / Base64 / Hex 二进制数据为交互 TLV 树，内置 55+ OID 词典、联动十六进制字节高亮、嵌套封装透视与 ECDSA DER ↔ P1363 签名互转。",
+    "keywords": [
+      "ASN1解析器",
+      "DER结构查看",
+      "PEM二进制剖析",
+      "OID查询树",
+      "ECDSA签名DER转换",
+      "X690解码工具"
+    ]
+  },
+  "systemd-service-builder": {
+    "name": "Linux Systemd .service 与 .timer 定时单元生成器",
+    "shortName": "Systemd 服务生成器",
+    "description": "可视化生成生产级 Linux systemd .service 与配套 .timer 定时任务配置：支持 Node.js、Go、Python 与备份模板、cgroups 限额、安全沙箱加固评分与一键部署命令。",
+    "keywords": [
+      "systemd服务配置生成",
+      "linux守护进程配置",
+      "systemd定时任务timer",
+      "OnCalendar表达式",
+      "systemd安全加固",
+      "systemctl部署命令"
+    ]
+  },
+  "glob-pattern-tester": {
+    "name": "Glob 通配符与 .gitignore 路径规则测试器",
+    "shortName": "Glob / .gitignore 测试",
+    "description": "本地实时验证文件 Glob 表达式（*、**、?、[abc]、{a,b}、! 取反）与多行 .gitignore / .dockerignore 级联忽略规则，展示等效正则、词法拆解与最终命中的规则行号。",
+    "keywords": [
+      "Glob模式测试",
+      "gitignore规则验证",
+      "文件通配符匹配",
+      "dockerignore测试",
+      "Glob转正则表达式",
+      "路径匹配调试"
+    ]
   }
 }
