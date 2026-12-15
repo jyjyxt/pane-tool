@@ -3372,5 +3372,83 @@
       "咖啡因半衰期计算",
       "科学午睡计时"
     ]
+  },
+  "pdf-metadata-cleaner": {
+    "name": "PDF 元数据体检、编辑与隐私清理工具",
+    "shortName": "PDF 元数据清理",
+    "description": "纯本地 PDF 元数据检查与一键脱敏工具：查看隐藏作者、导出软件、时间戳、XMP XML 流与页面规格，支持逐项编辑或清空全部身份痕迹后导出干净 PDF。",
+    "keywords": [
+      "PDF元数据清理",
+      "删除PDF作者信息",
+      "PDF隐私脱敏",
+      "PDF属性编辑器",
+      "清除PDF XMP",
+      "PDF体检"
+    ]
+  },
+  "audio-tone-generator": {
+    "name": "音频纯音发生器、扫频听力与双声道测试实验室",
+    "shortName": "纯音与扫频测试",
+    "description": "纯本地 Web Audio 高精度信号发生器：支持 20–20k Hz 四波形纯音、对数/线性扫频、左右声道与反相极性检测、双耳节拍、实时示波器及 16-bit WAV 导出。",
+    "keywords": [
+      "在线纯音发生器",
+      "听力频率测试",
+      "音箱扫频测试",
+      "左右声道反相检测",
+      "双耳节拍生成器",
+      "440Hz调音"
+    ]
+  },
+  "random-race-picker": {
+    "name": "随机赛跑抽奖、小黄鸭/弹珠竞速与终点榜单",
+    "shortName": "随机竞速抽奖",
+    "description": "基于加密随机数的多赛道动态竞速抽签工具：2–16 位参与者化身小黄鸭、弹珠、火箭或短跑健将冲线比拼，支持领奖台排名、末位淘汰赛制与 CSV/Markdown 导出。",
+    "keywords": [
+      "小黄鸭赛跑抽奖",
+      "弹珠竞速抽签",
+      "随机赛跑点名",
+      "末位淘汰抽奖",
+      "年会互动竞速",
+      "课堂随机点名"
+    ]
+  },
+  "svg-badge-generator": {
+    "name": "离线 SVG 状态徽章与 README Shield 生成器",
+    "shortName": "SVG 徽章生成",
+    "description": "零外链依赖的离线 SVG 徽章与 README Shield 制作工具：支持 flat/square/plastic/for-the-badge 四风格、GitHub 浅深双色预览、多徽章排布栏与 .SVG/2× PNG 导出。",
+    "keywords": [
+      "SVG徽章生成",
+      "README徽章制作",
+      "离线Shields替代",
+      "GitHub状态标签",
+      "自定义徽章PNG",
+      "开源项目徽章"
+    ]
+  },
+  "semver-range-tester": {
+    "name": "SemVer 语义化版本范围测试与对比计算器",
+    "shortName": "SemVer 范围测试",
+    "description": "纯本地 npm 与 SemVer 2.0.0 版本范围测试引擎：批量验证 ^、~、>=、||、连字符与 x 通配表达式，展开比较器上下界、计算发版 Bump 并严格比较双版本优先级。",
+    "keywords": [
+      "SemVer范围测试",
+      "npm版本号匹配",
+      "插入号与波浪号区别",
+      "语义化版本比较",
+      "package.json版本验证",
+      "版本递增计算"
+    ]
+  },
+  "markdown-toc-auditor": {
+    "name": "Markdown 目录 (TOC) 生成器与标题锚点体检",
+    "shortName": "Markdown 目录与体检",
+    "description": "支持代码块隔离的 Markdown 目录生成与文档体检工具：按 GitHub、GitLab、Obsidian 规则生成含中文与去重后缀的目录，自动注入标记并巡检跳级标题与失效锚点。",
+    "keywords": [
+      "Markdown目录生成",
+      "README TOC自动生成",
+      "GitHub标题锚点",
+      "失效锚点检测",
+      "Markdown标题检查",
+      "Obsidian目录"
+    ]
   }
 }

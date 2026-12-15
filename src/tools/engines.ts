@@ -85,6 +85,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AudioSpeedPitchEqTool'),
     'AudioSpeedPitchEqTool',
   ),
+  'audio-tone-generator': lazyEngine(
+    () => import('./impl/AudioToneGeneratorTool'),
+    'AudioToneGeneratorTool',
+  ),
   'audio-waveform-trimmer': lazyEngine(
     () => import('./impl/AudioWaveformTrimmerTool'),
     'AudioWaveformTrimmerTool',
@@ -441,6 +445,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/MarkdownTableTool'),
     'MarkdownTableTool',
   ),
+  'markdown-toc-auditor': lazyEngine(
+    () => import('./impl/MarkdownTocAuditorTool'),
+    'MarkdownTocAuditorTool',
+  ),
   'meeting-timezone-planner': lazyEngine(
     () => import('./impl/MeetingTimezonePlannerTool'),
     'MeetingTimezonePlannerTool',
@@ -482,6 +490,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PasswordStrengthTool',
   ),
   'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
+  'pdf-metadata-cleaner': lazyEngine(
+    () => import('./impl/PdfMetadataCleanerTool'),
+    'PdfMetadataCleanerTool',
+  ),
   'pdf-page-organizer': lazyEngine(
     () => import('./impl/PdfPageOrganizerTool'),
     'PdfPageOrganizerTool',
@@ -522,6 +534,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'random-number': lazyEngine(() => import('./impl/RandomNumberTool'), 'RandomNumberTool'),
   'random-palette': lazyEngine(() => import('./impl/RandomPaletteTool'), 'RandomPaletteTool'),
   'random-picker': lazyEngine(() => import('./impl/RandomPickerTool'), 'RandomPickerTool'),
+  'random-race-picker': lazyEngine(
+    () => import('./impl/RandomRacePickerTool'),
+    'RandomRacePickerTool',
+  ),
   'random-word-emoji': lazyEngine(() => import('./impl/RandomWordEmojiTool'), 'RandomWordEmojiTool'),
   'redirect-rules-generator': lazyEngine(
     () => import('./impl/RedirectRulesGeneratorTool'),
@@ -563,6 +579,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'secret-santa-matcher': lazyEngine(
     () => import('./impl/SecretSantaMatcherTool'),
     'SecretSantaMatcherTool',
+  ),
+  'semver-range-tester': lazyEngine(
+    () => import('./impl/SemverRangeTesterTool'),
+    'SemverRangeTesterTool',
   ),
   'shamir-secret-sharing': lazyEngine(
     () => import('./impl/ShamirSecretSharingTool'),
@@ -623,6 +643,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'sun-moon-golden-hour': lazyEngine(
     () => import('./impl/SunMoonGoldenHourTool'),
     'SunMoonGoldenHourTool',
+  ),
+  'svg-badge-generator': lazyEngine(
+    () => import('./impl/SvgBadgeGeneratorTool'),
+    'SvgBadgeGeneratorTool',
   ),
   'svg-path-visualizer': lazyEngine(
     () => import('./impl/SvgPathVisualizerTool'),

@@ -876,6 +876,29 @@
     ]
   },
   {
+    "id": "pdf-metadata-cleaner",
+    "code": "A-43",
+    "name": "PDF Metadata Inspector & Privacy Cleaner",
+    "shortName": "PDF Metadata Cleaner",
+    "description": "Inspect hidden PDF metadata (Author, Creator, Producer, timestamps, XMP XML, page geometry) and strip or edit fields into a clean PDF locally.",
+    "category": "images",
+    "keywords": [
+      "pdf metadata cleaner",
+      "remove pdf author metadata",
+      "pdf exif stripper",
+      "edit pdf properties online",
+      "pdf xmp metadata remover",
+      "pdf privacy scrubber"
+    ],
+    "iconName": "file-text",
+    "engineId": "pdf-metadata-cleaner",
+    "relatedIds": [
+      "pdf-page-organizer",
+      "pdf-watermark",
+      "image-metadata"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1293,6 +1316,29 @@
     ]
   },
   {
+    "id": "audio-tone-generator",
+    "code": "V-20",
+    "name": "Audio Tone, Sweep & Stereo Test Lab",
+    "shortName": "Audio Tone & Sweep Lab",
+    "description": "Generate pure sine, square, triangle, and sawtooth tones (20–20k Hz), frequency sweeps, binaural beats, stereo phase checks, and WAV exports locally.",
+    "category": "videos",
+    "keywords": [
+      "online tone generator",
+      "frequency sweep hearing test",
+      "sine wave generator 440hz",
+      "stereo left right phase check",
+      "binaural beats generator",
+      "speaker frequency test wav"
+    ],
+    "iconName": "activity",
+    "engineId": "audio-tone-generator",
+    "relatedIds": [
+      "audio-speed-pitch-eq",
+      "voice-recorder-studio",
+      "metronome"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1678,6 +1724,29 @@
       "ghost-leg-lottery",
       "spin-wheel",
       "gacha-simulator"
+    ]
+  },
+  {
+    "id": "random-race-picker",
+    "code": "R-19",
+    "name": "Random Race Picker & Photo-Finish Lab",
+    "shortName": "Random Race Picker",
+    "description": "Run animated CSPRNG multi-lane races with ducks, marbles, rockets, or sprinters. Supports podium rankings, elimination mode, sound effects, and CSV export.",
+    "category": "random",
+    "keywords": [
+      "duck race random picker",
+      "marble race name picker",
+      "online random race giveaway",
+      "elimination race raffle",
+      "classroom race selector",
+      "photo finish randomizer"
+    ],
+    "iconName": "trophy",
+    "engineId": "random-race-picker",
+    "relatedIds": [
+      "spin-wheel",
+      "plinko-drop-picker",
+      "ghost-leg-lottery"
     ]
   },
   {
@@ -2309,6 +2378,29 @@
       "css-cubic-bezier",
       "css-clip-path",
       "css-box-shadow"
+    ]
+  },
+  {
+    "id": "svg-badge-generator",
+    "code": "H-29",
+    "name": "SVG Status Badge & README Shield Maker",
+    "shortName": "SVG Badge & Shield",
+    "description": "Design offline SVG status badges and README shields in flat, square, plastic, and for-the-badge styles with dark preview, badge rows, and PNG export.",
+    "category": "generators",
+    "keywords": [
+      "svg badge generator",
+      "github readme shield maker",
+      "offline shields io alternative",
+      "for the badge svg",
+      "custom status badge png",
+      "readme badge row builder"
+    ],
+    "iconName": "stamp",
+    "engineId": "svg-badge-generator",
+    "relatedIds": [
+      "image-svg-optimizer",
+      "image-og-placeholder",
+      "svg-to-png-batch"
     ]
   },
   {
@@ -4539,6 +4631,29 @@
     ]
   },
   {
+    "id": "semver-range-tester",
+    "code": "E-26",
+    "name": "SemVer Range Tester & Version Comparator",
+    "shortName": "SemVer Range Tester",
+    "description": "Test npm and SemVer 2.0.0 ranges (^, ~, >=, ||, hyphen, x) against release lists locally, expand comparator bounds, calculate bumps, and compare versions.",
+    "category": "web",
+    "keywords": [
+      "semver range calculator",
+      "npm semver tester",
+      "caret vs tilde version range",
+      "semantic version comparator",
+      "semver bump calculator",
+      "package json version matcher"
+    ],
+    "iconName": "code-2",
+    "engineId": "semver-range-tester",
+    "relatedIds": [
+      "cron-explainer",
+      "dockerfile-builder-linter",
+      "glob-pattern-tester"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -5088,6 +5203,29 @@
       "regex-tester",
       "gitignore-generator",
       "text-line-tools"
+    ]
+  },
+  {
+    "id": "markdown-toc-auditor",
+    "code": "F-25",
+    "name": "Markdown TOC Generator & Heading Auditor",
+    "shortName": "Markdown TOC & Auditor",
+    "description": "Generate GitHub, GitLab, and Obsidian Markdown TOCs with code-fence awareness, auto-inject markers, and audit skipped headings or broken #anchors.",
+    "category": "text",
+    "keywords": [
+      "markdown toc generator",
+      "github readme table of contents",
+      "markdown heading slug checker",
+      "broken anchor link auditor",
+      "markdown outline extractor",
+      "obsidian toc builder"
+    ],
+    "iconName": "layers",
+    "engineId": "markdown-toc-auditor",
+    "relatedIds": [
+      "markdown-live-editor",
+      "markdown-table-generator",
+      "word-frequency-readability"
     ]
   },
   {

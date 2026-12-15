@@ -3161,5 +3161,83 @@
       "パワーナップ 目安",
       "ベストな就寝時間"
     ]
+  },
+  "pdf-metadata-cleaner": {
+    "name": "PDF メタデータ検査・編集＆プライバシー削除ツール",
+    "shortName": "PDF メタデータ削除",
+    "description": "ブラウザ完結の PDF メタデータ検査＆消去ツール。作成者・使用ソフト・日時・XMP XML・ページ寸法を解析し、個別編集または一括削除して安全な PDF として保存できます。",
+    "keywords": [
+      "PDFメタデータ削除",
+      "PDF作成者消去",
+      "PDFプロパティ編集",
+      "PDF XMP削除",
+      "PDFプライバシー対策",
+      "PDF検査"
+    ]
+  },
+  "audio-tone-generator": {
+    "name": "音声トーン・周波数スイープ＆ステレオ位相テストラボ",
+    "shortName": "トーン＆スイープ",
+    "description": "Web Audio API による純音（20–20k Hz・4波形）、対数/リニアスイープ、左右チャンネル＆逆位相チェック、バイノーラルビート、オシロスコープ、16-bit WAV 書き出し対応。",
+    "keywords": [
+      "トーンジェネレーター",
+      "周波数スイープテスト",
+      "モスキート音・聴力チェック",
+      "ステレオ位相チェック",
+      "バイノーラルビート",
+      "440Hz基準音"
+    ]
+  },
+  "random-race-picker": {
+    "name": "ランダム競走抽選＆アヒル・ビー玉レースメーカー",
+    "shortName": "ランダム競走抽選",
+    "description": "暗号乱数で動く2〜16レーンのアヒル・ビー玉・ロケット・短距離走ランダム抽選ツール。写真判定タイム・表彰台・最下位脱落モード・効果音・Markdown/CSV 書き出し対応。",
+    "keywords": [
+      "アヒルレース抽選",
+      "ビー玉レース",
+      "ランダム順番決め",
+      "脱落戦ルーレット",
+      "配信・イベント抽選",
+      "写真判定タイマー"
+    ]
+  },
+  "svg-badge-generator": {
+    "name": "オフライン SVG ステータスバッジ＆README シールド作成",
+    "shortName": "SVG バッジ生成",
+    "description": "外部サービス不要で flat / flat-square / plastic / for-the-badge 形式の SVG バッジを生成。GitHub ライト＆ダーク同時プレビュー、複数バッジ行、SVG・2× PNG 保存に対応。",
+    "keywords": [
+      "SVGバッジ生成",
+      "READMEシールド作成",
+      "Shields.ioオフライン",
+      "GitHubバッジ自作",
+      "ステータスバッジPNG",
+      "バッジ行ビルダー"
+    ]
+  },
+  "semver-range-tester": {
+    "name": "SemVer バージョン範囲テスター＆優先順位比較ツール",
+    "shortName": "SemVer 範囲テスト",
+    "description": "npm と SemVer 2.0.0 の範囲式（^, ~, >=, ||, ハイフン, x）を候補一覧に対してローカル検証。比較条件の展開、次期 Bump 算出、2バージョンの厳密比較に対応します。",
+    "keywords": [
+      "SemVer範囲テスター",
+      "npmバージョン一致",
+      "キャレットとチルダ比較",
+      "セマンティックバージョン比較",
+      "package.json範囲検証",
+      "バージョンバンプ"
+    ]
+  },
+  "markdown-toc-auditor": {
+    "name": "Markdown 目次 (TOC) 生成＆見出し・アンカー監査",
+    "shortName": "Markdown 目次＆監査",
+    "description": "コードブロックを除外して GitHub・GitLab・Obsidian 形式の Markdown 目次を自動生成。マーカー自動挿入や見出し飛び級・内部アンカー切れ・画像 alt 欠落の監査に対応。",
+    "keywords": [
+      "Markdown目次生成",
+      "GitHub TOC作成",
+      "見出しスラッグ確認",
+      "アンカーリンク切れ検査",
+      "Markdown構造チェック",
+      "Obsidian目次"
+    ]
   }
 }

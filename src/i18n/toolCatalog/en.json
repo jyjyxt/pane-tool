@@ -1263,5 +1263,35 @@
     "name": "Sleep Cycle, Wake-Up & Caffeine Calculator",
     "shortName": "Sleep Cycle & Caffeine",
     "description": "Calculate optimal bedtimes and wake-up alarms across 90-minute REM/NREM sleep cycles with a 5-cycle hypnogram, NASA power nap windows, caffeine half-life cutoff planner, and .ics export."
+  },
+  "pdf-metadata-cleaner": {
+    "name": "PDF Metadata Inspector & Privacy Cleaner",
+    "shortName": "PDF Metadata Cleaner",
+    "description": "Inspect hidden PDF metadata (Author, Creator, Producer, timestamps, XMP XML, page geometry) and strip or edit fields into a clean PDF locally."
+  },
+  "audio-tone-generator": {
+    "name": "Audio Tone, Sweep & Stereo Test Lab",
+    "shortName": "Audio Tone & Sweep Lab",
+    "description": "Generate pure sine, square, triangle, and sawtooth tones (20–20k Hz), frequency sweeps, binaural beats, stereo phase checks, and WAV exports locally."
+  },
+  "random-race-picker": {
+    "name": "Random Race Picker & Photo-Finish Lab",
+    "shortName": "Random Race Picker",
+    "description": "Run animated CSPRNG multi-lane races with ducks, marbles, rockets, or sprinters. Supports podium rankings, elimination mode, sound effects, and CSV export."
+  },
+  "svg-badge-generator": {
+    "name": "SVG Status Badge & README Shield Maker",
+    "shortName": "SVG Badge & Shield",
+    "description": "Design offline SVG status badges and README shields in flat, square, plastic, and for-the-badge styles with dark preview, badge rows, and PNG export."
+  },
+  "semver-range-tester": {
+    "name": "SemVer Range Tester & Version Comparator",
+    "shortName": "SemVer Range Tester",
+    "description": "Test npm and SemVer 2.0.0 ranges (^, ~, >=, ||, hyphen, x) against release lists locally, expand comparator bounds, calculate bumps, and compare versions."
+  },
+  "markdown-toc-auditor": {
+    "name": "Markdown TOC Generator & Heading Auditor",
+    "shortName": "Markdown TOC & Auditor",
+    "description": "Generate GitHub, GitLab, and Obsidian Markdown TOCs with code-fence awareness, auto-inject markers, and audit skipped headings or broken #anchors."
   }
 }
