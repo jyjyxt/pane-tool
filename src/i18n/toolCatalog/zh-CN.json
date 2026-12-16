@@ -3450,5 +3450,83 @@
       "Markdown标题检查",
       "Obsidian目录"
     ]
+  },
+  "claw-machine-picker": {
+    "name": "加密随机抓娃娃机与扭蛋抽奖机",
+    "shortName": "抓娃娃扭蛋抽奖",
+    "description": "基于加密随机数的街机抓娃娃机与扭蛋抽签工具：支持方向键手动下爪或权重自动抓取、稀有度扭蛋分级、不重复淘汰模式、本地音效及 CSV/Markdown 导出。",
+    "keywords": [
+      "在线抓娃娃抽奖",
+      "扭蛋机抽签工具",
+      "街机随机点名",
+      "加权概率抓奖",
+      "年会互动抽奖",
+      "课堂随机抽选"
+    ]
+  },
+  "audio-bpm-key-detector": {
+    "name": "音频 BPM 测速、Tap 打拍与实时乐器调音器",
+    "shortName": "音频 BPM 与调音",
+    "description": "纯本地 Web Audio 音频测速与调音工作台：拖入 MP3/WAV 检测歌曲 BPM、节拍线与响度，空格打拍换算 DAW 延迟毫秒表，并内置麦克风实时十二平均律调音器。",
+    "keywords": [
+      "在线BPM测速",
+      "歌曲节拍检测",
+      "Tap Tempo打拍",
+      "DAW延迟毫秒表",
+      "在线麦克风调音器",
+      "吉他标准音调音"
+    ]
+  },
+  "webhook-signature-verifier": {
+    "name": "Webhook 签名生成、排障与 HMAC 验签实验室",
+    "shortName": "Webhook 验签调试",
+    "description": "纯本地 Stripe、GitHub、Slack、Shopify、Svix 与 Linear Webhook HMAC 签名计算与验签工具：支持防重放时间差检查、CRLF/JSON 空格陷阱诊断及 cURL 重放。",
+    "keywords": [
+      "Stripe Webhook验签",
+      "GitHub签名校验",
+      "Slack HMAC调试",
+      "Shopify回调验签",
+      "Svix签名生成",
+      "Webhook本地测试"
+    ]
+  },
+  "bencode-torrent-inspector": {
+    "name": ".torrent 种子解析、磁力链生成与 Bencode 编解码",
+    "shortName": "种子与 Bencode 解析",
+    "description": "纯本地 .torrent 种子解析器与 Bencode ↔ JSON 转换器：按原始 info 字节精准计算 SHA-1/SHA-256 InfoHash、一键生成磁力链接、浏览文件树与 Tracker 列表。",
+    "keywords": [
+      "种子转磁力链接",
+      "torrent文件解析",
+      "InfoHash计算器",
+      "Bencode转JSON",
+      "查看种子文件列表",
+      "本地种子体检"
+    ]
+  },
+  "smpte-timecode-calculator": {
+    "name": "SMPTE 时间码换算、丢帧计算与剪辑时长汇总",
+    "shortName": "SMPTE 时间码计算",
+    "description": "支持 23.976–60 fps（含 29.97/59.94 丢帧 DF）的 SMPTE 时间码、总帧数、实际秒数与音频采样点互转工具，内置时间码加减运算、跨帧率转制及多片段出入点表。",
+    "keywords": [
+      "SMPTE时间码计算器",
+      "帧数转时间码",
+      "29.97丢帧计算",
+      "剪辑片段时长累加",
+      "时间码加减换算",
+      "音频采样点换算"
+    ]
+  },
+  "log-parser-analyzer": {
+    "name": "本地日志解析、字段提取与高频聚合分析器",
+    "shortName": "日志解析与分析",
+    "description": "隐私优先的纯本地日志分析工作台：自动识别 Nginx、Apache、Logfmt、JSONL、Syslog 或自定义命名正则，生成级别分布条、高频 IP/状态码排行并导出 CSV/JSON。",
+    "keywords": [
+      "Nginx日志解析",
+      "本地日志文件分析",
+      "Logfmt转CSV",
+      "访问日志状态码统计",
+      "正则日志字段提取",
+      "Syslog结构化查看"
+    ]
   }
 }

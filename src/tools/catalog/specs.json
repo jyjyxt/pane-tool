@@ -1339,6 +1339,29 @@
     ]
   },
   {
+    "id": "audio-bpm-key-detector",
+    "code": "V-21",
+    "name": "Audio BPM, Tap Tempo & Pitch Tuner",
+    "shortName": "Audio BPM & Tuner",
+    "description": "Detect audio file BPM, beat grid, and loudness locally, calculate DAW note delays with tap tempo, and tune instruments via live mic pitch detection.",
+    "category": "videos",
+    "keywords": [
+      "audio bpm detector online",
+      "song tempo analyzer local",
+      "tap tempo delay calculator",
+      "online chromatic mic tuner",
+      "daw delay ms lfo table",
+      "guitar pitch tuner browser"
+    ],
+    "iconName": "music",
+    "engineId": "audio-bpm-key-detector",
+    "relatedIds": [
+      "audio-tone-generator",
+      "metronome",
+      "audio-speed-pitch-eq"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1747,6 +1770,29 @@
       "spin-wheel",
       "plinko-drop-picker",
       "ghost-leg-lottery"
+    ]
+  },
+  {
+    "id": "claw-machine-picker",
+    "code": "R-20",
+    "name": "Claw Machine Picker & Capsule Raffle",
+    "shortName": "Claw Machine Picker",
+    "description": "Run an interactive CSPRNG arcade claw machine and capsule raffle locally with manual or weighted auto-aim grabs, elimination mode, sound FX, and CSV export.",
+    "category": "random",
+    "keywords": [
+      "online claw machine picker",
+      "gashapon capsule raffle",
+      "arcade random name picker",
+      "weighted prize grabber",
+      "classroom claw game spinner",
+      "event giveaway claw machine"
+    ],
+    "iconName": "ticket",
+    "engineId": "claw-machine-picker",
+    "relatedIds": [
+      "spin-wheel",
+      "plinko-drop-picker",
+      "random-race-picker"
     ]
   },
   {
@@ -2922,6 +2968,29 @@
     ]
   },
   {
+    "id": "webhook-signature-verifier",
+    "code": "B-24",
+    "name": "Webhook Signature Verifier & Tester",
+    "shortName": "Webhook Signature Lab",
+    "description": "Generate and verify Stripe, GitHub, Slack, Shopify, Svix, and Linear HMAC webhook signatures locally with replay drift checks and ready-to-run cURL.",
+    "category": "crypto",
+    "keywords": [
+      "stripe webhook signature verifier",
+      "github x-hub-signature-256 tester",
+      "slack webhook hmac debugger",
+      "shopify hmac sha256 verify",
+      "standard webhooks svix verifier",
+      "webhook replay curl generator"
+    ],
+    "iconName": "shield-alert",
+    "engineId": "webhook-signature-verifier",
+    "relatedIds": [
+      "hmac-generator",
+      "jwt-signer-builder",
+      "hash-generator"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -3459,6 +3528,29 @@
       "base64-encoder",
       "url-parser",
       "charset-mojibake-fixer"
+    ]
+  },
+  {
+    "id": "bencode-torrent-inspector",
+    "code": "C-24",
+    "name": "Torrent & Bencode File Inspector",
+    "shortName": "Torrent & Bencode Lab",
+    "description": "Inspect .torrent files locally to compute exact SHA-1/SHA-256 InfoHashes, generate magnet URIs, browse file trees, and convert Bencode to JSON.",
+    "category": "encoders",
+    "keywords": [
+      "torrent file inspector online",
+      "torrent to magnet link local",
+      "bittorrent infohash calculator",
+      "bencode to json decoder",
+      "torrent file tree viewer",
+      "bencode encoder online"
+    ],
+    "iconName": "binary",
+    "engineId": "bencode-torrent-inspector",
+    "relatedIds": [
+      "hex-dump-viewer",
+      "cbor-msgpack-codec",
+      "file-magic-type-detector"
     ]
   },
   {
@@ -4057,6 +4149,29 @@
       "json-formatter",
       "openapi-spec-inspector",
       "curl-to-code"
+    ]
+  },
+  {
+    "id": "log-parser-analyzer",
+    "code": "D-27",
+    "name": "Log Parser, Timeline & Field Lab",
+    "shortName": "Log Parser & Analyzer",
+    "description": "Parse Nginx, Apache, Logfmt, JSONL, Syslog, and custom regex logs locally into filterable tables with severity charts, Top IPs/codes, and CSV/JSON export.",
+    "category": "data",
+    "keywords": [
+      "nginx log parser online",
+      "local log file analyzer",
+      "logfmt to csv converter",
+      "apache access log viewer",
+      "named regex log extractor",
+      "syslog jsonl log explorer"
+    ],
+    "iconName": "terminal-square",
+    "engineId": "log-parser-analyzer",
+    "relatedIds": [
+      "jsonl-ndjson-viewer",
+      "regex-tester",
+      "har-archive-analyzer"
     ]
   },
   {
@@ -5768,6 +5883,29 @@
       "alarm-clock",
       "ambient-noise-mixer",
       "pomodoro-timer"
+    ]
+  },
+  {
+    "id": "smpte-timecode-calculator",
+    "code": "G-26",
+    "name": "SMPTE Timecode & Frame Calculator",
+    "shortName": "SMPTE Timecode Calc",
+    "description": "Convert SMPTE timecodes, frame counts, seconds, and audio samples locally across 23.976–60 fps with drop-frame math, arithmetic, and clip sequencers.",
+    "category": "time",
+    "keywords": [
+      "smpte timecode calculator",
+      "drop frame timecode converter",
+      "frames to timecode 29.97",
+      "video edit duration calculator",
+      "timecode add subtract tool",
+      "audio samples to timecode"
+    ],
+    "iconName": "timer",
+    "engineId": "smpte-timecode-calculator",
+    "relatedIds": [
+      "subtitle-converter-sync",
+      "video-inspector",
+      "time-duration"
     ]
   }
 ]

@@ -77,6 +77,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/Asn1DerDecoderTool'),
     'Asn1DerDecoderTool',
   ),
+  'audio-bpm-key-detector': lazyEngine(
+    () => import('./impl/AudioBpmKeyDetectorTool'),
+    'AudioBpmKeyDetectorTool',
+  ),
   'audio-merger-normalizer': lazyEngine(
     () => import('./impl/AudioMergerNormalizerTool'),
     'AudioMergerNormalizerTool',
@@ -125,6 +129,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BcryptArgon2HasherTool'),
     'BcryptArgon2HasherTool',
   ),
+  'bencode-torrent-inspector': lazyEngine(
+    () => import('./impl/BencodeTorrentInspectorTool'),
+    'BencodeTorrentInspectorTool',
+  ),
   'bingo-card-generator': lazyEngine(
     () => import('./impl/BingoCardGeneratorTool'),
     'BingoCardGeneratorTool',
@@ -164,6 +172,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ChineseRmbTool',
   ),
   'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
+  'claw-machine-picker': lazyEngine(
+    () => import('./impl/ClawMachinePickerTool'),
+    'ClawMachinePickerTool',
+  ),
   'code-to-image': lazyEngine(() => import('./impl/CodeToImageTool'), 'CodeToImageTool'),
   'coffee-brew-ratio-calc': lazyEngine(
     () => import('./impl/CoffeeBrewRatioCalcTool'),
@@ -436,6 +448,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/LlmVramQuantCalcTool'),
     'LlmVramQuantCalcTool',
   ),
+  'log-parser-analyzer': lazyEngine(
+    () => import('./impl/LogParserAnalyzerTool'),
+    'LogParserAnalyzerTool',
+  ),
   'lottery-generator': lazyEngine(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool'),
   'markdown-live-editor': lazyEngine(
     () => import('./impl/MarkdownEditorTool'),
@@ -602,6 +618,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/SmartTypographyFixerTool'),
     'SmartTypographyFixerTool',
   ),
+  'smpte-timecode-calculator': lazyEngine(
+    () => import('./impl/SmpteTimecodeCalculatorTool'),
+    'SmpteTimecodeCalculatorTool',
+  ),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
   'sql-ddl-to-erd-types': lazyEngine(
     () => import('./impl/SqlDdlToErdTool'),
@@ -743,6 +763,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'VoiceRecorderStudioTool',
   ),
   'webcam-recorder': lazyEngine(() => import('./impl/WebcamRecorderTool'), 'WebcamRecorderTool'),
+  'webhook-signature-verifier': lazyEngine(
+    () => import('./impl/WebhookSignatureVerifierTool'),
+    'WebhookSignatureVerifierTool',
+  ),
   'word-frequency-readability': lazyEngine(
     () => import('./impl/WordFrequencyReadabilityTool'),
     'WordFrequencyReadabilityTool',

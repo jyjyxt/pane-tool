@@ -3239,5 +3239,83 @@
       "Markdown構造チェック",
       "Obsidian目次"
     ]
+  },
+  "claw-machine-picker": {
+    "name": "暗号乱数クレーンゲーム抽選＆ガチャピッカー",
+    "shortName": "クレーン抽選機",
+    "description": "暗号乱数で動く対話型クレーンゲーム＆カプセル抽選機。矢印キー手動操作や重み付きオートキャッチ、レア度別カプセル、重複除外、効果音、CSV／Markdown 書き出しに対応。",
+    "keywords": [
+      "クレーンゲーム抽選",
+      "ガチャ抽選ツール",
+      "重み付きランダム抽選",
+      "イベント景品抽選",
+      "重複なしルーレット",
+      "配信向け抽選ゲーム"
+    ]
+  },
+  "audio-bpm-key-detector": {
+    "name": "音声 BPM 解析・タップテンポ＆ライブ音程チューナー",
+    "shortName": "BPM 解析＆チューナー",
+    "description": "ブラウザ完結の音声 BPM＆ビート検出、Space キー対応タップテンポ＆DAW ディレイミリ秒表、リアルタイムマイク音程チューナー＆楽器基準音再生ラボ。",
+    "keywords": [
+      "音声BPM解析",
+      "曲のテンポ測定",
+      "タップテンポ計算",
+      "DAWディレイ計算",
+      "オンラインチューナー",
+      "ギターマイク調律"
+    ]
+  },
+  "webhook-signature-verifier": {
+    "name": "Webhook 署名生成・検証＆HMAC デバッグツール",
+    "shortName": "Webhook 署名検証",
+    "description": "Stripe・GitHub・Slack・Shopify・Svix・Linear の HMAC 署名をブラウザ内でローカル生成・検証。リプレイ時間差監査、CRLF／JSON 整形ミス診断、cURL 生成に対応。",
+    "keywords": [
+      "Stripe Webhook検証",
+      "GitHub署名テスト",
+      "Slack HMAC検証",
+      "Shopify署名確認",
+      "Svix署名デバッグ",
+      "Webhook cURL生成"
+    ]
+  },
+  "bencode-torrent-inspector": {
+    "name": ".torrent 解析・マグネット生成＆Bencode 変換",
+    "shortName": "Torrent ＆ Bencode",
+    "description": ".torrent ファイルをローカル解析して正確な SHA-1／SHA-256 InfoHash とマグネット URI を生成。収録ファイル一覧、トラッカー確認、Bencode ↔ JSON 双方向変換に対応。",
+    "keywords": [
+      "torrentマグネット変換",
+      "torrentファイル解析",
+      "InfoHash計算",
+      "Bencode JSON変換",
+      "トレント中身確認",
+      "ローカルBencode"
+    ]
+  },
+  "smpte-timecode-calculator": {
+    "name": "SMPTE タイムコード計算機＆フレーム・尺シーケンサー",
+    "shortName": "SMPTE タイムコード",
+    "description": "23.976〜60 fps（29.97/59.94 DF 含む）対応の SMPTE タイムコード・フレーム数・実時間・音声サンプル相互変換。四則演算、クロス FPS 比較、複数クリップ尺合計と CSV 出力に対応。",
+    "keywords": [
+      "SMPTEタイムコード計算",
+      "フレーム数変換",
+      "ドロップフレーム計算",
+      "映像尺合計ツール",
+      "タイムコード加算減算",
+      "音声サンプル変換"
+    ]
+  },
+  "log-parser-analyzer": {
+    "name": "ローカルログ解析・フィールド抽出＆上位集計ビューア",
+    "shortName": "ログ解析＆集計",
+    "description": "Nginx・Apache・Logfmt・JSONL・Syslog・カスタム正規表現ログをブラウザ内で構造化解析。レベル構成バー、上位 IP／ステータス集計、フィルタ絞り込み、CSV／JSON 出力に対応。",
+    "keywords": [
+      "Nginxログ解析",
+      "ローカルログビューア",
+      "Logfmt変換",
+      "アクセスログ集計",
+      "正規表現ログ抽出",
+      "Syslog構造化"
+    ]
   }
 }

@@ -1293,5 +1293,35 @@
     "name": "Markdown TOC Generator & Heading Auditor",
     "shortName": "Markdown TOC & Auditor",
     "description": "Generate GitHub, GitLab, and Obsidian Markdown TOCs with code-fence awareness, auto-inject markers, and audit skipped headings or broken #anchors."
+  },
+  "claw-machine-picker": {
+    "name": "Claw Machine Picker & Capsule Raffle",
+    "shortName": "Claw Machine Picker",
+    "description": "Run an interactive CSPRNG arcade claw machine and capsule raffle locally with manual or weighted auto-aim grabs, elimination mode, sound FX, and CSV export."
+  },
+  "audio-bpm-key-detector": {
+    "name": "Audio BPM, Tap Tempo & Pitch Tuner",
+    "shortName": "Audio BPM & Tuner",
+    "description": "Detect audio file BPM, beat grid, and loudness locally, calculate DAW note delays with tap tempo, and tune instruments via live mic pitch detection."
+  },
+  "webhook-signature-verifier": {
+    "name": "Webhook Signature Verifier & Tester",
+    "shortName": "Webhook Signature Lab",
+    "description": "Generate and verify Stripe, GitHub, Slack, Shopify, Svix, and Linear HMAC webhook signatures locally with replay drift checks and ready-to-run cURL."
+  },
+  "bencode-torrent-inspector": {
+    "name": "Torrent & Bencode File Inspector",
+    "shortName": "Torrent & Bencode Lab",
+    "description": "Inspect .torrent files locally to compute exact SHA-1/SHA-256 InfoHashes, generate magnet URIs, browse file trees, and convert Bencode to JSON."
+  },
+  "smpte-timecode-calculator": {
+    "name": "SMPTE Timecode & Frame Calculator",
+    "shortName": "SMPTE Timecode Calc",
+    "description": "Convert SMPTE timecodes, frame counts, seconds, and audio samples locally across 23.976–60 fps with drop-frame math, arithmetic, and clip sequencers."
+  },
+  "log-parser-analyzer": {
+    "name": "Log Parser, Timeline & Field Lab",
+    "shortName": "Log Parser & Analyzer",
+    "description": "Parse Nginx, Apache, Logfmt, JSONL, Syslog, and custom regex logs locally into filterable tables with severity charts, Top IPs/codes, and CSV/JSON export."
   }
 }
