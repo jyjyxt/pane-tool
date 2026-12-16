@@ -1,0 +1,443 @@
+import {
+  Box,
+  Layers,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import {
+  CodeOutput,
+  CopyButton,
+  ToolBadge,
+  ToolButton,
+  ToolField,
+  ToolInput,
+  ToolPanel,
+  ToolSelect,
+  ToolToggle,
+} from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+
+type StageSubject = 'card' | 'cube' | 'tile'
+
+interface TransformState {
+  perspective: number
+  rotateX: number
+  rotateY: number
+  rotateZ: number
+  translateX: number
+  translateY: number
+  translateZ: number
+  scale: number
+  skewX: number
+  skewY: number
+  originX: number
+  originY: number
+  hideBackface: boolean
+}
+
+const DEFAULT_STATE: TransformState = {
+  perspective: 900,
+  rotateX: 16,
+  rotateY: -24,
+  rotateZ: 0,
+  translateX: 0,
+  translateY: 0,
+  translateZ: 0,
+  scale: 1,
+  skewX: 0,
+  skewY: 0,
+  originX: 50,
+  originY: 50,
+  hideBackface: false,
+}
+
+const PRESETS: Array<{ id: string; label: string; state: Partial<TransformState> }> = [
+  {
+    id: 'hero-tilt',
+    label: 'Hero Tilt',
+    state: { perspective: 900, rotateX: 16, rotateY: -24, rotateZ: 0, scale: 1, skewX: 0, skewY: 0 },
+  },
+  {
+    id: 'isometric',
+    label: 'Isometric',
+    state: { perspective: 1200, rotateX: 55, rotateY: 0, rotateZ: -45, scale: 0.92, skewX: 0, skewY: 0 },
+  },
+  {
+    id: 'flip-back',
+    label: 'Card Flip (180°)',
+    state: { perspective: 1000, rotateX: 0, rotateY: 180, rotateZ: 0, scale: 1, hideBackface: false },
+  },
+  {
+    id: 'book-cover',
+    label: 'Book Spine',
+    state: { perspective: 800, rotateX: 4, rotateY: -38, rotateZ: 2, translateZ: 20, scale: 1 },
+  },
+  {
+    id: 'skew-banner',
+    label: 'Skewed Banner',
+    state: { perspective: 900, rotateX: 0, rotateY: 0, rotateZ: -4, skewX: -14, skewY: 4, scale: 0.96 },
+  },
+]
+
+const COPY: Record<
+  LocaleId,
+  {
+    eyebrowStage: string
+    titleStage: string
+    eyebrowControls: string
+    titleControls: string
+    eyebrowCode: string
+    titleCode: string
+    dragHint: string
+    subjectLabel: string
+    subjectCard: string
+    subjectCube: string
+    subjectTile: string
+    resetBtn: string
+    presets: string
+    hideBackface: string
+    cssLabel: string
+    tailwindLabel: string
+    hoverSnippetLabel: string
+  }
+> = {
+  en: {
+    eyebrowStage: 'Interactive 3D Viewport',
+    titleStage: 'Live CSS 3D Perspective Stage',
+    eyebrowControls: 'Transform Parameters',
+    titleControls: 'Rotation, Perspective, Skew & Origin',
+    eyebrowCode: 'Production Stylesheets',
+    titleCode: 'Copyable CSS, Tailwind & Hover Transition',
+    dragHint: 'Drag directly on the 3D stage to orbit Rotate X / Rotate Y interactively',
+    subjectLabel: 'Preview Object',
+    subjectCard: 'Two-Sided Glass Card',
+    subjectCube: '3D Solid Cube',
+    subjectTile: 'UI Product Tile',
+    resetBtn: 'Reset',
+    presets: 'Presets',
+    hideBackface: 'backface-visibility: hidden',
+    cssLabel: 'Standard CSS',
+    tailwindLabel: 'Tailwind CSS Arbitrary Classes',
+    hoverSnippetLabel: 'Interactive Hover Card CSS',
+  },
+  'zh-CN': {
+    eyebrowStage: '实时 3D 视口舞台',
+    titleStage: 'CSS 3D 透视与立体变换预览',
+    eyebrowControls: '变换参数调节',
+    titleControls: '旋转、景深透视、倾斜与锚点',
+    eyebrowCode: '可直接使用的样式代码',
+    titleCode: '标准 CSS、Tailwind 与悬浮过渡代码',
+    dragHint: '在 3D 预览区按住鼠标拖拽，可直接旋转调节 Rotate X / Rotate Y 视角',
+    subjectLabel: '预览载体',
+    subjectCard: '双面磨砂卡片（支持翻转）',
+    subjectCube: '六面体 3D 立方体',
+    subjectTile: 'UI 界面卡片',
+    resetBtn: '重置参数',
+    presets: '快捷预设',
+    hideBackface: '隐藏背面 (backface-visibility: hidden)',
+    cssLabel: '标准 CSS 代码',
+    tailwindLabel: 'Tailwind CSS 类名',
+    hoverSnippetLabel: '悬浮立体交互 CSS 模板',
+  },
+  ja: {
+    eyebrowStage: '対話型 3D ステージ',
+    titleStage: 'CSS 3D パース＆立体変形プレビュー',
+    eyebrowControls: 'トランスフォーム設定',
+    titleControls: '回転・遠近感・傾き・基点調整',
+    eyebrowCode: 'プロダクション用コード',
+    titleCode: 'CSS・Tailwind・ホバー演出スニペット',
+    dragHint: 'ステージ上をドラッグすると Rotate X / Rotate Y を直感的に回転できます',
+    subjectLabel: 'プレビュー対象',
+    subjectCard: '両面カード（反転対応）',
+    subjectCube: '3D キューブ',
+    subjectTile: 'UI モーダルカード',
+    resetBtn: 'リセット',
+    presets: 'プリセット',
+    hideBackface: 'backface-visibility: hidden',
+    cssLabel: '標準 CSS',
+    tailwindLabel: 'Tailwind CSS クラス',
+    hoverSnippetLabel: 'ホバー 3D カード CSS',
+  },
+}
+
+export function CssTransform3dStudioTool() {
+  const t = useLocalizedCopy(COPY)
+  const [state, setState] = useState<TransformState>(DEFAULT_STATE)
+  const [subject, setSubject] = useState<StageSubject>('card')
+  const dragRef = useRef<{ active: boolean; startX: number; startY: number; rx: number; ry: number }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    rx: 0,
+    ry: 0,
+  })
+
+  const update = <K extends keyof TransformState>(key: K, val: TransformState[K]) => {
+    setState((prev) => ({ ...prev, [key]: val }))
+  }
+
+  const transformString = useMemo(() => {
+    const ops: string[] = []
+    if (state.translateX !== 0 || state.translateY !== 0 || state.translateZ !== 0) {
+      ops.push(`translate3d(${state.translateX}px, ${state.translateY}px, ${state.translateZ}px)`)
+    }
+    if (state.rotateX !== 0) ops.push(`rotateX(${state.rotateX}deg)`)
+    if (state.rotateY !== 0) ops.push(`rotateY(${state.rotateY}deg)`)
+    if (state.rotateZ !== 0) ops.push(`rotateZ(${state.rotateZ}deg)`)
+    if (state.skewX !== 0 || state.skewY !== 0) ops.push(`skew(${state.skewX}deg, ${state.skewY}deg)`)
+    if (state.scale !== 1) ops.push(`scale(${state.scale})`)
+    return ops.length > 0 ? ops.join(' ') : 'none'
+  }, [state])
+
+  const standardCss = useMemo(() => {
+    return `.stage {\n  perspective: ${state.perspective}px;\n}\n\n.element {\n  transform: ${transformString};\n  transform-origin: ${state.originX}% ${state.originY}%;\n  transform-style: preserve-3d;\n  backface-visibility: ${state.hideBackface ? 'hidden' : 'visible'};\n}`
+  }, [state, transformString])
+
+  const tailwindClasses = useMemo(() => {
+    const compact = transformString.replaceAll(', ', ',').replaceAll(' ', '_')
+    return `[transform:${compact}] [transform-style:preserve-3d] ${state.hideBackface ? '[backface-visibility:hidden]' : ''}`.trim()
+  }, [transformString, state.hideBackface])
+
+  const hoverCss = useMemo(() => {
+    return `.tilt-card {\n  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);\n  transform-style: preserve-3d;\n}\n.tilt-card:hover {\n  transform: perspective(${state.perspective}px) ${transformString};\n}`
+  }, [state.perspective, transformString])
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <ToolPanel
+          eyebrow={t.eyebrowStage}
+          title={t.titleStage}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolSelect
+                value={subject}
+                onChange={(e) => setSubject(e.target.value as StageSubject)}
+                className="h-8 py-1 text-xs"
+              >
+                <option value="card">{t.subjectCard}</option>
+                <option value="cube">{t.subjectCube}</option>
+                <option value="tile">{t.subjectTile}</option>
+              </ToolSelect>
+              <ToolButton variant="ghost" size="sm" onClick={() => setState(DEFAULT_STATE)}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{t.resetBtn}</span>
+              </ToolButton>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <div
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                dragRef.current = {
+                  active: true,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  rx: state.rotateX,
+                  ry: state.rotateY,
+                }
+              }}
+              onPointerMove={(e) => {
+                if (!dragRef.current.active) return
+                const dx = e.clientX - dragRef.current.startX
+                const dy = e.clientY - dragRef.current.startY
+                setState((prev) => ({
+                  ...prev,
+                  rotateY: Math.max(-180, Math.min(180, Math.round(dragRef.current.ry + dx * 0.5))),
+                  rotateX: Math.max(-180, Math.min(180, Math.round(dragRef.current.rx - dy * 0.5))),
+                }))
+              }}
+              onPointerUp={() => {
+                dragRef.current.active = false
+              }}
+              className="relative flex h-80 cursor-grab items-center justify-center overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none active:cursor-grabbing"
+              style={{
+                perspective: `${state.perspective}px`,
+                backgroundImage:
+                  'radial-gradient(circle at 1px 1px, var(--pt-border) 1px, transparent 0)',
+                backgroundSize: '20px 20px',
+              }}
+            >
+              {subject === 'card' && (
+                <div
+                  className="relative h-44 w-72 transition-transform duration-75"
+                  style={{
+                    transform: transformString,
+                    transformOrigin: `${state.originX}% ${state.originY}%`,
+                    transformStyle: 'preserve-3d',
+                  }}
+                >
+                  {/* Front */}
+                  <div
+                    className="absolute inset-0 flex flex-col justify-between rounded-2xl border border-white/25 p-5 text-white shadow-2xl"
+                    style={{
+                      background:
+                        'linear-gradient(135deg, #f5326f 0%, #8457ea 55%, #10a8cb 100%)',
+                      backfaceVisibility: state.hideBackface ? 'hidden' : 'visible',
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="pt-mono text-xs font-bold tracking-widest opacity-90">
+                        PANETOOL 3D
+                      </span>
+                      <Layers className="h-4 w-4 opacity-85" />
+                    </div>
+                    <div>
+                      <div className="pt-mono text-sm font-bold tracking-wider">
+                        4532 •••• •••• 2026
+                      </div>
+                      <div className="mt-1 text-[11px] opacity-80">FRONT FACE · PRESERVE-3D</div>
+                    </div>
+                  </div>
+                  {/* Back */}
+                  <div
+                    className="absolute inset-0 flex flex-col justify-between rounded-2xl border border-white/20 bg-[#12131c] p-5 text-white shadow-2xl"
+                    style={{
+                      transform: 'rotateY(180deg)',
+                      backfaceVisibility: 'hidden',
+                    }}
+                  >
+                    <div className="h-7 w-full rounded bg-white/15" />
+                    <div className="pt-mono text-right text-xs text-white/80">
+                      BACK FACE · 180°
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {subject === 'cube' && (
+                <div
+                  className="relative h-36 w-36"
+                  style={{
+                    transform: transformString,
+                    transformOrigin: `${state.originX}% ${state.originY}%`,
+                    transformStyle: 'preserve-3d',
+                  }}
+                >
+                  {[
+                    { label: 'FRONT', bg: 'rgba(245,50,111,0.85)', tf: 'translateZ(72px)' },
+                    { label: 'BACK', bg: 'rgba(132,87,234,0.85)', tf: 'rotateY(180deg) translateZ(72px)' },
+                    { label: 'RIGHT', bg: 'rgba(16,168,203,0.85)', tf: 'rotateY(90deg) translateZ(72px)' },
+                    { label: 'LEFT', bg: 'rgba(245,158,11,0.85)', tf: 'rotateY(-90deg) translateZ(72px)' },
+                    { label: 'TOP', bg: 'rgba(16,185,129,0.85)', tf: 'rotateX(90deg) translateZ(72px)' },
+                    { label: 'BOTTOM', bg: 'rgba(99,102,241,0.85)', tf: 'rotateX(-90deg) translateZ(72px)' },
+                  ].map((face) => (
+                    <div
+                      key={face.label}
+                      className="pt-mono absolute inset-0 flex items-center justify-center border border-white/40 text-xs font-bold text-white"
+                      style={{
+                        backgroundColor: face.bg,
+                        transform: face.tf,
+                        backfaceVisibility: state.hideBackface ? 'hidden' : 'visible',
+                      }}
+                    >
+                      {face.label}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {subject === 'tile' && (
+                <div
+                  className="w-64 rounded-2xl border border-[var(--pt-border-strong)] bg-[var(--pt-surface)] p-4 shadow-xl"
+                  style={{
+                    transform: transformString,
+                    transformOrigin: `${state.originX}% ${state.originY}%`,
+                    backfaceVisibility: state.hideBackface ? 'hidden' : 'visible',
+                  }}
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <ToolBadge tone="accent">3D UI TILE</ToolBadge>
+                    <Box className="h-4 w-4 text-[var(--pt-ink-muted)]" />
+                  </div>
+                  <div className="text-sm font-bold text-[var(--pt-ink)]">Perspective Preview</div>
+                  <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">
+                    rx {state.rotateX}° · ry {state.rotateY}° · rz {state.rotateZ}°
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[var(--pt-ink-muted)]">{t.dragHint}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {PRESETS.map((p) => (
+                  <ToolButton
+                    key={p.id}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setState({ ...DEFAULT_STATE, ...p.state })}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>{p.label}</span>
+                  </ToolButton>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ToolPanel>
+
+        <ToolPanel eyebrow={t.eyebrowControls} title={t.titleControls}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ['perspective', 'Perspective (px)', 200, 2000, 10],
+                ['scale', 'Scale', 0.4, 1.6, 0.02],
+                ['rotateX', 'Rotate X (deg)', -180, 180, 1],
+                ['rotateY', 'Rotate Y (deg)', -180, 180, 1],
+                ['rotateZ', 'Rotate Z (deg)', -180, 180, 1],
+                ['translateZ', 'Translate Z (px)', -160, 160, 2],
+                ['translateX', 'Translate X (px)', -120, 120, 2],
+                ['translateY', 'Translate Y (px)', -120, 120, 2],
+                ['skewX', 'Skew X (deg)', -45, 45, 1],
+                ['skewY', 'Skew Y (deg)', -45, 45, 1],
+                ['originX', 'Origin X (%)', 0, 100, 5],
+                ['originY', 'Origin Y (%)', 0, 100, 5],
+              ] as const
+            ).map(([key, label, min, max, step]) => (
+              <ToolField key={key} label={`${label}: ${state[key]}`}>
+                <ToolInput
+                  type="range"
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={state[key]}
+                  onChange={(e) => update(key, Number(e.target.value))}
+                />
+              </ToolField>
+            ))}
+          </div>
+
+          <div className="mt-3">
+            <ToolToggle
+              checked={state.hideBackface}
+              onChange={(v) => update('hideBackface', v)}
+              label={t.hideBackface}
+            />
+          </div>
+        </ToolPanel>
+      </div>
+
+      <ToolPanel
+        eyebrow={t.eyebrowCode}
+        title={t.titleCode}
+        actions={<CopyButton value={standardCss} />}
+      >
+        <div className="grid gap-4 lg:grid-cols-3">
+          <ToolField label={t.cssLabel}>
+            <CodeOutput value={standardCss} />
+          </ToolField>
+          <ToolField label={t.tailwindLabel}>
+            <CodeOutput value={tailwindClasses} />
+          </ToolField>
+          <ToolField label={t.hoverSnippetLabel}>
+            <CodeOutput value={hoverCss} />
+          </ToolField>
+        </div>
+      </ToolPanel>
+    </div>
+  )
+}

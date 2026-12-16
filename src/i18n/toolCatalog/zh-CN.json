@@ -3528,5 +3528,83 @@
       "正则日志字段提取",
       "Syslog结构化查看"
     ]
+  },
+  "pdf-page-numberer": {
+    "name": "本地 PDF 添加页码、罗马数字与 Bates 编号工具",
+    "shortName": "PDF 添加页码",
+    "description": "纯本地 PDF 批量加页码与法律 Bates 编号工具：支持自定义模板、六宫格页眉页脚位置、跳过封面、字体颜色透明度调节与实时版面预览，机密文档零上传。",
+    "keywords": [
+      "PDF添加页码",
+      "PDF批量加页脚",
+      "PDF Bates编号",
+      "跳过封面加页码",
+      "PDF罗马数字页码",
+      "本地PDF排版"
+    ]
+  },
+  "audio-silence-remover": {
+    "name": "音频静音自动检测、气口剪除与 WAV 导出工具",
+    "shortName": "音频静音剪除",
+    "description": "纯本地播客/口播静音检测与自动剪除工具：实时调节 dBFS 阈值、最短静音时长与防切字缓冲，波形高亮对比试听并导出 16-bit 无损 WAV 或 Audacity 标签。",
+    "keywords": [
+      "音频去静音",
+      "播客自动剪气口",
+      "录音静音片段检测",
+      "在线剪除空白音频",
+      "Audacity静音标签",
+      "口播紧凑导出WAV"
+    ]
+  },
+  "mystery-box-grid-picker": {
+    "name": "互动盲盒、砸金蛋、宝箱与红包墙网格抽奖板",
+    "shortName": "盲盒与砸金蛋抽奖",
+    "description": "基于加密随机洗牌的 6–25 格互动盲盒、砸金蛋、宝箱与红包抽奖板：支持特等奖标注、主持人透视模式、本地开奖音效及 CSV/Markdown 审计记录导出。",
+    "keywords": [
+      "在线砸金蛋抽奖",
+      "互动盲盒抽签",
+      "新春红包墙抽奖",
+      "年会九宫格抽奖",
+      "课堂盲盒奖励",
+      "加密洗牌抽奖板"
+    ]
+  },
+  "css-transform-3d-studio": {
+    "name": "CSS 3D 变换、景深透视与立体卡片实验室",
+    "shortName": "CSS 3D 变换工坊",
+    "description": "可视化 CSS 3D 变换与透视景深编辑器：支持鼠标拖拽旋转双面卡片、3D 立方体与 UI 卡片，自由调节 rotate/translate3d/skew/origin 并导出 CSS 与 Tailwind 代码。",
+    "keywords": [
+      "CSS 3D变换生成器",
+      "CSS透视景深调试",
+      "3D翻转卡片CSS",
+      "等距轴测CSS",
+      "Tailwind 3D类名",
+      "perspective可视化"
+    ]
+  },
+  "http-cookie-header-lab": {
+    "name": "HTTP Cookie 构建器与 Set-Cookie 安全审计器",
+    "shortName": "Cookie 响应头审计",
+    "description": "可视化 Set-Cookie 构建与 RFC 6265bis 安全审计工具：配置 HttpOnly、Secure、SameSite、CHIPS Partitioned 与 __Host- 前缀，输出 Express/Next.js/Nginx 代码并评级。",
+    "keywords": [
+      "Set-Cookie生成器",
+      "Cookie安全审计",
+      "SameSite None排查",
+      "HttpOnly Secure检查",
+      "CHIPS Partitioned Cookie",
+      "__Host-前缀规范"
+    ]
+  },
+  "pii-text-redactor": {
+    "name": "敏感信息 (PII) 文本脱敏与 AI 提示词隐私打码器",
+    "shortName": "文本脱敏打码",
+    "description": "纯本地敏感数据脱敏与可逆还原工具：自动识别邮箱、手机、IP、Luhn 银行卡、API Key/JWT 与自定义敏感词，支持可逆 [TAG] 占位符保护发往大模型的文本。",
+    "keywords": [
+      "文本隐私脱敏",
+      "发给AI前打码",
+      "日志敏感信息隐藏",
+      "邮箱手机银行卡脱敏",
+      "API Key脱敏工具",
+      "可逆匿名化还原"
+    ]
   }
 }

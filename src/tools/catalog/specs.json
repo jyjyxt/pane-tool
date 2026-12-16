@@ -899,6 +899,29 @@
     ]
   },
   {
+    "id": "pdf-page-numberer",
+    "code": "A-44",
+    "name": "PDF Page Numbers & Bates Stamper",
+    "shortName": "PDF Page Numberer",
+    "description": "Add page numbers, Roman numerals, or Bates IDs to PDFs locally with 6 header/footer zones, cover skipping, custom fonts, and live sheet preview.",
+    "category": "images",
+    "keywords": [
+      "add page numbers to pdf locally",
+      "pdf bates numbering tool",
+      "pdf header footer stamper",
+      "roman numeral pdf pagination",
+      "skip cover page pdf numbering",
+      "offline pdf page numberer"
+    ],
+    "iconName": "stamp",
+    "engineId": "pdf-page-numberer",
+    "relatedIds": [
+      "pdf-watermark",
+      "pdf-page-organizer",
+      "pdf-metadata-cleaner"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1362,6 +1385,29 @@
     ]
   },
   {
+    "id": "audio-silence-remover",
+    "code": "V-22",
+    "name": "Audio Silence Detector & Auto-Cutter",
+    "shortName": "Audio Silence Cutter",
+    "description": "Detect and remove silent pauses from podcasts or recordings locally with tunable dBFS threshold, padding, waveform preview, WAV, and Audacity labels.",
+    "category": "videos",
+    "keywords": [
+      "remove silence from audio online",
+      "podcast silence cutter local",
+      "auto trim dead air wav",
+      "audio silence threshold detector",
+      "audacity silence label generator",
+      "voiceover pause remover browser"
+    ],
+    "iconName": "scissors",
+    "engineId": "audio-silence-remover",
+    "relatedIds": [
+      "audio-waveform-trimmer",
+      "audio-merger-normalizer",
+      "audio-bpm-key-detector"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1793,6 +1839,29 @@
       "spin-wheel",
       "plinko-drop-picker",
       "random-race-picker"
+    ]
+  },
+  {
+    "id": "mystery-box-grid-picker",
+    "code": "R-21",
+    "name": "Blind Box & Golden Egg Raffle Board",
+    "shortName": "Blind Box & Egg Raffle",
+    "description": "Run CSPRNG blind box, golden egg, treasure chest, or lucky envelope raffles locally with 6–25 boxes, grand prizes, host peek, sound FX, and CSV export.",
+    "category": "random",
+    "keywords": [
+      "online blind box raffle",
+      "golden egg smash giveaway",
+      "mystery box grid picker",
+      "lucky red envelope wall",
+      "classroom mystery box game",
+      "event prize reveal board"
+    ],
+    "iconName": "grid-3x3",
+    "engineId": "mystery-box-grid-picker",
+    "relatedIds": [
+      "scratch-card-raffle",
+      "claw-machine-picker",
+      "gacha-simulator"
     ]
   },
   {
@@ -2447,6 +2516,29 @@
       "image-svg-optimizer",
       "image-og-placeholder",
       "svg-to-png-batch"
+    ]
+  },
+  {
+    "id": "css-transform-3d-studio",
+    "code": "H-30",
+    "name": "CSS 3D Transform & Perspective Lab",
+    "shortName": "CSS 3D Transform Lab",
+    "description": "Design CSS 3D transforms and perspective interactively locally with drag-to-orbit card/cube previews, presets, Tailwind classes, and hover CSS.",
+    "category": "generators",
+    "keywords": [
+      "css 3d transform generator",
+      "css perspective playground",
+      "3d card flip css builder",
+      "isometric css transform tool",
+      "tailwind 3d transform classes",
+      "rotatex rotatey css visualizer"
+    ],
+    "iconName": "layers",
+    "engineId": "css-transform-3d-studio",
+    "relatedIds": [
+      "css-animation-studio",
+      "css-box-shadow",
+      "css-glassmorphism"
     ]
   },
   {
@@ -4769,6 +4861,29 @@
     ]
   },
   {
+    "id": "http-cookie-header-lab",
+    "code": "E-27",
+    "name": "HTTP Cookie & Set-Cookie Auditor",
+    "shortName": "Cookie Header Lab",
+    "description": "Build and audit HTTP Set-Cookie headers locally with HttpOnly, Secure, SameSite, CHIPS Partitioned, __Host- checks, and Express/Next.js/Nginx code.",
+    "category": "web",
+    "keywords": [
+      "set-cookie header builder",
+      "http cookie security auditor",
+      "samesite none secure checker",
+      "host prefix cookie validator",
+      "chips partitioned cookie tool",
+      "express nextjs cookie generator"
+    ],
+    "iconName": "lock",
+    "engineId": "http-cookie-header-lab",
+    "relatedIds": [
+      "http-cache-cors-builder",
+      "csp-security-headers",
+      "jwt-decoder"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -5341,6 +5456,29 @@
       "markdown-live-editor",
       "markdown-table-generator",
       "word-frequency-readability"
+    ]
+  },
+  {
+    "id": "pii-text-redactor",
+    "code": "F-26",
+    "name": "PII Text Redactor & Privacy Masker",
+    "shortName": "PII Text Redactor",
+    "description": "Mask emails, phones, IPs, Luhn cards, API keys, JWTs, and custom words locally with reversible [TAG] placeholders to safely sanitize AI prompts.",
+    "category": "text",
+    "keywords": [
+      "pii text redactor online",
+      "sanitize prompt before chatgpt",
+      "anonymize logs locally",
+      "mask email phone api key",
+      "reversible text anonymizer",
+      "privacy text masker browser"
+    ],
+    "iconName": "eye-off",
+    "engineId": "pii-text-redactor",
+    "relatedIds": [
+      "email-phone-url-extractor",
+      "batch-find-replace",
+      "invisible-char-inspector"
     ]
   },
   {

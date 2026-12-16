@@ -3317,5 +3317,83 @@
       "正規表現ログ抽出",
       "Syslog構造化"
     ]
+  },
+  "pdf-page-numberer": {
+    "name": "ローカル PDF ページ番号＆Bates 番号スタンプツール",
+    "shortName": "PDF ページ番号印字",
+    "description": "pdf-lib によるブラウザ完結 PDF ページ番号＆Bates 番号一括印字ツール。6箇所配置・表紙スキップ・ローマ数字・フォント／色設定・配置プレビューに対応し、外部送信ゼロ。",
+    "keywords": [
+      "PDFページ番号追加",
+      "PDF Bates番号",
+      "PDFヘッダーフッター印字",
+      "表紙除外ページ番号",
+      "PDFローマ数字番号",
+      "ローカルPDF編集"
+    ]
+  },
+  "audio-silence-remover": {
+    "name": "音声無音検出・自動カット＆WAV 書き出しツール",
+    "shortName": "音声無音カット",
+    "description": "ポッドキャストやナレーションの無音区間をブラウザ内でローカル検出＆自動カット。dBFS しきい値・最小無音時間・パディング調整、波形比較試聴、16-bit WAV／Audacity ラベル出力対応。",
+    "keywords": [
+      "音声無音カット",
+      "ポッドキャスト無音削除",
+      "録音無音自動トリム",
+      "無音しきい値検出",
+      "Audacity無音ラベル",
+      "ローカルWAV書き出し"
+    ]
+  },
+  "mystery-box-grid-picker": {
+    "name": "ブラインドボックス・金の卵＆お年玉グリッド抽選ボード",
+    "shortName": "ブラインドボックス抽選",
+    "description": "暗号乱数シャッフルで動く6〜25枠のブラインドボックス・金の卵・宝箱・お年玉袋抽選ボード。特賞管理、司会者プレビュー、Web Audio 効果音、CSV／Markdown ログ出力に対応。",
+    "keywords": [
+      "ブラインドボックス抽選",
+      "金の卵割り抽選",
+      "グリッド景品ボード",
+      "お年玉抽選会",
+      "イベント番号抽選",
+      "暗号乱数シャッフル"
+    ]
+  },
+  "css-transform-3d-studio": {
+    "name": "CSS 3D トランスフォーム＆パースペクティブ設計ラボ",
+    "shortName": "CSS 3D 変形ラボ",
+    "description": "ドラッグ回転対応の CSS 3D トランスフォーム＆パースペクティブ視覚エディタ。両面カード・3D キューブ・UI タイル上で立体変形を調整し、標準 CSS・Tailwind・ホバーコードを出力。",
+    "keywords": [
+      "CSS 3D変形ジェネレーター",
+      "CSS perspective調整",
+      "3Dカード反転CSS",
+      "アイソメトリックCSS",
+      "Tailwind 3Dクラス",
+      "rotateX rotateYプレビュー"
+    ]
+  },
+  "http-cookie-header-lab": {
+    "name": "HTTP Cookie ビルダー＆Set-Cookie セキュリティ監査",
+    "shortName": "Cookie ヘッダー監査",
+    "description": "HttpOnly・Secure・SameSite・CHIPS Partitioned・__Host- 規約を視覚的に設定＆監査する Set-Cookie ラボ。Express・Next.js・Nginx コード出力と A+〜F ランク診断に対応。",
+    "keywords": [
+      "Set-Cookieビルダー",
+      "Cookieセキュリティ監査",
+      "SameSite Noneチェック",
+      "__Host-プレフィックス検証",
+      "CHIPS Partitioned Cookie",
+      "Express Next.js Cookie設定"
+    ]
+  },
+  "pii-text-redactor": {
+    "name": "個人情報 (PII) テキストマスキング＆AI プロンプト保護",
+    "shortName": "PII テキスト保護",
+    "description": "メール・電話番号・IP・Luhn 検証カード・API キー／JWT・カスタム語をブラウザ内でローカル匿名化。可逆 [TAG] 方式で外部 AI の返答を安全に元の値へローカル復元できます。",
+    "keywords": [
+      "個人情報マスキング",
+      "ChatGPTプロンプト匿名化",
+      "ログ機密情報伏せ字",
+      "APIキー自動マスク",
+      "可逆テキスト匿名化",
+      "ローカルPII保護"
+    ]
   }
 }

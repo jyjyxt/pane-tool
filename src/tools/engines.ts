@@ -85,6 +85,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AudioMergerNormalizerTool'),
     'AudioMergerNormalizerTool',
   ),
+  'audio-silence-remover': lazyEngine(
+    () => import('./impl/AudioSilenceRemoverTool'),
+    'AudioSilenceRemoverTool',
+  ),
   'audio-speed-pitch-eq': lazyEngine(
     () => import('./impl/AudioSpeedPitchEqTool'),
     'AudioSpeedPitchEqTool',
@@ -229,6 +233,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CssMeshGradientTool'),
     'CssMeshGradientTool',
   ),
+  'css-transform-3d-studio': lazyEngine(
+    () => import('./impl/CssTransform3dStudioTool'),
+    'CssTransform3dStudioTool',
+  ),
   'css-units-px-rem': lazyEngine(
     () => import('./impl/CssUnitsPxRemTool'),
     'CssUnitsPxRemTool',
@@ -321,6 +329,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'http-cache-cors-builder': lazyEngine(
     () => import('./impl/HttpCacheCorsBuilderTool'),
     'HttpCacheCorsBuilderTool',
+  ),
+  'http-cookie-header-lab': lazyEngine(
+    () => import('./impl/HttpCookieHeaderLabTool'),
+    'HttpCookieHeaderLabTool',
   ),
   'http-status': lazyEngine(() => import('./impl/HttpStatusTool'), 'HttpStatusTool'),
   'ical-rrule-generator': lazyEngine(
@@ -483,6 +495,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/MorseCodeTool'),
     'MorseCodeTool',
   ),
+  'mystery-box-grid-picker': lazyEngine(
+    () => import('./impl/MysteryBoxGridPickerTool'),
+    'MysteryBoxGridPickerTool',
+  ),
   'nginx-caddy-config-gen': lazyEngine(
     () => import('./impl/NginxCaddyConfigTool'),
     'NginxCaddyConfigTool',
@@ -510,6 +526,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PdfMetadataCleanerTool'),
     'PdfMetadataCleanerTool',
   ),
+  'pdf-page-numberer': lazyEngine(
+    () => import('./impl/PdfPageNumbererTool'),
+    'PdfPageNumbererTool',
+  ),
   'pdf-page-organizer': lazyEngine(
     () => import('./impl/PdfPageOrganizerTool'),
     'PdfPageOrganizerTool',
@@ -519,6 +539,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'photo-exif-frame': lazyEngine(
     () => import('./impl/PhotoExifFrameTool'),
     'PhotoExifFrameTool',
+  ),
+  'pii-text-redactor': lazyEngine(
+    () => import('./impl/PiiTextRedactorTool'),
+    'PiiTextRedactorTool',
   ),
   'plinko-drop-picker': lazyEngine(
     () => import('./impl/PlinkoDropPickerTool'),

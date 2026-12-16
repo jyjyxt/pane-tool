@@ -1323,5 +1323,35 @@
     "name": "Log Parser, Timeline & Field Lab",
     "shortName": "Log Parser & Analyzer",
     "description": "Parse Nginx, Apache, Logfmt, JSONL, Syslog, and custom regex logs locally into filterable tables with severity charts, Top IPs/codes, and CSV/JSON export."
+  },
+  "pdf-page-numberer": {
+    "name": "PDF Page Numbers & Bates Stamper",
+    "shortName": "PDF Page Numberer",
+    "description": "Add page numbers, Roman numerals, or Bates IDs to PDFs locally with 6 header/footer zones, cover skipping, custom fonts, and live sheet preview."
+  },
+  "audio-silence-remover": {
+    "name": "Audio Silence Detector & Auto-Cutter",
+    "shortName": "Audio Silence Cutter",
+    "description": "Detect and remove silent pauses from podcasts or recordings locally with tunable dBFS threshold, padding, waveform preview, WAV, and Audacity labels."
+  },
+  "mystery-box-grid-picker": {
+    "name": "Blind Box & Golden Egg Raffle Board",
+    "shortName": "Blind Box & Egg Raffle",
+    "description": "Run CSPRNG blind box, golden egg, treasure chest, or lucky envelope raffles locally with 6–25 boxes, grand prizes, host peek, sound FX, and CSV export."
+  },
+  "css-transform-3d-studio": {
+    "name": "CSS 3D Transform & Perspective Lab",
+    "shortName": "CSS 3D Transform Lab",
+    "description": "Design CSS 3D transforms and perspective interactively locally with drag-to-orbit card/cube previews, presets, Tailwind classes, and hover CSS."
+  },
+  "http-cookie-header-lab": {
+    "name": "HTTP Cookie & Set-Cookie Auditor",
+    "shortName": "Cookie Header Lab",
+    "description": "Build and audit HTTP Set-Cookie headers locally with HttpOnly, Secure, SameSite, CHIPS Partitioned, __Host- checks, and Express/Next.js/Nginx code."
+  },
+  "pii-text-redactor": {
+    "name": "PII Text Redactor & Privacy Masker",
+    "shortName": "PII Text Redactor",
+    "description": "Mask emails, phones, IPs, Luhn cards, API keys, JWTs, and custom words locally with reversible [TAG] placeholders to safely sanitize AI prompts."
   }
 }
