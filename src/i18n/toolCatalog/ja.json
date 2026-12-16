@@ -3395,5 +3395,83 @@
       "可逆テキスト匿名化",
       "ローカルPII保護"
     ]
+  },
+  "audio-channel-studio": {
+    "name": "オーディオステレオ・モノラル変換＆ボーカル除去・抽出ラボ",
+    "shortName": "ステレオ＆ボーカル分離",
+    "description": "ブラウザ完結の音声チャンネル＆Mid/Side ステレオ加工ラボ。低域温存付きカラオケ（ボーカル除去）、中央ボーカル抽出、モノラル化、L/R 反転・個別 WAV 書き出しに対応。",
+    "keywords": [
+      "ボーカル除去ブラウザ",
+      "ステレオ モノラル変換",
+      "左右チャンネル分離WAV",
+      "Mid Sideステレオ幅調整",
+      "カラオケ音源作成ローカル",
+      "音声位相チェック反転"
+    ]
+  },
+  "slot-machine-picker": {
+    "name": "スロットマシン 3 リール抽選＆3 列コンボジェネレーター",
+    "shortName": "スロットマシン抽選",
+    "description": "暗号論的乱数 (CSPRNG) による 3 リールスロット抽選機。重み付け名簿抽選（重複除外・効果音付き）や、個別ホールド機能付きの 3 列コンボ抽選、履歴 CSV 出力に対応。",
+    "keywords": [
+      "スロット抽選オンライン",
+      "3リール抽選ルーレット",
+      "イベント景品スロット",
+      "3列組み合わせガチャ",
+      "重複なし名前抽選",
+      "ブラウザ抽選機"
+    ]
+  },
+  "otpauth-migration-lab": {
+    "name": "Google Authenticator 移行 QR デコード＆OTP 変換ラボ",
+    "shortName": "認証移行＆OTP QR",
+    "description": "Google 認証システムの otpauth-migration:// 移行 QR を完全オフライン解析。Base32 秘密鍵・ライブ TOTP・個別 QR コード・JSON/CSV を抽出し、新規移行 QR の生成も可能。",
+    "keywords": [
+      "Google認証システム移行デコード",
+      "otpauth-migration解析",
+      "2FA秘密鍵オフライン抽出",
+      "個別OTP QRコード生成",
+      "Bitwarden 1Password移行",
+      "TOTPバックアップ作成"
+    ]
+  },
+  "geohash-coord-codec": {
+    "name": "Geohash・Plus Code＆WGS84 / GCJ-02 / BD-09 座標変換ラボ",
+    "shortName": "Geohash＆座標変換",
+    "description": "Geohash・Open Location Code (Plus Code)・度分秒・WGS84・GCJ-02・BD-09 をブラウザ内で相互変換。周囲 8 近傍グリッド探索、2 点間距離・方位角計算、一括 CSV 変換に対応。",
+    "keywords": [
+      "Geohashエンコードデコード",
+      "WGS84 GCJ02 BD09変換",
+      "Plus Code緯度経度変換",
+      "Geohash隣接セル検索",
+      "度分秒 10進数座標変換",
+      "2点間距離 方位角計算"
+    ]
+  },
+  "ascii-box-tree-builder": {
+    "name": "ASCII / Unicode ディレクトリツリー・枠線バナー＆表ビルダー",
+    "shortName": "ASCII ツリー＆枠線",
+    "description": "全角日本語・中国語の表示幅を正確に計算し、美しい Unicode/ASCII ディレクトリツリー、コードコメント用枠線バナー、MySQL・Markdown・罫線テーブルをローカル生成。",
+    "keywords": [
+      "ディレクトリツリー生成",
+      "ASCII枠線バナー作成",
+      "コードコメントヘッダー枠",
+      "全角対応ASCIIテーブル",
+      "READMEフォルダ構成図",
+      "等幅罫線表フォーマッタ"
+    ]
+  },
+  "breathing-pace-timer": {
+    "name": "ボックス呼吸 (4-4-4-4)＆4-7-8 ガイド付き呼吸ペーサー",
+    "shortName": "呼吸リズムガイド",
+    "description": "4-4-4-4 ボックス呼吸、4-7-8 リラックス呼吸、5.5 秒共鳴呼吸を滑らかなアニメーションと穏やかな Web Audio チャイムで実践できるオフライン呼吸タイマー。全画面集中に対応。",
+    "keywords": [
+      "ボックス呼吸タイマー",
+      "4-7-8呼吸法ペーサー",
+      "共鳴呼吸HRVトレーニング",
+      "瞑想呼吸ガイドアプリ",
+      "深呼吸アニメーション",
+      "オフラインリラックスタイマー"
+    ]
   }
 }

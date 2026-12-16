@@ -68,6 +68,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AmbientNoiseMixerTool'),
     'AmbientNoiseMixerTool',
   ),
+  'ascii-box-tree-builder': lazyEngine(
+    () => import('./impl/AsciiBoxTreeBuilderTool'),
+    'AsciiBoxTreeBuilderTool',
+  ),
   'ascii-text-art': lazyEngine(() => import('./impl/AsciiTextArtTool'), 'AsciiTextArtTool'),
   'aspect-ratio-calc': lazyEngine(
     () => import('./impl/AspectRatioCalcTool'),
@@ -80,6 +84,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'audio-bpm-key-detector': lazyEngine(
     () => import('./impl/AudioBpmKeyDetectorTool'),
     'AudioBpmKeyDetectorTool',
+  ),
+  'audio-channel-studio': lazyEngine(
+    () => import('./impl/AudioChannelStudioTool'),
+    'AudioChannelStudioTool',
   ),
   'audio-merger-normalizer': lazyEngine(
     () => import('./impl/AudioMergerNormalizerTool'),
@@ -144,6 +152,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'bitwise-calculator': lazyEngine(
     () => import('./impl/BitwiseCalculatorTool'),
     'BitwiseCalculatorTool',
+  ),
+  'breathing-pace-timer': lazyEngine(
+    () => import('./impl/BreathingPaceTimerTool'),
+    'BreathingPaceTimerTool',
   ),
   'business-days-calculator': lazyEngine(
     () => import('./impl/BusinessDaysCalculatorTool'),
@@ -293,6 +305,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'FullwidthHalfwidthTool',
   ),
   'gacha-simulator': lazyEngine(() => import('./impl/GachaSimulatorTool'), 'GachaSimulatorTool'),
+  'geohash-coord-codec': lazyEngine(
+    () => import('./impl/GeohashCoordCodecTool'),
+    'GeohashCoordCodecTool',
+  ),
   'ghost-leg-lottery': lazyEngine(
     () => import('./impl/GhostLegLotteryTool'),
     'GhostLegLotteryTool',
@@ -512,6 +528,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/OpenPgpPacketInspectorTool'),
     'OpenPgpPacketInspectorTool',
   ),
+  'otpauth-migration-lab': lazyEngine(
+    () => import('./impl/OtpauthMigrationLabTool'),
+    'OtpauthMigrationLabTool',
+  ),
   'passphrase-diceware': lazyEngine(
     () => import('./impl/PassphraseDicewareTool'),
     'PassphraseDicewareTool',
@@ -636,6 +656,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'sleep-cycle-calculator': lazyEngine(
     () => import('./impl/SleepCycleCalculatorTool'),
     'SleepCycleCalculatorTool',
+  ),
+  'slot-machine-picker': lazyEngine(
+    () => import('./impl/SlotMachinePickerTool'),
+    'SlotMachinePickerTool',
   ),
   'slug-lorem': lazyEngine(() => import('./impl/SlugLoremTool'), 'SlugLoremTool'),
   'smart-typography-fixer': lazyEngine(

@@ -1353,5 +1353,35 @@
     "name": "PII Text Redactor & Privacy Masker",
     "shortName": "PII Text Redactor",
     "description": "Mask emails, phones, IPs, Luhn cards, API keys, JWTs, and custom words locally with reversible [TAG] placeholders to safely sanitize AI prompts."
+  },
+  "audio-channel-studio": {
+    "name": "Audio Stereo, Mono & Vocal Isolator",
+    "shortName": "Audio Stereo & Vocal",
+    "description": "Adjust stereo width, downmix to mono, swap or split L/R channels, and remove or isolate center vocals locally with live meters and WAV export."
+  },
+  "slot-machine-picker": {
+    "name": "Slot Machine Raffle & 3-Reel Picker",
+    "shortName": "Slot Machine Raffle",
+    "description": "Spin a 3-reel CSPRNG slot machine locally for weighted raffles or 3-column combo draws with reel holds, no-repeat mode, sound FX, and CSV history."
+  },
+  "otpauth-migration-lab": {
+    "name": "Authenticator Export & OTP QR Lab",
+    "shortName": "OTP Migration & QR",
+    "description": "Decode Google Authenticator otpauth-migration:// QR exports locally into Base32 secrets, individual QR codes, JSON/CSV, or pack new migration backups."
+  },
+  "geohash-coord-codec": {
+    "name": "Geohash, Plus Code & WGS84/GCJ02 Lab",
+    "shortName": "Geohash & Coords",
+    "description": "Convert coordinates between Geohash, Plus Code, DMS, WGS84, GCJ-02, and BD-09 locally with 8-neighbor grid explorer, Haversine distance, and batch CSV."
+  },
+  "ascii-box-tree-builder": {
+    "name": "ASCII Tree, Box Banner & Table Maker",
+    "shortName": "ASCII Tree & Boxes",
+    "description": "Generate Unicode/ASCII directory trees, framed code comment banners, and CJK-aligned monospace tables locally for READMEs, RFCs, and terminal docs."
+  },
+  "breathing-pace-timer": {
+    "name": "Guided Breathing & Box Breath Timer",
+    "shortName": "Breathing Pace Timer",
+    "description": "Practice 4-4-4-4 box breathing, 4-7-8 calm, and resonant pacing locally with an animated visual guide, soft Web Audio chimes, and custom cycle times."
   }
 }

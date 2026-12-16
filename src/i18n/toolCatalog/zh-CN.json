@@ -3606,5 +3606,83 @@
       "API Key脱敏工具",
       "可逆匿名化还原"
     ]
+  },
+  "audio-channel-studio": {
+    "name": "音频声道分离、立体声扩展与人声消除/提取工坊",
+    "shortName": "声道与人声分离",
+    "description": "纯本地音频声道处理与 Mid/Side 立体声工坊：支持人声消除伴奏（带低频保留）、中置人声提取、立体声转单声道、左右声道互换反相、声场宽窄调节及分离 WAV 导出。",
+    "keywords": [
+      "人声消除伴奏提取",
+      "立体声转单声道",
+      "音频左右声道分离",
+      "Mid Side立体声扩展",
+      "人声提取中置分离",
+      "本地音频声道处理"
+    ]
+  },
+  "slot-machine-picker": {
+    "name": "老虎机三轴抽奖机与三列随机组合生成器",
+    "shortName": "老虎机抽奖",
+    "description": "基于 CSPRNG 加密随机数的三轴老虎机抽奖工具：支持权重名单抽奖（不重复淘汰与音效）、三列独立滚轮组合抽签（支持单轴锁定 Hold）、历史记录与 CSV 导出。",
+    "keywords": [
+      "老虎机在线抽奖",
+      "三轴滚轮抽签",
+      "年会权重抽奖机",
+      "三列随机组合生成",
+      "课堂趣味摇奖",
+      "加密随机抽奖器"
+    ]
+  },
+  "otpauth-migration-lab": {
+    "name": "Google Authenticator 导出二维码解析与 OTP 迁移工具",
+    "shortName": "验证器迁移解析",
+    "description": "100% 离线解析 Google Authenticator 导出的 otpauth-migration:// 二维码：本地解码 Protobuf 提取 Base32 密钥、实时验证码、单个独立二维码及批量打包新迁移备份。",
+    "keywords": [
+      "谷歌验证器导出解析",
+      "otpauth-migration解码",
+      "2FA二维码提取密钥",
+      "迁移到Bitwarden 1Password",
+      "TOTP批量打包备份",
+      "离线Authenticator转换"
+    ]
+  },
+  "geohash-coord-codec": {
+    "name": "Geohash、Plus Code 与 WGS84/GCJ-02/BD-09 坐标转换器",
+    "shortName": "Geohash 与坐标",
+    "description": "纯本地地理坐标与空间哈希转换工坊：支持 WGS84、火星坐标 GCJ-02、百度 BD-09、度分秒、Geohash（含 9 宫格邻域探索）、Google Plus Code、球面测距与批量 CSV 转换。",
+    "keywords": [
+      "Geohash在线编解码",
+      "WGS84转GCJ02火星坐标",
+      "百度坐标BD09互转",
+      "Plus Code开放位置码",
+      "经纬度度分秒换算",
+      "球面距离方位角计算"
+    ]
+  },
+  "ascii-box-tree-builder": {
+    "name": "ASCII / Unicode 目录树、代码注释框与终端表格生成器",
+    "shortName": "ASCII 树与框图",
+    "description": "纯本地等宽字符排版利器：一键生成 Unicode/ASCII 项目目录树、多语言代码注释横幅框，以及支持中日文双宽字符精准对齐的终端/Markdown/MySQL 表格。",
+    "keywords": [
+      "目录树字符生成",
+      "ASCII框图横幅",
+      "代码注释标题框",
+      "中文对齐ASCII表格",
+      "README文件树生成",
+      "Unicode终端表格排版"
+    ]
+  },
+  "breathing-pace-timer": {
+    "name": "盒式呼吸 (4-4-4-4) 与 4-7-8 科学呼吸节律引导器",
+    "shortName": "呼吸节律引导",
+    "description": "纯本地极简呼吸引导与减压计时器：内置 4-4-4-4 盒式呼吸、4-7-8 助眠呼吸、5.5 秒共振呼吸与自定义节拍，配有平滑扩散视觉光环、全屏专注与柔和 Web Audio 音钵提示。",
+    "keywords": [
+      "盒式呼吸计时器",
+      "478助眠呼吸引导",
+      "共振呼吸HRV训练",
+      "冥想呼吸节拍器",
+      "减压深呼吸动画",
+      "离线呼吸放松工具"
+    ]
   }
 }
