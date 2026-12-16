@@ -1482,6 +1482,29 @@
     ]
   },
   {
+    "id": "audio-spectrum-visualizer",
+    "code": "V-24",
+    "name": "Audio Spectrum & Audiogram Maker",
+    "shortName": "Audio Spectrum Video",
+    "description": "Turn local audio tracks into animated FFT spectrum, mirrored waveform, or radial audiogram videos and PNG covers in 16:9, 9:16, 1:1, or 4:5 with WebM export.",
+    "category": "videos",
+    "keywords": [
+      "audio spectrum visualizer online",
+      "audiogram video maker browser",
+      "podcast waveform video generator",
+      "local audio to webm spectrum",
+      "circular radial audio visualizer",
+      "music visualizer png cover maker"
+    ],
+    "iconName": "activity",
+    "engineId": "audio-spectrum-visualizer",
+    "relatedIds": [
+      "audio-waveform-trimmer",
+      "audio-bpm-key-detector",
+      "audio-channel-studio"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -1959,6 +1982,29 @@
       "spin-wheel",
       "claw-machine-picker",
       "mystery-box-grid-picker"
+    ]
+  },
+  {
+    "id": "capsule-gachapon-picker",
+    "code": "R-23",
+    "name": "Capsule Gachapon Raffle Machine",
+    "shortName": "Gachapon Machine",
+    "description": "Turn an interactive CSPRNG capsule gachapon crank locally for finite no-repeat raffles or weighted SSR/SR/R/N pulls with 5x drops, sound FX, and CSV logs.",
+    "category": "random",
+    "keywords": [
+      "gachapon machine raffle online",
+      "capsule toy random picker",
+      "weighted gacha simulator browser",
+      "no repeat capsule giveaway",
+      "interactive crank raffle picker",
+      "classroom prize gachapon"
+    ],
+    "iconName": "sparkles",
+    "engineId": "capsule-gachapon-picker",
+    "relatedIds": [
+      "gacha-simulator",
+      "mystery-box-grid-picker",
+      "slot-machine-picker"
     ]
   },
   {
@@ -3226,6 +3272,29 @@
     ]
   },
   {
+    "id": "merkle-tree-proof-lab",
+    "code": "B-26",
+    "name": "Merkle Tree & Proof Verifier Lab",
+    "shortName": "Merkle Tree Lab",
+    "description": "Build visual SHA-256/SHA-512 Merkle trees locally, highlight sibling inclusion proof paths, simulate leaf tampering, and verify JSON proofs offline.",
+    "category": "crypto",
+    "keywords": [
+      "merkle tree generator visualizer",
+      "merkle proof verifier online",
+      "sha256 merkle root calculator",
+      "rfc 6962 domain separation hash",
+      "sorted pair merkle allowlist",
+      "tamper evident hash tree lab"
+    ],
+    "iconName": "key-round",
+    "engineId": "merkle-tree-proof-lab",
+    "relatedIds": [
+      "hash-generator",
+      "hmac-generator",
+      "file-checksum-verifier"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -3809,6 +3878,29 @@
       "random-date-coord",
       "base32-base58-base85",
       "number-base"
+    ]
+  },
+  {
+    "id": "varint-endian-codec",
+    "code": "C-26",
+    "name": "Varint, ZigZag & Endianness Codec",
+    "shortName": "Varint & Endianness",
+    "description": "Encode and decode 64-bit BigInt integers locally across Protobuf Varint (ULEB128), SLEB128, ZigZag, and Little/Big-Endian bytes with bit breakdown and stream decoding.",
+    "category": "encoders",
+    "keywords": [
+      "protobuf varint encoder decoder",
+      "leb128 sleb128 visualizer",
+      "zigzag sint64 converter",
+      "little endian big endian converter",
+      "hex varint stream decoder",
+      "64 bit binary byte order tool"
+    ],
+    "iconName": "binary",
+    "engineId": "varint-endian-codec",
+    "relatedIds": [
+      "protobuf-raw-decoder",
+      "bitwise-calculator",
+      "ieee754-float-visualizer"
     ]
   },
   {
@@ -4433,6 +4525,29 @@
     ]
   },
   {
+    "id": "csv-json-pivot-aggregator",
+    "code": "D-28",
+    "name": "CSV & JSON Pivot Table Aggregator",
+    "shortName": "Pivot Table Lab",
+    "description": "Group and cross-tabulate CSV, TSV, or JSON arrays locally with Sum, Count, Avg, Min, Max, Median, and Distinct aggregations, share bars, and CSV/Markdown export.",
+    "category": "data",
+    "keywords": [
+      "csv pivot table online local",
+      "json array group by aggregator",
+      "browser cross tab calculator",
+      "tsv sum count median pivot",
+      "sql free csv grouping tool",
+      "pivot table to markdown csv"
+    ],
+    "iconName": "file-spreadsheet",
+    "engineId": "csv-json-pivot-aggregator",
+    "relatedIds": [
+      "csv-table-editor",
+      "json-yaml-csv",
+      "statistics-descriptive-calc"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -5047,6 +5162,29 @@
       "http-cache-cors-builder",
       "csp-security-headers",
       "jwt-decoder"
+    ]
+  },
+  {
+    "id": "oauth-pkce-url-lab",
+    "code": "E-28",
+    "name": "OAuth 2.0 & PKCE Auth URL Lab",
+    "shortName": "OAuth & PKCE Lab",
+    "description": "Build OAuth 2.0/OIDC auth URLs locally with CSPRNG PKCE S256 challenges, token-exchange curl/fetch snippets, redirect callback debugger, and PKCE verification.",
+    "category": "web",
+    "keywords": [
+      "oauth 2.0 authorization url builder",
+      "pkce code challenge s256 generator",
+      "oauth callback error debugger",
+      "oidc nonce state generator",
+      "rfc 7636 pkce verifier online",
+      "oauth token exchange curl builder"
+    ],
+    "iconName": "lock",
+    "engineId": "oauth-pkce-url-lab",
+    "relatedIds": [
+      "jwt-decoder",
+      "url-parser",
+      "http-cookie-header-lab"
     ]
   },
   {

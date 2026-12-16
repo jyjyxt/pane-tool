@@ -97,6 +97,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AudioSilenceRemoverTool'),
     'AudioSilenceRemoverTool',
   ),
+  'audio-spectrum-visualizer': lazyEngine(
+    () => import('./impl/AudioSpectrumVisualizerTool'),
+    'AudioSpectrumVisualizerTool',
+  ),
   'audio-speed-pitch-eq': lazyEngine(
     () => import('./impl/AudioSpeedPitchEqTool'),
     'AudioSpeedPitchEqTool',
@@ -168,6 +172,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'business-days-calculator': lazyEngine(
     () => import('./impl/BusinessDaysCalculatorTool'),
     'BusinessDaysCalculatorTool',
+  ),
+  'capsule-gachapon-picker': lazyEngine(
+    () => import('./impl/CapsuleGachaponPickerTool'),
+    'CapsuleGachaponPickerTool',
   ),
   'card-drawer': lazyEngine(() => import('./impl/CardDrawerTool'), 'CardDrawerTool'),
   'case-converter': lazyEngine(() => import('./impl/CaseConverter'), 'CaseConverter'),
@@ -261,6 +269,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'css-units-px-rem': lazyEngine(
     () => import('./impl/CssUnitsPxRemTool'),
     'CssUnitsPxRemTool',
+  ),
+  'csv-json-pivot-aggregator': lazyEngine(
+    () => import('./impl/CsvJsonPivotAggregatorTool'),
+    'CsvJsonPivotAggregatorTool',
   ),
   'csv-table-editor': lazyEngine(() => import('./impl/CsvTableEditorTool'), 'CsvTableEditorTool'),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
@@ -506,6 +518,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/MeetingTimezonePlannerTool'),
     'MeetingTimezonePlannerTool',
   ),
+  'merkle-tree-proof-lab': lazyEngine(
+    () => import('./impl/MerkleTreeProofLabTool'),
+    'MerkleTreeProofLabTool',
+  ),
   'meta-og-tags-generator': lazyEngine(
     () => import('./impl/MetaOgGeneratorTool'),
     'MetaOgGeneratorTool',
@@ -529,6 +545,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'NginxCaddyConfigTool',
   ),
   'number-base': lazyEngine(() => import('./impl/NumberBaseTool'), 'NumberBaseTool'),
+  'oauth-pkce-url-lab': lazyEngine(
+    () => import('./impl/OAuthPkceUrlLabTool'),
+    'OAuthPkceUrlLabTool',
+  ),
   'openapi-spec-inspector': lazyEngine(
     () => import('./impl/OpenApiSpecInspectorTool'),
     'OpenApiSpecInspectorTool',
@@ -801,6 +821,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'utm-link-builder': lazyEngine(() => import('./impl/UtmBuilderTool'), 'UtmBuilderTool'),
   'uuid-generator': lazyEngine(() => import('./impl/UuidGenerator'), 'UuidGenerator'),
+  'varint-endian-codec': lazyEngine(
+    () => import('./impl/VarintEndianCodecTool'),
+    'VarintEndianCodecTool',
+  ),
   'video-compressor': lazyEngine(() => import('./impl/VideoCompressorTool'), 'VideoCompressorTool'),
   'video-converter': lazyEngine(() => import('./impl/VideoConverterTool'), 'VideoConverterTool'),
   'video-inspector': lazyEngine(() => import('./impl/VideoInspectorTool'), 'VideoInspectorTool'),

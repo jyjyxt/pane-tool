@@ -3512,5 +3512,83 @@
       "オフライン顔ぼかし",
       "SNS写真プライバシー保護"
     ]
+  },
+  "audio-spectrum-visualizer": {
+    "name": "オーディオスペクトラム＆波形動画ジェネレーター",
+    "shortName": "音声スペクトラム動画",
+    "description": "ローカル音声から FFT 周波数バー・ミラー波形・円形ラジアルパルス・示波器アニメーション動画や PNG カバーを生成。16:9 / 9:16 / 1:1 / 4:5 と WebM 録画に対応。",
+    "keywords": [
+      "オーディオスペクトラム動画作成",
+      "ポッドキャスト波形動画",
+      "音声ビジュアライザーブラウザ",
+      "円形スペクトラムアニメーション",
+      "WebM音声動画ローカル生成",
+      "音楽ジャケット波形カード"
+    ]
+  },
+  "capsule-gachapon-picker": {
+    "name": "カプセルガチャポン抽選＆確率シミュレーター",
+    "shortName": "ガチャポン抽選機",
+    "description": "CSPRNG 暗号論的乱数によるインタラクティブなカプセルガチャ抽選機。在庫消費・重複なしの有限抽選と SSR/SR/R/N 重み付け無限ガチャ、5連排出、効果音、CSV 履歴に対応。",
+    "keywords": [
+      "ガチャポン抽選オンライン",
+      "カプセルガチャシミュレーター",
+      "重複なしイベント抽選機",
+      "重み付け確率ガチャ検証",
+      "5連ガチャブラウザツール",
+      "ランダム景品カプセル"
+    ]
+  },
+  "merkle-tree-proof-lab": {
+    "name": "マークルツリー構築＆包含証明検証ラボ",
+    "shortName": "マークルツリー検証",
+    "description": "ブラウザ標準 WebCrypto（SHA-256/SHA-512）で二分マークルツリーを可視化構築。リーフ選択による兄弟証明パス強調、RFC 6962 ドメイン分離、改ざんテスト、JSON オフライン検証に対応。",
+    "keywords": [
+      "マークルツリー可視化生成",
+      "Merkle Proof検証ツール",
+      "SHA256マークルルート計算",
+      "RFC6962ドメイン分離",
+      "改ざん検知ハッシュ木",
+      "オフライン包含証明検証"
+    ]
+  },
+  "varint-endian-codec": {
+    "name": "Varint・ZigZag・エンディアン変換ラボ",
+    "shortName": "Varint＆バイト順",
+    "description": "64-bit BigInt 整数を Protobuf Varint (ULEB128)・SLEB128・ZigZag・8/16/32/64-bit リトル／ビッグエンディアンへローカル変換。継続ビット分解表示と Hex ストリーム連続復号に対応。",
+    "keywords": [
+      "Protobuf Varint変換",
+      "LEB128 SLEB128ビット分解",
+      "ZigZagエンコードデコード",
+      "リトルエンディアン ビッグエンディアン",
+      "ネットワークバイトオーダー変換",
+      "HexストリームVarint解析"
+    ]
+  },
+  "csv-json-pivot-aggregator": {
+    "name": "CSV・JSON ローカルピボットテーブル集計ラボ",
+    "shortName": "ピボット集計",
+    "description": "CSV・TSV・JSON 配列をブラウザ内で SQL 不要のグループ集計＆2次元クロス集計。合計・件数・平均・中央値・ユニーク件数、フィルタ、構成比バー表示、CSV/Markdown 出力に対応。",
+    "keywords": [
+      "CSVピボットテーブルローカル",
+      "JSONグループ集計ブラウザ",
+      "クロス集計表オンライン",
+      "Excel不要CSV集計",
+      "中央値ユニーク件数集計",
+      "ピボット表Markdown変換"
+    ]
+  },
+  "oauth-pkce-url-lab": {
+    "name": "OAuth 2.0・PKCE 認可URLビルダー＆コールバック検証",
+    "shortName": "OAuth＆PKCE検証",
+    "description": "GitHub・Google・Microsoft・Discord・Auth0 の OAuth 2.0 認可 URL をローカル構築。CSPRNG PKCE S256 生成、トークン交換 cURL/fetch コード、コールバックエラー診断と PKCE 検証に対応。",
+    "keywords": [
+      "OAuth2認可URLビルダー",
+      "PKCE S256コードチャレンジ生成",
+      "OAuthコールバックエラー解析",
+      "code_verifier検証ローカル",
+      "OIDC state nonce生成",
+      "トークン交換cURL生成"
+    ]
   }
 }

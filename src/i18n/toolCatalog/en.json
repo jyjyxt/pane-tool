@@ -1398,5 +1398,35 @@
     "name": "Auto Blur Faces & Emoji Face Censor",
     "shortName": "Auto Blur Faces",
     "description": "Auto-detect faces in photos locally and censor them with mosaic, Gaussian blur, eye bars, or Emoji stickers — toggle per face and strip EXIF."
+  },
+  "audio-spectrum-visualizer": {
+    "name": "Audio Spectrum & Audiogram Maker",
+    "shortName": "Audio Spectrum Video",
+    "description": "Turn local audio tracks into animated FFT spectrum, mirrored waveform, or radial audiogram videos and PNG covers in 16:9, 9:16, 1:1, or 4:5 with WebM export."
+  },
+  "capsule-gachapon-picker": {
+    "name": "Capsule Gachapon Raffle Machine",
+    "shortName": "Gachapon Machine",
+    "description": "Turn an interactive CSPRNG capsule gachapon crank locally for finite no-repeat raffles or weighted SSR/SR/R/N pulls with 5x drops, sound FX, and CSV logs."
+  },
+  "merkle-tree-proof-lab": {
+    "name": "Merkle Tree & Proof Verifier Lab",
+    "shortName": "Merkle Tree Lab",
+    "description": "Build visual SHA-256/SHA-512 Merkle trees locally, highlight sibling inclusion proof paths, simulate leaf tampering, and verify JSON proofs offline."
+  },
+  "varint-endian-codec": {
+    "name": "Varint, ZigZag & Endianness Codec",
+    "shortName": "Varint & Endianness",
+    "description": "Encode and decode 64-bit BigInt integers locally across Protobuf Varint (ULEB128), SLEB128, ZigZag, and Little/Big-Endian bytes with bit breakdown and stream decoding."
+  },
+  "csv-json-pivot-aggregator": {
+    "name": "CSV & JSON Pivot Table Aggregator",
+    "shortName": "Pivot Table Lab",
+    "description": "Group and cross-tabulate CSV, TSV, or JSON arrays locally with Sum, Count, Avg, Min, Max, Median, and Distinct aggregations, share bars, and CSV/Markdown export."
+  },
+  "oauth-pkce-url-lab": {
+    "name": "OAuth 2.0 & PKCE Auth URL Lab",
+    "shortName": "OAuth & PKCE Lab",
+    "description": "Build OAuth 2.0/OIDC auth URLs locally with CSPRNG PKCE S256 challenges, token-exchange curl/fetch snippets, redirect callback debugger, and PKCE verification."
   }
 }

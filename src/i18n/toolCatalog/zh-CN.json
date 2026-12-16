@@ -3723,5 +3723,83 @@
       "眼部黑条打码",
       "本地人像隐私保护"
     ]
+  },
+  "audio-spectrum-visualizer": {
+    "name": "音频频谱可视化与波形视频生成器",
+    "shortName": "音频频谱视频",
+    "description": "纯浏览器本地将播客或音乐制作成动态 FFT 频谱、镜像波形、圆形脉冲或示波器视频与 PNG 封面，支持 16:9/9:16/1:1/4:5 画幅、自定义封面文字与 WebM 导出。",
+    "keywords": [
+      "音频频谱视频生成",
+      "播客波形动画制作",
+      "音乐频谱可视化本地",
+      "音频转WebM频谱视频",
+      "圆形脉冲音频特效",
+      "在线音频封面卡片"
+    ]
+  },
+  "capsule-gachapon-picker": {
+    "name": "扭蛋机随机抽奖与概率扭蛋模拟器",
+    "shortName": "扭蛋机抽奖",
+    "description": "实体感 CSPRNG 加密随机扭蛋机：支持有限球仓不重复抽奖与 SSR/SR/R/N 权重概率扭蛋，内置单抽/五连拧把手动画、机械音效、多场景预设与 CSV 流水导出。",
+    "keywords": [
+      "在线扭蛋机抽奖",
+      "随机扭蛋模拟器",
+      "年会不重复扭蛋抽奖",
+      "SSR概率扭蛋机",
+      "五连抽扭蛋工具",
+      "课堂趣味抽奖机"
+    ]
+  },
+  "merkle-tree-proof-lab": {
+    "name": "Merkle 树构建器与包含性证明验证实验室",
+    "shortName": "Merkle 树验证",
+    "description": "基于本地 WebCrypto 构建交互式 SHA-256/SHA-512 二叉 Merkle 树，点击叶子高亮 O(log N) 兄弟证明路径，支持 RFC 6962 域分离、篡改扩散模拟与 JSON 离线验签。",
+    "keywords": [
+      "Merkle树在线生成",
+      "默克尔树可视化工具",
+      "Merkle Proof验证器",
+      "SHA256根哈希计算",
+      "RFC6962域分离哈希",
+      "防篡改哈希树实验"
+    ]
+  },
+  "varint-endian-codec": {
+    "name": "Varint、ZigZag 与大小端字节序编解码实验室",
+    "shortName": "Varint 与大小端",
+    "description": "精确支持 64 位 BigInt 的 Protobuf Varint (ULEB128)、SLEB128、ZigZag 编码及 8/16/32/64 位大小端字节序转换，提供逐位续传比特拆解与 Hex 字节流连续解码。",
+    "keywords": [
+      "Protobuf Varint编解码",
+      "LEB128 SLEB128转换",
+      "ZigZag有符号编码",
+      "大小端字节序转换",
+      "网络字节序十六进制",
+      "Hex变长整数解包"
+    ]
+  },
+  "csv-json-pivot-aggregator": {
+    "name": "CSV / JSON 本地数据透视表与分组聚合工坊",
+    "shortName": "数据透视聚合",
+    "description": "免上传、免 SQL 在浏览器本地对 CSV、TSV 与 JSON 数组执行分组汇总与二维交叉透视，支持求和/计数/均值/中位数/去重、快速筛选、占比进度条及 CSV/Markdown 导出。",
+    "keywords": [
+      "在线CSV数据透视表",
+      "JSON分组聚合工具",
+      "本地表格交叉透视",
+      "CSV求和均值中位数",
+      "免Excel数据汇总",
+      "透视表导出Markdown"
+    ]
+  },
+  "oauth-pkce-url-lab": {
+    "name": "OAuth 2.0 与 PKCE 授权链接构造与回调调试器",
+    "shortName": "OAuth 与 PKCE",
+    "description": "纯本地构造 GitHub/Google/Entra/Discord/Auth0 OAuth 2.0 授权链接，生成 CSPRNG PKCE S256 密钥对、换取 Token 的 cURL/fetch 代码、诊断回调错误与离线校验 PKCE。",
+    "keywords": [
+      "OAuth2授权链接构造",
+      "PKCE S256在线生成",
+      "OAuth回调错误排查",
+      "code_verifier校验工具",
+      "OIDC state nonce生成",
+      "Token换取curl生成"
+    ]
   }
 }
