@@ -1383,5 +1383,10 @@
     "name": "Guided Breathing & Box Breath Timer",
     "shortName": "Breathing Pace Timer",
     "description": "Practice 4-4-4-4 box breathing, 4-7-8 calm, and resonant pacing locally with an animated visual guide, soft Web Audio chimes, and custom cycle times."
+  },
+  "color-wheel": {
+    "name": "Interactive Color Wheel & Harmony",
+    "shortName": "Color Wheel",
+    "description": "Pick colors on an interactive RGB or RYB color wheel locally to build complementary, analogous, triadic, and tetradic palettes with CSS and PNG export."
   }
 }

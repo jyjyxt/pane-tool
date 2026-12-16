@@ -2588,6 +2588,29 @@
     ]
   },
   {
+    "id": "color-wheel",
+    "code": "H-31",
+    "name": "Interactive Color Wheel & Harmony",
+    "shortName": "Color Wheel",
+    "description": "Pick colors on an interactive RGB or RYB color wheel locally to build complementary, analogous, triadic, and tetradic palettes with CSS and PNG export.",
+    "category": "generators",
+    "keywords": [
+      "interactive color wheel",
+      "color harmony generator",
+      "complementary analogous triadic",
+      "ryb painter color wheel",
+      "color palette combinations",
+      "hex oklch color wheel tool"
+    ],
+    "iconName": "palette",
+    "engineId": "color-wheel",
+    "relatedIds": [
+      "random-palette",
+      "color-converter",
+      "color-contrast-matrix"
+    ]
+  },
+  {
     "id": "hash-generator",
     "code": "B-01",
     "name": "Hash Generator",

@@ -203,6 +203,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ColorContrastMatrixTool',
   ),
   'color-converter': lazyEngine(() => import('./impl/ColorConverter'), 'ColorConverter'),
+  'color-wheel': lazyEngine(() => import('./impl/ColorWheelTool'), 'ColorWheelTool'),
   'colorblind-safe-palette': lazyEngine(
     () => import('./impl/ColorblindSafePaletteTool'),
     'ColorblindSafePaletteTool',
