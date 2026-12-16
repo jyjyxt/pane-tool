@@ -1505,6 +1505,29 @@
     ]
   },
   {
+    "id": "video-compare-player",
+    "code": "V-25",
+    "name": "Video Side-by-Side Sync Comparator & Frame Diff",
+    "shortName": "Video A/B Compare",
+    "description": "Compare two local videos frame-by-frame with draggable Split Curtain wipe, Side-by-Side sync, amplified Pixel Diff Heatmap, live PSNR readout, and PNG export.",
+    "category": "videos",
+    "keywords": [
+      "video side by side comparison online",
+      "video split screen slider compare",
+      "frame by frame video diff psnr",
+      "local video quality comparator",
+      "before after video wipe player",
+      "video compression diff heatmap"
+    ],
+    "iconName": "columns-2",
+    "engineId": "video-compare-player",
+    "relatedIds": [
+      "video-compressor",
+      "video-inspector",
+      "image-diff"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -2005,6 +2028,29 @@
       "gacha-simulator",
       "mystery-box-grid-picker",
       "slot-machine-picker"
+    ]
+  },
+  {
+    "id": "dartboard-raffle-picker",
+    "code": "R-24",
+    "name": "Dartboard Raffle & Target Throw Picker",
+    "shortName": "Dartboard Raffle",
+    "description": "Throw CSPRNG darts at an interactive SVG target board for weighted custom raffles, no-repeat elimination draws, or classic 1–20 Double/Treble/Bullseye scoring with CSV logs.",
+    "category": "random",
+    "keywords": [
+      "dartboard raffle picker online",
+      "random dart throw generator",
+      "weighted dartboard decision maker",
+      "classic 1 20 dartboard simulator",
+      "bullseye random giveaway wheel",
+      "no repeat target board draw"
+    ],
+    "iconName": "disc-3",
+    "engineId": "dartboard-raffle-picker",
+    "relatedIds": [
+      "spin-wheel",
+      "plinko-drop-picker",
+      "capsule-gachapon-picker"
     ]
   },
   {
@@ -3295,6 +3341,29 @@
     ]
   },
   {
+    "id": "hkdf-key-derivation-lab",
+    "code": "B-27",
+    "name": "HKDF (RFC 5869) Key Derivation & Subkey Lab",
+    "shortName": "HKDF Key Lab",
+    "description": "Derive cryptographic keys locally via RFC 5869 HKDF (SHA-256/384/512) with transparent Extract PRK and Expand T(i) inspection, RFC test vectors, and multi-subkey splitting.",
+    "category": "crypto",
+    "keywords": [
+      "hkdf rfc 5869 calculator online",
+      "hkdf sha256 key derivation tool",
+      "hkdf extract expand prk okm",
+      "web crypto hkdf test vectors",
+      "domain separation subkey derivation",
+      "hmac key derivation function lab"
+    ],
+    "iconName": "key-round",
+    "engineId": "hkdf-key-derivation-lab",
+    "relatedIds": [
+      "hmac-generator",
+      "bcrypt-argon2-hasher",
+      "aes-text-cipher"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -3901,6 +3970,29 @@
       "protobuf-raw-decoder",
       "bitwise-calculator",
       "ieee754-float-visualizer"
+    ]
+  },
+  {
+    "id": "crc-checksum-lab",
+    "code": "C-27",
+    "name": "CRC-8/16/32, Modbus & Custom Polynomial Lab",
+    "shortName": "CRC & Modbus Lab",
+    "description": "Compute 14 CRC and protocol checksums simultaneously (CRC-8, Modbus RTU, CCITT, CRC-32, CRC-32C, Adler-32, RFC 1071) from text, hex, or files with custom 256-entry table export.",
+    "category": "encoders",
+    "keywords": [
+      "crc16 modbus calculator online",
+      "crc32 crc32c hex checksum tool",
+      "custom crc polynomial lookup table",
+      "modbus rtu frame crc builder",
+      "crc8 maxim ccitt xmodem calc",
+      "adler32 fletcher16 rfc1071 checksum"
+    ],
+    "iconName": "binary",
+    "engineId": "crc-checksum-lab",
+    "relatedIds": [
+      "file-checksum-verifier",
+      "bitwise-calculator",
+      "varint-endian-codec"
     ]
   },
   {
@@ -5809,6 +5901,29 @@
     ]
   },
   {
+    "id": "conventional-changelog-builder",
+    "code": "F-28",
+    "name": "Conventional Commits Linter & Changelog Generator",
+    "shortName": "Commits & Changelog",
+    "description": "Parse and lint git log messages against Conventional Commits 1.0.0, suggest next SemVer bumps, generate Keep a Changelog / GitHub Release notes, and compose git commit commands.",
+    "category": "text",
+    "keywords": [
+      "conventional commits linter online",
+      "git log to changelog markdown",
+      "keep a changelog generator browser",
+      "semver bump from git commits",
+      "commit message composer builder",
+      "github release notes generator"
+    ],
+    "iconName": "file-text",
+    "engineId": "conventional-changelog-builder",
+    "relatedIds": [
+      "semver-range-tester",
+      "markdown-live-editor",
+      "text-diff"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -6394,6 +6509,29 @@
       "ambient-noise-mixer",
       "pomodoro-timer",
       "sleep-cycle-calculator"
+    ]
+  },
+  {
+    "id": "speech-cue-timer",
+    "code": "G-28",
+    "name": "Presentation & Speech Stage Cue Timer",
+    "shortName": "Speech Cue Timer",
+    "description": "Stage-ready presentation timer with multi-segment run-of-show cues, automatic green/amber/red/overtime alerts, fullscreen confidence display, cue chimes, and script pace calculator.",
+    "category": "time",
+    "keywords": [
+      "presentation stage timer fullscreen",
+      "speech countdown cue sheet timer",
+      "lightning talk pitch deck timer",
+      "overtime traffic light speaker timer",
+      "speech script duration wpm calculator",
+      "run of show agenda timer offline"
+    ],
+    "iconName": "timer",
+    "engineId": "speech-cue-timer",
+    "relatedIds": [
+      "countdown-timer",
+      "video-teleprompter",
+      "interval-timer"
     ]
   }
 ]

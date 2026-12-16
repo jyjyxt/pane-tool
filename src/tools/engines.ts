@@ -224,7 +224,15 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ColorblindSafePaletteTool'),
     'ColorblindSafePaletteTool',
   ),
+  'conventional-changelog-builder': lazyEngine(
+    () => import('./impl/ConventionalChangelogTool'),
+    'ConventionalChangelogTool',
+  ),
   'countdown-timer': lazyEngine(() => import('./impl/CountdownTimerTool'), 'CountdownTimerTool'),
+  'crc-checksum-lab': lazyEngine(
+    () => import('./impl/CrcChecksumLabTool'),
+    'CrcChecksumLabTool',
+  ),
   'cron-explainer': lazyEngine(() => import('./impl/CronExplainer'), 'CronExplainer'),
   'csp-security-headers': lazyEngine(
     () => import('./impl/CspSecurityHeadersTool'),
@@ -276,6 +284,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'csv-table-editor': lazyEngine(() => import('./impl/CsvTableEditorTool'), 'CsvTableEditorTool'),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
+  'dartboard-raffle-picker': lazyEngine(
+    () => import('./impl/DartboardRafflePickerTool'),
+    'DartboardRafflePickerTool',
+  ),
   'date-calculator': lazyEngine(() => import('./impl/DateCalculatorTool'), 'DateCalculatorTool'),
   'dice-roller': lazyEngine(() => import('./impl/DiceRollerTool'), 'DiceRollerTool'),
   'dns-spf-dmarc-builder': lazyEngine(
@@ -356,6 +368,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'hash-generator': lazyEngine(() => import('./impl/HashGenerator'), 'HashGenerator'),
   'hex-dump-viewer': lazyEngine(() => import('./impl/HexDumpViewerTool'), 'HexDumpViewerTool'),
+  'hkdf-key-derivation-lab': lazyEngine(
+    () => import('./impl/HkdfKeyDerivationLabTool'),
+    'HkdfKeyDerivationLabTool',
+  ),
   'hmac-generator': lazyEngine(() => import('./impl/HmacGenerator'), 'HmacGenerator'),
   'html-entity-codec': lazyEngine(() => import('./impl/HtmlEntityTool'), 'HtmlEntityTool'),
   'html-selector-xpath-tester': lazyEngine(
@@ -699,6 +715,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/SmpteTimecodeCalculatorTool'),
     'SmpteTimecodeCalculatorTool',
   ),
+  'speech-cue-timer': lazyEngine(
+    () => import('./impl/SpeechCueTimerTool'),
+    'SpeechCueTimerTool',
+  ),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
   'sql-ddl-to-erd-types': lazyEngine(
     () => import('./impl/SqlDdlToErdTool'),
@@ -824,6 +844,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'varint-endian-codec': lazyEngine(
     () => import('./impl/VarintEndianCodecTool'),
     'VarintEndianCodecTool',
+  ),
+  'video-compare-player': lazyEngine(
+    () => import('./impl/VideoComparePlayerTool'),
+    'VideoComparePlayerTool',
   ),
   'video-compressor': lazyEngine(() => import('./impl/VideoCompressorTool'), 'VideoCompressorTool'),
   'video-converter': lazyEngine(() => import('./impl/VideoConverterTool'), 'VideoConverterTool'),

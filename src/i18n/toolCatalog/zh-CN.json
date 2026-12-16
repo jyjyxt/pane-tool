@@ -3801,5 +3801,83 @@
       "OIDC state nonce生成",
       "Token换取curl生成"
     ]
+  },
+  "video-compare-player": {
+    "name": "视频分屏同步对比、逐帧步进与画面差异热图",
+    "shortName": "视频分屏对比",
+    "description": "纯本地同步对比两段视频画质与剪辑差异，支持拖拽拉帘分屏、左右并排、放大像素差异热图、逐帧步进、B 轨毫秒偏移、实时 PSNR 读数与 PNG 对比图导出。",
+    "keywords": [
+      "视频分屏对比工具",
+      "两段视频同步播放对比",
+      "视频画质压缩前后PSNR",
+      "视频逐帧对比热力图",
+      "本地视频拉帘对比",
+      "视频AB差异检测"
+    ]
+  },
+  "dartboard-raffle-picker": {
+    "name": "飞镖靶盘抽奖器与经典 1–20 飞镖计分模拟",
+    "shortName": "飞镖靶抽奖",
+    "description": "基于 CSPRNG 加密随机的交互式 SVG 飞镖靶盘，支持自定义权重扇区抽奖、不重复淘汰模式、红心大奖机制以及标准 1–20 双倍/三倍计分靶盘、音效与 CSV 导出。",
+    "keywords": [
+      "飞镖盘在线抽奖",
+      "飞镖靶随机选择器",
+      "自定义权重飞镖转盘",
+      "经典1-20飞镖计分模拟",
+      "不重复淘汰抽签飞镖",
+      "团队活动飞镖抽奖机"
+    ]
+  },
+  "hkdf-key-derivation-lab": {
+    "name": "HKDF (RFC 5869) 密钥派生与多子密钥工坊",
+    "shortName": "HKDF 密钥派生",
+    "description": "基于 Web Crypto 的本地 RFC 5869 HKDF (SHA-256/384/512) 密钥派生实验室，完整展示 Extract PRK 与 Expand T(i) 轮次输出、官方测试向量校验与多子密钥域隔离派生。",
+    "keywords": [
+      "HKDF在线计算工具",
+      "RFC5869密钥派生",
+      "HKDF Extract Expand解析",
+      "WebCrypto HKDF验证",
+      "主密钥派生多子密钥",
+      "HMAC-SHA256密钥扩展"
+    ]
+  },
+  "crc-checksum-lab": {
+    "name": "CRC-8/16/32、Modbus 校验与自定义多项式实验室",
+    "shortName": "CRC 与 Modbus",
+    "description": "纯本地实时计算 14 种工业标准 CRC 与协议校验和（含 CRC-8/MAXIM、CRC-16/MODBUS、CCITT、CRC-32/32C、Adler-32、RFC 1071），内置 Modbus RTU 组帧与 256 项查表代码导出。",
+    "keywords": [
+      "CRC16 Modbus在线校验",
+      "CRC32 CRC32C计算器",
+      "Modbus RTU组帧工具",
+      "自定义CRC多项式查表",
+      "Hex字节流CRC计算",
+      "Adler32 Fletcher16校验和"
+    ]
+  },
+  "conventional-changelog-builder": {
+    "name": "Conventional Commits 检查与 Changelog 生成器",
+    "shortName": "Commit 与日志",
+    "description": "本地解析并校验 git log 提交规范（Conventional Commits 1.0.0），自动推导下一 SemVer 版本、生成 Keep a Changelog / GitHub Release 发布日志，并可视化拼装标准 git commit 命令。",
+    "keywords": [
+      "Conventional Commits检查",
+      "git log生成Changelog",
+      "Keep a Changelog在线生成",
+      "Commit自动推算SemVer",
+      "Git提交规范构造器",
+      "GitHub Release日志生成"
+    ]
+  },
+  "speech-cue-timer": {
+    "name": "演讲提词计时台、分段 Cue 表与超时预警器",
+    "shortName": "演讲提词计时",
+    "description": "面向路演、闪电演讲、站会与辩论的舞台级分段计时器，支持绿/黄/红/超时四态变色、全屏大字舞台模式、Web Audio 提示音、中英讲稿语速用时测算与 Markdown 流程表导出。",
+    "keywords": [
+      "演讲全屏倒计时器",
+      "路演分段Cue计时表",
+      "超时预警红黄绿计时",
+      "演讲稿字数时长估算",
+      "闪电演讲辩论计时台",
+      "离线舞台提词计时器"
+    ]
   }
 }

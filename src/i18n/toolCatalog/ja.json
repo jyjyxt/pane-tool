@@ -3590,5 +3590,83 @@
       "OIDC state nonce生成",
       "トークン交換cURL生成"
     ]
+  },
+  "video-compare-player": {
+    "name": "動画フレーム同期比較・スプリット＆差分ヒートマップ",
+    "shortName": "動画 A/B 比較",
+    "description": "2 本のローカル動画をアップロード不要で同期比較。スプリットカーテン、左右並列、ピクセル差分ヒートマップ、1 フレームコマ送り、B オフセット調整、PSNR 計測と PNG 保存に対応。",
+    "keywords": [
+      "動画比較スプリットローカル",
+      "2動画同期再生フレーム比較",
+      "動画画質PSNR差分ヒートマップ",
+      "エンコード前後動画比較",
+      "動画コマ送り比較ブラウザ",
+      "ローカル動画AB比較プレイヤー"
+    ]
+  },
+  "dartboard-raffle-picker": {
+    "name": "ダーツボード抽選器＆クラシック 1–20 採点シミュレーター",
+    "shortName": "ダーツボード抽選",
+    "description": "CSPRNG 乱数で矢を投げるインタラクティブ SVG ダーツボード。重み付きカスタム抽選・重複除外・ブルズアイ特別枠と本格 1–20 ダブル／トリプル採点、効果音、CSV 履歴出力に対応。",
+    "keywords": [
+      "ダーツボード抽選オンライン",
+      "ダーツ的当てルーレット",
+      "重み付きランダム抽選ボード",
+      "クラシック1-20ダーツシミュレーター",
+      "重複なしターゲット抽選",
+      "イベント余興ダーツ抽選機"
+    ]
+  },
+  "hkdf-key-derivation-lab": {
+    "name": "HKDF (RFC 5869) 鍵導出・Extract/Expand 解析ラボ",
+    "shortName": "HKDF 鍵導出",
+    "description": "Web Crypto API で RFC 5869 HKDF (SHA-256/384/512) をローカル検証。Extract PRK と Expand T(i) ブロック分解、公式テストベクタ照合、用途別サブ鍵スプリッターを搭載。",
+    "keywords": [
+      "HKDF RFC5869鍵導出ツール",
+      "HKDF SHA256 Extract Expand",
+      "Web Crypto HKDF検証",
+      "マスター鍵からサブ鍵導出",
+      "HMAC鍵導出テストベクタ",
+      "暗号鍵ドメイン分離ラボ"
+    ]
+  },
+  "crc-checksum-lab": {
+    "name": "CRC-8/16/32・Modbus ＆カスタム多項式チェックサムラボ",
+    "shortName": "CRC＆Modbus計算",
+    "description": "CRC-8/MAXIM・CRC-16/MODBUS・CCITT・CRC-32/32C・Adler-32・RFC 1071 など 14 種のチェックサムをローカル一括算出。Modbus RTU フレーム生成と任意多項式の 256 要素テーブル出力に対応。",
+    "keywords": [
+      "CRC16 Modbusチェックサム計算",
+      "CRC32 CRC32C Hex算出",
+      "Modbus RTUフレーム生成",
+      "カスタムCRC多項式テーブル",
+      "バイナリチェックサム検証",
+      "Adler32 Fletcher16 RFC1071"
+    ]
+  },
+  "conventional-changelog-builder": {
+    "name": "Conventional Commits 検証＆Changelog 自動生成",
+    "shortName": "Commit＆Changelog",
+    "description": "git log をローカルで Conventional Commits 1.0.0 検証し、推奨 SemVer 判定・Keep a Changelog / GitHub Release ノート生成を実行。対話式の git commit コマンド作成機能も搭載。",
+    "keywords": [
+      "Conventional Commits検証ツール",
+      "git logからChangelog生成",
+      "Keep a Changelog自動作成",
+      "コミット履歴SemVer判定",
+      "git commitメッセージ作成",
+      "GitHubリリースノート生成"
+    ]
+  },
+  "speech-cue-timer": {
+    "name": "プレゼン・スピーチ進行タイマー＆ステージキューシート",
+    "shortName": "登壇キュータイマー",
+    "description": "LT・ピッチ・朝会・講演向けのステージタイマー。複数セクション管理、緑・黄・赤・超過の自動警告、全画面表示、Web Audio 合図音、日英原稿の読み上げ時間試算と進行表コピーに対応。",
+    "keywords": [
+      "プレゼン全画面タイマー",
+      "LTピッチ進行キューシート",
+      "時間超過警告スピーチタイマー",
+      "原稿文字数から発表時間計算",
+      "登壇タイムキーパーローカル",
+      "オフライン進行タイマー"
+    ]
   }
 }

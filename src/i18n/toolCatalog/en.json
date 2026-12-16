@@ -1428,5 +1428,35 @@
     "name": "OAuth 2.0 & PKCE Auth URL Lab",
     "shortName": "OAuth & PKCE Lab",
     "description": "Build OAuth 2.0/OIDC auth URLs locally with CSPRNG PKCE S256 challenges, token-exchange curl/fetch snippets, redirect callback debugger, and PKCE verification."
+  },
+  "video-compare-player": {
+    "name": "Video Side-by-Side Sync Comparator & Frame Diff",
+    "shortName": "Video A/B Compare",
+    "description": "Compare two local videos frame-by-frame with draggable Split Curtain wipe, Side-by-Side sync, amplified Pixel Diff Heatmap, live PSNR readout, and PNG export."
+  },
+  "dartboard-raffle-picker": {
+    "name": "Dartboard Raffle & Target Throw Picker",
+    "shortName": "Dartboard Raffle",
+    "description": "Throw CSPRNG darts at an interactive SVG target board for weighted custom raffles, no-repeat elimination draws, or classic 1–20 Double/Treble/Bullseye scoring with CSV logs."
+  },
+  "hkdf-key-derivation-lab": {
+    "name": "HKDF (RFC 5869) Key Derivation & Subkey Lab",
+    "shortName": "HKDF Key Lab",
+    "description": "Derive cryptographic keys locally via RFC 5869 HKDF (SHA-256/384/512) with transparent Extract PRK and Expand T(i) inspection, RFC test vectors, and multi-subkey splitting."
+  },
+  "crc-checksum-lab": {
+    "name": "CRC-8/16/32, Modbus & Custom Polynomial Lab",
+    "shortName": "CRC & Modbus Lab",
+    "description": "Compute 14 CRC and protocol checksums simultaneously (CRC-8, Modbus RTU, CCITT, CRC-32, CRC-32C, Adler-32, RFC 1071) from text, hex, or files with custom 256-entry table export."
+  },
+  "conventional-changelog-builder": {
+    "name": "Conventional Commits Linter & Changelog Generator",
+    "shortName": "Commits & Changelog",
+    "description": "Parse and lint git log messages against Conventional Commits 1.0.0, suggest next SemVer bumps, generate Keep a Changelog / GitHub Release notes, and compose git commit commands."
+  },
+  "speech-cue-timer": {
+    "name": "Presentation & Speech Stage Cue Timer",
+    "shortName": "Speech Cue Timer",
+    "description": "Stage-ready presentation timer with multi-segment run-of-show cues, automatic green/amber/red/overtime alerts, fullscreen confidence display, cue chimes, and script pace calculator."
   }
 }
