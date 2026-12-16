@@ -1388,5 +1388,15 @@
     "name": "Interactive Color Wheel & Harmony",
     "shortName": "Color Wheel",
     "description": "Pick colors on an interactive RGB or RYB color wheel locally to build complementary, analogous, triadic, and tetradic palettes with CSS and PNG export."
+  },
+  "auto-redact-image": {
+    "name": "Auto Redact Screenshot & Smart Blur",
+    "shortName": "Auto Redact Image",
+    "description": "Auto-detect and redact phones, emails, IDs, cards, IPs, and QR codes in screenshots locally with hide-text erase, mosaic, blur, and EXIF stripping."
+  },
+  "auto-blur-faces": {
+    "name": "Auto Blur Faces & Emoji Face Censor",
+    "shortName": "Auto Blur Faces",
+    "description": "Auto-detect faces in photos locally and censor them with mosaic, Gaussian blur, eye bars, or Emoji stickers — toggle per face and strip EXIF."
   }
 }

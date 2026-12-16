@@ -237,7 +237,12 @@
     ],
     "iconName": "eye-off",
     "featured": true,
-    "engineId": "image-redact"
+    "engineId": "image-redact",
+    "relatedIds": [
+      "auto-redact-image",
+      "auto-blur-faces",
+      "image-metadata"
+    ]
   },
   {
     "id": "image-collage",
@@ -919,6 +924,52 @@
       "pdf-watermark",
       "pdf-page-organizer",
       "pdf-metadata-cleaner"
+    ]
+  },
+  {
+    "id": "auto-redact-image",
+    "code": "A-45",
+    "name": "Auto Redact Screenshot & Smart Blur",
+    "shortName": "Auto Redact Image",
+    "description": "Auto-detect and redact phones, emails, IDs, cards, IPs, and QR codes in screenshots locally with hide-text erase, mosaic, blur, and EXIF stripping.",
+    "category": "images",
+    "keywords": [
+      "auto redact screenshot online",
+      "hide sensitive info in image",
+      "censor phone email screenshot",
+      "auto mosaic text qr code",
+      "dama web alternative local",
+      "redact text in image offline"
+    ],
+    "iconName": "scan-text",
+    "engineId": "auto-redact-image",
+    "relatedIds": [
+      "image-redact",
+      "auto-blur-faces",
+      "pii-text-redactor"
+    ]
+  },
+  {
+    "id": "auto-blur-faces",
+    "code": "A-46",
+    "name": "Auto Blur Faces & Emoji Face Censor",
+    "shortName": "Auto Blur Faces",
+    "description": "Auto-detect faces in photos locally and censor them with mosaic, Gaussian blur, eye bars, or Emoji stickers — toggle per face and strip EXIF.",
+    "category": "images",
+    "keywords": [
+      "auto blur faces online",
+      "blur faces in group photo",
+      "put emoji over face tool",
+      "face mosaic censor local",
+      "eye bar face censor",
+      "hide faces in photo offline"
+    ],
+    "iconName": "smile",
+    "engineId": "auto-blur-faces",
+    "relatedIds": [
+      "auto-redact-image",
+      "image-redact",
+      "image-metadata"
     ]
   },
   {

@@ -109,6 +109,14 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AudioWaveformTrimmerTool'),
     'AudioWaveformTrimmerTool',
   ),
+  'auto-blur-faces': lazyEngine(
+    () => import('./impl/AutoBlurFacesTool'),
+    'AutoBlurFacesTool',
+  ),
+  'auto-redact-image': lazyEngine(
+    () => import('./impl/AutoRedactImageTool'),
+    'AutoRedactImageTool',
+  ),
   'bandwidth-transfer-calc': lazyEngine(
     () => import('./impl/BandwidthTransferCalcTool'),
     'BandwidthTransferCalcTool',
