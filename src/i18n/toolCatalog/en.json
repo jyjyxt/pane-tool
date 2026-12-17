@@ -1458,5 +1458,35 @@
     "name": "Presentation & Speech Stage Cue Timer",
     "shortName": "Speech Cue Timer",
     "description": "Stage-ready presentation timer with multi-segment run-of-show cues, automatic green/amber/red/overtime alerts, fullscreen confidence display, cue chimes, and script pace calculator."
+  },
+  "video-watermark-overlay": {
+    "name": "Video Watermark, Timecode & Lower-Third Burner",
+    "shortName": "Video Watermark",
+    "description": "Burn text watermarks, tiled patterns, PNG/SVG logos, live SMPTE timecodes, broadcast lower-thirds, and safe-area guides onto local videos with PNG snapshot and WebM export."
+  },
+  "fortune-stick-picker": {
+    "name": "Fortune Stick Shaker & Custom Lot Picker",
+    "shortName": "Fortune Stick Picker",
+    "description": "Shake an interactive SVG bamboo lot cylinder powered by CSPRNG for weighted custom raffles, no-repeat elimination draws, multi-stick picks, or classic Omikuji fortunes with CSV export."
+  },
+  "jwe-inspector-lab": {
+    "name": "JWE (RFC 7516) Encryptor, Decryptor & Inspector",
+    "shortName": "JWE Encrypt & Inspect",
+    "description": "Inspect 5-segment RFC 7516 JWE tokens and encrypt or decrypt locally with Web Crypto using dir, A128KW/A256KW, RSA-OAEP-256, and PBES2 with AES-GCM authentication."
+  },
+  "binary-struct-packer": {
+    "name": "Binary Struct Memory Layout, Padding & Pack Lab",
+    "shortName": "Struct Layout & Pack",
+    "description": "Visualize C/Rust struct alignment and padding waste on an 8-byte grid, optimize field order, pack/unpack Little or Big Endian Hex streams, and export C, Rust, Python, and DataView code."
+  },
+  "regression-correlation-lab": {
+    "name": "Regression, Correlation & Scatter Curve Fitter",
+    "shortName": "Regression & Curve Fit",
+    "description": "Fit Linear, Quadratic, Cubic, Exponential, Logarithmic, and Power curves to CSV/TSV datasets locally with Pearson r, Spearman ρ, R², RMSE, interactive SVG scatter plots, and predictions."
+  },
+  "sla-slo-budget-calculator": {
+    "name": "SLA Uptime, SLO Error Budget & Burn-Rate Lab",
+    "shortName": "SLA & SLO Budget",
+    "description": "Convert SLA targets into exact multi-window downtime budgets, model serial and active-active redundant composite SLAs, track SLO error budget burn, and generate Prometheus alert YAML."
   }
 }

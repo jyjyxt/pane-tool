@@ -1,22 +1,22 @@
-# PaneTool — Full Tool Catalog (292)
+# PaneTool — Full Tool Catalog (298)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **292 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **298 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
 | Hall | Category | Count |
 | :--- | :--- | :---: |
 | **A** | [Images & Graphics](#hall-a) | 46 |
-| **V** | [Videos & Motion](#hall-v) | 25 |
-| **R** | [Random & Chance](#hall-r) | 24 |
+| **V** | [Videos & Motion](#hall-v) | 26 |
+| **R** | [Random & Chance](#hall-r) | 25 |
 | **H** | [Design & Generators](#hall-h) | 31 |
 | **G** | [Time & Clocks](#hall-g) | 28 |
-| **B** | [Crypto & Security](#hall-b) | 27 |
-| **C** | [Encoders & Radix](#hall-c) | 27 |
-| **D** | [Data & Diff](#hall-d) | 28 |
-| **E** | [Web & Network](#hall-e) | 28 |
+| **B** | [Crypto & Security](#hall-b) | 28 |
+| **C** | [Encoders & Radix](#hall-c) | 28 |
+| **D** | [Data & Diff](#hall-d) | 29 |
+| **E** | [Web & Network](#hall-e) | 29 |
 | **F** | [Text & Regex](#hall-f) | 28 |
 
 ---
@@ -72,7 +72,7 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `A-46` Auto Blur Faces & Emoji Face Censor
 
 <a id="hall-v"></a>
-## V · Videos & Motion (25)
+## V · Videos & Motion (26)
 
 - `V-01` Video Format Converter
 - `V-02` Video Compressor
@@ -99,9 +99,10 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `V-23` Audio Stereo, Mono & Vocal Isolator
 - `V-24` Audio Spectrum & Audiogram Maker
 - `V-25` Video Side-by-Side Sync Comparator & Frame Diff
+- `V-26` Video Watermark, Timecode & Lower-Third Burner
 
 <a id="hall-r"></a>
-## R · Random & Chance (24)
+## R · Random & Chance (25)
 
 - `R-01` Dice Roller & TRPG Formula
 - `R-02` Coin Flip & Batch Simulator
@@ -127,6 +128,7 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `R-22` Slot Machine Raffle & 3-Reel Picker
 - `R-23` Capsule Gachapon Raffle Machine
 - `R-24` Dartboard Raffle & Target Throw Picker
+- `R-25` Fortune Stick Shaker & Custom Lot Picker
 
 <a id="hall-h"></a>
 ## H · Design & Generators (31)
@@ -196,7 +198,7 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `G-28` Presentation & Speech Stage Cue Timer
 
 <a id="hall-b"></a>
-## B · Crypto & Security (27)
+## B · Crypto & Security (28)
 
 - `B-01` Hash Generator
 - `B-02` UUID & NanoID Generator
@@ -225,9 +227,10 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `B-25` Authenticator Export & OTP QR Lab
 - `B-26` Merkle Tree & Proof Verifier Lab
 - `B-27` HKDF (RFC 5869) Key Derivation & Subkey Lab
+- `B-28` JWE (RFC 7516) Encryptor, Decryptor & Inspector
 
 <a id="hall-c"></a>
-## C · Encoders & Radix (27)
+## C · Encoders & Radix (28)
 
 - `C-01` Base64 Encoder
 - `C-02` Base64 Decoder
@@ -256,9 +259,10 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `C-25` Geohash, Plus Code & WGS84/GCJ02 Lab
 - `C-26` Varint, ZigZag & Endianness Codec
 - `C-27` CRC-8/16/32, Modbus & Custom Polynomial Lab
+- `C-28` Binary Struct Memory Layout, Padding & Pack Lab
 
 <a id="hall-d"></a>
-## D · Data & Diff (28)
+## D · Data & Diff (29)
 
 - `D-01` JSON Formatter & Minifier
 - `D-02` JSON ↔ YAML & CSV
@@ -288,9 +292,10 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `D-26` GraphQL Formatter, Minifier & Query Builder
 - `D-27` Log Parser, Timeline & Field Lab
 - `D-28` CSV & JSON Pivot Table Aggregator
+- `D-29` Regression, Correlation & Scatter Curve Fitter
 
 <a id="hall-e"></a>
-## E · Web & Network (28)
+## E · Web & Network (29)
 
 - `E-01` Cron Expression Explainer
 - `E-02` HTTP Status Reference
@@ -320,6 +325,7 @@ All **292 tools across 10 categories** run 100% locally in your browser with zer
 - `E-26` SemVer Range Tester & Version Comparator
 - `E-27` HTTP Cookie & Set-Cookie Auditor
 - `E-28` OAuth 2.0 & PKCE Auth URL Lab
+- `E-29` SLA Uptime, SLO Error Budget & Burn-Rate Lab
 
 <a id="hall-f"></a>
 ## F · Text & Regex (28)

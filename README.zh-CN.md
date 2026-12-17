@@ -4,7 +4,7 @@
 
 **100% 浏览器本地运行的隐私优先实用工具箱，支持多套视觉风格切换与按需自定义工具显隐。**
 
-在线访问：**[panetool.com](https://panetool.com)** · 内置 **10 大分类、292 款免费工具**，涵盖图像、视频、计时、随机抽签、设计生成与常用开发工具。零文件上传，无需注册登录。
+在线访问：**[panetool.com](https://panetool.com)** · 内置 **10 大分类、298 款免费工具**，涵盖图像、视频、计时、随机抽签、设计生成与常用开发工具。零文件上传，无需注册登录。
 
 ---
 
@@ -51,22 +51,22 @@
 
 ---
 
-## 内置工具清单（292 款）
+## 内置工具清单（298 款）
 
 | 分区 | 分类 | 数量 | 精选代表工具 |
 | :--- | :--- | :---: | :--- |
 | **A** | [**图像工坊**](TOOLS.zh-CN.md#hall-a) | 46 | `A-01` 图片压缩器 · `A-24` 本地 AI 智能抠图 · `A-25` 本地 OCR · `A-39` PDF 合并 |
-| **V** | [**视频工坊**](TOOLS.zh-CN.md#hall-v) | 25 | `V-01` 视频格式转换 · `V-04` 视频转 GIF · `V-13` 浏览器录屏 · `V-25` 视频分屏对比 |
-| **R** | [**随机与抽签**](TOOLS.zh-CN.md#hall-r) | 24 | `R-01` 多面骰子 · `R-03` 幸运大转盘 · `R-11` 淘汰赛对阵树 · `R-24` 飞镖靶抽奖 |
+| **V** | [**视频工坊**](TOOLS.zh-CN.md#hall-v) | 26 | `V-01` 视频格式转换 · `V-04` 视频转 GIF · `V-13` 浏览器录屏 · `V-26` 视频水印烧录 |
+| **R** | [**随机与抽签**](TOOLS.zh-CN.md#hall-r) | 25 | `R-01` 多面骰子 · `R-03` 幸运大转盘 · `R-11` 淘汰赛对阵树 · `R-25` 摇签筒抽签 |
 | **H** | [**设计与生成**](TOOLS.zh-CN.md#hall-h) | 31 | `H-03` 矢量二维码 · `H-12` Tailwind 色阶 · `H-18` 弥散渐变背景 · `H-21` WCAG 对比度矩阵 |
 | **G** | [**时间与计时**](TOOLS.zh-CN.md#hall-g) | 28 | `G-01` Unix 时间戳 · `G-04` 番茄钟 · `G-11` 跨国会议时区规划 · `G-28` 演讲提词计时 |
-| **B** | [**加密与安全**](TOOLS.zh-CN.md#hall-b) | 27 | `B-01` 哈希生成器 · `B-04` JWT 解析器 · `B-06` AES-256-GCM 加解密 · `B-27` HKDF 密钥派生 |
-| **C** | [**编解码与进制**](TOOLS.zh-CN.md#hall-c) | 27 | `C-01` Base64 编码 · `C-03` URL 编解码 · `C-15` Protobuf 无 Schema 解码 · `C-27` CRC 与 Modbus |
-| **D** | [**数据与对比**](TOOLS.zh-CN.md#hall-d) | 28 | `D-01` JSON 格式化 · `D-03` 文本代码 Diff · `D-08` cURL 转代码 · `D-25` OpenAPI 解析与类型生成 |
-| **E** | [**网络与运维**](TOOLS.zh-CN.md#hall-e) | 28 | `E-01` Cron 解析器 · `E-04` IPv4 / CIDR 子网 · `E-08` Docker Run ↔ Compose · `E-28` OAuth 2.0 & PKCE |
+| **B** | [**加密与安全**](TOOLS.zh-CN.md#hall-b) | 28 | `B-01` 哈希生成器 · `B-04` JWT 解析器 · `B-06` AES-256-GCM 加解密 · `B-28` JWE 加密与解析 |
+| **C** | [**编解码与进制**](TOOLS.zh-CN.md#hall-c) | 28 | `C-01` Base64 编码 · `C-03` URL 编解码 · `C-15` Protobuf 无 Schema 解码 · `C-28` 结构体对齐打包 |
+| **D** | [**数据与对比**](TOOLS.zh-CN.md#hall-d) | 29 | `D-01` JSON 格式化 · `D-03` 文本代码 Diff · `D-08` cURL 转代码 · `D-29` 回归与曲线拟合 |
+| **E** | [**网络与运维**](TOOLS.zh-CN.md#hall-e) | 29 | `E-01` Cron 解析器 · `E-04` IPv4 / CIDR 子网 · `E-08` Docker Run ↔ Compose · `E-29` SLA 与 SLO 预算 |
 | **F** | [**文本与正则**](TOOLS.zh-CN.md#hall-f) | 28 | `F-01` 正则测试替换 · `F-04` Markdown 编辑器 · `F-14` 大模型 Token 估算 · `F-28` Commit 与日志 |
 
-> **[查看全部 292 款工具完整清单 →](TOOLS.zh-CN.md)** · 或直接前往 **[panetool.com](https://panetool.com)** 按 `⌘K` / `Ctrl + K` 实时检索。
+> **[查看全部 298 款工具完整清单 →](TOOLS.zh-CN.md)** · 或直接前往 **[panetool.com](https://panetool.com)** 按 `⌘K` / `Ctrl + K` 实时检索。
 
 ---
 

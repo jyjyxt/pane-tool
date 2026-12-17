@@ -1528,6 +1528,29 @@
     ]
   },
   {
+    "id": "video-watermark-overlay",
+    "code": "V-26",
+    "name": "Video Watermark, Timecode & Lower-Third Burner",
+    "shortName": "Video Watermark",
+    "description": "Burn text watermarks, tiled patterns, PNG/SVG logos, live SMPTE timecodes, broadcast lower-thirds, and safe-area guides onto local videos with PNG snapshot and WebM export.",
+    "category": "videos",
+    "keywords": [
+      "add watermark to video online local",
+      "video timecode burn in browser",
+      "video lower third overlay generator",
+      "tiled diagonal video watermark tool",
+      "video safe area guide overlay",
+      "client review video watermark offline"
+    ],
+    "iconName": "stamp",
+    "engineId": "video-watermark-overlay",
+    "relatedIds": [
+      "video-compare-player",
+      "video-inspector",
+      "image-watermark"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -2051,6 +2074,29 @@
       "spin-wheel",
       "plinko-drop-picker",
       "capsule-gachapon-picker"
+    ]
+  },
+  {
+    "id": "fortune-stick-picker",
+    "code": "R-25",
+    "name": "Fortune Stick Shaker & Custom Lot Picker",
+    "shortName": "Fortune Stick Picker",
+    "description": "Shake an interactive SVG bamboo lot cylinder powered by CSPRNG for weighted custom raffles, no-repeat elimination draws, multi-stick picks, or classic Omikuji fortunes with CSV export.",
+    "category": "random",
+    "keywords": [
+      "fortune stick shaker online",
+      "omikuji bamboo lot picker",
+      "weighted custom raffle stick cylinder",
+      "no repeat elimination lot draw",
+      "kau chim fortune sticks simulator",
+      "csprng random lot picker browser"
+    ],
+    "iconName": "sparkles",
+    "engineId": "fortune-stick-picker",
+    "relatedIds": [
+      "dartboard-raffle-picker",
+      "capsule-gachapon-picker",
+      "spin-wheel"
     ]
   },
   {
@@ -3364,6 +3410,29 @@
     ]
   },
   {
+    "id": "jwe-inspector-lab",
+    "code": "B-28",
+    "name": "JWE (RFC 7516) Encryptor, Decryptor & Inspector",
+    "shortName": "JWE Encrypt & Inspect",
+    "description": "Inspect 5-segment RFC 7516 JWE tokens and encrypt or decrypt locally with Web Crypto using dir, A128KW/A256KW, RSA-OAEP-256, and PBES2 with AES-GCM authentication.",
+    "category": "crypto",
+    "keywords": [
+      "jwe decryptor online local",
+      "rfc 7516 json web encryption tool",
+      "5 part encrypted jwt inspector",
+      "jwe rsa-oaep-256 a256gcm encrypt",
+      "jwe pbes2 a256kw web crypto",
+      "jwe compact serialization debugger"
+    ],
+    "iconName": "lock",
+    "engineId": "jwe-inspector-lab",
+    "relatedIds": [
+      "jwt-decoder",
+      "jwt-signer-builder",
+      "jwk-pem-key-converter"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -3993,6 +4062,29 @@
       "file-checksum-verifier",
       "bitwise-calculator",
       "varint-endian-codec"
+    ]
+  },
+  {
+    "id": "binary-struct-packer",
+    "code": "C-28",
+    "name": "Binary Struct Memory Layout, Padding & Pack Lab",
+    "shortName": "Struct Layout & Pack",
+    "description": "Visualize C/Rust struct alignment and padding waste on an 8-byte grid, optimize field order, pack/unpack Little or Big Endian Hex streams, and export C, Rust, Python, and DataView code.",
+    "category": "encoders",
+    "keywords": [
+      "c struct memory alignment padding visualizer",
+      "rust repr c struct layout calculator",
+      "python struct pack unpack online",
+      "binary packet hex packer little big endian",
+      "pragma pack struct sizeof calculator",
+      "javascript dataview struct generator"
+    ],
+    "iconName": "binary",
+    "engineId": "binary-struct-packer",
+    "relatedIds": [
+      "varint-endian-codec",
+      "hex-dump-viewer",
+      "crc-checksum-lab"
     ]
   },
   {
@@ -4640,6 +4732,29 @@
     ]
   },
   {
+    "id": "regression-correlation-lab",
+    "code": "D-29",
+    "name": "Regression, Correlation & Scatter Curve Fitter",
+    "shortName": "Regression & Curve Fit",
+    "description": "Fit Linear, Quadratic, Cubic, Exponential, Logarithmic, and Power curves to CSV/TSV datasets locally with Pearson r, Spearman ρ, R², RMSE, interactive SVG scatter plots, and predictions.",
+    "category": "data",
+    "keywords": [
+      "linear polynomial regression calculator online",
+      "scatter plot curve fitting svg png",
+      "pearson spearman correlation p value tool",
+      "exponential logarithmic power regression browser",
+      "csv xy residual outlier analyzer",
+      "r squared rmse curve fitter offline"
+    ],
+    "iconName": "activity",
+    "engineId": "regression-correlation-lab",
+    "relatedIds": [
+      "statistics-descriptive-calc",
+      "ab-test-significance-calc",
+      "csv-json-pivot-aggregator"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -5277,6 +5392,29 @@
       "jwt-decoder",
       "url-parser",
       "http-cookie-header-lab"
+    ]
+  },
+  {
+    "id": "sla-slo-budget-calculator",
+    "code": "E-29",
+    "name": "SLA Uptime, SLO Error Budget & Burn-Rate Lab",
+    "shortName": "SLA & SLO Budget",
+    "description": "Convert SLA targets into exact multi-window downtime budgets, model serial and active-active redundant composite SLAs, track SLO error budget burn, and generate Prometheus alert YAML.",
+    "category": "web",
+    "keywords": [
+      "sla uptime downtime calculator 99.95",
+      "composite serial parallel sla calculator",
+      "slo error budget burn rate tracker",
+      "google sre multi window burn rate prometheus",
+      "availability nines downtime chart",
+      "sre error budget calculator offline"
+    ],
+    "iconName": "gauge",
+    "engineId": "sla-slo-budget-calculator",
+    "relatedIds": [
+      "bandwidth-transfer-calc",
+      "cron-explainer",
+      "http-status"
     ]
   },
   {

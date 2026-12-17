@@ -4,7 +4,7 @@
 
 **A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles and customizable tool visibility.**
 
-Live at **[panetool.com](https://panetool.com)** · **292 free tools across 10 categories** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
+Live at **[panetool.com](https://panetool.com)** · **298 free tools across 10 categories** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
 
 ---
 
@@ -51,22 +51,22 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 ---
 
-## Included Tools (292)
+## Included Tools (298)
 
 | Hall | Category | Count | Featured Tools |
 | :--- | :--- | :---: | :--- |
 | **A** | [**Images & Graphics**](TOOLS.md#hall-a) | 46 | `A-01` Image Compressor · `A-24` Local AI Background Remover · `A-25` Image OCR · `A-39` PDF Merger |
-| **V** | [**Videos & Motion**](TOOLS.md#hall-v) | 25 | `V-01` Video Format Converter · `V-04` Video to GIF · `V-13` Screen Recorder · `V-25` Video A/B Compare |
-| **R** | [**Random & Chance**](TOOLS.md#hall-r) | 24 | `R-01` Dice Roller · `R-03` Spin the Wheel · `R-11` Tournament Bracket · `R-24` Dartboard Raffle |
+| **V** | [**Videos & Motion**](TOOLS.md#hall-v) | 26 | `V-01` Video Format Converter · `V-04` Video to GIF · `V-13` Screen Recorder · `V-26` Video Watermark |
+| **R** | [**Random & Chance**](TOOLS.md#hall-r) | 25 | `R-01` Dice Roller · `R-03` Spin the Wheel · `R-11` Tournament Bracket · `R-25` Fortune Stick Picker |
 | **H** | [**Design & Generators**](TOOLS.md#hall-h) | 31 | `H-03` Vector QR Code · `H-12` Tailwind Color Scale · `H-18` Mesh Gradient · `H-21` Contrast Matrix |
 | **G** | [**Time & Clocks**](TOOLS.md#hall-g) | 28 | `G-01` Unix Timestamp · `G-04` Pomodoro Timer · `G-11` Meeting Timezone Planner · `G-28` Speech Cue Timer |
-| **B** | [**Crypto & Security**](TOOLS.md#hall-b) | 27 | `B-01` Hash Generator · `B-04` JWT Decoder · `B-06` AES-256-GCM Encryptor · `B-27` HKDF Key Lab |
-| **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 27 | `C-01` Base64 Encoder · `C-03` URL Parser · `C-15` Protobuf Raw Decoder · `C-27` CRC & Modbus Lab |
-| **D** | [**Data & Diff**](TOOLS.md#hall-d) | 28 | `D-01` JSON Formatter · `D-03` Text & Code Diff · `D-08` cURL to Code · `D-25` OpenAPI Inspector |
-| **E** | [**Web & Network**](TOOLS.md#hall-e) | 28 | `E-01` Cron Explainer · `E-04` IPv4 / CIDR Subnet · `E-08` Docker Run ↔ Compose · `E-28` OAuth 2.0 & PKCE Lab |
+| **B** | [**Crypto & Security**](TOOLS.md#hall-b) | 28 | `B-01` Hash Generator · `B-04` JWT Decoder · `B-06` AES-256-GCM Encryptor · `B-28` JWE Encrypt & Inspect |
+| **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 28 | `C-01` Base64 Encoder · `C-03` URL Parser · `C-15` Protobuf Raw Decoder · `C-28` Struct Layout & Pack |
+| **D** | [**Data & Diff**](TOOLS.md#hall-d) | 29 | `D-01` JSON Formatter · `D-03` Text & Code Diff · `D-08` cURL to Code · `D-29` Regression & Curve Fit |
+| **E** | [**Web & Network**](TOOLS.md#hall-e) | 29 | `E-01` Cron Explainer · `E-04` IPv4 / CIDR Subnet · `E-08` Docker Run ↔ Compose · `E-29` SLA & SLO Budget |
 | **F** | [**Text & Regex**](TOOLS.md#hall-f) | 28 | `F-01` Regex Tester · `F-04` Markdown Live Editor · `F-14` LLM Token Counter · `F-28` Commits & Changelog |
 
-> **[Browse all 292 tools →](TOOLS.md)** · Or search interactively at **[panetool.com](https://panetool.com)** with `⌘K` / `Ctrl + K`.
+> **[Browse all 298 tools →](TOOLS.md)** · Or search interactively at **[panetool.com](https://panetool.com)** with `⌘K` / `Ctrl + K`.
 
 ---
 

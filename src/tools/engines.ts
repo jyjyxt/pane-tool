@@ -157,6 +157,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BencodeTorrentInspectorTool'),
     'BencodeTorrentInspectorTool',
   ),
+  'binary-struct-packer': lazyEngine(
+    () => import('./impl/BinaryStructPackerTool'),
+    'BinaryStructPackerTool',
+  ),
   'bingo-card-generator': lazyEngine(
     () => import('./impl/BingoCardGeneratorTool'),
     'BingoCardGeneratorTool',
@@ -332,6 +336,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/FormulaCalculatorTool'),
     'FormulaCalculatorTool',
   ),
+  'fortune-stick-picker': lazyEngine(
+    () => import('./impl/FortuneStickPickerTool'),
+    'FortuneStickPickerTool',
+  ),
   'fullscreen-clock': lazyEngine(() => import('./impl/FullscreenClockTool'), 'FullscreenClockTool'),
   'fullwidth-halfwidth': lazyEngine(
     () => import('./impl/FullwidthHalfwidthTool'),
@@ -486,6 +494,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'jsonld-schema-generator': lazyEngine(
     () => import('./impl/JsonLdSchemaTool'),
     'JsonLdSchemaTool',
+  ),
+  'jwe-inspector-lab': lazyEngine(
+    () => import('./impl/JweInspectorLabTool'),
+    'JweInspectorLabTool',
   ),
   'jwk-pem-key-converter': lazyEngine(
     () => import('./impl/JwkPemKeyConverterTool'),
@@ -649,6 +661,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'RedirectRulesGeneratorTool',
   ),
   'regex-tester': lazyEngine(() => import('./impl/RegexTester'), 'RegexTester'),
+  'regression-correlation-lab': lazyEngine(
+    () => import('./impl/RegressionCorrelationLabTool'),
+    'RegressionCorrelationLabTool',
+  ),
   'robots-sitemap-generator': lazyEngine(
     () => import('./impl/RobotsSitemapTool'),
     'RobotsSitemapTool',
@@ -698,6 +714,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ShiftRosterCalendarTool',
   ),
   'signature-pad': lazyEngine(() => import('./impl/SignaturePadTool'), 'SignaturePadTool'),
+  'sla-slo-budget-calculator': lazyEngine(
+    () => import('./impl/SlaSloBudgetCalculatorTool'),
+    'SlaSloBudgetCalculatorTool',
+  ),
   'sleep-cycle-calculator': lazyEngine(
     () => import('./impl/SleepCycleCalculatorTool'),
     'SleepCycleCalculatorTool',
@@ -863,6 +883,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'video-to-gif': lazyEngine(() => import('./impl/VideoToGifTool'), 'VideoToGifTool'),
   'video-transform': lazyEngine(() => import('./impl/VideoTransformTool'), 'VideoTransformTool'),
   'video-trimmer': lazyEngine(() => import('./impl/VideoTrimmerTool'), 'VideoTrimmerTool'),
+  'video-watermark-overlay': lazyEngine(
+    () => import('./impl/VideoWatermarkOverlayTool'),
+    'VideoWatermarkOverlayTool',
+  ),
   'voice-recorder-studio': lazyEngine(
     () => import('./impl/VoiceRecorderStudioTool'),
     'VoiceRecorderStudioTool',

@@ -3668,5 +3668,83 @@
       "登壇タイムキーパーローカル",
       "オフライン進行タイマー"
     ]
+  },
+  "video-watermark-overlay": {
+    "name": "動画透かし・タイムコード＆ローワーサード焼き込み工房",
+    "shortName": "動画透かし焼き込み",
+    "description": "ローカル動画にテキスト透かし・斜めタイル配置・PNG/SVG ロゴ・SMPTE タイムコード・放送風テロップ・セーフ枠をブラウザ内で合成。PNG 截図と元音声付き WebM 書き出しに対応。",
+    "keywords": [
+      "動画透かし追加ローカルブラウザ",
+      "動画SMPTEタイムコード焼き込み",
+      "動画ローワーサードテロップ作成",
+      "斜めタイル流出防止透かし動画",
+      "9対16縦動画セーフエリアガイド",
+      "動画ロゴ合成WebM出力"
+    ]
+  },
+  "fortune-stick-picker": {
+    "name": "おみくじ筒＆カスタム竹くじ抽選シミュレーター",
+    "shortName": "おみくじ竹くじ抽選",
+    "description": "CSPRNG 乱数で竹くじを振るインタラクティブ SVG おみくじ筒。重み付きカスタム抽選・重複除外・複数本引き・定番 5 段階おみくじ、Web Audio 効果音、CSV / Markdown 出力に対応。",
+    "keywords": [
+      "おみくじ筒抽選オンライン",
+      "竹くじカスタムランダム抽選",
+      "重み付き重複なしくじ引き",
+      "イベント朝会ランチ決めくじ",
+      "CSPRNG公平おみくじシミュレーター",
+      "抽選履歴CSV出力ツール"
+    ]
+  },
+  "jwe-inspector-lab": {
+    "name": "JWE (RFC 7516) 暗号化・復号＆5セグメント解析ラボ",
+    "shortName": "JWE 暗号化・解析",
+    "description": "ネイティブ Web Crypto API で RFC 7516 の 5 部構成 JWE をローカル解析・監査・暗号化・復号。dir・A128KW/A256KW・RSA-OAEP-256・PBES2 と AES-GCM 認証に対応。",
+    "keywords": [
+      "JWE復号解析オンラインローカル",
+      "RFC7516暗号化JWTデバッガ",
+      "JWE RSA-OAEP-256 A256GCM検証",
+      "WebCrypto JWE生成ツール",
+      "JWE PBES2 A256KWテスト",
+      "5セグメントJWE構造チェック"
+    ]
+  },
+  "binary-struct-packer": {
+    "name": "構造体メモリアライメント・パディング＆バイナリPackラボ",
+    "shortName": "構造体配置＆Pack",
+    "description": "C / Rust 構造体のアライメントとパディング損失を 8 バイトグリッドで可視化。最適並替、大小エンディアン Hex 変換／逆解析、C・Rust・Python struct・JS DataView コード生成に対応。",
+    "keywords": [
+      "C構造体アライメントパディング可視化",
+      "Rust repr Cメモリ配置計算",
+      "pragma pack構造体サイズ確認",
+      "バイナリ電文Hexパックアンパック",
+      "Python struct書式自動生成",
+      "JS DataViewバイナリパーサ生成"
+    ]
+  },
+  "regression-correlation-lab": {
+    "name": "回帰分析・相関係数＆散布図カーブフィッティングラボ",
+    "shortName": "回帰分析＆曲線近似",
+    "description": "CSV / TSV の XY データに線形・2次/3次多項式・指数・対数・累乗モデルを一括フィット。ピアソン r・スピアマン ρ・R²・RMSE・外れ値残差表・SVG/PNG 散布図出力と予測計算に対応。",
+    "keywords": [
+      "線形多項式回帰分析オンライン",
+      "散布図近似曲線SVG PNG保存",
+      "ピアソン相関係数スピアマンp値",
+      "指数対数累乗カーブフィッティング",
+      "決定係数R2 RMSE残差外れ値検出",
+      "ローカルデータ回帰予測計算"
+    ]
+  },
+  "sla-slo-budget-calculator": {
+    "name": "SLA 稼働率・複合構成＆SLO エラーバジェット計算ラボ",
+    "shortName": "SLA・SLO バジェット",
+    "description": "SLA 稼働率と日/週/月/季/年の許容停止時間を双方向換算。直列・並列冗長の複合 SLA 試算、SLO エラーバジェット消費管理、Google SRE 準拠 Prometheus バーンレート警告 YAML を生成。",
+    "keywords": [
+      "SLA稼働率ダウンタイム換算99.95",
+      "直列並列冗長システム複合SLA",
+      "SLOエラーバジェット残量計算",
+      "Google SREバーンレートPrometheus",
+      "ナイン稼働率許容停止時間表",
+      "SRE可用性ボトルネック分析"
+    ]
   }
 }

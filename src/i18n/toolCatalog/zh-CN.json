@@ -3879,5 +3879,83 @@
       "闪电演讲辩论计时台",
       "离线舞台提词计时器"
     ]
+  },
+  "video-watermark-overlay": {
+    "name": "视频水印、时间码与底部人名字幕条烧录工坊",
+    "shortName": "视频水印烧录",
+    "description": "纯本地给视频叠加单点/满屏斜向防盗文字水印、透明 Logo、SMPTE 时间码、广电 Lower-Third 人名条与 16:9/9:16 安全框，支持逐帧预览、PNG 截帧与带原音轨 WebM 烧录导出。",
+    "keywords": [
+      "视频加水印在线本地",
+      "视频烧录SMPTE时间码",
+      "视频平铺防盗文字水印",
+      "视频底部人名字幕条LowerThird",
+      "视频安全框9比16参考线",
+      "本地视频叠加Logo导出"
+    ]
+  },
+  "fortune-stick-picker": {
+    "name": "交互式摇签筒抽奖器与经典灵签模拟器",
+    "shortName": "摇签筒抽签",
+    "description": "基于 CSPRNG 加密真随机的 SVG 竹筒摇签器，支持自定义加权名单抽签、不重复淘汰、多签连抽与 01–100 传统吉凶灵签模式，内置摇晃动画、竹签音效与 CSV / Markdown 历史导出。",
+    "keywords": [
+      "在线摇签筒抽签工具",
+      "自定义名单权重抽签筒",
+      "不重复淘汰竹签抽奖",
+      "传统灵签运势模拟器",
+      "站会午饭随机摇签决策",
+      "CSPRNG公平抽签历史导出"
+    ]
+  },
+  "jwe-inspector-lab": {
+    "name": "JWE (RFC 7516) 加密令牌解析、构建与解密实验室",
+    "shortName": "JWE 加密与解析",
+    "description": "基于原生 Web Crypto 的本地 RFC 7516 JWE 五段式加密令牌调试器，支持结构安全审计，以及 dir、A128KW/A256KW、RSA-OAEP-256 与 PBES2 口令的 AES-GCM 加解密验证。",
+    "keywords": [
+      "JWE在线解密解析工具",
+      "RFC7516加密JWT五段解析",
+      "JWE RSA-OAEP-256加解密",
+      "WebCrypto JWE本地生成",
+      "JWE PBES2 A256KW验证",
+      "JWE Compact序列化调试"
+    ]
+  },
+  "binary-struct-packer": {
+    "name": "结构体内存对齐、Padding 优化与二进制打包实验室",
+    "shortName": "结构体对齐打包",
+    "description": "以 8 字节内存网格可视化 C/Rust 结构体字段偏移与对齐填充浪费，一键重排省字节，支持大小端实时 Hex 打包/反解包，并导出 C、Rust #[repr(C)]、Python struct 与 JS DataView 代码。",
+    "keywords": [
+      "C结构体内存对齐可视化",
+      "Rust repr C布局Padding计算",
+      "pragma pack结构体大小估算",
+      "二进制协议大小端Hex打包解包",
+      "Python struct pack格式生成",
+      "JS DataView二进制结构体代码"
+    ]
+  },
+  "regression-correlation-lab": {
+    "name": "回归分析、相关系数与散点曲线拟合实验室",
+    "shortName": "回归与曲线拟合",
+    "description": "纯本地对 CSV/TSV 二维数据同时拟合线性、二次/三次多项式、指数、对数与幂函数曲线，自动输出皮尔逊 r、斯皮尔曼 ρ、R²、RMSE、离群残差表、可导出 SVG/PNG 散点图与实时预测。",
+    "keywords": [
+      "在线线性多项式回归拟合",
+      "CSV散点图回归曲线导出SVG",
+      "皮尔逊斯皮尔曼相关系数p值",
+      "指数对数幂函数曲线拟合工具",
+      "R平方RMSE残差离群点分析",
+      "本地数据分析回归预测器"
+    ]
+  },
+  "sla-slo-budget-calculator": {
+    "name": "SLA 可用性、复合架构与 SLO 错误预算实验室",
+    "shortName": "SLA 与 SLO 预算",
+    "description": "精确换算 SLA 可用性与日/周/月/季/年允许停机时长，支持串联依赖与多活并联复合 SLA 建模、错误预算消耗追踪以及 Google SRE 多窗口燃烧率 Prometheus 告警 YAML 生成。",
+    "keywords": [
+      "SLA可用性停机时间换算",
+      "几个9高可用停机时长表",
+      "串联并联复合系统SLA计算",
+      "SLO错误预算消耗追踪器",
+      "Google SRE燃烧率Prometheus告警",
+      "SRE可用性架构瓶颈分析"
+    ]
   }
 }
