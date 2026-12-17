@@ -4,7 +4,7 @@
 
 **ビジュアルスタイルの瞬時切替と、対応ツールの自由な表示カスタマイズを備えた 100% ブラウザ完結のローカル優先ツール箱。**
 
-公開サイト：**[panetool.com](https://panetool.com)** · 画像・動画・タイマー・抽選・デザイン生成・開発作業まで **10 カテゴリ・298 種の無料ツール** をすべてブラウザ内で実行。ファイル送信ゼロ、登録不要。
+公開サイト：**[panetool.com](https://panetool.com)** · 画像・動画・タイマー・抽選・デザイン生成・開発作業まで **[10 カテゴリ・298 種の無料ツール](TOOLS.ja.md)** をすべてブラウザ内で実行。ファイル送信ゼロ、登録不要。
 
 ---
 
@@ -55,16 +55,16 @@
 
 | 区画 | カテゴリ | 数 | 主な収録ツール |
 | :--- | :--- | :---: | :--- |
-| **A** | [**画像・グラフィック**](TOOLS.ja.md#hall-a) | 46 | `A-01` 画像圧縮 · `A-24` ローカル AI 背景透過 · `A-25` ローカル OCR · `A-39` PDF 結合 |
-| **V** | [**動画・モーション**](TOOLS.ja.md#hall-v) | 26 | `V-01` 動画形式変換 · `V-04` 動画から GIF · `V-13` ブラウザ画面録画 · `V-26` 動画透かし焼き込み |
-| **R** | [**ランダム・抽選**](TOOLS.ja.md#hall-r) | 25 | `R-01` ダイスローラー · `R-03` 抽選ルーレット · `R-11` トーナメント表 · `R-25` おみくじ竹くじ抽選 |
-| **H** | [**デザイン・生成**](TOOLS.ja.md#hall-h) | 31 | `H-03` ベクター QR 生成 · `H-12` Tailwind カラースケール · `H-18` メッシュグラデーション · `H-21` コントラスト表 |
-| **G** | [**時刻・タイマー**](TOOLS.ja.md#hall-g) | 28 | `G-01` Unix タイムスタンプ · `G-04` ポモドーロ · `G-11` 会議タイムゾーン調整 · `G-28` 登壇キュータイマー |
-| **B** | [**暗号・セキュリティ**](TOOLS.ja.md#hall-b) | 28 | `B-01` ハッシュ生成 · `B-04` JWT デコーダー · `B-06` AES-256-GCM 暗号化 · `B-28` JWE 暗号化・解析 |
-| **C** | [**エンコード・進数**](TOOLS.ja.md#hall-c) | 28 | `C-01` Base64 エンコード · `C-03` URL パーサー · `C-15` Protobuf 生解析 · `C-28` 構造体配置＆Pack |
-| **D** | [**データ・差分比較**](TOOLS.ja.md#hall-d) | 29 | `D-01` JSON 整形 · `D-03` テキスト差分比較 · `D-08` cURL コード変換 · `D-29` 回帰分析＆曲線近似 |
-| **E** | [**Web・ネットワーク**](TOOLS.ja.md#hall-e) | 29 | `E-01` Cron 式解説 · `E-04` IPv4 / CIDR 計算 · `E-08` Docker Run ↔ Compose · `E-29` SLA・SLO バジェット |
-| **F** | [**テキスト・正規表現**](TOOLS.ja.md#hall-f) | 28 | `F-01` 正規表現テスター · `F-04` Markdown エディタ · `F-14` LLM トークン試算 · `F-28` Commit＆Changelog |
+| **A** | [**画像・グラフィック**](TOOLS.ja.md#hall-a) | 46 | `A-01` [画像圧縮](https://panetool.com/tools/image-compressor) · `A-24` [ローカル AI 背景透過](https://panetool.com/tools/image-bg-remover) · `A-25` [ローカル OCR](https://panetool.com/tools/image-ocr) · `A-39` [PDF 結合](https://panetool.com/tools/pdf-merger) |
+| **V** | [**動画・モーション**](TOOLS.ja.md#hall-v) | 26 | `V-01` [動画形式変換](https://panetool.com/tools/video-converter) · `V-04` [動画から GIF](https://panetool.com/tools/video-to-gif) · `V-13` [ブラウザ画面録画](https://panetool.com/tools/screen-recorder) · `V-26` [動画透かし焼き込み](https://panetool.com/tools/video-watermark-overlay) |
+| **R** | [**ランダム・抽選**](TOOLS.ja.md#hall-r) | 25 | `R-01` [ダイスローラー](https://panetool.com/tools/dice-roller) · `R-03` [抽選ルーレット](https://panetool.com/tools/spin-wheel) · `R-11` [トーナメント表](https://panetool.com/tools/tournament-bracket-gen) · `R-25` [おみくじ竹くじ抽選](https://panetool.com/tools/fortune-stick-picker) |
+| **H** | [**デザイン・生成**](TOOLS.ja.md#hall-h) | 31 | `H-03` [ベクター QR 生成](https://panetool.com/tools/qr-code) · `H-12` [Tailwind カラースケール](https://panetool.com/tools/tailwind-color-shades) · `H-18` [メッシュグラデーション](https://panetool.com/tools/css-mesh-gradient) · `H-21` [コントラスト表](https://panetool.com/tools/color-contrast-matrix) |
+| **G** | [**時刻・タイマー**](TOOLS.ja.md#hall-g) | 28 | `G-01` [Unix タイムスタンプ](https://panetool.com/tools/timestamp) · `G-04` [ポモドーロ](https://panetool.com/tools/pomodoro-timer) · `G-11` [会議タイムゾーン調整](https://panetool.com/tools/meeting-timezone-planner) · `G-28` [登壇キュータイマー](https://panetool.com/tools/speech-cue-timer) |
+| **B** | [**暗号・セキュリティ**](TOOLS.ja.md#hall-b) | 28 | `B-01` [ハッシュ生成](https://panetool.com/tools/hash-generator) · `B-04` [JWT デコーダー](https://panetool.com/tools/jwt-decoder) · `B-06` [AES-256-GCM 暗号化](https://panetool.com/tools/aes-text-cipher) · `B-28` [JWE 暗号化・解析](https://panetool.com/tools/jwe-inspector-lab) |
+| **C** | [**エンコード・進数**](TOOLS.ja.md#hall-c) | 28 | `C-01` [Base64 エンコード](https://panetool.com/tools/base64-encoder) · `C-03` [URL パーサー](https://panetool.com/tools/url-parser) · `C-15` [Protobuf 生解析](https://panetool.com/tools/protobuf-raw-decoder) · `C-28` [構造体配置＆Pack](https://panetool.com/tools/binary-struct-packer) |
+| **D** | [**データ・差分比較**](TOOLS.ja.md#hall-d) | 29 | `D-01` [JSON 整形](https://panetool.com/tools/json-formatter) · `D-03` [テキスト差分比較](https://panetool.com/tools/text-diff) · `D-08` [cURL コード変換](https://panetool.com/tools/curl-to-code) · `D-29` [回帰分析＆曲線近似](https://panetool.com/tools/regression-correlation-lab) |
+| **E** | [**Web・ネットワーク**](TOOLS.ja.md#hall-e) | 29 | `E-01` [Cron 式解説](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR 計算](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Run ↔ Compose](https://panetool.com/tools/docker-run-to-compose) · `E-29` [SLA・SLO バジェット](https://panetool.com/tools/sla-slo-budget-calculator) |
+| **F** | [**テキスト・正規表現**](TOOLS.ja.md#hall-f) | 28 | `F-01` [正規表現テスター](https://panetool.com/tools/regex-tester) · `F-04` [Markdown エディタ](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM トークン試算](https://panetool.com/tools/llm-token-counter) · `F-28` [Commit＆Changelog](https://panetool.com/tools/conventional-changelog-builder) |
 
 > **[全 298 種の完全一覧を見る →](TOOLS.ja.md)** · または **[panetool.com](https://panetool.com)** で `⌘K` / `Ctrl + K` から検索できます。
 

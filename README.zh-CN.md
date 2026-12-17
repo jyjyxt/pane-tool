@@ -4,7 +4,7 @@
 
 **100% 浏览器本地运行的隐私优先实用工具箱，支持多套视觉风格切换与按需自定义工具显隐。**
 
-在线访问：**[panetool.com](https://panetool.com)** · 内置 **10 大分类、298 款免费工具**，涵盖图像、视频、计时、随机抽签、设计生成与常用开发工具。零文件上传，无需注册登录。
+在线访问：**[panetool.com](https://panetool.com)** · 内置 **[10 大分类、298 款免费工具](TOOLS.zh-CN.md)**，涵盖图像、视频、计时、随机抽签、设计生成与常用开发工具。零文件上传，无需注册登录。
 
 ---
 
@@ -55,16 +55,16 @@
 
 | 分区 | 分类 | 数量 | 精选代表工具 |
 | :--- | :--- | :---: | :--- |
-| **A** | [**图像工坊**](TOOLS.zh-CN.md#hall-a) | 46 | `A-01` 图片压缩器 · `A-24` 本地 AI 智能抠图 · `A-25` 本地 OCR · `A-39` PDF 合并 |
-| **V** | [**视频工坊**](TOOLS.zh-CN.md#hall-v) | 26 | `V-01` 视频格式转换 · `V-04` 视频转 GIF · `V-13` 浏览器录屏 · `V-26` 视频水印烧录 |
-| **R** | [**随机与抽签**](TOOLS.zh-CN.md#hall-r) | 25 | `R-01` 多面骰子 · `R-03` 幸运大转盘 · `R-11` 淘汰赛对阵树 · `R-25` 摇签筒抽签 |
-| **H** | [**设计与生成**](TOOLS.zh-CN.md#hall-h) | 31 | `H-03` 矢量二维码 · `H-12` Tailwind 色阶 · `H-18` 弥散渐变背景 · `H-21` WCAG 对比度矩阵 |
-| **G** | [**时间与计时**](TOOLS.zh-CN.md#hall-g) | 28 | `G-01` Unix 时间戳 · `G-04` 番茄钟 · `G-11` 跨国会议时区规划 · `G-28` 演讲提词计时 |
-| **B** | [**加密与安全**](TOOLS.zh-CN.md#hall-b) | 28 | `B-01` 哈希生成器 · `B-04` JWT 解析器 · `B-06` AES-256-GCM 加解密 · `B-28` JWE 加密与解析 |
-| **C** | [**编解码与进制**](TOOLS.zh-CN.md#hall-c) | 28 | `C-01` Base64 编码 · `C-03` URL 编解码 · `C-15` Protobuf 无 Schema 解码 · `C-28` 结构体对齐打包 |
-| **D** | [**数据与对比**](TOOLS.zh-CN.md#hall-d) | 29 | `D-01` JSON 格式化 · `D-03` 文本代码 Diff · `D-08` cURL 转代码 · `D-29` 回归与曲线拟合 |
-| **E** | [**网络与运维**](TOOLS.zh-CN.md#hall-e) | 29 | `E-01` Cron 解析器 · `E-04` IPv4 / CIDR 子网 · `E-08` Docker Run ↔ Compose · `E-29` SLA 与 SLO 预算 |
-| **F** | [**文本与正则**](TOOLS.zh-CN.md#hall-f) | 28 | `F-01` 正则测试替换 · `F-04` Markdown 编辑器 · `F-14` 大模型 Token 估算 · `F-28` Commit 与日志 |
+| **A** | [**图像工坊**](TOOLS.zh-CN.md#hall-a) | 46 | `A-01` [图片压缩器](https://panetool.com/tools/image-compressor) · `A-24` [本地 AI 智能抠图](https://panetool.com/tools/image-bg-remover) · `A-25` [本地 OCR](https://panetool.com/tools/image-ocr) · `A-39` [PDF 合并](https://panetool.com/tools/pdf-merger) |
+| **V** | [**视频工坊**](TOOLS.zh-CN.md#hall-v) | 26 | `V-01` [视频格式转换](https://panetool.com/tools/video-converter) · `V-04` [视频转 GIF](https://panetool.com/tools/video-to-gif) · `V-13` [浏览器录屏](https://panetool.com/tools/screen-recorder) · `V-26` [视频水印烧录](https://panetool.com/tools/video-watermark-overlay) |
+| **R** | [**随机与抽签**](TOOLS.zh-CN.md#hall-r) | 25 | `R-01` [多面骰子](https://panetool.com/tools/dice-roller) · `R-03` [幸运大转盘](https://panetool.com/tools/spin-wheel) · `R-11` [淘汰赛对阵树](https://panetool.com/tools/tournament-bracket-gen) · `R-25` [摇签筒抽签](https://panetool.com/tools/fortune-stick-picker) |
+| **H** | [**设计与生成**](TOOLS.zh-CN.md#hall-h) | 31 | `H-03` [矢量二维码](https://panetool.com/tools/qr-code) · `H-12` [Tailwind 色阶](https://panetool.com/tools/tailwind-color-shades) · `H-18` [弥散渐变背景](https://panetool.com/tools/css-mesh-gradient) · `H-21` [WCAG 对比度矩阵](https://panetool.com/tools/color-contrast-matrix) |
+| **G** | [**时间与计时**](TOOLS.zh-CN.md#hall-g) | 28 | `G-01` [Unix 时间戳](https://panetool.com/tools/timestamp) · `G-04` [番茄钟](https://panetool.com/tools/pomodoro-timer) · `G-11` [跨国会议时区规划](https://panetool.com/tools/meeting-timezone-planner) · `G-28` [演讲提词计时](https://panetool.com/tools/speech-cue-timer) |
+| **B** | [**加密与安全**](TOOLS.zh-CN.md#hall-b) | 28 | `B-01` [哈希生成器](https://panetool.com/tools/hash-generator) · `B-04` [JWT 解析器](https://panetool.com/tools/jwt-decoder) · `B-06` [AES-256-GCM 加解密](https://panetool.com/tools/aes-text-cipher) · `B-28` [JWE 加密与解析](https://panetool.com/tools/jwe-inspector-lab) |
+| **C** | [**编解码与进制**](TOOLS.zh-CN.md#hall-c) | 28 | `C-01` [Base64 编码](https://panetool.com/tools/base64-encoder) · `C-03` [URL 编解码](https://panetool.com/tools/url-parser) · `C-15` [Protobuf 无 Schema 解码](https://panetool.com/tools/protobuf-raw-decoder) · `C-28` [结构体对齐打包](https://panetool.com/tools/binary-struct-packer) |
+| **D** | [**数据与对比**](TOOLS.zh-CN.md#hall-d) | 29 | `D-01` [JSON 格式化](https://panetool.com/tools/json-formatter) · `D-03` [文本代码 Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL 转代码](https://panetool.com/tools/curl-to-code) · `D-29` [回归与曲线拟合](https://panetool.com/tools/regression-correlation-lab) |
+| **E** | [**网络与运维**](TOOLS.zh-CN.md#hall-e) | 29 | `E-01` [Cron 解析器](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR 子网](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Run ↔ Compose](https://panetool.com/tools/docker-run-to-compose) · `E-29` [SLA 与 SLO 预算](https://panetool.com/tools/sla-slo-budget-calculator) |
+| **F** | [**文本与正则**](TOOLS.zh-CN.md#hall-f) | 28 | `F-01` [正则测试替换](https://panetool.com/tools/regex-tester) · `F-04` [Markdown 编辑器](https://panetool.com/tools/markdown-live-editor) · `F-14` [大模型 Token 估算](https://panetool.com/tools/llm-token-counter) · `F-28` [Commit 与日志](https://panetool.com/tools/conventional-changelog-builder) |
 
 > **[查看全部 298 款工具完整清单 →](TOOLS.zh-CN.md)** · 或直接前往 **[panetool.com](https://panetool.com)** 按 `⌘K` / `Ctrl + K` 实时检索。
 

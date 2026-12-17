@@ -24,337 +24,337 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 <a id="hall-a"></a>
 ## A · Images & Graphics (46)
 
-- `A-01` Image Compressor
-- `A-02` Image Format Converter
-- `A-03` Image Resizer & Presets
-- `A-04` Image Cropper & Avatar Mask
-- `A-05` Rotate, Flip & Round Corners
-- `A-06` Photo Filters & Adjustments
-- `A-07` Image Watermark Studio
-- `A-08` Favicon & App Icon Generator
-- `A-09` Image Color Picker & Palette
-- `A-10` Image EXIF Inspector & Stripper
-- `A-11` Image Blur, Pixelate & Privacy Redact
-- `A-12` Image Stitcher & Collage Maker
-- `A-13` Image Grid Splitter & Slicer
-- `A-14` Image Annotator & Markup Board
-- `A-15` Screenshot Beautifier & Mockup
-- `A-16` Solid Background Remover & Color Key
-- `A-17` Meme & Caption Generator
-- `A-18` Image Diff & Visual Compare
-- `A-19` GIF Maker, Splitter & Optimizer
-- `A-20` Image ↔ PDF Converter
-- `A-21` HEIC / HEIF to JPG & PNG Converter
-- `A-22` SVG Optimizer, Recolor & JSX
-- `A-23` Image to SVG Vector Tracer
-- `A-24` Local AI Background Remover
-- `A-25` Image OCR / Text Extractor
-- `A-26` ID Photo Maker & 6-Inch Print Sheet
-- `A-27` Image Upscaler & Detail Enhancer
-- `A-28` QR & Barcode Image Scanner
-- `A-29` Pixel Art & Dithering Lab
-- `A-30` Image to ASCII & Braille Art
-- `A-31` CSS Sprite Sheet Packer & Slicer
-- `A-32` OG Social Card & Placeholder Generator
-- `A-33` Color Blindness Simulator & Histogram
-- `A-34` Handwritten Signature Pad
-- `A-35` Code Snippet to Image Beautifier
-- `A-36` ID Copy A4 Print Layout & Safety Watermark
-- `A-37` Camera EXIF Photo Frame & Polaroid Maker
-- `A-38` Batch SVG to Multi-Scale PNG & WebP
-- `A-39` PDF Merger & Page Range Combiner
-- `A-40` PDF Splitter & Page Extractor
-- `A-41` PDF Watermark Stamper (Text & Logo)
-- `A-42` PDF Page Reorder, Rotate & Delete Studio
-- `A-43` PDF Metadata Inspector & Privacy Cleaner
-- `A-44` PDF Page Numbers & Bates Stamper
-- `A-45` Auto Redact Screenshot & Smart Blur
-- `A-46` Auto Blur Faces & Emoji Face Censor
+- `A-01` [Image Compressor](https://panetool.com/tools/image-compressor)
+- `A-02` [Image Format Converter](https://panetool.com/tools/image-converter)
+- `A-03` [Image Resizer & Presets](https://panetool.com/tools/image-resizer)
+- `A-04` [Image Cropper & Avatar Mask](https://panetool.com/tools/image-cropper)
+- `A-05` [Rotate, Flip & Round Corners](https://panetool.com/tools/image-transform)
+- `A-06` [Photo Filters & Adjustments](https://panetool.com/tools/image-filters)
+- `A-07` [Image Watermark Studio](https://panetool.com/tools/image-watermark)
+- `A-08` [Favicon & App Icon Generator](https://panetool.com/tools/image-favicon)
+- `A-09` [Image Color Picker & Palette](https://panetool.com/tools/image-palette)
+- `A-10` [Image EXIF Inspector & Stripper](https://panetool.com/tools/image-metadata)
+- `A-11` [Image Blur, Pixelate & Privacy Redact](https://panetool.com/tools/image-redact)
+- `A-12` [Image Stitcher & Collage Maker](https://panetool.com/tools/image-collage)
+- `A-13` [Image Grid Splitter & Slicer](https://panetool.com/tools/image-splitter)
+- `A-14` [Image Annotator & Markup Board](https://panetool.com/tools/image-annotator)
+- `A-15` [Screenshot Beautifier & Mockup](https://panetool.com/tools/image-mockup)
+- `A-16` [Solid Background Remover & Color Key](https://panetool.com/tools/image-chroma)
+- `A-17` [Meme & Caption Generator](https://panetool.com/tools/image-meme)
+- `A-18` [Image Diff & Visual Compare](https://panetool.com/tools/image-diff)
+- `A-19` [GIF Maker, Splitter & Optimizer](https://panetool.com/tools/image-gif-studio)
+- `A-20` [Image ↔ PDF Converter](https://panetool.com/tools/image-pdf)
+- `A-21` [HEIC / HEIF to JPG & PNG Converter](https://panetool.com/tools/image-heic)
+- `A-22` [SVG Optimizer, Recolor & JSX](https://panetool.com/tools/image-svg-optimizer)
+- `A-23` [Image to SVG Vector Tracer](https://panetool.com/tools/image-to-svg)
+- `A-24` [Local AI Background Remover](https://panetool.com/tools/image-bg-remover)
+- `A-25` [Image OCR / Text Extractor](https://panetool.com/tools/image-ocr)
+- `A-26` [ID Photo Maker & 6-Inch Print Sheet](https://panetool.com/tools/image-id-photo)
+- `A-27` [Image Upscaler & Detail Enhancer](https://panetool.com/tools/image-upscaler)
+- `A-28` [QR & Barcode Image Scanner](https://panetool.com/tools/image-qr-reader)
+- `A-29` [Pixel Art & Dithering Lab](https://panetool.com/tools/image-pixel-dither)
+- `A-30` [Image to ASCII & Braille Art](https://panetool.com/tools/image-ascii)
+- `A-31` [CSS Sprite Sheet Packer & Slicer](https://panetool.com/tools/image-sprite)
+- `A-32` [OG Social Card & Placeholder Generator](https://panetool.com/tools/image-og-placeholder)
+- `A-33` [Color Blindness Simulator & Histogram](https://panetool.com/tools/image-colorblind)
+- `A-34` [Handwritten Signature Pad](https://panetool.com/tools/signature-pad)
+- `A-35` [Code Snippet to Image Beautifier](https://panetool.com/tools/code-to-image)
+- `A-36` [ID Copy A4 Print Layout & Safety Watermark](https://panetool.com/tools/id-card-a4-watermark)
+- `A-37` [Camera EXIF Photo Frame & Polaroid Maker](https://panetool.com/tools/photo-exif-frame)
+- `A-38` [Batch SVG to Multi-Scale PNG & WebP](https://panetool.com/tools/svg-to-png-batch)
+- `A-39` [PDF Merger & Page Range Combiner](https://panetool.com/tools/pdf-merger)
+- `A-40` [PDF Splitter & Page Extractor](https://panetool.com/tools/pdf-splitter)
+- `A-41` [PDF Watermark Stamper (Text & Logo)](https://panetool.com/tools/pdf-watermark)
+- `A-42` [PDF Page Reorder, Rotate & Delete Studio](https://panetool.com/tools/pdf-page-organizer)
+- `A-43` [PDF Metadata Inspector & Privacy Cleaner](https://panetool.com/tools/pdf-metadata-cleaner)
+- `A-44` [PDF Page Numbers & Bates Stamper](https://panetool.com/tools/pdf-page-numberer)
+- `A-45` [Auto Redact Screenshot & Smart Blur](https://panetool.com/tools/auto-redact-image)
+- `A-46` [Auto Blur Faces & Emoji Face Censor](https://panetool.com/tools/auto-blur-faces)
 
 <a id="hall-v"></a>
 ## V · Videos & Motion (26)
 
-- `V-01` Video Format Converter
-- `V-02` Video Compressor
-- `V-03` Video to Frames Extractor
-- `V-04` Video to GIF Maker
-- `V-05` Video Trimmer & Cutter
-- `V-06` Video Resizer & Cropper
-- `V-07` Video Rotate & Flip
-- `V-08` Video Speed & Mute
-- `V-09` Video to Audio Extractor
-- `V-10` Video Inspector & Contact Sheet
-- `V-11` Subtitle Converter & Time Shifter (SRT/VTT/ASS)
-- `V-12` Fullscreen Video Teleprompter & Mirror
-- `V-13` Browser Screen & Tab Recorder
-- `V-14` Webcam Video Recorder & Snapshot
-- `V-15` Visual Video Subtitle Editor (SRT / VTT)
-- `V-16` Audio Waveform Trimmer, Fade & WAV Cutter
-- `V-17` Audio Speed, Pitch, Reverb & 10-Band EQ Studio
-- `V-18` Audio Merger, Crossfade & LUFS Normalizer
-- `V-19` Online Voice Recorder & Live Spectrum Lab
-- `V-20` Audio Tone, Sweep & Stereo Test Lab
-- `V-21` Audio BPM, Tap Tempo & Pitch Tuner
-- `V-22` Audio Silence Detector & Auto-Cutter
-- `V-23` Audio Stereo, Mono & Vocal Isolator
-- `V-24` Audio Spectrum & Audiogram Maker
-- `V-25` Video Side-by-Side Sync Comparator & Frame Diff
-- `V-26` Video Watermark, Timecode & Lower-Third Burner
+- `V-01` [Video Format Converter](https://panetool.com/tools/video-converter)
+- `V-02` [Video Compressor](https://panetool.com/tools/video-compressor)
+- `V-03` [Video to Frames Extractor](https://panetool.com/tools/video-to-frames)
+- `V-04` [Video to GIF Maker](https://panetool.com/tools/video-to-gif)
+- `V-05` [Video Trimmer & Cutter](https://panetool.com/tools/video-trimmer)
+- `V-06` [Video Resizer & Cropper](https://panetool.com/tools/video-resize-crop)
+- `V-07` [Video Rotate & Flip](https://panetool.com/tools/video-transform)
+- `V-08` [Video Speed & Mute](https://panetool.com/tools/video-speed-mute)
+- `V-09` [Video to Audio Extractor](https://panetool.com/tools/video-to-audio)
+- `V-10` [Video Inspector & Contact Sheet](https://panetool.com/tools/video-inspector)
+- `V-11` [Subtitle Converter & Time Shifter (SRT/VTT/ASS)](https://panetool.com/tools/subtitle-converter-sync)
+- `V-12` [Fullscreen Video Teleprompter & Mirror](https://panetool.com/tools/video-teleprompter)
+- `V-13` [Browser Screen & Tab Recorder](https://panetool.com/tools/screen-recorder)
+- `V-14` [Webcam Video Recorder & Snapshot](https://panetool.com/tools/webcam-recorder)
+- `V-15` [Visual Video Subtitle Editor (SRT / VTT)](https://panetool.com/tools/subtitle-editor)
+- `V-16` [Audio Waveform Trimmer, Fade & WAV Cutter](https://panetool.com/tools/audio-waveform-trimmer)
+- `V-17` [Audio Speed, Pitch, Reverb & 10-Band EQ Studio](https://panetool.com/tools/audio-speed-pitch-eq)
+- `V-18` [Audio Merger, Crossfade & LUFS Normalizer](https://panetool.com/tools/audio-merger-normalizer)
+- `V-19` [Online Voice Recorder & Live Spectrum Lab](https://panetool.com/tools/voice-recorder-studio)
+- `V-20` [Audio Tone, Sweep & Stereo Test Lab](https://panetool.com/tools/audio-tone-generator)
+- `V-21` [Audio BPM, Tap Tempo & Pitch Tuner](https://panetool.com/tools/audio-bpm-key-detector)
+- `V-22` [Audio Silence Detector & Auto-Cutter](https://panetool.com/tools/audio-silence-remover)
+- `V-23` [Audio Stereo, Mono & Vocal Isolator](https://panetool.com/tools/audio-channel-studio)
+- `V-24` [Audio Spectrum & Audiogram Maker](https://panetool.com/tools/audio-spectrum-visualizer)
+- `V-25` [Video Side-by-Side Sync Comparator & Frame Diff](https://panetool.com/tools/video-compare-player)
+- `V-26` [Video Watermark, Timecode & Lower-Third Burner](https://panetool.com/tools/video-watermark-overlay)
 
 <a id="hall-r"></a>
 ## R · Random & Chance (25)
 
-- `R-01` Dice Roller & TRPG Formula
-- `R-02` Coin Flip & Batch Simulator
-- `R-03` Spin the Wheel Picker
-- `R-04` Random Name Picker & Raffle
-- `R-05` Team Generator & List Shuffler
-- `R-06` Playing Card Drawer & Shuffler
-- `R-07` Yes / No & Fortune Oracle
-- `R-08` Random Number Generator
-- `R-09` Lottery Number Generator
-- `R-10` Weighted & Gacha Simulator
-- `R-11` Tournament Bracket & Round-Robin Schedule Maker
-- `R-12` Secret Santa & Gift Exchange Matcher
-- `R-13` Multi-Team Scoreboard & Tally Counter
-- `R-14` Custom Bingo Card Batch Generator
-- `R-15` Random Seating Chart & Table Constraint Planner
-- `R-16` Scratch-Off Card & Mystery Raffle Board
-- `R-17` Ghost Leg & Amidakuji Ladder Picker
-- `R-18` Plinko Drop Picker & Galton Board Lab
-- `R-19` Random Race Picker & Photo-Finish Lab
-- `R-20` Claw Machine Picker & Capsule Raffle
-- `R-21` Blind Box & Golden Egg Raffle Board
-- `R-22` Slot Machine Raffle & 3-Reel Picker
-- `R-23` Capsule Gachapon Raffle Machine
-- `R-24` Dartboard Raffle & Target Throw Picker
-- `R-25` Fortune Stick Shaker & Custom Lot Picker
+- `R-01` [Dice Roller & TRPG Formula](https://panetool.com/tools/dice-roller)
+- `R-02` [Coin Flip & Batch Simulator](https://panetool.com/tools/coin-flip)
+- `R-03` [Spin the Wheel Picker](https://panetool.com/tools/spin-wheel)
+- `R-04` [Random Name Picker & Raffle](https://panetool.com/tools/random-picker)
+- `R-05` [Team Generator & List Shuffler](https://panetool.com/tools/team-shuffler)
+- `R-06` [Playing Card Drawer & Shuffler](https://panetool.com/tools/card-drawer)
+- `R-07` [Yes / No & Fortune Oracle](https://panetool.com/tools/yes-no-oracle)
+- `R-08` [Random Number Generator](https://panetool.com/tools/random-number)
+- `R-09` [Lottery Number Generator](https://panetool.com/tools/lottery-generator)
+- `R-10` [Weighted & Gacha Simulator](https://panetool.com/tools/gacha-simulator)
+- `R-11` [Tournament Bracket & Round-Robin Schedule Maker](https://panetool.com/tools/tournament-bracket-gen)
+- `R-12` [Secret Santa & Gift Exchange Matcher](https://panetool.com/tools/secret-santa-matcher)
+- `R-13` [Multi-Team Scoreboard & Tally Counter](https://panetool.com/tools/scoreboard-tally-counter)
+- `R-14` [Custom Bingo Card Batch Generator](https://panetool.com/tools/bingo-card-generator)
+- `R-15` [Random Seating Chart & Table Constraint Planner](https://panetool.com/tools/seating-chart-generator)
+- `R-16` [Scratch-Off Card & Mystery Raffle Board](https://panetool.com/tools/scratch-card-raffle)
+- `R-17` [Ghost Leg & Amidakuji Ladder Picker](https://panetool.com/tools/ghost-leg-lottery)
+- `R-18` [Plinko Drop Picker & Galton Board Lab](https://panetool.com/tools/plinko-drop-picker)
+- `R-19` [Random Race Picker & Photo-Finish Lab](https://panetool.com/tools/random-race-picker)
+- `R-20` [Claw Machine Picker & Capsule Raffle](https://panetool.com/tools/claw-machine-picker)
+- `R-21` [Blind Box & Golden Egg Raffle Board](https://panetool.com/tools/mystery-box-grid-picker)
+- `R-22` [Slot Machine Raffle & 3-Reel Picker](https://panetool.com/tools/slot-machine-picker)
+- `R-23` [Capsule Gachapon Raffle Machine](https://panetool.com/tools/capsule-gachapon-picker)
+- `R-24` [Dartboard Raffle & Target Throw Picker](https://panetool.com/tools/dartboard-raffle-picker)
+- `R-25` [Fortune Stick Shaker & Custom Lot Picker](https://panetool.com/tools/fortune-stick-picker)
 
 <a id="hall-h"></a>
 ## H · Design & Generators (31)
 
-- `H-01` Random Color & Palette Generator
-- `H-02` Color Converter & Contrast
-- `H-03` Vector QR Code Generator
-- `H-04` Mock Data Generator
-- `H-05` Random Word, Letter & Emoji
-- `H-06` Random Date & Coordinates
-- `H-07` Layered CSS Box Shadow Generator
-- `H-08` CSS Gradient Generator & PNG Exporter
-- `H-09` Vector Barcode Generator (1D)
-- `H-10` ASCII Text Art & Terminal Banner Studio
-- `H-11` Glassmorphism CSS Generator
-- `H-12` Tailwind CSS Color Scale Generator
-- `H-13` CSS Cubic-Bezier & Easing Lab
-- `H-14` Fluid Typography CSS clamp() Calculator
-- `H-15` SVG Wave & Section Divider Generator
-- `H-16` CSS Grid Layout & Area Builder
-- `H-17` Seamless SVG & CSS Geometric Pattern Maker
-- `H-18` Mesh Gradient Background Studio
-- `H-19` CSS Flexbox Visual Playground & Generator
-- `H-20` CSS Clip-Path Polygon & Shape Maker
-- `H-21` Palette Contrast Matrix (WCAG & APCA)
-- `H-22` Chinese & Japanese Traditional Color Atlas
-- `H-23` Aspect Ratio & Responsive Dimension Calculator
-- `H-24` Fancy Border-Radius & SVG Blob Maker
-- `H-25` Printable Dot Grid, Cornell & Staff Paper PDF
-- `H-26` Colorblind-Safe Data Viz Palette Studio
-- `H-27` SVG Path (d) Visualizer & Transformer
-- `H-28` CSS @keyframes Animation & Motion Studio
-- `H-29` SVG Status Badge & README Shield Maker
-- `H-30` CSS 3D Transform & Perspective Lab
-- `H-31` Interactive Color Wheel & Harmony
+- `H-01` [Random Color & Palette Generator](https://panetool.com/tools/random-palette)
+- `H-02` [Color Converter & Contrast](https://panetool.com/tools/color-converter)
+- `H-03` [Vector QR Code Generator](https://panetool.com/tools/qr-code)
+- `H-04` [Mock Data Generator](https://panetool.com/tools/mock-data-generator)
+- `H-05` [Random Word, Letter & Emoji](https://panetool.com/tools/random-word-emoji)
+- `H-06` [Random Date & Coordinates](https://panetool.com/tools/random-date-coord)
+- `H-07` [Layered CSS Box Shadow Generator](https://panetool.com/tools/css-box-shadow)
+- `H-08` [CSS Gradient Generator & PNG Exporter](https://panetool.com/tools/css-gradient-generator)
+- `H-09` [Vector Barcode Generator (1D)](https://panetool.com/tools/barcode-generator)
+- `H-10` [ASCII Text Art & Terminal Banner Studio](https://panetool.com/tools/ascii-text-art)
+- `H-11` [Glassmorphism CSS Generator](https://panetool.com/tools/css-glassmorphism)
+- `H-12` [Tailwind CSS Color Scale Generator](https://panetool.com/tools/tailwind-color-shades)
+- `H-13` [CSS Cubic-Bezier & Easing Lab](https://panetool.com/tools/css-cubic-bezier)
+- `H-14` [Fluid Typography CSS clamp() Calculator](https://panetool.com/tools/css-clamp-fluid-type)
+- `H-15` [SVG Wave & Section Divider Generator](https://panetool.com/tools/svg-wave-divider)
+- `H-16` [CSS Grid Layout & Area Builder](https://panetool.com/tools/css-grid-generator)
+- `H-17` [Seamless SVG & CSS Geometric Pattern Maker](https://panetool.com/tools/svg-pattern-background)
+- `H-18` [Mesh Gradient Background Studio](https://panetool.com/tools/css-mesh-gradient)
+- `H-19` [CSS Flexbox Visual Playground & Generator](https://panetool.com/tools/css-flexbox-playground)
+- `H-20` [CSS Clip-Path Polygon & Shape Maker](https://panetool.com/tools/css-clip-path)
+- `H-21` [Palette Contrast Matrix (WCAG & APCA)](https://panetool.com/tools/color-contrast-matrix)
+- `H-22` [Chinese & Japanese Traditional Color Atlas](https://panetool.com/tools/traditional-color-dict)
+- `H-23` [Aspect Ratio & Responsive Dimension Calculator](https://panetool.com/tools/aspect-ratio-calc)
+- `H-24` [Fancy Border-Radius & SVG Blob Maker](https://panetool.com/tools/css-border-radius-blob)
+- `H-25` [Printable Dot Grid, Cornell & Staff Paper PDF](https://panetool.com/tools/printable-grid-paper-pdf)
+- `H-26` [Colorblind-Safe Data Viz Palette Studio](https://panetool.com/tools/colorblind-safe-palette)
+- `H-27` [SVG Path (d) Visualizer & Transformer](https://panetool.com/tools/svg-path-visualizer)
+- `H-28` [CSS @keyframes Animation & Motion Studio](https://panetool.com/tools/css-animation-studio)
+- `H-29` [SVG Status Badge & README Shield Maker](https://panetool.com/tools/svg-badge-generator)
+- `H-30` [CSS 3D Transform & Perspective Lab](https://panetool.com/tools/css-transform-3d-studio)
+- `H-31` [Interactive Color Wheel & Harmony](https://panetool.com/tools/color-wheel)
 
 <a id="hall-g"></a>
 ## G · Time & Clocks (28)
 
-- `G-01` Unix Timestamp Converter
-- `G-02` Countdown Timer
-- `G-03` Fullscreen Clock & Flip Clock
-- `G-04` Pomodoro Focus Timer
-- `G-05` Stopwatch & Lap Timer
-- `G-06` World Clock & Timezone Converter
-- `G-07` Date Calculator & Day Counter
-- `G-08` Online Alarm Clock
-- `G-09` Interval & HIIT Timer
-- `G-10` Time Duration & Work Hours Calc
-- `G-11` Global Meeting Timezone Planner
-- `G-12` Business & Working Days Calculator
-- `G-13` Exact Age & Life Milestone Calculator
-- `G-14` Sunrise, Sunset, Golden Hour & Moon Phase
-- `G-15` iCalendar (.ics) & RRULE Recurrence Builder
-- `G-16` Dual Chess, Go & Board Game Clock
-- `G-17` Japanese Era (Wareki) ↔ Gregorian Calculator
-- `G-18` Chinese Lunar Calendar & 24 Solar Terms
-- `G-19` Shift Work & Rotation Schedule Planner
-- `G-20` ISO 8601 Week Number & Year Calendar
-- `G-21` Precision Web Audio Metronome
-- `G-22` White/Pink/Brown Noise & Focus Sound Mixer
-- `G-23` Coffee Brew Ratio & Pour-Over Guided Timer
-- `G-24` Running Pace, Split & Training Zone Calculator
-- `G-25` Sleep Cycle, Wake-Up & Caffeine Calculator
-- `G-26` SMPTE Timecode & Frame Calculator
-- `G-27` Guided Breathing & Box Breath Timer
-- `G-28` Presentation & Speech Stage Cue Timer
+- `G-01` [Unix Timestamp Converter](https://panetool.com/tools/timestamp)
+- `G-02` [Countdown Timer](https://panetool.com/tools/countdown-timer)
+- `G-03` [Fullscreen Clock & Flip Clock](https://panetool.com/tools/fullscreen-clock)
+- `G-04` [Pomodoro Focus Timer](https://panetool.com/tools/pomodoro-timer)
+- `G-05` [Stopwatch & Lap Timer](https://panetool.com/tools/stopwatch)
+- `G-06` [World Clock & Timezone Converter](https://panetool.com/tools/world-clock)
+- `G-07` [Date Calculator & Day Counter](https://panetool.com/tools/date-calculator)
+- `G-08` [Online Alarm Clock](https://panetool.com/tools/alarm-clock)
+- `G-09` [Interval & HIIT Timer](https://panetool.com/tools/interval-timer)
+- `G-10` [Time Duration & Work Hours Calc](https://panetool.com/tools/time-duration)
+- `G-11` [Global Meeting Timezone Planner](https://panetool.com/tools/meeting-timezone-planner)
+- `G-12` [Business & Working Days Calculator](https://panetool.com/tools/business-days-calculator)
+- `G-13` [Exact Age & Life Milestone Calculator](https://panetool.com/tools/age-milestone-calculator)
+- `G-14` [Sunrise, Sunset, Golden Hour & Moon Phase](https://panetool.com/tools/sun-moon-golden-hour)
+- `G-15` [iCalendar (.ics) & RRULE Recurrence Builder](https://panetool.com/tools/ical-rrule-generator)
+- `G-16` [Dual Chess, Go & Board Game Clock](https://panetool.com/tools/chess-dual-clock)
+- `G-17` [Japanese Era (Wareki) ↔ Gregorian Calculator](https://panetool.com/tools/japanese-era-wareki)
+- `G-18` [Chinese Lunar Calendar & 24 Solar Terms](https://panetool.com/tools/chinese-lunar-calendar)
+- `G-19` [Shift Work & Rotation Schedule Planner](https://panetool.com/tools/shift-roster-calendar)
+- `G-20` [ISO 8601 Week Number & Year Calendar](https://panetool.com/tools/iso-week-calendar)
+- `G-21` [Precision Web Audio Metronome](https://panetool.com/tools/metronome)
+- `G-22` [White/Pink/Brown Noise & Focus Sound Mixer](https://panetool.com/tools/ambient-noise-mixer)
+- `G-23` [Coffee Brew Ratio & Pour-Over Guided Timer](https://panetool.com/tools/coffee-brew-ratio-calc)
+- `G-24` [Running Pace, Split & Training Zone Calculator](https://panetool.com/tools/running-pace-splits)
+- `G-25` [Sleep Cycle, Wake-Up & Caffeine Calculator](https://panetool.com/tools/sleep-cycle-calculator)
+- `G-26` [SMPTE Timecode & Frame Calculator](https://panetool.com/tools/smpte-timecode-calculator)
+- `G-27` [Guided Breathing & Box Breath Timer](https://panetool.com/tools/breathing-pace-timer)
+- `G-28` [Presentation & Speech Stage Cue Timer](https://panetool.com/tools/speech-cue-timer)
 
 <a id="hall-b"></a>
 ## B · Crypto & Security (28)
 
-- `B-01` Hash Generator
-- `B-02` UUID & NanoID Generator
-- `B-03` Token & Password Generator
-- `B-04` JWT Decoder & Inspector
-- `B-05` HMAC Signature Generator
-- `B-06` AES-256-GCM Text Encryptor
-- `B-07` Password Strength & Entropy Analyzer
-- `B-08` TOTP 2FA Authenticator
-- `B-09` JWT Builder & Signature Verifier
-- `B-10` RSA / ECDSA / Ed25519 Keypair & Signer
-- `B-11` ULID, KSUID & Snowflake ID Tool
-- `B-12` Diceware EFF Passphrase Generator
-- `B-13` File Checksum Calculator & Verifier
-- `B-14` Luhn, IBAN & ID Checksum Validator
-- `B-15` X.509 SSL/TLS Certificate & PEM Decoder
-- `B-16` Shamir Secret Sharing Splitter (M-of-N Threshold)
-- `B-17` SSH Key Generator & Fingerprint Inspector
-- `B-18` Subresource Integrity (SRI) Hash Generator
-- `B-19` Local Duplicate File Finder (SHA-256)
-- `B-20` PBKDF2 & Scrypt Password Hasher / Verifier
-- `B-21` Local AES-256-GCM File Encryptor & Decryptor
-- `B-22` JWK ↔ PEM Key Converter & JWKS Inspector
-- `B-23` OpenPGP / GPG Key & Packet Inspector
-- `B-24` Webhook Signature Verifier & Tester
-- `B-25` Authenticator Export & OTP QR Lab
-- `B-26` Merkle Tree & Proof Verifier Lab
-- `B-27` HKDF (RFC 5869) Key Derivation & Subkey Lab
-- `B-28` JWE (RFC 7516) Encryptor, Decryptor & Inspector
+- `B-01` [Hash Generator](https://panetool.com/tools/hash-generator)
+- `B-02` [UUID & NanoID Generator](https://panetool.com/tools/uuid-generator)
+- `B-03` [Token & Password Generator](https://panetool.com/tools/password-generator)
+- `B-04` [JWT Decoder & Inspector](https://panetool.com/tools/jwt-decoder)
+- `B-05` [HMAC Signature Generator](https://panetool.com/tools/hmac-generator)
+- `B-06` [AES-256-GCM Text Encryptor](https://panetool.com/tools/aes-text-cipher)
+- `B-07` [Password Strength & Entropy Analyzer](https://panetool.com/tools/password-strength-audit)
+- `B-08` [TOTP 2FA Authenticator](https://panetool.com/tools/totp-2fa-generator)
+- `B-09` [JWT Builder & Signature Verifier](https://panetool.com/tools/jwt-signer-builder)
+- `B-10` [RSA / ECDSA / Ed25519 Keypair & Signer](https://panetool.com/tools/rsa-ecdsa-keygen)
+- `B-11` [ULID, KSUID & Snowflake ID Tool](https://panetool.com/tools/ulid-ksuid-snowflake)
+- `B-12` [Diceware EFF Passphrase Generator](https://panetool.com/tools/passphrase-diceware)
+- `B-13` [File Checksum Calculator & Verifier](https://panetool.com/tools/file-checksum-verifier)
+- `B-14` [Luhn, IBAN & ID Checksum Validator](https://panetool.com/tools/checksum-luhn-iban-validator)
+- `B-15` [X.509 SSL/TLS Certificate & PEM Decoder](https://panetool.com/tools/x509-pem-cert-decoder)
+- `B-16` [Shamir Secret Sharing Splitter (M-of-N Threshold)](https://panetool.com/tools/shamir-secret-sharing)
+- `B-17` [SSH Key Generator & Fingerprint Inspector](https://panetool.com/tools/ssh-key-inspector)
+- `B-18` [Subresource Integrity (SRI) Hash Generator](https://panetool.com/tools/sri-hash-generator)
+- `B-19` [Local Duplicate File Finder (SHA-256)](https://panetool.com/tools/duplicate-file-finder)
+- `B-20` [PBKDF2 & Scrypt Password Hasher / Verifier](https://panetool.com/tools/bcrypt-argon2-hasher)
+- `B-21` [Local AES-256-GCM File Encryptor & Decryptor](https://panetool.com/tools/aes-file-encryptor)
+- `B-22` [JWK ↔ PEM Key Converter & JWKS Inspector](https://panetool.com/tools/jwk-pem-key-converter)
+- `B-23` [OpenPGP / GPG Key & Packet Inspector](https://panetool.com/tools/openpgp-packet-inspector)
+- `B-24` [Webhook Signature Verifier & Tester](https://panetool.com/tools/webhook-signature-verifier)
+- `B-25` [Authenticator Export & OTP QR Lab](https://panetool.com/tools/otpauth-migration-lab)
+- `B-26` [Merkle Tree & Proof Verifier Lab](https://panetool.com/tools/merkle-tree-proof-lab)
+- `B-27` [HKDF (RFC 5869) Key Derivation & Subkey Lab](https://panetool.com/tools/hkdf-key-derivation-lab)
+- `B-28` [JWE (RFC 7516) Encryptor, Decryptor & Inspector](https://panetool.com/tools/jwe-inspector-lab)
 
 <a id="hall-c"></a>
 ## C · Encoders & Radix (28)
 
-- `C-01` Base64 Encoder
-- `C-02` Base64 Decoder
-- `C-03` URL Parser & Codec
-- `C-04` Number Base Converter
-- `C-05` HTML Entities Encoder & Decoder
-- `C-06` Unicode Code Point & UTF-8 Inspector
-- `C-07` Multi-Language String Escape & Unescape
-- `C-08` Base32, Base58 & Base85 Codec
-- `C-09` Bitwise & Two's Complement Calculator
-- `C-10` Hex Dump & Binary File Inspector
-- `C-11` Gzip & Deflate Stream Compressor
-- `C-12` Base64 / Data URI File Sniffer & Decoder
-- `C-13` IEEE 754 Float32 / Float64 Bit Visualizer
-- `C-14` Morse Code Translator & Audio/WAV Studio
-- `C-15` Protobuf Raw Wire Format Decoder (Schema-Less)
-- `C-16` Punycode & International Domain (IDN) Converter
-- `C-17` Text Encoding & Mojibake Fixer
-- `C-18` Roman Numeral Converter & Breakdown
-- `C-19` File Magic Bytes & True Type Detector
-- `C-20` AI Image PNG Info & Workflow Inspector
-- `C-21` MessagePack & CBOR Encoder, Decoder & Byte Inspector
-- `C-22` ASN.1 DER / PEM Decoder & OID Inspector
-- `C-23` Quoted-Printable & MIME Header Codec
-- `C-24` Torrent & Bencode File Inspector
-- `C-25` Geohash, Plus Code & WGS84/GCJ02 Lab
-- `C-26` Varint, ZigZag & Endianness Codec
-- `C-27` CRC-8/16/32, Modbus & Custom Polynomial Lab
-- `C-28` Binary Struct Memory Layout, Padding & Pack Lab
+- `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder)
+- `C-02` [Base64 Decoder](https://panetool.com/tools/base64-decoder)
+- `C-03` [URL Parser & Codec](https://panetool.com/tools/url-parser)
+- `C-04` [Number Base Converter](https://panetool.com/tools/number-base)
+- `C-05` [HTML Entities Encoder & Decoder](https://panetool.com/tools/html-entity-codec)
+- `C-06` [Unicode Code Point & UTF-8 Inspector](https://panetool.com/tools/unicode-inspector)
+- `C-07` [Multi-Language String Escape & Unescape](https://panetool.com/tools/string-escape-unescape)
+- `C-08` [Base32, Base58 & Base85 Codec](https://panetool.com/tools/base32-base58-base85)
+- `C-09` [Bitwise & Two's Complement Calculator](https://panetool.com/tools/bitwise-calculator)
+- `C-10` [Hex Dump & Binary File Inspector](https://panetool.com/tools/hex-dump-viewer)
+- `C-11` [Gzip & Deflate Stream Compressor](https://panetool.com/tools/gzip-deflate-brotli-codec)
+- `C-12` [Base64 / Data URI File Sniffer & Decoder](https://panetool.com/tools/base64-file-inspector)
+- `C-13` [IEEE 754 Float32 / Float64 Bit Visualizer](https://panetool.com/tools/ieee754-float-visualizer)
+- `C-14` [Morse Code Translator & Audio/WAV Studio](https://panetool.com/tools/morse-code-translator)
+- `C-15` [Protobuf Raw Wire Format Decoder (Schema-Less)](https://panetool.com/tools/protobuf-raw-decoder)
+- `C-16` [Punycode & International Domain (IDN) Converter](https://panetool.com/tools/punycode-idn-converter)
+- `C-17` [Text Encoding & Mojibake Fixer](https://panetool.com/tools/charset-mojibake-fixer)
+- `C-18` [Roman Numeral Converter & Breakdown](https://panetool.com/tools/roman-numeral-converter)
+- `C-19` [File Magic Bytes & True Type Detector](https://panetool.com/tools/file-magic-type-detector)
+- `C-20` [AI Image PNG Info & Workflow Inspector](https://panetool.com/tools/ai-image-prompt-inspector)
+- `C-21` [MessagePack & CBOR Encoder, Decoder & Byte Inspector](https://panetool.com/tools/cbor-msgpack-codec)
+- `C-22` [ASN.1 DER / PEM Decoder & OID Inspector](https://panetool.com/tools/asn1-der-decoder)
+- `C-23` [Quoted-Printable & MIME Header Codec](https://panetool.com/tools/mime-quoted-printable-codec)
+- `C-24` [Torrent & Bencode File Inspector](https://panetool.com/tools/bencode-torrent-inspector)
+- `C-25` [Geohash, Plus Code & WGS84/GCJ02 Lab](https://panetool.com/tools/geohash-coord-codec)
+- `C-26` [Varint, ZigZag & Endianness Codec](https://panetool.com/tools/varint-endian-codec)
+- `C-27` [CRC-8/16/32, Modbus & Custom Polynomial Lab](https://panetool.com/tools/crc-checksum-lab)
+- `C-28` [Binary Struct Memory Layout, Padding & Pack Lab](https://panetool.com/tools/binary-struct-packer)
 
 <a id="hall-d"></a>
 ## D · Data & Diff (29)
 
-- `D-01` JSON Formatter & Minifier
-- `D-02` JSON ↔ YAML & CSV
-- `D-03` Text & Code Diff Checker
-- `D-04` JSON to TS / Zod / Go / Rust / Python
-- `D-05` SQL Formatter & Minifier
-- `D-06` XML Formatter, Validator & JSON Converter
-- `D-07` .env & INI Config Inspector & Diff
-- `D-08` cURL to Code Converter
-- `D-09` JSONPath & Filter Query Playground
-- `D-10` JSON Semantic Diff & RFC 6902 Patch
-- `D-11` TOML ↔ JSON & YAML Converter
-- `D-12` JSON / CSV to SQL INSERT & DDL Builder
-- `D-13` JSONL / NDJSON Log Explorer & Converter
-- `D-14` JSON Schema Generator & Validator
-- `D-15` SQL DDL to ER Diagram, Mermaid & TypeScript
-- `D-16` HAR HTTP Archive Waterfall Analyzer & Auditor
-- `D-17` HTML CSS Selector & XPath Tester
-- `D-18` CSV / TSV Table Viewer, Cleaner & Converter
-- `D-19` JSON Interactive Tree & Node Graph Viewer
-- `D-20` JSON Flattener & Unflattener (i18n)
-- `D-21` Descriptive Statistics & Histogram Lab
-- `D-22` LLM VRAM & Quantization Calculator
-- `D-23` A/B Test Sample Size & Significance Calculator
-- `D-24` LLM Fine-Tuning JSONL Validator & Converter
-- `D-25` OpenAPI / Swagger Inspector, Linter & TS Types
-- `D-26` GraphQL Formatter, Minifier & Query Builder
-- `D-27` Log Parser, Timeline & Field Lab
-- `D-28` CSV & JSON Pivot Table Aggregator
-- `D-29` Regression, Correlation & Scatter Curve Fitter
+- `D-01` [JSON Formatter & Minifier](https://panetool.com/tools/json-formatter)
+- `D-02` [JSON ↔ YAML & CSV](https://panetool.com/tools/json-yaml-csv)
+- `D-03` [Text & Code Diff Checker](https://panetool.com/tools/text-diff)
+- `D-04` [JSON to TS / Zod / Go / Rust / Python](https://panetool.com/tools/json-to-code-types)
+- `D-05` [SQL Formatter & Minifier](https://panetool.com/tools/sql-formatter-dialect)
+- `D-06` [XML Formatter, Validator & JSON Converter](https://panetool.com/tools/xml-formatter-converter)
+- `D-07` [.env & INI Config Inspector & Diff](https://panetool.com/tools/env-ini-converter)
+- `D-08` [cURL to Code Converter](https://panetool.com/tools/curl-to-code)
+- `D-09` [JSONPath & Filter Query Playground](https://panetool.com/tools/json-path-jq-playground)
+- `D-10` [JSON Semantic Diff & RFC 6902 Patch](https://panetool.com/tools/json-semantic-diff-patch)
+- `D-11` [TOML ↔ JSON & YAML Converter](https://panetool.com/tools/toml-converter)
+- `D-12` [JSON / CSV to SQL INSERT & DDL Builder](https://panetool.com/tools/json-to-sql-insert)
+- `D-13` [JSONL / NDJSON Log Explorer & Converter](https://panetool.com/tools/jsonl-ndjson-viewer)
+- `D-14` [JSON Schema Generator & Validator](https://panetool.com/tools/json-schema-validator-gen)
+- `D-15` [SQL DDL to ER Diagram, Mermaid & TypeScript](https://panetool.com/tools/sql-ddl-to-erd-types)
+- `D-16` [HAR HTTP Archive Waterfall Analyzer & Auditor](https://panetool.com/tools/har-archive-analyzer)
+- `D-17` [HTML CSS Selector & XPath Tester](https://panetool.com/tools/html-selector-xpath-tester)
+- `D-18` [CSV / TSV Table Viewer, Cleaner & Converter](https://panetool.com/tools/csv-table-editor)
+- `D-19` [JSON Interactive Tree & Node Graph Viewer](https://panetool.com/tools/json-tree-graph-viewer)
+- `D-20` [JSON Flattener & Unflattener (i18n)](https://panetool.com/tools/json-flatten-unflatten)
+- `D-21` [Descriptive Statistics & Histogram Lab](https://panetool.com/tools/statistics-descriptive-calc)
+- `D-22` [LLM VRAM & Quantization Calculator](https://panetool.com/tools/llm-vram-quant-calc)
+- `D-23` [A/B Test Sample Size & Significance Calculator](https://panetool.com/tools/ab-test-significance-calc)
+- `D-24` [LLM Fine-Tuning JSONL Validator & Converter](https://panetool.com/tools/finetune-jsonl-validator)
+- `D-25` [OpenAPI / Swagger Inspector, Linter & TS Types](https://panetool.com/tools/openapi-spec-inspector)
+- `D-26` [GraphQL Formatter, Minifier & Query Builder](https://panetool.com/tools/graphql-formatter-inspector)
+- `D-27` [Log Parser, Timeline & Field Lab](https://panetool.com/tools/log-parser-analyzer)
+- `D-28` [CSV & JSON Pivot Table Aggregator](https://panetool.com/tools/csv-json-pivot-aggregator)
+- `D-29` [Regression, Correlation & Scatter Curve Fitter](https://panetool.com/tools/regression-correlation-lab)
 
 <a id="hall-e"></a>
 ## E · Web & Network (29)
 
-- `E-01` Cron Expression Explainer
-- `E-02` HTTP Status Reference
-- `E-03` Chmod Permission Calculator
-- `E-04` IPv4 / CIDR Subnet Calculator
-- `E-05` UTM Campaign URL Builder & Parser
-- `E-06` SEO Meta & Open Graph Generator
-- `E-07` User-Agent & Device Inspector
-- `E-08` Docker Run ↔ Compose Converter
-- `E-09` CSP & HTTP Security Headers Builder
-- `E-10` Nginx & Caddy Config Generator
-- `E-11` .gitignore Multi-Stack Generator
-- `E-12` robots.txt & sitemap.xml Generator
-- `E-13` IPv6 Subnet & ULA Generator
-- `E-14` SSH Config & Bastion JumpHost Builder
-- `E-15` DNS SPF / DMARC Record Builder & Auditor
-- `E-16` Dockerfile Multi-Stage Builder & Security Linter
-- `E-17` JavaScript Keycode & Event Inspector
-- `E-18` Bulk URL Redirect Rules Generator
-- `E-19` Schema.org JSON-LD Structured Data Generator
-- `E-20` Bandwidth, Download Time & CDN Traffic Calculator
-- `E-21` HTML Email Signature Generator
-- `E-22` CSS PX ↔ REM / EM / VW / PT Converter
-- `E-23` Keyboard Key Rollover (NKRO) & Chatter Tester
-- `E-24` HTTP Cache-Control & CORS Preflight Builder
-- `E-25` Systemd Service & Timer Unit Generator
-- `E-26` SemVer Range Tester & Version Comparator
-- `E-27` HTTP Cookie & Set-Cookie Auditor
-- `E-28` OAuth 2.0 & PKCE Auth URL Lab
-- `E-29` SLA Uptime, SLO Error Budget & Burn-Rate Lab
+- `E-01` [Cron Expression Explainer](https://panetool.com/tools/cron-explainer)
+- `E-02` [HTTP Status Reference](https://panetool.com/tools/http-status)
+- `E-03` [Chmod Permission Calculator](https://panetool.com/tools/chmod-calculator)
+- `E-04` [IPv4 / CIDR Subnet Calculator](https://panetool.com/tools/ipv4-subnet)
+- `E-05` [UTM Campaign URL Builder & Parser](https://panetool.com/tools/utm-link-builder)
+- `E-06` [SEO Meta & Open Graph Generator](https://panetool.com/tools/meta-og-tags-generator)
+- `E-07` [User-Agent & Device Inspector](https://panetool.com/tools/user-agent-parser)
+- `E-08` [Docker Run ↔ Compose Converter](https://panetool.com/tools/docker-run-to-compose)
+- `E-09` [CSP & HTTP Security Headers Builder](https://panetool.com/tools/csp-security-headers)
+- `E-10` [Nginx & Caddy Config Generator](https://panetool.com/tools/nginx-caddy-config-gen)
+- `E-11` [.gitignore Multi-Stack Generator](https://panetool.com/tools/gitignore-generator)
+- `E-12` [robots.txt & sitemap.xml Generator](https://panetool.com/tools/robots-sitemap-generator)
+- `E-13` [IPv6 Subnet & ULA Generator](https://panetool.com/tools/ipv6-subnet-calculator)
+- `E-14` [SSH Config & Bastion JumpHost Builder](https://panetool.com/tools/ssh-config-generator)
+- `E-15` [DNS SPF / DMARC Record Builder & Auditor](https://panetool.com/tools/dns-spf-dmarc-builder)
+- `E-16` [Dockerfile Multi-Stage Builder & Security Linter](https://panetool.com/tools/dockerfile-builder-linter)
+- `E-17` [JavaScript Keycode & Event Inspector](https://panetool.com/tools/keycode-event-inspector)
+- `E-18` [Bulk URL Redirect Rules Generator](https://panetool.com/tools/redirect-rules-generator)
+- `E-19` [Schema.org JSON-LD Structured Data Generator](https://panetool.com/tools/jsonld-schema-generator)
+- `E-20` [Bandwidth, Download Time & CDN Traffic Calculator](https://panetool.com/tools/bandwidth-transfer-calc)
+- `E-21` [HTML Email Signature Generator](https://panetool.com/tools/email-signature-generator)
+- `E-22` [CSS PX ↔ REM / EM / VW / PT Converter](https://panetool.com/tools/css-units-px-rem)
+- `E-23` [Keyboard Key Rollover (NKRO) & Chatter Tester](https://panetool.com/tools/keyboard-nkro-tester)
+- `E-24` [HTTP Cache-Control & CORS Preflight Builder](https://panetool.com/tools/http-cache-cors-builder)
+- `E-25` [Systemd Service & Timer Unit Generator](https://panetool.com/tools/systemd-service-builder)
+- `E-26` [SemVer Range Tester & Version Comparator](https://panetool.com/tools/semver-range-tester)
+- `E-27` [HTTP Cookie & Set-Cookie Auditor](https://panetool.com/tools/http-cookie-header-lab)
+- `E-28` [OAuth 2.0 & PKCE Auth URL Lab](https://panetool.com/tools/oauth-pkce-url-lab)
+- `E-29` [SLA Uptime, SLO Error Budget & Burn-Rate Lab](https://panetool.com/tools/sla-slo-budget-calculator)
 
 <a id="hall-f"></a>
 ## F · Text & Regex (28)
 
-- `F-01` Regex Tester & Replacer
-- `F-02` Case Converter & Stats
-- `F-03` Slug & Copy Generator
-- `F-04` Markdown Live Editor & HTML Exporter
-- `F-05` Text Line Deduplicator, Sorter & Filter
-- `F-06` List Set Operations (Union/Intersect/Diff)
-- `F-07` Chinese RMB Financial Uppercase
-- `F-08` Markdown Table Generator & Formatter
-- `F-09` Invisible & Zero-Width Char Inspector
-- `F-10` HTML & Rich Text to Markdown
-- `F-11` Email, URL, IP & Phone Extractor
-- `F-12` Word Frequency & Readability Analyzer
-- `F-13` Multi-Rule Batch Find & Replace Engine
-- `F-14` LLM Token Counter & Context Cost Estimator
-- `F-15` CJK & English Smart Typography & Quote Fixer
-- `F-16` Full-Width ↔ Half-Width Converter
-- `F-17` Transcript & Subtitle Text Cleaner
-- `F-18` Japanese Hiragana, Katakana & Romaji Converter
-- `F-19` Text Column Extractor & Template Formatter
-- `F-20` Long Text & LLM Token Chunk Splitter
-- `F-21` RAG Text Chunking & Overlap Visualizer
-- `F-22` Prompt Template & CSV / JSON Batch Expander
-- `F-23` Text Similarity & N-Gram Overlap Checker
-- `F-24` Glob Pattern & .gitignore Path Tester
-- `F-25` Markdown TOC Generator & Heading Auditor
-- `F-26` PII Text Redactor & Privacy Masker
-- `F-27` ASCII Tree, Box Banner & Table Maker
-- `F-28` Conventional Commits Linter & Changelog Generator
+- `F-01` [Regex Tester & Replacer](https://panetool.com/tools/regex-tester)
+- `F-02` [Case Converter & Stats](https://panetool.com/tools/case-converter)
+- `F-03` [Slug & Copy Generator](https://panetool.com/tools/slug-lorem)
+- `F-04` [Markdown Live Editor & HTML Exporter](https://panetool.com/tools/markdown-live-editor)
+- `F-05` [Text Line Deduplicator, Sorter & Filter](https://panetool.com/tools/text-line-tools)
+- `F-06` [List Set Operations (Union/Intersect/Diff)](https://panetool.com/tools/list-set-operations)
+- `F-07` [Chinese RMB Financial Uppercase](https://panetool.com/tools/chinese-rmb-uppercase)
+- `F-08` [Markdown Table Generator & Formatter](https://panetool.com/tools/markdown-table-generator)
+- `F-09` [Invisible & Zero-Width Char Inspector](https://panetool.com/tools/invisible-char-inspector)
+- `F-10` [HTML & Rich Text to Markdown](https://panetool.com/tools/html-to-markdown)
+- `F-11` [Email, URL, IP & Phone Extractor](https://panetool.com/tools/email-phone-url-extractor)
+- `F-12` [Word Frequency & Readability Analyzer](https://panetool.com/tools/word-frequency-readability)
+- `F-13` [Multi-Rule Batch Find & Replace Engine](https://panetool.com/tools/batch-find-replace)
+- `F-14` [LLM Token Counter & Context Cost Estimator](https://panetool.com/tools/llm-token-counter)
+- `F-15` [CJK & English Smart Typography & Quote Fixer](https://panetool.com/tools/smart-typography-fixer)
+- `F-16` [Full-Width ↔ Half-Width Converter](https://panetool.com/tools/fullwidth-halfwidth)
+- `F-17` [Transcript & Subtitle Text Cleaner](https://panetool.com/tools/transcript-cleaner)
+- `F-18` [Japanese Hiragana, Katakana & Romaji Converter](https://panetool.com/tools/japanese-kana-romaji)
+- `F-19` [Text Column Extractor & Template Formatter](https://panetool.com/tools/text-column-extractor)
+- `F-20` [Long Text & LLM Token Chunk Splitter](https://panetool.com/tools/text-splitter-chunks)
+- `F-21` [RAG Text Chunking & Overlap Visualizer](https://panetool.com/tools/rag-chunk-visualizer)
+- `F-22` [Prompt Template & CSV / JSON Batch Expander](https://panetool.com/tools/prompt-template-batch)
+- `F-23` [Text Similarity & N-Gram Overlap Checker](https://panetool.com/tools/text-similarity-analyzer)
+- `F-24` [Glob Pattern & .gitignore Path Tester](https://panetool.com/tools/glob-pattern-tester)
+- `F-25` [Markdown TOC Generator & Heading Auditor](https://panetool.com/tools/markdown-toc-auditor)
+- `F-26` [PII Text Redactor & Privacy Masker](https://panetool.com/tools/pii-text-redactor)
+- `F-27` [ASCII Tree, Box Banner & Table Maker](https://panetool.com/tools/ascii-box-tree-builder)
+- `F-28` [Conventional Commits Linter & Changelog Generator](https://panetool.com/tools/conventional-changelog-builder)

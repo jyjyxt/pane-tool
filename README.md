@@ -4,7 +4,7 @@
 
 **A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles and customizable tool visibility.**
 
-Live at **[panetool.com](https://panetool.com)** · **298 free tools across 10 categories** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
+Live at **[panetool.com](https://panetool.com)** · **[298 free tools across 10 categories](TOOLS.md)** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
 
 ---
 
@@ -55,16 +55,16 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 | Hall | Category | Count | Featured Tools |
 | :--- | :--- | :---: | :--- |
-| **A** | [**Images & Graphics**](TOOLS.md#hall-a) | 46 | `A-01` Image Compressor · `A-24` Local AI Background Remover · `A-25` Image OCR · `A-39` PDF Merger |
-| **V** | [**Videos & Motion**](TOOLS.md#hall-v) | 26 | `V-01` Video Format Converter · `V-04` Video to GIF · `V-13` Screen Recorder · `V-26` Video Watermark |
-| **R** | [**Random & Chance**](TOOLS.md#hall-r) | 25 | `R-01` Dice Roller · `R-03` Spin the Wheel · `R-11` Tournament Bracket · `R-25` Fortune Stick Picker |
-| **H** | [**Design & Generators**](TOOLS.md#hall-h) | 31 | `H-03` Vector QR Code · `H-12` Tailwind Color Scale · `H-18` Mesh Gradient · `H-21` Contrast Matrix |
-| **G** | [**Time & Clocks**](TOOLS.md#hall-g) | 28 | `G-01` Unix Timestamp · `G-04` Pomodoro Timer · `G-11` Meeting Timezone Planner · `G-28` Speech Cue Timer |
-| **B** | [**Crypto & Security**](TOOLS.md#hall-b) | 28 | `B-01` Hash Generator · `B-04` JWT Decoder · `B-06` AES-256-GCM Encryptor · `B-28` JWE Encrypt & Inspect |
-| **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 28 | `C-01` Base64 Encoder · `C-03` URL Parser · `C-15` Protobuf Raw Decoder · `C-28` Struct Layout & Pack |
-| **D** | [**Data & Diff**](TOOLS.md#hall-d) | 29 | `D-01` JSON Formatter · `D-03` Text & Code Diff · `D-08` cURL to Code · `D-29` Regression & Curve Fit |
-| **E** | [**Web & Network**](TOOLS.md#hall-e) | 29 | `E-01` Cron Explainer · `E-04` IPv4 / CIDR Subnet · `E-08` Docker Run ↔ Compose · `E-29` SLA & SLO Budget |
-| **F** | [**Text & Regex**](TOOLS.md#hall-f) | 28 | `F-01` Regex Tester · `F-04` Markdown Live Editor · `F-14` LLM Token Counter · `F-28` Commits & Changelog |
+| **A** | [**Images & Graphics**](TOOLS.md#hall-a) | 46 | `A-01` [Image Compressor](https://panetool.com/tools/image-compressor) · `A-24` [Local AI Background Remover](https://panetool.com/tools/image-bg-remover) · `A-25` [Image OCR](https://panetool.com/tools/image-ocr) · `A-39` [PDF Merger](https://panetool.com/tools/pdf-merger) |
+| **V** | [**Videos & Motion**](TOOLS.md#hall-v) | 26 | `V-01` [Video Format Converter](https://panetool.com/tools/video-converter) · `V-04` [Video to GIF](https://panetool.com/tools/video-to-gif) · `V-13` [Screen Recorder](https://panetool.com/tools/screen-recorder) · `V-26` [Video Watermark](https://panetool.com/tools/video-watermark-overlay) |
+| **R** | [**Random & Chance**](TOOLS.md#hall-r) | 25 | `R-01` [Dice Roller](https://panetool.com/tools/dice-roller) · `R-03` [Spin the Wheel](https://panetool.com/tools/spin-wheel) · `R-11` [Tournament Bracket](https://panetool.com/tools/tournament-bracket-gen) · `R-25` [Fortune Stick Picker](https://panetool.com/tools/fortune-stick-picker) |
+| **H** | [**Design & Generators**](TOOLS.md#hall-h) | 31 | `H-03` [Vector QR Code](https://panetool.com/tools/qr-code) · `H-12` [Tailwind Color Scale](https://panetool.com/tools/tailwind-color-shades) · `H-18` [Mesh Gradient](https://panetool.com/tools/css-mesh-gradient) · `H-21` [Contrast Matrix](https://panetool.com/tools/color-contrast-matrix) |
+| **G** | [**Time & Clocks**](TOOLS.md#hall-g) | 28 | `G-01` [Unix Timestamp](https://panetool.com/tools/timestamp) · `G-04` [Pomodoro Timer](https://panetool.com/tools/pomodoro-timer) · `G-11` [Meeting Timezone Planner](https://panetool.com/tools/meeting-timezone-planner) · `G-28` [Speech Cue Timer](https://panetool.com/tools/speech-cue-timer) |
+| **B** | [**Crypto & Security**](TOOLS.md#hall-b) | 28 | `B-01` [Hash Generator](https://panetool.com/tools/hash-generator) · `B-04` [JWT Decoder](https://panetool.com/tools/jwt-decoder) · `B-06` [AES-256-GCM Encryptor](https://panetool.com/tools/aes-text-cipher) · `B-28` [JWE Encrypt & Inspect](https://panetool.com/tools/jwe-inspector-lab) |
+| **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 28 | `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder) · `C-03` [URL Parser](https://panetool.com/tools/url-parser) · `C-15` [Protobuf Raw Decoder](https://panetool.com/tools/protobuf-raw-decoder) · `C-28` [Struct Layout & Pack](https://panetool.com/tools/binary-struct-packer) |
+| **D** | [**Data & Diff**](TOOLS.md#hall-d) | 29 | `D-01` [JSON Formatter](https://panetool.com/tools/json-formatter) · `D-03` [Text & Code Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL to Code](https://panetool.com/tools/curl-to-code) · `D-29` [Regression & Curve Fit](https://panetool.com/tools/regression-correlation-lab) |
+| **E** | [**Web & Network**](TOOLS.md#hall-e) | 29 | `E-01` [Cron Explainer](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR Subnet](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Run ↔ Compose](https://panetool.com/tools/docker-run-to-compose) · `E-29` [SLA & SLO Budget](https://panetool.com/tools/sla-slo-budget-calculator) |
+| **F** | [**Text & Regex**](TOOLS.md#hall-f) | 28 | `F-01` [Regex Tester](https://panetool.com/tools/regex-tester) · `F-04` [Markdown Live Editor](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM Token Counter](https://panetool.com/tools/llm-token-counter) · `F-28` [Commits & Changelog](https://panetool.com/tools/conventional-changelog-builder) |
 
 > **[Browse all 298 tools →](TOOLS.md)** · Or search interactively at **[panetool.com](https://panetool.com)** with `⌘K` / `Ctrl + K`.
 
