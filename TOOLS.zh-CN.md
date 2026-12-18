@@ -1,14 +1,14 @@
-# PaneTool — 完整工具清单（304 款）
+# PaneTool — 完整工具清单（305 款）
 
 [English](TOOLS.md) | **简体中文** | [日本語](TOOLS.ja.md) · [← 返回 README](README.zh-CN.md) · [在线访问 panetool.com](https://panetool.com)
 
-全部 **10 大分类、304 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
+全部 **10 大分类、305 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
 
 ## 分类目录
 
 | 分区 | 分类 | 数量 |
 | :--- | :--- | :---: |
-| **A** | [图像工坊](#hall-a) | 46 |
+| **A** | [图像工坊](#hall-a) | 47 |
 | **V** | [视频工坊](#hall-v) | 27 |
 | **R** | [随机与抽签](#hall-r) | 26 |
 | **H** | [设计与生成](#hall-h) | 31 |
@@ -22,7 +22,7 @@
 ---
 
 <a id="hall-a"></a>
-## A · 图像工坊（46）
+## A · 图像工坊（47）
 
 - `A-01` [图片压缩器](https://panetool.com/tools/image-compressor)
 - `A-02` [图片格式批量转换](https://panetool.com/tools/image-converter)
@@ -70,6 +70,7 @@
 - `A-44` [本地 PDF 添加页码、罗马数字与 Bates 编号工具](https://panetool.com/tools/pdf-page-numberer)
 - `A-45` [截图隐私智能自动打码与敏感文字无痕擦除器](https://panetool.com/tools/auto-redact-image)
 - `A-46` [照片人脸自动打码、模糊与 Emoji 贴纸遮脸工具](https://panetool.com/tools/auto-blur-faces)
+- `A-47` [AI 足迹与 C2PA 元数据无损清除器](https://panetool.com/tools/ai-footprint-remover)
 
 <a id="hall-v"></a>
 ## V · 视频工坊（27）

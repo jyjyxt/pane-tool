@@ -59,6 +59,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/AgeMilestoneTool'),
     'AgeMilestoneTool',
   ),
+  'ai-footprint-remover': lazyEngine(
+    () => import('./impl/AiFootprintRemoverTool'),
+    'AiFootprintRemoverTool',
+  ),
   'ai-image-prompt-inspector': lazyEngine(
     () => import('./impl/AiImagePromptInspectorTool'),
     'AiImagePromptInspectorTool',

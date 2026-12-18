@@ -1,14 +1,14 @@
-# PaneTool — 収録ツール完全一覧（304 種）
+# PaneTool — 収録ツール完全一覧（305 種）
 
 [English](TOOLS.md) | [简体中文](TOOLS.zh-CN.md) | **日本語** · [← README に戻る](README.ja.md) · [panetool.com で開く](https://panetool.com)
 
-全 **10 カテゴリ・304 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
+全 **10 カテゴリ・305 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
 
 ## カテゴリ目次
 
 | 区画 | カテゴリ | 数 |
 | :--- | :--- | :---: |
-| **A** | [画像・グラフィック](#hall-a) | 46 |
+| **A** | [画像・グラフィック](#hall-a) | 47 |
 | **V** | [動画・モーション](#hall-v) | 27 |
 | **R** | [ランダム・抽選](#hall-r) | 26 |
 | **H** | [デザイン・生成](#hall-h) | 31 |
@@ -22,7 +22,7 @@
 ---
 
 <a id="hall-a"></a>
-## A · 画像・グラフィック（46）
+## A · 画像・グラフィック（47）
 
 - `A-01` [画像圧縮ツール](https://panetool.com/tools/image-compressor)
 - `A-02` [画像形式バッチ変換](https://panetool.com/tools/image-converter)
@@ -70,6 +70,7 @@
 - `A-44` [ローカル PDF ページ番号＆Bates 番号スタンプツール](https://panetool.com/tools/pdf-page-numberer)
 - `A-45` [スクショ個人情報自動モザイク＆自然な文字隠しツール](https://panetool.com/tools/auto-redact-image)
 - `A-46` [写真顔自動モザイク＆絵文字スタンプ顔隠しツール](https://panetool.com/tools/auto-blur-faces)
+- `A-47` [AI 痕跡・C2PA メタデータ無劣化クリーナー](https://panetool.com/tools/ai-footprint-remover)
 
 <a id="hall-v"></a>
 ## V · 動画・モーション（27）

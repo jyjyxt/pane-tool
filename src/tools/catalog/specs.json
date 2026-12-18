@@ -973,6 +973,29 @@
     ]
   },
   {
+    "id": "ai-footprint-remover",
+    "code": "A-47",
+    "name": "AI Footprint & C2PA Metadata Remover",
+    "shortName": "AI Footprint Remover",
+    "description": "Inspect and losslessly strip AI metadata, C2PA Content Credentials, IPTC AI tags, prompts, EXIF, and GPS from images and videos locally in your browser.",
+    "category": "images",
+    "keywords": [
+      "remove ai metadata from image",
+      "strip c2pa content credentials online",
+      "delete ai footprints jpeg png webp mp4",
+      "remove trainedAlgorithmicMedia iptc tag",
+      "clean chatgpt midjourney comfyui metadata",
+      "lossless exif gps xmp cleaner local"
+    ],
+    "iconName": "fingerprint",
+    "engineId": "ai-footprint-remover",
+    "relatedIds": [
+      "image-metadata",
+      "ai-image-prompt-inspector",
+      "video-inspector"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -1567,6 +1590,9 @@
     ],
     "iconName": "film",
     "engineId": "video-chapter-marker",
+    "seo": {
+      "titleOverride": "Video Chapter Marker & YouTube Timestamps | PaneTool"
+    },
     "relatedIds": [
       "subtitle-editor",
       "video-inspector",
@@ -3495,6 +3521,9 @@
     ],
     "iconName": "key-round",
     "engineId": "ecdh-key-exchange-lab",
+    "seo": {
+      "titleOverride": "ECDH / X25519 Key Exchange & E2EE Lab | PaneTool"
+    },
     "relatedIds": [
       "hkdf-key-derivation-lab",
       "rsa-ecdsa-keygen",

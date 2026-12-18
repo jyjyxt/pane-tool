@@ -1,14 +1,14 @@
-# PaneTool — Full Tool Catalog (304)
+# PaneTool — Full Tool Catalog (305)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **304 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **305 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
 | Hall | Category | Count |
 | :--- | :--- | :---: |
-| **A** | [Images & Graphics](#hall-a) | 46 |
+| **A** | [Images & Graphics](#hall-a) | 47 |
 | **V** | [Videos & Motion](#hall-v) | 27 |
 | **R** | [Random & Chance](#hall-r) | 26 |
 | **H** | [Design & Generators](#hall-h) | 31 |
@@ -22,7 +22,7 @@ All **304 tools across 10 categories** run 100% locally in your browser with zer
 ---
 
 <a id="hall-a"></a>
-## A · Images & Graphics (46)
+## A · Images & Graphics (47)
 
 - `A-01` [Image Compressor](https://panetool.com/tools/image-compressor)
 - `A-02` [Image Format Converter](https://panetool.com/tools/image-converter)
@@ -70,6 +70,7 @@ All **304 tools across 10 categories** run 100% locally in your browser with zer
 - `A-44` [PDF Page Numbers & Bates Stamper](https://panetool.com/tools/pdf-page-numberer)
 - `A-45` [Auto Redact Screenshot & Smart Blur](https://panetool.com/tools/auto-redact-image)
 - `A-46` [Auto Blur Faces & Emoji Face Censor](https://panetool.com/tools/auto-blur-faces)
+- `A-47` [AI Footprint & C2PA Metadata Remover](https://panetool.com/tools/ai-footprint-remover)
 
 <a id="hall-v"></a>
 ## V · Videos & Motion (27)

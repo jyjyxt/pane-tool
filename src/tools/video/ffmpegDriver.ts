@@ -622,3 +622,89 @@ export async function createGifWithFfmpeg(
     }
   })
 }
+
+/**
+ * Losslessly remuxes MP4 / MOV / M4V video streams while stripping all container,
+ * stream, chapter, QuickTime, XMP, and C2PA data-track metadata without re-encoding.
+ */
+export async function stripVideoMetadataWithFfmpeg(
+  file: File,
+  options?: {
+    onProgress?: (event: VideoProgressEvent) => void
+    signal?: AbortSignal
+  },
+): Promise<{ blob: Blob; mimeType: string; ext: string; elapsedMs: number }> {
+  return enqueueFfmpegTask(async () => {
+    const startedAt = performance.now()
+    const ffmpeg = await loadFfmpegInstance(options?.onProgress)
+    const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    const inExt = getSafeExtension(file.name)
+    const outExt = inExt === 'mov' ? 'mov' : inExt === 'm4v' ? 'm4v' : 'mp4'
+    const mimeType = outExt === 'mov' ? 'video/quicktime' : 'video/mp4'
+    const inputName = `strip_in_${jobId}.${inExt}`
+    const outputName = `strip_out_${jobId}.${outExt}`
+
+    const onAbort = () => terminateFfmpeg()
+    options?.signal?.addEventListener('abort', onAbort, { once: true })
+
+    try {
+      await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
+      options?.onProgress?.({
+        progress: 0.35,
+        stage: 'processing',
+        engine: 'ffmpeg',
+        detail: 'Losslessly remuxing streams & stripping metadata boxes…',
+      })
+
+      const args = [
+        '-i',
+        inputName,
+        '-map',
+        '0:v?',
+        '-map',
+        '0:a?',
+        '-map',
+        '0:s?',
+        '-map_metadata',
+        '-1',
+        '-map_chapters',
+        '-1',
+        '-fflags',
+        '+bitexact',
+        '-flags:v',
+        '+bitexact',
+        '-flags:a',
+        '+bitexact',
+        '-c',
+        'copy',
+        ...(outExt === 'mp4' || outExt === 'm4v' ? ['-movflags', '+faststart'] : []),
+        outputName,
+      ]
+
+      const code = await ffmpeg.exec(args)
+      if (code !== 0) {
+        throw new Error(`FFmpeg metadata strip failed (${code})`)
+      }
+
+      const outData = await ffmpeg.readFile(outputName)
+      const blob = new Blob([toArrayBufferCopy(outData)], { type: mimeType })
+
+      options?.onProgress?.({
+        progress: 1,
+        stage: 'finalizing',
+        engine: 'ffmpeg',
+      })
+
+      return {
+        blob,
+        mimeType,
+        ext: outExt,
+        elapsedMs: Math.round(performance.now() - startedAt),
+      }
+    } finally {
+      options?.signal?.removeEventListener('abort', onAbort)
+      await ffmpeg.deleteFile(inputName).catch(() => {})
+      await ffmpeg.deleteFile(outputName).catch(() => {})
+    }
+  })
+}

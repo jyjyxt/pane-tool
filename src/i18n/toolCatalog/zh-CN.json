@@ -4035,5 +4035,18 @@
       "age加密公钥Bech32解码",
       "BIP173 BIP350 BCH多项式分析"
     ]
+  },
+  "ai-footprint-remover": {
+    "name": "AI 足迹与 C2PA 元数据无损清除器",
+    "shortName": "AI 足迹清除器",
+    "description": "纯本地检测并无损清除图片（JPEG/PNG/WebP/HEIC）与视频（MP4/MOV）中的 C2PA 内容凭证、IPTC AI 来源标记、Prompt 参数、XMP、EXIF 与 GPS 定位，自动复检验证零残留。",
+    "keywords": [
+      "清除图片AI标记C2PA内容凭证",
+      "去除AI生成元数据无损剥离",
+      "删除trainedAlgorithmicMedia标签",
+      "ChatGPT Midjourney ComfyUI元数据清理",
+      "MP4 MOV视频元数据无损清除本地",
+      "DeleteFootprints本地隐私替代工具"
+    ]
   }
 }

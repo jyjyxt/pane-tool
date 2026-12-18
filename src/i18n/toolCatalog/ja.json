@@ -3824,5 +3824,18 @@
       "age暗号化公開鍵Bech32検査",
       "BIP173 BIP350 BCH多項式検証"
     ]
+  },
+  "ai-footprint-remover": {
+    "name": "AI 痕跡・C2PA メタデータ無劣化クリーナー",
+    "shortName": "AI 痕跡削除",
+    "description": "画像（JPEG/PNG/WebP/HEIC）や動画（MP4/MOV）の C2PA 来歴証明・IPTC AI タグ・生成プロンプト・XMP・EXIF・GPS をブラウザ内で無劣化削除し、自動再スキャンで残留ゼロを検証。",
+    "keywords": [
+      "AI生成メタデータ削除C2PA除去",
+      "Content Credentials無劣化クリーナー",
+      "trainedAlgorithmicMediaタグ消去",
+      "ChatGPT Midjourney ComfyUI痕跡削除",
+      "動画MP4 MOVメタデータ無劣化削除",
+      "画像EXIF GPS XMPローカル完全消去"
+    ]
   }
 }

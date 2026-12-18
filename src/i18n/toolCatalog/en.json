@@ -1518,5 +1518,10 @@
     "name": "Bech32 / Bech32m, SegWit & Nostr NIP-19 Codec Lab",
     "shortName": "Bech32 & Bech32m Lab",
     "description": "Decode, encode, and verify BIP-173 Bech32 and BIP-350 Bech32m strings locally with color-coded anatomy, single-character BCH typo auto-locator, Bitcoin SegWit/Taproot builder, and Nostr NIP-19 TLV inspection."
+  },
+  "ai-footprint-remover": {
+    "name": "AI Footprint & C2PA Metadata Remover",
+    "shortName": "AI Footprint Remover",
+    "description": "Inspect and losslessly strip AI metadata, C2PA Content Credentials, IPTC AI tags, prompts, EXIF, and GPS from images and videos locally in your browser."
   }
 }
