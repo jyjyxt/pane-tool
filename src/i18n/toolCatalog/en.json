@@ -1583,5 +1583,10 @@
     "name": "Mouse Polling Rate & Double-Click Tester",
     "shortName": "Mouse Hz & Chatter",
     "description": "Measure 125–8000Hz mouse polling rate and jitter, catch micro-switch double-click chatter on 5 buttons, and test scroll wheel glitches locally."
+  },
+  "text-magnifier": {
+    "name": "Text Magnifier & Large Display",
+    "shortName": "Text Magnifier",
+    "description": "Enlarge short text, phone numbers, codes, or notes to fill your screen for easy viewing with char index, 180° flip, and fullscreen locally."
   }
 }

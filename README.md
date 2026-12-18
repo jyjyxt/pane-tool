@@ -4,7 +4,7 @@
 
 **A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles and customizable tool visibility.**
 
-Live at **[panetool.com](https://panetool.com)** · **[317 free tools across 10 categories](TOOLS.md)** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
+Live at **[panetool.com](https://panetool.com)** · **[318 free tools across 10 categories](TOOLS.md)** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
 
 ---
 
@@ -51,7 +51,7 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 ---
 
-## Included Tools (317)
+## Included Tools (318)
 
 | Hall | Category | Count | Featured Tools |
 | :--- | :--- | :---: | :--- |
@@ -64,9 +64,9 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 | **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 30 | `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder) · `C-03` [URL Parser](https://panetool.com/tools/url-parser) · `C-15` [Protobuf Raw Decoder](https://panetool.com/tools/protobuf-raw-decoder) · `C-30` [BSON Codec & Inspector](https://panetool.com/tools/bson-codec-inspector) |
 | **D** | [**Data & Diff**](TOOLS.md#hall-d) | 30 | `D-01` [JSON Formatter](https://panetool.com/tools/json-formatter) · `D-03` [Text & Code Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL to Code](https://panetool.com/tools/curl-to-code) · `D-30` [3-Way Merge Resolver](https://panetool.com/tools/three-way-merge-resolver) |
 | **E** | [**Web & Network**](TOOLS.md#hall-e) | 31 | `E-01` [Cron Explainer](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR Subnet](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Run ↔ Compose](https://panetool.com/tools/docker-run-to-compose) · `E-31` [Mouse Hz & Chatter](https://panetool.com/tools/mouse-polling-doubleclick-test) |
-| **F** | [**Text & Regex**](TOOLS.md#hall-f) | 30 | `F-01` [Regex Tester](https://panetool.com/tools/regex-tester) · `F-04` [Markdown Live Editor](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM Token Counter](https://panetool.com/tools/llm-token-counter) · `F-30` [Citation & BibTeX](https://panetool.com/tools/citation-bibliography-gen) |
+| **F** | [**Text & Regex**](TOOLS.md#hall-f) | 31 | `F-01` [Regex Tester](https://panetool.com/tools/regex-tester) · `F-04` [Markdown Live Editor](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM Token Counter](https://panetool.com/tools/llm-token-counter) · `F-31` [Text Magnifier](https://panetool.com/tools/text-magnifier) |
 
-> **[Browse all 317 tools →](TOOLS.md)** · Or search interactively at **[panetool.com](https://panetool.com)** with `⌘K` / `Ctrl + K`.
+> **[Browse all 318 tools →](TOOLS.md)** · Or search interactively at **[panetool.com](https://panetool.com)** with `⌘K` / `Ctrl + K`.
 
 ---
 

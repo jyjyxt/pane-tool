@@ -1,8 +1,8 @@
-# PaneTool — 収録ツール完全一覧（317 種）
+# PaneTool — 収録ツール完全一覧（318 種）
 
 [English](TOOLS.md) | [简体中文](TOOLS.zh-CN.md) | **日本語** · [← README に戻る](README.ja.md) · [panetool.com で開く](https://panetool.com)
 
-全 **10 カテゴリ・317 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
+全 **10 カテゴリ・318 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
 
 ## カテゴリ目次
 
@@ -17,7 +17,7 @@
 | **C** | [エンコード・進数](#hall-c) | 30 |
 | **D** | [データ・差分比較](#hall-d) | 30 |
 | **E** | [Web・ネットワーク](#hall-e) | 31 |
-| **F** | [テキスト・正規表現](#hall-f) | 30 |
+| **F** | [テキスト・正規表現](#hall-f) | 31 |
 
 ---
 
@@ -363,7 +363,7 @@
 ---
 
 <a id="hall-f"></a>
-## F · テキスト・正規表現（30）
+## F · テキスト・正規表現（31）
 
 - `F-01` [正規表現テスター & 置換](https://panetool.com/tools/regex-tester)
 - `F-02` [ケース変換 & 文字数計測](https://panetool.com/tools/case-converter)
@@ -395,3 +395,4 @@
 - `F-28` [Conventional Commits 検証＆Changelog 自動生成](https://panetool.com/tools/conventional-changelog-builder)
 - `F-29` [ICU MessageFormat・i18n 複数形プレイグラウンド](https://panetool.com/tools/icu-messageformat-lab)
 - `F-30` [学術参考文献・BibTeX フォーマッター](https://panetool.com/tools/citation-bibliography-gen)
+- `F-31` [文字拡大器＆全画面大文字ボード](https://panetool.com/tools/text-magnifier)

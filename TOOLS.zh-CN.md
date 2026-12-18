@@ -1,8 +1,8 @@
-# PaneTool — 完整工具清单（317 款）
+# PaneTool — 完整工具清单（318 款）
 
 [English](TOOLS.md) | **简体中文** | [日本語](TOOLS.ja.md) · [← 返回 README](README.zh-CN.md) · [在线访问 panetool.com](https://panetool.com)
 
-全部 **10 大分类、317 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
+全部 **10 大分类、318 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
 
 ## 分类目录
 
@@ -17,7 +17,7 @@
 | **C** | [编解码与进制](#hall-c) | 30 |
 | **D** | [数据与对比](#hall-d) | 30 |
 | **E** | [网络与运维](#hall-e) | 31 |
-| **F** | [文本与正则](#hall-f) | 30 |
+| **F** | [文本与正则](#hall-f) | 31 |
 
 ---
 
@@ -363,7 +363,7 @@
 ---
 
 <a id="hall-f"></a>
-## F · 文本与正则（30）
+## F · 文本与正则（31）
 
 - `F-01` [正则表达式测试与替换](https://panetool.com/tools/regex-tester)
 - `F-02` [命名风格转换与字数统计](https://panetool.com/tools/case-converter)
@@ -395,3 +395,4 @@
 - `F-28` [Conventional Commits 检查与 Changelog 生成器](https://panetool.com/tools/conventional-changelog-builder)
 - `F-29` [ICU MessageFormat 与 i18n 复数规则实验室](https://panetool.com/tools/icu-messageformat-lab)
 - `F-30` [学术参考文献与 BibTeX 格式生成器](https://panetool.com/tools/citation-bibliography-gen)
+- `F-31` [文字放大器与全屏大字看板](https://panetool.com/tools/text-magnifier)

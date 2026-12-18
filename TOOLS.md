@@ -1,8 +1,8 @@
-# PaneTool — Full Tool Catalog (317)
+# PaneTool — Full Tool Catalog (318)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **317 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **318 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
@@ -17,7 +17,7 @@ All **317 tools across 10 categories** run 100% locally in your browser with zer
 | **C** | [Encoders & Radix](#hall-c) | 30 |
 | **D** | [Data & Diff](#hall-d) | 30 |
 | **E** | [Web & Network](#hall-e) | 31 |
-| **F** | [Text & Regex](#hall-f) | 30 |
+| **F** | [Text & Regex](#hall-f) | 31 |
 
 ---
 
@@ -363,7 +363,7 @@ All **317 tools across 10 categories** run 100% locally in your browser with zer
 ---
 
 <a id="hall-f"></a>
-## F · Text & Regex (30)
+## F · Text & Regex (31)
 
 - `F-01` [Regex Tester & Replacer](https://panetool.com/tools/regex-tester)
 - `F-02` [Case Converter & Stats](https://panetool.com/tools/case-converter)
@@ -395,3 +395,4 @@ All **317 tools across 10 categories** run 100% locally in your browser with zer
 - `F-28` [Conventional Commits Linter & Changelog Generator](https://panetool.com/tools/conventional-changelog-builder)
 - `F-29` [ICU MessageFormat & i18n Pluralization Playground](https://panetool.com/tools/icu-messageformat-lab)
 - `F-30` [Academic Citation & BibTeX Formatter](https://panetool.com/tools/citation-bibliography-gen)
+- `F-31` [Text Magnifier & Large Display](https://panetool.com/tools/text-magnifier)

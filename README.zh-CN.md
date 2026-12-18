@@ -4,7 +4,7 @@
 
 **100% 浏览器本地运行的隐私优先实用工具箱，支持多套视觉风格切换与按需自定义工具显隐。**
 
-在线访问：**[panetool.com](https://panetool.com)** · 内置 **[10 大分类、317 款免费工具](TOOLS.zh-CN.md)**，涵盖图像、视频、计时、随机抽签、设计生成与常用开发工具。零文件上传，无需注册登录。
+在线访问：**[panetool.com](https://panetool.com)** · 内置 **[10 大分类、318 款免费工具](TOOLS.zh-CN.md)**，涵盖图像、视频、计时、随机抽签、设计生成与常用开发工具。零文件上传，无需注册登录。
 
 ---
 
@@ -51,7 +51,7 @@
 
 ---
 
-## 内置工具清单（317 款）
+## 内置工具清单（318 款）
 
 | 分区 | 分类 | 数量 | 精选代表工具 |
 | :--- | :--- | :---: | :--- |
@@ -64,9 +64,9 @@
 | **C** | [**编解码与进制**](TOOLS.zh-CN.md#hall-c) | 30 | `C-01` [Base64 编码](https://panetool.com/tools/base64-encoder) · `C-03` [URL 编解码](https://panetool.com/tools/url-parser) · `C-15` [Protobuf 无 Schema 解码](https://panetool.com/tools/protobuf-raw-decoder) · `C-30` [BSON 编解码解剖](https://panetool.com/tools/bson-codec-inspector) |
 | **D** | [**数据与对比**](TOOLS.zh-CN.md#hall-d) | 30 | `D-01` [JSON 格式化](https://panetool.com/tools/json-formatter) · `D-03` [文本代码 Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL 转代码](https://panetool.com/tools/curl-to-code) · `D-30` [三方合并解决器](https://panetool.com/tools/three-way-merge-resolver) |
 | **E** | [**网络与运维**](TOOLS.zh-CN.md#hall-e) | 31 | `E-01` [Cron 解析器](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR 子网](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Run ↔ Compose](https://panetool.com/tools/docker-run-to-compose) · `E-31` [鼠标回报率与双击](https://panetool.com/tools/mouse-polling-doubleclick-test) |
-| **F** | [**文本与正则**](TOOLS.zh-CN.md#hall-f) | 30 | `F-01` [正则测试替换](https://panetool.com/tools/regex-tester) · `F-04` [Markdown 编辑器](https://panetool.com/tools/markdown-live-editor) · `F-14` [大模型 Token 估算](https://panetool.com/tools/llm-token-counter) · `F-30` [学术参考文献生成](https://panetool.com/tools/citation-bibliography-gen) |
+| **F** | [**文本与正则**](TOOLS.zh-CN.md#hall-f) | 31 | `F-01` [正则测试替换](https://panetool.com/tools/regex-tester) · `F-04` [Markdown 编辑器](https://panetool.com/tools/markdown-live-editor) · `F-14` [大模型 Token 估算](https://panetool.com/tools/llm-token-counter) · `F-31` [文字放大器](https://panetool.com/tools/text-magnifier) |
 
-> **[查看全部 317 款工具完整清单 →](TOOLS.zh-CN.md)** · 或直接前往 **[panetool.com](https://panetool.com)** 按 `⌘K` / `Ctrl + K` 实时检索。
+> **[查看全部 318 款工具完整清单 →](TOOLS.zh-CN.md)** · 或直接前往 **[panetool.com](https://panetool.com)** 按 `⌘K` / `Ctrl + K` 实时检索。
 
 ---
 

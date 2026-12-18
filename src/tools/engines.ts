@@ -879,6 +879,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'TextColumnExtractorTool',
   ),
   'text-line-tools': lazyEngine(() => import('./impl/TextLineTools'), 'TextLineTools'),
+  'text-magnifier': lazyEngine(
+    () => import('./impl/TextMagnifierTool'),
+    'TextMagnifierTool',
+  ),
   'text-similarity-analyzer': lazyEngine(
     () => import('./impl/TextSimilarityAnalyzerTool'),
     'TextSimilarityAnalyzerTool',

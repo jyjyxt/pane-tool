@@ -4,7 +4,7 @@
 
 **ビジュアルスタイルの瞬時切替と、対応ツールの自由な表示カスタマイズを備えた 100% ブラウザ完結のローカル優先ツール箱。**
 
-公開サイト：**[panetool.com](https://panetool.com)** · 画像・動画・タイマー・抽選・デザイン生成・開発作業まで **[10 カテゴリ・317 種の無料ツール](TOOLS.ja.md)** をすべてブラウザ内で実行。ファイル送信ゼロ、登録不要。
+公開サイト：**[panetool.com](https://panetool.com)** · 画像・動画・タイマー・抽選・デザイン生成・開発作業まで **[10 カテゴリ・318 種の無料ツール](TOOLS.ja.md)** をすべてブラウザ内で実行。ファイル送信ゼロ、登録不要。
 
 ---
 
@@ -51,7 +51,7 @@
 
 ---
 
-## 収録ツール一覧（317 種）
+## 収録ツール一覧（318 種）
 
 | 区画 | カテゴリ | 数 | 主な収録ツール |
 | :--- | :--- | :---: | :--- |
@@ -64,9 +64,9 @@
 | **C** | [**エンコード・進数**](TOOLS.ja.md#hall-c) | 30 | `C-01` [Base64 エンコード](https://panetool.com/tools/base64-encoder) · `C-03` [URL パーサー](https://panetool.com/tools/url-parser) · `C-15` [Protobuf 生解析](https://panetool.com/tools/protobuf-raw-decoder) · `C-30` [BSON コーデック解析](https://panetool.com/tools/bson-codec-inspector) |
 | **D** | [**データ・差分比較**](TOOLS.ja.md#hall-d) | 30 | `D-01` [JSON 整形](https://panetool.com/tools/json-formatter) · `D-03` [テキスト差分比較](https://panetool.com/tools/text-diff) · `D-08` [cURL コード変換](https://panetool.com/tools/curl-to-code) · `D-30` [3ウェイマージ解決](https://panetool.com/tools/three-way-merge-resolver) |
 | **E** | [**Web・ネットワーク**](TOOLS.ja.md#hall-e) | 31 | `E-01` [Cron 式解説](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR 計算](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Run ↔ Compose](https://panetool.com/tools/docker-run-to-compose) · `E-31` [マウスHz・チャタリング](https://panetool.com/tools/mouse-polling-doubleclick-test) |
-| **F** | [**テキスト・正規表現**](TOOLS.ja.md#hall-f) | 30 | `F-01` [正規表現テスター](https://panetool.com/tools/regex-tester) · `F-04` [Markdown エディタ](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM トークン試算](https://panetool.com/tools/llm-token-counter) · `F-30` [参考文献・BibTeX](https://panetool.com/tools/citation-bibliography-gen) |
+| **F** | [**テキスト・正規表現**](TOOLS.ja.md#hall-f) | 31 | `F-01` [正規表現テスター](https://panetool.com/tools/regex-tester) · `F-04` [Markdown エディタ](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM トークン試算](https://panetool.com/tools/llm-token-counter) · `F-31` [文字拡大器](https://panetool.com/tools/text-magnifier) |
 
-> **[全 317 種の完全一覧を見る →](TOOLS.ja.md)** · または **[panetool.com](https://panetool.com)** で `⌘K` / `Ctrl + K` から検索できます。
+> **[全 318 種の完全一覧を見る →](TOOLS.ja.md)** · または **[panetool.com](https://panetool.com)** で `⌘K` / `Ctrl + K` から検索できます。
 
 ---
 

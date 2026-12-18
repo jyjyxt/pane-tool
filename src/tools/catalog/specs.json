@@ -6464,6 +6464,29 @@
     ]
   },
   {
+    "id": "text-magnifier",
+    "code": "F-31",
+    "name": "Text Magnifier & Large Display",
+    "shortName": "Text Magnifier",
+    "description": "Enlarge short text, phone numbers, codes, or notes to fill your screen for easy viewing with char index, 180° flip, and fullscreen locally.",
+    "category": "text",
+    "keywords": [
+      "large text display fullscreen online",
+      "text magnifier big letters show others",
+      "screen billboard phone number wifi password",
+      "large type macos web alternative",
+      "character index zero o disambiguation",
+      "handheld scrolling text marquee banner"
+    ],
+    "iconName": "zoom-in",
+    "engineId": "text-magnifier",
+    "relatedIds": [
+      "video-teleprompter",
+      "ascii-text-art",
+      "fullscreen-clock"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
