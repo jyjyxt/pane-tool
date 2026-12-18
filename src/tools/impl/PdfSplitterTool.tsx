@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 
 type SplitMode = 'extract' | 'every-n' | 'burst'
 
@@ -553,11 +554,21 @@ export function PdfSplitterTool() {
     })
   }
 
+  useRelayedFiles('pdf-splitter', (files) => {
+    const file = files.find(
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
+    )
+    if (file) {
+      void file.arrayBuffer().then((buf) => loadPdfBuffer(file.name, new Uint8Array(buf)))
+    }
+  })
+
   return (
     <div className="space-y-4">
       {/* Dropzone */}
       <ToolPanel>
         <div
+          data-pt-dropzone="pdf"
           onDragOver={(e) => {
             e.preventDefault()
             setDragging(true)

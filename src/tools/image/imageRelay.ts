@@ -1,58 +1,29 @@
 import type { LocaleId } from '#/i18n/types'
+import {
+  consumeFileRelay,
+  resolveCurrentToolRouteId,
+  stageFileRelay,
+  type FileRelayPayload,
+} from '#/tools/omni/payloadRelay'
 
-export interface ImageRelayPayload {
-  files: File[]
-  fromToolId: string
-  targetToolId: string
-  createdAt: number
-}
-
-const RELAY_TTL_MS = 60_000
-
-let pendingRelay: ImageRelayPayload | null = null
+export type ImageRelayPayload = FileRelayPayload
 
 export function stageImageRelay(params: {
   files: File[]
   fromToolId: string
   targetToolId: string
 }): void {
-  if (params.files.length === 0) return
-  pendingRelay = {
-    files: params.files,
-    fromToolId: params.fromToolId,
-    targetToolId: params.targetToolId,
-    createdAt: Date.now(),
-  }
+  stageFileRelay(params)
 }
 
 export function consumeImageRelay(
   expectedTargetId?: string,
 ): ImageRelayPayload | null {
-  if (!pendingRelay) return null
-  if (Date.now() - pendingRelay.createdAt > RELAY_TTL_MS) {
-    pendingRelay = null
-    return null
-  }
-  if (
-    expectedTargetId &&
-    pendingRelay.targetToolId !== '*' &&
-    pendingRelay.targetToolId !== expectedTargetId
-  ) {
-    return null
-  }
-  const payload = pendingRelay
-  pendingRelay = null
-  return payload
+  return consumeFileRelay(expectedTargetId)
 }
 
 export function resolveCurrentRelayTargetId(): string | undefined {
-  if (typeof window === 'undefined') return undefined
-  const path = window.location.pathname
-  if (path === '/workflows' || path.startsWith('/workflows/')) {
-    return 'workflows'
-  }
-  const match = path.match(/^\/tools\/([^/?#]+)/)
-  return match?.[1]
+  return resolveCurrentToolRouteId()
 }
 
 export interface RelayTargetDef {

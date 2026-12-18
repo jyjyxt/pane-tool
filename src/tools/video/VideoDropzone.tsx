@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 import type { LoadedVideo } from './types'
 import { createSampleVideoFile, formatBytes, formatDuration } from './videoUtils'
 
@@ -80,6 +81,18 @@ export function VideoDropzone({
   const [dragging, setDragging] = useState(false)
   const [loadingSample, setLoadingSample] = useState(false)
   const [sampleError, setSampleError] = useState<string | null>(null)
+  const onFileRef = useRef(onFile)
+  onFileRef.current = onFile
+
+  useRelayedFiles(undefined, (files) => {
+    const match = files.find(
+      (f) => f.type.startsWith('video/') || VIDEO_EXT_RE.test(f.name),
+    )
+    if (match) {
+      setSampleError(null)
+      onFileRef.current(match)
+    }
+  })
 
   const handleFileList = (list: FileList | null) => {
     if (!list || list.length === 0) return
@@ -108,6 +121,7 @@ export function VideoDropzone({
   if (compact && currentVideo) {
     return (
       <div
+        data-pt-dropzone="video"
         className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
         style={{ borderRadius: 'var(--pt-radius-input)' }}
       >
@@ -169,6 +183,7 @@ export function VideoDropzone({
 
   return (
     <div
+      data-pt-dropzone="video"
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)

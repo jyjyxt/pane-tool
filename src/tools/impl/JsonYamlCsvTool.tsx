@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type ConvertMode = 'json-to-yaml' | 'yaml-to-json' | 'json-to-csv'
 
@@ -142,6 +143,18 @@ export function JsonYamlCsvTool() {
   const copy = useLocalizedCopy(JSON_YAML_CSV_COPY)
   const [mode, setMode] = useState<ConvertMode>('json-to-yaml')
   const [input, setInput] = useState(SAMPLES['json-to-yaml'])
+
+  useRelayedText('json-yaml-csv', (text) => {
+    const trimmed = text.trim()
+    if (trimmed.startsWith('[')) {
+      setMode('json-to-csv')
+    } else if (trimmed.startsWith('{')) {
+      setMode('json-to-yaml')
+    } else {
+      setMode('yaml-to-json')
+    }
+    setInput(text)
+  })
 
   const handleModeChange = (next: ConvertMode) => {
     setMode(next)

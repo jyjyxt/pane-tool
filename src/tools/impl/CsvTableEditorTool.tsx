@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type DelimiterOption = 'auto' | ',' | '\t' | ';' | '|'
 type ExportFormat = 'csv' | 'tsv' | 'json' | 'markdown'
@@ -358,6 +359,11 @@ export function CsvTableEditorTool() {
   const [rawInput, setRawInput] = useState(SAMPLE_CSV)
   const [delimiterOpt, setDelimiterOpt] = useState<DelimiterOption>('auto')
   const [table, setTable] = useState<TableData>(() => parseDelimited(SAMPLE_CSV, ','))
+
+  useRelayedText('csv-table-editor', (text) => {
+    setRawInput(text)
+    setTable(parseDelimited(text, ','))
+  })
 
   const [search, setSearch] = useState('')
   const [filterColIdx, setFilterColIdx] = useState<number>(-1)

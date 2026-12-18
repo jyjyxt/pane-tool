@@ -6,6 +6,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type CronFieldKind = 'minute' | 'hour' | 'day' | 'month' | 'weekday'
 
@@ -247,6 +248,7 @@ function parseField(field: string, min: number, max: number): Set<number> | null
 export function CronExplainer() {
   const copy = useLocalizedCopy(CRON_COPY)
   const [expr, setExpr] = useState('30 8 * * 1-5')
+  useRelayedText('cron-explainer', setExpr)
 
   const result = useMemo(() => {
     const parts = expr.trim().split(/\s+/)

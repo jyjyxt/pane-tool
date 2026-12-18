@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const NAMED_ENCODE_MAP: Record<string, string> = {
   '&': '&amp;',
@@ -208,6 +209,13 @@ export function HtmlEntityTool() {
   const [format, setFormat] = useState<EncodeFormat>('named')
   const [input, setInput] = useState('<div class="card">© 2026 PaneTool — "Local & Fast" → 100%</div>')
   const [query, setQuery] = useState('')
+
+  useRelayedText('html-entity-codec', (text) => {
+    if (/&(?:#\d+|#x[0-9a-fA-F]+|lt|gt|amp|quot|apos|nbsp);/.test(text)) {
+      setMode('decode')
+    }
+    setInput(text)
+  })
 
   const output = useMemo(
     () => (mode === 'encode' ? encodeHtml(input, format) : decodeHtml(input)),

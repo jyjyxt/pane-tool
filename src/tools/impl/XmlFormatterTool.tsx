@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type XmlAction = 'format' | 'minify' | 'xml-to-json' | 'json-to-xml'
 
@@ -220,6 +221,7 @@ export function XmlFormatterTool() {
   const [action, setAction] = useState<XmlAction>('format')
   const [indent, setIndent] = useState(2)
   const [input, setInput] = useState(SAMPLE_XML)
+  useRelayedText('xml-formatter-converter', setInput)
 
   const handleActionChange = (next: XmlAction) => {
     setAction(next)

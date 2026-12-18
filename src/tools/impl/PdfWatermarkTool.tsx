@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 
 type WatermarkKind = 'text' | 'image'
 type WatermarkLayout = 'tile' | 'center' | 'corners'
@@ -494,10 +495,20 @@ export function PdfWatermarkTool() {
     }
   }
 
+  useRelayedFiles('pdf-watermark', (files) => {
+    const f = files.find(
+      (item) => item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'),
+    )
+    if (f) {
+      void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
+    }
+  })
+
   return (
     <div className="space-y-4">
       <ToolPanel>
         <div
+          data-pt-dropzone="pdf"
           onDragOver={(e) => {
             e.preventDefault()
             setDragging(true)

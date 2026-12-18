@@ -8,6 +8,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type PresetId = 'booth' | 'emails' | 'hexColors' | 'isoDates'
 
@@ -122,6 +123,16 @@ export function RegexTester() {
     'Booths A-01 (Hash), B-04 (Color #A83A26), C-01 (JSON), and F-02 (QR) open on 2026-12-04. Contact team@panetool.dev.',
   )
   const [replacement, setReplacement] = useState('[$1:$2]')
+
+  useRelayedText('regex-tester', (text) => {
+    const m = text.trim().match(/^\/(.+)\/([dgimsuvy]*)$/)
+    if (m) {
+      setPattern(m[1])
+      setFlags(m[2])
+    } else {
+      setSample(text)
+    }
+  })
 
   const evaluation = useMemo(() => {
     if (!pattern) {

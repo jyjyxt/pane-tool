@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Moon, Search, Settings, Star, Sun, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
@@ -9,6 +10,13 @@ import {
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { ToolIcon } from '#/tools/icons'
+import {
+  sniffFiles,
+  sniffText,
+  type OmniFileDetection,
+  type OmniToolAction,
+} from '#/tools/omni/contentSniffer'
+import { executeOmniAction } from '#/tools/omni/omniRouter'
 import type { ToolSummary } from '#/tools/types'
 
 export function CommandPalette() {
@@ -25,14 +33,26 @@ export function CommandPalette() {
   const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [pastedFiles, setPastedFiles] = useState<File[]>([])
   const [results, setResults] = useState<ToolSummary[]>([])
   const [hasAnyVisibleTools, setHasAnyVisibleTools] = useState(true)
   const [selectedIdx, setSelectedIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const instantText = useMemo(
+    () => (pastedFiles.length === 0 ? sniffText(query, locale, { mode: 'search' }) : null),
+    [query, locale, pastedFiles.length],
+  )
+
+  const instantFiles: OmniFileDetection | null = useMemo(
+    () => (pastedFiles.length > 0 ? sniffFiles(pastedFiles, locale) : null),
+    [pastedFiles, locale],
+  )
+
   useEffect(() => {
     if (commandOpen) {
       setQuery('')
+      setPastedFiles([])
       setSelectedIdx(0)
       window.setTimeout(() => inputRef.current?.focus(), 10)
     }
@@ -82,6 +102,33 @@ export function CommandPalette() {
     navigate({ to: '/settings' })
   }
 
+  const handleOmniAction = (action: OmniToolAction) => {
+    void executeOmniAction({
+      action,
+      files: pastedFiles.length > 0 ? pastedFiles : undefined,
+      rawText: query.trim() || undefined,
+      navigate,
+      onComplete: () => setCommandOpen(false),
+    })
+  }
+
+  const handleInputPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+    const files: File[] = []
+    for (const item of items) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile()
+        if (f) files.push(f)
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault()
+      setPastedFiles(files)
+      setQuery('')
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-[10vh] backdrop-blur-[2px]"
@@ -97,7 +144,11 @@ export function CommandPalette() {
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              if (pastedFiles.length > 0) setPastedFiles([])
+            }}
+            onPaste={handleInputPaste}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
@@ -105,9 +156,22 @@ export function CommandPalette() {
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault()
                 setSelectedIdx((i) => Math.max(0, i - 1))
-              } else if (e.key === 'Enter' && results[selectedIdx]) {
+              } else if (e.key === 'Tab' && instantText && instantText.actions.length > 0) {
                 e.preventDefault()
-                openTool(results[selectedIdx].id)
+                handleOmniAction(instantText.actions[0])
+              } else if (e.key === 'Enter') {
+                if (instantFiles && instantFiles.actions.length > 0) {
+                  e.preventDefault()
+                  handleOmniAction(instantFiles.actions[0])
+                } else if (instantText && results.length === 0) {
+                  e.preventDefault()
+                  void navigator.clipboard.writeText(instantText.primaryCopyValue).then(() => {
+                    setCommandOpen(false)
+                  })
+                } else if (results[selectedIdx]) {
+                  e.preventDefault()
+                  openTool(results[selectedIdx].id)
+                }
               }
             }}
             placeholder={messages.commandPalette.placeholder}
@@ -122,6 +186,25 @@ export function CommandPalette() {
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {/* Instant Compute / Pasted File Panel */}
+        {instantFiles && (
+          <div className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-4 py-3.5">
+            <OmniFileResultCard
+              detection={instantFiles}
+              onRunAction={handleOmniAction}
+            />
+          </div>
+        )}
+
+        {instantText && (
+          <OmniTextResultCard
+            detection={instantText}
+            compact
+            enterCopiesHint={results.length === 0}
+            onRunAction={handleOmniAction}
+          />
+        )}
 
         {/* Preferences Quick Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-2">
@@ -177,9 +260,11 @@ export function CommandPalette() {
               {messages.commandPalette.allToolsHidden}
             </div>
           ) : results.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
-              {messages.commandPalette.noResults(query)}
-            </div>
+            instantText || instantFiles ? null : (
+              <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
+                {messages.commandPalette.noResults(query)}
+              </div>
+            )
           ) : (
             results.map((tool, idx) => {
               const catCopy = getCategoryCopy(tool.category)

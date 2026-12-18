@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const TIMESTAMP_COPY: Record<
   LocaleId,
@@ -120,6 +121,7 @@ export function TimestampTool() {
   const copy = useLocalizedCopy(TIMESTAMP_COPY)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [input, setInput] = useState(() => String(Math.floor(Date.now() / 1000)))
+  useRelayedText('timestamp', setInput)
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000)

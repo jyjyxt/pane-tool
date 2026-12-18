@@ -4,6 +4,7 @@ import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { consumeImageRelay, resolveCurrentRelayTargetId } from './imageRelay'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 import { createSampleImageFile, formatBytes } from './imageUtils'
 import type { LoadedImage } from './imageUtils'
 import {
@@ -121,15 +122,19 @@ export function ImageDropzone({
     setFsSupported(isFileSystemAccessSupported())
   }, [])
 
-  // Auto-consume pending relayed images sent from a previous tool
-  useEffect(() => {
-    const targetId = resolveCurrentRelayTargetId()
-    const payload = consumeImageRelay(targetId)
-    if (!payload || payload.files.length === 0) return
-    const nextFiles = multiple ? payload.files : [payload.files[0]]
+  // Auto-consume pending relayed images sent from a previous tool or Omni Drop/Paste
+  useRelayedFiles(resolveCurrentRelayTargetId(), (files) => {
+    const valid = files.filter(
+      (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i.test(f.name),
+    )
+    if (valid.length === 0) return
+    const nextFiles = multiple ? valid : [valid[0]]
     setRelayedCount(nextFiles.length)
     onFilesRef.current(nextFiles)
-  }, [multiple])
+  })
+
+  // Keep reference to consumeImageRelay import clean
+  void consumeImageRelay
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -192,7 +197,7 @@ export function ImageDropzone({
 
   if (compact && currentImage) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-2" data-pt-dropzone="image">
         {relayedCount !== null && (
           <div
             className="flex items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent)]"
@@ -268,6 +273,7 @@ export function ImageDropzone({
 
   return (
     <div
+      data-pt-dropzone="image"
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)

@@ -8,6 +8,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const JWT_DECODER_COPY: Record<
   LocaleId,
@@ -102,6 +103,7 @@ function decodeBase64Url(str: string): string {
 export function JwtDecoder() {
   const copy = useLocalizedCopy(JWT_DECODER_COPY)
   const [token, setToken] = useState(SAMPLE_JWT)
+  useRelayedText('jwt-decoder', setToken)
 
   const parsed = useMemo(() => {
     const trimmed = token.trim()

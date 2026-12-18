@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 
 interface PdfItem {
   uid: string
@@ -597,11 +598,19 @@ export function PdfMergerTool() {
     }
   }
 
+  useRelayedFiles('pdf-merger', (files) => {
+    const pdfs = files.filter(
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
+    )
+    if (pdfs.length > 0) void handleFiles(pdfs)
+  })
+
   return (
     <div className="space-y-4">
       {/* Dropzone */}
       <ToolPanel>
         <div
+          data-pt-dropzone="pdf"
           onDragOver={(e) => {
             e.preventDefault()
             setDragging(true)

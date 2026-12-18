@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const SAMPLE_TEXT = 'PaneTool — 浮世版画 & 同人目录'
 
@@ -105,6 +106,7 @@ function encodeUtf8Base64(text: string, urlSafe: boolean): { value: string; byte
 export function Base64EncoderTool() {
   const copy = useLocalizedCopy(ENCODER_COPY)
   const [input, setInput] = useState(SAMPLE_TEXT)
+  useRelayedText('base64-encoder', setInput)
   const [urlSafe, setUrlSafe] = useState(false)
   const [fileDataUri, setFileDataUri] = useState('')
   const [fileName, setFileName] = useState('')

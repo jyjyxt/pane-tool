@@ -87,14 +87,14 @@ export const JA_MESSAGES: Messages = {
       `パス /${categoryId} に一致するカテゴリは登録されていません。`,
   },
   commandPalette: {
-    placeholder: 'ツール名、ブース番号 (A-01)、キーワードで移動…',
+    placeholder: 'ツール検索 (A-01)、または JWT / タイムスタンプ / 色 / JSON / 計算式を貼付…',
     closeAria: 'クイック移動を閉じる',
     quickPreferences: '環境設定',
     openSettings: '設定ページを開く',
     noResults: (query) => `「${query}」に一致するツールはありません。`,
     allToolsHidden: '現在すべてのツールが非表示です。設定ページから有効にしてください。',
-    footerNavigate: '↑↓ 移動 · ↵ 開く · ESC 閉じる',
-    footerShortcuts: 'ALT+T スタイル · ALT+D ダーク切替',
+    footerNavigate: '↑↓ 移動 · ↵ 開く/コピー · TAB ツールへ送る',
+    footerShortcuts: '⌘V どこでも貼付 · ALT+T スタイル · ALT+D ダーク',
   },
   settings: {
     eyebrow: '環境設定',

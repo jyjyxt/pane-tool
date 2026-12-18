@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const SAMPLE_BASE64 = 'UGFuZVRvb2wg4oCUIOa1ruS4lueJiOeUuyAmIOWQjOS6uuebruW9lQ=='
 
@@ -139,6 +140,7 @@ function decodeUtf8Base64(raw: string): Omit<DecodeOutcome, 'error'> {
 export function Base64DecoderTool() {
   const copy = useLocalizedCopy(DECODER_COPY)
   const [input, setInput] = useState(SAMPLE_BASE64)
+  useRelayedText('base64-decoder', setInput)
 
   const result = useMemo<DecodeOutcome>(() => {
     if (!input.trim()) {

@@ -8,6 +8,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const IPV4_SUBNET_COPY: Record<
   LocaleId,
@@ -123,6 +124,7 @@ function uint32ToBinary(n: number): string {
 export function Ipv4SubnetTool() {
   const copy = useLocalizedCopy(IPV4_SUBNET_COPY)
   const [cidr, setCidr] = useState('192.168.10.42/24')
+  useRelayedText('ipv4-subnet', setCidr)
 
   const parsed = useMemo(() => {
     const [ipStr, prefixStr] = cidr.trim().split('/')

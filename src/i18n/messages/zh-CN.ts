@@ -86,14 +86,14 @@ export const ZH_CN_MESSAGES: Messages = {
     categoryNotFoundMessage: (categoryId) => `未找到路径 /${categoryId} 对应的工具分类。`,
   },
   commandPalette: {
-    placeholder: '跳转到工具、编号 (A-01) 或关键词…',
+    placeholder: '搜工具 / 编号 (A-01)，或直接粘贴 JWT / 时间戳 / 色值 / JSON / 算式…',
     closeAria: '关闭快速搜索',
     quickPreferences: '偏好设置',
     openSettings: '打开设置页面',
     noResults: (query) => `未找到与“${query}”匹配的工具。`,
     allToolsHidden: '当前已关闭全部工具，请打开设置页面重新启用需要的工具。',
-    footerNavigate: '↑↓ 选择 · ↵ 打开工具 · ESC 关闭',
-    footerShortcuts: 'ALT+T 切换风格 · ALT+D 深浅模式',
+    footerNavigate: '↑↓ 选择 · ↵ 打开或复制 · TAB 送入工具',
+    footerShortcuts: '全局 ⌘V/拖拽 · ALT+T 风格 · ALT+D 深浅',
   },
   settings: {
     eyebrow: '偏好配置',

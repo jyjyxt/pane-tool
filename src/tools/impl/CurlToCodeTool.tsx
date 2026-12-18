@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type TargetLang = 'fetch' | 'axios' | 'python' | 'go' | 'php' | 'http'
 
@@ -641,6 +642,7 @@ function generateRawHttp(req: ParsedCurl): string {
 export function CurlToCodeTool() {
   const copy = useLocalizedCopy(COPY)
   const [curlInput, setCurlInput] = useState(PRESETS[0].cmd)
+  useRelayedText('curl-to-code', setCurlInput)
   const [target, setTarget] = useState<TargetLang>('fetch')
 
   const parsed = useMemo(() => parseCurlCommand(curlInput), [curlInput])

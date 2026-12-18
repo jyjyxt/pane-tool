@@ -2,6 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Bookmark, GitBranch, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
+import { OmniDropOverlay } from '#/components/ui/OmniDropOverlay'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
@@ -319,6 +320,8 @@ export function AppShell({
           </div>
         </footer>
       </div>
+
+      <OmniDropOverlay />
 
       {paletteMounted && (
         <Suspense fallback={null}>

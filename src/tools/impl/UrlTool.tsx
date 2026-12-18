@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const URL_TOOL_COPY: Record<
   LocaleId,
@@ -117,6 +118,14 @@ export function UrlTool() {
     'https://api.panetool.dev:8443/v2/catalog/search?q=ukiyo-e+press&page=2&lang=zh-CN#featured',
   )
   const [rawText, setRawText] = useState('hello world & 浮世版画?a=1&b=2')
+
+  useRelayedText('url-parser', (text) => {
+    if (/^https?:\/\//i.test(text.trim())) {
+      setUrlInput(text.trim())
+    } else {
+      setRawText(text)
+    }
+  })
 
   const parsed = useMemo(() => {
     try {

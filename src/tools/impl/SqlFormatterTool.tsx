@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const SAMPLE_SQL = `with active_orders as (select o.id, o.user_id, o.total_cents, o.created_at from orders o where o.status = 'paid' and o.created_at >= '2026-01-01') select u.id, u.email, count(a.id) as order_count, sum(a.total_cents) / 100.0 as revenue from users u left join active_orders a on a.user_id = u.id where u.deleted_at is null group by u.id, u.email having count(a.id) > 0 order by revenue desc limit 25;`
 
@@ -365,6 +366,7 @@ function formatSql(
 export function SqlFormatterTool() {
   const copy = useLocalizedCopy(COPY)
   const [input, setInput] = useState(SAMPLE_SQL)
+  useRelayedText('sql-formatter-dialect', setInput)
   const [mode, setMode] = useState<'pretty' | 'minify'>('pretty')
   const [kwCase, setKwCase] = useState<'upper' | 'lower' | 'keep'>('upper')
   const [indent, setIndent] = useState(2)

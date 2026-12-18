@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type ExportFormat = 'json' | 'csv' | 'jsonl'
 
@@ -121,6 +122,7 @@ const COPY: Record<
 export function JsonlViewerTool() {
   const copy = useLocalizedCopy(COPY)
   const [input, setInput] = useState(SAMPLE_JSONL)
+  useRelayedText('jsonl-ndjson-viewer', setInput)
   const [query, setQuery] = useState('')
   const [fieldFilter, setFieldFilter] = useState('__all__')
   const [exportFmt, setExportFmt] = useState<ExportFormat>('json')

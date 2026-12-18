@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const SAMPLE_MD = `## PaneTool Markdown Studio
 
@@ -283,6 +284,7 @@ function downloadTextFile(filename: string, content: string, mime: string) {
 export function MarkdownEditorTool() {
   const copy = useLocalizedCopy(COPY)
   const [markdown, setMarkdown] = useState(SAMPLE_MD)
+  useRelayedText('markdown-live-editor', setMarkdown)
   const [view, setView] = useState<'preview' | 'html'>('preview')
 
   const renderedHtml = useMemo(() => markdownToHtml(markdown), [markdown])

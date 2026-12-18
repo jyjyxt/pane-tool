@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const JSON_FORMATTER_COPY: Record<
   LocaleId,
@@ -131,6 +132,7 @@ function measureJson(val: unknown): { keys: number; depth: number } {
 export function JsonFormatter() {
   const copy = useLocalizedCopy(JSON_FORMATTER_COPY)
   const [raw, setRaw] = useState(SAMPLE_JSON)
+  useRelayedText('json-formatter', setRaw)
   const [indent, setIndent] = useState<'2' | '4' | '0'>('2')
   const [sortKeys, setSortKeys] = useState(false)
 

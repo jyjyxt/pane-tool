@@ -8,6 +8,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const COLOR_COPY: Record<
   LocaleId,
@@ -160,6 +161,7 @@ const PRESETS = ['#A83A26', '#1D354F', '#E5DAC5', '#244078', '#A63429', '#2C5E3B
 export function ColorConverter() {
   const copy = useLocalizedCopy(COLOR_COPY)
   const [hex, setHex] = useState('#A83A26')
+  useRelayedText('color-converter', setHex)
 
   const data = useMemo(() => {
     const rgb = hexToRgb(hex)

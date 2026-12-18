@@ -88,14 +88,14 @@ export const EN_MESSAGES: Messages = {
       `No tool category registered under path /${categoryId}.`,
   },
   commandPalette: {
-    placeholder: 'Jump to tool, booth code (A-01), or keyword…',
+    placeholder: 'Jump to tool (A-01), or paste JWT / timestamp / color / JSON / math…',
     closeAria: 'Close quick jump',
     quickPreferences: 'Preferences',
     openSettings: 'Settings Page',
     noResults: (query) => `No matching tools found for “${query}”.`,
     allToolsHidden: 'All tools are currently hidden. Open Settings to enable tools.',
-    footerNavigate: '↑↓ NAVIGATE · ↵ OPEN TOOL · ESC CLOSE',
-    footerShortcuts: 'ALT+T STYLE · ALT+D DARK',
+    footerNavigate: '↑↓ NAVIGATE · ↵ OPEN / COPY · TAB SEND TO TOOL',
+    footerShortcuts: '⌘V ANYWHERE · ALT+T STYLE · ALT+D DARK',
   },
   settings: {
     eyebrow: 'Preferences',
