@@ -33,9 +33,11 @@ export const EN_MESSAGES: Messages = {
   },
   catalog: {
     clientSideUtilities: (count) => `${count} CLIENT-SIDE UTILITIES`,
+    openSourceBadge: 'OPEN SOURCE',
+    openSourceButton: 'Open Source on GitHub',
     heroHeadline: 'Free Local-First Online Tools.',
     heroDescription:
-      'A fast, local-first everyday toolbox for image compression, conversion, cropping, watermarks, data, and text—zero uploads, instant in-browser use, seamless multi-style themes without layout shift, and customizable tool visibility.',
+      'A free, open-source, local-first everyday toolbox for image compression, conversion, cropping, watermarks, data, and text—zero uploads, instant in-browser use, seamless multi-style themes without layout shift, and customizable tool visibility.',
     browseCatalog: 'Browse Catalog',
     appearanceSettings: 'Appearance & Settings',
     quickJump: 'Quick Jump ⌘K',

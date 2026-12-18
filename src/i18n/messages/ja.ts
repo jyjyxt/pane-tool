@@ -33,9 +33,11 @@ export const JA_MESSAGES: Messages = {
   },
   catalog: {
     clientSideUtilities: (count) => `${count} 種のクライアント完結ツール`,
+    openSourceBadge: 'オープンソース',
+    openSourceButton: 'GitHub (オープンソース)',
     heroHeadline: 'ピクセルもバイトも、端正に。',
     heroDescription:
-      '画像圧縮・変換、切り抜き・透かし、データやテキスト処理まで揃うローカル優先の実用ツール箱。アップロード不要でブラウザ上で即座に動作し、レイアウトを崩さない多彩なスタイル切替と必要なツールだけを残せるカスタマイズ性を備えています。',
+      '画像圧縮・変換、切り抜き・透かし、データやテキスト処理まで揃う、無料・オープンソース＆ローカル優先の実用ツール箱。アップロード不要でブラウザ上で即座に動作し、レイアウトを崩さない多彩なスタイル切替と必要なツールだけを残せるカスタマイズ性を備えています。',
     browseCatalog: 'カタログを見る',
     appearanceSettings: '外観・言語設定',
     quickJump: 'クイック移動 ⌘K',

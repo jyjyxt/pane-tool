@@ -37,7 +37,7 @@ export function escapeXml(value: string): string {
 const FALLBACK_TOTAL_TOOLS = 168
 
 export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
-  return `Free local-first online toolbox for image & video conversion, dice, timers, mock data, JSON, Base64, and ${totalTools} browser tools. Zero uploads.`
+  return `Free, open-source, local-first online toolbox for image & video conversion, dice, timers, mock data, JSON, Base64, and ${totalTools} browser tools. Zero uploads.`
 }
 
 export function buildHomePaginatedDescription(

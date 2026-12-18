@@ -62,6 +62,8 @@ export interface Messages {
   }
   catalog: {
     clientSideUtilities: (count: number) => string
+    openSourceBadge: string
+    openSourceButton: string
     heroHeadline: string
     heroDescription: string
     browseCatalog: string

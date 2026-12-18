@@ -33,9 +33,11 @@ export const ZH_CN_MESSAGES: Messages = {
   },
   catalog: {
     clientSideUtilities: (count) => `${count} 款纯本地实用工具`,
+    openSourceBadge: '开源项目',
+    openSourceButton: 'GitHub 开源仓库',
     heroHeadline: '像素与字节，本地即成。',
     heroDescription:
-      '一款本地优先的日常实用工具箱——涵盖图片压缩转换、裁剪水印、数据文本与常用工具。零上传、打开即用，支持多套视觉风格无感切换，还可按需自定义显示工具，让工作台始终清爽顺手。',
+      '一款开源免费、本地优先的日常实用工具箱——涵盖图片压缩转换、裁剪水印、音视频、数据文本与常用工具。零上传、打开即用，支持多套视觉风格无感切换，还可按需自定义显示工具，让工作台始终清爽顺手。',
     browseCatalog: '浏览工具目录',
     appearanceSettings: '外观与语言设置',
     quickJump: '快速跳转 ⌘K',

@@ -1,9 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
+  ArrowUpRight,
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  Code2,
   Cpu,
   Eye,
   Layers,
@@ -237,6 +239,17 @@ export function CatalogView({
                   <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
                     {messages.catalog.clientSideUtilities(visibleToolCount)}
                   </span>
+                  <span className="text-[var(--pt-ink-muted)]">/</span>
+                  <a
+                    href="https://github.com/jyjyxt/pane-tool"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pt-mono inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-soft)] uppercase transition-colors hover:text-[var(--pt-accent)]"
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    <span>{messages.catalog.openSourceBadge}</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
                 </div>
 
                 <h1 className="pt-display text-4xl font-bold leading-[1.02] text-[var(--pt-ink)] sm:text-5xl xl:text-[56px]">
@@ -276,6 +289,17 @@ export function CatalogView({
                     <Search className="h-3.5 w-3.5" />
                     <span>{messages.catalog.quickJump}</span>
                   </ToolButton>
+
+                  <a
+                    href="https://github.com/jyjyxt/pane-tool"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pt-btn-ghost inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-xs"
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    <span>{messages.catalog.openSourceButton}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
                 </div>
               </div>
 
