@@ -18,6 +18,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HeroClock } from '#/components/catalog/HeroClock'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
+import { WorkspacePackBar } from '#/components/catalog/WorkspacePackBar'
 import { ToolButton } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
@@ -28,6 +29,7 @@ import {
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
 import { ToolIcon } from '#/tools/icons'
+import { getWorkspacePack } from '#/tools/packs'
 import type {
   CatalogOverview,
   CatalogPageResult,
@@ -76,6 +78,7 @@ export function CatalogView({
     visibleCategories,
     hiddenToolIds,
     hiddenCategoryIds,
+    activePack,
     toggleFavorite,
     isFavorite,
     isToolVisible,
@@ -107,12 +110,13 @@ export function CatalogView({
   )
 
   // Keep state synced synchronously when route loader delivers a fresh initialPage
-  // and no client-only filter (search / visibility overrides / favorites) is active.
+  // and no client-only filter (search / visibility overrides / favorites / pack) is active.
   const hasClientFilter =
     selectedCategory === 'favorites' ||
     searchQuery.trim() !== '' ||
     hiddenToolIds.length > 0 ||
-    hiddenCategoryIds.length > 0
+    hiddenCategoryIds.length > 0 ||
+    activePack !== null
 
   useEffect(() => {
     if (!hasClientFilter && initialPage) {
@@ -124,11 +128,17 @@ export function CatalogView({
     const delay = searchQuery.trim() ? 120 : 0
     const timer = window.setTimeout(() => {
       const targetPage = searchQuery.trim() ? 1 : currentPage
+      const subsetIds =
+        selectedCategory === 'favorites'
+          ? visibleFavorites
+          : activePack
+            ? activePack.toolIds
+            : undefined
       void catalogRepository
         .listTools({
           category:
             selectedCategory === 'favorites' ? undefined : selectedCategory,
-          ids: selectedCategory === 'favorites' ? visibleFavorites : undefined,
+          ids: subsetIds,
           page: targetPage,
           pageSize: effectivePageSize,
           query: searchQuery,
@@ -149,7 +159,9 @@ export function CatalogView({
     initialPage,
     selectedCategory,
     visibleFavorites,
+    activePack,
     currentPage,
+    effectivePageSize,
     searchQuery,
     hiddenToolIds,
     hiddenCategoryIds,
@@ -520,6 +532,23 @@ export function CatalogView({
             )}
           </div>
         </div>
+
+        {/* Workspace Scene Pack Switcher */}
+        <WorkspacePackBar
+          totalTools={overview.totalTools}
+          onPackChange={(nextPackId) => {
+            if (
+              nextPackId &&
+              selectedCategory !== 'all' &&
+              selectedCategory !== 'favorites'
+            ) {
+              const nextPack = getWorkspacePack(nextPackId)
+              if (nextPack && !(nextPack.categoryCounts[selectedCategory] ?? 0)) {
+                void navigate({ to: '/' })
+              }
+            }
+          }}
+        />
 
         {/* Category Filter Tabs */}
         <div className="flex flex-wrap items-center gap-1.5">

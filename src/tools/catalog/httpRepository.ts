@@ -131,9 +131,13 @@ export const httpCatalogRepository: CatalogRepository = {
 
   async searchTools(params: SearchToolsParams): Promise<ToolSummary[]> {
     const limit = params.limit ?? DEFAULT_SEARCH_LIMIT
-    if (params.hiddenToolIds && params.hiddenToolIds.length > 10) {
+    if (
+      (params.ids && params.ids.length > 0) ||
+      (params.hiddenToolIds && params.hiddenToolIds.length > 10)
+    ) {
       const page = await this.listTools({
         query: params.query,
+        ids: params.ids,
         page: 1,
         pageSize: limit,
         hiddenToolIds: params.hiddenToolIds,

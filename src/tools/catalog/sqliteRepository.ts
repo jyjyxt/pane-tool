@@ -588,6 +588,7 @@ export const sqliteCatalogRepository: ServerCatalogRepository = {
     const limit = Math.max(1, Math.min(50, Math.floor(params.limit ?? DEFAULT_SEARCH_LIMIT)))
     const page = listToolsSync({
       query: params.query,
+      ids: params.ids,
       page: 1,
       pageSize: limit,
       hiddenToolIds: params.hiddenToolIds,

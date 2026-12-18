@@ -18,9 +18,11 @@ export function CommandPalette() {
     isFavorite,
     hiddenToolIds,
     hiddenCategoryIds,
+    activePack,
+    setActivePackId,
   } = useToolboxStore()
   const { resolvedColorMode, toggleDarkMode } = useTheme()
-  const { messages, getCategoryCopy, getToolCopy } = useI18n()
+  const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ToolSummary[]>([])
@@ -45,6 +47,7 @@ export function CommandPalette() {
         .searchTools({
           query,
           limit: DEFAULT_SEARCH_LIMIT,
+          ids: activePack?.toolIds,
           hiddenToolIds,
           hiddenCategoryIds,
         })
@@ -61,7 +64,7 @@ export function CommandPalette() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [commandOpen, query, hiddenToolIds, hiddenCategoryIds])
+  }, [commandOpen, query, activePack, hiddenToolIds, hiddenCategoryIds])
 
   useEffect(() => {
     setSelectedIdx(0)
@@ -126,7 +129,18 @@ export function CommandPalette() {
             <Settings className="h-3 w-3" />
             {messages.commandPalette.quickPreferences}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activePack && (
+              <button
+                type="button"
+                onClick={() => setActivePackId(null)}
+                className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
+                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+              >
+                <span>{activePack.copy[locale].shortName}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleDarkMode}

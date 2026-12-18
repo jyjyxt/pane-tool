@@ -18,6 +18,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as WorkflowsRouteImport } from './routes/workflows'
 import { Route as SitemapsNameRouteImport } from './routes/sitemaps.$name'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
 import { Route as ApiCatalogOverviewRouteImport } from './routes/api.catalog.overview'
@@ -70,6 +71,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkflowsRoute = WorkflowsRouteImport.update({
+  id: '/workflows',
+  path: '/workflows',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapsNameRoute = SitemapsNameRouteImport.update({
   id: '/sitemaps/$name',
   path: '/sitemaps/$name',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/workflows': typeof WorkflowsRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/workflows': typeof WorkflowsRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/workflows': typeof WorkflowsRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/sitemap.xml'
+    | '/workflows'
     | '/sitemaps/$name'
     | '/tools/$toolId'
     | '/api/catalog/overview'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/sitemap.xml'
+    | '/workflows'
     | '/sitemaps/$name'
     | '/tools/$toolId'
     | '/api/catalog/overview'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/sitemap.xml'
+    | '/workflows'
     | '/sitemaps/$name'
     | '/tools/$toolId'
     | '/api/catalog/overview'
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  WorkflowsRoute: typeof WorkflowsRoute
   SitemapsNameRoute: typeof SitemapsNameRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
   ApiCatalogOverviewRoute: typeof ApiCatalogOverviewRoute
@@ -289,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workflows': {
+      id: '/workflows'
+      path: '/workflows'
+      fullPath: '/workflows'
+      preLoaderRoute: typeof WorkflowsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemaps/$name': {
       id: '/sitemaps/$name'
       path: '/sitemaps/$name'
@@ -356,6 +376,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  WorkflowsRoute: WorkflowsRoute,
   SitemapsNameRoute: SitemapsNameRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
   ApiCatalogOverviewRoute: ApiCatalogOverviewRoute,

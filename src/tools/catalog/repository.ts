@@ -24,6 +24,7 @@ export interface ListToolsParams {
 export interface SearchToolsParams {
   query: string
   limit?: number
+  ids?: readonly string[]
   hiddenToolIds?: readonly string[]
   hiddenCategoryIds?: readonly ToolCategoryId[]
 }

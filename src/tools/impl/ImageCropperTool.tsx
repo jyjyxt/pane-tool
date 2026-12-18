@@ -11,6 +11,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -331,6 +332,22 @@ export function ImageCropperTool() {
           })
         }}
       />
+
+      {source && outBlob && (
+        <ImageRelayBar
+          currentToolId="image-cropper"
+          getOutputFiles={() => {
+            const exportFmt = circleMask && format === 'image/jpeg' ? 'image/png' : format
+            const ext = FORMAT_META[exportFmt].ext
+            const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+            return [
+              new File([outBlob], `${base}-cropped-${crop.w}x${crop.h}.${ext}`, {
+                type: outBlob.type || exportFmt,
+              }),
+            ]
+          }}
+        />
+      )}
 
       {source && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">

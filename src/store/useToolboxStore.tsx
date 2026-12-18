@@ -1,5 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { CATEGORY_BY_ID, TOOL_CATEGORIES } from '#/tools/categories'
+import {
+  getWorkspacePack,
+  isWorkspacePackId,
+  type WorkspacePack,
+  type WorkspacePackId,
+} from '#/tools/packs'
 import type { ToolCategory, ToolCategoryId } from '#/tools/types'
 
 const FAVORITES_KEY = 'panetool:favorites:v1'
@@ -7,6 +13,7 @@ const RECENT_KEY = 'panetool:recent:v1'
 const HIDDEN_TOOLS_KEY = 'panetool:hidden-tools:v1'
 const HIDDEN_CATEGORIES_KEY = 'panetool:hidden-categories:v1'
 const HIDDEN_TOOL_CATEGORIES_KEY = 'panetool:hidden-tool-categories:v1'
+const ACTIVE_PACK_KEY = 'panetool:active-pack:v1'
 
 const DEFAULT_FAVORITES = [
   'image-compressor',
@@ -64,8 +71,11 @@ interface ToolboxStoreValue {
   hiddenToolIds: string[]
   hiddenCategoryIds: ToolCategoryId[]
   visibleCategories: ToolCategory[]
+  activePackId: WorkspacePackId | null
+  activePack: WorkspacePack | null
   searchQuery: string
   commandOpen: boolean
+  setActivePackId: (packId: WorkspacePackId | null) => void
   setSearchQuery: (q: string) => void
   setCommandOpen: (open: boolean) => void
   toggleFavorite: (toolId: string) => void
@@ -135,10 +145,29 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [hiddenToolCategoryMap, setHiddenToolCategoryMap] = useState<
     Record<string, ToolCategoryId>
   >({})
+  const [activePackId, setActivePackIdState] = useState<WorkspacePackId | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
+    try {
+      const paramPack = new URLSearchParams(window.location.search).get('pack')
+      if (paramPack === 'all' || paramPack === 'none') {
+        window.localStorage.removeItem(ACTIVE_PACK_KEY)
+        setActivePackIdState(null)
+      } else if (isWorkspacePackId(paramPack)) {
+        window.localStorage.setItem(ACTIVE_PACK_KEY, paramPack)
+        setActivePackIdState(paramPack)
+      } else {
+        const storedPack = window.localStorage.getItem(ACTIVE_PACK_KEY)
+        if (isWorkspacePackId(storedPack)) {
+          setActivePackIdState(storedPack)
+        }
+      }
+    } catch {
+      // ignore URL/storage errors
+    }
+
     const favMigration = migrateToolIds(
       safeReadStringArray(FAVORITES_KEY, DEFAULT_FAVORITES),
       true,
@@ -188,15 +217,48 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const hiddenToolSet = useMemo(() => new Set(hiddenToolIds), [hiddenToolIds])
   const hiddenCategorySet = useMemo(() => new Set(hiddenCategoryIds), [hiddenCategoryIds])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
+  const activePack = useMemo(() => getWorkspacePack(activePackId), [activePackId])
+
+  const setActivePackId = useCallback((packId: WorkspacePackId | null) => {
+    setActivePackIdState(packId)
+    try {
+      if (packId) {
+        window.localStorage.setItem(ACTIVE_PACK_KEY, packId)
+      } else {
+        window.localStorage.removeItem(ACTIVE_PACK_KEY)
+      }
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('pack')) {
+        if (packId) {
+          url.searchParams.set('pack', packId)
+        } else {
+          url.searchParams.delete('pack')
+        }
+        window.history.replaceState(window.history.state, '', url.toString())
+      }
+    } catch {
+      // ignore storage/history errors
+    }
+  }, [])
 
   const visibleCategories = useMemo(
-    () => TOOL_CATEGORIES.filter((cat) => !hiddenCategorySet.has(cat.id)),
-    [hiddenCategorySet],
+    () =>
+      TOOL_CATEGORIES.filter((cat) => {
+        if (hiddenCategorySet.has(cat.id)) return false
+        if (activePack && !(activePack.categoryCounts[cat.id] ?? 0)) return false
+        return true
+      }),
+    [hiddenCategorySet, activePack],
   )
 
   const visibleFavorites = useMemo(
-    () => favorites.filter((id) => !hiddenToolSet.has(id)),
-    [favorites, hiddenToolSet],
+    () =>
+      favorites.filter((id) => {
+        if (hiddenToolSet.has(id)) return false
+        if (activePack && !activePack.toolIdSet.has(id)) return false
+        return true
+      }),
+    [favorites, hiddenToolSet, activePack],
   )
 
   // Global Cmd+K / Ctrl+K shortcut for Command Palette
@@ -230,10 +292,11 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
   const isToolVisible = useCallback(
     (toolId: string, categoryId?: ToolCategoryId) => {
+      if (activePack && !activePack.toolIdSet.has(toolId)) return false
       if (categoryId && hiddenCategorySet.has(categoryId)) return false
       return !hiddenToolSet.has(toolId)
     },
-    [hiddenToolSet, hiddenCategorySet],
+    [activePack, hiddenToolSet, hiddenCategorySet],
   )
 
   const hiddenCountByCategory = useMemo(() => {
@@ -257,9 +320,19 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
   const getVisibleCountForCategory = useCallback(
     (categoryId: ToolCategoryId, totalInCategory: number) => {
+      if (hiddenCategorySet.has(categoryId)) return 0
+      if (activePack) {
+        let count = 0
+        for (const t of activePack.tools) {
+          if (t.category === categoryId && !hiddenToolSet.has(t.id)) {
+            count++
+          }
+        }
+        return Math.min(totalInCategory, count)
+      }
       return Math.max(0, totalInCategory - getHiddenCountForCategory(categoryId, totalInCategory))
     },
-    [getHiddenCountForCategory],
+    [hiddenCategorySet, activePack, hiddenToolSet, getHiddenCountForCategory],
   )
 
   const getTotalVisibleCount = useCallback(
@@ -357,13 +430,14 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   )
 
   const showAllTools = useCallback(() => {
+    setActivePackId(null)
     setHiddenToolIds([])
     setHiddenCategoryIds([])
     setHiddenToolCategoryMap({})
     safeWriteJson(HIDDEN_TOOLS_KEY, [])
     safeWriteJson(HIDDEN_CATEGORIES_KEY, [])
     safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, {})
-  }, [])
+  }, [setActivePackId])
 
   const hideAllCategories = useCallback(() => {
     const allCats = TOOL_CATEGORIES.map((c) => c.id)
@@ -396,8 +470,11 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       hiddenToolIds,
       hiddenCategoryIds,
       visibleCategories,
+      activePackId,
+      activePack,
       searchQuery,
       commandOpen,
+      setActivePackId,
       setSearchQuery,
       setCommandOpen,
       toggleFavorite,
@@ -419,8 +496,11 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       hiddenToolIds,
       hiddenCategoryIds,
       visibleCategories,
+      activePackId,
+      activePack,
       searchQuery,
       commandOpen,
+      setActivePackId,
       toggleFavorite,
       isFavorite,
       isToolVisible,

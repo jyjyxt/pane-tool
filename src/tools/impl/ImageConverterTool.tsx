@@ -11,6 +11,8 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
+import { LocalFolderActionButtons } from '#/tools/image/LocalFolderBatchControls'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -351,6 +353,58 @@ export function ImageConverterTool({
 
   const meta = FORMAT_META[targetFormat]
 
+  const convertLoadedImage = useCallback(
+    async (image: LoadedImage) => {
+      const w = Math.max(1, Math.round(image.width * scale))
+      const h = Math.max(1, Math.round(image.height * scale))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')!
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(image.element, 0, 0, w, h)
+      const blob = await canvasToBlob(
+        canvas,
+        targetFormat,
+        quality / 100,
+        matteColor,
+      )
+      return {
+        name: replaceExtension(image.name, FORMAT_META[targetFormat].ext),
+        blob,
+      }
+    },
+    [targetFormat, quality, scale, matteColor],
+  )
+
+  const processQueuedForFolder = useCallback(
+    async (index: number) => {
+      const item = items[index]
+      if (!item) return null
+      if (item.convertedBlob) {
+        return {
+          name: replaceExtension(item.image.name, FORMAT_META[targetFormat].ext),
+          blob: item.convertedBlob,
+        }
+      }
+      return convertLoadedImage(item.image)
+    },
+    [items, targetFormat, convertLoadedImage],
+  )
+
+  const processRawFileForWatch = useCallback(
+    async (file: File) => {
+      const loaded = await loadImageFromFile(file)
+      try {
+        return await convertLoadedImage(loaded)
+      } finally {
+        revokeLoadedImage(loaded)
+      }
+    },
+    [convertLoadedImage],
+  )
+
   return (
     <div className="space-y-4">
       <ImageDropzone
@@ -358,6 +412,13 @@ export function ImageConverterTool({
         onFiles={handleFiles}
         title={copy.dropzoneTitle}
         subtitle={copy.dropzoneSubtitle}
+      />
+
+      <LocalFolderActionButtons
+        itemCount={items.length}
+        processQueuedItem={processQueuedForFolder}
+        processRawFile={processRawFileForWatch}
+        disabled={converting}
       />
 
       <ToolPanel
@@ -456,6 +517,26 @@ export function ImageConverterTool({
           </ToolField>
         </div>
       </ToolPanel>
+
+      {items.some((i) => i.convertedBlob) && (
+        <ImageRelayBar
+          currentToolId="image-converter"
+          disabled={converting}
+          getOutputFiles={() => {
+            const ext = FORMAT_META[targetFormat].ext
+            return items
+              .filter((i) => i.convertedBlob)
+              .map(
+                (i) =>
+                  new File(
+                    [i.convertedBlob!],
+                    replaceExtension(i.image.name, ext),
+                    { type: i.convertedBlob!.type || targetFormat },
+                  ),
+              )
+          }}
+        />
+      )}
 
       {items.length > 0 && (
         <ToolPanel

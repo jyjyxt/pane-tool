@@ -69,6 +69,13 @@ export const SETTINGS_SEO: PageSeoMeta = {
   robots: 'noindex, follow',
 }
 
+export const WORKFLOWS_SEO: PageSeoMeta = {
+  title: `Image Recipe Pipeline — Batch & Shareable Workflows | ${SITE_NAME}`,
+  description:
+    'Chain image resize, crop, filters, watermark, EXIF stripping, and compression locally in your browser. Batch process local folders and share pure-URL recipes with zero uploads.',
+  canonicalPath: '/workflows',
+}
+
 export const PRIVACY_SEO: PageSeoMeta = {
   title: `Privacy Policy | ${SITE_NAME}`,
   description:

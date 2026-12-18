@@ -10,6 +10,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -278,6 +279,22 @@ export function ImageBgRemoverTool() {
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
           {error}
         </div>
+      )}
+
+      {cutoutImg && image && (
+        <ImageRelayBar
+          currentToolId="image-bg-remover"
+          disabled={busy}
+          getOutputFiles={async () => {
+            if (!compositeCanvasRef.current) return null
+            const blob = await canvasToBlob(compositeCanvasRef.current, format, 0.94)
+            const outName = replaceExtension(
+              `${image.name.replace(/\.[^/.]+$/, '')}-nobg`,
+              FORMAT_META[format].ext,
+            )
+            return [new File([blob], outName, { type: blob.type || format })]
+          }}
+        />
       )}
 
       {image && (

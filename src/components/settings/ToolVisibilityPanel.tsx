@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { WorkspacePackBar } from '#/components/catalog/WorkspacePackBar'
 import {
   ToolBadge,
   ToolButton,
@@ -240,6 +241,8 @@ export function ToolVisibilityPanel({
         </div>
       }
     >
+      <WorkspacePackBar totalTools={totalCount} variant="cards" />
+
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
           {messages.settings.toolsDescription}

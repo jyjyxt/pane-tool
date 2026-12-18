@@ -12,6 +12,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -389,7 +390,22 @@ export function ImageWatermarkTool() {
       />
 
       {source && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+        <>
+          {outBlob && (
+            <ImageRelayBar
+              currentToolId="image-watermark"
+              getOutputFiles={() => {
+                const ext = FORMAT_META[format].ext
+                const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+                return [
+                  new File([outBlob], `${base}-watermarked.${ext}`, {
+                    type: outBlob.type || format,
+                  }),
+                ]
+              }}
+            />
+          )}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
           <ToolPanel
             eyebrow={copy.settingsEyebrow}
             title={copy.settingsTitle}
@@ -621,6 +637,7 @@ export function ImageWatermarkTool() {
             </CheckerboardStage>
           </ToolPanel>
         </div>
+        </>
       )}
     </div>
   )

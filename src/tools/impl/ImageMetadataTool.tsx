@@ -11,6 +11,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   canvasToBlob,
   downloadBlob,
@@ -430,6 +431,26 @@ export function ImageMetadataTool() {
 
       {source && report && (
         <>
+          {strippedInfo && (
+            <ImageRelayBar
+              currentToolId="image-metadata"
+              getOutputFiles={() => {
+                const ext =
+                  strippedInfo.blob.type === 'image/jpeg'
+                    ? 'jpg'
+                    : strippedInfo.blob.type === 'image/webp'
+                      ? 'webp'
+                      : 'png'
+                const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+                return [
+                  new File([strippedInfo.blob], `${base}-clean.${ext}`, {
+                    type: strippedInfo.blob.type || 'image/png',
+                  }),
+                ]
+              }}
+            />
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile
               label={copy.dimensionsLabel}

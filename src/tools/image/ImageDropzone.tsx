@@ -1,10 +1,16 @@
-import { ImagePlus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { FolderOpen, GitBranch, ImagePlus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { consumeImageRelay, resolveCurrentRelayTargetId } from './imageRelay'
 import { createSampleImageFile, formatBytes } from './imageUtils'
 import type { LoadedImage } from './imageUtils'
+import {
+  isFileSystemAccessSupported,
+  pickLocalDirectory,
+  scanDirectoryImages,
+} from './localFolderFs'
 import type { ReactNode } from 'react'
 
 const DROPZONE_COPY: Record<
@@ -17,6 +23,10 @@ const DROPZONE_COPY: Record<
     clear: string
     chooseImages: string
     chooseImage: string
+    openFolder: string
+    scanningFolder: string
+    emptyFolderHint: string
+    relayedBanner: (count: number) => string
     generating: string
     loadSample: string
   }
@@ -30,6 +40,11 @@ const DROPZONE_COPY: Record<
     clear: 'Clear',
     chooseImages: 'Choose Images',
     chooseImage: 'Choose Image',
+    openFolder: 'Open Local Folder',
+    scanningFolder: 'Scanning…',
+    emptyFolderHint: 'No supported images found in that folder.',
+    relayedBanner: (count) =>
+      `Loaded ${count} image(s) relayed from previous tool`,
     generating: 'Generating…',
     loadSample: 'Load Sample Image',
   },
@@ -42,6 +57,10 @@ const DROPZONE_COPY: Record<
     clear: '清空',
     chooseImages: '选择图片',
     chooseImage: '选择图片',
+    openFolder: '打开本地文件夹',
+    scanningFolder: '读取文件夹…',
+    emptyFolderHint: '该文件夹下未找到支持的图片文件。',
+    relayedBanner: (count) => `已通过工具接力自动载入 ${count} 张图片`,
     generating: '生成中…',
     loadSample: '加载示例图片',
   },
@@ -55,6 +74,10 @@ const DROPZONE_COPY: Record<
     clear: 'クリア',
     chooseImages: '画像を選択',
     chooseImage: '画像を選択',
+    openFolder: 'ローカルフォルダを開く',
+    scanningFolder: '読み込み中…',
+    emptyFolderHint: 'このフォルダ内に対応画像が見つかりませんでした。',
+    relayedBanner: (count) => `前のツールから ${count} 枚の画像をリレー読込しました`,
     generating: '生成中…',
     loadSample: 'サンプル画像を読み込む',
   },
@@ -87,6 +110,26 @@ export function ImageDropzone({
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [loadingSample, setLoadingSample] = useState(false)
+  const [fsSupported, setFsSupported] = useState(false)
+  const [scanningFolder, setScanningFolder] = useState(false)
+  const [folderNotice, setFolderNotice] = useState<string | null>(null)
+  const [relayedCount, setRelayedCount] = useState<number | null>(null)
+  const onFilesRef = useRef(onFiles)
+  onFilesRef.current = onFiles
+
+  useEffect(() => {
+    setFsSupported(isFileSystemAccessSupported())
+  }, [])
+
+  // Auto-consume pending relayed images sent from a previous tool
+  useEffect(() => {
+    const targetId = resolveCurrentRelayTargetId()
+    const payload = consumeImageRelay(targetId)
+    if (!payload || payload.files.length === 0) return
+    const nextFiles = multiple ? payload.files : [payload.files[0]]
+    setRelayedCount(nextFiles.length)
+    onFilesRef.current(nextFiles)
+  }, [multiple])
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -128,12 +171,41 @@ export function ImageDropzone({
     }
   }
 
+  const handleOpenFolder = async () => {
+    setFolderNotice(null)
+    setScanningFolder(true)
+    try {
+      const dir = await pickLocalDirectory({ mode: 'read', id: 'panetool-import' })
+      if (!dir) return
+      const scanned = await scanDirectoryImages(dir)
+      if (scanned.length === 0) {
+        setFolderNotice(copy.emptyFolderHint)
+        return
+      }
+      onFiles(multiple ? scanned.map((s) => s.file) : [scanned[0].file])
+    } catch {
+      // ignore picker errors
+    } finally {
+      setScanningFolder(false)
+    }
+  }
+
   if (compact && currentImage) {
     return (
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
-        style={{ borderRadius: 'var(--pt-radius-input)' }}
-      >
+      <div className="space-y-2">
+        {relayedCount !== null && (
+          <div
+            className="flex items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent)]"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <GitBranch className="h-3.5 w-3.5 shrink-0" />
+            <span>{copy.relayedBanner(relayedCount)}</span>
+          </div>
+        )}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
+          style={{ borderRadius: 'var(--pt-radius-input)' }}
+        >
         <div className="flex min-w-0 items-center gap-3">
           <img
             src={currentImage.url}
@@ -150,7 +222,7 @@ export function ImageDropzone({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ToolButton
             variant="secondary"
             size="sm"
@@ -159,6 +231,17 @@ export function ImageDropzone({
             <Upload className="h-3.5 w-3.5" />
             <span>{multiple ? copy.addImages : copy.replace}</span>
           </ToolButton>
+          {multiple && fsSupported && (
+            <ToolButton
+              variant="secondary"
+              size="sm"
+              disabled={scanningFolder}
+              onClick={() => void handleOpenFolder()}
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              <span>{scanningFolder ? copy.scanningFolder : copy.openFolder}</span>
+            </ToolButton>
+          )}
           {onClear && (
             <ToolButton variant="ghost" size="sm" onClick={onClear}>
               <Trash2 className="h-3.5 w-3.5" />
@@ -178,6 +261,7 @@ export function ImageDropzone({
             e.target.value = ''
           }}
         />
+      </div>
       </div>
     )
   }
@@ -224,6 +308,18 @@ export function ImageDropzone({
           <span>{multiple ? copy.chooseImages : copy.chooseImage}</span>
         </ToolButton>
 
+        {multiple && fsSupported && (
+          <ToolButton
+            variant="secondary"
+            size="sm"
+            disabled={scanningFolder}
+            onClick={() => void handleOpenFolder()}
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            <span>{scanningFolder ? copy.scanningFolder : copy.openFolder}</span>
+          </ToolButton>
+        )}
+
         <ToolButton
           variant="secondary"
           size="sm"
@@ -234,6 +330,12 @@ export function ImageDropzone({
           <span>{loadingSample ? copy.generating : copy.loadSample}</span>
         </ToolButton>
       </div>
+
+      {folderNotice && (
+        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          {folderNotice}
+        </div>
+      )}
 
       <input
         ref={inputRef}

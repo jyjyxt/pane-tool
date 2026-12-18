@@ -13,6 +13,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -367,6 +368,21 @@ export function ImageResizerTool({
 
       {source && (
         <>
+          {outBlob && (
+            <ImageRelayBar
+              currentToolId="image-resizer"
+              getOutputFiles={() => {
+                const ext = FORMAT_META[format].ext
+                const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+                return [
+                  new File([outBlob], `${base}-${width}x${height}.${ext}`, {
+                    type: outBlob.type || format,
+                  }),
+                ]
+              }}
+            />
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile
               label={copy.statOriginal}

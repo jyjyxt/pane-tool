@@ -1,8 +1,9 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bookmark, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
+import { Bookmark, GitBranch, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
-import { useI18n } from '#/i18n/I18nProvider'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import { useToolboxStore } from '#/store/useToolboxStore'
 
@@ -13,6 +14,12 @@ const LazyCommandPalette = lazy(async () => {
 import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
+
+const WORKFLOWS_NAV_COPY: Record<LocaleId, { label: string; badge: string }> = {
+  en: { label: 'Image Recipes', badge: 'FLOW' },
+  'zh-CN': { label: '配方流水线', badge: 'FLOW' },
+  ja: { label: '画像レシピ', badge: 'FLOW' },
+}
 
 const EMPTY_CATEGORY_COUNTS = Object.fromEntries(
   TOOL_CATEGORIES.map((cat) => [cat.id, 0]),
@@ -31,6 +38,7 @@ export function AppShell({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { messages, getCategoryCopy } = useI18n()
+  const workflowsNavCopy = useLocalizedCopy(WORKFLOWS_NAV_COPY)
   const { theme } = useTheme()
   const {
     commandOpen,
@@ -62,6 +70,7 @@ export function AppShell({
 
   const isHome = pathname === '/'
   const isSaved = pathname === '/saved'
+  const isWorkflows = pathname === '/workflows'
   const isSettings = pathname === '/settings'
   const isPrivacy = pathname === '/privacy'
 
@@ -126,6 +135,19 @@ export function AppShell({
               <span className="flex-1 truncate">{messages.nav.saved}</span>
               <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-70">
                 {visibleFavorites.length}
+              </span>
+            </Link>
+
+            <Link
+              to="/workflows"
+              className="pt-nav-item"
+              data-active={isWorkflows}
+              onClick={closeMobile}
+            >
+              <GitBranch className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
+              <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+                {workflowsNavCopy.badge}
               </span>
             </Link>
           </div>
