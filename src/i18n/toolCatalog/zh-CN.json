@@ -3957,5 +3957,83 @@
       "Google SRE燃烧率Prometheus告警",
       "SRE可用性架构瓶颈分析"
     ]
+  },
+  "video-chapter-marker": {
+    "name": "视频章节打点、时间戳与分镜索引卡工作台",
+    "shortName": "视频章节打点",
+    "description": "本地播放视频实时快捷键打点并自动截取各章节画面帧，校验 YouTube/B站 章节规则，一键导出简介时间戳、WebVTT、FFmpeg FFMETADATA1、Podlove JSON 与高清分镜卡 PNG。",
+    "keywords": [
+      "YouTube视频章节时间戳生成器",
+      "B站进度条分段打点工具",
+      "FFmpeg视频章节元数据FFMETADATA1",
+      "WebVTT章节字幕本地编辑",
+      "视频分镜索引卡PNG导出",
+      "播客Podlove章节JSON生成"
+    ]
+  },
+  "spin-the-bottle-picker": {
+    "name": "转瓶子与圆桌席位指向抽签台",
+    "shortName": "转瓶子抽签",
+    "description": "基于 CSPRNG 公平随机与平滑惯性动画的互动圆桌转瓶子工具，支持 2–16 席位加权扇区、4 款指针皮肤、对向双人配对、不重复淘汰、题卡联动与 CSV 日志导出。",
+    "keywords": [
+      "在线转瓶子抽签自定义名单",
+      "团队站会圆桌随机点名器",
+      "聚会真心话大冒险转瓶子",
+      "对向双人配对随机转盘",
+      "不重复淘汰加权圆桌抽签",
+      "纯本地CSPRNG圆桌指针工具"
+    ]
+  },
+  "market-hours-clock": {
+    "name": "全球股市与外汇交易时段实时时钟",
+    "shortName": "全球市场开闭市",
+    "description": "自动适配夏冬令时的全球 12 大股市与外汇盘口开闭市看板，提供 24 小时重叠流动性热力图、A股/港股/日股午间休市倒计时与 ±12 小时时间推演滑块。",
+    "keywords": [
+      "全球股市开盘收盘时间表",
+      "美股港股A股日股交易时段时钟",
+      "外汇四大盘口重叠高峰时间",
+      "夏令时美股盘前盘后实时看板",
+      "股市午休复盘开盘倒计时",
+      "24小时金融市场重叠热力图"
+    ]
+  },
+  "icu-messageformat-lab": {
+    "name": "ICU MessageFormat 与 i18n 复数规则实验室",
+    "shortName": "ICU 国际化实验室",
+    "description": "纯本地解析、审计并实时预览 ICU MessageFormat 国际化文案，支持嵌套 plural/select/selectordinal、货币日期格式化、10+ 语言 CLDR 复数分支完整性检查与边界数值矩阵测试。",
+    "keywords": [
+      "ICU MessageFormat在线测试",
+      "i18n多语言复数规则调试",
+      "CLDR复数分支缺失校验工具",
+      "FormatJS react-intl文案预览",
+      "Intl PluralRules序数词测试",
+      "国际化JSON文案语法检查"
+    ]
+  },
+  "ecdh-key-exchange-lab": {
+    "name": "ECDH / X25519 密钥协商与端到端加密实验室",
+    "shortName": "ECDH 密钥协商",
+    "description": "基于 Web Crypto API 本地生成 P-256/P-384/P-521 与 X25519 临时密钥对，双端独立验证共享密钥与 60 位防中间人安全码，联动 HKDF-SHA-256 与 AES-256-GCM 篡改检测演示。",
+    "keywords": [
+      "ECDH椭圆曲线密钥协商演示",
+      "X25519共享密钥Web Crypto工具",
+      "迪菲赫尔曼端到端加密实验室",
+      "HKDF派生AES-256-GCM会话密钥",
+      "Signal 60位安全码指纹核验",
+      "JWK公钥交换AEAD篡改测试"
+    ]
+  },
+  "bech32-codec-lab": {
+    "name": "Bech32 / Bech32m、SegWit 与 Nostr NIP-19 编解码器",
+    "shortName": "Bech32 编解码",
+    "description": "纯本地编解码与校验 BIP-173 Bech32 与 BIP-350 Bech32m 字符串，提供字符着色解剖、BCH 单字拼写错误定位与一键修复、比特币 SegWit/Taproot 地址构造及 Nostr NIP-19 TLV 解析。",
+    "keywords": [
+      "Bech32 Bech32m在线编解码校验",
+      "比特币SegWit Taproot地址生成",
+      "Bech32校验和单字纠错定位",
+      "Nostr NIP-19 npub nprofile解析",
+      "age加密公钥Bech32解码",
+      "BIP173 BIP350 BCH多项式分析"
+    ]
   }
 }

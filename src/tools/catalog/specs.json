@@ -1551,6 +1551,29 @@
     ]
   },
   {
+    "id": "video-chapter-marker",
+    "code": "V-27",
+    "name": "Video Chapter Marker, YouTube Timestamps & Storyboard Studio",
+    "shortName": "Video Chapter Marker",
+    "description": "Mark chapters locally while scrubbing videos, auto-capture chapter frame thumbnails, lint YouTube chapter rules, and export timestamps, WebVTT, FFmpeg FFMETADATA1, Podlove JSON, and storyboard PNGs.",
+    "category": "videos",
+    "keywords": [
+      "youtube chapter timestamp generator",
+      "video chapter marker storyboard png",
+      "ffmpeg ffmetadata1 chapter file generator",
+      "webvtt chapter track editor online",
+      "podcast podlove chapters json builder",
+      "youtube chapters rules validator local"
+    ],
+    "iconName": "film",
+    "engineId": "video-chapter-marker",
+    "relatedIds": [
+      "subtitle-editor",
+      "video-inspector",
+      "video-watermark-overlay"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -2097,6 +2120,29 @@
       "dartboard-raffle-picker",
       "capsule-gachapon-picker",
       "spin-wheel"
+    ]
+  },
+  {
+    "id": "spin-the-bottle-picker",
+    "code": "R-26",
+    "name": "Spin the Bottle & Circle Seat Picker",
+    "shortName": "Spin the Bottle",
+    "description": "Spin an interactive SVG bottle, brass compass, arrow, or pen around a 2–16 seat circle powered by CSPRNG with weighted sectors, no-repeat elimination, opposite-seat pairing, prompt decks, and CSV export.",
+    "category": "random",
+    "keywords": [
+      "spin the bottle online custom names",
+      "circle seat random picker team standup",
+      "weighted spin bottle truth or dare",
+      "opposite seat pair picker wheel",
+      "csprng party spinner no repeat",
+      "interactive svg bottle spin game"
+    ],
+    "iconName": "compass",
+    "engineId": "spin-the-bottle-picker",
+    "relatedIds": [
+      "spin-wheel",
+      "dartboard-raffle-picker",
+      "fortune-stick-picker"
     ]
   },
   {
@@ -3433,6 +3479,29 @@
     ]
   },
   {
+    "id": "ecdh-key-exchange-lab",
+    "code": "B-29",
+    "name": "ECDH / X25519 Key Exchange & E2EE Shared Secret Lab",
+    "shortName": "ECDH Key Exchange",
+    "description": "Generate ephemeral P-256, P-384, P-521, or X25519 keypairs locally with Web Crypto, verify dual-side ECDH shared secrets and 60-digit safety numbers, derive HKDF-SHA-256 keys, and test AES-256-GCM E2EE.",
+    "category": "crypto",
+    "keywords": [
+      "ecdh key exchange simulator online",
+      "x25519 shared secret web crypto lab",
+      "diffie hellman p256 hkdf aes gcm",
+      "end to end encryption handshake tester",
+      "signal safety number sha256 fingerprint",
+      "ephemeral ecdh jwk key agreement"
+    ],
+    "iconName": "key-round",
+    "engineId": "ecdh-key-exchange-lab",
+    "relatedIds": [
+      "hkdf-key-derivation-lab",
+      "rsa-ecdsa-keygen",
+      "jwe-inspector-lab"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -4084,6 +4153,29 @@
     "relatedIds": [
       "varint-endian-codec",
       "hex-dump-viewer",
+      "crc-checksum-lab"
+    ]
+  },
+  {
+    "id": "bech32-codec-lab",
+    "code": "C-29",
+    "name": "Bech32 / Bech32m, SegWit & Nostr NIP-19 Codec Lab",
+    "shortName": "Bech32 & Bech32m Lab",
+    "description": "Decode, encode, and verify BIP-173 Bech32 and BIP-350 Bech32m strings locally with color-coded anatomy, single-character BCH typo auto-locator, Bitcoin SegWit/Taproot builder, and Nostr NIP-19 TLV inspection.",
+    "category": "encoders",
+    "keywords": [
+      "bech32 bech32m decoder encoder online",
+      "bitcoin segwit taproot address builder",
+      "bech32 checksum error typo locator",
+      "nostr nip19 npub nprofile tlv decoder",
+      "age encryption public key bech32",
+      "bip173 bip350 bch polymod inspector"
+    ],
+    "iconName": "binary",
+    "engineId": "bech32-codec-lab",
+    "relatedIds": [
+      "base32-base58-base85",
+      "asn1-der-decoder",
       "crc-checksum-lab"
     ]
   },
@@ -6062,6 +6154,29 @@
     ]
   },
   {
+    "id": "icu-messageformat-lab",
+    "code": "F-29",
+    "name": "ICU MessageFormat & i18n Pluralization Playground",
+    "shortName": "ICU MessageFormat Lab",
+    "description": "Parse, audit, and live-preview ICU MessageFormat strings with nested plural, select, selectordinal, number, currency, and date formatting powered by native Intl.PluralRules across 10+ CLDR locales.",
+    "category": "text",
+    "keywords": [
+      "icu messageformat tester online",
+      "i18n pluralization rules playground",
+      "cldr plural categories linter intl",
+      "formatjs react intl message debugger",
+      "icu selectordinal nested plural preview",
+      "localization message template validator"
+    ],
+    "iconName": "message-square-text",
+    "engineId": "icu-messageformat-lab",
+    "relatedIds": [
+      "prompt-template-batch",
+      "regex-tester",
+      "smart-typography-fixer"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -6670,6 +6785,29 @@
       "countdown-timer",
       "video-teleprompter",
       "interval-timer"
+    ]
+  },
+  {
+    "id": "market-hours-clock",
+    "code": "G-29",
+    "name": "Global Market Hours & Trading Session Clock",
+    "shortName": "Market Hours Clock",
+    "description": "Live DST-aware clock for 12 major global stock exchanges and Forex sessions featuring a 24-hour overlap timeline, Asian lunch breaks, open/close countdowns, and a ±12h time-shift scrubber.",
+    "category": "time",
+    "keywords": [
+      "global stock market hours live clock",
+      "forex trading sessions overlap map",
+      "nyse london tokyo hkex open countdown",
+      "world equity exchanges timezone dst",
+      "market overlap liquidity timeline 24h",
+      "stock exchange lunch break hours"
+    ],
+    "iconName": "globe-2",
+    "engineId": "market-hours-clock",
+    "relatedIds": [
+      "world-clock",
+      "meeting-timezone-planner",
+      "business-days-calculator"
     ]
   }
 ]

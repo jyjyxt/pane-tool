@@ -3746,5 +3746,83 @@
       "ナイン稼働率許容停止時間表",
       "SRE可用性ボトルネック分析"
     ]
+  },
+  "video-chapter-marker": {
+    "name": "動画チャプター打点・YouTube タイムスタンプ＆絵コンテ生成",
+    "shortName": "動画チャプター打点",
+    "description": "ローカル動画を再生しながらチャプターを打点しサムネイルを自動取得。YouTube 規則チェックに加え、概要欄タイムスタンプ・WebVTT・FFmpeg FFMETADATA1・Podlove JSON・PNG 索引カードを出力。",
+    "keywords": [
+      "YouTubeチャプタータイムスタンプ作成",
+      "動画チャプター打点ストーリーボードPNG",
+      "FFmpeg FFMETADATA1チャプター埋込",
+      "WebVTTチャプター編集ローカル",
+      "ポッドキャストPodlove JSON出力",
+      "YouTubeチャプター仕様チェック"
+    ]
+  },
+  "spin-the-bottle-picker": {
+    "name": "ボトルスピン＆円卓席順ピッカー",
+    "shortName": "ボトルスピン抽選",
+    "description": "CSPRNG 乱数と滑らかな慣性回転の円卓ボトルスピン。2〜16席の重み付け・4種ポインター・対角ペアリング・重複除外・お題カード同時抽選・履歴 CSV 出力に対応。",
+    "keywords": [
+      "ボトルスピンオンラインカスタム抽選",
+      "円卓ランダムピッカー朝会順番決め",
+      "重み付きスピンボトルパーティーゲーム",
+      "対角ペアリングランダム抽選",
+      "重複なし除外スピナーCSPRNG",
+      "お題カード付きルーレット円卓"
+    ]
+  },
+  "market-hours-clock": {
+    "name": "世界株式市場・FX 取引時間＆重複クロック",
+    "shortName": "世界市場・FX 時計",
+    "description": "サマータイム自動対応で世界12の主要株式市場と FX セッションの開場状況をライブ表示。24時間オーバーラップ密度、東証・香港・上海の昼休み、±12時間シミュレーターを搭載。",
+    "keywords": [
+      "世界株式市場取引時間リアルタイム",
+      "FXセッション重複時間帯ロンドンNY",
+      "米国株プレマーケット日本時間変換",
+      "東証香港上海昼休みカウントダウン",
+      "サマータイム対応マーケットクロック",
+      "24時間証券取引所タイムライン"
+    ]
+  },
+  "icu-messageformat-lab": {
+    "name": "ICU MessageFormat・i18n 複数形プレイグラウンド",
+    "shortName": "ICU メッセージ検証",
+    "description": "ネイティブ Intl.PluralRules を使い ICU MessageFormat テンプレートをローカル解析・検証。ネストした plural/select/selectordinal、CLDR 複数形漏れ監査、境界値マトリクス比較に対応。",
+    "keywords": [
+      "ICU MessageFormatオンライン検証",
+      "i18n複数形ルールCLDRチェック",
+      "FormatJS react-intlテンプレート確認",
+      "Intl PluralRules序数selectordinal",
+      "多言語ローカライズ構文チェッカー",
+      "ICUメッセージ境界値テスト"
+    ]
+  },
+  "ecdh-key-exchange-lab": {
+    "name": "ECDH / X25519 鍵共有＆E2EE 暗号化検証ラボ",
+    "shortName": "ECDH 鍵共有ラボ",
+    "description": "Web Crypto API で P-256/P-384/P-521・X25519 鍵ペアをローカル生成し、Alice/Bob 両端の共有鍵一致・60桁セーフティナンバー・HKDF-SHA-256・AES-256-GCM 改ざん検知を検証。",
+    "keywords": [
+      "ECDH鍵共有シミュレーターWeb Crypto",
+      "X25519共有シークレットローカル検証",
+      "ディフィーヘルマンHKDF AES-GCM",
+      "エンドツーエンド暗号化ハンドシェイク",
+      "60桁セーフティナンバーMITM検証",
+      "JWK公開鍵交換GCM改ざんテスト"
+    ]
+  },
+  "bech32-codec-lab": {
+    "name": "Bech32 / Bech32m・SegWit ＆ Nostr NIP-19 ラボ",
+    "shortName": "Bech32 / 32m ラボ",
+    "description": "BIP-173 Bech32 と BIP-350 Bech32m をローカルで検証・変換。文字構造の色分け表示、BCH 1文字誤字位置の自動検出と修復、Bitcoin SegWit/Taproot 生成、Nostr NIP-19 TLV 解析に対応。",
+    "keywords": [
+      "Bech32 Bech32mデコードエンコード",
+      "Bitcoin SegWit Taprootアドレス生成",
+      "Bech32チェックサム誤字位置検出",
+      "Nostr NIP-19 npub nprofile TLV解析",
+      "age暗号化公開鍵Bech32検査",
+      "BIP173 BIP350 BCH多項式検証"
+    ]
   }
 }

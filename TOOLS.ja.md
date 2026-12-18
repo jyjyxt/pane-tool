@@ -1,23 +1,23 @@
-# PaneTool — 収録ツール完全一覧（298 種）
+# PaneTool — 収録ツール完全一覧（304 種）
 
 [English](TOOLS.md) | [简体中文](TOOLS.zh-CN.md) | **日本語** · [← README に戻る](README.ja.md) · [panetool.com で開く](https://panetool.com)
 
-全 **10 カテゴリ・298 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
+全 **10 カテゴリ・304 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
 
 ## カテゴリ目次
 
 | 区画 | カテゴリ | 数 |
 | :--- | :--- | :---: |
 | **A** | [画像・グラフィック](#hall-a) | 46 |
-| **V** | [動画・モーション](#hall-v) | 26 |
-| **R** | [ランダム・抽選](#hall-r) | 25 |
+| **V** | [動画・モーション](#hall-v) | 27 |
+| **R** | [ランダム・抽選](#hall-r) | 26 |
 | **H** | [デザイン・生成](#hall-h) | 31 |
-| **G** | [時刻・タイマー](#hall-g) | 28 |
-| **B** | [暗号・セキュリティ](#hall-b) | 28 |
-| **C** | [エンコード・進数](#hall-c) | 28 |
+| **G** | [時刻・タイマー](#hall-g) | 29 |
+| **B** | [暗号・セキュリティ](#hall-b) | 29 |
+| **C** | [エンコード・進数](#hall-c) | 29 |
 | **D** | [データ・差分比較](#hall-d) | 29 |
 | **E** | [Web・ネットワーク](#hall-e) | 29 |
-| **F** | [テキスト・正規表現](#hall-f) | 28 |
+| **F** | [テキスト・正規表現](#hall-f) | 29 |
 
 ---
 
@@ -72,7 +72,7 @@
 - `A-46` [写真顔自動モザイク＆絵文字スタンプ顔隠しツール](https://panetool.com/tools/auto-blur-faces)
 
 <a id="hall-v"></a>
-## V · 動画・モーション（26）
+## V · 動画・モーション（27）
 
 - `V-01` [動画フォーマット変換](https://panetool.com/tools/video-converter)
 - `V-02` [動画圧縮・サイズ削減](https://panetool.com/tools/video-compressor)
@@ -100,9 +100,10 @@
 - `V-24` [オーディオスペクトラム＆波形動画ジェネレーター](https://panetool.com/tools/audio-spectrum-visualizer)
 - `V-25` [動画フレーム同期比較・スプリット＆差分ヒートマップ](https://panetool.com/tools/video-compare-player)
 - `V-26` [動画透かし・タイムコード＆ローワーサード焼き込み工房](https://panetool.com/tools/video-watermark-overlay)
+- `V-27` [動画チャプター打点・YouTube タイムスタンプ＆絵コンテ生成](https://panetool.com/tools/video-chapter-marker)
 
 <a id="hall-r"></a>
-## R · ランダム・抽選（25）
+## R · ランダム・抽選（26）
 
 - `R-01` [ダイスローラー & TRPG 式](https://panetool.com/tools/dice-roller)
 - `R-02` [コイントス & 一括シミュレーター](https://panetool.com/tools/coin-flip)
@@ -129,6 +130,7 @@
 - `R-23` [カプセルガチャポン抽選＆確率シミュレーター](https://panetool.com/tools/capsule-gachapon-picker)
 - `R-24` [ダーツボード抽選器＆クラシック 1–20 採点シミュレーター](https://panetool.com/tools/dartboard-raffle-picker)
 - `R-25` [おみくじ筒＆カスタム竹くじ抽選シミュレーター](https://panetool.com/tools/fortune-stick-picker)
+- `R-26` [ボトルスピン＆円卓席順ピッカー](https://panetool.com/tools/spin-the-bottle-picker)
 
 <a id="hall-h"></a>
 ## H · デザイン・生成（31）
@@ -166,7 +168,7 @@
 - `H-31` [インタラクティブ・カラーホイール＆色彩調和ジェネレーター](https://panetool.com/tools/color-wheel)
 
 <a id="hall-g"></a>
-## G · 時刻・タイマー（28）
+## G · 時刻・タイマー（29）
 
 - `G-01` [Unix タイムスタンプ変換](https://panetool.com/tools/timestamp)
 - `G-02` [カウントダウンタイマー](https://panetool.com/tools/countdown-timer)
@@ -196,9 +198,10 @@
 - `G-26` [SMPTE タイムコード計算機＆フレーム・尺シーケンサー](https://panetool.com/tools/smpte-timecode-calculator)
 - `G-27` [ボックス呼吸 (4-4-4-4)＆4-7-8 ガイド付き呼吸ペーサー](https://panetool.com/tools/breathing-pace-timer)
 - `G-28` [プレゼン・スピーチ進行タイマー＆ステージキューシート](https://panetool.com/tools/speech-cue-timer)
+- `G-29` [世界株式市場・FX 取引時間＆重複クロック](https://panetool.com/tools/market-hours-clock)
 
 <a id="hall-b"></a>
-## B · 暗号・セキュリティ（28）
+## B · 暗号・セキュリティ（29）
 
 - `B-01` [ハッシュ生成器](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID & NanoID 生成器](https://panetool.com/tools/uuid-generator)
@@ -228,9 +231,10 @@
 - `B-26` [マークルツリー構築＆包含証明検証ラボ](https://panetool.com/tools/merkle-tree-proof-lab)
 - `B-27` [HKDF (RFC 5869) 鍵導出・Extract/Expand 解析ラボ](https://panetool.com/tools/hkdf-key-derivation-lab)
 - `B-28` [JWE (RFC 7516) 暗号化・復号＆5セグメント解析ラボ](https://panetool.com/tools/jwe-inspector-lab)
+- `B-29` [ECDH / X25519 鍵共有＆E2EE 暗号化検証ラボ](https://panetool.com/tools/ecdh-key-exchange-lab)
 
 <a id="hall-c"></a>
-## C · エンコード・進数（28）
+## C · エンコード・進数（29）
 
 - `C-01` [Base64 エンコーダー](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 デコーダー](https://panetool.com/tools/base64-decoder)
@@ -260,6 +264,7 @@
 - `C-26` [Varint・ZigZag・エンディアン変換ラボ](https://panetool.com/tools/varint-endian-codec)
 - `C-27` [CRC-8/16/32・Modbus ＆カスタム多項式チェックサムラボ](https://panetool.com/tools/crc-checksum-lab)
 - `C-28` [構造体メモリアライメント・パディング＆バイナリPackラボ](https://panetool.com/tools/binary-struct-packer)
+- `C-29` [Bech32 / Bech32m・SegWit ＆ Nostr NIP-19 ラボ](https://panetool.com/tools/bech32-codec-lab)
 
 <a id="hall-d"></a>
 ## D · データ・差分比較（29）
@@ -328,7 +333,7 @@
 - `E-29` [SLA 稼働率・複合構成＆SLO エラーバジェット計算ラボ](https://panetool.com/tools/sla-slo-budget-calculator)
 
 <a id="hall-f"></a>
-## F · テキスト・正規表現（28）
+## F · テキスト・正規表現（29）
 
 - `F-01` [正規表現テスター & 置換](https://panetool.com/tools/regex-tester)
 - `F-02` [ケース変換 & 文字数計測](https://panetool.com/tools/case-converter)
@@ -358,3 +363,4 @@
 - `F-26` [個人情報 (PII) テキストマスキング＆AI プロンプト保護](https://panetool.com/tools/pii-text-redactor)
 - `F-27` [ASCII / Unicode ディレクトリツリー・枠線バナー＆表ビルダー](https://panetool.com/tools/ascii-box-tree-builder)
 - `F-28` [Conventional Commits 検証＆Changelog 自動生成](https://panetool.com/tools/conventional-changelog-builder)
+- `F-29` [ICU MessageFormat・i18n 複数形プレイグラウンド](https://panetool.com/tools/icu-messageformat-lab)

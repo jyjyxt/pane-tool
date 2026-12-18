@@ -1,23 +1,23 @@
-# PaneTool — Full Tool Catalog (298)
+# PaneTool — Full Tool Catalog (304)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **298 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **304 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
 | Hall | Category | Count |
 | :--- | :--- | :---: |
 | **A** | [Images & Graphics](#hall-a) | 46 |
-| **V** | [Videos & Motion](#hall-v) | 26 |
-| **R** | [Random & Chance](#hall-r) | 25 |
+| **V** | [Videos & Motion](#hall-v) | 27 |
+| **R** | [Random & Chance](#hall-r) | 26 |
 | **H** | [Design & Generators](#hall-h) | 31 |
-| **G** | [Time & Clocks](#hall-g) | 28 |
-| **B** | [Crypto & Security](#hall-b) | 28 |
-| **C** | [Encoders & Radix](#hall-c) | 28 |
+| **G** | [Time & Clocks](#hall-g) | 29 |
+| **B** | [Crypto & Security](#hall-b) | 29 |
+| **C** | [Encoders & Radix](#hall-c) | 29 |
 | **D** | [Data & Diff](#hall-d) | 29 |
 | **E** | [Web & Network](#hall-e) | 29 |
-| **F** | [Text & Regex](#hall-f) | 28 |
+| **F** | [Text & Regex](#hall-f) | 29 |
 
 ---
 
@@ -72,7 +72,7 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `A-46` [Auto Blur Faces & Emoji Face Censor](https://panetool.com/tools/auto-blur-faces)
 
 <a id="hall-v"></a>
-## V · Videos & Motion (26)
+## V · Videos & Motion (27)
 
 - `V-01` [Video Format Converter](https://panetool.com/tools/video-converter)
 - `V-02` [Video Compressor](https://panetool.com/tools/video-compressor)
@@ -100,9 +100,10 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `V-24` [Audio Spectrum & Audiogram Maker](https://panetool.com/tools/audio-spectrum-visualizer)
 - `V-25` [Video Side-by-Side Sync Comparator & Frame Diff](https://panetool.com/tools/video-compare-player)
 - `V-26` [Video Watermark, Timecode & Lower-Third Burner](https://panetool.com/tools/video-watermark-overlay)
+- `V-27` [Video Chapter Marker, YouTube Timestamps & Storyboard Studio](https://panetool.com/tools/video-chapter-marker)
 
 <a id="hall-r"></a>
-## R · Random & Chance (25)
+## R · Random & Chance (26)
 
 - `R-01` [Dice Roller & TRPG Formula](https://panetool.com/tools/dice-roller)
 - `R-02` [Coin Flip & Batch Simulator](https://panetool.com/tools/coin-flip)
@@ -129,6 +130,7 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `R-23` [Capsule Gachapon Raffle Machine](https://panetool.com/tools/capsule-gachapon-picker)
 - `R-24` [Dartboard Raffle & Target Throw Picker](https://panetool.com/tools/dartboard-raffle-picker)
 - `R-25` [Fortune Stick Shaker & Custom Lot Picker](https://panetool.com/tools/fortune-stick-picker)
+- `R-26` [Spin the Bottle & Circle Seat Picker](https://panetool.com/tools/spin-the-bottle-picker)
 
 <a id="hall-h"></a>
 ## H · Design & Generators (31)
@@ -166,7 +168,7 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `H-31` [Interactive Color Wheel & Harmony](https://panetool.com/tools/color-wheel)
 
 <a id="hall-g"></a>
-## G · Time & Clocks (28)
+## G · Time & Clocks (29)
 
 - `G-01` [Unix Timestamp Converter](https://panetool.com/tools/timestamp)
 - `G-02` [Countdown Timer](https://panetool.com/tools/countdown-timer)
@@ -196,9 +198,10 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `G-26` [SMPTE Timecode & Frame Calculator](https://panetool.com/tools/smpte-timecode-calculator)
 - `G-27` [Guided Breathing & Box Breath Timer](https://panetool.com/tools/breathing-pace-timer)
 - `G-28` [Presentation & Speech Stage Cue Timer](https://panetool.com/tools/speech-cue-timer)
+- `G-29` [Global Market Hours & Trading Session Clock](https://panetool.com/tools/market-hours-clock)
 
 <a id="hall-b"></a>
-## B · Crypto & Security (28)
+## B · Crypto & Security (29)
 
 - `B-01` [Hash Generator](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID & NanoID Generator](https://panetool.com/tools/uuid-generator)
@@ -228,9 +231,10 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `B-26` [Merkle Tree & Proof Verifier Lab](https://panetool.com/tools/merkle-tree-proof-lab)
 - `B-27` [HKDF (RFC 5869) Key Derivation & Subkey Lab](https://panetool.com/tools/hkdf-key-derivation-lab)
 - `B-28` [JWE (RFC 7516) Encryptor, Decryptor & Inspector](https://panetool.com/tools/jwe-inspector-lab)
+- `B-29` [ECDH / X25519 Key Exchange & E2EE Shared Secret Lab](https://panetool.com/tools/ecdh-key-exchange-lab)
 
 <a id="hall-c"></a>
-## C · Encoders & Radix (28)
+## C · Encoders & Radix (29)
 
 - `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 Decoder](https://panetool.com/tools/base64-decoder)
@@ -260,6 +264,7 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `C-26` [Varint, ZigZag & Endianness Codec](https://panetool.com/tools/varint-endian-codec)
 - `C-27` [CRC-8/16/32, Modbus & Custom Polynomial Lab](https://panetool.com/tools/crc-checksum-lab)
 - `C-28` [Binary Struct Memory Layout, Padding & Pack Lab](https://panetool.com/tools/binary-struct-packer)
+- `C-29` [Bech32 / Bech32m, SegWit & Nostr NIP-19 Codec Lab](https://panetool.com/tools/bech32-codec-lab)
 
 <a id="hall-d"></a>
 ## D · Data & Diff (29)
@@ -328,7 +333,7 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `E-29` [SLA Uptime, SLO Error Budget & Burn-Rate Lab](https://panetool.com/tools/sla-slo-budget-calculator)
 
 <a id="hall-f"></a>
-## F · Text & Regex (28)
+## F · Text & Regex (29)
 
 - `F-01` [Regex Tester & Replacer](https://panetool.com/tools/regex-tester)
 - `F-02` [Case Converter & Stats](https://panetool.com/tools/case-converter)
@@ -358,3 +363,4 @@ All **298 tools across 10 categories** run 100% locally in your browser with zer
 - `F-26` [PII Text Redactor & Privacy Masker](https://panetool.com/tools/pii-text-redactor)
 - `F-27` [ASCII Tree, Box Banner & Table Maker](https://panetool.com/tools/ascii-box-tree-builder)
 - `F-28` [Conventional Commits Linter & Changelog Generator](https://panetool.com/tools/conventional-changelog-builder)
+- `F-29` [ICU MessageFormat & i18n Pluralization Playground](https://panetool.com/tools/icu-messageformat-lab)

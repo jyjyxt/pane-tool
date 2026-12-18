@@ -1488,5 +1488,35 @@
     "name": "SLA Uptime, SLO Error Budget & Burn-Rate Lab",
     "shortName": "SLA & SLO Budget",
     "description": "Convert SLA targets into exact multi-window downtime budgets, model serial and active-active redundant composite SLAs, track SLO error budget burn, and generate Prometheus alert YAML."
+  },
+  "video-chapter-marker": {
+    "name": "Video Chapter Marker, YouTube Timestamps & Storyboard Studio",
+    "shortName": "Video Chapter Marker",
+    "description": "Mark chapters locally while scrubbing videos, auto-capture chapter frame thumbnails, lint YouTube chapter rules, and export timestamps, WebVTT, FFmpeg FFMETADATA1, Podlove JSON, and storyboard PNGs."
+  },
+  "spin-the-bottle-picker": {
+    "name": "Spin the Bottle & Circle Seat Picker",
+    "shortName": "Spin the Bottle",
+    "description": "Spin an interactive SVG bottle, brass compass, arrow, or pen around a 2–16 seat circle powered by CSPRNG with weighted sectors, no-repeat elimination, opposite-seat pairing, prompt decks, and CSV export."
+  },
+  "market-hours-clock": {
+    "name": "Global Market Hours & Trading Session Clock",
+    "shortName": "Market Hours Clock",
+    "description": "Live DST-aware clock for 12 major global stock exchanges and Forex sessions featuring a 24-hour overlap timeline, Asian lunch breaks, open/close countdowns, and a ±12h time-shift scrubber."
+  },
+  "icu-messageformat-lab": {
+    "name": "ICU MessageFormat & i18n Pluralization Playground",
+    "shortName": "ICU MessageFormat Lab",
+    "description": "Parse, audit, and live-preview ICU MessageFormat strings with nested plural, select, selectordinal, number, currency, and date formatting powered by native Intl.PluralRules across 10+ CLDR locales."
+  },
+  "ecdh-key-exchange-lab": {
+    "name": "ECDH / X25519 Key Exchange & E2EE Shared Secret Lab",
+    "shortName": "ECDH Key Exchange",
+    "description": "Generate ephemeral P-256, P-384, P-521, or X25519 keypairs locally with Web Crypto, verify dual-side ECDH shared secrets and 60-digit safety numbers, derive HKDF-SHA-256 keys, and test AES-256-GCM E2EE."
+  },
+  "bech32-codec-lab": {
+    "name": "Bech32 / Bech32m, SegWit & Nostr NIP-19 Codec Lab",
+    "shortName": "Bech32 & Bech32m Lab",
+    "description": "Decode, encode, and verify BIP-173 Bech32 and BIP-350 Bech32m strings locally with color-coded anatomy, single-character BCH typo auto-locator, Bitcoin SegWit/Taproot builder, and Nostr NIP-19 TLV inspection."
   }
 }

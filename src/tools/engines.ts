@@ -153,6 +153,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BcryptArgon2HasherTool'),
     'BcryptArgon2HasherTool',
   ),
+  'bech32-codec-lab': lazyEngine(
+    () => import('./impl/Bech32CodecLabTool'),
+    'Bech32CodecLabTool',
+  ),
   'bencode-torrent-inspector': lazyEngine(
     () => import('./impl/BencodeTorrentInspectorTool'),
     'BencodeTorrentInspectorTool',
@@ -310,6 +314,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/DuplicateFileFinderTool'),
     'DuplicateFileFinderTool',
   ),
+  'ecdh-key-exchange-lab': lazyEngine(
+    () => import('./impl/EcdhKeyExchangeLabTool'),
+    'EcdhKeyExchangeLabTool',
+  ),
   'email-phone-url-extractor': lazyEngine(
     () => import('./impl/EntityExtractorTool'),
     'EntityExtractorTool',
@@ -399,6 +407,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'ical-rrule-generator': lazyEngine(
     () => import('./impl/IcalRruleGeneratorTool'),
     'IcalRruleGeneratorTool',
+  ),
+  'icu-messageformat-lab': lazyEngine(
+    () => import('./impl/IcuMessageFormatLabTool'),
+    'IcuMessageFormatLabTool',
   ),
   'id-card-a4-watermark': lazyEngine(
     () => import('./impl/IdCardA4WatermarkTool'),
@@ -541,6 +553,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'markdown-toc-auditor': lazyEngine(
     () => import('./impl/MarkdownTocAuditorTool'),
     'MarkdownTocAuditorTool',
+  ),
+  'market-hours-clock': lazyEngine(
+    () => import('./impl/MarketHoursClockTool'),
+    'MarketHoursClockTool',
   ),
   'meeting-timezone-planner': lazyEngine(
     () => import('./impl/MeetingTimezonePlannerTool'),
@@ -739,6 +755,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/SpeechCueTimerTool'),
     'SpeechCueTimerTool',
   ),
+  'spin-the-bottle-picker': lazyEngine(
+    () => import('./impl/SpinTheBottlePickerTool'),
+    'SpinTheBottlePickerTool',
+  ),
   'spin-wheel': lazyEngine(() => import('./impl/SpinWheelTool'), 'SpinWheelTool'),
   'sql-ddl-to-erd-types': lazyEngine(
     () => import('./impl/SqlDdlToErdTool'),
@@ -864,6 +884,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'varint-endian-codec': lazyEngine(
     () => import('./impl/VarintEndianCodecTool'),
     'VarintEndianCodecTool',
+  ),
+  'video-chapter-marker': lazyEngine(
+    () => import('./impl/VideoChapterMarkerTool'),
+    'VideoChapterMarkerTool',
   ),
   'video-compare-player': lazyEngine(
     () => import('./impl/VideoComparePlayerTool'),
