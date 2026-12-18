@@ -1553,5 +1553,35 @@
     "name": "API Rate Limit & Backoff Simulator",
     "shortName": "Rate Limit & Backoff",
     "description": "Simulate Token Bucket, Sliding Window, and Exponential Backoff with Jitter visually, then export Nginx, Redis Lua, and HTTP RateLimit headers locally."
+  },
+  "pdf-signature": {
+    "name": "PDF Electronic Signature & Stamp Studio",
+    "shortName": "PDF Signer & Stamp",
+    "description": "Draw, type, or upload transparent signatures and red seals, drag and resize them on any PDF page, and export signed PDFs locally."
+  },
+  "chart-maker-quick": {
+    "name": "Quick Chart Maker (Bar, Line, Pie & Radar)",
+    "shortName": "Quick Chart Maker",
+    "description": "Paste CSV or edit table cells to generate bar, stacked, horizontal, line, area, pie, donut, and radar charts, then export SVG or 2x PNG locally."
+  },
+  "maze-puzzle-generator": {
+    "name": "Maze & Sudoku Puzzle Generator",
+    "shortName": "Maze & Sudoku Maker",
+    "description": "Generate rectangular or polar mazes and unique-solution Sudoku puzzles with seeded randomness, play in browser, and export printable SVG or PNG."
+  },
+  "life-year-progress": {
+    "name": "Year, Day & Life Progress Visualizer",
+    "shortName": "Year & Life Progress",
+    "description": "Track live year, quarter, month, week, and day progress alongside a 90-year Life in Weeks grid with custom milestones and HD wallpaper export."
+  },
+  "citation-bibliography-gen": {
+    "name": "Academic Citation & BibTeX Formatter",
+    "shortName": "Citation & BibTeX",
+    "description": "Format journal, book, conference, thesis, and web references into GB/T 7714, APA 7th, MLA 9th, Chicago, IEEE, BibTeX, and RIS locally."
+  },
+  "mouse-polling-doubleclick-test": {
+    "name": "Mouse Polling Rate & Double-Click Tester",
+    "shortName": "Mouse Hz & Chatter",
+    "description": "Measure 125–8000Hz mouse polling rate and jitter, catch micro-switch double-click chatter on 5 buttons, and test scroll wheel glitches locally."
   }
 }

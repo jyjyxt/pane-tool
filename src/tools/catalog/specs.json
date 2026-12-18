@@ -996,6 +996,29 @@
     ]
   },
   {
+    "id": "pdf-signature",
+    "code": "A-48",
+    "name": "PDF Electronic Signature & Stamp Studio",
+    "shortName": "PDF Signer & Stamp",
+    "description": "Draw, type, or upload transparent signatures and red seals, drag and resize them on any PDF page, and export signed PDFs locally.",
+    "category": "images",
+    "keywords": [
+      "pdf electronic signature online local",
+      "sign pdf free no upload browser",
+      "handwritten signature pdf contract stamp",
+      "red company seal pdf stamper",
+      "remove white background signature png pdf",
+      "date stamp multi page pdf signer"
+    ],
+    "iconName": "pen-tool",
+    "engineId": "pdf-signature",
+    "relatedIds": [
+      "signature-pad",
+      "pdf-watermark",
+      "pdf-page-organizer"
+    ]
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
@@ -2220,6 +2243,29 @@
     ]
   },
   {
+    "id": "maze-puzzle-generator",
+    "code": "R-28",
+    "name": "Maze & Sudoku Puzzle Generator",
+    "shortName": "Maze & Sudoku Maker",
+    "description": "Generate rectangular or polar mazes and unique-solution Sudoku puzzles with seeded randomness, play in browser, and export printable SVG or PNG.",
+    "category": "random",
+    "keywords": [
+      "printable maze generator svg png pdf",
+      "unique solution sudoku puzzle maker",
+      "circular polar maze generator online",
+      "playable browser maze bfs shortest path",
+      "seeded dfs prim kruskal maze lab",
+      "sudoku answer key sheet printable"
+    ],
+    "iconName": "grid-3x3",
+    "engineId": "maze-puzzle-generator",
+    "relatedIds": [
+      "printable-grid-paper-pdf",
+      "bingo-card-generator",
+      "dice-roller"
+    ]
+  },
+  {
     "id": "random-palette",
     "code": "H-01",
     "name": "Random Color & Palette Generator",
@@ -2917,6 +2963,29 @@
       "random-palette",
       "color-converter",
       "color-contrast-matrix"
+    ]
+  },
+  {
+    "id": "chart-maker-quick",
+    "code": "H-32",
+    "name": "Quick Chart Maker (Bar, Line, Pie & Radar)",
+    "shortName": "Quick Chart Maker",
+    "description": "Paste CSV or edit table cells to generate bar, stacked, horizontal, line, area, pie, donut, and radar charts, then export SVG or 2x PNG locally.",
+    "category": "generators",
+    "keywords": [
+      "online chart maker bar line pie radar",
+      "csv to chart svg png generator",
+      "donut stacked bar chart builder free",
+      "colorblind safe okabe ito chart maker",
+      "transparent background chart png export",
+      "quick data visualization chart studio"
+    ],
+    "iconName": "activity",
+    "engineId": "chart-maker-quick",
+    "relatedIds": [
+      "csv-table-editor",
+      "statistics-descriptive-calc",
+      "colorblind-safe-palette"
     ]
   },
   {
@@ -5682,6 +5751,29 @@
     ]
   },
   {
+    "id": "mouse-polling-doubleclick-test",
+    "code": "E-31",
+    "name": "Mouse Polling Rate & Double-Click Tester",
+    "shortName": "Mouse Hz & Chatter",
+    "description": "Measure 125–8000Hz mouse polling rate and jitter, catch micro-switch double-click chatter on 5 buttons, and test scroll wheel glitches locally.",
+    "category": "web",
+    "keywords": [
+      "mouse polling rate checker 1000hz 8000hz",
+      "mouse double click chatter test online",
+      "mouse micro switch fault detector lmb rmb",
+      "scroll wheel reverse bounce glitch tester",
+      "pointer coalesced events hz oscilloscope",
+      "gaming mouse polling jitter diagnostic"
+    ],
+    "iconName": "gauge",
+    "engineId": "mouse-polling-doubleclick-test",
+    "relatedIds": [
+      "keyboard-nkro-tester",
+      "keycode-event-inspector",
+      "stopwatch"
+    ]
+  },
+  {
     "id": "regex-tester",
     "code": "F-01",
     "name": "Regex Tester & Replacer",
@@ -6349,6 +6441,29 @@
     ]
   },
   {
+    "id": "citation-bibliography-gen",
+    "code": "F-30",
+    "name": "Academic Citation & BibTeX Formatter",
+    "shortName": "Citation & BibTeX",
+    "description": "Format journal, book, conference, thesis, and web references into GB/T 7714, APA 7th, MLA 9th, Chicago, IEEE, BibTeX, and RIS locally.",
+    "category": "text",
+    "keywords": [
+      "gb t 7714 citation generator online",
+      "apa 7th mla 9th chicago ieee formatter",
+      "bibtex ris reference manager local",
+      "academic bibliography generator cjk authors",
+      "bibtex parser to apa gb7714 converter",
+      "thesis paper citation formatter free"
+    ],
+    "iconName": "file-text",
+    "engineId": "citation-bibliography-gen",
+    "relatedIds": [
+      "markdown-live-editor",
+      "markdown-toc-auditor",
+      "word-frequency-readability"
+    ]
+  },
+  {
     "id": "timestamp",
     "code": "G-01",
     "name": "Unix Timestamp Converter",
@@ -6980,6 +7095,29 @@
       "world-clock",
       "meeting-timezone-planner",
       "business-days-calculator"
+    ]
+  },
+  {
+    "id": "life-year-progress",
+    "code": "G-30",
+    "name": "Year, Day & Life Progress Visualizer",
+    "shortName": "Year & Life Progress",
+    "description": "Track live year, quarter, month, week, and day progress alongside a 90-year Life in Weeks grid with custom milestones and HD wallpaper export.",
+    "category": "time",
+    "keywords": [
+      "year progress bar percentage live",
+      "life in weeks memento mori 90 years grid",
+      "day week month quarter progress tracker",
+      "365 day year dot matrix visualizer",
+      "life weeks poster wallpaper png svg",
+      "custom milestone life calendar countdown"
+    ],
+    "iconName": "hourglass",
+    "engineId": "life-year-progress",
+    "relatedIds": [
+      "age-milestone-calculator",
+      "date-calculator",
+      "countdown-timer"
     ]
   }
 ]

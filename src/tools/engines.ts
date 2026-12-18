@@ -203,6 +203,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CborMsgpackCodecTool'),
     'CborMsgpackCodecTool',
   ),
+  'chart-maker-quick': lazyEngine(
+    () => import('./impl/ChartMakerQuickTool'),
+    'ChartMakerQuickTool',
+  ),
   'checksum-luhn-iban-validator': lazyEngine(
     () => import('./impl/ChecksumLuhnIbanTool'),
     'ChecksumLuhnIbanTool',
@@ -220,6 +224,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ChineseRmbTool',
   ),
   'chmod-calculator': lazyEngine(() => import('./impl/ChmodCalculator'), 'ChmodCalculator'),
+  'citation-bibliography-gen': lazyEngine(
+    () => import('./impl/CitationBibliographyGenTool'),
+    'CitationBibliographyGenTool',
+  ),
   'claw-machine-picker': lazyEngine(
     () => import('./impl/ClawMachinePickerTool'),
     'ClawMachinePickerTool',
@@ -537,6 +545,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/KeycodeEventInspectorTool'),
     'KeycodeEventInspectorTool',
   ),
+  'life-year-progress': lazyEngine(
+    () => import('./impl/LifeYearProgressTool'),
+    'LifeYearProgressTool',
+  ),
   'list-set-operations': lazyEngine(
     () => import('./impl/ListSetOperationsTool'),
     'ListSetOperationsTool',
@@ -570,6 +582,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/MarketHoursClockTool'),
     'MarketHoursClockTool',
   ),
+  'maze-puzzle-generator': lazyEngine(
+    () => import('./impl/MazePuzzleGeneratorTool'),
+    'MazePuzzleGeneratorTool',
+  ),
   'meeting-timezone-planner': lazyEngine(
     () => import('./impl/MeetingTimezonePlannerTool'),
     'MeetingTimezonePlannerTool',
@@ -591,6 +607,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'morse-code-translator': lazyEngine(
     () => import('./impl/MorseCodeTool'),
     'MorseCodeTool',
+  ),
+  'mouse-polling-doubleclick-test': lazyEngine(
+    () => import('./impl/MousePollingDoubleclickTestTool'),
+    'MousePollingDoubleclickTestTool',
   ),
   'mystery-box-grid-picker': lazyEngine(
     () => import('./impl/MysteryBoxGridPickerTool'),
@@ -638,6 +658,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'pdf-page-organizer': lazyEngine(
     () => import('./impl/PdfPageOrganizerTool'),
     'PdfPageOrganizerTool',
+  ),
+  'pdf-signature': lazyEngine(
+    () => import('./impl/PdfSignatureTool'),
+    'PdfSignatureTool',
   ),
   'pdf-splitter': lazyEngine(() => import('./impl/PdfSplitterTool'), 'PdfSplitterTool'),
   'pdf-watermark': lazyEngine(() => import('./impl/PdfWatermarkTool'), 'PdfWatermarkTool'),
