@@ -8,9 +8,9 @@ import type {
 
 export const SITE_NAME = 'PaneTool'
 export const SITE_URL = 'https://panetool.com'
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png?v=nudge`
 export const DEFAULT_OG_IMAGE_ALT =
-  'PaneTool — Free Local-First Online Image, Video & Developer Tools'
+  'PaneTool — Free Open-Source Local-First Online Tools'
 
 export interface PageSeoMeta {
   title: string
@@ -577,6 +577,10 @@ export function buildPageHeadMeta(meta: PageSeoMeta) {
       content: DEFAULT_OG_IMAGE,
     },
     {
+      property: 'og:image:type',
+      content: 'image/png',
+    },
+    {
       property: 'og:image:width',
       content: '1200',
     },
@@ -603,6 +607,10 @@ export function buildPageHeadMeta(meta: PageSeoMeta) {
     {
       name: 'twitter:image',
       content: DEFAULT_OG_IMAGE,
+    },
+    {
+      name: 'twitter:image:alt',
+      content: DEFAULT_OG_IMAGE_ALT,
     },
     ...(meta.robots
       ? [
