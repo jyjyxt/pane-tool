@@ -70,10 +70,54 @@ export const SETTINGS_SEO: PageSeoMeta = {
 }
 
 export const WORKFLOWS_SEO: PageSeoMeta = {
-  title: `Image Recipe Pipeline — Batch & Shareable Workflows | ${SITE_NAME}`,
+  title: `Image Recipe Pipeline — Batch Workflows | ${SITE_NAME}`,
   description:
-    'Chain image resize, crop, filters, watermark, EXIF stripping, and compression locally in your browser. Batch process local folders and share pure-URL recipes with zero uploads.',
+    'Chain image resize, crop, filters, watermark, EXIF strip, and compression locally in your browser. Supports local folders and shareable URLs.',
   canonicalPath: '/workflows',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE_URL}/workflows#webapp`,
+        name: `Image Recipe Pipeline | ${SITE_NAME}`,
+        description:
+          'Chain image resize, crop, filters, watermark, EXIF strip, and compression locally in your browser with local folder batching and shareable recipe links.',
+        url: `${SITE_URL}/workflows`,
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Any (Web Browser)',
+        isAccessibleForFree: true,
+        image: `${SITE_URL}/og-image.png`,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/workflows#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Image Recipe Pipeline',
+            item: `${SITE_URL}/workflows`,
+          },
+        ],
+      },
+    ],
+  },
 }
 
 export const PRIVACY_SEO: PageSeoMeta = {

@@ -36,6 +36,10 @@ export const Route = createFileRoute('/sitemaps/$name')({
               lastmod,
             })),
             {
+              loc: buildCanonicalUrl('/workflows'),
+              lastmod,
+            },
+            {
               loc: buildCanonicalUrl('/privacy'),
               lastmod,
             },

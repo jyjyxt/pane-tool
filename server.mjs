@@ -22,6 +22,7 @@ const PAGINATED_PATH_NON_CATEGORIES = new Set([
   '/privacy',
   '/saved',
   '/settings',
+  '/workflows',
   '/sitemap.xml',
   '/llms.txt',
   '/llms-full.txt',
