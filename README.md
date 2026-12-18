@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-**A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles and customizable tool visibility.**
+**A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles, role-based workspace packs, local folder automation, and shareable image recipe pipelines.**
 
 Live at **[panetool.com](https://panetool.com)** · **[318 free tools across 10 categories](TOOLS.md)** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
 
@@ -28,7 +28,16 @@ Includes five built-in visual worlds (defaulting to **Nudge Dial · 旋钮触感
 - **Doujin Catalog (`同人目录`)** — Newsprint pulp, hard-offset zine cards, dashed tear-off rules & blue pen bookmarks
 - **ANSI BBS (`夜猫终端`)** — CRT phosphor cyan, corner-node terminal boxes & cobalt bracket controls
 
-> Tip: Press `Alt + T` anywhere to cycle visual styles, or `Alt + D` to toggle Light / Dark mode. You can also deep-link via `?theme=nudge|eink|ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja`.
+> Tip: Press `Alt + T` anywhere to cycle visual styles, or `Alt + D` to toggle Light / Dark mode. You can also deep-link via `?theme=nudge|eink|ukiyoe|doujin|ansi-bbs&mode=light|dark|system&lang=en|zh-CN|ja&pack=dev|media|design|office|party|ai`.
+
+---
+
+## Workspace Packs & Local Automation
+
+- **One-Click Scene Packs (`?pack=...`)** — Instead of picking through 318 tools manually, switch instantly between 6 curated workspaces (**Developer**, **Creator & Media**, **Design & UI**, **Office & PDF**, **Party & Events**, **AI & Prompts**) from the catalog bar or Settings. Sidebar and `⌘K` search stay in sync without overwriting your manual toggles, and every pack has a shareable URL (e.g. `panetool.com/?pack=dev`).
+- **Local Folder Batch & Watch Mode** — Powered by the browser's native File System Access API (Chrome / Edge, with automatic ZIP fallback elsewhere). Open an entire local folder, write batch outputs straight into `panetool-output/` with zero ZIP download/extract steps, or toggle **Watch Folder** to auto-process newly dropped images every 2 seconds.
+- **Image Tool Relay** — Finished compressing, cutting out, resizing, cropping, watermarking, converting, or stripping EXIF? Click **Send Output To →** to pass the result directly into the next image tool without saving to disk and re-uploading.
+- **Image Recipe Pipeline (`/workflows`)** — Chain **Resize/Crop → Tone Filter → Text Watermark → EXIF Strip & Compress** into a single reusable pipeline with built-in presets, local folder batch/watch support, and pure-frontend `?recipe=...` shareable links (zero backend).
 
 ---
 
