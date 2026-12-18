@@ -638,7 +638,9 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
       ((s.startsWith('{') && s.endsWith('}')) || (s.startsWith('[') && s.endsWith(']'))),
     detect: ({ trimmed, locale }) => {
       const parsed: unknown = JSON.parse(trimmed)
-      const pretty = JSON.stringify(parsed, null, 2)
+      const isLarge = trimmed.length > 100_000
+      const pretty = isLarge ? trimmed : JSON.stringify(parsed, null, 2)
+      const sizeStr = formatByteSize(new Blob([trimmed]).size)
       const itemCount = Array.isArray(parsed)
         ? `${parsed.length} items`
         : parsed && typeof parsed === 'object'
@@ -649,13 +651,15 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
         kind: 'json',
         badge: 'JSON',
         title: Array.isArray(parsed) ? `JSON Array (${parsed.length})` : `JSON Object (${itemCount})`,
-        summary: formatByteSize(new Blob([trimmed]).size),
+        summary: sizeStr,
         fields: [
           { label: t({ en: 'Keys / Items', 'zh-CN': '键 / 条目数', ja: 'キー / 要素数' }, locale), value: itemCount, tone: 'accent' },
-          { label: t({ en: 'Payload Size', 'zh-CN': '数据体积', ja: 'サイズ' }, locale), value: formatByteSize(new Blob([trimmed]).size) },
+          { label: t({ en: 'Payload Size', 'zh-CN': '数据体积', ja: 'サイズ' }, locale), value: sizeStr },
         ],
-        previewCode: pretty.slice(0, 420),
-        primaryCopyLabel: t({ en: 'Copy Pretty JSON', 'zh-CN': '复制格式化 JSON', ja: '整形 JSON をコピー' }, locale),
+        previewCode: isLarge ? undefined : pretty.slice(0, 420),
+        primaryCopyLabel: isLarge
+          ? t({ en: 'Copy JSON', 'zh-CN': '复制 JSON', ja: 'JSON をコピー' }, locale)
+          : t({ en: 'Copy Pretty JSON', 'zh-CN': '复制格式化 JSON', ja: '整形 JSON をコピー' }, locale),
         primaryCopyValue: pretty,
         actions: [
           action('json-formatter', { en: 'JSON Formatter', 'zh-CN': 'JSON 格式化', ja: 'JSON 整形' }, trimmed, locale),

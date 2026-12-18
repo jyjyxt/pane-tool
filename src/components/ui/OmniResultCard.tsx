@@ -2,6 +2,7 @@ import { ArrowRight, Check, Copy, FileText, Sparkles, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useToolboxStore } from '#/store/useToolboxStore'
 import type {
   OmniFieldTone,
   OmniFileDetection,
@@ -47,9 +48,9 @@ function toneClass(tone: OmniFieldTone | undefined): string {
     case 'accent':
       return 'text-[var(--pt-accent)] font-semibold'
     case 'good':
-      return 'text-emerald-600 dark:text-emerald-400 font-semibold'
+      return 'text-[var(--pt-success)] font-semibold'
     case 'warn':
-      return 'text-rose-600 dark:text-rose-400 font-semibold'
+      return 'text-[var(--pt-warning)] font-semibold'
     default:
       return 'text-[var(--pt-ink)]'
   }
@@ -58,11 +59,11 @@ function toneClass(tone: OmniFieldTone | undefined): string {
 function statusPillClass(tone: OmniFieldTone): string {
   switch (tone) {
     case 'good':
-      return 'border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+      return 'border-[var(--pt-success)] bg-[var(--pt-surface-alt)] text-[var(--pt-success)]'
     case 'warn':
-      return 'border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-300'
+      return 'border-[var(--pt-warning)] bg-[var(--pt-surface-alt)] text-[var(--pt-warning)]'
     case 'accent':
-      return 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/12 text-[var(--pt-accent)]'
+      return 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]'
     default:
       return 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
   }
@@ -82,7 +83,15 @@ export function OmniTextResultCard({
   onCopied?: () => void
 }) {
   const copy = useLocalizedCopy(OMNI_CARD_COPY)
+  const { isToolVisible } = useToolboxStore()
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+
+  const visibleActions = useMemo(() => {
+    const filtered = detection.actions.filter(
+      (a) => a.route === 'workflows' || isToolVisible(a.toolId),
+    )
+    return filtered.length > 0 ? filtered : detection.actions
+  }, [detection.actions, isToolVisible])
 
   const handleCopy = async (text: string, key: string) => {
     try {
@@ -190,7 +199,7 @@ export function OmniTextResultCard({
                   title={field.copyValue}
                 >
                   {copiedKey === field.label ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pt-success)]" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -212,13 +221,13 @@ export function OmniTextResultCard({
       )}
 
       {/* Recommended Tools to Open With Payload */}
-      {detection.actions.length > 0 && (
+      {visibleActions.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 inline-flex items-center gap-1 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
             <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
             {copy.openInTool}
           </span>
-          {detection.actions.map((action, idx) => (
+          {visibleActions.map((action, idx) => (
             <button
               key={`${action.route}-${action.toolId}`}
               type="button"
@@ -248,6 +257,14 @@ export function OmniFileResultCard({
   onRunAction: (action: OmniToolAction) => void
 }) {
   const copy = useLocalizedCopy(OMNI_CARD_COPY)
+  const { isToolVisible } = useToolboxStore()
+
+  const visibleActions = useMemo(() => {
+    const filtered = detection.actions.filter(
+      (a) => a.route === 'workflows' || isToolVisible(a.toolId),
+    )
+    return filtered.length > 0 ? filtered : detection.actions
+  }, [detection.actions, isToolVisible])
 
   const imagePreviewFiles = useMemo(
     () =>
@@ -316,7 +333,7 @@ export function OmniFileResultCard({
 
       {/* Action Buttons Grid */}
       <div className="grid gap-2 sm:grid-cols-2">
-        {detection.actions.map((action, idx) => (
+        {visibleActions.map((action, idx) => (
           <button
             key={`${action.route}-${action.toolId}`}
             type="button"

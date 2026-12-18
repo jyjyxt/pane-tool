@@ -1,0 +1,104 @@
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { importWithRetry } from '#/lib/chunkRecovery'
+import { useToolboxStore } from '#/store/useToolboxStore'
+
+export type OmniInitialTrigger =
+  | { id: number; kind: 'paste-files'; files: File[] }
+  | { id: number; kind: 'paste-text'; text: string }
+  | { id: number; kind: 'drag-start'; mode: 'fullscreen' | 'dock' }
+
+const LazyOmniDropOverlay = lazy(async () => {
+  const mod = await importWithRetry(() => import('#/components/ui/OmniDropOverlay'))
+  return { default: mod.OmniDropOverlay }
+})
+
+function isEditableElement(el: EventTarget | null): boolean {
+  if (!el || !(el instanceof HTMLElement)) return false
+  const tag = el.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+  if (el.isContentEditable) return true
+  return Boolean(el.closest('[contenteditable="true"]'))
+}
+
+function isImageFile(file: File): boolean {
+  return (
+    file.type.startsWith('image/') ||
+    /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico)$/i.test(file.name)
+  )
+}
+
+function hasPageFileDropzone(): boolean {
+  return Boolean(document.querySelector('[data-pt-dropzone], main input[type="file"]'))
+}
+
+/**
+ * Tiny zero-dependency global listener mounted in AppShell.
+ * Keeps OmniDropOverlay, OmniResultCard, and all sniffers completely out of the
+ * initial main bundle until the user actually pastes or drags files.
+ */
+export function OmniGlobalBootstrap() {
+  const { commandOpen } = useToolboxStore()
+  const [mounted, setMounted] = useState(false)
+  const [initialTrigger, setInitialTrigger] = useState<OmniInitialTrigger | null>(null)
+
+  useEffect(() => {
+    if (mounted) return
+
+    const onPaste = (e: ClipboardEvent) => {
+      if (commandOpen || e.defaultPrevented) return
+      if (isEditableElement(document.activeElement) || isEditableElement(e.target)) return
+      const cd = e.clipboardData
+      if (!cd) return
+
+      const pastedFiles: File[] = []
+      if (cd.items) {
+        for (const item of Array.from(cd.items)) {
+          if (item.kind === 'file') {
+            const f = item.getAsFile()
+            if (f) pastedFiles.push(f)
+          }
+        }
+      }
+      if (pastedFiles.length > 0) {
+        if (
+          pastedFiles.every(isImageFile) &&
+          document.querySelector('[data-pt-dropzone="image"]')
+        ) {
+          return
+        }
+        e.preventDefault()
+        setInitialTrigger({ id: Date.now(), kind: 'paste-files', files: pastedFiles })
+        setMounted(true)
+        return
+      }
+
+      const text = cd.getData('text/plain')?.trim()
+      if (!text || text.length < 3) return
+      setInitialTrigger({ id: Date.now(), kind: 'paste-text', text })
+      setMounted(true)
+    }
+
+    const onDragEnter = (e: DragEvent) => {
+      const types = e.dataTransfer?.types
+      if (!types || !Array.from(types).includes('Files')) return
+      const mode = hasPageFileDropzone() ? 'dock' : 'fullscreen'
+      setInitialTrigger({ id: Date.now(), kind: 'drag-start', mode })
+      setMounted(true)
+    }
+
+    window.addEventListener('paste', onPaste)
+    window.addEventListener('dragenter', onDragEnter)
+    return () => {
+      window.removeEventListener('paste', onPaste)
+      window.removeEventListener('dragenter', onDragEnter)
+    }
+  }, [mounted, commandOpen])
+
+  if (!mounted) return null
+
+  return (
+    <Suspense fallback={null}>
+      <LazyOmniDropOverlay initialTrigger={initialTrigger} />
+    </Suspense>
+  )
+}

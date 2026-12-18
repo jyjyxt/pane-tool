@@ -19,6 +19,19 @@ import {
 import { executeOmniAction } from '#/tools/omni/omniRouter'
 import type { ToolSummary } from '#/tools/types'
 
+function shouldSkipRemoteCatalogSearch(
+  rawQuery: string,
+  hasInstantMatch: boolean,
+  hasPastedFiles: boolean,
+): boolean {
+  if (hasPastedFiles || hasInstantMatch) return true
+  const trimmed = rawQuery.trim()
+  if (!trimmed) return false
+  if (trimmed.length > 64 || trimmed.includes('\n')) return true
+  // Never send pasted tokens, URLs, JSON/cURL/PEM payloads to /api/catalog/search
+  return /^(?:eyJ|Bearer\s|curl\s|https?:\/\/|[{[]|-----BEGIN\s)/i.test(trimmed)
+}
+
 export function CommandPalette() {
   const {
     commandOpen,
@@ -60,6 +73,10 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (!commandOpen) return
+    if (shouldSkipRemoteCatalogSearch(query, Boolean(instantText), pastedFiles.length > 0)) {
+      setResults([])
+      return
+    }
     let cancelled = false
 
     const timer = window.setTimeout(() => {
@@ -84,7 +101,7 @@ export function CommandPalette() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [commandOpen, query, activePack, hiddenToolIds, hiddenCategoryIds])
+  }, [commandOpen, query, instantText, pastedFiles.length, activePack, hiddenToolIds, hiddenCategoryIds])
 
   useEffect(() => {
     setSelectedIdx(0)

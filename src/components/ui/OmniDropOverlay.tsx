@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Sparkles, Upload, X, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { OmniInitialTrigger } from '#/components/ui/OmniGlobalBootstrap'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -153,18 +154,60 @@ function isImageFile(file: File): boolean {
   )
 }
 
-export function OmniDropOverlay() {
+function hasPageFileDropzone(): boolean {
+  return Boolean(document.querySelector('[data-pt-dropzone], main input[type="file"]'))
+}
+
+export function OmniDropOverlay({
+  initialTrigger = null,
+}: {
+  initialTrigger?: OmniInitialTrigger | null
+}) {
   const { commandOpen } = useToolboxStore()
   const { locale } = useI18n()
   const copy = useLocalizedCopy(OMNI_OVERLAY_COPY)
   const navigate = useNavigate()
 
   const [dragState, setDragState] = useState<'idle' | 'fullscreen' | 'dock'>('idle')
+  const dragStateRef = useRef<'idle' | 'fullscreen' | 'dock'>('idle')
   const [dockHovered, setDockHovered] = useState(false)
   const [modal, setModal] = useState<OmniModalState | null>(null)
   const dragDepthRef = useRef(0)
+  const handledTriggerIdRef = useRef<number | null>(null)
+
+  const updateDragState = useCallback((next: 'idle' | 'fullscreen' | 'dock') => {
+    dragStateRef.current = next
+    setDragState(next)
+  }, [])
 
   const closeModal = useCallback(() => setModal(null), [])
+
+  // Handle the initial paste/drag trigger that lazily mounted this overlay
+  useEffect(() => {
+    if (!initialTrigger || handledTriggerIdRef.current === initialTrigger.id) return
+    handledTriggerIdRef.current = initialTrigger.id
+
+    if (initialTrigger.kind === 'paste-files') {
+      setModal({
+        kind: 'files',
+        source: 'paste',
+        detection: sniffFiles(initialTrigger.files, locale),
+      })
+    } else if (initialTrigger.kind === 'paste-text') {
+      const detection = sniffText(initialTrigger.text, locale, { mode: 'paste' })
+      if (detection) {
+        setModal({
+          kind: 'text',
+          source: 'paste',
+          rawText: initialTrigger.text,
+          detection,
+        })
+      }
+    } else if (initialTrigger.kind === 'drag-start') {
+      dragDepthRef.current = 1
+      updateDragState(initialTrigger.mode)
+    }
+  }, [initialTrigger, locale, updateDragState])
 
   const handleRunAction = useCallback(
     (action: OmniToolAction) => {
@@ -239,7 +282,7 @@ export function OmniDropOverlay() {
 
     const resetDrag = () => {
       dragDepthRef.current = 0
-      setDragState('idle')
+      updateDragState('idle')
       setDockHovered(false)
     }
 
@@ -247,15 +290,14 @@ export function OmniDropOverlay() {
       if (!hasFilesType(e.dataTransfer)) return
       dragDepthRef.current += 1
       if (dragDepthRef.current === 1) {
-        const hasLocalDropzone = Boolean(document.querySelector('[data-pt-dropzone]'))
-        setDragState(hasLocalDropzone ? 'dock' : 'fullscreen')
+        updateDragState(hasPageFileDropzone() ? 'dock' : 'fullscreen')
       }
     }
 
     const onDragOver = (e: DragEvent) => {
       if (!hasFilesType(e.dataTransfer)) return
-      // Only preventDefault on window when we are in fullscreen mode so local dropzones stay intact
-      if (!document.querySelector('[data-pt-dropzone]')) {
+      // Zero DOM queries per frame: read cached mode from dragenter
+      if (dragStateRef.current === 'fullscreen') {
         e.preventDefault()
       }
     }
@@ -269,16 +311,15 @@ export function OmniDropOverlay() {
     }
 
     const onWindowDrop = (e: DragEvent) => {
-      const hasLocal = Boolean(document.querySelector('[data-pt-dropzone]'))
+      const wasFullscreen = dragStateRef.current === 'fullscreen'
       const targetEl = e.target instanceof HTMLElement ? e.target : null
       const inLocalDropzone = Boolean(targetEl?.closest('[data-pt-dropzone]'))
       const inOmniDock = Boolean(targetEl?.closest('[data-pt-omni-dock]'))
 
       resetDrag()
 
-      if (e.defaultPrevented || inLocalDropzone || inOmniDock) return
+      if (e.defaultPrevented || inLocalDropzone || inOmniDock || !wasFullscreen) return
       if (!hasFilesType(e.dataTransfer) || !e.dataTransfer) return
-      if (hasLocal) return
 
       e.preventDefault()
       void extractDroppedFiles(e.dataTransfer).then((files) => {
@@ -336,7 +377,7 @@ export function OmniDropOverlay() {
     e.preventDefault()
     e.stopPropagation()
     dragDepthRef.current = 0
-    setDragState('idle')
+    updateDragState('idle')
     setDockHovered(false)
     void extractDroppedFiles(e.dataTransfer).then((files) => {
       if (files.length === 0) return

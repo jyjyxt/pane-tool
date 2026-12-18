@@ -21,6 +21,22 @@ const RELAY_CONSUMED_EVENT = 'panetool:relay-consumed'
 
 let pendingTextRelay: TextRelayPayload | null = null
 let pendingFileRelay: FileRelayPayload | null = null
+let textExpiryTimer: ReturnType<typeof setTimeout> | null = null
+let fileExpiryTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearTextTimer(): void {
+  if (textExpiryTimer !== null) {
+    clearTimeout(textExpiryTimer)
+    textExpiryTimer = null
+  }
+}
+
+function clearFileTimer(): void {
+  if (fileExpiryTimer !== null) {
+    clearTimeout(fileExpiryTimer)
+    fileExpiryTimer = null
+  }
+}
 
 function notifyConsumed(targetToolId: string): void {
   if (typeof window !== 'undefined') {
@@ -36,12 +52,20 @@ export function stageTextRelay(params: {
   fromLabel?: string
 }): void {
   if (!params.text) return
+  clearTextTimer()
+  const createdAt = Date.now()
   pendingTextRelay = {
     text: params.text,
     targetToolId: params.targetToolId,
     fromLabel: params.fromLabel,
-    createdAt: Date.now(),
+    createdAt,
   }
+  textExpiryTimer = setTimeout(() => {
+    if (pendingTextRelay?.createdAt === createdAt) {
+      pendingTextRelay = null
+    }
+    textExpiryTimer = null
+  }, RELAY_TTL_MS)
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent(TEXT_RELAY_EVENT, {
@@ -55,6 +79,7 @@ export function peekPendingTextRelay(expectedTargetId?: string): TextRelayPayloa
   if (!pendingTextRelay) return null
   if (Date.now() - pendingTextRelay.createdAt > RELAY_TTL_MS) {
     pendingTextRelay = null
+    clearTextTimer()
     return null
   }
   if (
@@ -71,6 +96,7 @@ export function consumeTextRelay(expectedTargetId?: string): TextRelayPayload | 
   const payload = peekPendingTextRelay(expectedTargetId)
   if (!payload) return null
   pendingTextRelay = null
+  clearTextTimer()
   notifyConsumed(payload.targetToolId)
   return payload
 }
@@ -81,12 +107,20 @@ export function stageFileRelay(params: {
   fromToolId?: string
 }): void {
   if (params.files.length === 0) return
+  clearFileTimer()
+  const createdAt = Date.now()
   pendingFileRelay = {
     files: params.files,
     targetToolId: params.targetToolId,
     fromToolId: params.fromToolId ?? 'omni-drop',
-    createdAt: Date.now(),
+    createdAt,
   }
+  fileExpiryTimer = setTimeout(() => {
+    if (pendingFileRelay?.createdAt === createdAt) {
+      pendingFileRelay = null
+    }
+    fileExpiryTimer = null
+  }, RELAY_TTL_MS)
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent(FILE_RELAY_EVENT, {
@@ -100,6 +134,7 @@ export function peekPendingFileRelay(expectedTargetId?: string): FileRelayPayloa
   if (!pendingFileRelay) return null
   if (Date.now() - pendingFileRelay.createdAt > RELAY_TTL_MS) {
     pendingFileRelay = null
+    clearFileTimer()
     return null
   }
   if (
@@ -116,6 +151,7 @@ export function consumeFileRelay(expectedTargetId?: string): FileRelayPayload | 
   const payload = peekPendingFileRelay(expectedTargetId)
   if (!payload) return null
   pendingFileRelay = null
+  clearFileTimer()
   notifyConsumed(payload.targetToolId)
   return payload
 }
@@ -123,9 +159,11 @@ export function consumeFileRelay(expectedTargetId?: string): FileRelayPayload | 
 export function clearPendingRelay(expectedTargetId?: string): void {
   if (peekPendingTextRelay(expectedTargetId)) {
     pendingTextRelay = null
+    clearTextTimer()
   }
   if (peekPendingFileRelay(expectedTargetId)) {
     pendingFileRelay = null
+    clearFileTimer()
   }
   if (expectedTargetId) {
     notifyConsumed(expectedTargetId)

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { consumeImageRelay, resolveCurrentRelayTargetId } from './imageRelay'
+import { resolveCurrentRelayTargetId } from './imageRelay'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 import { createSampleImageFile, formatBytes } from './imageUtils'
 import type { LoadedImage } from './imageUtils'
@@ -132,9 +132,6 @@ export function ImageDropzone({
     setRelayedCount(nextFiles.length)
     onFilesRef.current(nextFiles)
   })
-
-  // Keep reference to consumeImageRelay import clean
-  void consumeImageRelay
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
