@@ -1,22 +1,22 @@
-# PaneTool — Full Tool Catalog (305)
+# PaneTool — Full Tool Catalog (311)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **305 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **311 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
 | Hall | Category | Count |
 | :--- | :--- | :---: |
 | **A** | [Images & Graphics](#hall-a) | 47 |
-| **V** | [Videos & Motion](#hall-v) | 27 |
-| **R** | [Random & Chance](#hall-r) | 26 |
+| **V** | [Videos & Motion](#hall-v) | 28 |
+| **R** | [Random & Chance](#hall-r) | 27 |
 | **H** | [Design & Generators](#hall-h) | 31 |
 | **G** | [Time & Clocks](#hall-g) | 29 |
-| **B** | [Crypto & Security](#hall-b) | 29 |
-| **C** | [Encoders & Radix](#hall-c) | 29 |
-| **D** | [Data & Diff](#hall-d) | 29 |
-| **E** | [Web & Network](#hall-e) | 29 |
+| **B** | [Crypto & Security](#hall-b) | 30 |
+| **C** | [Encoders & Radix](#hall-c) | 30 |
+| **D** | [Data & Diff](#hall-d) | 30 |
+| **E** | [Web & Network](#hall-e) | 30 |
 | **F** | [Text & Regex](#hall-f) | 29 |
 
 ---
@@ -73,7 +73,7 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `A-47` [AI Footprint & C2PA Metadata Remover](https://panetool.com/tools/ai-footprint-remover)
 
 <a id="hall-v"></a>
-## V · Videos & Motion (27)
+## V · Videos & Motion (28)
 
 - `V-01` [Video Format Converter](https://panetool.com/tools/video-converter)
 - `V-02` [Video Compressor](https://panetool.com/tools/video-compressor)
@@ -102,9 +102,10 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `V-25` [Video Side-by-Side Sync Comparator & Frame Diff](https://panetool.com/tools/video-compare-player)
 - `V-26` [Video Watermark, Timecode & Lower-Third Burner](https://panetool.com/tools/video-watermark-overlay)
 - `V-27` [Video Chapter Marker, YouTube Timestamps & Storyboard Studio](https://panetool.com/tools/video-chapter-marker)
+- `V-28` [Video Boomerang, Reverse & Loop Studio](https://panetool.com/tools/video-boomerang-loop)
 
 <a id="hall-r"></a>
-## R · Random & Chance (26)
+## R · Random & Chance (27)
 
 - `R-01` [Dice Roller & TRPG Formula](https://panetool.com/tools/dice-roller)
 - `R-02` [Coin Flip & Batch Simulator](https://panetool.com/tools/coin-flip)
@@ -132,6 +133,7 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `R-24` [Dartboard Raffle & Target Throw Picker](https://panetool.com/tools/dartboard-raffle-picker)
 - `R-25` [Fortune Stick Shaker & Custom Lot Picker](https://panetool.com/tools/fortune-stick-picker)
 - `R-26` [Spin the Bottle & Circle Seat Picker](https://panetool.com/tools/spin-the-bottle-picker)
+- `R-27` [Marble Run & Pinball Drop Raffle Picker](https://panetool.com/tools/pinball-marble-picker)
 
 <a id="hall-h"></a>
 ## H · Design & Generators (31)
@@ -202,7 +204,7 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `G-29` [Global Market Hours & Trading Session Clock](https://panetool.com/tools/market-hours-clock)
 
 <a id="hall-b"></a>
-## B · Crypto & Security (29)
+## B · Crypto & Security (30)
 
 - `B-01` [Hash Generator](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID & NanoID Generator](https://panetool.com/tools/uuid-generator)
@@ -233,9 +235,10 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `B-27` [HKDF (RFC 5869) Key Derivation & Subkey Lab](https://panetool.com/tools/hkdf-key-derivation-lab)
 - `B-28` [JWE (RFC 7516) Encryptor, Decryptor & Inspector](https://panetool.com/tools/jwe-inspector-lab)
 - `B-29` [ECDH / X25519 Key Exchange & E2EE Shared Secret Lab](https://panetool.com/tools/ecdh-key-exchange-lab)
+- `B-30` [SSL CSR Generator & PKCS#10 Inspector](https://panetool.com/tools/csr-generator-inspector)
 
 <a id="hall-c"></a>
-## C · Encoders & Radix (29)
+## C · Encoders & Radix (30)
 
 - `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 Decoder](https://panetool.com/tools/base64-decoder)
@@ -266,9 +269,10 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `C-27` [CRC-8/16/32, Modbus & Custom Polynomial Lab](https://panetool.com/tools/crc-checksum-lab)
 - `C-28` [Binary Struct Memory Layout, Padding & Pack Lab](https://panetool.com/tools/binary-struct-packer)
 - `C-29` [Bech32 / Bech32m, SegWit & Nostr NIP-19 Codec Lab](https://panetool.com/tools/bech32-codec-lab)
+- `C-30` [BSON Encoder, Decoder & Byte Inspector](https://panetool.com/tools/bson-codec-inspector)
 
 <a id="hall-d"></a>
-## D · Data & Diff (29)
+## D · Data & Diff (30)
 
 - `D-01` [JSON Formatter & Minifier](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML & CSV](https://panetool.com/tools/json-yaml-csv)
@@ -299,9 +303,10 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `D-27` [Log Parser, Timeline & Field Lab](https://panetool.com/tools/log-parser-analyzer)
 - `D-28` [CSV & JSON Pivot Table Aggregator](https://panetool.com/tools/csv-json-pivot-aggregator)
 - `D-29` [Regression, Correlation & Scatter Curve Fitter](https://panetool.com/tools/regression-correlation-lab)
+- `D-30` [3-Way Merge & Git Conflict Resolver](https://panetool.com/tools/three-way-merge-resolver)
 
 <a id="hall-e"></a>
-## E · Web & Network (29)
+## E · Web & Network (30)
 
 - `E-01` [Cron Expression Explainer](https://panetool.com/tools/cron-explainer)
 - `E-02` [HTTP Status Reference](https://panetool.com/tools/http-status)
@@ -332,6 +337,7 @@ All **305 tools across 10 categories** run 100% locally in your browser with zer
 - `E-27` [HTTP Cookie & Set-Cookie Auditor](https://panetool.com/tools/http-cookie-header-lab)
 - `E-28` [OAuth 2.0 & PKCE Auth URL Lab](https://panetool.com/tools/oauth-pkce-url-lab)
 - `E-29` [SLA Uptime, SLO Error Budget & Burn-Rate Lab](https://panetool.com/tools/sla-slo-budget-calculator)
+- `E-30` [API Rate Limit & Backoff Simulator](https://panetool.com/tools/rate-limit-backoff-lab)
 
 <a id="hall-f"></a>
 ## F · Text & Regex (29)

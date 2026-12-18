@@ -1,22 +1,22 @@
-# PaneTool — 完整工具清单（305 款）
+# PaneTool — 完整工具清单（311 款）
 
 [English](TOOLS.md) | **简体中文** | [日本語](TOOLS.ja.md) · [← 返回 README](README.zh-CN.md) · [在线访问 panetool.com](https://panetool.com)
 
-全部 **10 大分类、305 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
+全部 **10 大分类、311 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
 
 ## 分类目录
 
 | 分区 | 分类 | 数量 |
 | :--- | :--- | :---: |
 | **A** | [图像工坊](#hall-a) | 47 |
-| **V** | [视频工坊](#hall-v) | 27 |
-| **R** | [随机与抽签](#hall-r) | 26 |
+| **V** | [视频工坊](#hall-v) | 28 |
+| **R** | [随机与抽签](#hall-r) | 27 |
 | **H** | [设计与生成](#hall-h) | 31 |
 | **G** | [时间与计时](#hall-g) | 29 |
-| **B** | [加密与安全](#hall-b) | 29 |
-| **C** | [编解码与进制](#hall-c) | 29 |
-| **D** | [数据与对比](#hall-d) | 29 |
-| **E** | [网络与运维](#hall-e) | 29 |
+| **B** | [加密与安全](#hall-b) | 30 |
+| **C** | [编解码与进制](#hall-c) | 30 |
+| **D** | [数据与对比](#hall-d) | 30 |
+| **E** | [网络与运维](#hall-e) | 30 |
 | **F** | [文本与正则](#hall-f) | 29 |
 
 ---
@@ -73,7 +73,7 @@
 - `A-47` [AI 足迹与 C2PA 元数据无损清除器](https://panetool.com/tools/ai-footprint-remover)
 
 <a id="hall-v"></a>
-## V · 视频工坊（27）
+## V · 视频工坊（28）
 
 - `V-01` [视频格式转换器](https://panetool.com/tools/video-converter)
 - `V-02` [视频压缩与体积控制](https://panetool.com/tools/video-compressor)
@@ -102,9 +102,10 @@
 - `V-25` [视频分屏同步对比、逐帧步进与画面差异热图](https://panetool.com/tools/video-compare-player)
 - `V-26` [视频水印、时间码与底部人名字幕条烧录工坊](https://panetool.com/tools/video-watermark-overlay)
 - `V-27` [视频章节打点、时间戳与分镜索引卡工作台](https://panetool.com/tools/video-chapter-marker)
+- `V-28` [视频回旋倒放与无缝循环工作室](https://panetool.com/tools/video-boomerang-loop)
 
 <a id="hall-r"></a>
-## R · 随机与抽签（26）
+## R · 随机与抽签（27）
 
 - `R-01` [多面骰子与 TRPG 掷骰](https://panetool.com/tools/dice-roller)
 - `R-02` [抛硬币与批量模拟](https://panetool.com/tools/coin-flip)
@@ -132,6 +133,7 @@
 - `R-24` [飞镖靶盘抽奖器与经典 1–20 飞镖计分模拟](https://panetool.com/tools/dartboard-raffle-picker)
 - `R-25` [交互式摇签筒抽奖器与经典灵签模拟器](https://panetool.com/tools/fortune-stick-picker)
 - `R-26` [转瓶子与圆桌席位指向抽签台](https://panetool.com/tools/spin-the-bottle-picker)
+- `R-27` [弹珠滚落与物理弹球抽签台](https://panetool.com/tools/pinball-marble-picker)
 
 <a id="hall-h"></a>
 ## H · 设计与生成（31）
@@ -202,7 +204,7 @@
 - `G-29` [全球股市与外汇交易时段实时时钟](https://panetool.com/tools/market-hours-clock)
 
 <a id="hall-b"></a>
-## B · 加密与安全（29）
+## B · 加密与安全（30）
 
 - `B-01` [哈希摘要生成器](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID 与 NanoID 生成器](https://panetool.com/tools/uuid-generator)
@@ -233,9 +235,10 @@
 - `B-27` [HKDF (RFC 5869) 密钥派生与多子密钥工坊](https://panetool.com/tools/hkdf-key-derivation-lab)
 - `B-28` [JWE (RFC 7516) 加密令牌解析、构建与解密实验室](https://panetool.com/tools/jwe-inspector-lab)
 - `B-29` [ECDH / X25519 密钥协商与端到端加密实验室](https://panetool.com/tools/ecdh-key-exchange-lab)
+- `B-30` [SSL CSR 生成与 PKCS#10 解析验签器](https://panetool.com/tools/csr-generator-inspector)
 
 <a id="hall-c"></a>
-## C · 编解码与进制（29）
+## C · 编解码与进制（30）
 
 - `C-01` [Base64 编码器](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 解码器](https://panetool.com/tools/base64-decoder)
@@ -266,9 +269,10 @@
 - `C-27` [CRC-8/16/32、Modbus 校验与自定义多项式实验室](https://panetool.com/tools/crc-checksum-lab)
 - `C-28` [结构体内存对齐、Padding 优化与二进制打包实验室](https://panetool.com/tools/binary-struct-packer)
 - `C-29` [Bech32 / Bech32m、SegWit 与 Nostr NIP-19 编解码器](https://panetool.com/tools/bech32-codec-lab)
+- `C-30` [BSON 编解码与二进制字节解剖器](https://panetool.com/tools/bson-codec-inspector)
 
 <a id="hall-d"></a>
-## D · 数据与对比（29）
+## D · 数据与对比（30）
 
 - `D-01` [JSON 格式化与压缩](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML 与 CSV 互转](https://panetool.com/tools/json-yaml-csv)
@@ -299,9 +303,10 @@
 - `D-27` [本地日志解析、字段提取与高频聚合分析器](https://panetool.com/tools/log-parser-analyzer)
 - `D-28` [CSV / JSON 本地数据透视表与分组聚合工坊](https://panetool.com/tools/csv-json-pivot-aggregator)
 - `D-29` [回归分析、相关系数与散点曲线拟合实验室](https://panetool.com/tools/regression-correlation-lab)
+- `D-30` [三方合并与 Git 冲突可视化解决器](https://panetool.com/tools/three-way-merge-resolver)
 
 <a id="hall-e"></a>
-## E · 网络与运维（29）
+## E · 网络与运维（30）
 
 - `E-01` [Cron 表达式解析器](https://panetool.com/tools/cron-explainer)
 - `E-02` [HTTP 状态码速查表](https://panetool.com/tools/http-status)
@@ -332,6 +337,7 @@
 - `E-27` [HTTP Cookie 构建器与 Set-Cookie 安全审计器](https://panetool.com/tools/http-cookie-header-lab)
 - `E-28` [OAuth 2.0 与 PKCE 授权链接构造与回调调试器](https://panetool.com/tools/oauth-pkce-url-lab)
 - `E-29` [SLA 可用性、复合架构与 SLO 错误预算实验室](https://panetool.com/tools/sla-slo-budget-calculator)
+- `E-30` [API 限流算法与指数退避抖动模拟器](https://panetool.com/tools/rate-limit-backoff-lab)
 
 <a id="hall-f"></a>
 ## F · 文本与正则（29）

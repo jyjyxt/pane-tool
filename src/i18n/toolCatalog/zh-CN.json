@@ -4048,5 +4048,83 @@
       "MP4 MOV视频元数据无损清除本地",
       "DeleteFootprints本地隐私替代工具"
     ]
+  },
+  "video-boomerang-loop": {
+    "name": "视频回旋倒放与无缝循环工作室",
+    "shortName": "视频回旋与循环",
+    "description": "纯本地从任意视频制作回旋 Boomerang、完整倒放、双次弹跳及首尾淡入淡出无缝循环片段，支持速度曲线、帧率调节，一键导出 GIF、WebM 或关键帧长条图。",
+    "keywords": [
+      "视频回旋Boomerang在线制作",
+      "视频倒放循环GIF生成器",
+      "首尾淡入淡出无缝循环视频",
+      "本地视频转回旋WebM动图",
+      "短视频往返弹跳速度曲线",
+      "浏览器本地视频循环工作台"
+    ]
+  },
+  "pinball-marble-picker": {
+    "name": "弹珠滚落与物理弹球抽签台",
+    "shortName": "弹珠物理抽签",
+    "description": "由 CSPRNG 驱动的 2D 物理弹珠滚落抽奖台，支持最多 36 颗加权编号弹珠穿越弹跳柱、旋转风车与漏斗，提供先到先胜、最后存活淘汰制、慢动作终点回放与 CSV 导出。",
+    "keywords": [
+      "弹珠滚落随机抽签器",
+      "物理弹球抽奖模拟器",
+      "最后存活弹珠淘汰赛抽签",
+      "直播互动弹珠竞速抽奖",
+      "多弹珠加权随机点名工具",
+      "2D物理引擎CSPRNG抽签台"
+    ]
+  },
+  "csr-generator-inspector": {
+    "name": "SSL CSR 生成与 PKCS#10 解析验签器",
+    "shortName": "CSR 生成与解析",
+    "description": "基于浏览器原生 Web Crypto 本地生成符合 RFC 2986 的 RSA/ECDSA 签名 CSR 与多域名/IP SAN 证书请求，私钥永不上传，同时支持本地解析任意 CSR 与加密验签及 ASN.1 树浏览。",
+    "keywords": [
+      "在线SSL CSR生成工具本地",
+      "PKCS10证书签名请求解析验签",
+      "多域名SAN IP证书CSR生成",
+      "ECDSA P256 RSA2048私钥CSR生成",
+      "ASN1 DER树结构CSR检查器",
+      "OpenSSL req命令配置生成"
+    ]
+  },
+  "bson-codec-inspector": {
+    "name": "BSON 编解码与二进制字节解剖器",
+    "shortName": "BSON 编解码解剖",
+    "description": "纯本地实现 MongoDB BSON 1.1 编解码器，支持 JSON/Extended JSON 互转、多文档 .bson 备份文件解析、ObjectId 时间戳拆解以及字段联动的彩色小端字节网格解剖。",
+    "keywords": [
+      "BSON转JSON在线解码器",
+      "MongoDB mongodump bson文件查看",
+      "JSON编码BSON十六进制下载",
+      "Extended JSON EJSON解析工具",
+      "BSON字节结构ObjectId时间戳拆解",
+      "二进制JSON本地编解码调试"
+    ]
+  },
+  "three-way-merge-resolver": {
+    "name": "三方合并与 Git 冲突可视化解决器",
+    "shortName": "三方合并解决器",
+    "description": "纯本地对比 Base、Ours 与 Theirs 三方代码，或直接粘贴 Git 冲突标记文件，自动合并无冲突改动，逐块选择采用己方、对方、双方或手工编辑并导出纯净结果。",
+    "keywords": [
+      "在线三方代码合并diff3工具",
+      "Git合并冲突可视化解决器",
+      "解析<<<<<<<冲突标记文件",
+      "Base Ours Theirs逐块裁决合并",
+      "代码冲突保留双方在线合并",
+      "纯本地Git冲突解决工作台"
+    ]
+  },
+  "rate-limit-backoff-lab": {
+    "name": "API 限流算法与指数退避抖动模拟器",
+    "shortName": "限流与退避模拟",
+    "description": "可视化对比令牌桶、漏桶、固定窗口与滑动窗口在突发/边界流量下的放行与 429 限流曲线，模拟并发客户端指数退避惊群与抖动，并导出 Nginx、Redis Lua 与 IETF RateLimit 响应头。",
+    "keywords": [
+      "API限流算法令牌桶滑动窗口模拟",
+      "固定窗口边界双倍突发可视化",
+      "指数退避Full Jitter重试惊群仿真",
+      "Nginx limit_req配置生成器",
+      "Redis Lua原子令牌桶脚本",
+      "HTTP RateLimit Retry-After响应头解析"
+    ]
   }
 }

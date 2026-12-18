@@ -1523,5 +1523,35 @@
     "name": "AI Footprint & C2PA Metadata Remover",
     "shortName": "AI Footprint Remover",
     "description": "Inspect and losslessly strip AI metadata, C2PA Content Credentials, IPTC AI tags, prompts, EXIF, and GPS from images and videos locally in your browser."
+  },
+  "video-boomerang-loop": {
+    "name": "Video Boomerang, Reverse & Loop Studio",
+    "shortName": "Video Boomerang & Loop",
+    "description": "Create smooth boomerang, reversed, ping-pong, and crossfade loop clips from any video locally. Export GIF, WebM, or contact strips with speed and FPS controls."
+  },
+  "pinball-marble-picker": {
+    "name": "Marble Run & Pinball Drop Raffle Picker",
+    "shortName": "Marble Run Picker",
+    "description": "Drop colorful numbered marbles through an interactive 2D pinball and bumper maze powered by CSPRNG physics to pick winners with photo-finish slow-mo replays."
+  },
+  "csr-generator-inspector": {
+    "name": "SSL CSR Generator & PKCS#10 Inspector",
+    "shortName": "CSR Generator & Decoder",
+    "description": "Generate signed PKCS#10 CSR PEM files with SANs using Web Crypto RSA or ECDSA, or decode and verify existing CSRs locally with zero key uploads."
+  },
+  "bson-codec-inspector": {
+    "name": "BSON Encoder, Decoder & Byte Inspector",
+    "shortName": "BSON Codec & Inspector",
+    "description": "Encode JSON to BSON, decode MongoDB .bson dumps to Extended JSON, and inspect color-coded BSON element tags, ObjectIds, and little-endian bytes locally."
+  },
+  "three-way-merge-resolver": {
+    "name": "3-Way Merge & Git Conflict Resolver",
+    "shortName": "3-Way Merge Resolver",
+    "description": "Compare Base, Ours, and Theirs or paste Git conflict markers to interactively resolve merge conflicts hunk by hunk locally with zero file uploads."
+  },
+  "rate-limit-backoff-lab": {
+    "name": "API Rate Limit & Backoff Simulator",
+    "shortName": "Rate Limit & Backoff",
+    "description": "Simulate Token Bucket, Sliding Window, and Exponential Backoff with Jitter visually, then export Nginx, Redis Lua, and HTTP RateLimit headers locally."
   }
 }

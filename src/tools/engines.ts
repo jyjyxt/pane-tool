@@ -181,6 +181,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BreathingPaceTimerTool'),
     'BreathingPaceTimerTool',
   ),
+  'bson-codec-inspector': lazyEngine(
+    () => import('./impl/BsonCodecInspectorTool'),
+    'BsonCodecInspectorTool',
+  ),
   'business-days-calculator': lazyEngine(
     () => import('./impl/BusinessDaysCalculatorTool'),
     'BusinessDaysCalculatorTool',
@@ -249,6 +253,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'csp-security-headers': lazyEngine(
     () => import('./impl/CspSecurityHeadersTool'),
     'CspSecurityHeadersTool',
+  ),
+  'csr-generator-inspector': lazyEngine(
+    () => import('./impl/CsrGeneratorInspectorTool'),
+    'CsrGeneratorInspectorTool',
   ),
   'css-animation-studio': lazyEngine(
     () => import('./impl/CssAnimationStudioTool'),
@@ -641,6 +649,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PiiTextRedactorTool'),
     'PiiTextRedactorTool',
   ),
+  'pinball-marble-picker': lazyEngine(
+    () => import('./impl/PinballMarblePickerTool'),
+    'PinballMarblePickerTool',
+  ),
   'plinko-drop-picker': lazyEngine(
     () => import('./impl/PlinkoDropPickerTool'),
     'PlinkoDropPickerTool',
@@ -676,6 +688,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'RandomRacePickerTool',
   ),
   'random-word-emoji': lazyEngine(() => import('./impl/RandomWordEmojiTool'), 'RandomWordEmojiTool'),
+  'rate-limit-backoff-lab': lazyEngine(
+    () => import('./impl/RateLimitBackoffLabTool'),
+    'RateLimitBackoffLabTool',
+  ),
   'redirect-rules-generator': lazyEngine(
     () => import('./impl/RedirectRulesGeneratorTool'),
     'RedirectRulesGeneratorTool',
@@ -847,6 +863,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/TextSplitterChunksTool'),
     'TextSplitterChunksTool',
   ),
+  'three-way-merge-resolver': lazyEngine(
+    () => import('./impl/ThreeWayMergeResolverTool'),
+    'ThreeWayMergeResolverTool',
+  ),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
   'toml-converter': lazyEngine(() => import('./impl/TomlConverterTool'), 'TomlConverterTool'),
@@ -888,6 +908,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'varint-endian-codec': lazyEngine(
     () => import('./impl/VarintEndianCodecTool'),
     'VarintEndianCodecTool',
+  ),
+  'video-boomerang-loop': lazyEngine(
+    () => import('./impl/VideoBoomerangLoopTool'),
+    'VideoBoomerangLoopTool',
   ),
   'video-chapter-marker': lazyEngine(
     () => import('./impl/VideoChapterMarkerTool'),

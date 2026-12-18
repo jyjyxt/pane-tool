@@ -3837,5 +3837,83 @@
       "動画MP4 MOVメタデータ無劣化削除",
       "画像EXIF GPS XMPローカル完全消去"
     ]
+  },
+  "video-boomerang-loop": {
+    "name": "動画ブーメラン・逆再生・シームレスループスタジオ",
+    "shortName": "動画ブーメラン＆ループ",
+    "description": "ブラウザ内で動画からブーメラン・逆再生・ピンポン往復・クロスフェード無縫ループを作成。速度カーブや FPS を調整し、GIF・WebM・コンタクトシート PNG をローカル書き出し。",
+    "keywords": [
+      "動画ブーメラン作成オンライン",
+      "動画逆再生ループGIF変換",
+      "クロスフェードシームレスループ動画",
+      "ピンポン往復ループWebM書き出し",
+      "動画ループ速度カーブ調整",
+      "ブラウザローカル動画ループ生成"
+    ]
+  },
+  "pinball-marble-picker": {
+    "name": "ビー玉転がし＆ピンボール抽選ピッカー",
+    "shortName": "ビー玉ピンボール抽選",
+    "description": "CSPRNG 駆動の 2D 物理ピンボールコースに最大36個の重み付きビー玉を投下。回転風車やバンパーを抜ける先着勝利・最後まで残るサバイバル抽選、スローモーション判定、CSV 出力に対応。",
+    "keywords": [
+      "ビー玉レースランダム抽選ツール",
+      "ピンボール物理抽選アプリ",
+      "最後の1個サバイバル抽選",
+      "配信向け重み付きビー玉抽選会",
+      "2D物理エンジンCSPRNG抽選",
+      "スローモーション決勝判定ピッカー"
+    ]
+  },
+  "csr-generator-inspector": {
+    "name": "SSL CSR 生成＆PKCS#10 証明書要求インスペクタ",
+    "shortName": "CSR 生成＆検証",
+    "description": "Web Crypto API で RSA/ECDSA 署名の RFC 2986 CSR と SAN（DNS/IP/メール）を秘密鍵アップロードなしでローカル生成。既存 CSR の ASN.1 解析・自己署名検証・OpenSSL コマンド出力にも対応。",
+    "keywords": [
+      "SSL CSR生成ローカルWeb Crypto",
+      "PKCS10証明書署名要求デコーダー",
+      "SAN複数ドメインIP対応CSR作成",
+      "ECDSA P256 RSA2048秘密鍵CSR生成",
+      "CSR自己署名検証ASN1ツリー解析",
+      "OpenSSL req設定ファイル生成"
+    ]
+  },
+  "bson-codec-inspector": {
+    "name": "BSON エンコーダ・デコーダ＆バイト構造解析",
+    "shortName": "BSON コーデック解析",
+    "description": "MongoDB BSON 1.1 をローカルで完全変換。JSON/Extended JSON 相互変換、複数ドキュメント .bson ダンプ解析、ObjectId 時刻分解、フィールド連動のカラー16進バイト解剖に対応。",
+    "keywords": [
+      "BSON JSON変換デコーダーローカル",
+      "MongoDB mongodump bsonファイル解析",
+      "JSON BSONバイナリエンコードHEX",
+      "Extended JSON EJSON変換ツール",
+      "BSONバイト構造ObjectIdタイムスタンプ",
+      "リトルエンディアンBSON検査ツール"
+    ]
+  },
+  "three-way-merge-resolver": {
+    "name": "3ウェイマージ＆Git コンフリクト解決ワークベンチ",
+    "shortName": "3ウェイマージ解決",
+    "description": "Base・Ours・Theirs の3方向比較や Git コンフリクトマーカー貼り付けに対応。非競合箇所を自動マージし、競合ハンクごとに自側・相手側・両方採用・手動編集を行い結果をローカル出力。",
+    "keywords": [
+      "3ウェイマージツールdiff3オンライン",
+      "Gitマージコンフリクト解決画面",
+      "Git競合マーカー解析エディタ",
+      "Base Ours Theirsハンク比較マージ",
+      "コンフリクト両方採用手動編集",
+      "ローカルGitマージ結果書き出し"
+    ]
+  },
+  "rate-limit-backoff-lab": {
+    "name": "API レート制限＆指数バックオフ・ジッターシミュレータ",
+    "shortName": "レート制限＆退避検証",
+    "description": "トークンバケット・リーキーバケット・固定/スライディングウィンドウの挙動と 429 制限を可視化比較。並列リトライのジッター検証に加え、Nginx・Redis Lua・IETF RateLimit ヘッダーを生成。",
+    "keywords": [
+      "APIレート制限トークンバケット検証",
+      "固定ウィンドウ境界バースト可視化",
+      "指数バックオフFull Jitterリトライ計算",
+      "Nginx limit_req設定ジェネレーター",
+      "Redis Luaトークンバケットスクリプト",
+      "HTTP RateLimit Retry-Afterヘッダー解析"
+    ]
   }
 }

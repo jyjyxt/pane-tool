@@ -1600,6 +1600,30 @@
     ]
   },
   {
+    "id": "video-boomerang-loop",
+    "code": "V-28",
+    "name": "Video Boomerang, Reverse & Loop Studio",
+    "shortName": "Video Boomerang & Loop",
+    "description": "Create smooth boomerang, reversed, ping-pong, and crossfade loop clips from any video locally. Export GIF, WebM, or contact strips with speed and FPS controls.",
+    "category": "videos",
+    "keywords": [
+      "video boomerang maker online free",
+      "reverse video loop ping pong gif",
+      "seamless crossfade video loop generator",
+      "create boomerang webm gif locally",
+      "video reverse speed curve studio",
+      "browser video loop contact strip png"
+    ],
+    "iconName": "rotate-cw",
+    "engineId": "video-boomerang-loop",
+    "relatedIds": [
+      "video-to-gif",
+      "video-trimmer",
+      "video-speed-mute",
+      "video-to-frames"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -2169,6 +2193,30 @@
       "spin-wheel",
       "dartboard-raffle-picker",
       "fortune-stick-picker"
+    ]
+  },
+  {
+    "id": "pinball-marble-picker",
+    "code": "R-27",
+    "name": "Marble Run & Pinball Drop Raffle Picker",
+    "shortName": "Marble Run Picker",
+    "description": "Drop colorful numbered marbles through an interactive 2D pinball and bumper maze powered by CSPRNG physics to pick winners with photo-finish slow-mo replays.",
+    "category": "random",
+    "keywords": [
+      "marble run random picker online",
+      "pinball drop raffle winner generator",
+      "last marble standing elimination picker",
+      "interactive 2d physics marble race raffle",
+      "weighted multi marble stream giveaway",
+      "csprng pinball bumper name picker"
+    ],
+    "iconName": "trophy",
+    "engineId": "pinball-marble-picker",
+    "relatedIds": [
+      "plinko-drop-picker",
+      "random-race-picker",
+      "spin-wheel",
+      "random-picker"
     ]
   },
   {
@@ -3531,6 +3579,30 @@
     ]
   },
   {
+    "id": "csr-generator-inspector",
+    "code": "B-30",
+    "name": "SSL CSR Generator & PKCS#10 Inspector",
+    "shortName": "CSR Generator & Decoder",
+    "description": "Generate signed PKCS#10 CSR PEM files with SANs using Web Crypto RSA or ECDSA, or decode and verify existing CSRs locally with zero key uploads.",
+    "category": "crypto",
+    "keywords": [
+      "ssl csr generator online local web crypto",
+      "pkcs10 certificate signing request decoder",
+      "generate csr with san dns ip ecdsa rsa",
+      "verify csr signature asn1 tlv inspector",
+      "create private key and csr browser offline",
+      "openssl req config generator pem"
+    ],
+    "iconName": "lock",
+    "engineId": "csr-generator-inspector",
+    "relatedIds": [
+      "x509-pem-cert-decoder",
+      "rsa-ecdsa-keygen",
+      "asn1-der-decoder",
+      "jwk-pem-key-converter"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -4209,6 +4281,30 @@
     ]
   },
   {
+    "id": "bson-codec-inspector",
+    "code": "C-30",
+    "name": "BSON Encoder, Decoder & Byte Inspector",
+    "shortName": "BSON Codec & Inspector",
+    "description": "Encode JSON to BSON, decode MongoDB .bson dumps to Extended JSON, and inspect color-coded BSON element tags, ObjectIds, and little-endian bytes locally.",
+    "category": "encoders",
+    "keywords": [
+      "bson to json converter online local",
+      "mongodb bson dump viewer decoder",
+      "json to bson binary encoder hex",
+      "bson byte anatomy objectid timestamp inspector",
+      "extended json ejson bson spec 1.1 tool",
+      "decode mongodump bson file browser"
+    ],
+    "iconName": "binary",
+    "engineId": "bson-codec-inspector",
+    "relatedIds": [
+      "cbor-msgpack-codec",
+      "protobuf-raw-decoder",
+      "hex-dump-viewer",
+      "json-formatter"
+    ]
+  },
+  {
     "id": "json-formatter",
     "code": "D-01",
     "name": "JSON Formatter & Minifier",
@@ -4876,6 +4972,29 @@
     ]
   },
   {
+    "id": "three-way-merge-resolver",
+    "code": "D-30",
+    "name": "3-Way Merge & Git Conflict Resolver",
+    "shortName": "3-Way Merge Resolver",
+    "description": "Compare Base, Ours, and Theirs or paste Git conflict markers to interactively resolve merge conflicts hunk by hunk locally with zero file uploads.",
+    "category": "data",
+    "keywords": [
+      "3 way merge tool online diff3",
+      "git merge conflict resolver browser",
+      "resolve git conflict markers interactively",
+      "base ours theirs code merge workbench",
+      "accept ours theirs both hunk resolver",
+      "local diff3 merge output generator"
+    ],
+    "iconName": "file-diff",
+    "engineId": "three-way-merge-resolver",
+    "relatedIds": [
+      "text-diff",
+      "json-semantic-diff-patch",
+      "conventional-changelog-builder"
+    ]
+  },
+  {
     "id": "cron-explainer",
     "code": "E-01",
     "name": "Cron Expression Explainer",
@@ -5535,6 +5654,30 @@
     "relatedIds": [
       "bandwidth-transfer-calc",
       "cron-explainer",
+      "http-status"
+    ]
+  },
+  {
+    "id": "rate-limit-backoff-lab",
+    "code": "E-30",
+    "name": "API Rate Limit & Backoff Simulator",
+    "shortName": "Rate Limit & Backoff",
+    "description": "Simulate Token Bucket, Sliding Window, and Exponential Backoff with Jitter visually, then export Nginx, Redis Lua, and HTTP RateLimit headers locally.",
+    "category": "web",
+    "keywords": [
+      "api rate limit simulator token bucket",
+      "sliding window vs fixed window visualizer",
+      "exponential backoff jitter retry calculator",
+      "nginx limit req redis lua token bucket",
+      "ietf ratelimit header retry after parser",
+      "thundering herd retry storm simulator"
+    ],
+    "iconName": "gauge",
+    "engineId": "rate-limit-backoff-lab",
+    "relatedIds": [
+      "sla-slo-budget-calculator",
+      "http-cache-cors-builder",
+      "nginx-caddy-config-gen",
       "http-status"
     ]
   },
