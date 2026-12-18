@@ -17,9 +17,18 @@ export interface FileRelayPayload {
 const RELAY_TTL_MS = 60_000
 const TEXT_RELAY_EVENT = 'panetool:text-relay'
 const FILE_RELAY_EVENT = 'panetool:file-relay'
+const RELAY_CONSUMED_EVENT = 'panetool:relay-consumed'
 
 let pendingTextRelay: TextRelayPayload | null = null
 let pendingFileRelay: FileRelayPayload | null = null
+
+function notifyConsumed(targetToolId: string): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(RELAY_CONSUMED_EVENT, { detail: { targetToolId } }),
+    )
+  }
+}
 
 export function stageTextRelay(params: {
   text: string
@@ -42,7 +51,7 @@ export function stageTextRelay(params: {
   }
 }
 
-export function consumeTextRelay(expectedTargetId?: string): TextRelayPayload | null {
+export function peekPendingTextRelay(expectedTargetId?: string): TextRelayPayload | null {
   if (!pendingTextRelay) return null
   if (Date.now() - pendingTextRelay.createdAt > RELAY_TTL_MS) {
     pendingTextRelay = null
@@ -55,8 +64,14 @@ export function consumeTextRelay(expectedTargetId?: string): TextRelayPayload | 
   ) {
     return null
   }
-  const payload = pendingTextRelay
+  return pendingTextRelay
+}
+
+export function consumeTextRelay(expectedTargetId?: string): TextRelayPayload | null {
+  const payload = peekPendingTextRelay(expectedTargetId)
+  if (!payload) return null
   pendingTextRelay = null
+  notifyConsumed(payload.targetToolId)
   return payload
 }
 
@@ -81,7 +96,7 @@ export function stageFileRelay(params: {
   }
 }
 
-export function consumeFileRelay(expectedTargetId?: string): FileRelayPayload | null {
+export function peekPendingFileRelay(expectedTargetId?: string): FileRelayPayload | null {
   if (!pendingFileRelay) return null
   if (Date.now() - pendingFileRelay.createdAt > RELAY_TTL_MS) {
     pendingFileRelay = null
@@ -94,10 +109,34 @@ export function consumeFileRelay(expectedTargetId?: string): FileRelayPayload | 
   ) {
     return null
   }
-  const payload = pendingFileRelay
+  return pendingFileRelay
+}
+
+export function consumeFileRelay(expectedTargetId?: string): FileRelayPayload | null {
+  const payload = peekPendingFileRelay(expectedTargetId)
+  if (!payload) return null
   pendingFileRelay = null
+  notifyConsumed(payload.targetToolId)
   return payload
 }
+
+export function clearPendingRelay(expectedTargetId?: string): void {
+  if (peekPendingTextRelay(expectedTargetId)) {
+    pendingTextRelay = null
+  }
+  if (peekPendingFileRelay(expectedTargetId)) {
+    pendingFileRelay = null
+  }
+  if (expectedTargetId) {
+    notifyConsumed(expectedTargetId)
+  }
+}
+
+export const OMNI_RELAY_EVENTS = {
+  text: TEXT_RELAY_EVENT,
+  file: FILE_RELAY_EVENT,
+  consumed: RELAY_CONSUMED_EVENT,
+} as const
 
 export function resolveCurrentToolRouteId(): string | undefined {
   if (typeof window === 'undefined') return undefined

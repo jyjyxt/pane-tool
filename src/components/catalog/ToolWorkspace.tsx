@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
 import { Suspense, useEffect, useMemo } from 'react'
 import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
+import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
@@ -125,6 +126,9 @@ export function ToolWorkspace({
           </Link>
         </div>
       </header>
+
+      {/* Zero-config fallback bar for relayed Omni payloads on tools without native auto-fill */}
+      <RelayedPayloadBar toolId={tool.id} />
 
       {/* Active Tool Engine (code-split per engine, parameterized by spec.engineConfig) */}
       {ToolEngine ? (

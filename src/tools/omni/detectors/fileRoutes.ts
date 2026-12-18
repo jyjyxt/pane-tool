@@ -1,0 +1,524 @@
+import type { LocaleId } from '#/i18n/types'
+import { registerFileRoute, setFallbackFileRoute } from '../registry'
+import type { OmniFileRouteRule, OmniLocalizedText, OmniToolAction } from '../types'
+import { resolveLocalizedText } from '../utils'
+
+interface FileActionSpec {
+  toolId: string
+  route?: 'tool' | 'workflows'
+  relayKind?: 'files' | 'text'
+  label: OmniLocalizedText
+}
+
+function buildActions(specs: readonly FileActionSpec[], locale: LocaleId): OmniToolAction[] {
+  return specs.map((s) => ({
+    toolId: s.toolId,
+    route: s.route ?? 'tool',
+    label: resolveLocalizedText(s.label, locale),
+    relayKind: s.relayKind ?? 'files',
+  }))
+}
+
+const IMAGE_EXT = /\.(png|jpe?g|webp|avif|gif|bmp|ico)$/i
+const HEIC_EXT = /\.(heic|heif)$/i
+const SVG_EXT = /\.svg$/i
+const VIDEO_EXT = /\.(mp4|m4v|webm|mov|mkv|avi|flv|wmv|ogv|3gp|ts)$/i
+const AUDIO_EXT = /\.(mp3|wav|m4a|ogg|flac|aac|opus|weba)$/i
+const PDF_EXT = /\.pdf$/i
+const TEXT_DATA_EXT = /\.(json|jsonl|ndjson|csv|tsv|ya?ml|xml|sql|md|markdown|txt|log|srt|vtt)$/i
+
+const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
+  {
+    id: 'heic',
+    priority: 95,
+    kind: 'heic',
+    match: (f) =>
+      HEIC_EXT.test(f.name.toLowerCase()) ||
+      f.type.toLowerCase() === 'image/heic' ||
+      f.type.toLowerCase() === 'image/heif',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'heic',
+      badge: 'HEIC',
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 张 HEIC 照片`
+          : locale === 'ja'
+            ? `${files.length} 枚の HEIC 画像を取得`
+            : files.length === 1
+              ? '1 HEIC Photo'
+              : `${files.length} HEIC Photos`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'image-heic',
+            label: { en: 'HEIC Converter', 'zh-CN': 'HEIC 转常规图', ja: 'HEIC 変換' },
+          },
+          {
+            toolId: 'image-converter',
+            label: { en: 'Convert Format', 'zh-CN': '格式转换', ja: '画像形式変換' },
+          },
+          {
+            toolId: 'image-compressor',
+            label: { en: 'Compress Image', 'zh-CN': '压缩图片', ja: '画像圧縮' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'svg',
+    priority: 90,
+    kind: 'svg',
+    match: (f) =>
+      SVG_EXT.test(f.name.toLowerCase()) || f.type.toLowerCase() === 'image/svg+xml',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'svg',
+      badge: resolveLocalizedText({ en: 'SVG', 'zh-CN': 'SVG 矢量', ja: 'SVG' }, locale),
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 个 SVG 文件`
+          : locale === 'ja'
+            ? `${files.length} 件の SVG を取得`
+            : files.length === 1
+              ? '1 SVG Vector'
+              : `${files.length} SVG Vectors`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'image-svg-optimizer',
+            label: { en: 'SVG Optimizer', 'zh-CN': 'SVG 压缩优化', ja: 'SVG 最適化' },
+          },
+          {
+            toolId: 'svg-to-png-batch',
+            label: { en: 'SVG → PNG Batch', 'zh-CN': 'SVG 批量转 PNG', ja: 'SVG → PNG 一括' },
+          },
+          {
+            toolId: 'image-converter',
+            label: { en: 'Convert Format', 'zh-CN': '格式转换', ja: '画像形式変換' },
+          },
+          {
+            toolId: 'image-resizer',
+            label: { en: 'Resize Image', 'zh-CN': '调整尺寸', ja: 'リサイズ' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'image',
+    priority: 85,
+    kind: 'image',
+    match: (f) => IMAGE_EXT.test(f.name.toLowerCase()) || f.type.toLowerCase().startsWith('image/'),
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'image',
+      badge: resolveLocalizedText({ en: 'IMAGE', 'zh-CN': '图像', ja: '画像' }, locale),
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 张图片`
+          : locale === 'ja'
+            ? `${files.length} 枚の画像を取得`
+            : files.length === 1
+              ? '1 Image Ready'
+              : `${files.length} Images Ready`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'image-compressor',
+            label: { en: 'Compress Image', 'zh-CN': '压缩图片', ja: '画像圧縮' },
+          },
+          {
+            toolId: 'image-bg-remover',
+            label: { en: 'AI Cutout', 'zh-CN': 'AI 智能抠图', ja: 'AI 背景切り抜き' },
+          },
+          {
+            toolId: 'image-converter',
+            label: { en: 'Convert Format', 'zh-CN': '格式转换', ja: '画像形式変換' },
+          },
+          {
+            toolId: 'image-resizer',
+            label: { en: 'Resize Image', 'zh-CN': '调整尺寸', ja: 'リサイズ' },
+          },
+          {
+            toolId: 'image-metadata',
+            label: { en: 'Strip EXIF', 'zh-CN': '清除 EXIF 隐私', ja: 'EXIF 削除' },
+          },
+          {
+            toolId: 'image-ocr',
+            label: { en: 'Local OCR', 'zh-CN': '本地 OCR 提字', ja: 'ローカル OCR' },
+          },
+          {
+            toolId: 'workflows',
+            route: 'workflows',
+            label: {
+              en: 'Image Recipe Pipeline',
+              'zh-CN': '图像配方流水线',
+              ja: '画像レシピパイプライン',
+            },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'video',
+    priority: 80,
+    kind: 'video',
+    match: (f) => VIDEO_EXT.test(f.name.toLowerCase()) || f.type.toLowerCase().startsWith('video/'),
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'video',
+      badge: resolveLocalizedText({ en: 'VIDEO', 'zh-CN': '视频', ja: '動画' }, locale),
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 个视频文件`
+          : locale === 'ja'
+            ? `${files.length} 本の動画を取得`
+            : files.length === 1
+              ? '1 Video Ready'
+              : `${files.length} Videos Ready`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'video-compressor',
+            label: { en: 'Compress Video', 'zh-CN': '视频压缩', ja: '動画圧縮' },
+          },
+          {
+            toolId: 'video-converter',
+            label: { en: 'Convert Video', 'zh-CN': '视频格式转换', ja: '動画形式変換' },
+          },
+          {
+            toolId: 'video-to-gif',
+            label: { en: 'Video → GIF', 'zh-CN': '视频转 GIF', ja: '動画 → GIF' },
+          },
+          {
+            toolId: 'video-trimmer',
+            label: { en: 'Trim Video', 'zh-CN': '视频裁剪', ja: '動画カット' },
+          },
+          {
+            toolId: 'video-to-audio',
+            label: { en: 'Extract Audio', 'zh-CN': '提取音频', ja: '音声抽出' },
+          },
+          {
+            toolId: 'video-to-frames',
+            label: { en: 'Extract Frames', 'zh-CN': '视频抽帧', ja: 'フレーム抽出' },
+          },
+          {
+            toolId: 'video-inspector',
+            label: { en: 'Inspect Video', 'zh-CN': '视频信息探针', ja: '動画インスペクタ' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'audio',
+    priority: 75,
+    kind: 'audio',
+    match: (f) => AUDIO_EXT.test(f.name.toLowerCase()) || f.type.toLowerCase().startsWith('audio/'),
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'audio',
+      badge: resolveLocalizedText({ en: 'AUDIO', 'zh-CN': '音频', ja: '音声' }, locale),
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 个音频文件`
+          : locale === 'ja'
+            ? `${files.length} 件の音声を取得`
+            : files.length === 1
+              ? '1 Audio Track'
+              : `${files.length} Audio Tracks`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'audio-waveform-trimmer',
+            label: { en: 'Trim Audio', 'zh-CN': '音频波形剪辑', ja: '音声トリミング' },
+          },
+          {
+            toolId: 'audio-silence-remover',
+            label: { en: 'Remove Silence', 'zh-CN': '去除音频静音', ja: '無音区間カット' },
+          },
+          {
+            toolId: 'audio-speed-pitch-eq',
+            label: { en: 'Speed / Pitch / EQ', 'zh-CN': '音频变速变调', ja: '速度・ピッチ調整' },
+          },
+          {
+            toolId: 'audio-bpm-key-detector',
+            label: { en: 'BPM & Key', 'zh-CN': 'BPM 与调性检测', ja: 'BPM・キー検出' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'pdf',
+    priority: 70,
+    kind: 'pdf',
+    match: (f) => PDF_EXT.test(f.name.toLowerCase()) || f.type.toLowerCase() === 'application/pdf',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'pdf',
+      badge: resolveLocalizedText({ en: 'PDF', 'zh-CN': 'PDF 文档', ja: 'PDF' }, locale),
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 份 PDF 文档`
+          : locale === 'ja'
+            ? `${files.length} 件の PDF を取得`
+            : files.length === 1
+              ? '1 PDF Document'
+              : `${files.length} PDF Documents`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          { toolId: 'pdf-merger', label: { en: 'Merge PDF', 'zh-CN': 'PDF 合并', ja: 'PDF 結合' } },
+          { toolId: 'pdf-splitter', label: { en: 'Split PDF', 'zh-CN': 'PDF 拆分', ja: 'PDF 分割' } },
+          {
+            toolId: 'pdf-watermark',
+            label: { en: 'PDF Watermark', 'zh-CN': 'PDF 加水印', ja: 'PDF 透かし' },
+          },
+          {
+            toolId: 'pdf-signature',
+            label: { en: 'Sign PDF', 'zh-CN': 'PDF 电子签名', ja: 'PDF 電子署名' },
+          },
+          {
+            toolId: 'pdf-page-organizer',
+            label: { en: 'Organize Pages', 'zh-CN': 'PDF 页面整理', ja: 'PDF ページ整理' },
+          },
+          {
+            toolId: 'pdf-metadata-cleaner',
+            label: { en: 'Clean Metadata', 'zh-CN': 'PDF 隐私清理', ja: 'PDF メタ削除' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'text-data',
+    priority: 50,
+    kind: 'text-data',
+    match: (f) =>
+      TEXT_DATA_EXT.test(f.name.toLowerCase()) ||
+      f.type.toLowerCase().startsWith('text/') ||
+      f.type.toLowerCase() === 'application/json',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => {
+      const ext = (files[0]?.name.split('.').pop() ?? 'txt').toLowerCase()
+      const textFileKind = ext.toUpperCase()
+
+      const extActions: Record<string, FileActionSpec[]> = {
+        json: [
+          {
+            toolId: 'json-formatter',
+            relayKind: 'text',
+            label: { en: 'JSON Formatter', 'zh-CN': 'JSON 格式化', ja: 'JSON 整形' },
+          },
+          {
+            toolId: 'json-yaml-csv',
+            relayKind: 'text',
+            label: 'JSON / YAML / CSV',
+          },
+          {
+            toolId: 'json-to-code-types',
+            relayKind: 'text',
+            label: { en: 'JSON → Types', 'zh-CN': 'JSON 转类型代码', ja: 'JSON → 型定義' },
+          },
+          {
+            toolId: 'json-path-jq-playground',
+            relayKind: 'text',
+            label: { en: 'JSONPath Query', 'zh-CN': 'JSONPath 查询', ja: 'JSONPath 検索' },
+          },
+        ],
+        jsonl: [
+          {
+            toolId: 'jsonl-ndjson-viewer',
+            relayKind: 'text',
+            label: { en: 'JSONL Viewer', 'zh-CN': 'JSONL 查看器', ja: 'JSONL ビューア' },
+          },
+          {
+            toolId: 'json-formatter',
+            relayKind: 'text',
+            label: { en: 'JSON Formatter', 'zh-CN': 'JSON 格式化', ja: 'JSON 整形' },
+          },
+        ],
+        ndjson: [
+          {
+            toolId: 'jsonl-ndjson-viewer',
+            relayKind: 'text',
+            label: { en: 'JSONL Viewer', 'zh-CN': 'JSONL 查看器', ja: 'JSONL ビューア' },
+          },
+        ],
+        csv: [
+          {
+            toolId: 'csv-table-editor',
+            relayKind: 'text',
+            label: { en: 'CSV Table Editor', 'zh-CN': 'CSV 表格编辑', ja: 'CSV テーブル編集' },
+          },
+          { toolId: 'json-yaml-csv', relayKind: 'text', label: 'JSON / YAML / CSV' },
+        ],
+        tsv: [
+          {
+            toolId: 'csv-table-editor',
+            relayKind: 'text',
+            label: { en: 'CSV Table Editor', 'zh-CN': 'CSV 表格编辑', ja: 'CSV テーブル編集' },
+          },
+        ],
+        yaml: [
+          { toolId: 'json-yaml-csv', relayKind: 'text', label: 'JSON / YAML / CSV' },
+          {
+            toolId: 'text-diff',
+            relayKind: 'text',
+            label: { en: 'Text Diff', 'zh-CN': '文本代码 Diff', ja: 'テキスト Diff' },
+          },
+        ],
+        yml: [
+          { toolId: 'json-yaml-csv', relayKind: 'text', label: 'JSON / YAML / CSV' },
+          {
+            toolId: 'text-diff',
+            relayKind: 'text',
+            label: { en: 'Text Diff', 'zh-CN': '文本代码 Diff', ja: 'テキスト Diff' },
+          },
+        ],
+        xml: [
+          {
+            toolId: 'xml-formatter-converter',
+            relayKind: 'text',
+            label: { en: 'XML Formatter', 'zh-CN': 'XML 格式化', ja: 'XML 整形' },
+          },
+        ],
+        sql: [
+          {
+            toolId: 'sql-formatter-dialect',
+            relayKind: 'text',
+            label: { en: 'SQL Formatter', 'zh-CN': 'SQL 格式化', ja: 'SQL 整形' },
+          },
+        ],
+        md: [
+          {
+            toolId: 'markdown-live-editor',
+            relayKind: 'text',
+            label: { en: 'Markdown Editor', 'zh-CN': 'Markdown 编辑器', ja: 'Markdown エディタ' },
+          },
+        ],
+        markdown: [
+          {
+            toolId: 'markdown-live-editor',
+            relayKind: 'text',
+            label: { en: 'Markdown Editor', 'zh-CN': 'Markdown 编辑器', ja: 'Markdown エディタ' },
+          },
+        ],
+        srt: [
+          {
+            toolId: 'subtitle-editor',
+            relayKind: 'text',
+            label: { en: 'Subtitle Editor', 'zh-CN': '字幕编辑器', ja: '字幕エディタ' },
+          },
+        ],
+        vtt: [
+          {
+            toolId: 'subtitle-editor',
+            relayKind: 'text',
+            label: { en: 'Subtitle Editor', 'zh-CN': '字幕编辑器', ja: '字幕エディタ' },
+          },
+        ],
+      }
+
+      const defaultTextActions: FileActionSpec[] = [
+        {
+          toolId: 'text-diff',
+          relayKind: 'text',
+          label: { en: 'Text Diff', 'zh-CN': '文本代码 Diff', ja: 'テキスト Diff' },
+        },
+        {
+          toolId: 'json-formatter',
+          relayKind: 'text',
+          label: { en: 'JSON Formatter', 'zh-CN': 'JSON 格式化', ja: 'JSON 整形' },
+        },
+        {
+          toolId: 'hash-generator',
+          relayKind: 'text',
+          label: { en: 'Hash Generator', 'zh-CN': '哈希生成器', ja: 'ハッシュ生成' },
+        },
+      ]
+
+      return {
+        kind: 'text-data',
+        badge: textFileKind,
+        title:
+          locale === 'zh-CN'
+            ? `已捕获 ${files.length} 个数据文件`
+            : locale === 'ja'
+              ? `${files.length} 件のデータファイルを取得`
+              : files.length === 1
+                ? '1 Data File'
+                : `${files.length} Data Files`,
+        subtitle,
+        files,
+        totalBytes,
+        textFileKind,
+        actions: buildActions(extActions[ext] ?? defaultTextActions, locale),
+      }
+    },
+  },
+]
+
+const MIXED_FALLBACK_ROUTE: OmniFileRouteRule = {
+  id: 'mixed',
+  priority: 0,
+  kind: 'mixed',
+  match: () => true,
+  buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+    kind: 'mixed',
+    badge: resolveLocalizedText({ en: 'FILES', 'zh-CN': '多类型文件', ja: 'ファイル' }, locale),
+    title:
+      locale === 'zh-CN'
+        ? `已捕获 ${files.length} 个文件`
+        : locale === 'ja'
+          ? `${files.length} 件のファイルを取得`
+          : `${files.length} Mixed Files`,
+    subtitle,
+    files,
+    totalBytes,
+    actions: buildActions(
+      [
+        {
+          toolId: 'hash-generator',
+          label: { en: 'Hash Generator', 'zh-CN': '哈希生成器', ja: 'ハッシュ生成' },
+        },
+        {
+          toolId: 'image-compressor',
+          label: { en: 'Compress Image', 'zh-CN': '压缩图片', ja: '画像圧縮' },
+        },
+        {
+          toolId: 'video-inspector',
+          label: { en: 'Inspect Video', 'zh-CN': '视频信息探针', ja: '動画インスペクタ' },
+        },
+      ],
+      locale,
+    ),
+  }),
+}
+
+export function registerBuiltinFileRoutes(): void {
+  for (const rule of BUILTIN_FILE_ROUTES) {
+    registerFileRoute(rule)
+  }
+  setFallbackFileRoute(MIXED_FALLBACK_ROUTE)
+}
