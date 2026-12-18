@@ -1,7 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Sparkles, Upload, X, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { OmniInitialTrigger } from '#/components/ui/OmniGlobalBootstrap'
+import {
+  OMNI_TRIGGER_EVENT,
+  type OmniInitialTrigger,
+} from '#/components/ui/OmniGlobalBootstrap'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -182,32 +185,50 @@ export function OmniDropOverlay({
 
   const closeModal = useCallback(() => setModal(null), [])
 
+  const applyTrigger = useCallback(
+    (trigger: OmniInitialTrigger) => {
+      if (handledTriggerIdRef.current === trigger.id) return
+      handledTriggerIdRef.current = trigger.id
+
+      if (trigger.kind === 'paste-files') {
+        setModal({
+          kind: 'files',
+          source: 'paste',
+          detection: sniffFiles(trigger.files, locale),
+        })
+      } else if (trigger.kind === 'paste-text') {
+        const detection = sniffText(trigger.text, locale, { mode: 'paste' })
+        if (detection) {
+          setModal({
+            kind: 'text',
+            source: 'paste',
+            rawText: trigger.text,
+            detection,
+          })
+        }
+      } else if (trigger.kind === 'drag-start') {
+        dragDepthRef.current = 1
+        updateDragState(trigger.mode)
+      }
+    },
+    [locale, updateDragState],
+  )
+
   // Handle the initial paste/drag trigger that lazily mounted this overlay
   useEffect(() => {
-    if (!initialTrigger || handledTriggerIdRef.current === initialTrigger.id) return
-    handledTriggerIdRef.current = initialTrigger.id
+    if (!initialTrigger) return
+    applyTrigger(initialTrigger)
+  }, [initialTrigger, applyTrigger])
 
-    if (initialTrigger.kind === 'paste-files') {
-      setModal({
-        kind: 'files',
-        source: 'paste',
-        detection: sniffFiles(initialTrigger.files, locale),
-      })
-    } else if (initialTrigger.kind === 'paste-text') {
-      const detection = sniffText(initialTrigger.text, locale, { mode: 'paste' })
-      if (detection) {
-        setModal({
-          kind: 'text',
-          source: 'paste',
-          rawText: initialTrigger.text,
-          detection,
-        })
-      }
-    } else if (initialTrigger.kind === 'drag-start') {
-      dragDepthRef.current = 1
-      updateDragState(initialTrigger.mode)
+  // Also listen for subsequent programmatic triggers (e.g. homepage Omni try-it chips)
+  useEffect(() => {
+    const onCustomTrigger = (e: Event) => {
+      const detail = (e as CustomEvent<OmniInitialTrigger>).detail
+      if (detail) applyTrigger(detail)
     }
-  }, [initialTrigger, locale, updateDragState])
+    window.addEventListener(OMNI_TRIGGER_EVENT, onCustomTrigger)
+    return () => window.removeEventListener(OMNI_TRIGGER_EVENT, onCustomTrigger)
+  }, [applyTrigger])
 
   const handleRunAction = useCallback(
     (action: OmniToolAction) => {

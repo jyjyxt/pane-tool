@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-**A fast, privacy-first everyday toolbox running 100% locally in your browser — with switchable visual styles, role-based workspace packs, local folder automation, and shareable image recipe pipelines.**
+**A fast, privacy-first everyday toolbox running 100% locally in your browser — with global `⌘V` / drag-and-drop Omni entry, switchable visual styles, role-based workspace packs, local folder automation, and shareable image recipe pipelines.**
 
 Live at **[panetool.com](https://panetool.com)** · **[318 free tools across 10 categories](TOOLS.md)** covering images, videos, timers, random pickers, generators, and developer utilities. Zero file uploads, no account required.
 
@@ -32,8 +32,9 @@ Includes five built-in visual worlds (defaulting to **Nudge Dial · 旋钮触感
 
 ---
 
-## Workspace Packs & Local Automation
+## Omni Entry, Workspace Packs & Local Automation
 
+- **Global `⌘V` Paste, Drag-and-Drop Router & `⌘K` Instant Compute** — Stop hunting through 318 tools. Press `⌘V` / `Ctrl + V` anywhere (or paste directly inside `⌘K`) to decode **JWTs (with expiry status), Unix timestamps, Cron schedules (next 3 runs), HEX/RGB/HSL colors (with WCAG contrast), IPv4 CIDR subnets, cURL → `fetch()`, URLs, JSON, UUIDs, Base64, HTML entities, regex literals, or math expressions** right in place — hit `Enter` to copy or `Tab` to jump straight into the full tool preloaded. Drop any image, video, audio, PDF, data file, or folder anywhere on the page to smart-route directly into the matching tool with your files already loaded (pages with their own dropzone automatically switch to a non-blocking bottom dock).
 - **One-Click Scene Packs (`?pack=...`)** — Instead of picking through 318 tools manually, switch instantly between 6 curated workspaces (**Developer**, **Creator & Media**, **Design & UI**, **Office & PDF**, **Party & Events**, **AI & Prompts**) from the catalog bar or Settings. Sidebar and `⌘K` search stay in sync without overwriting your manual toggles, and every pack has a shareable URL (e.g. `panetool.com/?pack=dev`).
 - **Local Folder Batch & Watch Mode** — Powered by the browser's native File System Access API (Chrome / Edge, with automatic ZIP fallback elsewhere). Open an entire local folder, write batch outputs straight into `panetool-output/` with zero ZIP download/extract steps, or toggle **Watch Folder** to auto-process newly dropped images every 2 seconds.
 - **Image Tool Relay** — Finished compressing, cutting out, resizing, cropping, watermarking, converting, or stripping EXIF? Click **Send Output To →** to pass the result directly into the next image tool without saving to disk and re-uploading.
@@ -54,7 +55,7 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 - **100% Local & Private** — Image editing, AI background removal, OCR, video conversion, timers, hashing, and diffing all run directly in your browser. Your files and inputs never leave your device.
 - **Free & Zero Signup** — Use every tool immediately with no accounts, paywalls, or watermarks.
-- **Instant Command Palette** — Press `⌘K` / `Ctrl + K` to search and jump to any enabled tool by name, code (e.g. `A-01`, `V-01`), or multilingual keyword.
+- **Instant Command Palette & Omni Compute** — Press `⌘K` / `Ctrl + K` to jump to any enabled tool by name, code (e.g. `A-01`, `V-01`), or multilingual keyword — or paste structured data / math expressions for zero-latency inline results.
 - **Bookmarks & Recent History** — Pin frequently used tools to **Saved** and pick up right where you left off.
 - **Trilingual UI (`EN` / `简体中文` / `日本語`)** — Switch interface copy, tool descriptions, guides, and search keywords instantly.
 
@@ -83,10 +84,13 @@ Keep your workspace focused. Toggle individual tools or entire categories on and
 
 | Shortcut | Action |
 | :--- | :--- |
-| `⌘K` / `Ctrl + K` | Open / close Command Palette |
+| `⌘K` / `Ctrl + K` | Open / close Command Palette (supports instant compute & paste) |
+| `⌘V` / `Ctrl + V` | Omni Paste anywhere — instant decode/compute or smart file routing |
+| `Drag & Drop` | Drop files or folders anywhere to auto-detect & launch with files preloaded |
+| `Tab` *(in Omni / `⌘K`)* | Send detected text directly into the top recommended tool |
 | `Alt + T` | Cycle visual style |
 | `Alt + D` | Toggle Light / Dark mode |
-| `Esc` | Close Command Palette |
+| `Esc` | Close Command Palette / Omni panel |
 
 ---
 

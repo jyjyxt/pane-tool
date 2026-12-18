@@ -7,6 +7,21 @@ export type OmniInitialTrigger =
   | { id: number; kind: 'paste-text'; text: string }
   | { id: number; kind: 'drag-start'; mode: 'fullscreen' | 'dock' }
 
+export const OMNI_TRIGGER_EVENT = 'panetool:omni-trigger'
+
+export function dispatchOmniTrigger(
+  trigger:
+    | { kind: 'paste-files'; files: File[] }
+    | { kind: 'paste-text'; text: string },
+): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(
+    new CustomEvent<OmniInitialTrigger>(OMNI_TRIGGER_EVENT, {
+      detail: { ...trigger, id: Date.now() },
+    }),
+  )
+}
+
 const LazyOmniDropOverlay = lazy(async () => {
   const mod = await importWithRetry(() => import('#/components/ui/OmniDropOverlay'))
   return { default: mod.OmniDropOverlay }
@@ -86,11 +101,20 @@ export function OmniGlobalBootstrap() {
       setMounted(true)
     }
 
+    const onCustomTrigger = (e: Event) => {
+      const detail = (e as CustomEvent<OmniInitialTrigger>).detail
+      if (!detail) return
+      setInitialTrigger(detail)
+      setMounted(true)
+    }
+
     window.addEventListener('paste', onPaste)
     window.addEventListener('dragenter', onDragEnter)
+    window.addEventListener(OMNI_TRIGGER_EVENT, onCustomTrigger)
     return () => {
       window.removeEventListener('paste', onPaste)
       window.removeEventListener('dragenter', onDragEnter)
+      window.removeEventListener(OMNI_TRIGGER_EVENT, onCustomTrigger)
     }
   }, [mounted, commandOpen])
 

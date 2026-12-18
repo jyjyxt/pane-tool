@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HeroClock } from '#/components/catalog/HeroClock'
+import { OmniEntryBanner } from '#/components/catalog/OmniEntryBanner'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
 import { WorkspacePackBar } from '#/components/catalog/WorkspacePackBar'
 import { ToolButton } from '#/components/ui/Primitives'
@@ -363,6 +364,9 @@ export function CatalogView({
               </div>
             </div>
           </section>
+
+          {/* Interactive Omni Paste / Drop & Instant Compute Strip */}
+          <OmniEntryBanner />
 
           {featuredTrio.length > 0 && (
             <>
