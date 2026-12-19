@@ -1,0 +1,453 @@
+import { Link, useNavigate } from '@tanstack/react-router'
+import {
+  ArrowRight,
+  Clock,
+  GitBranch,
+  Radio,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+import { useAirPane } from '#/store/AirPaneProvider'
+import { useToolboxStore } from '#/store/useToolboxStore'
+import { catalogRepository } from '#/tools/catalog/repository'
+import { ToolIcon } from '#/tools/icons'
+import {
+  extractDroppedFiles,
+  hasDroppedFiles,
+  isTextLikeFile,
+} from '#/tools/omni/dropFiles'
+import { relayDropToTool } from '#/tools/omni/dropToTool'
+import { stageFileRelay, stageTextRelay } from '#/tools/omni/payloadRelay'
+import type { ToolSummary } from '#/tools/types'
+
+const WORKBENCH_DECK_COPY: Record<
+  LocaleId,
+  {
+    sectionEyebrow: string
+    dropHintBadge: string
+    workflows: {
+      badge: string
+      title: string
+      desc: string
+      cta: string
+      dropCue: string
+    }
+    airpane: {
+      badge: string
+      liveBadge: string
+      title: string
+      desc: string
+      cta: string
+      dropCue: string
+    }
+    airlock: {
+      badge: string
+      title: string
+      desc: string
+      cta: string
+      dropCue: string
+    }
+    recentLabel: string
+    recentDropHint: string
+    dropToLaunch: string
+  }
+> = {
+  en: {
+    sectionEyebrow: 'Signature Workflows · Drop Files Directly on Any Card',
+    dropHintBadge: 'DROP READY',
+    workflows: {
+      badge: 'FLOW · BATCH',
+      title: 'Image Recipes',
+      desc: 'Chain resize, crop, watermark, filters & compression into one reusable batch pipeline.',
+      cta: 'Open Pipeline',
+      dropCue: 'Drop images to run recipe',
+    },
+    airpane: {
+      badge: 'P2P · CROSS-DEVICE',
+      liveBadge: 'LIVE · PAIRED',
+      title: 'AirPane Bridge',
+      desc: 'Pair phone & desktop with a quick scan to beam files, photos & clipboard directly.',
+      cta: 'Open Bridge',
+      dropCue: 'Drop files to beam P2P',
+    },
+    airlock: {
+      badge: 'SAFE · AI MASK',
+      title: 'AI Privacy Airlock',
+      desc: 'Mask API keys, emails, phones & sensitive regions before pasting to AI — restore replies in one click.',
+      cta: 'Open Airlock',
+      dropCue: 'Drop log or screenshot to mask',
+    },
+    recentLabel: 'Jump Back In',
+    recentDropHint: 'Drop a file onto any tool to open preloaded',
+    dropToLaunch: 'Drop here',
+  },
+  'zh-CN': {
+    sectionEyebrow: '高阶工作流 · 直接把文件拖到卡片上就能开跑',
+    dropHintBadge: '支持拖放直达',
+    workflows: {
+      badge: 'FLOW · 批量串行',
+      title: '图像配方流水线',
+      desc: '把缩放、裁切、滤镜、水印和压缩串成一条流水线，整批图片或文件夹一键跑完，还能分享配方。',
+      cta: '进入流水线',
+      dropCue: '松手直接进入批量配方',
+    },
+    airpane: {
+      badge: 'P2P · 跨设备直传',
+      liveBadge: '已连接 · 在线',
+      title: '双屏虫洞 P2P',
+      desc: '手机和电脑扫码直连，文件、照片与剪贴板跨设备秒传，免登录、不绕网盘。',
+      cta: '打开双屏虫洞',
+      dropCue: '松手立即跨设备传输',
+    },
+    airlock: {
+      badge: 'SAFE · 脱敏还原',
+      title: 'AI 隐私气闸舱',
+      desc: '发给 ChatGPT / Claude 前一键替换密钥、姓名、手机号与截图隐私区，拿到回复秒还原。',
+      cta: '打开气闸舱',
+      dropCue: '松手直接脱敏处理',
+    },
+    recentLabel: '最近在用',
+    recentDropHint: '把文件拖到任意工具上松手即开',
+    dropToLaunch: '松手打开',
+  },
+  ja: {
+    sectionEyebrow: 'ワークフロー · カードへ直接ドロップして即実行',
+    dropHintBadge: 'ドロップ対応',
+    workflows: {
+      badge: 'FLOW · 一括処理',
+      title: '画像レシピ連携',
+      desc: 'リサイズ・切抜・透かし・圧縮を 1 本のパイプラインに連結し、大量画像を一括処理。',
+      cta: 'レシピを開く',
+      dropCue: 'ドロップして一括実行',
+    },
+    airpane: {
+      badge: 'P2P · 端末間転送',
+      liveBadge: '接続中 · LIVE',
+      title: 'AirPane P2P',
+      desc: 'スマホと PC を QR で直結し、ファイルやクリップボードをログイン不要で瞬時に送受信。',
+      cta: 'AirPane を開く',
+      dropCue: 'ドロップして別端末へ送信',
+    },
+    airlock: {
+      badge: 'SAFE · マスク復元',
+      title: 'AI エアロック',
+      desc: 'AI へ貼る前に API キーや個人情報を自動マスクし、回答を受け取ったらワンクリック復元。',
+      cta: 'エアロックを開く',
+      dropCue: 'ドロップしてマスク処理',
+    },
+    recentLabel: '最近使ったツール',
+    recentDropHint: 'ファイルをツールにドロップして即起動',
+    dropToLaunch: 'ドロップ',
+  },
+}
+
+type SuperCardId = 'workflows' | 'airpane' | 'airlock'
+
+export function WorkbenchDeck({
+  fallbackTools,
+}: {
+  fallbackTools: readonly ToolSummary[]
+}) {
+  const navigate = useNavigate()
+  const { getToolCopy } = useI18n()
+  const copy = useLocalizedCopy(WORKBENCH_DECK_COPY)
+  const { recentIds, isToolVisible } = useToolboxStore()
+  const { connState: airpaneState } = useAirPane()
+
+  const [hoveredSuper, setHoveredSuper] = useState<SuperCardId | null>(null)
+  const [hoveredRecentId, setHoveredRecentId] = useState<string | null>(null)
+  const [recentTools, setRecentTools] = useState<ToolSummary[]>(() =>
+    fallbackTools.filter((t) => isToolVisible(t.id, t.category)).slice(0, 6),
+  )
+
+  const targetRecentIds = useMemo(
+    () => recentIds.filter((id) => isToolVisible(id)).slice(0, 6),
+    [recentIds, isToolVisible],
+  )
+  const recentKey = targetRecentIds.join(',')
+
+  useEffect(() => {
+    if (targetRecentIds.length === 0) {
+      setRecentTools(
+        fallbackTools.filter((t) => isToolVisible(t.id, t.category)).slice(0, 6),
+      )
+      return
+    }
+    let cancelled = false
+    void catalogRepository
+      .listTools({
+        ids: targetRecentIds,
+        page: 1,
+        pageSize: 6,
+      })
+      .then((res) => {
+        if (cancelled) return
+        if (res.items.length > 0) {
+          setRecentTools(res.items)
+        } else {
+          setRecentTools(
+            fallbackTools.filter((t) => isToolVisible(t.id, t.category)).slice(0, 6),
+          )
+        }
+      })
+      .catch(() => {
+        // keep current fallback tools on transient error
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [recentKey, fallbackTools, isToolVisible])
+
+  const handleSuperDrop = async (
+    cardId: SuperCardId,
+    e: React.DragEvent<HTMLAnchorElement>,
+  ) => {
+    if (!hasDroppedFiles(e.dataTransfer)) return
+    // Do not stopPropagation so OmniDropOverlay resets its dock state cleanly
+    e.preventDefault()
+    setHoveredSuper(null)
+    const files = await extractDroppedFiles(e.dataTransfer)
+    if (files.length === 0) return
+
+    if (cardId === 'airlock' && files.length === 1 && isTextLikeFile(files[0])) {
+      try {
+        const text = await files[0].text()
+        if (text) {
+          stageTextRelay({ text, targetToolId: 'airlock', fromLabel: files[0].name })
+          void navigate({ to: '/airlock' })
+          return
+        }
+      } catch {
+        // fall through to file relay
+      }
+    }
+
+    stageFileRelay({
+      files,
+      targetToolId: cardId,
+      fromToolId: 'home-deck',
+    })
+    if (cardId === 'workflows') {
+      void navigate({ to: '/workflows' })
+    } else if (cardId === 'airpane') {
+      void navigate({ to: '/airpane' })
+    } else {
+      void navigate({ to: '/airlock' })
+    }
+  }
+
+  const airpaneLive = airpaneState === 'connected'
+
+  const superCards: Array<{
+    id: SuperCardId
+    to: '/workflows' | '/airpane' | '/airlock'
+    icon: typeof GitBranch
+    badge: string
+    live?: boolean
+    title: string
+    desc: string
+    cta: string
+    dropCue: string
+  }> = [
+    {
+      id: 'workflows',
+      to: '/workflows',
+      icon: GitBranch,
+      badge: copy.workflows.badge,
+      title: copy.workflows.title,
+      desc: copy.workflows.desc,
+      cta: copy.workflows.cta,
+      dropCue: copy.workflows.dropCue,
+    },
+    {
+      id: 'airpane',
+      to: '/airpane',
+      icon: Radio,
+      badge: airpaneLive ? copy.airpane.liveBadge : copy.airpane.badge,
+      live: airpaneLive,
+      title: copy.airpane.title,
+      desc: copy.airpane.desc,
+      cta: copy.airpane.cta,
+      dropCue: copy.airpane.dropCue,
+    },
+    {
+      id: 'airlock',
+      to: '/airlock',
+      icon: ShieldCheck,
+      badge: copy.airlock.badge,
+      title: copy.airlock.title,
+      desc: copy.airlock.desc,
+      cta: copy.airlock.cta,
+      dropCue: copy.airlock.dropCue,
+    },
+  ]
+
+  return (
+    <section className="space-y-3.5">
+      {/* Section Eyebrow */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="pt-mono text-[11px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+          {copy.sectionEyebrow}
+        </span>
+        <span
+          className="hidden items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase sm:inline-flex"
+          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+        >
+          <Upload className="h-3 w-3 text-[var(--pt-accent)]" />
+          {copy.dropHintBadge}
+        </span>
+      </div>
+
+      {/* 3 Signature Workflow Cards (Drop-Enabled) */}
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+        {superCards.map((card) => {
+          const Icon = card.icon
+          const isOver = hoveredSuper === card.id
+          return (
+            <Link
+              key={card.id}
+              to={card.to}
+              data-pt-dropzone={`super-${card.id}`}
+              onDragOver={(e) => {
+                if (!hasDroppedFiles(e.dataTransfer)) return
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'copy'
+                if (hoveredSuper !== card.id) setHoveredSuper(card.id)
+              }}
+              onDragLeave={(e) => {
+                if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                setHoveredSuper((prev) => (prev === card.id ? null : prev))
+              }}
+              onDrop={(e) => void handleSuperDrop(card.id, e)}
+              className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-4 transition-all ${
+                isOver
+                  ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
+                  : ''
+              }`}
+            >
+              {/* Drag-over highlight overlay */}
+              {isOver && (
+                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
+                  <div
+                    className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3.5 py-2 pt-mono text-xs font-bold text-[var(--pt-accent)]"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <Upload className="h-4 w-4" />
+                    <span>{card.dropCue}</span>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 border px-2 py-0.5 pt-mono text-[10px] font-bold tracking-[0.12em] uppercase ${
+                      card.live
+                        ? 'border-[var(--pt-success)] bg-[var(--pt-surface-alt)] text-[var(--pt-success)]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]'
+                    }`}
+                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                  >
+                    {card.live && (
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-success)]" />
+                    )}
+                    {card.badge}
+                  </span>
+
+                  <div className="pt-icon-box flex h-9 w-9 shrink-0 items-center justify-center transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
+                    <Icon className="h-4 w-4 stroke-[1.75]" />
+                  </div>
+                </div>
+
+                <h2 className="pt-display mt-3 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                  {card.title}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                  {card.desc}
+                </p>
+              </div>
+
+              <div className="mt-3.5 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-accent)]">
+                <span>{card.cta}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </Link>
+          )
+        })}
+      </div>
+
+      {/* Quick Resume Rail (Recently Used / Drop-to-Open Tools) */}
+      {recentTools.length > 0 && (
+        <div className="pt-panel flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex shrink-0 items-center gap-2">
+            <Clock className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+            <span className="pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink)] uppercase">
+              {copy.recentLabel}
+            </span>
+          </div>
+
+          <div className="flex flex-1 flex-wrap items-center gap-1.5">
+            {recentTools.map((tool) => {
+              const toolCopy = getToolCopy(tool)
+              const isOver = hoveredRecentId === tool.id
+              return (
+                <Link
+                  key={tool.id}
+                  to="/tools/$toolId"
+                  params={{ toolId: tool.id }}
+                  data-pt-dropzone={`recent-${tool.id}`}
+                  onDragOver={(e) => {
+                    if (!hasDroppedFiles(e.dataTransfer)) return
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'copy'
+                    if (hoveredRecentId !== tool.id) setHoveredRecentId(tool.id)
+                  }}
+                  onDragLeave={(e) => {
+                    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                    setHoveredRecentId((prev) => (prev === tool.id ? null : prev))
+                  }}
+                  onDrop={(e) => {
+                    if (!hasDroppedFiles(e.dataTransfer)) return
+                    e.preventDefault()
+                    setHoveredRecentId(null)
+                    void relayDropToTool({
+                      dataTransfer: e.dataTransfer,
+                      toolId: tool.id,
+                      category: tool.category,
+                      navigate,
+                    })
+                  }}
+                  className={`group inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-xs transition-all ${
+                    isOver
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] ring-2 ring-[var(--pt-accent)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                  }`}
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  <ToolIcon name={tool.iconName} className="h-3.5 w-3.5 shrink-0" />
+                  <span className="font-semibold">
+                    {isOver ? copy.dropToLaunch : (toolCopy?.shortName ?? tool.shortName)}
+                  </span>
+                  <span
+                    className={`pt-mono text-[9.5px] ${
+                      isOver ? 'opacity-85' : 'text-[var(--pt-ink-muted)]'
+                    }`}
+                  >
+                    {tool.code}
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+
+          <span className="hidden shrink-0 pt-mono text-[10px] text-[var(--pt-ink-muted)] 2xl:inline">
+            {copy.recentDropHint}
+          </span>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -16,6 +16,7 @@ import {
   type OmniTextDetection,
   type OmniToolAction,
 } from '#/tools/omni/contentSniffer'
+import { extractDroppedFiles } from '#/tools/omni/dropFiles'
 import { executeOmniAction } from '#/tools/omni/omniRouter'
 
 const OMNI_OVERLAY_COPY: Record<
@@ -70,20 +71,9 @@ const OMNI_OVERLAY_COPY: Record<
   },
 }
 
-const MAX_DROPPED_FILES = 200
-
 type OmniModalState =
   | { kind: 'text'; source: 'paste'; rawText: string; detection: OmniTextDetection }
   | { kind: 'files'; source: 'paste' | 'drop'; detection: OmniFileDetection }
-
-interface WebkitEntryLike {
-  isFile: boolean
-  isDirectory: boolean
-  file?: (cb: (f: File) => void, err?: (e: unknown) => void) => void
-  createReader?: () => {
-    readEntries: (cb: (entries: WebkitEntryLike[]) => void, err?: (e: unknown) => void) => void
-  }
-}
 
 function isEditableElement(el: EventTarget | null): boolean {
   if (!el || !(el instanceof HTMLElement)) return false
@@ -91,63 +81,6 @@ function isEditableElement(el: EventTarget | null): boolean {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
   if (el.isContentEditable) return true
   return Boolean(el.closest('[contenteditable="true"]'))
-}
-
-async function readEntryFiles(entry: WebkitEntryLike, out: File[]): Promise<void> {
-  if (out.length >= MAX_DROPPED_FILES) return
-  if (entry.isFile && entry.file) {
-    const file = await new Promise<File | null>((resolve) => {
-      entry.file!(
-        (f) => resolve(f),
-        () => resolve(null),
-      )
-    })
-    if (file && !file.name.startsWith('.')) {
-      out.push(file)
-    }
-    return
-  }
-  if (entry.isDirectory && entry.createReader) {
-    const reader = entry.createReader()
-    const readBatch = (): Promise<WebkitEntryLike[]> =>
-      new Promise((resolve) => {
-        reader.readEntries(
-          (entries) => resolve(entries),
-          () => resolve([]),
-        )
-      })
-    while (out.length < MAX_DROPPED_FILES) {
-      const batch = await readBatch()
-      if (batch.length === 0) break
-      for (const child of batch) {
-        if (out.length >= MAX_DROPPED_FILES) break
-        await readEntryFiles(child, out)
-      }
-    }
-  }
-}
-
-async function extractDroppedFiles(dt: DataTransfer): Promise<File[]> {
-  const items = dt.items
-  if (items && items.length > 0) {
-    const entries: WebkitEntryLike[] = []
-    for (const item of Array.from(items)) {
-      const withEntry = item as DataTransferItem & {
-        webkitGetAsEntry?: () => WebkitEntryLike | null
-      }
-      const entry = withEntry.webkitGetAsEntry?.()
-      if (entry) entries.push(entry)
-    }
-    if (entries.length > 0) {
-      const out: File[] = []
-      for (const entry of entries) {
-        if (out.length >= MAX_DROPPED_FILES) break
-        await readEntryFiles(entry, out)
-      }
-      if (out.length > 0) return out
-    }
-  }
-  return Array.from(dt.files ?? []).slice(0, MAX_DROPPED_FILES)
 }
 
 function isImageFile(file: File): boolean {

@@ -1,17 +1,64 @@
-import { Upload, Zap } from 'lucide-react'
-import { useRef } from 'react'
-import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
-import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import { Link, useNavigate } from '@tanstack/react-router'
+import {
+  ArrowRight,
+  Check,
+  Sparkles,
+  Upload,
+  X,
+  Zap,
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { importWithRetry } from '#/lib/chunkRecovery'
+import { useToolboxStore } from '#/store/useToolboxStore'
+import { catalogRepository } from '#/tools/catalog/repository'
+import { ToolIcon } from '#/tools/icons'
+import type {
+  OmniFileDetection,
+  OmniTextDetection,
+  OmniToolAction,
+} from '#/tools/omni/contentSniffer'
+import { extractDroppedFiles, hasDroppedFiles } from '#/tools/omni/dropFiles'
+import { executeOmniAction } from '#/tools/omni/omniRouter'
+import type { ToolSummary } from '#/tools/types'
 
-const OMNI_BANNER_COPY: Record<
+type SnifferModule = typeof import('#/tools/omni/contentSniffer')
+
+let cachedSniffer: SnifferModule | null = null
+let snifferPromise: Promise<SnifferModule> | null = null
+
+function loadSniffer(): Promise<SnifferModule> {
+  if (cachedSniffer) return Promise.resolve(cachedSniffer)
+  if (!snifferPromise) {
+    snifferPromise = importWithRetry(() => import('#/tools/omni/contentSniffer')).then(
+      (mod) => {
+        cachedSniffer = mod
+        return mod
+      },
+    )
+  }
+  return snifferPromise
+}
+
+const OMNI_DESK_COPY: Record<
   LocaleId,
   {
     badge: string
-    headline: string
-    description: string
-    tryLabel: string
+    subtitle: string
+    placeholder: string
+    dropActivePrompt: string
     pickFiles: string
+    clearLabel: string
+    tryLabel: string
+    copiedToast: string
+    matchingTools: string
+    noMatchHint: string
+    shortcutSingle: string
+    shortcutMulti: string
+    statsCharsLines: (chars: number, lines: number) => string
+    statsFiles: (count: number) => string
     sampleJwtLabel: string
     sampleTimeLabel: string
     sampleColorLabel: string
@@ -21,13 +68,23 @@ const OMNI_BANNER_COPY: Record<
   }
 > = {
   en: {
-    badge: 'OMNI ENTRY · NEW',
-    headline: 'Paste (⌘V) or Drop Files Anywhere — Zero Tool Hunting',
-    description:
-      'Press ⌘V anywhere (or inside ⌘K) to decode JWT, timestamps, Cron, colors, CIDR, cURL, JSON, Base64, math, or auto-redact AI secrets in place. Drop images, videos, PDFs, or folders to jump straight into the right tool preloaded.',
-    tryLabel: 'Try live:',
+    badge: 'OMNI DESK',
+    subtitle: 'Type, paste multi-line payloads, or drop files & folders right here',
+    placeholder:
+      'Paste JSON, logs, JWT, cURL, timestamps, colors, or math — search any tool, or drag & drop files / folders directly onto this pad…',
+    dropActivePrompt: 'Release to auto-detect & launch the right tool',
     pickFiles: 'Drop / Pick Files',
-    sampleJwtLabel: 'JWT Token',
+    clearLabel: 'Clear',
+    tryLabel: 'Try live:',
+    copiedToast: 'Copied result',
+    matchingTools: 'Instant Tool Launch',
+    noMatchHint: 'No direct match — press ⌘K to browse all tools',
+    shortcutSingle: '↵ copy/open · Tab carry to tool · Esc clear',
+    shortcutMulti: '⌘↵ copy result · Tab carry to tool · Esc clear',
+    statsCharsLines: (chars, lines) =>
+      `${chars.toLocaleString()} chars · ${lines} ${lines === 1 ? 'line' : 'lines'}`,
+    statsFiles: (count) => `${count} ${count === 1 ? 'file' : 'files'} staged`,
+    sampleJwtLabel: 'JWT',
     sampleTimeLabel: '1734532800',
     sampleColorLabel: '#FF6B35',
     sampleCronLabel: '*/15 9-18 * * 1-5',
@@ -35,12 +92,21 @@ const OMNI_BANNER_COPY: Record<
     sampleAirlockLabel: 'AI Secret Log',
   },
   'zh-CN': {
-    badge: '万能入口 · NEW',
-    headline: '随时 ⌘V 粘贴或拖放文件 —— 免找工具，原地出结果',
-    description:
-      '在任意页面按 ⌘V（或在 ⌘K 中直接输入/粘贴），秒级原地解析 JWT、时间戳、Cron、色值、CIDR、cURL、JSON、Base64、算式，或自动脱敏/还原 AI 密钥日志；拖入图片、视频、PDF 或文件夹自动带入对应工具。',
-    tryLabel: '点一下立试：',
+    badge: '万能工作台',
+    subtitle: '支持多行粘贴、直接输入、搜工具，或拖入文件与文件夹',
+    placeholder:
+      '直接粘贴多行日志、JSON、cURL、JWT、时间戳、色值、算式，或输入关键词找工具；也可以把图片、视频、PDF、整个文件夹直接拖到这块区域…',
+    dropActivePrompt: '松手即可智能识别并直达对应工具',
     pickFiles: '拖入 / 选文件',
+    clearLabel: '清空',
+    tryLabel: '点一下立试：',
+    copiedToast: '已复制结果',
+    matchingTools: '直达工具',
+    noMatchHint: '未匹配到具体工具，可按 ⌘K 浏览全部目录',
+    shortcutSingle: '↵ 复制/启动 · Tab 带入精修 · Esc 清空',
+    shortcutMulti: '⌘↵ 复制结果 · Tab 带入精修 · Esc 清空',
+    statsCharsLines: (chars, lines) => `${chars.toLocaleString()} 字 · ${lines} 行`,
+    statsFiles: (count) => `已载入 ${count} 个文件`,
     sampleJwtLabel: 'JWT 令牌',
     sampleTimeLabel: '1734532800',
     sampleColorLabel: '#FF6B35',
@@ -49,13 +115,22 @@ const OMNI_BANNER_COPY: Record<
     sampleAirlockLabel: 'AI 脱敏日志',
   },
   ja: {
-    badge: 'オムニ入力 · NEW',
-    headline: 'どこでも ⌘V 貼付＆ドロップ — ツール検索なしで即解析',
-    description:
-      'ページ上のどこでも ⌘V（または ⌘K 内）で JWT・タイムスタンプ・Cron・色・CIDR・cURL・JSON・Base64・数式・AI 機密ログの自動マスク/復元を即実行。画像・動画・PDF・フォルダも最適ツールへ直行します。',
+    badge: 'オムニデスク',
+    subtitle: '複数行の貼付・入力・ツール検索・ファイル／フォルダのドロップに対応',
+    placeholder:
+      'ログ・JSON・cURL・JWT・タイムスタンプ・色コード・数式をそのまま貼付、またはキーワードでツール検索。画像・動画・PDF・フォルダのドロップにも対応…',
+    dropActivePrompt: 'ドロップして自動判別・最適ツールを起動',
+    pickFiles: 'ファイル選択',
+    clearLabel: 'クリア',
     tryLabel: '今すぐ試す：',
-    pickFiles: 'ファイルを選択',
-    sampleJwtLabel: 'JWT トークン',
+    copiedToast: '結果をコピーしました',
+    matchingTools: 'ツールをすぐ開く',
+    noMatchHint: '一致するツールがありません（⌘K で全検索）',
+    shortcutSingle: '↵ コピー/起動 · Tab ツールへ送る · Esc クリア',
+    shortcutMulti: '⌘↵ コピー · Tab ツールへ送る · Esc クリア',
+    statsCharsLines: (chars, lines) => `${chars.toLocaleString()} 文字 · ${lines} 行`,
+    statsFiles: (count) => `${count} 件のファイル`,
+    sampleJwtLabel: 'JWT',
     sampleTimeLabel: '1734532800',
     sampleColorLabel: '#FF6B35',
     sampleCronLabel: '*/15 9-18 * * 1-5',
@@ -71,12 +146,243 @@ const DEMO_AIRLOCK_LOG =
   'OPENAI_API_KEY=sk-proj-9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d\nDATABASE_URL=postgres://admin:S3cr3tPass!@10.24.88.19:5432/prod\nCustomer: alice@acme.io (+86 138-0013-8000)'
 
 /**
- * Compact, zero-overhead interactive showcase banner for Omni Paste / Drop & Instant Compute.
- * Dispatches lightweight custom events to `OmniGlobalBootstrap` so `contentSniffer` stays lazy-loaded.
+ * Multi-line interactive Live Omni Workbench mounted directly inside the homepage hero.
+ * Supports typing, multi-line pastes (JSON, cURL, logs, JWT), pasting screenshots/files,
+ * dragging files/folders, and instant tool lookup — all inline without modals.
  */
 export function OmniEntryBanner() {
-  const copy = useLocalizedCopy(OMNI_BANNER_COPY)
+  const navigate = useNavigate()
+  const { locale, getCategoryCopy, getToolCopy } = useI18n()
+  const copy = useLocalizedCopy(OMNI_DESK_COPY)
+  const { activePack, hiddenToolIds, hiddenCategoryIds } = useToolboxStore()
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const dragDepthRef = useRef(0)
+
+  const [inputValue, setInputValue] = useState('')
+  const [droppedFiles, setDroppedFiles] = useState<File[]>([])
+  const [dragOver, setDragOver] = useState(false)
+  const [textDetection, setTextDetection] = useState<OmniTextDetection | null>(null)
+  const [fileDetection, setFileDetection] = useState<OmniFileDetection | null>(null)
+  const [toolMatches, setToolMatches] = useState<ToolSummary[]>([])
+  const [searchingTools, setSearchingTools] = useState(false)
+  const [copiedNotice, setCopiedNotice] = useState(false)
+
+  const trimmed = inputValue.trim()
+  const isMultiline = inputValue.includes('\n')
+  const lineCount = inputValue ? inputValue.split('\n').length : 0
+
+  // Auto-grow textarea smoothly between comfortable base height and capped scroll height
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const minPx = 112
+    const maxPx = 248
+    const nextPx = Math.max(minPx, Math.min(el.scrollHeight, maxPx))
+    el.style.height = `${nextPx}px`
+  }, [inputValue])
+
+  // Sniff text inline (lazy-loads sniffer on first use)
+  useEffect(() => {
+    if (droppedFiles.length > 0 || !trimmed) {
+      setTextDetection(null)
+      return
+    }
+    let cancelled = false
+    const run = (mod: SnifferModule) => {
+      if (cancelled) return
+      const detected =
+        mod.sniffText(trimmed, locale, { mode: 'search' }) ??
+        mod.sniffText(trimmed, locale, { mode: 'paste' })
+      setTextDetection(detected)
+    }
+    if (cachedSniffer) {
+      run(cachedSniffer)
+    } else {
+      void loadSniffer().then(run)
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [trimmed, locale, droppedFiles.length])
+
+  // Sniff files inline when files are dropped, pasted, or picked
+  useEffect(() => {
+    if (droppedFiles.length === 0) {
+      setFileDetection(null)
+      return
+    }
+    let cancelled = false
+    const run = (mod: SnifferModule) => {
+      if (cancelled) return
+      setFileDetection(mod.sniffFiles(droppedFiles, locale))
+    }
+    if (cachedSniffer) {
+      run(cachedSniffer)
+    } else {
+      void loadSniffer().then(run)
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [droppedFiles, locale])
+
+  // Instant tool search fallback when typing plain keywords
+  useEffect(() => {
+    if (droppedFiles.length > 0 || !trimmed) {
+      setToolMatches([])
+      setSearchingTools(false)
+      return
+    }
+    if (trimmed.length > 64 || trimmed.includes('\n')) {
+      setToolMatches([])
+      setSearchingTools(false)
+      return
+    }
+    let cancelled = false
+    setSearchingTools(true)
+    const timer = window.setTimeout(() => {
+      void catalogRepository
+        .searchTools({
+          query: trimmed,
+          limit: 6,
+          ids: activePack?.toolIds,
+          hiddenToolIds,
+          hiddenCategoryIds,
+        })
+        .then((items) => {
+          if (!cancelled) {
+            setToolMatches(items)
+            setSearchingTools(false)
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setSearchingTools(false)
+        })
+    }, 90)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [trimmed, droppedFiles.length, activePack, hiddenToolIds, hiddenCategoryIds])
+
+  const resetDesk = useCallback(() => {
+    setInputValue('')
+    setDroppedFiles([])
+    setTextDetection(null)
+    setFileDetection(null)
+    setToolMatches([])
+  }, [])
+
+  const handleRunAction = useCallback(
+    (action: OmniToolAction) => {
+      void executeOmniAction({
+        action,
+        files: droppedFiles.length > 0 ? droppedFiles : undefined,
+        rawText: trimmed || undefined,
+        navigate,
+        onComplete: resetDesk,
+      })
+    },
+    [droppedFiles, trimmed, navigate, resetDesk],
+  )
+
+  const handleFilesSelected = useCallback((files: File[]) => {
+    if (files.length === 0) return
+    setInputValue('')
+    setTextDetection(null)
+    setToolMatches([])
+    setDroppedFiles(files)
+  }, [])
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+    const pastedFiles: File[] = []
+    for (const item of Array.from(items)) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile()
+        if (f) pastedFiles.push(f)
+      }
+    }
+    if (pastedFiles.length > 0) {
+      e.preventDefault()
+      handleFilesSelected(pastedFiles)
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Escape') {
+      if (inputValue || droppedFiles.length > 0) {
+        e.preventDefault()
+        resetDesk()
+      }
+      return
+    }
+    if (e.key === 'Tab' && textDetection && textDetection.actions.length > 0) {
+      e.preventDefault()
+      handleRunAction(textDetection.actions[0])
+      return
+    }
+
+    const isModEnter = e.key === 'Enter' && (e.metaKey || e.ctrlKey)
+    const isPlainSingleEnter =
+      e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !isMultiline
+
+    if (isModEnter || isPlainSingleEnter) {
+      if (textDetection) {
+        e.preventDefault()
+        void navigator.clipboard
+          .writeText(textDetection.primaryCopyValue)
+          .then(() => {
+            setCopiedNotice(true)
+            window.setTimeout(() => setCopiedNotice(false), 1400)
+          })
+          .catch(() => {})
+      } else if (fileDetection && fileDetection.actions.length > 0) {
+        e.preventDefault()
+        handleRunAction(fileDetection.actions[0])
+      } else if (toolMatches.length > 0) {
+        e.preventDefault()
+        void navigate({
+          to: '/tools/$toolId',
+          params: { toolId: toolMatches[0].id },
+        })
+      }
+    }
+  }
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasDroppedFiles(e.dataTransfer)) return
+    e.preventDefault()
+    dragDepthRef.current += 1
+    setDragOver(true)
+  }
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasDroppedFiles(e.dataTransfer)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasDroppedFiles(e.dataTransfer)) return
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) {
+      setDragOver(false)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasDroppedFiles(e.dataTransfer)) return
+    // Intentionally do not stopPropagation so OmniDropOverlay resets its dock state cleanly
+    e.preventDefault()
+    dragDepthRef.current = 0
+    setDragOver(false)
+    void extractDroppedFiles(e.dataTransfer).then(handleFilesSelected)
+  }
 
   const demoChips = [
     { label: copy.sampleAirlockLabel, value: DEMO_AIRLOCK_LOG },
@@ -87,65 +393,80 @@ export function OmniEntryBanner() {
     { label: copy.sampleMathLabel, value: '1920 * 1080' },
   ]
 
+  const hasActiveResult = Boolean(
+    textDetection || fileDetection || toolMatches.length > 0 || (trimmed && !searchingTools),
+  )
+
   return (
-    <section className="pt-panel p-4 sm:px-5 sm:py-4">
-      <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
-        {/* Left: Feature Headline & Description */}
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="inline-flex items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
-              style={{ borderRadius: 'var(--pt-radius-pill)' }}
-            >
-              <Zap className="h-3 w-3" />
-              {copy.badge}
+    <div
+      data-pt-dropzone="omni-desk"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`pt-panel relative overflow-hidden transition-all ${
+        dragOver
+          ? 'ring-2 ring-[var(--pt-accent)] ring-offset-2 ring-offset-[var(--pt-bg)]'
+          : ''
+      }`}
+    >
+      {/* Drag-Over Live Cue */}
+      {dragOver && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[2px]">
+          <div
+            className="flex items-center gap-2.5 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-5 py-3 shadow-sm"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <Upload className="h-5 w-5 text-[var(--pt-accent)]" />
+            <span className="pt-display text-sm font-bold text-[var(--pt-ink)] sm:text-base">
+              {copy.dropActivePrompt}
             </span>
-            <h2 className="pt-display text-base font-bold text-[var(--pt-ink)] sm:text-lg">
-              {copy.headline}
-            </h2>
           </div>
-          <p className="max-w-3xl text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-            {copy.description}
-          </p>
+        </div>
+      )}
+
+      {/* Top Instrument Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="inline-flex shrink-0 items-center gap-1 bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
+            style={{ borderRadius: 'var(--pt-radius-pill)' }}
+          >
+            <Zap className="h-3 w-3" />
+            <span>{copy.badge}</span>
+          </span>
+          <span className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            {droppedFiles.length > 0
+              ? copy.statsFiles(droppedFiles.length)
+              : inputValue
+                ? copy.statsCharsLines(inputValue.length, lineCount)
+                : copy.subtitle}
+          </span>
         </div>
 
-        {/* Right: 1-Click Live Demo Chips + File Picker */}
-        <div className="flex flex-wrap items-center gap-1.5 xl:justify-end">
-          <span className="mr-0.5 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
-            {copy.tryLabel}
-          </span>
-          {demoChips.map((chip) => (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {(inputValue || droppedFiles.length > 0) && (
             <button
-              key={chip.label}
               type="button"
-              onClick={() =>
-                dispatchOmniTrigger({ kind: 'paste-text', text: chip.value })
-              }
-              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+              onClick={resetDesk}
+              className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 pt-mono text-[10.5px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
-              {chip.swatch && (
-                <span
-                  className="h-2.5 w-2.5 shrink-0 border border-black/15"
-                  style={{
-                    backgroundColor: chip.swatch,
-                    borderRadius: 'var(--pt-radius-pill)',
-                  }}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{chip.label}</span>
+              <X className="h-3 w-3" />
+              <span>{copy.clearLabel}</span>
             </button>
-          ))}
+          )}
+
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[10.5px] font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <Upload className="h-3 w-3" />
             <span>{copy.pickFiles}</span>
           </button>
+
           <input
             ref={fileInputRef}
             type="file"
@@ -154,13 +475,152 @@ export function OmniEntryBanner() {
             onChange={(e) => {
               const files = Array.from(e.target.files ?? [])
               if (files.length > 0) {
-                dispatchOmniTrigger({ kind: 'paste-files', files })
+                handleFilesSelected(files)
               }
               e.target.value = ''
             }}
           />
         </div>
       </div>
-    </section>
+
+      {/* Spacious Multi-Line Workbench Pad */}
+      <div className="p-3 sm:p-3.5">
+        <textarea
+          ref={textareaRef}
+          rows={4}
+          value={inputValue}
+          onChange={(e) => {
+            setDroppedFiles([])
+            setInputValue(e.target.value)
+          }}
+          onPaste={handlePaste}
+          onKeyDown={handleKeyDown}
+          placeholder={copy.placeholder}
+          aria-label={copy.badge}
+          spellCheck={false}
+          className="pt-input pt-mono min-h-[112px] w-full resize-none px-3.5 py-3 text-[13px] leading-relaxed"
+        />
+
+        {/* Bottom Live Try Chips + Shortcut Status */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-0.5 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+              {copy.tryLabel}
+            </span>
+            {demoChips.map((chip) => {
+              const isSelected = inputValue === chip.value
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    setDroppedFiles([])
+                    setInputValue(chip.value)
+                    textareaRef.current?.focus()
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-0.5 pt-mono text-[11px] font-semibold transition-colors ${
+                    isSelected
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                  }`}
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  {chip.swatch && (
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 border border-black/20"
+                      style={{
+                        backgroundColor: chip.swatch,
+                        borderRadius: 'var(--pt-radius-pill)',
+                      }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{chip.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="hidden items-center gap-2 pt-mono text-[10px] text-[var(--pt-ink-muted)] 2xl:flex">
+            {copiedNotice ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-[var(--pt-success)]">
+                <Check className="h-3 w-3" />
+                {copy.copiedToast}
+              </span>
+            ) : (
+              <span>{isMultiline ? copy.shortcutMulti : copy.shortcutSingle}</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Inline Live Results Drawer */}
+      {hasActiveResult && (
+        <div className="border-t border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5 sm:p-4">
+          {fileDetection ? (
+            <OmniFileResultCard
+              detection={fileDetection}
+              onRunAction={handleRunAction}
+            />
+          ) : textDetection ? (
+            <OmniTextResultCard
+              detection={textDetection}
+              enterCopiesHint={!isMultiline}
+              onRunAction={handleRunAction}
+            />
+          ) : null}
+
+          {/* Instant Tool Matches when typing keywords */}
+          {!fileDetection && toolMatches.length > 0 && (
+            <div className={textDetection ? 'mt-3 border-t border-[var(--pt-border-subtle)] pt-3' : ''}>
+              <div className="mb-2 flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
+                <span>{copy.matchingTools}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                {toolMatches.map((tool, idx) => {
+                  const catCopy = getCategoryCopy(tool.category)
+                  const toolCopy = getToolCopy(tool)
+                  return (
+                    <Link
+                      key={tool.id}
+                      to="/tools/$toolId"
+                      params={{ toolId: tool.id }}
+                      className={`group flex items-center justify-between gap-2 border px-2.5 py-2 transition-colors ${
+                        idx === 0 && !textDetection
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-surface)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="pt-icon-box flex h-7 w-7 shrink-0 items-center justify-center">
+                          <ToolIcon name={tool.iconName} className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate pt-display text-xs font-bold text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                            {toolCopy?.shortName ?? tool.shortName}
+                          </div>
+                          <div className="truncate pt-mono text-[9.5px] text-[var(--pt-ink-muted)]">
+                            {tool.code} · {catCopy.shortName}
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pt-accent)]" />
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {!fileDetection && !textDetection && toolMatches.length === 0 && trimmed && !searchingTools && (
+            <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+              {copy.noMatchHint}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

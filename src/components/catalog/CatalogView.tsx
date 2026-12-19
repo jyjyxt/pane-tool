@@ -6,22 +6,22 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
-  Cpu,
   Eye,
-  Layers,
-  Palette,
   Search,
   Settings,
-  Shield,
+  Upload,
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HeroClock } from '#/components/catalog/HeroClock'
 import { OmniEntryBanner } from '#/components/catalog/OmniEntryBanner'
+import { StyleDeckSwitcher } from '#/components/catalog/StyleDeckSwitcher'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
+import { WorkbenchDeck } from '#/components/catalog/WorkbenchDeck'
 import { WorkspacePackBar } from '#/components/catalog/WorkspacePackBar'
 import { ToolButton } from '#/components/ui/Primitives'
-import { useI18n } from '#/i18n/I18nProvider'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
@@ -30,13 +30,20 @@ import {
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
 import { ToolIcon } from '#/tools/icons'
+import { hasDroppedFiles } from '#/tools/omni/dropFiles'
+import { relayDropToTool } from '#/tools/omni/dropToTool'
 import { getWorkspacePack } from '#/tools/packs'
 import type {
   CatalogOverview,
   CatalogPageResult,
   ToolCategoryId,
-  ToolSummary,
 } from '#/tools/types'
+
+const CATALOG_CARD_DROP_COPY: Record<LocaleId, { dropToOpen: string }> = {
+  en: { dropToOpen: 'Drop to open here' },
+  'zh-CN': { dropToOpen: '松手直接用此工具打开' },
+  ja: { dropToOpen: 'ドロップしてすぐ開く' },
+}
 
 function buildPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
   if (total <= 7) {
@@ -72,6 +79,7 @@ export function CatalogView({
   const navigate = useNavigate()
   const { theme, themeId } = useTheme()
   const { messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
+  const cardDropCopy = useLocalizedCopy(CATALOG_CARD_DROP_COPY)
   const {
     searchQuery,
     setSearchQuery,
@@ -82,13 +90,13 @@ export function CatalogView({
     activePack,
     toggleFavorite,
     isFavorite,
-    isToolVisible,
     getVisibleCountForCategory,
     getTotalVisibleCount,
     showAllTools,
     setCommandOpen,
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
+  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null)
 
   const selectedCategory = activeCategory
   const themeCopy = getThemeCopy(themeId)
@@ -181,25 +189,6 @@ export function CatalogView({
     [visibleCategories, getVisibleCountForCategory, overview.categoryCounts],
   )
 
-  const featuredTrio: ToolSummary[] = useMemo(() => {
-    const picked = overview.featuredTools
-      .filter((t) => isToolVisible(t.id, t.category))
-      .slice(0, 3)
-
-    if (picked.length < 3) {
-      const pickedIds = new Set(picked.map((t) => t.id))
-      for (const tool of pageData.items) {
-        if (picked.length >= 3) break
-        if (!pickedIds.has(tool.id) && isToolVisible(tool.id, tool.category)) {
-          picked.push(tool)
-          pickedIds.add(tool.id)
-        }
-      }
-    }
-
-    return picked
-  }, [overview.featuredTools, pageData.items, isToolVisible])
-
   const scrollToCatalog = () => {
     catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -240,249 +229,64 @@ export function CatalogView({
 
       {showHero && (
         <>
-          {/* Compact Editorial Header Band */}
-          <section className="space-y-6">
-            <div className="grid grid-cols-1 items-end gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.9fr)]">
+          {/* Live Workbench Hero Band */}
+          <section className="space-y-5">
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(310px,0.9fr)]">
+              {/* Left Column: Compact Title + Interactive Omni Desk Centerpiece */}
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
-                    {themeCopy.name} · {theme.nativeName}
-                  </span>
-                  <span className="text-[var(--pt-ink-muted)]">/</span>
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
-                    {messages.catalog.clientSideUtilities(visibleToolCount)}
-                  </span>
-                  <span className="text-[var(--pt-ink-muted)]">/</span>
-                  <a
-                    href="https://github.com/jyjyxt/pane-tool"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pt-mono inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-soft)] uppercase transition-colors hover:text-[var(--pt-accent)]"
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
+                      {themeCopy.name} · {theme.nativeName}
+                    </span>
+                    <span className="text-[var(--pt-ink-muted)]">/</span>
+                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
+                      {messages.catalog.clientSideUtilities(visibleToolCount)}
+                    </span>
+                    <span className="text-[var(--pt-ink-muted)]">/</span>
+                    <a
+                      href="https://github.com/jyjyxt/pane-tool"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pt-mono inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-soft)] uppercase transition-colors hover:text-[var(--pt-accent)]"
+                    >
+                      <Code2 className="h-3.5 w-3.5" />
+                      <span>{messages.catalog.openSourceBadge}</span>
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setCommandOpen(true)}
+                    className="hidden cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[10px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] sm:inline-flex"
+                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
-                    <Code2 className="h-3.5 w-3.5" />
-                    <span>{messages.catalog.openSourceBadge}</span>
-                    <ArrowUpRight className="h-3 w-3" />
-                  </a>
+                    <Search className="h-3 w-3" />
+                    <span>{messages.catalog.quickJump}</span>
+                  </button>
                 </div>
 
-                <h1 className="pt-display text-4xl font-bold leading-[1.02] text-[var(--pt-ink)] sm:text-5xl xl:text-[56px]">
+                <h1 className="pt-display text-3xl font-bold leading-[1.06] text-[var(--pt-ink)] sm:text-4xl xl:text-[46px]">
                   {messages.catalog.heroHeadline}
                 </h1>
 
-                <p className="pt-editorial-copy max-w-2xl text-base leading-relaxed text-[var(--pt-ink-soft)]">
-                  {messages.catalog.heroDescription}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <ToolButton
-                    variant="primary"
-                    className="px-6 py-2.5"
-                    onClick={() =>
-                      catalogRef.current?.scrollIntoView({ behavior: 'smooth' })
-                    }
-                  >
-                    <span>{messages.catalog.browseCatalog}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </ToolButton>
-
-                  <Link
-                    to="/settings"
-                    className="pt-btn-secondary inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-5 py-2.5 text-xs"
-                  >
-                    <Settings className="h-3.5 w-3.5" />
-                    <span>{messages.catalog.appearanceSettings}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
-
-                  <ToolButton
-                    variant="ghost"
-                    className="px-4 py-2.5"
-                    onClick={() => setCommandOpen(true)}
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                    <span>{messages.catalog.quickJump}</span>
-                  </ToolButton>
-
-                  <a
-                    href="https://github.com/jyjyxt/pane-tool"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pt-btn-ghost inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-xs"
-                  >
-                    <Code2 className="h-3.5 w-3.5" />
-                    <span>{messages.catalog.openSourceButton}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                </div>
+                {/* Primary Interactive Omni Desk */}
+                <OmniEntryBanner />
               </div>
 
-              {/* Right Column: PC-only Live Chronometer + Four Metadata Pillars */}
+              {/* Right Column: Live Precision Clock + Tactile 5-World Visual Style Deck */}
               <div className="flex flex-col gap-3 border-t border-[var(--pt-border)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
                 <HeroClock />
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    {
-                      icon: Shield,
-                      top: messages.catalog.pillars.localTop,
-                      sub: messages.catalog.pillars.localSub,
-                    },
-                    {
-                      icon: Layers,
-                      top: messages.catalog.pillars.toolsTop(visibleToolCount),
-                      sub: messages.catalog.pillars.toolsSub,
-                    },
-                    {
-                      icon: Cpu,
-                      top: messages.catalog.pillars.latencyTop,
-                      sub: messages.catalog.pillars.latencySub,
-                    },
-                    {
-                      icon: Palette,
-                      top: messages.catalog.pillars.cssTop,
-                      sub: messages.catalog.pillars.cssSub,
-                    },
-                  ].map((pillar) => {
-                    const Icon = pillar.icon
-                    return (
-                      <div
-                        key={pillar.top}
-                        className="pt-panel flex items-center gap-3 px-3.5 py-3"
-                      >
-                        <Icon className="h-5 w-5 shrink-0 stroke-[1.6] text-[var(--pt-accent)]" />
-                        <div className="min-w-0 leading-tight">
-                          <div className="pt-mono text-[11px] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
-                            {pillar.top}
-                          </div>
-                          <div className="mt-0.5 text-[10px] tracking-[0.08em] text-[var(--pt-ink-muted)] uppercase">
-                            {pillar.sub}
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
+                <StyleDeckSwitcher />
               </div>
             </div>
           </section>
 
-          {/* Interactive Omni Paste / Drop & Instant Compute Strip */}
-          <OmniEntryBanner />
+          <div className="pt-divider" />
 
-          {featuredTrio.length > 0 && (
-            <>
-              {/* Theme-styled Section Divider */}
-              <div className="pt-divider" />
-
-              {/* Current Edition Showcase Strip */}
-              <section className="grid grid-cols-1 gap-4 xl:grid-cols-[200px_1fr_250px]">
-                {/* Current Edition Meta */}
-                <div className="flex flex-col justify-between space-y-4 py-1">
-                  <div>
-                    <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
-                      {messages.catalog.currentEdition}
-                    </div>
-                    <h2 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)]">
-                      {messages.catalog.workbenchLine1}
-                      <br />
-                      {messages.catalog.workbenchLine2}
-                    </h2>
-                  </div>
-
-                  <div className="pt-editorial-copy divide-y divide-[var(--pt-border-subtle)] border-t border-[var(--pt-border-subtle)] text-xs text-[var(--pt-ink-soft)]">
-                    <div className="py-2">
-                      {messages.catalog.handcraftedUtilities(visibleToolCount)}
-                    </div>
-                    <div className="py-2">
-                      {messages.catalog.developerDisciplines(
-                        activeVisibleCategories.length,
-                      )}
-                    </div>
-                    <div className="py-2">
-                      {messages.catalog.savedBookmarks(visibleFavorites.length)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3 Featured Cards */}
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                  {featuredTrio.map((tool, i) => {
-                    const catCopy = getCategoryCopy(tool.category)
-                    const toolCopy = getToolCopy(tool)
-                    const fav = isFavorite(tool.id)
-                    return (
-                      <Link
-                        key={tool.id}
-                        to="/tools/$toolId"
-                        params={{ toolId: tool.id }}
-                        data-saved={fav ? 'true' : 'false'}
-                        className="pt-tool-card group flex flex-col justify-between p-4"
-                      >
-                        <div>
-                          <div className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
-                            {catCopy.shortName} · {tool.code}
-                          </div>
-                          <h3 className="pt-display mt-1 text-xl font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
-                            {toolCopy?.shortName ?? tool.shortName}
-                          </h3>
-                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                            {toolCopy?.description ?? tool.description}
-                          </p>
-                        </div>
-
-                        <div
-                          className={`mt-4 flex h-20 items-center justify-center border border-[var(--pt-border)] ${
-                            i === 1
-                              ? 'bg-[var(--pt-surface-dark)] text-[var(--pt-surface-dark-ink)]'
-                              : 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]'
-                          }`}
-                          style={{ borderRadius: 'var(--pt-radius-input)' }}
-                        >
-                          <ToolIcon
-                            name={tool.iconName}
-                            className="h-8 w-8 stroke-[1.45] transition-transform duration-200 group-hover:scale-110"
-                          />
-                        </div>
-                      </Link>
-                    )
-                  })}
-                </div>
-
-                {/* Dark Contrast Style Card */}
-                <div className="pt-panel-dark flex flex-col justify-between p-4">
-                  <div>
-                    <div className="flex items-center justify-between border-b border-white/20 pb-2 pt-mono text-[10px] font-semibold tracking-[0.16em] text-[var(--pt-surface-dark-muted)] uppercase">
-                      <span>{messages.catalog.styleWorld}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </div>
-                    <h3 className="pt-display mt-3 text-xl font-bold leading-snug text-[var(--pt-surface-dark-ink)]">
-                      {themeCopy.name}
-                    </h3>
-                    <p className="pt-editorial-copy mt-2 text-xs leading-relaxed text-[var(--pt-surface-dark-muted)]">
-                      {themeCopy.tagline}. {messages.catalog.styleCardNote}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 space-y-2 border-t border-white/20 pt-3">
-                    <Link
-                      to="/settings"
-                      className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-ink)] uppercase hover:opacity-80"
-                    >
-                      <span>{messages.catalog.openStyleSettings}</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setCommandOpen(true)}
-                      className="flex w-full cursor-pointer items-center justify-between pt-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--pt-surface-dark-muted)] uppercase hover:text-[var(--pt-surface-dark-ink)]"
-                    >
-                      <span>{messages.catalog.quickJump}</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </section>
-            </>
-          )}
+          {/* Signature Workflows (Drop-Enabled) + Quick Resume Rail */}
+          <WorkbenchDeck fallbackTools={overview.featuredTools} />
         </>
       )}
 
@@ -629,12 +433,51 @@ export function CatalogView({
                 const catCopy = getCategoryCopy(tool.category)
                 const toolCopy = getToolCopy(tool)
                 const fav = isFavorite(tool.id)
+                const isDragOver = hoveredCardId === tool.id
                 return (
                   <div
                     key={tool.id}
                     data-saved={fav ? 'true' : 'false'}
-                    className="pt-tool-card group relative flex flex-col justify-between p-4"
+                    data-pt-dropzone="tool-card"
+                    onDragOver={(e) => {
+                      if (!hasDroppedFiles(e.dataTransfer)) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'copy'
+                      if (hoveredCardId !== tool.id) setHoveredCardId(tool.id)
+                    }}
+                    onDragLeave={(e) => {
+                      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                      setHoveredCardId((prev) => (prev === tool.id ? null : prev))
+                    }}
+                    onDrop={(e) => {
+                      if (!hasDroppedFiles(e.dataTransfer)) return
+                      // Intentionally do not stopPropagation so OmniDropOverlay resets its dock cleanly
+                      e.preventDefault()
+                      setHoveredCardId(null)
+                      void relayDropToTool({
+                        dataTransfer: e.dataTransfer,
+                        toolId: tool.id,
+                        category: tool.category,
+                        navigate,
+                      })
+                    }}
+                    className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-4 transition-all ${
+                      isDragOver
+                        ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
+                        : ''
+                    }`}
                   >
+                    {isDragOver && (
+                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
+                        <div
+                          className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3 py-1.5 pt-mono text-[11px] font-bold text-[var(--pt-accent)]"
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{cardDropCopy.dropToOpen}</span>
+                        </div>
+                      </div>
+                    )}
                     <div className="flex items-start justify-between gap-3">
                       <Link
                         to="/tools/$toolId"
