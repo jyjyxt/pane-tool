@@ -69,13 +69,28 @@ interface IncomingFileAssembly {
 }
 
 const RTC_ICE_SERVERS: RTCIceServer[] = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-  { urls: ['stun:stun.cloudflare.com:3478'] },
+  {
+    urls: [
+      'stun:stun.cloudflare.com:3478',
+      'stun:stun.miwifi.com:3478',
+      'stun:stun.qq.com:3478',
+      'stun:stun.l.google.com:19302',
+    ],
+  },
 ]
 
 const POLL_INTERVAL_MS = 650
+const DISCONNECT_GRACE_MS = 5000
 const MAX_BUFFERED_AMOUNT = 512 * 1024
 const LOW_BUFFERED_THRESHOLD = 128 * 1024
+
+async function readJsonSafe<T>(res: Response): Promise<T | null> {
+  try {
+    return (await res.json()) as T
+  } catch {
+    return null
+  }
+}
 
 function createId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -92,10 +107,13 @@ export class AirPaneSession {
   private role: 'host' | 'guest' | null = null
   private pc: RTCPeerConnection | null = null
   private dc: RTCDataChannel | null = null
-  private pollTimer: ReturnType<typeof setInterval> | null = null
+  private pollTimer: ReturnType<typeof setTimeout> | null = null
+  private pollActive = false
   private pollSince = 0
   private offerStarted = false
   private remoteDescSet = false
+  private signalingClosed = false
+  private disconnectGraceTimer: ReturnType<typeof setTimeout> | null = null
   private pendingRemoteIce: RTCIceCandidateInit[] = []
   private incomingFiles = new Map<string, IncomingFileAssembly>()
   private closed = false
@@ -111,6 +129,7 @@ export class AirPaneSession {
 
   public async createHostRoom(): Promise<void> {
     this.closed = false
+    this.signalingClosed = false
     this.callbacks.onStateChange('creating')
     try {
       const res = await fetch('/api/airpane/signal', {
@@ -122,14 +141,18 @@ export class AirPaneSession {
           platform: this.localInfo.platform,
         }),
       })
-      const data = (await res.json()) as {
+      if (this.closed) return
+      const data = await readJsonSafe<{
         roomId?: string
         token?: string
         expiresAt?: number
         error?: string
-      }
-      if (!res.ok || !data.roomId || !data.token) {
-        throw new Error(data.error || 'Failed to create pairing room')
+      }>(res)
+      if (this.closed) return
+      if (!res.ok || !data?.roomId || !data?.token) {
+        throw new Error(
+          data?.error || (res.status >= 500 ? 'Signaling server unreachable' : 'Failed to create pairing room'),
+        )
       }
       this.roomId = data.roomId
       this.token = data.token
@@ -138,12 +161,14 @@ export class AirPaneSession {
       this.callbacks.onStateChange('waiting-peer')
       this.startPolling()
     } catch (err) {
+      if (this.closed) return
       this.callbacks.onStateChange('error', err instanceof Error ? err.message : String(err))
     }
   }
 
   public async joinGuestRoom(rawRoomId: string): Promise<void> {
     this.closed = false
+    this.signalingClosed = false
     const cleanId = rawRoomId.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (cleanId.length < 4) {
       this.callbacks.onStateChange('error', 'Invalid pairing code')
@@ -161,15 +186,19 @@ export class AirPaneSession {
           platform: this.localInfo.platform,
         }),
       })
-      const data = (await res.json()) as {
+      if (this.closed) return
+      const data = await readJsonSafe<{
         roomId?: string
         token?: string
         peerInfo?: AirPanePeerInfo
         expiresAt?: number
         error?: string
-      }
-      if (!res.ok || !data.roomId || !data.token) {
-        throw new Error(data.error || 'Unable to join room')
+      }>(res)
+      if (this.closed) return
+      if (!res.ok || !data?.roomId || !data?.token) {
+        throw new Error(
+          data?.error || (res.status >= 500 ? 'Signaling server unreachable' : 'Unable to join room'),
+        )
       }
       this.roomId = data.roomId
       this.token = data.token
@@ -181,7 +210,15 @@ export class AirPaneSession {
       this.setupPeerConnection()
       this.startPolling()
     } catch (err) {
+      if (this.closed) return
       this.callbacks.onStateChange('error', err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  private clearDisconnectGraceTimer(): void {
+    if (this.disconnectGraceTimer !== null) {
+      clearTimeout(this.disconnectGraceTimer)
+      this.disconnectGraceTimer = null
     }
   }
 
@@ -191,7 +228,7 @@ export class AirPaneSession {
     this.pc = pc
 
     pc.onicecandidate = (event) => {
-      if (event.candidate) {
+      if (event.candidate && !this.closed && !this.signalingClosed) {
         void this.postSignal('ice', event.candidate.toJSON())
       }
     }
@@ -199,10 +236,39 @@ export class AirPaneSession {
     pc.onconnectionstatechange = () => {
       if (this.closed) return
       const st = pc.connectionState
-      if (st === 'failed') {
+      if (st === 'connected') {
+        this.clearDisconnectGraceTimer()
+      } else if (st === 'failed') {
+        this.clearDisconnectGraceTimer()
+        this.stopPolling()
         this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
-      } else if (st === 'disconnected' || st === 'closed') {
+      } else if (st === 'closed') {
+        this.clearDisconnectGraceTimer()
         this.callbacks.onStateChange('disconnected')
+      } else if (st === 'disconnected') {
+        if (!this.isConnected) {
+          this.callbacks.onStateChange('disconnected')
+        } else if (this.disconnectGraceTimer === null) {
+          // Give transient Wi-Fi / mobile dips a brief window to self-recover
+          this.disconnectGraceTimer = setTimeout(() => {
+            this.disconnectGraceTimer = null
+            if (!this.closed && this.pc?.connectionState === 'disconnected') {
+              this.callbacks.onStateChange('disconnected')
+            }
+          }, DISCONNECT_GRACE_MS)
+        }
+      }
+    }
+
+    pc.oniceconnectionstatechange = () => {
+      if (this.closed) return
+      const iceState = pc.iceConnectionState
+      if (iceState === 'connected' || iceState === 'completed') {
+        this.clearDisconnectGraceTimer()
+      } else if (iceState === 'failed') {
+        this.clearDisconnectGraceTimer()
+        this.stopPolling()
+        this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
       }
     }
 
@@ -225,8 +291,10 @@ export class AirPaneSession {
 
     dc.onopen = () => {
       if (this.closed) return
+      this.clearDisconnectGraceTimer()
       // Stop HTTP signaling poll as soon as P2P DataChannel is live!
       this.stopPolling()
+      this.signalingClosed = true
       this.callbacks.onStateChange('connected')
       this.sendControl({
         type: 'hello',
@@ -234,20 +302,24 @@ export class AirPaneSession {
         platform: this.localInfo.platform,
       })
       void this.updateSasFingerprint()
-      // Ask signaling server to discard ephemeral room immediately now that P2P is up
-      void this.notifyCloseRoom()
+      // Mark this peer as connected so server discards room once both peers are live (or after grace TTL)
+      void this.notifyPeerConnected()
     }
 
     dc.onclose = () => {
+      this.clearDisconnectGraceTimer()
       if (!this.closed) {
         this.callbacks.onStateChange('disconnected')
       }
     }
 
     dc.onerror = () => {
-      if (!this.closed) {
-        this.callbacks.onStateChange('error', 'DataChannel interrupted')
+      if (this.closed) return
+      // Some browsers fire dc.onerror during normal remote close right before dc.onclose
+      if (dc.readyState === 'closing' || dc.readyState === 'closed') {
+        return
       }
+      this.callbacks.onStateChange('error', 'DataChannel interrupted')
     }
 
     dc.onmessage = (event) => {
@@ -273,26 +345,47 @@ export class AirPaneSession {
 
   private startPolling(): void {
     this.stopPolling()
+    this.pollActive = true
+
+    const scheduleNext = (delayMs: number) => {
+      if (!this.pollActive || this.closed || this.isConnected) return
+      this.pollTimer = setTimeout(() => {
+        this.pollTimer = null
+        void tick()
+      }, delayMs)
+    }
+
     const tick = async () => {
-      if (this.closed || !this.roomId || !this.token) return
+      if (!this.pollActive || this.closed || !this.roomId || !this.token) return
       try {
         const res = await fetch(
           `/api/airpane/signal?roomId=${encodeURIComponent(this.roomId)}&token=${encodeURIComponent(this.token)}&since=${this.pollSince}`,
           { cache: 'no-store' },
         )
+        if (!this.pollActive || this.closed) return
         if (!res.ok) {
-          if (res.status === 404 && !this.isConnected) {
+          if (res.status === 404) {
             this.stopPolling()
-            this.callbacks.onStateChange('error', 'Pairing room expired')
+            // If WebRTC SDP handshake is already underway or connected, let ICE finish instead of aborting
+            if (!this.isConnected && !this.remoteDescSet) {
+              this.callbacks.onStateChange('error', 'Pairing room expired')
+            }
+            return
+          }
+          if (res.status === 403) {
+            this.stopPolling()
+            this.callbacks.onStateChange('error', 'Unauthorized peer token')
+            return
           }
           return
         }
-        const data = (await res.json()) as {
+        const data = await readJsonSafe<{
           peerJoined?: boolean
           peerInfo?: AirPanePeerInfo | null
           messages?: Array<{ seq: number; kind: string; payload: unknown }>
           nextSeq?: number
-        }
+        }>(res)
+        if (!data || !this.pollActive || this.closed) return
 
         if (data.peerInfo) {
           this.callbacks.onPeerInfo(data.peerInfo)
@@ -304,67 +397,109 @@ export class AirPaneSession {
           this.callbacks.onStateChange('connecting')
           const pc = this.setupPeerConnection()
           const offer = await pc.createOffer()
+          if (this.closed) return
           await pc.setLocalDescription(offer)
-          await this.postSignal('offer', offer)
+          if (this.closed) return
+          const sent = await this.postSignal('offer', pc.localDescription?.toJSON() ?? offer)
+          if (!sent && !this.closed && !this.isConnected) {
+            this.stopPolling()
+            this.callbacks.onStateChange('error', 'Signaling server unreachable')
+            return
+          }
         }
 
         if (Array.isArray(data.messages) && data.messages.length > 0) {
-          this.pollSince = data.nextSeq ?? this.pollSince
           for (const msg of data.messages) {
+            if (this.closed) return
+            this.pollSince = Math.max(this.pollSince, msg.seq)
             await this.handleSignal(msg.kind, msg.payload)
+          }
+          if (typeof data.nextSeq === 'number') {
+            this.pollSince = Math.max(this.pollSince, data.nextSeq)
           }
         }
       } catch {
-        // Transient network hiccup during poll; retry next tick
+        // Transient network hiccup during poll; retry on next scheduled tick
+      } finally {
+        scheduleNext(POLL_INTERVAL_MS)
       }
     }
 
     void tick()
-    this.pollTimer = setInterval(() => {
-      void tick()
-    }, POLL_INTERVAL_MS)
   }
 
   private stopPolling(): void {
+    this.pollActive = false
     if (this.pollTimer !== null) {
-      clearInterval(this.pollTimer)
+      clearTimeout(this.pollTimer)
       this.pollTimer = null
     }
   }
 
-  private async postSignal(kind: 'offer' | 'answer' | 'ice' | 'bye', payload: unknown): Promise<void> {
-    if (!this.roomId || !this.token || this.closed) return
-    await fetch('/api/airpane/signal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'signal',
-        roomId: this.roomId,
-        token: this.token,
-        kind,
-        payload,
-      }),
-    })
+  private async postSignal(
+    kind: 'offer' | 'answer' | 'ice' | 'bye',
+    payload: unknown,
+  ): Promise<boolean> {
+    if (!this.roomId || !this.token || this.closed) return false
+    const maxAttempts = kind === 'offer' || kind === 'answer' ? 3 : 2
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (this.closed || !this.roomId || !this.token) return false
+      try {
+        const res = await fetch('/api/airpane/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'signal',
+            roomId: this.roomId,
+            token: this.token,
+            kind,
+            payload,
+          }),
+        })
+        if (res.ok) return true
+        if (res.status === 404 || res.status === 403 || res.status === 400) {
+          return false
+        }
+      } catch {
+        // Transient network failure; retry below
+      }
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 250 * attempt))
+      }
+    }
+    return false
   }
 
   private async handleSignal(kind: string, payload: unknown): Promise<void> {
     if (this.closed) return
     if (kind === 'bye') {
+      this.stopPolling()
       this.callbacks.onStateChange('disconnected')
       return
     }
     const pc = this.setupPeerConnection()
     if (kind === 'offer' && this.role === 'guest') {
+      if (this.remoteDescSet) return
       const offer = payload as RTCSessionDescriptionInit
       await pc.setRemoteDescription(new RTCSessionDescription(offer))
+      if (this.closed) return
       this.remoteDescSet = true
       await this.flushPendingIce()
+      if (this.closed) return
       const answer = await pc.createAnswer()
+      if (this.closed) return
       await pc.setLocalDescription(answer)
-      await this.postSignal('answer', answer)
+      if (this.closed) return
+      const sent = await this.postSignal('answer', pc.localDescription?.toJSON() ?? answer)
+      if (!sent && !this.closed && !this.isConnected) {
+        this.stopPolling()
+        this.callbacks.onStateChange('error', 'Signaling server unreachable')
+      }
     } else if (kind === 'answer' && this.role === 'host') {
+      if (this.remoteDescSet) return
       const answer = payload as RTCSessionDescriptionInit
       await pc.setRemoteDescription(new RTCSessionDescription(answer))
+      if (this.closed) return
       this.remoteDescSet = true
       await this.flushPendingIce()
     } else if (kind === 'ice' && payload) {
@@ -600,8 +735,24 @@ export class AirPaneSession {
     }
   }
 
-  private async notifyCloseRoom(): Promise<void> {
+  private async notifyPeerConnected(): Promise<void> {
     if (!this.roomId || !this.token) return
+    const roomId = this.roomId
+    const token = this.token
+    try {
+      await fetch('/api/airpane/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'connected', roomId, token }),
+      })
+    } catch {
+      // Ignore cleanup failures
+    }
+  }
+
+  private async notifyCloseRoom(): Promise<void> {
+    if (!this.roomId || !this.token || this.signalingClosed) return
+    this.signalingClosed = true
     const roomId = this.roomId
     const token = this.token
     try {
@@ -617,6 +768,7 @@ export class AirPaneSession {
 
   public close(): void {
     this.closed = true
+    this.clearDisconnectGraceTimer()
     this.stopPolling()
     void this.notifyCloseRoom()
     if (this.dc) {
@@ -641,6 +793,7 @@ export class AirPaneSession {
     this.role = null
     this.offerStarted = false
     this.remoteDescSet = false
+    this.signalingClosed = false
     this.pendingRemoteIce = []
   }
 }

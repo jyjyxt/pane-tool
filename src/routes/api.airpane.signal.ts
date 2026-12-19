@@ -1,4 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import { chmodSync, existsSync, mkdirSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { createFileRoute } from '@tanstack/react-router'
 
 type PeerRole = 'host' | 'guest'
@@ -15,27 +19,114 @@ interface QueuedSignal {
   payload: unknown
 }
 
-interface SignalRoom {
-  roomId: string
-  hostToken: string
-  guestToken: string | null
-  hostInfo: PeerInfo
-  guestInfo: PeerInfo | null
-  forHost: QueuedSignal[]
-  forGuest: QueuedSignal[]
-  nextHostSeq: number
-  nextGuestSeq: number
-  createdAt: number
-  expiresAt: number
+interface RoomRow {
+  room_id: string
+  host_token: string
+  guest_token: string | null
+  host_name: string
+  host_platform: string
+  guest_name: string | null
+  guest_platform: string | null
+  host_connected: number
+  guest_connected: number
+  created_at: number
+  expires_at: number
+}
+
+interface SignalRow {
+  seq: number
+  kind: string
+  payload_json: string
 }
 
 const ROOM_TTL_MS = 15 * 60 * 1000
+const CONNECTED_GRACE_MS = 20 * 1000
+const PURGE_MIN_INTERVAL_MS = 10 * 1000
 const MAX_ROOMS = 500
 const MAX_QUEUE_LEN = 128
 const MAX_BODY_BYTES = 32 * 1024
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
-const rooms = new Map<string, SignalRoom>()
+let cachedDb: DatabaseSync | null = null
+let lastPurgeAt = 0
+
+function resolveSignalDbPath(): string {
+  if (process.env.AIRPANE_SIGNAL_DB_PATH?.trim()) {
+    return path.resolve(process.env.AIRPANE_SIGNAL_DB_PATH.trim())
+  }
+
+  // In production PM2 cluster layout (/home/web/panetool/current -> releases/<id>),
+  // store the ephemeral SQLite WAL file in the shared directory so all cluster workers
+  // and zero-downtime reloads share signaling state without systemd-tmpfiles cleanup risk.
+  const cwd = process.cwd()
+  for (const rel of ['../shared', '../../shared']) {
+    const candidate = path.resolve(cwd, rel)
+    if (existsSync(path.join(candidate, 'logs'))) {
+      return path.join(candidate, 'airpane-signal.sqlite')
+    }
+  }
+
+  const uid = typeof process.getuid === 'function' ? String(process.getuid()) : 'default'
+  return path.join(os.tmpdir(), `panetool-airpane-signal-${uid}.sqlite`)
+}
+
+function getSignalDb(): DatabaseSync {
+  if (cachedDb) return cachedDb
+
+  const dbPath = resolveSignalDbPath()
+  let db: DatabaseSync
+  try {
+    mkdirSync(path.dirname(dbPath), { recursive: true })
+    db = new DatabaseSync(dbPath)
+    try {
+      chmodSync(dbPath, 0o600)
+    } catch {
+      // Ignore chmod failures on platforms that do not support POSIX modes
+    }
+  } catch {
+    db = new DatabaseSync(':memory:')
+  }
+
+  // Always configure busy_timeout BEFORE WAL/DDL so concurrent PM2 worker boots wait cleanly.
+  db.exec(`
+    PRAGMA busy_timeout = 5000;
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA temp_store = MEMORY;
+
+    CREATE TABLE IF NOT EXISTS airpane_rooms (
+      room_id TEXT PRIMARY KEY,
+      host_token TEXT NOT NULL,
+      guest_token TEXT,
+      host_name TEXT NOT NULL,
+      host_platform TEXT NOT NULL,
+      guest_name TEXT,
+      guest_platform TEXT,
+      host_connected INTEGER NOT NULL DEFAULT 0,
+      guest_connected INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS airpane_signals (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      room_id TEXT NOT NULL,
+      target_role TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_airpane_signals_lookup
+      ON airpane_signals (room_id, target_role, seq);
+
+    CREATE INDEX IF NOT EXISTS idx_airpane_rooms_expires
+      ON airpane_rooms (expires_at);
+  `)
+
+  cachedDb = db
+  return db
+}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -48,31 +139,49 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
-function purgeExpiredRooms(now = Date.now()): void {
-  for (const [id, room] of rooms) {
-    if (room.expiresAt <= now) {
-      rooms.delete(id)
-    }
-  }
-  if (rooms.size > MAX_ROOMS) {
-    const sorted = Array.from(rooms.values()).sort((a, b) => a.createdAt - b.createdAt)
-    const excess = rooms.size - MAX_ROOMS
-    for (let i = 0; i < excess; i++) {
-      rooms.delete(sorted[i].roomId)
+function deleteRoomById(db: DatabaseSync, roomId: string): void {
+  db.prepare('DELETE FROM airpane_signals WHERE room_id = ?').run(roomId)
+  db.prepare('DELETE FROM airpane_rooms WHERE room_id = ?').run(roomId)
+}
+
+function purgeExpiredRooms(db: DatabaseSync, now = Date.now(), force = false): void {
+  if (!force && now - lastPurgeAt < PURGE_MIN_INTERVAL_MS) return
+  lastPurgeAt = now
+
+  db.prepare(
+    'DELETE FROM airpane_signals WHERE room_id IN (SELECT room_id FROM airpane_rooms WHERE expires_at <= ?)',
+  ).run(now)
+  db.prepare('DELETE FROM airpane_rooms WHERE expires_at <= ?').run(now)
+
+  const countRow = db
+    .prepare('SELECT COUNT(*) AS cnt FROM airpane_rooms')
+    .get() as { cnt: number | bigint } | undefined
+  const totalRooms = Number(countRow?.cnt ?? 0)
+  if (totalRooms > MAX_ROOMS) {
+    const excess = totalRooms - MAX_ROOMS
+    const oldestRows = db
+      .prepare('SELECT room_id FROM airpane_rooms ORDER BY created_at ASC LIMIT ?')
+      .all(excess) as Array<{ room_id: string }>
+    for (const row of oldestRows) {
+      deleteRoomById(db, row.room_id)
     }
   }
 }
 
-function generateRoomId(): string {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const bytes = randomBytes(6)
-    let id = ''
-    for (let i = 0; i < 6; i++) {
-      id += ROOM_ALPHABET[bytes[i] % ROOM_ALPHABET.length]
-    }
-    if (!rooms.has(id)) return id
+function getActiveRoom(db: DatabaseSync, roomId: string, now: number): RoomRow | undefined {
+  if (!roomId) return undefined
+  return db
+    .prepare('SELECT * FROM airpane_rooms WHERE room_id = ? AND expires_at > ?')
+    .get(roomId, now) as RoomRow | undefined
+}
+
+function generateCandidateRoomId(): string {
+  const bytes = randomBytes(6)
+  let id = ''
+  for (let i = 0; i < 6; i++) {
+    id += ROOM_ALPHABET[bytes[i] % ROOM_ALPHABET.length]
   }
-  return randomBytes(4).toString('hex').toUpperCase().slice(0, 6)
+  return id
 }
 
 function generateToken(): string {
@@ -93,10 +202,18 @@ function normalizePeerInfo(rawName: unknown, rawPlatform: unknown): PeerInfo {
   return { name, platform }
 }
 
-function resolvePeerRole(room: SignalRoom, token: string): PeerRole | null {
+function toPeerInfo(name: string | null, platform: string | null): PeerInfo | null {
+  if (!name) return null
+  return {
+    name,
+    platform: platform === 'mobile' ? 'mobile' : 'desktop',
+  }
+}
+
+function resolvePeerRole(room: RoomRow, token: string): PeerRole | null {
   if (!token) return null
-  if (token === room.hostToken) return 'host'
-  if (room.guestToken && token === room.guestToken) return 'guest'
+  if (token === room.host_token) return 'host'
+  if (room.guest_token && token === room.guest_token) return 'guest'
   return null
 }
 
@@ -108,13 +225,14 @@ export const Route = createFileRoute('/api/airpane/signal')({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        purgeExpiredRooms()
+        const db = getSignalDb()
+        const now = Date.now()
         const url = new URL(request.url)
         const roomId = normalizeRoomId(url.searchParams.get('roomId'))
         const token = url.searchParams.get('token')?.trim() ?? ''
         const since = Math.max(0, Number(url.searchParams.get('since') ?? '0') || 0)
 
-        const room = rooms.get(roomId)
+        const room = getActiveRoom(db, roomId, now)
         if (!room) {
           return jsonResponse({ error: 'Room not found or expired' }, 404)
         }
@@ -123,23 +241,51 @@ export const Route = createFileRoute('/api/airpane/signal')({
           return jsonResponse({ error: 'Unauthorized peer token' }, 403)
         }
 
-        const queue = role === 'host' ? room.forHost : room.forGuest
-        const messages = queue.filter((m) => m.seq > since)
+        const rows = db
+          .prepare(
+            `SELECT seq, kind, payload_json
+             FROM airpane_signals
+             WHERE room_id = ? AND target_role = ? AND seq > ?
+             ORDER BY seq ASC`,
+          )
+          .all(room.room_id, role, since) as unknown as SignalRow[]
+
+        const messages: QueuedSignal[] = []
+        for (const row of rows) {
+          if (!isValidSignalKind(row.kind)) continue
+          let payload: unknown = null
+          try {
+            payload = JSON.parse(row.payload_json)
+          } catch {
+            payload = null
+          }
+          messages.push({
+            seq: Number(row.seq),
+            kind: row.kind,
+            payload,
+          })
+        }
+
         const nextSeq =
           messages.length > 0 ? messages[messages.length - 1].seq : since
 
         return jsonResponse({
-          roomId: room.roomId,
+          roomId: room.room_id,
           role,
-          peerJoined: role === 'host' ? Boolean(room.guestToken) : true,
-          peerInfo: role === 'host' ? room.guestInfo : room.hostInfo,
+          peerJoined: role === 'host' ? Boolean(room.guest_token) : true,
+          peerInfo:
+            role === 'host'
+              ? toPeerInfo(room.guest_name, room.guest_platform)
+              : toPeerInfo(room.host_name, room.host_platform),
           messages,
           nextSeq,
-          expiresAt: room.expiresAt,
+          expiresAt: Number(room.expires_at),
         })
       },
       POST: async ({ request }) => {
-        purgeExpiredRooms()
+        const db = getSignalDb()
+        const now = Date.now()
+        purgeExpiredRooms(db, now)
 
         const contentLength = Number(request.headers.get('content-length') ?? '0')
         if (contentLength > MAX_BODY_BYTES) {
@@ -169,52 +315,85 @@ export const Route = createFileRoute('/api/airpane/signal')({
         }
 
         const action = typeof body.action === 'string' ? body.action : ''
-        const now = Date.now()
 
         if (action === 'create') {
-          const roomId = generateRoomId()
+          purgeExpiredRooms(db, now, true)
           const hostToken = generateToken()
           const hostInfo = normalizePeerInfo(body.deviceName, body.platform)
-          const room: SignalRoom = {
-            roomId,
-            hostToken,
-            guestToken: null,
-            hostInfo,
-            guestInfo: null,
-            forHost: [],
-            forGuest: [],
-            nextHostSeq: 1,
-            nextGuestSeq: 1,
-            createdAt: now,
-            expiresAt: now + ROOM_TTL_MS,
+          const expiresAt = now + ROOM_TTL_MS
+          const insertStmt = db.prepare(
+            `INSERT OR IGNORE INTO airpane_rooms
+              (room_id, host_token, guest_token, host_name, host_platform, guest_name, guest_platform, host_connected, guest_connected, created_at, expires_at)
+             VALUES (?, ?, NULL, ?, ?, NULL, NULL, 0, 0, ?, ?)`,
+          )
+
+          let createdRoomId = ''
+          for (let attempt = 0; attempt < 24; attempt++) {
+            const candidate =
+              attempt < 20
+                ? generateCandidateRoomId()
+                : randomBytes(4).toString('hex').toUpperCase().slice(0, 6)
+            const res = insertStmt.run(
+              candidate,
+              hostToken,
+              hostInfo.name,
+              hostInfo.platform,
+              now,
+              expiresAt,
+            )
+            if (Number(res.changes) === 1) {
+              createdRoomId = candidate
+              break
+            }
           }
-          rooms.set(roomId, room)
+
+          if (!createdRoomId) {
+            return jsonResponse({ error: 'Failed to allocate pairing room' }, 503)
+          }
+
           return jsonResponse({
-            roomId,
+            roomId: createdRoomId,
             role: 'host',
             token: hostToken,
-            expiresAt: room.expiresAt,
+            expiresAt,
           })
         }
 
         if (action === 'join') {
           const roomId = normalizeRoomId(body.roomId)
-          const room = rooms.get(roomId)
+          const room = getActiveRoom(db, roomId, now)
           if (!room) {
             return jsonResponse({ error: 'Pairing code not found or expired' }, 404)
           }
-          if (room.guestToken) {
+          if (room.guest_token) {
             return jsonResponse({ error: 'Room already paired with another device' }, 409)
           }
-          room.guestToken = generateToken()
-          room.guestInfo = normalizePeerInfo(body.deviceName, body.platform)
-          room.expiresAt = now + ROOM_TTL_MS
+
+          const guestToken = generateToken()
+          const guestInfo = normalizePeerInfo(body.deviceName, body.platform)
+          const expiresAt = now + ROOM_TTL_MS
+          const updateRes = db
+            .prepare(
+              `UPDATE airpane_rooms
+               SET guest_token = ?, guest_name = ?, guest_platform = ?, expires_at = ?
+               WHERE room_id = ? AND guest_token IS NULL AND expires_at > ?`,
+            )
+            .run(guestToken, guestInfo.name, guestInfo.platform, expiresAt, room.room_id, now)
+
+          if (Number(updateRes.changes) === 0) {
+            const recheck = getActiveRoom(db, roomId, now)
+            if (!recheck) {
+              return jsonResponse({ error: 'Pairing code not found or expired' }, 404)
+            }
+            return jsonResponse({ error: 'Room already paired with another device' }, 409)
+          }
+
           return jsonResponse({
-            roomId: room.roomId,
+            roomId: room.room_id,
             role: 'guest',
-            token: room.guestToken,
-            peerInfo: room.hostInfo,
-            expiresAt: room.expiresAt,
+            token: guestToken,
+            peerInfo: toPeerInfo(room.host_name, room.host_platform),
+            expiresAt,
           })
         }
 
@@ -222,7 +401,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
           const roomId = normalizeRoomId(body.roomId)
           const token = typeof body.token === 'string' ? body.token.trim() : ''
           const kind = body.kind
-          const room = rooms.get(roomId)
+          const room = getActiveRoom(db, roomId, now)
           if (!room) {
             return jsonResponse({ error: 'Room not found or expired' }, 404)
           }
@@ -234,26 +413,69 @@ export const Route = createFileRoute('/api/airpane/signal')({
             return jsonResponse({ error: 'Unsupported signal kind' }, 400)
           }
 
-          // Deliver to the opposite peer's inbox
-          if (role === 'host') {
-            const seq = room.nextGuestSeq++
-            room.forGuest.push({ seq, kind, payload: body.payload ?? null })
-            if (room.forGuest.length > MAX_QUEUE_LEN) room.forGuest.shift()
-          } else {
-            const seq = room.nextHostSeq++
-            room.forHost.push({ seq, kind, payload: body.payload ?? null })
-            if (room.forHost.length > MAX_QUEUE_LEN) room.forHost.shift()
+          const targetRole: PeerRole = role === 'host' ? 'guest' : 'host'
+          const payloadJson = JSON.stringify(body.payload ?? null)
+          db.prepare(
+            `INSERT INTO airpane_signals (room_id, target_role, kind, payload_json, created_at)
+             VALUES (?, ?, ?, ?, ?)`,
+          ).run(room.room_id, targetRole, kind, payloadJson, now)
+
+          db.prepare(
+            `DELETE FROM airpane_signals
+             WHERE room_id = ? AND target_role = ?
+               AND seq NOT IN (
+                 SELECT seq FROM airpane_signals
+                 WHERE room_id = ? AND target_role = ?
+                 ORDER BY seq DESC LIMIT ?
+               )`,
+          ).run(room.room_id, targetRole, room.room_id, targetRole, MAX_QUEUE_LEN)
+
+          const inGraceWindow = Number(room.host_connected) === 1 || Number(room.guest_connected) === 1
+          const nextExpiresAt = inGraceWindow
+            ? Math.max(Number(room.expires_at), now + CONNECTED_GRACE_MS)
+            : now + ROOM_TTL_MS
+          db.prepare('UPDATE airpane_rooms SET expires_at = ? WHERE room_id = ?').run(
+            nextExpiresAt,
+            room.room_id,
+          )
+
+          return jsonResponse({ ok: true })
+        }
+
+        if (action === 'connected') {
+          const roomId = normalizeRoomId(body.roomId)
+          const token = typeof body.token === 'string' ? body.token.trim() : ''
+          const room = getActiveRoom(db, roomId, now)
+          if (!room) {
+            return jsonResponse({ ok: true })
           }
-          room.expiresAt = now + ROOM_TTL_MS
+          const role = resolvePeerRole(room, token)
+          if (!role) {
+            return jsonResponse({ ok: true })
+          }
+
+          const hostConnected = role === 'host' ? 1 : Number(room.host_connected)
+          const guestConnected = role === 'guest' ? 1 : Number(room.guest_connected)
+
+          if (hostConnected === 1 && guestConnected === 1) {
+            deleteRoomById(db, room.room_id)
+          } else {
+            const graceExpiry = Math.min(Number(room.expires_at), now + CONNECTED_GRACE_MS)
+            db.prepare(
+              `UPDATE airpane_rooms
+               SET host_connected = ?, guest_connected = ?, expires_at = ?
+               WHERE room_id = ?`,
+            ).run(hostConnected, guestConnected, graceExpiry, room.room_id)
+          }
           return jsonResponse({ ok: true })
         }
 
         if (action === 'close') {
           const roomId = normalizeRoomId(body.roomId)
           const token = typeof body.token === 'string' ? body.token.trim() : ''
-          const room = rooms.get(roomId)
+          const room = getActiveRoom(db, roomId, now)
           if (room && resolvePeerRole(room, token)) {
-            rooms.delete(roomId)
+            deleteRoomById(db, room.room_id)
           }
           return jsonResponse({ ok: true })
         }

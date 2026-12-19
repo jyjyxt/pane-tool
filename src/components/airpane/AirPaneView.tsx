@@ -147,6 +147,14 @@ const AIRPANE_COPY: Record<
     statFiles: string
     statBytes: string
     statusLabels: Record<AirPaneConnectionState, string>
+    errorHints: {
+      expired: string
+      alreadyPaired: string
+      natFailed: string
+      invalidCode: string
+      unreachable: string
+      interrupted: string
+    }
   }
 > = {
   en: {
@@ -244,6 +252,15 @@ const AIRPANE_COPY: Record<
       disconnected: 'Closed',
       error: 'Error',
     },
+    errorHints: {
+      expired: 'Pairing room not found or expired. Click "New Code" to generate a fresh code.',
+      alreadyPaired: 'This room is already paired with another device. Generate a new code.',
+      natFailed:
+        'P2P handshake failed (network/NAT/firewall blocked direct UDP). Connect both devices to the same Wi-Fi and try again.',
+      invalidCode: 'Invalid pairing code. Enter the 6-character code shown on the host device.',
+      unreachable: 'Unable to reach the signaling service. Please check your network and retry.',
+      interrupted: 'P2P DataChannel was interrupted. Please reconnect.',
+    },
   },
   'zh-CN': {
     backCatalog: '返回工具目录',
@@ -337,6 +354,15 @@ const AIRPANE_COPY: Record<
       disconnected: '已断开',
       error: '连接异常',
     },
+    errorHints: {
+      expired: '配对码不存在或已过期，请点击「换一个码」重新生成。',
+      alreadyPaired: '该配对码已被另一台设备占用，请重新生成配对码。',
+      natFailed:
+        'P2P 直连握手失败（当前网络或 NAT/防火墙拦截了 UDP 直连）。建议将两台设备连到同一 Wi-Fi 后重试。',
+      invalidCode: '配对码格式无效，请输入完整的 6 位配对码。',
+      unreachable: '信令服务暂时无法连接，请检查网络后重试。',
+      interrupted: '点对点数据通道意外中断，请重新配对。',
+    },
   },
   ja: {
     backCatalog: 'カタログへ戻る',
@@ -429,6 +455,15 @@ const AIRPANE_COPY: Record<
       connected: 'P2P 直結',
       disconnected: '切断',
       error: 'エラー',
+    },
+    errorHints: {
+      expired: 'ペアリングコードが見つからないか期限切れです。「コード再発行」をお試しください。',
+      alreadyPaired: 'このコードは既に別の端末と接続済みです。新しいコードを発行してください。',
+      natFailed:
+        'P2P 接続に失敗しました（ネットワークまたは NAT/ファイアウォールが UDP を遮断しています）。同じ Wi-Fi に接続してお試しください。',
+      invalidCode: 'ペアリングコードが無効です。6 桁のコードを入力してください。',
+      unreachable: 'シグナリングサービスに接続できません。ネットワークを確認して再試行してください。',
+      interrupted: 'P2P データチャネルが中断されました。再接続してください。',
     },
   },
 }
@@ -625,12 +660,18 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     return session
   }, [navigate, routeFileToTarget, routeTextToTarget])
 
-  // Auto-join if URL has ?join=XXXXXX
+  // Auto-join if URL has ?join=XXXXXX (defer a tick so React StrictMode double-mount won't cancel the room)
   useEffect(() => {
     if (!initialJoinCode || autoJoinedRef.current) return
-    autoJoinedRef.current = true
-    const session = createSession()
-    void session.joinGuestRoom(initialJoinCode)
+    const timer = window.setTimeout(() => {
+      if (autoJoinedRef.current) return
+      autoJoinedRef.current = true
+      const session = createSession()
+      void session.joinGuestRoom(initialJoinCode)
+    }, 0)
+    return () => {
+      window.clearTimeout(timer)
+    }
   }, [initialJoinCode, createSession])
 
   // Cleanup on unmount
@@ -741,6 +782,35 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     [transfers],
   )
 
+  const localizedError = useMemo(() => {
+    if (!connError) return null
+    const lower = connError.toLowerCase()
+    if (lower.includes('expired') || lower.includes('not found')) {
+      return copy.errorHints.expired
+    }
+    if (lower.includes('already paired')) {
+      return copy.errorHints.alreadyPaired
+    }
+    if (lower.includes('nat') || lower.includes('p2p connection failed')) {
+      return copy.errorHints.natFailed
+    }
+    if (lower.includes('invalid pairing code')) {
+      return copy.errorHints.invalidCode
+    }
+    if (
+      lower.includes('unreachable') ||
+      lower.includes('failed to create') ||
+      lower.includes('unable to join') ||
+      lower.includes('failed to fetch')
+    ) {
+      return copy.errorHints.unreachable
+    }
+    if (lower.includes('datachannel')) {
+      return copy.errorHints.interrupted
+    }
+    return connError
+  }, [connError, copy.errorHints])
+
   const isConnected = connState === 'connected'
 
   return (
@@ -811,12 +881,12 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
         </div>
       )}
 
-      {connError && (
+      {localizedError && (
         <div
           className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-4 py-2.5 pt-mono text-xs text-[var(--pt-danger)]"
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
-          {connError}
+          {localizedError}
         </div>
       )}
 
@@ -873,9 +943,19 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
                   </div>
 
                   <div className="inline-flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--pt-accent)]" />
-                    <span>
-                      {connState === 'connecting' ? copy.connectingPeer : copy.waitingPeer}
+                    <span
+                      className={`inline-block h-2 w-2 rounded-full ${
+                        connState === 'error'
+                          ? 'bg-[var(--pt-danger)]'
+                          : 'animate-pulse bg-[var(--pt-accent)]'
+                      }`}
+                    />
+                    <span className={connState === 'error' ? 'text-[var(--pt-danger)]' : undefined}>
+                      {connState === 'error'
+                        ? copy.statusLabels.error
+                        : connState === 'connecting'
+                          ? copy.connectingPeer
+                          : copy.waitingPeer}
                     </span>
                   </div>
 
