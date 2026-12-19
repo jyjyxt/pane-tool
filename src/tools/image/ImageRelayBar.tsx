@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, GitBranch, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, GitBranch, Radio, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAirPane } from '#/store/AirPaneProvider'
 import { IMAGE_RELAY_TARGETS, stageImageRelay } from './imageRelay'
 
 const RELAY_BAR_COPY: Record<
@@ -11,22 +12,30 @@ const RELAY_BAR_COPY: Record<
     label: string
     hint: string
     sending: string
+    beamed: string
+    beamedToast: (count: number, peer: string) => string
   }
 > = {
   en: {
     label: 'Send Output To',
     hint: 'Continue directly without downloading & re-uploading',
     sending: 'Sending…',
+    beamed: 'Sent P2P',
+    beamedToast: (count, peer) => `Beamed ${count} file(s) directly to ${peer}`,
   },
   'zh-CN': {
     label: '工具接力 · 继续送去',
     hint: '免下载重传，直接把当前结果带进下一个工具',
     sending: '传送中…',
+    beamed: '已直传',
+    beamedToast: (count, peer) => `已将 ${count} 个文件直传给 ${peer}`,
   },
   ja: {
     label: '次のツールへリレー',
     hint: 'ダウンロード不要で現在の出力をそのまま次のツールへ渡せます',
     sending: '転送中…',
+    beamed: '送信済み',
+    beamedToast: (count, peer) => `${count} 件のファイルを ${peer} へ直接送信しました`,
   },
 }
 
@@ -42,7 +51,14 @@ export function ImageRelayBar({
   const { locale } = useI18n()
   const copy = useLocalizedCopy(RELAY_BAR_COPY)
   const navigate = useNavigate()
+  const {
+    isConnected: airpaneConnected,
+    peerInfo: airpanePeer,
+    sendFiles: sendAirpaneFiles,
+    showToast: showAirpaneToast,
+  } = useAirPane()
   const [busyTarget, setBusyTarget] = useState<string | null>(null)
+  const [beamedOk, setBeamedOk] = useState(false)
 
   const targets = IMAGE_RELAY_TARGETS.filter((t) => t.id !== currentToolId)
 
@@ -55,6 +71,14 @@ export function ImageRelayBar({
     try {
       const files = await getOutputFiles()
       if (!files || files.length === 0) return
+      // If AirPane P2P is already live, beam directly in-place without leaving the current tool!
+      if (route === 'airpane' && airpaneConnected) {
+        await sendAirpaneFiles(files)
+        showAirpaneToast(copy.beamedToast(files.length, airpanePeer?.name ?? 'Peer'))
+        setBeamedOk(true)
+        window.setTimeout(() => setBeamedOk(false), 1800)
+        return
+      }
       stageImageRelay({
         files,
         fromToolId: currentToolId,
@@ -93,6 +117,7 @@ export function ImageRelayBar({
         {targets.map((target) => {
           const isSending = busyTarget === target.id
           const isWorkflow = target.route === 'workflows'
+          const isLiveAirpane = target.route === 'airpane' && airpaneConnected
           return (
             <button
               key={target.id}
@@ -103,12 +128,26 @@ export function ImageRelayBar({
               className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                 isWorkflow
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] hover:opacity-90'
-                  : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                  : isLiveAirpane
+                    ? 'border-[var(--pt-success)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:bg-[var(--pt-success)] hover:text-white'
+                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
               }`}
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               {isWorkflow && <Sparkles className="h-3 w-3" />}
-              <span>{isSending ? copy.sending : target.label[locale]}</span>
+              {isLiveAirpane &&
+                (beamedOk ? (
+                  <Check className="h-3 w-3 text-[var(--pt-success)]" />
+                ) : (
+                  <Radio className="h-3 w-3 text-[var(--pt-success)]" />
+                ))}
+              <span>
+                {isSending
+                  ? copy.sending
+                  : isLiveAirpane && beamedOk
+                    ? copy.beamed
+                    : target.label[locale]}
+              </span>
               <ArrowRight className="h-3 w-3 opacity-75" />
             </button>
           )

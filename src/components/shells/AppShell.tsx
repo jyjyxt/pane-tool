@@ -1,6 +1,7 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   Bookmark,
+  ClipboardPaste,
   Download,
   GitBranch,
   Home,
@@ -10,6 +11,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Unplug,
   X,
 } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
@@ -19,6 +21,7 @@ import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import { usePwaInstall } from '#/lib/pwa'
+import { useAirPane } from '#/store/AirPaneProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 
 const LazyCommandPalette = lazy(async () => {
@@ -38,6 +41,14 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: string
     airpaneLabel: string
     airpaneBadge: string
+    airpaneLive: string
+    airpaneWaiting: string
+    airpaneDisconnectAria: string
+    airpaneSendClipboardAria: string
+    airpaneDropPrompt: string
+    airpaneClipboardSent: string
+    airpaneClipboardEmpty: string
+    airpaneFilesBeamed: (count: number) => string
     installApp: string
   }
 > = {
@@ -48,6 +59,14 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
+    airpaneLive: 'LIVE',
+    airpaneWaiting: 'WAIT',
+    airpaneDisconnectAria: 'Disconnect AirPane P2P',
+    airpaneSendClipboardAria: 'Send clipboard via AirPane',
+    airpaneDropPrompt: 'Drop to beam P2P',
+    airpaneClipboardSent: 'Clipboard sent P2P ✓',
+    airpaneClipboardEmpty: 'Clipboard empty or blocked',
+    airpaneFilesBeamed: (n) => `Beamed ${n} file(s) P2P ✓`,
     installApp: 'Install App',
   },
   'zh-CN': {
@@ -57,6 +76,14 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: '双屏虫洞 P2P',
     airpaneBadge: 'P2P',
+    airpaneLive: '已连',
+    airpaneWaiting: '待连',
+    airpaneDisconnectAria: '断开双屏虫洞 P2P',
+    airpaneSendClipboardAria: '一键发送剪贴板给对方',
+    airpaneDropPrompt: '松手即刻传给对方',
+    airpaneClipboardSent: '已将剪贴板发给对方 ✓',
+    airpaneClipboardEmpty: '剪贴板为空或未授权读取',
+    airpaneFilesBeamed: (n) => `已直传 ${n} 个文件 ✓`,
     installApp: '安装桌面应用',
   },
   ja: {
@@ -66,6 +93,14 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
+    airpaneLive: '接続中',
+    airpaneWaiting: '待機',
+    airpaneDisconnectAria: 'AirPane P2P を切断',
+    airpaneSendClipboardAria: 'クリップボードを P2P 送信',
+    airpaneDropPrompt: 'ドロップして即時送信',
+    airpaneClipboardSent: 'クリップボードを送信しました ✓',
+    airpaneClipboardEmpty: 'クリップボードが空または読取不可',
+    airpaneFilesBeamed: (n) => `${n} 件のファイルを送信しました ✓`,
     installApp: 'アプリをインストール',
   },
 }
@@ -90,6 +125,17 @@ export function AppShell({
   const workflowsNavCopy = useLocalizedCopy(WORKFLOWS_NAV_COPY)
   const { theme } = useTheme()
   const { canInstall, isInstalled, promptInstall } = usePwaInstall()
+  const {
+    connState: airpaneState,
+    peerInfo: airpanePeer,
+    unreadCount: airpaneUnread,
+    remoteToast: airpaneToast,
+    sendFiles: sendAirpaneFiles,
+    sendText: sendAirpaneText,
+    showToast: showAirpaneToast,
+    disconnect: disconnectAirpane,
+  } = useAirPane()
+  const [airpanePillDrop, setAirpanePillDrop] = useState(false)
   const {
     commandOpen,
     visibleFavorites,
@@ -127,6 +173,39 @@ export function AppShell({
   const isPrivacy = pathname === '/privacy'
 
   const closeMobile = () => setMobileMenuOpen(false)
+
+  const handleQuickClipboardBeam = async () => {
+    try {
+      // Try reading image from clipboard first if supported
+      if (typeof navigator.clipboard?.read === 'function') {
+        const items = await navigator.clipboard.read()
+        const imageFiles: File[] = []
+        for (const item of items) {
+          const imgType = item.types.find((t) => t.startsWith('image/'))
+          if (imgType) {
+            const blob = await item.getType(imgType)
+            const ext = imgType.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png'
+            imageFiles.push(new File([blob], `clipboard-${Date.now()}.${ext}`, { type: imgType }))
+          }
+        }
+        if (imageFiles.length > 0) {
+          await sendAirpaneFiles(imageFiles)
+          showAirpaneToast(workflowsNavCopy.airpaneFilesBeamed(imageFiles.length))
+          return
+        }
+      }
+      const text = await navigator.clipboard.readText()
+      if (text.trim()) {
+        if (sendAirpaneText(text)) {
+          showAirpaneToast(workflowsNavCopy.airpaneClipboardSent)
+          return
+        }
+      }
+      showAirpaneToast(workflowsNavCopy.airpaneClipboardEmpty)
+    } catch {
+      showAirpaneToast(workflowsNavCopy.airpaneClipboardEmpty)
+    }
+  }
 
   const sidebarContent = (
     <div className="flex min-h-full flex-col justify-between">
@@ -224,9 +303,21 @@ export function AppShell({
             >
               <Radio className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
-              <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
-                {workflowsNavCopy.airpaneBadge}
-              </span>
+              {airpaneState === 'connected' ? (
+                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[10px] font-semibold tracking-normal text-[var(--pt-success)]">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
+                  <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
+                </span>
+              ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
+                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[10px] tracking-normal text-[var(--pt-accent)]">
+                  <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
+                  <span>{workflowsNavCopy.airpaneWaiting}</span>
+                </span>
+              ) : (
+                <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+                  {workflowsNavCopy.airpaneBadge}
+                </span>
+              )}
             </Link>
           </div>
 
@@ -412,6 +503,76 @@ export function AppShell({
           </div>
         </footer>
       </div>
+
+      {airpaneState === 'connected' && !isAirpane && (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setAirpanePillDrop(true)
+          }}
+          onDragLeave={(e) => {
+            e.stopPropagation()
+            setAirpanePillDrop(false)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setAirpanePillDrop(false)
+            const files = Array.from(e.dataTransfer.files ?? [])
+            if (files.length > 0) {
+              void sendAirpaneFiles(files).then(() => {
+                showAirpaneToast(workflowsNavCopy.airpaneFilesBeamed(files.length))
+              })
+            }
+          }}
+          className={`fixed right-4 bottom-4 z-40 flex items-center gap-2 border-2 px-3 py-2 shadow-lg transition-colors ${
+            airpanePillDrop
+              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
+              : 'border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
+          }`}
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <Link
+            to="/airpane"
+            className="flex items-center gap-2 pt-mono text-xs font-semibold text-[var(--pt-ink)] transition-colors hover:text-[var(--pt-accent)]"
+          >
+            <span
+              className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                airpanePillDrop ? 'animate-pulse bg-[var(--pt-accent)]' : 'bg-[var(--pt-success)]'
+              }`}
+            />
+            <span className="max-w-[190px] truncate">
+              {airpanePillDrop
+                ? workflowsNavCopy.airpaneDropPrompt
+                : airpaneToast || `${workflowsNavCopy.airpaneLive} · ${airpanePeer?.name ?? 'P2P'}`}
+            </span>
+            {airpaneUnread > 0 && !airpanePillDrop && (
+              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[var(--pt-accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pt-accent-ink)]">
+                {airpaneUnread}
+              </span>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={() => void handleQuickClipboardBeam()}
+            aria-label={workflowsNavCopy.airpaneSendClipboardAria}
+            title={workflowsNavCopy.airpaneSendClipboardAria}
+            className="cursor-pointer border-l border-[var(--pt-border-subtle)] pl-2 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-accent)]"
+          >
+            <ClipboardPaste className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={disconnectAirpane}
+            aria-label={workflowsNavCopy.airpaneDisconnectAria}
+            title={workflowsNavCopy.airpaneDisconnectAria}
+            className="cursor-pointer border-l border-[var(--pt-border-subtle)] pl-2 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-danger)]"
+          >
+            <Unplug className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       <OmniGlobalBootstrap />
 

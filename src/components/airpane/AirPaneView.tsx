@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import {
   Activity,
   ArrowLeft,
@@ -25,8 +25,7 @@ import {
   Upload,
 } from 'lucide-react'
 import QRCode from 'qrcode'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   StatTile,
   ToolBadge,
@@ -40,27 +39,15 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAirPane } from '#/store/AirPaneProvider'
+import type { AirPaneConnectionState } from '#/tools/airpane/airpaneClient'
 import {
-  AirPaneSession,
-  type AirPaneConnectionState,
-  type AirPaneReceivedFile,
-  type AirPaneReceivedText,
-  type AirPaneTransferProgress,
-} from '#/tools/airpane/airpaneClient'
-import {
-  detectDeviceIdentity,
   formatRoomCode,
-  type AirPanePeerInfo,
   type AirPaneRemoteCommand,
   type AirPaneTextIntent,
 } from '#/tools/airpane/airpaneProtocol'
 import { formatBytes } from '#/tools/image/imageUtils'
-import {
-  stageFileRelay,
-  stageTextRelay,
-  useRelayedFiles,
-  useRelayedText,
-} from '#/tools/omni/payloadRelay'
+import { useRelayedFiles, useRelayedText } from '#/tools/omni/payloadRelay'
 
 type TargetRouteId =
   | ''
@@ -133,6 +120,8 @@ const AIRPANE_COPY: Record<
     inboxTitle: string
     inboxEmpty: string
     downloadFile: string
+    downloadAllFiles: (count: number) => string
+    openLink: string
     openInOcr: string
     openInCutout: string
     openInAirlock: string
@@ -140,6 +129,9 @@ const AIRPANE_COPY: Record<
     openInOmni: string
     openInMagnifier: string
     copyText: string
+    pasteShortcutHint: string
+    pastedFilesToast: (count: number) => string
+    autoBeamedStagedToast: (count: number) => string
     fromScannerTag: string
     directionSend: string
     directionReceive: string
@@ -230,6 +222,8 @@ const AIRPANE_COPY: Record<
     inboxEmpty:
       'Nothing received yet. Snap a photo on your phone, drop a file, or beam text to see it appear here instantaneously.',
     downloadFile: 'Save',
+    downloadAllFiles: (n) => `Save All (${n})`,
+    openLink: 'Open Link',
     openInOcr: 'OCR',
     openInCutout: 'Cutout',
     openInAirlock: 'Airlock',
@@ -237,6 +231,9 @@ const AIRPANE_COPY: Record<
     openInOmni: 'Omni',
     openInMagnifier: 'Giant Text',
     copyText: 'Copy',
+    pasteShortcutHint: 'Tip: Press Cmd/Ctrl+V anywhere to beam screenshots or clipboard; Cmd/Ctrl+Enter sends text.',
+    pastedFilesToast: (n) => `Beamed ${n} pasted file(s) ✓`,
+    autoBeamedStagedToast: (n) => `Auto-beamed ${n} staged file(s) ✓`,
     fromScannerTag: 'SCAN',
     directionSend: 'SENT',
     directionReceive: 'RECV',
@@ -332,6 +329,8 @@ const AIRPANE_COPY: Record<
     inboxTitle: '对方传来的文件与文字',
     inboxEmpty: '暂未收到内容。在另一台设备拍照扫描、拖入文件或发一段文字，这里会毫秒级同步出现。',
     downloadFile: '保存原件',
+    downloadAllFiles: (n) => `全部保存 (${n})`,
+    openLink: '打开链接',
     openInOcr: '送去 OCR',
     openInCutout: 'AI 抠图',
     openInAirlock: '隐私打码',
@@ -339,6 +338,9 @@ const AIRPANE_COPY: Record<
     openInOmni: '万能识别',
     openInMagnifier: '大字展示',
     copyText: '复制',
+    pasteShortcutHint: '提示：在本页随时按 Cmd/Ctrl+V 可直接粘贴截图或文件秒传；文本框内按 Cmd/Ctrl+Enter 立即发送。',
+    pastedFilesToast: (n) => `已秒传 ${n} 个粘贴文件 ✓`,
+    autoBeamedStagedToast: (n) => `连接成功，已自动推送 ${n} 个待传文件 ✓`,
     fromScannerTag: '扫描件',
     directionSend: '发出',
     directionReceive: '收到',
@@ -434,6 +436,8 @@ const AIRPANE_COPY: Record<
     inboxTitle: '相手から届いたファイルとテキスト',
     inboxEmpty: 'まだ受信はありません。相手端末から写真・ファイル・テキストを送ると即座に表示されます。',
     downloadFile: '保存',
+    downloadAllFiles: (n) => `すべて保存 (${n})`,
+    openLink: 'リンクを開く',
     openInOcr: 'OCR',
     openInCutout: '切り抜き',
     openInAirlock: '黒塗り',
@@ -441,6 +445,9 @@ const AIRPANE_COPY: Record<
     openInOmni: 'オムニ',
     openInMagnifier: '拡大表示',
     copyText: 'コピー',
+    pasteShortcutHint: 'ヒント: どこでも Cmd/Ctrl+V でスクショ・ファイルを即送信、テキスト欄は Cmd/Ctrl+Enter で送信できます。',
+    pastedFilesToast: (n) => `貼り付けた ${n} 件を送信しました ✓`,
+    autoBeamedStagedToast: (n) => `接続完了・待機中の ${n} 件を自動送信しました ✓`,
     fromScannerTag: 'SCAN',
     directionSend: '送信',
     directionReceive: '受信',
@@ -478,46 +485,64 @@ const TARGET_KEYS: readonly TargetRouteId[] = [
   'workflows',
 ]
 
+function extractSingleHttpUrl(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed || /\s/.test(trimmed)) return null
+  if (!/^https?:\/\//i.test(trimmed)) return null
+  try {
+    const u = new URL(trimmed)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
+  } catch {
+    return null
+  }
+}
+
 export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
   const copy = useLocalizedCopy(AIRPANE_COPY)
-  const navigate = useNavigate()
+  const {
+    localInfo,
+    connState,
+    connError,
+    roomId,
+    peerInfo,
+    sasCode,
+    isConnected,
+    autoRouteIncoming,
+    setAutoRouteIncoming,
+    transfers,
+    receivedFiles,
+    receivedTexts,
+    remoteToast,
+    showToast,
+    startHost,
+    joinRoom,
+    disconnect,
+    sendFiles,
+    sendText,
+    sendRemoteCommand,
+    routeFileToTarget,
+    routeTextToTarget,
+  } = useAirPane()
 
-  const [localInfo, setLocalInfo] = useState<AirPanePeerInfo>({
-    name: 'PaneTool Device',
-    platform: 'desktop',
-  })
-  const [connState, setConnState] = useState<AirPaneConnectionState>('idle')
-  const [connError, setConnError] = useState<string | null>(null)
-  const [roomId, setRoomId] = useState<string | null>(null)
   const [joinInput, setJoinInput] = useState(initialJoinCode ? formatRoomCode(initialJoinCode) : '')
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
-  const [peerInfo, setPeerInfo] = useState<AirPanePeerInfo | null>(null)
-  const [sasCode, setSasCode] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const [autoRouteIncoming, setAutoRouteIncoming] = useState(true)
   const [targetTool, setTargetTool] = useState<TargetRouteId>('')
   const [textDraft, setTextDraft] = useState('')
   const [textIntent, setTextIntent] = useState<AirPaneTextIntent>('none')
   const [stagedFiles, setStagedFiles] = useState<File[]>([])
-
-  const [transfers, setTransfers] = useState<AirPaneTransferProgress[]>([])
-  const [receivedFiles, setReceivedFiles] = useState<AirPaneReceivedFile[]>([])
-  const [receivedTexts, setReceivedTexts] = useState<AirPaneReceivedText[]>([])
-  const [remoteToast, setRemoteToast] = useState<string | null>(null)
   const [dropActive, setDropActive] = useState(false)
 
-  const sessionRef = useRef<AirPaneSession | null>(null)
-  const autoRouteRef = useRef(autoRouteIncoming)
-  autoRouteRef.current = autoRouteIncoming
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
-  const autoJoinedRef = useRef(false)
-
-  // Detect browser device label client-side only
-  useEffect(() => {
-    setLocalInfo(detectDeviceIdentity())
-  }, [])
+  const autoJoinedCodeRef = useRef<string | null>(null)
+  const autoTypedCodeRef = useRef<string | null>(null)
+  const suppressAutoHostRef = useRef(false)
+  const targetToolRef = useRef(targetTool)
+  targetToolRef.current = targetTool
+  const textIntentRef = useRef(textIntent)
+  textIntentRef.current = textIntent
 
   // Receive relayed files from other tools (e.g. ImageRelayBar "Send to Phone" or Omni Drop)
   useRelayedFiles('airpane', (files) => {
@@ -528,6 +553,77 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
   useRelayedText('airpane', (text) => {
     setTextDraft(text)
   })
+
+  // Auto-open QR pairing room on desktop so user can scan immediately with zero extra clicks
+  useEffect(() => {
+    if (initialJoinCode || roomId || connState !== 'idle' || suppressAutoHostRef.current) return
+    const isMobileUa =
+      typeof navigator !== 'undefined' &&
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    if (isMobileUa) return
+    const timer = window.setTimeout(() => {
+      if (suppressAutoHostRef.current) return
+      void startHost()
+    }, 0)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [initialJoinCode, roomId, connState, startHost])
+
+  // Auto-beam staged relay files the moment P2P connects!
+  useEffect(() => {
+    if (!isConnected || stagedFiles.length === 0) return
+    const batch = [...stagedFiles]
+    setStagedFiles([])
+    void sendFiles(batch, { targetToolId: targetToolRef.current || undefined }).then(() => {
+      showToast(copy.autoBeamedStagedToast(batch.length))
+    })
+  }, [isConnected, stagedFiles, sendFiles, showToast, copy])
+
+  // Page-wide Cmd/Ctrl+V instant paste-to-beam when connected
+  useEffect(() => {
+    if (!isConnected) return
+    const onPaste = (e: ClipboardEvent) => {
+      const cd = e.clipboardData
+      if (!cd) return
+      const files: File[] = []
+      if (cd.files && cd.files.length > 0) {
+        files.push(...Array.from(cd.files))
+      } else if (cd.items) {
+        for (const item of Array.from(cd.items)) {
+          if (item.kind === 'file') {
+            const f = item.getAsFile()
+            if (f) files.push(f)
+          }
+        }
+      }
+      if (files.length > 0) {
+        e.preventDefault()
+        void sendFiles(files, { targetToolId: targetToolRef.current || undefined }).then(() => {
+          showToast(copy.pastedFilesToast(files.length))
+        })
+        return
+      }
+
+      const target = e.target
+      const isEditing =
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      if (isEditing) return
+
+      const pastedText = cd.getData('text/plain')
+      if (pastedText && pastedText.trim()) {
+        e.preventDefault()
+        if (sendText(pastedText, textIntentRef.current)) {
+          showToast(copy.remoteSentToast(copy.sendTextBtn))
+        }
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [isConnected, sendFiles, sendText, showToast, copy])
 
   // Generate QR code when roomId is ready
   const joinUrl = useMemo(() => {
@@ -553,140 +649,25 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     }
   }, [joinUrl])
 
-  const routeFileToTarget = useCallback(
-    (file: File, dest: string) => {
-      if (!dest) return
-      stageFileRelay({
-        files: [file],
-        targetToolId: dest,
-        fromToolId: 'airpane',
-      })
-      if (dest === 'workflows') {
-        void navigate({ to: '/workflows' })
-      } else if (dest === 'airlock') {
-        void navigate({ to: '/airlock' })
-      } else {
-        void navigate({ to: '/tools/$toolId', params: { toolId: dest } })
-      }
-    },
-    [navigate],
-  )
-
-  const routeTextToTarget = useCallback(
-    (text: string, dest: 'airlock' | 'text-magnifier' | 'omni') => {
-      if (dest === 'omni') {
-        dispatchOmniTrigger({ kind: 'paste-text', text })
-        return
-      }
-      stageTextRelay({
-        text,
-        targetToolId: dest,
-        fromLabel: 'airpane',
-      })
-      if (dest === 'airlock') {
-        void navigate({ to: '/airlock' })
-      } else {
-        void navigate({ to: '/tools/$toolId', params: { toolId: 'text-magnifier' } })
-      }
-    },
-    [navigate],
-  )
-
-  const createSession = useCallback((): AirPaneSession => {
-    sessionRef.current?.close()
-    const info = detectDeviceIdentity()
-    setLocalInfo(info)
-    setConnError(null)
-    setPeerInfo(null)
-    setSasCode(null)
-
-    const session = new AirPaneSession(info, {
-      onStateChange: (state, detail) => {
-        setConnState(state)
-        if (state === 'error' && detail) {
-          setConnError(detail)
-        } else if (state === 'connected') {
-          setConnError(null)
-        }
-      },
-      onRoomReady: (id) => {
-        setRoomId(id)
-      },
-      onPeerInfo: (peer) => {
-        setPeerInfo(peer)
-      },
-      onSasCode: (sas) => {
-        setSasCode(sas)
-      },
-      onTextReceived: (item) => {
-        setReceivedTexts((prev) => [item, ...prev].slice(0, 40))
-        if (autoRouteRef.current) {
-          if (item.intent === 'magnifier') {
-            routeTextToTarget(item.text, 'text-magnifier')
-          } else if (item.intent === 'airlock') {
-            routeTextToTarget(item.text, 'airlock')
-          }
-        }
-      },
-      onFileProgress: (progress) => {
-        setTransfers((prev) => {
-          const idx = prev.findIndex((p) => p.id === progress.id)
-          if (idx === -1) return [progress, ...prev].slice(0, 20)
-          const next = [...prev]
-          next[idx] = progress
-          return next
-        })
-      },
-      onFileReceived: (item) => {
-        setReceivedFiles((prev) => [item, ...prev].slice(0, 30))
-        if (autoRouteRef.current && item.targetToolId) {
-          routeFileToTarget(item.file, item.targetToolId)
-        }
-      },
-      onRemoteCommand: (action: AirPaneRemoteCommand) => {
-        if (action.command === 'open-tool') {
-          void navigate({ to: '/tools/$toolId', params: { toolId: action.toolId } })
-        } else if (action.command === 'magnifier-text') {
-          routeTextToTarget(action.text, 'text-magnifier')
-        } else if (action.command === 'open-airlock-text') {
-          routeTextToTarget(action.text, 'airlock')
-        } else if (action.command === 'ping') {
-          setRemoteToast(`P2P Ping ✓ (${Math.max(1, Math.abs(Date.now() - action.sentAt))} ms)`)
-        }
-      },
-    })
-
-    sessionRef.current = session
-    return session
-  }, [navigate, routeFileToTarget, routeTextToTarget])
-
-  // Auto-join if URL has ?join=XXXXXX (defer a tick so React StrictMode double-mount won't cancel the room)
+  // Auto-join if URL has ?join=XXXXXX (skip if already connected/connecting to the same room)
   useEffect(() => {
-    if (!initialJoinCode || autoJoinedRef.current) return
+    if (!initialJoinCode) return
+    const cleanInit = initialJoinCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    if (cleanInit.length < 4) return
+    if (autoJoinedCodeRef.current === cleanInit) return
+    if (roomId === cleanInit && (connState === 'connected' || connState === 'connecting')) {
+      autoJoinedCodeRef.current = cleanInit
+      return
+    }
     const timer = window.setTimeout(() => {
-      if (autoJoinedRef.current) return
-      autoJoinedRef.current = true
-      const session = createSession()
-      void session.joinGuestRoom(initialJoinCode)
+      if (autoJoinedCodeRef.current === cleanInit) return
+      autoJoinedCodeRef.current = cleanInit
+      void joinRoom(cleanInit)
     }, 0)
     return () => {
       window.clearTimeout(timer)
     }
-  }, [initialJoinCode, createSession])
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      sessionRef.current?.close()
-      sessionRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!remoteToast) return
-    const timer = window.setTimeout(() => setRemoteToast(null), 2600)
-    return () => window.clearTimeout(timer)
-  }, [remoteToast])
+  }, [initialJoinCode, roomId, connState, joinRoom])
 
   // Preview object URLs for received images
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({})
@@ -704,24 +685,31 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
   }, [receivedFiles])
 
   const handleStartHost = () => {
-    const session = createSession()
-    void session.createHostRoom()
+    suppressAutoHostRef.current = false
+    void startHost()
+  }
+
+  const handleJoinCodeChange = (raw: string) => {
+    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+    const formatted = clean.length > 3 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean
+    setJoinInput(formatted)
+    if (clean.length === 6 && autoTypedCodeRef.current !== clean && connState !== 'connecting') {
+      autoTypedCodeRef.current = clean
+      void joinRoom(clean)
+    } else if (clean.length < 6) {
+      autoTypedCodeRef.current = null
+    }
   }
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault()
     if (!joinInput.trim()) return
-    const session = createSession()
-    void session.joinGuestRoom(joinInput)
+    void joinRoom(joinInput)
   }
 
   const handleDisconnect = () => {
-    sessionRef.current?.close()
-    sessionRef.current = null
-    setConnState('idle')
-    setRoomId(null)
-    setPeerInfo(null)
-    setSasCode(null)
+    suppressAutoHostRef.current = true
+    disconnect()
   }
 
   const handleCopy = async (value: string, key: string) => {
@@ -735,33 +723,33 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
   }
 
   const handleBeamFiles = async (files: File[], fromScanner = false) => {
-    if (!sessionRef.current?.isConnected || files.length === 0) return
-    await sessionRef.current.sendFiles(files, {
+    if (!isConnected || files.length === 0) return
+    await sendFiles(files, {
       targetToolId: targetTool || undefined,
       fromScanner,
     })
   }
 
   const handleBeamStaged = async () => {
-    if (stagedFiles.length === 0 || !sessionRef.current?.isConnected) return
+    if (stagedFiles.length === 0 || !isConnected) return
     const batch = [...stagedFiles]
     setStagedFiles([])
     await handleBeamFiles(batch, false)
   }
 
   const handleBeamText = () => {
-    if (!textDraft.trim() || !sessionRef.current?.isConnected) return
-    const ok = sessionRef.current.sendText(textDraft, textIntent)
+    if (!textDraft.trim() || !isConnected) return
+    const ok = sendText(textDraft, textIntent)
     if (ok) {
       setTextDraft('')
-      setRemoteToast(copy.remoteSentToast(copy.sendTextBtn))
+      showToast(copy.remoteSentToast(copy.sendTextBtn))
     }
   }
 
   const handleRemoteAction = (action: AirPaneRemoteCommand, label: string) => {
-    if (!sessionRef.current?.isConnected) return
-    sessionRef.current.sendRemoteCommand(action)
-    setRemoteToast(copy.remoteSentToast(label))
+    if (!isConnected) return
+    sendRemoteCommand(action)
+    showToast(copy.remoteSentToast(label))
   }
 
   const handleDownloadReceived = (file: File) => {
@@ -770,7 +758,15 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     a.href = url
     a.download = file.name
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const handleDownloadAllReceived = () => {
+    receivedFiles.forEach((item, index) => {
+      window.setTimeout(() => {
+        handleDownloadReceived(item.file)
+      }, index * 160)
+    })
   }
 
   const totalTransferredBytes = useMemo(
@@ -810,8 +806,6 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     }
     return connError
   }, [connError, copy.errorHints])
-
-  const isConnected = connState === 'connected'
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -890,10 +884,11 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
         </div>
       )}
 
-      {/* Stage 1: Pairing Cards (when not connected) */}
+      {/* Stage 1: Pairing Cards (when not connected; mobile puts Join first) */}
       {!isConnected && (
         <div className="grid gap-5 lg:grid-cols-2">
           {/* Host Card */}
+          <div className={localInfo.platform === 'mobile' ? 'order-2 lg:order-1' : 'order-1'}>
           <ToolPanel
             eyebrow={copy.hostEyebrow}
             title={copy.hostTitle}
@@ -988,8 +983,10 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
               </div>
             )}
           </ToolPanel>
+          </div>
 
           {/* Guest Join Card */}
+          <div className={localInfo.platform === 'mobile' ? 'order-1 lg:order-2' : 'order-2'}>
           <ToolPanel eyebrow={copy.joinEyebrow} title={copy.joinTitle}>
             <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
               {copy.joinHint}
@@ -998,9 +995,11 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
               <ToolField label={copy.codeLabel}>
                 <ToolInput
                   value={joinInput}
-                  onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
+                  onChange={(e) => handleJoinCodeChange(e.target.value)}
                   placeholder={copy.codePlaceholder}
                   maxLength={9}
+                  autoComplete="off"
+                  spellCheck={false}
                   className="pt-mono text-lg font-bold tracking-[0.16em] uppercase"
                 />
               </ToolField>
@@ -1014,6 +1013,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
               </ToolButton>
             </form>
           </ToolPanel>
+          </div>
         </div>
       )}
 
@@ -1150,8 +1150,17 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
                     rows={3}
                     value={textDraft}
                     onChange={(e) => setTextDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && textDraft.trim()) {
+                        e.preventDefault()
+                        handleBeamText()
+                      }
+                    }}
                     placeholder={copy.textPlaceholder}
                   />
+                  <p className="text-[11px] text-[var(--pt-ink-muted)]">
+                    {copy.pasteShortcutHint}
+                  </p>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <ToolSelect
                       value={textIntent}
@@ -1300,7 +1309,18 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
           )}
 
           {/* Received Inbox */}
-          <ToolPanel eyebrow={copy.inboxEyebrow} title={copy.inboxTitle}>
+          <ToolPanel
+            eyebrow={copy.inboxEyebrow}
+            title={copy.inboxTitle}
+            actions={
+              receivedFiles.length >= 2 ? (
+                <ToolButton variant="secondary" size="sm" onClick={handleDownloadAllReceived}>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{copy.downloadAllFiles(receivedFiles.length)}</span>
+                </ToolButton>
+              ) : undefined
+            }
+          >
             {receivedFiles.length === 0 && receivedTexts.length === 0 ? (
               <div
                 className="border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-7 text-center text-xs text-[var(--pt-ink-muted)]"
@@ -1397,7 +1417,9 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
                   )
                 })}
 
-                {receivedTexts.map((item) => (
+                {receivedTexts.map((item) => {
+                  const linkHref = extractSingleHttpUrl(item.text)
+                  return (
                   <div
                     key={item.id}
                     className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
@@ -1419,6 +1441,17 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
                         )}
                         <span>{copiedKey === item.id ? copy.copied : copy.copyText}</span>
                       </ToolButton>
+                      {linkHref && (
+                        <a
+                          href={linkHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="pt-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>{copy.openLink}</span>
+                        </a>
+                      )}
                       <ToolButton
                         variant="secondary"
                         size="sm"
@@ -1444,7 +1477,8 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
                       </ToolButton>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </ToolPanel>

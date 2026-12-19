@@ -744,6 +744,7 @@ export class AirPaneSession {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'connected', roomId, token }),
+        keepalive: true,
       })
     } catch {
       // Ignore cleanup failures
@@ -760,6 +761,7 @@ export class AirPaneSession {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'close', roomId, token }),
+        keepalive: true,
       })
     } catch {
       // Ignore cleanup failures
