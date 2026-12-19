@@ -11,18 +11,90 @@ import {
 import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
 import type {
   AirPaneConnectionState,
+  AirPanePersistedSession,
   AirPaneReceivedFile,
   AirPaneReceivedText,
   AirPaneSession,
   AirPaneTransferProgress,
+  AirPaneTransferStatus,
 } from '#/tools/airpane/airpaneClient'
 import {
+  AIRPANE_CHUNK_BYTES,
+  computeFileFingerprint,
   detectDeviceIdentity,
   type AirPanePeerInfo,
   type AirPaneRemoteCommand,
   type AirPaneTextIntent,
 } from '#/tools/airpane/airpaneProtocol'
+import {
+  clearAllPartials,
+  deletePartial,
+  listPartials,
+  purgeExpiredPartials,
+  type StoredPartialTransfer,
+} from '#/tools/airpane/airpaneStorage'
 import { stageFileRelay, stageTextRelay } from '#/tools/omni/payloadRelay'
+
+const SESSION_STORAGE_KEY = 'panetool:airpane:session:v1'
+
+interface QueuedSendTask {
+  id: string
+  fileKey: string
+  file: File
+  targetToolId?: string
+  fromScanner?: boolean
+  status: AirPaneTransferStatus
+}
+
+function createTaskId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+function readPersistedSession(): AirPanePersistedSession | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<AirPanePersistedSession>
+    if (
+      typeof parsed.roomId !== 'string' ||
+      typeof parsed.token !== 'string' ||
+      (parsed.role !== 'host' && parsed.role !== 'guest') ||
+      typeof parsed.expiresAt !== 'number'
+    ) {
+      return null
+    }
+    if (parsed.expiresAt <= Date.now()) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      return null
+    }
+    return {
+      roomId: parsed.roomId,
+      token: parsed.token,
+      role: parsed.role,
+      peerInfo: parsed.peerInfo ?? null,
+      expiresAt: parsed.expiresAt,
+    }
+  } catch {
+    return null
+  }
+}
+
+function writePersistedSession(session: AirPanePersistedSession | null): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (!session) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    } else {
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+    }
+  } catch {
+    // Ignore storage restriction in private windows
+  }
+}
 
 export interface AirPaneContextValue {
   localInfo: AirPanePeerInfo
@@ -32,9 +104,11 @@ export interface AirPaneContextValue {
   peerInfo: AirPanePeerInfo | null
   sasCode: string | null
   isConnected: boolean
+  isReconnecting: boolean
   autoRouteIncoming: boolean
   setAutoRouteIncoming: (enabled: boolean) => void
   transfers: AirPaneTransferProgress[]
+  pendingPartials: StoredPartialTransfer[]
   receivedFiles: AirPaneReceivedFile[]
   receivedTexts: AirPaneReceivedText[]
   unreadCount: number
@@ -42,11 +116,16 @@ export interface AirPaneContextValue {
   showToast: (message: string) => void
   startHost: () => Promise<void>
   joinRoom: (rawCode: string) => Promise<void>
+  retryReconnect: () => void
   disconnect: () => void
   sendFiles: (
     files: readonly File[],
     options?: { targetToolId?: string; fromScanner?: boolean },
   ) => Promise<void>
+  pauseTransfer: (id: string) => void
+  resumeTransfer: (id: string) => void
+  cancelTransfer: (id: string) => void
+  clearPartialCache: (fileKey?: string) => Promise<void>
   sendText: (text: string, intent?: AirPaneTextIntent) => boolean
   sendRemoteCommand: (action: AirPaneRemoteCommand) => boolean
   routeFileToTarget: (file: File, dest: string) => void
@@ -70,6 +149,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [sasCode, setSasCode] = useState<string | null>(null)
   const [autoRouteIncoming, setAutoRouteIncoming] = useState(true)
   const [transfers, setTransfers] = useState<AirPaneTransferProgress[]>([])
+  const [pendingPartials, setPendingPartials] = useState<StoredPartialTransfer[]>([])
   const [receivedFiles, setReceivedFiles] = useState<AirPaneReceivedFile[]>([])
   const [receivedTexts, setReceivedTexts] = useState<AirPaneReceivedText[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -81,11 +161,26 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   autoRouteRef.current = autoRouteIncoming
   const isOnAirPaneRef = useRef(pathname === '/airpane')
   isOnAirPaneRef.current = pathname === '/airpane'
+  const restoredOnceRef = useRef(false)
 
-  // Detect browser device label client-side only
+  const sendQueueRef = useRef<QueuedSendTask[]>([])
+  const pumpRunningRef = useRef(false)
+  const activeSendIdRef = useRef<string | null>(null)
+
+  const refreshPartials = useCallback(async () => {
+    try {
+      const items = await listPartials()
+      setPendingPartials(items)
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  // Detect browser device label & purge expired resume caches client-side only
   useEffect(() => {
     setLocalInfo(detectDeviceIdentity())
-  }, [])
+    void purgeExpiredPartials().then(() => refreshPartials())
+  }, [refreshPartials])
 
   // Clear unread indicator when user views /airpane
   useEffect(() => {
@@ -97,11 +192,30 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   // Auto-dismiss transient toast
   useEffect(() => {
     if (!remoteToast) return
-    const timer = window.setTimeout(() => setRemoteToast(null), 3000)
+    const timer = window.setTimeout(() => setRemoteToast(null), 3200)
     return () => window.clearTimeout(timer)
   }, [remoteToast])
 
-  // Close WebRTC & signaling cleanly ONLY when the browser tab itself unloads (never on SPA route change)
+  // Wake up reconnect immediately when mobile returns to foreground or network recovers
+  useEffect(() => {
+    const onWake = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      sessionRef.current?.nudgeReconnect()
+    }
+    const onOnline = () => {
+      sessionRef.current?.nudgeReconnect()
+    }
+    window.addEventListener('visibilitychange', onWake)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('focus', onWake)
+    return () => {
+      window.removeEventListener('visibilitychange', onWake)
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('focus', onWake)
+    }
+  }, [])
+
+  // Close local transport cleanly on unload (keeps server room alive for quick reload reconnect)
   useEffect(() => {
     const handleUnload = (e: Event) => {
       if (e.type === 'pagehide' && (e as PageTransitionEvent).persisted) return
@@ -120,6 +234,34 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((message: string) => {
     setRemoteToast(message)
+  }, [])
+
+  const upsertTransfer = useCallback((progress: AirPaneTransferProgress) => {
+    setTransfers((prev) => {
+      const idxById = prev.findIndex((p) => p.id === progress.id)
+      if (idxById !== -1) {
+        const next = [...prev]
+        next[idxById] = progress
+        return next
+      }
+      // If an unfinished transfer for the same fileKey & direction exists (e.g. peer re-selected same file),
+      // replace it in-place so the queue stays clean and shows continuous progress.
+      if (progress.fileKey) {
+        const idxByKey = prev.findIndex(
+          (p) =>
+            p.direction === progress.direction &&
+            p.fileKey === progress.fileKey &&
+            !p.done &&
+            p.status !== 'cancelled',
+        )
+        if (idxByKey !== -1) {
+          const next = [...prev]
+          next[idxByKey] = progress
+          return next
+        }
+      }
+      return [progress, ...prev].slice(0, 30)
+    })
   }, [])
 
   const routeFileToTarget = useCallback(
@@ -161,6 +303,65 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     [navigate],
   )
 
+  const pumpSendQueue = useCallback(async () => {
+    if (pumpRunningRef.current) return
+    pumpRunningRef.current = true
+    try {
+      while (true) {
+        const session = sessionRef.current
+        if (!session || !session.isConnected) break
+        const nextTask = sendQueueRef.current.find((t) => t.status === 'queued')
+        if (!nextTask) break
+
+        nextTask.status = 'transferring'
+        activeSendIdRef.current = nextTask.id
+
+        const outcome = await session.sendFileTask({
+          id: nextTask.id,
+          fileKey: nextTask.fileKey,
+          file: nextTask.file,
+          targetToolId: nextTask.targetToolId,
+          fromScanner: nextTask.fromScanner,
+        })
+
+        activeSendIdRef.current = null
+
+        if (outcome === 'completed') {
+          nextTask.status = 'completed'
+          sendQueueRef.current = sendQueueRef.current.filter((t) => t.id !== nextTask.id)
+        } else if (outcome === 'cancelled') {
+          nextTask.status = 'cancelled'
+          sendQueueRef.current = sendQueueRef.current.filter((t) => t.id !== nextTask.id)
+        } else if (outcome === 'paused') {
+          nextTask.status = 'paused'
+        } else if (outcome === 'interrupted') {
+          nextTask.status = 'interrupted'
+          // Stop pumping until connection recovers; task stays queued for auto-resume
+          break
+        } else {
+          nextTask.status = 'failed'
+          sendQueueRef.current = sendQueueRef.current.filter((t) => t.id !== nextTask.id)
+        }
+      }
+    } finally {
+      activeSendIdRef.current = null
+      pumpRunningRef.current = false
+    }
+  }, [])
+
+  const autoResumeInterruptedTasks = useCallback(() => {
+    let resumedCount = 0
+    for (const task of sendQueueRef.current) {
+      if (task.status === 'interrupted') {
+        task.status = 'queued'
+        resumedCount++
+      }
+    }
+    if (resumedCount > 0 || sendQueueRef.current.some((t) => t.status === 'queued')) {
+      void pumpSendQueue()
+    }
+  }, [pumpSendQueue])
+
   const createSession = useCallback(async (): Promise<{
     session: AirPaneSession
     seq: number
@@ -185,6 +386,10 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           setConnError(detail)
         } else if (state === 'connected') {
           setConnError(null)
+          // Automatically resume any interrupted or queued file transfers as soon as P2P is back!
+          autoResumeInterruptedTasks()
+        } else if (state === 'reconnecting') {
+          setConnError(null)
         }
       },
       onRoomReady: (id) => {
@@ -198,6 +403,20 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       onSasCode: (sas) => {
         if (sessionSeqRef.current !== seq) return
         setSasCode(sas)
+      },
+      onSessionChange: (persisted) => {
+        if (sessionSeqRef.current !== seq) return
+        writePersistedSession(persisted)
+      },
+      onPartialsChanged: () => {
+        void refreshPartials()
+      },
+      onPeerDisconnected: () => {
+        if (sessionSeqRef.current !== seq) return
+        sendQueueRef.current = []
+        setRoomId(null)
+        setPeerInfo(null)
+        setSasCode(null)
       },
       onTextReceived: (item) => {
         if (sessionSeqRef.current !== seq) return
@@ -218,13 +437,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       },
       onFileProgress: (progress) => {
         if (sessionSeqRef.current !== seq) return
-        setTransfers((prev) => {
-          const idx = prev.findIndex((p) => p.id === progress.id)
-          if (idx === -1) return [progress, ...prev].slice(0, 20)
-          const next = [...prev]
-          next[idx] = progress
-          return next
-        })
+        upsertTransfer(progress)
       },
       onFileReceived: (item) => {
         if (sessionSeqRef.current !== seq) return
@@ -256,9 +469,34 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       session.close()
     }
     return { session, seq }
-  }, [navigate, routeFileToTarget, routeTextToTarget])
+  }, [
+    autoResumeInterruptedTasks,
+    navigate,
+    refreshPartials,
+    routeFileToTarget,
+    routeTextToTarget,
+    upsertTransfer,
+  ])
+
+  // Auto-restore paired session after page refresh (unless user navigated with a new ?join= code)
+  useEffect(() => {
+    if (restoredOnceRef.current || typeof window === 'undefined') return
+    restoredOnceRef.current = true
+    const saved = readPersistedSession()
+    if (!saved) return
+    const urlParams = new URLSearchParams(window.location.search)
+    const joinParam = urlParams.get('join')?.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    if (joinParam && joinParam !== saved.roomId) {
+      return
+    }
+    void createSession().then(({ session, seq }) => {
+      if (sessionSeqRef.current !== seq) return
+      void session.restoreSession(saved)
+    })
+  }, [createSession])
 
   const startHost = useCallback(async () => {
+    writePersistedSession(null)
     const { session, seq } = await createSession()
     if (sessionSeqRef.current !== seq) return
     await session.createHostRoom()
@@ -266,6 +504,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
   const joinRoom = useCallback(
     async (rawCode: string) => {
+      writePersistedSession(null)
       const { session, seq } = await createSession()
       if (sessionSeqRef.current !== seq) return
       await session.joinGuestRoom(rawCode)
@@ -273,9 +512,15 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     [createSession],
   )
 
+  const retryReconnect = useCallback(() => {
+    sessionRef.current?.nudgeReconnect()
+  }, [])
+
   const disconnect = useCallback(() => {
     sessionSeqRef.current++
-    sessionRef.current?.close()
+    sendQueueRef.current = []
+    writePersistedSession(null)
+    sessionRef.current?.disconnectByUser()
     sessionRef.current = null
     setConnState('idle')
     setConnError(null)
@@ -290,10 +535,120 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       files: readonly File[],
       options?: { targetToolId?: string; fromScanner?: boolean },
     ) => {
-      if (!sessionRef.current?.isConnected || files.length === 0) return
-      await sessionRef.current.sendFiles(files, options)
+      if (files.length === 0) return
+      const session = sessionRef.current
+      if (!session || (!session.isConnected && !session.canAutoReconnect)) return
+
+      for (const file of files) {
+        const fileKey = await computeFileFingerprint(file, AIRPANE_CHUNK_BYTES)
+        // Deduplicate if the same file is already in the send queue (e.g. paused/interrupted)
+        const existing = sendQueueRef.current.find(
+          (t) => t.fileKey === fileKey && t.status !== 'completed' && t.status !== 'cancelled',
+        )
+        if (existing) {
+          if (existing.status === 'paused' || existing.status === 'interrupted') {
+            existing.status = 'queued'
+            upsertTransfer({
+              id: existing.id,
+              fileKey: existing.fileKey,
+              direction: 'send',
+              name: existing.file.name,
+              mime: existing.file.type || 'application/octet-stream',
+              size: existing.file.size,
+              transferredBytes: 0,
+              done: false,
+              status: 'queued',
+              targetToolId: existing.targetToolId,
+              fromScanner: existing.fromScanner,
+            })
+          }
+          continue
+        }
+
+        const task: QueuedSendTask = {
+          id: createTaskId(),
+          fileKey,
+          file,
+          targetToolId: options?.targetToolId,
+          fromScanner: options?.fromScanner,
+          status: session.isConnected ? 'queued' : 'interrupted',
+        }
+        sendQueueRef.current.push(task)
+        upsertTransfer({
+          id: task.id,
+          fileKey: task.fileKey,
+          direction: 'send',
+          name: file.name,
+          mime: file.type || 'application/octet-stream',
+          size: file.size,
+          transferredBytes: 0,
+          done: false,
+          status: task.status,
+          targetToolId: task.targetToolId,
+          fromScanner: task.fromScanner,
+        })
+      }
+
+      if (sessionRef.current?.isConnected) {
+        await pumpSendQueue()
+      }
     },
-    [],
+    [pumpSendQueue, upsertTransfer],
+  )
+
+  const pauseTransfer = useCallback((id: string) => {
+    const queued = sendQueueRef.current.find((t) => t.id === id)
+    if (queued && activeSendIdRef.current !== id) {
+      queued.status = 'paused'
+      setTransfers((prev) =>
+        prev.map((tr) => (tr.id === id ? { ...tr, status: 'paused', speedBps: undefined } : tr)),
+      )
+      return
+    }
+    sessionRef.current?.pauseTransfer(id)
+  }, [])
+
+  const resumeTransfer = useCallback(
+    (id: string) => {
+      const queued = sendQueueRef.current.find((t) => t.id === id)
+      if (!queued) return
+      queued.status = 'queued'
+      setTransfers((prev) =>
+        prev.map((tr) => (tr.id === id ? { ...tr, status: 'queued' } : tr)),
+      )
+      if (sessionRef.current?.isConnected) {
+        void pumpSendQueue()
+      } else {
+        sessionRef.current?.nudgeReconnect()
+      }
+    },
+    [pumpSendQueue],
+  )
+
+  const cancelTransfer = useCallback((id: string) => {
+    const queued = sendQueueRef.current.find((t) => t.id === id)
+    if (queued && activeSendIdRef.current !== id) {
+      sendQueueRef.current = sendQueueRef.current.filter((t) => t.id !== id)
+      setTransfers((prev) =>
+        prev.map((tr) =>
+          tr.id === id ? { ...tr, status: 'cancelled', speedBps: undefined } : tr,
+        ),
+      )
+      return
+    }
+    sessionRef.current?.cancelTransfer(id)
+  }, [])
+
+  const clearPartialCache = useCallback(
+    async (fileKey?: string) => {
+      if (fileKey) {
+        await deletePartial(fileKey)
+      } else {
+        await clearAllPartials()
+      }
+      await refreshPartials()
+    },
+    [refreshPartials],
   )
 
   const sendText = useCallback((text: string, intent: AirPaneTextIntent = 'none') => {
@@ -315,9 +670,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       peerInfo,
       sasCode,
       isConnected: connState === 'connected',
+      isReconnecting: connState === 'reconnecting',
       autoRouteIncoming,
       setAutoRouteIncoming,
       transfers,
+      pendingPartials,
       receivedFiles,
       receivedTexts,
       unreadCount,
@@ -325,8 +682,13 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       showToast,
       startHost,
       joinRoom,
+      retryReconnect,
       disconnect,
       sendFiles,
+      pauseTransfer,
+      resumeTransfer,
+      cancelTransfer,
+      clearPartialCache,
       sendText,
       sendRemoteCommand,
       routeFileToTarget,
@@ -341,6 +703,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       sasCode,
       autoRouteIncoming,
       transfers,
+      pendingPartials,
       receivedFiles,
       receivedTexts,
       unreadCount,
@@ -348,8 +711,13 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       showToast,
       startHost,
       joinRoom,
+      retryReconnect,
       disconnect,
       sendFiles,
+      pauseTransfer,
+      resumeTransfer,
+      cancelTransfer,
+      clearPartialCache,
       sendText,
       sendRemoteCommand,
       routeFileToTarget,

@@ -13,11 +13,21 @@ export type AirPaneRemoteCommand =
   | { command: 'open-airlock-text'; text: string }
   | { command: 'ping'; sentAt: number }
 
+export const AIRPANE_PROTOCOL_VERSION = 2
+
 export type AirPaneControlMessage =
   | {
       type: 'hello'
       name: string
       platform: AirPanePlatform
+      protocolVersion?: number
+      capabilities?: {
+        resumable?: boolean
+      }
+    }
+  | {
+      type: 'bye'
+      reason?: 'user-disconnect'
     }
   | {
       type: 'text'
@@ -29,16 +39,43 @@ export type AirPaneControlMessage =
   | {
       type: 'file-start'
       id: string
+      fileKey?: string
       name: string
       mime: string
       size: number
+      chunkSize?: number
       totalChunks: number
       targetToolId?: string
       fromScanner?: boolean
     }
   | {
+      type: 'file-resume'
+      id: string
+      fileKey: string
+      nextChunkIndex: number
+    }
+  | {
+      type: 'file-ack'
+      id: string
+      ackedChunkIndex: number
+    }
+  | {
+      type: 'file-pause'
+      id: string
+    }
+  | {
+      type: 'file-cancel'
+      id: string
+    }
+  | {
       type: 'file-end'
       id: string
+    }
+  | {
+      type: 'file-complete'
+      id: string
+      ok: boolean
+      error?: string
     }
   | {
       type: 'remote-command'
@@ -52,6 +89,12 @@ export interface BinaryChunkHeader {
 
 /** 60 KB chunk size stays comfortably under WebRTC SCTP message size limits on Safari/Chrome/Firefox. */
 export const AIRPANE_CHUNK_BYTES = 60 * 1024
+
+/** Flush received chunks to IndexedDB & send ACK every 16 chunks (~960 KB). */
+export const AIRPANE_ACK_BATCH_CHUNKS = 16
+
+/** Max un-acked chunks in flight (~3.8 MB) to prevent receiver backpressure OOM. */
+export const AIRPANE_MAX_INFLIGHT_CHUNKS = 64
 
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder()
@@ -162,4 +205,80 @@ export function detectDeviceIdentity(): AirPanePeerInfo {
 export function formatRoomCode(code: string): string {
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
   return clean.length === 6 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean
+}
+
+const FINGERPRINT_SAMPLE_BYTES = 64 * 1024
+
+function fnv1aFallbackHex(data: Uint8Array): string {
+  // Dual-seed 32-bit FNV-1a fallback when crypto.subtle is unavailable (e.g. non-HTTPS LAN IP)
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  let h3 = 0x9e3779b9
+  let h4 = 0x85ebca6b
+  for (let i = 0; i < data.length; i++) {
+    const b = data[i]
+    h1 = Math.imul(h1 ^ b, 0x01000193)
+    h2 = Math.imul(h2 ^ ((b + i) & 0xff), 0x01000193)
+    h3 = Math.imul(h3 ^ b, 0x85ebca6b)
+    h4 = Math.imul(h4 ^ ((b ^ (i & 0xff)) & 0xff), 0xc2b2ae35)
+  }
+  return [h1, h2, h3, h4]
+    .map((n) => (n >>> 0).toString(16).padStart(8, '0'))
+    .join('')
+}
+
+/**
+ * Compute a deterministic, fast content fingerprint (`v1-<size>-<hash>`) by sampling
+ * the head, middle, and tail 64 KB of a file (or full bytes for files <= 256 KB).
+ * Takes a few milliseconds even on multi-GB files and stays identical across page reloads.
+ */
+export async function computeFileFingerprint(
+  file: Blob,
+  chunkSize = AIRPANE_CHUNK_BYTES,
+): Promise<string> {
+  const size = file.size
+  const metaPrefix = textEncoder.encode(`airpane-fp-v1:${size}:${chunkSize}:`)
+  let sampleParts: Uint8Array[]
+
+  if (size <= FINGERPRINT_SAMPLE_BYTES * 4) {
+    const full = new Uint8Array(await file.arrayBuffer())
+    sampleParts = [metaPrefix, full]
+  } else {
+    const midOffset = Math.floor((size - FINGERPRINT_SAMPLE_BYTES) / 2)
+    const tailOffset = size - FINGERPRINT_SAMPLE_BYTES
+    const [headBuf, midBuf, tailBuf] = await Promise.all([
+      file.slice(0, FINGERPRINT_SAMPLE_BYTES).arrayBuffer(),
+      file.slice(midOffset, midOffset + FINGERPRINT_SAMPLE_BYTES).arrayBuffer(),
+      file.slice(tailOffset, size).arrayBuffer(),
+    ])
+    sampleParts = [
+      metaPrefix,
+      new Uint8Array(headBuf),
+      new Uint8Array(midBuf),
+      new Uint8Array(tailBuf),
+    ]
+  }
+
+  let totalLen = 0
+  for (const part of sampleParts) totalLen += part.byteLength
+  const combined = new Uint8Array(totalLen)
+  let offset = 0
+  for (const part of sampleParts) {
+    combined.set(part, offset)
+    offset += part.byteLength
+  }
+
+  if (typeof crypto !== 'undefined' && crypto.subtle?.digest) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', combined)
+      const hex = Array.from(new Uint8Array(digest).slice(0, 16))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
+      return `v1-${size}-${hex}`
+    } catch {
+      // Fallback below
+    }
+  }
+
+  return `v1-${size}-${fnv1aFallbackHex(combined)}`
 }

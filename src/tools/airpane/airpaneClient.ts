@@ -1,5 +1,9 @@
 import {
+  AIRPANE_ACK_BATCH_CHUNKS,
   AIRPANE_CHUNK_BYTES,
+  AIRPANE_MAX_INFLIGHT_CHUNKS,
+  AIRPANE_PROTOCOL_VERSION,
+  computeFileFingerprint,
   computeSasCode,
   decodeBinaryChunk,
   encodeBinaryChunk,
@@ -8,6 +12,15 @@ import {
   type AirPaneRemoteCommand,
   type AirPaneTextIntent,
 } from './airpaneProtocol'
+import {
+  PARTIAL_TTL_MS,
+  appendChunkBatch,
+  assemblePartialFile,
+  deletePartial,
+  getPartial,
+  initOrUpdatePartial,
+  type StoredPartialTransfer,
+} from './airpaneStorage'
 
 export type AirPaneConnectionState =
   | 'idle'
@@ -15,17 +28,33 @@ export type AirPaneConnectionState =
   | 'waiting-peer'
   | 'connecting'
   | 'connected'
+  | 'reconnecting'
   | 'disconnected'
   | 'error'
 
+export type AirPaneTransferStatus =
+  | 'queued'
+  | 'negotiating'
+  | 'transferring'
+  | 'paused'
+  | 'interrupted'
+  | 'completed'
+  | 'cancelled'
+  | 'failed'
+
 export interface AirPaneTransferProgress {
   id: string
+  fileKey: string
   direction: 'send' | 'receive'
   name: string
   mime: string
   size: number
   transferredBytes: number
   done: boolean
+  status: AirPaneTransferStatus
+  resumedFromBytes?: number
+  speedBps?: number
+  error?: string
   targetToolId?: string
   fromScanner?: boolean
 }
@@ -45,6 +74,29 @@ export interface AirPaneReceivedText {
   receivedAt: number
 }
 
+export interface AirPanePersistedSession {
+  roomId: string
+  token: string
+  role: 'host' | 'guest'
+  peerInfo: AirPanePeerInfo | null
+  expiresAt: number
+}
+
+export interface AirPaneSendTaskInput {
+  id: string
+  fileKey: string
+  file: File
+  targetToolId?: string
+  fromScanner?: boolean
+}
+
+export type AirPaneSendOutcome =
+  | 'completed'
+  | 'paused'
+  | 'interrupted'
+  | 'cancelled'
+  | 'failed'
+
 export interface AirPaneCallbacks {
   onStateChange: (state: AirPaneConnectionState, detail?: string) => void
   onRoomReady: (roomId: string, expiresAt: number) => void
@@ -54,18 +106,38 @@ export interface AirPaneCallbacks {
   onFileProgress: (progress: AirPaneTransferProgress) => void
   onFileReceived: (item: AirPaneReceivedFile) => void
   onRemoteCommand: (action: AirPaneRemoteCommand) => void
+  onSessionChange?: (session: AirPanePersistedSession | null) => void
+  onPartialsChanged?: () => void
+  onPeerDisconnected?: () => void
 }
 
-interface IncomingFileAssembly {
+interface IncomingFileState {
   id: string
-  name: string
-  mime: string
-  size: number
-  totalChunks: number
-  receivedBytes: number
-  chunks: Array<Uint8Array | undefined>
-  targetToolId?: string
-  fromScanner?: boolean
+  fileKey: string
+  meta: StoredPartialTransfer
+  resumedFromBytes: number
+  expectedIndex: number
+  ackedIndex: number
+  pendingBatch: Array<{ index: number; bytes: Uint8Array }>
+  writeQueue: Promise<void>
+  failedError: string | null
+  cancelled: boolean
+  paused: boolean
+  lastProgressAt: number
+  speedAnchorBytes: number
+  speedAnchorAt: number
+  speedBps: number
+}
+
+interface OutgoingControlState {
+  id: string
+  fileKey: string
+  paused: boolean
+  cancelled: boolean
+  ackedIndex: number
+  resumeResolver: ((nextChunkIndex: number | null) => void) | null
+  completeResolver: ((res: { ok: boolean; error?: string } | null) => void) | null
+  ackWaiters: Set<() => void>
 }
 
 const RTC_ICE_SERVERS: RTCIceServer[] = [
@@ -80,9 +152,16 @@ const RTC_ICE_SERVERS: RTCIceServer[] = [
 ]
 
 const POLL_INTERVAL_MS = 650
-const DISCONNECT_GRACE_MS = 5000
+const DISCONNECT_GRACE_MS = 4000
+const KEEPALIVE_INTERVAL_MS = 4 * 60 * 1000
+const RECONNECT_HANDSHAKE_TIMEOUT_MS = 18_000
+const RESUME_HANDSHAKE_TIMEOUT_MS = 10_000
+const COMPLETE_ACK_TIMEOUT_MS = 20_000
+const ACK_STALL_TIMEOUT_MS = 14_000
 const MAX_BUFFERED_AMOUNT = 512 * 1024
 const LOW_BUFFERED_THRESHOLD = 128 * 1024
+const SEND_READ_BATCH_CHUNKS = 16
+const PROGRESS_THROTTLE_MS = 180
 
 async function readJsonSafe<T>(res: Response): Promise<T | null> {
   try {
@@ -105,6 +184,11 @@ export class AirPaneSession {
   private roomId: string | null = null
   private token: string | null = null
   private role: 'host' | 'guest' | null = null
+  private peerInfo: AirPanePeerInfo | null = null
+  private expiresAt = 0
+  private epoch = 1
+  private transportGen = 0
+
   private pc: RTCPeerConnection | null = null
   private dc: RTCDataChannel | null = null
   private pollTimer: ReturnType<typeof setTimeout> | null = null
@@ -112,10 +196,20 @@ export class AirPaneSession {
   private pollSince = 0
   private offerStarted = false
   private remoteDescSet = false
-  private signalingClosed = false
+  private signalingPaused = false
+  private everConnected = false
+  private userDisconnected = false
+  private reconnecting = false
+  private reconnectAttempts = 0
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private reconnectTimeoutTimer: ReturnType<typeof setTimeout> | null = null
+  private keepaliveTimer: ReturnType<typeof setInterval> | null = null
   private disconnectGraceTimer: ReturnType<typeof setTimeout> | null = null
   private pendingRemoteIce: RTCIceCandidateInit[] = []
-  private incomingFiles = new Map<string, IncomingFileAssembly>()
+
+  private peerResumable: boolean | null = null
+  private incomingFiles = new Map<string, IncomingFileState>()
+  private outgoingControls = new Map<string, OutgoingControlState>()
   private closed = false
 
   constructor(localInfo: AirPanePeerInfo, callbacks: AirPaneCallbacks) {
@@ -127,9 +221,43 @@ export class AirPaneSession {
     return this.dc?.readyState === 'open'
   }
 
+  public get canAutoReconnect(): boolean {
+    return (
+      !this.closed &&
+      !this.userDisconnected &&
+      this.everConnected &&
+      Boolean(this.roomId && this.token && this.role) &&
+      this.expiresAt > Date.now()
+    )
+  }
+
+  private emitSessionSnapshot(): void {
+    if (!this.callbacks.onSessionChange) return
+    if (
+      this.closed ||
+      this.userDisconnected ||
+      !this.roomId ||
+      !this.token ||
+      !this.role ||
+      !this.everConnected
+    ) {
+      this.callbacks.onSessionChange(null)
+      return
+    }
+    this.callbacks.onSessionChange({
+      roomId: this.roomId,
+      token: this.token,
+      role: this.role,
+      peerInfo: this.peerInfo,
+      expiresAt: this.expiresAt,
+    })
+  }
+
   public async createHostRoom(): Promise<void> {
     this.closed = false
-    this.signalingClosed = false
+    this.userDisconnected = false
+    this.signalingPaused = false
+    this.everConnected = false
     this.callbacks.onStateChange('creating')
     try {
       const res = await fetch('/api/airpane/signal', {
@@ -145,6 +273,7 @@ export class AirPaneSession {
       const data = await readJsonSafe<{
         roomId?: string
         token?: string
+        epoch?: number
         expiresAt?: number
         error?: string
       }>(res)
@@ -157,7 +286,9 @@ export class AirPaneSession {
       this.roomId = data.roomId
       this.token = data.token
       this.role = 'host'
-      this.callbacks.onRoomReady(data.roomId, data.expiresAt ?? Date.now() + 900_000)
+      this.epoch = Math.max(1, Number(data.epoch ?? 1))
+      this.expiresAt = data.expiresAt ?? Date.now() + 900_000
+      this.callbacks.onRoomReady(data.roomId, this.expiresAt)
       this.callbacks.onStateChange('waiting-peer')
       this.startPolling()
     } catch (err) {
@@ -168,7 +299,9 @@ export class AirPaneSession {
 
   public async joinGuestRoom(rawRoomId: string): Promise<void> {
     this.closed = false
-    this.signalingClosed = false
+    this.userDisconnected = false
+    this.signalingPaused = false
+    this.everConnected = false
     const cleanId = rawRoomId.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (cleanId.length < 4) {
       this.callbacks.onStateChange('error', 'Invalid pairing code')
@@ -190,6 +323,7 @@ export class AirPaneSession {
       const data = await readJsonSafe<{
         roomId?: string
         token?: string
+        epoch?: number
         peerInfo?: AirPanePeerInfo
         expiresAt?: number
         error?: string
@@ -203,8 +337,11 @@ export class AirPaneSession {
       this.roomId = data.roomId
       this.token = data.token
       this.role = 'guest'
-      this.callbacks.onRoomReady(data.roomId, data.expiresAt ?? Date.now() + 900_000)
+      this.epoch = Math.max(1, Number(data.epoch ?? 1))
+      this.expiresAt = data.expiresAt ?? Date.now() + 900_000
+      this.callbacks.onRoomReady(data.roomId, this.expiresAt)
       if (data.peerInfo) {
+        this.peerInfo = data.peerInfo
         this.callbacks.onPeerInfo(data.peerInfo)
       }
       this.setupPeerConnection()
@@ -215,6 +352,50 @@ export class AirPaneSession {
     }
   }
 
+  /**
+   * Restore a previously paired room (e.g. after accidental page refresh or mobile wake)
+   * and negotiate a fresh WebRTC tunnel without scanning a QR code again.
+   */
+  public async restoreSession(saved: AirPanePersistedSession): Promise<void> {
+    this.closed = false
+    this.userDisconnected = false
+    this.roomId = saved.roomId
+    this.token = saved.token
+    this.role = saved.role
+    this.peerInfo = saved.peerInfo
+    this.expiresAt = saved.expiresAt
+    this.everConnected = true
+    this.epoch = 1
+
+    this.callbacks.onRoomReady(saved.roomId, saved.expiresAt)
+    if (saved.peerInfo) {
+      this.callbacks.onPeerInfo(saved.peerInfo)
+    }
+    this.callbacks.onStateChange('reconnecting')
+    await this.performReconnectAttempt()
+  }
+
+  /**
+   * Called when tab returns to foreground (`visibilitychange`) or network comes back (`online`),
+   * or when user clicks "Retry Now" during reconnect.
+   */
+  public nudgeReconnect(): void {
+    if (this.closed || this.userDisconnected || !this.everConnected) return
+    if (this.isConnected) {
+      // Gently probe keepalive if tab woke up while socket looked open
+      void this.sendKeepalive()
+      return
+    }
+    if (!this.roomId || !this.token || !this.role) return
+    if (this.expiresAt <= Date.now()) {
+      this.finishUnrecoverableDisconnect()
+      return
+    }
+    this.clearReconnectTimers()
+    this.reconnectAttempts = 0
+    void this.performReconnectAttempt()
+  }
+
   private clearDisconnectGraceTimer(): void {
     if (this.disconnectGraceTimer !== null) {
       clearTimeout(this.disconnectGraceTimer)
@@ -222,38 +403,272 @@ export class AirPaneSession {
     }
   }
 
+  private clearReconnectTimers(): void {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    if (this.reconnectTimeoutTimer !== null) {
+      clearTimeout(this.reconnectTimeoutTimer)
+      this.reconnectTimeoutTimer = null
+    }
+  }
+
+  private stopKeepalive(): void {
+    if (this.keepaliveTimer !== null) {
+      clearInterval(this.keepaliveTimer)
+      this.keepaliveTimer = null
+    }
+  }
+
+  private startKeepalive(): void {
+    this.stopKeepalive()
+    this.keepaliveTimer = setInterval(() => {
+      if (!this.closed && this.isConnected) {
+        void this.sendKeepalive()
+      }
+    }, KEEPALIVE_INTERVAL_MS)
+  }
+
+  private teardownTransport(): void {
+    this.transportGen++
+    this.clearDisconnectGraceTimer()
+    this.offerStarted = false
+    this.remoteDescSet = false
+    this.pendingRemoteIce = []
+    this.peerResumable = null
+
+    if (this.dc) {
+      try {
+        this.dc.onopen = null
+        this.dc.onclose = null
+        this.dc.onerror = null
+        this.dc.onmessage = null
+        this.dc.close()
+      } catch {
+        // ignore
+      }
+      this.dc = null
+    }
+
+    if (this.pc) {
+      try {
+        this.pc.onicecandidate = null
+        this.pc.onconnectionstatechange = null
+        this.pc.oniceconnectionstatechange = null
+        this.pc.ondatachannel = null
+        this.pc.close()
+      } catch {
+        // ignore
+      }
+      this.pc = null
+    }
+  }
+
+  private abortInFlightTransfers(): void {
+    for (const ctrl of this.outgoingControls.values()) {
+      if (ctrl.resumeResolver) {
+        const resolve = ctrl.resumeResolver
+        ctrl.resumeResolver = null
+        resolve(null)
+      }
+      if (ctrl.completeResolver) {
+        const resolve = ctrl.completeResolver
+        ctrl.completeResolver = null
+        resolve(null)
+      }
+      for (const wake of ctrl.ackWaiters) wake()
+      ctrl.ackWaiters.clear()
+    }
+
+    for (const incoming of this.incomingFiles.values()) {
+      if (incoming.cancelled || incoming.paused) continue
+      // Flush any buffered incoming chunks to IndexedDB immediately so reconnect picks up right here
+      void this.flushIncomingBatch(incoming, false).then(() => {
+        if (this.incomingFiles.get(incoming.id) !== incoming) return
+        this.emitIncomingProgress(incoming, 'interrupted')
+        this.callbacks.onPartialsChanged?.()
+      })
+    }
+  }
+
+  private handleUnexpectedDrop(): void {
+    if (this.closed || this.userDisconnected) return
+    this.stopKeepalive()
+    this.abortInFlightTransfers()
+
+    if (this.canAutoReconnect) {
+      this.scheduleReconnect(600)
+    } else {
+      this.finishUnrecoverableDisconnect()
+    }
+  }
+
+  private finishUnrecoverableDisconnect(): void {
+    this.reconnecting = false
+    this.clearReconnectTimers()
+    this.stopPolling()
+    this.stopKeepalive()
+    this.teardownTransport()
+    this.abortInFlightTransfers()
+    this.everConnected = false
+    this.callbacks.onSessionChange?.(null)
+    this.callbacks.onStateChange('disconnected')
+  }
+
+  private scheduleReconnect(delayMs?: number): void {
+    if (this.closed || this.userDisconnected || !this.canAutoReconnect) {
+      this.finishUnrecoverableDisconnect()
+      return
+    }
+    this.reconnecting = true
+    this.callbacks.onStateChange('reconnecting')
+    this.clearReconnectTimers()
+
+    const backoff =
+      delayMs ?? Math.min(5000, 1000 + this.reconnectAttempts * 1000)
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null
+      void this.performReconnectAttempt()
+    }, backoff)
+  }
+
+  private async performReconnectAttempt(): Promise<void> {
+    if (this.closed || this.userDisconnected || !this.roomId || !this.token || !this.role) {
+      return
+    }
+    if (this.isConnected) {
+      this.reconnecting = false
+      return
+    }
+    this.reconnecting = true
+    this.reconnectAttempts++
+    this.callbacks.onStateChange('reconnecting')
+    this.teardownTransport()
+    this.stopPolling()
+    this.signalingPaused = false
+
+    try {
+      const res = await fetch('/api/airpane/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reconnect',
+          roomId: this.roomId,
+          token: this.token,
+          epoch: this.epoch,
+        }),
+      })
+      if (this.closed || this.userDisconnected) return
+      if (res.status === 404 || res.status === 403) {
+        // Room expired or peer explicitly disconnected
+        this.finishUnrecoverableDisconnect()
+        return
+      }
+      const data = await readJsonSafe<{
+        ok?: boolean
+        epoch?: number
+        peerJoined?: boolean
+        peerInfo?: AirPanePeerInfo | null
+        expiresAt?: number
+      }>(res)
+      if (!res.ok || !data?.ok || typeof data.epoch !== 'number') {
+        this.scheduleReconnect()
+        return
+      }
+
+      this.epoch = data.epoch
+      if (typeof data.expiresAt === 'number') {
+        this.expiresAt = data.expiresAt
+      }
+      if (data.peerInfo) {
+        this.peerInfo = data.peerInfo
+        this.callbacks.onPeerInfo(data.peerInfo)
+      }
+      this.pollSince = 0
+      this.emitSessionSnapshot()
+
+      if (this.role === 'host' && data.peerJoined) {
+        await this.startHostOfferForCurrentEpoch()
+      } else {
+        this.setupPeerConnection()
+      }
+      this.startPolling()
+
+      // If handshake does not complete within timeout (e.g. peer still locked), bump epoch and retry
+      this.clearReconnectTimers()
+      this.reconnectTimeoutTimer = setTimeout(() => {
+        this.reconnectTimeoutTimer = null
+        if (!this.closed && !this.userDisconnected && !this.isConnected) {
+          this.scheduleReconnect(1500)
+        }
+      }, RECONNECT_HANDSHAKE_TIMEOUT_MS)
+    } catch {
+      if (!this.closed && !this.userDisconnected) {
+        this.scheduleReconnect()
+      }
+    }
+  }
+
+  private async startHostOfferForCurrentEpoch(): Promise<void> {
+    if (this.closed || this.role !== 'host' || this.offerStarted) return
+    this.offerStarted = true
+    const expectedEpoch = this.epoch
+    const pc = this.setupPeerConnection()
+    const offer = await pc.createOffer()
+    if (this.closed || this.epoch !== expectedEpoch) return
+    await pc.setLocalDescription(offer)
+    if (this.closed || this.epoch !== expectedEpoch) return
+    const sent = await this.postSignal('offer', pc.localDescription?.toJSON() ?? offer)
+    if (!sent && !this.closed && !this.isConnected && !this.reconnecting) {
+      this.stopPolling()
+      this.callbacks.onStateChange('error', 'Signaling server unreachable')
+    }
+  }
+
   private setupPeerConnection(): RTCPeerConnection {
     if (this.pc) return this.pc
+    const gen = this.transportGen
     const pc = new RTCPeerConnection({ iceServers: RTC_ICE_SERVERS })
     this.pc = pc
 
     pc.onicecandidate = (event) => {
-      if (event.candidate && !this.closed && !this.signalingClosed) {
+      if (this.transportGen !== gen || this.closed || this.signalingPaused) return
+      if (event.candidate) {
         void this.postSignal('ice', event.candidate.toJSON())
       }
     }
 
     pc.onconnectionstatechange = () => {
-      if (this.closed) return
+      if (this.transportGen !== gen || this.closed) return
       const st = pc.connectionState
       if (st === 'connected') {
         this.clearDisconnectGraceTimer()
       } else if (st === 'failed') {
         this.clearDisconnectGraceTimer()
-        this.stopPolling()
-        this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+        if (this.everConnected && !this.userDisconnected) {
+          this.handleUnexpectedDrop()
+        } else {
+          this.stopPolling()
+          this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+        }
       } else if (st === 'closed') {
         this.clearDisconnectGraceTimer()
-        this.callbacks.onStateChange('disconnected')
+        if (this.everConnected && !this.userDisconnected) {
+          this.handleUnexpectedDrop()
+        } else {
+          this.callbacks.onStateChange('disconnected')
+        }
       } else if (st === 'disconnected') {
         if (!this.isConnected) {
-          this.callbacks.onStateChange('disconnected')
+          this.handleUnexpectedDrop()
         } else if (this.disconnectGraceTimer === null) {
           // Give transient Wi-Fi / mobile dips a brief window to self-recover
           this.disconnectGraceTimer = setTimeout(() => {
             this.disconnectGraceTimer = null
-            if (!this.closed && this.pc?.connectionState === 'disconnected') {
-              this.callbacks.onStateChange('disconnected')
+            if (this.transportGen !== gen || this.closed) return
+            if (this.pc?.connectionState === 'disconnected') {
+              this.handleUnexpectedDrop()
             }
           }, DISCONNECT_GRACE_MS)
         }
@@ -261,74 +676,94 @@ export class AirPaneSession {
     }
 
     pc.oniceconnectionstatechange = () => {
-      if (this.closed) return
+      if (this.transportGen !== gen || this.closed) return
       const iceState = pc.iceConnectionState
       if (iceState === 'connected' || iceState === 'completed') {
         this.clearDisconnectGraceTimer()
       } else if (iceState === 'failed') {
         this.clearDisconnectGraceTimer()
-        this.stopPolling()
-        this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+        if (this.everConnected && !this.userDisconnected) {
+          this.handleUnexpectedDrop()
+        } else {
+          this.stopPolling()
+          this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+        }
       }
     }
 
     if (this.role === 'host') {
       const dc = pc.createDataChannel('airpane', { ordered: true })
-      this.attachDataChannel(dc)
+      this.attachDataChannel(dc, gen)
     } else {
       pc.ondatachannel = (event) => {
-        this.attachDataChannel(event.channel)
+        if (this.transportGen !== gen || this.closed) return
+        this.attachDataChannel(event.channel, gen)
       }
     }
 
     return pc
   }
 
-  private attachDataChannel(dc: RTCDataChannel): void {
+  private attachDataChannel(dc: RTCDataChannel, gen: number): void {
     this.dc = dc
     dc.binaryType = 'arraybuffer'
     dc.bufferedAmountLowThreshold = LOW_BUFFERED_THRESHOLD
 
     dc.onopen = () => {
-      if (this.closed) return
+      if (this.transportGen !== gen || this.closed) return
       this.clearDisconnectGraceTimer()
-      // Stop HTTP signaling poll as soon as P2P DataChannel is live!
+      this.clearReconnectTimers()
       this.stopPolling()
-      this.signalingClosed = true
+      this.signalingPaused = true
+      this.everConnected = true
+      this.reconnecting = false
+      this.reconnectAttempts = 0
+      this.startKeepalive()
+      this.emitSessionSnapshot()
       this.callbacks.onStateChange('connected')
       this.sendControl({
         type: 'hello',
         name: this.localInfo.name,
         platform: this.localInfo.platform,
+        protocolVersion: AIRPANE_PROTOCOL_VERSION,
+        capabilities: { resumable: true },
       })
       void this.updateSasFingerprint()
-      // Mark this peer as connected so server discards room once both peers are live (or after grace TTL)
       void this.notifyPeerConnected()
     }
 
     dc.onclose = () => {
+      if (this.transportGen !== gen || this.closed) return
       this.clearDisconnectGraceTimer()
-      if (!this.closed) {
-        this.callbacks.onStateChange('disconnected')
+      if (!this.userDisconnected) {
+        this.handleUnexpectedDrop()
       }
     }
 
     dc.onerror = () => {
-      if (this.closed) return
-      // Some browsers fire dc.onerror during normal remote close right before dc.onclose
+      if (this.transportGen !== gen || this.closed) return
       if (dc.readyState === 'closing' || dc.readyState === 'closed') {
         return
       }
-      this.callbacks.onStateChange('error', 'DataChannel interrupted')
+      if (this.everConnected && !this.userDisconnected) {
+        this.handleUnexpectedDrop()
+      } else {
+        this.callbacks.onStateChange('error', 'DataChannel interrupted')
+      }
     }
 
     dc.onmessage = (event) => {
+      if (this.transportGen !== gen || this.closed) return
       if (typeof event.data === 'string') {
         this.handleControlMessage(event.data)
       } else if (event.data instanceof ArrayBuffer) {
         this.handleBinaryChunk(event.data)
       } else if (event.data instanceof Blob) {
-        void event.data.arrayBuffer().then((buf) => this.handleBinaryChunk(buf))
+        void event.data.arrayBuffer().then((buf) => {
+          if (this.transportGen === gen && !this.closed) {
+            this.handleBinaryChunk(buf)
+          }
+        })
       }
     }
   }
@@ -366,53 +801,64 @@ export class AirPaneSession {
         if (!res.ok) {
           if (res.status === 404) {
             this.stopPolling()
-            // If WebRTC SDP handshake is already underway or connected, let ICE finish instead of aborting
-            if (!this.isConnected && !this.remoteDescSet) {
+            if (this.reconnecting || this.everConnected) {
+              this.finishUnrecoverableDisconnect()
+            } else if (!this.isConnected && !this.remoteDescSet) {
               this.callbacks.onStateChange('error', 'Pairing room expired')
             }
             return
           }
           if (res.status === 403) {
             this.stopPolling()
-            this.callbacks.onStateChange('error', 'Unauthorized peer token')
+            if (this.reconnecting) {
+              this.finishUnrecoverableDisconnect()
+            } else {
+              this.callbacks.onStateChange('error', 'Unauthorized peer token')
+            }
             return
           }
           return
         }
         const data = await readJsonSafe<{
+          epoch?: number
           peerJoined?: boolean
           peerInfo?: AirPanePeerInfo | null
-          messages?: Array<{ seq: number; kind: string; payload: unknown }>
+          messages?: Array<{ seq: number; epoch?: number; kind: string; payload: unknown }>
           nextSeq?: number
+          expiresAt?: number
         }>(res)
         if (!data || !this.pollActive || this.closed) return
 
+        if (typeof data.expiresAt === 'number') {
+          this.expiresAt = data.expiresAt
+        }
         if (data.peerInfo) {
+          this.peerInfo = data.peerInfo
           this.callbacks.onPeerInfo(data.peerInfo)
+        }
+
+        // If the remote peer bumped the room epoch for reconnect, adopt the new epoch immediately
+        if (typeof data.epoch === 'number' && data.epoch > this.epoch) {
+          this.adoptRemoteEpoch(data.epoch)
+          if (this.role === 'host' && data.peerJoined) {
+            await this.startHostOfferForCurrentEpoch()
+          }
         }
 
         // Host kicks off WebRTC offer as soon as guest joins
         if (this.role === 'host' && data.peerJoined && !this.offerStarted) {
-          this.offerStarted = true
-          this.callbacks.onStateChange('connecting')
-          const pc = this.setupPeerConnection()
-          const offer = await pc.createOffer()
-          if (this.closed) return
-          await pc.setLocalDescription(offer)
-          if (this.closed) return
-          const sent = await this.postSignal('offer', pc.localDescription?.toJSON() ?? offer)
-          if (!sent && !this.closed && !this.isConnected) {
-            this.stopPolling()
-            this.callbacks.onStateChange('error', 'Signaling server unreachable')
-            return
+          if (!this.reconnecting) {
+            this.callbacks.onStateChange('connecting')
           }
+          await this.startHostOfferForCurrentEpoch()
         }
 
         if (Array.isArray(data.messages) && data.messages.length > 0) {
           for (const msg of data.messages) {
             if (this.closed) return
             this.pollSince = Math.max(this.pollSince, msg.seq)
-            await this.handleSignal(msg.kind, msg.payload)
+            if (typeof msg.epoch === 'number' && msg.epoch < this.epoch) continue
+            await this.handleSignal(msg.kind, msg.payload, msg.epoch)
           }
           if (typeof data.nextSeq === 'number') {
             this.pollSince = Math.max(this.pollSince, data.nextSeq)
@@ -428,6 +874,16 @@ export class AirPaneSession {
     void tick()
   }
 
+  private adoptRemoteEpoch(nextEpoch: number): void {
+    this.epoch = nextEpoch
+    this.pollSince = 0
+    this.signalingPaused = false
+    this.teardownTransport()
+    if (this.role === 'guest') {
+      this.setupPeerConnection()
+    }
+  }
+
   private stopPolling(): void {
     this.pollActive = false
     if (this.pollTimer !== null) {
@@ -441,9 +897,12 @@ export class AirPaneSession {
     payload: unknown,
   ): Promise<boolean> {
     if (!this.roomId || !this.token || this.closed) return false
+    const expectedEpoch = this.epoch
     const maxAttempts = kind === 'offer' || kind === 'answer' ? 3 : 2
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      if (this.closed || !this.roomId || !this.token) return false
+      if (this.closed || !this.roomId || !this.token || this.epoch !== expectedEpoch) {
+        return false
+      }
       try {
         const res = await fetch('/api/airpane/signal', {
           method: 'POST',
@@ -452,11 +911,19 @@ export class AirPaneSession {
             action: 'signal',
             roomId: this.roomId,
             token: this.token,
+            epoch: expectedEpoch,
             kind,
             payload,
           }),
         })
-        if (res.ok) return true
+        if (res.ok) {
+          const data = await readJsonSafe<{ ok?: boolean; stale?: boolean; epoch?: number }>(res)
+          if (data?.stale && typeof data.epoch === 'number' && data.epoch > this.epoch) {
+            this.adoptRemoteEpoch(data.epoch)
+            return false
+          }
+          return true
+        }
         if (res.status === 404 || res.status === 403 || res.status === 400) {
           return false
         }
@@ -470,28 +937,46 @@ export class AirPaneSession {
     return false
   }
 
-  private async handleSignal(kind: string, payload: unknown): Promise<void> {
+  private async handleSignal(kind: string, payload: unknown, msgEpoch?: number): Promise<void> {
     if (this.closed) return
     if (kind === 'bye') {
-      this.stopPolling()
-      this.callbacks.onStateChange('disconnected')
+      this.userDisconnected = true
+      this.finishUnrecoverableDisconnect()
+      this.callbacks.onPeerDisconnected?.()
       return
     }
+    if (kind === 'reconnect') {
+      const targetEpoch =
+        typeof msgEpoch === 'number'
+          ? msgEpoch
+          : typeof (payload as { epoch?: unknown } | null)?.epoch === 'number'
+            ? Number((payload as { epoch: number }).epoch)
+            : this.epoch
+      if (targetEpoch > this.epoch) {
+        this.adoptRemoteEpoch(targetEpoch)
+      }
+      if (this.role === 'host' && !this.offerStarted) {
+        await this.startHostOfferForCurrentEpoch()
+      }
+      return
+    }
+
+    const expectedEpoch = this.epoch
     const pc = this.setupPeerConnection()
     if (kind === 'offer' && this.role === 'guest') {
       if (this.remoteDescSet) return
       const offer = payload as RTCSessionDescriptionInit
       await pc.setRemoteDescription(new RTCSessionDescription(offer))
-      if (this.closed) return
+      if (this.closed || this.epoch !== expectedEpoch) return
       this.remoteDescSet = true
       await this.flushPendingIce()
-      if (this.closed) return
+      if (this.closed || this.epoch !== expectedEpoch) return
       const answer = await pc.createAnswer()
-      if (this.closed) return
+      if (this.closed || this.epoch !== expectedEpoch) return
       await pc.setLocalDescription(answer)
-      if (this.closed) return
+      if (this.closed || this.epoch !== expectedEpoch) return
       const sent = await this.postSignal('answer', pc.localDescription?.toJSON() ?? answer)
-      if (!sent && !this.closed && !this.isConnected) {
+      if (!sent && !this.closed && !this.isConnected && !this.reconnecting) {
         this.stopPolling()
         this.callbacks.onStateChange('error', 'Signaling server unreachable')
       }
@@ -499,7 +984,7 @@ export class AirPaneSession {
       if (this.remoteDescSet) return
       const answer = payload as RTCSessionDescriptionInit
       await pc.setRemoteDescription(new RTCSessionDescription(answer))
-      if (this.closed) return
+      if (this.closed || this.epoch !== expectedEpoch) return
       this.remoteDescSet = true
       await this.flushPendingIce()
     } else if (kind === 'ice' && payload) {
@@ -528,9 +1013,256 @@ export class AirPaneSession {
     }
   }
 
-  private sendControl(message: AirPaneControlMessage): void {
-    if (!this.dc || this.dc.readyState !== 'open') return
-    this.dc.send(JSON.stringify(message))
+  private sendControl(message: AirPaneControlMessage): boolean {
+    if (!this.dc || this.dc.readyState !== 'open') return false
+    try {
+      this.dc.send(JSON.stringify(message))
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  private emitIncomingProgress(
+    incoming: IncomingFileState,
+    status: AirPaneTransferStatus,
+    error?: string,
+  ): void {
+    const done = status === 'completed'
+    const transferred = done
+      ? incoming.meta.size
+      : Math.min(incoming.meta.size, incoming.meta.receivedBytes)
+    this.callbacks.onFileProgress({
+      id: incoming.id,
+      fileKey: incoming.fileKey,
+      direction: 'receive',
+      name: incoming.meta.name,
+      mime: incoming.meta.mime,
+      size: incoming.meta.size,
+      transferredBytes: transferred,
+      done,
+      status,
+      resumedFromBytes: incoming.resumedFromBytes > 0 ? incoming.resumedFromBytes : undefined,
+      speedBps: status === 'transferring' ? incoming.speedBps : undefined,
+      error,
+      targetToolId: incoming.meta.targetToolId,
+      fromScanner: incoming.meta.fromScanner,
+    })
+  }
+
+  private flushIncomingBatch(incoming: IncomingFileState, sendAck: boolean): Promise<void> {
+    if (incoming.pendingBatch.length === 0) {
+      return incoming.writeQueue.then(() => {
+        if (sendAck && !incoming.cancelled && !incoming.failedError) {
+          incoming.ackedIndex = incoming.meta.nextChunkIndex
+          this.sendControl({
+            type: 'file-ack',
+            id: incoming.id,
+            ackedChunkIndex: incoming.ackedIndex,
+          })
+        }
+      })
+    }
+
+    const batch = incoming.pendingBatch.splice(0, incoming.pendingBatch.length)
+    const nextChunkIndex = incoming.expectedIndex
+    const receivedBytes = incoming.meta.receivedBytes
+    const now = Date.now()
+    const snapshot: StoredPartialTransfer = {
+      ...incoming.meta,
+      nextChunkIndex,
+      receivedBytes,
+      updatedAt: now,
+      expiresAt: now + PARTIAL_TTL_MS,
+    }
+    incoming.meta = snapshot
+
+    incoming.writeQueue = incoming.writeQueue.then(async () => {
+      if (incoming.cancelled || incoming.failedError) return
+      try {
+        await appendChunkBatch(snapshot, batch)
+        incoming.ackedIndex = snapshot.nextChunkIndex
+        if (sendAck && !incoming.cancelled) {
+          this.sendControl({
+            type: 'file-ack',
+            id: incoming.id,
+            ackedChunkIndex: incoming.ackedIndex,
+          })
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'storage-write-failed'
+        incoming.failedError = msg
+        this.emitIncomingProgress(incoming, 'failed', msg)
+        this.sendControl({
+          type: 'file-complete',
+          id: incoming.id,
+          ok: false,
+          error: msg,
+        })
+      }
+    })
+
+    return incoming.writeQueue
+  }
+
+  private async handleIncomingFileStart(
+    msg: Extract<AirPaneControlMessage, { type: 'file-start' }>,
+  ): Promise<void> {
+    const chunkSize = msg.chunkSize && msg.chunkSize > 0 ? msg.chunkSize : AIRPANE_CHUNK_BYTES
+    const fileKey = msg.fileKey || `legacy-${msg.id}`
+    const mime = msg.mime || 'application/octet-stream'
+    const now = Date.now()
+
+    // Check IndexedDB / memory cache for matching unfinished partial transfer
+    let existing: StoredPartialTransfer | null = null
+    if (msg.fileKey) {
+      existing = await getPartial(fileKey)
+      if (
+        existing &&
+        (existing.size !== msg.size ||
+          existing.chunkSize !== chunkSize ||
+          existing.totalChunks !== msg.totalChunks)
+      ) {
+        await deletePartial(fileKey)
+        existing = null
+      }
+    }
+
+    const nextChunkIndex = existing ? Math.min(existing.nextChunkIndex, msg.totalChunks) : 0
+    const receivedBytes = existing
+      ? Math.min(msg.size, existing.receivedBytes)
+      : 0
+
+    const meta: StoredPartialTransfer = {
+      fileKey,
+      name: msg.name,
+      mime,
+      size: msg.size,
+      chunkSize,
+      totalChunks: msg.totalChunks,
+      nextChunkIndex,
+      receivedBytes,
+      targetToolId: msg.targetToolId,
+      fromScanner: msg.fromScanner,
+      updatedAt: now,
+      expiresAt: now + PARTIAL_TTL_MS,
+    }
+
+    try {
+      await initOrUpdatePartial(meta)
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'storage-full'
+      this.sendControl({
+        type: 'file-complete',
+        id: msg.id,
+        ok: false,
+        error: errMsg,
+      })
+      return
+    }
+
+    // Remove any stale in-memory handle for the same fileKey (e.g. reconnect with new transfer id)
+    for (const [oldId, oldState] of this.incomingFiles.entries()) {
+      if (oldState.fileKey === fileKey && oldId !== msg.id) {
+        this.incomingFiles.delete(oldId)
+      }
+    }
+
+    const incoming: IncomingFileState = {
+      id: msg.id,
+      fileKey,
+      meta,
+      resumedFromBytes: receivedBytes,
+      expectedIndex: nextChunkIndex,
+      ackedIndex: nextChunkIndex,
+      pendingBatch: [],
+      writeQueue: Promise.resolve(),
+      failedError: null,
+      cancelled: false,
+      paused: false,
+      lastProgressAt: now,
+      speedAnchorBytes: receivedBytes,
+      speedAnchorAt: now,
+      speedBps: 0,
+    }
+
+    this.incomingFiles.set(msg.id, incoming)
+    this.emitIncomingProgress(incoming, 'transferring')
+    this.callbacks.onPartialsChanged?.()
+
+    // Tell sender exactly which chunk index to start/resume from
+    this.sendControl({
+      type: 'file-resume',
+      id: msg.id,
+      fileKey,
+      nextChunkIndex,
+    })
+  }
+
+  private async handleIncomingFileEnd(id: string): Promise<void> {
+    const incoming = this.incomingFiles.get(id)
+    if (!incoming || incoming.cancelled) return
+
+    await this.flushIncomingBatch(incoming, true)
+    if (incoming.cancelled || incoming.failedError) {
+      this.incomingFiles.delete(id)
+      return
+    }
+
+    if (incoming.meta.nextChunkIndex < incoming.meta.totalChunks) {
+      // Missing chunks (unexpected premature file-end); keep partial intact so sender can resume
+      this.emitIncomingProgress(incoming, 'interrupted')
+      this.sendControl({
+        type: 'file-complete',
+        id,
+        ok: false,
+        error: 'incomplete-chunks',
+      })
+      return
+    }
+
+    try {
+      const file = await assemblePartialFile(incoming.meta)
+      if (!file) {
+        await deletePartial(incoming.fileKey)
+        this.incomingFiles.delete(id)
+        this.emitIncomingProgress(incoming, 'failed', 'assemble-failed')
+        this.sendControl({
+          type: 'file-complete',
+          id,
+          ok: false,
+          error: 'assemble-failed',
+        })
+        this.callbacks.onPartialsChanged?.()
+        return
+      }
+
+      await deletePartial(incoming.fileKey)
+      this.incomingFiles.delete(id)
+      this.emitIncomingProgress(incoming, 'completed')
+      this.sendControl({
+        type: 'file-complete',
+        id,
+        ok: true,
+      })
+      this.callbacks.onPartialsChanged?.()
+      this.callbacks.onFileReceived({
+        id: incoming.id,
+        file,
+        targetToolId: incoming.meta.targetToolId,
+        fromScanner: incoming.meta.fromScanner,
+        receivedAt: Date.now(),
+      })
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'assemble-failed'
+      this.emitIncomingProgress(incoming, 'failed', errMsg)
+      this.sendControl({
+        type: 'file-complete',
+        id,
+        ok: false,
+        error: errMsg,
+      })
+    }
   }
 
   private handleControlMessage(raw: string): void {
@@ -540,8 +1272,17 @@ export class AirPaneSession {
     } catch {
       return
     }
+
     if (msg.type === 'hello') {
-      this.callbacks.onPeerInfo({ name: msg.name, platform: msg.platform })
+      this.peerInfo = { name: msg.name, platform: msg.platform }
+      this.peerResumable =
+        Boolean(msg.capabilities?.resumable) || (msg.protocolVersion ?? 1) >= 2
+      this.emitSessionSnapshot()
+      this.callbacks.onPeerInfo(this.peerInfo)
+    } else if (msg.type === 'bye') {
+      this.userDisconnected = true
+      this.finishUnrecoverableDisconnect()
+      this.callbacks.onPeerDisconnected?.()
     } else if (msg.type === 'text') {
       this.callbacks.onTextReceived({
         id: msg.id,
@@ -550,58 +1291,72 @@ export class AirPaneSession {
         receivedAt: Date.now(),
       })
     } else if (msg.type === 'file-start') {
-      this.incomingFiles.set(msg.id, {
-        id: msg.id,
-        name: msg.name,
-        mime: msg.mime || 'application/octet-stream',
-        size: msg.size,
-        totalChunks: msg.totalChunks,
-        receivedBytes: 0,
-        chunks: new Array<Uint8Array | undefined>(msg.totalChunks),
-        targetToolId: msg.targetToolId,
-        fromScanner: msg.fromScanner,
-      })
-      this.callbacks.onFileProgress({
-        id: msg.id,
-        direction: 'receive',
-        name: msg.name,
-        mime: msg.mime || 'application/octet-stream',
-        size: msg.size,
-        transferredBytes: 0,
-        done: false,
-        targetToolId: msg.targetToolId,
-        fromScanner: msg.fromScanner,
-      })
-    } else if (msg.type === 'file-end') {
-      const assembly = this.incomingFiles.get(msg.id)
-      if (!assembly) return
-      this.incomingFiles.delete(msg.id)
-      const parts: BlobPart[] = []
-      for (const chunk of assembly.chunks) {
-        if (chunk) parts.push(chunk as unknown as BlobPart)
+      void this.handleIncomingFileStart(msg)
+    } else if (msg.type === 'file-resume') {
+      const ctrl = this.outgoingControls.get(msg.id)
+      if (ctrl?.resumeResolver) {
+        const resolve = ctrl.resumeResolver
+        ctrl.resumeResolver = null
+        resolve(msg.nextChunkIndex)
       }
-      const file = new File(parts, assembly.name, {
-        type: assembly.mime,
-        lastModified: Date.now(),
-      })
-      this.callbacks.onFileProgress({
-        id: assembly.id,
-        direction: 'receive',
-        name: assembly.name,
-        mime: assembly.mime,
-        size: assembly.size,
-        transferredBytes: assembly.size,
-        done: true,
-        targetToolId: assembly.targetToolId,
-        fromScanner: assembly.fromScanner,
-      })
-      this.callbacks.onFileReceived({
-        id: assembly.id,
-        file,
-        targetToolId: assembly.targetToolId,
-        fromScanner: assembly.fromScanner,
-        receivedAt: Date.now(),
-      })
+    } else if (msg.type === 'file-ack') {
+      const ctrl = this.outgoingControls.get(msg.id)
+      if (ctrl) {
+        ctrl.ackedIndex = Math.max(ctrl.ackedIndex, msg.ackedChunkIndex)
+        for (const wake of ctrl.ackWaiters) wake()
+        ctrl.ackWaiters.clear()
+      }
+    } else if (msg.type === 'file-pause') {
+      // Peer paused either an incoming or outgoing transfer
+      const outCtrl = this.outgoingControls.get(msg.id)
+      if (outCtrl) {
+        outCtrl.paused = true
+        for (const wake of outCtrl.ackWaiters) wake()
+        outCtrl.ackWaiters.clear()
+      }
+      const incoming = this.incomingFiles.get(msg.id)
+      if (incoming && !incoming.cancelled) {
+        incoming.paused = true
+        void this.flushIncomingBatch(incoming, true).then(() => {
+          this.emitIncomingProgress(incoming, 'paused')
+          this.callbacks.onPartialsChanged?.()
+        })
+      }
+    } else if (msg.type === 'file-cancel') {
+      const outCtrl = this.outgoingControls.get(msg.id)
+      if (outCtrl) {
+        outCtrl.cancelled = true
+        if (outCtrl.resumeResolver) {
+          const resolve = outCtrl.resumeResolver
+          outCtrl.resumeResolver = null
+          resolve(null)
+        }
+        if (outCtrl.completeResolver) {
+          const resolve = outCtrl.completeResolver
+          outCtrl.completeResolver = null
+          resolve(null)
+        }
+        for (const wake of outCtrl.ackWaiters) wake()
+        outCtrl.ackWaiters.clear()
+      }
+      const incoming = this.incomingFiles.get(msg.id)
+      if (incoming) {
+        incoming.cancelled = true
+        this.incomingFiles.delete(msg.id)
+        void deletePartial(incoming.fileKey).then(() => {
+          this.callbacks.onPartialsChanged?.()
+        })
+        this.emitIncomingProgress(incoming, 'cancelled')
+      }
+    } else if (msg.type === 'file-end') {
+      void this.handleIncomingFileEnd(msg.id)
+    } else if (msg.type === 'file-complete') {
+      const ctrl = this.outgoingControls.get(msg.id)
+      if (ctrl?.completeResolver) {
+        const resolve = ctrl.completeResolver
+        ctrl.completeResolver = null
+        resolve({ ok: msg.ok, error: msg.error })
+      }
     } else if (msg.type === 'remote-command') {
       this.callbacks.onRemoteCommand(msg.action)
     }
@@ -610,128 +1365,438 @@ export class AirPaneSession {
   private handleBinaryChunk(buffer: ArrayBuffer): void {
     const decoded = decodeBinaryChunk(buffer)
     if (!decoded) return
-    const assembly = this.incomingFiles.get(decoded.header.id)
-    if (!assembly) return
-    // Copy slice out of DataChannel ArrayBuffer so it's safely retained
+    const incoming = this.incomingFiles.get(decoded.header.id)
+    if (!incoming || incoming.cancelled || incoming.failedError) return
+
+    // Strictly ordered & idempotent: ignore duplicate chunks already persisted
+    if (decoded.header.index !== incoming.expectedIndex) {
+      return
+    }
+
     const copy = new Uint8Array(decoded.bytes.byteLength)
     copy.set(decoded.bytes)
-    assembly.chunks[decoded.header.index] = copy
-    assembly.receivedBytes += copy.byteLength
-    this.callbacks.onFileProgress({
-      id: assembly.id,
-      direction: 'receive',
-      name: assembly.name,
-      mime: assembly.mime,
-      size: assembly.size,
-      transferredBytes: Math.min(assembly.size, assembly.receivedBytes),
-      done: false,
-      targetToolId: assembly.targetToolId,
-      fromScanner: assembly.fromScanner,
+
+    incoming.expectedIndex++
+    incoming.meta.receivedBytes = Math.min(
+      incoming.meta.size,
+      incoming.meta.receivedBytes + copy.byteLength,
+    )
+    incoming.pendingBatch.push({ index: decoded.header.index, bytes: copy })
+
+    const now = Date.now()
+    const elapsedMs = now - incoming.speedAnchorAt
+    if (elapsedMs >= 500) {
+      const deltaBytes = incoming.meta.receivedBytes - incoming.speedAnchorBytes
+      incoming.speedBps = Math.max(0, Math.round((deltaBytes * 1000) / elapsedMs))
+      incoming.speedAnchorBytes = incoming.meta.receivedBytes
+      incoming.speedAnchorAt = now
+    }
+
+    if (now - incoming.lastProgressAt >= PROGRESS_THROTTLE_MS) {
+      incoming.lastProgressAt = now
+      this.emitIncomingProgress(incoming, 'transferring')
+    }
+
+    if (incoming.pendingBatch.length >= AIRPANE_ACK_BATCH_CHUNKS) {
+      void this.flushIncomingBatch(incoming, true)
+    }
+  }
+
+  private async waitForBufferDrain(): Promise<boolean> {
+    const dc = this.dc
+    if (!dc || dc.readyState !== 'open') return false
+    if (dc.bufferedAmount <= MAX_BUFFERED_AMOUNT) return true
+    return new Promise<boolean>((resolve) => {
+      let settled = false
+      const finish = (ok: boolean) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        dc.removeEventListener('bufferedamountlow', onLow)
+        dc.removeEventListener('close', onClose)
+        resolve(ok)
+      }
+      const onLow = () => finish(dc.readyState === 'open')
+      const onClose = () => finish(false)
+      const timer = setTimeout(() => {
+        finish(dc.readyState === 'open' && dc.bufferedAmount <= MAX_BUFFERED_AMOUNT * 2)
+      }, ACK_STALL_TIMEOUT_MS)
+      dc.addEventListener('bufferedamountlow', onLow)
+      dc.addEventListener('close', onClose)
     })
   }
 
-  private async waitForBufferDrain(): Promise<void> {
-    const dc = this.dc
-    if (!dc || dc.bufferedAmount <= MAX_BUFFERED_AMOUNT) return
-    await new Promise<void>((resolve) => {
-      const onLow = () => {
-        dc.removeEventListener('bufferedamountlow', onLow)
-        dc.removeEventListener('close', onLow)
-        resolve()
+  private async waitForAckWindow(
+    ctrl: OutgoingControlState,
+    sentIndex: number,
+  ): Promise<'ok' | 'paused' | 'cancelled' | 'stalled'> {
+    while (sentIndex - ctrl.ackedIndex >= AIRPANE_MAX_INFLIGHT_CHUNKS) {
+      if (ctrl.cancelled) return 'cancelled'
+      if (ctrl.paused) return 'paused'
+      if (!this.isConnected) return 'stalled'
+
+      const advanced = await new Promise<boolean>((resolve) => {
+        let settled = false
+        const wake = () => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          ctrl.ackWaiters.delete(wake)
+          resolve(true)
+        }
+        const timer = setTimeout(() => {
+          if (settled) return
+          settled = true
+          ctrl.ackWaiters.delete(wake)
+          resolve(false)
+        }, ACK_STALL_TIMEOUT_MS)
+        ctrl.ackWaiters.add(wake)
+      })
+
+      if (!advanced) return 'stalled'
+    }
+    return 'ok'
+  }
+
+  public pauseTransfer(id: string): void {
+    const outCtrl = this.outgoingControls.get(id)
+    if (outCtrl) {
+      outCtrl.paused = true
+      for (const wake of outCtrl.ackWaiters) wake()
+      outCtrl.ackWaiters.clear()
+      this.sendControl({ type: 'file-pause', id })
+      return
+    }
+    const incoming = this.incomingFiles.get(id)
+    if (incoming && !incoming.cancelled) {
+      incoming.paused = true
+      this.sendControl({ type: 'file-pause', id })
+      void this.flushIncomingBatch(incoming, true).then(() => {
+        this.emitIncomingProgress(incoming, 'paused')
+        this.callbacks.onPartialsChanged?.()
+      })
+    }
+  }
+
+  public cancelTransfer(id: string): void {
+    const outCtrl = this.outgoingControls.get(id)
+    if (outCtrl) {
+      outCtrl.cancelled = true
+      if (outCtrl.resumeResolver) {
+        const resolve = outCtrl.resumeResolver
+        outCtrl.resumeResolver = null
+        resolve(null)
       }
-      dc.addEventListener('bufferedamountlow', onLow)
-      dc.addEventListener('close', onLow)
-    })
+      if (outCtrl.completeResolver) {
+        const resolve = outCtrl.completeResolver
+        outCtrl.completeResolver = null
+        resolve(null)
+      }
+      for (const wake of outCtrl.ackWaiters) wake()
+      outCtrl.ackWaiters.clear()
+      this.sendControl({ type: 'file-cancel', id })
+      return
+    }
+
+    const incoming = this.incomingFiles.get(id)
+    if (incoming) {
+      incoming.cancelled = true
+      this.incomingFiles.delete(id)
+      this.sendControl({ type: 'file-cancel', id })
+      void deletePartial(incoming.fileKey).then(() => {
+        this.callbacks.onPartialsChanged?.()
+      })
+      this.emitIncomingProgress(incoming, 'cancelled')
+    }
   }
 
   public sendText(text: string, intent: AirPaneTextIntent = 'none'): boolean {
     if (!this.isConnected || !text.trim()) return false
-    this.sendControl({
+    return this.sendControl({
       type: 'text',
       id: createId(),
       text,
       createdAt: Date.now(),
       intent,
     })
-    return true
   }
 
   public sendRemoteCommand(action: AirPaneRemoteCommand): boolean {
     if (!this.isConnected) return false
-    this.sendControl({ type: 'remote-command', action })
-    return true
+    return this.sendControl({ type: 'remote-command', action })
+  }
+
+  /**
+   * Stream a single file over the active DataChannel with automatic resume negotiation,
+   * chunked reading (no whole-file RAM spike), ACK flow control, and pause/cancel support.
+   */
+  public async sendFileTask(task: AirPaneSendTaskInput): Promise<AirPaneSendOutcome> {
+    if (!this.isConnected) return 'interrupted'
+
+    const { id, file, targetToolId, fromScanner } = task
+    const mime = file.type || 'application/octet-stream'
+    const fileKey = task.fileKey || (await computeFileFingerprint(file, AIRPANE_CHUNK_BYTES))
+    const totalChunks = file.size === 0 ? 0 : Math.ceil(file.size / AIRPANE_CHUNK_BYTES)
+
+    const ctrl: OutgoingControlState = {
+      id,
+      fileKey,
+      paused: false,
+      cancelled: false,
+      ackedIndex: 0,
+      resumeResolver: null,
+      completeResolver: null,
+      ackWaiters: new Set(),
+    }
+    this.outgoingControls.set(id, ctrl)
+
+    const emitSendProgress = (
+      status: AirPaneTransferStatus,
+      transferredBytes: number,
+      resumedFromBytes?: number,
+      speedBps?: number,
+      error?: string,
+    ) => {
+      this.callbacks.onFileProgress({
+        id,
+        fileKey,
+        direction: 'send',
+        name: file.name,
+        mime,
+        size: file.size,
+        transferredBytes: Math.min(file.size, transferredBytes),
+        done: status === 'completed',
+        status,
+        resumedFromBytes:
+          resumedFromBytes && resumedFromBytes > 0 ? resumedFromBytes : undefined,
+        speedBps: status === 'transferring' ? speedBps : undefined,
+        error,
+        targetToolId,
+        fromScanner,
+      })
+    }
+
+    try {
+      emitSendProgress('negotiating', 0)
+
+      // Prepare resume handshake waiter before sending file-start to avoid any race
+      const resumePromise =
+        this.peerResumable === false
+          ? Promise.resolve<number | null>(0)
+          : new Promise<number | null>((resolve) => {
+              const timer = setTimeout(() => {
+                if (ctrl.resumeResolver) {
+                  ctrl.resumeResolver = null
+                  // Fallback to index 0 only if peer hello never confirmed v2; otherwise treat as stalled
+                  resolve(this.peerResumable === true ? null : 0)
+                }
+              }, RESUME_HANDSHAKE_TIMEOUT_MS)
+              ctrl.resumeResolver = (idx) => {
+                clearTimeout(timer)
+                resolve(idx)
+              }
+            })
+
+      const started = this.sendControl({
+        type: 'file-start',
+        id,
+        fileKey,
+        name: file.name,
+        mime,
+        size: file.size,
+        chunkSize: AIRPANE_CHUNK_BYTES,
+        totalChunks,
+        targetToolId,
+        fromScanner,
+      })
+      if (!started) {
+        emitSendProgress('interrupted', 0)
+        return 'interrupted'
+      }
+
+      const startIndex = await resumePromise
+      if (ctrl.cancelled) {
+        emitSendProgress('cancelled', 0)
+        return 'cancelled'
+      }
+      if (ctrl.paused) {
+        emitSendProgress('paused', 0)
+        return 'paused'
+      }
+      if (startIndex === null || !this.isConnected) {
+        emitSendProgress('interrupted', 0)
+        return 'interrupted'
+      }
+
+      const safeStartIndex = Math.max(0, Math.min(totalChunks, startIndex))
+      ctrl.ackedIndex = safeStartIndex
+      const resumedFromBytes = Math.min(file.size, safeStartIndex * AIRPANE_CHUNK_BYTES)
+      let lastSentBytes = resumedFromBytes
+      let lastProgressAt = Date.now()
+      let speedAnchorBytes = resumedFromBytes
+      let speedAnchorAt = lastProgressAt
+      let currentSpeedBps = 0
+
+      emitSendProgress('transferring', resumedFromBytes, resumedFromBytes, 0)
+
+      // Stream file in 16-chunk (~960 KB) slices instead of loading the entire file into memory
+      for (
+        let batchStart = safeStartIndex;
+        batchStart < totalChunks;
+        batchStart += SEND_READ_BATCH_CHUNKS
+      ) {
+        if (ctrl.cancelled) {
+          emitSendProgress('cancelled', lastSentBytes, resumedFromBytes)
+          return 'cancelled'
+        }
+        if (ctrl.paused) {
+          const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+          emitSendProgress('paused', ackedBytes, resumedFromBytes)
+          return 'paused'
+        }
+        if (!this.isConnected) {
+          const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+          emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+          return 'interrupted'
+        }
+
+        const batchEnd = Math.min(totalChunks, batchStart + SEND_READ_BATCH_CHUNKS)
+        const byteStart = batchStart * AIRPANE_CHUNK_BYTES
+        const byteEnd = Math.min(file.size, batchEnd * AIRPANE_CHUNK_BYTES)
+        const batchBuf = await file.slice(byteStart, byteEnd).arrayBuffer()
+
+        for (let index = batchStart; index < batchEnd; index++) {
+          if (ctrl.cancelled) {
+            emitSendProgress('cancelled', lastSentBytes, resumedFromBytes)
+            return 'cancelled'
+          }
+          if (ctrl.paused) {
+            const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+            emitSendProgress('paused', ackedBytes, resumedFromBytes)
+            return 'paused'
+          }
+
+          if (this.peerResumable !== false) {
+            const win = await this.waitForAckWindow(ctrl, index)
+            if (win === 'cancelled') {
+              emitSendProgress('cancelled', lastSentBytes, resumedFromBytes)
+              return 'cancelled'
+            }
+            if (win === 'paused') {
+              const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+              emitSendProgress('paused', ackedBytes, resumedFromBytes)
+              return 'paused'
+            }
+            if (win === 'stalled') {
+              const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+              emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+              if (this.everConnected && !this.userDisconnected) {
+                this.handleUnexpectedDrop()
+              }
+              return 'interrupted'
+            }
+          }
+
+          const drained = await this.waitForBufferDrain()
+          if (!drained || !this.dc || this.dc.readyState !== 'open') {
+            const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+            emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+            return 'interrupted'
+          }
+
+          const localStart = (index - batchStart) * AIRPANE_CHUNK_BYTES
+          const chunkLen = Math.min(AIRPANE_CHUNK_BYTES, batchBuf.byteLength - localStart)
+          const slice = new Uint8Array(batchBuf, localStart, chunkLen)
+
+          try {
+            this.dc.send(encodeBinaryChunk({ id, index }, slice))
+          } catch {
+            const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+            emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+            return 'interrupted'
+          }
+
+          lastSentBytes = Math.min(file.size, (index + 1) * AIRPANE_CHUNK_BYTES)
+          const now = Date.now()
+          const speedElapsed = now - speedAnchorAt
+          if (speedElapsed >= 500) {
+            const delta = lastSentBytes - speedAnchorBytes
+            currentSpeedBps = Math.max(0, Math.round((delta * 1000) / speedElapsed))
+            speedAnchorBytes = lastSentBytes
+            speedAnchorAt = now
+          }
+
+          if (now - lastProgressAt >= PROGRESS_THROTTLE_MS) {
+            lastProgressAt = now
+            emitSendProgress('transferring', lastSentBytes, resumedFromBytes, currentSpeedBps)
+          }
+        }
+      }
+
+      if (!this.isConnected) {
+        const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+        emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+        return 'interrupted'
+      }
+
+      const completePromise =
+        this.peerResumable === false
+          ? Promise.resolve<{ ok: boolean; error?: string } | null>({ ok: true })
+          : new Promise<{ ok: boolean; error?: string } | null>((resolve) => {
+              const timer = setTimeout(() => {
+                if (ctrl.completeResolver) {
+                  ctrl.completeResolver = null
+                  resolve(null)
+                }
+              }, COMPLETE_ACK_TIMEOUT_MS)
+              ctrl.completeResolver = (res) => {
+                clearTimeout(timer)
+                resolve(res)
+              }
+            })
+
+      if (!this.sendControl({ type: 'file-end', id })) {
+        const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+        emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+        return 'interrupted'
+      }
+
+      const result = await completePromise
+      if (ctrl.cancelled) {
+        emitSendProgress('cancelled', lastSentBytes, resumedFromBytes)
+        return 'cancelled'
+      }
+      if (!result) {
+        const ackedBytes = Math.min(file.size, ctrl.ackedIndex * AIRPANE_CHUNK_BYTES)
+        emitSendProgress('interrupted', ackedBytes, resumedFromBytes)
+        return 'interrupted'
+      }
+      if (!result.ok) {
+        emitSendProgress('failed', lastSentBytes, resumedFromBytes, undefined, result.error)
+        return 'failed'
+      }
+
+      emitSendProgress('completed', file.size, resumedFromBytes)
+      return 'completed'
+    } finally {
+      this.outgoingControls.delete(id)
+    }
   }
 
   public async sendFiles(
     files: readonly File[],
     options?: { targetToolId?: string; fromScanner?: boolean },
   ): Promise<void> {
-    if (!this.dc || this.dc.readyState !== 'open') return
     for (const file of files) {
-      if (!this.dc || this.dc.readyState !== 'open') break
-      const id = createId()
-      const totalChunks = Math.max(1, Math.ceil(file.size / AIRPANE_CHUNK_BYTES))
-      this.sendControl({
-        type: 'file-start',
-        id,
-        name: file.name,
-        mime: file.type || 'application/octet-stream',
-        size: file.size,
-        totalChunks,
+      if (!this.isConnected) break
+      const fileKey = await computeFileFingerprint(file, AIRPANE_CHUNK_BYTES)
+      await this.sendFileTask({
+        id: createId(),
+        fileKey,
+        file,
         targetToolId: options?.targetToolId,
         fromScanner: options?.fromScanner,
       })
-
-      this.callbacks.onFileProgress({
-        id,
-        direction: 'send',
-        name: file.name,
-        mime: file.type || 'application/octet-stream',
-        size: file.size,
-        transferredBytes: 0,
-        done: false,
-        targetToolId: options?.targetToolId,
-        fromScanner: options?.fromScanner,
-      })
-
-      const fullBuffer = await file.arrayBuffer()
-      let sent = 0
-      for (let index = 0; index < totalChunks; index++) {
-        if (!this.dc || this.dc.readyState !== 'open') break
-        const start = index * AIRPANE_CHUNK_BYTES
-        const end = Math.min(file.size, start + AIRPANE_CHUNK_BYTES)
-        const slice = new Uint8Array(fullBuffer, start, end - start)
-        await this.waitForBufferDrain()
-        if (!this.dc || this.dc.readyState !== 'open') break
-        this.dc.send(encodeBinaryChunk({ id, index }, slice))
-        sent = end
-        this.callbacks.onFileProgress({
-          id,
-          direction: 'send',
-          name: file.name,
-          mime: file.type || 'application/octet-stream',
-          size: file.size,
-          transferredBytes: sent,
-          done: false,
-          targetToolId: options?.targetToolId,
-          fromScanner: options?.fromScanner,
-        })
-      }
-
-      if (this.dc && this.dc.readyState === 'open') {
-        this.sendControl({ type: 'file-end', id })
-        this.callbacks.onFileProgress({
-          id,
-          direction: 'send',
-          name: file.name,
-          mime: file.type || 'application/octet-stream',
-          size: file.size,
-          transferredBytes: file.size,
-          done: true,
-          targetToolId: options?.targetToolId,
-          fromScanner: options?.fromScanner,
-        })
-      }
     }
   }
 
@@ -740,20 +1805,46 @@ export class AirPaneSession {
     const roomId = this.roomId
     const token = this.token
     try {
-      await fetch('/api/airpane/signal', {
+      const res = await fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'connected', roomId, token }),
         keepalive: true,
       })
+      const data = await readJsonSafe<{ expiresAt?: number }>(res)
+      if (typeof data?.expiresAt === 'number') {
+        this.expiresAt = data.expiresAt
+        this.emitSessionSnapshot()
+      }
     } catch {
       // Ignore cleanup failures
     }
   }
 
+  private async sendKeepalive(): Promise<void> {
+    if (!this.roomId || !this.token || this.closed || this.userDisconnected) return
+    try {
+      const res = await fetch('/api/airpane/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'keepalive',
+          roomId: this.roomId,
+          token: this.token,
+        }),
+      })
+      const data = await readJsonSafe<{ ok?: boolean; expiresAt?: number }>(res)
+      if (typeof data?.expiresAt === 'number') {
+        this.expiresAt = data.expiresAt
+        this.emitSessionSnapshot()
+      }
+    } catch {
+      // Ignore transient keepalive hiccups
+    }
+  }
+
   private async notifyCloseRoom(): Promise<void> {
-    if (!this.roomId || !this.token || this.signalingClosed) return
-    this.signalingClosed = true
+    if (!this.roomId || !this.token) return
     const roomId = this.roomId
     const token = this.token
     try {
@@ -768,34 +1859,35 @@ export class AirPaneSession {
     }
   }
 
+  /**
+   * Explicit user-initiated disconnect: notifies peer, destroys server room,
+   * clears persisted reconnect token, and shuts down WebRTC.
+   */
+  public disconnectByUser(): void {
+    this.userDisconnected = true
+    this.sendControl({ type: 'bye', reason: 'user-disconnect' })
+    void this.notifyCloseRoom()
+    this.callbacks.onSessionChange?.(null)
+    this.close()
+  }
+
+  /**
+   * Local transport shutdown (used on page reload / unmount).
+   * Preserves the server room so the peer can auto-reconnect without re-scanning QR.
+   */
   public close(): void {
     this.closed = true
-    this.clearDisconnectGraceTimer()
+    this.reconnecting = false
+    this.clearReconnectTimers()
+    this.stopKeepalive()
     this.stopPolling()
-    void this.notifyCloseRoom()
-    if (this.dc) {
-      try {
-        this.dc.close()
-      } catch {
-        // ignore
-      }
-      this.dc = null
-    }
-    if (this.pc) {
-      try {
-        this.pc.close()
-      } catch {
-        // ignore
-      }
-      this.pc = null
-    }
+    this.abortInFlightTransfers()
+    this.teardownTransport()
     this.incomingFiles.clear()
+    this.outgoingControls.clear()
     this.roomId = null
     this.token = null
     this.role = null
-    this.offerStarted = false
-    this.remoteDescSet = false
-    this.signalingClosed = false
-    this.pendingRemoteIce = []
+    this.signalingPaused = false
   }
 }

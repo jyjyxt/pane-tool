@@ -42,6 +42,7 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneLabel: string
     airpaneBadge: string
     airpaneLive: string
+    airpaneReconnecting: string
     airpaneWaiting: string
     airpaneDisconnectAria: string
     airpaneSendClipboardAria: string
@@ -60,6 +61,7 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
     airpaneLive: 'LIVE',
+    airpaneReconnecting: 'RECONNECTING',
     airpaneWaiting: 'WAIT',
     airpaneDisconnectAria: 'Disconnect AirPane P2P',
     airpaneSendClipboardAria: 'Send clipboard via AirPane',
@@ -77,6 +79,7 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneLabel: '双屏虫洞 P2P',
     airpaneBadge: 'P2P',
     airpaneLive: '已连',
+    airpaneReconnecting: '自动重连中',
     airpaneWaiting: '待连',
     airpaneDisconnectAria: '断开双屏虫洞 P2P',
     airpaneSendClipboardAria: '一键发送剪贴板给对方',
@@ -94,6 +97,7 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
     airpaneLive: '接続中',
+    airpaneReconnecting: '再接続中',
     airpaneWaiting: '待機',
     airpaneDisconnectAria: 'AirPane P2P を切断',
     airpaneSendClipboardAria: 'クリップボードを P2P 送信',
@@ -504,7 +508,7 @@ export function AppShell({
         </footer>
       </div>
 
-      {airpaneState === 'connected' && !isAirpane && (
+      {(airpaneState === 'connected' || airpaneState === 'reconnecting') && !isAirpane && (
         <div
           onDragOver={(e) => {
             e.preventDefault()
@@ -527,7 +531,7 @@ export function AppShell({
             }
           }}
           className={`fixed right-4 bottom-4 z-40 flex items-center gap-2 border-2 px-3 py-2 shadow-lg transition-colors ${
-            airpanePillDrop
+            airpanePillDrop || airpaneState === 'reconnecting'
               ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
               : 'border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
           }`}
@@ -539,13 +543,17 @@ export function AppShell({
           >
             <span
               className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-                airpanePillDrop ? 'animate-pulse bg-[var(--pt-accent)]' : 'bg-[var(--pt-success)]'
+                airpanePillDrop || airpaneState === 'reconnecting'
+                  ? 'animate-pulse bg-[var(--pt-accent)]'
+                  : 'bg-[var(--pt-success)]'
               }`}
             />
             <span className="max-w-[190px] truncate">
               {airpanePillDrop
                 ? workflowsNavCopy.airpaneDropPrompt
-                : airpaneToast || `${workflowsNavCopy.airpaneLive} · ${airpanePeer?.name ?? 'P2P'}`}
+                : airpaneState === 'reconnecting'
+                  ? `${workflowsNavCopy.airpaneReconnecting} · ${airpanePeer?.name ?? 'P2P'}`
+                  : airpaneToast || `${workflowsNavCopy.airpaneLive} · ${airpanePeer?.name ?? 'P2P'}`}
             </span>
             {airpaneUnread > 0 && !airpanePillDrop && (
               <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[var(--pt-accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pt-accent-ink)]">
@@ -553,15 +561,17 @@ export function AppShell({
               </span>
             )}
           </Link>
-          <button
-            type="button"
-            onClick={() => void handleQuickClipboardBeam()}
-            aria-label={workflowsNavCopy.airpaneSendClipboardAria}
-            title={workflowsNavCopy.airpaneSendClipboardAria}
-            className="cursor-pointer border-l border-[var(--pt-border-subtle)] pl-2 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-accent)]"
-          >
-            <ClipboardPaste className="h-3.5 w-3.5" />
-          </button>
+          {airpaneState === 'connected' && (
+            <button
+              type="button"
+              onClick={() => void handleQuickClipboardBeam()}
+              aria-label={workflowsNavCopy.airpaneSendClipboardAria}
+              title={workflowsNavCopy.airpaneSendClipboardAria}
+              className="cursor-pointer border-l border-[var(--pt-border-subtle)] pl-2 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-accent)]"
+            >
+              <ClipboardPaste className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={disconnectAirpane}

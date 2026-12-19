@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createFileRoute } from '@tanstack/react-router'
 
 type PeerRole = 'host' | 'guest'
-type SignalKind = 'offer' | 'answer' | 'ice' | 'bye'
+type SignalKind = 'offer' | 'answer' | 'ice' | 'bye' | 'reconnect'
 
 interface PeerInfo {
   name: string
@@ -15,6 +15,7 @@ interface PeerInfo {
 
 interface QueuedSignal {
   seq: number
+  epoch: number
   kind: SignalKind
   payload: unknown
 }
@@ -29,18 +30,21 @@ interface RoomRow {
   guest_platform: string | null
   host_connected: number
   guest_connected: number
+  epoch: number
+  last_reconnect_at: number
   created_at: number
   expires_at: number
 }
 
 interface SignalRow {
   seq: number
+  epoch: number
   kind: string
   payload_json: string
 }
 
 const ROOM_TTL_MS = 15 * 60 * 1000
-const CONNECTED_GRACE_MS = 20 * 1000
+const RECONNECT_COALESCE_MS = 1500
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
 const MAX_ROOMS = 500
 const MAX_QUEUE_LEN = 128
@@ -104,6 +108,8 @@ function getSignalDb(): DatabaseSync {
       guest_platform TEXT,
       host_connected INTEGER NOT NULL DEFAULT 0,
       guest_connected INTEGER NOT NULL DEFAULT 0,
+      epoch INTEGER NOT NULL DEFAULT 1,
+      last_reconnect_at INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL
     );
@@ -112,6 +118,7 @@ function getSignalDb(): DatabaseSync {
       seq INTEGER PRIMARY KEY AUTOINCREMENT,
       room_id TEXT NOT NULL,
       target_role TEXT NOT NULL,
+      epoch INTEGER NOT NULL DEFAULT 1,
       kind TEXT NOT NULL,
       payload_json TEXT NOT NULL,
       created_at INTEGER NOT NULL
@@ -123,6 +130,20 @@ function getSignalDb(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_airpane_rooms_expires
       ON airpane_rooms (expires_at);
   `)
+
+  // Safe schema migration for existing SQLite files from older releases
+  const migrations = [
+    'ALTER TABLE airpane_rooms ADD COLUMN epoch INTEGER NOT NULL DEFAULT 1',
+    'ALTER TABLE airpane_rooms ADD COLUMN last_reconnect_at INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE airpane_signals ADD COLUMN epoch INTEGER NOT NULL DEFAULT 1',
+  ]
+  for (const sql of migrations) {
+    try {
+      db.exec(sql)
+    } catch {
+      // Column already exists
+    }
+  }
 
   cachedDb = db
   return db
@@ -218,7 +239,13 @@ function resolvePeerRole(room: RoomRow, token: string): PeerRole | null {
 }
 
 function isValidSignalKind(kind: unknown): kind is SignalKind {
-  return kind === 'offer' || kind === 'answer' || kind === 'ice' || kind === 'bye'
+  return (
+    kind === 'offer' ||
+    kind === 'answer' ||
+    kind === 'ice' ||
+    kind === 'bye' ||
+    kind === 'reconnect'
+  )
 }
 
 export const Route = createFileRoute('/api/airpane/signal')({
@@ -241,14 +268,15 @@ export const Route = createFileRoute('/api/airpane/signal')({
           return jsonResponse({ error: 'Unauthorized peer token' }, 403)
         }
 
+        const currentEpoch = Math.max(1, Number(room.epoch ?? 1))
         const rows = db
           .prepare(
-            `SELECT seq, kind, payload_json
+            `SELECT seq, epoch, kind, payload_json
              FROM airpane_signals
-             WHERE room_id = ? AND target_role = ? AND seq > ?
+             WHERE room_id = ? AND target_role = ? AND seq > ? AND epoch = ?
              ORDER BY seq ASC`,
           )
-          .all(room.room_id, role, since) as unknown as SignalRow[]
+          .all(room.room_id, role, since, currentEpoch) as unknown as SignalRow[]
 
         const messages: QueuedSignal[] = []
         for (const row of rows) {
@@ -261,6 +289,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
           }
           messages.push({
             seq: Number(row.seq),
+            epoch: Math.max(1, Number(row.epoch ?? currentEpoch)),
             kind: row.kind,
             payload,
           })
@@ -272,6 +301,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
         return jsonResponse({
           roomId: room.room_id,
           role,
+          epoch: currentEpoch,
           peerJoined: role === 'host' ? Boolean(room.guest_token) : true,
           peerInfo:
             role === 'host'
@@ -323,8 +353,8 @@ export const Route = createFileRoute('/api/airpane/signal')({
           const expiresAt = now + ROOM_TTL_MS
           const insertStmt = db.prepare(
             `INSERT OR IGNORE INTO airpane_rooms
-              (room_id, host_token, guest_token, host_name, host_platform, guest_name, guest_platform, host_connected, guest_connected, created_at, expires_at)
-             VALUES (?, ?, NULL, ?, ?, NULL, NULL, 0, 0, ?, ?)`,
+              (room_id, host_token, guest_token, host_name, host_platform, guest_name, guest_platform, host_connected, guest_connected, epoch, last_reconnect_at, created_at, expires_at)
+             VALUES (?, ?, NULL, ?, ?, NULL, NULL, 0, 0, 1, 0, ?, ?)`,
           )
 
           let createdRoomId = ''
@@ -355,6 +385,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
             roomId: createdRoomId,
             role: 'host',
             token: hostToken,
+            epoch: 1,
             expiresAt,
           })
         }
@@ -392,6 +423,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
             roomId: room.room_id,
             role: 'guest',
             token: guestToken,
+            epoch: Math.max(1, Number(room.epoch ?? 1)),
             peerInfo: toPeerInfo(room.host_name, room.host_platform),
             expiresAt,
           })
@@ -413,12 +445,21 @@ export const Route = createFileRoute('/api/airpane/signal')({
             return jsonResponse({ error: 'Unsupported signal kind' }, 400)
           }
 
+          const currentEpoch = Math.max(1, Number(room.epoch ?? 1))
+          const requestedEpoch =
+            typeof body.epoch === 'number' && Number.isFinite(body.epoch)
+              ? Math.floor(body.epoch)
+              : currentEpoch
+          if (requestedEpoch < currentEpoch) {
+            return jsonResponse({ ok: false, stale: true, epoch: currentEpoch })
+          }
+
           const targetRole: PeerRole = role === 'host' ? 'guest' : 'host'
           const payloadJson = JSON.stringify(body.payload ?? null)
           db.prepare(
-            `INSERT INTO airpane_signals (room_id, target_role, kind, payload_json, created_at)
-             VALUES (?, ?, ?, ?, ?)`,
-          ).run(room.room_id, targetRole, kind, payloadJson, now)
+            `INSERT INTO airpane_signals (room_id, target_role, epoch, kind, payload_json, created_at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+          ).run(room.room_id, targetRole, currentEpoch, kind, payloadJson, now)
 
           db.prepare(
             `DELETE FROM airpane_signals
@@ -430,44 +471,115 @@ export const Route = createFileRoute('/api/airpane/signal')({
                )`,
           ).run(room.room_id, targetRole, room.room_id, targetRole, MAX_QUEUE_LEN)
 
-          const inGraceWindow = Number(room.host_connected) === 1 || Number(room.guest_connected) === 1
-          const nextExpiresAt = inGraceWindow
-            ? Math.max(Number(room.expires_at), now + CONNECTED_GRACE_MS)
-            : now + ROOM_TTL_MS
+          const nextExpiresAt = now + ROOM_TTL_MS
           db.prepare('UPDATE airpane_rooms SET expires_at = ? WHERE room_id = ?').run(
             nextExpiresAt,
             room.room_id,
           )
 
-          return jsonResponse({ ok: true })
+          return jsonResponse({ ok: true, epoch: currentEpoch })
         }
 
-        if (action === 'connected') {
+        if (action === 'reconnect') {
           const roomId = normalizeRoomId(body.roomId)
           const token = typeof body.token === 'string' ? body.token.trim() : ''
           const room = getActiveRoom(db, roomId, now)
           if (!room) {
-            return jsonResponse({ ok: true })
+            return jsonResponse({ error: 'Room not found or expired' }, 404)
           }
           const role = resolvePeerRole(room, token)
           if (!role) {
-            return jsonResponse({ ok: true })
+            return jsonResponse({ error: 'Unauthorized peer token' }, 403)
+          }
+
+          const currentEpoch = Math.max(1, Number(room.epoch ?? 1))
+          const clientEpoch =
+            typeof body.epoch === 'number' && Number.isFinite(body.epoch)
+              ? Math.floor(body.epoch)
+              : 0
+          const lastReconnectAt = Number(room.last_reconnect_at ?? 0)
+          const nextExpiresAt = now + ROOM_TTL_MS
+
+          // Coalesce near-simultaneous reconnect requests from both peers into the same epoch
+          const shouldCoalesce =
+            currentEpoch > 1 &&
+            now - lastReconnectAt < RECONNECT_COALESCE_MS &&
+            clientEpoch < currentEpoch
+
+          let nextEpoch = currentEpoch
+          if (shouldCoalesce) {
+            db.prepare('UPDATE airpane_rooms SET expires_at = ? WHERE room_id = ?').run(
+              nextExpiresAt,
+              room.room_id,
+            )
+          } else {
+            nextEpoch = currentEpoch + 1
+            db.prepare('DELETE FROM airpane_signals WHERE room_id = ?').run(room.room_id)
+            db.prepare(
+              `UPDATE airpane_rooms
+               SET epoch = ?, last_reconnect_at = ?, host_connected = 0, guest_connected = 0, expires_at = ?
+               WHERE room_id = ?`,
+            ).run(nextEpoch, now, nextExpiresAt, room.room_id)
+
+            const targetRole: PeerRole = role === 'host' ? 'guest' : 'host'
+            db.prepare(
+              `INSERT INTO airpane_signals (room_id, target_role, epoch, kind, payload_json, created_at)
+               VALUES (?, ?, ?, 'reconnect', ?, ?)`,
+            ).run(
+              room.room_id,
+              targetRole,
+              nextEpoch,
+              JSON.stringify({ epoch: nextEpoch, initiator: role }),
+              now,
+            )
+          }
+
+          return jsonResponse({
+            ok: true,
+            roomId: room.room_id,
+            role,
+            epoch: nextEpoch,
+            peerJoined: role === 'host' ? Boolean(room.guest_token) : true,
+            peerInfo:
+              role === 'host'
+                ? toPeerInfo(room.guest_name, room.guest_platform)
+                : toPeerInfo(room.host_name, room.host_platform),
+            expiresAt: nextExpiresAt,
+          })
+        }
+
+        if (action === 'connected' || action === 'keepalive') {
+          const roomId = normalizeRoomId(body.roomId)
+          const token = typeof body.token === 'string' ? body.token.trim() : ''
+          const room = getActiveRoom(db, roomId, now)
+          if (!room) {
+            return jsonResponse({ ok: false, expired: true }, 404)
+          }
+          const role = resolvePeerRole(room, token)
+          if (!role) {
+            return jsonResponse({ error: 'Unauthorized peer token' }, 403)
           }
 
           const hostConnected = role === 'host' ? 1 : Number(room.host_connected)
           const guestConnected = role === 'guest' ? 1 : Number(room.guest_connected)
+          const nextExpiresAt = now + ROOM_TTL_MS
 
-          if (hostConnected === 1 && guestConnected === 1) {
-            deleteRoomById(db, room.room_id)
-          } else {
-            const graceExpiry = Math.min(Number(room.expires_at), now + CONNECTED_GRACE_MS)
-            db.prepare(
-              `UPDATE airpane_rooms
-               SET host_connected = ?, guest_connected = ?, expires_at = ?
-               WHERE room_id = ?`,
-            ).run(hostConnected, guestConnected, graceExpiry, room.room_id)
+          // Keep room token alive (15 min sliding TTL) so mobile lock/network drop can auto-reconnect without re-scanning QR.
+          // Discard old handshake signals once both peers are connected to keep zero unnecessary metadata.
+          if (action === 'connected' && hostConnected === 1 && guestConnected === 1) {
+            db.prepare('DELETE FROM airpane_signals WHERE room_id = ?').run(room.room_id)
           }
-          return jsonResponse({ ok: true })
+          db.prepare(
+            `UPDATE airpane_rooms
+             SET host_connected = ?, guest_connected = ?, expires_at = ?
+             WHERE room_id = ?`,
+          ).run(hostConnected, guestConnected, nextExpiresAt, room.room_id)
+
+          return jsonResponse({
+            ok: true,
+            epoch: Math.max(1, Number(room.epoch ?? 1)),
+            expiresAt: nextExpiresAt,
+          })
         }
 
         if (action === 'close') {

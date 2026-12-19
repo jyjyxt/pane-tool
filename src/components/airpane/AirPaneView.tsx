@@ -13,6 +13,8 @@ import {
   Link2,
   Maximize2,
   Paperclip,
+  Pause,
+  Play,
   Radio,
   RefreshCw,
   Send,
@@ -21,8 +23,10 @@ import {
   Smartphone,
   Sparkles,
   Timer,
+  Trash2,
   Unplug,
   Upload,
+  X,
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -40,7 +44,10 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useAirPane } from '#/store/AirPaneProvider'
-import type { AirPaneConnectionState } from '#/tools/airpane/airpaneClient'
+import type {
+  AirPaneConnectionState,
+  AirPaneTransferStatus,
+} from '#/tools/airpane/airpaneClient'
 import {
   formatRoomCode,
   type AirPaneRemoteCommand,
@@ -84,11 +91,23 @@ const AIRPANE_COPY: Record<
     codePlaceholder: string
     joinBtn: string
     connectedWith: string
+    reconnectingBanner: string
+    reconnectingHint: string
+    retryNowBtn: string
     sasLabel: string
     disconnect: string
     autoRouteToggle: string
     stagedBanner: (count: number) => string
     beamStagedNow: string
+    pauseBtn: string
+    resumeBtn: string
+    cancelBtn: string
+    resumedBadge: (pct: number) => string
+    transferStatusLabels: Record<AirPaneTransferStatus, string>
+    cachedPartialsTitle: string
+    cachedPartialsHint: string
+    clearCacheBtn: string
+    cachedPctLabel: (pct: number) => string
     scannerEyebrow: string
     scannerTitle: string
     cameraScanBtn: string
@@ -184,11 +203,32 @@ const AIRPANE_COPY: Record<
     codePlaceholder: 'e.g. K7M-2P9',
     joinBtn: 'Connect Peer-to-Peer',
     connectedWith: 'Paired P2P with',
+    reconnectingBanner: 'Reconnecting P2P automatically (no QR needed)…',
+    reconnectingHint: 'Unfinished transfers will resume automatically once back online.',
+    retryNowBtn: 'Retry Now',
     sasLabel: 'DTLS Seal',
     disconnect: 'Disconnect',
     autoRouteToggle: 'Auto-open incoming scanner tools on this device',
     stagedBanner: (n) => `${n} staged file(s) ready to beam to your paired device`,
     beamStagedNow: 'Beam Now',
+    pauseBtn: 'Pause',
+    resumeBtn: 'Resume',
+    cancelBtn: 'Cancel',
+    resumedBadge: (pct) => `Resumed from ${pct}%`,
+    transferStatusLabels: {
+      queued: 'Queued',
+      negotiating: 'Checking resume…',
+      transferring: 'Transferring',
+      paused: 'Paused',
+      interrupted: 'Waiting reconnect…',
+      completed: 'Done',
+      cancelled: 'Cancelled',
+      failed: 'Failed',
+    },
+    cachedPartialsTitle: 'Saved Resume Checkpoints',
+    cachedPartialsHint: 'Re-sending the same file automatically continues from these saved chunks.',
+    clearCacheBtn: 'Clear Cache',
+    cachedPctLabel: (pct) => `${pct}% cached`,
     scannerEyebrow: 'Lossless File & Camera Beam',
     scannerTitle: 'Wireless Scanner & Full-Res Transfer',
     cameraScanBtn: 'Snap Document / Photo',
@@ -254,6 +294,7 @@ const AIRPANE_COPY: Record<
       'waiting-peer': 'Waiting QR',
       connecting: 'Handshaking',
       connected: 'P2P Direct',
+      reconnecting: 'Reconnecting',
       disconnected: 'Closed',
       error: 'Error',
     },
@@ -277,12 +318,12 @@ const AIRPANE_COPY: Record<
       {
         title: '0 bytes of files touch any server (DTLS E2E)',
         detail:
-          'The server only relays tiny WebRTC handshake metadata and discards the room once both peers connect. Compare the 6-character DTLS Seal on both screens to verify end-to-end encryption.',
+          'The server only relays tiny WebRTC handshake metadata (kept briefly for seamless auto-reconnect until you disconnect or expire). Compare the 6-character DTLS Seal on both screens to verify end-to-end encryption.',
       },
       {
-        title: 'Persists across PaneTool pages; clears on tab close',
+        title: 'Auto-reconnect & resumable streaming transfers',
         detail:
-          'Navigating to OCR, AI Cutout, Airlock, or any tool keeps your P2P tunnel alive in the background (use the bottom-right dock to drag files or send clipboard). Closing or refreshing the browser tab terminates the tunnel and wipes RAM.',
+          'Navigating across PaneTool keeps your tunnel alive. If Wi-Fi blips, phone locks, or a tab reloads within 15 minutes, AirPane automatically reconnects without re-scanning QR and resumes unfinished files from local checkpoints.',
       },
       {
         title: 'Same Wi-Fi = LAN speed; cross-network = STUN traversal',
@@ -290,9 +331,9 @@ const AIRPANE_COPY: Record<
           'When both devices share one Wi-Fi, traffic stays directly inside your local network at full LAN speed. Across different networks (e.g. Wi-Fi ↔ 5G), WebRTC attempts direct STUN hole-punching.',
       },
       {
-        title: 'Shortcuts & file size guidance',
+        title: 'Shortcuts & streaming large files',
         detail:
-          'Press Cmd/Ctrl+V anywhere on this page to beam screenshots, files, or clipboard text; Cmd/Ctrl+Enter sends text. Because chunks assemble in browser RAM, keep single files under ~200 MB and save important files promptly.',
+          'Press Cmd/Ctrl+V anywhere on this page to beam screenshots, files, or clipboard text; Cmd/Ctrl+Enter sends text. Files stream in 60 KB chunks with IndexedDB checkpoints, supporting pause/resume and large files cleanly.',
       },
     ],
     faqEyebrow: 'Troubleshooting',
@@ -319,10 +360,10 @@ const AIRPANE_COPY: Record<
         fix: 'Scan with your phone system camera directly, or choose "Open in System Browser (Safari / Chrome)" from the top-right menu.',
       },
       {
-        symptom: 'Disconnects after locking the phone or switching apps',
+        symptom: 'Pauses or reconnects after locking the phone or switching apps',
         cause:
           'iOS and Android suspend background browser tabs and pause WebRTC sockets after ~30–60 seconds to save battery.',
-        fix: 'Keep the phone screen awake during large transfers. If disconnected, simply scan a fresh code—previously received files remain in desktop Inbox until you close the tab.',
+        fix: 'Unlock and return to the browser tab — AirPane automatically reconnects without re-scanning QR and resumes unfinished file transfers from the last checkpoint.',
       },
       {
         symptom: 'Quick "Send Clipboard" button reports blocked or empty',
@@ -358,11 +399,32 @@ const AIRPANE_COPY: Record<
     codePlaceholder: '例如 K7M-2P9',
     joinBtn: '建立点对点直连',
     connectedWith: '已点对点直连',
+    reconnectingBanner: '正在免扫码自动重连…',
+    reconnectingHint: '未传完的文件将在连回后自动从断点继续传输，无需重新选择。',
+    retryNowBtn: '立即重试',
     sasLabel: 'DTLS 安全指纹',
     disconnect: '断开虫洞',
     autoRouteToggle: '收到手机扫描件时自动跳转至指定工具',
     stagedBanner: (n) => `已就绪 ${n} 个待传送文件，点击一键推给对方设备`,
     beamStagedNow: '立即推给对方',
+    pauseBtn: '暂停',
+    resumeBtn: '继续',
+    cancelBtn: '取消',
+    resumedBadge: (pct) => `从 ${pct}% 续传`,
+    transferStatusLabels: {
+      queued: '排队中',
+      negotiating: '核对断点…',
+      transferring: '传输中',
+      paused: '已暂停',
+      interrupted: '等待重连…',
+      completed: '已完成',
+      cancelled: '已取消',
+      failed: '传输失败',
+    },
+    cachedPartialsTitle: '本地断点缓存（24 小时内有效）',
+    cachedPartialsHint: '对方重新发送同一文件时，将自动从已缓存位置接着传。',
+    clearCacheBtn: '清空缓存',
+    cachedPctLabel: (pct) => `已缓存 ${pct}%`,
     scannerEyebrow: '无线扫描仪 & 原图无损互传',
     scannerTitle: '拍照直达电脑工具 / 批量传文件',
     cameraScanBtn: '拍照扫描发送',
@@ -426,6 +488,7 @@ const AIRPANE_COPY: Record<
       'waiting-peer': '等待扫码',
       connecting: '握手中',
       connected: 'P2P 直连中',
+      reconnecting: '自动重连中',
       disconnected: '已断开',
       error: '连接异常',
     },
@@ -449,12 +512,12 @@ const AIRPANE_COPY: Record<
       {
         title: '文件 0 字节经过服务器（DTLS 端到端加密）',
         detail:
-          '服务器仅中转几百字节的 WebRTC 握手信令，双方连上后信令房间立即销毁；所有图片、PDF、视频与文字均在设备间直传，可核对两端「DTLS 安全指纹」确认防窃听。',
+          '服务器仅中转几百字节的 WebRTC 握手信令（仅在会话有效期内保留以便免扫码重连，点「断开」立即销毁）；所有图片、PDF、视频与文字均在设备间直传，可核对「DTLS 安全指纹」确认防窃听。',
       },
       {
-        title: '站内切换页面不断连，关闭/刷新标签页即销毁',
+        title: '支持免扫码自动重连与断点续传',
         detail:
-          '跳去 OCR、AI 抠图、图片压缩、隐私打码等站内工具时，P2P 连接在后台保持常驻（右下角浮条可随时拖入文件或一键发送剪贴板）；仅当主动点「断开」或关闭/刷新标签页时才会断开，内存中未保存的文件随之清空。',
+          '站内切换页面不断连；手机锁屏、切网抖动或意外刷新页面时，15 分钟内回到页面会自动免扫码重连，未传完的文件自动从已落盘断点继续传输，无需重扫重发。',
       },
       {
         title: '同 Wi-Fi 走局域网满速，跨网自动尝试直连',
@@ -462,9 +525,9 @@ const AIRPANE_COPY: Record<
           '手机和电脑连在同一 Wi-Fi 时优先走内网直连，不耗公网流量且速度最快；跨网络（如 Wi-Fi ↔ 4G/5G）时会自动通过 STUN 尝试点对点打洞。',
       },
       {
-        title: '快捷操作与文件大小建议',
+        title: '快捷操作与流式大文件传输',
         detail:
-          '已连接时在本页直接按 Cmd/Ctrl+V 可秒传截图、文件或剪贴板文字，文本框按 Cmd/Ctrl+Enter 立即发送；文件在浏览器内存中分片重组，单文件建议 ≤ 200 MB，收到后请及时点击「保存原件」。',
+          '已连接时按 Cmd/Ctrl+V 可秒传截图、文件或剪贴板文字，文本框按 Cmd/Ctrl+Enter 立即发送；文件采用 60 KB 流式切片与本地 IndexedDB 断点落盘，支持暂停/继续与大文件稳定传输。',
       },
     ],
     faqEyebrow: '排查手册 · 快速定位',
@@ -491,10 +554,10 @@ const AIRPANE_COPY: Record<
         fix: '请直接用手机「系统自带相机」扫码，或在微信右上角点「···」选择「在默认浏览器（Safari / Chrome）中打开」。',
       },
       {
-        symptom: '手机锁屏或切到别的 App 一会儿后自动断开',
+        symptom: '手机锁屏或切到别的 App 一会儿后传输中断',
         cause:
           'iOS 和 Android 为省电会在网页退入后台约 30～60 秒后自动挂起 WebRTC 连接。',
-        fix: '连续拍照扫描或传大文件时保持手机亮屏在前台；若已断开，重新扫码即可继续（电脑端此前已收到的文件仍留在接收箱里，关标签页前不会丢）。',
+        fix: '直接解锁切回浏览器页面即可——AirPane 会在 15 分钟内免扫码自动重连，并自动从上次已保存的断点继续传输剩余部分。',
       },
       {
         symptom: '点右下角「一键发送剪贴板」提示未授权或为空',
@@ -530,11 +593,32 @@ const AIRPANE_COPY: Record<
     codePlaceholder: '例: K7M-2P9',
     joinBtn: 'P2P 接続を開始',
     connectedWith: 'P2P 直結中:',
+    reconnectingBanner: 'QR 再スキャン不要で自動再接続中…',
+    reconnectingHint: '接続復帰後、未完了ファイルは前回の続きから自動再開されます。',
+    retryNowBtn: '今すぐ再試行',
     sasLabel: 'DTLS 指紋',
     disconnect: '切断',
     autoRouteToggle: '受信スキャンを指定ツールで自動的に開く',
     stagedBanner: (n) => `${n} 件のリレーファイルが送信待機中です`,
     beamStagedNow: '今すぐ送信',
+    pauseBtn: '一時停止',
+    resumeBtn: '再開',
+    cancelBtn: 'キャンセル',
+    resumedBadge: (pct) => `${pct}% から再開`,
+    transferStatusLabels: {
+      queued: '待機中',
+      negotiating: 'レジューム確認中…',
+      transferring: '転送中',
+      paused: '一時停止',
+      interrupted: '再接続待ち…',
+      completed: '完了',
+      cancelled: 'キャンセル済',
+      failed: '失敗',
+    },
+    cachedPartialsTitle: 'レジューム用一時キャッシュ',
+    cachedPartialsHint: '同じファイルを再送すると、保存済みチャンクの続きから自動再開されます。',
+    clearCacheBtn: 'キャッシュ削除',
+    cachedPctLabel: (pct) => `${pct}% 保存済`,
     scannerEyebrow: '無線スキャナー＆無劣化転送',
     scannerTitle: '撮影して PC ツールへ直行 / ファイル送信',
     cameraScanBtn: 'カメラで撮影送信',
@@ -598,6 +682,7 @@ const AIRPANE_COPY: Record<
       'waiting-peer': 'QR 待機',
       connecting: '接続中',
       connected: 'P2P 直結',
+      reconnecting: '再接続中',
       disconnected: '切断',
       error: 'エラー',
     },
@@ -621,12 +706,12 @@ const AIRPANE_COPY: Record<
       {
         title: 'ファイルはサーバー 0 バイト通過（DTLS 暗号化）',
         detail:
-          'サーバーは接続前の小さなシグナリング情報のみ仲介し、P2P 確立後に即破棄します。両端末の「DTLS 指紋」が一致すれば暗号化直結を確認できます。',
+          'サーバーは接続・自動再接続用の小さなシグナリング情報のみ仲介し、切断または期限切れで即破棄します。両端末の「DTLS 指紋」で暗号化直結を確認できます。',
       },
       {
-        title: 'サイト内移動では切断されず、タブを閉じると終了',
+        title: '自動再接続＆レジューム（途中再開）対応',
         detail:
-          'OCR・背景切り抜き・エアロック等へ移動してもバックグラウンドで接続を維持します（右下の浮動バーからファイル投下・クリップボード送信が可能）。タブを閉じるか更新すると切断され、メモリ上の未保存データは消去されます。',
+          'サイト内移動でも接続を維持。スマホのスリープ・回線切替・リロードが起きても 15 分以内なら QR 再スキャン不要で自動再接続し、未完了ファイルは続きから自動再開します。',
       },
       {
         title: '同一 Wi-Fi なら LAN 最速、異なる回線は STUN 直結',
@@ -634,9 +719,9 @@ const AIRPANE_COPY: Record<
           '同じ Wi-Fi 内ならローカルネットワーク経由で高速転送されます。Wi-Fi と 4G/5G など異なる回線間では STUN で直接接続を試みます。',
       },
       {
-        title: 'ショートカットと推奨ファイルサイズ',
+        title: 'ショートカットとストリーミング大容量転送',
         detail:
-          '接続中にこの画面で Cmd/Ctrl+V を押すとスクショ・ファイル・テキストを即時送信、テキスト欄は Cmd/Ctrl+Enter で送信できます。ブラウザメモリ上で結合するため 1 ファイル 200 MB 以下を推奨します。',
+          '接続中に Cmd/Ctrl+V でスクショ・ファイル・テキストを即時送信、テキスト欄は Cmd/Ctrl+Enter で送信可能。60 KB ストリーミング分割と IndexedDB 保存により一時停止・再開や大容量転送に対応します。',
       },
     ],
     faqEyebrow: 'トラブルシューティング',
@@ -663,10 +748,10 @@ const AIRPANE_COPY: Record<
         fix: 'スマホ標準カメラでスキャンするか、右上メニューから「Safari / Chrome で開く」を選択してください。',
       },
       {
-        symptom: 'スマホをロックまたは別アプリへ切り替えると切断される',
+        symptom: 'スマホをロックまたは別アプリへ切り替えると一時中断される',
         cause:
           'iOS / Android は省電力のため、バックグラウンド移行から数十秒後に WebRTC 通信を一時停止します。',
-        fix: '大容量転送中はスマホ画面を点灯したままにしてください。切れた場合は再スキャンすればすぐ復旧します（受信済みファイルはタブを閉じるまで保持されます）。',
+        fix: '画面を戻すだけで 15 分以内なら QR 再スキャン不要で自動再接続し、未完了ファイルも前回の続きから自動再開されます。',
       },
       {
         symptom: '右下のクリップボード送信ボタンが反応しない／権限エラー',
@@ -710,22 +795,31 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     peerInfo,
     sasCode,
     isConnected,
+    isReconnecting,
     autoRouteIncoming,
     setAutoRouteIncoming,
     transfers,
+    pendingPartials,
     receivedFiles,
     receivedTexts,
     remoteToast,
     showToast,
     startHost,
     joinRoom,
+    retryReconnect,
     disconnect,
     sendFiles,
+    pauseTransfer,
+    resumeTransfer,
+    cancelTransfer,
+    clearPartialCache,
     sendText,
     sendRemoteCommand,
     routeFileToTarget,
     routeTextToTarget,
   } = useAirPane()
+
+  const isDeckVisible = isConnected || isReconnecting
 
   const [joinInput, setJoinInput] = useState(initialJoinCode ? formatRoomCode(initialJoinCode) : '')
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
@@ -858,7 +952,10 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     const cleanInit = initialJoinCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (cleanInit.length < 4) return
     if (autoJoinedCodeRef.current === cleanInit) return
-    if (roomId === cleanInit && (connState === 'connected' || connState === 'connecting')) {
+    if (
+      roomId === cleanInit &&
+      (connState === 'connected' || connState === 'connecting' || connState === 'reconnecting')
+    ) {
       autoJoinedCodeRef.current = cleanInit
       return
     }
@@ -926,7 +1023,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
   }
 
   const handleBeamFiles = async (files: File[], fromScanner = false) => {
-    if (!isConnected || files.length === 0) return
+    if (!isDeckVisible || files.length === 0) return
     await sendFiles(files, {
       targetToolId: targetTool || undefined,
       fromScanner,
@@ -971,6 +1068,13 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
       }, index * 160)
     })
   }
+
+  const orphanPartials = useMemo(() => {
+    const activeKeys = new Set(
+      transfers.filter((t) => !t.done && t.status !== 'cancelled').map((t) => t.fileKey),
+    )
+    return pendingPartials.filter((p) => !activeKeys.has(p.fileKey))
+  }, [pendingPartials, transfers])
 
   const totalTransferredBytes = useMemo(
     () => transfers.reduce((sum, t) => sum + t.transferredBytes, 0),
@@ -1087,8 +1191,8 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
         </div>
       )}
 
-      {/* Stage 1: Pairing Cards (when not connected; mobile puts Join first) */}
-      {!isConnected && (
+      {/* Stage 1: Pairing Cards (when neither connected nor auto-reconnecting; mobile puts Join first) */}
+      {!isDeckVisible && (
         <div className="grid gap-5 lg:grid-cols-2">
           {/* Host Card */}
           <div className={localInfo.platform === 'mobile' ? 'order-2 lg:order-1' : 'order-1'}>
@@ -1220,40 +1324,68 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
         </div>
       )}
 
-      {/* Stage 2: Connected Live P2P Deck */}
-      {isConnected && (
+      {/* Stage 2: Connected / Auto-Reconnecting Live P2P Deck */}
+      {isDeckVisible && (
         <div className="space-y-5">
-          {/* Active Connection Bar */}
+          {/* Active Connection / Auto-Reconnect Bar */}
           <div
-            className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)] px-4 py-3"
+            className={`flex flex-wrap items-center justify-between gap-3 border-2 bg-[var(--pt-surface-elevated)] px-4 py-3 ${
+              isReconnecting ? 'border-[var(--pt-accent)]' : 'border-[var(--pt-success)]'
+            }`}
             style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--pt-success)]" />
-              <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                {copy.connectedWith} {peerInfo?.name ?? 'Peer'}
-              </span>
-              {sasCode && (
-                <ToolBadge tone="success">
-                  <ShieldCheck className="h-3 w-3" />
-                  <span>
-                    {copy.sasLabel}: {sasCode}
+              <span
+                className={`inline-block h-2.5 w-2.5 rounded-full ${
+                  isReconnecting
+                    ? 'animate-pulse bg-[var(--pt-accent)]'
+                    : 'bg-[var(--pt-success)]'
+                }`}
+              />
+              {isReconnecting ? (
+                <div className="space-y-0.5">
+                  <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                    {copy.reconnectingBanner} {peerInfo?.name ? `(${peerInfo.name})` : ''}
+                  </div>
+                  <div className="text-[11px] text-[var(--pt-ink-soft)]">
+                    {copy.reconnectingHint}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                    {copy.connectedWith} {peerInfo?.name ?? 'Peer'}
                   </span>
-                </ToolBadge>
-              )}
-              {remoteToast && (
-                <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
-                  {remoteToast}
-                </span>
+                  {sasCode && (
+                    <ToolBadge tone="success">
+                      <ShieldCheck className="h-3 w-3" />
+                      <span>
+                        {copy.sasLabel}: {sasCode}
+                      </span>
+                    </ToolBadge>
+                  )}
+                  {remoteToast && (
+                    <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
+                      {remoteToast}
+                    </span>
+                  )}
+                </>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <ToolToggle
-                checked={autoRouteIncoming}
-                onChange={setAutoRouteIncoming}
-                label={copy.autoRouteToggle}
-              />
+              {isReconnecting ? (
+                <ToolButton variant="primary" size="sm" onClick={retryReconnect}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>{copy.retryNowBtn}</span>
+                </ToolButton>
+              ) : (
+                <ToolToggle
+                  checked={autoRouteIncoming}
+                  onChange={setAutoRouteIncoming}
+                  label={copy.autoRouteToggle}
+                />
+              )}
               <ToolButton variant="secondary" size="sm" onClick={handleDisconnect}>
                 <Unplug className="h-3.5 w-3.5" />
                 <span>{copy.disconnect}</span>
@@ -1473,40 +1605,182 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
             </div>
           </div>
 
-          {/* Live Transfer Bars */}
-          {transfers.length > 0 && (
-            <ToolPanel eyebrow={copy.transfersEyebrow} title={copy.transfersTitle}>
+          {/* Live Transfer Bars & Saved Resume Checkpoints */}
+          {(transfers.length > 0 || orphanPartials.length > 0) && (
+            <ToolPanel
+              eyebrow={copy.transfersEyebrow}
+              title={copy.transfersTitle}
+              actions={
+                orphanPartials.length > 0 ? (
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void clearPartialCache()}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>{copy.clearCacheBtn}</span>
+                  </ToolButton>
+                ) : undefined
+              }
+            >
               <div className="space-y-2">
                 {transfers.map((tr) => {
-                  const pct = tr.size > 0 ? Math.min(100, Math.round((tr.transferredBytes / tr.size) * 100)) : 100
+                  const pct =
+                    tr.size > 0
+                      ? Math.min(100, Math.round((tr.transferredBytes / tr.size) * 100))
+                      : tr.done
+                        ? 100
+                        : 0
+                  const resumedPct =
+                    tr.resumedFromBytes && tr.size > 0
+                      ? Math.min(99, Math.max(1, Math.round((tr.resumedFromBytes / tr.size) * 100)))
+                      : 0
+                  const isActive =
+                    tr.status === 'transferring' ||
+                    tr.status === 'negotiating' ||
+                    tr.status === 'queued'
+                  const canPause = isActive
+                  const canResume =
+                    tr.direction === 'send' &&
+                    (tr.status === 'paused' || tr.status === 'interrupted')
+                  const canCancel =
+                    tr.status !== 'completed' &&
+                    tr.status !== 'cancelled' &&
+                    tr.status !== 'failed'
+
+                  const statusTone =
+                    tr.status === 'completed'
+                      ? 'success'
+                      : tr.status === 'failed' || tr.status === 'cancelled'
+                        ? 'danger'
+                        : tr.status === 'interrupted' || tr.status === 'paused'
+                          ? 'accent'
+                          : 'neutral'
+
                   return (
                     <div
                       key={tr.id}
-                      className="space-y-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
+                      className="space-y-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
                       style={{ borderRadius: 'var(--pt-radius-input)' }}
                     >
-                      <div className="flex items-center justify-between gap-2 pt-mono text-xs">
-                        <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <ToolBadge tone={tr.direction === 'send' ? 'accent' : 'success'}>
                             {tr.direction === 'send' ? copy.directionSend : copy.directionReceive}
                           </ToolBadge>
                           <span className="truncate font-semibold text-[var(--pt-ink)]">
                             {tr.name}
                           </span>
+                          <ToolBadge tone={statusTone}>
+                            {copy.transferStatusLabels[tr.status]}
+                          </ToolBadge>
+                          {resumedPct > 0 && (
+                            <ToolBadge tone="neutral">
+                              {copy.resumedBadge(resumedPct)}
+                            </ToolBadge>
+                          )}
                         </div>
-                        <span className="shrink-0 tabular-nums text-[var(--pt-ink-muted)]">
-                          {formatBytes(tr.transferredBytes)} / {formatBytes(tr.size)} ({pct}%)
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="tabular-nums text-[var(--pt-ink-muted)]">
+                            {formatBytes(tr.transferredBytes)} / {formatBytes(tr.size)} ({pct}%)
+                            {tr.status === 'transferring' && tr.speedBps && tr.speedBps > 0
+                              ? ` · ${formatBytes(tr.speedBps)}/s`
+                              : ''}
+                          </span>
+                          {(canPause || canResume || canCancel) && (
+                            <div className="flex items-center gap-1">
+                              {canPause && (
+                                <ToolButton
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => pauseTransfer(tr.id)}
+                                  title={copy.pauseBtn}
+                                >
+                                  <Pause className="h-3 w-3" />
+                                  <span className="hidden sm:inline">{copy.pauseBtn}</span>
+                                </ToolButton>
+                              )}
+                              {canResume && (
+                                <ToolButton
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => resumeTransfer(tr.id)}
+                                  title={copy.resumeBtn}
+                                >
+                                  <Play className="h-3 w-3" />
+                                  <span>{copy.resumeBtn}</span>
+                                </ToolButton>
+                              )}
+                              {canCancel && (
+                                <ToolButton
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => cancelTransfer(tr.id)}
+                                  title={copy.cancelBtn}
+                                >
+                                  <X className="h-3 w-3" />
+                                </ToolButton>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden bg-[var(--pt-border-subtle)]">
                         <div
-                          className="h-full bg-[var(--pt-accent)] transition-all"
+                          className={`h-full transition-all ${
+                            tr.status === 'completed'
+                              ? 'bg-[var(--pt-success)]'
+                              : tr.status === 'failed' || tr.status === 'cancelled'
+                                ? 'bg-[var(--pt-danger)]'
+                                : tr.status === 'interrupted'
+                                  ? 'animate-pulse bg-[var(--pt-accent)]'
+                                  : 'bg-[var(--pt-accent)]'
+                          }`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                     </div>
                   )
                 })}
+
+                {orphanPartials.length > 0 && (
+                  <div className="space-y-1.5 pt-2">
+                    <div className="flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span>
+                        {copy.cachedPartialsTitle} — {copy.cachedPartialsHint}
+                      </span>
+                    </div>
+                    {orphanPartials.map((partial) => {
+                      const pct =
+                        partial.size > 0
+                          ? Math.min(99, Math.round((partial.receivedBytes / partial.size) * 100))
+                          : 0
+                      return (
+                        <div
+                          key={partial.fileKey}
+                          className="flex flex-wrap items-center justify-between gap-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs"
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <ToolBadge tone="neutral">{copy.cachedPctLabel(pct)}</ToolBadge>
+                            <span className="truncate text-[var(--pt-ink)]">{partial.name}</span>
+                            <span className="shrink-0 text-[11px] text-[var(--pt-ink-muted)]">
+                              {formatBytes(partial.receivedBytes)} / {formatBytes(partial.size)}
+                            </span>
+                          </div>
+                          <ToolButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void clearPartialCache(partial.fileKey)}
+                            title={copy.clearCacheBtn}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </ToolButton>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </ToolPanel>
           )}
