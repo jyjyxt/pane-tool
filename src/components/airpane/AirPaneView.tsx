@@ -147,6 +147,14 @@ const AIRPANE_COPY: Record<
       unreachable: string
       interrupted: string
     }
+    rulesEyebrow: string
+    rulesTitle: string
+    rules: ReadonlyArray<{ title: string; detail: string }>
+    faqEyebrow: string
+    faqTitle: string
+    faqCauseLabel: string
+    faqFixLabel: string
+    faqs: ReadonlyArray<{ symptom: string; cause: string; fix: string }>
   }
 > = {
   en: {
@@ -258,6 +266,71 @@ const AIRPANE_COPY: Record<
       unreachable: 'Unable to reach the signaling service. Please check your network and retry.',
       interrupted: 'P2P DataChannel was interrupted. Please reconnect.',
     },
+    rulesEyebrow: 'How AirPane Works',
+    rulesTitle: 'Core Rules & Privacy Model',
+    rules: [
+      {
+        title: 'One-time 1-to-1 pairing code (15 min TTL)',
+        detail:
+          'Each 6-character code pairs exactly two devices. Desktop opens a QR automatically; mobile auto-connects as soon as 6 characters are entered or scanned.',
+      },
+      {
+        title: '0 bytes of files touch any server (DTLS E2E)',
+        detail:
+          'The server only relays tiny WebRTC handshake metadata and discards the room once both peers connect. Compare the 6-character DTLS Seal on both screens to verify end-to-end encryption.',
+      },
+      {
+        title: 'Persists across PaneTool pages; clears on tab close',
+        detail:
+          'Navigating to OCR, AI Cutout, Airlock, or any tool keeps your P2P tunnel alive in the background (use the bottom-right dock to drag files or send clipboard). Closing or refreshing the browser tab terminates the tunnel and wipes RAM.',
+      },
+      {
+        title: 'Same Wi-Fi = LAN speed; cross-network = STUN traversal',
+        detail:
+          'When both devices share one Wi-Fi, traffic stays directly inside your local network at full LAN speed. Across different networks (e.g. Wi-Fi ↔ 5G), WebRTC attempts direct STUN hole-punching.',
+      },
+      {
+        title: 'Shortcuts & file size guidance',
+        detail:
+          'Press Cmd/Ctrl+V anywhere on this page to beam screenshots, files, or clipboard text; Cmd/Ctrl+Enter sends text. Because chunks assemble in browser RAM, keep single files under ~200 MB and save important files promptly.',
+      },
+    ],
+    faqEyebrow: 'Troubleshooting',
+    faqTitle: 'Common Issues & Quick Fixes',
+    faqCauseLabel: 'Cause: ',
+    faqFixLabel: 'Fix: ',
+    faqs: [
+      {
+        symptom: 'Stuck on "Handshaking" or shows "P2P handshake failed (NAT/firewall)"',
+        cause:
+          'Corporate/campus firewalls, strict symmetric NAT, VPN/proxy rules, or browser privacy extensions that block WebRTC UDP or local ICE candidates.',
+        fix: 'Connect both devices to the same Wi-Fi, temporarily pause VPN/proxy or "Disable WebRTC" extensions, then click "New Code" and pair again.',
+      },
+      {
+        symptom: 'Shows "Pairing room not found or expired" or "already paired"',
+        cause:
+          'The QR code exceeded its 15-minute window, the host tab was refreshed/closed, or another device already claimed that one-time code.',
+        fix: 'Click "New Code" on the host device to generate a fresh QR code and scan again.',
+      },
+      {
+        symptom: 'Scanning inside WeChat / Alipay / in-app browsers fails to connect or capture photos',
+        cause:
+          'In-app WebViews frequently restrict WebRTC DataChannels, camera file capture, or blob downloads.',
+        fix: 'Scan with your phone system camera directly, or choose "Open in System Browser (Safari / Chrome)" from the top-right menu.',
+      },
+      {
+        symptom: 'Disconnects after locking the phone or switching apps',
+        cause:
+          'iOS and Android suspend background browser tabs and pause WebRTC sockets after ~30–60 seconds to save battery.',
+        fix: 'Keep the phone screen awake during large transfers. If disconnected, simply scan a fresh code—previously received files remain in desktop Inbox until you close the tab.',
+      },
+      {
+        symptom: 'Quick "Send Clipboard" button reports blocked or empty',
+        cause:
+          'Safari and private windows require explicit permission before JavaScript can read the system clipboard.',
+        fix: 'Allow clipboard access when prompted, or return to this page and press Cmd/Ctrl+V directly (paste events work without extra permission).',
+      },
+    ],
   },
   'zh-CN': {
     backCatalog: '返回工具目录',
@@ -365,6 +438,71 @@ const AIRPANE_COPY: Record<
       unreachable: '信令服务暂时无法连接，请检查网络后重试。',
       interrupted: '点对点数据通道意外中断，请重新配对。',
     },
+    rulesEyebrow: '基本规则 · 隐私与生命周期',
+    rulesTitle: 'AirPane 使用规则说明',
+    rules: [
+      {
+        title: '一次性 1 对 1 配对码（15 分钟有效）',
+        detail:
+          '每个 6 位配对码仅支持两台设备配对。电脑进入本页自动生成二维码；手机扫码或输入满 6 位后自动建立连接，无需多余点击。',
+      },
+      {
+        title: '文件 0 字节经过服务器（DTLS 端到端加密）',
+        detail:
+          '服务器仅中转几百字节的 WebRTC 握手信令，双方连上后信令房间立即销毁；所有图片、PDF、视频与文字均在设备间直传，可核对两端「DTLS 安全指纹」确认防窃听。',
+      },
+      {
+        title: '站内切换页面不断连，关闭/刷新标签页即销毁',
+        detail:
+          '跳去 OCR、AI 抠图、图片压缩、隐私打码等站内工具时，P2P 连接在后台保持常驻（右下角浮条可随时拖入文件或一键发送剪贴板）；仅当主动点「断开」或关闭/刷新标签页时才会断开，内存中未保存的文件随之清空。',
+      },
+      {
+        title: '同 Wi-Fi 走局域网满速，跨网自动尝试直连',
+        detail:
+          '手机和电脑连在同一 Wi-Fi 时优先走内网直连，不耗公网流量且速度最快；跨网络（如 Wi-Fi ↔ 4G/5G）时会自动通过 STUN 尝试点对点打洞。',
+      },
+      {
+        title: '快捷操作与文件大小建议',
+        detail:
+          '已连接时在本页直接按 Cmd/Ctrl+V 可秒传截图、文件或剪贴板文字，文本框按 Cmd/Ctrl+Enter 立即发送；文件在浏览器内存中分片重组，单文件建议 ≤ 200 MB，收到后请及时点击「保存原件」。',
+      },
+    ],
+    faqEyebrow: '排查手册 · 快速定位',
+    faqTitle: '容易出现的问题与解决方法',
+    faqCauseLabel: '常见原因：',
+    faqFixLabel: '解决办法：',
+    faqs: [
+      {
+        symptom: '提示「P2P 直连握手失败（NAT / 防火墙拦截）」或一直停在「握手中」',
+        cause:
+          '两端不在同一网络、公司/校园防火墙或对称 NAT 拦截了 UDP 直连，或开启了 VPN/代理、浏览器「屏蔽 WebRTC / 隐藏本地 IP」插件。',
+        fix: '① 将手机和电脑连到同一个 Wi-Fi；② 临时关闭 VPN/全局代理及 WebRTC 屏蔽插件；③ 点击「换一个码」重新配对。',
+      },
+      {
+        symptom: '提示「配对码不存在或已过期」或「已被另一台设备占用」',
+        cause:
+          '二维码超过 15 分钟未连入、发起端刷新或关闭了页面，或该一次性配对码已被其他设备使用。',
+        fix: '发起端点击右上角「换一个码」生成新的二维码，重新扫码或输入新配对码即可。',
+      },
+      {
+        symptom: '用微信 / 支付宝扫码打不开、无法拍照或下载文件没反应',
+        cause:
+          'App 内置浏览器（WebView）通常会限制 WebRTC 连接、系统相机调用或本地 Blob 文件下载。',
+        fix: '请直接用手机「系统自带相机」扫码，或在微信右上角点「···」选择「在默认浏览器（Safari / Chrome）中打开」。',
+      },
+      {
+        symptom: '手机锁屏或切到别的 App 一会儿后自动断开',
+        cause:
+          'iOS 和 Android 为省电会在网页退入后台约 30～60 秒后自动挂起 WebRTC 连接。',
+        fix: '连续拍照扫描或传大文件时保持手机亮屏在前台；若已断开，重新扫码即可继续（电脑端此前已收到的文件仍留在接收箱里，关标签页前不会丢）。',
+      },
+      {
+        symptom: '点右下角「一键发送剪贴板」提示未授权或为空',
+        cause:
+          'Safari 或无痕模式默认禁止网页主动读取系统剪贴板，需要用户明确授权。',
+        fix: '在浏览器弹窗中允许剪贴板权限，或切回本页直接按 Cmd/Ctrl+V 粘贴秒传（粘贴触发无需额外权限）。',
+      },
+    ],
   },
   ja: {
     backCatalog: 'カタログへ戻る',
@@ -472,6 +610,71 @@ const AIRPANE_COPY: Record<
       unreachable: 'シグナリングサービスに接続できません。ネットワークを確認して再試行してください。',
       interrupted: 'P2P データチャネルが中断されました。再接続してください。',
     },
+    rulesEyebrow: '基本ルール・プライバシー設計',
+    rulesTitle: 'AirPane の仕組みとルール',
+    rules: [
+      {
+        title: '使い捨て 1 対 1 コード（有効期限 15 分）',
+        detail:
+          '6 桁コードは 2 台の端末専用です。PC で開くと自動で QR を生成し、スマホはスキャンまたは 6 桁入力だけで自動接続されます。',
+      },
+      {
+        title: 'ファイルはサーバー 0 バイト通過（DTLS 暗号化）',
+        detail:
+          'サーバーは接続前の小さなシグナリング情報のみ仲介し、P2P 確立後に即破棄します。両端末の「DTLS 指紋」が一致すれば暗号化直結を確認できます。',
+      },
+      {
+        title: 'サイト内移動では切断されず、タブを閉じると終了',
+        detail:
+          'OCR・背景切り抜き・エアロック等へ移動してもバックグラウンドで接続を維持します（右下の浮動バーからファイル投下・クリップボード送信が可能）。タブを閉じるか更新すると切断され、メモリ上の未保存データは消去されます。',
+      },
+      {
+        title: '同一 Wi-Fi なら LAN 最速、異なる回線は STUN 直結',
+        detail:
+          '同じ Wi-Fi 内ならローカルネットワーク経由で高速転送されます。Wi-Fi と 4G/5G など異なる回線間では STUN で直接接続を試みます。',
+      },
+      {
+        title: 'ショートカットと推奨ファイルサイズ',
+        detail:
+          '接続中にこの画面で Cmd/Ctrl+V を押すとスクショ・ファイル・テキストを即時送信、テキスト欄は Cmd/Ctrl+Enter で送信できます。ブラウザメモリ上で結合するため 1 ファイル 200 MB 以下を推奨します。',
+      },
+    ],
+    faqEyebrow: 'トラブルシューティング',
+    faqTitle: 'よくあるトラブルと解決方法',
+    faqCauseLabel: '主な原因：',
+    faqFixLabel: '解決策：',
+    faqs: [
+      {
+        symptom: '「P2P 接続に失敗」または「接続中」のまま進まない',
+        cause:
+          '社内・学内ファイアウォール、厳格な NAT、VPN・プロキシ、または WebRTC を遮断するブラウザ拡張機能が UDP 通信をブロックしています。',
+        fix: '両端末を同じ Wi-Fi に接続し、VPN・プロキシや WebRTC 遮断拡張機能を一時オフにして「コード再発行」からやり直してください。',
+      },
+      {
+        symptom: '「ペアリングコードが見つからない／期限切れ」または「接続済み」と表示される',
+        cause:
+          'QR コードの 15 分期限が切れた、ホスト側のタブを更新・閉じた、または既に別端末が使用したコードです。',
+        fix: 'ホスト側で「コード再発行」を押して新しい QR コードを作り直してください。',
+      },
+      {
+        symptom: 'LINE / WeChat などのアプリ内ブラウザで接続・撮影・保存ができない',
+        cause:
+          'アプリ内 WebView は WebRTC やカメラ取得、ファイル保存機能を制限している場合があります。',
+        fix: 'スマホ標準カメラでスキャンするか、右上メニューから「Safari / Chrome で開く」を選択してください。',
+      },
+      {
+        symptom: 'スマホをロックまたは別アプリへ切り替えると切断される',
+        cause:
+          'iOS / Android は省電力のため、バックグラウンド移行から数十秒後に WebRTC 通信を一時停止します。',
+        fix: '大容量転送中はスマホ画面を点灯したままにしてください。切れた場合は再スキャンすればすぐ復旧します（受信済みファイルはタブを閉じるまで保持されます）。',
+      },
+      {
+        symptom: '右下のクリップボード送信ボタンが反応しない／権限エラー',
+        cause:
+          'Safari やプライベートブラウズではスクリプトからのクリップボード自動読み取りが制限されます。',
+        fix: '権限ダイアログを許可するか、このページに戻って Cmd/Ctrl+V で直接貼り付け送信してください。',
+      },
+    ],
   },
 }
 
@@ -1484,6 +1687,55 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
           </ToolPanel>
         </div>
       )}
+
+      {/* Core Rules & Troubleshooting Guide (always accessible) */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ToolPanel eyebrow={copy.rulesEyebrow} title={copy.rulesTitle}>
+          <ol className="space-y-2.5">
+            {copy.rules.map((rule, idx) => (
+              <li
+                key={rule.title}
+                className="flex items-start gap-3 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <span className="mt-0.5 shrink-0 pt-mono text-[11px] font-bold text-[var(--pt-accent)]">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-semibold text-[var(--pt-ink)]">{rule.title}</div>
+                  <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">{rule.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </ToolPanel>
+
+        <ToolPanel eyebrow={copy.faqEyebrow} title={copy.faqTitle}>
+          <div className="space-y-2.5">
+            {copy.faqs.map((faq) => (
+              <div
+                key={faq.symptom}
+                className="space-y-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="text-xs font-semibold text-[var(--pt-ink)]">{faq.symptom}</div>
+                <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono font-semibold text-[var(--pt-ink-soft)]">
+                    {copy.faqCauseLabel}
+                  </span>
+                  {faq.cause}
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                  <span className="pt-mono font-semibold text-[var(--pt-accent)]">
+                    {copy.faqFixLabel}
+                  </span>
+                  {faq.fix}
+                </p>
+              </div>
+            ))}
+          </div>
+        </ToolPanel>
+      </div>
     </div>
   )
 }
