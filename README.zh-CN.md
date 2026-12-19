@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/%E5%85%8D%E8%B4%B9%E5%B7%A5%E5%85%B7-318%20%E6%AC%BE-18181B?style=flat-square" alt="318 款免费工具" />
   <img src="https://img.shields.io/badge/%E9%9A%90%E7%A7%81%E4%BC%98%E5%85%88-100%25%20%E6%9C%AC%E5%9C%B0%20%C2%B7%20%E9%9B%B6%E4%B8%8A%E4%BC%A0-059669?style=flat-square" alt="100% 本地零上传" />
   <img src="https://img.shields.io/badge/%E8%A7%86%E8%A7%89%E9%A3%8E%E6%A0%BC-5%20%E5%A5%97%E5%88%87%E6%8D%A2-2563EB?style=flat-square" alt="5 套视觉风格" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AE-MIT-7C3AED?style=flat-square" alt="MIT 开源协议" /></a>
 </p>
 
 <p>
@@ -162,3 +163,9 @@
 - **Telegram 群组：** [https://t.me/+i8FQUwBJl6ZmMzdl](https://t.me/+i8FQUwBJl6ZmMzdl)
 
 <img src="public/panetool-qrcode.svg" alt="PaneTool Telegram 群组二维码" width="160" />
+
+---
+
+## 📄 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。

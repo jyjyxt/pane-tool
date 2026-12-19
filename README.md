@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/Tools-318%20Free-18181B?style=flat-square" alt="318 Free Tools" />
   <img src="https://img.shields.io/badge/Privacy-100%25%20Local%20%C2%B7%200%20Uploads-059669?style=flat-square" alt="100% Local" />
   <img src="https://img.shields.io/badge/Styles-5%20Visual%20Worlds-2563EB?style=flat-square" alt="5 Visual Worlds" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-7C3AED?style=flat-square" alt="MIT License" /></a>
 </p>
 
 <p>
@@ -162,3 +163,9 @@ Have a tool idea, found a bug, or want to share your favorite workflow? Join our
 - **Telegram:** [https://t.me/+i8FQUwBJl6ZmMzdl](https://t.me/+i8FQUwBJl6ZmMzdl)
 
 <img src="public/panetool-qrcode.svg" alt="PaneTool Telegram QR Code" width="160" />
+
+---
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).

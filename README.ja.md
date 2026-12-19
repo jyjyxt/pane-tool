@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/%E7%84%A1%E6%96%99%E3%83%84%E3%83%BC%E3%83%AB-318%20%E7%A8%AE-18181B?style=flat-square" alt="318 種の無料ツール" />
   <img src="https://img.shields.io/badge/%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC-100%25%20%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%20%C2%B7%20%E9%80%81%E4%BF%A1%E3%82%BC%E3%83%AD-059669?style=flat-square" alt="100% ローカル処理" />
   <img src="https://img.shields.io/badge/%E3%82%B9%E3%82%BF%E3%82%A4%E3%83%AB-5%20%E7%A8%AE%E5%88%87%E6%9B%BF-2563EB?style=flat-square" alt="5 つのスタイル" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9-MIT-7C3AED?style=flat-square" alt="MIT ライセンス" /></a>
 </p>
 
 <p>
@@ -162,3 +163,9 @@
 - **Telegram：** [https://t.me/+i8FQUwBJl6ZmMzdl](https://t.me/+i8FQUwBJl6ZmMzdl)
 
 <img src="public/panetool-qrcode.svg" alt="PaneTool Telegram QRコード" width="160" />
+
+---
+
+## 📄 ライセンス
+
+[MIT License](LICENSE) の下で公開されています。
