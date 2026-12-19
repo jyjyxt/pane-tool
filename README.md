@@ -59,6 +59,7 @@ Stop searching through 318 tools for everyday quick tasks.
 
 - **Instant In-Place Decode & Compute (`⌘V` anywhere or inside `⌘K`)** — Paste a **JWT** (shows expiry & decoded payload), **Unix timestamp**, **Cron expression** (computes next 3 runs), **HEX / RGB / HSL color** (with swatch & WCAG contrast), **IPv4 CIDR**, **cURL** (instant `fetch()` snippet), **URL**, **JSON**, **UUID**, **Base64**, **HTML entities**, **regex literal**, or **math expression**. Hit `Enter` to copy the result, or `Tab` to jump straight into the full tool preloaded.
 - **Smart File & Folder Router** — Drag any image, HEIC, SVG, video, audio track, PDF, JSON/CSV/SQL/Markdown file, or an **entire folder** onto the page to open the right tool with your files already loaded. Pages that already have their own dropzone automatically switch to a non-blocking bottom dock so nothing ever gets in your way.
+- **Desktop App (PWA), OS Right-Click & Address Bar Shortcut** — Install PaneTool as a standalone offline-ready app to unlock **Finder / Explorer Right-Click → Open With → PaneTool**, **mobile System Share → PaneTool** (100% local via Service Worker), and **OpenSearch address-bar search** (type `panetool.com` + `Tab` in Chrome/Edge/Arc).
 
 <div align="center">
   <img src="docs/screenshots/omni-instant.webp" alt="PaneTool Omni Paste instant JWT decode modal" width="100%" />

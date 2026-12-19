@@ -59,6 +59,7 @@
 
 - **原地 0.05 秒即时解析（任意页面按 `⌘V` 或在 `⌘K` 内输入/粘贴）** —— 自动识别 **JWT（含过期状态与载荷）**、**Unix 时间戳**、**Cron 表达式（自动算未来 3 次触发时间）**、**HEX / RGB / HSL 色值（带色块与黑白 WCAG 对比度）**、**IPv4 CIDR 子网**、**cURL 转 `fetch()`**、**URL 参数**、**JSON**、**UUID**、**Base64**、**HTML 实体**、**正则字面量**与**算式**。按 `Enter` 直接复制结果，按 `Tab` 一键带数据进入完整工具精修。
 - **文件与文件夹智能路由** —— 直接把图片、HEIC、SVG、视频、音频、PDF、JSON/CSV/SQL/Markdown 文件甚至**整个文件夹**拖到页面上，自动识别并带文件直达最匹配的工具。自带拖拽区的工具页会自动切换为底部非阻塞浮动 Dock，完全不干扰原工具操作。
+- **桌面应用（PWA）、系统右键「打开方式」与地址栏直达** —— 可一键安装为支持离线运行的独立桌面/手机应用，解锁 **Finder / 资源管理器右键 → 打开方式 → PaneTool**、**手机系统分享菜单 → PaneTool**（本地 Service Worker 截获，零上传），以及浏览器地址栏 **OpenSearch 快捷词**（输入 `panetool.com` 按 `Tab` 直接秒搜或秒算）。
 
 <div align="center">
   <img src="docs/screenshots/omni-instant.webp" alt="PaneTool 万能粘贴实时解析 JWT 弹窗效果" width="100%" />

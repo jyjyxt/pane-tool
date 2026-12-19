@@ -1,11 +1,12 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bookmark, GitBranch, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
+import { Bookmark, Download, GitBranch, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
 import { OmniGlobalBootstrap } from '#/components/ui/OmniGlobalBootstrap'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
+import { usePwaInstall } from '#/lib/pwa'
 import { useToolboxStore } from '#/store/useToolboxStore'
 
 const LazyCommandPalette = lazy(async () => {
@@ -16,10 +17,10 @@ import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
 
-const WORKFLOWS_NAV_COPY: Record<LocaleId, { label: string; badge: string }> = {
-  en: { label: 'Image Recipes', badge: 'FLOW' },
-  'zh-CN': { label: '配方流水线', badge: 'FLOW' },
-  ja: { label: '画像レシピ', badge: 'FLOW' },
+const WORKFLOWS_NAV_COPY: Record<LocaleId, { label: string; badge: string; installApp: string }> = {
+  en: { label: 'Image Recipes', badge: 'FLOW', installApp: 'Install App' },
+  'zh-CN': { label: '配方流水线', badge: 'FLOW', installApp: '安装桌面应用' },
+  ja: { label: '画像レシピ', badge: 'FLOW', installApp: 'アプリをインストール' },
 }
 
 const EMPTY_CATEGORY_COUNTS = Object.fromEntries(
@@ -41,6 +42,7 @@ export function AppShell({
   const { messages, getCategoryCopy } = useI18n()
   const workflowsNavCopy = useLocalizedCopy(WORKFLOWS_NAV_COPY)
   const { theme } = useTheme()
+  const { canInstall, isInstalled, promptInstall } = usePwaInstall()
   const {
     commandOpen,
     visibleFavorites,
@@ -206,6 +208,21 @@ export function AppShell({
               <span className="flex-1 truncate">{messages.nav.settings}</span>
               <span className="pt-mono text-[10px] opacity-65">{theme.nativeName}</span>
             </Link>
+
+            {canInstall && !isInstalled && (
+              <button
+                type="button"
+                className="pt-nav-item"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  void promptInstall()
+                }}
+              >
+                <Download className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+                <span className="flex-1 truncate">{workflowsNavCopy.installApp}</span>
+                <span className="pt-mono text-[10px] text-[var(--pt-accent)]">PWA</span>
+              </button>
+            )}
 
             <Link
               to="/privacy"

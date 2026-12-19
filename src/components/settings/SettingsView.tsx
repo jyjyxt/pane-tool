@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useState } from 'react'
+import { PwaEntryPanel } from '#/components/settings/PwaEntryPanel'
 import { ToolVisibilityPanel } from '#/components/settings/ToolVisibilityPanel'
 import {
   CopyButton,
@@ -771,7 +772,10 @@ export function SettingsView({
         </ToolPanel>
       </div>
 
-      {/* 7. Community, Contact & Bug Reports */}
+      {/* 7. Always-On Entry: PWA Desktop App, OS Right-Click & OpenSearch */}
+      <PwaEntryPanel />
+
+      {/* 8. Community, Contact & Bug Reports */}
       <ToolPanel
         eyebrow={messages.settings.contactEyebrow}
         title={messages.settings.contactTitle}

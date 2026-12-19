@@ -1,0 +1,184 @@
+import { Check, Download, FolderInput, Search, Share2, Smartphone } from 'lucide-react'
+import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
+import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+import { usePwaInstall } from '#/lib/pwa'
+
+const PWA_PANEL_COPY: Record<
+  LocaleId,
+  {
+    eyebrow: string
+    title: string
+    description: string
+    installedBadge: string
+    readyBadge: string
+    installButton: string
+    iosHint: string
+    browserHint: string
+    cards: {
+      openWithTitle: string
+      openWithDesc: string
+      shareTitle: string
+      shareDesc: string
+      omniboxTitle: string
+      omniboxDesc: string
+    }
+  }
+> = {
+  en: {
+    eyebrow: 'Always-On Entry',
+    title: 'Desktop App (PWA), OS Right-Click & Address Bar Shortcut',
+    description:
+      'Install PaneTool as a standalone desktop or mobile app with offline cache, native OS right-click file handling, mobile system share menu, and browser address-bar instant search.',
+    installedBadge: 'Installed App',
+    readyBadge: 'PWA Ready',
+    installButton: 'Install PaneTool App',
+    iosHint: 'On iPhone / iPad Safari: tap Share → Add to Home Screen.',
+    browserHint:
+      'Use the browser address-bar Install icon (Chrome / Edge / Arc) to pin PaneTool to your Dock or Taskbar.',
+    cards: {
+      openWithTitle: 'OS Right-Click → Open With',
+      openWithDesc:
+        'After installing on Chrome / Edge desktop, right-click any image, video, audio, PDF, or JSON file in Finder / Explorer → Open With → PaneTool.',
+      shareTitle: 'Mobile Share Menu → PaneTool',
+      shareDesc:
+        'On Android / supported devices, share photos, PDFs, or text directly to PaneTool — intercepted 100% locally by the Service Worker with zero uploads.',
+      omniboxTitle: 'Address Bar Shortcut (OpenSearch)',
+      omniboxDesc:
+        'In Chrome / Edge / Arc, type panetool.com + Tab (or assign shortcut "pt") to search tools or compute timestamps, colors, Cron & math straight from the URL bar.',
+    },
+  },
+  'zh-CN': {
+    eyebrow: '常驻桌面入口',
+    title: '桌面应用（PWA）、系统右键打开与地址栏快捷词',
+    description:
+      '将 PaneTool 安装为独立桌面 / 手机应用，解锁离线秒开、系统文件右键「打开方式」、手机系统分享菜单以及浏览器地址栏一键秒搜/秒算。',
+    installedBadge: '已以独立应用运行',
+    readyBadge: '支持离线 PWA',
+    installButton: '一键安装为桌面应用',
+    iosHint: 'iPhone / iPad Safari：点击底部「分享」→「添加到主屏幕」。',
+    browserHint:
+      '在 Chrome / Edge / Arc 地址栏右侧点击「安装」图标，即可将 PaneTool 固定到 Dock 或任务栏。',
+    cards: {
+      openWithTitle: '系统右键 → 打开方式',
+      openWithDesc:
+        '在 Chrome / Edge 桌面端安装后，直接在 Finder / 文件资源管理器右键任意图片、视频、PDF、JSON → 打开方式 → PaneTool，直达万能路由。',
+      shareTitle: '手机分享菜单 → PaneTool',
+      shareDesc:
+        '手机端安装后，在相册或应用内点「分享 → PaneTool」，由本地 Service Worker 直接截获处理，零字节上传服务器。',
+      omniboxTitle: '浏览器地址栏直达（OpenSearch）',
+      omniboxDesc:
+        '在 Chrome / Edge / Arc 地址栏输入 panetool.com 按 Tab（或在搜索引擎设置简写 pt），直接搜工具或输入色值/时间戳/算式秒出结果。',
+    },
+  },
+  ja: {
+    eyebrow: '常駐エントリー',
+    title: 'デスクトップアプリ（PWA）・右クリック起動・アドレスバー検索',
+    description:
+      'PaneTool を独立アプリとしてインストールすると、オフライン起動、OS の「このアプリで開く」、スマホの共有メニュー、ブラウザのアドレスバー検索がすべて利用できます。',
+    installedBadge: 'アプリとして実行中',
+    readyBadge: 'PWA 対応',
+    installButton: 'アプリをインストール',
+    iosHint: 'iPhone / iPad Safari：共有ボタン →「ホーム画面に追加」から追加できます。',
+    browserHint:
+      'Chrome / Edge / Arc のアドレスバー右端にあるインストールアイコンから Dock やタスクバーへ固定できます。',
+    cards: {
+      openWithTitle: '右クリック → このアプリで開く',
+      openWithDesc:
+        'Chrome / Edge でインストール後、Finder / エクスプローラーから画像・動画・PDF・JSON を右クリックして PaneTool で直接開けます。',
+      shareTitle: 'スマホ共有メニュー → PaneTool',
+      shareDesc:
+        '写真や PDF・テキストをシステム共有から直接 PaneTool へ送信可能。ローカル Service Worker が端末内で処理し外部送信ゼロ。',
+      omniboxTitle: 'アドレスバー検索（OpenSearch）',
+      omniboxDesc:
+        'Chrome / Edge / Arc のアドレスバーで panetool.com + Tab（またはショートカット設定）からツール検索や即時計算を直接呼び出せます。',
+    },
+  },
+}
+
+export function PwaEntryPanel() {
+  const copy = useLocalizedCopy(PWA_PANEL_COPY)
+  const { canInstall, isInstalled, isIosSafari, promptInstall } = usePwaInstall()
+
+  return (
+    <ToolPanel
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      actions={
+        <ToolBadge tone={isInstalled ? 'accent' : 'neutral'}>
+          {isInstalled ? copy.installedBadge : copy.readyBadge}
+        </ToolBadge>
+      }
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+            {copy.description}
+          </p>
+
+          {canInstall ? (
+            <ToolButton
+              variant="primary"
+              size="sm"
+              onClick={() => void promptInstall()}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{copy.installButton}</span>
+            </ToolButton>
+          ) : isInstalled ? (
+            <span className="inline-flex items-center gap-1.5 pt-mono text-xs font-semibold text-[var(--pt-success)]">
+              <Check className="h-3.5 w-3.5" />
+              <span>{copy.installedBadge}</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <Smartphone className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+              <span>{isIosSafari ? copy.iosHint : copy.browserHint}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          <div
+            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex items-center gap-2 pt-mono text-xs font-bold text-[var(--pt-ink)]">
+              <FolderInput className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+              <span>{copy.cards.openWithTitle}</span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              {copy.cards.openWithDesc}
+            </p>
+          </div>
+
+          <div
+            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex items-center gap-2 pt-mono text-xs font-bold text-[var(--pt-ink)]">
+              <Share2 className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+              <span>{copy.cards.shareTitle}</span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              {copy.cards.shareDesc}
+            </p>
+          </div>
+
+          <div
+            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex items-center gap-2 pt-mono text-xs font-bold text-[var(--pt-ink)]">
+              <Search className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+              <span>{copy.cards.omniboxTitle}</span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              {copy.cards.omniboxDesc}
+            </p>
+          </div>
+        </div>
+      </div>
+    </ToolPanel>
+  )
+}

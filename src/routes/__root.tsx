@@ -42,8 +42,30 @@ export const Route = createRootRoute({
         property: 'og:site_name',
         content: SITE_NAME,
       },
+      {
+        name: 'apple-mobile-web-app-capable',
+        content: 'yes',
+      },
+      {
+        name: 'apple-mobile-web-app-title',
+        content: SITE_NAME,
+      },
+      {
+        name: 'apple-mobile-web-app-status-bar-style',
+        content: 'black-translucent',
+      },
     ],
     links: [
+      {
+        rel: 'manifest',
+        href: '/manifest.webmanifest',
+      },
+      {
+        rel: 'search',
+        type: 'application/opensearchdescription+xml',
+        title: SITE_NAME,
+        href: '/opensearch.xml',
+      },
       {
         rel: 'icon',
         type: 'image/svg+xml',

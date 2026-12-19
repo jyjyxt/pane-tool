@@ -27,6 +27,7 @@ const PAGINATED_PATH_NON_CATEGORIES = new Set([
   '/llms.txt',
   '/llms-full.txt',
   '/robots.txt',
+  '/share-target',
   '/tools',
 ])
 
@@ -146,16 +147,29 @@ async function tryServeStatic(req, res, pathname) {
   if (!fileStat.isFile()) return false
 
   const isHashedAsset = pathname.startsWith('/assets/')
+  const isServiceWorker = pathname === '/sw.js'
   const cacheControl = isHashedAsset
     ? 'public, max-age=31536000, immutable'
-    : 'public, max-age=3600'
+    : isServiceWorker
+      ? 'no-cache'
+      : 'public, max-age=3600'
 
-  res.writeHead(200, {
-    'Content-Type': getMimeType(filePath),
+  const contentType =
+    pathname === '/opensearch.xml'
+      ? 'application/opensearchdescription+xml; charset=utf-8'
+      : getMimeType(filePath)
+
+  const headers = {
+    'Content-Type': contentType,
     'Content-Length': String(fileStat.size),
     'Cache-Control': cacheControl,
     'Last-Modified': fileStat.mtime.toUTCString(),
-  })
+  }
+  if (isServiceWorker) {
+    headers['Service-Worker-Allowed'] = '/'
+  }
+
+  res.writeHead(200, headers)
 
   if (req.method === 'HEAD') {
     res.end()
@@ -409,6 +423,17 @@ const server = http.createServer(async (req, res) => {
       'Cache-Control': 'no-store',
     })
     res.end(req.method === 'HEAD' ? undefined : 'Bad Request\n')
+    return
+  }
+
+  if (pathname === '/share-target') {
+    // Web Share Target is intercepted 100% locally in /sw.js; fallback safely to home.
+    req.resume()
+    res.writeHead(303, {
+      Location: '/',
+      'Cache-Control': 'no-store',
+    })
+    res.end()
     return
   }
 

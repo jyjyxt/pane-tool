@@ -1,5 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
+import { useI18n } from '#/i18n/I18nProvider'
 import { importWithRetry } from '#/lib/chunkRecovery'
+import {
+  consumePendingSharePayload,
+  initPwa,
+  subscribeLaunchQueueFiles,
+} from '#/lib/pwa'
 import { useToolboxStore } from '#/store/useToolboxStore'
 
 export type OmniInitialTrigger =
@@ -52,9 +58,84 @@ function hasPageFileDropzone(): boolean {
  * initial main bundle until the user actually pastes or drags files.
  */
 export function OmniGlobalBootstrap() {
-  const { commandOpen } = useToolboxStore()
+  const { commandOpen, setSearchQuery } = useToolboxStore()
+  const { locale } = useI18n()
   const [mounted, setMounted] = useState(false)
   const [initialTrigger, setInitialTrigger] = useState<OmniInitialTrigger | null>(null)
+
+  // Always-on entry hooks: PWA SW, OS File Handling (`Open With`), Share Target, OpenSearch (`?q=`), `#omni=`
+  useEffect(() => {
+    initPwa()
+
+    const fireTrigger = (
+      payload:
+        | { kind: 'paste-files'; files: File[] }
+        | { kind: 'paste-text'; text: string },
+    ) => {
+      const next: OmniInitialTrigger = { ...payload, id: Date.now() }
+      setInitialTrigger(next)
+      setMounted(true)
+      // Also broadcast for the case where LazyOmniDropOverlay is already mounted
+      window.dispatchEvent(new CustomEvent<OmniInitialTrigger>(OMNI_TRIGGER_EVENT, { detail: next }))
+    }
+
+    // 1. OS-level Right-Click -> Open With -> PaneTool (PWA File Handling API)
+    subscribeLaunchQueueFiles((files) => {
+      fireTrigger({ kind: 'paste-files', files })
+    })
+
+    const url = new URL(window.location.href)
+    const launch = url.searchParams.get('launch')
+    const queryParam = url.searchParams.get('q')?.trim()
+    const hash = window.location.hash
+
+    // 2. Mobile / OS Share Menu -> PaneTool (Web Share Target via local SW)
+    if (launch === 'share') {
+      url.searchParams.delete('launch')
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+      void consumePendingSharePayload().then((shared) => {
+        if (!shared) return
+        if (shared.files.length > 0) {
+          fireTrigger({ kind: 'paste-files', files: shared.files })
+        } else if (shared.text) {
+          fireTrigger({ kind: 'paste-text', text: shared.text })
+        }
+      })
+      return
+    }
+
+    if (launch === 'file') {
+      url.searchParams.delete('launch')
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+
+    // 3. Pure client-side `#omni=<encoded>` deep-link (macOS Shortcuts / Raycast)
+    if (hash.startsWith('#omni=')) {
+      const encoded = hash.slice('#omni='.length)
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`)
+      try {
+        const decoded = decodeURIComponent(encoded).trim()
+        if (decoded) {
+          fireTrigger({ kind: 'paste-text', text: decoded })
+          return
+        }
+      } catch {
+        // ignore malformed hash
+      }
+    }
+
+    // 4. OpenSearch browser address-bar shortcut (`?q=...`): instant-compute if structured, else filter catalog
+    if (queryParam) {
+      void importWithRetry(() => import('#/tools/omni/contentSniffer')).then((mod) => {
+        const match = mod.sniffText(queryParam, locale, { mode: 'search' })
+        if (match) {
+          fireTrigger({ kind: 'paste-text', text: queryParam })
+        } else {
+          setSearchQuery(queryParam)
+        }
+      })
+    }
+  }, [locale, setSearchQuery])
 
   useEffect(() => {
     if (mounted) return
