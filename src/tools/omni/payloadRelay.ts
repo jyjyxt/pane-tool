@@ -182,6 +182,12 @@ export function resolveCurrentToolRouteId(): string | undefined {
   if (path === '/workflows' || path.startsWith('/workflows/')) {
     return 'workflows'
   }
+  if (path === '/airlock' || path.startsWith('/airlock/')) {
+    return 'airlock'
+  }
+  if (path === '/airpane' || path.startsWith('/airpane/')) {
+    return 'airpane'
+  }
   const match = path.match(/^\/tools\/([^/?#]+)/)
   return match?.[1]
 }

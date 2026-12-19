@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as CategoryIdRouteImport } from './routes/$categoryId'
+import { Route as AirlockRouteImport } from './routes/airlock'
+import { Route as AirpaneRouteImport } from './routes/airpane'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -21,6 +23,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkflowsRouteImport } from './routes/workflows'
 import { Route as SitemapsNameRouteImport } from './routes/sitemaps.$name'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
+import { Route as ApiAirpaneSignalRouteImport } from './routes/api.airpane.signal'
 import { Route as ApiCatalogOverviewRouteImport } from './routes/api.catalog.overview'
 import { Route as ApiCatalogSearchRouteImport } from './routes/api.catalog.search'
 import { Route as ApiCatalogToolsRouteImport } from './routes/api.catalog.tools'
@@ -39,6 +42,16 @@ const SplatRoute = SplatRouteImport.update({
 const CategoryIdRoute = CategoryIdRouteImport.update({
   id: '/$categoryId',
   path: '/$categoryId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AirlockRoute = AirlockRouteImport.update({
+  id: '/airlock',
+  path: '/airlock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AirpaneRoute = AirpaneRouteImport.update({
+  id: '/airpane',
+  path: '/airpane',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
@@ -86,6 +99,11 @@ const ToolsToolIdRoute = ToolsToolIdRouteImport.update({
   path: '/tools/$toolId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAirpaneSignalRoute = ApiAirpaneSignalRouteImport.update({
+  id: '/api/airpane/signal',
+  path: '/api/airpane/signal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCatalogOverviewRoute = ApiCatalogOverviewRouteImport.update({
   id: '/api/catalog/overview',
   path: '/api/catalog/overview',
@@ -111,6 +129,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/$categoryId': typeof CategoryIdRoute
+  '/airlock': typeof AirlockRoute
+  '/airpane': typeof AirpaneRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -120,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/workflows': typeof WorkflowsRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
+  '/api/airpane/signal': typeof ApiAirpaneSignalRoute
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
@@ -129,6 +150,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/$categoryId': typeof CategoryIdRoute
+  '/airlock': typeof AirlockRoute
+  '/airpane': typeof AirpaneRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -138,6 +161,7 @@ export interface FileRoutesByTo {
   '/workflows': typeof WorkflowsRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
+  '/api/airpane/signal': typeof ApiAirpaneSignalRoute
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
@@ -148,6 +172,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/$categoryId': typeof CategoryIdRoute
+  '/airlock': typeof AirlockRoute
+  '/airpane': typeof AirpaneRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -157,6 +183,7 @@ export interface FileRoutesById {
   '/workflows': typeof WorkflowsRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
+  '/api/airpane/signal': typeof ApiAirpaneSignalRoute
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
@@ -168,6 +195,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/$categoryId'
+    | '/airlock'
+    | '/airpane'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -177,6 +206,7 @@ export interface FileRouteTypes {
     | '/workflows'
     | '/sitemaps/$name'
     | '/tools/$toolId'
+    | '/api/airpane/signal'
     | '/api/catalog/overview'
     | '/api/catalog/search'
     | '/api/catalog/tools'
@@ -186,6 +216,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/$categoryId'
+    | '/airlock'
+    | '/airpane'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -195,6 +227,7 @@ export interface FileRouteTypes {
     | '/workflows'
     | '/sitemaps/$name'
     | '/tools/$toolId'
+    | '/api/airpane/signal'
     | '/api/catalog/overview'
     | '/api/catalog/search'
     | '/api/catalog/tools'
@@ -204,6 +237,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/$categoryId'
+    | '/airlock'
+    | '/airpane'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -213,6 +248,7 @@ export interface FileRouteTypes {
     | '/workflows'
     | '/sitemaps/$name'
     | '/tools/$toolId'
+    | '/api/airpane/signal'
     | '/api/catalog/overview'
     | '/api/catalog/search'
     | '/api/catalog/tools'
@@ -223,6 +259,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   CategoryIdRoute: typeof CategoryIdRoute
+  AirlockRoute: typeof AirlockRoute
+  AirpaneRoute: typeof AirpaneRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -232,6 +270,7 @@ export interface RootRouteChildren {
   WorkflowsRoute: typeof WorkflowsRoute
   SitemapsNameRoute: typeof SitemapsNameRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
+  ApiAirpaneSignalRoute: typeof ApiAirpaneSignalRoute
   ApiCatalogOverviewRoute: typeof ApiCatalogOverviewRoute
   ApiCatalogSearchRoute: typeof ApiCatalogSearchRoute
   ApiCatalogToolsRoute: typeof ApiCatalogToolsRouteWithChildren
@@ -258,6 +297,20 @@ declare module '@tanstack/react-router' {
       path: '/$categoryId'
       fullPath: '/$categoryId'
       preLoaderRoute: typeof CategoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/airlock': {
+      id: '/airlock'
+      path: '/airlock'
+      fullPath: '/airlock'
+      preLoaderRoute: typeof AirlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/airpane': {
+      id: '/airpane'
+      path: '/airpane'
+      fullPath: '/airpane'
+      preLoaderRoute: typeof AirpaneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-full.txt': {
@@ -323,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsToolIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/airpane/signal': {
+      id: '/api/airpane/signal'
+      path: '/api/airpane/signal'
+      fullPath: '/api/airpane/signal'
+      preLoaderRoute: typeof ApiAirpaneSignalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/catalog/overview': {
       id: '/api/catalog/overview'
       path: '/api/catalog/overview'
@@ -370,6 +430,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   CategoryIdRoute: CategoryIdRoute,
+  AirlockRoute: AirlockRoute,
+  AirpaneRoute: AirpaneRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   PrivacyRoute: PrivacyRoute,
@@ -379,6 +441,7 @@ const rootRouteChildren: RootRouteChildren = {
   WorkflowsRoute: WorkflowsRoute,
   SitemapsNameRoute: SitemapsNameRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
+  ApiAirpaneSignalRoute: ApiAirpaneSignalRoute,
   ApiCatalogOverviewRoute: ApiCatalogOverviewRoute,
   ApiCatalogSearchRoute: ApiCatalogSearchRoute,
   ApiCatalogToolsRoute: ApiCatalogToolsRouteWithChildren,

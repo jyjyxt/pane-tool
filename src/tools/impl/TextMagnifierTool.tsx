@@ -46,6 +46,7 @@ import {
   cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import { useRelayedText } from '#/tools/omni/payloadRelay'
 import type { LocaleId } from '#/i18n/types'
 import {
   useFullscreenStage,
@@ -758,6 +759,11 @@ export function TextMagnifierTool() {
 
   const [text, setText] = useState<string>(() => DEFAULT_TEXT[locale] ?? DEFAULT_TEXT.en)
   const [hasEdited, setHasEdited] = useState(false)
+
+  useRelayedText('text-magnifier', (relayed) => {
+    setText(relayed)
+    setHasEdited(true)
+  })
   const [stageMode, setStageMode] = useState<StageMode>('large')
   const [paletteId, setPaletteId] = useState<string>('obsidian')
   const [customBg, setCustomBg] = useState<string>('#09090B')

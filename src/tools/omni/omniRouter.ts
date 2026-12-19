@@ -4,7 +4,13 @@ import { stageFileRelay, stageTextRelay } from './payloadRelay'
 const MAX_TEXT_FILE_BYTES = 5 * 1024 * 1024
 
 export interface OmniNavigator {
-  (opts: { to: '/workflows' } | { to: '/tools/$toolId'; params: { toolId: string } }): void
+  (
+    opts:
+      | { to: '/workflows' }
+      | { to: '/airlock' }
+      | { to: '/airpane' }
+      | { to: '/tools/$toolId'; params: { toolId: string } },
+  ): void
 }
 
 export async function executeOmniAction(params: {
@@ -15,11 +21,15 @@ export async function executeOmniAction(params: {
   onComplete?: () => void
 }): Promise<void> {
   const { action, files, rawText, navigate, onComplete } = params
+  const resolvedTargetId =
+    action.route === 'workflows' || action.route === 'airlock' || action.route === 'airpane'
+      ? action.route
+      : action.toolId
 
   if (action.relayKind === 'files' && files && files.length > 0) {
     stageFileRelay({
       files,
-      targetToolId: action.route === 'workflows' ? 'workflows' : action.toolId,
+      targetToolId: resolvedTargetId,
       fromToolId: 'omni-drop',
     })
   } else if (action.relayKind === 'text') {
@@ -37,7 +47,7 @@ export async function executeOmniAction(params: {
     if (text) {
       stageTextRelay({
         text,
-        targetToolId: action.toolId,
+        targetToolId: resolvedTargetId,
         fromLabel: 'omni',
       })
     }
@@ -47,6 +57,10 @@ export async function executeOmniAction(params: {
 
   if (action.route === 'workflows') {
     navigate({ to: '/workflows' })
+  } else if (action.route === 'airlock') {
+    navigate({ to: '/airlock' })
+  } else if (action.route === 'airpane') {
+    navigate({ to: '/airpane' })
   } else {
     navigate({ to: '/tools/$toolId', params: { toolId: action.toolId } })
   }

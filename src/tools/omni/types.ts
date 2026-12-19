@@ -13,7 +13,7 @@ export interface OmniField {
 
 export interface OmniToolAction {
   toolId: string
-  route: 'tool' | 'workflows'
+  route: 'tool' | 'workflows' | 'airlock' | 'airpane'
   label: string
   badge?: string
   relayKind: 'text' | 'files'

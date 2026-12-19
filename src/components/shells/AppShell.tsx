@@ -1,5 +1,17 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bookmark, Download, GitBranch, Home, Menu, Search, Settings, ShieldCheck, X } from 'lucide-react'
+import {
+  Bookmark,
+  Download,
+  GitBranch,
+  Home,
+  Lock,
+  Menu,
+  Radio,
+  Search,
+  Settings,
+  ShieldCheck,
+  X,
+} from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
 import { OmniGlobalBootstrap } from '#/components/ui/OmniGlobalBootstrap'
@@ -17,10 +29,45 @@ import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
 
-const WORKFLOWS_NAV_COPY: Record<LocaleId, { label: string; badge: string; installApp: string }> = {
-  en: { label: 'Image Recipes', badge: 'FLOW', installApp: 'Install App' },
-  'zh-CN': { label: '配方流水线', badge: 'FLOW', installApp: '安装桌面应用' },
-  ja: { label: '画像レシピ', badge: 'FLOW', installApp: 'アプリをインストール' },
+const WORKFLOWS_NAV_COPY: Record<
+  LocaleId,
+  {
+    label: string
+    badge: string
+    airlockLabel: string
+    airlockBadge: string
+    airpaneLabel: string
+    airpaneBadge: string
+    installApp: string
+  }
+> = {
+  en: {
+    label: 'Image Recipes',
+    badge: 'FLOW',
+    airlockLabel: 'AI Privacy Airlock',
+    airlockBadge: 'SAFE',
+    airpaneLabel: 'AirPane P2P',
+    airpaneBadge: 'P2P',
+    installApp: 'Install App',
+  },
+  'zh-CN': {
+    label: '配方流水线',
+    badge: 'FLOW',
+    airlockLabel: 'AI 隐私气闸舱',
+    airlockBadge: 'SAFE',
+    airpaneLabel: '双屏虫洞 P2P',
+    airpaneBadge: 'P2P',
+    installApp: '安装桌面应用',
+  },
+  ja: {
+    label: '画像レシピ',
+    badge: 'FLOW',
+    airlockLabel: 'AI エアロック',
+    airlockBadge: 'SAFE',
+    airpaneLabel: 'AirPane P2P',
+    airpaneBadge: 'P2P',
+    installApp: 'アプリをインストール',
+  },
 }
 
 const EMPTY_CATEGORY_COUNTS = Object.fromEntries(
@@ -74,6 +121,8 @@ export function AppShell({
   const isHome = pathname === '/'
   const isSaved = pathname === '/saved'
   const isWorkflows = pathname === '/workflows'
+  const isAirlock = pathname === '/airlock'
+  const isAirpane = pathname === '/airpane'
   const isSettings = pathname === '/settings'
   const isPrivacy = pathname === '/privacy'
 
@@ -151,6 +200,32 @@ export function AppShell({
               <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
               <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
                 {workflowsNavCopy.badge}
+              </span>
+            </Link>
+
+            <Link
+              to="/airlock"
+              className="pt-nav-item"
+              data-active={isAirlock}
+              onClick={closeMobile}
+            >
+              <Lock className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.airlockLabel}</span>
+              <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+                {workflowsNavCopy.airlockBadge}
+              </span>
+            </Link>
+
+            <Link
+              to="/airpane"
+              className="pt-nav-item"
+              data-active={isAirpane}
+              onClick={closeMobile}
+            >
+              <Radio className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
+              <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+                {workflowsNavCopy.airpaneBadge}
               </span>
             </Link>
           </div>

@@ -1,3 +1,4 @@
+import { registerAirlockDetectors } from './airlockDetectors'
 import { registerBuiltinFileRoutes } from './fileRoutes'
 import { registerBuiltinTextDetectors } from './textDetectors'
 
@@ -11,6 +12,7 @@ let initialized = false
 export function ensureBuiltinOmniDetectors(): void {
   if (initialized) return
   initialized = true
+  registerAirlockDetectors()
   registerBuiltinTextDetectors()
   registerBuiltinFileRoutes()
 }

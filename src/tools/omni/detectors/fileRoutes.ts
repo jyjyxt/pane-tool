@@ -5,7 +5,7 @@ import { resolveLocalizedText } from '../utils'
 
 interface FileActionSpec {
   toolId: string
-  route?: 'tool' | 'workflows'
+  route?: 'tool' | 'workflows' | 'airlock' | 'airpane'
   relayKind?: 'files' | 'text'
   label: OmniLocalizedText
 }
@@ -164,6 +164,24 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
               en: 'Image Recipe Pipeline',
               'zh-CN': '图像配方流水线',
               ja: '画像レシピパイプライン',
+            },
+          },
+          {
+            toolId: 'airlock',
+            route: 'airlock',
+            label: {
+              en: 'Privacy Airlock (Redact)',
+              'zh-CN': '隐私气闸舱（打码）',
+              ja: 'エアロック（黒塗り）',
+            },
+          },
+          {
+            toolId: 'airpane',
+            route: 'airpane',
+            label: {
+              en: 'AirPane (Send to Phone)',
+              'zh-CN': '双屏虫洞（传到手机）',
+              ja: 'AirPane（スマホへ転送）',
             },
           },
         ],
@@ -498,6 +516,15 @@ const MIXED_FALLBACK_ROUTE: OmniFileRouteRule = {
     totalBytes,
     actions: buildActions(
       [
+        {
+          toolId: 'airpane',
+          route: 'airpane',
+          label: {
+            en: 'AirPane P2P Send',
+            'zh-CN': '双屏虫洞 P2P 直传',
+            ja: 'AirPane P2P 転送',
+          },
+        },
         {
           toolId: 'hash-generator',
           label: { en: 'Hash Generator', 'zh-CN': '哈希生成器', ja: 'ハッシュ生成' },

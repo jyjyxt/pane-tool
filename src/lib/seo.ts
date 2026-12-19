@@ -120,6 +120,108 @@ export const WORKFLOWS_SEO: PageSeoMeta = {
   },
 }
 
+export const AIRLOCK_SEO: PageSeoMeta = {
+  title: `AI Privacy Airlock — Local Redaction & Restore | ${SITE_NAME}`,
+  description:
+    'Sanitize API keys, secrets, PII, and screenshots locally before pasting into AI, then restore real values in one click from RAM. Zero uploads.',
+  canonicalPath: '/airlock',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE_URL}/airlock#webapp`,
+        name: `AI Privacy Airlock | ${SITE_NAME}`,
+        description:
+          'Reversible local-first privacy airlock to sanitize API keys, secrets, PII, and screenshots before pasting into AI assistants, with instant local restoration.',
+        url: `${SITE_URL}/airlock`,
+        applicationCategory: 'SecurityApplication',
+        operatingSystem: 'Any (Web Browser)',
+        isAccessibleForFree: true,
+        image: `${SITE_URL}/og-image.png`,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/airlock#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'AI Privacy Airlock',
+            item: `${SITE_URL}/airlock`,
+          },
+        ],
+      },
+    ],
+  },
+}
+
+export const AIRPANE_SEO: PageSeoMeta = {
+  title: `AirPane — Zero-Cloud WebRTC P2P Device Bridge | ${SITE_NAME}`,
+  description:
+    'Pair phone and desktop with one QR scan over encrypted WebRTC P2P. Beam original photos, PDFs, clipboards, or scan straight into Desktop OCR.',
+  canonicalPath: '/airpane',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE_URL}/airpane#webapp`,
+        name: `AirPane P2P Device Bridge | ${SITE_NAME}`,
+        description:
+          'Zero-cloud WebRTC peer-to-peer wormhole connecting phone and desktop for lossless file transfers, wireless OCR scanning, and clipboard sync.',
+        url: `${SITE_URL}/airpane`,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any (Web Browser)',
+        isAccessibleForFree: true,
+        image: `${SITE_URL}/og-image.png`,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/airpane#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'AirPane P2P Bridge',
+            item: `${SITE_URL}/airpane`,
+          },
+        ],
+      },
+    ],
+  },
+}
+
 export const PRIVACY_SEO: PageSeoMeta = {
   title: `Privacy Policy | ${SITE_NAME}`,
   description:

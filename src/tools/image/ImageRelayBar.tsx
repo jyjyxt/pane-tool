@@ -46,7 +46,10 @@ export function ImageRelayBar({
 
   const targets = IMAGE_RELAY_TARGETS.filter((t) => t.id !== currentToolId)
 
-  const handleRelay = async (targetId: string, route: 'tool' | 'workflows') => {
+  const handleRelay = async (
+    targetId: string,
+    route: 'tool' | 'workflows' | 'airlock' | 'airpane',
+  ) => {
     if (disabled || busyTarget) return
     setBusyTarget(targetId)
     try {
@@ -59,6 +62,10 @@ export function ImageRelayBar({
       })
       if (route === 'workflows') {
         await navigate({ to: '/workflows' })
+      } else if (route === 'airlock') {
+        await navigate({ to: '/airlock' })
+      } else if (route === 'airpane') {
+        await navigate({ to: '/airpane' })
       } else {
         await navigate({
           to: '/tools/$toolId',

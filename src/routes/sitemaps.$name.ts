@@ -40,6 +40,14 @@ export const Route = createFileRoute('/sitemaps/$name')({
               lastmod,
             },
             {
+              loc: buildCanonicalUrl('/airlock'),
+              lastmod,
+            },
+            {
+              loc: buildCanonicalUrl('/airpane'),
+              lastmod,
+            },
+            {
               loc: buildCanonicalUrl('/privacy'),
               lastmod,
             },

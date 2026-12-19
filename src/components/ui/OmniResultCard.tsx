@@ -88,7 +88,11 @@ export function OmniTextResultCard({
 
   const visibleActions = useMemo(() => {
     const filtered = detection.actions.filter(
-      (a) => a.route === 'workflows' || isToolVisible(a.toolId),
+      (a) =>
+        a.route === 'workflows' ||
+        a.route === 'airlock' ||
+        a.route === 'airpane' ||
+        isToolVisible(a.toolId),
     )
     return filtered.length > 0 ? filtered : detection.actions
   }, [detection.actions, isToolVisible])
@@ -261,7 +265,11 @@ export function OmniFileResultCard({
 
   const visibleActions = useMemo(() => {
     const filtered = detection.actions.filter(
-      (a) => a.route === 'workflows' || isToolVisible(a.toolId),
+      (a) =>
+        a.route === 'workflows' ||
+        a.route === 'airlock' ||
+        a.route === 'airpane' ||
+        isToolVisible(a.toolId),
     )
     return filtered.length > 0 ? filtered : detection.actions
   }, [detection.actions, isToolVisible])

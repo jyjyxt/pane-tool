@@ -17,13 +17,14 @@ const OMNI_BANNER_COPY: Record<
     sampleColorLabel: string
     sampleCronLabel: string
     sampleMathLabel: string
+    sampleAirlockLabel: string
   }
 > = {
   en: {
     badge: 'OMNI ENTRY · NEW',
     headline: 'Paste (⌘V) or Drop Files Anywhere — Zero Tool Hunting',
     description:
-      'Press ⌘V anywhere (or inside ⌘K) to decode JWT, timestamps, Cron, colors, CIDR, cURL, JSON, Base64, or math in place. Drop images, videos, PDFs, or folders to jump straight into the right tool preloaded.',
+      'Press ⌘V anywhere (or inside ⌘K) to decode JWT, timestamps, Cron, colors, CIDR, cURL, JSON, Base64, math, or auto-redact AI secrets in place. Drop images, videos, PDFs, or folders to jump straight into the right tool preloaded.',
     tryLabel: 'Try live:',
     pickFiles: 'Drop / Pick Files',
     sampleJwtLabel: 'JWT Token',
@@ -31,12 +32,13 @@ const OMNI_BANNER_COPY: Record<
     sampleColorLabel: '#FF6B35',
     sampleCronLabel: '*/15 9-18 * * 1-5',
     sampleMathLabel: '1920 * 1080',
+    sampleAirlockLabel: 'AI Secret Log',
   },
   'zh-CN': {
     badge: '万能入口 · NEW',
     headline: '随时 ⌘V 粘贴或拖放文件 —— 免找工具，原地出结果',
     description:
-      '在任意页面按 ⌘V（或在 ⌘K 中直接输入/粘贴），秒级原地解析 JWT、时间戳、Cron、色值、CIDR、cURL、JSON、Base64 与算式；拖入图片、视频、PDF 或整个文件夹自动识别并带文件直达对应工具。',
+      '在任意页面按 ⌘V（或在 ⌘K 中直接输入/粘贴），秒级原地解析 JWT、时间戳、Cron、色值、CIDR、cURL、JSON、Base64、算式，或自动脱敏/还原 AI 密钥日志；拖入图片、视频、PDF 或文件夹自动带入对应工具。',
     tryLabel: '点一下立试：',
     pickFiles: '拖入 / 选文件',
     sampleJwtLabel: 'JWT 令牌',
@@ -44,12 +46,13 @@ const OMNI_BANNER_COPY: Record<
     sampleColorLabel: '#FF6B35',
     sampleCronLabel: '*/15 9-18 * * 1-5',
     sampleMathLabel: '1920 * 1080',
+    sampleAirlockLabel: 'AI 脱敏日志',
   },
   ja: {
     badge: 'オムニ入力 · NEW',
     headline: 'どこでも ⌘V 貼付＆ドロップ — ツール検索なしで即解析',
     description:
-      'ページ上のどこでも ⌘V（または ⌘K 内）で JWT・タイムスタンプ・Cron・色・CIDR・cURL・JSON・Base64・数式をその場で即解析。画像・動画・PDF・フォルダをドロップすると最適なツールへデータ付きで直行します。',
+      'ページ上のどこでも ⌘V（または ⌘K 内）で JWT・タイムスタンプ・Cron・色・CIDR・cURL・JSON・Base64・数式・AI 機密ログの自動マスク/復元を即実行。画像・動画・PDF・フォルダも最適ツールへ直行します。',
     tryLabel: '今すぐ試す：',
     pickFiles: 'ファイルを選択',
     sampleJwtLabel: 'JWT トークン',
@@ -57,11 +60,15 @@ const OMNI_BANNER_COPY: Record<
     sampleColorLabel: '#FF6B35',
     sampleCronLabel: '*/15 9-18 * * 1-5',
     sampleMathLabel: '1920 * 1080',
+    sampleAirlockLabel: 'AI 機密ログ',
   },
 }
 
 const DEMO_JWT =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwYW5ldG9vbF9kZW1vIiwicm9sZSI6ImNyZWF0b3IiLCJleHAiOjE4OTM0NTYwMDB9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'
+
+const DEMO_AIRLOCK_LOG =
+  'OPENAI_API_KEY=sk-proj-9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d\nDATABASE_URL=postgres://admin:S3cr3tPass!@10.24.88.19:5432/prod\nCustomer: alice@acme.io (+86 138-0013-8000)'
 
 /**
  * Compact, zero-overhead interactive showcase banner for Omni Paste / Drop & Instant Compute.
@@ -72,6 +79,7 @@ export function OmniEntryBanner() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const demoChips = [
+    { label: copy.sampleAirlockLabel, value: DEMO_AIRLOCK_LOG },
     { label: copy.sampleJwtLabel, value: DEMO_JWT },
     { label: copy.sampleTimeLabel, value: '1734532800' },
     { label: copy.sampleColorLabel, value: '#FF6B35', swatch: '#FF6B35' },

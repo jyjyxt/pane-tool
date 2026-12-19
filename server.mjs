@@ -23,6 +23,8 @@ const PAGINATED_PATH_NON_CATEGORIES = new Set([
   '/saved',
   '/settings',
   '/workflows',
+  '/airlock',
+  '/airpane',
   '/sitemap.xml',
   '/llms.txt',
   '/llms-full.txt',
@@ -196,6 +198,7 @@ function supportsPageQuery(pathname) {
 
 function buildCacheKey(rawUrl, pathname) {
   if (rawUrl.length > MAX_CACHEABLE_URL_LENGTH) return null
+  if (pathname.startsWith('/api/airpane/')) return null
   const qIndex = rawUrl.indexOf('?')
   if (qIndex === -1) return pathname
 

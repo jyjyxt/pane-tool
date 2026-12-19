@@ -28,7 +28,7 @@ export function resolveCurrentRelayTargetId(): string | undefined {
 
 export interface RelayTargetDef {
   id: string
-  route: 'tool' | 'workflows'
+  route: 'tool' | 'workflows' | 'airlock' | 'airpane'
   label: Record<LocaleId, string>
 }
 
@@ -77,5 +77,15 @@ export const IMAGE_RELAY_TARGETS: readonly RelayTargetDef[] = [
     id: 'workflows',
     route: 'workflows',
     label: { en: 'Recipe Pipeline', 'zh-CN': '配方流水线', ja: 'レシピ連携' },
+  },
+  {
+    id: 'airlock',
+    route: 'airlock',
+    label: { en: 'Privacy Mask', 'zh-CN': '隐私打码', ja: '黒塗り' },
+  },
+  {
+    id: 'airpane',
+    route: 'airpane',
+    label: { en: 'Send to Phone', 'zh-CN': '推给手机', ja: 'スマホへ転送' },
   },
 ] as const
