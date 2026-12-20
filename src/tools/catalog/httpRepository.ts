@@ -88,6 +88,16 @@ export const httpCatalogRepository: CatalogRepository = {
   },
 
   async listTools(params: ListToolsParams = {}): Promise<CatalogPageResult> {
+    if (params.ids && params.ids.length === 0) {
+      return {
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: params.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE,
+        totalPages: 1,
+      }
+    }
+
     const hasPostPayload =
       (params.ids && params.ids.length > 0) ||
       (params.hiddenToolIds && params.hiddenToolIds.length > 10)
@@ -130,6 +140,9 @@ export const httpCatalogRepository: CatalogRepository = {
   },
 
   async searchTools(params: SearchToolsParams): Promise<ToolSummary[]> {
+    if (params.ids && params.ids.length === 0) {
+      return []
+    }
     const limit = params.limit ?? DEFAULT_SEARCH_LIMIT
     if (
       (params.ids && params.ids.length > 0) ||

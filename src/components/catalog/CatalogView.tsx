@@ -32,7 +32,6 @@ import { getCategory } from '#/tools/categories'
 import { ToolIcon } from '#/tools/icons'
 import { hasDroppedFiles } from '#/tools/omni/dropFiles'
 import { relayDropToTool } from '#/tools/omni/dropToTool'
-import { getWorkspacePack } from '#/tools/packs'
 import type {
   CatalogOverview,
   CatalogPageResult,
@@ -344,16 +343,14 @@ export function CatalogView({
         {/* Workspace Scene Pack Switcher */}
         <WorkspacePackBar
           totalTools={overview.totalTools}
-          onPackChange={(nextPackId) => {
+          onPackChange={(nextPack) => {
             if (
-              nextPackId &&
+              nextPack &&
               selectedCategory !== 'all' &&
-              selectedCategory !== 'favorites'
+              selectedCategory !== 'favorites' &&
+              !(nextPack.categoryCounts[selectedCategory] ?? 0)
             ) {
-              const nextPack = getWorkspacePack(nextPackId)
-              if (nextPack && !(nextPack.categoryCounts[selectedCategory] ?? 0)) {
-                void navigate({ to: '/' })
-              }
+              void navigate({ to: '/' })
             }
           }}
         />

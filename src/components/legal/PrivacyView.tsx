@@ -161,6 +161,10 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           purpose: 'Customized tool and category visibility toggles configured in Settings.',
         },
         {
+          key: 'panetool:active-pack:v1 / custom-packs:v1',
+          purpose: 'Selected workspace pack and your custom-created tool packs.',
+        },
+        {
           key: 'panetool:alarms:v1 / world-clock / pomodoro / date-calc / hero-clock-24h',
           purpose: 'Optional local presets for time utilities (such as saved world clocks, alarms, Pomodoro tasks/stats, date events, or 24-hour clock mode).',
         },
@@ -327,6 +331,10 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
           purpose: '保存在设置页面中自定义的工具与分类显示/隐藏状态。',
         },
         {
+          key: 'panetool:active-pack:v1 / custom-packs:v1',
+          purpose: '保存当前启用的场景工具包以及您创建的自定义工具包配置。',
+        },
+        {
           key: 'panetool:alarms:v1 / world-clock / pomodoro / date-calc / hero-clock-24h',
           purpose: '时间类工具的可选本地配置（如世界时钟城市、闹钟、番茄钟任务与统计、日期事件及 24 小时制偏好）。',
         },
@@ -491,6 +499,10 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
         {
           key: 'panetool:hidden-tools:v1 / hidden-categories:v1',
           purpose: '設定画面でカスタマイズしたツールおよびカテゴリの表示・非表示状態。',
+        },
+        {
+          key: 'panetool:active-pack:v1 / custom-packs:v1',
+          purpose: '選択中のワークスペースパックおよび作成したカスタムパック構成。',
         },
         {
           key: 'panetool:alarms:v1 / world-clock / pomodoro / date-calc / hero-clock-24h',

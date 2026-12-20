@@ -1,10 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { catalogRepository } from '#/tools/catalog/repository'
 import { CATEGORY_BY_ID, TOOL_CATEGORIES } from '#/tools/categories'
 import {
+  MAX_CUSTOM_PACKS,
+  MAX_CUSTOM_PACK_NAME_LENGTH,
+  MAX_CUSTOM_PACK_TAGLINE_LENGTH,
+  SHARED_PREVIEW_PACK_ID,
+  WORKSPACE_PACKS,
+  buildCustomWorkspacePack,
+  generateCustomPackId,
   getWorkspacePack,
-  isWorkspacePackId,
+  isBuiltinWorkspacePackId,
+  isCustomPackIconId,
+  normalizePackToolRefs,
+  parseSharedPackFromSearch,
+  sanitizeCustomPackRecords,
+  type CustomPackIconId,
+  type CustomWorkspacePackRecord,
   type WorkspacePack,
   type WorkspacePackId,
+  type WorkspacePackToolRef,
 } from '#/tools/packs'
 import type { ToolCategory, ToolCategoryId } from '#/tools/types'
 
@@ -14,6 +29,7 @@ const HIDDEN_TOOLS_KEY = 'panetool:hidden-tools:v1'
 const HIDDEN_CATEGORIES_KEY = 'panetool:hidden-categories:v1'
 const HIDDEN_TOOL_CATEGORIES_KEY = 'panetool:hidden-tool-categories:v1'
 const ACTIVE_PACK_KEY = 'panetool:active-pack:v1'
+const CUSTOM_PACKS_KEY = 'panetool:custom-packs:v1'
 
 const DEFAULT_FAVORITES = [
   'image-compressor',
@@ -64,6 +80,13 @@ const DEFAULT_RECENT = [
  * Intentionally decoupled from the full tool catalog so the client never needs
  * all tool definitions in memory (supports scaling to 10k+ tools seamlessly).
  */
+export interface CustomPackInput {
+  name: string
+  tagline?: string
+  icon: CustomPackIconId
+  tools: readonly WorkspacePackToolRef[]
+}
+
 interface ToolboxStoreValue {
   favorites: string[]
   visibleFavorites: string[]
@@ -71,11 +94,22 @@ interface ToolboxStoreValue {
   hiddenToolIds: string[]
   hiddenCategoryIds: ToolCategoryId[]
   visibleCategories: ToolCategory[]
+  customPacks: WorkspacePack[]
+  allPacks: WorkspacePack[]
+  sharedPreviewPack: WorkspacePack | null
   activePackId: WorkspacePackId | null
   activePack: WorkspacePack | null
   searchQuery: string
   commandOpen: boolean
   setActivePackId: (packId: WorkspacePackId | null) => void
+  getPackById: (packId: WorkspacePackId | null | undefined) => WorkspacePack | null
+  createCustomPack: (input: CustomPackInput, activate?: boolean) => WorkspacePack | null
+  updateCustomPack: (
+    id: string,
+    patch: Partial<CustomPackInput>,
+  ) => WorkspacePack | null
+  deleteCustomPack: (id: string) => void
+  saveSharedPack: () => WorkspacePack | null
   setSearchQuery: (q: string) => void
   setCommandOpen: (open: boolean) => void
   toggleFavorite: (toolId: string) => void
@@ -129,6 +163,53 @@ function safeReadCategoryMap(key: string): Record<string, ToolCategoryId> {
   return {}
 }
 
+function safeReadCustomPacks(): CustomWorkspacePackRecord[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_PACKS_KEY)
+    if (!raw) return []
+    return sanitizeCustomPackRecords(JSON.parse(raw))
+  } catch {
+    return []
+  }
+}
+
+async function resolveToolRefsByIds(
+  toolIds: readonly string[],
+): Promise<WorkspacePackToolRef[]> {
+  if (toolIds.length === 0) return []
+  const resolved: WorkspacePackToolRef[] = []
+  const chunkSize = 100
+  for (let i = 0; i < toolIds.length; i += chunkSize) {
+    const chunk = toolIds.slice(i, i + chunkSize)
+    try {
+      const page = await catalogRepository.listTools({
+        ids: chunk,
+        page: 1,
+        pageSize: chunk.length,
+      })
+      for (const item of page.items) {
+        resolved.push({ id: item.id, category: item.category })
+      }
+    } catch {
+      // ignore fetch failure for individual chunk
+    }
+  }
+  return normalizePackToolRefs(resolved)
+}
+
+function stripPackShareParams(url: URL): boolean {
+  const keys = ['pack', 'packName', 'packIcon', 'packDesc', 'packTools']
+  let changed = false
+  for (const key of keys) {
+    if (url.searchParams.has(key)) {
+      url.searchParams.delete(key)
+      changed = true
+    }
+  }
+  return changed
+}
+
 function safeWriteJson(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
@@ -145,22 +226,60 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [hiddenToolCategoryMap, setHiddenToolCategoryMap] = useState<
     Record<string, ToolCategoryId>
   >({})
+  const [customPackRecords, setCustomPackRecords] = useState<
+    CustomWorkspacePackRecord[]
+  >([])
+  const [sharedPreviewPack, setSharedPreviewPack] =
+    useState<WorkspacePack | null>(null)
   const [activePackId, setActivePackIdState] = useState<WorkspacePackId | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [commandOpen, setCommandOpen] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
+
+    const loadedCustomPacks = safeReadCustomPacks()
+    setCustomPackRecords(loadedCustomPacks)
+    const loadedCustomPackIds = new Set(loadedCustomPacks.map((p) => p.id))
+
     try {
-      const paramPack = new URLSearchParams(window.location.search).get('pack')
+      const sp = new URLSearchParams(window.location.search)
+      const paramPack = sp.get('pack')
       if (paramPack === 'all' || paramPack === 'none') {
         window.localStorage.removeItem(ACTIVE_PACK_KEY)
         setActivePackIdState(null)
-      } else if (isWorkspacePackId(paramPack)) {
+      } else if (paramPack === 'custom') {
+        const parsedShared = parseSharedPackFromSearch(window.location.search)
+        if (parsedShared) {
+          void resolveToolRefsByIds(parsedShared.toolIds).then((refs) => {
+            if (cancelled || refs.length === 0) return
+            const now = Date.now()
+            const preview = buildCustomWorkspacePack(
+              {
+                id: SHARED_PREVIEW_PACK_ID,
+                name: parsedShared.name,
+                tagline: parsedShared.tagline,
+                icon: parsedShared.icon,
+                tools: refs,
+                createdAt: now,
+                updatedAt: now,
+              },
+              { isSharedPreview: true },
+            )
+            setSharedPreviewPack(preview)
+            setActivePackIdState(SHARED_PREVIEW_PACK_ID)
+          })
+        }
+      } else if (isBuiltinWorkspacePackId(paramPack)) {
         window.localStorage.setItem(ACTIVE_PACK_KEY, paramPack)
         setActivePackIdState(paramPack)
       } else {
         const storedPack = window.localStorage.getItem(ACTIVE_PACK_KEY)
-        if (isWorkspacePackId(storedPack)) {
+        if (
+          storedPack &&
+          (isBuiltinWorkspacePackId(storedPack) ||
+            loadedCustomPackIds.has(storedPack))
+        ) {
           setActivePackIdState(storedPack)
         }
       }
@@ -212,34 +331,174 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     }
     if (mapChanged) safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, storedHiddenMap)
     setHiddenToolCategoryMap(storedHiddenMap)
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const hiddenToolSet = useMemo(() => new Set(hiddenToolIds), [hiddenToolIds])
   const hiddenCategorySet = useMemo(() => new Set(hiddenCategoryIds), [hiddenCategoryIds])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
-  const activePack = useMemo(() => getWorkspacePack(activePackId), [activePackId])
+  const customPacks = useMemo(
+    () => customPackRecords.map((record) => buildCustomWorkspacePack(record)),
+    [customPackRecords],
+  )
+  const allPacks = useMemo(
+    () => [...WORKSPACE_PACKS, ...customPacks],
+    [customPacks],
+  )
+  const getPackById = useCallback(
+    (packId: WorkspacePackId | null | undefined): WorkspacePack | null => {
+      if (!packId) return null
+      if (packId === SHARED_PREVIEW_PACK_ID) return sharedPreviewPack
+      return getWorkspacePack(packId, customPacks)
+    },
+    [customPacks, sharedPreviewPack],
+  )
+  const activePack = useMemo(
+    () => getPackById(activePackId),
+    [getPackById, activePackId],
+  )
 
   const setActivePackId = useCallback((packId: WorkspacePackId | null) => {
     setActivePackIdState(packId)
+    if (packId !== SHARED_PREVIEW_PACK_ID) {
+      setSharedPreviewPack(null)
+    }
     try {
-      if (packId) {
+      if (packId && packId !== SHARED_PREVIEW_PACK_ID) {
         window.localStorage.setItem(ACTIVE_PACK_KEY, packId)
-      } else {
+      } else if (!packId) {
         window.localStorage.removeItem(ACTIVE_PACK_KEY)
       }
       const url = new URL(window.location.href)
-      if (url.searchParams.has('pack')) {
-        if (packId) {
+      if (packId && isBuiltinWorkspacePackId(packId)) {
+        if (url.searchParams.has('pack')) {
+          stripPackShareParams(url)
           url.searchParams.set('pack', packId)
-        } else {
-          url.searchParams.delete('pack')
+          window.history.replaceState(window.history.state, '', url.toString())
         }
-        window.history.replaceState(window.history.state, '', url.toString())
+      } else if (packId !== SHARED_PREVIEW_PACK_ID) {
+        if (stripPackShareParams(url)) {
+          window.history.replaceState(window.history.state, '', url.toString())
+        }
       }
     } catch {
       // ignore storage/history errors
     }
   }, [])
+
+  const createCustomPack = useCallback(
+    (input: CustomPackInput, activate = true): WorkspacePack | null => {
+      const cleanName = input.name.trim().slice(0, MAX_CUSTOM_PACK_NAME_LENGTH)
+      const normalizedTools = normalizePackToolRefs(input.tools)
+      if (!cleanName || normalizedTools.length === 0) return null
+
+      const now = Date.now()
+      const record: CustomWorkspacePackRecord = {
+        id: generateCustomPackId(),
+        name: cleanName,
+        tagline: (input.tagline ?? '')
+          .trim()
+          .slice(0, MAX_CUSTOM_PACK_TAGLINE_LENGTH),
+        icon: isCustomPackIconId(input.icon) ? input.icon : 'folder',
+        tools: normalizedTools,
+        createdAt: now,
+        updatedAt: now,
+      }
+
+      setCustomPackRecords((prev) => {
+        const next = [...prev, record].slice(-MAX_CUSTOM_PACKS)
+        safeWriteJson(CUSTOM_PACKS_KEY, next)
+        return next
+      })
+
+      const built = buildCustomWorkspacePack(record)
+      if (activate) {
+        setActivePackId(record.id)
+      }
+      return built
+    },
+    [setActivePackId],
+  )
+
+  const updateCustomPack = useCallback(
+    (
+      id: string,
+      patch: Partial<CustomPackInput>,
+    ): WorkspacePack | null => {
+      const existing = customPackRecords.find((item) => item.id === id)
+      if (!existing) return null
+
+      const nextName =
+        patch.name !== undefined
+          ? patch.name.trim().slice(0, MAX_CUSTOM_PACK_NAME_LENGTH)
+          : existing.name
+      const nextTools =
+        patch.tools !== undefined
+          ? normalizePackToolRefs(patch.tools)
+          : existing.tools
+      if (!nextName || nextTools.length === 0) return null
+
+      const updatedRecord: CustomWorkspacePackRecord = {
+        ...existing,
+        name: nextName,
+        tagline:
+          patch.tagline !== undefined
+            ? patch.tagline.trim().slice(0, MAX_CUSTOM_PACK_TAGLINE_LENGTH)
+            : existing.tagline,
+        icon:
+          patch.icon !== undefined && isCustomPackIconId(patch.icon)
+            ? patch.icon
+            : existing.icon,
+        tools: nextTools,
+        updatedAt: Date.now(),
+      }
+
+      setCustomPackRecords((prev) => {
+        const next = prev.map((item) => (item.id === id ? updatedRecord : item))
+        safeWriteJson(CUSTOM_PACKS_KEY, next)
+        return next
+      })
+
+      return buildCustomWorkspacePack(updatedRecord)
+    },
+    [customPackRecords],
+  )
+
+  const deleteCustomPack = useCallback(
+    (id: string) => {
+      setCustomPackRecords((prev) => {
+        const next = prev.filter((item) => item.id !== id)
+        if (next.length !== prev.length) {
+          safeWriteJson(CUSTOM_PACKS_KEY, next)
+        }
+        return next
+      })
+      if (activePackId === id) {
+        setActivePackId(null)
+      }
+    },
+    [activePackId, setActivePackId],
+  )
+
+  const saveSharedPack = useCallback((): WorkspacePack | null => {
+    if (!sharedPreviewPack) return null
+    const saved = createCustomPack(
+      {
+        name: sharedPreviewPack.copy.en.name,
+        tagline: sharedPreviewPack.rawTagline ?? '',
+        icon: sharedPreviewPack.iconId ?? 'sparkles',
+        tools: sharedPreviewPack.tools,
+      },
+      true,
+    )
+    if (saved) {
+      setSharedPreviewPack(null)
+    }
+    return saved
+  }, [sharedPreviewPack, createCustomPack])
 
   const visibleCategories = useMemo(
     () =>
@@ -470,11 +729,19 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       hiddenToolIds,
       hiddenCategoryIds,
       visibleCategories,
+      customPacks,
+      allPacks,
+      sharedPreviewPack,
       activePackId,
       activePack,
       searchQuery,
       commandOpen,
       setActivePackId,
+      getPackById,
+      createCustomPack,
+      updateCustomPack,
+      deleteCustomPack,
+      saveSharedPack,
       setSearchQuery,
       setCommandOpen,
       toggleFavorite,
@@ -496,11 +763,19 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       hiddenToolIds,
       hiddenCategoryIds,
       visibleCategories,
+      customPacks,
+      allPacks,
+      sharedPreviewPack,
       activePackId,
       activePack,
       searchQuery,
       commandOpen,
       setActivePackId,
+      getPackById,
+      createCustomPack,
+      updateCustomPack,
+      deleteCustomPack,
+      saveSharedPack,
       toggleFavorite,
       isFavorite,
       isToolVisible,
