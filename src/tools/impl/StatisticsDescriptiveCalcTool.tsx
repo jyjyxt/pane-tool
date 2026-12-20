@@ -348,7 +348,7 @@ export function StatisticsDescriptiveCalcTool() {
   const copy = useLocalizedCopy(COPY)
   const svgRef = useRef<SVGSVGElement | null>(null)
 
-  const [rawInput, setRawInput] = useState(SAMPLE_DATASETS[0].values)
+  const [rawInput, setRawInput] = useState('')
   const [manualBins, setManualBins] = useState<number>(0) // 0 = auto Sturges
 
   const values = useMemo(() => parseNumbers(rawInput), [rawInput])
@@ -481,7 +481,7 @@ export function StatisticsDescriptiveCalcTool() {
             rows={4}
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
-            placeholder={copy.inputPlaceholder}
+            placeholder={SAMPLE_DATASETS[0].values}
             className="pt-mono text-xs"
           />
         </div>

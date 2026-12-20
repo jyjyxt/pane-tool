@@ -348,6 +348,7 @@ function sqlTypeToZod(sqlType: string): string {
 }
 
 function buildMermaid(tables: ParsedTable[], relations: ParsedRelation[]): string {
+  if (tables.length === 0) return ''
   const lines = ['erDiagram']
   for (const t of tables) {
     lines.push(`  ${t.name} {`)
@@ -402,6 +403,7 @@ function buildPrisma(tables: ParsedTable[]): string {
 }
 
 function buildZod(tables: ParsedTable[], camelCase: boolean): string {
+  if (tables.length === 0) return ''
   const header = `import { z } from 'zod'\n\n`
   const body = tables
     .map((t) => {
@@ -553,7 +555,7 @@ const COPY: Record<
 
 export function SqlDdlToErdTool() {
   const copy = useLocalizedCopy(COPY)
-  const [sql, setSql] = useState(PRESETS.ecommerce.sql)
+  const [sql, setSql] = useState('')
   const [camelCase, setCamelCase] = useState(true)
   const [codeTab, setCodeTab] = useState<'mermaid' | 'ts' | 'prisma' | 'zod'>('mermaid')
 
@@ -612,6 +614,7 @@ export function SqlDdlToErdTool() {
             className="pt-mono text-xs"
             value={sql}
             onChange={(e) => setSql(e.target.value)}
+            placeholder={PRESETS.ecommerce.sql}
           />
         </ToolField>
 

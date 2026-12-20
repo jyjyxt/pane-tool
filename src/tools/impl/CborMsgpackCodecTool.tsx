@@ -748,12 +748,26 @@ export function CborMsgpackCodecTool() {
   const [format, setFormat] = useState<CodecFormat>('msgpack')
   const [direction, setDirection] = useState<Direction>('encode')
   const [binInputMode, setBinInputMode] = useState<BinaryInputMode>('hex')
-  const [jsonText, setJsonText] = useState(PRESETS.iot.json)
+  const [jsonText, setJsonText] = useState('')
   const [binText, setBinText] = useState('')
 
   const computed = useMemo(() => {
     try {
       if (direction === 'encode') {
+        if (!jsonText.trim()) {
+          return {
+            error: null,
+            bytes: new Uint8Array(0),
+            hex: '',
+            b64: '',
+            decodedJson: '',
+            tokens: [] as ByteToken[],
+            jsonSize: 0,
+            binSize: 0,
+            mpSize: 0,
+            cborSize: 0,
+          }
+        }
         const parsed = JSON.parse(jsonText)
         const minJsonBytes = new TextEncoder().encode(JSON.stringify(parsed)).byteLength
         const mpBytes = encodeMsgPack(parsed)
@@ -949,6 +963,7 @@ export function CborMsgpackCodecTool() {
                 rows={11}
                 value={jsonText}
                 onChange={(e) => setJsonText(e.target.value)}
+                placeholder={PRESETS.iot.json}
                 className="pt-mono text-xs"
               />
             </ToolField>

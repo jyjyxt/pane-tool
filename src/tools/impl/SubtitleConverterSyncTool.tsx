@@ -452,7 +452,7 @@ export function SubtitleConverterSyncTool() {
   const copy = useLocalizedCopy(COPY)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const [source, setSource] = useState(SAMPLE_SRT)
+  const [source, setSource] = useState('')
   const [fileName, setFileName] = useState('subtitle')
   const [targetFormat, setTargetFormat] = useState<SubtitleFormat>('vtt')
   const [shiftMs, setShiftMs] = useState(0)
@@ -565,7 +565,7 @@ export function SubtitleConverterSyncTool() {
         />
         <StatTile
           label={copy.statFormat}
-          value={`${parsed.format.toUpperCase()} → ${targetFormat.toUpperCase()}`}
+          value={`${source.trim() ? parsed.format.toUpperCase() : '—'} → ${targetFormat.toUpperCase()}`}
         />
       </div>
 
@@ -574,8 +574,10 @@ export function SubtitleConverterSyncTool() {
           title={copy.inputTitle}
           actions={
             <div className="flex flex-wrap items-center gap-1.5">
-              <ToolBadge tone={parsed.format === 'unknown' ? 'danger' : 'accent'}>
-                {copy.detectedLabel}: {parsed.format.toUpperCase()}
+              <ToolBadge
+                tone={!source.trim() ? 'neutral' : parsed.format === 'unknown' ? 'danger' : 'accent'}
+              >
+                {copy.detectedLabel}: {source.trim() ? parsed.format.toUpperCase() : '—'}
               </ToolBadge>
               <input
                 ref={fileRef}
@@ -626,7 +628,7 @@ export function SubtitleConverterSyncTool() {
               setSource(e.target.value)
               setInlineEdits({})
             }}
-            placeholder={copy.noCuesHint}
+            placeholder={SAMPLE_SRT}
             className="w-full pt-mono text-xs leading-relaxed"
           />
         </ToolPanel>

@@ -456,8 +456,8 @@ export function CrcChecksumLabTool() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [inputMode, setInputMode] = useState<InputMode>('utf8')
-  const [textInput, setTextInput] = useState('123456789')
-  const [hexInput, setHexInput] = useState('01 03 00 00 00 02')
+  const [textInput, setTextInput] = useState('')
+  const [hexInput, setHexInput] = useState('')
   const [fileBytes, setFileBytes] = useState<Uint8Array | null>(null)
   const [fileName, setFileName] = useState('')
 
@@ -689,6 +689,7 @@ export function CrcChecksumLabTool() {
                 rows={3}
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
+                placeholder="123456789"
                 className="pt-mono text-xs"
               />
             </ToolField>
@@ -700,6 +701,7 @@ export function CrcChecksumLabTool() {
                 rows={3}
                 value={hexInput}
                 onChange={(e) => setHexInput(e.target.value)}
+                placeholder="01 03 00 00 00 02"
                 className="pt-mono text-xs"
               />
               {hexError && <div className="text-xs text-[var(--pt-danger)]">{c.invalidHex}</div>}

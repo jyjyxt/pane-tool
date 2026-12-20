@@ -285,6 +285,11 @@ function satisfiesRange(v: SemVer, sets: Comparator[][], includePrerelease: bool
   return sets.some((s) => satisfiesSet(v, s, includePrerelease))
 }
 
+const SAMPLE_RANGE = '^1.2.3'
+const SAMPLE_BUMP_BASE = '1.4.2'
+const SAMPLE_VER_A = '2.0.0-alpha.2'
+const SAMPLE_VER_B = '2.0.0-alpha.10'
+
 const DEFAULT_VERSIONS = [
   '0.9.5',
   '1.0.0',
@@ -341,6 +346,7 @@ const COPY: Record<
     cmpEq: string
     cmpErr: string
     sortDescBtn: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -372,6 +378,7 @@ const COPY: Record<
     cmpEq: 'Precedence equal (A = B; build metadata ignored per SemVer 2.0.0)',
     cmpErr: 'Enter valid SemVer strings (e.g. 1.2.3-rc.1).',
     sortDescBtn: 'Sort Versions Descending',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     rangeEyebrow: 'SemVer 2.0.0 与 npm 范围解析引擎',
@@ -402,6 +409,7 @@ const COPY: Record<
     cmpEq: '版本优先级相等（A = B；按 SemVer 2.0.0 规范忽略 +build 元数据）',
     cmpErr: '请输入合法的 SemVer 版本号（如 1.2.3-rc.1）。',
     sortDescBtn: '按版本降序重排',
+    sampleBtn: '示例',
   },
   ja: {
     rangeEyebrow: 'SemVer 2.0.0 ＆ npm 範囲エンジン',
@@ -432,19 +440,24 @@ const COPY: Record<
     cmpEq: '優先順位は同一（A = B・+build メタデータは無視）',
     cmpErr: '有効な SemVer 文字列を入力してください（例: 1.2.3-rc.1）。',
     sortDescBtn: 'バージョン降順で並べ替え',
+    sampleBtn: 'サンプル',
   },
 }
 
 export function SemverRangeTesterTool() {
   const copy = useLocalizedCopy(COPY)
-  const [rangeInput, setRangeInput] = useState('^1.2.3')
-  const [versionsText, setVersionsText] = useState(DEFAULT_VERSIONS)
+  const [rangeInput, setRangeInput] = useState('')
+  const [versionsText, setVersionsText] = useState('')
   const [includePre, setIncludePre] = useState(false)
-  const [bumpBase, setBumpBase] = useState('1.4.2')
-  const [verA, setVerA] = useState('2.0.0-alpha.2')
-  const [verB, setVerB] = useState('2.0.0-alpha.10')
+  const [bumpBase, setBumpBase] = useState('')
+  const [verA, setVerA] = useState('')
+  const [verB, setVerB] = useState('')
 
-  const parsedRange = useMemo(() => parseRange(rangeInput), [rangeInput])
+  const isRangeEmpty = !rangeInput.trim()
+  const parsedRange = useMemo(
+    () => (isRangeEmpty ? ({ ok: false as const, error: '' }) : parseRange(rangeInput)),
+    [rangeInput, isRangeEmpty],
+  )
 
   const evaluated = useMemo(() => {
     const lines = versionsText
@@ -476,11 +489,12 @@ export function SemverRangeTesterTool() {
   )
 
   const expandedText = useMemo(() => {
+    if (isRangeEmpty) return '—'
     if (!parsedRange.ok) return parsedRange.error
     return parsedRange.sets
       .map((set) => set.map((c) => `${c.op}${formatSemVer(c.ver)}`).join(' '))
       .join('  ||  ')
-  }, [parsedRange])
+  }, [parsedRange, isRangeEmpty])
 
   const bumps = useMemo(() => {
     const v = parseSemVer(bumpBase)
@@ -497,10 +511,17 @@ export function SemverRangeTesterTool() {
   }, [bumpBase])
 
   const comparison = useMemo(() => {
-    const a = parseSemVer(verA)
-    const b = parseSemVer(verB)
-    if (!a || !b) return { ok: false as const }
-    return { ok: true as const, cmp: compareSemVer(a, b) }
+    const aTrim = verA.trim()
+    const bTrim = verB.trim()
+    if (!aTrim && !bTrim) return { ok: false as const, empty: true as const }
+    const a = aTrim ? parseSemVer(aTrim) : null
+    const b = bTrim ? parseSemVer(bTrim) : null
+    if (!aTrim || !bTrim) {
+      const hasInvalid = (aTrim && !a) || (bTrim && !b)
+      return { ok: false as const, empty: !hasInvalid }
+    }
+    if (!a || !b) return { ok: false as const, empty: false as const }
+    return { ok: true as const, empty: false as const, cmp: compareSemVer(a, b) }
   }, [verA, verB])
 
   const handleSortDesc = () => {
@@ -547,6 +568,18 @@ export function SemverRangeTesterTool() {
           eyebrow={copy.rangeEyebrow}
           title={copy.rangeTitle}
           className="lg:col-span-6"
+          actions={
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setRangeInput(SAMPLE_RANGE)
+                setVersionsText(DEFAULT_VERSIONS)
+              }}
+            >
+              {copy.sampleBtn}
+            </ToolButton>
+          }
         >
           <div className="space-y-3.5">
             <div className="flex flex-wrap gap-1.5">
@@ -568,7 +601,7 @@ export function SemverRangeTesterTool() {
                 value={rangeInput}
                 onChange={(e) => setRangeInput(e.target.value)}
                 className="pt-mono text-sm font-semibold"
-                placeholder="^1.2.3 || >=2.0.0 <3.0.0"
+                placeholder={SAMPLE_RANGE}
               />
             </ToolField>
 
@@ -576,7 +609,11 @@ export function SemverRangeTesterTool() {
               <div className="pt-label mb-0.5">{copy.expandedLabel}</div>
               <div
                 className={`pt-mono font-semibold ${
-                  parsedRange.ok ? 'text-[var(--pt-ink)]' : 'text-[var(--pt-danger)]'
+                  isRangeEmpty
+                    ? 'text-[var(--pt-ink-muted)]'
+                    : parsedRange.ok
+                      ? 'text-[var(--pt-ink)]'
+                      : 'text-[var(--pt-danger)]'
                 }`}
               >
                 {expandedText}
@@ -601,6 +638,7 @@ export function SemverRangeTesterTool() {
                 rows={8}
                 value={versionsText}
                 onChange={(e) => setVersionsText(e.target.value)}
+                placeholder={DEFAULT_VERSIONS}
                 className="pt-mono text-xs"
               />
             </ToolField>
@@ -661,11 +699,21 @@ export function SemverRangeTesterTool() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ToolPanel eyebrow={copy.bumpEyebrow} title={copy.bumpTitle} className="lg:col-span-6">
+        <ToolPanel
+          eyebrow={copy.bumpEyebrow}
+          title={copy.bumpTitle}
+          className="lg:col-span-6"
+          actions={
+            <ToolButton size="sm" variant="ghost" onClick={() => setBumpBase(SAMPLE_BUMP_BASE)}>
+              {copy.sampleBtn}
+            </ToolButton>
+          }
+        >
           <ToolField label={copy.baseVerLabel}>
             <ToolInput
               value={bumpBase}
               onChange={(e) => setBumpBase(e.target.value)}
+              placeholder={SAMPLE_BUMP_BASE}
               className="pt-mono text-sm"
             />
           </ToolField>
@@ -691,12 +739,25 @@ export function SemverRangeTesterTool() {
           eyebrow={copy.compareEyebrow}
           title={copy.compareTitle}
           className="lg:col-span-6"
+          actions={
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setVerA(SAMPLE_VER_A)
+                setVerB(SAMPLE_VER_B)
+              }}
+            >
+              {copy.sampleBtn}
+            </ToolButton>
+          }
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ToolField label={copy.verALabel}>
               <ToolInput
                 value={verA}
                 onChange={(e) => setVerA(e.target.value)}
+                placeholder={SAMPLE_VER_A}
                 className="pt-mono text-sm"
               />
             </ToolField>
@@ -704,29 +765,32 @@ export function SemverRangeTesterTool() {
               <ToolInput
                 value={verB}
                 onChange={(e) => setVerB(e.target.value)}
+                placeholder={SAMPLE_VER_B}
                 className="pt-mono text-sm"
               />
             </ToolField>
           </div>
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-3 text-xs font-semibold text-[var(--pt-ink)]">
-            {comparison.ok ? (
-              <>
-                <GitCompare className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-                <span>
-                  {comparison.cmp > 0
-                    ? copy.cmpGt
-                    : comparison.cmp < 0
-                      ? copy.cmpLt
-                      : copy.cmpEq}
-                </span>
-              </>
-            ) : (
-              <>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
-                <span className="text-[var(--pt-danger)]">{copy.cmpErr}</span>
-              </>
-            )}
-          </div>
+          {!comparison.empty && (
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-3 text-xs font-semibold text-[var(--pt-ink)]">
+              {comparison.ok ? (
+                <>
+                  <GitCompare className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+                  <span>
+                    {comparison.cmp > 0
+                      ? copy.cmpGt
+                      : comparison.cmp < 0
+                        ? copy.cmpLt
+                        : copy.cmpEq}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
+                  <span className="text-[var(--pt-danger)]">{copy.cmpErr}</span>
+                </>
+              )}
+            </div>
+          )}
         </ToolPanel>
       </div>
     </div>

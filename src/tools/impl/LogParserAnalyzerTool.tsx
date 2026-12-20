@@ -276,7 +276,7 @@ function detectFormat(lines: string[]): Exclude<LogFormat, 'auto' | 'custom'> {
 
 export function LogParserAnalyzerTool() {
   const t = useLocalizedCopy(COPY)
-  const [rawLogs, setRawLogs] = useState(SAMPLE_NGINX)
+  const [rawLogs, setRawLogs] = useState('')
   const [format, setFormat] = useState<LogFormat>('auto')
   const [customPattern, setCustomPattern] = useState(
     '^(?<time>\\S+)\\s+(?<level>\\w+)\\s+(?<source>\\S+)\\s+(?<msg>.+)$',
@@ -440,6 +440,7 @@ export function LogParserAnalyzerTool() {
   }, [filteredRows])
 
   const markdownTable = useMemo(() => {
+    if (filteredRows.length === 0) return ''
     const head = `| # | Time | Level | Source | Status | Message |\n| --- | --- | --- | --- | --- | --- |`
     const body = filteredRows
       .slice(0, 200)
@@ -502,7 +503,10 @@ export function LogParserAnalyzerTool() {
         <StatTile label={t.statTotal} value={parsedResult.rows.length} />
         <StatTile label={t.statMatched} value={filteredRows.length} />
         <StatTile label={t.statErrors} value={facets.levels.error} />
-        <StatTile label={t.statFormat} value={parsedResult.activeFormat.toUpperCase()} />
+        <StatTile
+          label={t.statFormat}
+          value={parsedResult.rows.length > 0 ? parsedResult.activeFormat.toUpperCase() : '—'}
+        />
       </div>
 
       <ToolPanel
@@ -581,6 +585,7 @@ export function LogParserAnalyzerTool() {
             rows={7}
             value={rawLogs}
             onChange={(e) => setRawLogs(e.target.value)}
+            placeholder={SAMPLE_NGINX}
             className="pt-mono text-xs"
           />
         </div>

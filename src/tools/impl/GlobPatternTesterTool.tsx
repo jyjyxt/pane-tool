@@ -485,9 +485,9 @@ export function GlobPatternTesterTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<Mode>('single')
-  const [singlePattern, setSinglePattern] = useState(PRESETS.monorepo.singlePattern)
-  const [multiRules, setMultiRules] = useState(PRESETS.monorepo.multiRules)
-  const [pathsText, setPathsText] = useState(PRESETS.monorepo.paths)
+  const [singlePattern, setSinglePattern] = useState('')
+  const [multiRules, setMultiRules] = useState('')
+  const [pathsText, setPathsText] = useState('')
   const [nocase, setNocase] = useState(false)
   const [dot, setDot] = useState(false)
   const [matchBase, setMatchBase] = useState(true)
@@ -653,6 +653,7 @@ export function GlobPatternTesterTool() {
               <ToolInput
                 value={singlePattern}
                 onChange={(e) => setSinglePattern(e.target.value)}
+                placeholder={PRESETS.monorepo.singlePattern}
                 className="pt-mono text-sm"
                 spellCheck={false}
               />
@@ -663,6 +664,7 @@ export function GlobPatternTesterTool() {
                 rows={6}
                 value={multiRules}
                 onChange={(e) => setMultiRules(e.target.value)}
+                placeholder={PRESETS.monorepo.multiRules}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />
@@ -734,6 +736,7 @@ export function GlobPatternTesterTool() {
             rows={14}
             value={pathsText}
             onChange={(e) => setPathsText(e.target.value)}
+            placeholder={PRESETS.monorepo.paths}
             className="pt-mono text-xs leading-relaxed"
             spellCheck={false}
           />

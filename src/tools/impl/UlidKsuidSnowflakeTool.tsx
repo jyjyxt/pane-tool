@@ -414,6 +414,7 @@ const COPY: Record<
     hexLabel: string
     emptyDecode: string
     localNote: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -449,6 +450,7 @@ const COPY: Record<
     hexLabel: 'Full Hex',
     emptyDecode: 'Enter one or more ULID, KSUID, or Snowflake IDs to inspect.',
     localNote: 'All IDs are generated locally via Web Crypto CSPRNG.',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     tabGenerate: '批量生成 ID',
@@ -483,6 +485,7 @@ const COPY: Record<
     hexLabel: '完整十六进制',
     emptyDecode: '输入一条或多条 ULID / KSUID / Snowflake ID 以开始解析。',
     localNote: '所有 ID 均在浏览器本地通过 Web Crypto 密码学随机数生成。',
+    clearBtn: '清空',
   },
   ja: {
     tabGenerate: 'ID 一括生成',
@@ -517,6 +520,7 @@ const COPY: Record<
     hexLabel: '完全 Hex',
     emptyDecode: 'ULID・KSUID・Snowflake ID を入力してください。',
     localNote: 'すべての ID はブラウザ内の Web Crypto CSPRNG でローカル生成されます。',
+    clearBtn: 'クリア',
   },
 }
 
@@ -536,7 +540,7 @@ export function UlidKsuidSnowflakeTool() {
   const [startSeq, setStartSeq] = useState(0)
 
   const [generated, setGenerated] = useState<string[]>([])
-  const [decodeInput, setDecodeInput] = useState(SAMPLE_DECODE_INPUT)
+  const [decodeInput, setDecodeInput] = useState('')
 
   const sfPreset = SNOWFLAKE_PRESETS[sfPresetId]
   const parsedCustomEpoch = useMemo(() => {
@@ -814,6 +818,13 @@ export function UlidKsuidSnowflakeTool() {
                 >
                   {copy.loadSamples}
                 </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDecodeInput('')}
+                >
+                  {copy.clearBtn}
+                </ToolButton>
               </div>
             }
           >
@@ -823,7 +834,7 @@ export function UlidKsuidSnowflakeTool() {
                 rows={4}
                 value={decodeInput}
                 onChange={(e) => setDecodeInput(e.target.value)}
-                placeholder="01JEGH8T9M4V7K2P5Q8R1S3W6X"
+                placeholder={SAMPLE_DECODE_INPUT}
                 className="pt-mono text-xs"
               />
             </div>

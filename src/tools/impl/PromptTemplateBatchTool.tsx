@@ -245,13 +245,14 @@ const COPY: Record<
 
 export function PromptTemplateBatchTool() {
   const copy = useLocalizedCopy(COPY)
-  const [template, setTemplate] = useState<string>(SAMPLES.marketing.template)
+  const [template, setTemplate] = useState<string>('')
   const [format, setFormat] = useState<DataFormat>(SAMPLES.marketing.format)
-  const [rawData, setRawData] = useState<string>(SAMPLES.marketing.data)
+  const [rawData, setRawData] = useState<string>('')
 
   const vars = useMemo(() => extractVariables(template), [template])
 
   const parsed = useMemo<{ rows: Record<string, string>[]; error: boolean }>(() => {
+    if (!rawData.trim()) return { rows: [], error: false }
     if (format === 'csv') {
       const rows = parseCsvRows(rawData)
       return { rows, error: rawData.trim().length > 0 && rows.length === 0 }
@@ -352,6 +353,7 @@ export function PromptTemplateBatchTool() {
               rows={8}
               value={template}
               onChange={(e) => setTemplate(e.target.value)}
+              placeholder={SAMPLES.marketing.template}
               className="w-full pt-mono text-xs leading-relaxed"
             />
             <div className="space-y-1.5">
@@ -406,6 +408,7 @@ export function PromptTemplateBatchTool() {
               rows={10}
               value={rawData}
               onChange={(e) => setRawData(e.target.value)}
+              placeholder={format === 'csv' ? SAMPLES.marketing.data : SAMPLES.codeEval.data}
               className="w-full pt-mono text-xs leading-relaxed"
             />
             {parsed.error && (

@@ -867,7 +867,7 @@ export function FileMagicTypeDetectorTool() {
     ]
   })
   const [selectedId, setSelectedId] = useState<string>('init-sample')
-  const [hexInput, setHexInput] = useState(HEX_SAMPLES[0].hex)
+  const [hexInput, setHexInput] = useState('')
   const [dragging, setDragging] = useState(false)
 
   const inspectFiles = useCallback(async (fileList: FileList | File[]) => {
@@ -1063,7 +1063,7 @@ export function FileMagicTypeDetectorTool() {
               rows={3}
               value={hexInput}
               onChange={(e) => setHexInput(e.target.value)}
-              placeholder={copy.hexPlaceholder}
+              placeholder={HEX_SAMPLES[0].hex}
               className="pt-mono text-xs"
             />
             <ToolButton

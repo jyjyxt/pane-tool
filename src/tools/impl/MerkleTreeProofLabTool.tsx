@@ -83,6 +83,7 @@ const COPY: Record<
     sampleTx: string
     sampleAllowlist: string
     sampleAuditLog: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -130,6 +131,7 @@ const COPY: Record<
       'user:0x9f1a...c402|tier=founder\nuser:0x4b2e...811d|tier=early\nuser:0x7c80...2f19|tier=early\nuser:0x11aa...90bc|tier=member',
     sampleAuditLog:
       '2026-12-16T08:00Z|auth.login|uid=1042\n2026-12-16T08:03Z|key.rotate|kid=k9\n2026-12-16T08:05Z|policy.update|v=14\n2026-12-16T08:09Z|export.done|rows=512',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     tabBuilder: 'Merkle 树构建与路径探索',
@@ -176,6 +178,7 @@ const COPY: Record<
       'user:0x9f1a...c402|tier=founder\nuser:0x4b2e...811d|tier=early\nuser:0x7c80...2f19|tier=early\nuser:0x11aa...90bc|tier=member',
     sampleAuditLog:
       '2026-12-16T08:00Z|auth.login|uid=1042\n2026-12-16T08:03Z|key.rotate|kid=k9\n2026-12-16T08:05Z|policy.update|v=14\n2026-12-16T08:09Z|export.done|rows=512',
+    clearBtn: '清空',
   },
   ja: {
     tabBuilder: 'ツリー構築＆証明パス探索',
@@ -222,6 +225,7 @@ const COPY: Record<
       'user:0x9f1a...c402|tier=founder\nuser:0x4b2e...811d|tier=early\nuser:0x7c80...2f19|tier=early\nuser:0x11aa...90bc|tier=member',
     sampleAuditLog:
       '2026-12-16T08:00Z|auth.login|uid=1042\n2026-12-16T08:03Z|key.rotate|kid=k9\n2026-12-16T08:05Z|policy.update|v=14\n2026-12-16T08:09Z|export.done|rows=512',
+    clearBtn: 'クリア',
   },
 }
 
@@ -323,7 +327,7 @@ async function buildMerkleTree(
 export function MerkleTreeProofLabTool() {
   const c = useLocalizedCopy(COPY)
   const [activeTab, setActiveTab] = useState<ActiveTab>('builder')
-  const [rawLeaves, setRawLeaves] = useState(c.sampleTx)
+  const [rawLeaves, setRawLeaves] = useState('')
   const [alg, setAlg] = useState<HashAlg>('SHA-256')
   const [domainSep, setDomainSep] = useState(true)
   const [sortedPairs, setSortedPairs] = useState(false)
@@ -558,6 +562,16 @@ export function MerkleTreeProofLabTool() {
                     >
                       {c.presetAuditLog}
                     </ToolButton>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setTamperedText(null)
+                        setRawLeaves('')
+                      }}
+                    >
+                      {c.clearBtn}
+                    </ToolButton>
                   </div>
 
                   <ToolField label={c.leavesLabel} hint={c.leavesHint}>
@@ -568,6 +582,7 @@ export function MerkleTreeProofLabTool() {
                         setTamperedText(null)
                         setRawLeaves(e.target.value)
                       }}
+                      placeholder={c.sampleTx}
                       className="pt-mono text-xs"
                     />
                   </ToolField>

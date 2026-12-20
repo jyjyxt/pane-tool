@@ -549,7 +549,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
 
 export function OpenApiSpecInspectorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [rawSpec, setRawSpec] = useState(SAMPLE_YAML)
+  const [rawSpec, setRawSpec] = useState('')
   const [activeTab, setActiveTab] = useState<'endpoints' | 'lint' | 'types'>('endpoints')
   const [methodFilter, setMethodFilter] = useState<string>('ALL')
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -558,10 +558,13 @@ export function OpenApiSpecInspectorTool() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const parsed = useMemo(() => {
+    if (!rawSpec.trim()) {
+      return { empty: true as const, error: '' }
+    }
     try {
       const obj = loadYaml(rawSpec) as OpenApiObject | null
       if (!obj || typeof obj !== 'object') {
-        return { error: 'Document must be a YAML or JSON object.' }
+        return { empty: false as const, error: 'Document must be a YAML or JSON object.' }
       }
       const rootRecord = obj as unknown as Record<string, unknown>
       const specVersion = obj.openapi
@@ -755,6 +758,7 @@ export function OpenApiSpecInspectorTool() {
       const score = Math.max(0, 100 - errCount * 20 - warnCount * 6)
 
       return {
+        empty: false as const,
         error: '',
         rootRecord,
         specVersion,
@@ -769,6 +773,7 @@ export function OpenApiSpecInspectorTool() {
       }
     } catch (e) {
       return {
+        empty: false as const,
         error: e instanceof Error ? e.message : String(e),
       }
     }
@@ -896,6 +901,7 @@ export function OpenApiSpecInspectorTool() {
           rows={9}
           value={rawSpec}
           onChange={(e) => setRawSpec(e.target.value)}
+          placeholder={SAMPLE_YAML}
           className="w-full pt-mono text-xs"
         />
 
@@ -903,7 +909,7 @@ export function OpenApiSpecInspectorTool() {
           <div className="mt-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 p-3 text-xs text-[var(--pt-danger)]">
             <strong>{copy.parseError}:</strong> {parsed.error}
           </div>
-        ) : (
+        ) : !parsed.empty ? (
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <StatTile label={copy.statSpecVer} value={parsed.specVersion || '—'} sub={parsed.title} />
             <StatTile label={copy.statEndpoints} value={parsed.endpoints?.length ?? 0} sub={parsed.baseUrl} />
@@ -914,11 +920,11 @@ export function OpenApiSpecInspectorTool() {
               sub={`${parsed.issues?.length ?? 0} finding(s)`}
             />
           </div>
-        )}
+        ) : null}
       </ToolPanel>
 
       {/* Workspace Tabs */}
-      {!parsed.error && (
+      {!parsed.error && !parsed.empty && (
         <ToolPanel
           actions={
             <div className="flex flex-wrap gap-1.5">

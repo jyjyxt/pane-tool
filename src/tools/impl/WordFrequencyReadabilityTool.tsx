@@ -162,7 +162,7 @@ const COPY: Record<
 
 export function WordFrequencyReadabilityTool() {
   const copy = useLocalizedCopy(COPY)
-  const [text, setText] = useState(SAMPLE_ARTICLE)
+  const [text, setText] = useState('')
   const [excludeStopWords, setExcludeStopWords] = useState(true)
   const [minLen, setMinLen] = useState(2)
   const [topN, setTopN] = useState(15)
@@ -299,6 +299,7 @@ export function WordFrequencyReadabilityTool() {
             rows={15}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            placeholder={SAMPLE_ARTICLE}
             className="text-sm leading-relaxed"
           />
         </ToolPanel>

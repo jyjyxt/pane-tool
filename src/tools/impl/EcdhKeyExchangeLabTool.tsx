@@ -51,6 +51,10 @@ const CURVE_BITS: Record<CurveOption, number> = {
   X25519: 256,
 }
 
+const SAMPLE_PLAINTEXT =
+  'Meet at 15:00 UTC · Release key verified via local ECDH + HKDF + AES-256-GCM.'
+const SAMPLE_AAD = 'channel:ops-2026'
+
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
@@ -205,6 +209,9 @@ const COPY: Record<
     statAead: string
     verifiedText: string
     tamperedText: string
+    sampleBtn: string
+    clearBtn: string
+    emptyPlaintextHint: string
   }
 > = {
   en: {
@@ -248,6 +255,9 @@ const COPY: Record<
     statAead: 'AES-GCM Auth',
     verifiedText: 'VERIFIED',
     tamperedText: 'REJECTED',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
+    emptyPlaintextHint: 'Enter a plaintext message or click Sample to encrypt and verify.',
   },
   'zh-CN': {
     controlsEyebrow: '纯浏览器 Web Crypto API · 零上传',
@@ -290,6 +300,9 @@ const COPY: Record<
     statAead: 'GCM 完整性',
     verifiedText: '校验通过',
     tamperedText: '鉴权拒绝',
+    sampleBtn: '示例',
+    clearBtn: '清空',
+    emptyPlaintextHint: '输入明文消息或点击“示例”以加密并验证 Bob 解密结果。',
   },
   ja: {
     controlsEyebrow: 'ブラウザ標準 Web Crypto API・ローカル完結',
@@ -332,6 +345,9 @@ const COPY: Record<
     statAead: 'GCM 認証',
     verifiedText: '検証済',
     tamperedText: '拒否',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
+    emptyPlaintextHint: '平文メッセージを入力するか「サンプル」を押して暗号化・復号を検証してください。',
   },
 }
 
@@ -353,10 +369,8 @@ export function EcdhKeyExchangeLabTool() {
   const [hkdfInfo, setHkdfInfo] = useState('panetool-e2ee-v1')
   const [aesKeyHex, setAesKeyHex] = useState('')
 
-  const [plaintext, setPlaintext] = useState(
-    'Meet at 15:00 UTC · Release key verified via local ECDH + HKDF + AES-256-GCM.',
-  )
-  const [aad, setAad] = useState('channel:ops-2026')
+  const [plaintext, setPlaintext] = useState('')
+  const [aad, setAad] = useState('')
   const [envelope, setEnvelope] = useState<WireEnvelope | null>(null)
   const [decryptedText, setDecryptedText] = useState<string | null>(null)
   const [decryptError, setDecryptError] = useState<string | null>(null)
@@ -421,6 +435,19 @@ export function EcdhKeyExchangeLabTool() {
         const saltBytes = b64ToBytes(saltB64)
         const { key: aesKeyA, rawHex } = await hkdfDeriveAesKey(secA, saltBytes, hkdfInfo)
         const { key: aesKeyB } = await hkdfDeriveAesKey(secB, saltBytes, hkdfInfo)
+
+        if (!plaintext) {
+          if (!cancelled) {
+            setAliceSecretHex(bytesToHex(secA))
+            setBobSecretHex(bytesToHex(secB))
+            setSafetyNumber(formatSafetyNumber(fp))
+            setAesKeyHex(rawHex)
+            setEnvelope(null)
+            setDecryptedText(null)
+            setDecryptError(null)
+          }
+          return
+        }
 
         const iv = new Uint8Array(12)
         crypto.getRandomValues(iv)
@@ -597,7 +624,13 @@ const aesKey = await crypto.subtle.deriveKey(
         />
         <StatTile
           label={copy.statAead}
-          value={decryptError ? copy.tamperedText : copy.verifiedText}
+          value={
+            decryptError
+              ? copy.tamperedText
+              : decryptedText !== null
+                ? copy.verifiedText
+                : '—'
+          }
         />
       </div>
 
@@ -763,11 +796,41 @@ const aesKey = await crypto.subtle.deriveKey(
         title={copy.e2eeTitle}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
-            <ToolButton variant="primary" size="sm" onClick={() => void handleEncryptFresh()}>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPlaintext(SAMPLE_PLAINTEXT)
+                setAad(SAMPLE_AAD)
+              }}
+            >
+              {copy.sampleBtn}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPlaintext('')
+                setAad('')
+              }}
+            >
+              {copy.clearBtn}
+            </ToolButton>
+            <ToolButton
+              variant="primary"
+              size="sm"
+              disabled={!plaintext}
+              onClick={() => void handleEncryptFresh()}
+            >
               <Lock className="h-3.5 w-3.5" />
               {copy.encryptBtn}
             </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={() => void handleTamperCiphertext()}>
+            <ToolButton
+              variant="secondary"
+              size="sm"
+              disabled={!envelope}
+              onClick={() => void handleTamperCiphertext()}
+            >
               <ShieldAlert className="h-3.5 w-3.5 text-[var(--pt-danger)]" />
               {copy.tamperBtn}
             </ToolButton>
@@ -781,6 +844,7 @@ const aesKey = await crypto.subtle.deriveKey(
                 rows={4}
                 value={plaintext}
                 onChange={(e) => setPlaintext(e.target.value)}
+                placeholder={SAMPLE_PLAINTEXT}
                 className="text-xs"
               />
             </ToolField>
@@ -788,6 +852,7 @@ const aesKey = await crypto.subtle.deriveKey(
               <ToolInput
                 value={aad}
                 onChange={(e) => setAad(e.target.value)}
+                placeholder={SAMPLE_AAD}
                 className="pt-mono text-xs"
               />
             </ToolField>
@@ -807,7 +872,7 @@ const aesKey = await crypto.subtle.deriveKey(
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{decryptError}</span>
                 </div>
-              ) : (
+              ) : decryptedText !== null ? (
                 <div className="space-y-1.5 rounded-xl border border-[var(--pt-success)]/45 bg-[var(--pt-success)]/10 p-3 text-xs text-[var(--pt-ink)]">
                   <div className="flex items-center gap-1.5 font-semibold text-[var(--pt-success)]">
                     <Unlock className="h-3.5 w-3.5" />
@@ -815,6 +880,10 @@ const aesKey = await crypto.subtle.deriveKey(
                     <span>{copy.decryptOk}</span>
                   </div>
                   <p className="pt-mono break-words text-[var(--pt-ink)]">{decryptedText}</p>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3 text-xs text-[var(--pt-ink-muted)]">
+                  {copy.emptyPlaintextHint}
                 </div>
               )}
             </ToolField>

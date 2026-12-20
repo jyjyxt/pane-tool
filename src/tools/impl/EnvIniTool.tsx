@@ -179,13 +179,14 @@ export function EnvIniTool() {
   const copy = useLocalizedCopy(COPY)
   const [tab, setTab] = useState<'convert' | 'compare'>('convert')
   const [outFmt, setOutFmt] = useState<'json' | 'yaml' | 'example'>('json')
-  const [leftInput, setLeftInput] = useState(SAMPLE_ENV)
-  const [rightInput, setRightInput] = useState(SAMPLE_EXAMPLE)
+  const [leftInput, setLeftInput] = useState('')
+  const [rightInput, setRightInput] = useState('')
 
   const parsedLeft = useMemo(() => parseEnvOrIni(leftInput), [leftInput])
   const parsedRight = useMemo(() => parseEnvOrIni(rightInput), [rightInput])
 
   const convertedOutput = useMemo(() => {
+    if (!leftInput.trim()) return ''
     const hasSections = Object.keys(parsedLeft.sections).length > 0
     const dataObj = hasSections ? parsedLeft.sections : parsedLeft.flat
     if (outFmt === 'json') return JSON.stringify(dataObj, null, 2)
@@ -193,7 +194,7 @@ export function EnvIniTool() {
     return Object.keys(parsedLeft.flat)
       .map((k) => `${k}=`)
       .join('\n')
-  }, [parsedLeft, outFmt])
+  }, [leftInput, parsedLeft, outFmt])
 
   const diffReport = useMemo(() => {
     const leftKeys = new Set(Object.keys(parsedLeft.flat))
@@ -235,7 +236,14 @@ export function EnvIniTool() {
             >
               {copy.sampleBtn}
             </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={() => setLeftInput('')}>
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setLeftInput('')
+                setRightInput('')
+              }}
+            >
               {copy.clearBtn}
             </ToolButton>
           </div>
@@ -280,6 +288,7 @@ export function EnvIniTool() {
                   rows={12}
                   value={leftInput}
                   onChange={(e) => setLeftInput(e.target.value)}
+                  placeholder={SAMPLE_ENV}
                 />
               </ToolField>
               <ToolField label={copy.outputLabel}>
@@ -295,6 +304,7 @@ export function EnvIniTool() {
                   rows={10}
                   value={leftInput}
                   onChange={(e) => setLeftInput(e.target.value)}
+                  placeholder={SAMPLE_ENV}
                 />
               </ToolField>
               <ToolField label={copy.compareRightLabel}>
@@ -302,6 +312,7 @@ export function EnvIniTool() {
                   rows={10}
                   value={rightInput}
                   onChange={(e) => setRightInput(e.target.value)}
+                  placeholder={SAMPLE_EXAMPLE}
                 />
               </ToolField>
             </div>

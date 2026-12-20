@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -11,11 +12,17 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 
+const SAMPLE_URL =
+  'https://api.panetool.dev:8443/v2/catalog/search?q=ukiyo-e+press&page=2&lang=zh-CN#featured'
+const SAMPLE_RAW_TEXT = 'hello world & 浮世版画?a=1&b=2'
+
 const URL_TOOL_COPY: Record<
   LocaleId,
   {
     inspectorEyebrow: string
     inspectorTitle: string
+    sample: string
+    clear: string
     urlLabel: string
     defaultPort: string
     none: string
@@ -41,6 +48,8 @@ const URL_TOOL_COPY: Record<
   en: {
     inspectorEyebrow: 'Inspector',
     inspectorTitle: 'URL Parser & Query Parameters',
+    sample: 'Sample',
+    clear: 'Clear',
     urlLabel: 'URL to Inspect',
     defaultPort: '(default)',
     none: '(none)',
@@ -65,6 +74,8 @@ const URL_TOOL_COPY: Record<
   'zh-CN': {
     inspectorEyebrow: '解析器',
     inspectorTitle: 'URL 解析与查询参数',
+    sample: '示例',
+    clear: '清空',
     urlLabel: '待解析的 URL',
     defaultPort: '（默认）',
     none: '（无）',
@@ -89,6 +100,8 @@ const URL_TOOL_COPY: Record<
   ja: {
     inspectorEyebrow: 'インスペクター',
     inspectorTitle: 'URL 解析・クエリパラメータ',
+    sample: 'サンプル',
+    clear: 'クリア',
     urlLabel: '解析する URL',
     defaultPort: '（デフォルト）',
     none: '（なし）',
@@ -114,10 +127,8 @@ const URL_TOOL_COPY: Record<
 
 export function UrlTool() {
   const copy = useLocalizedCopy(URL_TOOL_COPY)
-  const [urlInput, setUrlInput] = useState(
-    'https://api.panetool.dev:8443/v2/catalog/search?q=ukiyo-e+press&page=2&lang=zh-CN#featured',
-  )
-  const [rawText, setRawText] = useState('hello world & 浮世版画?a=1&b=2')
+  const [urlInput, setUrlInput] = useState('')
+  const [rawText, setRawText] = useState('')
 
   useRelayedText('url-parser', (text) => {
     if (/^https?:\/\//i.test(text.trim())) {
@@ -128,9 +139,14 @@ export function UrlTool() {
   })
 
   const parsed = useMemo(() => {
+    const trimmed = urlInput.trim()
+    if (!trimmed) {
+      return { empty: true, error: null, params: [] as Array<[string, string]> }
+    }
     try {
-      const u = new URL(urlInput.trim())
+      const u = new URL(trimmed)
       return {
+        empty: false,
         error: null,
         protocol: u.protocol,
         hostname: u.hostname,
@@ -141,7 +157,7 @@ export function UrlTool() {
         params: Array.from(u.searchParams.entries()),
       }
     } catch {
-      return { error: copy.invalidUrl, params: [] }
+      return { empty: false, error: copy.invalidUrl, params: [] as Array<[string, string]> }
     }
   }, [urlInput, copy.defaultPort, copy.none, copy.invalidUrl])
 
@@ -163,19 +179,32 @@ export function UrlTool() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.inspectorEyebrow} title={copy.inspectorTitle}>
+      <ToolPanel
+        eyebrow={copy.inspectorEyebrow}
+        title={copy.inspectorTitle}
+        actions={
+          <>
+            <ToolButton variant="ghost" size="sm" onClick={() => setUrlInput(SAMPLE_URL)}>
+              {copy.sample}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setUrlInput('')}>
+              {copy.clear}
+            </ToolButton>
+          </>
+        }
+      >
         <div className="space-y-4">
           <ToolField label={copy.urlLabel}>
             <ToolInput
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://example.com/path?foo=bar"
+              placeholder={SAMPLE_URL}
             />
           </ToolField>
 
           {parsed.error ? (
             <p className="pt-mono text-xs text-[var(--pt-danger)]">{parsed.error}</p>
-          ) : (
+          ) : parsed.empty ? null : (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {(
@@ -231,13 +260,27 @@ export function UrlTool() {
         </div>
       </ToolPanel>
 
-      <ToolPanel eyebrow={copy.codecEyebrow} title={copy.codecTitle}>
+      <ToolPanel
+        eyebrow={copy.codecEyebrow}
+        title={copy.codecTitle}
+        actions={
+          <>
+            <ToolButton variant="ghost" size="sm" onClick={() => setRawText(SAMPLE_RAW_TEXT)}>
+              {copy.sample}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setRawText('')}>
+              {copy.clear}
+            </ToolButton>
+          </>
+        }
+      >
         <div className="space-y-3">
           <ToolField label={copy.inputString}>
             <ToolTextarea
               rows={3}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
+              placeholder={SAMPLE_RAW_TEXT}
             />
           </ToolField>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

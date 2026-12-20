@@ -37,6 +37,11 @@ interface ProviderPreset {
   extraParams: string
 }
 
+const SAMPLE_CALLBACK =
+  'https://app.example.com/auth/callback?code=4%2F0AfJohXm_demo_auth_code&state=st_9f4b8c2a1d7e603f&scope=openid%20email%20profile'
+const SAMPLE_PKCE_VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+const SAMPLE_PKCE_CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
+
 const PROVIDERS: ProviderPreset[] = [
   {
     id: 'github',
@@ -166,6 +171,7 @@ const COPY: Record<
     pkceVerifyPass: string
     pkceVerifyFail: string
     computedChallengeLabel: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -214,6 +220,7 @@ const COPY: Record<
     pkceVerifyPass: 'MATCH — SHA256(code_verifier) equals expected code_challenge.',
     pkceVerifyFail: 'MISMATCH — Derived S256 challenge does not match expected value.',
     computedChallengeLabel: 'Derived S256 code_challenge',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     tabBuilder: '授权链接与 PKCE 构建器',
@@ -261,6 +268,7 @@ const COPY: Record<
     pkceVerifyPass: '匹配成功 — BASE64URL(SHA256(code_verifier)) 与目标一致。',
     pkceVerifyFail: '校验不匹配 — 计算得到的 S256 challenge 与目标值不一致。',
     computedChallengeLabel: '实际计算出的 S256 code_challenge',
+    sampleBtn: '示例',
   },
   ja: {
     tabBuilder: '認可URL＆PKCE ビルダー',
@@ -308,6 +316,7 @@ const COPY: Record<
     pkceVerifyPass: '一致 — SHA256(code_verifier) が期待値と完全一致しました。',
     pkceVerifyFail: '不一致 — 導出された S256 challenge が期待値と異なります。',
     computedChallengeLabel: '導出された S256 code_challenge',
+    sampleBtn: 'サンプル',
   },
 }
 
@@ -358,17 +367,11 @@ export function OAuthPkceUrlLabTool() {
   const [nonceToken, setNonceToken] = useState('nc_5e1a7c8b2f4d901a')
 
   // Callback debugger state
-  const [callbackInput, setCallbackInput] = useState(
-    'https://app.example.com/auth/callback?code=4%2F0AfJohXm_demo_auth_code&state=st_9f4b8c2a1d7e603f&scope=openid%20email%20profile',
-  )
+  const [callbackInput, setCallbackInput] = useState('')
 
   // Standalone PKCE verifier tab
-  const [checkVerifier, setCheckVerifier] = useState(
-    'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
-  )
-  const [checkChallenge, setCheckChallenge] = useState(
-    'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
-  )
+  const [checkVerifier, setCheckVerifier] = useState('')
+  const [checkChallenge, setCheckChallenge] = useState('')
   const [derivedChallenge, setDerivedChallenge] = useState('')
 
   useEffect(() => {
@@ -386,6 +389,10 @@ export function OAuthPkceUrlLabTool() {
   }, [verifier, pkceMethod])
 
   useEffect(() => {
+    if (!checkVerifier.trim()) {
+      setDerivedChallenge('')
+      return
+    }
     let cancelled = false
     void computeS256(checkVerifier).then((res) => {
       if (!cancelled) setDerivedChallenge(res)
@@ -774,6 +781,7 @@ const tokens = await res.json()`
                 rows={3}
                 value={callbackInput}
                 onChange={(e) => setCallbackInput(e.target.value)}
+                placeholder={SAMPLE_CALLBACK}
                 className="pt-mono text-xs"
               />
             </ToolField>
@@ -878,12 +886,28 @@ const tokens = await res.json()`
       )}
 
       {activeTab === 'pkce' && (
-        <ToolPanel eyebrow={c.eyebrowPkce} title={c.titlePkce}>
+        <ToolPanel
+          eyebrow={c.eyebrowPkce}
+          title={c.titlePkce}
+          actions={
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setCheckVerifier(SAMPLE_PKCE_VERIFIER)
+                setCheckChallenge(SAMPLE_PKCE_CHALLENGE)
+              }}
+            >
+              {c.sampleBtn}
+            </ToolButton>
+          }
+        >
           <div className="space-y-3">
             <ToolField label={c.pkceVerifyInputVerifier}>
               <ToolInput
                 value={checkVerifier}
                 onChange={(e) => setCheckVerifier(e.target.value)}
+                placeholder={SAMPLE_PKCE_VERIFIER}
                 className="pt-mono text-xs"
               />
             </ToolField>
@@ -892,6 +916,7 @@ const tokens = await res.json()`
               <ToolInput
                 value={checkChallenge}
                 onChange={(e) => setCheckChallenge(e.target.value)}
+                placeholder={SAMPLE_PKCE_CHALLENGE}
                 className="pt-mono text-xs"
               />
             </ToolField>

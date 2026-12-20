@@ -71,6 +71,7 @@ const COPY: Record<
     caseLabel: string
     inputTitle: string
     outputTitle: string
+    sampleBtn: string
     clearBtn: string
     statRules: string
     statReplacements: string
@@ -88,6 +89,7 @@ const COPY: Record<
     caseLabel: 'Case',
     inputTitle: 'Original Text',
     outputTitle: 'Transformed Output',
+    sampleBtn: 'Sample',
     clearBtn: 'Clear',
     statRules: 'Active Rules',
     statReplacements: 'Total Replacements',
@@ -104,6 +106,7 @@ const COPY: Record<
     caseLabel: '区分大小写',
     inputTitle: '原始文本输入',
     outputTitle: '批量替换结果',
+    sampleBtn: '示例',
     clearBtn: '清空',
     statRules: '启用规则数',
     statReplacements: '总替换次数',
@@ -120,6 +123,7 @@ const COPY: Record<
     caseLabel: '大小区別',
     inputTitle: '元のテキスト',
     outputTitle: '一括置換結果',
+    sampleBtn: 'サンプル',
     clearBtn: 'クリア',
     statRules: '有効ルール',
     statReplacements: '総置換回数',
@@ -130,7 +134,7 @@ const COPY: Record<
 
 export function BatchFindReplaceTool() {
   const copy = useLocalizedCopy(COPY)
-  const [text, setText] = useState(SAMPLE_TEXT)
+  const [text, setText] = useState('')
   const [rules, setRules] = useState<ReplaceRule[]>(RULE_PRESETS[0].rules)
 
   const pipeline = useMemo(() => {
@@ -322,16 +326,22 @@ export function BatchFindReplaceTool() {
           eyebrow="BEFORE"
           title={copy.inputTitle}
           actions={
-            <ToolButton size="sm" variant="ghost" onClick={() => setText('')}>
-              <Trash2 className="h-3.5 w-3.5" />
-              {copy.clearBtn}
-            </ToolButton>
+            <div className="flex items-center gap-1.5">
+              <ToolButton size="sm" variant="ghost" onClick={() => setText(SAMPLE_TEXT)}>
+                {copy.sampleBtn}
+              </ToolButton>
+              <ToolButton size="sm" variant="ghost" onClick={() => setText('')}>
+                <Trash2 className="h-3.5 w-3.5" />
+                {copy.clearBtn}
+              </ToolButton>
+            </div>
           }
         >
           <ToolTextarea
             rows={12}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            placeholder={SAMPLE_TEXT}
             className="pt-mono text-xs"
           />
         </ToolPanel>

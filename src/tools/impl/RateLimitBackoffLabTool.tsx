@@ -531,6 +531,8 @@ function buildIetfHeaders(
   return lines.join('\n')
 }
 
+const SAMPLE_HEADERS = buildIetfHeaders(10, 10, 15, true)
+
 function buildNginxConfig(
   limit: number,
   windowSec: number,
@@ -1454,9 +1456,7 @@ export function RateLimitBackoffLabTool() {
   // Tab 3: Codegen & IETF Header parser state
   const [snippetTab, setSnippetTab] = useState<SnippetTab>('ietf')
   const [simulate429, setSimulate429] = useState(true)
-  const [rawHeadersInput, setRawHeadersInput] = useState(() =>
-    buildIetfHeaders(10, 10, 15, true),
-  )
+  const [rawHeadersInput, setRawHeadersInput] = useState('')
 
   // Clamped safe parameters
   const safeLimit = clampInt(limit, 1, 200, 10)
@@ -2657,6 +2657,7 @@ export function RateLimitBackoffLabTool() {
                     rows={8}
                     className="pt-mono text-xs"
                     value={rawHeadersInput}
+                    placeholder={SAMPLE_HEADERS}
                     onChange={(e) => setRawHeadersInput(e.target.value)}
                   />
                 </ToolField>

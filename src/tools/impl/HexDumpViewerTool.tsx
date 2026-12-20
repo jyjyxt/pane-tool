@@ -345,7 +345,7 @@ export function HexDumpViewerTool() {
   const copy = useLocalizedCopy(COPY)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [mode, setMode] = useState<InputMode>('hex')
-  const [textInput, setTextInput] = useState(SAMPLES[0].value)
+  const [textInput, setTextInput] = useState('')
   const [fileBytes, setFileBytes] = useState<Uint8Array | null>(null)
   const [fileMeta, setFileMeta] = useState<{ name: string; totalSize: number } | null>(null)
   const [rowWidth, setRowWidth] = useState<8 | 16 | 24>(16)
@@ -564,6 +564,13 @@ export function HexDumpViewerTool() {
               rows={3}
               className="pt-mono text-xs"
               value={textInput}
+              placeholder={
+                mode === 'utf8'
+                  ? SAMPLES[3].value
+                  : mode === 'base64'
+                    ? 'iVBORw0KGgoAAAANSUhEUg=='
+                    : SAMPLES[0].value
+              }
               onChange={(e) => {
                 setTextInput(e.target.value)
                 setSelectedOffset(0)

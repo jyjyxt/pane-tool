@@ -659,9 +659,9 @@ const COPY: Record<LocaleId, CopyBundle> = {
 
 export function GraphqlFormatterInspectorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [source, setSource] = useState(PRESETS.query.query)
-  const [variablesText, setVariablesText] = useState(PRESETS.query.vars)
-  const [opName, setOpName] = useState(PRESETS.query.opName)
+  const [source, setSource] = useState('')
+  const [variablesText, setVariablesText] = useState('')
+  const [opName, setOpName] = useState('')
   const [endpoint, setEndpoint] = useState('https://api.example.com/graphql')
   const [indentSize, setIndentSize] = useState(2)
   const [keepComments, setKeepComments] = useState(true)
@@ -807,6 +807,7 @@ export function GraphqlFormatterInspectorTool() {
           rows={11}
           value={source}
           onChange={(e) => setSource(e.target.value)}
+          placeholder={PRESETS.query.query}
           className="pt-mono text-xs leading-relaxed"
           spellCheck={false}
         />
@@ -894,7 +895,11 @@ export function GraphqlFormatterInspectorTool() {
                 <ToolInput value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
               </ToolField>
               <ToolField label={copy.opNameLabel}>
-                <ToolInput value={opName} onChange={(e) => setOpName(e.target.value)} />
+                <ToolInput
+                  value={opName}
+                  onChange={(e) => setOpName(e.target.value)}
+                  placeholder={PRESETS.query.opName}
+                />
               </ToolField>
             </div>
 
@@ -904,6 +909,7 @@ export function GraphqlFormatterInspectorTool() {
                   rows={5}
                   value={variablesText}
                   onChange={(e) => setVariablesText(e.target.value)}
+                  placeholder={PRESETS.query.vars}
                   className="pt-mono text-xs"
                   spellCheck={false}
                 />

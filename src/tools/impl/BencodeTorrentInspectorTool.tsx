@@ -502,6 +502,9 @@ function extractSummary(bytes: Uint8Array): ParsedTorrentSummary {
   }
 }
 
+const SAMPLE_BENCODE_TEXT =
+  'd8:announce36:udp://tracker.example.org:6969/ann10:created by8:PaneTool4:infod4:name10:readme.txt6:lengthi1024eee'
+
 export function BencodeTorrentInspectorTool() {
   const t = useLocalizedCopy(COPY)
   const [tab, setTab] = useState<'torrent' | 'codec'>('torrent')
@@ -513,9 +516,7 @@ export function BencodeTorrentInspectorTool() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Codec tab
-  const [bencodeText, setBencodeText] = useState(
-    'd8:announce36:udp://tracker.example.org:6969/ann10:created by8:PaneTool4:infod4:name10:readme.txt6:lengthi1024eee',
-  )
+  const [bencodeText, setBencodeText] = useState('')
   const [jsonText, setJsonText] = useState('')
   const [codecError, setCodecError] = useState('')
 
@@ -810,6 +811,14 @@ export function BencodeTorrentInspectorTool() {
           title={t.titleCodec}
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setBencodeText(SAMPLE_BENCODE_TEXT)}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{t.loadSample}</span>
+              </ToolButton>
               <ToolButton variant="primary" size="sm" onClick={decodeTextToJson}>
                 <FileCode2 className="h-3.5 w-3.5" />
                 <span>{t.decodeBtn}</span>
@@ -834,6 +843,7 @@ export function BencodeTorrentInspectorTool() {
                 rows={10}
                 value={bencodeText}
                 onChange={(e) => setBencodeText(e.target.value)}
+                placeholder={SAMPLE_BENCODE_TEXT}
                 className="pt-mono text-xs"
               />
             </ToolField>

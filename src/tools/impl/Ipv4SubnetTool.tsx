@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   CopyButton,
   StatTile,
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -9,6 +10,8 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
+
+const SAMPLE_CIDR = '192.168.10.42/24'
 
 const IPV4_SUBNET_COPY: Record<
   LocaleId,
@@ -29,6 +32,7 @@ const IPV4_SUBNET_COPY: Record<
     wildcardMask: string
     ipBinary: string
     maskBinary: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -49,6 +53,7 @@ const IPV4_SUBNET_COPY: Record<
     wildcardMask: 'Wildcard Mask',
     ipBinary: 'IP Binary',
     maskBinary: 'Mask Binary',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     inputEyebrow: 'CIDR 输入',
@@ -68,6 +73,7 @@ const IPV4_SUBNET_COPY: Record<
     wildcardMask: '通配符掩码',
     ipBinary: 'IP 二进制',
     maskBinary: '掩码二进制',
+    sampleBtn: '示例',
   },
   ja: {
     inputEyebrow: 'CIDR 入力',
@@ -87,6 +93,7 @@ const IPV4_SUBNET_COPY: Record<
     wildcardMask: 'ワイルドカードマスク',
     ipBinary: 'IP（2 進表記）',
     maskBinary: 'マスク（2 進表記）',
+    sampleBtn: 'サンプル',
   },
 }
 
@@ -123,16 +130,25 @@ function uint32ToBinary(n: number): string {
 
 export function Ipv4SubnetTool() {
   const copy = useLocalizedCopy(IPV4_SUBNET_COPY)
-  const [cidr, setCidr] = useState('192.168.10.42/24')
+  const [cidr, setCidr] = useState('')
   useRelayedText('ipv4-subnet', setCidr)
 
   const parsed = useMemo(() => {
-    const [ipStr, prefixStr] = cidr.trim().split('/')
+    const trimmed = cidr.trim()
+    if (!trimmed) {
+      return {
+        ok: false as const,
+        empty: true as const,
+        error: '',
+      }
+    }
+    const [ipStr, prefixStr] = trimmed.split('/')
     const ip = ipToUint32(ipStr ?? '')
     const prefix = prefixStr !== undefined ? Number(prefixStr) : 24
     if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
       return {
         ok: false as const,
+        empty: false as const,
         error: copy.invalidCidr,
       }
     }
@@ -164,13 +180,21 @@ export function Ipv4SubnetTool() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.inputEyebrow} title={copy.inputTitle}>
+      <ToolPanel
+        eyebrow={copy.inputEyebrow}
+        title={copy.inputTitle}
+        actions={
+          <ToolButton variant="ghost" size="sm" onClick={() => setCidr(SAMPLE_CIDR)}>
+            {copy.sampleBtn}
+          </ToolButton>
+        }
+      >
         <div className="space-y-3">
           <ToolField label={copy.cidrLabel}>
             <ToolInput
               value={cidr}
               onChange={(e) => setCidr(e.target.value)}
-              placeholder="192.168.1.0/24"
+              placeholder={SAMPLE_CIDR}
             />
           </ToolField>
           <div className="flex flex-wrap gap-1.5">
@@ -187,7 +211,7 @@ export function Ipv4SubnetTool() {
               ),
             )}
           </div>
-          {!parsed.ok && (
+          {!parsed.ok && !parsed.empty && (
             <p className="pt-mono text-xs text-[var(--pt-danger)]">{parsed.error}</p>
           )}
         </div>

@@ -354,8 +354,8 @@ const PRESETS: Record<PresetKey, { a: string; b: string }> = {
 
 export function TextSimilarityAnalyzerTool() {
   const copy = useLocalizedCopy(COPY)
-  const [textA, setTextA] = useState(PRESETS.seo.a)
-  const [textB, setTextB] = useState(PRESETS.seo.b)
+  const [textA, setTextA] = useState('')
+  const [textB, setTextB] = useState('')
   const [ignoreCase, setIgnoreCase] = useState(true)
   const [ignorePunct, setIgnorePunct] = useState(true)
   const [ignoreStopwords, setIgnoreStopwords] = useState(false)
@@ -366,6 +366,29 @@ export function TextSimilarityAnalyzerTool() {
     const spansB = tokenizeWithSpans(textB, ignoreCase, ignorePunct, ignoreStopwords)
     const wordsA = spansA.filter((s) => s.isWord).map((s) => s.norm)
     const wordsB = spansB.filter((s) => s.isWord).map((s) => s.norm)
+    const isEmpty = wordsA.length === 0 && wordsB.length === 0
+
+    if (isEmpty) {
+      return {
+        isEmpty: true,
+        spansA,
+        spansB,
+        wordsA,
+        wordsB,
+        cosine: 0,
+        jaccard: 0,
+        dice: 0,
+        ngramOverlap: 0,
+        sharedNgramCount: 0,
+        lev: { distance: 0, similarity: 0, capped: false },
+        matchedA: spansA.map(() => false),
+        matchedB: spansB.map(() => false),
+        sharedTerms: [] as Array<{ term: string; a: number; b: number }>,
+        uniqueA: [] as Array<{ term: string; count: number }>,
+        uniqueB: [] as Array<{ term: string; count: number }>,
+        composite: 0,
+      }
+    }
 
     const cosine = computeCosine(wordsA, wordsB)
     const { jaccard, dice } = computeSetMetrics(wordsA, wordsB)
@@ -408,6 +431,7 @@ export function TextSimilarityAnalyzerTool() {
     const composite = cosine * 0.4 + dice * 0.25 + ngramOverlap * 0.2 + lev.similarity * 0.15
 
     return {
+      isEmpty: false,
       spansA,
       spansB,
       wordsA,
@@ -429,14 +453,16 @@ export function TextSimilarityAnalyzerTool() {
 
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`
 
-  const verdict =
-    analysis.composite >= 0.72
+  const verdict = analysis.isEmpty
+    ? { text: '—', tone: 'neutral' as const }
+    : analysis.composite >= 0.72
       ? { text: copy.verdictHigh, tone: 'danger' as const }
       : analysis.composite >= 0.35
         ? { text: copy.verdictMed, tone: 'accent2' as const }
         : { text: copy.verdictLow, tone: 'success' as const }
 
   const markdownReport = useMemo(() => {
+    if (analysis.isEmpty) return ''
     return [
       `## Text Similarity Report`,
       `- **Composite Score:** ${pct(analysis.composite)} (${verdict.text})`,
@@ -544,7 +570,7 @@ export function TextSimilarityAnalyzerTool() {
             rows={7}
             value={textA}
             onChange={(e) => setTextA(e.target.value)}
-            placeholder={copy.placeholderA}
+            placeholder={PRESETS.seo.a}
             className="w-full"
           />
         </ToolPanel>
@@ -561,7 +587,7 @@ export function TextSimilarityAnalyzerTool() {
             rows={7}
             value={textB}
             onChange={(e) => setTextB(e.target.value)}
-            placeholder={copy.placeholderB}
+            placeholder={PRESETS.seo.b}
             className="w-full"
           />
         </ToolPanel>
@@ -603,7 +629,7 @@ export function TextSimilarityAnalyzerTool() {
               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--pt-surface-alt)]">
                 <div
                   className="h-full rounded-full bg-[var(--pt-accent)] transition-all duration-200"
-                  style={{ width: `${Math.max(1, Math.round(m.val * 100))}%` }}
+                  style={{ width: `${m.val > 0 ? Math.max(1, Math.round(m.val * 100)) : 0}%` }}
                 />
               </div>
               <span className="w-14 text-right pt-mono font-semibold text-[var(--pt-ink)]">

@@ -208,7 +208,7 @@ const COPY: Record<
 
 export function JsonToSqlInsertTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_JSON)
+  const [input, setInput] = useState('')
   const [tableName, setTableName] = useState('users')
   const [dialect, setDialect] = useState<SqlDialect>('postgres')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
@@ -399,6 +399,7 @@ export function JsonToSqlInsertTool() {
             rows={15}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            placeholder={SAMPLE_JSON}
             className="pt-mono text-xs"
           />
         </ToolPanel>

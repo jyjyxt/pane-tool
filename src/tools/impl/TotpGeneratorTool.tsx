@@ -13,6 +13,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+const SAMPLE_SECRET = 'JBSWY3DPEHPK3PXP'
 
 const COPY: Record<
   LocaleId,
@@ -32,6 +33,8 @@ const COPY: Record<
     nextCode: string
     otpUriLabel: string
     invalidSecret: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -50,6 +53,8 @@ const COPY: Record<
     nextCode: 'Next Window',
     otpUriLabel: 'Standard otpauth:// URI',
     invalidSecret: 'Invalid Base32 secret. Use characters A–Z and 2–7.',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     eyebrow: 'RFC 6238 动态令牌',
@@ -67,6 +72,8 @@ const COPY: Record<
     nextCode: '下一周期',
     otpUriLabel: '标准 otpauth:// 链接',
     invalidSecret: 'Base32 密钥无效，请仅使用字母 A–Z 与数字 2–7。',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     eyebrow: 'RFC 6238 認証コード',
@@ -84,6 +91,8 @@ const COPY: Record<
     nextCode: '次のコード',
     otpUriLabel: '標準 otpauth:// URI',
     invalidSecret: 'Base32 シークレットが不正です（A–Z、2–7 のみ有効）。',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
@@ -145,7 +154,7 @@ async function computeHotp(
 
 export function TotpGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [rawInput, setRawInput] = useState('JBSWY3DPEHPK3PXP')
+  const [rawInput, setRawInput] = useState('')
   const [digits, setDigits] = useState(6)
   const [period, setPeriod] = useState(30)
   const [algo, setAlgo] = useState<'SHA-1' | 'SHA-256' | 'SHA-512'>('SHA-1')
@@ -225,14 +234,30 @@ export function TotpGeneratorTool() {
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
-          <ToolButton
-            size="sm"
-            variant="secondary"
-            onClick={() => setRawInput(generateRandomBase32(32))}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>{copy.randomSecret}</span>
-          </ToolButton>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => setRawInput(SAMPLE_SECRET)}
+            >
+              {copy.sampleBtn}
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => setRawInput('')}
+            >
+              {copy.clearBtn}
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant="secondary"
+              onClick={() => setRawInput(generateRandomBase32(32))}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{copy.randomSecret}</span>
+            </ToolButton>
+          </div>
         }
       >
         <div className="space-y-4">
@@ -241,7 +266,7 @@ export function TotpGeneratorTool() {
               value={rawInput}
               onChange={(e) => setRawInput(e.target.value)}
               className="pt-mono"
-              placeholder="JBSWY3DPEHPK3PXP"
+              placeholder={SAMPLE_SECRET}
             />
           </ToolField>
 

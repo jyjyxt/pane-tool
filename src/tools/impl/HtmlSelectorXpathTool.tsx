@@ -378,8 +378,8 @@ export function HtmlSelectorXpathTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<QueryMode>('css')
-  const [html, setHtml] = useState<string>(PRESETS[0].html)
-  const [query, setQuery] = useState<string>(PRESETS[0].cssQuery)
+  const [html, setHtml] = useState<string>('')
+  const [query, setQuery] = useState<string>('')
   const [extractMode, setExtractMode] = useState<ExtractMode>(PRESETS[0].extractMode)
   const [attrName, setAttrName] = useState<string>(PRESETS[0].attrName)
   const [exportFormat, setExportFormat] = useState<ExportFormat>('lines')
@@ -447,7 +447,7 @@ export function HtmlSelectorXpathTool() {
             <ToolInput
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={mode === 'css' ? 'article.product .price' : '//article//span[@class="price"]'}
+              placeholder={mode === 'css' ? PRESETS[0].cssQuery : PRESETS[0].xpathQuery}
               className="pt-mono text-xs"
             />
           </ToolField>
@@ -488,7 +488,15 @@ export function HtmlSelectorXpathTool() {
           title={copy.htmlTitle}
           className="lg:col-span-6"
           actions={
-            <ToolButton variant="ghost" size="sm" onClick={() => setHtml('')} disabled={!html}>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setHtml('')
+                setQuery('')
+              }}
+              disabled={!html && !query}
+            >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{copy.clear}</span>
             </ToolButton>
@@ -507,6 +515,7 @@ export function HtmlSelectorXpathTool() {
               rows={13}
               value={html}
               onChange={(e) => setHtml(e.target.value)}
+              placeholder={PRESETS[0].html}
               className="pt-mono text-xs leading-relaxed"
             />
           </div>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ToolBadge,
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -11,6 +12,11 @@ import type { LocaleId } from '#/i18n/types'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type PresetId = 'booth' | 'emails' | 'hexColors' | 'isoDates'
+
+const SAMPLE_PATTERN = '([A-F])-(\\d{2})'
+const SAMPLE_TEXT =
+  'Booths A-01 (Hash), B-04 (Color #A83A26), C-01 (JSON), and F-02 (QR) open on 2026-12-04. Contact team@panetool.dev.'
+const SAMPLE_REPLACEMENT = '[$1:$2]'
 
 const PRESETS: ReadonlyArray<{ id: PresetId; pattern: string; flags: string }> = [
   { id: 'booth', pattern: '([A-F])-(\\d{2})', flags: 'g' },
@@ -39,6 +45,8 @@ const REGEX_COPY: Record<
     inspectTitle: string
     atIndex: (index: number) => string
     groupsLabel: (groups: string[]) => string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -64,6 +72,8 @@ const REGEX_COPY: Record<
     inspectTitle: 'Match & Capture Groups',
     atIndex: (index) => `@ index ${index}`,
     groupsLabel: (groups) => `groups: [${groups.map((g) => `"${g}"`).join(', ')}]`,
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     presets: {
@@ -88,6 +98,8 @@ const REGEX_COPY: Record<
     inspectTitle: '匹配项与捕获组',
     atIndex: (index) => `索引 ${index}`,
     groupsLabel: (groups) => `捕获组：[${groups.map((g) => `"${g}"`).join(', ')}]`,
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     presets: {
@@ -112,17 +124,17 @@ const REGEX_COPY: Record<
     inspectTitle: 'マッチとキャプチャグループ',
     atIndex: (index) => `位置 ${index}`,
     groupsLabel: (groups) => `グループ: [${groups.map((g) => `"${g}"`).join(', ')}]`,
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
 export function RegexTester() {
   const copy = useLocalizedCopy(REGEX_COPY)
-  const [pattern, setPattern] = useState('([A-F])-(\\d{2})')
+  const [pattern, setPattern] = useState('')
   const [flags, setFlags] = useState('g')
-  const [sample, setSample] = useState(
-    'Booths A-01 (Hash), B-04 (Color #A83A26), C-01 (JSON), and F-02 (QR) open on 2026-12-04. Contact team@panetool.dev.',
-  )
-  const [replacement, setReplacement] = useState('[$1:$2]')
+  const [sample, setSample] = useState('')
+  const [replacement, setReplacement] = useState('')
 
   useRelayedText('regex-tester', (text) => {
     const m = text.trim().match(/^\/(.+)\/([dgimsuvy]*)$/)
@@ -185,14 +197,45 @@ export function RegexTester() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.patternEyebrow} title={copy.patternTitle}>
+      <ToolPanel
+        eyebrow={copy.patternEyebrow}
+        title={copy.patternTitle}
+        actions={
+          <div className="flex items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPattern(SAMPLE_PATTERN)
+                setFlags('g')
+                setSample(SAMPLE_TEXT)
+                setReplacement(SAMPLE_REPLACEMENT)
+              }}
+            >
+              {copy.sampleBtn}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPattern('')
+                setSample('')
+                setReplacement('')
+              }}
+              disabled={!pattern && !sample && !replacement}
+            >
+              {copy.clearBtn}
+            </ToolButton>
+          </div>
+        }
+      >
         <div className="space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_110px]">
             <ToolField label={copy.patternLabel}>
               <ToolInput
                 value={pattern}
                 onChange={(e) => setPattern(e.target.value)}
-                placeholder="[a-z]+"
+                placeholder={SAMPLE_PATTERN}
               />
             </ToolField>
             <ToolField label={copy.flagsLabel}>
@@ -231,6 +274,7 @@ export function RegexTester() {
               rows={4}
               value={sample}
               onChange={(e) => setSample(e.target.value)}
+              placeholder={SAMPLE_TEXT}
             />
           </ToolField>
         </div>
@@ -268,6 +312,7 @@ export function RegexTester() {
               <ToolInput
                 value={replacement}
                 onChange={(e) => setReplacement(e.target.value)}
+                placeholder={SAMPLE_REPLACEMENT}
               />
             </ToolField>
             <div className="pt-code-output p-3 pt-mono text-xs leading-relaxed whitespace-pre-wrap break-words">

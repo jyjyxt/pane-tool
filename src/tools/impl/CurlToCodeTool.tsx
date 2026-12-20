@@ -641,7 +641,7 @@ function generateRawHttp(req: ParsedCurl): string {
 
 export function CurlToCodeTool() {
   const copy = useLocalizedCopy(COPY)
-  const [curlInput, setCurlInput] = useState(PRESETS[0].cmd)
+  const [curlInput, setCurlInput] = useState('')
   useRelayedText('curl-to-code', setCurlInput)
   const [target, setTarget] = useState<TargetLang>('fetch')
 
@@ -698,6 +698,7 @@ export function CurlToCodeTool() {
               rows={7}
               value={curlInput}
               onChange={(e) => setCurlInput(e.target.value)}
+              placeholder={PRESETS[0].cmd}
               className="pt-mono text-xs"
               spellCheck={false}
             />
@@ -724,7 +725,9 @@ export function CurlToCodeTool() {
             ))}
           </div>
 
-          {!parsed ? (
+          {!curlInput.trim() ? (
+            <CodeOutput value="" copyable={false} className="overflow-x-auto whitespace-pre" />
+          ) : !parsed ? (
             <div className="rounded-xl border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 p-3 text-xs text-[var(--pt-danger)]">
               {copy.parseError}
             </div>

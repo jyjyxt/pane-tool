@@ -61,6 +61,9 @@ const COPY: Record<
     invalidJson: string
     keyRequired: string
     invalidToken: string
+    sampleBtn: string
+    clearBtn: string
+    signWaiting: string
   }
 > = {
   en: {
@@ -104,6 +107,9 @@ const COPY: Record<
     invalidJson: 'Header or Payload is not valid JSON.',
     keyRequired: 'Provide a signing secret or generate an asymmetric keypair.',
     invalidToken: 'Token must have 3 dot-separated Base64URL segments.',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
+    signWaiting: 'Enter payload claims and a signing key (or click Sample) to generate a signed JWT.',
   },
   'zh-CN': {
     eyebrow: 'Web Crypto JWT 工坊',
@@ -146,6 +152,9 @@ const COPY: Record<
     invalidJson: 'Header 或 Payload 不是合法的 JSON 格式。',
     keyRequired: '请输入签名密钥，或点击生成非对称公私钥对。',
     invalidToken: 'JWT 必须由点号分隔的 3 段 Base64URL 字符串组成。',
+    sampleBtn: '示例',
+    clearBtn: '清空',
+    signWaiting: '请输入载荷声明与签名密钥（或点击“示例”）以生成已签名的 JWT。',
   },
   ja: {
     eyebrow: 'Web Crypto JWT スタジオ',
@@ -188,6 +197,9 @@ const COPY: Record<
     invalidJson: 'Header または Payload の JSON 形式が正しくありません。',
     keyRequired: '署名鍵を入力するか、非対称鍵ペアを生成してください。',
     invalidToken: 'JWT はドット区切りの 3 セグメントである必要があります。',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
+    signWaiting: 'ペイロードと署名鍵を入力するか「サンプル」を押して JWT を生成してください。',
   },
 }
 
@@ -378,6 +390,19 @@ async function verifyJwtSignature(
   }
 }
 
+const SAMPLE_SECRET = 'panetool-super-secret-signing-key-2026'
+const SAMPLE_PAYLOAD_PLACEHOLDER = JSON.stringify(
+  {
+    sub: 'user_94821',
+    name: 'Ada Lovelace',
+    role: 'admin',
+    iat: 1735689600,
+    exp: 1735693200,
+  },
+  null,
+  2,
+)
+
 function makeDefaultPayload(): string {
   const now = Math.floor(Date.now() / 1000)
   return JSON.stringify(
@@ -400,8 +425,8 @@ export function JwtSignerTool() {
   const [headerText, setHeaderText] = useState(() =>
     JSON.stringify({ alg: 'HS256', typ: 'JWT' }, null, 2),
   )
-  const [payloadText, setPayloadText] = useState(makeDefaultPayload)
-  const [secret, setSecret] = useState('panetool-super-secret-signing-key-2026')
+  const [payloadText, setPayloadText] = useState('')
+  const [secret, setSecret] = useState('')
   const [secretIsBase64, setSecretIsBase64] = useState(false)
   const [privateKeyPem, setPrivateKeyPem] = useState('')
   const [publicKeyPem, setPublicKeyPem] = useState('')
@@ -411,7 +436,7 @@ export function JwtSignerTool() {
   const [signError, setSignError] = useState<string | null>(null)
 
   const [verifyToken, setVerifyToken] = useState('')
-  const [verifySecret, setVerifySecret] = useState('panetool-super-secret-signing-key-2026')
+  const [verifySecret, setVerifySecret] = useState('')
   const [verifyPublicPem, setVerifyPublicPem] = useState('')
   const [verifyState, setVerifyState] = useState<{
     status: 'idle' | 'valid' | 'invalid' | 'error'
@@ -494,6 +519,17 @@ export function JwtSignerTool() {
   useEffect(() => {
     let cancelled = false
     const run = async () => {
+      if (
+        !payloadText.trim() ||
+        (isHmac(alg) && !secret) ||
+        (!isHmac(alg) && !privateKeyPem.trim())
+      ) {
+        if (!cancelled) {
+          setSignedToken('')
+          setSignError(null)
+        }
+        return
+      }
       let headerObj: Record<string, unknown>
       let payloadObj: Record<string, unknown>
       try {
@@ -701,7 +737,10 @@ export function JwtSignerTool() {
                     <ToolButton
                       size="sm"
                       variant="ghost"
-                      onClick={() => setPayloadText(makeDefaultPayload())}
+                      onClick={() => {
+                        setPayloadText(makeDefaultPayload())
+                        if (isHmac(alg) && !secret) setSecret(SAMPLE_SECRET)
+                      }}
                     >
                       {copy.sampleUser}
                     </ToolButton>
@@ -725,9 +764,20 @@ export function JwtSignerTool() {
                             2,
                           ),
                         )
+                        if (isHmac(alg) && !secret) setSecret(SAMPLE_SECRET)
                       }}
                     >
                       {copy.sampleService}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setPayloadText('')
+                        setSecret('')
+                      }}
+                    >
+                      {copy.clearBtn}
                     </ToolButton>
                   </div>
                 </ToolField>
@@ -750,6 +800,7 @@ export function JwtSignerTool() {
                   rows={8}
                   value={payloadText}
                   onChange={(e) => setPayloadText(e.target.value)}
+                  placeholder={SAMPLE_PAYLOAD_PLACEHOLDER}
                   className="pt-mono text-xs"
                   spellCheck={false}
                 />
@@ -761,15 +812,25 @@ export function JwtSignerTool() {
                 <ToolField
                   label={copy.secretLabel}
                   actions={
-                    <ToolButton size="sm" variant="ghost" onClick={handleRandomSecret}>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      {copy.randomSecret}
-                    </ToolButton>
+                    <div className="flex items-center gap-1.5">
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSecret(SAMPLE_SECRET)}
+                      >
+                        {copy.sampleBtn}
+                      </ToolButton>
+                      <ToolButton size="sm" variant="ghost" onClick={handleRandomSecret}>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        {copy.randomSecret}
+                      </ToolButton>
+                    </div>
                   }
                 >
                   <ToolInput
                     value={secret}
                     onChange={(e) => setSecret(e.target.value)}
+                    placeholder={SAMPLE_SECRET}
                     className="pt-mono text-xs"
                     spellCheck={false}
                   />
@@ -842,6 +903,7 @@ export function JwtSignerTool() {
                   <ToolInput
                     value={verifySecret}
                     onChange={(e) => setVerifySecret(e.target.value)}
+                    placeholder={SAMPLE_SECRET}
                     className="pt-mono text-xs"
                     spellCheck={false}
                   />
@@ -913,7 +975,9 @@ export function JwtSignerTool() {
                 />
               </div>
             </div>
-          ) : null}
+          ) : (
+            <p className="text-xs text-[var(--pt-ink-muted)]">{copy.signWaiting}</p>
+          )}
         </ToolPanel>
       ) : (
         <ToolPanel eyebrow={copy.verifyTab} title={copy.verifyStatusTitle}>

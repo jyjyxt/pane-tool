@@ -16,6 +16,8 @@ import type { LocaleId } from '#/i18n/types'
 
 type KdfAlgo = 'pbkdf2-sha256' | 'pbkdf2-sha512' | 'scrypt'
 
+const SAMPLE_PASSWORD = 'Correct-Horse-Battery-Staple!42'
+
 function bytesToBase64NoPad(bytes: Uint8Array): string {
   let bin = ''
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
@@ -296,6 +298,8 @@ const COPY: Record<
     owaspFast: string
     useGeneratedBtn: string
     inspectorTitle: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -334,6 +338,8 @@ const COPY: Record<
     owaspFast: 'Fast / Dev',
     useGeneratedBtn: 'Copy into Verifier',
     inspectorTitle: 'Decoded Hash Parameters',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     genTitle: '密码哈希与密钥派生器 (PBKDF2 / Scrypt)',
@@ -371,6 +377,8 @@ const COPY: Record<
     owaspFast: '开发/测试档',
     useGeneratedBtn: '填入右侧校验器',
     inspectorTitle: '解析出的哈希参数',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     genTitle: 'パスワード KDF / ハッシュ生成器',
@@ -408,12 +416,14 @@ const COPY: Record<
     owaspFast: '開発・軽量',
     useGeneratedBtn: '検証欄へ転送',
     inspectorTitle: '解析されたハッシュパラメータ',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
 export function BcryptArgon2HasherTool() {
   const copy = useLocalizedCopy(COPY)
-  const [password, setPassword] = useState<string>('Correct-Horse-Battery-Staple!42')
+  const [password, setPassword] = useState<string>('')
   const [algo, setAlgo] = useState<KdfAlgo>('pbkdf2-sha256')
   const [iterations, setIterations] = useState<number>(310000)
   const [scryptLn, setScryptLn] = useState<number>(14) // N = 16384
@@ -427,7 +437,7 @@ export function BcryptArgon2HasherTool() {
   const [hexOutput, setHexOutput] = useState<string>('')
   const [durationMs, setDurationMs] = useState<number | null>(null)
 
-  const [verifyPwd, setVerifyPwd] = useState<string>('Correct-Horse-Battery-Staple!42')
+  const [verifyPwd, setVerifyPwd] = useState<string>('')
   const [verifyHash, setVerifyHash] = useState<string>('')
   const [verifying, setVerifying] = useState<boolean>(false)
   const [verifyResult, setVerifyResult] = useState<'match' | 'mismatch' | 'inspect-only' | null>(null)
@@ -552,13 +562,40 @@ export function BcryptArgon2HasherTool() {
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Generator */}
-        <ToolPanel className="lg:col-span-6" eyebrow={copy.genEyebrow} title={copy.genTitle}>
+        <ToolPanel
+          className="lg:col-span-6"
+          eyebrow={copy.genEyebrow}
+          title={copy.genTitle}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <ToolButton
+                size="sm"
+                variant="ghost"
+                onClick={() => setPassword(SAMPLE_PASSWORD)}
+              >
+                {copy.sampleBtn}
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setPassword('')
+                  setPhcOutput('')
+                  setHexOutput('')
+                  setDurationMs(null)
+                }}
+              >
+                {copy.clearBtn}
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="space-y-3.5">
             <ToolField label={copy.passwordLabel}>
               <ToolInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={copy.passwordPlaceholder}
+                placeholder={SAMPLE_PASSWORD}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>
@@ -707,6 +744,7 @@ export function BcryptArgon2HasherTool() {
                   setVerifyPwd(e.target.value)
                   setVerifyResult(null)
                 }}
+                placeholder={SAMPLE_PASSWORD}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>

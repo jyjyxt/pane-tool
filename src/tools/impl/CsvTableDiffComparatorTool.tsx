@@ -2213,8 +2213,9 @@ export function CsvTableDiffComparatorTool() {
   const localizedPresets = useLocalizedCopy(PRESETS_BY_LOCALE)
 
   const [activePreset, setActivePreset] = useState<PresetId>('inventory')
-  const [leftText, setLeftText] = useState<string>(() => PRESETS_BY_LOCALE.en.inventory.left)
-  const [rightText, setRightText] = useState<string>(() => PRESETS_BY_LOCALE.en.inventory.right)
+  const [loadedPreset, setLoadedPreset] = useState<PresetId | null>(null)
+  const [leftText, setLeftText] = useState<string>('')
+  const [rightText, setRightText] = useState<string>('')
   const [hasUserEdited, setHasUserEdited] = useState(false)
 
   const [leftFormatOverride, setLeftFormatOverride] = useState<FormatOverride>('auto')
@@ -2241,15 +2242,15 @@ export function CsvTableDiffComparatorTool() {
   const leftFileInputRef = useRef<HTMLInputElement | null>(null)
   const rightFileInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Keep default preset text localized if the user has not edited it yet
+  // Keep loaded preset text localized if the user has not edited it yet
   useEffect(() => {
-    if (hasUserEdited) return
-    const preset = localizedPresets[activePreset]
+    if (!loadedPreset || hasUserEdited) return
+    const preset = localizedPresets[loadedPreset]
     setLeftText(preset.left)
     setRightText(preset.right)
     setSelectedKeyCols(preset.recommendedKeys)
     setToleranceMode(preset.defaultTolerance)
-  }, [localizedPresets, activePreset, hasUserEdited])
+  }, [localizedPresets, loadedPreset, hasUserEdited])
 
   const leftTable = useMemo(
     () => parseDataset(leftText, leftFormatOverride, flattenJson),
@@ -2384,6 +2385,7 @@ export function CsvTableDiffComparatorTool() {
     (id: PresetId) => {
       const preset = localizedPresets[id]
       setActivePreset(id)
+      setLoadedPreset(id)
       setHasUserEdited(false)
       setLeftText(preset.left)
       setRightText(preset.right)
@@ -2545,7 +2547,7 @@ export function CsvTableDiffComparatorTool() {
       >
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
           {(['inventory', 'payroll', 'feature-flags'] as const).map((id) => {
-            const isActive = activePreset === id && !hasUserEdited
+            const isActive = loadedPreset === id && !hasUserEdited
             const info = copy.presets[id]
             return (
               <button
@@ -2657,7 +2659,7 @@ export function CsvTableDiffComparatorTool() {
                 setHasUserEdited(true)
                 setLeftText(e.target.value)
               }}
-              placeholder={copy.inputPlaceholderLeft}
+              placeholder={localizedPresets[activePreset].left}
               rows={9}
               spellCheck={false}
               className="pt-mono w-full text-xs leading-relaxed"
@@ -2755,7 +2757,7 @@ export function CsvTableDiffComparatorTool() {
                 setHasUserEdited(true)
                 setRightText(e.target.value)
               }}
-              placeholder={copy.inputPlaceholderRight}
+              placeholder={localizedPresets[activePreset].right}
               rows={9}
               spellCheck={false}
               className="pt-mono w-full text-xs leading-relaxed"

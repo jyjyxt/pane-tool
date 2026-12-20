@@ -489,6 +489,7 @@ const COPY: Record<
     validText: string
     invalidText: string
     copyJsonEntry: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -516,6 +517,7 @@ const COPY: Record<
     validText: 'VALID',
     invalidText: 'ERROR',
     copyJsonEntry: 'Copy i18n JSON',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     editorEyebrow: 'ICU MessageFormat 解析引擎',
@@ -542,6 +544,7 @@ const COPY: Record<
     validText: '通过',
     invalidText: '报错',
     copyJsonEntry: '复制 i18n JSON',
+    sampleBtn: '示例',
   },
   ja: {
     editorEyebrow: 'ICU MessageFormat パーサー',
@@ -568,6 +571,7 @@ const COPY: Record<
     validText: '正常',
     invalidText: 'エラー',
     copyJsonEntry: 'JSON 形式でコピー',
+    sampleBtn: 'サンプル',
   },
 }
 
@@ -578,8 +582,8 @@ export function IcuMessageFormatLabTool() {
   const copy = useLocalizedCopy(COPY)
   const [presetId, setPresetId] = useState(PRESETS[0].id)
   const [targetLocale, setTargetLocale] = useState(PRESETS[0].locale)
-  const [template, setTemplate] = useState(PRESETS[0].template)
-  const [values, setValues] = useState<Record<string, string>>(PRESETS[0].values)
+  const [template, setTemplate] = useState('')
+  const [values, setValues] = useState<Record<string, string>>({})
 
   const parsed = useMemo(() => parseIcuMessage(template), [template])
   const variables = useMemo(() => collectVariables(parsed.nodes), [parsed.nodes])
@@ -638,7 +642,10 @@ export function IcuMessageFormatLabTool() {
   }
 
   const jsonSnippet = useMemo(
-    () => JSON.stringify({ [presetId.replace(/-/g, '_')]: template.replace(/\s*\n\s*/g, ' ').trim() }, null, 2),
+    () =>
+      template.trim()
+        ? JSON.stringify({ [presetId.replace(/-/g, '_')]: template.replace(/\s*\n\s*/g, ' ').trim() }, null, 2)
+        : '',
     [presetId, template],
   )
 
@@ -648,7 +655,7 @@ export function IcuMessageFormatLabTool() {
         <StatTile label={copy.statVars} value={variables.length} />
         <StatTile
           label={copy.statSyntax}
-          value={parsed.error ? copy.invalidText : copy.validText}
+          value={!template.trim() ? '—' : parsed.error ? copy.invalidText : copy.validText}
         />
         <StatTile
           label={copy.statCldr}
@@ -672,6 +679,7 @@ export function IcuMessageFormatLabTool() {
               <CopyButton value={jsonSnippet} label={copy.copyJsonEntry} />
               <ToolButton variant="ghost" size="sm" onClick={() => applyPreset(presetId)}>
                 <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.sampleBtn}</span>
               </ToolButton>
             </div>
           }
@@ -704,6 +712,7 @@ export function IcuMessageFormatLabTool() {
                 rows={8}
                 value={template}
                 onChange={(e) => setTemplate(e.target.value)}
+                placeholder={PRESETS[0].template}
                 className="pt-mono text-xs leading-relaxed"
                 spellCheck={false}
               />
@@ -809,13 +818,15 @@ export function IcuMessageFormatLabTool() {
             </div>
           ) : (
             <div className="rounded-xl border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] p-4 text-base font-medium leading-relaxed text-[var(--pt-ink)]">
-              {renderedOutput}
+              {renderedOutput || '—'}
             </div>
           )}
         </ToolPanel>
 
         <ToolPanel eyebrow={copy.lintEyebrow} title={copy.lintTitle} className="lg:col-span-5">
-          {parsed.error ? (
+          {!template.trim() ? (
+            <p className="text-xs text-[var(--pt-ink-muted)]">{copy.noVars}</p>
+          ) : parsed.error ? (
             <div className="flex items-start gap-2 rounded-xl border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 p-3 text-xs text-[var(--pt-ink)]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
               <span>{parsed.error}</span>

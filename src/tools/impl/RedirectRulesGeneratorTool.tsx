@@ -409,7 +409,7 @@ const COPY: Record<LocaleId, Copy> = {
 export function RedirectRulesGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
 
-  const [rawInput, setRawInput] = useState<string>(SAMPLE_RULES)
+  const [rawInput, setRawInput] = useState<string>('')
   const [platform, setPlatform] = useState<PlatformId>('nginx')
   const [defaultStatus, setDefaultStatus] = useState<StatusCode>(301)
   const [domain, setDomain] = useState<string>('example.com')
@@ -500,6 +500,7 @@ export function RedirectRulesGeneratorTool() {
             rows={10}
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
+            placeholder={SAMPLE_RULES}
             className="pt-mono text-xs leading-relaxed"
           />
         </ToolPanel>

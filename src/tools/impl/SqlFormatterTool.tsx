@@ -365,7 +365,7 @@ function formatSql(
 
 export function SqlFormatterTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_SQL)
+  const [input, setInput] = useState('')
   useRelayedText('sql-formatter-dialect', setInput)
   const [mode, setMode] = useState<'pretty' | 'minify'>('pretty')
   const [kwCase, setKwCase] = useState<'upper' | 'lower' | 'keep'>('upper')
@@ -428,7 +428,12 @@ export function SqlFormatterTool() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolField label={copy.inputLabel}>
-            <ToolTextarea rows={13} value={input} onChange={(e) => setInput(e.target.value)} />
+            <ToolTextarea
+              rows={13}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLE_SQL}
+            />
           </ToolField>
           <ToolField label={copy.outputLabel}>
             <CodeOutput value={output} className="min-h-[300px]" />

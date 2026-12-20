@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   CopyButton,
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -10,12 +11,15 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz'
+const SAMPLE_NUMBER = '4096'
 
 const NUMBER_BASE_COPY: Record<
   LocaleId,
   {
     inputEyebrow: string
     inputTitle: string
+    sample: string
+    clear: string
     valueLabel: string
     valuePlaceholder: string
     inputRadixLabel: string
@@ -40,6 +44,8 @@ const NUMBER_BASE_COPY: Record<
   en: {
     inputEyebrow: 'Arbitrary Precision (BigInt)',
     inputTitle: 'Input Number',
+    sample: 'Sample',
+    clear: 'Clear',
     valueLabel: 'Value',
     valuePlaceholder: 'Enter integer…',
     inputRadixLabel: 'Input Radix',
@@ -63,6 +69,8 @@ const NUMBER_BASE_COPY: Record<
   'zh-CN': {
     inputEyebrow: '任意精度 (BigInt)',
     inputTitle: '输入数值',
+    sample: '示例',
+    clear: '清空',
     valueLabel: '数值',
     valuePlaceholder: '输入整数…',
     inputRadixLabel: '输入进制',
@@ -86,6 +94,8 @@ const NUMBER_BASE_COPY: Record<
   ja: {
     inputEyebrow: '任意精度 (BigInt)',
     inputTitle: '入力数値',
+    sample: 'サンプル',
+    clear: 'クリア',
     valueLabel: '値',
     valuePlaceholder: '整数を入力…',
     inputRadixLabel: '入力基数',
@@ -126,7 +136,7 @@ function parseBigIntRadix(raw: string, radix: number): bigint | null {
 
 export function NumberBaseTool() {
   const copy = useLocalizedCopy(NUMBER_BASE_COPY)
-  const [input, setInput] = useState('4096')
+  const [input, setInput] = useState('')
   const [inputBase, setInputBase] = useState(10)
   const [customBase, setCustomBase] = useState(36)
 
@@ -152,13 +162,33 @@ export function NumberBaseTool() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.inputEyebrow} title={copy.inputTitle}>
+      <ToolPanel
+        eyebrow={copy.inputEyebrow}
+        title={copy.inputTitle}
+        actions={
+          <>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setInputBase(10)
+                setInput(SAMPLE_NUMBER)
+              }}
+            >
+              {copy.sample}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setInput('')}>
+              {copy.clear}
+            </ToolButton>
+          </>
+        }
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <ToolField label={copy.valueLabel} className="sm:col-span-1">
             <ToolInput
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={copy.valuePlaceholder}
+              placeholder={SAMPLE_NUMBER}
             />
           </ToolField>
           <ToolField label={copy.inputRadixLabel}>

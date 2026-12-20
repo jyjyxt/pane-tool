@@ -366,6 +366,9 @@ function decodeZ85(input: string): Uint8Array {
   return out
 }
 
+const SAMPLE_TEXT_INPUT = 'Hello PaneTool! Local-first codecs.'
+const SAMPLE_HEX_INPUT = '00 89 ab cd ef ab ba ab ba ab ba ab ba ab ba ab ba ab ba ab ba'
+
 export function BaseEncodingsTool() {
   const copy = useLocalizedCopy(COPY)
   const [scheme, setScheme] = useState<CodecScheme>('base58')
@@ -373,7 +376,7 @@ export function BaseEncodingsTool() {
   const [byteFormat, setByteFormat] = useState<ByteFormat>('utf8')
   const [usePadding, setUsePadding] = useState(true)
   const [ascii85Delimiters, setAscii85Delimiters] = useState(true)
-  const [input, setInput] = useState('Hello PaneTool! Local-first codecs.')
+  const [input, setInput] = useState('')
 
   const [result, setResult] = useState<{
     output: string
@@ -387,6 +390,13 @@ export function BaseEncodingsTool() {
   useEffect(() => {
     let cancelled = false
     const run = async () => {
+      if (!input.trim()) {
+        if (!cancelled) {
+          setResult({ output: '', rawBytes: new Uint8Array(0), error: null, checksumVerified: false })
+          setMatrix([])
+        }
+        return
+      }
       try {
         if (direction === 'encode') {
           const bytes = byteFormat === 'hex' ? hexToBytes(input) : encoder.encode(input)
@@ -562,7 +572,7 @@ export function BaseEncodingsTool() {
                   onClick={() => {
                     setDirection('encode')
                     setByteFormat('utf8')
-                    setInput('Hello PaneTool! Local-first codecs.')
+                    setInput(SAMPLE_TEXT_INPUT)
                   }}
                 >
                   {copy.sampleText}
@@ -573,7 +583,7 @@ export function BaseEncodingsTool() {
                   onClick={() => {
                     setDirection('encode')
                     setByteFormat('hex')
-                    setInput('00 89 ab cd ef ab ba ab ba ab ba ab ba ab ba ab ba ab ba ab ba')
+                    setInput(SAMPLE_HEX_INPUT)
                   }}
                 >
                   {copy.sampleHex}
@@ -604,6 +614,7 @@ export function BaseEncodingsTool() {
                 rows={6}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                placeholder={byteFormat === 'hex' ? SAMPLE_HEX_INPUT : SAMPLE_TEXT_INPUT}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />

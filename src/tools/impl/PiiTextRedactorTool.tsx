@@ -42,6 +42,10 @@ Auth Debug: Bearer ${SAMPLE_API_TOKEN}
 JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfNDgyMSJ9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
 National ID Ref: 11010519900307281X`
 
+const SAMPLE_CUSTOM_WORDS = 'Acme Corp, Alex Rivera'
+const SAMPLE_REPLY =
+  'Please follow up with [CUSTOM_2] at [EMAIL_1] regarding invoice on card [CARD_1].'
+
 const COPY: Record<
   LocaleId,
   {
@@ -206,9 +210,9 @@ function partialMask(raw: string, kind: EntityKind): string {
 
 export function PiiTextRedactorTool() {
   const t = useLocalizedCopy(COPY)
-  const [inputText, setInputText] = useState(SAMPLE_TEXT)
+  const [inputText, setInputText] = useState('')
   const [maskMode, setMaskMode] = useState<MaskMode>('placeholder')
-  const [customWords, setCustomWords] = useState('Acme Corp, Alex Rivera')
+  const [customWords, setCustomWords] = useState('')
   const [rules, setRules] = useState({
     email: true,
     phone: true,
@@ -217,9 +221,7 @@ export function PiiTextRedactorTool() {
     secret: true,
     id: true,
   })
-  const [replyToRestore, setReplyToRestore] = useState(
-    'Please follow up with [CUSTOM_2] at [EMAIL_1] regarding invoice on card [CARD_1].',
-  )
+  const [replyToRestore, setReplyToRestore] = useState('')
 
   const result = useMemo(() => {
     const candidates: Array<{ start: number; end: number; kind: EntityKind; raw: string }> = []
@@ -361,7 +363,15 @@ export function PiiTextRedactorTool() {
           eyebrow={t.eyebrowInput}
           title={t.titleInput}
           actions={
-            <ToolButton variant="ghost" size="sm" onClick={() => setInputText(SAMPLE_TEXT)}>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setInputText(SAMPLE_TEXT)
+                setCustomWords(SAMPLE_CUSTOM_WORDS)
+                setReplyToRestore(SAMPLE_REPLY)
+              }}
+            >
               <Sparkles className="h-3.5 w-3.5" />
               <span>{t.loadSample}</span>
             </ToolButton>
@@ -384,6 +394,7 @@ export function PiiTextRedactorTool() {
                 <ToolInput
                   value={customWords}
                   onChange={(e) => setCustomWords(e.target.value)}
+                  placeholder={SAMPLE_CUSTOM_WORDS}
                   className="text-xs"
                 />
               </ToolField>
@@ -413,6 +424,7 @@ export function PiiTextRedactorTool() {
               rows={9}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
+              placeholder={SAMPLE_TEXT}
               className="pt-mono text-xs"
             />
           </div>
@@ -424,7 +436,12 @@ export function PiiTextRedactorTool() {
           actions={
             <div className="flex items-center gap-2">
               <CopyButton value={result.sanitized} />
-              <ToolButton variant="ghost" size="sm" onClick={downloadSanitized}>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={downloadSanitized}
+                disabled={!result.sanitized}
+              >
                 <Download className="h-3.5 w-3.5" />
                 <span>{t.downloadTxt}</span>
               </ToolButton>
@@ -487,6 +504,7 @@ export function PiiTextRedactorTool() {
               rows={4}
               value={replyToRestore}
               onChange={(e) => setReplyToRestore(e.target.value)}
+              placeholder={SAMPLE_REPLY}
               className="pt-mono text-xs"
             />
           </ToolField>

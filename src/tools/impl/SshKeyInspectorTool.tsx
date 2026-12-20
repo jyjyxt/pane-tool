@@ -359,6 +359,7 @@ interface Copy {
   generatedPubLabel: string
   generatedPrivLabel: string
   localNote: string
+  clearBtn: string
 }
 
 const COPY: Record<LocaleId, Copy> = {
@@ -385,6 +386,7 @@ const COPY: Record<LocaleId, Copy> = {
     generatedPubLabel: 'Generated OpenSSH Public Key (authorized_keys)',
     generatedPrivLabel: 'Generated Private Key (PKCS#8 PEM)',
     localNote: 'Generated 100% locally via Web Crypto API — private keys never leave your browser.',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     inspectEyebrow: 'B-17 · OpenSSH 公钥解析',
@@ -409,6 +411,7 @@ const COPY: Record<LocaleId, Copy> = {
     generatedPubLabel: '生成的 OpenSSH 公钥（可直接写入 authorized_keys）',
     generatedPrivLabel: '生成的私钥（PKCS#8 PEM 格式）',
     localNote: '密钥完全由浏览器 Web Crypto API 本地生成，私钥绝不上传至任何服务器。',
+    clearBtn: '清空',
   },
   ja: {
     inspectEyebrow: 'B-17 · OpenSSH 鍵解析',
@@ -433,12 +436,13 @@ const COPY: Record<LocaleId, Copy> = {
     generatedPubLabel: '生成された OpenSSH 公開鍵（authorized_keys 用）',
     generatedPrivLabel: '生成された秘密鍵（PKCS#8 PEM）',
     localNote: 'Web Crypto API でブラウザ内完結生成。秘密鍵が外部送信されることはありません。',
+    clearBtn: 'クリア',
   },
 }
 
 export function SshKeyInspectorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [inputKey, setInputKey] = useState(SAMPLE_SSH_KEY)
+  const [inputKey, setInputKey] = useState('')
   const [parsed, setParsed] = useState<ParsedSshKey | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -448,6 +452,11 @@ export function SshKeyInspectorTool() {
   const [generatedPriv, setGeneratedPriv] = useState('')
 
   useEffect(() => {
+    if (!inputKey.trim()) {
+      setParsed(null)
+      setError(null)
+      return
+    }
     let cancelled = false
     parseOpenSshPublicKey(inputKey)
       .then((res) => {
@@ -486,9 +495,14 @@ export function SshKeyInspectorTool() {
         eyebrow={copy.inspectEyebrow}
         title={copy.inspectTitle}
         actions={
-          <ToolButton variant="secondary" size="sm" onClick={() => setInputKey(SAMPLE_SSH_KEY)}>
-            {copy.loadSample}
-          </ToolButton>
+          <div className="flex items-center gap-1.5">
+            <ToolButton variant="secondary" size="sm" onClick={() => setInputKey(SAMPLE_SSH_KEY)}>
+              {copy.loadSample}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setInputKey('')}>
+              {copy.clearBtn}
+            </ToolButton>
+          </div>
         }
       >
         <div className="space-y-4">
@@ -497,7 +511,7 @@ export function SshKeyInspectorTool() {
               rows={3}
               value={inputKey}
               onChange={(e) => setInputKey(e.target.value)}
-              placeholder={copy.inputPlaceholder}
+              placeholder={SAMPLE_SSH_KEY}
               className="pt-mono text-xs"
             />
           </ToolField>

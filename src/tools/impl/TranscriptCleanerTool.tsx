@@ -331,7 +331,7 @@ export function TranscriptCleanerTool() {
   const copy = useLocalizedCopy(COPY)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
-  const [rawInput, setRawInput] = useState(SAMPLE_TRANSCRIPT)
+  const [rawInput, setRawInput] = useState('')
   const [mergeMode, setMergeMode] = useState<MergeMode>('speaker')
   const [gapSeconds, setGapSeconds] = useState(3)
   const [stripTags, setStripTags] = useState(true)
@@ -478,7 +478,9 @@ export function TranscriptCleanerTool() {
           className="lg:col-span-7"
           actions={
             <div className="flex flex-wrap items-center gap-1.5">
-              <ToolBadge tone="accent2">{`${copy.detected}: ${detectedFormat}`}</ToolBadge>
+              {rawInput.trim() && (
+                <ToolBadge tone="accent2">{`${copy.detected}: ${detectedFormat}`}</ToolBadge>
+              )}
               <input
                 ref={fileRef}
                 type="file"
@@ -513,6 +515,7 @@ export function TranscriptCleanerTool() {
             rows={14}
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
+            placeholder={SAMPLE_TRANSCRIPT}
             spellCheck={false}
             className="pt-mono text-xs leading-relaxed"
           />

@@ -390,7 +390,7 @@ const COPY: Record<
 
 export function MarkdownTocAuditorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [markdown, setMarkdown] = useState(SAMPLE_MARKDOWN)
+  const [markdown, setMarkdown] = useState('')
   const [slugStyle, setSlugStyle] = useState<SlugStyle>('github')
   const [listStyle, setListStyle] = useState<ListStyle>('bullet')
   const [minDepth, setMinDepth] = useState(2)
@@ -485,7 +485,7 @@ export function MarkdownTocAuditorTool() {
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
             className="pt-mono text-xs"
-            placeholder="# Document Title..."
+            placeholder={SAMPLE_MARKDOWN}
           />
         </ToolPanel>
 
@@ -588,7 +588,9 @@ export function MarkdownTocAuditorTool() {
           title={copy.auditTitle}
           className="lg:col-span-6"
         >
-          {analysis.issues.length === 0 ? (
+          {!markdown.trim() ? (
+            <p className="text-xs text-[var(--pt-ink-muted)]">—</p>
+          ) : analysis.issues.length === 0 ? (
             <div className="flex items-center gap-2 rounded-lg border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3.5 py-3 text-xs font-medium text-[var(--pt-success)]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{copy.auditClean}</span>

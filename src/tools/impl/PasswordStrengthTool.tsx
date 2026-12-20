@@ -21,6 +21,8 @@ const COMMON_PASSWORDS = new Set([
 
 const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', '1234567890', '0987654321']
 
+const SAMPLE_PASSWORD = 'P@neT00l-Ukiyoe#2026!'
+
 const COPY: Record<
   LocaleId,
   {
@@ -191,7 +193,7 @@ function hasKeyboardWalk(lower: string): boolean {
 
 export function PasswordStrengthTool() {
   const copy = useLocalizedCopy(COPY)
-  const [password, setPassword] = useState('P@neT00l-Ukiyoe#2026!')
+  const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(true)
 
   const analysis = useMemo(() => {
@@ -301,7 +303,7 @@ export function PasswordStrengthTool() {
               type={visible ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={copy.placeholder}
+              placeholder={SAMPLE_PASSWORD}
               className="w-full pr-10 pt-mono text-sm"
             />
             <button
@@ -318,7 +320,7 @@ export function PasswordStrengthTool() {
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="pt-mono uppercase text-[var(--pt-ink-muted)]">
-              {copy.scoreLabels[analysis.score]}
+              {password ? copy.scoreLabels[analysis.score] : '—'}
             </span>
             <span className="pt-mono text-[var(--pt-ink)]">
               {analysis.entropy.toFixed(1)} bits
@@ -348,10 +350,10 @@ export function PasswordStrengthTool() {
 
       <ToolPanel eyebrow="Crack Time" title={copy.crackTitle}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label={copy.crackOnline} value={formatDuration(guesses / (100 / 3600), locale)} />
-          <StatTile label={copy.crackSlowHash} value={formatDuration(guesses / 1e4, locale)} />
-          <StatTile label={copy.crackFastGpu} value={formatDuration(guesses / 1e10, locale)} />
-          <StatTile label={copy.crackCluster} value={formatDuration(guesses / 1e12, locale)} />
+          <StatTile label={copy.crackOnline} value={password ? formatDuration(guesses / (100 / 3600), locale) : '—'} />
+          <StatTile label={copy.crackSlowHash} value={password ? formatDuration(guesses / 1e4, locale) : '—'} />
+          <StatTile label={copy.crackFastGpu} value={password ? formatDuration(guesses / 1e10, locale) : '—'} />
+          <StatTile label={copy.crackCluster} value={password ? formatDuration(guesses / 1e12, locale) : '—'} />
         </div>
       </ToolPanel>
 

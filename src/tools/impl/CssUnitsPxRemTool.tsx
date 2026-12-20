@@ -301,7 +301,7 @@ export function CssUnitsPxRemTool() {
 
   const [batchMode, setBatchMode] = useState<BatchMode>('px-to-rem')
   const [minPx, setMinPx] = useState<number>(2)
-  const [cssInput, setCssInput] = useState<string>(SAMPLE_CSS)
+  const [cssInput, setCssInput] = useState<string>('')
 
   const values = useMemo(
     () => fromPx(basePx, rootPx, parentPx, vwPx, vhPx),
@@ -521,6 +521,7 @@ export function CssUnitsPxRemTool() {
                 rows={7}
                 value={cssInput}
                 onChange={(e) => setCssInput(e.target.value)}
+                placeholder={SAMPLE_CSS}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>

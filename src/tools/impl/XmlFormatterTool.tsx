@@ -220,14 +220,14 @@ export function XmlFormatterTool() {
   const copy = useLocalizedCopy(COPY)
   const [action, setAction] = useState<XmlAction>('format')
   const [indent, setIndent] = useState(2)
-  const [input, setInput] = useState(SAMPLE_XML)
+  const [input, setInput] = useState('')
   useRelayedText('xml-formatter-converter', setInput)
 
   const handleActionChange = (next: XmlAction) => {
     setAction(next)
-    if (next === 'json-to-xml' && input.trim().startsWith('<')) {
+    if (next === 'json-to-xml' && input === SAMPLE_XML) {
       setInput(SAMPLE_JSON)
-    } else if (next !== 'json-to-xml' && input.trim().startsWith('{')) {
+    } else if (next !== 'json-to-xml' && input === SAMPLE_JSON) {
       setInput(SAMPLE_XML)
     }
   }
@@ -346,7 +346,12 @@ export function XmlFormatterTool() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolField label={copy.inputLabel}>
-            <ToolTextarea rows={13} value={input} onChange={(e) => setInput(e.target.value)} />
+            <ToolTextarea
+              rows={13}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={action === 'json-to-xml' ? SAMPLE_JSON : SAMPLE_XML}
+            />
           </ToolField>
           <ToolField label={copy.outputLabel}>
             <CodeOutput value={result.output} className="min-h-[300px]" />

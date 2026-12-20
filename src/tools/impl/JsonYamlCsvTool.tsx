@@ -2,6 +2,7 @@ import { dump as dumpYaml, load as loadYaml } from 'js-yaml'
 import { useMemo, useState } from 'react'
 import {
   CodeOutput,
+  ToolButton,
   ToolField,
   ToolPanel,
   ToolSelect,
@@ -25,6 +26,8 @@ const JSON_YAML_CSV_COPY: Record<
     csvExpectsArray: string
     csvExpectsKeys: string
     conversionFailed: string
+    sample: string
+    clear: string
   }
 > = {
   en: {
@@ -41,6 +44,8 @@ const JSON_YAML_CSV_COPY: Record<
     csvExpectsArray: 'JSON → CSV expects a non-empty array of objects.',
     csvExpectsKeys: 'Array items must be JSON objects with keys.',
     conversionFailed: 'Conversion failed',
+    sample: 'Sample',
+    clear: 'Clear',
   },
   'zh-CN': {
     eyebrow: '结构化数据',
@@ -56,6 +61,8 @@ const JSON_YAML_CSV_COPY: Record<
     csvExpectsArray: 'JSON → CSV 需要一个非空的对象数组。',
     csvExpectsKeys: '数组元素必须是包含键名的 JSON 对象。',
     conversionFailed: '转换失败',
+    sample: '示例',
+    clear: '清空',
   },
   ja: {
     eyebrow: '構造化データ',
@@ -71,6 +78,8 @@ const JSON_YAML_CSV_COPY: Record<
     csvExpectsArray: 'JSON → CSV には空でないオブジェクト配列が必要です。',
     csvExpectsKeys: '配列の各要素はキーを持つ JSON オブジェクトである必要があります。',
     conversionFailed: '変換に失敗しました',
+    sample: 'サンプル',
+    clear: 'クリア',
   },
 }
 
@@ -142,7 +151,7 @@ function jsonArrayToCsv(
 export function JsonYamlCsvTool() {
   const copy = useLocalizedCopy(JSON_YAML_CSV_COPY)
   const [mode, setMode] = useState<ConvertMode>('json-to-yaml')
-  const [input, setInput] = useState(SAMPLES['json-to-yaml'])
+  const [input, setInput] = useState('')
 
   useRelayedText('json-yaml-csv', (text) => {
     const trimmed = text.trim()
@@ -157,8 +166,10 @@ export function JsonYamlCsvTool() {
   })
 
   const handleModeChange = (next: ConvertMode) => {
+    if (input === SAMPLES[mode]) {
+      setInput(SAMPLES[next])
+    }
     setMode(next)
-    setInput(SAMPLES[next])
   }
 
   const result = useMemo(() => {
@@ -183,7 +194,20 @@ export function JsonYamlCsvTool() {
   }, [input, mode, copy])
 
   return (
-    <ToolPanel eyebrow={copy.eyebrow} title={copy.title}>
+    <ToolPanel
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      actions={
+        <div className="flex items-center gap-1.5">
+          <ToolButton variant="ghost" size="sm" onClick={() => setInput(SAMPLES[mode])}>
+            {copy.sample}
+          </ToolButton>
+          <ToolButton variant="ghost" size="sm" onClick={() => setInput('')}>
+            {copy.clear}
+          </ToolButton>
+        </div>
+      }
+    >
       <div className="space-y-4">
         <div className="max-w-xs">
           <ToolField label={copy.direction}>
@@ -204,6 +228,7 @@ export function JsonYamlCsvTool() {
               rows={12}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLES[mode]}
             />
           </ToolField>
 

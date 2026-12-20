@@ -154,6 +154,7 @@ const COPY: Record<
     tableInputLabel: string
     tableInputHint: string
     tableLoadSample: string
+    boxLoadSample: string
     alignLeft: string
     alignCenter: string
     alignRight: string
@@ -229,6 +230,7 @@ const COPY: Record<
     tableInputLabel: 'Paste CSV, TSV, or Markdown Table',
     tableInputHint: 'Auto-detects delimiter & aligns CJK columns',
     tableLoadSample: 'Load Sample',
+    boxLoadSample: 'Sample',
     alignLeft: 'Left',
     alignCenter: 'Center',
     alignRight: 'Right',
@@ -303,6 +305,7 @@ const COPY: Record<
     tableInputLabel: '粘贴 CSV、TSV 或凌乱的 Markdown 表格',
     tableInputHint: '自动识别分隔符并精准计算中文宽度',
     tableLoadSample: '加载示例',
+    boxLoadSample: '示例',
     alignLeft: '左对齐',
     alignCenter: '居中',
     alignRight: '右对齐',
@@ -377,6 +380,7 @@ const COPY: Record<
     tableInputLabel: 'CSV・TSV・Markdown 表を貼り付け',
     tableInputHint: '区切り文字を自動判別し全角幅を整列',
     tableLoadSample: 'サンプル読込',
+    boxLoadSample: 'サンプル',
     alignLeft: '左揃え',
     alignCenter: '中央揃え',
     alignRight: '右揃え',
@@ -619,8 +623,9 @@ function renderBox(
     wrapper: CommentWrapper
   },
 ): string {
-  const lines = body.replace(/\r\n/g, '\n').split('\n')
   const title = opts.title.trim()
+  if (!body.trim() && !title) return ''
+  const lines = body.replace(/\r\n/g, '\n').split('\n')
   const pad = Math.min(6, Math.max(1, opts.padding))
   const c = BOX_CHARS[opts.border]
 
@@ -825,7 +830,7 @@ export function AsciiBoxTreeBuilderTool() {
   const [mode, setMode] = useState<BuilderMode>('tree')
 
   // Tree mode state
-  const [treeInput, setTreeInput] = useState<string>(TREE_PRESETS.frontend)
+  const [treeInput, setTreeInput] = useState<string>('')
   const [treeStyle, setTreeStyle] = useState<TreeStyle>('unicode')
   const [alignComments, setAlignComments] = useState(true)
   const [autoSlash, setAutoSlash] = useState(true)
@@ -834,8 +839,8 @@ export function AsciiBoxTreeBuilderTool() {
   const [emojiIcons, setEmojiIcons] = useState(false)
 
   // Box mode state
-  const [boxTitle, setBoxTitle] = useState(DEFAULT_BOX_TITLE)
-  const [boxBody, setBoxBody] = useState(DEFAULT_BOX_TEXT)
+  const [boxTitle, setBoxTitle] = useState('')
+  const [boxBody, setBoxBody] = useState('')
   const [boxBorder, setBoxBorder] = useState<BoxBorderStyle>('rounded')
   const [boxAlign, setBoxAlign] = useState<TextAlign>('left')
   const [boxPadding, setBoxPadding] = useState(2)
@@ -843,7 +848,7 @@ export function AsciiBoxTreeBuilderTool() {
   const [boxWrapper, setBoxWrapper] = useState<CommentWrapper>('none')
 
   // Table mode state
-  const [tableInput, setTableInput] = useState(DEFAULT_TABLE_TEXT)
+  const [tableInput, setTableInput] = useState('')
   const [tableStyle, setTableStyle] = useState<TableStyle>('unicode')
   const [tableAlign, setTableAlign] = useState<TextAlign>('left')
   const [tableColAligns, setTableColAligns] = useState<Array<TextAlign | undefined>>([])
@@ -1005,6 +1010,18 @@ export function AsciiBoxTreeBuilderTool() {
                   </ToolButton>
                 ))}
               </div>
+            ) : mode === 'box' ? (
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setBoxTitle(DEFAULT_BOX_TITLE)
+                  setBoxBody(DEFAULT_BOX_TEXT)
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{t.boxLoadSample}</span>
+              </ToolButton>
             ) : mode === 'table' ? (
               <ToolButton
                 variant="ghost"
@@ -1073,6 +1090,7 @@ export function AsciiBoxTreeBuilderTool() {
                   rows={11}
                   value={treeInput}
                   onChange={(e) => setTreeInput(e.target.value)}
+                  placeholder={TREE_PRESETS.frontend}
                   className="pt-mono text-xs"
                 />
               </ToolField>
@@ -1086,7 +1104,7 @@ export function AsciiBoxTreeBuilderTool() {
                   <ToolInput
                     value={boxTitle}
                     onChange={(e) => setBoxTitle(e.target.value)}
-                    placeholder={t.boxHeaderPlaceholder}
+                    placeholder={DEFAULT_BOX_TITLE}
                     className="text-xs"
                   />
                 </ToolField>
@@ -1173,6 +1191,7 @@ export function AsciiBoxTreeBuilderTool() {
                   rows={7}
                   value={boxBody}
                   onChange={(e) => setBoxBody(e.target.value)}
+                  placeholder={DEFAULT_BOX_TEXT}
                   className="pt-mono text-xs"
                 />
               </ToolField>
@@ -1275,6 +1294,7 @@ export function AsciiBoxTreeBuilderTool() {
                   rows={8}
                   value={tableInput}
                   onChange={(e) => setTableInput(e.target.value)}
+                  placeholder={DEFAULT_TABLE_TEXT}
                   className="pt-mono text-xs"
                 />
               </ToolField>

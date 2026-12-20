@@ -364,7 +364,7 @@ export function HttpCookieHeaderLabTool() {
   const [partitioned, setPartitioned] = useState(false)
 
   // Auditor state
-  const [rawHeaders, setRawHeaders] = useState(SAMPLE_HEADERS)
+  const [rawHeaders, setRawHeaders] = useState('')
 
   const builtHeader = useMemo(() => {
     const parts = [`${name || 'cookie'}=${value}`]
@@ -652,6 +652,7 @@ export function HttpCookieHeaderLabTool() {
                 rows={5}
                 value={rawHeaders}
                 onChange={(e) => setRawHeaders(e.target.value)}
+                placeholder={SAMPLE_HEADERS}
                 className="pt-mono text-xs"
               />
             </ToolField>

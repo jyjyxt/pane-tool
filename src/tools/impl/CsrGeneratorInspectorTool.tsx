@@ -2273,7 +2273,7 @@ export function CsrGeneratorInspectorTool() {
   const [showPrivateKey, setShowPrivateKey] = useState<boolean>(false)
 
   // Tab 2: Inspector state
-  const [inspectInput, setInspectInput] = useState<string>(SAMPLE_CSR_PEM)
+  const [inspectInput, setInspectInput] = useState<string>('')
   const [verifyStatus, setVerifyStatus] = useState<VerifyStatus>('idle')
   const [verifyDetail, setVerifyDetail] = useState<string>('')
   const [inspectSpkiSha256, setInspectSpkiSha256] = useState<string>('')
@@ -2964,7 +2964,7 @@ export function CsrGeneratorInspectorTool() {
               rows={7}
               value={inspectInput}
               onChange={(e) => setInspectInput(e.target.value)}
-              placeholder={copy.inspectorPlaceholder}
+              placeholder={SAMPLE_CSR_PEM}
               className="pt-mono text-xs"
             />
             {!inspectInput.trim() && (

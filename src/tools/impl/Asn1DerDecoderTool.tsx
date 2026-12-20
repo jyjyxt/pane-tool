@@ -700,7 +700,7 @@ function TreeRow({
 
 export function Asn1DerDecoderTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState<string>(SAMPLES['ed25519-spki'])
+  const [input, setInput] = useState<string>('')
   const [selectedId, setSelectedId] = useState<string | null>('root.0')
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -708,7 +708,7 @@ export function Asn1DerDecoderTool() {
   // ECDSA DER <-> P1363 sub-converter state
   const [ecdsaCurveBytes, setEcdsaCurveBytes] = useState<number>(32)
   const [ecdsaDir, setEcdsaDir] = useState<'der-to-raw' | 'raw-to-der'>('der-to-raw')
-  const [ecdsaInput, setEcdsaInput] = useState<string>(SAMPLES['ecdsa-sig'])
+  const [ecdsaInput, setEcdsaInput] = useState<string>('')
 
   const parsed = useMemo(() => {
     if (!input.trim()) return { nodes: [] as Asn1Node[], bytes: new Uint8Array(), format: '', error: '' }
@@ -831,7 +831,7 @@ export function Asn1DerDecoderTool() {
           rows={5}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={copy.inputPlaceholder}
+          placeholder={SAMPLES['ed25519-spki']}
           className="pt-mono text-xs"
           spellCheck={false}
         />
@@ -972,6 +972,7 @@ export function Asn1DerDecoderTool() {
               rows={3}
               value={ecdsaInput}
               onChange={(e) => setEcdsaInput(e.target.value)}
+              placeholder={SAMPLES['ecdsa-sig']}
               className="pt-mono text-xs"
               spellCheck={false}
             />

@@ -146,7 +146,7 @@ const COPY: Record<
 
 export function EntityExtractorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [text, setText] = useState(SAMPLE_TEXT)
+  const [text, setText] = useState('')
   const [kind, setKind] = useState<EntityKind>('email')
   const [dedupe, setDedupe] = useState(true)
   const [sortAlpha, setSortAlpha] = useState(true)
@@ -178,8 +178,11 @@ export function EntityExtractorTool() {
     const dupes = raw.length - new Set(raw).size
 
     let formatted = ''
-    if (exportStyle === 'lines') formatted = list.join('\n')
-    else if (exportStyle === 'csv') {
+    if (list.length === 0) {
+      formatted = ''
+    } else if (exportStyle === 'lines') {
+      formatted = list.join('\n')
+    } else if (exportStyle === 'csv') {
       formatted = ['value', ...list.map((v) => `"${v.replace(/"/g, '""')}"`)].join('\n')
     } else {
       formatted = JSON.stringify(list, null, 2)
@@ -283,6 +286,7 @@ export function EntityExtractorTool() {
             rows={14}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            placeholder={SAMPLE_TEXT}
             className="pt-mono text-xs"
           />
         </ToolPanel>

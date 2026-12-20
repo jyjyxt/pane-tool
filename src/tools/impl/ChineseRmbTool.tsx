@@ -167,7 +167,7 @@ export function numberToChineseRmb(raw: string, includePrefix: boolean): string 
 
 export function ChineseRmbTool() {
   const copy = useLocalizedCopy(COPY)
-  const [amount, setAmount] = useState('12345.67')
+  const [amount, setAmount] = useState('')
   const [includePrefix, setIncludePrefix] = useState(true)
 
   const uppercase = useMemo(
@@ -237,8 +237,10 @@ export function ChineseRmbTool() {
             </div>
             <CodeOutput value={uppercase} />
           </div>
-        ) : (
+        ) : amount.trim() ? (
           <p className="text-xs text-[var(--pt-danger)]">{copy.invalidAmount}</p>
+        ) : (
+          <p className="text-xs text-[var(--pt-ink-muted)]">—</p>
         )}
       </ToolPanel>
 

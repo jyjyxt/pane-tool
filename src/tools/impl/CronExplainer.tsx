@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -9,6 +10,8 @@ import type { LocaleId } from '#/i18n/types'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type CronFieldKind = 'minute' | 'hour' | 'day' | 'month' | 'weekday'
+
+const SAMPLE_CRON = '30 8 * * 1-5'
 
 const CRON_PRESETS = [
   { id: 'every5m', expr: '*/5 * * * *' },
@@ -38,6 +41,7 @@ const CRON_COPY: Record<
     previewEyebrow: string
     previewTitle: string
     noMatchingRuns: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -86,6 +90,7 @@ const CRON_COPY: Record<
     previewEyebrow: 'Schedule Preview',
     previewTitle: 'Next 8 Executions (Local)',
     noMatchingRuns: 'No matching executions found within the next 12 months.',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     dateLocale: 'zh-CN',
@@ -147,6 +152,7 @@ const CRON_COPY: Record<
     previewEyebrow: '执行预览',
     previewTitle: '接下来 8 次执行时间（本地）',
     noMatchingRuns: '未来 12 个月内未找到匹配的执行时间。',
+    sampleBtn: '示例',
   },
   ja: {
     dateLocale: 'ja',
@@ -209,6 +215,7 @@ const CRON_COPY: Record<
     previewEyebrow: '実行プレビュー',
     previewTitle: '次の8回の実行予定（ローカル時刻）',
     noMatchingRuns: '今後12か月以内に一致する実行予定が見つかりませんでした。',
+    sampleBtn: 'サンプル',
   },
 }
 
@@ -247,13 +254,24 @@ function parseField(field: string, min: number, max: number): Set<number> | null
 
 export function CronExplainer() {
   const copy = useLocalizedCopy(CRON_COPY)
-  const [expr, setExpr] = useState('30 8 * * 1-5')
+  const [expr, setExpr] = useState('')
   useRelayedText('cron-explainer', setExpr)
 
   const result = useMemo(() => {
-    const parts = expr.trim().split(/\s+/)
+    const trimmed = expr.trim()
+    if (!trimmed) {
+      return {
+        empty: true,
+        error: null as string | null,
+        summary: '',
+        runs: [] as Date[],
+        fields: [] as Array<{ id: CronFieldKind; label: string; raw: string; desc: string }>,
+      }
+    }
+    const parts = trimmed.split(/\s+/)
     if (parts.length !== 5) {
       return {
+        empty: false,
         error: copy.errorFieldCount,
         summary: '',
         runs: [] as Date[],
@@ -269,6 +287,7 @@ export function CronExplainer() {
 
     if (!mins || !hours || !doms || !mons || !dows) {
       return {
+        empty: false,
         error: copy.errorInvalidSyntax,
         summary: '',
         runs: [] as Date[],
@@ -317,17 +336,26 @@ export function CronExplainer() {
       weekday: weekdayDesc,
     })
 
-    return { error: null, summary, runs, fields }
+    return { empty: false, error: null, summary, runs, fields }
   }, [expr, copy])
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.scheduleEyebrow} title={copy.scheduleTitle}>
+      <ToolPanel
+        eyebrow={copy.scheduleEyebrow}
+        title={copy.scheduleTitle}
+        actions={
+          <ToolButton variant="ghost" size="sm" onClick={() => setExpr(SAMPLE_CRON)}>
+            {copy.sampleBtn}
+          </ToolButton>
+        }
+      >
         <div className="space-y-3.5">
           <ToolField label={copy.expressionLabel}>
             <ToolInput
               value={expr}
               onChange={(e) => setExpr(e.target.value)}
+              placeholder={SAMPLE_CRON}
               className="text-base font-bold tracking-wider"
             />
           </ToolField>
@@ -347,15 +375,15 @@ export function CronExplainer() {
 
           {result.error ? (
             <p className="pt-mono text-xs text-[var(--pt-danger)]">{result.error}</p>
-          ) : (
+          ) : !result.empty ? (
             <div className="pt-code-output p-3.5 text-sm font-medium text-[var(--pt-ink)]">
               {result.summary}
             </div>
-          )}
+          ) : null}
         </div>
       </ToolPanel>
 
-      {!result.error && (
+      {!result.error && !result.empty && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolPanel eyebrow={copy.breakdownEyebrow} title={copy.breakdownTitle}>
             <div className="divide-y divide-[var(--pt-border-subtle)]">

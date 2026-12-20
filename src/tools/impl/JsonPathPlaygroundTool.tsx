@@ -652,13 +652,22 @@ const COPY: Record<
 export function JsonPathPlaygroundTool() {
   const c = useLocalizedCopy(COPY)
   const [activeDataset, setActiveDataset] = useState<string>(DATASETS[0].id)
-  const [jsonInput, setJsonInput] = useState<string>(DATASETS[0].json)
-  const [query, setQuery] = useState<string>(DATASETS[0].queries[0].expr)
+  const [jsonInput, setJsonInput] = useState<string>('')
+  const [query, setQuery] = useState<string>('')
   const [view, setView] = useState<'json' | 'paths' | 'jsonl' | 'csv'>('json')
 
   const currentDataset = DATASETS.find((d) => d.id === activeDataset) ?? DATASETS[0]
 
   const evalResult = useMemo(() => {
+    if (!jsonInput.trim()) {
+      return {
+        ok: true as const,
+        empty: true as const,
+        error: null,
+        matches: [] as MatchEntry[],
+        elapsedMs: 0,
+      }
+    }
     const t0 = performance.now()
     let parsed: unknown
     try {
@@ -666,6 +675,7 @@ export function JsonPathPlaygroundTool() {
     } catch (err) {
       return {
         ok: false as const,
+        empty: false as const,
         error: `JSON Parse Error: ${err instanceof Error ? err.message : String(err)}`,
         matches: [] as MatchEntry[],
         elapsedMs: 0,
@@ -674,10 +684,11 @@ export function JsonPathPlaygroundTool() {
     try {
       const matches = evaluateJsonPath(parsed, query)
       const elapsedMs = Number((performance.now() - t0).toFixed(2))
-      return { ok: true as const, error: null, matches, elapsedMs }
+      return { ok: true as const, empty: false as const, error: null, matches, elapsedMs }
     } catch (err) {
       return {
         ok: false as const,
+        empty: false as const,
         error: `JSONPath Error: ${err instanceof Error ? err.message : String(err)}`,
         matches: [] as MatchEntry[],
         elapsedMs: 0,
@@ -686,7 +697,7 @@ export function JsonPathPlaygroundTool() {
   }, [jsonInput, query])
 
   const formattedOutput = useMemo(() => {
-    if (!evalResult.ok) return ''
+    if (!evalResult.ok || evalResult.empty) return ''
     const vals = evalResult.matches.map((m) => m.value)
     if (view === 'json') return JSON.stringify(vals, null, 2)
     if (view === 'jsonl') return vals.map((v) => JSON.stringify(v)).join('\n')
@@ -744,7 +755,7 @@ export function JsonPathPlaygroundTool() {
             <ToolInput
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={c.queryPlaceholder}
+              placeholder={currentDataset.queries[0].expr}
               className="pt-mono w-full text-sm font-semibold"
             />
           </div>
@@ -773,7 +784,7 @@ export function JsonPathPlaygroundTool() {
           <StatTile label={c.statElapsed} value={`${evalResult.elapsedMs} ms`} />
           <StatTile
             label={c.statStatus}
-            value={evalResult.ok ? c.statusOk : c.statusErr}
+            value={evalResult.empty ? '—' : evalResult.ok ? c.statusOk : c.statusErr}
           />
           <StatTile label={c.statExport} value={`${formattedOutput.length} B`} />
         </div>
@@ -793,6 +804,7 @@ export function JsonPathPlaygroundTool() {
             rows={18}
             value={jsonInput}
             onChange={(e) => setJsonInput(e.target.value)}
+            placeholder={currentDataset.json}
             spellCheck={false}
             className="pt-mono w-full text-xs leading-relaxed"
           />

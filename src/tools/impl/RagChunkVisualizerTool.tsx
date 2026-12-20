@@ -400,7 +400,7 @@ const COPY: Record<
 
 export function RagChunkVisualizerTool() {
   const copy = useLocalizedCopy(COPY)
-  const [sourceText, setSourceText] = useState<string>(SAMPLES.ragEn.text)
+  const [sourceText, setSourceText] = useState<string>('')
   const [strategy, setStrategy] = useState<SplitStrategy>('recursive')
   const [chunkSize, setChunkSize] = useState<number>(280)
   const [overlap, setOverlap] = useState<number>(50)
@@ -439,18 +439,20 @@ export function RagChunkVisualizerTool() {
 
   const jsonOutput = useMemo(
     () =>
-      JSON.stringify(
-        chunks.map((c) => ({
-          id: c.index + 1,
-          start: c.start,
-          end: c.end,
-          chars: c.text.length,
-          estimated_tokens: c.tokens,
-          text: c.text,
-        })),
-        null,
-        2,
-      ),
+      chunks.length === 0
+        ? ''
+        : JSON.stringify(
+            chunks.map((c) => ({
+              id: c.index + 1,
+              start: c.start,
+              end: c.end,
+              chars: c.text.length,
+              estimated_tokens: c.tokens,
+              text: c.text,
+            })),
+            null,
+            2,
+          ),
     [chunks],
   )
 
@@ -618,6 +620,7 @@ export function RagChunkVisualizerTool() {
               setSourceText(e.target.value)
               setActiveChunk(null)
             }}
+            placeholder={SAMPLES.ragEn.text}
             className="w-full text-xs leading-relaxed"
           />
         </ToolPanel>
@@ -641,7 +644,7 @@ export function RagChunkVisualizerTool() {
             <span>{copy.overlapLegend}</span>
           </div>
 
-          <div className="max-h-[340px] overflow-y-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4 text-sm leading-7 whitespace-pre-wrap text-[var(--pt-ink)]">
+          <div className="min-h-[80px] max-h-[340px] overflow-y-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4 text-sm leading-7 whitespace-pre-wrap text-[var(--pt-ink)]">
             {segments.map((seg, i) => {
               const isOverlap = seg.chunkIndices.length > 1
               const primaryIdx = seg.chunkIndices[0]

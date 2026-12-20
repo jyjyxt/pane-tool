@@ -300,6 +300,19 @@ const SAMPLE_JSON = `{
   }
 }`
 
+const SAMPLE_SCHEMA = JSON.stringify(
+  {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    ...inferSchema(JSON.parse(SAMPLE_JSON), {
+      markRequired: true,
+      noAdditional: false,
+      detectFormats: true,
+    }),
+  },
+  null,
+  2,
+)
+
 const COPY: Record<
   LocaleId,
   {
@@ -316,6 +329,9 @@ const COPY: Record<
     invalidCount: string
     copySchema: string
     breakSample: string
+    sampleBtn: string
+    clearBtn: string
+    emptyHint: string
   }
 > = {
   en: {
@@ -332,6 +348,9 @@ const COPY: Record<
     invalidCount: 'validation error(s)',
     copySchema: 'Copy Schema',
     breakSample: 'Demo Invalid Data',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
+    emptyHint: 'Paste JSON data and a JSON Schema above (or click Sample) to validate.',
   },
   'zh-CN': {
     title: 'JSON Schema 自动推导与本地校验器',
@@ -347,6 +366,9 @@ const COPY: Record<
     invalidCount: '处校验错误',
     copySchema: '复制 Schema',
     breakSample: '注入错误示例',
+    sampleBtn: '示例',
+    clearBtn: '清空',
+    emptyHint: '在上方粘贴 JSON 数据与 JSON Schema（或点击示例）即可实时校验。',
   },
   ja: {
     title: 'JSON Schema 自動推論＆ローカルバリデーター',
@@ -362,6 +384,9 @@ const COPY: Record<
     invalidCount: '件のエラー',
     copySchema: 'Schema をコピー',
     breakSample: '不正データ例を試す',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
+    emptyHint: '上に JSON データと JSON Schema を入力（またはサンプルを読込）して検証します。',
   },
 }
 
@@ -371,22 +396,8 @@ export function JsonSchemaTool() {
   const [markRequired, setMarkRequired] = useState(true)
   const [noAdditional, setNoAdditional] = useState(false)
   const [detectFormats, setDetectFormats] = useState(true)
-  const [jsonText, setJsonText] = useState(SAMPLE_JSON)
-  const [schemaText, setSchemaText] = useState(() => {
-    const inferred = inferSchema(JSON.parse(SAMPLE_JSON), {
-      markRequired: true,
-      noAdditional: false,
-      detectFormats: true,
-    })
-    return JSON.stringify(
-      {
-        $schema: 'https://json-schema.org/draft/2020-12/schema',
-        ...inferred,
-      },
-      null,
-      2,
-    )
-  })
+  const [jsonText, setJsonText] = useState('')
+  const [schemaText, setSchemaText] = useState('')
 
   const handleInfer = () => {
     try {
@@ -407,12 +418,16 @@ export function JsonSchemaTool() {
   }
 
   const validation = useMemo(() => {
+    if (!jsonText.trim() || !schemaText.trim()) {
+      return { empty: true, parseError: null, issues: [] as ValidationIssue[] }
+    }
     let parsedJson: unknown
     let parsedSchema: JsonSchema
     try {
       parsedJson = JSON.parse(jsonText)
     } catch (err) {
       return {
+        empty: false,
         parseError: `JSON syntax error: ${err instanceof Error ? err.message : String(err)}`,
         issues: [] as ValidationIssue[],
       }
@@ -421,16 +436,17 @@ export function JsonSchemaTool() {
       parsedSchema = JSON.parse(schemaText)
     } catch (err) {
       return {
+        empty: false,
         parseError: `Schema syntax error: ${err instanceof Error ? err.message : String(err)}`,
         issues: [] as ValidationIssue[],
       }
     }
     const issues: ValidationIssue[] = []
     validateAgainstSchema(parsedJson, parsedSchema, '$', issues)
-    return { parseError: null, issues }
+    return { empty: false, parseError: null, issues }
   }, [jsonText, schemaText])
 
-  const isValid = !validation.parseError && validation.issues.length === 0
+  const isValid = !validation.empty && !validation.parseError && validation.issues.length === 0
 
   return (
     <div className="space-y-4">
@@ -446,7 +462,28 @@ export function JsonSchemaTool() {
             <ToolButton
               size="sm"
               variant="ghost"
-              onClick={() =>
+              onClick={() => {
+                setJsonText(SAMPLE_JSON)
+                setSchemaText(SAMPLE_SCHEMA)
+              }}
+            >
+              {copy.sampleBtn}
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setJsonText('')
+                setSchemaText('')
+              }}
+            >
+              {copy.clearBtn}
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                if (!schemaText.trim()) setSchemaText(SAMPLE_SCHEMA)
                 setJsonText(
                   JSON.stringify(
                     {
@@ -461,7 +498,7 @@ export function JsonSchemaTool() {
                     2,
                   ),
                 )
-              }
+              }}
             >
               {copy.breakSample}
             </ToolButton>
@@ -491,6 +528,7 @@ export function JsonSchemaTool() {
               className="pt-mono text-xs"
               value={jsonText}
               onChange={(e) => setJsonText(e.target.value)}
+              placeholder={SAMPLE_JSON}
             />
           </ToolField>
           <ToolField
@@ -502,6 +540,7 @@ export function JsonSchemaTool() {
               className="pt-mono text-xs"
               value={schemaText}
               onChange={(e) => setSchemaText(e.target.value)}
+              placeholder={SAMPLE_SCHEMA}
             />
           </ToolField>
         </div>
@@ -511,21 +550,25 @@ export function JsonSchemaTool() {
         eyebrow="VALIDATION"
         title={copy.resultTitle}
         actions={
-          <ToolBadge tone={isValid ? 'success' : 'danger'}>
-            {isValid ? (
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            ) : (
-              <AlertCircle className="h-3.5 w-3.5" />
-            )}
-            {isValid
-              ? 'PASS'
-              : validation.parseError
-                ? 'SYNTAX'
-                : `${validation.issues.length} ${copy.invalidCount}`}
-          </ToolBadge>
+          !validation.empty && (
+            <ToolBadge tone={isValid ? 'success' : 'danger'}>
+              {isValid ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5" />
+              )}
+              {isValid
+                ? 'PASS'
+                : validation.parseError
+                  ? 'SYNTAX'
+                  : `${validation.issues.length} ${copy.invalidCount}`}
+            </ToolBadge>
+          )
         }
       >
-        {validation.parseError ? (
+        {validation.empty ? (
+          <p className="text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</p>
+        ) : validation.parseError ? (
           <CodeOutput value={validation.parseError} copyable={false} />
         ) : isValid ? (
           <p className="text-sm font-medium text-[var(--pt-success)]">{copy.validMsg}</p>

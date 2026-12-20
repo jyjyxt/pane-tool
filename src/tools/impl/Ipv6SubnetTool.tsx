@@ -126,6 +126,8 @@ function formatBigCount(bits: number): string {
   return `2^${bits} (≈ ${(Math.pow(2, bits)).toExponential(2)})`
 }
 
+const SAMPLE_IPV6_CIDR = '2001:db8:acad::1/48'
+
 const PRESETS = [
   { label: 'Docs /48', value: '2001:db8:acad::1/48' },
   { label: 'Home /56', value: '2409:8a1e:7420:100::1/56' },
@@ -155,6 +157,7 @@ const COPY: Record<
     ulaTitle: string
     ulaGenBtn: string
     ulaDesc: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -176,6 +179,7 @@ const COPY: Record<
     ulaTitle: 'RFC 4193 Random ULA (/48) Private Prefix Generator',
     ulaGenBtn: 'Generate New ULA',
     ulaDesc: 'Generates a cryptographically random fd00::/8 Global ID for private IPv6 networks.',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     inputTitle: 'IPv6 地址与 CIDR 网段输入',
@@ -196,6 +200,7 @@ const COPY: Record<
     ulaTitle: 'RFC 4193 内网 ULA (/48) 随机前缀生成器',
     ulaGenBtn: '生成新 ULA 前缀',
     ulaDesc: '使用密码学随机数生成符合 RFC 4193 规范的 fd00::/8 私有 IPv6 /48 地址段。',
+    sampleBtn: '示例',
   },
   ja: {
     inputTitle: 'IPv6 アドレス / CIDR 入力',
@@ -216,12 +221,13 @@ const COPY: Record<
     ulaTitle: 'RFC 4193 ランダム ULA (/48) 生成器',
     ulaGenBtn: 'ULA を再生成',
     ulaDesc: 'プライベート IPv6 ネットワーク向けのランダムな fd00::/8 /48 プレフィックスを生成します。',
+    sampleBtn: 'サンプル',
   },
 }
 
 export function Ipv6SubnetTool() {
   const copy = useLocalizedCopy(COPY)
-  const [cidrInput, setCidrInput] = useState('2001:db8:acad::1/48')
+  const [cidrInput, setCidrInput] = useState('')
   const [splitPrefix, setSplitPrefix] = useState(56)
   const [ula, setUla] = useState(() => ({
     prefix48: 'fd42:9a1c:7e03::/48',
@@ -230,8 +236,12 @@ export function Ipv6SubnetTool() {
   }))
 
   const calc = useMemo(() => {
+    const trimmed = cidrInput.trim()
+    if (!trimmed) {
+      return { empty: true as const, error: null as string | null }
+    }
     try {
-      const parts = cidrInput.trim().split('/')
+      const parts = trimmed.split('/')
       const addrStr = parts[0]
       const prefix = parts[1] !== undefined && parts[1] !== '' ? Number(parts[1]) : 64
       if (!Number.isInteger(prefix) || prefix < 0 || prefix > 128) {
@@ -262,6 +272,7 @@ export function Ipv6SubnetTool() {
       }
 
       return {
+        empty: false as const,
         error: null as string | null,
         prefix,
         scope: classifyIpv6(ip),
@@ -276,7 +287,7 @@ export function Ipv6SubnetTool() {
         childSubnets,
       }
     } catch (e) {
-      return { error: e instanceof Error ? e.message : String(e) }
+      return { empty: false as const, error: e instanceof Error ? e.message : String(e) }
     }
   }, [cidrInput, splitPrefix])
 
@@ -295,13 +306,21 @@ export function Ipv6SubnetTool() {
         ))}
       </div>
 
-      <ToolPanel eyebrow="IPV6 CIDR" title={copy.inputTitle}>
+      <ToolPanel
+        eyebrow="IPV6 CIDR"
+        title={copy.inputTitle}
+        actions={
+          <ToolButton variant="ghost" size="sm" onClick={() => setCidrInput(SAMPLE_IPV6_CIDR)}>
+            {copy.sampleBtn}
+          </ToolButton>
+        }
+      >
         <div className="grid gap-3 sm:grid-cols-12">
           <ToolField label={copy.cidrLabel} className="sm:col-span-8">
             <ToolInput
               value={cidrInput}
               onChange={(e) => setCidrInput(e.target.value)}
-              placeholder="2001:db8:acad::1/48"
+              placeholder={SAMPLE_IPV6_CIDR}
               className="pt-mono text-sm"
             />
           </ToolField>
@@ -327,7 +346,7 @@ export function Ipv6SubnetTool() {
         )}
       </ToolPanel>
 
-      {!calc.error && (
+      {!calc.error && !calc.empty && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label={copy.statScope} value={calc.scope ?? '—'} />

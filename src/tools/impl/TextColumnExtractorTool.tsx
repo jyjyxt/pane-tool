@@ -265,7 +265,7 @@ export function TextColumnExtractorTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
 
-  const [input, setInput] = useState(SAMPLES[0].text)
+  const [input, setInput] = useState('')
   const [delimiter, setDelimiter] = useState<DelimiterMode>(SAMPLES[0].delimiter)
   const [customRegex, setCustomRegex] = useState('[,;\\t]+')
   const [trimCells, setTrimCells] = useState(true)
@@ -420,6 +420,7 @@ export function TextColumnExtractorTool() {
               rows={9}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLES[0].text}
               className="pt-mono text-xs"
               spellCheck={false}
             />
@@ -578,7 +579,9 @@ export function TextColumnExtractorTool() {
             title={copy.outputTitle}
             actions={
               <div className="flex items-center gap-2">
-                <ToolBadge>{effectiveCols.map((c) => `$${c + 1}`).join(' → ')}</ToolBadge>
+                {effectiveCols.length > 0 && (
+                  <ToolBadge>{effectiveCols.map((c) => `$${c + 1}`).join(' → ')}</ToolBadge>
+                )}
                 <CopyButton value={output} />
                 <ToolButton variant="secondary" size="sm" onClick={downloadOutput} disabled={!output}>
                   <Download className="h-3.5 w-3.5" />

@@ -405,7 +405,7 @@ const COPY: Record<
 export function JapaneseKanaRomajiTool() {
   const copy = useLocalizedCopy(COPY)
 
-  const [input, setInput] = useState(SAMPLES[0].text)
+  const [input, setInput] = useState('')
   const [romajiSystem, setRomajiSystem] = useState<RomajiSystem>('hepburn')
 
   const script = useMemo(() => detectInputScript(input), [input])
@@ -433,7 +433,7 @@ export function JapaneseKanaRomajiTool() {
         title={copy.inputTitle}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
-            <ToolBadge tone="accent2">{detectedLabel}</ToolBadge>
+            {input.trim() && <ToolBadge tone="accent2">{detectedLabel}</ToolBadge>}
             {SAMPLES.map((s) => (
               <ToolButton
                 key={s.label}
@@ -457,7 +457,7 @@ export function JapaneseKanaRomajiTool() {
             rows={4}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={copy.inputPlaceholder}
+            placeholder={SAMPLES[0].text}
             className="text-sm leading-relaxed"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">

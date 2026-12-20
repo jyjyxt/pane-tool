@@ -241,6 +241,7 @@ const COPY: Record<
     colDerivedHex: string
     copySubkeysJson: string
     invalidInput: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -281,6 +282,7 @@ const COPY: Record<
     colDerivedHex: 'Derived Key (Hex)',
     copySubkeysJson: 'Copy Subkeys JSON',
     invalidInput: 'Check hex inputs — must contain an even number of hexadecimal characters.',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     eyebrowInputs: 'RFC 5869 HKDF 输入参数',
@@ -320,6 +322,7 @@ const COPY: Record<
     colDerivedHex: '派生密钥 (Hex)',
     copySubkeysJson: '复制子密钥 JSON',
     invalidInput: '请检查十六进制输入：需为偶数位合法 0-9 / a-f 字符。',
+    clearBtn: '清空',
   },
   ja: {
     eyebrowInputs: 'RFC 5869 HKDF パラメータ',
@@ -359,6 +362,7 @@ const COPY: Record<
     colDerivedHex: '導出鍵 (Hex)',
     copySubkeysJson: 'サブ鍵 JSON をコピー',
     invalidInput: 'Hex 入力を確認してください（偶数桁の 16 進文字が必要です）。',
+    clearBtn: 'クリア',
   },
 }
 
@@ -366,14 +370,14 @@ export function HkdfKeyDerivationLabTool() {
   const c = useLocalizedCopy(COPY)
 
   const [hash, setHash] = useState<HkdfHash>('SHA-256')
-  const [ikmVal, setIkmVal] = useState<string>(RFC5869_VECTORS.case1.ikm)
+  const [ikmVal, setIkmVal] = useState<string>('')
   const [ikmEnc, setIkmEnc] = useState<InputEncoding>('hex')
-  const [saltVal, setSaltVal] = useState<string>(RFC5869_VECTORS.case1.salt)
+  const [saltVal, setSaltVal] = useState<string>('')
   const [saltEnc, setSaltEnc] = useState<InputEncoding>('hex')
-  const [infoVal, setInfoVal] = useState<string>(RFC5869_VECTORS.case1.info)
+  const [infoVal, setInfoVal] = useState<string>('')
   const [infoEnc, setInfoEnc] = useState<InputEncoding>('hex')
   const [length, setLength] = useState<number>(RFC5869_VECTORS.case1.length)
-  const [activeVector, setActiveVector] = useState<keyof typeof RFC5869_VECTORS | null>('case1')
+  const [activeVector, setActiveVector] = useState<keyof typeof RFC5869_VECTORS | null>(null)
 
   const [result, setResult] = useState<HkdfResult | null>(null)
   const [parseError, setParseError] = useState<string | null>(null)
@@ -410,6 +414,12 @@ export function HkdfKeyDerivationLabTool() {
 
   useEffect(() => {
     let cancelled = false
+    if (!ikmVal.trim()) {
+      setParseError(null)
+      setResult(null)
+      setDerivedSubkeys({})
+      return
+    }
     const pIkm = parseInputBytes(ikmVal, ikmEnc)
     const pSalt = parseInputBytes(saltVal, saltEnc)
     const pInfo = parseInputBytes(infoVal, infoEnc)
@@ -488,6 +498,18 @@ export function HkdfKeyDerivationLabTool() {
                 {RFC5869_VECTORS[k].label}
               </ToolButton>
             ))}
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setIkmVal('')
+                setSaltVal('')
+                setInfoVal('')
+                setActiveVector(null)
+              }}
+            >
+              {c.clearBtn}
+            </ToolButton>
           </div>
         }
       >
@@ -568,6 +590,7 @@ export function HkdfKeyDerivationLabTool() {
                 setIkmVal(e.target.value)
                 setActiveVector(null)
               }}
+              placeholder={RFC5869_VECTORS.case1.ikm}
               className="pt-mono text-xs"
             />
           </ToolField>
@@ -599,6 +622,7 @@ export function HkdfKeyDerivationLabTool() {
                 setSaltVal(e.target.value)
                 setActiveVector(null)
               }}
+              placeholder={RFC5869_VECTORS.case1.salt}
               className="pt-mono text-xs"
             />
           </ToolField>
@@ -630,6 +654,7 @@ export function HkdfKeyDerivationLabTool() {
                 setInfoVal(e.target.value)
                 setActiveVector(null)
               }}
+              placeholder={RFC5869_VECTORS.case1.info}
               className="pt-mono text-xs"
             />
           </ToolField>

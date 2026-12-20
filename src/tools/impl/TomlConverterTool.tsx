@@ -302,6 +302,13 @@ name = "rate-limit"
 enabled = true
 requests_per_sec = 120`
 
+const SAMPLE_PARSED = parseToml(SAMPLE_TOML)
+const SAMPLE_BY_FORMAT: Record<DataFormat, string> = {
+  toml: SAMPLE_TOML,
+  json: JSON.stringify(SAMPLE_PARSED, null, 2),
+  yaml: yamlDump(SAMPLE_PARSED, { indent: 2, lineWidth: 100 }),
+}
+
 const COPY: Record<
   LocaleId,
   {
@@ -371,7 +378,7 @@ export function TomlConverterTool() {
   const copy = useLocalizedCopy(COPY)
   const [fromFmt, setFromFmt] = useState<DataFormat>('toml')
   const [toFmt, setToFmt] = useState<DataFormat>('json')
-  const [input, setInput] = useState(SAMPLE_TOML)
+  const [input, setInput] = useState('')
 
   const result = useMemo(() => {
     if (!input.trim()) {
@@ -467,7 +474,10 @@ export function TomlConverterTool() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statStatus} value={result.error ? copy.invalid : copy.valid} />
+        <StatTile
+          label={copy.statStatus}
+          value={!input.trim() ? '—' : result.error ? copy.invalid : copy.valid}
+        />
         <StatTile label={copy.statKeys} value={result.keys} />
         <StatTile label={copy.statInLines} value={input ? input.split('\n').length : 0} />
         <StatTile
@@ -482,6 +492,7 @@ export function TomlConverterTool() {
             rows={16}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            placeholder={SAMPLE_BY_FORMAT[fromFmt]}
             className="pt-mono text-xs"
           />
         </ToolPanel>

@@ -440,28 +440,29 @@ const COPY: Record<
   },
 }
 
+const SAMPLE_ENC_HEX = '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d'
+const SAMPLE_SW_PROG_HEX = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
+
 export function Bech32CodecLabTool() {
   const copy = useLocalizedCopy(COPY)
   const [tab, setTab] = useState<LabTab>('decode')
-  const [decodeInput, setDecodeInput] = useState(SAMPLE_STRINGS[0].value)
+  const [decodeInput, setDecodeInput] = useState('')
 
   // Encoder tab state
   const [encHrp, setEncHrp] = useState('npub')
   const [encVariant, setEncVariant] = useState<Bech32Variant>('bech32')
-  const [encHex, setEncHex] = useState(
-    '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d',
-  )
+  const [encHex, setEncHex] = useState('')
 
   // SegWit tab state
   const [swNetwork, setSwNetwork] = useState<'bc' | 'tb' | 'bcrt'>('bc')
   const [swVersion, setSwVersion] = useState(1)
-  const [swProgHex, setSwProgHex] = useState(
-    '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798',
-  )
+  const [swProgHex, setSwProgHex] = useState('')
 
   const decoded = useMemo(() => inspectBech32(decodeInput), [decodeInput])
+  const hasDecodeInput = decodeInput.trim().length > 0
 
   const encodedResult = useMemo(() => {
+    if (!encHex.trim()) return { error: '', value: '' }
     const cleanHrp = encHrp.trim().toLowerCase()
     if (!cleanHrp || !/^[!-~]+$/.test(cleanHrp) || cleanHrp.includes('1')) {
       return { error: 'HRP must be non-empty ASCII (33–126) without separator "1".', value: '' }
@@ -474,6 +475,7 @@ export function Bech32CodecLabTool() {
   }, [encHrp, encVariant, encHex])
 
   const segwitResult = useMemo(() => {
+    if (!swProgHex.trim()) return { error: '', value: '', variant: undefined as Bech32Variant | undefined }
     const bytes = hexToBytes(swProgHex)
     if (!bytes) return { error: 'Invalid hexadecimal witness program.', value: '' }
     if (swVersion === 0 && bytes.length !== 20 && bytes.length !== 32) {
@@ -507,7 +509,7 @@ export function Bech32CodecLabTool() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile
           label={copy.statStatus}
-          value={decoded.valid ? copy.validBadge : copy.invalidBadge}
+          value={!hasDecodeInput ? '—' : decoded.valid ? copy.validBadge : copy.invalidBadge}
         />
         <StatTile
           label={copy.statVariant}
@@ -546,10 +548,12 @@ export function Bech32CodecLabTool() {
           eyebrow={copy.decodeEyebrow}
           title={copy.decodeTitle}
           actions={
-            <ToolBadge tone={decoded.valid ? 'success' : 'danger'}>
-              <Binary className="h-3 w-3" />
-              {decoded.valid ? copy.validBadge : copy.invalidBadge}
-            </ToolBadge>
+            hasDecodeInput ? (
+              <ToolBadge tone={decoded.valid ? 'success' : 'danger'}>
+                <Binary className="h-3 w-3" />
+                {decoded.valid ? copy.validBadge : copy.invalidBadge}
+              </ToolBadge>
+            ) : undefined
           }
         >
           <div className="space-y-4">
@@ -572,6 +576,7 @@ export function Bech32CodecLabTool() {
                 rows={3}
                 value={decodeInput}
                 onChange={(e) => setDecodeInput(e.target.value)}
+                placeholder={SAMPLE_STRINGS[0].value}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />
@@ -611,7 +616,7 @@ export function Bech32CodecLabTool() {
             )}
 
             {/* Status / Error Locator */}
-            {decoded.valid ? (
+            {!hasDecodeInput ? null : decoded.valid ? (
               <div className="flex items-start gap-2 rounded-xl border border-[var(--pt-success)]/45 bg-[var(--pt-success)]/10 p-3 text-xs text-[var(--pt-ink)]">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-success)]" />
                 <div>
@@ -693,7 +698,19 @@ export function Bech32CodecLabTool() {
         <ToolPanel
           eyebrow={copy.encodeEyebrow}
           title={copy.encodeTitle}
-          actions={<CopyButton value={encodedResult.value} />}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setEncHex(SAMPLE_ENC_HEX)}
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>Sample</span>
+              </ToolButton>
+              <CopyButton value={encodedResult.value} />
+            </div>
+          }
         >
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -720,6 +737,7 @@ export function Bech32CodecLabTool() {
                 rows={3}
                 value={encHex}
                 onChange={(e) => setEncHex(e.target.value)}
+                placeholder={SAMPLE_ENC_HEX}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />
@@ -742,7 +760,19 @@ export function Bech32CodecLabTool() {
         <ToolPanel
           eyebrow={copy.segwitEyebrow}
           title={copy.segwitTitle}
-          actions={<CopyButton value={segwitResult.value} />}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setSwProgHex(SAMPLE_SW_PROG_HEX)}
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>Sample</span>
+              </ToolButton>
+              <CopyButton value={segwitResult.value} />
+            </div>
+          }
         >
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -774,6 +804,7 @@ export function Bech32CodecLabTool() {
                 rows={2}
                 value={swProgHex}
                 onChange={(e) => setSwProgHex(e.target.value)}
+                placeholder={SAMPLE_SW_PROG_HEX}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />

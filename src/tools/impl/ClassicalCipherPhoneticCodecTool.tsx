@@ -2008,19 +2008,23 @@ function MiniBrailleDots({ mask, size = 'sm' }: { mask: number; size?: 'sm' | 'm
    MAIN COMPONENT
    ============================================================================ */
 
+const SAMPLE_CLASSIC_INPUT = 'ATTACK AT DAWN WITH PANETOOL'
+const SAMPLE_NATO_INPUT = 'A0O1-Il9Z'
+const SAMPLE_BRAILLE_INPUT = 'Hello PaneTool 2026!'
+
 export function ClassicalCipherPhoneticCodecTool() {
   const t = useLocalizedCopy(COPY)
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('caesar')
 
   // Tab 1: Caesar & ROT
-  const [caesarInput, setCaesarInput] = useState<string>(CAESAR_SECRET_CIPHER)
+  const [caesarInput, setCaesarInput] = useState<string>('')
   const [caesarMode, setCaesarMode] = useState<CipherDirection>('decode')
   const [caesarVariant, setCaesarVariant] = useState<CaesarVariant>('caesar')
   const [caesarShift, setCaesarShift] = useState<number>(7)
   const [crackerSort, setCrackerSort] = useState<CrackerSort>('rank')
 
   // Tab 2: Classical Ciphers
-  const [classicInput, setClassicInput] = useState<string>('ATTACK AT DAWN WITH PANETOOL')
+  const [classicInput, setClassicInput] = useState<string>('')
   const [classicCipher, setClassicCipher] = useState<ClassicalCipherId>('vigenere')
   const [classicMode, setClassicMode] = useState<CipherDirection>('encode')
   const [classicKey, setClassicKey] = useState<string>('LEMON')
@@ -2030,7 +2034,7 @@ export function ClassicalCipherPhoneticCodecTool() {
   const [foreignMode, setForeignMode] = useState<ForeignCharMode>('keep')
 
   // Tab 3: NATO Phonetic
-  const [natoInput, setNatoInput] = useState<string>('A0O1-Il9Z')
+  const [natoInput, setNatoInput] = useState<string>('')
   const [natoDirection, setNatoDirection] = useState<CipherDirection>('encode')
   const [natoIcaoDigits, setNatoIcaoDigits] = useState<boolean>(true)
   const [natoMarkCase, setNatoMarkCase] = useState<boolean>(false)
@@ -2042,7 +2046,7 @@ export function ClassicalCipherPhoneticCodecTool() {
   const speechSessionRef = useRef<number>(0)
 
   // Tab 4: Unicode Braille
-  const [brailleInput, setBrailleInput] = useState<string>('Hello PaneTool 2026!')
+  const [brailleInput, setBrailleInput] = useState<string>('')
   const [brailleDirection, setBrailleDirection] = useState<CipherDirection>('encode')
   const [brailleUseBlank, setBrailleUseBlank] = useState<boolean>(true)
   const [builderMask, setBuilderMask] = useState<number>(dotsToMask([1, 2, 4])) // f = ⠋
@@ -3137,7 +3141,15 @@ export function ClassicalCipherPhoneticCodecTool() {
                 'pt-mono text-sm leading-relaxed',
                 activeTab === 'braille' && brailleDirection === 'decode' && 'text-lg tracking-wider',
               )}
-              placeholder="..."
+              placeholder={
+                activeTab === 'caesar'
+                  ? CAESAR_SECRET_CIPHER
+                  : activeTab === 'classical'
+                    ? SAMPLE_CLASSIC_INPUT
+                    : activeTab === 'nato'
+                      ? SAMPLE_NATO_INPUT
+                      : SAMPLE_BRAILLE_INPUT
+              }
             />
           </ToolField>
 

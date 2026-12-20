@@ -456,22 +456,26 @@ export function JsonTreeGraphViewerTool() {
   const copy = useLocalizedCopy(COPY)
   const svgRef = useRef<SVGSVGElement | null>(null)
 
-  const [rawJson, setRawJson] = useState(SAMPLES[0].json)
+  const [rawJson, setRawJson] = useState('')
   const [viewMode, setViewMode] = useState<ViewMode>('graph')
   const [search, setSearch] = useState('')
   const [zoom, setZoom] = useState(1)
   const [treeKey, setTreeKey] = useState(0)
   const [expandDepth, setExpandDepth] = useState(3)
   const [selectedPath, setSelectedPath] = useState('$')
-  const [selectedVal, setSelectedVal] = useState<unknown>(() => JSON.parse(SAMPLES[0].json))
+  const [selectedVal, setSelectedVal] = useState<unknown>(null)
 
   const parsed = useMemo(() => {
+    if (!rawJson.trim()) {
+      return { ok: false as const, empty: true as const, value: null, error: '' }
+    }
     try {
       const value = JSON.parse(rawJson)
-      return { ok: true as const, value, error: '' }
+      return { ok: true as const, empty: false as const, value, error: '' }
     } catch (err) {
       return {
         ok: false as const,
+        empty: false as const,
         value: null,
         error: err instanceof Error ? err.message : copy.invalidJson,
       }
@@ -521,12 +525,13 @@ export function JsonTreeGraphViewerTool() {
   }
 
   const selectedSnippet = useMemo(() => {
+    if (parsed.empty && selectedVal === null) return ''
     try {
       return JSON.stringify(selectedVal, null, 2)
     } catch {
       return String(selectedVal)
     }
-  }, [selectedVal])
+  }, [parsed.empty, selectedVal])
 
   return (
     <div className="space-y-5">
@@ -572,10 +577,11 @@ export function JsonTreeGraphViewerTool() {
               rows={14}
               value={rawJson}
               onChange={(e) => setRawJson(e.target.value)}
+              placeholder={SAMPLES[0].json}
               className="pt-mono text-xs"
               spellCheck={false}
             />
-            {!parsed.ok && (
+            {!parsed.ok && !parsed.empty && (
               <div className="mt-2 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 pt-mono text-xs text-[var(--pt-danger)]">
                 {copy.invalidJson}: {parsed.error}
               </div>
@@ -685,7 +691,9 @@ export function JsonTreeGraphViewerTool() {
           </div>
 
           {!parsed.ok ? (
-            <div className="py-12 text-center text-xs text-[var(--pt-ink-muted)]">{copy.invalidJson}</div>
+            <div className="py-12 text-center text-xs text-[var(--pt-ink-muted)]">
+              {parsed.empty ? '—' : copy.invalidJson}
+            </div>
           ) : viewMode === 'graph' && graph ? (
             <div className="space-y-2">
               {graph.truncated && (

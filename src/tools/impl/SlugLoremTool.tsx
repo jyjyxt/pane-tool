@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   CodeOutput,
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -8,6 +9,8 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+
+const SAMPLE_TITLE = 'Ukiyo-e Block Registration & Doujin Event Catalog 2026!'
 
 const SLUG_LOREM_COPY: Record<
   LocaleId,
@@ -22,6 +25,8 @@ const SLUG_LOREM_COPY: Record<
     loremTitle: string
     paragraphsLabel: string
     sentencesPerParaLabel: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -35,6 +40,8 @@ const SLUG_LOREM_COPY: Record<
     loremTitle: 'Editorial Copy Generator',
     paragraphsLabel: 'Paragraphs (1–8)',
     sentencesPerParaLabel: 'Sentences / Para (1–6)',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     slugEyebrow: 'URL 友好',
@@ -47,6 +54,8 @@ const SLUG_LOREM_COPY: Record<
     loremTitle: '编辑占位文案生成器',
     paragraphsLabel: '段落数 (1–8)',
     sentencesPerParaLabel: '每段句数 (1–6)',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     slugEyebrow: 'URL 向け',
@@ -59,6 +68,8 @@ const SLUG_LOREM_COPY: Record<
     loremTitle: 'エディトリアル文章生成',
     paragraphsLabel: '段落数 (1–8)',
     sentencesPerParaLabel: '1段落の文数 (1–6)',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
@@ -84,7 +95,7 @@ function slugify(input: string, separator: string): string {
 
 export function SlugLoremTool() {
   const copy = useLocalizedCopy(SLUG_LOREM_COPY)
-  const [title, setTitle] = useState('Ukiyo-e Block Registration & Doujin Event Catalog 2026!')
+  const [title, setTitle] = useState('')
   const [sep, setSep] = useState('-')
   const [paragraphs, setParagraphs] = useState(2)
   const [sentencesPerPara, setSentencesPerPara] = useState(3)
@@ -109,13 +120,27 @@ export function SlugLoremTool() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.slugEyebrow} title={copy.slugTitle}>
+      <ToolPanel
+        eyebrow={copy.slugEyebrow}
+        title={copy.slugTitle}
+        actions={
+          <div className="flex items-center gap-1.5">
+            <ToolButton variant="ghost" size="sm" onClick={() => setTitle(SAMPLE_TITLE)}>
+              {copy.sampleBtn}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setTitle('')} disabled={!title}>
+              {copy.clearBtn}
+            </ToolButton>
+          </div>
+        }
+      >
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
             <ToolField label={copy.headlineLabel}>
               <ToolInput
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                placeholder={SAMPLE_TITLE}
               />
             </ToolField>
             <ToolField label={copy.separatorLabel}>

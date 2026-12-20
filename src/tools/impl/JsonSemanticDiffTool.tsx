@@ -436,26 +436,37 @@ const COPY: Record<
 export function JsonSemanticDiffTool() {
   const copy = useLocalizedCopy(COPY)
   const [tab, setTab] = useState<ModeTab>('diff')
-  const [leftText, setLeftText] = useState(SAMPLE_LEFT)
-  const [rightText, setRightText] = useState(SAMPLE_RIGHT)
+  const [leftText, setLeftText] = useState('')
+  const [rightText, setRightText] = useState('')
   const [ignoreArrayOrder, setIgnoreArrayOrder] = useState(false)
   const [patchFormat, setPatchFormat] = useState<PatchFormat>('rfc6902')
 
-  const [applyBase, setApplyBase] = useState(SAMPLE_LEFT)
-  const [applyPatchText, setApplyPatchText] = useState('[]')
+  const [applyBase, setApplyBase] = useState('')
+  const [applyPatchText, setApplyPatchText] = useState('')
 
   const diffState = useMemo(() => {
+    if (!leftText.trim() || !rightText.trim()) {
+      return {
+        empty: true as const,
+        error: null as string | null,
+        diffs: [] as DiffEntry[],
+        ops: [] as Rfc6902Op[],
+        rfc6902Json: '',
+        rfc7396Json: '',
+        counts: { added: 0, removed: 0, changed: 0 },
+      }
+    }
     let leftVal: JsonValue
     let rightVal: JsonValue
     try {
       leftVal = JSON.parse(leftText) as JsonValue
     } catch (e) {
-      return { error: `Left JSON: ${e instanceof Error ? e.message : String(e)}` }
+      return { empty: false as const, error: `Left JSON: ${e instanceof Error ? e.message : String(e)}` }
     }
     try {
       rightVal = JSON.parse(rightText) as JsonValue
     } catch (e) {
-      return { error: `Right JSON: ${e instanceof Error ? e.message : String(e)}` }
+      return { empty: false as const, error: `Right JSON: ${e instanceof Error ? e.message : String(e)}` }
     }
 
     const diffs: DiffEntry[] = []
@@ -470,6 +481,7 @@ export function JsonSemanticDiffTool() {
     }
 
     return {
+      empty: false as const,
       error: null as string | null,
       diffs,
       ops,
@@ -480,6 +492,9 @@ export function JsonSemanticDiffTool() {
   }, [leftText, rightText, ignoreArrayOrder])
 
   const applyState = useMemo(() => {
+    if (!applyBase.trim() || !applyPatchText.trim()) {
+      return { error: null as string | null, output: '' }
+    }
     try {
       const base = JSON.parse(applyBase) as JsonValue
       const patch = JSON.parse(applyPatchText) as unknown
@@ -567,6 +582,7 @@ export function JsonSemanticDiffTool() {
                 rows={12}
                 value={leftText}
                 onChange={(e) => setLeftText(e.target.value)}
+                placeholder={SAMPLE_LEFT}
                 className="pt-mono text-xs"
               />
             </ToolPanel>
@@ -575,6 +591,7 @@ export function JsonSemanticDiffTool() {
                 rows={12}
                 value={rightText}
                 onChange={(e) => setRightText(e.target.value)}
+                placeholder={SAMPLE_RIGHT}
                 className="pt-mono text-xs"
               />
             </ToolPanel>
@@ -586,7 +603,7 @@ export function JsonSemanticDiffTool() {
                 {diffState.error}
               </div>
             </ToolPanel>
-          ) : (
+          ) : diffState.empty ? null : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <StatTile label={copy.statTotal} value={diffState.diffs?.length ?? 0} />
@@ -730,6 +747,7 @@ export function JsonSemanticDiffTool() {
                   rows={12}
                   value={applyBase}
                   onChange={(e) => setApplyBase(e.target.value)}
+                  placeholder={SAMPLE_LEFT}
                   className="pt-mono text-xs"
                 />
               </ToolField>
@@ -740,6 +758,7 @@ export function JsonSemanticDiffTool() {
                   rows={12}
                   value={applyPatchText}
                   onChange={(e) => setApplyPatchText(e.target.value)}
+                  placeholder={'[\n  { "op": "replace", "path": "/version", "value": "2.5.0" }\n]'}
                   className="pt-mono text-xs"
                 />
               </ToolField>

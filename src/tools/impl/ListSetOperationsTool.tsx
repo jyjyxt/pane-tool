@@ -105,8 +105,8 @@ const COPY: Record<
 
 export function ListSetOperationsTool() {
   const copy = useLocalizedCopy(COPY)
-  const [listA, setListA] = useState(SAMPLE_A)
-  const [listB, setListB] = useState(SAMPLE_B)
+  const [listA, setListA] = useState('')
+  const [listB, setListB] = useState('')
   const [ignoreCase, setIgnoreCase] = useState(true)
   const [trimItems, setTrimItems] = useState(true)
   const [sortResult, setSortResult] = useState(true)
@@ -206,10 +206,20 @@ export function ListSetOperationsTool() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolField label={copy.listA}>
-            <ToolTextarea rows={9} value={listA} onChange={(e) => setListA(e.target.value)} />
+            <ToolTextarea
+              rows={9}
+              value={listA}
+              onChange={(e) => setListA(e.target.value)}
+              placeholder={SAMPLE_A}
+            />
           </ToolField>
           <ToolField label={copy.listB}>
-            <ToolTextarea rows={9} value={listB} onChange={(e) => setListB(e.target.value)} />
+            <ToolTextarea
+              rows={9}
+              value={listB}
+              onChange={(e) => setListB(e.target.value)}
+              placeholder={SAMPLE_B}
+            />
           </ToolField>
         </div>
 

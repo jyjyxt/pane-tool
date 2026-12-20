@@ -139,7 +139,7 @@ function decodeUtf8Base64(raw: string): Omit<DecodeOutcome, 'error'> {
 
 export function Base64DecoderTool() {
   const copy = useLocalizedCopy(DECODER_COPY)
-  const [input, setInput] = useState(SAMPLE_BASE64)
+  const [input, setInput] = useState('')
   useRelayedText('base64-decoder', setInput)
 
   const result = useMemo<DecodeOutcome>(() => {
@@ -207,7 +207,7 @@ export function Base64DecoderTool() {
                 rows={7}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={copy.placeholderDecode}
+                placeholder={SAMPLE_BASE64}
               />
             </ToolField>
 

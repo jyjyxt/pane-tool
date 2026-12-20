@@ -380,7 +380,7 @@ const COPY: Record<
 export function FinetuneJsonlValidatorTool() {
   const copy = useLocalizedCopy(COPY)
   const fileRef = useRef<HTMLInputElement | null>(null)
-  const [source, setSource] = useState<string>(SAMPLE_OPENAI)
+  const [source, setSource] = useState<string>('')
   const [maxTokens, setMaxTokens] = useState<number>(4096)
   const [targetFormat, setTargetFormat] = useState<DatasetFormat>('openai')
   const [validOnly, setValidOnly] = useState<boolean>(true)
@@ -449,6 +449,7 @@ export function FinetuneJsonlValidatorTool() {
             rows={8}
             value={source}
             onChange={(e) => setSource(e.target.value)}
+            placeholder={SAMPLE_OPENAI}
             className="w-full pt-mono text-xs leading-relaxed"
           />
           <div className="grid gap-3 sm:grid-cols-3">

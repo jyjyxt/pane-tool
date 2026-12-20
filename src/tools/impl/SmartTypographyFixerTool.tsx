@@ -309,7 +309,7 @@ const COPY: Record<
 
 export function SmartTypographyFixerTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_TEXT)
+  const [input, setInput] = useState('')
   const [opts, setOpts] = useState<FixOptions>({
     cjkLatinSpacing: true,
     cjkPunctuation: true,
@@ -414,7 +414,7 @@ export function SmartTypographyFixerTool() {
             rows={14}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={copy.placeholder}
+            placeholder={SAMPLE_TEXT}
             className="w-full text-sm leading-relaxed"
           />
         </ToolPanel>
@@ -423,10 +423,12 @@ export function SmartTypographyFixerTool() {
           title={copy.outputTitle}
           actions={
             <div className="flex items-center gap-1.5">
-              <ToolBadge tone={totalFixes > 0 ? 'accent' : 'success'}>
-                <Check className="h-3 w-3" />
-                {totalFixes > 0 ? `${copy.diffBadge} (${totalFixes})` : copy.cleanBadge}
-              </ToolBadge>
+              {input.trim() && (
+                <ToolBadge tone={totalFixes > 0 ? 'accent' : 'success'}>
+                  <Check className="h-3 w-3" />
+                  {totalFixes > 0 ? `${copy.diffBadge} (${totalFixes})` : copy.cleanBadge}
+                </ToolBadge>
+              )}
               <ToolButton
                 size="sm"
                 variant="ghost"

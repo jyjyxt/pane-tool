@@ -174,12 +174,14 @@ const COPY: Record<
   },
 }
 
+const SAMPLE_COMPRESSED_B64 = 'H4sIAAAAAAAA/ytIzStNyU/PyQEA+c3Q6QoAAAA='
+
 export function GzipDeflateCodecTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<CodecMode>('compress')
   const [format, setFormat] = useState<StreamFormat>('gzip')
   const [encoding, setEncoding] = useState<BinaryEncoding>('base64')
-  const [input, setInput] = useState(SAMPLE_TEXT)
+  const [input, setInput] = useState('')
 
   const [output, setOutput] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -328,6 +330,7 @@ export function GzipDeflateCodecTool() {
             rows={14}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            placeholder={mode === 'compress' ? SAMPLE_TEXT : SAMPLE_COMPRESSED_B64}
             className="pt-mono text-xs"
           />
         </ToolPanel>

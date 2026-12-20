@@ -348,7 +348,7 @@ const COPY: Record<
 export function HtmlToMarkdownTool() {
   const copy = useLocalizedCopy(COPY)
   const [mounted, setMounted] = useState(false)
-  const [html, setHtml] = useState(SAMPLE_HTML)
+  const [html, setHtml] = useState('')
   const [pastedNotice, setPastedNotice] = useState(false)
   const [opts, setOpts] = useState<ConvertOptions>({
     headingStyle: 'atx',
@@ -508,6 +508,7 @@ export function HtmlToMarkdownTool() {
             rows={16}
             value={html}
             onChange={(e) => setHtml(e.target.value)}
+            placeholder={SAMPLE_HTML}
             className="pt-mono text-xs"
           />
         </ToolPanel>

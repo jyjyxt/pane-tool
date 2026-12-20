@@ -529,7 +529,7 @@ const COPY: Record<
 
 export function X509CertDecoderTool() {
   const copy = useLocalizedCopy(COPY)
-  const [pemInput, setPemInput] = useState(SAMPLE_PEM)
+  const [pemInput, setPemInput] = useState('')
   const [binaryDer, setBinaryDer] = useState<Uint8Array | null>(null)
   const [selectedIdx, setSelectedIdx] = useState(0)
   const [fingerprints, setFingerprints] = useState<{ sha256: string; sha1: string }>({
@@ -676,6 +676,7 @@ export function X509CertDecoderTool() {
             rows={7}
             className="pt-mono text-xs"
             value={pemInput}
+            placeholder={SAMPLE_PEM}
             onChange={(e) => {
               setBinaryDer(null)
               setPemInput(e.target.value)

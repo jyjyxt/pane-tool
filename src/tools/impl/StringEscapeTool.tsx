@@ -178,10 +178,11 @@ export function StringEscapeTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<'escape' | 'unescape'>('escape')
   const [lang, setLang] = useState<EscapeLang>('json')
-  const [input, setInput] = useState(SAMPLE_TEXT)
+  const [input, setInput] = useState('')
 
   const output = useMemo(
-    () => (mode === 'escape' ? escapeString(input, lang) : unescapeString(input, lang)),
+    () =>
+      !input ? '' : mode === 'escape' ? escapeString(input, lang) : unescapeString(input, lang),
     [input, lang, mode],
   )
 
@@ -238,7 +239,12 @@ export function StringEscapeTool() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolField label={copy.inputLabel}>
-            <ToolTextarea rows={9} value={input} onChange={(e) => setInput(e.target.value)} />
+            <ToolTextarea
+              rows={9}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLE_TEXT}
+            />
           </ToolField>
           <ToolField label={copy.outputLabel}>
             <CodeOutput value={output} className="min-h-[212px]" />

@@ -246,10 +246,10 @@ const COPY: Record<
 export function RomanNumeralTool() {
   const copy = useLocalizedCopy(COPY)
 
-  const [arabicInput, setArabicInput] = useState('2026')
-  const [romanInput, setRomanInput] = useState('MMXXVI')
+  const [arabicInput, setArabicInput] = useState('')
+  const [romanInput, setRomanInput] = useState('')
   const [lastEdited, setLastEdited] = useState<'arabic' | 'roman'>('arabic')
-  const [batchText, setBatchText] = useState(SAMPLE_BATCH)
+  const [batchText, setBatchText] = useState('')
 
   const activeResult = useMemo(() => {
     if (lastEdited === 'arabic') {
@@ -492,6 +492,7 @@ export function RomanNumeralTool() {
               rows={7}
               value={batchText}
               onChange={(e) => setBatchText(e.target.value)}
+              placeholder={SAMPLE_BATCH}
               spellCheck={false}
               className="pt-mono text-xs"
             />

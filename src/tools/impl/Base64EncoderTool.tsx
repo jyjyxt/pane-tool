@@ -22,6 +22,7 @@ const ENCODER_COPY: Record<
     eyebrowEncode: string
     titleEncode: string
     switchToDecoder: string
+    loadSample: string
     clear: string
     urlSafeLabel: string
     plainText: string
@@ -40,6 +41,7 @@ const ENCODER_COPY: Record<
     eyebrowEncode: 'UTF-8 Encoder',
     titleEncode: 'Text → Base64',
     switchToDecoder: 'Go to Decoder',
+    loadSample: 'Sample',
     clear: 'Clear',
     urlSafeLabel: 'URL-safe Base64 (- and _, no padding)',
     plainText: 'Plain Text',
@@ -57,6 +59,7 @@ const ENCODER_COPY: Record<
     eyebrowEncode: 'UTF-8 编码',
     titleEncode: '文本 → Base64',
     switchToDecoder: '前往解码器',
+    loadSample: '示例',
     clear: '清空',
     urlSafeLabel: 'URL 安全 Base64（使用 - 和 _，无末尾填充）',
     plainText: '纯文本',
@@ -74,6 +77,7 @@ const ENCODER_COPY: Record<
     eyebrowEncode: 'UTF-8 エンコード',
     titleEncode: 'テキスト → Base64',
     switchToDecoder: 'デコーダーへ',
+    loadSample: 'サンプル',
     clear: 'クリア',
     urlSafeLabel: 'URL セーフ Base64（- と _ を使用、パディングなし）',
     plainText: 'プレーンテキスト',
@@ -105,7 +109,7 @@ function encodeUtf8Base64(text: string, urlSafe: boolean): { value: string; byte
 
 export function Base64EncoderTool() {
   const copy = useLocalizedCopy(ENCODER_COPY)
-  const [input, setInput] = useState(SAMPLE_TEXT)
+  const [input, setInput] = useState('')
   useRelayedText('base64-encoder', setInput)
   const [urlSafe, setUrlSafe] = useState(false)
   const [fileDataUri, setFileDataUri] = useState('')
@@ -151,6 +155,9 @@ export function Base64EncoderTool() {
               <ArrowRightLeft className="h-3.5 w-3.5" />
               <span>{copy.switchToDecoder}</span>
             </Link>
+            <ToolButton variant="ghost" size="sm" onClick={() => setInput(SAMPLE_TEXT)}>
+              {copy.loadSample}
+            </ToolButton>
             <ToolButton variant="ghost" size="sm" onClick={() => setInput('')}>
               {copy.clear}
             </ToolButton>
@@ -178,7 +185,7 @@ export function Base64EncoderTool() {
                 rows={7}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={copy.placeholderEncode}
+                placeholder={SAMPLE_TEXT}
               />
             </ToolField>
 

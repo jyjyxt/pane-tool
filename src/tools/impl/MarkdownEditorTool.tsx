@@ -283,7 +283,7 @@ function downloadTextFile(filename: string, content: string, mime: string) {
 
 export function MarkdownEditorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [markdown, setMarkdown] = useState(SAMPLE_MD)
+  const [markdown, setMarkdown] = useState('')
   useRelayedText('markdown-live-editor', setMarkdown)
   const [view, setView] = useState<'preview' | 'html'>('preview')
 
@@ -293,7 +293,7 @@ export function MarkdownEditorTool() {
     const cjk = (markdown.match(/[\u4e00-\u9fff\u3040-\u30ff]/g) ?? []).length
     const latinWords = (markdown.replace(/[\u4e00-\u9fff\u3040-\u30ff]/g, ' ').match(/[a-zA-Z0-9_]+/g) ?? []).length
     const totalWords = cjk + latinWords
-    const mins = Math.max(1, Math.ceil(totalWords / 250))
+    const mins = totalWords === 0 ? 0 : Math.max(1, Math.ceil(totalWords / 250))
     return { totalWords, chars: markdown.length, mins }
   }, [markdown])
 
@@ -361,6 +361,7 @@ export function MarkdownEditorTool() {
               rows={18}
               value={markdown}
               onChange={(e) => setMarkdown(e.target.value)}
+              placeholder={SAMPLE_MD}
               className="pt-mono text-xs"
             />
           </ToolField>

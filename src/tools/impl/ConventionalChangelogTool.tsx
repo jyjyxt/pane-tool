@@ -199,6 +199,7 @@ const COPY: Record<
     subjectMeterHint: string
     rawMsgLabel: string
     gitCmdLabel: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -240,6 +241,7 @@ const COPY: Record<
     subjectMeterHint: 'Aim ≤ 50 chars (hard limit 72)',
     rawMsgLabel: 'Formatted Commit Message',
     gitCmdLabel: 'Copy-Ready `git commit` Command',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     tabChangelog: 'Git 日志检查与 Changelog 生成',
@@ -280,6 +282,7 @@ const COPY: Record<
     subjectMeterHint: '建议 ≤ 50 字符（上限 72）',
     rawMsgLabel: '标准 Commit 完整文本',
     gitCmdLabel: '可直接执行的 `git commit` 命令',
+    sampleBtn: '示例',
   },
   ja: {
     tabChangelog: 'Git ログ検証＆Changelog 生成',
@@ -320,6 +323,7 @@ const COPY: Record<
     subjectMeterHint: '目安 50 文字以内（上限 72）',
     rawMsgLabel: '生成されたコミットメッセージ',
     gitCmdLabel: 'コピーして使える `git commit` コマンド',
+    sampleBtn: 'サンプル',
   },
 }
 
@@ -328,21 +332,21 @@ export function ConventionalChangelogTool() {
   const [tab, setTab] = useState<ModeTab>('changelog')
 
   // Changelog state
-  const [rawLog, setRawLog] = useState(SAMPLE_GIT_LOG)
+  const [rawLog, setRawLog] = useState('')
   const [currentVersion, setCurrentVersion] = useState('1.4.2')
-  const [repoUrl, setRepoUrl] = useState('https://github.com/acme/panetool')
+  const [repoUrl, setRepoUrl] = useState('')
   const [includeChores, setIncludeChores] = useState(false)
   const [includeEmoji, setIncludeEmoji] = useState(true)
   const [outputFmt, setOutputFmt] = useState<OutputFmt>('markdown')
 
   // Composer state
   const [compType, setCompType] = useState<string>('feat')
-  const [compScope, setCompScope] = useState('auth')
-  const [compSubject, setCompSubject] = useState('support PKCE S256 challenge verification')
+  const [compScope, setCompScope] = useState('')
+  const [compSubject, setCompSubject] = useState('')
   const [compBody, setCompBody] = useState('')
   const [compBreaking, setCompBreaking] = useState(false)
   const [compBreakingNote, setCompBreakingNote] = useState('')
-  const [compRef, setCompRef] = useState('Closes #128')
+  const [compRef, setCompRef] = useState('')
 
   const parsed = useMemo(() => parseCommitLines(rawLog), [rawLog])
 
@@ -369,6 +373,7 @@ export function ConventionalChangelogTool() {
   }, [parsed, currentVersion])
 
   const generatedOutput = useMemo(() => {
+    if (parsed.length === 0) return ''
     const cleanRepo = repoUrl.trim().replace(/\/+$/, '')
     const today = new Date().toISOString().slice(0, 10)
     const linkify = (item: ParsedCommit): string => {
@@ -440,6 +445,9 @@ export function ConventionalChangelogTool() {
   }, [parsed, repoUrl, includeChores, includeEmoji, outputFmt, summary, currentVersion])
 
   const composed = useMemo(() => {
+    if (!compSubject.trim()) {
+      return { header: '', rawMsg: '', gitCmd: '' }
+    }
     const scopePart = compScope.trim() ? `(${compScope.trim()})` : ''
     const bangPart = compBreaking ? '!' : ''
     const header = `${compType}${scopePart}${bangPart}: ${compSubject.trim()}`
@@ -512,7 +520,10 @@ export function ConventionalChangelogTool() {
                 <ToolButton
                   size="sm"
                   variant="ghost"
-                  onClick={() => setRawLog(SAMPLE_GIT_LOG)}
+                  onClick={() => {
+                    setRawLog(SAMPLE_GIT_LOG)
+                    setRepoUrl('https://github.com/acme/panetool')
+                  }}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {c.loadSample}
@@ -532,7 +543,7 @@ export function ConventionalChangelogTool() {
                     <ToolInput
                       value={repoUrl}
                       onChange={(e) => setRepoUrl(e.target.value)}
-                      placeholder="https://github.com/org/repo"
+                      placeholder="https://github.com/acme/panetool"
                       className="pt-mono text-xs"
                     />
                   </ToolField>
@@ -543,6 +554,7 @@ export function ConventionalChangelogTool() {
                     rows={11}
                     value={rawLog}
                     onChange={(e) => setRawLog(e.target.value)}
+                    placeholder={SAMPLE_GIT_LOG}
                     className="pt-mono text-xs leading-relaxed"
                   />
                 </ToolField>
@@ -651,7 +663,25 @@ export function ConventionalChangelogTool() {
         </>
       ) : (
         /* Interactive Composer Tab */
-        <ToolPanel eyebrow={c.eyebrowComposer} title={c.titleComposer}>
+        <ToolPanel
+          eyebrow={c.eyebrowComposer}
+          title={c.titleComposer}
+          actions={
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setCompType('feat')
+                setCompScope('auth')
+                setCompSubject('support PKCE S256 challenge verification')
+                setCompRef('Closes #128')
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {c.sampleBtn}
+            </ToolButton>
+          }
+        >
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-6">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -669,7 +699,7 @@ export function ConventionalChangelogTool() {
                   <ToolInput
                     value={compScope}
                     onChange={(e) => setCompScope(e.target.value)}
-                    placeholder="api, ui, parser..."
+                    placeholder="auth"
                     className="pt-mono text-xs"
                   />
                 </ToolField>
@@ -682,6 +712,7 @@ export function ConventionalChangelogTool() {
                 <ToolInput
                   value={compSubject}
                   onChange={(e) => setCompSubject(e.target.value)}
+                  placeholder="support PKCE S256 challenge verification"
                   className="pt-mono text-xs"
                 />
               </ToolField>

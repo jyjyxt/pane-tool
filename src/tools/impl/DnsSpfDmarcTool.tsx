@@ -23,6 +23,9 @@ interface MailProvider {
   lookups: number
 }
 
+const SAMPLE_AUDIT =
+  'v=spf1 include:_spf.google.com include:amazonses.com include:sendgrid.net ~all'
+
 const MAIL_PROVIDERS: MailProvider[] = [
   { id: 'google', name: 'Google Workspace', include: '_spf.google.com', lookups: 1 },
   { id: 'm365', name: 'Microsoft 365', include: 'spf.protection.outlook.com', lookups: 1 },
@@ -448,9 +451,7 @@ export function DnsSpfDmarcTool() {
   const [dmarcAspf, setDmarcAspf] = useState<'r' | 's'>('r')
 
   // Audit state
-  const [auditInput, setAuditInput] = useState(
-    'v=spf1 include:_spf.google.com include:amazonses.com include:sendgrid.net ~all',
-  )
+  const [auditInput, setAuditInput] = useState('')
 
   const spfResult = useMemo(() => {
     const parts: string[] = ['v=spf1']
@@ -522,7 +523,10 @@ export function DnsSpfDmarcTool() {
     return { value, host, bindLine }
   }, [domain, dmarcP, dmarcSp, dmarcPct, dmarcRua, dmarcRuf, dmarcAdkim, dmarcAspf])
 
-  const auditResult = useMemo(() => auditRecord(auditInput), [auditInput])
+  const auditResult = useMemo(
+    () => (auditInput.trim() ? auditRecord(auditInput) : null),
+    [auditInput],
+  )
 
   const toggleProvider = (id: string) => {
     setSelectedProviders((prev) =>
@@ -752,11 +756,7 @@ export function DnsSpfDmarcTool() {
                   <ToolButton
                     size="sm"
                     variant="ghost"
-                    onClick={() =>
-                      setAuditInput(
-                        'v=spf1 include:_spf.google.com include:amazonses.com include:sendgrid.net ~all',
-                      )
-                    }
+                    onClick={() => setAuditInput(SAMPLE_AUDIT)}
                   >
                     {copy.auditSampleSpf}
                   </ToolButton>
@@ -778,63 +778,68 @@ export function DnsSpfDmarcTool() {
                 rows={4}
                 className="pt-mono text-xs"
                 value={auditInput}
+                placeholder={SAMPLE_AUDIT}
                 onChange={(e) => setAuditInput(e.target.value)}
               />
             </ToolField>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <StatTile label="Type" value={auditResult.recordType} />
-              <StatTile label={copy.auditGrade} value={auditResult.grade} />
-              <StatTile
-                label={copy.lookupsStat}
-                value={auditResult.recordType === 'SPF' ? `${auditResult.lookups} / 10` : 'N/A'}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="pt-label">{copy.auditWarnings}</div>
-              {auditResult.warnings.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-xl border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
-                  <CheckCircle2 className="h-4 w-4 text-[var(--pt-success)]" />
-                  {copy.auditNoWarnings}
+            {auditResult && (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <StatTile label="Type" value={auditResult.recordType} />
+                  <StatTile label={copy.auditGrade} value={auditResult.grade} />
+                  <StatTile
+                    label={copy.lookupsStat}
+                    value={auditResult.recordType === 'SPF' ? `${auditResult.lookups} / 10` : 'N/A'}
+                  />
                 </div>
-              ) : (
-                auditResult.warnings.map((w, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-2 rounded-xl border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]"
-                  >
-                    <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
-                    {w}
-                  </div>
-                ))
-              )}
-            </div>
 
-            {auditResult.items.length > 0 && (
-              <div className="divide-y divide-[var(--pt-border)]/60 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/40">
-                {auditResult.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
-                  >
-                    <ToolBadge
-                      tone={
-                        item.kind === 'danger'
-                          ? 'danger'
-                          : item.kind === 'warn'
-                            ? 'accent'
-                            : item.kind === 'ok'
-                              ? 'success'
-                              : 'neutral'
-                      }
-                    >
-                      {item.token}
-                    </ToolBadge>
-                    <span className="text-[var(--pt-ink-soft)]">{item.detail}</span>
+                <div className="space-y-2">
+                  <div className="pt-label">{copy.auditWarnings}</div>
+                  {auditResult.warnings.length === 0 ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
+                      <CheckCircle2 className="h-4 w-4 text-[var(--pt-success)]" />
+                      {copy.auditNoWarnings}
+                    </div>
+                  ) : (
+                    auditResult.warnings.map((w, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 rounded-xl border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]"
+                      >
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
+                        {w}
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {auditResult.items.length > 0 && (
+                  <div className="divide-y divide-[var(--pt-border)]/60 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/40">
+                    {auditResult.items.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                      >
+                        <ToolBadge
+                          tone={
+                            item.kind === 'danger'
+                              ? 'danger'
+                              : item.kind === 'warn'
+                                ? 'accent'
+                                : item.kind === 'ok'
+                                  ? 'success'
+                                  : 'neutral'
+                          }
+                        >
+                          {item.token}
+                        </ToolBadge>
+                        <span className="text-[var(--pt-ink-soft)]">{item.detail}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
           </div>
         )}

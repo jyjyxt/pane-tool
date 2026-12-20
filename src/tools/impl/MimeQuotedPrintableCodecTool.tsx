@@ -321,6 +321,25 @@ const COPY: Record<LocaleId, CopyBundle> = {
   },
 }
 
+function getModeSample(nextMode: Mode, nextDir: 'encode' | 'decode'): string {
+  if (nextMode === 'qp') {
+    return nextDir === 'decode'
+      ? 'Hello =E4=B8=AD=E6=96=87 & =E6=97=A5=E6=9C=AC=E8=AA=9E! Price =3D $19.99=\n (soft line wrap joined cleanly)'
+      : 'Hello 中文 & 日本語! Price = $19.99 — Quoted-Printable preserves ASCII while safely escaping UTF-8 bytes and equals (=) signs.'
+  }
+  if (nextMode === 'rfc2047') {
+    return nextDir === 'decode'
+      ? '=?UTF-8?B?5L2g5aW977yM5LiW55WM?= / =?UTF-8?Q?=E3=81=93=E3=82=93=E3=81=AB=E3=81=A1=E3=81=AF?='
+      : '【重要】2026 Q2 季度产品发布报告 — Release Notes'
+  }
+  if (nextMode === 'rfc5987') {
+    return nextDir === 'decode'
+      ? `Content-Disposition: attachment; filename="report.pdf"; filename*=UTF-8''2026%E5%B9%B4%E5%BA%A6%E6%8A%A5%E5%91%8A.pdf`
+      : '2026年度产品设计规范_v2.pdf'
+  }
+  return SAMPLE_EML_HEADERS
+}
+
 export function MimeQuotedPrintableCodecTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<Mode>('rfc2047')
@@ -330,28 +349,14 @@ export function MimeQuotedPrintableCodecTool() {
   const [lowercaseHex, setLowercaseHex] = useState(false)
   const [rfc2047Scheme, setRfc2047Scheme] = useState<'B' | 'Q'>('B')
 
-  const [input, setInput] = useState('=?UTF-8?B?5L2g5aW977yM5LiW55WM?= / =?UTF-8?Q?=E3=81=93=E3=82=93=E3=81=AB=E3=81=A1=E3=81=AF?=')
-  const [emlInput, setEmlInput] = useState(SAMPLE_EML_HEADERS)
+  const [input, setInput] = useState('')
+  const [emlInput, setEmlInput] = useState('')
 
   const loadModeSample = (nextMode: Mode, nextDir = direction) => {
-    if (nextMode === 'qp') {
-      setInput(
-        nextDir === 'decode'
-          ? 'Hello =E4=B8=AD=E6=96=87 & =E6=97=A5=E6=9C=AC=E8=AA=9E! Price =3D $19.99=\n (soft line wrap joined cleanly)'
-          : 'Hello 中文 & 日本語! Price = $19.99 — Quoted-Printable preserves ASCII while safely escaping UTF-8 bytes and equals (=) signs.',
-      )
-    } else if (nextMode === 'rfc2047') {
-      setInput(
-        nextDir === 'decode'
-          ? '=?UTF-8?B?5L2g5aW977yM5LiW55WM?= / =?UTF-8?Q?=E3=81=93=E3=82=93=E3=81=AB=E3=81=A1=E3=81=AF?='
-          : '【重要】2026 Q2 季度产品发布报告 — Release Notes',
-      )
-    } else if (nextMode === 'rfc5987') {
-      setInput(
-        nextDir === 'decode'
-          ? `Content-Disposition: attachment; filename="report.pdf"; filename*=UTF-8''2026%E5%B9%B4%E5%BA%A6%E6%8A%A5%E5%91%8A.pdf`
-          : '2026年度产品设计规范_v2.pdf',
-      )
+    if (nextMode === 'eml') {
+      setEmlInput(SAMPLE_EML_HEADERS)
+    } else {
+      setInput(getModeSample(nextMode, nextDir))
     }
   }
 
@@ -372,6 +377,10 @@ export function MimeQuotedPrintableCodecTool() {
       const allCs = Array.from(new Set(rows.flatMap((r) => r.charsets)))
       const decodedBlock = rows.map((r) => `${r.key}: ${r.finalVal}`).join('\n')
       return { output: decodedBlock, extraHeader: '', tokens: totalTokens, charsets: allCs, emlRows: rows }
+    }
+
+    if (!input) {
+      return { output: '', extraHeader: '', tokens: 0, charsets: [] as string[], emlRows: [] }
     }
 
     if (mode === 'qp') {
@@ -436,7 +445,6 @@ export function MimeQuotedPrintableCodecTool() {
               size="sm"
               onClick={() => {
                 setMode(m)
-                if (m !== 'eml') loadModeSample(m, direction)
               }}
             >
               <Mail className="h-3.5 w-3.5" />
@@ -476,6 +484,7 @@ export function MimeQuotedPrintableCodecTool() {
               rows={10}
               value={emlInput}
               onChange={(e) => setEmlInput(e.target.value)}
+              placeholder={SAMPLE_EML_HEADERS}
               className="pt-mono text-xs"
               spellCheck={false}
             />
@@ -509,7 +518,6 @@ export function MimeQuotedPrintableCodecTool() {
                   onChange={(e) => {
                     const next = e.target.value as 'encode' | 'decode'
                     setDirection(next)
-                    loadModeSample(mode, next)
                   }}
                 >
                   <option value="encode">{copy.encodeDir}</option>
@@ -583,6 +591,7 @@ export function MimeQuotedPrintableCodecTool() {
                 <ToolInput
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  placeholder={getModeSample(mode, direction)}
                   className="pt-mono text-xs"
                 />
               ) : (
@@ -590,6 +599,7 @@ export function MimeQuotedPrintableCodecTool() {
                   rows={8}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  placeholder={getModeSample(mode, direction)}
                   className="pt-mono text-xs"
                   spellCheck={false}
                 />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   CodeOutput,
+  ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
@@ -10,11 +11,16 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
+const SAMPLE_MESSAGE = '{"event":"invoice.paid","amount":4200}'
+const SAMPLE_SECRET = 'whsec_panetool_demo_key'
+
 const HMAC_COPY: Record<
   LocaleId,
   {
     inputEyebrow: string
     inputTitle: string
+    sample: string
+    clear: string
     messageLabel: string
     secretLabel: string
     secretPlaceholder: string
@@ -30,6 +36,8 @@ const HMAC_COPY: Record<
   en: {
     inputEyebrow: 'Input',
     inputTitle: 'Message & Secret Key',
+    sample: 'Sample',
+    clear: 'Clear',
     messageLabel: 'Message Payload',
     secretLabel: 'Secret Key',
     secretPlaceholder: 'Secret key…',
@@ -44,6 +52,8 @@ const HMAC_COPY: Record<
   'zh-CN': {
     inputEyebrow: '输入',
     inputTitle: '消息与密钥',
+    sample: '示例',
+    clear: '清空',
     messageLabel: '消息内容',
     secretLabel: '密钥',
     secretPlaceholder: '输入密钥…',
@@ -58,6 +68,8 @@ const HMAC_COPY: Record<
   ja: {
     inputEyebrow: '入力',
     inputTitle: 'メッセージと秘密鍵',
+    sample: 'サンプル',
+    clear: 'クリア',
     messageLabel: 'メッセージペイロード',
     secretLabel: '秘密鍵',
     secretPlaceholder: '秘密鍵を入力…',
@@ -73,8 +85,8 @@ const HMAC_COPY: Record<
 
 export function HmacGenerator() {
   const copy = useLocalizedCopy(HMAC_COPY)
-  const [message, setMessage] = useState('{"event":"invoice.paid","amount":4200}')
-  const [secret, setSecret] = useState('whsec_panetool_demo_key')
+  const [message, setMessage] = useState('')
+  const [secret, setSecret] = useState('')
   const [algo, setAlgo] = useState<'SHA-256' | 'SHA-512' | 'SHA-1'>('SHA-256')
   const [encoding, setEncoding] = useState<'hex' | 'base64'>('hex')
   const [signature, setSignature] = useState('')
@@ -120,13 +132,41 @@ export function HmacGenerator() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.inputEyebrow} title={copy.inputTitle}>
+      <ToolPanel
+        eyebrow={copy.inputEyebrow}
+        title={copy.inputTitle}
+        actions={
+          <div className="flex items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMessage(SAMPLE_MESSAGE)
+                setSecret(SAMPLE_SECRET)
+              }}
+            >
+              {copy.sample}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMessage('')
+                setSecret('')
+              }}
+            >
+              {copy.clear}
+            </ToolButton>
+          </div>
+        }
+      >
         <div className="space-y-3.5">
           <ToolField label={copy.messageLabel}>
             <ToolTextarea
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              placeholder={SAMPLE_MESSAGE}
             />
           </ToolField>
 
@@ -135,7 +175,7 @@ export function HmacGenerator() {
               <ToolInput
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
-                placeholder={copy.secretPlaceholder}
+                placeholder={SAMPLE_SECRET}
               />
             </ToolField>
             <ToolField label={copy.algoLabel}>

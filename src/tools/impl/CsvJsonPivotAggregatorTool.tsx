@@ -390,7 +390,7 @@ function fmtNum(n: number): string {
 
 export function CsvJsonPivotAggregatorTool() {
   const c = useLocalizedCopy(COPY)
-  const [rawData, setRawData] = useState(SAMPLE_SAAS)
+  const [rawData, setRawData] = useState('')
   const [rowField, setRowField] = useState('region')
   const [colField, setColField] = useState('plan')
   const [valField, setValField] = useState('mrr')
@@ -638,6 +638,7 @@ export function CsvJsonPivotAggregatorTool() {
                 rows={8}
                 value={rawData}
                 onChange={(e) => setRawData(e.target.value)}
+                placeholder={SAMPLE_SAAS}
                 className="pt-mono text-xs"
               />
             </ToolField>

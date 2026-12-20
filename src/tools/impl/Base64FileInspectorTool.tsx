@@ -190,7 +190,7 @@ const COPY: Record<
 export function Base64FileInspectorTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<Mode>('decode')
-  const [rawInput, setRawInput] = useState(SAMPLE_SVG_DATA_URI)
+  const [rawInput, setRawInput] = useState('')
 
   // File -> Base64 state
   const [encodedFile, setEncodedFile] = useState<{
@@ -300,6 +300,7 @@ export function Base64FileInspectorTool() {
               rows={6}
               value={rawInput}
               onChange={(e) => setRawInput(e.target.value)}
+              placeholder={SAMPLE_SVG_DATA_URI}
               className="pt-mono text-xs"
             />
           </ToolPanel>

@@ -345,11 +345,14 @@ const COPY: Record<
 
 const CHART_KEYS = Object.keys(CHAR_TO_MORSE)
 
+const SAMPLE_PLAIN_MORSE = 'HELLO PANETOOL'
+const SAMPLE_MORSE_CODE = '.... . .-.. .-.. --- / .--. .- -. . - --- --- .-..'
+
 export function MorseCodeTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<'encode' | 'decode'>('encode')
-  const [plainInput, setPlainInput] = useState('HELLO PANETOOL')
-  const [morseInput, setMorseInput] = useState('.... . .-.. .-.. --- / .--. .- -. . - --- --- .-..')
+  const [plainInput, setPlainInput] = useState('')
+  const [morseInput, setMorseInput] = useState('')
   const [prettySymbols, setPrettySymbols] = useState(false)
   const [wpm, setWpm] = useState(18)
   const [freqHz, setFreqHz] = useState(680)
@@ -569,6 +572,7 @@ export function MorseCodeTool() {
               rows={5}
               className="pt-mono text-sm"
               value={mode === 'encode' ? plainInput : morseInput}
+              placeholder={mode === 'encode' ? SAMPLE_PLAIN_MORSE : SAMPLE_MORSE_CODE}
               onChange={(e) => {
                 if (mode === 'encode') setPlainInput(e.target.value)
                 else setMorseInput(e.target.value)

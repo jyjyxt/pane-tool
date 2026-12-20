@@ -332,7 +332,7 @@ const COPY: Record<
 
 export function PunycodeIdnConverterTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_LINES)
+  const [input, setInput] = useState('')
   const [direction, setDirection] = useState<'to-ascii' | 'to-unicode'>('to-ascii')
 
   const rows = useMemo(() => {
@@ -406,7 +406,7 @@ export function PunycodeIdnConverterTool() {
               rows={9}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={copy.placeholder}
+              placeholder={SAMPLE_LINES}
               className="w-full pt-mono text-xs leading-relaxed"
             />
           </ToolField>

@@ -479,6 +479,8 @@ const COPY: Record<
     segCt: string
     segTag: string
     auditClean: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -522,6 +524,8 @@ const COPY: Record<
     segCt: '4. Ciphertext',
     segTag: '5. Auth Tag',
     auditClean: 'RFC 7516 structure checks passed',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     tabInspect: '解析与解密 JWE',
@@ -564,6 +568,8 @@ const COPY: Record<
     segCt: '4. 加密密文',
     segTag: '5. 认证标签 (Tag)',
     auditClean: 'RFC 7516 结构与字节长度校验全部通过',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     tabInspect: 'JWE 解析＆復号',
@@ -606,8 +612,13 @@ const COPY: Record<
     segCt: '4. 暗号文 (Ciphertext)',
     segTag: '5. 認証タグ (Tag)',
     auditClean: 'RFC 7516 構造チェックに合格しました',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
+
+const SAMPLE_PASSPHRASE = 'correct-horse-battery-staple'
+const SAMPLE_EXTRA_HEADER = '{\n  "kid": "demo-key-2026",\n  "cty": "JWT"\n}'
 
 const DEFAULT_PAYLOAD = JSON.stringify(
   {
@@ -630,7 +641,7 @@ export function JweInspectorLabTool() {
   const [symKeyFormat, setSymKeyFormat] = useState<SymKeyFormat>('b64url')
   const [rsaPublicRaw, setRsaPublicRaw] = useState('')
   const [rsaPrivateRaw, setRsaPrivateRaw] = useState('')
-  const [passphrase, setPassphrase] = useState('correct-horse-battery-staple')
+  const [passphrase, setPassphrase] = useState('')
   const [p2c, setP2c] = useState(12000)
 
   // Decrypt result state
@@ -641,8 +652,8 @@ export function JweInspectorLabTool() {
   // Encrypt form state
   const [alg, setAlg] = useState<JweAlg>('dir')
   const [enc, setEnc] = useState<JweEnc>('A256GCM')
-  const [extraHeaderJson, setExtraHeaderJson] = useState('{\n  "kid": "demo-key-2026",\n  "cty": "JWT"\n}')
-  const [payloadText, setPayloadText] = useState(DEFAULT_PAYLOAD)
+  const [extraHeaderJson, setExtraHeaderJson] = useState('')
+  const [payloadText, setPayloadText] = useState('')
   const [generatedCompact, setGeneratedCompact] = useState('')
   const [generatedJson, setGeneratedJson] = useState('')
   const [encryptError, setEncryptError] = useState<string | null>(null)
@@ -703,6 +714,7 @@ export function JweInspectorLabTool() {
     try {
       let nextSym = symKeyRaw
       let nextPub = rsaPublicRaw
+      let nextPass = passphrase
       if (demoAlg === 'dir') {
         nextSym = generateSymmetricKey('dir', 'A256GCM', 'b64url')
         setSymKeyFormat('b64url')
@@ -710,6 +722,9 @@ export function JweInspectorLabTool() {
       } else if (demoAlg === 'RSA-OAEP-256') {
         const pair = await handleGenerateRsaPair()
         nextPub = pair.pubPem
+      } else if (demoAlg === 'PBES2-HS256+A128KW') {
+        nextPass = passphrase || SAMPLE_PASSPHRASE
+        setPassphrase(nextPass)
       }
       const res = await encryptCompactJwe({
         alg: demoAlg,
@@ -719,7 +734,7 @@ export function JweInspectorLabTool() {
         symKeyRaw: nextSym,
         symKeyFormat: 'b64url',
         rsaPublicRaw: nextPub,
-        passphrase,
+        passphrase: nextPass,
         p2c: 12000,
       })
       setJweInput(res.compact)
@@ -957,6 +972,7 @@ export function JweInspectorLabTool() {
                     <ToolInput
                       value={passphrase}
                       onChange={(e) => setPassphrase(e.target.value)}
+                      placeholder={SAMPLE_PASSPHRASE}
                     />
                   </ToolField>
                 ) : (
@@ -1015,7 +1031,40 @@ export function JweInspectorLabTool() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(310px,1fr)]">
           {/* Encrypt Form */}
-          <ToolPanel title={c.encryptTitle}>
+          <ToolPanel
+            title={c.encryptTitle}
+            actions={
+              <div className="flex items-center gap-1.5">
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setPayloadText(DEFAULT_PAYLOAD)
+                    setExtraHeaderJson(SAMPLE_EXTRA_HEADER)
+                    if (alg === 'PBES2-HS256+A128KW' && !passphrase) {
+                      setPassphrase(SAMPLE_PASSPHRASE)
+                    } else if (!alg.startsWith('RSA-') && alg !== 'PBES2-HS256+A128KW' && !symKeyRaw) {
+                      setSymKeyRaw(generateSymmetricKey(alg, enc, symKeyFormat))
+                    }
+                  }}
+                >
+                  {c.sampleBtn}
+                </ToolButton>
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setPayloadText('')
+                    setExtraHeaderJson('')
+                    setPassphrase('')
+                    setEncryptError(null)
+                  }}
+                >
+                  {c.clearBtn}
+                </ToolButton>
+              </div>
+            }
+          >
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
                 <ToolField label={c.algLabel}>
@@ -1065,6 +1114,7 @@ export function JweInspectorLabTool() {
                     <ToolInput
                       value={passphrase}
                       onChange={(e) => setPassphrase(e.target.value)}
+                      placeholder={SAMPLE_PASSPHRASE}
                     />
                   </ToolField>
                   <ToolField label={c.p2cLabel}>
@@ -1115,6 +1165,7 @@ export function JweInspectorLabTool() {
                   rows={3}
                   value={extraHeaderJson}
                   onChange={(e) => setExtraHeaderJson(e.target.value)}
+                  placeholder={SAMPLE_EXTRA_HEADER}
                   className="pt-mono text-xs"
                 />
               </ToolField>
@@ -1124,6 +1175,7 @@ export function JweInspectorLabTool() {
                   rows={6}
                   value={payloadText}
                   onChange={(e) => setPayloadText(e.target.value)}
+                  placeholder={DEFAULT_PAYLOAD}
                   className="pt-mono text-xs"
                 />
               </ToolField>

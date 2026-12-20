@@ -14,6 +14,11 @@ import type { LocaleId } from '#/i18n/types'
 
 type ValidatorTab = 'luhn' | 'iban' | 'cnid' | 'isbn'
 
+const SAMPLE_LUHN = '4532 0151 1283 0366'
+const SAMPLE_IBAN = 'DE89 3704 0044 0532 0130 00'
+const SAMPLE_CNID = '110105199003074210'
+const SAMPLE_ISBN = '978-0-13-468599-1'
+
 // ---------- Luhn (Credit / Debit Card & IMEI) ----------
 function luhnCheckDigit(digitsWithoutCheck: string): number {
   let sum = 0
@@ -312,6 +317,8 @@ const COPY: Record<
     converted13: string
     expected: string
     incomplete: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -349,6 +356,8 @@ const COPY: Record<
     converted13: 'Converted ISBN-13',
     expected: 'Expected',
     incomplete: 'Enter a complete number to validate.',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     tabs: {
@@ -385,6 +394,8 @@ const COPY: Record<
     converted13: '换算为 ISBN-13',
     expected: '应为',
     incomplete: '请输入完整编号以实时校验。',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     tabs: {
@@ -421,16 +432,18 @@ const COPY: Record<
     converted13: 'ISBN-13 変換',
     expected: '正解',
     incomplete: '検証する番号を入力してください。',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
 export function ChecksumLuhnIbanTool() {
   const copy = useLocalizedCopy(COPY)
   const [tab, setTab] = useState<ValidatorTab>('luhn')
-  const [luhnInput, setLuhnInput] = useState('4532 0151 1283 0366')
-  const [ibanInput, setIbanInput] = useState('DE89 3704 0044 0532 0130 00')
-  const [cnIdInput, setCnIdInput] = useState('110105199003074210')
-  const [isbnInput, setIsbnInput] = useState('978-0-13-468599-1')
+  const [luhnInput, setLuhnInput] = useState('')
+  const [ibanInput, setIbanInput] = useState('')
+  const [cnIdInput, setCnIdInput] = useState('')
+  const [isbnInput, setIsbnInput] = useState('')
 
   const luhnRes = useMemo(() => validateLuhn(luhnInput), [luhnInput])
   const ibanRes = useMemo(() => validateIban(ibanInput), [ibanInput])
@@ -479,13 +492,23 @@ export function ChecksumLuhnIbanTool() {
           <div className="space-y-4">
             <ToolField
               label={copy.luhnInput}
-              actions={<CopyButton value={luhnInput.replace(/\s+/g, '')} />}
+              actions={
+                <div className="flex items-center gap-1.5">
+                  <ToolButton size="sm" variant="ghost" onClick={() => setLuhnInput(SAMPLE_LUHN)}>
+                    {copy.sampleBtn}
+                  </ToolButton>
+                  <ToolButton size="sm" variant="ghost" onClick={() => setLuhnInput('')}>
+                    {copy.clearBtn}
+                  </ToolButton>
+                  <CopyButton value={luhnInput.replace(/\s+/g, '')} />
+                </div>
+              }
             >
               <ToolInput
                 className="pt-mono text-base"
                 value={luhnInput}
                 onChange={(e) => setLuhnInput(e.target.value)}
-                placeholder="4532 0151 1283 0366"
+                placeholder={SAMPLE_LUHN}
               />
             </ToolField>
 
@@ -563,13 +586,23 @@ export function ChecksumLuhnIbanTool() {
           <div className="space-y-4">
             <ToolField
               label={copy.ibanInput}
-              actions={ibanRes && <CopyButton value={ibanRes.formatted} />}
+              actions={
+                <div className="flex items-center gap-1.5">
+                  <ToolButton size="sm" variant="ghost" onClick={() => setIbanInput(SAMPLE_IBAN)}>
+                    {copy.sampleBtn}
+                  </ToolButton>
+                  <ToolButton size="sm" variant="ghost" onClick={() => setIbanInput('')}>
+                    {copy.clearBtn}
+                  </ToolButton>
+                  {ibanRes && <CopyButton value={ibanRes.formatted} />}
+                </div>
+              }
             >
               <ToolInput
                 className="pt-mono text-base uppercase"
                 value={ibanInput}
                 onChange={(e) => setIbanInput(e.target.value)}
-                placeholder="DE89 3704 0044 0532 0130 00"
+                placeholder={SAMPLE_IBAN}
               />
             </ToolField>
 
@@ -637,13 +670,23 @@ export function ChecksumLuhnIbanTool() {
           <div className="space-y-4">
             <ToolField
               label={copy.cnidInput}
-              actions={<CopyButton value={cnIdInput.trim().toUpperCase()} />}
+              actions={
+                <div className="flex items-center gap-1.5">
+                  <ToolButton size="sm" variant="ghost" onClick={() => setCnIdInput(SAMPLE_CNID)}>
+                    {copy.sampleBtn}
+                  </ToolButton>
+                  <ToolButton size="sm" variant="ghost" onClick={() => setCnIdInput('')}>
+                    {copy.clearBtn}
+                  </ToolButton>
+                  <CopyButton value={cnIdInput.trim().toUpperCase()} />
+                </div>
+              }
             >
               <ToolInput
                 className="pt-mono text-base uppercase"
                 value={cnIdInput}
                 onChange={(e) => setCnIdInput(e.target.value)}
-                placeholder="110105199003074210"
+                placeholder={SAMPLE_CNID}
               />
             </ToolField>
 
@@ -711,12 +754,24 @@ export function ChecksumLuhnIbanTool() {
           }
         >
           <div className="space-y-4">
-            <ToolField label={copy.isbnInput}>
+            <ToolField
+              label={copy.isbnInput}
+              actions={
+                <div className="flex items-center gap-1.5">
+                  <ToolButton size="sm" variant="ghost" onClick={() => setIsbnInput(SAMPLE_ISBN)}>
+                    {copy.sampleBtn}
+                  </ToolButton>
+                  <ToolButton size="sm" variant="ghost" onClick={() => setIsbnInput('')}>
+                    {copy.clearBtn}
+                  </ToolButton>
+                </div>
+              }
+            >
               <ToolInput
                 className="pt-mono text-base uppercase"
                 value={isbnInput}
                 onChange={(e) => setIsbnInput(e.target.value)}
-                placeholder="978-0-13-468599-1"
+                placeholder={SAMPLE_ISBN}
               />
             </ToolField>
 

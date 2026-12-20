@@ -131,7 +131,7 @@ function measureJson(val: unknown): { keys: number; depth: number } {
 
 export function JsonFormatter() {
   const copy = useLocalizedCopy(JSON_FORMATTER_COPY)
-  const [raw, setRaw] = useState(SAMPLE_JSON)
+  const [raw, setRaw] = useState('')
   useRelayedText('json-formatter', setRaw)
   const [indent, setIndent] = useState<'2' | '4' | '0'>('2')
   const [sortKeys, setSortKeys] = useState(false)
@@ -219,7 +219,7 @@ export function JsonFormatter() {
                 rows={13}
                 value={raw}
                 onChange={(e) => setRaw(e.target.value)}
-                placeholder='{"key": "value"}'
+                placeholder={SAMPLE_JSON}
               />
             </ToolField>
 

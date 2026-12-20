@@ -11,11 +11,14 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
+const SAMPLE_TEXT = 'Hello, PaneTool!'
+
 const HASH_COPY: Record<
   LocaleId,
   {
     inputEyebrow: string
     inputTitle: string
+    sample: string
     clear: string
     inputPlaceholder: string
     digestFormatLabel: string
@@ -29,6 +32,7 @@ const HASH_COPY: Record<
   en: {
     inputEyebrow: 'Input',
     inputTitle: 'Source Text',
+    sample: 'Sample',
     clear: 'Clear',
     inputPlaceholder: 'Enter text to hash…',
     digestFormatLabel: 'Digest Format',
@@ -41,6 +45,7 @@ const HASH_COPY: Record<
   'zh-CN': {
     inputEyebrow: '输入',
     inputTitle: '源文本',
+    sample: '示例',
     clear: '清空',
     inputPlaceholder: '输入要计算哈希的文本…',
     digestFormatLabel: '摘要格式',
@@ -53,6 +58,7 @@ const HASH_COPY: Record<
   ja: {
     inputEyebrow: '入力',
     inputTitle: '入力テキスト',
+    sample: 'サンプル',
     clear: 'クリア',
     inputPlaceholder: 'ハッシュ化するテキストを入力…',
     digestFormatLabel: 'ダイジェスト形式',
@@ -155,12 +161,16 @@ const ALGOS = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'] as const
 
 export function HashGenerator() {
   const copy = useLocalizedCopy(HASH_COPY)
-  const [text, setText] = useState('Hello, PaneTool!')
+  const [text, setText] = useState('')
   const [encoding, setEncoding] = useState<'hex' | 'base64'>('hex')
   const [uppercase, setUppercase] = useState(false)
   const [hashes, setHashes] = useState<Record<string, string>>({})
 
   useEffect(() => {
+    if (!text) {
+      setHashes({})
+      return
+    }
     let active = true
     const compute = async () => {
       const data = new TextEncoder().encode(text)
@@ -187,9 +197,14 @@ export function HashGenerator() {
         eyebrow={copy.inputEyebrow}
         title={copy.inputTitle}
         actions={
-          <ToolButton variant="ghost" size="sm" onClick={() => setText('')}>
-            {copy.clear}
-          </ToolButton>
+          <div className="flex items-center gap-1.5">
+            <ToolButton variant="ghost" size="sm" onClick={() => setText(SAMPLE_TEXT)}>
+              {copy.sample}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setText('')}>
+              {copy.clear}
+            </ToolButton>
+          </div>
         }
       >
         <div className="space-y-3">
@@ -197,7 +212,7 @@ export function HashGenerator() {
             rows={4}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={copy.inputPlaceholder}
+            placeholder={SAMPLE_TEXT}
           />
 
           <div className="flex flex-wrap items-center gap-4">
@@ -235,7 +250,7 @@ export function HashGenerator() {
               <div className="min-w-0 flex-1">
                 <div className="pt-label mb-1">{algo}</div>
                 <div className="pt-mono text-xs break-all text-[var(--pt-ink)]">
-                  {hashes[algo] ?? '…'}
+                  {hashes[algo] ?? '—'}
                 </div>
               </div>
               <CopyButton value={hashes[algo] ?? ''} />

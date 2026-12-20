@@ -6,7 +6,7 @@ import {
   Upload,
   XCircle,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -570,6 +570,7 @@ interface CopyBundle {
   packetsTitle: string
   packetsEyebrow: string
   copyJson: string
+  clearBtn: string
 }
 
 const COPY: Record<LocaleId, CopyBundle> = {
@@ -601,6 +602,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     packetsTitle: 'Decoded OpenPGP Packet Stream',
     packetsEyebrow: 'TAGS, SUBPACKETS, KEY FLAGS, ISSUER IDs & BYTE OFFSETS',
     copyJson: 'Copy JSON Report',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     samplesTitle: '内置 OpenPGP 示例与本地文件导入',
@@ -630,6 +632,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     packetsTitle: 'OpenPGP 数据包逐层解析',
     packetsEyebrow: '完整展示包标签、算法、子包属性、Key Flags 与字节偏移',
     copyJson: '复制 JSON 报告',
+    clearBtn: '清空',
   },
   ja: {
     samplesTitle: 'OpenPGP サンプル＆ファイル読込',
@@ -659,12 +662,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     packetsTitle: 'デコード済み OpenPGP パケット一覧',
     packetsEyebrow: 'タグ・アルゴリズム・サブパケット・Key Flags・バイトオフセット',
     copyJson: 'JSON レポートコピー',
+    clearBtn: 'クリア',
   },
 }
 
 export function OpenPgpPacketInspectorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState<string>(() => buildSamplePublicKeyArmor())
+  const sampleArmor = useMemo(() => buildSamplePublicKeyArmor(), [])
+  const [input, setInput] = useState<string>('')
   const [parsed, setParsed] = useState<ParsedArmorResult | null>(null)
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -737,12 +742,20 @@ export function OpenPgpPacketInspectorTool() {
         />
       </ToolPanel>
 
-      <ToolPanel title={copy.inputTitle} eyebrow={copy.inputEyebrow}>
+      <ToolPanel
+        title={copy.inputTitle}
+        eyebrow={copy.inputEyebrow}
+        actions={
+          <ToolButton variant="ghost" size="sm" onClick={() => setInput('')}>
+            {copy.clearBtn}
+          </ToolButton>
+        }
+      >
         <ToolTextarea
           rows={8}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={copy.inputPlaceholder}
+          placeholder={sampleArmor}
           className="pt-mono text-xs"
           spellCheck={false}
         />

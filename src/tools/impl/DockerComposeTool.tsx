@@ -100,6 +100,7 @@ const COPY: Record<
     parseErrorRun: string
     parseErrorCompose: string
     warningsLabel: string
+    sampleBtn: string
   }
 > = {
   en: {
@@ -118,6 +119,7 @@ const COPY: Record<
     parseErrorRun: 'Could not identify a container image in the docker run command.',
     parseErrorCompose: 'Invalid Docker Compose YAML or missing top-level "services" block.',
     warningsLabel: 'Unmapped / Passed Flags',
+    sampleBtn: 'Sample',
   },
   'zh-CN': {
     eyebrow: '容器编排配置互转',
@@ -135,6 +137,7 @@ const COPY: Record<
     parseErrorRun: '未能在 docker run 命令中识别到镜像名称，请检查命令格式。',
     parseErrorCompose: 'Docker Compose YAML 格式有误，或缺少顶层 services 定义。',
     warningsLabel: '未映射的原始参数',
+    sampleBtn: '示例',
   },
   ja: {
     eyebrow: 'コンテナ設定コンバーター',
@@ -152,6 +155,7 @@ const COPY: Record<
     parseErrorRun: 'docker run コマンドからイメージ名を特定できませんでした。',
     parseErrorCompose: 'Compose YAML が不正か、services セクションが見つかりません。',
     warningsLabel: '未対応オプション',
+    sampleBtn: 'サンプル',
   },
 }
 
@@ -567,17 +571,23 @@ function convertComposeToDockerRun(
 export function DockerComposeTool() {
   const copy = useLocalizedCopy(COPY)
   const [direction, setDirection] = useState<ConvertDirection>('run-to-compose')
-  const [runInput, setRunInput] = useState(RUN_PRESETS[0].cmd)
-  const [composeInput, setComposeInput] = useState(COMPOSE_PRESET)
+  const [runInput, setRunInput] = useState('')
+  const [composeInput, setComposeInput] = useState('')
   const [multilineRun, setMultilineRun] = useState(true)
   const [includeVersion, setIncludeVersion] = useState(false)
 
   const runResult = useMemo(
-    () => convertDockerRunToCompose(runInput, includeVersion),
+    () =>
+      runInput.trim()
+        ? convertDockerRunToCompose(runInput, includeVersion)
+        : { empty: true as const },
     [runInput, includeVersion],
   )
   const composeResult = useMemo(
-    () => convertComposeToDockerRun(composeInput, multilineRun),
+    () =>
+      composeInput.trim()
+        ? convertComposeToDockerRun(composeInput, multilineRun)
+        : { empty: true as const },
     [composeInput, multilineRun],
   )
 
@@ -647,6 +657,7 @@ export function DockerComposeTool() {
                 rows={8}
                 value={runInput}
                 onChange={(e) => setRunInput(e.target.value)}
+                placeholder={RUN_PRESETS[0].cmd}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />
@@ -659,11 +670,23 @@ export function DockerComposeTool() {
               onChange={setMultilineRun}
               label={copy.multilineRun}
             />
-            <ToolField label={copy.composeInputLabel}>
+            <ToolField
+              label={copy.composeInputLabel}
+              actions={
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setComposeInput(COMPOSE_PRESET)}
+                >
+                  {copy.sampleBtn}
+                </ToolButton>
+              }
+            >
               <ToolTextarea
                 rows={12}
                 value={composeInput}
                 onChange={(e) => setComposeInput(e.target.value)}
+                placeholder={COMPOSE_PRESET}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />
@@ -690,7 +713,9 @@ export function DockerComposeTool() {
         }
       >
         {direction === 'run-to-compose' ? (
-          'error' in runResult ? (
+          'empty' in runResult ? (
+            <CodeOutput value="" copyable={false} className="overflow-x-auto whitespace-pre" />
+          ) : 'error' in runResult ? (
             <div className="rounded-xl border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 p-3 text-xs text-[var(--pt-danger)]">
               {copy.parseErrorRun}
             </div>
@@ -713,6 +738,8 @@ export function DockerComposeTool() {
               )}
             </div>
           )
+        ) : 'empty' in composeResult ? (
+          <CodeOutput value="" copyable={false} className="overflow-x-auto whitespace-pre" />
         ) : 'error' in composeResult ? (
           <div className="rounded-xl border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 p-3 text-xs text-[var(--pt-danger)]">
             {composeResult.error === 'NO_SERVICES' ? copy.parseErrorCompose : composeResult.error}

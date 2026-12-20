@@ -192,12 +192,11 @@ function parseUserAgent(ua: string): ParsedUA {
 
 export function UserAgentParserTool() {
   const copy = useLocalizedCopy(COPY)
-  const [ua, setUa] = useState(SAMPLE_UAS[0].ua)
+  const [ua, setUa] = useState('')
   const [env, setEnv] = useState({ viewport: '—', dpr: '—', cores: '—', lang: '—' })
 
   useEffect(() => {
     if (typeof navigator !== 'undefined') {
-      setUa(navigator.userAgent)
       setEnv({
         viewport: `${window.innerWidth} × ${window.innerHeight}`,
         dpr: `${window.devicePixelRatio || 1}x`,
@@ -234,7 +233,12 @@ export function UserAgentParserTool() {
         }
       >
         <ToolField label={copy.uaLabel}>
-          <ToolTextarea rows={3} value={ua} onChange={(e) => setUa(e.target.value)} />
+          <ToolTextarea
+            rows={3}
+            value={ua}
+            onChange={(e) => setUa(e.target.value)}
+            placeholder={SAMPLE_UAS[0].ua}
+          />
         </ToolField>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -243,7 +247,10 @@ export function UserAgentParserTool() {
           <StatTile label={copy.os} value={parsed.os} />
           <StatTile label={copy.device} value={parsed.device} />
           <StatTile label={copy.arch} value={parsed.arch} />
-          <StatTile label={copy.botFlag} value={parsed.isBot ? copy.yesBot : copy.noBot} />
+          <StatTile
+            label={copy.botFlag}
+            value={ua.trim() ? (parsed.isBot ? copy.yesBot : copy.noBot) : '—'}
+          />
         </div>
       </ToolPanel>
 

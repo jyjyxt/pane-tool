@@ -312,7 +312,7 @@ export function TextSplitterChunksTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
 
-  const [text, setText] = useState(SAMPLE_TEXT[locale])
+  const [text, setText] = useState('')
   const [unit, setUnit] = useState<SplitUnit>('chars')
   const [limit, setLimit] = useState(280)
   const [overlap, setOverlap] = useState(0)
@@ -325,7 +325,7 @@ export function TextSplitterChunksTool() {
   )
 
   const totalTokens = useMemo(() => estimateTokens(text), [text])
-  const chunksJson = useMemo(() => JSON.stringify(chunks, null, 2), [chunks])
+  const chunksJson = useMemo(() => (chunks.length > 0 ? JSON.stringify(chunks, null, 2) : ''), [chunks])
 
   const downloadTxt = () => {
     if (chunks.length === 0) return
@@ -363,6 +363,7 @@ export function TextSplitterChunksTool() {
               rows={11}
               value={text}
               onChange={(e) => setText(e.target.value)}
+              placeholder={SAMPLE_TEXT[locale]}
               className="text-xs leading-relaxed"
             />
           </ToolPanel>

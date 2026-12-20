@@ -577,7 +577,7 @@ export function RegressionCorrelationLabTool() {
   const c = useLocalizedCopy(COPY)
   const modelNames = useLocalizedCopy(MODEL_NAMES)
 
-  const [rawInput, setRawInput] = useState(PRESETS.revenue.raw)
+  const [rawInput, setRawInput] = useState('')
   const [selectedKind, setSelectedKind] = useState<ModelKind>('linear')
   const [showBand, setShowBand] = useState(true)
   const [showResiduals, setShowResiduals] = useState(true)
@@ -1064,6 +1064,7 @@ export function RegressionCorrelationLabTool() {
                 rows={9}
                 value={rawInput}
                 onChange={(e) => setRawInput(e.target.value)}
+                placeholder={PRESETS.revenue.raw}
                 className="pt-mono text-xs"
               />
             </ToolField>

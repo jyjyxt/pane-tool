@@ -155,7 +155,7 @@ const COPY: Record<
 
 export function TextLineTools() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_LINES)
+  const [input, setInput] = useState('')
   const [dedupe, setDedupe] = useState(true)
   const [ignoreCase, setIgnoreCase] = useState(false)
   const [trimLines, setTrimLines] = useState(true)
@@ -304,7 +304,12 @@ export function TextLineTools() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolField label={copy.inputLabel}>
-            <ToolTextarea rows={12} value={input} onChange={(e) => setInput(e.target.value)} />
+            <ToolTextarea
+              rows={12}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLE_LINES}
+            />
           </ToolField>
           <ToolField label={copy.outputLabel}>
             <CodeOutput value={result.output} className="min-h-[280px]" />

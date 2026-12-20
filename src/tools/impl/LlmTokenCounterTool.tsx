@@ -223,7 +223,7 @@ const COPY: Record<
 
 export function LlmTokenCounterTool() {
   const copy = useLocalizedCopy(COPY)
-  const [text, setText] = useState(SAMPLE_PROMPT)
+  const [text, setText] = useState('')
   const [outputTokens, setOutputTokens] = useState(500)
   const [requests, setRequests] = useState(100)
   const [customInRate, setCustomInRate] = useState(1.0)
@@ -270,6 +270,7 @@ export function LlmTokenCounterTool() {
               className="pt-mono text-xs"
               value={text}
               onChange={(e) => setText(e.target.value)}
+              placeholder={SAMPLE_PROMPT}
             />
           </ToolField>
 

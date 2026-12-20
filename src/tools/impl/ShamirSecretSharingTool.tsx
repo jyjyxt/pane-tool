@@ -219,6 +219,8 @@ function combineShares(shares: ParsedShare[]): {
   }
 }
 
+const SAMPLE_SECRET = 'panetool-vault-master-key-2026-alpha'
+
 const COPY: Record<
   LocaleId,
   {
@@ -245,6 +247,10 @@ const COPY: Record<
     securityNote: string
     sharePrefix: string
     validSharesCount: string
+    sampleBtn: string
+    clearBtn: string
+    combineEmptyHint: string
+    readyBadge: string
   }
 > = {
   en: {
@@ -271,6 +277,10 @@ const COPY: Record<
     securityNote: '100% local GF(256) arithmetic using Web Crypto CSPRNG. No secret ever leaves your browser.',
     sharePrefix: 'Share',
     validSharesCount: 'Valid Shares Parsed',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
+    combineEmptyHint: 'Paste at least M share tokens on the left to reconstruct the original secret.',
+    readyBadge: 'Ready',
   },
   'zh-CN': {
     tabSplit: '拆分密钥（M-of-N 门限）',
@@ -296,6 +306,10 @@ const COPY: Record<
     securityNote: '基于浏览器原生 Web Crypto CSPRNG 与 GF(256) 有限域本地运算，绝不上传任何数据。',
     sharePrefix: '分片',
     validSharesCount: '已识别有效分片',
+    sampleBtn: '示例',
+    clearBtn: '清空',
+    combineEmptyHint: '请在左侧粘贴至少 M 份分片码以还原原始密钥。',
+    readyBadge: '待输入',
   },
   ja: {
     tabSplit: '秘密を分散（M-of-N）',
@@ -321,13 +335,17 @@ const COPY: Record<
     securityNote: 'Web Crypto CSPRNG と GF(256) 有限体による完全ローカル計算。通信ゼロで動作します。',
     sharePrefix: 'シェア',
     validSharesCount: '有効シェア認識数',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
+    combineEmptyHint: '左側に M 枚以上のシェアを貼り付けて元の秘密を復元してください。',
+    readyBadge: '待機中',
   },
 }
 
 export function ShamirSecretSharingTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<'split' | 'combine'>('split')
-  const [secret, setSecret] = useState('panetool-vault-master-key-2026-alpha')
+  const [secret, setSecret] = useState('')
   const [threshold, setThreshold] = useState(3)
   const [total, setTotal] = useState(5)
   const [nonce, setNonce] = useState(0)
@@ -405,10 +423,18 @@ export function ShamirSecretSharingTool() {
             title={copy.tabSplit}
             className="lg:col-span-2"
             actions={
-              <ToolButton size="sm" variant="primary" onClick={() => setNonce((n) => n + 1)}>
-                <RefreshCw className="h-3.5 w-3.5" />
-                {copy.generateBtn}
-              </ToolButton>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ToolButton size="sm" variant="ghost" onClick={() => setSecret(SAMPLE_SECRET)}>
+                  {copy.sampleBtn}
+                </ToolButton>
+                <ToolButton size="sm" variant="ghost" onClick={() => setSecret('')}>
+                  {copy.clearBtn}
+                </ToolButton>
+                <ToolButton size="sm" variant="primary" onClick={() => setNonce((n) => n + 1)}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {copy.generateBtn}
+                </ToolButton>
+              </div>
             }
           >
             <div className="space-y-3.5">
@@ -417,7 +443,7 @@ export function ShamirSecretSharingTool() {
                   rows={5}
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
-                  placeholder={copy.secretPlaceholder}
+                  placeholder={SAMPLE_SECRET}
                   className="w-full pt-mono text-xs"
                 />
               </ToolField>
@@ -549,6 +575,8 @@ export function ShamirSecretSharingTool() {
                   <CheckCircle2 className="h-3 w-3" />
                   {copy.verifiedBadge}
                 </ToolBadge>
+              ) : !combineInput.trim() ? (
+                <ToolBadge tone="neutral">{copy.readyBadge}</ToolBadge>
               ) : (
                 <ToolBadge tone="danger">
                   <AlertTriangle className="h-3 w-3" />
@@ -559,6 +587,10 @@ export function ShamirSecretSharingTool() {
           >
             {combineResult.ok ? (
               <CodeOutput value={combineResult.secret ?? ''} className="min-h-[180px]" />
+            ) : !combineInput.trim() ? (
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-dashed border-[var(--pt-border)] p-4 text-center text-xs text-[var(--pt-ink-muted)]">
+                <span>{copy.combineEmptyHint}</span>
+              </div>
             ) : (
               <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-dashed border-[var(--pt-border)] p-4 text-center text-xs text-[var(--pt-ink-muted)]">
                 <AlertTriangle className="h-5 w-5 text-[var(--pt-danger)]" />

@@ -2,6 +2,7 @@ import { diffLines, diffWords } from 'diff'
 import { useMemo, useState } from 'react'
 import {
   StatTile,
+  ToolButton,
   ToolField,
   ToolPanel,
   ToolSelect,
@@ -26,6 +27,8 @@ const DIFF_COPY: Record<
     removed: string
     resultEyebrow: string
     resultTitle: string
+    sample: string
+    clear: string
   }
 > = {
   en: {
@@ -41,6 +44,8 @@ const DIFF_COPY: Record<
     removed: 'Removed',
     resultEyebrow: 'Unified Result',
     resultTitle: 'Highlighted Diff',
+    sample: 'Sample',
+    clear: 'Clear',
   },
   'zh-CN': {
     comparisonEyebrow: '对比',
@@ -55,6 +60,8 @@ const DIFF_COPY: Record<
     removed: '删除',
     resultEyebrow: '合并结果',
     resultTitle: '高亮差异',
+    sample: '示例',
+    clear: '清空',
   },
   ja: {
     comparisonEyebrow: '比較',
@@ -69,6 +76,8 @@ const DIFF_COPY: Record<
     removed: '削除',
     resultEyebrow: '統合結果',
     resultTitle: 'ハイライト差分',
+    sample: 'サンプル',
+    clear: 'クリア',
   },
 }
 
@@ -92,8 +101,8 @@ tools:
 
 export function DiffChecker() {
   const copy = useLocalizedCopy(DIFF_COPY)
-  const [left, setLeft] = useState(ORIGINAL_SAMPLE)
-  const [right, setRight] = useState(MODIFIED_SAMPLE)
+  const [left, setLeft] = useState('')
+  const [right, setRight] = useState('')
   const [granularity, setGranularity] = useState<'lines' | 'words'>('lines')
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
 
@@ -116,7 +125,34 @@ export function DiffChecker() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.comparisonEyebrow} title={copy.comparisonTitle}>
+      <ToolPanel
+        eyebrow={copy.comparisonEyebrow}
+        title={copy.comparisonTitle}
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setLeft(ORIGINAL_SAMPLE)
+                setRight(MODIFIED_SAMPLE)
+              }}
+            >
+              {copy.sample}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setLeft('')
+                setRight('')
+              }}
+            >
+              {copy.clear}
+            </ToolButton>
+          </div>
+        }
+      >
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="w-44">
@@ -149,6 +185,7 @@ export function DiffChecker() {
                 rows={8}
                 value={left}
                 onChange={(e) => setLeft(e.target.value)}
+                placeholder={ORIGINAL_SAMPLE}
               />
             </ToolField>
             <ToolField label={copy.modifiedLabel}>
@@ -156,6 +193,7 @@ export function DiffChecker() {
                 rows={8}
                 value={right}
                 onChange={(e) => setRight(e.target.value)}
+                placeholder={MODIFIED_SAMPLE}
               />
             </ToolField>
           </div>

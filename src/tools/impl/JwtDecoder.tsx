@@ -102,7 +102,7 @@ function decodeBase64Url(str: string): string {
 
 export function JwtDecoder() {
   const copy = useLocalizedCopy(JWT_DECODER_COPY)
-  const [token, setToken] = useState(SAMPLE_JWT)
+  const [token, setToken] = useState('')
   useRelayedText('jwt-decoder', setToken)
 
   const parsed = useMemo(() => {
@@ -166,7 +166,7 @@ export function JwtDecoder() {
           rows={4}
           value={token}
           onChange={(e) => setToken(e.target.value)}
-          placeholder={copy.placeholder}
+          placeholder={SAMPLE_JWT}
         />
         {parsed.error && (
           <p className="mt-2 pt-mono text-xs font-semibold text-[var(--pt-danger)]">

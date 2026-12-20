@@ -1305,19 +1305,17 @@ export function ThreeWayMergeResolverTool() {
   const initialPreset = MERGE_PRESETS[0]
 
   const [inputMode, setInputMode] = useState<InputMode>('three-way')
-  const [activePreset, setActivePreset] = useState<PresetId | null>(initialPreset.id)
+  const [activePreset, setActivePreset] = useState<PresetId | null>(null)
 
   const [oursLabel, setOursLabel] = useState(initialPreset.oursLabel)
   const [baseLabel, setBaseLabel] = useState(initialPreset.baseLabel)
   const [theirsLabel, setTheirsLabel] = useState(initialPreset.theirsLabel)
 
-  const [baseText, setBaseText] = useState(initialPreset.base)
-  const [oursText, setOursText] = useState(initialPreset.ours)
-  const [theirsText, setTheirsText] = useState(initialPreset.theirs)
+  const [baseText, setBaseText] = useState('')
+  const [oursText, setOursText] = useState('')
+  const [theirsText, setTheirsText] = useState('')
 
-  const [rawConflictInput, setRawConflictInput] = useState(
-    MERGE_PRESETS[3].rawConflict ?? '',
-  )
+  const [rawConflictInput, setRawConflictInput] = useState('')
   const [importError, setImportError] = useState<string | null>(null)
   const [importNotice, setImportNotice] = useState<ImportNotice | null>(null)
 
@@ -1674,6 +1672,7 @@ export function ThreeWayMergeResolverTool() {
                     setOursText(e.target.value)
                     setActivePreset(null)
                   }}
+                  placeholder={initialPreset.ours}
                   className="w-full pt-mono text-xs leading-relaxed"
                 />
               </div>
@@ -1701,6 +1700,7 @@ export function ThreeWayMergeResolverTool() {
                     setBaseText(e.target.value)
                     setActivePreset(null)
                   }}
+                  placeholder={initialPreset.base}
                   className="w-full pt-mono text-xs leading-relaxed"
                 />
               </div>
@@ -1728,6 +1728,7 @@ export function ThreeWayMergeResolverTool() {
                     setTheirsText(e.target.value)
                     setActivePreset(null)
                   }}
+                  placeholder={initialPreset.theirs}
                   className="w-full pt-mono text-xs leading-relaxed"
                 />
               </div>
@@ -1751,7 +1752,7 @@ export function ThreeWayMergeResolverTool() {
                   setRawConflictInput(e.target.value)
                   setImportError(null)
                 }}
-                placeholder={copy.importPlaceholder}
+                placeholder={MERGE_PRESETS[3].rawConflict ?? copy.importPlaceholder}
                 className="w-full pt-mono text-xs leading-relaxed"
               />
 

@@ -552,7 +552,7 @@ const COPY: Record<
 
 export function ProtobufRawDecoderTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_HEX)
+  const [input, setInput] = useState('')
   const [encoding, setEncoding] = useState<InputEncoding>('auto')
   const [outputTab, setOutputTab] = useState<'proto' | 'json'>('proto')
 
@@ -618,7 +618,7 @@ export function ProtobufRawDecoderTool() {
             rows={4}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={copy.emptyHint}
+            placeholder={SAMPLE_HEX}
             className="w-full pt-mono text-xs"
           />
         </ToolField>

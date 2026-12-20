@@ -196,6 +196,7 @@ const COPY: Record<
     customAlgo: string
     customEnc: string
     endpointUrl: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -235,6 +236,7 @@ const COPY: Record<
     customAlgo: 'Hash Algorithm',
     customEnc: 'Digest Encoding',
     endpointUrl: 'Local Webhook URL',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     eyebrowInput: 'Webhook 签名参数',
@@ -273,6 +275,7 @@ const COPY: Record<
     customAlgo: '哈希算法',
     customEnc: '输出编码',
     endpointUrl: '本地接收端点 URL',
+    clearBtn: '清空',
   },
   ja: {
     eyebrowInput: 'Webhook 署名入力',
@@ -311,6 +314,7 @@ const COPY: Record<
     customAlgo: 'ハッシュアルゴリズム',
     customEnc: 'エンコード形式',
     endpointUrl: 'ローカル受信 URL',
+    clearBtn: 'クリア',
   },
 }
 
@@ -375,8 +379,8 @@ async function computeHmac(
 export function WebhookSignatureVerifierTool() {
   const t = useLocalizedCopy(COPY)
   const [providerId, setProviderId] = useState<ProviderId>('stripe')
-  const [secret, setSecret] = useState(PROVIDERS.stripe.sampleSecret)
-  const [payload, setPayload] = useState(PROVIDERS.stripe.samplePayload)
+  const [secret, setSecret] = useState('')
+  const [payload, setPayload] = useState('')
   const [timestamp, setTimestamp] = useState('1734300000')
   const [msgId, setMsgId] = useState('msg_2pK9xL01aBcDeFg')
   const [incomingHeader, setIncomingHeader] = useState('')
@@ -519,7 +523,11 @@ export function WebhookSignatureVerifierTool() {
 
   const switchProvider = (nextId: ProviderId) => {
     setProviderId(nextId)
-    const p = PROVIDERS[nextId]
+    setIncomingHeader('')
+  }
+
+  const loadSample = () => {
+    const p = PROVIDERS[providerId]
     setSecret(p.sampleSecret)
     setPayload(p.samplePayload)
     setIncomingHeader('')
@@ -558,14 +566,23 @@ export function WebhookSignatureVerifierTool() {
           eyebrow={t.eyebrowInput}
           title={t.titleInput}
           actions={
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => switchProvider(providerId)}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>{t.loadSampleBtn}</span>
-            </ToolButton>
+            <div className="flex items-center gap-1.5">
+              <ToolButton variant="ghost" size="sm" onClick={loadSample}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{t.loadSampleBtn}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSecret('')
+                  setPayload('')
+                  setIncomingHeader('')
+                }}
+              >
+                <span>{t.clearBtn}</span>
+              </ToolButton>
+            </div>
           }
         >
           <div className="space-y-3">
@@ -587,6 +604,7 @@ export function WebhookSignatureVerifierTool() {
                 <ToolInput
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
+                  placeholder={provider.sampleSecret}
                   className="pt-mono text-xs"
                 />
               </ToolField>
@@ -660,6 +678,7 @@ export function WebhookSignatureVerifierTool() {
                 rows={6}
                 value={payload}
                 onChange={(e) => setPayload(e.target.value)}
+                placeholder={provider.samplePayload}
                 className="pt-mono text-xs"
               />
             </ToolField>
@@ -739,7 +758,10 @@ export function WebhookSignatureVerifierTool() {
             </ToolField>
 
             <ToolField label={t.signedPayloadPreview}>
-              <CodeOutput value={signedString} className="max-h-32 overflow-y-auto" />
+              <CodeOutput
+                value={payload || secret ? signedString : ''}
+                className="max-h-32 overflow-y-auto"
+              />
             </ToolField>
           </div>
         </ToolPanel>

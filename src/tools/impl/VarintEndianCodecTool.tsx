@@ -366,12 +366,14 @@ function decodeHexStream(
   return results
 }
 
+const SAMPLE_STREAM_HEX = '96 01 AC 02 FE FF FF FF FF FF FF FF FF 01'
+
 export function VarintEndianCodecTool() {
   const c = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<CodecMode>('encode')
-  const [intInput, setIntInput] = useState('150')
+  const [intInput, setIntInput] = useState('')
   const [streamFormat, setStreamFormat] = useState<StreamFormat>('uleb128')
-  const [streamInput, setStreamInput] = useState('96 01 AC 02 FE FF FF FF FF FF FF FF FF 01')
+  const [streamInput, setStreamInput] = useState('')
 
   const parsedInt = useMemo(() => parseBigIntInput(intInput), [intInput])
 
@@ -499,7 +501,7 @@ export function VarintEndianCodecTool() {
                 placeholder="150, -1000, 0xCAFEBABE..."
               />
             </ToolField>
-            {parsedInt === null && (
+            {intInput.trim() && parsedInt === null && (
               <p className="mt-2 text-xs text-[var(--pt-danger)]">{c.invalidInt}</p>
             )}
           </ToolPanel>
@@ -657,13 +659,14 @@ export function VarintEndianCodecTool() {
                     rows={3}
                     value={streamInput}
                     onChange={(e) => setStreamInput(e.target.value)}
+                    placeholder={SAMPLE_STREAM_HEX}
                     className="pt-mono text-xs"
                   />
                 </ToolField>
               </div>
             </div>
 
-            {streamDecoded.rows.length === 0 ? (
+            {!streamInput.trim() ? null : streamDecoded.rows.length === 0 ? (
               <p className="text-xs text-[var(--pt-ink-muted)]">{c.invalidStream}</p>
             ) : (
               <div className="overflow-x-auto">

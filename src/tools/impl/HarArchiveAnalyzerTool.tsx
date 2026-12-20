@@ -459,11 +459,11 @@ const COPY: Record<
 export function HarArchiveAnalyzerTool() {
   const copy = useLocalizedCopy(COPY)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [rawHar, setRawHar] = useState(SAMPLE_HAR)
+  const [rawHar, setRawHar] = useState('')
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'errors' | 'slow'>('all')
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(3)
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
   const [detailTab, setDetailTab] = useState<'curl' | 'headers' | 'timings'>('curl')
 
   const parsed = useMemo(() => parseHarJson(rawHar), [rawHar])
@@ -641,7 +641,7 @@ export function HarArchiveAnalyzerTool() {
           rows={4}
           value={rawHar}
           onChange={(e) => setRawHar(e.target.value)}
-          placeholder='{"log":{"version":"1.2","entries":[...]}}'
+          placeholder={SAMPLE_HAR}
           className="w-full pt-mono text-xs"
         />
         {parsed.error && (

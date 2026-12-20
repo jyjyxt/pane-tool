@@ -398,7 +398,7 @@ export function CharsetMojibakeFixerTool() {
   const [selectedEncoding, setSelectedEncoding] = useState<string>('gb18030')
   const [includeBom, setIncludeBom] = useState<boolean>(false)
 
-  const [mojibakeInput, setMojibakeInput] = useState<string>(SAMPLE_MOJIBAKE_PRESETS[0].text)
+  const [mojibakeInput, setMojibakeInput] = useState<string>('')
 
   const bomInfo = useMemo(() => detectBom(rawBytes), [rawBytes])
 
@@ -663,7 +663,7 @@ export function CharsetMojibakeFixerTool() {
                 rows={7}
                 value={mojibakeInput}
                 onChange={(e) => setMojibakeInput(e.target.value)}
-                placeholder={copy.mojibakePlaceholder}
+                placeholder={SAMPLE_MOJIBAKE_PRESETS[0].text}
                 className="pt-mono text-xs"
               />
             </div>

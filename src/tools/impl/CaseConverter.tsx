@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react'
 import {
   CopyButton,
   StatTile,
+  ToolButton,
   ToolField,
   ToolPanel,
   ToolTextarea,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+
+const SAMPLE_TEXT = 'ukiyoeBlockRegistration_toolCard'
 
 const CASE_COPY: Record<
   LocaleId,
@@ -22,6 +25,8 @@ const CASE_COPY: Record<
     lines: string
     outputEyebrow: string
     outputTitle: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -35,6 +40,8 @@ const CASE_COPY: Record<
     lines: 'Lines',
     outputEyebrow: 'Identifier Cases',
     outputTitle: 'Converted Formats',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     inputEyebrow: '文本输入',
@@ -47,6 +54,8 @@ const CASE_COPY: Record<
     lines: '行数',
     outputEyebrow: '命名风格',
     outputTitle: '转换结果',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     inputEyebrow: 'テキスト入力',
@@ -59,6 +68,8 @@ const CASE_COPY: Record<
     lines: '行数',
     outputEyebrow: 'ケース形式',
     outputTitle: '変換結果',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
@@ -77,7 +88,7 @@ function capitalize(w: string): string {
 
 export function CaseConverter() {
   const copy = useLocalizedCopy(CASE_COPY)
-  const [text, setText] = useState('ukiyoeBlockRegistration_toolCard')
+  const [text, setText] = useState('')
 
   const transforms = useMemo(() => {
     const words = tokenizeWords(text)
@@ -128,14 +139,27 @@ export function CaseConverter() {
 
   return (
     <div className="space-y-4">
-      <ToolPanel eyebrow={copy.inputEyebrow} title={copy.inputTitle}>
+      <ToolPanel
+        eyebrow={copy.inputEyebrow}
+        title={copy.inputTitle}
+        actions={
+          <div className="flex items-center gap-1.5">
+            <ToolButton variant="ghost" size="sm" onClick={() => setText(SAMPLE_TEXT)}>
+              {copy.sampleBtn}
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => setText('')} disabled={!text}>
+              {copy.clearBtn}
+            </ToolButton>
+          </div>
+        }
+      >
         <div className="space-y-4">
           <ToolField label={copy.textLabel}>
             <ToolTextarea
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={copy.textPlaceholder}
+              placeholder={SAMPLE_TEXT}
             />
           </ToolField>
 

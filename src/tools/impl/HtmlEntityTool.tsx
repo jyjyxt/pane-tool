@@ -85,6 +85,8 @@ const REFERENCE_ENTITIES: Array<{ char: string; named: string; dec: string; hex:
   { char: '≠', named: '&ne;', dec: '&#8800;', hex: '&#x2260;', desc: 'Not equal' },
 ]
 
+const SAMPLE_HTML = '<div class="card">© 2026 PaneTool — "Local & Fast" → 100%</div>'
+
 const COPY: Record<
   LocaleId,
   {
@@ -93,6 +95,8 @@ const COPY: Record<
     encodeTab: string
     decodeTab: string
     swap: string
+    sample: string
+    clear: string
     formatLabel: string
     fmtNamed: string
     fmtMinimal: string
@@ -111,6 +115,8 @@ const COPY: Record<
     encodeTab: 'Encode',
     decodeTab: 'Decode',
     swap: 'Swap',
+    sample: 'Sample',
+    clear: 'Clear',
     formatLabel: 'Encoding Mode',
     fmtNamed: 'Named + Non-ASCII (Recommended)',
     fmtMinimal: 'HTML Syntax Minimal (& < > " \')',
@@ -128,6 +134,8 @@ const COPY: Record<
     encodeTab: '编码',
     decodeTab: '解码',
     swap: '互换方向',
+    sample: '示例',
+    clear: '清空',
     formatLabel: '编码格式',
     fmtNamed: '命名实体 + 非 ASCII（推荐）',
     fmtMinimal: '仅转义 HTML 语法符 (& < > " \')',
@@ -145,6 +153,8 @@ const COPY: Record<
     encodeTab: 'エンコード',
     decodeTab: 'デコード',
     swap: '入替',
+    sample: 'サンプル',
+    clear: 'クリア',
     formatLabel: 'エンコード形式',
     fmtNamed: '名前付き + 非ASCII（推奨）',
     fmtMinimal: 'HTML構文文字のみ (& < > " \')',
@@ -207,7 +217,7 @@ export function HtmlEntityTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<'encode' | 'decode'>('encode')
   const [format, setFormat] = useState<EncodeFormat>('named')
-  const [input, setInput] = useState('<div class="card">© 2026 PaneTool — "Local & Fast" → 100%</div>')
+  const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
 
   useRelayedText('html-entity-codec', (text) => {
@@ -263,6 +273,18 @@ export function HtmlEntityTool() {
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>{copy.swap}</span>
             </ToolButton>
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                setInput(mode === 'encode' ? SAMPLE_HTML : encodeHtml(SAMPLE_HTML, format))
+              }
+            >
+              {copy.sample}
+            </ToolButton>
+            <ToolButton size="sm" variant="ghost" onClick={() => setInput('')}>
+              {copy.clear}
+            </ToolButton>
           </div>
         }
       >
@@ -288,6 +310,7 @@ export function HtmlEntityTool() {
               rows={7}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              placeholder={mode === 'encode' ? SAMPLE_HTML : encodeHtml(SAMPLE_HTML, format)}
             />
           </ToolField>
           <ToolField label={copy.outputLabel}>

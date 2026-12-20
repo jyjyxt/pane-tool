@@ -939,16 +939,19 @@ const COPY: Record<
 
 // --- Component ---
 
+const SAMPLE_COORD_A = '35.681236, 139.767125'
+const SAMPLE_COORD_B = '39.908722, 116.397499'
+
 export function GeohashCoordCodecTool() {
   const copy = useLocalizedCopy(COPY)
   const localeCopy = useLocalizedCopy<LocaleId>({ en: 'en', 'zh-CN': 'zh-CN', ja: 'ja' })
 
   const [mode, setMode] = useState<InputMode>('auto')
   const [datum, setDatum] = useState<InputDatum>('wgs84')
-  const [inputValue, setInputValue] = useState<string>('35.681236, 139.767125')
+  const [inputValue, setInputValue] = useState<string>('')
   const [precision, setPrecision] = useState<number>(7)
-  const [pointBInput, setPointBInput] = useState<string>('39.908722, 116.397499')
-  const [batchInput, setBatchInput] = useState<string>(SAMPLE_BATCH)
+  const [pointBInput, setPointBInput] = useState<string>('')
+  const [batchInput, setBatchInput] = useState<string>('')
 
   const parsed = useMemo(
     () => parseInput(inputValue, mode, datum),
@@ -1166,7 +1169,7 @@ export function GeohashCoordCodecTool() {
               <ToolInput
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder={copy.inputPlaceholder}
+                placeholder={SAMPLE_COORD_A}
                 className="pt-mono text-sm"
                 spellCheck={false}
               />
@@ -1198,7 +1201,7 @@ export function GeohashCoordCodecTool() {
             </ToolField>
           </div>
 
-          {!parsed && (
+          {inputValue.trim() && !parsed && (
             <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
               {copy.invalidInput}
             </div>
@@ -1496,7 +1499,7 @@ export function GeohashCoordCodecTool() {
                 <ToolInput
                   value={pointBInput}
                   onChange={(e) => setPointBInput(e.target.value)}
-                  placeholder={copy.pointBPlaceholder}
+                  placeholder={SAMPLE_COORD_B}
                   className="pt-mono text-xs"
                   spellCheck={false}
                 />
@@ -1546,11 +1549,11 @@ export function GeohashCoordCodecTool() {
                   </div>
                 </div>
               </div>
-            ) : (
+            ) : pointBInput.trim() ? (
               <div className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink-muted)]">
                 {copy.invalidPointB}
               </div>
-            )}
+            ) : null}
           </div>
         </ToolPanel>
       )}
@@ -1600,6 +1603,7 @@ export function GeohashCoordCodecTool() {
                 rows={6}
                 value={batchInput}
                 onChange={(e) => setBatchInput(e.target.value)}
+                placeholder={SAMPLE_BATCH}
                 className="pt-mono text-xs"
                 spellCheck={false}
               />

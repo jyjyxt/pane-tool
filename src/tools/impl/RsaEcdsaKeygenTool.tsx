@@ -20,6 +20,8 @@ type RsaBits = 2048 | 3072 | 4096
 type HashAlg = 'SHA-256' | 'SHA-384' | 'SHA-512'
 type OutputEncoding = 'base64' | 'hex'
 
+const SAMPLE_MESSAGE = '{"action":"deploy","env":"production","ts":1735689600}'
+
 interface GeneratedKeyBundle {
   algorithm: AlgorithmFamily
   detail: string
@@ -131,6 +133,8 @@ const COPY: Record<
     decryptedLabel: string
     privacyNote: string
     ed25519Unsupported: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -173,6 +177,8 @@ const COPY: Record<
     privacyNote: 'Generated locally via Web Crypto API — private keys never leave this browser tab.',
     ed25519Unsupported:
       'Your current browser runtime does not expose Ed25519 in Web Crypto SubtleCrypto. Switch to ECDSA P-256 or RSA-PSS.',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     eyebrow: 'Web Crypto 非对称加密工坊',
@@ -214,6 +220,8 @@ const COPY: Record<
     privacyNote: '100% 调用浏览器原生 Web Crypto API 本地生成，私钥不会经过任何服务器。',
     ed25519Unsupported:
       '当前浏览器暂不支持 Web Crypto 原生 Ed25519，请改用 ECDSA P-256 或 RSA-PSS。',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     eyebrow: 'Web Crypto 公開鍵暗号ラボ',
@@ -255,6 +263,8 @@ const COPY: Record<
     privacyNote: 'Web Crypto API によりブラウザ内で完結します。秘密鍵は外部送信されません。',
     ed25519Unsupported:
       'このブラウザは Web Crypto の Ed25519 に未対応です。ECDSA P-256 または RSA-PSS をご利用ください。',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
@@ -269,7 +279,7 @@ export function RsaEcdsaKeygenTool() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const [message, setMessage] = useState('{"action":"deploy","env":"production","ts":1735689600}')
+  const [message, setMessage] = useState('')
   const [encoding, setEncoding] = useState<OutputEncoding>('base64')
   const [signatureOrCipher, setSignatureOrCipher] = useState('')
   const [overridePublicPem, setOverridePublicPem] = useState('')
@@ -642,7 +652,36 @@ export function RsaEcdsaKeygenTool() {
           >
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-3">
-                <ToolField label={c.messageLabel}>
+                <ToolField
+                  label={c.messageLabel}
+                  actions={
+                    <div className="flex items-center gap-1.5">
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setMessage(SAMPLE_MESSAGE)
+                          setVerifyResult('idle')
+                        }}
+                      >
+                        {c.sampleBtn}
+                      </ToolButton>
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setMessage('')
+                          setSignatureOrCipher('')
+                          setVerifyResult('idle')
+                          setDecryptedText('')
+                          setActionError(null)
+                        }}
+                      >
+                        {c.clearBtn}
+                      </ToolButton>
+                    </div>
+                  }
+                >
                   <ToolTextarea
                     rows={5}
                     value={message}
@@ -650,6 +689,7 @@ export function RsaEcdsaKeygenTool() {
                       setMessage(e.target.value)
                       setVerifyResult('idle')
                     }}
+                    placeholder={SAMPLE_MESSAGE}
                     className="pt-mono text-xs"
                   />
                 </ToolField>

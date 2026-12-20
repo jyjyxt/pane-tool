@@ -1703,19 +1703,20 @@ export function BsonCodecInspectorTool() {
   const [tab, setTab] = useState<TabMode>('encode')
 
   // Encode state
-  const [jsonInput, setJsonInput] = useState<string>(PRESET_JSON.user)
+  const [jsonInput, setJsonInput] = useState<string>('')
   const [groupedHex, setGroupedHex] = useState<boolean>(true)
 
   // Decode state
   const [decodeEncoding, setDecodeEncoding] = useState<DecodeInputEncoding>('auto')
-  const [decodeText, setDecodeText] = useState<string>(() => {
+  const sampleDecodeHex = useMemo(() => {
     try {
       const parsed = JSON.parse(PRESET_JSON.user) as Record<string, unknown>
       return bytesToHex(encodeBsonDocument(parsed), true)
     } catch {
       return ''
     }
-  })
+  }, [])
+  const [decodeText, setDecodeText] = useState<string>('')
   const [uploadedFile, setUploadedFile] = useState<UploadedBsonFile | null>(null)
   const [isDragging, setIsDragging] = useState<boolean>(false)
   const [outputMode, setOutputMode] = useState<OutputJsonMode>('canonical')
@@ -2048,6 +2049,7 @@ export function BsonCodecInspectorTool() {
                 rows={16}
                 value={jsonInput}
                 onChange={(e) => setJsonInput(e.target.value)}
+                placeholder={PRESET_JSON.user}
                 spellCheck={false}
                 className="pt-mono text-xs leading-relaxed"
               />
@@ -2220,7 +2222,7 @@ export function BsonCodecInspectorTool() {
                     placeholder={
                       decodeEncoding === 'base64'
                         ? copy.decodeInputPlaceholderB64
-                        : copy.decodeInputPlaceholderHex
+                        : sampleDecodeHex || copy.decodeInputPlaceholderHex
                     }
                     className="pt-mono text-xs leading-relaxed"
                   />

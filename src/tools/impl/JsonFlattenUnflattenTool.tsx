@@ -274,7 +274,7 @@ export function JsonFlattenUnflattenTool() {
   const copy = useLocalizedCopy(COPY)
 
   const [direction, setDirection] = useState<Direction>('flatten')
-  const [input, setInput] = useState(SAMPLE_NESTED)
+  const [input, setInput] = useState('')
   const [delimiter, setDelimiter] = useState('.')
   const [arrayMode, setArrayMode] = useState<ArrayMode>('dot-index')
   const [maxDepth, setMaxDepth] = useState(20)
@@ -283,6 +283,9 @@ export function JsonFlattenUnflattenTool() {
   const [exportFormat, setExportFormat] = useState<ExportFormat>('json')
 
   const result = useMemo(() => {
+    if (!input.trim()) {
+      return { ok: true as const, text: '', keyCount: 0, jsonText: '', error: '' }
+    }
     try {
       const parsed = JSON.parse(input)
       if (direction === 'flatten') {
@@ -379,7 +382,7 @@ export function JsonFlattenUnflattenTool() {
           </ToolButton>
         </div>
 
-        <ToolButton variant="ghost" size="sm" onClick={swapIo} disabled={!result.ok}>
+        <ToolButton variant="ghost" size="sm" onClick={swapIo} disabled={!result.ok || !result.jsonText}>
           <ArrowLeftRight className="h-3.5 w-3.5" />
           <span>{copy.swapIo}</span>
         </ToolButton>
@@ -500,6 +503,7 @@ export function JsonFlattenUnflattenTool() {
             rows={15}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            placeholder={direction === 'flatten' ? SAMPLE_NESTED : SAMPLE_FLAT}
             className="pt-mono text-xs"
             spellCheck={false}
           />

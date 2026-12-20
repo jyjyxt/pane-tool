@@ -318,7 +318,7 @@ const COPY: Record<LocaleId, Copy> = {
 
 export function FullwidthHalfwidthTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_TEXT)
+  const [input, setInput] = useState('')
   const [direction, setDirection] = useState<ConvertDirection>('to-half')
   const [opts, setOpts] = useState<ConvertOptions>({
     digits: true,
@@ -460,6 +460,7 @@ export function FullwidthHalfwidthTool() {
                 rows={8}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                placeholder={SAMPLE_TEXT}
                 className="pt-mono text-sm"
               />
             </ToolField>

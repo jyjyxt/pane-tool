@@ -121,7 +121,7 @@ const COPY: Record<
 
 export function JsonlViewerTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_JSONL)
+  const [input, setInput] = useState('')
   useRelayedText('jsonl-ndjson-viewer', setInput)
   const [query, setQuery] = useState('')
   const [fieldFilter, setFieldFilter] = useState('__all__')
@@ -183,6 +183,7 @@ export function JsonlViewerTool() {
   }, [parsed.validRows, query, fieldFilter])
 
   const exportedText = useMemo(() => {
+    if (filtered.length === 0) return ''
     const values = filtered.map((r) => r.value)
     if (exportFmt === 'json') return JSON.stringify(values, null, 2)
     if (exportFmt === 'jsonl') return values.map((v) => JSON.stringify(v)).join('\n')
@@ -230,6 +231,7 @@ export function JsonlViewerTool() {
           rows={7}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          placeholder={SAMPLE_JSONL}
           className="pt-mono text-xs"
         />
       </ToolPanel>

@@ -321,7 +321,7 @@ const COPY: Record<
 
 export function InvisibleCharInspectorTool() {
   const c = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLES[0].text)
+  const [input, setInput] = useState('')
   const [stripZeroWidth, setStripZeroWidth] = useState(true)
   const [stripBidi, setStripBidi] = useState(true)
   const [normalizeSpaces, setNormalizeSpaces] = useState(true)
@@ -441,6 +441,7 @@ export function InvisibleCharInspectorTool() {
             rows={5}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            placeholder={SAMPLES[0].text}
             spellCheck={false}
             className="pt-mono text-xs leading-relaxed"
           />
@@ -460,7 +461,7 @@ export function InvisibleCharInspectorTool() {
           </div>
         )}
 
-        {analysis.total === 0 && (
+        {input.length > 0 && analysis.total === 0 && (
           <div className="mt-3 flex items-center gap-2 border border-[var(--pt-success)] bg-[var(--pt-success)]/10 p-3 text-xs font-medium text-[var(--pt-success)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{c.cleanStatus}</span>
@@ -478,7 +479,7 @@ export function InvisibleCharInspectorTool() {
           </span>
         }
       >
-        <div className="max-h-72 overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/40 p-3.5 pt-mono text-xs leading-7 whitespace-pre-wrap break-all text-[var(--pt-ink)]">
+        <div className="min-h-[60px] max-h-72 overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/40 p-3.5 pt-mono text-xs leading-7 whitespace-pre-wrap break-all text-[var(--pt-ink)]">
           {analysis.tokens.map((tok) => {
             if (tok.kind === 'text') {
               return <span key={tok.index}>{tok.raw}</span>

@@ -124,7 +124,7 @@ function parseDelimited(text: string, delimiter: string): TableData {
   }
 
   if (rows.length === 0) {
-    return { headers: ['col_1', 'col_2'], rows: [] }
+    return { headers: [], rows: [] }
   }
 
   const maxCols = Math.max(...rows.map((r) => r.length), 1)
@@ -154,6 +154,7 @@ function escapeCsvCell(value: string, delimiter: string): string {
 }
 
 function serializeDelimited(table: TableData, delimiter: string): string {
+  if (table.headers.length === 0 && table.rows.length === 0) return ''
   const lines = [
     table.headers.map((h) => escapeCsvCell(h, delimiter)).join(delimiter),
     ...table.rows.map((r) => r.map((c) => escapeCsvCell(c, delimiter)).join(delimiter)),
@@ -162,6 +163,7 @@ function serializeDelimited(table: TableData, delimiter: string): string {
 }
 
 function serializeJson(table: TableData): string {
+  if (table.headers.length === 0 && table.rows.length === 0) return ''
   const objs = table.rows.map((r) => {
     const item: Record<string, string | number | null> = {}
     table.headers.forEach((h, idx) => {
@@ -180,6 +182,7 @@ function serializeJson(table: TableData): string {
 }
 
 function serializeMarkdown(table: TableData): string {
+  if (table.headers.length === 0) return ''
   const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
   const headerLine = `| ${table.headers.map(esc).join(' | ')} |`
   const sepLine = `| ${table.headers.map(() => '---').join(' | ')} |`
@@ -356,9 +359,9 @@ export function CsvTableEditorTool() {
   const copy = useLocalizedCopy(COPY)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
-  const [rawInput, setRawInput] = useState(SAMPLE_CSV)
+  const [rawInput, setRawInput] = useState('')
   const [delimiterOpt, setDelimiterOpt] = useState<DelimiterOption>('auto')
-  const [table, setTable] = useState<TableData>(() => parseDelimited(SAMPLE_CSV, ','))
+  const [table, setTable] = useState<TableData>({ headers: [], rows: [] })
 
   useRelayedText('csv-table-editor', (text) => {
     setRawInput(text)
@@ -522,6 +525,7 @@ export function CsvTableEditorTool() {
   }
 
   const cleanDedupeByCol = () => {
+    if (table.headers.length === 0) return
     const idx = Math.max(0, Math.min(dedupeColIdx, table.headers.length - 1))
     setTable((prev) => {
       const seen = new Set<string>()
@@ -581,10 +585,15 @@ export function CsvTableEditorTool() {
   }
 
   const addRow = () => {
-    setTable((prev) => ({
-      ...prev,
-      rows: [...prev.rows, Array(prev.headers.length).fill('')],
-    }))
+    setTable((prev) => {
+      if (prev.headers.length === 0) {
+        return { headers: ['col_1'], rows: [['']] }
+      }
+      return {
+        ...prev,
+        rows: [...prev.rows, Array(prev.headers.length).fill('')],
+      }
+    })
   }
 
   const addColumn = () => {
@@ -602,6 +611,7 @@ export function CsvTableEditorTool() {
   }, [table, exportFormat])
 
   const handleDownload = () => {
+    if (!exportedOutput) return
     const extMap: Record<ExportFormat, { ext: string; mime: string }> = {
       csv: { ext: 'csv', mime: 'text/csv;charset=utf-8' },
       tsv: { ext: 'tsv', mime: 'text/tab-separated-values;charset=utf-8' },
@@ -663,6 +673,7 @@ export function CsvTableEditorTool() {
               rows={6}
               value={rawInput}
               onChange={(e) => setRawInput(e.target.value)}
+              placeholder={SAMPLE_CSV}
               spellCheck={false}
               className="pt-mono text-xs"
             />
@@ -907,28 +918,30 @@ export function CsvTableEditorTool() {
           </table>
         </div>
 
-        <div className="mt-3">
-          <div className="pt-label mb-2">{copy.colStatsTitle}</div>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {colProfiles.map((p, idx) => (
-              <div
-                key={idx}
-                className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs"
-              >
-                <div className="font-bold text-[var(--pt-ink)]">{p.header}</div>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span>{`${copy.nonEmpty}: ${p.nonEmpty}/${table.rows.length}`}</span>
-                  <span>{`${copy.uniqueCount}: ${p.unique}`}</span>
-                </div>
-                {p.numSummary && (
-                  <div className="mt-0.5 pt-mono text-xs text-[var(--pt-accent)]">
-                    {`${copy.numericRange}: ${p.numSummary}`}
+        {colProfiles.length > 0 && (
+          <div className="mt-3">
+            <div className="pt-label mb-2">{copy.colStatsTitle}</div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {colProfiles.map((p, idx) => (
+                <div
+                  key={idx}
+                  className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs"
+                >
+                  <div className="font-bold text-[var(--pt-ink)]">{p.header}</div>
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    <span>{`${copy.nonEmpty}: ${p.nonEmpty}/${table.rows.length}`}</span>
+                    <span>{`${copy.uniqueCount}: ${p.unique}`}</span>
                   </div>
-                )}
-              </div>
-            ))}
+                  {p.numSummary && (
+                    <div className="mt-0.5 pt-mono text-xs text-[var(--pt-accent)]">
+                      {`${copy.numericRange}: ${p.numSummary}`}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </ToolPanel>
 
       <ToolPanel

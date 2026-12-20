@@ -110,6 +110,8 @@ const COPY: Record<
     clearBatch: string
     fileSize: string
     multiAlgo: string
+    sampleBtn: string
+    clearBtn: string
   }
 > = {
   en: {
@@ -135,6 +137,8 @@ const COPY: Record<
     clearBatch: 'Clear Files',
     fileSize: 'Payload Size',
     multiAlgo: 'Combine SHA-384 + SHA-512',
+    sampleBtn: 'Sample',
+    clearBtn: 'Clear',
   },
   'zh-CN': {
     inputTitle: '脚本 / 样式内容或本地文件',
@@ -159,6 +163,8 @@ const COPY: Record<
     clearBatch: '清空文件',
     fileSize: '载荷大小',
     multiAlgo: '组合 SHA-384 + SHA-512',
+    sampleBtn: '示例',
+    clearBtn: '清空',
   },
   ja: {
     inputTitle: 'アセット本文またはローカルファイル',
@@ -183,6 +189,8 @@ const COPY: Record<
     clearBatch: 'クリア',
     fileSize: 'バイトサイズ',
     multiAlgo: 'SHA-384 + SHA-512 併用',
+    sampleBtn: 'サンプル',
+    clearBtn: 'クリア',
   },
 }
 
@@ -190,7 +198,7 @@ export function SriHashGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
-  const [sourceText, setSourceText] = useState(SAMPLE_SNIPPET)
+  const [sourceText, setSourceText] = useState('')
   const [textSri, setTextSri] = useState<ComputedSri | null>(null)
   const [batchFiles, setBatchFiles] = useState<BatchFileEntry[]>([])
   const [activeFileId, setActiveFileId] = useState<string | null>(null)
@@ -202,6 +210,10 @@ export function SriHashGeneratorTool() {
   const [expectedIntegrity, setExpectedIntegrity] = useState('')
 
   useEffect(() => {
+    if (!sourceText) {
+      setTextSri(null)
+      return
+    }
     let cancelled = false
     const bytes = new TextEncoder().encode(sourceText)
     void computeAllSri(bytes).then((res) => {
@@ -269,10 +281,30 @@ export function SriHashGeneratorTool() {
           title={copy.inputTitle}
           className="lg:col-span-6"
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {activeSri && (
                 <ToolBadge tone="neutral">{`${copy.fileSize}: ${formatBytes(activeSri.sizeBytes)}`}</ToolBadge>
               )}
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setActiveFileId(null)
+                  setSourceText(SAMPLE_SNIPPET)
+                }}
+              >
+                {copy.sampleBtn}
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setActiveFileId(null)
+                  setSourceText('')
+                }}
+              >
+                {copy.clearBtn}
+              </ToolButton>
               <input
                 ref={fileRef}
                 type="file"
@@ -295,6 +327,7 @@ export function SriHashGeneratorTool() {
                 setActiveFileId(null)
                 setSourceText(e.target.value)
               }}
+              placeholder={SAMPLE_SNIPPET}
               spellCheck={false}
               className="pt-mono text-xs leading-relaxed"
             />
@@ -350,25 +383,23 @@ export function SriHashGeneratorTool() {
         </ToolPanel>
 
         <ToolPanel title={copy.hashesTitle} className="lg:col-span-6">
-          {activeSri && (
-            <div className="space-y-3">
-              <ToolField
-                label="SHA-384"
-                hint={copy.recommended}
-                actions={<CopyButton value={activeSri.sha384} />}
-              >
-                <CodeOutput value={activeSri.sha384} copyable={false} />
-              </ToolField>
+          <div className="space-y-3">
+            <ToolField
+              label="SHA-384"
+              hint={copy.recommended}
+              actions={<CopyButton value={activeSri?.sha384 ?? ''} />}
+            >
+              <CodeOutput value={activeSri?.sha384 ?? ''} copyable={false} />
+            </ToolField>
 
-              <ToolField label="SHA-256" actions={<CopyButton value={activeSri.sha256} />}>
-                <CodeOutput value={activeSri.sha256} copyable={false} />
-              </ToolField>
+            <ToolField label="SHA-256" actions={<CopyButton value={activeSri?.sha256 ?? ''} />}>
+              <CodeOutput value={activeSri?.sha256 ?? ''} copyable={false} />
+            </ToolField>
 
-              <ToolField label="SHA-512" actions={<CopyButton value={activeSri.sha512} />}>
-                <CodeOutput value={activeSri.sha512} copyable={false} />
-              </ToolField>
-            </div>
-          )}
+            <ToolField label="SHA-512" actions={<CopyButton value={activeSri?.sha512 ?? ''} />}>
+              <CodeOutput value={activeSri?.sha512 ?? ''} copyable={false} />
+            </ToolField>
+          </div>
         </ToolPanel>
       </div>
 

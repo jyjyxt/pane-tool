@@ -330,7 +330,7 @@ function generateCode(data: unknown, lang: TargetLang, rootNameRaw: string): str
 
 export function JsonToCodeTool() {
   const copy = useLocalizedCopy(COPY)
-  const [input, setInput] = useState(SAMPLE_JSON)
+  const [input, setInput] = useState('')
   const [lang, setLang] = useState<TargetLang>('typescript')
   const [rootName, setRootName] = useState('ApiResponse')
 
@@ -388,7 +388,12 @@ export function JsonToCodeTool() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolField label={copy.inputLabel}>
-            <ToolTextarea rows={14} value={input} onChange={(e) => setInput(e.target.value)} />
+            <ToolTextarea
+              rows={14}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLE_JSON}
+            />
           </ToolField>
           <ToolField label={copy.outputLabel}>
             <CodeOutput value={result.code} className="min-h-[320px]" />

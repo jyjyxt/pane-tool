@@ -135,7 +135,7 @@ const COPY: Record<LocaleId, SvgOptCopy> = {
 
 export function ImageSvgOptimizerTool() {
   const copy = useLocalizedCopy(COPY)
-  const [rawSvg, setRawSvg] = useState(SAMPLE_SVG)
+  const [rawSvg, setRawSvg] = useState('')
   const [fileName, setFileName] = useState('icon.svg')
   const [removeComments, setRemoveComments] = useState(true)
   const [removeMetadata, setRemoveMetadata] = useState(true)
@@ -152,9 +152,17 @@ export function ImageSvgOptimizerTool() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const result = useMemo(() => {
+    if (!rawSvg.trim()) {
+      return {
+        ok: false as const,
+        empty: true as const,
+        error: '',
+      }
+    }
     try {
       return {
         ok: true as const,
+        empty: false as const,
         data: optimizeSvgMarkup(rawSvg, {
           removeComments,
           removeMetadata,
@@ -169,6 +177,7 @@ export function ImageSvgOptimizerTool() {
     } catch (err) {
       return {
         ok: false as const,
+        empty: false as const,
         error: err instanceof Error ? err.message : 'Invalid SVG',
       }
     }
@@ -346,6 +355,7 @@ export function ImageSvgOptimizerTool() {
                 rows={9}
                 value={rawSvg}
                 onChange={(e) => setRawSvg(e.target.value)}
+                placeholder={SAMPLE_SVG}
                 className="pt-mono text-xs"
               />
             </ToolPanel>
@@ -358,9 +368,9 @@ export function ImageSvgOptimizerTool() {
                     alt="SVG preview"
                     className="max-h-[220px] max-w-full object-contain"
                   />
-                ) : (
-                  <div className="text-xs text-red-600">{!result.ok && result.error}</div>
-                )}
+                ) : !result.ok && !result.empty ? (
+                  <div className="text-xs text-red-600">{result.error}</div>
+                ) : null}
               </CheckerboardStage>
             </ToolPanel>
           </div>

@@ -202,6 +202,9 @@ function buildDockerfile(cfg: BuilderConfig): string {
 }
 
 function lintDockerfile(source: string): { issues: LintIssue[]; score: number; stageCount: number; runCount: number } {
+  if (!source.trim()) {
+    return { issues: [], score: 0, stageCount: 0, runCount: 0 }
+  }
   const lines = source.split('\n')
   const issues: LintIssue[] = []
   let stageCount = 0
@@ -470,10 +473,11 @@ export function DockerfileBuilderLinterTool() {
     ociLabels: false,
     entrypointCmd: '',
   })
-  const [lintSource, setLintSource] = useState(BAD_SAMPLE_DOCKERFILE)
+  const [lintSource, setLintSource] = useState('')
 
   const generated = useMemo(() => buildDockerfile(cfg), [cfg])
   const activeSource = tab === 'builder' ? generated : lintSource
+  const isLinterEmpty = tab === 'linter' && !lintSource.trim()
   const audit = useMemo(() => lintDockerfile(activeSource), [activeSource])
 
   const handleDownload = () => {
@@ -489,7 +493,7 @@ export function DockerfileBuilderLinterTool() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statScore} value={`${audit.score}/100`} />
+        <StatTile label={copy.statScore} value={isLinterEmpty ? '—' : `${audit.score}/100`} />
         <StatTile label={copy.statStages} value={audit.stageCount} />
         <StatTile label={copy.statRuns} value={audit.runCount} />
         <StatTile label={copy.statIssues} value={audit.issues.length} />
@@ -618,6 +622,7 @@ export function DockerfileBuilderLinterTool() {
               rows={14}
               value={lintSource}
               onChange={(e) => setLintSource(e.target.value)}
+              placeholder={BAD_SAMPLE_DOCKERFILE}
               className="w-full pt-mono text-xs leading-relaxed"
             />
           </ToolPanel>
@@ -625,13 +630,15 @@ export function DockerfileBuilderLinterTool() {
           <ToolPanel
             title={copy.findingsTitle}
             actions={
-              <ToolBadge tone={audit.score >= 85 ? 'success' : audit.score >= 60 ? 'accent' : 'danger'}>
-                {audit.score >= 85 ? <ShieldCheck className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
-                {audit.score} / 100
-              </ToolBadge>
+              !isLinterEmpty ? (
+                <ToolBadge tone={audit.score >= 85 ? 'success' : audit.score >= 60 ? 'accent' : 'danger'}>
+                  {audit.score >= 85 ? <ShieldCheck className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+                  {audit.score} / 100
+                </ToolBadge>
+              ) : undefined
             }
           >
-            {audit.issues.length === 0 ? (
+            {isLinterEmpty ? null : audit.issues.length === 0 ? (
               <div className="flex items-center gap-2 py-8 text-xs text-[var(--pt-success)]">
                 <CheckCircle2 className="h-5 w-5 shrink-0" />
                 <span>{copy.noIssues}</span>

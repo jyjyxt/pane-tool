@@ -151,9 +151,11 @@ function getBlockLabel(cp: number): string {
   return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`
 }
 
+const SAMPLE_UNICODE_TEXT = 'Hello\u200B世界 👋🏽\u00A0日本語'
+
 export function UnicodeInspectorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [text, setText] = useState('Hello\u200B世界 👋🏽\u00A0日本語')
+  const [text, setText] = useState('')
 
   const data = useMemo(() => {
     const encoder = new TextEncoder()
@@ -257,7 +259,12 @@ export function UnicodeInspectorTool() {
         }
       >
         <ToolField label={copy.inputLabel}>
-          <ToolTextarea rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+          <ToolTextarea
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={SAMPLE_UNICODE_TEXT}
+          />
         </ToolField>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
