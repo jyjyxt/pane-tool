@@ -1,21 +1,21 @@
-# PaneTool — 収録ツール完全一覧（318 種）
+# PaneTool — 収録ツール完全一覧（324 種）
 
 [English](TOOLS.md) | [简体中文](TOOLS.zh-CN.md) | **日本語** · [← README に戻る](README.ja.md) · [panetool.com で開く](https://panetool.com)
 
-全 **10 カテゴリ・318 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
+全 **10 カテゴリ・324 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
 
 ## カテゴリ目次
 
 | 区画 | カテゴリ | 数 |
 | :--- | :--- | :---: |
 | **A** | [画像・グラフィック](#hall-a) | 48 |
-| **V** | [動画・モーション](#hall-v) | 28 |
-| **R** | [ランダム・抽選](#hall-r) | 28 |
+| **V** | [動画・モーション](#hall-v) | 29 |
+| **R** | [ランダム・抽選](#hall-r) | 29 |
 | **H** | [デザイン・生成](#hall-h) | 32 |
-| **G** | [時刻・タイマー](#hall-g) | 30 |
-| **B** | [暗号・セキュリティ](#hall-b) | 30 |
-| **C** | [エンコード・進数](#hall-c) | 30 |
-| **D** | [データ・差分比較](#hall-d) | 30 |
+| **G** | [時刻・タイマー](#hall-g) | 31 |
+| **B** | [暗号・セキュリティ](#hall-b) | 31 |
+| **C** | [エンコード・進数](#hall-c) | 31 |
+| **D** | [データ・差分比較](#hall-d) | 31 |
 | **E** | [Web・ネットワーク](#hall-e) | 31 |
 | **F** | [テキスト・正規表現](#hall-f) | 31 |
 
@@ -76,7 +76,7 @@
 ---
 
 <a id="hall-v"></a>
-## V · 動画・モーション（28）
+## V · 動画・モーション（29）
 
 - `V-01` [動画フォーマット変換](https://panetool.com/tools/video-converter)
 - `V-02` [動画圧縮・サイズ削減](https://panetool.com/tools/video-compressor)
@@ -106,11 +106,12 @@
 - `V-26` [動画透かし・タイムコード＆ローワーサード焼き込み工房](https://panetool.com/tools/video-watermark-overlay)
 - `V-27` [動画チャプター打点・YouTube タイムスタンプ＆絵コンテ生成](https://panetool.com/tools/video-chapter-marker)
 - `V-28` [動画ブーメラン・逆再生・シームレスループスタジオ](https://panetool.com/tools/video-boomerang-loop)
+- `V-29` [LRC 歌詞タイムライン同期＆カラオケ工房](https://panetool.com/tools/lrc-lyrics-sync-editor)
 
 ---
 
 <a id="hall-r"></a>
-## R · ランダム・抽選（28）
+## R · ランダム・抽選（29）
 
 - `R-01` [ダイスローラー & TRPG 式](https://panetool.com/tools/dice-roller)
 - `R-02` [コイントス & 一括シミュレーター](https://panetool.com/tools/coin-flip)
@@ -140,6 +141,7 @@
 - `R-26` [ボトルスピン＆円卓席順ピッカー](https://panetool.com/tools/spin-the-bottle-picker)
 - `R-27` [ビー玉転がし＆ピンボール抽選ピッカー](https://panetool.com/tools/pinball-marble-picker)
 - `R-28` [迷路＆唯一解数独パズル生成・印刷スタジオ](https://panetool.com/tools/maze-puzzle-generator)
+- `R-29` [1対1 比較ランカー＆Elo 好み決定ボード](https://panetool.com/tools/pairwise-choice-ranker)
 
 ---
 
@@ -182,7 +184,7 @@
 ---
 
 <a id="hall-g"></a>
-## G · 時刻・タイマー（30）
+## G · 時刻・タイマー（31）
 
 - `G-01` [Unix タイムスタンプ変換](https://panetool.com/tools/timestamp)
 - `G-02` [カウントダウンタイマー](https://panetool.com/tools/countdown-timer)
@@ -214,11 +216,12 @@
 - `G-28` [プレゼン・スピーチ進行タイマー＆ステージキューシート](https://panetool.com/tools/speech-cue-timer)
 - `G-29` [世界株式市場・FX 取引時間＆重複クロック](https://panetool.com/tools/market-hours-clock)
 - `G-30` [年・今日・人生90年プログレス可視化](https://panetool.com/tools/life-year-progress)
+- `G-31` [ガントチャート＆マイルストーン工程表プランナー](https://panetool.com/tools/timeline-gantt-planner)
 
 ---
 
 <a id="hall-b"></a>
-## B · 暗号・セキュリティ（30）
+## B · 暗号・セキュリティ（31）
 
 - `B-01` [ハッシュ生成器](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID & NanoID 生成器](https://panetool.com/tools/uuid-generator)
@@ -250,11 +253,12 @@
 - `B-28` [JWE (RFC 7516) 暗号化・復号＆5セグメント解析ラボ](https://panetool.com/tools/jwe-inspector-lab)
 - `B-29` [ECDH / X25519 鍵共有＆E2EE 暗号化検証ラボ](https://panetool.com/tools/ecdh-key-exchange-lab)
 - `B-30` [SSL CSR 生成＆PKCS#10 証明書要求インスペクタ](https://panetool.com/tools/csr-generator-inspector)
+- `B-31` [自己署名 X.509 SSL 証明書＆ローカル CA 生成](https://panetool.com/tools/x509-self-signed-cert-gen)
 
 ---
 
 <a id="hall-c"></a>
-## C · エンコード・進数（30）
+## C · エンコード・進数（31）
 
 - `C-01` [Base64 エンコーダー](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 デコーダー](https://panetool.com/tools/base64-decoder)
@@ -286,11 +290,12 @@
 - `C-28` [構造体メモリアライメント・パディング＆バイナリPackラボ](https://panetool.com/tools/binary-struct-packer)
 - `C-29` [Bech32 / Bech32m・SegWit ＆ Nostr NIP-19 ラボ](https://panetool.com/tools/bech32-codec-lab)
 - `C-30` [BSON エンコーダ・デコーダ＆バイト構造解析](https://panetool.com/tools/bson-codec-inspector)
+- `C-31` [ROT13・シーザー・ヴィジュネル暗号＆NATO通話表](https://panetool.com/tools/classical-cipher-phonetic-codec)
 
 ---
 
 <a id="hall-d"></a>
-## D · データ・差分比較（30）
+## D · データ・差分比較（31）
 
 - `D-01` [JSON 整形 & 圧縮](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML & CSV 変換](https://panetool.com/tools/json-yaml-csv)
@@ -322,6 +327,7 @@
 - `D-28` [CSV・JSON ローカルピボットテーブル集計ラボ](https://panetool.com/tools/csv-json-pivot-aggregator)
 - `D-29` [回帰分析・相関係数＆散布図カーブフィッティングラボ](https://panetool.com/tools/regression-correlation-lab)
 - `D-30` [3ウェイマージ＆Git コンフリクト解決ワークベンチ](https://panetool.com/tools/three-way-merge-resolver)
+- `D-31` [CSV・JSON テーブル主キー差分比較＆セル監査](https://panetool.com/tools/csv-table-diff-comparator)
 
 ---
 

@@ -1,21 +1,21 @@
-# PaneTool — Full Tool Catalog (318)
+# PaneTool — Full Tool Catalog (324)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **318 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **324 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
 | Hall | Category | Count |
 | :--- | :--- | :---: |
 | **A** | [Images & Graphics](#hall-a) | 48 |
-| **V** | [Videos & Motion](#hall-v) | 28 |
-| **R** | [Random & Chance](#hall-r) | 28 |
+| **V** | [Videos & Motion](#hall-v) | 29 |
+| **R** | [Random & Chance](#hall-r) | 29 |
 | **H** | [Design & Generators](#hall-h) | 32 |
-| **G** | [Time & Clocks](#hall-g) | 30 |
-| **B** | [Crypto & Security](#hall-b) | 30 |
-| **C** | [Encoders & Radix](#hall-c) | 30 |
-| **D** | [Data & Diff](#hall-d) | 30 |
+| **G** | [Time & Clocks](#hall-g) | 31 |
+| **B** | [Crypto & Security](#hall-b) | 31 |
+| **C** | [Encoders & Radix](#hall-c) | 31 |
+| **D** | [Data & Diff](#hall-d) | 31 |
 | **E** | [Web & Network](#hall-e) | 31 |
 | **F** | [Text & Regex](#hall-f) | 31 |
 
@@ -76,7 +76,7 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 ---
 
 <a id="hall-v"></a>
-## V · Videos & Motion (28)
+## V · Videos & Motion (29)
 
 - `V-01` [Video Format Converter](https://panetool.com/tools/video-converter)
 - `V-02` [Video Compressor](https://panetool.com/tools/video-compressor)
@@ -106,11 +106,12 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 - `V-26` [Video Watermark, Timecode & Lower-Third Burner](https://panetool.com/tools/video-watermark-overlay)
 - `V-27` [Video Chapter Marker, YouTube Timestamps & Storyboard Studio](https://panetool.com/tools/video-chapter-marker)
 - `V-28` [Video Boomerang, Reverse & Loop Studio](https://panetool.com/tools/video-boomerang-loop)
+- `V-29` [LRC Lyrics Sync Editor & Karaoke Studio](https://panetool.com/tools/lrc-lyrics-sync-editor)
 
 ---
 
 <a id="hall-r"></a>
-## R · Random & Chance (28)
+## R · Random & Chance (29)
 
 - `R-01` [Dice Roller & TRPG Formula](https://panetool.com/tools/dice-roller)
 - `R-02` [Coin Flip & Batch Simulator](https://panetool.com/tools/coin-flip)
@@ -140,6 +141,7 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 - `R-26` [Spin the Bottle & Circle Seat Picker](https://panetool.com/tools/spin-the-bottle-picker)
 - `R-27` [Marble Run & Pinball Drop Raffle Picker](https://panetool.com/tools/pinball-marble-picker)
 - `R-28` [Maze & Sudoku Puzzle Generator](https://panetool.com/tools/maze-puzzle-generator)
+- `R-29` [Pairwise 1v1 Choice Ranker & Elo Sorter](https://panetool.com/tools/pairwise-choice-ranker)
 
 ---
 
@@ -182,7 +184,7 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 ---
 
 <a id="hall-g"></a>
-## G · Time & Clocks (30)
+## G · Time & Clocks (31)
 
 - `G-01` [Unix Timestamp Converter](https://panetool.com/tools/timestamp)
 - `G-02` [Countdown Timer](https://panetool.com/tools/countdown-timer)
@@ -214,11 +216,12 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 - `G-28` [Presentation & Speech Stage Cue Timer](https://panetool.com/tools/speech-cue-timer)
 - `G-29` [Global Market Hours & Trading Session Clock](https://panetool.com/tools/market-hours-clock)
 - `G-30` [Year, Day & Life Progress Visualizer](https://panetool.com/tools/life-year-progress)
+- `G-31` [Gantt Chart & Milestone Timeline Planner](https://panetool.com/tools/timeline-gantt-planner)
 
 ---
 
 <a id="hall-b"></a>
-## B · Crypto & Security (30)
+## B · Crypto & Security (31)
 
 - `B-01` [Hash Generator](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID & NanoID Generator](https://panetool.com/tools/uuid-generator)
@@ -250,11 +253,12 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 - `B-28` [JWE (RFC 7516) Encryptor, Decryptor & Inspector](https://panetool.com/tools/jwe-inspector-lab)
 - `B-29` [ECDH / X25519 Key Exchange & E2EE Shared Secret Lab](https://panetool.com/tools/ecdh-key-exchange-lab)
 - `B-30` [SSL CSR Generator & PKCS#10 Inspector](https://panetool.com/tools/csr-generator-inspector)
+- `B-31` [Self-Signed X.509 & Local CA Cert Generator](https://panetool.com/tools/x509-self-signed-cert-gen)
 
 ---
 
 <a id="hall-c"></a>
-## C · Encoders & Radix (30)
+## C · Encoders & Radix (31)
 
 - `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 Decoder](https://panetool.com/tools/base64-decoder)
@@ -286,11 +290,12 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 - `C-28` [Binary Struct Memory Layout, Padding & Pack Lab](https://panetool.com/tools/binary-struct-packer)
 - `C-29` [Bech32 / Bech32m, SegWit & Nostr NIP-19 Codec Lab](https://panetool.com/tools/bech32-codec-lab)
 - `C-30` [BSON Encoder, Decoder & Byte Inspector](https://panetool.com/tools/bson-codec-inspector)
+- `C-31` [ROT13, Caesar, Vigenère & NATO Phonetic Lab](https://panetool.com/tools/classical-cipher-phonetic-codec)
 
 ---
 
 <a id="hall-d"></a>
-## D · Data & Diff (30)
+## D · Data & Diff (31)
 
 - `D-01` [JSON Formatter & Minifier](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML & CSV](https://panetool.com/tools/json-yaml-csv)
@@ -322,6 +327,7 @@ All **318 tools across 10 categories** run 100% locally in your browser with zer
 - `D-28` [CSV & JSON Pivot Table Aggregator](https://panetool.com/tools/csv-json-pivot-aggregator)
 - `D-29` [Regression, Correlation & Scatter Curve Fitter](https://panetool.com/tools/regression-correlation-lab)
 - `D-30` [3-Way Merge & Git Conflict Resolver](https://panetool.com/tools/three-way-merge-resolver)
+- `D-31` [CSV & JSON Table Diff by Primary Key](https://panetool.com/tools/csv-table-diff-comparator)
 
 ---
 

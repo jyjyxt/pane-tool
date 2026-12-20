@@ -1647,6 +1647,29 @@
     ]
   },
   {
+    "id": "lrc-lyrics-sync-editor",
+    "code": "V-29",
+    "name": "LRC Lyrics Sync Editor & Karaoke Studio",
+    "shortName": "LRC Lyrics Sync",
+    "description": "Tap-sync song lyrics to audio waveforms locally with Spacebar timing, live karaoke preview, offset shifting, and .lrc, .srt, or .vtt export.",
+    "category": "videos",
+    "keywords": [
+      "lrc lyrics maker online free local",
+      "sync lyrics to mp3 audio waveform",
+      "tap to sync karaoke lrc timestamp editor",
+      "create lrc file from song and lyrics",
+      "lrc to srt vtt lyrics converter shift",
+      "browser karaoke lyric timing studio"
+    ],
+    "iconName": "music",
+    "engineId": "lrc-lyrics-sync-editor",
+    "relatedIds": [
+      "subtitle-editor",
+      "subtitle-converter-sync",
+      "audio-waveform-trimmer"
+    ]
+  },
+  {
     "id": "dice-roller",
     "code": "R-01",
     "name": "Dice Roller & TRPG Formula",
@@ -2263,6 +2286,29 @@
       "printable-grid-paper-pdf",
       "bingo-card-generator",
       "dice-roller"
+    ]
+  },
+  {
+    "id": "pairwise-choice-ranker",
+    "code": "R-29",
+    "name": "Pairwise 1v1 Choice Ranker & Elo Sorter",
+    "shortName": "Pairwise 1v1 Ranker",
+    "description": "Rank tough choices in 1v1 duels locally using exact Merge-Sort, adaptive Elo ratings, or knockout brackets, then export SVG/PNG podium cards.",
+    "category": "random",
+    "keywords": [
+      "pairwise comparison ranking tool online",
+      "1v1 choice sorter preference ranker",
+      "elo rating battle picker decision maker",
+      "merge sort favorite list ranker browser",
+      "this or that tie breaker knockout duels",
+      "rank items head to head podium png svg"
+    ],
+    "iconName": "trophy",
+    "engineId": "pairwise-choice-ranker",
+    "relatedIds": [
+      "spin-wheel",
+      "tournament-bracket-gen",
+      "yes-no-oracle"
     ]
   },
   {
@@ -3672,6 +3718,29 @@
     ]
   },
   {
+    "id": "x509-self-signed-cert-gen",
+    "code": "B-31",
+    "name": "Self-Signed X.509 & Local CA Cert Generator",
+    "shortName": "X.509 Cert Generator",
+    "description": "Generate RFC 5280 self-signed X.509 v3 SSL certificates or a local Root CA + signed leaf chain with DNS/IP SANs via WebCrypto locally.",
+    "category": "crypto",
+    "keywords": [
+      "self signed ssl certificate generator online local",
+      "create localhost https cert with san ecdsa rsa",
+      "local dev root ca and leaf certificate chain",
+      "webcrypto x509 v3 der pem certificate maker",
+      "generate crt and key offline browser no openssl",
+      "dev tls certificate san wildcard 127.0.0.1"
+    ],
+    "iconName": "lock",
+    "engineId": "x509-self-signed-cert-gen",
+    "relatedIds": [
+      "x509-pem-cert-decoder",
+      "csr-generator-inspector",
+      "rsa-ecdsa-keygen"
+    ]
+  },
+  {
     "id": "base64-encoder",
     "code": "C-01",
     "name": "Base64 Encoder",
@@ -4374,6 +4443,29 @@
     ]
   },
   {
+    "id": "classical-cipher-phonetic-codec",
+    "code": "C-31",
+    "name": "ROT13, Caesar, Vigenère & NATO Phonetic Lab",
+    "shortName": "Ciphers & NATO Lab",
+    "description": "Encode, decode, and crack Caesar/ROT13, Vigenère, Affine, and Rail Fence ciphers, spell codes in ICAO NATO phonetic, and convert Braille locally.",
+    "category": "encoders",
+    "keywords": [
+      "rot13 caesar cipher decoder auto cracker",
+      "vigenere beaufort atbash affine rail fence",
+      "nato phonetic alphabet converter icao spell",
+      "unicode braille translator 6 dot inspector",
+      "chi squared caesar frequency analysis lab",
+      "read serial code over phone alfa bravo"
+    ],
+    "iconName": "binary",
+    "engineId": "classical-cipher-phonetic-codec",
+    "relatedIds": [
+      "morse-code-translator",
+      "base32-base58-base85",
+      "unicode-inspector"
+    ]
+  },
+  {
     "id": "json-formatter",
     "code": "D-01",
     "name": "JSON Formatter & Minifier",
@@ -5061,6 +5153,29 @@
       "text-diff",
       "json-semantic-diff-patch",
       "conventional-changelog-builder"
+    ]
+  },
+  {
+    "id": "csv-table-diff-comparator",
+    "code": "D-31",
+    "name": "CSV & JSON Table Diff by Primary Key",
+    "shortName": "Table Diff by Key",
+    "description": "Compare CSV, TSV, or JSON tables by composite primary keys locally to spot schema shifts, added/removed rows, cell diffs, and numeric deltas.",
+    "category": "data",
+    "keywords": [
+      "csv diff compare two tables by primary key",
+      "json array table diff cell changes delta",
+      "compare two csv files offline browser local",
+      "spreadsheet reconciliation added removed rows",
+      "composite key table diff numeric tolerance",
+      "csv schema diff markdown patch export"
+    ],
+    "iconName": "file-spreadsheet",
+    "engineId": "csv-table-diff-comparator",
+    "relatedIds": [
+      "csv-table-editor",
+      "json-semantic-diff-patch",
+      "text-diff"
     ]
   },
   {
@@ -7141,6 +7256,29 @@
       "age-milestone-calculator",
       "date-calculator",
       "countdown-timer"
+    ]
+  },
+  {
+    "id": "timeline-gantt-planner",
+    "code": "G-31",
+    "name": "Gantt Chart & Milestone Timeline Planner",
+    "shortName": "Gantt Timeline",
+    "description": "Plan projects with interactive Gantt bars, milestones, workday math, dependency cascades, and critical paths locally; export SVG, PNG, or ICS.",
+    "category": "time",
+    "keywords": [
+      "free online gantt chart maker local svg png",
+      "project timeline milestone roadmap planner",
+      "critical path dependency cascade gantt tool",
+      "workday schedule gantt chart export ics",
+      "mermaid gantt chart generator table editor",
+      "sprint release timeline planner no signup"
+    ],
+    "iconName": "calendar-days",
+    "engineId": "timeline-gantt-planner",
+    "relatedIds": [
+      "business-days-calculator",
+      "ical-rrule-generator",
+      "date-calculator"
     ]
   }
 ]

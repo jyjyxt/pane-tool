@@ -4,12 +4,12 @@
 
 # PaneTool
 
-**318 everyday tools running 100% locally in your browser — zero uploads, zero signup, five tactile visual worlds.**
+**A live, drop-first browser workbench with 324 everyday tools, cross-device P2P transfer, AI redaction airlock, batch pipelines, and 5 switchable visual worlds — free, zero signup.**
 
 <p>
   <a href="https://panetool.com"><img src="https://img.shields.io/badge/Live-panetool.com-E11D48?style=flat-square" alt="Live at panetool.com" /></a>
-  <img src="https://img.shields.io/badge/Tools-318%20Free-18181B?style=flat-square" alt="318 Free Tools" />
-  <img src="https://img.shields.io/badge/Privacy-100%25%20Local%20%C2%B7%200%20Uploads-059669?style=flat-square" alt="100% Local" />
+  <img src="https://img.shields.io/badge/Tools-324%20Free-18181B?style=flat-square" alt="324 Free Tools" />
+  <img src="https://img.shields.io/badge/Workflows-Omni%20%C2%B7%20AirPane%20%C2%B7%20Airlock-059669?style=flat-square" alt="Omni, AirPane P2P & AI Airlock" />
   <img src="https://img.shields.io/badge/Styles-5%20Visual%20Worlds-2563EB?style=flat-square" alt="5 Visual Worlds" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-7C3AED?style=flat-square" alt="MIT License" /></a>
 </p>
@@ -19,9 +19,13 @@
   &nbsp;·&nbsp;
   <a href="https://panetool.com/workflows"><strong>Image Recipes</strong></a>
   &nbsp;·&nbsp;
-  <a href="TOOLS.md"><strong>All 318 Tools</strong></a>
+  <a href="https://panetool.com/airpane"><strong>AirPane P2P</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://t.me/+i8FQUwBJl6ZmMzdl"><strong>Telegram Group</strong></a>
+  <a href="https://panetool.com/airlock"><strong>AI Airlock</strong></a>
+  &nbsp;·&nbsp;
+  <a href="TOOLS.md"><strong>All 324 Tools</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://t.me/+i8FQUwBJl6ZmMzdl"><strong>Telegram</strong></a>
 </p>
 
 <p>
@@ -31,10 +35,10 @@
 <br />
 
 <a href="https://panetool.com/?theme=nudge&mode=dark">
-  <img src="docs/screenshots/hero-nudge-dark.webp" alt="PaneTool — Nudge Dial Dark visual style with Omni Entry and 318 local tools" width="100%" />
+  <img src="docs/screenshots/hero-nudge-dark.webp" alt="PaneTool — Nudge Dial Dark visual style with Omni Entry and 324 local tools" width="100%" />
 </a>
 
-*Default **Nudge Dial (Dark)** — matte obsidian hardware chassis, live dial clock, Omni Entry strip, and 318 instant local utilities.*
+*Default **Nudge Dial (Dark)** — matte obsidian hardware chassis, live dial clock, 1-click 5-world style switcher, multi-line Omni Desk, and 324 instant utilities.*
 
 </div>
 
@@ -42,37 +46,56 @@
 
 ## Why PaneTool?
 
-Most online utility sites force you to upload private files, juggle dozens of ad-filled tabs, pay to remove watermarks, and manually download/re-upload between every step. PaneTool puts an entire studio-grade workbench inside one calm, zero-upload tab.
+Most online utility sites make you hunt through cluttered ad grids, click into dead links, wait on queues, pay to remove watermarks, and download/re-upload between every step. PaneTool turns the homepage itself into a fast, drop-first workbench where you get work done immediately.
 
 | | Typical Online Tool Sites | **PaneTool** |
 | :--- | :--- | :--- |
-| **Privacy** | Files & secrets uploaded to remote servers | **100% local in your browser** — 0 B uploaded, works offline once loaded |
-| **Access & Limits** | Accounts, queues, file caps, watermarks | **Free forever, zero login**, no forced watermarks |
-| **Finding Tools** | Hunt through bookmarks or search every time | **Paste (`⌘V`) or drop files anywhere** for instant results & smart routing |
+| **First-Second UX** | Menu of links — search, click, then upload | **Multi-line Live Omni Desk + Drop-on-Card** — paste or drop straight onto any tool card |
+| **Access & Speed** | Accounts, queues, file caps, forced watermarks | **Free forever, zero login**, runs instantly in your browser with no file uploads |
+| **Cross-Device & AI** | Single-tab isolated utilities | **AirPane P2P** (phone ↔ desktop transfer) & **AI Privacy Airlock** (mask & restore) |
 | **Batch & Chaining** | Download ZIP → unzip → re-upload to next site | **Tool Relay, Local Folder Watch (2s auto-save) & shareable Pipelines** |
-| **Visual Craft** | Generic cluttered ad grids | **5 distinct, zero-layout-shift visual worlds** + Light / Dark / System |
+| **Visual Craft** | Generic cluttered ad grids | **5 zero-layout-shift visual worlds** switchable right on the homepage (`Alt + T`) |
 
 ---
 
-## ⚡ Paste (`⌘V`) or Drop Anywhere — Zero Tool Hunting
+## ⚡ Live Omni Desk & Drop-on-Card — Zero Tool Hunting
 
-Stop searching through 318 tools for everyday quick tasks.
+Stop searching through 324 tools for everyday tasks.
 
-- **Instant In-Place Decode & Compute (`⌘V` anywhere or inside `⌘K`)** — Paste a **JWT** (shows expiry & decoded payload), **Unix timestamp**, **Cron expression** (computes next 3 runs), **HEX / RGB / HSL color** (with swatch & WCAG contrast), **IPv4 CIDR**, **cURL** (instant `fetch()` snippet), **URL**, **JSON**, **UUID**, **Base64**, **HTML entities**, **regex literal**, or **math expression**. Hit `Enter` to copy the result, or `Tab` to jump straight into the full tool preloaded.
-- **Smart File & Folder Router** — Drag any image, HEIC, SVG, video, audio track, PDF, JSON/CSV/SQL/Markdown file, or an **entire folder** onto the page to open the right tool with your files already loaded. Pages that already have their own dropzone automatically switch to a non-blocking bottom dock so nothing ever gets in your way.
-- **Desktop App (PWA), OS Right-Click & Address Bar Shortcut** — Install PaneTool as a standalone offline-ready app to unlock **Finder / Explorer Right-Click → Open With → PaneTool**, **mobile System Share → PaneTool** (100% local via Service Worker), and **OpenSearch address-bar search** (type `panetool.com` + `Tab` in Chrome/Edge/Arc).
+- **Multi-Line Live Omni Desk (Right on the Homepage)** — Type math, search tools, paste multi-line **JSON, cURL, logs, JWT, timestamps, Cron, colors, CIDR, URLs, Base64, regex**, or paste screenshots directly into the hero workbench pad. Results compute inline in real time (`Enter` / `⌘↵` copies, `Tab` opens the matching tool preloaded).
+- **Drop-on-Card & Smart Folder Routing** — Drag any image, HEIC, SVG, video, audio track, PDF, text/code file, or an **entire folder** onto the Omni Desk — or drop it **directly onto any of the 324 tool cards** (or workflow cards / recent tools rail) to launch straight in preloaded.
+- **Global `⌘V` Paste & OS Integration (PWA)** — Press `⌘V` on any page to decode or route in place. Install PaneTool as a standalone offline-ready app to unlock **Finder / Explorer Right-Click → Open With → PaneTool**, **mobile System Share → PaneTool**, and **OpenSearch address-bar search** (`panetool.com` + `Tab`).
 
 <div align="center">
   <img src="docs/screenshots/omni-instant.webp" alt="PaneTool Omni Paste instant JWT decode modal" width="100%" />
   <br />
-  <sub><em>Press <code>⌘V</code> anywhere (or click any live demo chip on the homepage) to inspect payloads in place and send them straight into a tool.</em></sub>
+  <sub><em>Paste or click any live sample chip on the homepage Omni Desk (or press <code>⌘V</code> anywhere) to inspect payloads in place and send them straight into a tool.</em></sub>
 </div>
 
 ---
 
-## 🎨 Five Visual Worlds, Zero Layout Shift
+## 🚀 Signature Workflows: Pipelines, AirPane P2P & AI Airlock
 
-Every visual style shares the exact same spatial geometry — switching themes replaces only the paper texture, borders, ornaments, and typography with zero layout jitter. Every style supports **Light**, **Dark**, and **System** modes (`Alt + T` cycles styles, `Alt + D` toggles dark mode).
+Built to go far beyond one-off single-file converters — all three sit right on the homepage and accept direct drag-and-drop:
+
+- **🔗 [Image Recipe Pipeline (`/workflows`)](https://panetool.com/workflows)** — Chain **Resize / Crop → Tone Filters → Text Watermark → EXIF Strip & Compress** into one-click batch presets, save directly into a local folder with **2-second Watch Folder auto-processing** (Chrome/Edge, ZIP fallback elsewhere), and share entire pipelines via `?recipe=...` links.
+- **📡 [AirPane P2P Bridge (`/airpane`)](https://panetool.com/airpane)** — Pair phone and desktop with a quick QR scan to beam files, photos, and clipboard text directly peer-to-peer over WebRTC. Includes **resumable file transfers**, **QR-free auto-reconnect**, and a **persistent live session pill** across all pages — no login, no cloud drive middleman.
+- **🛡️ [AI Privacy Airlock (`/airlock`)](https://panetool.com/airlock)** — Before pasting logs, code, contracts, or screenshots into ChatGPT / Claude, automatically mask API keys, secrets, emails, phone numbers, names, and sensitive image regions into clean reversible placeholders — then paste the AI's reply back to restore original values in one click.
+- **⚡ Zero-Friction Tool Relay & Quick Resume** — Pass processed outputs from one tool directly into the next with **Send Output To →**, and jump right back into your recent tools from the homepage **Quick Resume** rail.
+
+<div align="center">
+  <a href="https://panetool.com/workflows?theme=nudge&mode=dark">
+    <img src="docs/screenshots/workflows-pipeline.webp" alt="PaneTool Image Recipe Pipeline with local folder watch and shareable recipe links" width="100%" />
+  </a>
+  <br />
+  <sub><em><a href="https://panetool.com/workflows"><strong>Image Recipe Pipeline (/workflows)</strong></a> — chain multi-step processing, watch a local folder, and share reusable <code>?recipe=</code> links.</em></sub>
+</div>
+
+---
+
+## 🎨 Five Visual Worlds, One-Click Switch Right on the Homepage
+
+Every visual style shares the exact same spatial geometry — flip between all 5 worlds and Light / Dark mode directly from the **Homepage Style Deck** (or press `Alt + T` / `Alt + D` anywhere) with zero layout jitter.
 
 | **E-Ink Sketch · 纸墨手绘** | **Ukiyo-e Press · 浮世版画** |
 | :---: | :---: |
@@ -88,27 +111,9 @@ Every visual style shares the exact same spatial geometry — switching themes r
 
 ---
 
-## 🔗 Image Recipes, Local Folder Watch & Tool Relay
-
-Built for real batch work, not one-off demos.
-
-<div align="center">
-  <a href="https://panetool.com/workflows?theme=nudge&mode=dark">
-    <img src="docs/screenshots/workflows-pipeline.webp" alt="PaneTool Image Recipe Pipeline with local folder watch and shareable recipe links" width="100%" />
-  </a>
-  <br />
-  <sub><em><a href="https://panetool.com/workflows"><strong>Image Recipe Pipeline (/workflows)</strong></a> — chain multi-step processing, watch a local folder, and share reusable <code>?recipe=</code> links.</em></sub>
-</div>
-
-- **Multi-Step Image Recipes (`/workflows`)** — Chain **Resize / Crop → Tone Filters → Text Watermark → EXIF Strip & Compress** into one-click batch presets, and encode the entire recipe into a pure-frontend `?recipe=...` share link.
-- **Direct Local Folder Save & Watch Mode** — Open a local folder in Chrome / Edge and write processed files straight into `panetool-output/` with zero ZIP download/unzip steps. Turn on **Watch Folder** to auto-process newly dropped images every 2 seconds (clean ZIP fallback on other browsers).
-- **Zero-Friction Tool Relay** — Finished compressing, removing backgrounds, cropping, watermarking, converting, or stripping EXIF? Click **Send Output To →** to pass the output straight into the next tool without saving to disk.
-
----
-
 ## 🧰 One-Click Workspace Packs & Custom Catalog
 
-Don't need all 318 tools at once? Jump straight into a curated role pack (syncs your catalog, sidebar, and `⌘K` without overwriting your manual toggles) — or hide/show any category or individual tool under **Settings → Supported Tools**.
+Don't need all 324 tools at once? Jump straight into a curated role pack (syncs your catalog, sidebar, and `⌘K` without overwriting your manual toggles) — or hide/show any category or individual tool under **Settings → Supported Tools**.
 
 | Workspace Pack | Built For | Direct Launch |
 | :--- | :--- | :--- |
@@ -121,24 +126,24 @@ Don't need all 318 tools at once? Jump straight into a curated role pack (syncs 
 
 ---
 
-## 📦 318 Free Tools Across 10 Categories
+## 📦 324 Free Tools Across 10 Categories
 
 All tools run locally in your browser — including **hardware-accelerated WebCodecs video processing** (with automatic FFmpeg fallback), **on-device AI background removal**, **local OCR**, and **full PDF editing & signing**.
 
 | Hall | Category | Count | Featured Tools |
 | :--- | :--- | :---: | :--- |
 | **A** | [**Images & PDF**](TOOLS.md#hall-a) | 48 | `A-01` [Image Compressor](https://panetool.com/tools/image-compressor) · `A-24` [Local AI Cutout](https://panetool.com/tools/image-bg-remover) · `A-25` [Local OCR](https://panetool.com/tools/image-ocr) · `A-48` [PDF Signer & Stamp](https://panetool.com/tools/pdf-signature) |
-| **V** | [**Videos & Audio**](TOOLS.md#hall-v) | 28 | `V-01` [Video Converter](https://panetool.com/tools/video-converter) · `V-04` [Video to GIF](https://panetool.com/tools/video-to-gif) · `V-13` [Screen Recorder](https://panetool.com/tools/screen-recorder) · `V-28` [Boomerang & Loop](https://panetool.com/tools/video-boomerang-loop) |
-| **R** | [**Random & Pickers**](TOOLS.md#hall-r) | 28 | `R-01` [Dice Roller](https://panetool.com/tools/dice-roller) · `R-03` [Spin the Wheel](https://panetool.com/tools/spin-wheel) · `R-11` [Tournament Bracket](https://panetool.com/tools/tournament-bracket-gen) · `R-28` [Maze & Sudoku](https://panetool.com/tools/maze-puzzle-generator) |
+| **V** | [**Videos & Audio**](TOOLS.md#hall-v) | 29 | `V-01` [Video Converter](https://panetool.com/tools/video-converter) · `V-04` [Video to GIF](https://panetool.com/tools/video-to-gif) · `V-13` [Screen Recorder](https://panetool.com/tools/screen-recorder) · `V-29` [LRC Lyrics Sync](https://panetool.com/tools/lrc-lyrics-sync-editor) |
+| **R** | [**Random & Pickers**](TOOLS.md#hall-r) | 29 | `R-01` [Dice Roller](https://panetool.com/tools/dice-roller) · `R-03` [Spin the Wheel](https://panetool.com/tools/spin-wheel) · `R-11` [Tournament Bracket](https://panetool.com/tools/tournament-bracket-gen) · `R-29` [Pairwise 1v1 Ranker](https://panetool.com/tools/pairwise-choice-ranker) |
 | **H** | [**Design & Generators**](TOOLS.md#hall-h) | 32 | `H-03` [Vector QR Code](https://panetool.com/tools/qr-code) · `H-12` [Tailwind Shades](https://panetool.com/tools/tailwind-color-shades) · `H-18` [Mesh Gradient](https://panetool.com/tools/css-mesh-gradient) · `H-32` [Quick Chart Maker](https://panetool.com/tools/chart-maker-quick) |
-| **G** | [**Time & Clocks**](TOOLS.md#hall-g) | 30 | `G-01` [Unix Timestamp](https://panetool.com/tools/timestamp) · `G-04` [Pomodoro Timer](https://panetool.com/tools/pomodoro-timer) · `G-11` [Timezone Planner](https://panetool.com/tools/meeting-timezone-planner) · `G-30` [Year Progress](https://panetool.com/tools/life-year-progress) |
-| **B** | [**Crypto & Security**](TOOLS.md#hall-b) | 30 | `B-01` [Hash Generator](https://panetool.com/tools/hash-generator) · `B-04` [JWT Decoder](https://panetool.com/tools/jwt-decoder) · `B-06` [AES-256-GCM](https://panetool.com/tools/aes-text-cipher) · `B-30` [CSR Inspector](https://panetool.com/tools/csr-generator-inspector) |
-| **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 30 | `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder) · `C-03` [URL Parser](https://panetool.com/tools/url-parser) · `C-15` [Protobuf Decoder](https://panetool.com/tools/protobuf-raw-decoder) · `C-30` [BSON Inspector](https://panetool.com/tools/bson-codec-inspector) |
-| **D** | [**Data & Diff**](TOOLS.md#hall-d) | 30 | `D-01` [JSON Formatter](https://panetool.com/tools/json-formatter) · `D-03` [Text & Code Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL to Code](https://panetool.com/tools/curl-to-code) · `D-30` [3-Way Merge](https://panetool.com/tools/three-way-merge-resolver) |
+| **G** | [**Time & Clocks**](TOOLS.md#hall-g) | 31 | `G-01` [Unix Timestamp](https://panetool.com/tools/timestamp) · `G-04` [Pomodoro Timer](https://panetool.com/tools/pomodoro-timer) · `G-11` [Timezone Planner](https://panetool.com/tools/meeting-timezone-planner) · `G-31` [Gantt Timeline](https://panetool.com/tools/timeline-gantt-planner) |
+| **B** | [**Crypto & Security**](TOOLS.md#hall-b) | 31 | `B-01` [Hash Generator](https://panetool.com/tools/hash-generator) · `B-04` [JWT Decoder](https://panetool.com/tools/jwt-decoder) · `B-06` [AES-256-GCM](https://panetool.com/tools/aes-text-cipher) · `B-31` [X.509 Cert Generator](https://panetool.com/tools/x509-self-signed-cert-gen) |
+| **C** | [**Encoders & Radix**](TOOLS.md#hall-c) | 31 | `C-01` [Base64 Encoder](https://panetool.com/tools/base64-encoder) · `C-03` [URL Parser](https://panetool.com/tools/url-parser) · `C-15` [Protobuf Decoder](https://panetool.com/tools/protobuf-raw-decoder) · `C-31` [Ciphers & NATO Lab](https://panetool.com/tools/classical-cipher-phonetic-codec) |
+| **D** | [**Data & Diff**](TOOLS.md#hall-d) | 31 | `D-01` [JSON Formatter](https://panetool.com/tools/json-formatter) · `D-03` [Text & Code Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL to Code](https://panetool.com/tools/curl-to-code) · `D-31` [Table Diff by Key](https://panetool.com/tools/csv-table-diff-comparator) |
 | **E** | [**Web & Network**](TOOLS.md#hall-e) | 31 | `E-01` [Cron Explainer](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Compose](https://panetool.com/tools/docker-run-to-compose) · `E-31` [Mouse Hz Test](https://panetool.com/tools/mouse-polling-doubleclick-test) |
 | **F** | [**Text & Regex**](TOOLS.md#hall-f) | 31 | `F-01` [Regex Tester](https://panetool.com/tools/regex-tester) · `F-04` [Markdown Editor](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM Token Counter](https://panetool.com/tools/llm-token-counter) · `F-31` [Text Magnifier](https://panetool.com/tools/text-magnifier) |
 
-> **[Browse the complete 318-tool directory →](TOOLS.md)** · Available in **English**, **简体中文**, and **日本語** with instant multilingual search.
+> **[Browse the complete 324-tool directory →](TOOLS.md)** · Available in **English**, **简体中文**, and **日本語** with instant multilingual search.
 
 ---
 
@@ -148,11 +153,12 @@ All tools run locally in your browser — including **hardware-accelerated WebCo
 | :--- | :--- |
 | `⌘K` / `Ctrl + K` | Open Command Palette (search tools or compute inline) |
 | `⌘V` / `Ctrl + V` | Omni Paste anywhere — instant decode/compute or file routing |
-| `Drag & Drop` | Drop files or folders anywhere to auto-route preloaded |
+| `Drag & Drop` | Drop files or folders onto the Omni Desk or **any tool card** to open preloaded |
+| `Enter` / `⌘↵` *(in Omni Desk)* | Copy computed result (single-line `Enter`, multi-line `⌘↵`) or launch top match |
 | `Tab` *(in Omni / `⌘K`)* | Send detected payload directly into the top matching tool |
 | `Alt + T` | Cycle through all 5 visual styles |
 | `Alt + D` | Toggle Light / Dark mode |
-| `Esc` | Close Command Palette / Omni panel |
+| `Esc` | Clear Omni Desk / close Command Palette |
 
 ---
 

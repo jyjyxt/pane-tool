@@ -228,6 +228,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/CitationBibliographyGenTool'),
     'CitationBibliographyGenTool',
   ),
+  'classical-cipher-phonetic-codec': lazyEngine(
+    () => import('./impl/ClassicalCipherPhoneticCodecTool'),
+    'ClassicalCipherPhoneticCodecTool',
+  ),
   'claw-machine-picker': lazyEngine(
     () => import('./impl/ClawMachinePickerTool'),
     'ClawMachinePickerTool',
@@ -309,6 +313,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'csv-json-pivot-aggregator': lazyEngine(
     () => import('./impl/CsvJsonPivotAggregatorTool'),
     'CsvJsonPivotAggregatorTool',
+  ),
+  'csv-table-diff-comparator': lazyEngine(
+    () => import('./impl/CsvTableDiffComparatorTool'),
+    'CsvTableDiffComparatorTool',
   ),
   'csv-table-editor': lazyEngine(() => import('./impl/CsvTableEditorTool'), 'CsvTableEditorTool'),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
@@ -566,6 +574,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'LogParserAnalyzerTool',
   ),
   'lottery-generator': lazyEngine(() => import('./impl/LotteryGeneratorTool'), 'LotteryGeneratorTool'),
+  'lrc-lyrics-sync-editor': lazyEngine(
+    () => import('./impl/LrcLyricsSyncEditorTool'),
+    'LrcLyricsSyncEditorTool',
+  ),
   'markdown-live-editor': lazyEngine(
     () => import('./impl/MarkdownEditorTool'),
     'MarkdownEditorTool',
@@ -636,6 +648,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'otpauth-migration-lab': lazyEngine(
     () => import('./impl/OtpauthMigrationLabTool'),
     'OtpauthMigrationLabTool',
+  ),
+  'pairwise-choice-ranker': lazyEngine(
+    () => import('./impl/PairwiseChoiceRankerTool'),
+    'PairwiseChoiceRankerTool',
   ),
   'passphrase-diceware': lazyEngine(
     () => import('./impl/PassphraseDicewareTool'),
@@ -896,6 +912,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'ThreeWayMergeResolverTool',
   ),
   'time-duration': lazyEngine(() => import('./impl/TimeDurationTool'), 'TimeDurationTool'),
+  'timeline-gantt-planner': lazyEngine(
+    () => import('./impl/TimelineGanttPlannerTool'),
+    'TimelineGanttPlannerTool',
+  ),
   timestamp: lazyEngine(() => import('./impl/TimestampTool'), 'TimestampTool'),
   'toml-converter': lazyEngine(() => import('./impl/TomlConverterTool'), 'TomlConverterTool'),
   'totp-2fa-generator': lazyEngine(
@@ -984,6 +1004,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'x509-pem-cert-decoder': lazyEngine(
     () => import('./impl/X509CertDecoderTool'),
     'X509CertDecoderTool',
+  ),
+  'x509-self-signed-cert-gen': lazyEngine(
+    () => import('./impl/X509SelfSignedCertGenTool'),
+    'X509SelfSignedCertGenTool',
   ),
   'xml-formatter-converter': lazyEngine(
     () => import('./impl/XmlFormatterTool'),

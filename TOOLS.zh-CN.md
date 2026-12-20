@@ -1,21 +1,21 @@
-# PaneTool — 完整工具清单（318 款）
+# PaneTool — 完整工具清单（324 款）
 
 [English](TOOLS.md) | **简体中文** | [日本語](TOOLS.ja.md) · [← 返回 README](README.zh-CN.md) · [在线访问 panetool.com](https://panetool.com)
 
-全部 **10 大分类、318 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
+全部 **10 大分类、324 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
 
 ## 分类目录
 
 | 分区 | 分类 | 数量 |
 | :--- | :--- | :---: |
 | **A** | [图像工坊](#hall-a) | 48 |
-| **V** | [视频工坊](#hall-v) | 28 |
-| **R** | [随机与抽签](#hall-r) | 28 |
+| **V** | [视频工坊](#hall-v) | 29 |
+| **R** | [随机与抽签](#hall-r) | 29 |
 | **H** | [设计与生成](#hall-h) | 32 |
-| **G** | [时间与计时](#hall-g) | 30 |
-| **B** | [加密与安全](#hall-b) | 30 |
-| **C** | [编解码与进制](#hall-c) | 30 |
-| **D** | [数据与对比](#hall-d) | 30 |
+| **G** | [时间与计时](#hall-g) | 31 |
+| **B** | [加密与安全](#hall-b) | 31 |
+| **C** | [编解码与进制](#hall-c) | 31 |
+| **D** | [数据与对比](#hall-d) | 31 |
 | **E** | [网络与运维](#hall-e) | 31 |
 | **F** | [文本与正则](#hall-f) | 31 |
 
@@ -76,7 +76,7 @@
 ---
 
 <a id="hall-v"></a>
-## V · 视频工坊（28）
+## V · 视频工坊（29）
 
 - `V-01` [视频格式转换器](https://panetool.com/tools/video-converter)
 - `V-02` [视频压缩与体积控制](https://panetool.com/tools/video-compressor)
@@ -106,11 +106,12 @@
 - `V-26` [视频水印、时间码与底部人名字幕条烧录工坊](https://panetool.com/tools/video-watermark-overlay)
 - `V-27` [视频章节打点、时间戳与分镜索引卡工作台](https://panetool.com/tools/video-chapter-marker)
 - `V-28` [视频回旋倒放与无缝循环工作室](https://panetool.com/tools/video-boomerang-loop)
+- `V-29` [LRC 歌词时间轴同步与卡拉 OK 预览工坊](https://panetool.com/tools/lrc-lyrics-sync-editor)
 
 ---
 
 <a id="hall-r"></a>
-## R · 随机与抽签（28）
+## R · 随机与抽签（29）
 
 - `R-01` [多面骰子与 TRPG 掷骰](https://panetool.com/tools/dice-roller)
 - `R-02` [抛硬币与批量模拟](https://panetool.com/tools/coin-flip)
@@ -140,6 +141,7 @@
 - `R-26` [转瓶子与圆桌席位指向抽签台](https://panetool.com/tools/spin-the-bottle-picker)
 - `R-27` [弹珠滚落与物理弹球抽签台](https://panetool.com/tools/pinball-marble-picker)
 - `R-28` [迷宫与唯一解数独生成及打印工坊](https://panetool.com/tools/maze-puzzle-generator)
+- `R-29` [两两对决排序器与 Elo 偏好天梯决策台](https://panetool.com/tools/pairwise-choice-ranker)
 
 ---
 
@@ -182,7 +184,7 @@
 ---
 
 <a id="hall-g"></a>
-## G · 时间与计时（30）
+## G · 时间与计时（31）
 
 - `G-01` [Unix 时间戳转换器](https://panetool.com/tools/timestamp)
 - `G-02` [倒计时 / 定时器](https://panetool.com/tools/countdown-timer)
@@ -214,11 +216,12 @@
 - `G-28` [演讲提词计时台、分段 Cue 表与超时预警器](https://panetool.com/tools/speech-cue-timer)
 - `G-29` [全球股市与外汇交易时段实时时钟](https://panetool.com/tools/market-hours-clock)
 - `G-30` [年度、今日与人生 90 年进度可视化](https://panetool.com/tools/life-year-progress)
+- `G-31` [甘特图项目排期与里程碑时间线规划器](https://panetool.com/tools/timeline-gantt-planner)
 
 ---
 
 <a id="hall-b"></a>
-## B · 加密与安全（30）
+## B · 加密与安全（31）
 
 - `B-01` [哈希摘要生成器](https://panetool.com/tools/hash-generator)
 - `B-02` [UUID 与 NanoID 生成器](https://panetool.com/tools/uuid-generator)
@@ -250,11 +253,12 @@
 - `B-28` [JWE (RFC 7516) 加密令牌解析、构建与解密实验室](https://panetool.com/tools/jwe-inspector-lab)
 - `B-29` [ECDH / X25519 密钥协商与端到端加密实验室](https://panetool.com/tools/ecdh-key-exchange-lab)
 - `B-30` [SSL CSR 生成与 PKCS#10 解析验签器](https://panetool.com/tools/csr-generator-inspector)
+- `B-31` [本地自签名 X.509 SSL 证书与开发 Root CA 生成器](https://panetool.com/tools/x509-self-signed-cert-gen)
 
 ---
 
 <a id="hall-c"></a>
-## C · 编解码与进制（30）
+## C · 编解码与进制（31）
 
 - `C-01` [Base64 编码器](https://panetool.com/tools/base64-encoder)
 - `C-02` [Base64 解码器](https://panetool.com/tools/base64-decoder)
@@ -286,11 +290,12 @@
 - `C-28` [结构体内存对齐、Padding 优化与二进制打包实验室](https://panetool.com/tools/binary-struct-packer)
 - `C-29` [Bech32 / Bech32m、SegWit 与 Nostr NIP-19 编解码器](https://panetool.com/tools/bech32-codec-lab)
 - `C-30` [BSON 编解码与二进制字节解剖器](https://panetool.com/tools/bson-codec-inspector)
+- `C-31` [凯撒/ROT13/维吉尼亚古典密码与北约音标盲文工坊](https://panetool.com/tools/classical-cipher-phonetic-codec)
 
 ---
 
 <a id="hall-d"></a>
-## D · 数据与对比（30）
+## D · 数据与对比（31）
 
 - `D-01` [JSON 格式化与压缩](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML 与 CSV 互转](https://panetool.com/tools/json-yaml-csv)
@@ -322,6 +327,7 @@
 - `D-28` [CSV / JSON 本地数据透视表与分组聚合工坊](https://panetool.com/tools/csv-json-pivot-aggregator)
 - `D-29` [回归分析、相关系数与散点曲线拟合实验室](https://panetool.com/tools/regression-correlation-lab)
 - `D-30` [三方合并与 Git 冲突可视化解决器](https://panetool.com/tools/three-way-merge-resolver)
+- `D-31` [CSV / JSON 表格主键对比与单元格差异核对器](https://panetool.com/tools/csv-table-diff-comparator)
 
 ---
 

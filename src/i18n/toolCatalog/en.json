@@ -1588,5 +1588,35 @@
     "name": "Text Magnifier & Large Display",
     "shortName": "Text Magnifier",
     "description": "Enlarge short text, phone numbers, codes, or notes to fill your screen for easy viewing with char index, 180° flip, and fullscreen locally."
+  },
+  "lrc-lyrics-sync-editor": {
+    "name": "LRC Lyrics Sync Editor & Karaoke Studio",
+    "shortName": "LRC Lyrics Sync",
+    "description": "Tap-sync song lyrics to audio waveforms locally with Spacebar timing, live karaoke preview, offset shifting, and .lrc, .srt, or .vtt export."
+  },
+  "pairwise-choice-ranker": {
+    "name": "Pairwise 1v1 Choice Ranker & Elo Sorter",
+    "shortName": "Pairwise 1v1 Ranker",
+    "description": "Rank tough choices in 1v1 duels locally using exact Merge-Sort, adaptive Elo ratings, or knockout brackets, then export SVG/PNG podium cards."
+  },
+  "x509-self-signed-cert-gen": {
+    "name": "Self-Signed X.509 & Local CA Cert Generator",
+    "shortName": "X.509 Cert Generator",
+    "description": "Generate RFC 5280 self-signed X.509 v3 SSL certificates or a local Root CA + signed leaf chain with DNS/IP SANs via WebCrypto locally."
+  },
+  "classical-cipher-phonetic-codec": {
+    "name": "ROT13, Caesar, Vigenère & NATO Phonetic Lab",
+    "shortName": "Ciphers & NATO Lab",
+    "description": "Encode, decode, and crack Caesar/ROT13, Vigenère, Affine, and Rail Fence ciphers, spell codes in ICAO NATO phonetic, and convert Braille locally."
+  },
+  "csv-table-diff-comparator": {
+    "name": "CSV & JSON Table Diff by Primary Key",
+    "shortName": "Table Diff by Key",
+    "description": "Compare CSV, TSV, or JSON tables by composite primary keys locally to spot schema shifts, added/removed rows, cell diffs, and numeric deltas."
+  },
+  "timeline-gantt-planner": {
+    "name": "Gantt Chart & Milestone Timeline Planner",
+    "shortName": "Gantt Timeline",
+    "description": "Plan projects with interactive Gantt bars, milestones, workday math, dependency cascades, and critical paths locally; export SVG, PNG, or ICS."
   }
 }

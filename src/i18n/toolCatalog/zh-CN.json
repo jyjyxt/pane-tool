@@ -4217,5 +4217,83 @@
       "电话号码Wi-Fi密码放大显示",
       "防看错逐字编号0与O区分"
     ]
+  },
+  "lrc-lyrics-sync-editor": {
+    "name": "LRC 歌词时间轴同步与卡拉 OK 预览工坊",
+    "shortName": "LRC 歌词同步",
+    "description": "导入本地音频或使用内置合成伴奏，在交互式波形上按空格键逐行敲击打点生成精准 [mm:ss.xx] 歌词时间轴，支持倍速微调、实时卡拉 OK 滚动预览与 .lrc/.srt/.vtt 导出。",
+    "keywords": [
+      "LRC歌词制作在线打轴工具",
+      "歌词时间轴同步空格打点",
+      "MP3音频波形对齐LRC歌词",
+      "LRC转SRT VTT字幕偏移校准",
+      "卡拉OK歌词实时滚动预览",
+      "纯本地离线LRC歌词编辑器"
+    ]
+  },
+  "pairwise-choice-ranker": {
+    "name": "两两对决排序器与 Elo 偏好天梯决策台",
+    "shortName": "两两对决排序",
+    "description": "把纠结的美食、电影、需求优先级或旅行清单变成轻松的 1v1 两两对决，支持归并精确排序、Elo 积分擂台与随机淘汰赛，含加密随机硬币破冰及 SVG/PNG 领奖台导出。",
+    "keywords": [
+      "两两对比排序器偏好天梯",
+      "选择困难症1v1二选一决策",
+      "Elo积分对战排序工具",
+      "归并排序最少比较次数排行",
+      "需求优先级两两打分排行",
+      "排行榜领奖台图片SVG PNG导出"
+    ]
+  },
+  "x509-self-signed-cert-gen": {
+    "name": "本地自签名 X.509 SSL 证书与开发 Root CA 生成器",
+    "shortName": "自签名 SSL 证书",
+    "description": "基于浏览器原生 WebCrypto 与 RFC 5280 ASN.1 DER 编码器，零上传签发 ECDSA/RSA 自签名 SSL 证书或本地 Root CA + 叶证书链，支持多域名/IP SAN 及一键导出 .crt/.key。",
+    "keywords": [
+      "自签名SSL证书在线本地生成",
+      "localhost HTTPS开发证书SAN",
+      "本地Root CA签发叶证书链",
+      "免OpenSSL生成X509 v3证书",
+      "ECDSA P256 RSA2048测试证书",
+      "内网泛域名SSL证书私钥导出"
+    ]
+  },
+  "classical-cipher-phonetic-codec": {
+    "name": "凯撒/ROT13/维吉尼亚古典密码与北约音标盲文工坊",
+    "shortName": "古典密码与北约音标",
+    "description": "一站式古典密码与通信编码实验室：支持 ROT13/ROT47、凯撒 26 位爆破与英文卡方词频自动破译、维吉尼亚/栅栏/仿射密码可视化，以及 ICAO 北约音标读码与 Unicode 盲文互转。",
+    "keywords": [
+      "ROT13凯撒密码加密解密爆破",
+      "维吉尼亚栅栏埃特巴什仿射密码",
+      "北约音标字母表ICAO电话读码",
+      "0与O防混淆序列号语音拼读",
+      "Unicode盲文在线转换6点图",
+      "CTF古典密码词频自动破解"
+    ]
+  },
+  "csv-table-diff-comparator": {
+    "name": "CSV / JSON 表格主键对比与单元格差异核对器",
+    "shortName": "表格主键差异对比",
+    "description": "按单列或复合主键智能比对两份 CSV、TSV 或 JSON 数据表，无视行顺序变动，自动识别列结构变更、新增删行、单元格改动与数值增减百分比，并支持数值容差与审计报告导出。",
+    "keywords": [
+      "CSV表格对比按主键找差异",
+      "两份Excel CSV数据核对工具",
+      "JSON数组表格差异单元格高亮",
+      "数值变动百分比容差比对",
+      "财务库存数据对账差异导出",
+      "无视行序CSV结构化Diff本地"
+    ]
+  },
+  "timeline-gantt-planner": {
+    "name": "甘特图项目排期与里程碑时间线规划器",
+    "shortName": "甘特图排期规划",
+    "description": "免登录本地运行的交互式甘特图排期工坊：支持任务条与菱形里程碑、工作日日历计算、前置依赖级联与关键路径高亮、日/周/月缩放，以及高清 SVG、2x PNG、Mermaid 与 .ics 导出。",
+    "keywords": [
+      "免费在线甘特图制作工具本地",
+      "项目排期进度表里程碑规划",
+      "任务依赖级联关键路径甘特图",
+      "工作日排期导出SVG PNG图片",
+      "Mermaid甘特图代码与ICS日历导出",
+      "产品发版迭代时间线排期表"
+    ]
   }
 }
