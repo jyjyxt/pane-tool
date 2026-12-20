@@ -34,6 +34,14 @@
 
 <br />
 
+<a href="https://panetool.com">
+  <img src="docs/screenshots/panetool-themes-readme.gif" alt="PaneTool homepage cycling through 5 visual themes: Nudge, E-Ink, Ukiyo-e, ANSI BBS, and Doujin" width="100%" />
+</a>
+
+*Same layout, 5 visual worlds — Nudge, E-Ink, Ukiyo-e, ANSI BBS, and Doujin.*
+
+<br />
+
 <a href="https://panetool.com/?theme=nudge&mode=dark">
   <img src="docs/screenshots/hero-nudge-dark.webp" alt="PaneTool — Nudge Dial Dark visual style with Omni Entry and 324 local tools" width="100%" />
 </a>

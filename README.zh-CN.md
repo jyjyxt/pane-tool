@@ -34,6 +34,14 @@
 
 <br />
 
+<a href="https://panetool.com/?lang=zh-CN">
+  <img src="docs/screenshots/panetool-themes-readme.gif" alt="PaneTool 首页循环展示 5 套视觉风格：旋钮触感、纸墨手绘、浮世版画、夜猫终端与同人目录" width="100%" />
+</a>
+
+*同一布局，5 套视觉世界 —— 旋钮触感、纸墨手绘、浮世版画、夜猫终端与同人目录。*
+
+<br />
+
 <a href="https://panetool.com/?theme=nudge&mode=dark&lang=zh-CN">
   <img src="docs/screenshots/hero-nudge-dark-zh.webp" alt="PaneTool — 旋钮触感深色模式首页、万能入口与 324 款纯本地工具" width="100%" />
 </a>
