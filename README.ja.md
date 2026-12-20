@@ -34,6 +34,14 @@
 
 <br />
 
+<a href="https://panetool.com/?lang=ja">
+  <img src="docs/screenshots/panetool-themes-readme.gif" alt="PaneTool のホームページが 5 つの視覚スタイル（Nudge、E-Ink、Ukiyo-e、ANSI BBS、Doujin）を循環表示" width="100%" />
+</a>
+
+*同じレイアウトで 5 つの視覚世界 —— Nudge、E-Ink、Ukiyo-e、ANSI BBS、Doujin。*
+
+<br />
+
 <a href="https://panetool.com/?theme=nudge&mode=dark&lang=ja">
   <img src="docs/screenshots/hero-nudge-dark.webp" alt="PaneTool — Nudge Dial ダークモード、オムニ入力、324 種のローカルツール" width="100%" />
 </a>
