@@ -10,10 +10,11 @@
     "predev": "pnpm build:catalog",
     "dev": "vite dev --port 5539",
     "build:catalog": "node scripts/build-catalog.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
     "validate:catalog": "node scripts/validate-catalog.mjs",
     "check:seo": "node scripts/check-seo.mjs",
     "benchmark:5k": "node scripts/benchmark-5k.mjs",
-    "build": "vite build && pnpm build:catalog",
+    "build": "pnpm build:extension && vite build && pnpm build:catalog",
     "preview": "node server.mjs",
     "start": "node server.mjs"
   },

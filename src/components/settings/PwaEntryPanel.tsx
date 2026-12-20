@@ -1,4 +1,5 @@
-import { Check, Download, FolderInput, PanelRight, Search, Share2, Smartphone } from 'lucide-react'
+import { Check, Copy, Download, FolderInput, PanelRight, Search, Share2, Smartphone } from 'lucide-react'
+import { useState } from 'react'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -24,6 +25,10 @@ const PWA_PANEL_COPY: Record<
       omniboxDesc: string
       extensionTitle: string
       extensionDesc: string
+      extensionDownload: string
+      extensionSteps: string
+      copyExtensionsUrl: string
+      copiedUrl: string
     }
   }
 > = {
@@ -50,7 +55,11 @@ const PWA_PANEL_COPY: Record<
         'In Chrome / Edge / Arc, type panetool.com + Tab (or assign shortcut "pt") to search tools or compute timestamps, colors, Cron & math straight from the URL bar.',
       extensionTitle: 'Browser Side Panel Extension (MV3)',
       extensionDesc:
-        'Load the built-in extension/ folder in Chrome/Edge to right-click any web text, image, or link and process it inside the browser Side Panel without switching tabs.',
+        'Right-click any web text, image, or link and process it inside Chrome/Edge Side Panel without leaving the page.',
+      extensionDownload: 'Download Extension (.zip)',
+      extensionSteps: 'Unzip → open chrome://extensions (enable Developer Mode) → drag folder in.',
+      copyExtensionsUrl: 'Copy chrome://extensions',
+      copiedUrl: 'Copied',
     },
   },
   'zh-CN': {
@@ -76,7 +85,11 @@ const PWA_PANEL_COPY: Record<
         '在 Chrome / Edge / Arc 地址栏输入 panetool.com 按 Tab（或在搜索引擎设置简写 pt），直接搜工具或输入色值/时间戳/算式秒出结果。',
       extensionTitle: '浏览器侧边栏扩展（Chrome / Edge）',
       extensionDesc:
-        '在扩展管理页加载项目内置的 extension/ 目录，任意网页右键图片、链接或选中文字，直接在浏览器右侧边栏用 PaneTool 原地处理，不用切标签页。',
+        '任意网页右键图片、链接或选中文字，直接在浏览器右侧边栏用 PaneTool 原地处理，不用切标签页。',
+      extensionDownload: '下载扩展包 (.zip)',
+      extensionSteps: '解压 → 打开 chrome://extensions 开启开发者模式 → 直接拖入解压后的文件夹。',
+      copyExtensionsUrl: '复制 chrome://extensions',
+      copiedUrl: '已复制',
     },
   },
   ja: {
@@ -102,7 +115,11 @@ const PWA_PANEL_COPY: Record<
         'Chrome / Edge / Arc のアドレスバーで panetool.com + Tab（またはショートカット設定）からツール検索や即時計算を直接呼び出せます。',
       extensionTitle: 'サイドパネル拡張機能（Chrome / Edge）',
       extensionDesc:
-        '同梱の extension/ フォルダを読み込むと、Web ページの文字・画像・リンクを右クリックしてタブを切り替えずにサイドパネルで直接処理できます。',
+        'Web ページの文字・画像・リンクを右クリックしてタブを切り替えずにサイドパネルで直接処理できます。',
+      extensionDownload: '拡張機能をダウンロード (.zip)',
+      extensionSteps: '解凍 → chrome://extensions でデベロッパーモード ON → フォルダをドロップ。',
+      copyExtensionsUrl: 'chrome://extensions をコピー',
+      copiedUrl: 'コピー済',
     },
   },
 }
@@ -110,6 +127,17 @@ const PWA_PANEL_COPY: Record<
 export function PwaEntryPanel() {
   const copy = useLocalizedCopy(PWA_PANEL_COPY)
   const { canInstall, isInstalled, isIosSafari, promptInstall } = usePwaInstall()
+  const [copiedExtUrl, setCopiedExtUrl] = useState(false)
+
+  const handleCopyExtensionsUrl = async () => {
+    try {
+      await navigator.clipboard.writeText('chrome://extensions')
+      setCopiedExtUrl(true)
+      window.setTimeout(() => setCopiedExtUrl(false), 1600)
+    } catch {
+      // ignore
+    }
+  }
 
   return (
     <ToolPanel
@@ -199,6 +227,31 @@ export function PwaEntryPanel() {
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
               {copy.cards.extensionDesc}
+            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <a
+                href="/downloads/panetool-extension.zip"
+                download="panetool-extension.zip"
+                className="pt-btn-primary inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
+              >
+                <Download className="h-3 w-3" />
+                <span>{copy.cards.extensionDownload}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleCopyExtensionsUrl()}
+                className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+              >
+                {copiedExtUrl ? (
+                  <Check className="h-3 w-3 text-[var(--pt-success)]" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                <span>{copiedExtUrl ? copy.cards.copiedUrl : copy.cards.copyExtensionsUrl}</span>
+              </button>
+            </div>
+            <p className="mt-1.5 pt-mono text-[10.5px] leading-snug text-[var(--pt-ink-muted)]">
+              {copy.cards.extensionSteps}
             </p>
           </div>
         </div>
