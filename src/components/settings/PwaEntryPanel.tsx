@@ -1,4 +1,4 @@
-import { Check, Download, FolderInput, Search, Share2, Smartphone } from 'lucide-react'
+import { Check, Download, FolderInput, PanelRight, Search, Share2, Smartphone } from 'lucide-react'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -22,14 +22,16 @@ const PWA_PANEL_COPY: Record<
       shareDesc: string
       omniboxTitle: string
       omniboxDesc: string
+      extensionTitle: string
+      extensionDesc: string
     }
   }
 > = {
   en: {
     eyebrow: 'Always-On Entry',
-    title: 'Desktop App (PWA), OS Right-Click & Address Bar Shortcut',
+    title: 'Desktop App (PWA), OS Right-Click & Side Panel Extension',
     description:
-      'Install PaneTool as a standalone desktop or mobile app with offline cache, native OS right-click file handling, mobile system share menu, and browser address-bar instant search.',
+      'Install PaneTool as a standalone desktop or mobile app with offline cache, native OS right-click file handling, mobile system share menu, browser address-bar search, and Chrome/Edge Side Panel extension.',
     installedBadge: 'Installed App',
     readyBadge: 'PWA Ready',
     installButton: 'Install PaneTool App',
@@ -46,13 +48,16 @@ const PWA_PANEL_COPY: Record<
       omniboxTitle: 'Address Bar Shortcut (OpenSearch)',
       omniboxDesc:
         'In Chrome / Edge / Arc, type panetool.com + Tab (or assign shortcut "pt") to search tools or compute timestamps, colors, Cron & math straight from the URL bar.',
+      extensionTitle: 'Browser Side Panel Extension (MV3)',
+      extensionDesc:
+        'Load the built-in extension/ folder in Chrome/Edge to right-click any web text, image, or link and process it inside the browser Side Panel without switching tabs.',
     },
   },
   'zh-CN': {
     eyebrow: '常驻桌面入口',
-    title: '桌面应用（PWA）、系统右键打开与地址栏快捷词',
+    title: '桌面应用（PWA）、系统右键与浏览器侧边栏扩展',
     description:
-      '将 PaneTool 安装为独立桌面 / 手机应用，解锁离线秒开、系统文件右键「打开方式」、手机系统分享菜单以及浏览器地址栏一键秒搜/秒算。',
+      '将 PaneTool 安装为独立桌面 / 手机应用，解锁离线秒开、系统文件右键「打开方式」、手机系统分享菜单、地址栏秒搜，以及 Chrome / Edge 侧边栏扩展。',
     installedBadge: '已以独立应用运行',
     readyBadge: '支持离线 PWA',
     installButton: '一键安装为桌面应用',
@@ -69,13 +74,16 @@ const PWA_PANEL_COPY: Record<
       omniboxTitle: '浏览器地址栏直达（OpenSearch）',
       omniboxDesc:
         '在 Chrome / Edge / Arc 地址栏输入 panetool.com 按 Tab（或在搜索引擎设置简写 pt），直接搜工具或输入色值/时间戳/算式秒出结果。',
+      extensionTitle: '浏览器侧边栏扩展（Chrome / Edge）',
+      extensionDesc:
+        '在扩展管理页加载项目内置的 extension/ 目录，任意网页右键图片、链接或选中文字，直接在浏览器右侧边栏用 PaneTool 原地处理，不用切标签页。',
     },
   },
   ja: {
     eyebrow: '常駐エントリー',
-    title: 'デスクトップアプリ（PWA）・右クリック起動・アドレスバー検索',
+    title: 'デスクトップアプリ（PWA）・右クリック起動・サイドパネル拡張',
     description:
-      'PaneTool を独立アプリとしてインストールすると、オフライン起動、OS の「このアプリで開く」、スマホの共有メニュー、ブラウザのアドレスバー検索がすべて利用できます。',
+      'PaneTool を独立アプリとしてインストールすると、オフライン起動、OS の「このアプリで開く」、スマホの共有メニュー、アドレスバー検索、Chrome/Edge サイドパネル拡張が利用できます。',
     installedBadge: 'アプリとして実行中',
     readyBadge: 'PWA 対応',
     installButton: 'アプリをインストール',
@@ -92,6 +100,9 @@ const PWA_PANEL_COPY: Record<
       omniboxTitle: 'アドレスバー検索（OpenSearch）',
       omniboxDesc:
         'Chrome / Edge / Arc のアドレスバーで panetool.com + Tab（またはショートカット設定）からツール検索や即時計算を直接呼び出せます。',
+      extensionTitle: 'サイドパネル拡張機能（Chrome / Edge）',
+      extensionDesc:
+        '同梱の extension/ フォルダを読み込むと、Web ページの文字・画像・リンクを右クリックしてタブを切り替えずにサイドパネルで直接処理できます。',
     },
   },
 }
@@ -138,7 +149,7 @@ export function PwaEntryPanel() {
           )}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2">
           <div
             className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
@@ -175,6 +186,19 @@ export function PwaEntryPanel() {
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
               {copy.cards.omniboxDesc}
+            </p>
+          </div>
+
+          <div
+            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex items-center gap-2 pt-mono text-xs font-bold text-[var(--pt-ink)]">
+              <PanelRight className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+              <span>{copy.cards.extensionTitle}</span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              {copy.cards.extensionDesc}
             </p>
           </div>
         </div>

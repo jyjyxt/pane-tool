@@ -1,9 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Check, GitBranch, Radio, Sparkles } from 'lucide-react'
+import { Archive, ArrowRight, Check, GitBranch, Radio, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useAirPane } from '#/store/AirPaneProvider'
+import { useWorkbench } from '#/store/WorkbenchProvider'
 import { IMAGE_RELAY_TARGETS, stageImageRelay } from './imageRelay'
 
 const RELAY_BAR_COPY: Record<
@@ -14,6 +15,8 @@ const RELAY_BAR_COPY: Record<
     sending: string
     beamed: string
     beamedToast: (count: number, peer: string) => string
+    stashLabel: string
+    stashedToast: (count: number) => string
   }
 > = {
   en: {
@@ -22,6 +25,8 @@ const RELAY_BAR_COPY: Record<
     sending: 'Sending…',
     beamed: 'Sent P2P',
     beamedToast: (count, peer) => `Beamed ${count} file(s) directly to ${peer}`,
+    stashLabel: 'Stash to Shelf',
+    stashedToast: (count) => `Stashed ${count} image(s) on Shelf`,
   },
   'zh-CN': {
     label: '工具接力 · 继续送去',
@@ -29,6 +34,8 @@ const RELAY_BAR_COPY: Record<
     sending: '传送中…',
     beamed: '已直传',
     beamedToast: (count, peer) => `已将 ${count} 个文件直传给 ${peer}`,
+    stashLabel: '存货架',
+    stashedToast: (count) => `已将 ${count} 张图片存入临时货架`,
   },
   ja: {
     label: '次のツールへリレー',
@@ -36,6 +43,8 @@ const RELAY_BAR_COPY: Record<
     sending: '転送中…',
     beamed: '送信済み',
     beamedToast: (count, peer) => `${count} 件のファイルを ${peer} へ直接送信しました`,
+    stashLabel: 'シェルフ保管',
+    stashedToast: (count) => `${count} 枚の画像をシェルフに保管しました`,
   },
 }
 
@@ -57,8 +66,25 @@ export function ImageRelayBar({
     sendFiles: sendAirpaneFiles,
     showToast: showAirpaneToast,
   } = useAirPane()
+  const { addFilesToShelf, showWorkbenchToast } = useWorkbench()
   const [busyTarget, setBusyTarget] = useState<string | null>(null)
   const [beamedOk, setBeamedOk] = useState(false)
+  const [stashedOk, setStashedOk] = useState(false)
+
+  const handleStashToShelf = async () => {
+    if (disabled || busyTarget) return
+    setBusyTarget('__shelf__')
+    try {
+      const files = await getOutputFiles()
+      if (!files || files.length === 0) return
+      await addFilesToShelf(files, currentToolId)
+      showWorkbenchToast(copy.stashedToast(files.length))
+      setStashedOk(true)
+      window.setTimeout(() => setStashedOk(false), 1600)
+    } finally {
+      setBusyTarget(null)
+    }
+  }
 
   const targets = IMAGE_RELAY_TARGETS.filter((t) => t.id !== currentToolId)
 
@@ -114,6 +140,21 @@ export function ImageRelayBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          disabled={disabled || busyTarget !== null}
+          onClick={() => void handleStashToShelf()}
+          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+        >
+          {stashedOk ? (
+            <Check className="h-3 w-3 text-[var(--pt-success)]" />
+          ) : (
+            <Archive className="h-3 w-3 text-[var(--pt-accent)]" />
+          )}
+          <span>{copy.stashLabel}</span>
+        </button>
+
         {targets.map((target) => {
           const isSending = busyTarget === target.id
           const isWorkflow = target.route === 'workflows'

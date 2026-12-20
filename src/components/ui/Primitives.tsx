@@ -244,6 +244,8 @@ export function CodeOutput({
   const resolvedPlaceholder = placeholder ?? messages.common.outputPlaceholder
   return (
     <div
+      data-pt-primary-output="true"
+      data-pt-output-value={value}
       className={cn(
         'pt-code-output relative p-3 pt-mono text-xs leading-relaxed break-all whitespace-pre-wrap',
         className,

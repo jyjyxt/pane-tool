@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import { importWithRetry } from '#/lib/chunkRecovery'
@@ -7,6 +8,7 @@ import {
   subscribeLaunchQueueFiles,
 } from '#/lib/pwa'
 import { useToolboxStore } from '#/store/useToolboxStore'
+import { stageFileRelay, stageTextRelay } from '#/tools/omni/payloadRelay'
 
 export type OmniInitialTrigger =
   | { id: number; kind: 'paste-files'; files: File[] }
@@ -60,6 +62,7 @@ function hasPageFileDropzone(): boolean {
 export function OmniGlobalBootstrap() {
   const { commandOpen, setSearchQuery } = useToolboxStore()
   const { locale } = useI18n()
+  const navigate = useNavigate()
   const [mounted, setMounted] = useState(false)
   const [initialTrigger, setInitialTrigger] = useState<OmniInitialTrigger | null>(null)
 
@@ -135,7 +138,88 @@ export function OmniGlobalBootstrap() {
         }
       })
     }
-  }, [locale, setSearchQuery])
+
+    // 5. Chrome / Edge Side Panel Extension postMessage bridge
+    const onExtensionMessage = async (event: MessageEvent) => {
+      const origin = event.origin || ''
+      const allowed =
+        origin === window.location.origin ||
+        origin.startsWith('chrome-extension://') ||
+        origin.startsWith('moz-extension://') ||
+        origin.startsWith('safari-web-extension://')
+      if (!allowed) return
+
+      const data = event.data as
+        | {
+            type?: string
+            kind?: 'text' | 'file'
+            text?: string
+            dataUrl?: string
+            fileName?: string
+            mimeType?: string
+            targetToolId?: string
+          }
+        | null
+        | undefined
+      if (!data || data.type !== 'panetool:ext-payload') return
+
+      if (data.kind === 'text' && typeof data.text === 'string' && data.text.trim()) {
+        const text = data.text.trim()
+        if (data.targetToolId === 'airlock') {
+          stageTextRelay({ text, targetToolId: 'airlock', fromLabel: 'Side Panel' })
+          await navigate({ to: '/airlock' })
+        } else if (data.targetToolId) {
+          stageTextRelay({ text, targetToolId: data.targetToolId, fromLabel: 'Side Panel' })
+          await navigate({ to: '/tools/$toolId', params: { toolId: data.targetToolId } })
+        } else {
+          fireTrigger({ kind: 'paste-text', text })
+        }
+        return
+      }
+
+      if (data.kind === 'file' && typeof data.dataUrl === 'string' && data.dataUrl.startsWith('data:')) {
+        try {
+          const resp = await fetch(data.dataUrl)
+          const blob = await resp.blob()
+          const mime = data.mimeType || blob.type || 'image/png'
+          const fileName = data.fileName || `web-image-${Date.now()}.png`
+          const file = new File([blob], fileName, { type: mime })
+          if (data.targetToolId === 'airlock') {
+            stageFileRelay({ files: [file], targetToolId: 'airlock', fromToolId: 'extension' })
+            await navigate({ to: '/airlock' })
+          } else if (data.targetToolId === 'workflows') {
+            stageFileRelay({ files: [file], targetToolId: 'workflows', fromToolId: 'extension' })
+            await navigate({ to: '/workflows' })
+          } else if (data.targetToolId) {
+            stageFileRelay({ files: [file], targetToolId: data.targetToolId, fromToolId: 'extension' })
+            await navigate({ to: '/tools/$toolId', params: { toolId: data.targetToolId } })
+          } else {
+            fireTrigger({ kind: 'paste-files', files: [file] })
+          }
+        } catch {
+          // ignore invalid dataUrl
+        }
+      }
+    }
+
+    const messageHandler = (e: MessageEvent) => {
+      void onExtensionMessage(e)
+    }
+    window.addEventListener('message', messageHandler)
+
+    // Notify parent Side Panel host that PaneTool is ready to receive queued payloads
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: 'panetool:ready' }, '*')
+      } catch {
+        // ignore
+      }
+    }
+
+    return () => {
+      window.removeEventListener('message', messageHandler)
+    }
+  }, [locale, setSearchQuery, navigate])
 
   useEffect(() => {
     if (mounted) return

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Moon, Search, Settings, Star, Sun, X } from 'lucide-react'
+import { ArrowRight, Moon, Search, Settings, SlidersHorizontal, Star, Sun, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n } from '#/i18n/I18nProvider'
@@ -18,6 +18,11 @@ import {
 } from '#/tools/omni/contentSniffer'
 import { executeOmniAction } from '#/tools/omni/omniRouter'
 import type { ToolSummary } from '#/tools/types'
+import {
+  listAllPresets,
+  stagePresetApply,
+  type ToolPresetRecord,
+} from '#/tools/workbench/draftPresetStore'
 
 export function CommandPalette() {
   const {
@@ -35,9 +40,24 @@ export function CommandPalette() {
   const [query, setQuery] = useState('')
   const [pastedFiles, setPastedFiles] = useState<File[]>([])
   const [results, setResults] = useState<ToolSummary[]>([])
+  const [savedPresets, setSavedPresets] = useState<ToolPresetRecord[]>([])
   const [hasAnyVisibleTools, setHasAnyVisibleTools] = useState(true)
   const [selectedIdx, setSelectedIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const matchingPresets = useMemo(() => {
+    if (savedPresets.length === 0) return []
+    const q = query.trim().toLowerCase()
+    if (!q) return savedPresets.slice(0, 4)
+    return savedPresets
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.toolName ?? '').toLowerCase().includes(q) ||
+          p.toolId.toLowerCase().includes(q),
+      )
+      .slice(0, 5)
+  }, [savedPresets, query])
 
   const instantText = useMemo(
     () => (pastedFiles.length === 0 ? sniffText(query, locale, { mode: 'search' }) : null),
@@ -54,6 +74,7 @@ export function CommandPalette() {
       setQuery('')
       setPastedFiles([])
       setSelectedIdx(0)
+      setSavedPresets(listAllPresets())
       window.setTimeout(() => inputRef.current?.focus(), 10)
     }
   }, [commandOpen])
@@ -95,6 +116,12 @@ export function CommandPalette() {
   const openTool = (toolId: string) => {
     setCommandOpen(false)
     navigate({ to: '/tools/$toolId', params: { toolId } })
+  }
+
+  const openPreset = (preset: ToolPresetRecord) => {
+    stagePresetApply(preset.toolId, preset.id)
+    setCommandOpen(false)
+    navigate({ to: '/tools/$toolId', params: { toolId: preset.toolId } })
   }
 
   const openSettings = () => {
@@ -252,6 +279,36 @@ export function CommandPalette() {
             </button>
           </div>
         </div>
+
+        {/* Saved Presets Quick Strip */}
+        {matchingPresets.length > 0 && (
+          <div className="border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-4 py-2">
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <SlidersHorizontal className="h-3 w-3 text-[var(--pt-accent)]" />
+              <span className="pt-label">
+                {locale === 'zh-CN' ? '我的参数模板' : locale === 'ja' ? '保存済みプリセット' : 'My Presets'}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {matchingPresets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => openPreset(preset)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  <span className="truncate max-w-[160px]">{preset.name}</span>
+                  {preset.toolName && (
+                    <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      · {preset.toolName}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Tool Results */}
         <div className="max-h-[54vh] overflow-y-auto divide-y divide-[var(--pt-border-subtle)]">

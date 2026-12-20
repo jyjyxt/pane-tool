@@ -12,6 +12,7 @@ import {
 } from '#/lib/analytics'
 import { DEFAULT_SEO, SITE_NAME, SITE_URL, buildPageHeadMeta } from '#/lib/seo'
 import { AirPaneProvider } from '#/store/AirPaneProvider'
+import { WorkbenchProvider } from '#/store/WorkbenchProvider'
 import { ToolboxProvider } from '#/store/useToolboxStore'
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
@@ -152,7 +153,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <ThemeProvider>
             <ToolboxProvider>
               <AirPaneProvider>
-                <AppShell overview={overview}>{children}</AppShell>
+                <WorkbenchProvider>
+                  <AppShell overview={overview}>{children}</AppShell>
+                </WorkbenchProvider>
               </AirPaneProvider>
             </ToolboxProvider>
           </ThemeProvider>

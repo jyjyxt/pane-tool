@@ -1,7 +1,9 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
+  Archive,
   Bookmark,
   ClipboardPaste,
+  Columns2,
   Download,
   GitBranch,
   Home,
@@ -17,11 +19,14 @@ import {
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
 import { OmniGlobalBootstrap } from '#/components/ui/OmniGlobalBootstrap'
+import { AssetShelfDrawer } from '#/components/workbench/AssetShelfDrawer'
+import { SplitPaneStage } from '#/components/workbench/SplitPaneStage'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import { usePwaInstall } from '#/lib/pwa'
 import { useAirPane } from '#/store/AirPaneProvider'
+import { useWorkbench } from '#/store/WorkbenchProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
 
 const LazyCommandPalette = lazy(async () => {
@@ -51,6 +56,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneClipboardEmpty: string
     airpaneFilesBeamed: (count: number) => string
     installApp: string
+    splitLabel: string
+    shelfLabel: string
   }
 > = {
   en: {
@@ -70,6 +77,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneClipboardEmpty: 'Clipboard empty or blocked',
     airpaneFilesBeamed: (n) => `Beamed ${n} file(s) P2P ✓`,
     installApp: 'Install App',
+    splitLabel: 'Split Pane',
+    shelfLabel: 'Asset Shelf',
   },
   'zh-CN': {
     label: '配方流水线',
@@ -88,6 +97,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneClipboardEmpty: '剪贴板为空或未授权读取',
     airpaneFilesBeamed: (n) => `已直传 ${n} 个文件 ✓`,
     installApp: '安装桌面应用',
+    splitLabel: '双栏分屏',
+    shelfLabel: '临时货架',
   },
   ja: {
     label: '画像レシピ',
@@ -106,6 +117,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airpaneClipboardEmpty: 'クリップボードが空または読取不可',
     airpaneFilesBeamed: (n) => `${n} 件のファイルを送信しました ✓`,
     installApp: 'アプリをインストール',
+    splitLabel: '2画面分割',
+    shelfLabel: '一時シェルフ',
   },
 }
 
@@ -148,6 +161,14 @@ export function AppShell({
     getTotalVisibleCount,
     setCommandOpen,
   } = useToolboxStore()
+  const {
+    splitOpen,
+    toggleSplitPane,
+    shelfOpen,
+    setShelfOpen,
+    shelfItems,
+    isEmbeddedSidePanel,
+  } = useWorkbench()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [paletteMounted, setPaletteMounted] = useState(false)
   const [logoPlayCount, setLogoPlayCount] = useState(0)
@@ -368,6 +389,36 @@ export function AppShell({
               <span className="pt-mono text-[10px] opacity-65">⌘K</span>
             </button>
 
+            <button
+              type="button"
+              className="pt-nav-item"
+              data-active={splitOpen}
+              onClick={() => {
+                setMobileMenuOpen(false)
+                toggleSplitPane()
+              }}
+            >
+              <Columns2 className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.splitLabel}</span>
+              <span className="pt-mono text-[10px] opacity-65">⌘\</span>
+            </button>
+
+            <button
+              type="button"
+              className="pt-nav-item"
+              data-active={shelfOpen}
+              onClick={() => {
+                setMobileMenuOpen(false)
+                setShelfOpen(!shelfOpen)
+              }}
+            >
+              <Archive className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.shelfLabel}</span>
+              <span className="pt-mono text-[10px] tabular-nums opacity-65">
+                {shelfItems.length > 0 ? shelfItems.length : '⌘.'}
+              </span>
+            </button>
+
             <Link
               to="/settings"
               className="pt-nav-item"
@@ -477,14 +528,39 @@ export function AppShell({
         <div className="pt-sidebar border-b-2 lg:hidden">{sidebarContent}</div>
       )}
 
-      {/* Desktop Fixed Left Sidebar */}
-      <aside className="pt-sidebar fixed inset-y-0 left-0 z-30 hidden w-[228px] overflow-y-auto border-r-[1.5px] lg:block">
-        {sidebarContent}
-      </aside>
+      {/* Desktop Fixed Left Sidebar (hidden in compact Chrome Side Panel mode) */}
+      {!isEmbeddedSidePanel && (
+        <aside className="pt-sidebar fixed inset-y-0 left-0 z-30 hidden w-[228px] overflow-y-auto border-r-[1.5px] lg:block">
+          {sidebarContent}
+        </aside>
+      )}
 
       {/* Full-Screen Main Canvas */}
-      <div className="pt-main-canvas flex min-h-screen w-full flex-col lg:pl-[228px]">
-        <main className="w-full flex-1 px-5 py-5 sm:px-8 sm:py-7 lg:px-10">{children}</main>
+      <div
+        className={`pt-main-canvas flex min-h-screen w-full flex-col ${
+          isEmbeddedSidePanel ? '' : 'lg:pl-[228px]'
+        }`}
+      >
+        <main
+          className={`w-full flex-1 ${
+            isEmbeddedSidePanel
+              ? 'px-3 py-3'
+              : splitOpen
+                ? 'px-4 py-4 sm:px-6 sm:py-6'
+                : 'px-5 py-5 sm:px-8 sm:py-7 lg:px-10'
+          }`}
+        >
+          {splitOpen && !pathname.startsWith('/tools/') ? (
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+              <div className="min-w-0" data-pt-primary-stage="true">
+                {children}
+              </div>
+              <SplitPaneStage />
+            </div>
+          ) : (
+            children
+          )}
+        </main>
         <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-5 py-4 sm:px-8 lg:px-10">
           <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
             <span>
@@ -583,6 +659,8 @@ export function AppShell({
           </button>
         </div>
       )}
+
+      <AssetShelfDrawer />
 
       <OmniGlobalBootstrap />
 

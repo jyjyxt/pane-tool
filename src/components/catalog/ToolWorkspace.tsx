@@ -1,15 +1,76 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
-import { Suspense, useEffect, useMemo } from 'react'
+import { ArrowLeft, ArrowRight, Bookmark, Columns2, Zap } from 'lucide-react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
-import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
-import { useI18n } from '#/i18n/I18nProvider'
+import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
+import { SplitPaneStage } from '#/components/workbench/SplitPaneStage'
+import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
+import { UniversalOutputRelayBar } from '#/components/workbench/UniversalOutputRelayBar'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { useToolboxStore } from '#/store/useToolboxStore'
+import { useWorkbench } from '#/store/WorkbenchProvider'
 import { resolveToolEngine } from '#/tools/engines'
 import type { LocalizedToolGuide } from '#/tools/guides/types'
 import { ToolIcon } from '#/tools/icons'
+import {
+  consumeFileRelay,
+  consumeTextRelay,
+  peekPendingFileRelay,
+  peekPendingTextRelay,
+} from '#/tools/omni/payloadRelay'
 import type { ToolDetail, ToolSummary } from '#/tools/types'
+import {
+  extractPrimaryTextOutput,
+  injectFilesIntoToolStage,
+  injectTextIntoToolStage,
+} from '#/tools/workbench/domFormBridge'
+
+const WORKSPACE_ENHANCE_COPY: Record<
+  LocaleId,
+  {
+    autoCopy: string
+    autoCopyTitle: string
+    autoCopiedToast: string
+    shortcutCopiedToast: string
+    splitPane: string
+    splitPaneClose: string
+    splitPaneTitle: string
+    autoFilledToast: string
+  }
+> = {
+  en: {
+    autoCopy: 'Auto-Copy',
+    autoCopyTitle: 'When enabled, pasting into this tool automatically copies the output to your clipboard',
+    autoCopiedToast: '⚡ Output auto-copied to clipboard',
+    shortcutCopiedToast: 'Copied primary output (⌘⇧C)',
+    splitPane: 'Split',
+    splitPaneClose: 'Close Split',
+    splitPaneTitle: 'Toggle side-by-side split pane (⌘\\)',
+    autoFilledToast: 'Auto-filled carried payload',
+  },
+  'zh-CN': {
+    autoCopy: '粘贴即复制',
+    autoCopyTitle: '开启后，在此工具中粘贴内容时会自动把输出结果写回剪贴板',
+    autoCopiedToast: '⚡ 已自动复制转换结果',
+    shortcutCopiedToast: '已复制主输出 (⌘⇧C)',
+    splitPane: '双栏分屏',
+    splitPaneClose: '关闭分屏',
+    splitPaneTitle: '开关左右双栏分屏 (⌘\\)',
+    autoFilledToast: '已自动填入携带内容',
+  },
+  ja: {
+    autoCopy: '貼付即コピー',
+    autoCopyTitle: 'ON にすると、貼り付け時の変換結果を自動でクリップボードへコピーします',
+    autoCopiedToast: '⚡ 出力を自動コピーしました',
+    shortcutCopiedToast: '出力をコピーしました (⌘⇧C)',
+    splitPane: '2画面分割',
+    splitPaneClose: '分割を閉じる',
+    splitPaneTitle: '左右の2画面分割を切替 (⌘\\)',
+    autoFilledToast: '引き継ぎデータを自動入力しました',
+  },
+}
 
 export function ToolWorkspace({
   tool,
@@ -21,13 +82,25 @@ export function ToolWorkspace({
   guideEntry?: LocalizedToolGuide
 }) {
   const { isFavorite, toggleFavorite, isToolVisible, recordVisit } = useToolboxStore()
+  const {
+    splitOpen,
+    toggleSplitPane,
+    isAutoCopyEnabled,
+    toggleAutoCopy,
+    showWorkbenchToast,
+  } = useWorkbench()
   const { messages, getCategoryCopy, getToolCopy } = useI18n()
+  const enhanceCopy = useLocalizedCopy(WORKSPACE_ENHANCE_COPY)
+
+  const primaryStageRef = useRef<HTMLDivElement>(null)
+  const [engineResetKey, setEngineResetKey] = useState(0)
 
   useEffect(() => {
     recordVisit(tool.id)
   }, [tool.id, recordVisit])
 
   const fav = isFavorite(tool.id)
+  const autoCopyOn = isAutoCopyEnabled(tool.id)
   const categoryCopy = getCategoryCopy(tool.category)
   const toolCopy = getToolCopy(tool)
   const ToolEngine = resolveToolEngine(tool.engineId)
@@ -37,129 +110,269 @@ export function ToolWorkspace({
     [relatedTools, isToolVisible],
   )
 
+  // Universal zero-config relay auto-fill fallback:
+  // If a tool hasn't natively wired `useRelayedText`/`useRelayedFiles`, inject directly after mount!
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const stage = primaryStageRef.current
+      if (!stage) return
+
+      const pendingText = peekPendingTextRelay(tool.id)
+      if (pendingText) {
+        if (injectTextIntoToolStage(stage, pendingText.text)) {
+          consumeTextRelay(tool.id)
+          showWorkbenchToast(enhanceCopy.autoFilledToast)
+        }
+        return
+      }
+
+      const pendingFiles = peekPendingFileRelay(tool.id)
+      if (pendingFiles) {
+        if (injectFilesIntoToolStage(stage, pendingFiles.files)) {
+          consumeFileRelay(tool.id)
+          showWorkbenchToast(enhanceCopy.autoFilledToast)
+        }
+      }
+    }, 360)
+
+    return () => window.clearTimeout(timer)
+  }, [tool.id, engineResetKey, showWorkbenchToast, enhanceCopy.autoFilledToast])
+
+  // Auto-Copy mode: when enabled, pasting into the tool auto-copies new output to clipboard
+  useEffect(() => {
+    const stage = primaryStageRef.current
+    if (!stage || !autoCopyOn) return
+
+    let copyTimer: number | null = null
+    let lastCopied = ''
+
+    const onPaste = () => {
+      const before = extractPrimaryTextOutput(stage)
+      if (copyTimer !== null) window.clearTimeout(copyTimer)
+
+      copyTimer = window.setTimeout(() => {
+        const after = extractPrimaryTextOutput(stage)
+        if (after.trim() && after !== before && after !== lastCopied) {
+          lastCopied = after
+          void navigator.clipboard
+            ?.writeText(after)
+            .then(() => {
+              showWorkbenchToast(enhanceCopy.autoCopiedToast)
+            })
+            .catch(() => {
+              // clipboard permission blocked
+            })
+        }
+      }, 260)
+    }
+
+    stage.addEventListener('paste', onPaste, true)
+    return () => {
+      if (copyTimer !== null) window.clearTimeout(copyTimer)
+      stage.removeEventListener('paste', onPaste, true)
+    }
+  }, [tool.id, autoCopyOn, showWorkbenchToast, enhanceCopy.autoCopiedToast])
+
+  // Tool-level shortcut: `⌘⇧C` / `Ctrl+Shift+C` copies primary output immediately
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') {
+        const stage = primaryStageRef.current
+        if (!stage) return
+        const out = extractPrimaryTextOutput(stage)
+        if (!out.trim()) return
+        e.preventDefault()
+        void navigator.clipboard
+          ?.writeText(out)
+          .then(() => showWorkbenchToast(enhanceCopy.shortcutCopiedToast))
+          .catch(() => {})
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showWorkbenchToast, enhanceCopy.shortcutCopiedToast])
+
+  const defaultRightToolId = visibleRelatedTools[0]?.id ?? 'text-diff'
+
   return (
-    <div className="space-y-5">
-      {/* Theme-styled Top Rule */}
-      <div className="pt-top-rule" />
+    <div className={splitOpen ? 'grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start' : 'space-y-5'}>
+      <div className="min-w-0 space-y-5">
+        {/* Theme-styled Top Rule */}
+        <div className="pt-top-rule" />
 
-      <header className="pt-panel p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">
-              <ToolIcon name={tool.iconName} className="h-6 w-6 stroke-[1.6]" />
+        <header className="pt-panel p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">
+                <ToolIcon name={tool.iconName} className="h-6 w-6 stroke-[1.6]" />
+              </div>
+
+              <div>
+                <nav aria-label="Breadcrumb">
+                  <ol className="flex flex-wrap items-center gap-2">
+                    <li>
+                      <Link
+                        to="/"
+                        className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                      >
+                        <ArrowLeft className="h-3 w-3" />
+                        <span>{messages.nav.catalog}</span>
+                      </Link>
+                    </li>
+                    <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
+                      /
+                    </li>
+                    <li>
+                      <ToolBadge tone="accent">{tool.code}</ToolBadge>
+                    </li>
+                    <li>
+                      <Link
+                        to="/$categoryId"
+                        params={{ categoryId: tool.category }}
+                        className="transition-opacity hover:opacity-80"
+                      >
+                        <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
+                      </Link>
+                    </li>
+                  </ol>
+                </nav>
+
+                <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
+                  {toolCopy?.name ?? tool.name}
+                </h1>
+                <p className="mt-1 text-sm text-[var(--pt-ink-soft)]">
+                  {toolCopy?.description ?? tool.description}
+                </p>
+              </div>
             </div>
 
-            <div>
-              <nav aria-label="Breadcrumb">
-                <ol className="flex flex-wrap items-center gap-2">
-                  <li>
-                    <Link
-                      to="/"
-                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                      <span>{messages.nav.catalog}</span>
-                    </Link>
-                  </li>
-                  <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
-                    /
-                  </li>
-                  <li>
-                    <ToolBadge tone="accent">{tool.code}</ToolBadge>
-                  </li>
-                  <li>
-                    <Link
-                      to="/$categoryId"
-                      params={{ categoryId: tool.category }}
-                      className="transition-opacity hover:opacity-80"
-                    >
-                      <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
-                    </Link>
-                  </li>
-                </ol>
-              </nav>
-
-              <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
-                {toolCopy?.name ?? tool.name}
-              </h1>
-              <p className="mt-1 text-sm text-[var(--pt-ink-soft)]">
-                {toolCopy?.description ?? tool.description}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <ToolButton
-              variant={fav ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => toggleFavorite(tool.id)}
-            >
-              <Bookmark className={`h-3.5 w-3.5 ${fav ? 'fill-current' : ''}`} />
-              <span>{fav ? messages.common.saved : messages.common.saveTool}</span>
-            </ToolButton>
-          </div>
-        </div>
-
-        {/* Bounded Related Tools Quick Strip (scalable to 10k tools) */}
-        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
-          <span className="pt-label mr-1">{messages.workspace.relatedTools}</span>
-          {visibleRelatedTools.map((rel) => {
-            const relCopy = getToolCopy(rel)
-            return (
-              <Link
-                key={rel.id}
-                to="/tools/$toolId"
-                params={{ toolId: rel.id }}
-                className="pt-tab px-2.5 py-1 transition-colors"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ToolButton
+                variant={autoCopyOn ? 'primary' : 'ghost'}
+                size="sm"
+                onClick={() => toggleAutoCopy(tool.id)}
+                title={enhanceCopy.autoCopyTitle}
               >
-                {rel.code} {relCopy?.shortName ?? rel.shortName}
-              </Link>
-            )
-          })}
-          <Link
-            to="/$categoryId"
-            params={{ categoryId: tool.category }}
-            className="pt-tab inline-flex items-center gap-1 px-2.5 py-1 transition-colors"
-          >
-            <span>{messages.workspace.viewAllInCategory(categoryCopy.shortName)}</span>
-            <ArrowRight className="h-3 w-3" />
-          </Link>
-        </div>
-      </header>
+                <Zap className={`h-3.5 w-3.5 ${autoCopyOn ? 'fill-current' : ''}`} />
+                <span>{enhanceCopy.autoCopy}</span>
+              </ToolButton>
 
-      {/* Zero-config fallback bar for relayed Omni payloads on tools without native auto-fill */}
-      <RelayedPayloadBar toolId={tool.id} />
+              <ToolButton
+                variant={splitOpen ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => toggleSplitPane(defaultRightToolId)}
+                title={enhanceCopy.splitPaneTitle}
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                <span>{splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}</span>
+              </ToolButton>
 
-      {/* Active Tool Engine (code-split per engine, parameterized by spec.engineConfig) */}
-      {ToolEngine ? (
-        <Suspense
-          fallback={
-            <div
-              aria-busy="true"
-              className="pt-panel flex min-h-[240px] items-center justify-center p-6"
-            >
-              <div className="h-2.5 w-40 animate-pulse bg-[var(--pt-border-subtle)]" />
+              <ToolButton
+                variant={fav ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => toggleFavorite(tool.id)}
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${fav ? 'fill-current' : ''}`} />
+                <span>{fav ? messages.common.saved : messages.common.saveTool}</span>
+              </ToolButton>
             </div>
-          }
-        >
-          <ToolEngine key={tool.id} toolId={tool.id} config={tool.engineConfig} />
-        </Suspense>
-      ) : (
-        <ToolPanel
-          eyebrow={messages.workspace.notFoundEyebrow}
-          title={messages.workspace.notFoundTitle}
-        >
-          <p className="text-sm text-[var(--pt-ink-soft)]">
-            {messages.workspace.notFoundMessage(tool.engineId)}
-          </p>
-        </ToolPanel>
-      )}
+          </div>
 
-      {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
-      <ToolGuideSection
-        guideEntry={guideEntry}
-        toolName={toolCopy?.name ?? tool.name}
-      />
+          {/* Draft Auto-Restore & Parameter Presets Bar */}
+          <div className="mt-3.5 border-t border-[var(--pt-border-subtle)] pt-3">
+            <ToolDraftPresetBar
+              toolId={tool.id}
+              toolName={toolCopy?.name ?? tool.name}
+              stageRef={primaryStageRef}
+              onResetEngine={() => setEngineResetKey((k) => k + 1)}
+            />
+          </div>
+
+          {/* Bounded Related Tools Quick Strip (scalable to 10k tools) */}
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
+            <span className="pt-label mr-1">{messages.workspace.relatedTools}</span>
+            {visibleRelatedTools.map((rel) => {
+              const relCopy = getToolCopy(rel)
+              return (
+                <Link
+                  key={rel.id}
+                  to="/tools/$toolId"
+                  params={{ toolId: rel.id }}
+                  className="pt-tab px-2.5 py-1 transition-colors"
+                >
+                  {rel.code} {relCopy?.shortName ?? rel.shortName}
+                </Link>
+              )
+            })}
+            <Link
+              to="/$categoryId"
+              params={{ categoryId: tool.category }}
+              className="pt-tab inline-flex items-center gap-1 px-2.5 py-1 transition-colors"
+            >
+              <span>{messages.workspace.viewAllInCategory(categoryCopy.shortName)}</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </header>
+
+        {/* Zero-config fallback bar for relayed Omni payloads on tools without native auto-fill */}
+        <RelayedPayloadBar toolId={tool.id} />
+
+        {/* Active Tool Engine (code-split per engine, parameterized by spec.engineConfig) */}
+        <div ref={primaryStageRef} data-pt-primary-stage="true" className="min-w-0">
+          {ToolEngine ? (
+            <Suspense
+              fallback={
+                <div
+                  aria-busy="true"
+                  className="pt-panel flex min-h-[240px] items-center justify-center p-6"
+                >
+                  <div className="h-2.5 w-40 animate-pulse bg-[var(--pt-border-subtle)]" />
+                </div>
+              }
+            >
+              <ToolEngine
+                key={`${tool.id}-${engineResetKey}`}
+                toolId={tool.id}
+                config={tool.engineConfig}
+              />
+            </Suspense>
+          ) : (
+            <ToolPanel
+              eyebrow={messages.workspace.notFoundEyebrow}
+              title={messages.workspace.notFoundTitle}
+            >
+              <p className="text-sm text-[var(--pt-ink-soft)]">
+                {messages.workspace.notFoundMessage(tool.engineId)}
+              </p>
+            </ToolPanel>
+          )}
+        </div>
+
+        {/* Universal Output Relay + Shelf + AirPane Bar */}
+        <UniversalOutputRelayBar
+          toolId={tool.id}
+          toolName={toolCopy?.name ?? tool.name}
+          categoryId={tool.category}
+          stageRef={primaryStageRef}
+        />
+
+        {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
+        {!splitOpen && (
+          <ToolGuideSection
+            guideEntry={guideEntry}
+            toolName={toolCopy?.name ?? tool.name}
+          />
+        )}
+      </div>
+
+      {/* Right Split Pane (`⌘\`) */}
+      {splitOpen && (
+        <SplitPaneStage
+          primaryToolId={tool.id}
+          primaryStageRef={primaryStageRef}
+        />
+      )}
     </div>
   )
 }

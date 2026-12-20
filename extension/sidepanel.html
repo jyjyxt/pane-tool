@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PaneTool Side Panel</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="sp-bar">
+      <div class="sp-brand">
+        <span class="sp-dot"></span>
+        <span>PaneTool</span>
+      </div>
+      <div class="sp-actions">
+        <button id="btn-home" type="button" title="回到首页">首页</button>
+        <button id="btn-grab" type="button" title="抓取当前网页选中的文字">抓选中文字</button>
+        <button id="btn-origin" type="button" title="切换线上 / 本地开发源站">线上</button>
+      </div>
+    </header>
+    <iframe
+      id="pt-frame"
+      class="sp-frame"
+      allow="clipboard-read; clipboard-write"
+      title="PaneTool Workbench"
+    ></iframe>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
