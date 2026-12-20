@@ -53,7 +53,7 @@ Most online utility sites make you hunt through cluttered ad grids, click into d
 | **First-Second UX** | Menu of links — search, click, then upload | **Multi-line Live Omni Desk + Drop-on-Card** — paste or drop straight onto any tool card |
 | **Access & Speed** | Accounts, queues, file caps, forced watermarks | **Free forever, zero login**, runs instantly in your browser with no file uploads |
 | **Cross-Device & AI** | Single-tab isolated utilities | **AirPane P2P** (phone ↔ desktop transfer) & **AI Privacy Airlock** (mask & restore) |
-| **Batch & Chaining** | Download ZIP → unzip → re-upload to next site | **Tool Relay, Local Folder Watch (2s auto-save) & shareable Pipelines** |
+| **Batch & Chaining** | Download ZIP → unzip → re-upload to next site | **Split Pane, Temp Asset Shelf, Tool Presets, Universal Relay, Folder Watch & Pipelines** |
 | **Visual Craft** | Generic cluttered ad grids | **5 zero-layout-shift visual worlds** switchable right on the homepage (`Alt + T`) |
 
 ---
@@ -64,7 +64,7 @@ Stop searching through 324 tools for everyday tasks.
 
 - **Multi-Line Live Omni Desk (Right on the Homepage)** — Type math, search tools, paste multi-line **JSON, cURL, logs, JWT, timestamps, Cron, colors, CIDR, URLs, Base64, regex**, or paste screenshots directly into the hero workbench pad. Results compute inline in real time (`Enter` / `⌘↵` copies, `Tab` opens the matching tool preloaded).
 - **Drop-on-Card & Smart Folder Routing** — Drag any image, HEIC, SVG, video, audio track, PDF, text/code file, or an **entire folder** onto the Omni Desk — or drop it **directly onto any of the 324 tool cards** (or workflow cards / recent tools rail) to launch straight in preloaded.
-- **Global `⌘V` Paste & OS Integration (PWA)** — Press `⌘V` on any page to decode or route in place. Install PaneTool as a standalone offline-ready app to unlock **Finder / Explorer Right-Click → Open With → PaneTool**, **mobile System Share → PaneTool**, and **OpenSearch address-bar search** (`panetool.com` + `Tab`).
+- **Global `⌘V` Paste, Desktop PWA & Side Panel Extension** — Press `⌘V` on any page to decode or route in place. Install PaneTool as an offline-ready app for **Finder / Explorer Right-Click → Open With**, **mobile System Share**, and **OpenSearch address-bar search** (`panetool.com` + `Tab`) — or load the built-in **[Chrome / Edge Side Panel Extension (`extension/`)](extension/README.md)** (downloadable `.zip` in `/settings`) to right-click any web text, image, or link and process it right beside your current tab.
 
 <div align="center">
   <img src="docs/screenshots/omni-instant.webp" alt="PaneTool Omni Paste instant JWT decode modal" width="100%" />
@@ -81,7 +81,11 @@ Built to go far beyond one-off single-file converters — all three sit right on
 - **🔗 [Image Recipe Pipeline (`/workflows`)](https://panetool.com/workflows)** — Chain **Resize / Crop → Tone Filters → Text Watermark → EXIF Strip & Compress** into one-click batch presets, save directly into a local folder with **2-second Watch Folder auto-processing** (Chrome/Edge, ZIP fallback elsewhere), and share entire pipelines via `?recipe=...` links.
 - **📡 [AirPane P2P Bridge (`/airpane`)](https://panetool.com/airpane)** — Pair phone and desktop with a quick QR scan to beam files, photos, and clipboard text directly peer-to-peer over WebRTC. Includes **resumable file transfers**, **QR-free auto-reconnect**, and a **persistent live session pill** across all pages — no login, no cloud drive middleman.
 - **🛡️ [AI Privacy Airlock (`/airlock`)](https://panetool.com/airlock)** — Before pasting logs, code, contracts, or screenshots into ChatGPT / Claude, automatically mask API keys, secrets, emails, phone numbers, names, and sensitive image regions into clean reversible placeholders — then paste the AI's reply back to restore original values in one click.
-- **⚡ Zero-Friction Tool Relay & Quick Resume** — Pass processed outputs from one tool directly into the next with **Send Output To →**, and jump right back into your recent tools from the homepage **Quick Resume** rail.
+- **⚡ Workbench Power Suite (Across All 324 Tools)** —
+  - **Side-by-Side Split Pane (`⌘\`)**: Open any two tools side by side and pipe outputs directly with **Left → Right**, **Right → Left**, or **Swap** — zero tab hopping.
+  - **Temp Asset Shelf (`⌘.`)**: Local IndexedDB edge drawer for stashing images, PDFs, and text snippets across tools — drop files straight onto the right-edge tab and inject them into any tool without downloading/re-uploading.
+  - **Auto-Draft Restore & Reusable Presets**: Every tool remembers your last session automatically; save parameter templates, set defaults, share via `#preset=...` URLs, and launch saved presets straight from `⌘K`.
+  - **Universal Output Relay & ⚡ Auto-Copy Mode**: Smart one-click next-hop chaining and live AirPane beaming on every tool output; toggle **⚡ Auto-Copy** so pasting (`⌘V`) automatically copies the transformed output back to your clipboard.
 
 <div align="center">
   <a href="https://panetool.com/workflows?theme=nudge&mode=dark">
@@ -151,7 +155,10 @@ All tools run locally in your browser — including **hardware-accelerated WebCo
 
 | Shortcut | Action |
 | :--- | :--- |
-| `⌘K` / `Ctrl + K` | Open Command Palette (search tools or compute inline) |
+| `⌘K` / `Ctrl + K` | Open Command Palette (search tools, saved presets, or compute inline) |
+| `⌘\` / `Ctrl + \` | Toggle side-by-side Split Pane workbench |
+| `⌘.` / `Ctrl + .` | Toggle right-edge Temp Asset Shelf drawer |
+| `⌘⇧C` / `Ctrl + Shift + C` | Copy the active tool's primary output immediately |
 | `⌘V` / `Ctrl + V` | Omni Paste anywhere — instant decode/compute or file routing |
 | `Drag & Drop` | Drop files or folders onto the Omni Desk or **any tool card** to open preloaded |
 | `Enter` / `⌘↵` *(in Omni Desk)* | Copy computed result (single-line `Enter`, multi-line `⌘↵`) or launch top match |
