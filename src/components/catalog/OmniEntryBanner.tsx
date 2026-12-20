@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Check,
+  Image as ImageIcon,
   Sparkles,
   Upload,
   X,
@@ -22,6 +23,7 @@ import type {
 } from '#/tools/omni/contentSniffer'
 import { extractDroppedFiles, hasDroppedFiles } from '#/tools/omni/dropFiles'
 import { executeOmniAction } from '#/tools/omni/omniRouter'
+import { createSamplePhotoFile, SAMPLE_PHOTO_FILENAME } from '#/tools/omni/samplePhoto'
 import type { ToolSummary } from '#/tools/types'
 
 type SnifferModule = typeof import('#/tools/omni/contentSniffer')
@@ -59,19 +61,20 @@ const OMNI_DESK_COPY: Record<
     shortcutMulti: string
     statsCharsLines: (chars: number, lines: number) => string
     statsFiles: (count: number) => string
-    sampleJwtLabel: string
-    sampleTimeLabel: string
-    sampleColorLabel: string
-    sampleCronLabel: string
-    sampleMathLabel: string
     sampleAirlockLabel: string
+    sampleAirlockValue: string
+    sampleTimezoneLabel: string
+    sampleUnitLabel: string
+    sampleColorLabel: string
+    sampleUtmLabel: string
+    samplePhotoLabel: string
   }
 > = {
   en: {
     badge: 'OMNI DESK',
-    subtitle: 'Type, paste multi-line payloads, or drop files & folders right here',
+    subtitle: 'Type, paste multi-line notes, or drop photos, PDFs & folders right here',
     placeholder:
-      'Paste JSON, logs, JWT, cURL, timestamps, colors, or math — search any tool, or drag & drop files / folders directly onto this pad…',
+      'Paste client notes, meeting times (2:30 PM EST), units (72°F), UTM links, colors, or JSON — search any tool, or drag & drop photos, PDFs & folders directly onto this pad…',
     dropActivePrompt: 'Release to auto-detect & launch the right tool',
     pickFiles: 'Drop / Pick Files',
     clearLabel: 'Clear',
@@ -84,18 +87,20 @@ const OMNI_DESK_COPY: Record<
     statsCharsLines: (chars, lines) =>
       `${chars.toLocaleString()} chars · ${lines} ${lines === 1 ? 'line' : 'lines'}`,
     statsFiles: (count) => `${count} ${count === 1 ? 'file' : 'files'} staged`,
-    sampleJwtLabel: 'JWT',
-    sampleTimeLabel: '1734532800',
+    sampleAirlockLabel: 'AI Client Redact',
+    sampleAirlockValue:
+      'Client: Sarah Jenkins (sarah.jenkins@acme.io, +1 415-555-0192)\nSSN: 123-45-6789 · Refund Card: 4532-0151-1283-0366\nPlease rewrite this billing dispute into a calm, polite follow-up email.',
+    sampleTimezoneLabel: '2:30 PM EST',
+    sampleUnitLabel: '72°F',
     sampleColorLabel: '#FF6B35',
-    sampleCronLabel: '*/15 9-18 * * 1-5',
-    sampleMathLabel: '1920 * 1080',
-    sampleAirlockLabel: 'AI Secret Log',
+    sampleUtmLabel: 'UTM Link',
+    samplePhotoLabel: 'Sample Photo',
   },
   'zh-CN': {
     badge: '万能工作台',
-    subtitle: '支持多行粘贴、直接输入、搜工具，或拖入文件与文件夹',
+    subtitle: '支持多行粘贴、直接输入、搜工具，或拖入图片、PDF 与文件夹',
     placeholder:
-      '直接粘贴多行日志、JSON、cURL、JWT、时间戳、色值、算式，或输入关键词找工具；也可以把图片、视频、PDF、整个文件夹直接拖到这块区域…',
+      '直接粘贴待脱敏邮件、跨时区时间 (2:30 PM EST)、单位 (72°F)、活动链接、色值或 JSON，或输入关键词找工具；也可以把图片、视频、PDF、整个文件夹直接拖到这块区域…',
     dropActivePrompt: '松手即可智能识别并直达对应工具',
     pickFiles: '拖入 / 选文件',
     clearLabel: '清空',
@@ -107,18 +112,20 @@ const OMNI_DESK_COPY: Record<
     shortcutMulti: '⌘↵ 复制结果 · Tab 带入精修 · Esc 清空',
     statsCharsLines: (chars, lines) => `${chars.toLocaleString()} 字 · ${lines} 行`,
     statsFiles: (count) => `已载入 ${count} 个文件`,
-    sampleJwtLabel: 'JWT 令牌',
-    sampleTimeLabel: '1734532800',
+    sampleAirlockLabel: 'AI 隐私脱敏',
+    sampleAirlockValue:
+      '客户：Sarah Jenkins (sarah.jenkins@acme.io, +1 415-555-0192)\nSSN：123-45-6789 · 退款卡号：4532-0151-1283-0366\n请帮我把这份账单申诉润色成一封得体、礼貌的英文跟进邮件。',
+    sampleTimezoneLabel: '2:30 PM EST',
+    sampleUnitLabel: '72°F 换算',
     sampleColorLabel: '#FF6B35',
-    sampleCronLabel: '*/15 9-18 * * 1-5',
-    sampleMathLabel: '1920 * 1080',
-    sampleAirlockLabel: 'AI 脱敏日志',
+    sampleUtmLabel: '活动链接',
+    samplePhotoLabel: '试张示例图',
   },
   ja: {
     badge: 'オムニデスク',
-    subtitle: '複数行の貼付・入力・ツール検索・ファイル／フォルダのドロップに対応',
+    subtitle: '複数行の貼付・入力・ツール検索・画像／PDF／フォルダのドロップに対応',
     placeholder:
-      'ログ・JSON・cURL・JWT・タイムスタンプ・色コード・数式をそのまま貼付、またはキーワードでツール検索。画像・動画・PDF・フォルダのドロップにも対応…',
+      '機密メール・時差 (2:30 PM EST)・単位 (72°F)・UTM リンク・色コード・JSON をそのまま貼付、またはキーワード検索。画像・動画・PDF・フォルダのドロップにも対応…',
     dropActivePrompt: 'ドロップして自動判別・最適ツールを起動',
     pickFiles: 'ファイル選択',
     clearLabel: 'クリア',
@@ -130,20 +137,19 @@ const OMNI_DESK_COPY: Record<
     shortcutMulti: '⌘↵ コピー · Tab ツールへ送る · Esc クリア',
     statsCharsLines: (chars, lines) => `${chars.toLocaleString()} 文字 · ${lines} 行`,
     statsFiles: (count) => `${count} 件のファイル`,
-    sampleJwtLabel: 'JWT',
-    sampleTimeLabel: '1734532800',
+    sampleAirlockLabel: 'AI 機密マスク',
+    sampleAirlockValue:
+      '顧客: Sarah Jenkins (sarah.jenkins@acme.io, +1 415-555-0192)\nSSN: 123-45-6789 · 返金カード: 4532-0151-1283-0366\nこの請求に関する問い合わせを丁寧な英語メールに整えてください。',
+    sampleTimezoneLabel: '2:30 PM EST',
+    sampleUnitLabel: '72°F 換算',
     sampleColorLabel: '#FF6B35',
-    sampleCronLabel: '*/15 9-18 * * 1-5',
-    sampleMathLabel: '1920 * 1080',
-    sampleAirlockLabel: 'AI 機密ログ',
+    sampleUtmLabel: 'UTM リンク',
+    samplePhotoLabel: 'サンプル画像',
   },
 }
 
-const DEMO_JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwYW5ldG9vbF9kZW1vIiwicm9sZSI6ImNyZWF0b3IiLCJleHAiOjE4OTM0NTYwMDB9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'
-
-const DEMO_AIRLOCK_LOG =
-  'OPENAI_API_KEY=sk-proj-9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d\nDATABASE_URL=postgres://admin:S3cr3tPass!@10.24.88.19:5432/prod\nCustomer: alice@acme.io (+86 138-0013-8000)'
+const DEMO_UTM_LINK =
+  'https://panetool.com/launch?utm_source=linkedin&utm_medium=social&utm_campaign=spring_launch'
 
 /**
  * Multi-line interactive Live Omni Workbench mounted directly inside the homepage hero.
@@ -384,14 +390,24 @@ export function OmniEntryBanner() {
     void extractDroppedFiles(e.dataTransfer).then(handleFilesSelected)
   }
 
+  const handleTrySamplePhoto = useCallback(() => {
+    void createSamplePhotoFile()
+      .then((file) => {
+        handleFilesSelected([file])
+      })
+      .catch(() => {})
+  }, [handleFilesSelected])
+
   const demoChips = [
-    { label: copy.sampleAirlockLabel, value: DEMO_AIRLOCK_LOG },
-    { label: copy.sampleJwtLabel, value: DEMO_JWT },
-    { label: copy.sampleTimeLabel, value: '1734532800' },
+    { label: copy.sampleAirlockLabel, value: copy.sampleAirlockValue },
+    { label: copy.sampleTimezoneLabel, value: '2:30 PM EST' },
+    { label: copy.sampleUnitLabel, value: '72°F' },
     { label: copy.sampleColorLabel, value: '#FF6B35', swatch: '#FF6B35' },
-    { label: copy.sampleCronLabel, value: '*/15 9-18 * * 1-5' },
-    { label: copy.sampleMathLabel, value: '1920 * 1080' },
+    { label: copy.sampleUtmLabel, value: DEMO_UTM_LINK },
   ]
+
+  const isSamplePhotoActive =
+    droppedFiles.length === 1 && droppedFiles[0]?.name === SAMPLE_PHOTO_FILENAME
 
   const hasActiveResult = Boolean(
     textDetection || fileDetection || toolMatches.length > 0 || (trimmed && !searchingTools),
@@ -539,6 +555,19 @@ export function OmniEntryBanner() {
                 </button>
               )
             })}
+            <button
+              type="button"
+              onClick={handleTrySamplePhoto}
+              className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-0.5 pt-mono text-xs font-semibold transition-colors ${
+                isSamplePhotoActive
+                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                  : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+              }`}
+              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+            >
+              <ImageIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{copy.samplePhotoLabel}</span>
+            </button>
           </div>
 
           <div className="hidden items-center gap-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] 2xl:flex">

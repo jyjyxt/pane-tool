@@ -282,6 +282,333 @@ function evalSafeMath(input: string): number | null {
   return value
 }
 
+/* ── Helpers for Timezone & Unit Conversion ────────────────────── */
+
+const TZ_OFFSETS_MIN: Record<string, number> = {
+  UTC: 0,
+  GMT: 0,
+  BST: 60,
+  CET: 60,
+  CEST: 120,
+  EET: 120,
+  EEST: 180,
+  EST: -300,
+  EDT: -240,
+  CST: -360,
+  CDT: -300,
+  MST: -420,
+  MDT: -360,
+  PST: -480,
+  PDT: -420,
+  IST: 330,
+  SGT: 480,
+  HKT: 480,
+  JST: 540,
+  KST: 540,
+  AEST: 600,
+  AEDT: 660,
+  NZST: 720,
+}
+
+function formatInTimeZone(date: Date, locale: LocaleId, timeZone?: string): string {
+  const intlLocale = locale === 'zh-CN' ? 'zh-CN' : locale === 'ja' ? 'ja-JP' : 'en-US'
+  try {
+    return new Intl.DateTimeFormat(intlLocale, {
+      timeZone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: locale === 'en',
+      timeZoneName: 'short',
+    }).format(date)
+  } catch {
+    return date.toISOString().slice(11, 16) + ' UTC'
+  }
+}
+
+function fmtUnitNum(val: number): string {
+  const abs = Math.abs(val)
+  const decimals = abs >= 1000 ? 1 : abs >= 10 ? 2 : 3
+  const rounded = Number(val.toFixed(decimals))
+  return rounded.toLocaleString('en-US', { maximumFractionDigits: decimals })
+}
+
+interface UnitConversionResult {
+  category: OmniLocalizedText
+  primaryDisplay: string
+  primaryCopy: string
+  fields: OmniField[]
+}
+
+function convertCommonUnit(rawValue: number, rawUnit: string, locale: LocaleId): UnitConversionResult | null {
+  const u = rawUnit.toLowerCase().replace(/\s+/g, ' ').trim()
+
+  // Temperature
+  if (u === '°f' || u === 'f' || u === 'degf' || u === 'fahrenheit') {
+    if (rawValue < -459.67 || rawValue > 2000) return null
+    const c = ((rawValue - 32) * 5) / 9
+    const k = c + 273.15
+    const cStr = `${fmtUnitNum(c)}°C`
+    const kStr = `${fmtUnitNum(k)} K`
+    return {
+      category: { en: 'Temperature', 'zh-CN': '温度换算', ja: '温度変換' },
+      primaryDisplay: cStr,
+      primaryCopy: cStr,
+      fields: [
+        { label: t({ en: 'Celsius', 'zh-CN': '摄氏度 (°C)', ja: '摂氏 (°C)' }, locale), value: cStr, tone: 'accent', copyValue: cStr },
+        { label: t({ en: 'Kelvin', 'zh-CN': '开尔文 (K)', ja: 'ケルビン (K)' }, locale), value: kStr, copyValue: kStr },
+      ],
+    }
+  }
+  if (u === '°c' || u === 'c' || u === 'degc' || u === 'celsius') {
+    if (rawValue < -273.15 || rawValue > 2000) return null
+    const f = (rawValue * 9) / 5 + 32
+    const k = rawValue + 273.15
+    const fStr = `${fmtUnitNum(f)}°F`
+    const kStr = `${fmtUnitNum(k)} K`
+    return {
+      category: { en: 'Temperature', 'zh-CN': '温度换算', ja: '温度変換' },
+      primaryDisplay: fStr,
+      primaryCopy: fStr,
+      fields: [
+        { label: t({ en: 'Fahrenheit', 'zh-CN': '华氏度 (°F)', ja: '華氏 (°F)' }, locale), value: fStr, tone: 'accent', copyValue: fStr },
+        { label: t({ en: 'Kelvin', 'zh-CN': '开尔文 (K)', ja: 'ケルビン (K)' }, locale), value: kStr, copyValue: kStr },
+      ],
+    }
+  }
+
+  if (rawValue < 0) return null
+
+  // Weight
+  if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds') {
+    const kg = rawValue * 0.45359237
+    const oz = rawValue * 16
+    const kgStr = `${fmtUnitNum(kg)} kg`
+    const ozStr = `${fmtUnitNum(oz)} oz`
+    return {
+      category: { en: 'Weight', 'zh-CN': '重量换算', ja: '重量変換' },
+      primaryDisplay: kgStr,
+      primaryCopy: kgStr,
+      fields: [
+        { label: t({ en: 'Kilograms', 'zh-CN': '千克 (kg)', ja: 'キログラム (kg)' }, locale), value: kgStr, tone: 'accent', copyValue: kgStr },
+        { label: t({ en: 'Ounces', 'zh-CN': '盎司 (oz)', ja: 'オンス (oz)' }, locale), value: ozStr, copyValue: ozStr },
+      ],
+    }
+  }
+  if (u === 'kg' || u === 'kilogram' || u === 'kilograms') {
+    const lb = rawValue / 0.45359237
+    const oz = lb * 16
+    const lbStr = `${fmtUnitNum(lb)} lbs`
+    const ozStr = `${fmtUnitNum(oz)} oz`
+    return {
+      category: { en: 'Weight', 'zh-CN': '重量换算', ja: '重量変換' },
+      primaryDisplay: lbStr,
+      primaryCopy: lbStr,
+      fields: [
+        { label: t({ en: 'Pounds', 'zh-CN': '磅 (lbs)', ja: 'ポンド (lbs)' }, locale), value: lbStr, tone: 'accent', copyValue: lbStr },
+        { label: t({ en: 'Ounces', 'zh-CN': '盎司 (oz)', ja: 'オンス (oz)' }, locale), value: ozStr, copyValue: ozStr },
+      ],
+    }
+  }
+  if (u === 'oz' || u === 'ounce' || u === 'ounces') {
+    const g = rawValue * 28.349523125
+    const lb = rawValue / 16
+    const gStr = `${fmtUnitNum(g)} g`
+    const lbStr = `${fmtUnitNum(lb)} lbs`
+    return {
+      category: { en: 'Weight', 'zh-CN': '重量换算', ja: '重量変換' },
+      primaryDisplay: gStr,
+      primaryCopy: gStr,
+      fields: [
+        { label: t({ en: 'Grams', 'zh-CN': '克 (g)', ja: 'グラム (g)' }, locale), value: gStr, tone: 'accent', copyValue: gStr },
+        { label: t({ en: 'Pounds', 'zh-CN': '磅 (lbs)', ja: 'ポンド (lbs)' }, locale), value: lbStr, copyValue: lbStr },
+      ],
+    }
+  }
+
+  // Distance / Length
+  if (u === 'mi' || u === 'mile' || u === 'miles') {
+    const km = rawValue * 1.609344
+    const kmStr = `${fmtUnitNum(km)} km`
+    const mStr = `${fmtUnitNum(km * 1000)} m`
+    return {
+      category: { en: 'Distance', 'zh-CN': '距离换算', ja: '距離変換' },
+      primaryDisplay: kmStr,
+      primaryCopy: kmStr,
+      fields: [
+        { label: t({ en: 'Kilometers', 'zh-CN': '公里 (km)', ja: 'キロメートル (km)' }, locale), value: kmStr, tone: 'accent', copyValue: kmStr },
+        { label: t({ en: 'Meters', 'zh-CN': '米 (m)', ja: 'メートル (m)' }, locale), value: mStr, copyValue: mStr },
+      ],
+    }
+  }
+  if (u === 'km' || u === 'kilometer' || u === 'kilometers') {
+    const mi = rawValue / 1.609344
+    const miStr = `${fmtUnitNum(mi)} mi`
+    const mStr = `${fmtUnitNum(rawValue * 1000)} m`
+    return {
+      category: { en: 'Distance', 'zh-CN': '距离换算', ja: '距離変換' },
+      primaryDisplay: miStr,
+      primaryCopy: miStr,
+      fields: [
+        { label: t({ en: 'Miles', 'zh-CN': '英里 (mi)', ja: 'マイル (mi)' }, locale), value: miStr, tone: 'accent', copyValue: miStr },
+        { label: t({ en: 'Meters', 'zh-CN': '米 (m)', ja: 'メートル (m)' }, locale), value: mStr, copyValue: mStr },
+      ],
+    }
+  }
+  if (u === 'ft' || u === 'foot' || u === 'feet') {
+    const m = rawValue * 0.3048
+    const cm = m * 100
+    const mStr = `${fmtUnitNum(m)} m`
+    const cmStr = `${fmtUnitNum(cm)} cm`
+    return {
+      category: { en: 'Length', 'zh-CN': '长度换算', ja: '長さ変換' },
+      primaryDisplay: mStr,
+      primaryCopy: mStr,
+      fields: [
+        { label: t({ en: 'Meters', 'zh-CN': '米 (m)', ja: 'メートル (m)' }, locale), value: mStr, tone: 'accent', copyValue: mStr },
+        { label: t({ en: 'Centimeters', 'zh-CN': '厘米 (cm)', ja: 'センチ (cm)' }, locale), value: cmStr, copyValue: cmStr },
+      ],
+    }
+  }
+  if (u === 'in' || u === 'inch' || u === 'inches') {
+    const cm = rawValue * 2.54
+    const mm = cm * 10
+    const cmStr = `${fmtUnitNum(cm)} cm`
+    const mmStr = `${fmtUnitNum(mm)} mm`
+    return {
+      category: { en: 'Length', 'zh-CN': '长度换算', ja: '長さ変換' },
+      primaryDisplay: cmStr,
+      primaryCopy: cmStr,
+      fields: [
+        { label: t({ en: 'Centimeters', 'zh-CN': '厘米 (cm)', ja: 'センチ (cm)' }, locale), value: cmStr, tone: 'accent', copyValue: cmStr },
+        { label: t({ en: 'Millimeters', 'zh-CN': '毫米 (mm)', ja: 'ミリ (mm)' }, locale), value: mmStr, copyValue: mmStr },
+      ],
+    }
+  }
+  if (u === 'cm') {
+    const totalInches = rawValue / 2.54
+    const ft = Math.floor(totalInches / 12)
+    const remIn = totalInches - ft * 12
+    const inStr = `${fmtUnitNum(totalInches)} in`
+    const ftInStr = `${ft} ft ${fmtUnitNum(remIn)} in`
+    return {
+      category: { en: 'Length', 'zh-CN': '长度换算', ja: '長さ変換' },
+      primaryDisplay: ft >= 1 ? ftInStr : inStr,
+      primaryCopy: ft >= 1 ? ftInStr : inStr,
+      fields: [
+        { label: t({ en: 'Feet & Inches', 'zh-CN': '英尺 / 英寸', ja: 'フィート・インチ' }, locale), value: ftInStr, tone: 'accent', copyValue: ftInStr },
+        { label: t({ en: 'Inches', 'zh-CN': '英寸 (in)', ja: 'インチ (in)' }, locale), value: inStr, copyValue: inStr },
+      ],
+    }
+  }
+
+  // Area
+  if (u === 'sq ft' || u === 'sqft' || u === 'ft²' || u === 'ft2') {
+    const sqm = rawValue * 0.09290304
+    const sqmStr = `${fmtUnitNum(sqm)} m²`
+    const pingStr = `${fmtUnitNum(sqm / 3.305785)} 坪`
+    return {
+      category: { en: 'Area', 'zh-CN': '面积换算', ja: '面積変換' },
+      primaryDisplay: sqmStr,
+      primaryCopy: sqmStr,
+      fields: [
+        { label: t({ en: 'Square Meters', 'zh-CN': '平方米 (m²)', ja: '平方メートル (m²)' }, locale), value: sqmStr, tone: 'accent', copyValue: sqmStr },
+        { label: t({ en: 'Tsubo / Ping', 'zh-CN': '坪', ja: '坪' }, locale), value: pingStr, copyValue: pingStr },
+      ],
+    }
+  }
+  if (u === 'sq m' || u === 'sqm' || u === 'm²' || u === 'm2') {
+    const sqft = rawValue / 0.09290304
+    const sqftStr = `${fmtUnitNum(sqft)} sq ft`
+    const pingStr = `${fmtUnitNum(rawValue / 3.305785)} 坪`
+    return {
+      category: { en: 'Area', 'zh-CN': '面积换算', ja: '面積変換' },
+      primaryDisplay: sqftStr,
+      primaryCopy: sqftStr,
+      fields: [
+        { label: t({ en: 'Square Feet', 'zh-CN': '平方英尺 (sq ft)', ja: '平方フィート (sq ft)' }, locale), value: sqftStr, tone: 'accent', copyValue: sqftStr },
+        { label: t({ en: 'Tsubo / Ping', 'zh-CN': '坪', ja: '坪' }, locale), value: pingStr, copyValue: pingStr },
+      ],
+    }
+  }
+
+  // Volume
+  if (u === 'gal' || u === 'gallon' || u === 'gallons') {
+    const liters = rawValue * 3.785411784
+    const lStr = `${fmtUnitNum(liters)} L`
+    const flOzStr = `${fmtUnitNum(rawValue * 128)} fl oz`
+    return {
+      category: { en: 'Volume', 'zh-CN': '容积换算', ja: '容積変換' },
+      primaryDisplay: lStr,
+      primaryCopy: lStr,
+      fields: [
+        { label: t({ en: 'Liters', 'zh-CN': '升 (L)', ja: 'リットル (L)' }, locale), value: lStr, tone: 'accent', copyValue: lStr },
+        { label: t({ en: 'Fluid Ounces', 'zh-CN': '液盎司 (fl oz)', ja: '液量オンス (fl oz)' }, locale), value: flOzStr, copyValue: flOzStr },
+      ],
+    }
+  }
+  if (u === 'fl oz' || u === 'floz') {
+    const ml = rawValue * 29.5735295625
+    const mlStr = `${fmtUnitNum(ml)} ml`
+    const cupsStr = `${fmtUnitNum(rawValue / 8)} cups`
+    return {
+      category: { en: 'Volume', 'zh-CN': '容积换算', ja: '容積変換' },
+      primaryDisplay: mlStr,
+      primaryCopy: mlStr,
+      fields: [
+        { label: t({ en: 'Milliliters', 'zh-CN': '毫升 (ml)', ja: 'ミリリットル (ml)' }, locale), value: mlStr, tone: 'accent', copyValue: mlStr },
+        { label: t({ en: 'US Cups', 'zh-CN': '美制量杯 (cups)', ja: 'カップ (US)' }, locale), value: cupsStr, copyValue: cupsStr },
+      ],
+    }
+  }
+  if (u === 'cup' || u === 'cups') {
+    const ml = rawValue * 236.5882365
+    const mlStr = `${fmtUnitNum(ml)} ml`
+    const flOzStr = `${fmtUnitNum(rawValue * 8)} fl oz`
+    return {
+      category: { en: 'Volume', 'zh-CN': '容积换算', ja: '容積変換' },
+      primaryDisplay: mlStr,
+      primaryCopy: mlStr,
+      fields: [
+        { label: t({ en: 'Milliliters', 'zh-CN': '毫升 (ml)', ja: 'ミリリットル (ml)' }, locale), value: mlStr, tone: 'accent', copyValue: mlStr },
+        { label: t({ en: 'Fluid Ounces', 'zh-CN': '液盎司 (fl oz)', ja: '液量オンス (fl oz)' }, locale), value: flOzStr, copyValue: flOzStr },
+      ],
+    }
+  }
+
+  // Speed
+  if (u === 'mph') {
+    const kmh = rawValue * 1.609344
+    const kmhStr = `${fmtUnitNum(kmh)} km/h`
+    return {
+      category: { en: 'Speed', 'zh-CN': '速度换算', ja: '速度変換' },
+      primaryDisplay: kmhStr,
+      primaryCopy: kmhStr,
+      fields: [
+        { label: 'km/h', value: kmhStr, tone: 'accent', copyValue: kmhStr },
+        { label: 'm/s', value: `${fmtUnitNum(kmh / 3.6)} m/s` },
+      ],
+    }
+  }
+  if (u === 'km/h' || u === 'kph') {
+    const mph = rawValue / 1.609344
+    const mphStr = `${fmtUnitNum(mph)} mph`
+    return {
+      category: { en: 'Speed', 'zh-CN': '速度换算', ja: '速度変換' },
+      primaryDisplay: mphStr,
+      primaryCopy: mphStr,
+      fields: [
+        { label: 'mph', value: mphStr, tone: 'accent', copyValue: mphStr },
+        { label: 'm/s', value: `${fmtUnitNum(rawValue / 3.6)} m/s` },
+      ],
+    }
+  }
+
+  return null
+}
+
+const TRACKING_PARAM_RE = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|igshid|si|yclid)$/i
+
 /* ── Declarative Built-In Text Detectors ───────────────────────── */
 
 const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
@@ -490,6 +817,102 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
     },
   },
   {
+    id: 'timezone',
+    priority: 88,
+    quickCheck: (s) =>
+      s.length >= 6 &&
+      s.length <= 28 &&
+      /^\d{1,2}/.test(s) &&
+      /(?:UTC|GMT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|BST|CET|CEST|EET|EEST|IST|SGT|HKT|JST|KST|AEST|AEDT|NZST)$/i.test(
+        s,
+      ),
+    detect: ({ trimmed, locale }) => {
+      const m = trimmed.match(
+        /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s+(UTC|GMT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|BST|CET|CEST|EET|EEST|IST|SGT|HKT|JST|KST|AEST|AEDT|NZST)$/i,
+      )
+      if (!m) return null
+      const rawHour = Number(m[1])
+      const minStr = m[2]
+      const ampm = m[3]?.toUpperCase()
+      const tz = m[4].toUpperCase()
+      if (!ampm && minStr === undefined) return null
+
+      const minute = minStr !== undefined ? Number(minStr) : 0
+      if (minute < 0 || minute > 59) return null
+
+      let hour24 = rawHour
+      if (ampm) {
+        if (rawHour < 1 || rawHour > 12) return null
+        hour24 = ampm === 'AM' ? (rawHour === 12 ? 0 : rawHour) : rawHour === 12 ? 12 : rawHour + 12
+      } else if (rawHour < 0 || rawHour > 23) {
+        return null
+      }
+
+      const offsetMin = TZ_OFFSETS_MIN[tz]
+      if (offsetMin === undefined) return null
+
+      const now = new Date()
+      const utcMs =
+        Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), hour24, minute) -
+        offsetMin * 60_000
+      const targetDate = new Date(utcMs)
+
+      const localStr = formatInTimeZone(targetDate, locale)
+      const nyStr = formatInTimeZone(targetDate, locale, 'America/New_York')
+      const londonStr = formatInTimeZone(targetDate, locale, 'Europe/London')
+      const tokyoStr = formatInTimeZone(targetDate, locale, 'Asia/Tokyo')
+
+      return {
+        kind: 'timezone',
+        badge: 'TIMEZONE',
+        title: `${trimmed} → ${localStr}`,
+        summary: `${nyStr} · ${londonStr} · ${tokyoStr}`,
+        fields: [
+          {
+            label: t({ en: 'Your Local Time', 'zh-CN': '你的本地时间', ja: '現地時刻' }, locale),
+            value: localStr,
+            tone: 'accent',
+            copyValue: localStr,
+          },
+          {
+            label: t({ en: 'New York', 'zh-CN': '纽约 (美东)', ja: 'ニューヨーク' }, locale),
+            value: nyStr,
+            copyValue: nyStr,
+          },
+          {
+            label: t({ en: 'London', 'zh-CN': '伦敦 (英国)', ja: 'ロンドン' }, locale),
+            value: londonStr,
+            copyValue: londonStr,
+          },
+          {
+            label: t({ en: 'Tokyo', 'zh-CN': '东京 (日本)', ja: '東京' }, locale),
+            value: tokyoStr,
+            copyValue: tokyoStr,
+          },
+        ],
+        primaryCopyLabel: t(
+          { en: 'Copy Local Time', 'zh-CN': '复制本地时间', ja: '現地時刻をコピー' },
+          locale,
+        ),
+        primaryCopyValue: localStr,
+        actions: [
+          action(
+            'meeting-timezone-planner',
+            { en: 'Meeting Planner', 'zh-CN': '跨时区会议规划', ja: '時差ミーティング調整' },
+            trimmed,
+            locale,
+          ),
+          action(
+            'world-clock',
+            { en: 'World Clock', 'zh-CN': '世界时钟', ja: '世界時計' },
+            trimmed,
+            locale,
+          ),
+        ],
+      }
+    },
+  },
+  {
     id: 'cidr',
     priority: 85,
     quickCheck: (s) => s.includes('/') && /^\d/.test(s),
@@ -592,10 +1015,34 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
         // keep raw
       }
 
+      const trackingKeys = paramsEntries
+        .map(([k]) => k)
+        .filter((k) => TRACKING_PARAM_RE.test(k))
+      const hasTracking = trackingKeys.length > 0
+      let cleanUrl: string | null = null
+      if (hasTracking) {
+        const cleaned = new URL(trimmed)
+        for (const k of trackingKeys) {
+          cleaned.searchParams.delete(k)
+        }
+        cleanUrl = cleaned.toString()
+      }
+
       const fields: OmniField[] = [
         { label: t({ en: 'Host', 'zh-CN': '主机名', ja: 'ホスト' }, locale), value: parsed.host, tone: 'accent' },
         { label: t({ en: 'Path', 'zh-CN': '路径', ja: 'パス' }, locale), value: parsed.pathname || '/' },
       ]
+      if (cleanUrl) {
+        fields.push({
+          label: t(
+            { en: 'Clean URL (No Tracking)', 'zh-CN': '干净链接（已去追踪）', ja: 'クリーン URL（追跡除去）' },
+            locale,
+          ),
+          value: cleanUrl,
+          tone: 'good',
+          copyValue: cleanUrl,
+        })
+      }
       if (paramsEntries.length > 0) {
         fields.push({
           label: `${t({ en: 'Query Params', 'zh-CN': '查询参数', ja: 'クエリ引数' }, locale)} (${paramsEntries.length})`,
@@ -603,29 +1050,44 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
             .slice(0, 4)
             .map(([k, v]) => `${k}=${v}`)
             .join(' · '),
+          copyValue: JSON.stringify(Object.fromEntries(paramsEntries), null, 2),
         })
       }
 
-      const primaryCopy =
-        paramsEntries.length > 0
+      const primaryCopy = cleanUrl
+        ? cleanUrl
+        : paramsEntries.length > 0
           ? JSON.stringify(Object.fromEntries(paramsEntries), null, 2)
           : decodedUrl
 
+      const actions: OmniToolAction[] = hasTracking
+        ? [
+            action('qr-code', { en: 'QR Generator', 'zh-CN': '生成二维码', ja: 'QR 生成' }, trimmed, locale),
+            action('utm-link-builder', { en: 'UTM Builder', 'zh-CN': 'UTM 链接生成', ja: 'UTM リンク作成' }, trimmed, locale),
+            action('url-parser', { en: 'URL Parser', 'zh-CN': 'URL 解析与编解码', ja: 'URL 解析' }, trimmed, locale),
+          ]
+        : [
+            action('url-parser', { en: 'URL Parser', 'zh-CN': 'URL 解析与编解码', ja: 'URL 解析' }, trimmed, locale),
+            action('qr-code', { en: 'QR Generator', 'zh-CN': '矢量二维码', ja: 'QR 生成' }, trimmed, locale),
+          ]
+
       return {
         kind: 'url',
-        badge: 'URL',
+        badge: hasTracking ? 'UTM LINK' : 'URL',
         title: parsed.host,
-        summary: paramsEntries.length > 0 ? `${paramsEntries.length} query params` : parsed.pathname,
+        summary: hasTracking
+          ? `${trackingKeys.length} tracking params`
+          : paramsEntries.length > 0
+            ? `${paramsEntries.length} query params`
+            : parsed.pathname,
         fields,
-        primaryCopyLabel:
-          paramsEntries.length > 0
+        primaryCopyLabel: cleanUrl
+          ? t({ en: 'Copy Clean URL', 'zh-CN': '复制干净链接', ja: 'クリーン URL をコピー' }, locale)
+          : paramsEntries.length > 0
             ? t({ en: 'Copy Params JSON', 'zh-CN': '复制参数 JSON', ja: '引数 JSON をコピー' }, locale)
             : t({ en: 'Copy Decoded URL', 'zh-CN': '复制解码链接', ja: 'デコード結果をコピー' }, locale),
         primaryCopyValue: primaryCopy,
-        actions: [
-          action('url-parser', { en: 'URL Parser', 'zh-CN': 'URL 解析与编解码', ja: 'URL 解析' }, trimmed, locale),
-          action('qr-code', { en: 'QR Generator', 'zh-CN': '矢量二维码', ja: 'QR 生成' }, trimmed, locale),
-        ],
+        actions,
       }
     },
   },
@@ -727,6 +1189,53 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
         primaryCopyValue: formattedRuns.join('\n'),
         actions: [
           action('cron-explainer', { en: 'Cron Explainer', 'zh-CN': 'Cron 解析器', ja: 'Cron 解析' }, trimmed, locale),
+        ],
+      }
+    },
+  },
+  {
+    id: 'unit',
+    priority: 62,
+    quickCheck: (s) =>
+      s.length >= 2 &&
+      s.length <= 32 &&
+      /^-?[\d,]/.test(s) &&
+      /[a-zA-Z°²]/.test(s) &&
+      !s.includes('\n'),
+    detect: ({ trimmed, locale }) => {
+      const m = trimmed.match(
+        /^(-?\d{1,3}(?:,\d{3})*(?:\.\d+)?|-?\d+(?:\.\d+)?)\s*(°\s*[CF]|deg[CF]|fahrenheit|celsius|[CF]|lbs?|pounds?|kg|kilograms?|oz|ounces?|mi|miles?|km|kilometers?|ft|feet|foot|in|inch(?:es)?|cm|sq\s*ft|sqft|ft²|ft2|sq\s*m|sqm|m²|m2|gal(?:lons?)?|fl\s*oz|floz|cups?|mph|km\/h|kph)$/i,
+      )
+      if (!m) return null
+      const num = Number(m[1].replace(/,/g, ''))
+      if (!Number.isFinite(num)) return null
+      const unitToken = m[2].replace(/^°\s+/, '°')
+
+      const converted = convertCommonUnit(num, unitToken, locale)
+      if (!converted) return null
+
+      return {
+        kind: 'unit',
+        badge: 'UNIT',
+        title: `${trimmed} = ${converted.primaryDisplay}`,
+        summary: t(converted.category, locale),
+        fields: converted.fields,
+        primaryCopyLabel: t(
+          {
+            en: `Copy ${converted.primaryCopy}`,
+            'zh-CN': `复制 ${converted.primaryCopy}`,
+            ja: `${converted.primaryCopy} をコピー`,
+          },
+          locale,
+        ),
+        primaryCopyValue: converted.primaryCopy,
+        actions: [
+          action(
+            'unit-converter',
+            { en: 'Unit Converter', 'zh-CN': '全能单位换算', ja: '単位変換' },
+            trimmed,
+            locale,
+          ),
         ],
       }
     },
