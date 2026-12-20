@@ -357,7 +357,7 @@ export function ScoreboardTallyTool() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
                         #{idx + 1}
                       </span>
                       <input

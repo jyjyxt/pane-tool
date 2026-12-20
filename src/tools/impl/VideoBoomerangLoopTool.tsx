@@ -1885,7 +1885,7 @@ export function VideoBoomerangLoopTool() {
                     {source.kind === 'demo' ? copy.demoTag : copy.localFileTag}
                   </ToolBadge>
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-3 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="mt-0.5 flex flex-wrap items-center gap-3 pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span>
                     {source.width} × {source.height}
                   </span>
@@ -1950,7 +1950,7 @@ export function VideoBoomerangLoopTool() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="pt-label">{copy.trimSectionLabel}</span>
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {copy.maxWindowHint}
                   </span>
                 </div>
@@ -2058,7 +2058,7 @@ export function VideoBoomerangLoopTool() {
                             <Repeat className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                           )}
                         </div>
-                        <span className="text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                        <span className="text-xs leading-snug text-[var(--pt-ink-muted)]">
                           {mode.desc}
                         </span>
                       </button>
@@ -2392,7 +2392,7 @@ export function VideoBoomerangLoopTool() {
                     label={copy.webmDoubleCycleLabel}
                   />
                   {loopBuffer && (
-                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {copy.exportSummary(gifColors, webmDoubleCycle)}
                     </span>
                   )}

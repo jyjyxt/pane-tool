@@ -359,7 +359,7 @@ function BitGrid({
       <div className="flex flex-wrap gap-2">
         {nibbles.map((bits, nIdx) => (
           <div key={nIdx} className="flex flex-col gap-0.5">
-            <div className="flex justify-between px-0.5 pt-mono text-[9px] text-[var(--pt-ink-muted)]">
+            <div className="flex justify-between px-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               <span>{bits[0]}</span>
               <span>{bits[3]}</span>
             </div>

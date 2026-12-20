@@ -276,7 +276,7 @@ export function UnicodeInspectorTool() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--pt-border)] pt-mono text-[10px] uppercase text-[var(--pt-ink-muted)]">
+              <tr className="border-b border-[var(--pt-border)] pt-mono text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                 <th className="py-2 pr-3">#</th>
                 <th className="py-2 pr-3">{copy.colChar}</th>
                 <th className="py-2 pr-3">{copy.colCodePoint}</th>
@@ -297,7 +297,7 @@ export function UnicodeInspectorTool() {
                   <td className="py-1.5 pr-3 pt-mono text-[var(--pt-ink-muted)]">{r.idx}</td>
                   <td className="py-1.5 pr-3 text-base font-bold text-[var(--pt-ink)]">
                     {r.isInvisible ? (
-                      <span className="pt-mono rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
+                      <span className="pt-mono rounded bg-amber-500/20 px-1.5 py-0.5 text-[0.75rem] text-amber-700 dark:text-amber-300">
                         INV
                       </span>
                     ) : (

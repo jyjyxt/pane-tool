@@ -607,11 +607,11 @@ export function ConventionalChangelogTool() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         L{item.lineNo}
                       </span>
                       {item.hash && (
-                        <code className="rounded bg-[var(--pt-surface)] px-1.5 py-0.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <code className="rounded bg-[var(--pt-surface)] px-1.5 py-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {item.hash.slice(0, 7)}
                         </code>
                       )}
@@ -638,7 +638,7 @@ export function ConventionalChangelogTool() {
                   </div>
 
                   {item.issues.length > 0 && (
-                    <ul className="list-disc space-y-0.5 pl-6 text-[11px] text-[var(--pt-danger)]">
+                    <ul className="list-disc space-y-0.5 pl-6 text-xs text-[var(--pt-danger)]">
                       {item.issues.map((issue) => (
                         <li key={issue}>{issue}</li>
                       ))}

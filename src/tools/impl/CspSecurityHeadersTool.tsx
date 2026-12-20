@@ -597,7 +597,7 @@ export function CspSecurityHeadersTool() {
                 >
                   <span className="pt-mono">{d}</span>
                   {count > 0 && (
-                    <span className="ml-1 rounded bg-black/15 px-1 text-[10px]">{count}</span>
+                    <span className="ml-1 rounded bg-black/15 px-1 text-[0.75rem]">{count}</span>
                   )}
                 </ToolButton>
               )
@@ -619,8 +619,8 @@ export function CspSecurityHeadersTool() {
                       onClick={() => toggleToken(activeDirective, tok)}
                       className={
                         active
-                          ? 'cursor-pointer border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)]'
-                          : 'cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[11px] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
+                          ? 'cursor-pointer border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)]'
+                          : 'cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-xs text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
                       }
                     >
                       {tok}
@@ -813,7 +813,7 @@ export function CspSecurityHeadersTool() {
               ))}
             </div>
             <CodeOutput value={exported} copyable={false} className="max-h-72 overflow-auto" />
-            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--pt-success)]" />
               <span>{headersList.length} headers ready</span>
             </div>

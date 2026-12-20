@@ -298,7 +298,7 @@ export function BatchFindReplaceTool() {
                     label={copy.caseLabel}
                   />
                   {meta?.error && (
-                    <span className="text-[11px] text-[var(--pt-danger)]">{meta.error}</span>
+                    <span className="text-xs text-[var(--pt-danger)]">{meta.error}</span>
                   )}
                 </div>
               </div>

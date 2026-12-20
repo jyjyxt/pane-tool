@@ -351,7 +351,7 @@ export function PassphraseDicewareTool() {
               {items[0].rolls.map((roll, idx) => (
                 <span
                   key={`${roll}-${idx}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-0.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]"
                 >
                   <Dices className="h-3 w-3 text-[var(--pt-accent)]" />#{idx + 1} · {roll}
                 </span>

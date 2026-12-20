@@ -769,7 +769,7 @@ export function BcryptArgon2HasherTool() {
                   ))}
                 </div>
                 {parsedVerify.saltB64 && (
-                  <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 pt-1 text-xs">
                     <span className="truncate pt-mono text-[var(--pt-ink-muted)]">
                       salt: {parsedVerify.saltB64}
                     </span>

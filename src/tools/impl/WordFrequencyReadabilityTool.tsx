@@ -356,14 +356,14 @@ export function WordFrequencyReadabilityTool() {
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         #{idx + 1}
                       </span>
                       <span className="font-semibold text-[var(--pt-ink)]">{item.word}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <ToolBadge tone="neutral">{item.count}×</ToolBadge>
-                      <span className="pt-mono w-12 text-right text-[11px] font-bold text-[var(--pt-accent)]">
+                      <span className="pt-mono w-12 text-right text-xs font-bold text-[var(--pt-accent)]">
                         {item.density}%
                       </span>
                     </div>

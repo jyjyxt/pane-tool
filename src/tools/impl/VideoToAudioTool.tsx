@@ -187,7 +187,7 @@ export function VideoToAudioTool() {
                   </label>
                 )}
 
-                <p className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   {audioFormat === 'wav' ? copy.losslessNote : copy.mp3Note}
                 </p>
 

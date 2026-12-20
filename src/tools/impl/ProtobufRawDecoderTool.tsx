@@ -367,13 +367,13 @@ function FieldTreeRow({ field, depth = 0 }: { field: DecodedField; depth?: numbe
             <ToolBadge tone="neutral">
               WT {field.wireType} · {WIRE_TYPE_NAMES[field.wireType]}
             </ToolBadge>
-            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               offset {field.byteOffset} · {field.byteLength} B
             </span>
           </div>
         </div>
 
-        <div className="mt-2.5 grid gap-1.5 pt-mono text-[11px]">
+        <div className="mt-2.5 grid gap-1.5 pt-mono text-xs">
           {field.wireType === 0 && (
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <span>

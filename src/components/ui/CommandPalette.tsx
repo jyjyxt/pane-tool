@@ -244,7 +244,7 @@ export function CommandPalette() {
               <button
                 type="button"
                 onClick={() => setActivePackId(null)}
-                className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
+                className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 <span>{activePack.copy[locale].shortName}</span>
@@ -254,7 +254,7 @@ export function CommandPalette() {
             <button
               type="button"
               onClick={toggleDarkMode}
-              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)]"
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)]"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               {resolvedColorMode === 'dark' ? (
@@ -271,7 +271,7 @@ export function CommandPalette() {
             <button
               type="button"
               onClick={openSettings}
-              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] transition-colors hover:opacity-90"
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] transition-colors hover:opacity-90"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               <Settings className="h-3 w-3" />
@@ -300,7 +300,7 @@ export function CommandPalette() {
                 >
                   <span className="truncate max-w-[160px]">{preset.name}</span>
                   {preset.toolName && (
-                    <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       · {preset.toolName}
                     </span>
                   )}
@@ -353,7 +353,7 @@ export function CommandPalette() {
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="pt-mono text-[11px] font-bold opacity-80">
+                        <span className="pt-mono text-xs font-bold opacity-80">
                           {tool.code}
                         </span>
                         <span className="truncate text-sm font-semibold">
@@ -367,7 +367,7 @@ export function CommandPalette() {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="hidden pt-mono text-[10px] uppercase opacity-70 sm:inline">
+                    <span className="hidden pt-mono text-[0.75rem] uppercase opacity-70 sm:inline">
                       {catCopy.shortName}
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 opacity-75" />
@@ -379,7 +379,7 @@ export function CommandPalette() {
         </div>
 
         {/* Footer Hints */}
-        <div className="flex items-center justify-between border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+        <div className="flex items-center justify-between border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
           <span>{messages.commandPalette.footerNavigate}</span>
           <span>{messages.commandPalette.footerShortcuts}</span>
         </div>

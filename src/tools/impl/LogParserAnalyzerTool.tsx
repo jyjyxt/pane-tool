@@ -735,7 +735,7 @@ export function LogParserAnalyzerTool() {
                 {filteredRows.slice(0, 250).map((row) => (
                   <tr
                     key={row.lineNo}
-                    className="border-b border-[var(--pt-border-subtle)] align-top pt-mono text-[11px]"
+                    className="border-b border-[var(--pt-border-subtle)] align-top pt-mono text-xs"
                   >
                     <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">{row.lineNo}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap text-[var(--pt-ink-soft)]">

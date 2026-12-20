@@ -552,7 +552,7 @@ export function ImageCompressorTool() {
                             setTargetKb('')
                             setQuality(p.q)
                           }}
-                          className="pt-chip px-2 py-0.5 text-[11px]"
+                          className="pt-chip px-2 py-0.5 text-xs"
                         >
                           {p.label}
                         </button>
@@ -618,7 +618,7 @@ export function ImageCompressorTool() {
                   </ToolField>
                 )}
 
-                <div className="flex items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-3 text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-3 text-xs text-[var(--pt-ink-muted)]">
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                   <span>
                     {copy.filenameLabel(
@@ -669,10 +669,10 @@ export function ImageCompressorTool() {
                       className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--pt-accent)] shadow"
                       style={{ left: `${splitPos}%` }}
                     />
-                    <span className="pointer-events-none absolute top-2 left-2 bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white uppercase">
+                    <span className="pointer-events-none absolute top-2 left-2 bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white uppercase">
                       {copy.originalBadge} · {formatBytes(source.size)}
                     </span>
-                    <span className="pointer-events-none absolute top-2 right-2 bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white uppercase">
+                    <span className="pointer-events-none absolute top-2 right-2 bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white uppercase">
                       {copy.compressedBadge} · {result ? formatBytes(result.blob.size) : '…'}
                     </span>
                   </div>

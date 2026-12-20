@@ -468,7 +468,7 @@ export function ImageResizerTool({
                         key={pct}
                         type="button"
                         onClick={() => applyScalePercent(pct)}
-                        className="pt-chip px-2.5 py-1 text-[11px]"
+                        className="pt-chip px-2.5 py-1 text-xs"
                       >
                         {pct}%
                       </button>
@@ -490,10 +490,10 @@ export function ImageResizerTool({
                         }}
                         className="pt-chip flex flex-col items-start px-2.5 py-1.5 text-left"
                       >
-                        <span className="text-[11px] font-bold">
+                        <span className="text-xs font-bold">
                           {copy.presets[p.id]}
                         </span>
-                        <span className="text-[10px] opacity-70">
+                        <span className="text-[0.75rem] opacity-70">
                           {p.w} × {p.h}
                         </span>
                       </button>

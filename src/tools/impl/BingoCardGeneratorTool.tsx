@@ -666,7 +666,7 @@ export function BingoCardGeneratorTool() {
                     <button
                       type="button"
                       onClick={() => handleDownloadCard(cardIdx)}
-                      className="inline-flex cursor-pointer items-center gap-1 border border-white/30 bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-white/25"
+                      className="inline-flex cursor-pointer items-center gap-1 border border-white/30 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white hover:bg-white/25"
                     >
                       <Download className="h-3 w-3" />
                       <span>{copy.downloadCard}</span>
@@ -703,7 +703,7 @@ export function BingoCardGeneratorTool() {
                         key={ci}
                         type="button"
                         onClick={() => toggleStamp(cardIdx, ci)}
-                        className="relative flex aspect-square cursor-pointer items-center justify-center border p-1.5 text-center text-[11px] leading-tight font-semibold transition"
+                        className="relative flex aspect-square cursor-pointer items-center justify-center border p-1.5 text-center text-xs leading-tight font-semibold transition"
                         style={{
                           borderColor: theme.border,
                           background: isMarked ? `${theme.accent}22` : theme.cellBg,
@@ -722,7 +722,7 @@ export function BingoCardGeneratorTool() {
                   })}
                 </div>
 
-                <div className="flex items-center justify-between bg-zinc-50 px-3 py-1 pt-mono text-[10px] text-zinc-500">
+                <div className="flex items-center justify-between bg-zinc-50 px-3 py-1 pt-mono text-[0.75rem] text-zinc-500">
                   <span>{`${copy.cardLabel} #${cardIdx + 1}`}</span>
                   <span>{`${effectiveSize}×${effectiveSize}`}</span>
                 </div>

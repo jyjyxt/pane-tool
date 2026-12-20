@@ -1388,7 +1388,7 @@ export function SlotMachinePickerTool() {
           </div>
           {winBanner && (
             <div className="flex items-center gap-2">
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {winBanner.detail}
               </span>
               <CopyButton value={winBanner.headline} size="sm" />
@@ -1401,7 +1401,7 @@ export function SlotMachinePickerTool() {
           <div className="relative flex-1 overflow-hidden border-2 border-[var(--pt-border-strong,var(--pt-border))] bg-[var(--pt-surface-alt)] p-3 sm:p-4">
             <div className="mb-2 flex items-center justify-between">
               <ToolBadge tone="neutral">{copy.paylineTag}</ToolBadge>
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {mode === 'raffle'
                   ? `${activeEntries.length} / ${parsedEntries.length}`
                   : `${unlockedReelCount} / 3`}
@@ -1421,7 +1421,7 @@ export function SlotMachinePickerTool() {
                   <div key={reelIdx} className="flex items-center justify-between gap-1 px-0.5">
                     <span className="pt-label truncate">{headerLabel}</span>
                     {locked && (
-                      <ToolBadge tone="accent2" className="px-1.5 py-0 text-[10px]">
+                      <ToolBadge tone="accent2" className="px-1.5 py-0 text-[0.75rem]">
                         {copy.holdLocked}
                       </ToolBadge>
                     )}
@@ -1822,7 +1822,7 @@ export function SlotMachinePickerTool() {
         ) : (
           <div className="max-h-72 overflow-auto border border-[var(--pt-border)]">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 bg-[var(--pt-surface-alt)] text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+              <thead className="sticky top-0 bg-[var(--pt-surface-alt)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                 <tr className="border-b border-[var(--pt-border)]">
                   <th className="px-3 py-2 font-semibold">{copy.colIndex}</th>
                   <th className="px-3 py-2 font-semibold">{copy.colMode}</th>
@@ -1848,10 +1848,10 @@ export function SlotMachinePickerTool() {
                     <td className="px-3 py-2 font-semibold text-[var(--pt-ink)]">
                       {row.result}
                     </td>
-                    <td className="px-3 py-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <td className="px-3 py-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {row.detail}
                     </td>
-                    <td className="px-3 py-2 text-right pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <td className="px-3 py-2 text-right pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {row.timestamp}
                     </td>
                   </tr>

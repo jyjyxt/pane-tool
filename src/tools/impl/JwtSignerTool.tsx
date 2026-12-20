@@ -803,7 +803,7 @@ export function JwtSignerTool() {
                       rows={6}
                       value={privateKeyPem}
                       onChange={(e) => setPrivateKeyPem(e.target.value)}
-                      className="pt-mono text-[11px]"
+                      className="pt-mono text-xs"
                       spellCheck={false}
                     />
                   </ToolField>
@@ -815,7 +815,7 @@ export function JwtSignerTool() {
                       rows={6}
                       value={publicKeyPem}
                       onChange={(e) => setPublicKeyPem(e.target.value)}
-                      className="pt-mono text-[11px]"
+                      className="pt-mono text-xs"
                       spellCheck={false}
                     />
                   </ToolField>
@@ -858,7 +858,7 @@ export function JwtSignerTool() {
                   rows={6}
                   value={verifyPublicPem}
                   onChange={(e) => setVerifyPublicPem(e.target.value)}
-                  className="pt-mono text-[11px]"
+                  className="pt-mono text-xs"
                   spellCheck={false}
                 />
               </ToolField>

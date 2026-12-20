@@ -967,7 +967,7 @@ export function JsonLdSchemaTool() {
             <div>
               <div className="pt-label mb-2">{copy.serpHint}</div>
               <div className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5">
-                <div className="truncate text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="truncate text-xs text-[var(--pt-ink-muted)]">
                   {schemaType === 'BreadcrumbList'
                     ? crumbs.map((c) => c.name).filter(Boolean).join(' › ')
                     : url || 'https://example.com'}
@@ -977,7 +977,7 @@ export function JsonLdSchemaTool() {
                   {description}
                 </p>
                 {schemaType === 'Product' && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 pt-mono text-[11px] text-[var(--pt-ink)]">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 pt-mono text-xs text-[var(--pt-ink)]">
                     <span>{`★ ${ratingValue || '—'} (${reviewCount || '0'})`}</span>
                     <span>·</span>
                     <span className="font-bold">{`${currency} ${price}`}</span>

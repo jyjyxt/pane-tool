@@ -554,7 +554,7 @@ export function RandomDateCoordTool() {
                     <div className="pt-mono font-bold text-[var(--pt-ink)]">
                       {pt.lat}, {pt.lng}
                     </div>
-                    <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {pt.dms}
                     </div>
                   </div>

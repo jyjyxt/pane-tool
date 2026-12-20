@@ -426,7 +426,7 @@ export function ImageSplitterTool() {
                         key={idx}
                         className="flex items-center justify-center border border-dashed border-white/85 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.45)]"
                       >
-                        <span className="rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                        <span className="rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                           {idx + 1}
                         </span>
                       </div>
@@ -457,7 +457,7 @@ export function ImageSplitterTool() {
                       className="aspect-square w-full border border-[var(--pt-border)] object-contain bg-[var(--pt-surface-alt)]"
                     />
                     <div className="flex items-center justify-between gap-1">
-                      <span className="truncate pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         R{t.row}C{t.col} · {formatBytes(t.blob.size)}
                       </span>
                       <ToolButton

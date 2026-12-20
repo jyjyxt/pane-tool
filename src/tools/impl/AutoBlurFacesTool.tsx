@@ -972,7 +972,7 @@ export function AutoBlurFacesTool() {
                 </ToolButton>
 
                 {infoNotice && (
-                  <p className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2 text-[11px] text-[var(--pt-ink-soft)]">
+                  <p className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2 text-xs text-[var(--pt-ink-soft)]">
                     {infoNotice}
                   </p>
                 )}
@@ -1194,7 +1194,7 @@ export function AutoBlurFacesTool() {
                   />
                 </CheckerboardStage>
 
-                <p className="mt-2 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {interactionMode === 'toggle' ? t.canvasHintToggle : t.canvasHintDraw}
                 </p>
               </ToolPanel>

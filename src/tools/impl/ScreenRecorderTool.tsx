@@ -773,7 +773,7 @@ export function ScreenRecorderTool() {
               <div className="flex max-w-md flex-col items-center gap-2 px-6 text-center text-white/80">
                 <Monitor className="h-9 w-9 opacity-60" />
                 <p className="text-xs leading-relaxed">{copy.previewEmpty}</p>
-                <p className="text-[11px] text-white/55">{copy.previewTip}</p>
+                <p className="text-xs text-white/55">{copy.previewTip}</p>
               </div>
             )}
             {countdown > 0 && (
@@ -817,7 +817,7 @@ export function ScreenRecorderTool() {
                     <div className="pt-mono truncate text-xs font-semibold text-[var(--pt-ink)]">
                       {clip.name}
                     </div>
-                    <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {formatDuration(clip.durationMs)} · {formatBytes(clip.size)} · {clip.createdAt}
                     </div>
                   </div>

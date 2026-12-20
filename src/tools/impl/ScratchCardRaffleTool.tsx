@@ -544,7 +544,7 @@ function ScratchCardTile({
       {/* Underlying Prize Content */}
       <div className="flex h-full flex-col items-center justify-center p-3 text-center select-none">
         <div className="mb-1 flex items-center gap-1.5">
-          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
             #{String(card.cardIndex).padStart(2, '0')}
           </span>
           <ToolBadge tone={badgeTone}>{toneLabel}</ToolBadge>
@@ -586,7 +586,7 @@ function ScratchCardTile({
             type="button"
             onClick={() => onReveal(card.cardIndex)}
             title={quickRevealLabel}
-            className="absolute right-2 bottom-2 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs hover:bg-black/70"
+            className="absolute right-2 bottom-2 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[0.75rem] font-semibold text-white backdrop-blur-xs hover:bg-black/70"
           >
             {quickRevealLabel}
           </button>

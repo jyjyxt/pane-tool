@@ -591,7 +591,7 @@ export function RunningPaceSplitsTool() {
               onChange={(e) => setSplitBiasPct(Number(e.target.value))}
               className="mt-2 w-full accent-[var(--pt-accent)]"
             />
-            <div className="flex justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+            <div className="flex justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               <span>-6% Negative</span>
               <span>0% Even</span>
               <span>+6% Positive</span>
@@ -624,14 +624,14 @@ export function RunningPaceSplitsTool() {
                 <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${z.color}`} />
                 <div>
                   <div className="text-xs font-bold text-[var(--pt-ink)]">{z.name}</div>
-                  <div className="text-[11px] text-[var(--pt-ink-muted)]">{z.desc}</div>
+                  <div className="text-xs text-[var(--pt-ink-muted)]">{z.desc}</div>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <ToolBadge tone={idx >= 3 ? 'accent' : idx === 2 ? 'accent2' : 'neutral'}>
                   {z.kmRange}
                 </ToolBadge>
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">{z.miRange}</span>
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{z.miRange}</span>
               </div>
             </div>
           ))}

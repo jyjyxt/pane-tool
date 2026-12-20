@@ -595,7 +595,7 @@ export function IntervalTimerTool() {
               </ToolButton>
             </div>
 
-            <p className="mt-4 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <p className="mt-4 pt-mono text-xs text-[var(--pt-ink-muted)]">
               {copy.shortcutsHint}
             </p>
           </div>

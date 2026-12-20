@@ -622,7 +622,7 @@ function MouseSilhouetteSvg({
         y="80"
         textAnchor="middle"
         fill={textFor(0)}
-        className="pt-mono text-[11px] font-bold"
+        className="pt-mono text-xs font-bold"
       >
         {btnNames[0].short}
       </text>
@@ -642,7 +642,7 @@ function MouseSilhouetteSvg({
         y="80"
         textAnchor="middle"
         fill={textFor(2)}
-        className="pt-mono text-[11px] font-bold"
+        className="pt-mono text-xs font-bold"
       >
         {btnNames[2].short}
       </text>
@@ -720,7 +720,7 @@ function MouseSilhouetteSvg({
         y="132"
         textAnchor="middle"
         fill={stats[4].faults > 0 ? 'var(--pt-danger)' : 'var(--pt-ink-muted)'}
-        className="pt-mono text-[10px] font-bold"
+        className="pt-mono text-[0.75rem] font-bold"
       >
         X2
       </text>
@@ -741,7 +741,7 @@ function MouseSilhouetteSvg({
         y="170"
         textAnchor="middle"
         fill={stats[3].faults > 0 ? 'var(--pt-danger)' : 'var(--pt-ink-muted)'}
-        className="pt-mono text-[10px] font-bold"
+        className="pt-mono text-[0.75rem] font-bold"
       >
         X1
       </text>
@@ -762,7 +762,7 @@ function MouseSilhouetteSvg({
         y="193"
         textAnchor="middle"
         fill="var(--pt-ink-muted)"
-        className="pt-mono text-[9px] font-semibold tracking-wider"
+        className="pt-mono text-[0.75rem] font-semibold tracking-wider"
       >
         MMB · 5B
       </text>
@@ -1768,7 +1768,7 @@ export function MousePollingDoubleclickTestTool() {
               <p className="max-w-xs text-xs font-semibold text-[var(--pt-ink)]">
                 {isPaused ? copy.padPromptPaused : copy.padPromptActive}
               </p>
-              <p className="max-w-xs text-[11px] text-[var(--pt-ink-muted)]">
+              <p className="max-w-xs text-xs text-[var(--pt-ink-muted)]">
                 {copy.padSubHint}
               </p>
             </div>
@@ -1782,7 +1782,7 @@ export function MousePollingDoubleclickTestTool() {
             >
               <div className="flex items-center justify-between border-b border-[var(--pt-border-subtle)] px-3 py-1.5">
                 <span className="pt-label">{copy.oscilloscopeTitle}</span>
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   PEAK {polling.peakHz} Hz
                 </span>
               </div>
@@ -1800,7 +1800,7 @@ export function MousePollingDoubleclickTestTool() {
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="pt-label">{copy.stabilityTitle}</span>
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                   {copy.stabilityScoreLabel}:{' '}
                   {polling.stabilityScore !== null ? `${polling.stabilityScore}%` : '—'}
                 </span>
@@ -1827,7 +1827,7 @@ export function MousePollingDoubleclickTestTool() {
                 )}
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 {BUCKET_LABELS.map((label, idx) => {
                   const pct =
                     totalBucketCount > 0
@@ -1915,7 +1915,7 @@ export function MousePollingDoubleclickTestTool() {
             </div>
           </ToolField>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--pt-ink-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 bg-[var(--pt-accent)]" />
               {copy.mouseLegendPressed}
@@ -1961,7 +1961,7 @@ export function MousePollingDoubleclickTestTool() {
               <p className="text-xs font-semibold text-[var(--pt-ink)]">
                 {copy.arenaPrompt}
               </p>
-              <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.arenaHint}</p>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.arenaHint}</p>
             </div>
           </div>
 
@@ -1974,7 +1974,7 @@ export function MousePollingDoubleclickTestTool() {
             >
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                  <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                     <th className="py-1.5 pr-2">{copy.colButton}</th>
                     <th className="py-1.5 pr-2 text-right">{copy.colClicks}</th>
                     <th className="py-1.5 pr-2 text-right">{copy.colFaults}</th>
@@ -2010,7 +2010,7 @@ export function MousePollingDoubleclickTestTool() {
                       >
                         <td className="py-1.5 pr-2 font-semibold text-[var(--pt-ink)]">
                           <span>{copy.btnNames[id].short}</span>
-                          <span className="ml-1.5 font-sans text-[10px] font-normal text-[var(--pt-ink-muted)]">
+                          <span className="ml-1.5 font-sans text-[0.75rem] font-normal text-[var(--pt-ink-muted)]">
                             {copy.btnNames[id].full}
                           </span>
                         </td>
@@ -2062,7 +2062,7 @@ export function MousePollingDoubleclickTestTool() {
             >
               <div className="mb-2 flex items-center justify-between">
                 <span className="pt-label">{copy.logTitle}</span>
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {clickLogs.length}/80
                 </span>
               </div>
@@ -2076,7 +2076,7 @@ export function MousePollingDoubleclickTestTool() {
                 <div className="max-h-52 overflow-y-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                      <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                         <th className="py-1 pr-2">{copy.logColIndex}</th>
                         <th className="py-1 pr-2">{copy.logColTime}</th>
                         <th className="py-1 pr-2">{copy.logColBtn}</th>
@@ -2085,7 +2085,7 @@ export function MousePollingDoubleclickTestTool() {
                         <th className="py-1 text-right">{copy.logColResult}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-[11px]">
+                    <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
                       {clickLogs.map((entry) => (
                         <tr
                           key={entry.id}
@@ -2226,7 +2226,7 @@ export function MousePollingDoubleclickTestTool() {
               <p className="text-xs font-semibold text-[var(--pt-ink)]">
                 {copy.scrollZonePrompt}
               </p>
-              <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+              <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.scrollZoneHint}
               </p>
             </div>
@@ -2256,7 +2256,7 @@ export function MousePollingDoubleclickTestTool() {
             >
               <div className="mb-2 flex items-center justify-between">
                 <span className="pt-label">{copy.scrollStripLabel}</span>
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   ↑ UP · ↓ DOWN · ! BOUNCE
                 </span>
               </div>

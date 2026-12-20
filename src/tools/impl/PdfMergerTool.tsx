@@ -728,7 +728,7 @@ export function PdfMergerTool() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
               {items.map((item, idx) => {
                 const parsed = parsedMap.get(item.uid) ?? { indices: [], error: null }
                 return (
@@ -754,7 +754,7 @@ export function PdfMergerTool() {
                     <div className="flex items-center gap-2.5">
                       <div className="flex flex-col items-center gap-1 text-[var(--pt-ink-muted)]">
                         <GripVertical className="h-4 w-4 cursor-grab" />
-                        <span className="pt-mono text-[10px] font-bold">#{idx + 1}</span>
+                        <span className="pt-mono text-[0.75rem] font-bold">#{idx + 1}</span>
                       </div>
                       <div className="flex h-20 w-15 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--pt-border)] bg-white">
                         {item.thumbnailUrl ? (
@@ -800,7 +800,7 @@ export function PdfMergerTool() {
                                   key={q.label}
                                   type="button"
                                   onClick={() => updateItem(item.uid, { rangeInput: q.val })}
-                                  className="cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                                  className="cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
                                 >
                                   {q.label}
                                 </button>
@@ -816,11 +816,11 @@ export function PdfMergerTool() {
                             className="w-full pt-mono text-xs"
                           />
                           {parsed.error ? (
-                            <p className="mt-1 text-[11px] text-[var(--pt-danger)]">
+                            <p className="mt-1 text-xs text-[var(--pt-danger)]">
                               {copy.rangeInvalid(parsed.error, item.pageCount)}
                             </p>
                           ) : (
-                            <p className="mt-1 text-[10px] text-[var(--pt-ink-muted)]">
+                            <p className="mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {copy.rangeHint}
                             </p>
                           )}

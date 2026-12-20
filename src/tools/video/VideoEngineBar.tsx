@@ -129,7 +129,7 @@ export function VideoEngineSelector({
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center gap-1 pt-mono text-[10px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+      <span className="inline-flex items-center gap-1 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
         <Layers className="h-3 w-3" />
         {copy.engineLabel}
       </span>
@@ -143,7 +143,7 @@ export function VideoEngineSelector({
               disabled={disabled}
               onClick={() => onChange(m.id)}
               className={cn(
-                'cursor-pointer border px-2 py-0.5 pt-mono text-[10px] font-semibold transition-colors disabled:opacity-50',
+                'cursor-pointer border px-2 py-0.5 pt-mono text-[0.75rem] font-semibold transition-colors disabled:opacity-50',
                 active
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                   : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)]',
@@ -220,7 +220,7 @@ export function VideoProgressPanel({
           </div>
 
           {progress?.detail && (
-            <div className="mt-1.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+            <div className="mt-1.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               {progress.detail}
             </div>
           )}
@@ -229,7 +229,7 @@ export function VideoProgressPanel({
 
       {!running && fallbackReason && !error && (
         <div
-          className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-[11px] text-[var(--pt-ink-soft)]"
+          className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs text-[var(--pt-ink-soft)]"
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
           {copy.fallbackHint(fallbackReason)}

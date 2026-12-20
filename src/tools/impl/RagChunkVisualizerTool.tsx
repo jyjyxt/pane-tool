@@ -558,7 +558,7 @@ export function RagChunkVisualizerTool() {
             {/* Mini Chunk Size Distribution Bars */}
             {chunks.length > 0 && (
               <div className="space-y-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
-                <div className="flex items-center justify-between text-[10px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
                   <span>Chunk Length Distribution</span>
                   <span className="pt-mono">Target: {chunkSize}</span>
                 </div>
@@ -636,7 +636,7 @@ export function RagChunkVisualizerTool() {
         }
       >
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--pt-ink-muted)]">
             <Layers className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
             <span>{copy.overlapLegend}</span>
           </div>
@@ -743,7 +743,7 @@ export function RagChunkVisualizerTool() {
                       </ToolBadge>
                     )}
                   </div>
-                  <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     [{c.start}..{c.end}]
                   </span>
                 </div>

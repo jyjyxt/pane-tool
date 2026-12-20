@@ -246,7 +246,7 @@ export function HeroClock() {
       {/* Top Status Micro-Bar */}
       <div className="pt-clock-header flex items-center justify-between gap-2 pb-2">
         <div
-          className="flex min-w-0 items-center gap-2 pt-mono text-[10px] font-bold tracking-[0.14em] uppercase"
+          className="flex min-w-0 items-center gap-2 pt-mono text-[0.75rem] font-bold tracking-[0.14em] uppercase"
           title={timeZoneName ? `${utcOffset} · ${timeZoneName}` : utcOffset}
         >
           <span className="pt-clock-beacon" aria-hidden="true" />
@@ -262,7 +262,7 @@ export function HeroClock() {
             type="button"
             onClick={toggleFormat}
             title={copy.toggleFormatTitle(use24h)}
-            className="pt-clock-action-btn cursor-pointer px-1.5 py-0.5 pt-mono text-[10px] font-bold tracking-[0.08em] uppercase"
+            className="pt-clock-action-btn cursor-pointer px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-[0.08em] uppercase"
           >
             {use24h ? '24H' : '12H'}
           </button>
@@ -272,7 +272,7 @@ export function HeroClock() {
             onClick={handleCopy}
             title={copy.copyTimeTitle}
             aria-label={copy.copyTimeTitle}
-            className="pt-clock-action-btn flex cursor-pointer items-center gap-1 px-1.5 py-0.5 pt-mono text-[10px] font-semibold tracking-[0.06em] uppercase"
+            className="pt-clock-action-btn flex cursor-pointer items-center gap-1 px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold tracking-[0.06em] uppercase"
           >
             {copied ? (
               <>
@@ -340,7 +340,7 @@ export function HeroClock() {
           </div>
 
           {parts.period && (
-            <span className="pt-clock-period pt-mono text-[10px] font-bold tracking-[0.14em] uppercase">
+            <span className="pt-clock-period pt-mono text-[0.75rem] font-bold tracking-[0.14em] uppercase">
               {parts.period}
             </span>
           )}
@@ -375,7 +375,7 @@ export function HeroClock() {
       </div>
 
       {/* Bottom Date & Live Epoch Strip */}
-      <div className="pt-clock-footer mt-2.5 flex items-center justify-between gap-2 pt-2 pt-mono text-[10px] tracking-[0.08em]">
+      <div className="pt-clock-footer mt-2.5 flex items-center justify-between gap-2 pt-2 pt-mono text-[0.75rem] tracking-[0.08em]">
         <span className="truncate font-medium text-[var(--pt-ink-soft)]">
           {formattedDate}
         </span>

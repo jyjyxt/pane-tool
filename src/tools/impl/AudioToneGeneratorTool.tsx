@@ -912,7 +912,7 @@ export function AudioToneGeneratorTool() {
           )}
         </div>
 
-        <p className="mt-3 text-[11px] text-[var(--pt-ink-muted)]">{copy.safetyTip}</p>
+        <p className="mt-3 text-xs text-[var(--pt-ink-muted)]">{copy.safetyTip}</p>
       </ToolPanel>
 
       <ToolPanel

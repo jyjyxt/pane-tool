@@ -114,7 +114,7 @@ export function WorkspacePackBar({
       <div className="mb-5 space-y-3 border-b border-[var(--pt-border-subtle)] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-1.5 pt-mono text-[11px] font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
+            <div className="flex items-center gap-1.5 pt-mono text-xs font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
               <Sparkles className="h-3.5 w-3.5" />
               <span>{copy.eyebrow}</span>
             </div>
@@ -150,7 +150,7 @@ export function WorkspacePackBar({
           >
             <div className="flex items-center justify-between gap-2">
               <AllIcon className="h-4 w-4 shrink-0" />
-              <span className="pt-mono text-[10px] font-bold opacity-85">
+              <span className="pt-mono text-[0.75rem] font-bold opacity-85">
                 {copy.toolsCount(totalTools)}
               </span>
             </div>
@@ -158,7 +158,7 @@ export function WorkspacePackBar({
               <div className="text-xs font-bold">{copy.allTools}</div>
               <p
                 className={cn(
-                  'mt-0.5 text-[11px] leading-snug',
+                  'mt-0.5 text-xs leading-snug',
                   activePackId === null ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                 )}
               >
@@ -209,20 +209,20 @@ export function WorkspacePackBar({
                     <div className="text-xs font-bold text-[var(--pt-ink)]">
                       {localized.name}
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[var(--pt-ink-muted)]">
                       {localized.tagline}
                     </p>
                   </div>
                 </button>
 
                 <div className="mt-2.5 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2">
-                  <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     ?pack={pack.id}
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleCopyShareLink(pack.id)}
-                    className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] hover:underline"
+                    className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] hover:underline"
                   >
                     {copied ? (
                       <>
@@ -251,7 +251,7 @@ export function WorkspacePackBar({
       style={{ borderRadius: 'var(--pt-radius-card)' }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 pr-1 pt-mono text-[10.5px] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+        <span className="inline-flex items-center gap-1.5 pr-1 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
           <Sparkles className="h-3.5 w-3.5" />
           <span>{copy.label}</span>
         </span>
@@ -261,7 +261,7 @@ export function WorkspacePackBar({
           onClick={() => handleSelect(null)}
           aria-pressed={activePackId === null}
           className={cn(
-            'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-all',
+            'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-xs font-semibold transition-all',
             activePackId === null
               ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
               : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]',
@@ -285,7 +285,7 @@ export function WorkspacePackBar({
               onClick={() => handleSelect(active ? null : pack.id)}
               aria-pressed={active}
               className={cn(
-                'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-all',
+                'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-xs font-semibold transition-all',
                 active
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                   : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]',
@@ -301,7 +301,7 @@ export function WorkspacePackBar({
       </div>
 
       {activePack && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2 text-[11px]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2 text-xs">
           <span className="text-[var(--pt-ink-soft)]">
             {copy.activeHint(
               activePack.copy[locale].name,
@@ -312,7 +312,7 @@ export function WorkspacePackBar({
             <button
               type="button"
               onClick={() => void handleCopyShareLink(activePack.id)}
-              className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[10.5px] font-semibold text-[var(--pt-accent)] hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] hover:underline"
             >
               {copiedId === activePack.id ? (
                 <>
@@ -330,7 +330,7 @@ export function WorkspacePackBar({
             <button
               type="button"
               onClick={() => handleSelect(null)}
-              className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[10.5px] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+              className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
             >
               <RotateCcw className="h-3 w-3" />
               <span>{copy.resetAll}</span>

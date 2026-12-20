@@ -512,7 +512,7 @@ export function JapaneseKanaRomajiTool() {
               key={group.row}
               className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2"
             >
-              <div className="mb-1.5 pt-mono text-[10px] font-bold text-[var(--pt-ink-muted)]">
+              <div className="mb-1.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                 {`${group.row}-ROW`}
               </div>
               <div className="grid grid-cols-5 gap-1">
@@ -526,8 +526,8 @@ export function JapaneseKanaRomajiTool() {
                       title={`${hira} / ${kata} (${rom})`}
                     >
                       <span className="text-sm font-bold text-[var(--pt-ink)]">{hira}</span>
-                      <span className="text-[10px] text-[var(--pt-ink-muted)]">{kata}</span>
-                      <span className="pt-mono text-[9px] text-[var(--pt-accent)]">{rom}</span>
+                      <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">{kata}</span>
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-accent)]">{rom}</span>
                     </button>
                   ) : (
                     <div key={`${group.row}-${idx}`} />

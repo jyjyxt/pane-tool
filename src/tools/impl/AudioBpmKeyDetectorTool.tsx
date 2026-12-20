@@ -969,7 +969,7 @@ export function AudioBpmKeyDetectorTool() {
                     />
                   )}
                 </div>
-                <div className="mt-1.5 flex w-full max-w-md justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <div className="mt-1.5 flex w-full max-w-md justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   <span>-50¢</span>
                   <span>0¢</span>
                   <span>+50¢</span>

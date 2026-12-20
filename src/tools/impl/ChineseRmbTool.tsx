@@ -250,7 +250,7 @@ export function ChineseRmbTool() {
               className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2 text-center"
               style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
-              <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">{idx}</div>
+              <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">{idx}</div>
               <div className="text-lg font-bold text-[var(--pt-ink)]">{ch}</div>
             </div>
           ))}

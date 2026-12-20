@@ -2938,7 +2938,7 @@ export function LifeYearProgressTool() {
 
                 {/* Elapsed / Remaining + Copyable Text Bar */}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="pt-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="pt-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--pt-ink-muted)]">
                     <span>
                       {copy.elapsedLabel}:{' '}
                       <strong className="text-[var(--pt-ink)]">
@@ -2955,7 +2955,7 @@ export function LifeYearProgressTool() {
                   </div>
 
                   <div className="flex items-center gap-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5">
-                    <code className="pt-mono text-[11px] text-[var(--pt-ink)]">
+                    <code className="pt-mono text-xs text-[var(--pt-ink)]">
                       {card.textBar}
                     </code>
                     <CopyButton value={card.textBar} size="sm" className="!px-1.5 !py-0.5" />
@@ -3031,7 +3031,7 @@ export function LifeYearProgressTool() {
           )}
 
           {/* Legend */}
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--pt-ink-muted)]">
             <span className="inline-flex items-center gap-1">
               <span
                 className="inline-block h-2.5 w-2.5"
@@ -3181,7 +3181,7 @@ export function LifeYearProgressTool() {
             hint={`${lifespan} ${copy.lifespanYearsUnit} · ${formatNumber(lifespan * 52, locale)} W`}
           >
             <div className="flex items-center gap-3 py-1.5">
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">65</span>
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">65</span>
               <input
                 type="range"
                 min={65}
@@ -3191,7 +3191,7 @@ export function LifeYearProgressTool() {
                 onChange={(e) => setLifespan(Number(e.target.value))}
                 className="h-2 w-full cursor-pointer accent-[var(--pt-accent)]"
               />
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">100</span>
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">100</span>
             </div>
           </ToolField>
 
@@ -3256,7 +3256,7 @@ export function LifeYearProgressTool() {
                 <span className="font-medium text-[var(--pt-ink)]">
                   {copy.chapters[ch.id].name}
                 </span>
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   ({copy.chapters[ch.id].range})
                 </span>
               </div>
@@ -3351,7 +3351,7 @@ export function LifeYearProgressTool() {
               </h3>
               <ToolBadge tone="neutral">{life.milestones.length}</ToolBadge>
             </div>
-            <span className="text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="text-xs text-[var(--pt-ink-muted)]">
               {copy.clickWeekToAdd}
             </span>
           </div>
@@ -3462,7 +3462,7 @@ export function LifeYearProgressTool() {
                         <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                           {item.displayTitle}
                         </div>
-                        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {item.milestone.date}
                           {item.inGrid
                             ? ` · ${copy.ageLabel} ${item.ageYears} · W${formatNumber(item.globalWeek + 1, locale)}`
@@ -3574,7 +3574,7 @@ export function LifeYearProgressTool() {
                           style={{ backgroundColor: pal.ink }}
                         />
                       </div>
-                      <span className="text-[11px] font-semibold leading-tight text-[var(--pt-ink)]">
+                      <span className="text-xs font-semibold leading-tight text-[var(--pt-ink)]">
                         {copy.styles[styleId]}
                       </span>
                     </button>
@@ -3620,7 +3620,7 @@ export function LifeYearProgressTool() {
                 <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
                 <span>{copy.previewLabel}</span>
               </span>
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {posterDims.w} × {posterDims.h}px
               </span>
             </div>

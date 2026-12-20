@@ -420,7 +420,7 @@ export function ImagePdfTool() {
                         <div className="truncate pt-mono text-xs font-bold">
                           Page {idx + 1} · {item.image.name}
                         </div>
-                        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {item.image.width} × {item.image.height} px · {formatBytes(item.image.size)}
                         </div>
                       </div>
@@ -568,7 +568,7 @@ export function ImagePdfTool() {
                       alt={p.filename}
                       className="aspect-[3/4] w-full border border-[var(--pt-border)] bg-white object-contain"
                     />
-                    <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                       <span>
                         P{p.pageNumber} · {formatBytes(p.blob.size)}
                       </span>

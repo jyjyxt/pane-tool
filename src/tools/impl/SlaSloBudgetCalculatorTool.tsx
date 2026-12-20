@@ -456,7 +456,7 @@ export function SlaSloBudgetCalculatorTool() {
                 key={item.label}
                 className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2"
               >
-                <div className="text-[10px] text-[var(--pt-ink-muted)]">{item.label}</div>
+                <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">{item.label}</div>
                 <div className="pt-mono mt-0.5 text-xs font-bold text-[var(--pt-ink)]">
                   {formatDurationSeconds(item.sec)}
                 </div>
@@ -470,13 +470,13 @@ export function SlaSloBudgetCalculatorTool() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--pt-border)] text-left text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                  <tr className="border-b border-[var(--pt-border)] text-left text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                     <th className="py-1 pr-2">SLA</th>
                     <th className="py-1 pr-2">{c.month}</th>
                     <th className="py-1 text-right">{c.year}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-[11px]">
+                <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
                   {[99, 99.5, 99.9, 99.95, 99.99, 99.999].map((tier) => {
                     const u = (100 - tier) / 100
                     return (
@@ -577,7 +577,7 @@ export function SlaSloBudgetCalculatorTool() {
                 <span className="font-semibold text-[var(--pt-ink)]">
                   {c.budgetConsumed}: {budget.consumedPct.toFixed(1)}%
                 </span>
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   Max {budget.allowedLabel}
                 </span>
               </div>
@@ -699,7 +699,7 @@ export function SlaSloBudgetCalculatorTool() {
                     title="Replicas"
                   />
                 ) : (
-                  <div className="text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
                     ×1
                   </div>
                 )}

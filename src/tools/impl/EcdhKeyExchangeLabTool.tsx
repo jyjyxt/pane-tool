@@ -677,12 +677,12 @@ const aesKey = await crypto.subtle.deriveKey(
                 rows={5}
                 value={alice.publicJwk}
                 onChange={(e) => setAlice((prev) => ({ ...prev, publicJwk: e.target.value }))}
-                className="pt-mono text-[11px]"
+                className="pt-mono text-xs"
                 spellCheck={false}
               />
             </ToolField>
             <ToolField label={copy.privJwkLabel}>
-              <CodeOutput value={alice.privateJwk} className="max-h-32 overflow-y-auto text-[11px]" />
+              <CodeOutput value={alice.privateJwk} className="max-h-32 overflow-y-auto text-xs" />
             </ToolField>
           </div>
         </ToolPanel>
@@ -697,12 +697,12 @@ const aesKey = await crypto.subtle.deriveKey(
                 rows={5}
                 value={bob.publicJwk}
                 onChange={(e) => setBob((prev) => ({ ...prev, publicJwk: e.target.value }))}
-                className="pt-mono text-[11px]"
+                className="pt-mono text-xs"
                 spellCheck={false}
               />
             </ToolField>
             <ToolField label={copy.privJwkLabel}>
-              <CodeOutput value={bob.privateJwk} className="max-h-32 overflow-y-auto text-[11px]" />
+              <CodeOutput value={bob.privateJwk} className="max-h-32 overflow-y-auto text-xs" />
             </ToolField>
           </div>
         </ToolPanel>
@@ -737,16 +737,16 @@ const aesKey = await crypto.subtle.deriveKey(
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <ToolField label={copy.aliceSecret}>
-              <CodeOutput value={aliceSecretHex} className="text-[11px]" />
+              <CodeOutput value={aliceSecretHex} className="text-xs" />
             </ToolField>
             <ToolField label={copy.bobSecret}>
-              <CodeOutput value={bobSecretHex} className="text-[11px]" />
+              <CodeOutput value={bobSecretHex} className="text-xs" />
             </ToolField>
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <ToolField label={copy.aesSessionKey}>
-              <CodeOutput value={aesKeyHex} className="text-[11px]" />
+              <CodeOutput value={aesKeyHex} className="text-xs" />
             </ToolField>
             <ToolField label={copy.safetyNumberLabel} hint={copy.safetyNumberHint}>
               <div className="pt-mono rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5 text-xs font-bold tracking-widest text-[var(--pt-ink)]">
@@ -797,7 +797,7 @@ const aesKey = await crypto.subtle.deriveKey(
             <ToolField label={copy.wireEnvelopeLabel}>
               <CodeOutput
                 value={envelope ? JSON.stringify(envelope, null, 2) : ''}
-                className="max-h-44 overflow-y-auto text-[11px]"
+                className="max-h-44 overflow-y-auto text-xs"
               />
             </ToolField>
 

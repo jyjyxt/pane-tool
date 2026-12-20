@@ -618,7 +618,7 @@ export function CssClipPathTool() {
                         type="button"
                         onClick={() => insertVertexAtEdge(idx)}
                         title={copy.addVertex}
-                        className="absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/90 bg-black/55 text-[10px] font-bold text-white opacity-60 transition hover:scale-125 hover:opacity-100"
+                        className="absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/90 bg-black/55 text-[0.75rem] font-bold text-white opacity-60 transition hover:scale-125 hover:opacity-100"
                         style={{ left: `${mx}%`, top: `${my}%` }}
                       >
                         +
@@ -638,7 +638,7 @@ export function CssClipPathTool() {
                         onPointerUp={(e) => handlePointerUp(idx, e)}
                         onPointerCancel={(e) => handlePointerUp(idx, e)}
                         style={{ left: `${p.x}%`, top: `${p.y}%`, touchAction: 'none' }}
-                        className={`absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 pt-mono text-[10px] font-bold shadow-md transition-transform active:cursor-grabbing ${
+                        className={`absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 pt-mono text-[0.75rem] font-bold shadow-md transition-transform active:cursor-grabbing ${
                           isSelected
                             ? 'z-20 scale-115 border-white bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'z-10 border-white bg-slate-900/90 text-white hover:scale-110'
@@ -771,7 +771,7 @@ export function CssClipPathTool() {
                           #{idx + 1}
                         </span>
                         <label className="flex flex-1 items-center gap-1">
-                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">X</span>
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">X</span>
                           <ToolInput
                             type="number"
                             min={0}
@@ -788,7 +788,7 @@ export function CssClipPathTool() {
                           />
                         </label>
                         <label className="flex flex-1 items-center gap-1">
-                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">Y</span>
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">Y</span>
                           <ToolInput
                             type="number"
                             min={0}

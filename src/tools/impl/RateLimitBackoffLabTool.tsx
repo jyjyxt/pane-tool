@@ -1673,7 +1673,7 @@ export function RateLimitBackoffLabTool() {
                         </span>
                         {isActive && <ToolBadge tone="accent">{c.activeTag}</ToolBadge>}
                       </div>
-                      <p className="mt-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                      <p className="mt-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
                         {c.algoShortDesc[algo]}
                       </p>
                     </button>
@@ -1792,13 +1792,13 @@ export function RateLimitBackoffLabTool() {
             title={c.timelineTitle}
             eyebrow={c.timelineEyebrow}
             actions={
-              <span className="text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="text-xs text-[var(--pt-ink-muted)]">
                 {c.clickBarHint}
               </span>
             }
           >
             {/* Legend */}
-            <div className="mb-3 flex flex-wrap items-center gap-4 text-[11px] text-[var(--pt-ink-soft)]">
+            <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-[var(--pt-ink-soft)]">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   className="inline-block h-2.5 w-2.5 border border-[var(--pt-border)]"
@@ -2057,7 +2057,7 @@ export function RateLimitBackoffLabTool() {
                   </span>
                 </div>
                 {focusAlgo === 'leaky-bucket' && (
-                  <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="text-xs text-[var(--pt-ink-muted)]">
                     {c.leakyDrainNote}
                   </span>
                 )}
@@ -2070,7 +2070,7 @@ export function RateLimitBackoffLabTool() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                  <tr className="border-b border-[var(--pt-border)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                     <th className="py-2 pr-3">{c.colAlgo}</th>
                     <th className="px-2 py-2 text-right">{c.colAllowed}</th>
                     <th className="px-2 py-2 text-right">{c.colRejected}</th>
@@ -2188,7 +2188,7 @@ export function RateLimitBackoffLabTool() {
                       <div className="text-xs font-bold text-[var(--pt-ink)]">
                         {c.jitterNames[s]}
                       </div>
-                      <div className="pt-mono mt-1 text-[10px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {c.jitterFormulas[s]}
                       </div>
                     </button>
@@ -2293,7 +2293,7 @@ export function RateLimitBackoffLabTool() {
             }
           >
             {/* Attempt Color Legend */}
-            <div className="mb-3 flex flex-wrap items-center gap-3 text-[11px] text-[var(--pt-ink-soft)]">
+            <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-[var(--pt-ink-soft)]">
               {Array.from({ length: safeRetries }, (_, i) => (
                 <span key={i} className="inline-flex items-center gap-1.5 pt-mono">
                   <span
@@ -2430,7 +2430,7 @@ export function RateLimitBackoffLabTool() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                    <tr className="border-b border-[var(--pt-border)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                       <th className="py-2 pr-2">{c.colStrategy}</th>
                       <th className="px-2 py-2 text-right">{c.colPeakHits}</th>
                       <th className="px-2 py-2 text-right">{c.colMeanTotal}</th>
@@ -2486,7 +2486,7 @@ export function RateLimitBackoffLabTool() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                    <tr className="border-b border-[var(--pt-border)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                       <th className="py-2 pr-2">{c.colAttempt}</th>
                       <th className="px-2 py-2 text-right">{c.colMinTheory}</th>
                       <th className="px-2 py-2 text-right">{c.colMaxTheory}</th>
@@ -2724,7 +2724,7 @@ export function RateLimitBackoffLabTool() {
                             <span>{stdLabel}</span>
                           </ToolBadge>
                         </div>
-                        <div className="pt-mono mt-1 break-all text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono mt-1 break-all text-xs text-[var(--pt-ink-muted)]">
                           {item.rawValue}
                         </div>
                         <ul className="mt-1.5 space-y-0.5 text-xs text-[var(--pt-ink-soft)]">

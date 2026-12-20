@@ -532,7 +532,7 @@ export function RandomNumberTool() {
           <div className="space-y-1.5">
             {histogram.map((bar, idx) => (
               <div key={idx} className="grid grid-cols-[110px_1fr_48px] items-center gap-2 text-xs">
-                <span className="pt-mono truncate text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono truncate text-xs text-[var(--pt-ink-muted)]">
                   {bar.range}
                 </span>
                 <div className="h-4 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]">
@@ -541,7 +541,7 @@ export function RandomNumberTool() {
                     style={{ width: `${bar.pct}%` }}
                   />
                 </div>
-                <span className="pt-mono text-right text-[11px] font-bold text-[var(--pt-ink)]">
+                <span className="pt-mono text-right text-xs font-bold text-[var(--pt-ink)]">
                   {bar.count}
                 </span>
               </div>

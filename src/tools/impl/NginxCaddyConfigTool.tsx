@@ -862,7 +862,7 @@ export function NginxCaddyConfigTool() {
           >
             <div className="space-y-2.5">
               {cfg.httpsEnabled && (
-                <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.caddyAutoTls}</p>
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.caddyAutoTls}</p>
               )}
               <CodeOutput
                 value={caddyOutput}

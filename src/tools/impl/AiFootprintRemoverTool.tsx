@@ -919,7 +919,7 @@ export function AiFootprintRemoverTool() {
                       </div>
 
                       {activeItem.report.mediaKind === 'video' && (
-                        <p className="text-[11px] text-[var(--pt-ink-muted)]">
+                        <p className="text-xs text-[var(--pt-ink-muted)]">
                           {copy.videoRemuxHint}
                         </p>
                       )}
@@ -1068,7 +1068,7 @@ export function AiFootprintRemoverTool() {
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                                   {finding.location}
                                 </span>
                                 <CopyButton value={finding.value} size="sm" />
@@ -1103,7 +1103,7 @@ export function AiFootprintRemoverTool() {
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {formatBytes(block.bytes)}
                             </span>
                             <ToolBadge

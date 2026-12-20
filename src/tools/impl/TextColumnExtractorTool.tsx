@@ -564,7 +564,7 @@ export function TextColumnExtractorTool() {
                     <span className="pt-mono font-bold">${idx + 1}</span>
                     <span className="max-w-[110px] truncate opacity-90">{preview}</span>
                     {active && (
-                      <span className="ml-0.5 rounded bg-black/20 px-1 pt-mono text-[10px]">
+                      <span className="ml-0.5 rounded bg-black/20 px-1 pt-mono text-[0.75rem]">
                         #{orderIdx + 1}
                       </span>
                     )}

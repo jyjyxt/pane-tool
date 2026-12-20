@@ -1945,7 +1945,7 @@ export function ThreeWayMergeResolverTool() {
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5">
                           <div className="flex items-center gap-2">
                             <ToolBadge tone="neutral">{copy.chunkClean}</ToolBadge>
-                            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {copy.lineRange(chunk.baseStartLine, chunk.baseEndLine)} ·{' '}
                               {copy.linesCount(chunk.resolvedLines.length)}
                             </span>
@@ -1959,7 +1959,7 @@ export function ThreeWayMergeResolverTool() {
                                   [chunk.id]: !prev[chunk.id],
                                 }))
                               }
-                              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]"
+                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]"
                             >
                               {isExpanded ? (
                                 <>
@@ -1980,7 +1980,7 @@ export function ThreeWayMergeResolverTool() {
                             item.ellipsis ? (
                               <div
                                 key={`${chunk.id}-gap`}
-                                className="select-none px-2 py-0.5 text-[11px] text-[var(--pt-ink-muted)] italic"
+                                className="select-none px-2 py-0.5 text-xs text-[var(--pt-ink-muted)] italic"
                               >
                                 ··· {chunk.resolvedLines.length - 4} ···
                               </div>
@@ -1989,7 +1989,7 @@ export function ThreeWayMergeResolverTool() {
                                 key={`${chunk.id}-${idx}`}
                                 className="flex whitespace-pre text-[var(--pt-ink-soft)]"
                               >
-                                <span className="mr-3 inline-block w-8 shrink-0 select-none text-right text-[11px] text-[var(--pt-ink-muted)] opacity-70">
+                                <span className="mr-3 inline-block w-8 shrink-0 select-none text-right text-xs text-[var(--pt-ink-muted)] opacity-70">
                                   {item.lineNo}
                                 </span>
                                 <span>{item.text || ' '}</span>
@@ -2022,13 +2022,13 @@ export function ThreeWayMergeResolverTool() {
                               <GitMerge className="h-3 w-3" />
                               <span>{badgeLabel}</span>
                             </ToolBadge>
-                            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {chunk.baseLines.length === 0
                                 ? copy.insertionPoint(chunk.baseStartLine)
                                 : copy.lineRange(chunk.baseStartLine, chunk.baseEndLine)}
                             </span>
                           </div>
-                          <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                             -{chunk.baseLines.length} / +{chunk.resolvedLines.length}
                           </span>
                         </div>
@@ -2115,7 +2115,7 @@ export function ThreeWayMergeResolverTool() {
                               ? copy.resolvedBadge(getResolutionLabel(resolution.mode, copy))
                               : copy.unresolvedBadge}
                           </ToolBadge>
-                          <span className="pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                          <span className="pt-mono text-xs text-[var(--pt-ink-soft)]">
                             {chunk.baseLines.length === 0
                               ? copy.insertionPoint(chunk.baseStartLine)
                               : copy.lineRange(chunk.baseStartLine, chunk.baseEndLine)}
@@ -2195,16 +2195,16 @@ export function ThreeWayMergeResolverTool() {
                           )}
                         >
                           <div className="flex items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5">
-                            <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink)]">
+                            <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                               {copy.colOurs}: {oursLabel}
                             </span>
-                            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {copy.linesCount(chunk.oursLines.length)}
                             </span>
                           </div>
                           <div className="flex-1 overflow-x-auto p-2 pt-mono text-xs leading-relaxed">
                             {chunk.oursLines.length === 0 ? (
-                              <div className="px-2 py-1 text-[11px] text-[var(--pt-ink-muted)] italic">
+                              <div className="px-2 py-1 text-xs text-[var(--pt-ink-muted)] italic">
                                 {copy.emptyDeleted}
                               </div>
                             ) : (
@@ -2231,16 +2231,16 @@ export function ThreeWayMergeResolverTool() {
                           )}
                         >
                           <div className="flex items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5">
-                            <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-soft)]">
+                            <span className="pt-mono text-xs font-bold text-[var(--pt-ink-soft)]">
                               {copy.colBase}: {baseLabel}
                             </span>
-                            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {copy.linesCount(chunk.baseLines.length)}
                             </span>
                           </div>
                           <div className="flex-1 overflow-x-auto p-2 pt-mono text-xs leading-relaxed">
                             {chunk.baseLines.length === 0 ? (
-                              <div className="px-2 py-1 text-[11px] text-[var(--pt-ink-muted)] italic">
+                              <div className="px-2 py-1 text-xs text-[var(--pt-ink-muted)] italic">
                                 {copy.emptyInsertion}
                               </div>
                             ) : (
@@ -2267,16 +2267,16 @@ export function ThreeWayMergeResolverTool() {
                           )}
                         >
                           <div className="flex items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5">
-                            <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink)]">
+                            <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                               {copy.colTheirs}: {theirsLabel}
                             </span>
-                            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {copy.linesCount(chunk.theirsLines.length)}
                             </span>
                           </div>
                           <div className="flex-1 overflow-x-auto p-2 pt-mono text-xs leading-relaxed">
                             {chunk.theirsLines.length === 0 ? (
-                              <div className="px-2 py-1 text-[11px] text-[var(--pt-ink-muted)] italic">
+                              <div className="px-2 py-1 text-xs text-[var(--pt-ink-muted)] italic">
                                 {copy.emptyDeleted}
                               </div>
                             ) : (
@@ -2349,13 +2349,13 @@ export function ThreeWayMergeResolverTool() {
                         <div className="border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-3 py-2">
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <span className="pt-label">{copy.resolvedPreviewLabel}</span>
-                            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {copy.linesCount(resolvedPreview.length)}
                             </span>
                           </div>
                           <div className="overflow-x-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] p-2 pt-mono text-xs leading-relaxed">
                             {resolvedPreview.length === 0 ? (
-                              <span className="text-[11px] text-[var(--pt-ink-muted)] italic">
+                              <span className="text-xs text-[var(--pt-ink-muted)] italic">
                                 {copy.emptyDeleted}
                               </span>
                             ) : (
@@ -2425,7 +2425,7 @@ export function ThreeWayMergeResolverTool() {
                         key={ext}
                         type="button"
                         onClick={() => applyExtension(ext)}
-                        className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                        className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
                       >
                         {ext}
                       </button>
@@ -2497,7 +2497,7 @@ export function ThreeWayMergeResolverTool() {
                         line.tone === 'normal' && 'text-[var(--pt-ink)]',
                       )}
                     >
-                      <span className="mr-3 inline-block w-8 shrink-0 select-none text-right text-[11px] text-[var(--pt-ink-muted)] opacity-70">
+                      <span className="mr-3 inline-block w-8 shrink-0 select-none text-right text-xs text-[var(--pt-ink-muted)] opacity-70">
                         {idx + 1}
                       </span>
                       <span>{line.text || ' '}</span>

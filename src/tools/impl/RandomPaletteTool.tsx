@@ -389,7 +389,7 @@ export function RandomPaletteTool() {
                         )
                       }
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-[10px] font-bold uppercase',
+                        'inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-[0.75rem] font-bold uppercase',
                       )}
                       style={{
                         borderColor: `${fg}55`,
@@ -409,10 +409,10 @@ export function RandomPaletteTool() {
                 </div>
 
                 <div className="space-y-1.5 p-2.5">
-                  <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     rgb({r}, {g}, {b})
                   </div>
-                  <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     hsl({swatch.h}°, {swatch.s}%, {swatch.l}%)
                   </div>
                   <CopyButton value={swatch.hex} label={swatch.hex} className="w-full" />
@@ -422,7 +422,7 @@ export function RandomPaletteTool() {
           })}
         </div>
 
-        <p className="mt-3 flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <p className="mt-3 flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
           <Palette className="h-3.5 w-3.5" />
           <span>{copy.shortcutHint}</span>
         </p>

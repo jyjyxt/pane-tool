@@ -294,7 +294,7 @@ export function SvgWaveDividerTool() {
           className="overflow-hidden rounded-2xl border border-[var(--pt-border)]"
           style={{ backgroundColor: bgColor }}
         >
-          <div className="flex items-center justify-between px-4 py-3 text-[11px] font-semibold text-white/70">
+          <div className="flex items-center justify-between px-4 py-3 text-xs font-semibold text-white/70">
             <span>HERO / SECTION BACKDROP</span>
             <ToolBadge tone="neutral">
               {width} × {height}

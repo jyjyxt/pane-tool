@@ -199,7 +199,7 @@ function FlipUnit({
       />
       <span className="relative z-0 leading-none">{value}</span>
       {subLabel && (
-        <span className="absolute bottom-2 left-2.5 z-20 pt-mono text-[11px] font-bold tracking-widest text-[var(--pt-accent)] sm:text-xs">
+        <span className="absolute bottom-2 left-2.5 z-20 pt-mono text-xs font-bold tracking-widest text-[var(--pt-accent)] sm:text-xs">
           {subLabel}
         </span>
       )}
@@ -601,7 +601,7 @@ export function FullscreenClockTool() {
           </div>
 
           {!fullscreen.isFullscreen && (
-            <p className="mt-2 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <p className="mt-2 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
               {copy.shortcutsHint}
             </p>
           )}

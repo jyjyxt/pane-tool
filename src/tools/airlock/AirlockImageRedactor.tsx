@@ -390,7 +390,7 @@ export function AirlockImageRedactor({
                 key={id}
                 type="button"
                 onClick={() => setMode(id)}
-                className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
                   mode === id
                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                     : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
@@ -404,7 +404,7 @@ export function AirlockImageRedactor({
           </div>
 
           {mode !== 'solid' && (
-            <label className="flex items-center gap-2 pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+            <label className="flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-soft)]">
               <span>{copy.strengthLabel}</span>
               <input
                 type="range"
@@ -426,7 +426,7 @@ export function AirlockImageRedactor({
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <span className="pt-mono text-[10.5px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               {copy.dragHint}
             </span>
             <ToolBadge tone="success">{copy.exifStripped}</ToolBadge>

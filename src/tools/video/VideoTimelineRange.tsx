@@ -83,7 +83,7 @@ export function VideoTimelineRange({
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <label className="space-y-1">
-            <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+            <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-soft)]">
               <span>{copy.start}</span>
               <span className="font-bold tabular-nums text-[var(--pt-ink)]">
                 {formatTimestamp(clampedStart)}
@@ -106,7 +106,7 @@ export function VideoTimelineRange({
           </label>
 
           <label className="space-y-1">
-            <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+            <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-soft)]">
               <span>{copy.end}</span>
               <span className="font-bold tabular-nums text-[var(--pt-ink)]">
                 {formatTimestamp(clampedEnd)}
@@ -132,7 +132,7 @@ export function VideoTimelineRange({
 
       {/* Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
           {copy.selected}:{' '}
           <strong className="tabular-nums text-[var(--pt-ink)]">
             {formatTimestamp(clampedEnd - clampedStart)}

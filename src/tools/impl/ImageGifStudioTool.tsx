@@ -436,7 +436,7 @@ export function ImageGifStudioTool() {
                           alt={item.image.name}
                           className="h-8 w-8 shrink-0 object-cover"
                         />
-                        <span className="min-w-0 flex-1 truncate pt-mono text-[11px]">
+                        <span className="min-w-0 flex-1 truncate pt-mono text-xs">
                           {idx + 1}. {item.image.name}
                         </span>
                         <ToolButton
@@ -686,7 +686,7 @@ export function ImageGifStudioTool() {
                           alt={`Frame ${frame.index + 1}`}
                           className="aspect-square w-full bg-[var(--pt-surface-alt)] object-contain"
                         />
-                        <div className="flex items-center justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                        <div className="flex items-center justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           <span>
                             #{frame.index + 1} · {frame.delayMs}ms
                           </span>

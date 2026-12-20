@@ -795,7 +795,7 @@ export function GlobPatternTesterTool() {
 
                 <div className="flex items-center gap-1.5">
                   {mode === 'gitignore' && (
-                    <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {row.decidingRule
                         ? `${copy.rulePrefix} ${row.decidingRule.line}${locale === 'zh-CN' ? ' 行' : ''}: ${row.decidingRule.rule}`
                         : copy.noMatchRule}

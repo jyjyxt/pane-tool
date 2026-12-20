@@ -507,10 +507,10 @@ export function ImageCollageTool() {
                       className="h-9 w-9 shrink-0 object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                      <div className="truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                         {idx + 1}. {it.image.name}
                       </div>
-                      <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {it.image.width}×{it.image.height}
                       </div>
                     </div>

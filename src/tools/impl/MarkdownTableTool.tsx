@@ -507,7 +507,7 @@ export function MarkdownTableTool() {
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="bg-[var(--pt-surface-alt)]">
-                  <th className="w-9 border-b border-r border-[var(--pt-border)] px-2 py-2 text-center text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  <th className="w-9 border-b border-r border-[var(--pt-border)] px-2 py-2 text-center text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                     #
                   </th>
                   {headers.map((header, ci) => (
@@ -562,7 +562,7 @@ export function MarkdownTableTool() {
               <tbody>
                 {rows.map((row, ri) => (
                   <tr key={ri} className="border-b border-[var(--pt-border)] last:border-b-0">
-                    <td className="border-r border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <td className="border-r border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {ri + 1}
                     </td>
                     {headers.map((_, ci) => (

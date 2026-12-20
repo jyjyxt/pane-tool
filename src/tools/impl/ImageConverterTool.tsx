@@ -567,7 +567,7 @@ export function ImageConverterTool({
                         <ArrowRight className="h-3 w-3 shrink-0 text-[var(--pt-accent)]" />
                         <span className="truncate text-[var(--pt-accent)]">{outName}</span>
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                         <span>
                           {Math.round(item.image.width * scale)} ×{' '}
                           {Math.round(item.image.height * scale)} px
@@ -587,7 +587,7 @@ export function ImageConverterTool({
                         )}
                       </div>
                       {item.error && (
-                        <div className="mt-1 pt-mono text-[11px] text-[var(--pt-danger)]">
+                        <div className="mt-1 pt-mono text-xs text-[var(--pt-danger)]">
                           {item.error}
                         </div>
                       )}

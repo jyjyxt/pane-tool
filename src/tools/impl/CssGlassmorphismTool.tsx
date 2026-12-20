@@ -377,7 +377,7 @@ export function CssGlassmorphismTool() {
                 )}
                 <div className="relative space-y-3">
                   <div
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider uppercase ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider uppercase ${
                       isLightScene
                         ? 'bg-black/10 text-zinc-900'
                         : 'bg-white/15 text-white/95'
@@ -401,7 +401,7 @@ export function CssGlassmorphismTool() {
                   </p>
                   <div className="flex items-center justify-between pt-2">
                     <span
-                      className={`pt-mono text-[11px] ${
+                      className={`pt-mono text-xs ${
                         isLightScene ? 'text-zinc-700' : 'text-white/75'
                       }`}
                     >

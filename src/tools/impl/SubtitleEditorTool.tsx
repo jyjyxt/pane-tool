@@ -682,7 +682,7 @@ export function SubtitleEditorTool() {
               />
             ) : (
               <div className="flex h-48 flex-col items-center justify-center gap-2 px-4 text-center sm:h-56">
-                <span className="pt-mono text-[11px] uppercase tracking-widest text-white/45">
+                <span className="pt-mono text-xs uppercase tracking-widest text-white/45">
                   {copy.activePreviewLabel}
                 </span>
                 <p className="max-w-lg text-xs text-white/60">{copy.noVideoHint}</p>
@@ -696,7 +696,7 @@ export function SubtitleEditorTool() {
                   {activeCues.map((c) => c.text).join('\n')}
                 </div>
               ) : (
-                <span className="rounded bg-black/50 px-2.5 py-1 text-[11px] text-white/45">
+                <span className="rounded bg-black/50 px-2.5 py-1 text-xs text-white/45">
                   {copy.noActiveCue}
                 </span>
               )}
@@ -724,7 +724,7 @@ export function SubtitleEditorTool() {
               className="min-w-[140px] flex-1 accent-[var(--pt-accent)]"
             />
 
-            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               {formatTimecode(maxTimelineMs, '.').slice(0, 8)}
             </span>
 

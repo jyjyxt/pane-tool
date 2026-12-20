@@ -429,13 +429,13 @@ export function OmniEntryBanner() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className="inline-flex shrink-0 items-center gap-1 bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
+            className="inline-flex shrink-0 items-center gap-1 bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <Zap className="h-3 w-3" />
             <span>{copy.badge}</span>
           </span>
-          <span className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <span className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
             {droppedFiles.length > 0
               ? copy.statsFiles(droppedFiles.length)
               : inputValue
@@ -449,7 +449,7 @@ export function OmniEntryBanner() {
             <button
               type="button"
               onClick={resetDesk}
-              className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 pt-mono text-[10.5px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+              className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               <X className="h-3 w-3" />
@@ -460,7 +460,7 @@ export function OmniEntryBanner() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[10.5px] font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <Upload className="h-3 w-3" />
@@ -498,13 +498,13 @@ export function OmniEntryBanner() {
           placeholder={copy.placeholder}
           aria-label={copy.badge}
           spellCheck={false}
-          className="pt-input pt-mono min-h-[112px] w-full resize-none px-3.5 py-3 text-[13px] leading-relaxed"
+          className="pt-input pt-mono min-h-[112px] w-full resize-none px-3.5 py-3 text-xs leading-relaxed"
         />
 
         {/* Bottom Live Try Chips + Shortcut Status */}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+            <span className="mr-0.5 pt-mono text-[0.75rem] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
               {copy.tryLabel}
             </span>
             {demoChips.map((chip) => {
@@ -518,7 +518,7 @@ export function OmniEntryBanner() {
                     setInputValue(chip.value)
                     textareaRef.current?.focus()
                   }}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-0.5 pt-mono text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-0.5 pt-mono text-xs font-semibold transition-colors ${
                     isSelected
                       ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                       : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
@@ -541,7 +541,7 @@ export function OmniEntryBanner() {
             })}
           </div>
 
-          <div className="hidden items-center gap-2 pt-mono text-[10px] text-[var(--pt-ink-muted)] 2xl:flex">
+          <div className="hidden items-center gap-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] 2xl:flex">
             {copiedNotice ? (
               <span className="inline-flex items-center gap-1 font-semibold text-[var(--pt-success)]">
                 <Check className="h-3 w-3" />
@@ -573,7 +573,7 @@ export function OmniEntryBanner() {
           {/* Instant Tool Matches when typing keywords */}
           {!fileDetection && toolMatches.length > 0 && (
             <div className={textDetection ? 'mt-3 border-t border-[var(--pt-border-subtle)] pt-3' : ''}>
-              <div className="mb-2 flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+              <div className="mb-2 flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                 <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
                 <span>{copy.matchingTools}</span>
               </div>
@@ -601,7 +601,7 @@ export function OmniEntryBanner() {
                           <div className="truncate pt-display text-xs font-bold text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
                             {toolCopy?.shortName ?? tool.shortName}
                           </div>
-                          <div className="truncate pt-mono text-[9.5px] text-[var(--pt-ink-muted)]">
+                          <div className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {tool.code} · {catCopy.shortName}
                           </div>
                         </div>

@@ -323,12 +323,12 @@ export function HtmlEntityTool() {
                 <span className="text-lg font-bold text-[var(--pt-ink)]">
                   {item.char === '\u00A0' ? 'NBSP' : item.char}
                 </span>
-                <span className="pt-mono text-[10px] text-[var(--pt-accent)]">{item.named}</span>
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-accent)]">{item.named}</span>
               </div>
-              <div className="pt-mono mt-1 text-[10px] text-[var(--pt-ink-muted)]">
+              <div className="pt-mono mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
                 {item.dec} · {item.hex}
               </div>
-              <div className="mt-0.5 truncate text-[10px] text-[var(--pt-ink-muted)]">
+              <div className="mt-0.5 truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
                 {item.desc}
               </div>
             </button>

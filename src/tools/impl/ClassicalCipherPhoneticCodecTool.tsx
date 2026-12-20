@@ -2365,7 +2365,7 @@ export function ClassicalCipherPhoneticCodecTool() {
     return (
       <ToolBadge
         tone={highAlert ? 'accent' : 'accent2'}
-        className="text-[10px] tracking-normal"
+        className="text-[0.75rem] tracking-normal"
       >
         {t.nato.badges[ambiguity]}
       </ToolBadge>
@@ -2413,7 +2413,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                 </div>
                 <span
                   className={cn(
-                    'line-clamp-1 text-[11px] leading-snug',
+                    'line-clamp-1 text-xs leading-snug',
                     active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                   )}
                 >
@@ -2789,7 +2789,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                   : caesarVariant.toUpperCase()}
               </ToolBadge>
               {caesarVariant !== 'caesar' && (
-                <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="text-xs text-[var(--pt-ink-muted)]">
                   {t.caesar.selfInverseNote}
                 </span>
               )}
@@ -2860,12 +2860,12 @@ export function ClassicalCipherPhoneticCodecTool() {
                     className="pt-mono uppercase"
                   />
                   {!sanitizedClassicKey && (
-                    <p className="text-[11px] text-[var(--pt-danger)]">
+                    <p className="text-xs text-[var(--pt-danger)]">
                       {t.classical.keywordEmptyWarn}
                     </p>
                   )}
                   {classicCipher === 'beaufort' && (
-                    <p className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <p className="text-xs text-[var(--pt-ink-muted)]">
                       {t.classical.reciprocalNote}
                     </p>
                   )}
@@ -2912,7 +2912,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                             type="button"
                             onClick={() => setAffineA(v)}
                             className={cn(
-                              'cursor-pointer border px-1.5 py-0.5 pt-mono text-[11px] transition-colors',
+                              'cursor-pointer border px-1.5 py-0.5 pt-mono text-xs transition-colors',
                               affineA === v
                                 ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                                 : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink)] hover:border-[var(--pt-border)]',
@@ -3231,7 +3231,7 @@ export function ClassicalCipherPhoneticCodecTool() {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="pt-label">{t.caesar.freqChartTitle}</span>
-                  <div className="flex items-center gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="flex items-center gap-3 text-xs text-[var(--pt-ink-muted)]">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="inline-block h-2.5 w-2.5 bg-[var(--pt-accent)]" />
                       {t.caesar.freqChartObserved}
@@ -3273,7 +3273,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                               style={{ height: `${engH}%`, minHeight: '2px' }}
                             />
                           </div>
-                          <span className="pt-mono text-[10px] font-bold text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                             {letter}
                           </span>
                         </div>
@@ -3345,12 +3345,12 @@ export function ClassicalCipherPhoneticCodecTool() {
                               <span className="inline-flex items-center gap-1.5">
                                 +{row.shift}
                                 {isBest && (
-                                  <ToolBadge tone="accent" className="!py-0 !text-[9px]">
+                                  <ToolBadge tone="accent" className="!py-0 !text-[0.75rem]">
                                     {t.caesar.bestTag}
                                   </ToolBadge>
                                 )}
                                 {isActive && (
-                                  <ToolBadge tone="accent2" className="!py-0 !text-[9px]">
+                                  <ToolBadge tone="accent2" className="!py-0 !text-[0.75rem]">
                                     {t.caesar.activeTag}
                                   </ToolBadge>
                                 )}
@@ -3390,7 +3390,7 @@ export function ClassicalCipherPhoneticCodecTool() {
             classicalResult.railMatrix && classicalResult.railMatrix.cols > 0 ? (
               <div className="flex flex-col gap-2">
                 {classicalResult.railMatrix.cols > 60 && (
-                  <p className="text-[11px] text-[var(--pt-ink-muted)]">
+                  <p className="text-xs text-[var(--pt-ink-muted)]">
                     {t.classical.truncatedNote(60, classicalResult.railMatrix.cols)}
                   </p>
                 )}
@@ -3412,7 +3412,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                         <tbody>
                           {Array.from({ length: matrix.rails }, (_, r) => (
                             <tr key={r}>
-                              <th className="whitespace-nowrap pr-3 text-left text-[10px] font-bold uppercase text-[var(--pt-ink-muted)]">
+                              <th className="whitespace-nowrap pr-3 text-left text-[0.75rem] font-bold uppercase text-[var(--pt-ink-muted)]">
                                 {t.classical.railRowLabel(r + 1)}
                               </th>
                               {Array.from({ length: maxCols }, (_, c) => {
@@ -3420,7 +3420,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                                 return (
                                   <td key={c} className="p-0.5 text-center">
                                     {ch !== undefined ? (
-                                      <span className="inline-flex h-6 w-6 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[11px] font-bold text-[var(--pt-accent-ink)]">
+                                      <span className="inline-flex h-6 w-6 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-xs font-bold text-[var(--pt-accent-ink)]">
                                         {ch === ' ' ? '␣' : ch}
                                       </span>
                                     ) : (
@@ -3445,7 +3445,7 @@ export function ClassicalCipherPhoneticCodecTool() {
           ) : classicalResult.steps.length > 0 ? (
             <div className="flex flex-col gap-2">
               {classicalResult.steps.length > 64 && (
-                <p className="text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="text-xs text-[var(--pt-ink-muted)]">
                   {t.classical.truncatedNote(64, classicalResult.steps.length)}
                 </p>
               )}
@@ -3456,16 +3456,16 @@ export function ClassicalCipherPhoneticCodecTool() {
                 <div className="inline-flex gap-1.5">
                   {/* Row headers */}
                   <div className="flex flex-col justify-between gap-1 pr-2 text-right">
-                    <span className="h-5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="h-5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {t.classical.rowIndex}
                     </span>
-                    <span className="h-6 pt-mono text-[10px] font-bold text-[var(--pt-ink-muted)]">
+                    <span className="h-6 pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                       {t.classical.rowInput}
                     </span>
-                    <span className="h-6 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="h-6 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {t.classical.rowKey}
                     </span>
-                    <span className="h-6 pt-mono text-[10px] font-bold text-[var(--pt-accent)]">
+                    <span className="h-6 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                       {t.classical.rowOutput}
                     </span>
                   </div>
@@ -3480,9 +3480,9 @@ export function ClassicalCipherPhoneticCodecTool() {
                           : 'border-transparent bg-transparent opacity-60',
                       )}
                     >
-                      <span className="text-[9px] text-[var(--pt-ink-muted)]">{step.index}</span>
+                      <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">{step.index}</span>
                       <span className="font-semibold text-[var(--pt-ink)]">{step.inputChar}</span>
-                      <span className="text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {step.keyLabel}
                       </span>
                       <span
@@ -3561,7 +3561,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                         {tile.ambiguity ? (
                           renderAmbiguityBadge(tile.ambiguity)
                         ) : (
-                          <span className="pt-mono text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                             {t.nato.badges[tile.kind]}
                           </span>
                         )}
@@ -3633,7 +3633,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                             <td className="px-2.5 py-1.5 font-semibold text-[var(--pt-ink)]">
                               {entry.word}
                             </td>
-                            <td className="px-2.5 py-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <td className="px-2.5 py-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {entry.pronunciation}
                             </td>
                             <td className="px-2.5 py-1.5 pt-mono text-[var(--pt-ink)]">
@@ -3663,7 +3663,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                           </span>
                           <span className="font-semibold text-[var(--pt-ink)]">{entry.word}</span>
                         </div>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {entry.morse}
                         </span>
                       </div>
@@ -3676,7 +3676,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                 {ICAO_LETTERS.map((entry) => (
                   <span
                     key={entry.char}
-                    className="inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2 py-1 pt-mono text-[11px]"
+                    className="inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2 py-1 pt-mono text-xs"
                   >
                     <strong className="text-[var(--pt-accent)]">{entry.char}</strong>
                     <span className="text-[var(--pt-ink)]">{entry.word}</span>
@@ -3796,7 +3796,7 @@ export function ClassicalCipherPhoneticCodecTool() {
             <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{t.braille.inspectorHint}</p>
 
             {brailleResult.cells.length > 80 && (
-              <p className="mb-2 text-[11px] text-[var(--pt-ink-muted)]">
+              <p className="mb-2 text-xs text-[var(--pt-ink-muted)]">
                 {t.braille.truncatedCells(80, brailleResult.cells.length)}
               </p>
             )}
@@ -3832,7 +3832,7 @@ export function ClassicalCipherPhoneticCodecTool() {
                       >
                         {cell.meaning}
                       </span>
-                      <span className="pt-mono text-[9px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {cell.dots.length ? cell.dots.join('') : '·'}
                       </span>
                     </button>

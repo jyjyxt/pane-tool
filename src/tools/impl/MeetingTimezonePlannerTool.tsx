@@ -442,7 +442,7 @@ export function MeetingTimezonePlannerTool() {
         eyebrow="OVERLAP MATRIX"
         title={copy.gridTitle}
         actions={
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500/70" />
               {copy.legendWork}
@@ -475,7 +475,7 @@ export function MeetingTimezonePlannerTool() {
                     type="button"
                     onClick={() => setSelectedUtcHour(h.utcHour)}
                     className={cn(
-                      'cursor-pointer rounded-md py-1 text-center pt-mono text-[10px] font-bold transition-all',
+                      'cursor-pointer rounded-md py-1 text-center pt-mono text-[0.75rem] font-bold transition-all',
                       isSelected
                         ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] ring-2 ring-[var(--pt-accent)]/40'
                         : h.isGolden
@@ -501,7 +501,7 @@ export function MeetingTimezonePlannerTool() {
                       <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                         {zone.names[locale]}
                       </div>
-                      <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {selectedParts?.hm} · {selectedParts?.offsetStr}
                       </div>
                     </div>
@@ -535,7 +535,7 @@ export function MeetingTimezonePlannerTool() {
                         onClick={() => setSelectedUtcHour(h.utcHour)}
                         title={`${zone.names[locale]}: ${cell.parts.dayLabel} ${cell.parts.hm}`}
                         className={cn(
-                          'cursor-pointer rounded-md border py-1.5 text-center pt-mono text-[10px] font-semibold transition-transform',
+                          'cursor-pointer rounded-md border py-1.5 text-center pt-mono text-[0.75rem] font-semibold transition-transform',
                           colorClass,
                           isSelected &&
                             'ring-2 ring-[var(--pt-accent)] font-extrabold scale-[1.06]',

@@ -764,7 +764,7 @@ export function JsonPathPlaygroundTool() {
           ))}
         </div>
 
-        <p className="mt-3 pt-mono text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+        <p className="mt-3 pt-mono text-xs leading-relaxed text-[var(--pt-ink-muted)]">
           {c.syntaxRef}
         </p>
 

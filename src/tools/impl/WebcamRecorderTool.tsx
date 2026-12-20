@@ -831,7 +831,7 @@ export function WebcamRecorderTool() {
                     alt="Webcam snapshot"
                     className="aspect-video w-full border border-[var(--pt-border)] object-cover"
                   />
-                  <div className="flex items-center justify-between gap-1 text-[11px]">
+                  <div className="flex items-center justify-between gap-1 text-xs">
                     <span className="pt-mono text-[var(--pt-ink-muted)]">
                       {`${photo.width}×${photo.height}`}
                     </span>
@@ -839,7 +839,7 @@ export function WebcamRecorderTool() {
                       <a
                         href={photo.url}
                         download={`snapshot-${photo.id}.png`}
-                        className="pt-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-[11px]"
+                        className="pt-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-xs"
                       >
                         <Download className="h-3 w-3" />
                         <span>{copy.downloadPhoto}</span>

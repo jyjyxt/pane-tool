@@ -197,7 +197,7 @@ export function ImageDropzone({
       <div className="space-y-2" data-pt-dropzone="image">
         {relayedCount !== null && (
           <div
-            className="flex items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent)]"
+            className="flex items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-xs font-semibold text-[var(--pt-accent)]"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
             <GitBranch className="h-3.5 w-3.5 shrink-0" />
@@ -218,7 +218,7 @@ export function ImageDropzone({
             <div className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
               {currentImage.name}
             </div>
-            <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               {currentImage.width} × {currentImage.height} px · {formatBytes(currentImage.size)}
             </div>
           </div>
@@ -296,7 +296,7 @@ export function ImageDropzone({
         <div className="pt-display text-base font-bold text-[var(--pt-ink)]">
           {resolvedTitle}
         </div>
-        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
           {resolvedSubtitle}
         </div>
       </div>
@@ -335,7 +335,7 @@ export function ImageDropzone({
       </div>
 
       {folderNotice && (
-        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
           {folderNotice}
         </div>
       )}

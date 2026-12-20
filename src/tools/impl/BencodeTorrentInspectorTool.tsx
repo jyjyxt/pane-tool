@@ -758,7 +758,7 @@ export function BencodeTorrentInspectorTool() {
                           <CopyButton value={summary.trackers.join('\n')} size="sm" />
                         )}
                       </div>
-                      <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2 pt-mono text-[11px]">
+                      <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2 pt-mono text-xs">
                         {summary.trackers.length > 0 ? (
                           summary.trackers.map((tr) => (
                             <div key={tr} className="break-all text-[var(--pt-ink)]">

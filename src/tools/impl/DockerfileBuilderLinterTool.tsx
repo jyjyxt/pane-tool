@@ -656,13 +656,13 @@ export function DockerfileBuilderLinterTool() {
                         {issue.ruleId} · {issue.severity.toUpperCase()}
                       </ToolBadge>
                       {issue.line && (
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {copy.linePrefix} {issue.line}
                         </span>
                       )}
                     </div>
                     <div className="font-medium text-[var(--pt-ink)]">{issue.message}</div>
-                    <div className="mt-1 text-[11px] text-[var(--pt-ink-muted)]">→ {issue.fix}</div>
+                    <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">→ {issue.fix}</div>
                   </div>
                 ))}
               </div>

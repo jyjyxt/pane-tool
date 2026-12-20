@@ -832,7 +832,7 @@ export function PdfMetadataCleanerTool() {
                   onChange={setStripXmp}
                   label={copy.stripXmpToggle}
                 />
-                <p className="mt-1 text-[11px] text-[var(--pt-ink-muted)]">{copy.stripXmpHint}</p>
+                <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">{copy.stripXmpHint}</p>
               </div>
               <ToolButton onClick={() => void handleExport()} disabled={exporting}>
                 <Download className="h-4 w-4" />

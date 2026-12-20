@@ -468,7 +468,7 @@ export function AlarmClockTool() {
           {dateLine && (
             <div className="mt-3 text-sm text-[var(--pt-ink-soft)]">{dateLine}</div>
           )}
-          <p className="mt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <p className="mt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
             {copy.tabHint}
           </p>
         </div>
@@ -632,7 +632,7 @@ export function AlarmClockTool() {
                         {alarm.label}
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       <span>{copy.soundOptions[alarm.sound]}</span>
                       <span>·</span>
                       <span>

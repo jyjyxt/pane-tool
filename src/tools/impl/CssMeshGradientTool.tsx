@@ -411,7 +411,7 @@ export function CssMeshGradientTool() {
                       e.currentTarget.setPointerCapture(e.pointerId)
                       setDraggingId(node.id)
                     }}
-                    className="absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 border-white text-[10px] font-bold text-white shadow-md active:cursor-grabbing"
+                    className="absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 border-white text-[0.75rem] font-bold text-white shadow-md active:cursor-grabbing"
                     style={{
                       left: `${node.x}%`,
                       top: `${node.y}%`,
@@ -495,7 +495,7 @@ export function CssMeshGradientTool() {
                     className="flex items-center gap-2.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-2"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
-                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
                       #{idx + 1}
                     </span>
                     <input
@@ -505,7 +505,7 @@ export function CssMeshGradientTool() {
                       className="h-6 w-8 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                     />
                     <div className="flex-1">
-                      <div className="flex items-center justify-between text-[10px] text-[var(--pt-ink-muted)]">
+                      <div className="flex items-center justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
                         <span>{copy.radiusLabel}</span>
                         <span className="pt-mono">
                           {Math.round(node.x)}%, {Math.round(node.y)}% · {node.radius}%

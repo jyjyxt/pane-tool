@@ -355,7 +355,7 @@ export function GzipDeflateCodecTool() {
               className="min-h-[300px] max-h-[460px] overflow-auto"
             />
           )}
-          <p className="mt-2.5 text-[11px] text-[var(--pt-ink-muted)]">{copy.note}</p>
+          <p className="mt-2.5 text-xs text-[var(--pt-ink-muted)]">{copy.note}</p>
         </ToolPanel>
       </div>
     </div>

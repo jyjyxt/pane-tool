@@ -525,7 +525,7 @@ export function ColorContrastMatrixTool() {
           <table className="w-full border-collapse text-center text-xs">
             <thead>
               <tr>
-                <th className="min-w-[110px] border-b border-r border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-2 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <th className="min-w-[110px] border-b border-r border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {copy.rowHint}
                 </th>
                 {swatches.map((bg) => (
@@ -540,7 +540,7 @@ export function ColorContrastMatrixTool() {
                       />
                       <span className="truncate font-bold text-[var(--pt-ink)]">{bg.name}</span>
                     </div>
-                    <div className="pt-mono text-[10px] font-normal text-[var(--pt-ink-muted)]">
+                    <div className="pt-mono text-[0.75rem] font-normal text-[var(--pt-ink-muted)]">
                       {bg.hex}
                     </div>
                   </th>
@@ -558,7 +558,7 @@ export function ColorContrastMatrixTool() {
                       />
                       <span className="truncate font-bold text-[var(--pt-ink)]">{fg.name}</span>
                     </div>
-                    <div className="pt-mono text-[10px] font-normal text-[var(--pt-ink-muted)]">
+                    <div className="pt-mono text-[0.75rem] font-normal text-[var(--pt-ink-muted)]">
                       {fg.hex}
                     </div>
                   </th>
@@ -572,7 +572,7 @@ export function ColorContrastMatrixTool() {
                       return (
                         <td
                           key={`cell-${rIdx}-${cIdx}`}
-                          className="border-r border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 pt-mono text-[10px] text-[var(--pt-ink-muted)] last:border-r-0"
+                          className="border-r border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] last:border-r-0"
                         >
                           —
                         </td>
@@ -594,12 +594,12 @@ export function ColorContrastMatrixTool() {
                         >
                           <span className="text-sm leading-none font-extrabold">Aa</span>
                           {(metricMode === 'wcag' || metricMode === 'both') && (
-                            <span className="mt-1 pt-mono text-[10px] font-bold">
+                            <span className="mt-1 pt-mono text-[0.75rem] font-bold">
                               {`${cell.ratio.toFixed(1)} · ${cell.grade}`}
                             </span>
                           )}
                           {(metricMode === 'apca' || metricMode === 'both') && (
-                            <span className="pt-mono text-[9px] opacity-85">
+                            <span className="pt-mono text-[0.75rem] opacity-85">
                               {`Lc ${Math.round(cell.apca)}`}
                             </span>
                           )}
@@ -644,7 +644,7 @@ export function ColorContrastMatrixTool() {
                   {`color: ${fgSwatch.hex}; background: ${bgSwatch.hex};`}
                 </div>
               </div>
-              <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.clickCellHint}</p>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.clickCellHint}</p>
             </div>
           ) : null}
         </ToolPanel>

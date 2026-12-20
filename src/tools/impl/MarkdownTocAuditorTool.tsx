@@ -612,7 +612,7 @@ export function MarkdownTocAuditorTool() {
                       <div className="font-semibold text-[var(--pt-ink)]">
                         {copy.issueNames[issue.code]}
                       </div>
-                      <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {issue.detail}
                       </div>
                     </div>
@@ -645,7 +645,7 @@ export function MarkdownTocAuditorTool() {
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="hidden items-center gap-1 pt-mono text-[11px] text-[var(--pt-ink-muted)] sm:inline-flex">
+                  <span className="hidden items-center gap-1 pt-mono text-xs text-[var(--pt-ink-muted)] sm:inline-flex">
                     <Link2 className="h-3 w-3" />#{h.slug}
                   </span>
                   <CopyButton value={`#${h.slug}`} label="" />

@@ -934,7 +934,7 @@ export function VideoChapterMarkerTool() {
                         className="mr-1 inline-block h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: seg.color }}
                       />
-                      <span className="truncate text-[10px] font-semibold text-[var(--pt-ink)]">
+                      <span className="truncate text-[0.75rem] font-semibold text-[var(--pt-ink)]">
                         {seg.title || formatTimestamp(seg.timeSec)}
                       </span>
                     </button>
@@ -946,7 +946,7 @@ export function VideoChapterMarkerTool() {
                   style={{ left: `${Math.min(100, (currentTime / totalDuration) * 100)}%` }}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pt-ink-muted)]">
                 <span>{videoUrl ? copy.kbdHint : copy.demoTimelineNote}</span>
                 {!videoUrl && <span>{copy.noVideoThumbNote}</span>}
               </div>
@@ -1045,7 +1045,7 @@ export function VideoChapterMarkerTool() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
                       #{String(idx + 1).padStart(2, '0')}
                     </span>
                   )}
@@ -1067,7 +1067,7 @@ export function VideoChapterMarkerTool() {
                   aria-label={copy.timeCol}
                   className="pt-mono py-1.5 text-xs"
                 />
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {formatDurationShort(seg.durationSec)}
                 </span>
               </div>
@@ -1154,7 +1154,7 @@ export function VideoChapterMarkerTool() {
             </div>
             <CodeOutput
               value="ffmpeg -i input.mp4 -i chapters-ffmetadata.txt -map_metadata 1 -codec copy output-chapters.mp4"
-              className="text-[11px]"
+              className="text-xs"
             />
           </div>
         </ToolPanel>

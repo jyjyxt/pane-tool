@@ -467,7 +467,7 @@ export function RomanNumeralTool() {
                   </span>
                   <span className="pt-mono font-bold text-[var(--pt-ink)]">{item.val}</span>
                 </div>
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">{item.sub}</span>
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{item.sub}</span>
               </div>
             ))}
           </div>

@@ -688,7 +688,7 @@ export function MerkleTreeProofLabTool() {
                     const isLeafLevel = levelIndex === 0
                     return (
                       <div key={levelIndex} className="space-y-1">
-                        <div className="pt-mono text-[10px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono text-[0.75rem] uppercase tracking-wider text-[var(--pt-ink-muted)]">
                           {isRootLevel
                             ? 'ROOT'
                             : isLeafLevel
@@ -729,7 +729,7 @@ export function MerkleTreeProofLabTool() {
                                 }`}
                               >
                                 <div className="flex w-full items-center justify-between gap-2">
-                                  <span className="pt-mono text-[10px] font-bold opacity-80">
+                                  <span className="pt-mono text-[0.75rem] font-bold opacity-80">
                                     {isRootLevel
                                       ? 'ROOT'
                                       : isLeafLevel
@@ -737,16 +737,16 @@ export function MerkleTreeProofLabTool() {
                                         : `N${levelIndex}.${nodeIdx}`}
                                   </span>
                                   {isSibling && (
-                                    <span className="pt-mono text-[9px] font-bold uppercase opacity-90">
+                                    <span className="pt-mono text-[0.75rem] font-bold uppercase opacity-90">
                                       PROOF
                                     </span>
                                   )}
                                 </div>
-                                <span className="pt-mono text-[11px] font-semibold">
+                                <span className="pt-mono text-xs font-semibold">
                                   {shortHash(hash)}
                                 </span>
                                 {isLeafLevel && effectiveLeaves[nodeIdx] && (
-                                  <span className="mt-0.5 max-w-[140px] truncate text-[10px] opacity-80">
+                                  <span className="mt-0.5 max-w-[140px] truncate text-[0.75rem] opacity-80">
                                     {effectiveLeaves[nodeIdx]}
                                   </span>
                                 )}

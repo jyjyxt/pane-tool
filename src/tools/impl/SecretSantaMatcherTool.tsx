@@ -551,7 +551,7 @@ export function SecretSantaMatcherTool() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2">
-                    <span className="truncate pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {p.revealCode.slice(0, 22)}...
                     </span>
                     <CopyButton value={p.revealCode} label={copy.copySlipBtn} />

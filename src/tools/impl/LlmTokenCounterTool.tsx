@@ -340,7 +340,7 @@ export function LlmTokenCounterTool() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--pt-border)] text-[11px] text-[var(--pt-ink-muted)]">
+              <tr className="border-b border-[var(--pt-border)] text-xs text-[var(--pt-ink-muted)]">
                 <th className="py-2 pr-3">{copy.modelCol}</th>
                 <th className="py-2 pr-3">{copy.ctxCol}</th>
                 <th className="py-2 pr-3">{copy.inCostCol}</th>
@@ -358,7 +358,7 @@ export function LlmTokenCounterTool() {
                   <tr key={m.id}>
                     <td className="py-2 pr-3">
                       <div className="font-bold text-[var(--pt-ink)]">{m.name}</div>
-                      <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                      <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {m.provider} · ${m.inputPer1M} / ${m.outputPer1M} per 1M
                       </div>
                     </td>
@@ -370,7 +370,7 @@ export function LlmTokenCounterTool() {
                             style={{ width: `${Math.max(ctxPct, ctxPct > 0 ? 2 : 0)}%` }}
                           />
                         </div>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {ctxPct.toFixed(2)}% ({(m.contextWindow / 1000).toLocaleString()}k)
                         </span>
                       </div>
@@ -399,7 +399,7 @@ export function LlmTokenCounterTool() {
           </ToolBadge>
         }
       >
-        <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">{copy.vizHint}</p>
+        <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">{copy.vizHint}</p>
         <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/50 p-3 pt-mono text-xs leading-relaxed">
           {stats.chunks.slice(0, 120).map((c, idx) => {
             if (c.kind === 'space') {

@@ -846,7 +846,7 @@ export function CsvJsonPivotAggregatorTool() {
                             style={{ width: `${Math.min(100, row.share)}%` }}
                           />
                         </div>
-                        <span className="pt-mono w-11 text-right text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono w-11 text-right text-xs text-[var(--pt-ink-muted)]">
                           {row.share.toFixed(1)}%
                         </span>
                       </div>
@@ -868,7 +868,7 @@ export function CsvJsonPivotAggregatorTool() {
                   <td className="pt-mono px-3 py-2.5 text-right text-[var(--pt-accent)]">
                     {fmtNum(pivot.grandTotal)}
                   </td>
-                  <td className="pt-mono py-2.5 pl-4 text-right text-[11px] text-[var(--pt-ink-muted)]">
+                  <td className="pt-mono py-2.5 pl-4 text-right text-xs text-[var(--pt-ink-muted)]">
                     100.0%
                   </td>
                 </tr>

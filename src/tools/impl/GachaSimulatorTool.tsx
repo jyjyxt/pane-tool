@@ -426,7 +426,7 @@ export function GachaSimulatorTool() {
         <div className="overflow-x-auto border border-[var(--pt-border-subtle)]">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[10px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+              <tr className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[0.75rem] uppercase tracking-wider text-[var(--pt-ink-muted)]">
                 <th className="px-3 py-2">{copy.tierName}</th>
                 <th className="px-3 py-2 text-right">{copy.expectedCol}</th>
                 <th className="px-3 py-2 text-right">{copy.actualCol}</th>

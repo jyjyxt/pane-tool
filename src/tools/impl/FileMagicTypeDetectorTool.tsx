@@ -1101,7 +1101,7 @@ export function FileMagicTypeDetectorTool() {
                       <div className="mt-0.5 text-xs text-[var(--pt-ink-soft)]">
                         {item.detection.format}
                       </div>
-                      <div className="pt-mono mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                         {item.detection.mime} · {item.size.toLocaleString()} B
                       </div>
                     </div>
@@ -1141,25 +1141,25 @@ export function FileMagicTypeDetectorTool() {
 
                 <div className="grid gap-2 text-xs sm:grid-cols-2">
                   <div className="rounded-lg bg-[var(--pt-surface-alt)] p-2.5">
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">{copy.trueFormat}</div>
+                    <div className="text-xs text-[var(--pt-ink-muted)]">{copy.trueFormat}</div>
                     <div className="mt-0.5 font-semibold text-[var(--pt-ink)]">
                       {selected.detection.format}
                     </div>
                   </div>
                   <div className="rounded-lg bg-[var(--pt-surface-alt)] p-2.5">
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">{copy.mimeType}</div>
+                    <div className="text-xs text-[var(--pt-ink-muted)]">{copy.mimeType}</div>
                     <div className="pt-mono mt-0.5 font-medium text-[var(--pt-ink)]">
                       {selected.detection.mime}
                     </div>
                   </div>
                   <div className="rounded-lg bg-[var(--pt-surface-alt)] p-2.5">
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">{copy.magicBytes}</div>
+                    <div className="text-xs text-[var(--pt-ink-muted)]">{copy.magicBytes}</div>
                     <div className="pt-mono mt-0.5 font-semibold text-[var(--pt-accent)]">
                       {selected.detection.magicHex || '—'}
                     </div>
                   </div>
                   <div className="rounded-lg bg-[var(--pt-surface-alt)] p-2.5">
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">{copy.expectedExt}</div>
+                    <div className="text-xs text-[var(--pt-ink-muted)]">{copy.expectedExt}</div>
                     <div className="pt-mono mt-0.5 text-[var(--pt-ink)]">
                       {selected.detection.extensions.length > 0
                         ? selected.detection.extensions.map((e) => (e ? `.${e}` : '(none)')).join(', ')
@@ -1169,7 +1169,7 @@ export function FileMagicTypeDetectorTool() {
                 </div>
 
                 <div className="overflow-x-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <div className="pt-mono space-y-1 text-[11px] leading-relaxed">
+                  <div className="pt-mono space-y-1 text-xs leading-relaxed">
                     {hexRows.map((row) => (
                       <div key={row.offset} className="flex items-center gap-3 whitespace-nowrap">
                         <span className="w-10 text-[var(--pt-ink-muted)]">

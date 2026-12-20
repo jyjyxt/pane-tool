@@ -489,7 +489,7 @@ export function InvisibleCharInspectorTool() {
               <span
                 key={tok.index}
                 title={`${hex} — ${info.name}`}
-                className={`mx-0.5 inline-flex items-center rounded border px-1 py-0 text-[10px] leading-5 ${CATEGORY_STYLE[info.category]}`}
+                className={`mx-0.5 inline-flex items-center rounded border px-1 py-0 text-[0.75rem] leading-5 ${CATEGORY_STYLE[info.category]}`}
               >
                 {info.short}
                 <span className="ml-1 opacity-75">{hex}</span>
@@ -518,13 +518,13 @@ export function InvisibleCharInspectorTool() {
                     </td>
                     <td className="py-1.5 pr-3">
                       <span
-                        className={`inline-block rounded border px-1.5 py-0.5 pt-mono text-[10px] ${CATEGORY_STYLE[row.category]}`}
+                        className={`inline-block rounded border px-1.5 py-0.5 pt-mono text-[0.75rem] ${CATEGORY_STYLE[row.category]}`}
                       >
                         {row.short}
                       </span>
                     </td>
                     <td className="py-1.5 pr-3 text-[var(--pt-ink)]">{row.name}</td>
-                    <td className="py-1.5 pr-3 pt-mono text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                    <td className="py-1.5 pr-3 pt-mono text-xs uppercase text-[var(--pt-ink-muted)]">
                       {row.category}
                     </td>
                     <td className="py-1.5 text-right pt-mono font-bold text-[var(--pt-ink)]">

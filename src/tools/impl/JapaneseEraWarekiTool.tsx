@@ -612,11 +612,11 @@ export function JapaneseEraWarekiTool() {
               key={item.label}
               className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2"
             >
-              <div className="text-[11px] text-[var(--pt-ink-muted)]">{item.label}</div>
+              <div className="text-xs text-[var(--pt-ink-muted)]">{item.label}</div>
               <div className="pt-mono mt-0.5 text-sm font-bold text-[var(--pt-ink)]">
                 {item.wareki}
               </div>
-              <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {item.gregorian}
               </div>
             </div>

@@ -723,7 +723,7 @@ export function MorseCodeTool() {
               className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/55 px-2 py-2 transition-colors hover:border-[var(--pt-accent)] hover:bg-[var(--pt-surface-elevated)]"
             >
               <span className="pt-mono text-sm font-bold text-[var(--pt-ink)]">{ch}</span>
-              <span className="pt-mono text-[11px] text-[var(--pt-accent)]">
+              <span className="pt-mono text-xs text-[var(--pt-accent)]">
                 {prettySymbols
                   ? CHAR_TO_MORSE[ch].replace(/\./g, '·').replace(/-/g, '−')
                   : CHAR_TO_MORSE[ch]}

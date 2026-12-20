@@ -255,7 +255,7 @@ export function MetaOgGeneratorTool() {
             className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-4"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
-            <div className="pt-mono mb-2 text-[10px] font-bold uppercase text-[var(--pt-ink-muted)]">
+            <div className="pt-mono mb-2 text-[0.75rem] font-bold uppercase text-[var(--pt-ink-muted)]">
               {copy.googlePreview}
             </div>
             <div className="text-xs text-[var(--pt-ink-muted)]">{url || 'https://example.com'}</div>
@@ -275,7 +275,7 @@ export function MetaOgGeneratorTool() {
               {ogImage ? `OG Image: ${ogImage}` : '1200 × 630 OG Preview'}
             </div>
             <div className="p-3">
-              <div className="pt-mono text-[10px] uppercase text-[var(--pt-ink-muted)]">
+              <div className="pt-mono text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                 {domain}
               </div>
               <div className="mt-0.5 truncate text-sm font-bold text-[var(--pt-ink)]">

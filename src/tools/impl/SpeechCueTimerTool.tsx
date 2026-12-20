@@ -845,7 +845,7 @@ export function SpeechCueTimerTool() {
                     aria-label={c.colMinutes}
                     className="w-16 py-1.5 text-center pt-mono text-xs"
                   />
-                  <span className="text-[11px] text-[var(--pt-ink-muted)]">{c.colMinutes}</span>
+                  <span className="text-xs text-[var(--pt-ink-muted)]">{c.colMinutes}</span>
                   <ToolInput
                     type="number"
                     min={0}
@@ -858,7 +858,7 @@ export function SpeechCueTimerTool() {
                     aria-label={c.colSeconds}
                     className="w-16 py-1.5 text-center pt-mono text-xs"
                   />
-                  <span className="text-[11px] text-[var(--pt-ink-muted)]">{c.colSeconds}</span>
+                  <span className="text-xs text-[var(--pt-ink-muted)]">{c.colSeconds}</span>
                 </div>
 
                 <div className="flex items-center gap-2 md:col-span-5">
@@ -930,7 +930,7 @@ export function SpeechCueTimerTool() {
               <div className="pt-mono mt-1 text-2xl font-bold text-[var(--pt-accent)]">
                 {formatClock(scriptEst.seconds)}
               </div>
-              <div className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                 {scriptEst.words} + {scriptEst.cjk} {c.scriptUnits}
               </div>
             </div>

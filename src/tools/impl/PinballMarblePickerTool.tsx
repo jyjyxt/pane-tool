@@ -2569,7 +2569,7 @@ export function PinballMarblePickerTool() {
                           )}
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
                               {idx === 0
                                 ? copy.place1
                                 : idx === 1
@@ -2584,7 +2584,7 @@ export function PinballMarblePickerTool() {
                               {entry.name}
                             </span>
                           </div>
-                          <span className="pt-mono shrink-0 text-[11px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono shrink-0 text-xs text-[var(--pt-ink-muted)]">
                             {entry.finishTimeMs}
                             {copy.msUnit}
                           </span>
@@ -2703,7 +2703,7 @@ export function PinballMarblePickerTool() {
               </ToolField>
 
               {marbleAllocation.capped && (
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--pt-warning)]">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--pt-warning)]">
                   <Gauge className="h-3.5 w-3.5 shrink-0" />
                   <span>{copy.cappedNotice}</span>
                 </div>
@@ -2717,7 +2717,7 @@ export function PinballMarblePickerTool() {
                       <Users className="h-3 w-3" />
                       {copy.rosterTitle}
                     </span>
-                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {marbleAllocation.total} {copy.marblesUnit}
                     </span>
                   </div>
@@ -2728,7 +2728,7 @@ export function PinballMarblePickerTool() {
                         <span
                           key={p.id}
                           className={cn(
-                            'inline-flex items-center gap-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--pt-ink)]',
+                            'inline-flex items-center gap-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-xs font-medium text-[var(--pt-ink)]',
                             isOut && 'line-through opacity-40',
                           )}
                         >
@@ -2738,7 +2738,7 @@ export function PinballMarblePickerTool() {
                           />
                           <span className="max-w-[110px] truncate">{p.name}</span>
                           {p.weight > 1 && (
-                            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               ×{p.weight}
                             </span>
                           )}
@@ -2787,7 +2787,7 @@ export function PinballMarblePickerTool() {
                           )}
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="pt-mono w-10 shrink-0 text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono w-10 shrink-0 text-xs font-bold text-[var(--pt-ink-muted)]">
                               {winMode === 'first'
                                 ? `#${idx + 1}`
                                 : isWinnerRow
@@ -2795,7 +2795,7 @@ export function PinballMarblePickerTool() {
                                   : `${copy.outTag} ${idx + 1}`}
                             </span>
                             <span
-                              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full pt-mono text-[10px] font-bold text-white"
+                              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full pt-mono text-[0.75rem] font-bold text-white"
                               style={{ backgroundColor: entry.color }}
                             >
                               {entry.marbleNumber}
@@ -2809,7 +2809,7 @@ export function PinballMarblePickerTool() {
                               {entry.name}
                             </span>
                           </div>
-                          <span className="pt-mono shrink-0 text-[11px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono shrink-0 text-xs text-[var(--pt-ink-muted)]">
                             {entry.finishTimeMs.toLocaleString()} {copy.msUnit}
                           </span>
                         </div>
@@ -2838,7 +2838,7 @@ export function PinballMarblePickerTool() {
                             />
                             <span className="truncate">{row.name}</span>
                           </span>
-                          <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                             {row.count} {copy.winsUnit} ({row.pct}%)
                           </span>
                         </div>
@@ -2902,7 +2902,7 @@ export function PinballMarblePickerTool() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                <tr className="border-b border-[var(--pt-border)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                   <th className="py-2 pr-3">{copy.colRound}</th>
                   <th className="py-2 pr-3">{copy.colWinner}</th>
                   <th className="py-2 pr-3">{copy.colCourse}</th>
@@ -2938,12 +2938,12 @@ export function PinballMarblePickerTool() {
                     <td className="pt-mono py-2 pr-3 text-[var(--pt-ink)]">
                       {rec.finishTimeMs.toLocaleString()} {copy.msUnit}
                     </td>
-                    <td className="py-2 pr-3 text-[11px] text-[var(--pt-ink-muted)]">
+                    <td className="py-2 pr-3 text-xs text-[var(--pt-ink-muted)]">
                       {rec.podium
                         .map((p, idx) => `${idx + 1}. ${p.name}`)
                         .join(' · ')}
                     </td>
-                    <td className="pt-mono py-2 text-right text-[11px] text-[var(--pt-ink-muted)]">
+                    <td className="pt-mono py-2 text-right text-xs text-[var(--pt-ink-muted)]">
                       {rec.timestamp}
                     </td>
                   </tr>

@@ -1726,7 +1726,7 @@ export function TextMagnifierTool() {
 
         {/* Non-fullscreen subtle corner hint + fullscreen button */}
         {!fullscreen.isFullscreen && (
-          <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex items-center justify-between text-[11px]">
+          <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex items-center justify-between text-xs">
             <span style={{ color: activePalette.muted }} className="opacity-70">
               {copy.doubleClickHint}
             </span>
@@ -1808,7 +1808,7 @@ export function TextMagnifierTool() {
               <button
                 type="button"
                 onClick={() => setScalePct(100)}
-                className="pt-mono cursor-pointer px-1 text-[11px] font-bold hover:underline"
+                className="pt-mono cursor-pointer px-1 text-xs font-bold hover:underline"
               >
                 {scalePct}%
               </button>
@@ -2121,7 +2121,7 @@ export function TextMagnifierTool() {
                   <button
                     type="button"
                     onClick={() => setScalePct(100)}
-                    className="cursor-pointer text-[11px] font-semibold text-[var(--pt-accent)] hover:underline"
+                    className="cursor-pointer text-xs font-semibold text-[var(--pt-accent)] hover:underline"
                   >
                     {copy.resetAuto}
                   </button>

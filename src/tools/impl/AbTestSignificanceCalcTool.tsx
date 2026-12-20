@@ -568,7 +568,7 @@ export function AbTestSignificanceCalcTool() {
             <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="pt-label">{copy.chartTitle}</span>
-                <div className="flex items-center gap-3 text-[11px]">
+                <div className="flex items-center gap-3 text-xs">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#10A8CB]" /> A (
                     {(analysis.pA * 100).toFixed(2)}%)
@@ -709,7 +709,7 @@ export function AbTestSignificanceCalcTool() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                  <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                     <th className="py-2 pr-3">{copy.colMde}</th>
                     <th className="py-2 pr-3">{copy.colTargetCr}</th>
                     <th className="py-2 pr-3">{copy.colPerVar}</th>

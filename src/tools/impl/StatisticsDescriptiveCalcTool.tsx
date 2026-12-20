@@ -518,7 +518,7 @@ export function StatisticsDescriptiveCalcTool() {
                   className="w-full accent-[var(--pt-accent)]"
                 />
               </ToolField>
-              <div className="flex flex-wrap gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex flex-wrap gap-2 text-xs text-[var(--pt-ink-muted)]">
                 <span className="inline-flex items-center gap-1">
                   <BarChart3 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   Mean: {fmt(stats.mean, 2)}

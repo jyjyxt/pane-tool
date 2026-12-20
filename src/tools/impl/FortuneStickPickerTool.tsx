@@ -769,7 +769,7 @@ export function FortuneStickPickerTool() {
                   </text>
                 </g>
               </svg>
-              <div className="mt-1 text-center text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-1 text-center text-xs text-[var(--pt-ink-muted)]">
                 {c.clickCylinderHint}
               </div>
             </button>
@@ -826,7 +826,7 @@ export function FortuneStickPickerTool() {
                         <ToolBadge tone={matchedTier?.tone ?? 'accent'}>
                           {c.stickPrefix} #{String(res.stickNo).padStart(2, '0')}
                         </ToolBadge>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {res.timestamp}
                         </span>
                       </div>
@@ -914,7 +914,7 @@ export function FortuneStickPickerTool() {
                     return (
                       <span
                         key={entry.id}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${
                           isDrawn
                             ? 'border-[var(--pt-border-subtle)] text-[var(--pt-ink-muted)] line-through opacity-55'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]'
@@ -922,7 +922,7 @@ export function FortuneStickPickerTool() {
                       >
                         <span>{entry.label}</span>
                         {!isDrawn && (
-                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {pct}%
                           </span>
                         )}
@@ -996,10 +996,10 @@ export function FortuneStickPickerTool() {
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           #{history.length - idx}
                         </span>
-                        <span className="pt-mono rounded bg-[var(--pt-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pt-accent)]">
+                        <span className="pt-mono rounded bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-semibold text-[var(--pt-accent)]">
                           #{String(item.stickNo).padStart(2, '0')}
                         </span>
                         <span className="truncate font-semibold text-[var(--pt-ink)]">
@@ -1007,12 +1007,12 @@ export function FortuneStickPickerTool() {
                         </span>
                       </div>
                       {item.detail && (
-                        <div className="mt-1 text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">
                           {item.detail}
                         </div>
                       )}
                     </div>
-                    <span className="shrink-0 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {item.timestamp}
                     </span>
                   </div>

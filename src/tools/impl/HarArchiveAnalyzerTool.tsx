@@ -737,7 +737,7 @@ export function HarArchiveAnalyzerTool() {
                         <div className="truncate font-medium text-[var(--pt-ink)]" title={e.url}>
                           {e.path || e.url}
                         </div>
-                        <div className="truncate text-[10px] text-[var(--pt-ink-muted)]">
+                        <div className="truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {e.host} · {e.resourceType.toUpperCase()}
                         </div>
                       </td>
@@ -857,7 +857,7 @@ export function HarArchiveAnalyzerTool() {
           <div className="grid gap-4 md:grid-cols-2 text-xs">
             <div className="space-y-1.5">
               <div className="pt-label">Request Headers ({selectedEntry.requestHeaders.length})</div>
-              <div className="max-h-56 overflow-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 pt-mono text-[11px] space-y-1">
+              <div className="max-h-56 overflow-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 pt-mono text-xs space-y-1">
                 {selectedEntry.requestHeaders.map((h, i) => (
                   <div key={i} className="break-all">
                     <span className="font-semibold text-[var(--pt-accent)]">{h.name}:</span> {h.value}
@@ -873,7 +873,7 @@ export function HarArchiveAnalyzerTool() {
             </div>
             <div className="space-y-1.5">
               <div className="pt-label">Response Headers ({selectedEntry.responseHeaders.length})</div>
-              <div className="max-h-56 overflow-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 pt-mono text-[11px] space-y-1">
+              <div className="max-h-56 overflow-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 pt-mono text-xs space-y-1">
                 {selectedEntry.responseHeaders.map((h, i) => (
                   <div key={i} className="break-all">
                     <span className="font-semibold text-[var(--pt-accent-2)]">{h.name}:</span> {h.value}

@@ -2980,11 +2980,11 @@ export function PairwiseChoiceRankerTool() {
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="pt-mono inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--pt-ink-soft)]">
+                  <span className="pt-mono inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-xs font-bold text-[var(--pt-ink-soft)]">
                     <ArrowLeft className="h-3 w-3" />
                     <span>A / 1</span>
                   </span>
-                  <span className="pt-mono text-[11px] font-medium text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs font-medium text-[var(--pt-ink-muted)]">
                     {getCardMeta(currentMatchup.leftIndex)}
                   </span>
                 </div>
@@ -2996,7 +2996,7 @@ export function PairwiseChoiceRankerTool() {
                 </div>
 
                 <div className="flex items-center justify-center">
-                  <span className="pt-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--pt-ink-muted)] transition-colors group-hover:text-[var(--pt-accent)]">
+                  <span className="pt-mono text-xs font-semibold uppercase tracking-wider text-[var(--pt-ink-muted)] transition-colors group-hover:text-[var(--pt-accent)]">
                     {copy.keyPickLeft}
                   </span>
                 </div>
@@ -3035,10 +3035,10 @@ export function PairwiseChoiceRankerTool() {
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="pt-mono text-[11px] font-medium text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs font-medium text-[var(--pt-ink-muted)]">
                     {getCardMeta(currentMatchup.rightIndex)}
                   </span>
-                  <span className="pt-mono inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--pt-ink-soft)]">
+                  <span className="pt-mono inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-xs font-bold text-[var(--pt-ink-soft)]">
                     <span>D / 2</span>
                     <ArrowRight className="h-3 w-3" />
                   </span>
@@ -3051,7 +3051,7 @@ export function PairwiseChoiceRankerTool() {
                 </div>
 
                 <div className="flex items-center justify-center">
-                  <span className="pt-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--pt-ink-muted)] transition-colors group-hover:text-[var(--pt-accent)]">
+                  <span className="pt-mono text-xs font-semibold uppercase tracking-wider text-[var(--pt-ink-muted)] transition-colors group-hover:text-[var(--pt-accent)]">
                     {copy.keyPickRight}
                   </span>
                 </div>
@@ -3084,7 +3084,7 @@ export function PairwiseChoiceRankerTool() {
                   <span className="pt-mono opacity-75">[Space/R]</span>
                 </ToolButton>
               </div>
-              <div className="pt-mono text-center text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="pt-mono text-center text-xs text-[var(--pt-ink-muted)]">
                 {session.mode === 'elo' ? copy.keyLegendElo : copy.keyLegend}
               </div>
             </div>
@@ -3322,7 +3322,7 @@ export function PairwiseChoiceRankerTool() {
                       {rankedRows[1].label}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                     <span>{rankedRows[1].scoreLabel}</span>
                     <span>{rankedRows[1].winRate}% WIN</span>
                   </div>
@@ -3371,7 +3371,7 @@ export function PairwiseChoiceRankerTool() {
                       {rankedRows[2].label}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                     <span>{rankedRows[2].scoreLabel}</span>
                     <span>{rankedRows[2].winRate}% WIN</span>
                   </div>
@@ -3572,7 +3572,7 @@ function MatchupHistoryList({
               >
                 {leftName}
               </span>
-              <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 {copy.vsLabel}
               </span>
               <span
@@ -3601,13 +3601,13 @@ function MatchupHistoryList({
               {h.mode === 'elo' &&
                 h.eloDeltaLeft !== undefined &&
                 h.eloDeltaRight !== undefined && (
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {h.eloDeltaLeft >= 0 ? `+${h.eloDeltaLeft}` : h.eloDeltaLeft} /{' '}
                     {h.eloDeltaRight >= 0 ? `+${h.eloDeltaRight}` : h.eloDeltaRight}
                   </span>
                 )}
               {h.roundLabel && (
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   {h.roundLabel}
                 </span>
               )}

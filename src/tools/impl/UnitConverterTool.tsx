@@ -308,7 +308,7 @@ export function UnitConverterTool({
                 className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2.5"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="pt-mono text-[10px] font-bold tracking-[0.1em] text-[var(--pt-ink-muted)] uppercase">
+                <div className="pt-mono text-[0.75rem] font-bold tracking-[0.1em] text-[var(--pt-ink-muted)] uppercase">
                   {unit.label}
                 </div>
                 <div className="pt-mono mt-1 text-base font-bold text-[var(--pt-ink)]">

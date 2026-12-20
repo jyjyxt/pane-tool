@@ -163,7 +163,7 @@
   font-family: var(--pt-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -195,7 +195,7 @@
   font-family: var(--pt-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
@@ -227,7 +227,7 @@
   font-family: var(--pt-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
@@ -248,7 +248,7 @@
   color: var(--pt-accent);
   padding: 6px 4px;
   font-family: var(--pt-font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1.1;
@@ -265,7 +265,7 @@
   display: grid;
   place-items: center;
   font-family: var(--pt-font-mono);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.05;
   text-align: center;
@@ -287,7 +287,7 @@
   background-color: var(--pt-surface);
   color: var(--pt-ink-soft);
   font-family: var(--pt-font-mono);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;

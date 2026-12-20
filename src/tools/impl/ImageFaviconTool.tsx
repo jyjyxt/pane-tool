@@ -499,7 +499,7 @@ export function ImageFaviconTool() {
                     <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                       {item.size}×{item.size}
                     </span>
-                    <span className="text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {copy.iconRoles[item.size]}
                     </span>
                   </div>
@@ -535,7 +535,7 @@ export function ImageFaviconTool() {
             eyebrow={copy.htmlEyebrow}
             title={copy.htmlTitle}
             actions={
-              <span className="inline-flex items-center gap-1 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="inline-flex items-center gap-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
                 {copy.htmlBadge}
               </span>

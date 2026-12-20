@@ -250,7 +250,7 @@ export function VideoTransformTool() {
                 </ToolField>
 
                 {!hasChanges && (
-                  <p className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <p className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {copy.noTransformHint}
                   </p>
                 )}

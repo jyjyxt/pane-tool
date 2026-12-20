@@ -1392,7 +1392,7 @@ export function AudioChannelStudioTool() {
                     ] as const
                   ).map((ch) => (
                     <div key={ch.label} className="space-y-1">
-                      <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                         <span className="font-bold text-[var(--pt-ink)]">{ch.label}</span>
                         <span>
                           {t.rmsLabel} {linToDb(ch.rms).toFixed(1)} dB · {t.peakLabel}{' '}
@@ -1414,7 +1414,7 @@ export function AudioChannelStudioTool() {
                 </div>
 
                 <div className="mt-3.5 space-y-1">
-                  <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                     <span>-1.0</span>
                     <span className="font-semibold text-[var(--pt-ink)]">{t.phaseLabel}</span>
                     <span>+1.0</span>

@@ -83,9 +83,9 @@ export function SidebarStampCluster() {
           </span>
         </div>
       </div>
-      <div className="pt-stamp-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-widest opacity-85">
+      <div className="pt-stamp-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-[0.75rem] font-bold tracking-widest opacity-85">
         <span>極印</span>
-        <span className="text-[9px] opacity-75">{messages.brand.localBadge}</span>
+        <span className="text-[0.75rem] opacity-75">{messages.brand.localBadge}</span>
       </div>
     </div>
   )

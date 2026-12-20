@@ -1042,7 +1042,7 @@ export function ClawMachinePickerTool() {
               </ToolButton>
             </div>
 
-            <p className="text-[11px] text-[var(--pt-ink-muted)]">{t.manualHint}</p>
+            <p className="text-xs text-[var(--pt-ink-muted)]">{t.manualHint}</p>
           </div>
         </ToolPanel>
 
@@ -1103,14 +1103,14 @@ export function ClawMachinePickerTool() {
               {activePrizes.slice(0, 12).map((p) => (
                 <span
                   key={p.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-[11px] text-[var(--pt-ink)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
                 >
                   <span
                     className="inline-block h-2 w-2 rounded-full"
                     style={{ backgroundColor: p.color }}
                   />
                   <span>{p.label}</span>
-                  <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     {((p.weight / Math.max(0.001, totalWeight)) * 100).toFixed(0)}%
                   </span>
                 </span>

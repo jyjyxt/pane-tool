@@ -843,12 +843,12 @@ export function X509CertDecoderTool() {
                       >
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-[var(--pt-ink)]">{ext.name}</span>
-                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             ({ext.oid})
                           </span>
                           {ext.critical && <ToolBadge tone="accent">CRITICAL</ToolBadge>}
                         </div>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-soft)] break-all">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-soft)] break-all">
                           {ext.summary}
                         </span>
                       </div>

@@ -306,13 +306,13 @@ export function JsonlViewerTool() {
             <table className="w-full border-collapse text-left text-xs">
               <thead className="sticky top-0 bg-[var(--pt-surface-alt)]">
                 <tr>
-                  <th className="border-b border-[var(--pt-border)] px-2.5 py-2 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <th className="border-b border-[var(--pt-border)] px-2.5 py-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     #
                   </th>
                   {parsed.columns.map((col) => (
                     <th
                       key={col}
-                      className="border-b border-[var(--pt-border)] px-2.5 py-2 pt-mono text-[11px] font-bold text-[var(--pt-ink)]"
+                      className="border-b border-[var(--pt-border)] px-2.5 py-2 pt-mono text-xs font-bold text-[var(--pt-ink)]"
                     >
                       {col}
                     </th>
@@ -330,7 +330,7 @@ export function JsonlViewerTool() {
                       key={row.lineNo}
                       className="border-b border-[var(--pt-border-subtle)] hover:bg-[var(--pt-surface-alt)]/50"
                     >
-                      <td className="px-2.5 py-1.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <td className="px-2.5 py-1.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {row.lineNo}
                       </td>
                       {parsed.columns.map((col) => (

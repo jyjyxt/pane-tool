@@ -213,7 +213,7 @@ export function ToolWorkspace({
                     <li>
                       <Link
                         to="/"
-                        className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                        className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
                       >
                         <ArrowLeft className="h-3 w-3" />
                         <span>{messages.nav.catalog}</span>

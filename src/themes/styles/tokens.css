@@ -47,8 +47,8 @@
   --pt-nav-active-bg: #a83a26;
   --pt-nav-active-ink: #f4ecdc;
   --pt-nav-font: var(--pt-font-sans);
-  --pt-nav-size: 0.72rem;
-  --pt-nav-tracking: 0.14em;
+  --pt-nav-size: 0.875rem;
+  --pt-nav-tracking: 0.08em;
 
   /* Status & Diff */
   --pt-success: #2c5e3b;
@@ -176,8 +176,8 @@
   --pt-nav-active-bg: #232321;
   --pt-nav-active-ink: #efeae0;
   --pt-nav-font: var(--pt-font-display);
-  --pt-nav-size: 0.85rem;
-  --pt-nav-tracking: 0.08em;
+  --pt-nav-size: 0.9rem;
+  --pt-nav-tracking: 0.05em;
 
   /* Status & Diff */
   --pt-success: #2a5f3b;
@@ -306,8 +306,8 @@
   --pt-nav-active-bg: #1f3db8;
   --pt-nav-active-ink: #f5f8ff;
   --pt-nav-font: var(--pt-font-mono);
-  --pt-nav-size: 0.74rem;
-  --pt-nav-tracking: 0.08em;
+  --pt-nav-size: 0.875rem;
+  --pt-nav-tracking: 0.04em;
 
   --pt-success: #167a4c;
   --pt-warning: #9c6712;
@@ -440,7 +440,7 @@
   --pt-nav-active-bg: #e0245e;
   --pt-nav-active-ink: #ffffff;
   --pt-nav-font: var(--pt-font-sans);
-  --pt-nav-size: 0.78rem;
+  --pt-nav-size: 0.875rem;
   --pt-nav-tracking: 0.01em;
 
   /* Status & Diff */
@@ -596,7 +596,7 @@
   --pt-nav-active-bg: #181816;
   --pt-nav-active-ink: #f8f6f0;
   --pt-nav-font: var(--pt-font-sans);
-  --pt-nav-size: 0.78rem;
+  --pt-nav-size: 0.875rem;
   --pt-nav-tracking: 0.01em;
 
   /* Status & Diff (Restrained Ink-Safe Functional Tones) */
@@ -726,7 +726,7 @@ body {
 
 .pt-label {
   font-family: var(--pt-font-sans);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--pt-label-tracking);
@@ -968,7 +968,7 @@ body {
   border: var(--pt-border-width) solid var(--pt-border);
   border-radius: var(--pt-radius-pill);
   font-family: var(--pt-font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 100ms ease, box-shadow 120ms ease;
 }
 
@@ -1003,8 +1003,8 @@ body {
   border: var(--pt-border-width) solid var(--pt-border);
   border-radius: var(--pt-radius-input);
   font-family: var(--pt-font-mono);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  line-height: 1.55;
   transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 

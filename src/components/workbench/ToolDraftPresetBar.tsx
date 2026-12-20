@@ -424,7 +424,7 @@ export function ToolDraftPresetBar({
           setSaveDialogOpen(false)
         }}
         className={cn(
-          'pt-tab inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold transition-colors',
+          'pt-tab inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-xs font-semibold transition-colors',
           presets.length > 0 && 'border-[var(--pt-accent)]',
         )}
         title={copy.presets}
@@ -432,7 +432,7 @@ export function ToolDraftPresetBar({
         <SlidersHorizontal className="h-3 w-3 shrink-0" />
         <span>{copy.presets}</span>
         {presets.length > 0 && (
-          <span className="pt-mono text-[10px] opacity-80">({presets.length})</span>
+          <span className="pt-mono text-[0.75rem] opacity-80">({presets.length})</span>
         )}
       </button>
 
@@ -443,7 +443,7 @@ export function ToolDraftPresetBar({
           setSaveDialogOpen((o) => !o)
           setMenuOpen(false)
         }}
-        className="pt-tab inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors"
+        className="pt-tab inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-semibold transition-colors"
         title={copy.saveTitle}
       >
         <BookmarkPlus className="h-3 w-3 shrink-0" />
@@ -456,7 +456,7 @@ export function ToolDraftPresetBar({
           type="button"
           onClick={toggleAutoSave}
           className={cn(
-            'pt-tab inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px] transition-colors',
+            'pt-tab inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs transition-colors',
             autoSave ? 'text-[var(--pt-ink)]' : 'opacity-60',
           )}
           title={autoSave ? copy.autoDraftOn : copy.autoDraftOff}
@@ -472,7 +472,7 @@ export function ToolDraftPresetBar({
       {(statusNotice || hasDraft) && (
         <div className="inline-flex items-center gap-1.5 pl-1">
           {statusNotice && (
-            <span className="pt-mono text-[10.5px] font-semibold text-[var(--pt-accent)]">
+            <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
               {statusNotice}
             </span>
           )}
@@ -480,7 +480,7 @@ export function ToolDraftPresetBar({
             <button
               type="button"
               onClick={handleResetDraft}
-              className="inline-flex cursor-pointer items-center gap-1 text-[10.5px] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+              className="inline-flex cursor-pointer items-center gap-1 text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
               title={copy.resetDraft}
             >
               <RotateCcw className="h-3 w-3" />
@@ -529,7 +529,7 @@ export function ToolDraftPresetBar({
                         {preset.name}
                       </span>
                       {preset.isDefault && (
-                        <span className="shrink-0 bg-[var(--pt-accent)] px-1 py-0.5 pt-mono text-[9px] font-bold text-[var(--pt-accent-ink)]">
+                        <span className="shrink-0 bg-[var(--pt-accent)] px-1 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
                           {copy.defaultBadge}
                         </span>
                       )}

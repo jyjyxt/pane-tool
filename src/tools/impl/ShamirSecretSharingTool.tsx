@@ -509,7 +509,7 @@ export function ShamirSecretSharingTool() {
                       <ToolBadge tone="accent">
                         {copy.sharePrefix} #{idx + 1}
                       </ToolBadge>
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         x = {idx + 1}
                       </span>
                     </div>

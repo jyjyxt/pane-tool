@@ -308,7 +308,7 @@ export function VideoInspectorTool() {
               <div className="space-y-4">
                 {/* Video tracks */}
                 <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 pt-mono text-[11px] font-bold tracking-[0.1em] text-[var(--pt-accent)] uppercase">
+                  <div className="flex items-center gap-1.5 pt-mono text-xs font-bold tracking-[0.1em] text-[var(--pt-accent)] uppercase">
                     <Info className="h-3.5 w-3.5" />
                     <span>{copy.videoTrack}</span>
                   </div>
@@ -324,7 +324,7 @@ export function VideoInspectorTool() {
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       >
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.codec}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -333,7 +333,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.resolution}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -341,7 +341,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.fps}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -350,7 +350,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.bitrate}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -358,7 +358,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.rotation}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -366,7 +366,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.decodable}
                           </div>
                           <ToolBadge tone={t.canDecode ? 'accent' : 'accent2'}>
@@ -375,7 +375,7 @@ export function VideoInspectorTool() {
                         </div>
                         {t.colorSpace && (
                           <div className="col-span-2 sm:col-span-3">
-                            <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                            <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {copy.colorSpace}
                             </div>
                             <div className="font-semibold text-[var(--pt-ink-soft)]">
@@ -391,7 +391,7 @@ export function VideoInspectorTool() {
 
                 {/* Audio tracks */}
                 <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
-                  <div className="pt-mono text-[11px] font-bold tracking-[0.1em] text-[var(--pt-accent-2)] uppercase">
+                  <div className="pt-mono text-xs font-bold tracking-[0.1em] text-[var(--pt-accent-2)] uppercase">
                     {copy.audioTrack}
                   </div>
                   {probe.audioTracks.length === 0 ? (
@@ -406,7 +406,7 @@ export function VideoInspectorTool() {
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       >
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.codec}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -414,7 +414,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.channels}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -422,7 +422,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.sampleRate}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -430,7 +430,7 @@ export function VideoInspectorTool() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {copy.bitrate}
                           </div>
                           <div className="font-bold text-[var(--pt-ink)]">
@@ -444,7 +444,7 @@ export function VideoInspectorTool() {
 
                 {/* Tags */}
                 <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
-                  <div className="pt-mono text-[11px] font-bold tracking-[0.1em] text-[var(--pt-ink-muted)] uppercase">
+                  <div className="pt-mono text-xs font-bold tracking-[0.1em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.tagsTitle}
                   </div>
                   {Object.keys(probe.tags).length === 0 ? (
@@ -454,7 +454,7 @@ export function VideoInspectorTool() {
                       {Object.entries(probe.tags).map(([k, v]) => (
                         <div
                           key={k}
-                          className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2.5 py-1.5 pt-mono text-[11px]"
+                          className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2.5 py-1.5 pt-mono text-xs"
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
                           <span className="text-[var(--pt-ink-muted)]">{k}: </span>
@@ -556,7 +556,7 @@ export function VideoInspectorTool() {
                 {sheetJob.result && (
                   <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {formatBytes(sheetJob.result.size)}
                       </span>
                       <ToolButton

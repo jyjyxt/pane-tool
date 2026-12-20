@@ -2870,7 +2870,7 @@ export function TimelineGanttPlannerTool() {
         eyebrow={copy.chartPanelEyebrow}
         title={copy.chartPanelTitle}
         actions={
-          <span className="text-[11px] text-[var(--pt-ink-muted)]">
+          <span className="text-xs text-[var(--pt-ink-muted)]">
             {copy.clickToInspectHint}
           </span>
         }
@@ -3394,7 +3394,7 @@ export function TimelineGanttPlannerTool() {
                 <div className="flex items-center gap-1">
                   <span className="pt-label mr-1">{copy.nudgeStart}</span>
                   {autoSchedule && selectedScheduled.validDependsOn ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="inline-flex items-center gap-1 rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 text-xs text-[var(--pt-ink-muted)]">
                       <Link2 className="h-3 w-3" />
                       {copy.autoLinkedHint}
                     </span>
@@ -3581,7 +3581,7 @@ export function TimelineGanttPlannerTool() {
                       {/* Order + Reorder */}
                       <td className="py-2 pr-2 align-middle">
                         <div className="flex items-center gap-0.5">
-                          <span className="pt-mono w-4 text-[11px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono w-4 text-xs text-[var(--pt-ink-muted)]">
                             {idx + 1}
                           </span>
                           <button
@@ -3654,7 +3654,7 @@ export function TimelineGanttPlannerTool() {
                               }
                             }}
                             aria-label={copy.colGroup}
-                            className="w-[82px] px-1.5 py-1.5 text-[11px]"
+                            className="w-[82px] px-1.5 py-1.5 text-xs"
                           >
                             {TRACK_COLOR_ORDER.map((cid) => (
                               <option key={cid} value={cid}>

@@ -357,7 +357,7 @@ export function PromptTemplateBatchTool() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="pt-label">{copy.detectedVars}</span>
-                <span className="text-[10px] text-[var(--pt-ink-muted)]">{copy.syntaxHint}</span>
+                <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">{copy.syntaxHint}</span>
               </div>
               {vars.length === 0 ? (
                 <p className="text-xs text-[var(--pt-ink-muted)]">{copy.noVars}</p>
@@ -368,7 +368,7 @@ export function PromptTemplateBatchTool() {
                       key={v.name}
                       type="button"
                       onClick={() => setTemplate((t) => `${t} {{${v.name}}}`)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent)] hover:border-[var(--pt-accent)]"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent)] hover:border-[var(--pt-accent)]"
                     >
                       <Braces className="h-3 w-3" />
                       {v.name}

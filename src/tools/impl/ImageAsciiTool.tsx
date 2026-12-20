@@ -300,11 +300,11 @@ export function ImageAsciiTool() {
               }}
             >
               {!colored ? (
-                <pre className="pt-mono text-[9px] leading-[1.1] tracking-tight sm:text-[10px]">
+                <pre className="pt-mono text-[0.75rem] leading-[1.1] tracking-tight sm:text-[0.75rem]">
                   {art.text}
                 </pre>
               ) : (
-                <pre className="pt-mono text-[9px] leading-[1.1] tracking-tight sm:text-[10px]">
+                <pre className="pt-mono text-[0.75rem] leading-[1.1] tracking-tight sm:text-[0.75rem]">
                   {art.coloredRows.map((row, ri) => (
                     <div key={ri}>
                       {row.map((cell, ci) => (

@@ -636,7 +636,7 @@ export function JsonSemanticDiffTool() {
                           <div className="mt-2 grid gap-2 sm:grid-cols-2">
                             {entry.before !== undefined && (
                               <div className="rounded-lg border border-[var(--pt-danger)]/25 bg-[var(--pt-danger)]/5 px-2.5 py-1.5">
-                                <div className="text-[10px] font-semibold uppercase text-[var(--pt-ink-muted)]">
+                                <div className="text-[0.75rem] font-semibold uppercase text-[var(--pt-ink-muted)]">
                                   {copy.beforeLabel}
                                 </div>
                                 <div className="pt-mono mt-0.5 break-all text-xs text-[var(--pt-ink)]">
@@ -651,7 +651,7 @@ export function JsonSemanticDiffTool() {
                                   entry.before === undefined && 'sm:col-span-2',
                                 )}
                               >
-                                <div className="text-[10px] font-semibold uppercase text-[var(--pt-ink-muted)]">
+                                <div className="text-[0.75rem] font-semibold uppercase text-[var(--pt-ink-muted)]">
                                   {copy.afterLabel}
                                 </div>
                                 <div className="pt-mono mt-0.5 break-all text-xs text-[var(--pt-ink)]">

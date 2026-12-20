@@ -338,7 +338,7 @@ export function SriHashGeneratorTool() {
                         <FileCode2 className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{entry.name}</span>
                       </span>
-                      <span className="shrink-0 pt-mono text-[10px] opacity-80">
+                      <span className="shrink-0 pt-mono text-[0.75rem] opacity-80">
                         {formatBytes(entry.sri.sizeBytes)}
                       </span>
                     </button>
@@ -434,7 +434,7 @@ export function SriHashGeneratorTool() {
               <span>{copy.verifyMismatch}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>Web Crypto API (SubtleCrypto) · 100% offline local computation</span>
           </div>

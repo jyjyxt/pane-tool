@@ -745,7 +745,7 @@ export function PdfSplitterTool() {
             {plannedGroups.length > 0 && (
               <div className="space-y-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
                 <div className="pt-label">{copy.outputPreviewLabel}</div>
-                <div className="max-h-36 space-y-1 overflow-y-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2 pt-mono text-[11px]">
+                <div className="max-h-36 space-y-1 overflow-y-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2 pt-mono text-xs">
                   {plannedGroups.slice(0, 12).map((g) => (
                     <div key={g.label} className="flex items-center justify-between gap-2">
                       <span className="truncate text-[var(--pt-ink)]">{g.label}</span>
@@ -844,7 +844,7 @@ export function PdfSplitterTool() {
                       <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                         {copy.pageLabel(t.pageNumber)}
                       </span>
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {t.width}×{t.height}
                       </span>
                     </div>

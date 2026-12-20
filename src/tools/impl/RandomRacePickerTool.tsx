@@ -721,7 +721,7 @@ export function RandomRacePickerTool() {
           ) : (
             <div className="max-h-[340px] overflow-auto rounded-lg border border-[var(--pt-border)]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase text-[var(--pt-ink-muted)]">
                   <tr>
                     <th className="px-3 py-2">{copy.rankCol}</th>
                     <th className="px-3 py-2">{copy.nameCol}</th>

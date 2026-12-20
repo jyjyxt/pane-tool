@@ -686,7 +686,7 @@ export function SeatingChartGeneratorTool() {
 
         {layout === 'classroom' ? (
           <div className="space-y-3">
-            <div className="mx-auto max-w-md rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-dark)] py-2 text-center pt-mono text-[11px] font-bold tracking-widest text-[var(--pt-surface-dark-ink,#f5f5f7)]">
+            <div className="mx-auto max-w-md rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-dark)] py-2 text-center pt-mono text-xs font-bold tracking-widest text-[var(--pt-surface-dark-ink,#f5f5f7)]">
               {copy.stageLabel}
             </div>
             <div
@@ -709,7 +709,7 @@ export function SeatingChartGeneratorTool() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                         R{Math.floor(idx / cols) + 1}·C{(idx % cols) + 1}
                       </span>
                       {person && (
@@ -773,7 +773,7 @@ export function SeatingChartGeneratorTool() {
                           }`}
                         >
                           <div className="flex items-center gap-2 truncate">
-                            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">#{s + 1}</span>
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">#{s + 1}</span>
                             <span className={person ? 'font-semibold text-[var(--pt-ink)]' : 'text-[var(--pt-ink-muted)]'}>
                               {person || copy.emptySeat}
                             </span>

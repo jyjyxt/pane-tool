@@ -542,7 +542,7 @@ export function CssUnitsPxRemTool() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                   <th className="py-2 pr-2">{copy.colPx}</th>
                   <th className="py-2 pr-2">{copy.colRem}</th>
                   <th className="py-2 pr-2">{copy.colVw}</th>
@@ -567,7 +567,7 @@ export function CssUnitsPxRemTool() {
                       <td className="py-1.5 pr-2 text-[var(--pt-accent)]">{remStr}</td>
                       <td className="py-1.5 pr-2 text-[var(--pt-ink-soft)]">{vwStr}</td>
                       <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">{ptStr}</td>
-                      <td className="py-1.5 font-sans text-[11px] text-[var(--pt-ink-muted)]">
+                      <td className="py-1.5 font-sans text-xs text-[var(--pt-ink-muted)]">
                         {TAILWIND_MAP[px] ?? '—'}
                       </td>
                     </tr>

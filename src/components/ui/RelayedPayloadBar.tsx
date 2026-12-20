@@ -122,7 +122,7 @@ export function RelayedPayloadBar({ toolId }: { toolId: string }) {
               ? copy.textReady(textPayload.text.length)
               : copy.filesReady(filePayload!.files.length, formatByteSize(fileTotalBytes))}
           </div>
-          <div className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
             {textPayload
               ? textPayload.text.slice(0, 120).replace(/\s+/g, ' ')
               : filePayload!.files
@@ -138,7 +138,7 @@ export function RelayedPayloadBar({ toolId }: { toolId: string }) {
           <button
             type="button"
             onClick={() => void handleCopyText()}
-            className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] transition-opacity hover:opacity-90"
+            className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] transition-opacity hover:opacity-90"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

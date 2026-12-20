@@ -537,7 +537,7 @@ export function TimeDurationTool() {
             />
           </div>
 
-          <p className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <p className="pt-mono text-xs text-[var(--pt-ink-muted)]">
             {copy.shiftNote}
           </p>
         </div>

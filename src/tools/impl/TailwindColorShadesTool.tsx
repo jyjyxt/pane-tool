@@ -687,7 +687,7 @@ export function TailwindColorShadesTool() {
                     <span className="pt-mono text-xs font-bold">{s.step}</span>
                     {s.isAnchor && (
                       <span
-                        className="rounded px-1 py-0.5 pt-mono text-[9px] font-bold tracking-wider"
+                        className="rounded px-1 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider"
                         style={{
                           backgroundColor:
                             textOnSwatch === '#ffffff' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)',
@@ -697,11 +697,11 @@ export function TailwindColorShadesTool() {
                       </span>
                     )}
                   </div>
-                  <div className="pt-mono text-[11px] font-semibold">
+                  <div className="pt-mono text-xs font-semibold">
                     {isCopied ? c.copiedHex : s.hex.toUpperCase()}
                   </div>
                 </div>
-                <div className="space-y-1 p-1.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <div className="space-y-1 p-1.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   <div className="flex items-center justify-between">
                     <span>{c.onWhite}</span>
                     <span
@@ -749,7 +749,7 @@ export function TailwindColorShadesTool() {
                   {c.previewCardTitle}
                 </span>
                 <span
-                  className="rounded-full px-2 py-0.5 pt-mono text-[10px] font-bold"
+                  className="rounded-full px-2 py-0.5 pt-mono text-[0.75rem] font-bold"
                   style={{
                     backgroundColor: shadeMap[500].hex,
                     color: shadeMap[500].contrastWhite >= shadeMap[500].contrastBlack ? '#fff' : '#0f172a',

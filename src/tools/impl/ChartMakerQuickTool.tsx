@@ -3015,7 +3015,7 @@ export function ChartMakerQuickTool() {
                       type="button"
                       onClick={() => setConfig((prev) => ({ ...prev, aspectRatio: ratio }))}
                       className={cn(
-                        'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                        'cursor-pointer px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                         config.aspectRatio === ratio
                           ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -3081,7 +3081,7 @@ export function ChartMakerQuickTool() {
                       {hovered.rowLabel}
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="flex items-baseline justify-between gap-3 text-xs text-[var(--pt-ink-muted)]">
                     <span>{hovered.seriesName}</span>
                     <span className="pt-mono font-bold text-[var(--pt-ink)]">
                       {formatValueWithUnits(
@@ -3092,7 +3092,7 @@ export function ChartMakerQuickTool() {
                     </span>
                   </div>
                   {hovered.pct !== null && (
-                    <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-[var(--pt-ink-muted)]">
                       <span>
                         {hovered.pctContext === 'pie'
                           ? copy.tooltipSharePie
@@ -3149,7 +3149,7 @@ export function ChartMakerQuickTool() {
                       }
                       className="w-28 accent-[var(--pt-accent)]"
                     />
-                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {Math.round(config.donutHoleRatio * 100)}% (
                       {config.donutHoleRatio > 0.02
                         ? copy.pieOptions.donutMode
@@ -3525,7 +3525,7 @@ export function ChartMakerQuickTool() {
                 </ToolField>
               </div>
               {!isCartesian && (
-                <p className="-mt-2 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="-mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {copy.axisUnusedHint}
                 </p>
               )}
@@ -3578,7 +3578,7 @@ export function ChartMakerQuickTool() {
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] hover:border-[var(--pt-border-strong)]',
                         )}
                       >
-                        <span className="truncate text-[11px] font-semibold text-[var(--pt-ink)]">
+                        <span className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                           {copy.palettes[palette.id]}
                         </span>
                         <div className="flex items-center gap-1">
@@ -3605,7 +3605,7 @@ export function ChartMakerQuickTool() {
                       type="button"
                       onClick={() => setConfig((prev) => ({ ...prev, bgMode: mode }))}
                       className={cn(
-                        'cursor-pointer border px-2 py-1.5 text-[11px] font-semibold transition-colors',
+                        'cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors',
                         config.bgMode === mode
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]',
@@ -3626,7 +3626,7 @@ export function ChartMakerQuickTool() {
                       type="button"
                       onClick={() => setConfig((prev) => ({ ...prev, legendPosition: pos }))}
                       className={cn(
-                        'cursor-pointer border px-2 py-1.5 text-[11px] font-semibold transition-colors',
+                        'cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors',
                         config.legendPosition === pos
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]',

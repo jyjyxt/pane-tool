@@ -222,7 +222,7 @@ export function EntityExtractorTool() {
                 <span>{kindLabels[k]}</span>
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0.2 pt-mono text-[10px]',
+                    'rounded-full px-1.5 py-0.2 pt-mono text-[0.75rem]',
                     active
                       ? 'bg-white/20 text-white'
                       : 'bg-[var(--pt-surface)] text-[var(--pt-ink-muted)]',

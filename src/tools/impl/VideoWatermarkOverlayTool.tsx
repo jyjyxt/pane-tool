@@ -1081,7 +1081,7 @@ export function VideoWatermarkOverlayTool() {
                 className="block h-auto w-full"
               />
               <div className="pointer-events-none absolute right-2.5 bottom-2.5 flex items-center gap-1.5">
-                <span className="rounded-md bg-black/70 px-2 py-0.5 pt-mono text-[10px] text-white/90">
+                <span className="rounded-md bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] text-white/90">
                   {useDemo ? c.demoActive : meta.name}
                 </span>
               </div>
@@ -1181,7 +1181,7 @@ export function VideoWatermarkOverlayTool() {
               {recordError && (
                 <p className="mt-2 text-xs text-[var(--pt-danger)]">{recordError}</p>
               )}
-              <p className="mt-2 text-[11px] text-[var(--pt-ink-muted)]">{c.exportNotice}</p>
+              <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">{c.exportNotice}</p>
             </div>
 
             {/* Quick Drop Banner */}
@@ -1192,7 +1192,7 @@ export function VideoWatermarkOverlayTool() {
             >
               <div>
                 <div className="text-xs font-semibold text-[var(--pt-ink)]">{c.dropPrompt}</div>
-                <div className="text-[11px] text-[var(--pt-ink-muted)]">{c.dropHint}</div>
+                <div className="text-xs text-[var(--pt-ink-muted)]">{c.dropHint}</div>
               </div>
               <Stamp className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
             </button>

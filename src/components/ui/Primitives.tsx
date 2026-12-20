@@ -159,7 +159,7 @@ export function ToolField({
         <div className="flex items-baseline gap-2">
           <span className="pt-label">{label}</span>
           {hint && (
-            <span className="text-[11px] text-[var(--pt-ink-muted)]">{hint}</span>
+            <span className="text-xs text-[var(--pt-ink-muted)]">{hint}</span>
           )}
         </div>
         {actions}
@@ -281,7 +281,7 @@ export function StatTile({
         {value}
       </div>
       {sub && (
-        <div className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">{sub}</div>
+        <div className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">{sub}</div>
       )}
     </div>
   )
@@ -308,7 +308,7 @@ export function ToolBadge({
     <span
       data-tone={tone}
       className={cn(
-        'pt-badge inline-flex items-center gap-1 border px-2 py-0.5 pt-mono text-[11px] font-semibold uppercase tracking-wider',
+        'pt-badge inline-flex items-center gap-1 border px-2 py-0.5 pt-mono text-xs font-semibold uppercase tracking-wider',
         toneClass,
         className,
       )}

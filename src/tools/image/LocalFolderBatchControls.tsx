@@ -350,7 +350,7 @@ export function LocalFolderActionButtons({
                 <FolderSync className="h-3.5 w-3.5" />
                 <span>{copy.watchFolder}</span>
               </ToolButton>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--pt-ink-muted)] select-none">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[var(--pt-ink-muted)] select-none">
                 <input
                   type="checkbox"
                   checked={processExistingOnWatch}
@@ -382,7 +382,7 @@ export function LocalFolderActionButtons({
                 )}
               </span>
             </div>
-            <p className="text-[11px] text-[var(--pt-ink-muted)]">
+            <p className="text-xs text-[var(--pt-ink-muted)]">
               {lastOutputName
                 ? copy.recentOutput(lastOutputName)
                 : copy.watchingIdleHint}

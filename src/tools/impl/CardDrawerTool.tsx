@@ -172,14 +172,14 @@ function CardVisual({ card, highlight }: { card: PlayingCard; highlight?: boolea
       )}
     >
       <div className="flex flex-col leading-none">
-        <span className={cn('pt-mono font-bold', card.suit === 'joker' ? 'text-[10px]' : 'text-sm')}>
+        <span className={cn('pt-mono font-bold', card.suit === 'joker' ? 'text-[0.75rem]' : 'text-sm')}>
           {card.rank}
         </span>
         <span className="text-sm">{card.symbol}</span>
       </div>
       <div className="self-center text-3xl leading-none">{card.symbol}</div>
       <div className="flex rotate-180 flex-col leading-none">
-        <span className={cn('pt-mono font-bold', card.suit === 'joker' ? 'text-[10px]' : 'text-sm')}>
+        <span className={cn('pt-mono font-bold', card.suit === 'joker' ? 'text-[0.75rem]' : 'text-sm')}>
           {card.rank}
         </span>
         <span className="text-sm">{card.symbol}</span>

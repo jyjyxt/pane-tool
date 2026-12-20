@@ -677,7 +677,7 @@ export function HttpCookieHeaderLabTool() {
                     {cookie.partitioned && <ToolBadge tone="accent">Partitioned</ToolBadge>}
                   </div>
 
-                  <div className="pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                  <div className="pt-mono text-xs text-[var(--pt-ink-soft)]">
                     Path: {cookie.path || '(default)'} · Domain: {cookie.domain || '(host-only)'} ·
                     Max-Age: {cookie.maxAge || '—'}
                   </div>

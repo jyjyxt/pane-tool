@@ -1082,7 +1082,7 @@ export function AudioSpeedPitchEqTool() {
           </div>
         }
       >
-        <div className="mb-2 flex items-center justify-between text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="mb-2 flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
           <span>
             {copy.spectrumLabel} + {copy.eqCurveLabel}
           </span>
@@ -1176,7 +1176,7 @@ export function AudioSpeedPitchEqTool() {
                 }}
                 className="w-full accent-[var(--pt-accent-2)]"
               />
-              <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.speedHint}</p>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.speedHint}</p>
             </ToolField>
           </div>
 
@@ -1268,7 +1268,7 @@ export function AudioSpeedPitchEqTool() {
                 key={freq}
                 className="flex flex-col items-center rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-2.5"
               >
-                <span className="pt-mono text-[10px] font-semibold text-[var(--pt-accent)]">
+                <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
                   {val > 0 ? `+${val}` : val}
                 </span>
                 <div className="my-2 flex h-28 items-center justify-center">
@@ -1287,7 +1287,7 @@ export function AudioSpeedPitchEqTool() {
                     className="h-24 w-6 cursor-pointer accent-[var(--pt-accent)] [writing-mode:vertical-lr] [direction:rtl]"
                   />
                 </div>
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {EQ_LABELS[idx]}Hz
                 </span>
               </div>

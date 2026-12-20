@@ -803,7 +803,7 @@ export function SpinTheBottlePickerTool() {
                   <Sparkles className="h-4 w-4" />
                   {isSpinning ? copy.spinningBtn : copy.spinBtn}
                 </ToolButton>
-                <span className="text-[11px] text-[var(--pt-ink-muted)]">{copy.clickToSpin}</span>
+                <span className="text-xs text-[var(--pt-ink-muted)]">{copy.clickToSpin}</span>
               </div>
             )}
 
@@ -961,12 +961,12 @@ export function SpinTheBottlePickerTool() {
                       <span className="text-[var(--pt-ink-muted)]">↔ {item.oppositeLabel}</span>
                     )}
                     {item.prompt && (
-                      <span className="max-w-xs truncate text-[11px] text-[var(--pt-ink-soft)]">
+                      <span className="max-w-xs truncate text-xs text-[var(--pt-ink-soft)]">
                         · {item.prompt}
                       </span>
                     )}
                   </div>
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {item.angleDeg}° · {item.timestamp}
                   </span>
                 </div>
@@ -980,7 +980,7 @@ export function SpinTheBottlePickerTool() {
                   <div key={name} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-[var(--pt-ink)]">{name}</span>
-                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {count} ({pct}%)
                       </span>
                     </div>

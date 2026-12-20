@@ -619,7 +619,7 @@ export function Bech32CodecLabTool() {
                     {decoded.variant?.toUpperCase()} · {copy.validMsg}
                   </div>
                   {decoded.segwit && (
-                    <div className="pt-mono mt-1 text-[11px] text-[var(--pt-ink-soft)]">
+                    <div className="pt-mono mt-1 text-xs text-[var(--pt-ink-soft)]">
                       {decoded.segwit.scriptType}
                     </div>
                   )}
@@ -639,7 +639,7 @@ export function Bech32CodecLabTool() {
                         <Wrench className="h-3.5 w-3.5" />
                         <span>{copy.fixFoundTitle}</span>
                       </div>
-                      <div className="pt-mono text-[11px]">
+                      <div className="pt-mono text-xs">
                         Index #{decoded.suggestion.index}: '{decoded.suggestion.originalChar}' → '
                         {decoded.suggestion.fixedChar}' ({decoded.suggestion.variant.toUpperCase()})
                       </div>
@@ -678,7 +678,7 @@ export function Bech32CodecLabTool() {
                     <span className="font-semibold text-[var(--pt-ink)]">
                       [{entry.tag}] {entry.label}
                     </span>
-                    <span className="pt-mono break-all text-[11px] text-[var(--pt-ink-soft)]">
+                    <span className="pt-mono break-all text-xs text-[var(--pt-ink-soft)]">
                       {entry.value}
                     </span>
                   </div>

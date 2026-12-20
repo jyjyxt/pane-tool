@@ -289,7 +289,7 @@ export function CssTransform3dStudioTool() {
                       <div className="pt-mono text-sm font-bold tracking-wider">
                         4532 •••• •••• 2026
                       </div>
-                      <div className="mt-1 text-[11px] opacity-80">FRONT FACE · PRESERVE-3D</div>
+                      <div className="mt-1 text-xs opacity-80">FRONT FACE · PRESERVE-3D</div>
                     </div>
                   </div>
                   {/* Back */}

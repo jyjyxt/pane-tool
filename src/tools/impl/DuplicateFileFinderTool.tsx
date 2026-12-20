@@ -428,7 +428,7 @@ export function DuplicateFileFinderTool() {
               {copy.selectFolder}
             </ToolButton>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
             <ShieldCheck className="h-3.5 w-3.5 text-[var(--pt-success)]" />
             {copy.privacyNote}
           </div>
@@ -537,12 +537,12 @@ export function DuplicateFileFinderTool() {
                       <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                         {formatBytes(group.size)}
                       </span>
-                      <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="text-xs text-[var(--pt-ink-muted)]">
                         (-{formatBytes(wasted)})
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         SHA-256: {group.hash.slice(0, 16)}…
                       </span>
                       <CopyButton value={group.hash} size="sm" />
@@ -568,7 +568,7 @@ export function DuplicateFileFinderTool() {
                             <div className="truncate font-medium text-[var(--pt-ink)]">
                               {file.path}
                             </div>
-                            <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {new Date(file.lastModified).toLocaleString()}
                             </div>
                           </div>

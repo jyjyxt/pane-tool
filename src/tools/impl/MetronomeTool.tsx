@@ -533,7 +533,7 @@ export function MetronomeTool() {
                   }}
                 >
                   <span className="pt-mono text-sm font-bold">{idx + 1}</span>
-                  <span className="text-[10px] opacity-80">
+                  <span className="text-[0.75rem] opacity-80">
                     {lvl === 'accent' ? '●' : lvl === 'normal' ? '○' : '×'}
                   </span>
                 </button>
@@ -541,7 +541,7 @@ export function MetronomeTool() {
             })}
           </div>
 
-          <div className="text-[11px] opacity-65">{copy.shortcutsHint}</div>
+          <div className="text-xs opacity-65">{copy.shortcutsHint}</div>
         </div>
       </ToolPanel>
 
@@ -605,7 +605,7 @@ export function MetronomeTool() {
         <ToolPanel title={copy.patternTitle}>
           <div className="space-y-3">
             <p className="text-xs text-[var(--pt-ink-soft)]">{copy.patternHint}</p>
-            <div className="flex flex-wrap gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="flex flex-wrap gap-2 text-xs text-[var(--pt-ink-muted)]">
               <span>● {copy.levelAccent}</span>
               <span>○ {copy.levelNormal}</span>
               <span>× {copy.levelMute}</span>

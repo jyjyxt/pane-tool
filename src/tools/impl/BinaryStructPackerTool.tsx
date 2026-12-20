@@ -757,7 +757,7 @@ export function BinaryStructPackerTool() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[var(--pt-border)] text-left text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+              <tr className="border-b border-[var(--pt-border)] text-left text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                 <th className="py-1.5 pr-2">{c.colField}</th>
                 <th className="py-1.5 pr-2">{c.colType}</th>
                 <th className="w-16 py-1.5 pr-2">{c.colLen}</th>
@@ -809,7 +809,7 @@ export function BinaryStructPackerTool() {
                           className="w-16 py-1 text-xs pt-mono"
                         />
                       ) : (
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {item.size}B
                         </span>
                       )}
@@ -821,7 +821,7 @@ export function BinaryStructPackerTool() {
                         className="w-full min-w-[120px] py-1 text-xs pt-mono"
                       />
                     </td>
-                    <td className="py-1.5 pr-2 pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                    <td className="py-1.5 pr-2 pt-mono text-xs text-[var(--pt-ink-soft)]">
                       0x{item.offset.toString(16).padStart(2, '0')}
                       {item.paddingBefore > 0 && (
                         <span className="ml-1 text-[var(--pt-danger)]">
@@ -903,7 +903,7 @@ export function BinaryStructPackerTool() {
         <div className="space-y-1.5 overflow-x-auto">
           {rows.map((row) => (
             <div key={row.baseOffset} className="grid min-w-[540px] grid-cols-[54px_repeat(8,minmax(0,1fr))] gap-1.5">
-              <div className="flex items-center pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+              <div className="flex items-center pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                 0x{row.baseOffset.toString(16).padStart(2, '0')}
               </div>
               {row.cells.map((cell) => {
@@ -915,10 +915,10 @@ export function BinaryStructPackerTool() {
                       key={cell.offset}
                       className="flex flex-col items-center justify-center rounded-md border border-dashed border-[var(--pt-danger)]/60 bg-[var(--pt-surface-alt)] px-1 py-1.5 text-center"
                     >
-                      <span className="pt-mono text-[10px] font-bold text-[var(--pt-danger)]">
+                      <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-danger)]">
                         {c.paddingCell}
                       </span>
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">00</span>
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">00</span>
                     </div>
                   )
                 }
@@ -931,10 +931,10 @@ export function BinaryStructPackerTool() {
                       backgroundColor: `${cell.color}20`,
                     }}
                   >
-                    <span className="max-w-full truncate text-[10px] font-semibold text-[var(--pt-ink)]">
+                    <span className="max-w-full truncate text-[0.75rem] font-semibold text-[var(--pt-ink)]">
                       {cell.fieldName}
                     </span>
-                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink)]">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                       {hexByte}
                     </span>
                   </div>

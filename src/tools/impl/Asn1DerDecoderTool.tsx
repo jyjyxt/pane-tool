@@ -673,7 +673,7 @@ function TreeRow({
           <span className="inline-block w-3.5" />
         )}
 
-        <span className="pt-mono rounded bg-[var(--pt-surface-alt)] px-1 text-[10px] text-[var(--pt-ink-muted)]">
+        <span className="pt-mono rounded bg-[var(--pt-surface-alt)] px-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
           @{node.headerStart}
         </span>
         <span className="pt-mono font-bold text-[var(--pt-accent)]">{node.tagName}</span>
@@ -883,7 +883,7 @@ export function Asn1DerDecoderTool() {
                       Offset {selectedNode.headerStart} ({selectedNode.headerLen}+{selectedNode.valueLen} B)
                     </ToolBadge>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px]">
+                  <div className="flex items-center gap-2 text-xs">
                     <span className="inline-flex items-center gap-1">
                       <span className="inline-block h-2.5 w-2.5 rounded-sm bg-blue-500/35 ring-1 ring-blue-500" />
                       {copy.headerLegend}
@@ -896,7 +896,7 @@ export function Asn1DerDecoderTool() {
                 </div>
               )}
 
-              <div className="max-h-[340px] overflow-auto rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 pt-mono text-[11px]">
+              <div className="max-h-[340px] overflow-auto rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 pt-mono text-xs">
                 {hexRows.map((row) => (
                   <div key={row.offset} className="flex items-center gap-3 py-0.5">
                     <span className="w-10 shrink-0 select-none text-[var(--pt-ink-muted)]">

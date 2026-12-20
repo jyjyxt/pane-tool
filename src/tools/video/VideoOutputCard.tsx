@@ -123,7 +123,7 @@ export function VideoOutputCard({
           )}
         </div>
 
-        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
           {copy.filename}:{' '}
           <span className="font-semibold text-[var(--pt-ink)]">{result.filename}</span>
         </div>

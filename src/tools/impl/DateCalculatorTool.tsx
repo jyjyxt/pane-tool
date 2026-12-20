@@ -427,7 +427,7 @@ export function DateCalculatorTool() {
                 <button
                   type="button"
                   onClick={() => setStartStr(todayStr)}
-                  className="pt-mono text-[11px] font-semibold text-[var(--pt-accent)] hover:underline"
+                  className="pt-mono text-xs font-semibold text-[var(--pt-accent)] hover:underline"
                 >
                   {copy.setToday}
                 </button>
@@ -446,7 +446,7 @@ export function DateCalculatorTool() {
                 <button
                   type="button"
                   onClick={() => setEndStr(todayStr)}
-                  className="pt-mono text-[11px] font-semibold text-[var(--pt-accent)] hover:underline"
+                  className="pt-mono text-xs font-semibold text-[var(--pt-accent)] hover:underline"
                 >
                   {copy.setToday}
                 </button>
@@ -561,7 +561,7 @@ export function DateCalculatorTool() {
                   <div className="pt-mono mt-1 text-base font-bold text-[var(--pt-accent)]">
                     {shiftResult.ymd}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                     {shiftResult.longDate}
                   </div>
                 </div>
@@ -628,7 +628,7 @@ export function DateCalculatorTool() {
                       <div className="truncate text-sm font-bold text-[var(--pt-ink)]">
                         {evt.title}
                       </div>
-                      <div className="pt-mono mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                         {evt.dateStr}
                       </div>
                     </div>

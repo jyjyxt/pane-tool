@@ -513,7 +513,7 @@ export function CssGridGeneratorTool() {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {cols.map((val, idx) => (
                 <div key={idx} className="flex flex-col gap-1">
-                  <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     C{idx + 1}
                   </span>
                   <ToolInput
@@ -557,7 +557,7 @@ export function CssGridGeneratorTool() {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {rows.map((val, idx) => (
                 <div key={idx} className="flex flex-col gap-1">
-                  <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     R{idx + 1}
                   </span>
                   <ToolInput
@@ -675,7 +675,7 @@ export function CssGridGeneratorTool() {
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface)]/50 text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)]/60 hover:bg-[var(--pt-surface-elevated)]'
                     }`}
                   >
-                    <span className="pt-mono text-[11px] font-semibold">
+                    <span className="pt-mono text-xs font-semibold">
                       {r},{c}
                     </span>
                   </button>
@@ -709,7 +709,7 @@ export function CssGridGeneratorTool() {
                   <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                     .{sanitizeAreaName(area.name, 'area')}
                   </span>
-                  <span className="pt-mono text-[10px] text-[var(--pt-ink-soft)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-soft)]">
                     {area.rowStart}/{area.colStart} → {area.rowEnd + 1}/{area.colEnd + 1}
                   </span>
                 </button>
@@ -729,7 +729,7 @@ export function CssGridGeneratorTool() {
                   key={area.id}
                   type="button"
                   onClick={() => setSelectedAreaId(area.id)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
                     area.id === selectedAreaId
                       ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                       : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'

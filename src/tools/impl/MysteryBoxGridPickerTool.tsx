@@ -517,7 +517,7 @@ export function MysteryBoxGridPickerTool() {
                         : 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] hover:-translate-y-0.5 hover:border-[var(--pt-accent)]'
                     }`}
                   >
-                    <span className="pt-mono absolute left-2 top-1.5 text-[10px] font-bold text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono absolute left-2 top-1.5 text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                       #{cell.index}
                     </span>
 
@@ -533,7 +533,7 @@ export function MysteryBoxGridPickerTool() {
                         <span className="text-2xl leading-none" aria-hidden="true">
                           {themeGlyph}
                         </span>
-                        <span className="text-[10px] text-[var(--pt-ink-muted)]">
+                        <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {hostPeek ? cell.label : t.tapToOpen}
                         </span>
                       </div>

@@ -722,7 +722,7 @@ export function TournamentBracketTool() {
                   <div key={rIdx} className="flex w-52 shrink-0 flex-col">
                     <div className="mb-3 flex items-center justify-between border-b border-[var(--pt-border-subtle)] pb-1.5">
                       <span className="pt-label">{getRoundName(rIdx, elim.rounds.length, locale)}</span>
-                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {matches.length}
                       </span>
                     </div>

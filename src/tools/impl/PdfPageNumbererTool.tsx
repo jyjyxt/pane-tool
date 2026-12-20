@@ -645,7 +645,7 @@ export function PdfPageNumbererTool() {
                 {previewSample}
               </div>
             </div>
-            <p className="flex items-center gap-1.5 text-center text-[11px] text-[var(--pt-ink-muted)]">
+            <p className="flex items-center gap-1.5 text-center text-xs text-[var(--pt-ink-muted)]">
               <FileText className="h-3.5 w-3.5 shrink-0" />
               <span>{t.previewNote}</span>
             </p>

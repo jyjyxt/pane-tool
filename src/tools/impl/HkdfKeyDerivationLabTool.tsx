@@ -817,7 +817,7 @@ export function HkdfKeyDerivationLabTool() {
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 lg:col-span-5">
-                  <code className="truncate pt-mono text-[11px] text-[var(--pt-ink)]" title={hex}>
+                  <code className="truncate pt-mono text-xs text-[var(--pt-ink)]" title={hex}>
                     {hex || '—'}
                   </code>
                   <div className="flex shrink-0 items-center gap-1">

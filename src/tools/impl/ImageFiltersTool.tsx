@@ -373,7 +373,7 @@ export function ImageFiltersTool() {
                       key={p.id}
                       type="button"
                       onClick={() => setFilters({ ...DEFAULT_FILTERS, ...p.values })}
-                      className="pt-chip px-2.5 py-1 text-[11px]"
+                      className="pt-chip px-2.5 py-1 text-xs"
                     >
                       {copy.presets[p.id]}
                     </button>
@@ -386,7 +386,7 @@ export function ImageFiltersTool() {
                   <div key={s.key} className="space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="pt-label">{copy.sliders[s.key]}</span>
-                      <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                      <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                         {filters[s.key]}
                         {s.unit}
                       </span>

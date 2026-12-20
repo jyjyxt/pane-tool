@@ -527,7 +527,7 @@ export function ImageMetadataTool() {
                           : ''}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.stripMethods[strippedInfo.method]}
                     </div>
                     <ToolButton
@@ -571,7 +571,7 @@ export function ImageMetadataTool() {
                     <div className="pt-label mb-1.5">{copy.binarySegmentsHeading}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {report.segments.slice(0, 20).map((seg, i) => (
-                        <span key={`${seg}-${i}`} className="pt-chip px-2 py-0.5 text-[10px]">
+                        <span key={`${seg}-${i}`} className="pt-chip px-2 py-0.5 text-[0.75rem]">
                           {seg}
                         </span>
                       ))}
@@ -598,7 +598,7 @@ export function ImageMetadataTool() {
                       type="button"
                       data-active={embedTab === id}
                       onClick={() => setEmbedTab(id)}
-                      className="pt-tab cursor-pointer px-2 py-0.5 text-[11px]"
+                      className="pt-tab cursor-pointer px-2 py-0.5 text-xs"
                     >
                       {label}
                     </button>
@@ -607,7 +607,7 @@ export function ImageMetadataTool() {
               }
             >
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span>{copy.payloadLengthLabel}</span>
                   <span>{copy.charCount(embedValue.length.toLocaleString())}</span>
                 </div>

@@ -400,7 +400,7 @@ export function RandomPickerTool() {
                     {round.items.join(', ')}
                   </span>
                 </div>
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   {round.time}
                 </span>
               </div>

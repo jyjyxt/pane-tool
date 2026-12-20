@@ -1004,7 +1004,7 @@ export function OpenApiSpecInspectorTool() {
                             </span>
                           </div>
                           {ep.summary && (
-                            <div className="mt-1 truncate text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="mt-1 truncate text-xs text-[var(--pt-ink-muted)]">
                               {ep.summary}
                             </div>
                           )}
@@ -1110,7 +1110,7 @@ export function OpenApiSpecInspectorTool() {
                                 </ToolBadge>
                                 <span className="text-[var(--pt-ink)]">{r.description}</span>
                               </div>
-                              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                                 {r.schemaSummary}
                               </span>
                             </div>

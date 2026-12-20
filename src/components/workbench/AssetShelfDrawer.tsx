@@ -322,13 +322,13 @@ export function AssetShelfDrawer() {
         >
           <Archive className="h-4 w-4 shrink-0" />
           <span
-            className="pt-mono text-[10px] font-bold tracking-wider uppercase"
+            className="pt-mono text-[0.75rem] font-bold tracking-wider uppercase"
             style={{ writingMode: 'vertical-rl' }}
           >
             {copy.tabLabel}
           </span>
           {shelfItems.length > 0 && (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pt-accent)] px-1 pt-mono text-[9.5px] font-bold text-[var(--pt-accent-ink)]">
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pt-accent)] px-1 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
               {shelfItems.length}
             </span>
           )}
@@ -362,11 +362,11 @@ export function AssetShelfDrawer() {
                 <h2 className="pt-display text-sm font-bold text-[var(--pt-ink)]">
                   {copy.title}
                 </h2>
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {copy.shortcut}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-[var(--pt-ink-soft)]">
+              <p className="mt-1 text-xs leading-snug text-[var(--pt-ink-soft)]">
                 {copy.subtitle}
               </p>
             </div>
@@ -385,13 +385,13 @@ export function AssetShelfDrawer() {
             <button
               type="button"
               onClick={() => void handleStashClipboard()}
-              className="pt-btn-secondary inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px]"
+              className="pt-btn-secondary inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs"
             >
               <ClipboardPaste className="h-3.5 w-3.5" />
               <span>{copy.pasteFromClipboard}</span>
             </button>
 
-            <label className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-[11px]">
+            <label className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-xs">
               <Plus className="h-3.5 w-3.5" />
               <span>{copy.addFile}</span>
               <input
@@ -438,7 +438,7 @@ export function AssetShelfDrawer() {
                 <div className="text-xs font-semibold text-[var(--pt-ink)]">
                   {copy.emptyTitle}
                 </div>
-                <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                   {copy.emptyDesc}
                 </p>
               </div>
@@ -482,11 +482,11 @@ export function AssetShelfDrawer() {
                       </div>
 
                       {item.kind === 'text' ? (
-                        <p className="mt-0.5 line-clamp-2 pt-mono text-[10.5px] text-[var(--pt-ink-soft)]">
+                        <p className="mt-0.5 line-clamp-2 pt-mono text-[0.75rem] text-[var(--pt-ink-soft)]">
                           {item.text.slice(0, 140)}
                         </p>
                       ) : (
-                        <div className="mt-0.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                        <div className="mt-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {formatByteSize(item.size)} · {item.mimeType.split('/')[1] || 'file'}
                         </div>
                       )}
@@ -498,7 +498,7 @@ export function AssetShelfDrawer() {
                     <button
                       type="button"
                       onClick={() => injectIntoTarget(item, 'primary')}
-                      className="pt-btn-primary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[10.5px]"
+                      className="pt-btn-primary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[0.75rem]"
                     >
                       <span>{copy.useHere}</span>
                     </button>
@@ -507,7 +507,7 @@ export function AssetShelfDrawer() {
                       <button
                         type="button"
                         onClick={() => injectIntoTarget(item, 'split')}
-                        className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[10.5px]"
+                        className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[0.75rem]"
                       >
                         <Columns2 className="h-3 w-3" />
                         <span>{copy.sendRight}</span>
@@ -518,7 +518,7 @@ export function AssetShelfDrawer() {
                       <button
                         type="button"
                         onClick={() => void handleCopyText(item)}
-                        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[10.5px]"
+                        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[0.75rem]"
                       >
                         {copiedId === item.id ? (
                           <Check className="h-3 w-3 text-[var(--pt-success)]" />
@@ -531,7 +531,7 @@ export function AssetShelfDrawer() {
                       <button
                         type="button"
                         onClick={() => handleDownloadFile(item)}
-                        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[10.5px]"
+                        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[0.75rem]"
                       >
                         <ArrowDownToLine className="h-3 w-3" />
                         <span>{copy.download}</span>
@@ -542,7 +542,7 @@ export function AssetShelfDrawer() {
                       <button
                         type="button"
                         onClick={() => void handleBeamP2P(item)}
-                        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[10.5px] text-[var(--pt-success)]"
+                        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[0.75rem] text-[var(--pt-success)]"
                       >
                         <Radio className="h-3 w-3" />
                         <span>{copy.beamP2P}</span>

@@ -340,7 +340,7 @@ export function LotteryGeneratorTool() {
             <span>{copy.generateBtn}</span>
           </ToolButton>
 
-          <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+          <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
             {copy.disclaimer}
           </p>
         </div>

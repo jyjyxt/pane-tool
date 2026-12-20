@@ -716,7 +716,7 @@ export function ChineseLunarCalendarTool() {
             {WEEKDAYS[locale].map((w) => (
               <div
                 key={w}
-                className="py-1 pt-mono text-[11px] font-bold uppercase text-[var(--pt-ink-muted)]"
+                className="py-1 pt-mono text-xs font-bold uppercase text-[var(--pt-ink-muted)]"
               >
                 {w}
               </div>
@@ -739,7 +739,7 @@ export function ChineseLunarCalendarTool() {
                 >
                   <span className="pt-mono text-sm font-bold leading-none">{cell.day}</span>
                   <span
-                    className={`mt-1 max-w-full truncate text-[10px] leading-none ${
+                    className={`mt-1 max-w-full truncate text-[0.75rem] leading-none ${
                       isSelected
                         ? 'opacity-90'
                         : cell.highlight === 'festival'
@@ -786,11 +786,11 @@ export function ChineseLunarCalendarTool() {
                   <span className="text-xs font-bold">
                     {locale === 'ja' ? term.ja : term.zh}
                   </span>
-                  <span className={`pt-mono text-[10px] ${isCurrent ? 'opacity-85' : 'text-[var(--pt-ink-muted)]'}`}>
+                  <span className={`pt-mono text-[0.75rem] ${isCurrent ? 'opacity-85' : 'text-[var(--pt-ink-muted)]'}`}>
                     {`${pad2(term.month)}-${pad2(term.day)}`}
                   </span>
                 </div>
-                <div className={`mt-0.5 truncate text-[10px] ${isCurrent ? 'opacity-80' : 'text-[var(--pt-ink-muted)]'}`}>
+                <div className={`mt-0.5 truncate text-[0.75rem] ${isCurrent ? 'opacity-80' : 'text-[var(--pt-ink-muted)]'}`}>
                   {locale === 'en' ? term.en : term.timeCst}
                 </div>
               </button>

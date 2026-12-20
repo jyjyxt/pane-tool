@@ -287,7 +287,7 @@ export function UniversalOutputRelayBar({
     >
       <div className="mr-1 flex items-center gap-1.5">
         <GitBranch className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-        <span className="pt-mono text-[10.5px] font-bold tracking-[0.08em] text-[var(--pt-ink)] uppercase">
+        <span className="pt-mono text-[0.75rem] font-bold tracking-[0.08em] text-[var(--pt-ink)] uppercase">
           {copy.label}
         </span>
       </div>
@@ -296,7 +296,7 @@ export function UniversalOutputRelayBar({
       <button
         type="button"
         onClick={() => void handleCopy()}
-        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+        className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs"
       >
         {copied ? (
           <Check className="h-3 w-3 text-[var(--pt-success)]" />
@@ -309,7 +309,7 @@ export function UniversalOutputRelayBar({
       <button
         type="button"
         onClick={() => void handleStash()}
-        className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+        className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs"
       >
         <Archive className="h-3 w-3" />
         <span>{copy.stash}</span>
@@ -319,7 +319,7 @@ export function UniversalOutputRelayBar({
         <button
           type="button"
           onClick={handleSendToSplit}
-          className="pt-btn-primary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px]"
+          className="pt-btn-primary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs"
         >
           <Columns2 className="h-3 w-3" />
           <span>{copy.sendRight}</span>
@@ -330,7 +330,7 @@ export function UniversalOutputRelayBar({
         <button
           type="button"
           onClick={handleBeamP2P}
-          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-elevated)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-success)] transition-colors hover:bg-[var(--pt-success)] hover:text-[#f5f2ea]"
+          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-elevated)] px-2 py-1 pt-mono text-xs font-semibold text-[var(--pt-success)] transition-colors hover:bg-[var(--pt-success)] hover:text-[#f5f2ea]"
           style={{ borderRadius: 'var(--pt-radius-pill)' }}
         >
           <Radio className="h-3 w-3" />
@@ -347,7 +347,7 @@ export function UniversalOutputRelayBar({
           type="button"
           onClick={() => void handleRelay(target)}
           className={cn(
-            'pt-tab inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors',
+            'pt-tab inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-semibold transition-colors',
             target.route === 'airlock' && 'border-[var(--pt-accent-2)]',
           )}
         >

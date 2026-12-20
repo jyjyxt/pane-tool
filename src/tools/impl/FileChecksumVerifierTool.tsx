@@ -358,7 +358,7 @@ export function FileChecksumVerifierTool() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <ToolBadge tone={algo === 'SHA-256' ? 'accent' : 'neutral'}>{algo}</ToolBadge>
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {val.length * 4} bits
                       </span>
                     </div>

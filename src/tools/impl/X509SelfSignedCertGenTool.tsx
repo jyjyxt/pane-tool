@@ -1683,7 +1683,7 @@ function CheckChip({
       onClick={onClick}
       aria-pressed={checked}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 pt-mono text-[11px] font-medium transition-colors',
+        'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 pt-mono text-xs font-medium transition-colors',
         checked
           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
@@ -2081,7 +2081,7 @@ export function X509SelfSignedCertGenTool() {
                 </span>
                 {form.mode === 'single' && <ToolBadge tone="accent">ACTIVE</ToolBadge>}
               </div>
-              <span className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+              <span className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.modeSingleDesc}
               </span>
             </button>
@@ -2106,7 +2106,7 @@ export function X509SelfSignedCertGenTool() {
                 </span>
                 {form.mode === 'ca-chain' && <ToolBadge tone="accent">ACTIVE</ToolBadge>}
               </div>
-              <span className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+              <span className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.modeCaChainDesc}
               </span>
             </button>
@@ -2137,7 +2137,7 @@ export function X509SelfSignedCertGenTool() {
                       <span className="text-xs font-semibold">{p.name}</span>
                       <span
                         className={cn(
-                          'pt-mono text-[10px]',
+                          'pt-mono text-[0.75rem]',
                           isActive
                             ? 'text-[var(--pt-accent-ink)] opacity-85'
                             : 'text-[var(--pt-ink-muted)]',
@@ -2207,7 +2207,7 @@ export function X509SelfSignedCertGenTool() {
                       setForm((prev) => ({ ...prev, validityDays: d }))
                     }}
                     className={cn(
-                      'cursor-pointer border px-2 py-0.5 pt-mono text-[11px] transition-colors',
+                      'cursor-pointer border px-2 py-0.5 pt-mono text-xs transition-colors',
                       form.validityDays === d
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]',
@@ -2217,7 +2217,7 @@ export function X509SelfSignedCertGenTool() {
                     {copy.daysSuffix}
                   </button>
                 ))}
-                <span className="ml-1 text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="ml-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {copy.validityHint}
                 </span>
               </div>
@@ -2297,7 +2297,7 @@ export function X509SelfSignedCertGenTool() {
                 </ToolField>
 
                 {parsedSans.length === 0 ? (
-                  <div className="text-[11px] text-[var(--pt-ink-muted)] italic">
+                  <div className="text-xs text-[var(--pt-ink-muted)] italic">
                     {copy.sanEmpty}
                   </div>
                 ) : (
@@ -2320,7 +2320,7 @@ export function X509SelfSignedCertGenTool() {
                 )}
 
                 {invalidSanCount > 0 && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-[var(--pt-danger)]">
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--pt-danger)]">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       {invalidSanCount} {copy.sanInvalidWarning}
@@ -2373,7 +2373,7 @@ export function X509SelfSignedCertGenTool() {
                       )}
                     </div>
                   ) : (
-                    <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                    <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                       {copy.caModeBcNote}
                     </p>
                   )}
@@ -2672,14 +2672,14 @@ export function X509SelfSignedCertGenTool() {
                           <span className="pt-mono font-semibold text-[var(--pt-ink)]">
                             {ext.name}
                           </span>
-                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             ({ext.oid})
                           </span>
                           {ext.critical && (
                             <ToolBadge tone="accent2">{copy.criticalTag}</ToolBadge>
                           )}
                         </div>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] break-all">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)] break-all">
                           {ext.detail}
                         </span>
                       </div>
@@ -2701,13 +2701,13 @@ export function X509SelfSignedCertGenTool() {
                         {copy.daysSuffix}
                       </ToolBadge>
                     </div>
-                    <div className="pt-mono text-[11px] text-[var(--pt-ink)]">
+                    <div className="pt-mono text-xs text-[var(--pt-ink)]">
                       {bundle.rootCa.subjectDn}
                     </div>
-                    <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)] break-all">
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] break-all">
                       SHA-256: {bundle.rootCa.sha256Fingerprint}
                     </div>
-                    <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)] break-all">
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] break-all">
                       SKI: {bundle.rootCa.skiHex}
                     </div>
                   </div>
@@ -2879,7 +2879,7 @@ export function X509SelfSignedCertGenTool() {
                   </div>
 
                   {activePemData.isPrivateKey && maskPrivateKeys && (
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.keyMaskNotice}
                     </div>
                   )}

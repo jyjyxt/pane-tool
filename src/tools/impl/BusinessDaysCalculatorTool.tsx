@@ -345,7 +345,7 @@ export function BusinessDaysCalculatorTool() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="pt-label">{copy.holidaysLabel}</span>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-[var(--pt-ink-muted)]">{copy.holidayPresets}:</span>
+              <span className="text-xs text-[var(--pt-ink-muted)]">{copy.holidayPresets}:</span>
               {HOLIDAY_PRESETS.map((p) => (
                 <ToolButton
                   key={p.id}
@@ -365,7 +365,7 @@ export function BusinessDaysCalculatorTool() {
             placeholder="2026-12-25 Christmas"
             className="pt-mono text-xs"
           />
-          <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.holidaysHint}</p>
+          <p className="text-xs text-[var(--pt-ink-muted)]">{copy.holidaysHint}</p>
         </div>
       </ToolPanel>
 
@@ -389,7 +389,7 @@ export function BusinessDaysCalculatorTool() {
                   key={name}
                   className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-2.5 text-center"
                 >
-                  <div className="text-[11px] font-semibold text-[var(--pt-ink-muted)]">{name}</div>
+                  <div className="text-xs font-semibold text-[var(--pt-ink-muted)]">{name}</div>
                   <div className="pt-mono mt-1 text-base font-bold text-[var(--pt-ink)]">
                     {betweenResult.byDow[idx]}
                   </div>

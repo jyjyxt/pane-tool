@@ -735,7 +735,7 @@ export function CrcChecksumLabTool() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--pt-border)] text-[11px] text-[var(--pt-ink-muted)]">
+              <tr className="border-b border-[var(--pt-border)] text-xs text-[var(--pt-ink-muted)]">
                 <th className="py-2 pr-3 font-semibold">{c.colAlgo}</th>
                 <th className="py-2 pr-3 font-semibold">{c.colHex}</th>
                 <th className="py-2 pr-3 font-semibold">{c.colDec}</th>
@@ -777,7 +777,7 @@ export function CrcChecksumLabTool() {
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-[var(--pt-ink)]">{row.name}</div>
-                  <div className="text-[11px] text-[var(--pt-ink-muted)]">{row.usage}</div>
+                  <div className="text-xs text-[var(--pt-ink-muted)]">{row.usage}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="pt-mono font-bold text-[var(--pt-accent)]">{row.hex}</span>

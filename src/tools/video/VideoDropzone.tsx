@@ -133,7 +133,7 @@ export function VideoDropzone({
             <div className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
               {currentVideo.name}
             </div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
               {currentVideo.width > 0 && (
                 <span>
                   {currentVideo.width} × {currentVideo.height}
@@ -209,7 +209,7 @@ export function VideoDropzone({
         <div className="pt-display text-base font-bold text-[var(--pt-ink)]">
           {resolvedTitle}
         </div>
-        <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
           {resolvedSubtitle}
         </div>
       </div>
@@ -236,7 +236,7 @@ export function VideoDropzone({
       </div>
 
       {sampleError && (
-        <div className="pt-mono text-[11px] text-[var(--pt-danger)]">{sampleError}</div>
+        <div className="pt-mono text-xs text-[var(--pt-danger)]">{sampleError}</div>
       )}
 
       <input

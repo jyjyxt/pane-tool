@@ -501,7 +501,7 @@ export function ColorblindSafePaletteTool() {
                       : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] hover:border-[var(--pt-border-strong)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-[var(--pt-ink)]">{copy.visions[vm]}</span>
                     {vision === vm && <ToolBadge tone="accent">Active</ToolBadge>}
                   </div>
@@ -579,7 +579,7 @@ export function ColorblindSafePaletteTool() {
                 {simulatedColors.map((col, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[11px] text-[var(--pt-ink)]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-xs text-[var(--pt-ink)]"
                   >
                     <span
                       className="h-2.5 w-2.5 rounded-full"

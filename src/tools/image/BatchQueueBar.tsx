@@ -137,10 +137,10 @@ export function BatchQueueBar({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs">
             <FolderSync className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-            <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink)] uppercase">
+            <span className="pt-mono text-xs font-bold text-[var(--pt-ink)] uppercase">
               {copy.folderModeLabel}
             </span>
-            <span className="hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+            <span className="hidden text-xs text-[var(--pt-ink-muted)] sm:inline">
               — {copy.folderModeHint}
             </span>
           </div>
@@ -193,7 +193,7 @@ export function BatchQueueBar({
         )}
 
         <div>
-          <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">{copy.previewHint}</p>
+          <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">{copy.previewHint}</p>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {items.map((img, idx) => {
               const active = idx === activeIndex
@@ -214,8 +214,8 @@ export function BatchQueueBar({
                     className="h-9 w-9 shrink-0 object-cover"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate pt-mono text-[10px] font-bold">{img.name}</div>
-                    <div className="pt-mono text-[9px] text-[var(--pt-ink-muted)]">
+                    <div className="truncate pt-mono text-[0.75rem] font-bold">{img.name}</div>
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {img.width}×{img.height} · {formatBytes(img.size)}
                     </div>
                   </div>

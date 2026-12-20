@@ -458,7 +458,7 @@ export function CssCubicBezierTool() {
             <div className="space-y-3">
               {/* Translate X Racing Track */}
               <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                <div className="mb-2 flex items-center justify-between text-[11px]">
+                <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-semibold text-[var(--pt-ink)]">{copy.trackSlide}</span>
                   <div className="flex items-center gap-2">
                     <ToolBadge tone="accent">{copy.customCurve}</ToolBadge>
@@ -490,7 +490,7 @@ export function CssCubicBezierTool() {
               {/* Scale / Rotate / Lift Cards */}
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <span className="mb-3 text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="mb-3 text-xs text-[var(--pt-ink-muted)]">
                     {copy.trackScale}
                   </span>
                   <div
@@ -502,7 +502,7 @@ export function CssCubicBezierTool() {
                   />
                 </div>
                 <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <span className="mb-3 text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="mb-3 text-xs text-[var(--pt-ink-muted)]">
                     {copy.trackRotate}
                   </span>
                   <div
@@ -516,7 +516,7 @@ export function CssCubicBezierTool() {
                   </div>
                 </div>
                 <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <span className="mb-3 text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="mb-3 text-xs text-[var(--pt-ink-muted)]">
                     {copy.trackOpacity}
                   </span>
                   <div

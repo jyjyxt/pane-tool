@@ -514,14 +514,14 @@ export function FinetuneJsonlValidatorTool() {
                 </div>
 
                 {row.errors.length > 0 && (
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[11px] text-[var(--pt-danger)]">
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-[var(--pt-danger)]">
                     {row.errors.map((e, i) => (
                       <li key={i}>{e}</li>
                     ))}
                   </ul>
                 )}
                 {row.warnings.length > 0 && (
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[11px] text-amber-500">
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-amber-500">
                     {row.warnings.map((w, i) => (
                       <li key={i}>{w}</li>
                     ))}

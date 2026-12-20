@@ -2219,7 +2219,7 @@ export function LrcLyricsSyncEditorTool() {
           <div className="flex items-center gap-2">
             {statusNotice && <ToolBadge tone={statusTone}>{statusNotice}</ToolBadge>}
             {!track && (
-              <span className="hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+              <span className="hidden text-xs text-[var(--pt-ink-muted)] sm:inline">
                 {copy.dropHint}
               </span>
             )}
@@ -2237,12 +2237,12 @@ export function LrcLyricsSyncEditorTool() {
             className="block w-full cursor-ew-resize touch-none"
           />
           {hoverSec !== null && (
-            <div className="pointer-events-none absolute top-1.5 right-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 pt-mono text-[11px] text-[var(--pt-ink)]">
+            <div className="pointer-events-none absolute top-1.5 right-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 pt-mono text-xs text-[var(--pt-ink)]">
               [{formatLrcTimestamp(hoverSec * 1000)}]
             </div>
           )}
         </div>
-        <p className="mt-1.5 text-[11px] text-[var(--pt-ink-muted)]">{copy.waveformHint}</p>
+        <p className="mt-1.5 text-xs text-[var(--pt-ink-muted)]">{copy.waveformHint}</p>
 
         {/* Transport Controls Row */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-3">
@@ -2289,7 +2289,7 @@ export function LrcLyricsSyncEditorTool() {
                     type="button"
                     onClick={() => setPlaybackRate(rate)}
                     className={cn(
-                      'cursor-pointer border px-1.5 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-1.5 py-1 pt-mono text-xs font-semibold transition-colors',
                       playbackRate === rate
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)]',
@@ -2387,7 +2387,7 @@ export function LrcLyricsSyncEditorTool() {
                 className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:bg-[var(--pt-accent-soft)]"
               >
                 <span>{preset.label}</span>
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {preset.badge}
                 </span>
               </button>
@@ -2443,7 +2443,7 @@ export function LrcLyricsSyncEditorTool() {
                       >
                         <Clock className="h-4 w-4" />
                         <span>{copy.stampBtn}</span>
-                        <span className="ml-1 border border-current/30 px-1.5 py-0.5 pt-mono text-[10px] opacity-90">
+                        <span className="ml-1 border border-current/30 px-1.5 py-0.5 pt-mono text-[0.75rem] opacity-90">
                           Space
                         </span>
                       </ToolButton>
@@ -2456,7 +2456,7 @@ export function LrcLyricsSyncEditorTool() {
                     onChange={setTapShortcutsEnabled}
                     label={copy.shortcutsToggle}
                   />
-                  <span className="flex items-center gap-1 text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="flex items-center gap-1 text-xs text-[var(--pt-ink-muted)]">
                     <Keyboard className="h-3 w-3" />
                     {copy.shortcutsHint}
                   </span>
@@ -2491,7 +2491,7 @@ export function LrcLyricsSyncEditorTool() {
                         key={d}
                         type="button"
                         onClick={() => applyBatchShift(d)}
-                        className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                        className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
                       >
                         {d > 0 ? `+${d}` : d}
                       </button>
@@ -2540,7 +2540,7 @@ export function LrcLyricsSyncEditorTool() {
                         onClick={() => setActivePointer(idx)}
                         title={copy.activeLineLabel(idx + 1, lines.length)}
                         className={cn(
-                          'flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border pt-mono text-[11px] font-bold transition-colors',
+                          'flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border pt-mono text-xs font-bold transition-colors',
                           isPointer
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -2579,7 +2579,7 @@ export function LrcLyricsSyncEditorTool() {
                             type="button"
                             onClick={() => nudgeLineTime(line.id, delta)}
                             title={copy.nudgeTitle(delta)}
-                            className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1 py-1 pt-mono text-[10px] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                            className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1 py-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
                           >
                             {delta > 0 ? `+${delta}` : delta}
                           </button>
@@ -2757,7 +2757,7 @@ export function LrcLyricsSyncEditorTool() {
         >
           {/* Active Line Spotlight Banner */}
           <div className="mb-3 border border-white/20 bg-black/20 p-3">
-            <div className="flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-surface-dark-muted)]">
+            <div className="flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-surface-dark-muted)]">
               <span>{meta.title || 'Untitled Track'}</span>
               <span>[{formatLrcTimestamp(currentTimeSec * 1000)}]</span>
             </div>
@@ -2812,7 +2812,7 @@ export function LrcLyricsSyncEditorTool() {
                           : 'border-transparent bg-white/5 text-[var(--pt-surface-dark-ink)] opacity-85 hover:border-white/25 hover:opacity-100',
                     )}
                   >
-                    <span className="shrink-0 pt-mono text-[11px] opacity-80">
+                    <span className="shrink-0 pt-mono text-xs opacity-80">
                       [{formatLrcTimestamp(cue.timeMs)}]
                     </span>
                     <span
@@ -2829,7 +2829,7 @@ export function LrcLyricsSyncEditorTool() {
             )}
           </div>
 
-          <p className="mt-2 text-[11px] text-[var(--pt-surface-dark-muted)]">{copy.karaokeHint}</p>
+          <p className="mt-2 text-xs text-[var(--pt-surface-dark-muted)]">{copy.karaokeHint}</p>
         </ToolPanel>
       </div>
 

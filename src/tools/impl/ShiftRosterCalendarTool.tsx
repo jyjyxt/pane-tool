@@ -453,7 +453,7 @@ export function ShiftRosterCalendarTool() {
                           onClick={() => cycleSlot(idx)}
                           className="flex w-full flex-col items-center text-center"
                         >
-                          <span className="pt-mono text-[10px] opacity-75">D{idx + 1}</span>
+                          <span className="pt-mono text-[0.75rem] opacity-75">D{idx + 1}</span>
                           <span className="text-xs font-bold">{def.short[locale]}</span>
                         </button>
                         {cycle.length > 2 && (
@@ -479,7 +479,7 @@ export function ShiftRosterCalendarTool() {
                   return (
                     <span
                       key={k}
-                      className="inline-flex items-center gap-1 border border-black/10 px-2 py-0.5 text-[11px] font-medium"
+                      className="inline-flex items-center gap-1 border border-black/10 px-2 py-0.5 text-xs font-medium"
                       style={{ backgroundColor: def.bg, color: def.fg }}
                     >
                       {def.label[locale]}
@@ -509,7 +509,7 @@ export function ShiftRosterCalendarTool() {
                 style={{ backgroundColor: lookupInfo.def.bg, color: lookupInfo.def.fg }}
               >
                 <div>
-                  <div className="text-[11px] font-medium opacity-80">{copy.lookupResult}</div>
+                  <div className="text-xs font-medium opacity-80">{copy.lookupResult}</div>
                   <div className="text-lg font-bold">{lookupInfo.def.label[locale]}</div>
                   {lookupInfo.def.start && (
                     <div className="pt-mono text-xs opacity-85">
@@ -581,7 +581,7 @@ export function ShiftRosterCalendarTool() {
 
           <div className="grid grid-cols-7 gap-1 text-center">
             {WEEKDAYS[locale].map((wd) => (
-              <div key={wd} className="py-1.5 pt-label text-[11px]">
+              <div key={wd} className="py-1.5 pt-label text-xs">
                 {wd}
               </div>
             ))}
@@ -606,12 +606,12 @@ export function ShiftRosterCalendarTool() {
                   <div className="flex w-full items-center justify-between">
                     <span className="pt-mono text-xs font-bold">{cell.day}</span>
                     {isToday && (
-                      <ToolBadge tone="accent" className="!px-1 !py-0 !text-[9px]">
+                      <ToolBadge tone="accent" className="!px-1 !py-0 !text-[0.75rem]">
                         •
                       </ToolBadge>
                     )}
                   </div>
-                  <span className="text-[11px] font-semibold leading-tight">{def.short[locale]}</span>
+                  <span className="text-xs font-semibold leading-tight">{def.short[locale]}</span>
                 </button>
               )
             })}

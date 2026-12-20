@@ -843,7 +843,7 @@ export function AsciiTextArtTool() {
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className="pt-chip cursor-pointer px-2.5 py-1 text-[11px] font-medium transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                className="pt-chip cursor-pointer px-2.5 py-1 text-xs font-medium transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
               >
                 {preset.label[locale]}
               </button>
@@ -872,7 +872,7 @@ export function AsciiTextArtTool() {
                 placeholder={copy.subtitlePlaceholder}
                 className="pt-mono text-xs"
               />
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--pt-ink-muted)]">
                 <span className="pt-chip px-2 py-0.5 pt-mono">
                   {copy.engineBadge(rendered.engineUsed)}
                 </span>
@@ -925,7 +925,7 @@ export function AsciiTextArtTool() {
                   <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
                 </div>
                 <span
-                  className="pt-mono text-[11px]"
+                  className="pt-mono text-xs"
                   style={{ color: palette.isLight ? '#52525b' : '#94a3b8' }}
                 >
                   panetool — {style} ({totalCols}×{bannerLines.length})
@@ -1069,7 +1069,7 @@ export function AsciiTextArtTool() {
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)]',
                       )}
                     >
-                      <span className="inline-flex h-6 min-w-[28px] items-center justify-center rounded bg-[var(--pt-surface-alt)] px-1 pt-mono text-[11px] font-bold text-[var(--pt-ink)]">
+                      <span className="inline-flex h-6 min-w-[28px] items-center justify-center rounded bg-[var(--pt-surface-alt)] px-1 pt-mono text-xs font-bold text-[var(--pt-ink)]">
                         {item.glyph}
                       </span>
                       <span className="truncate text-xs font-medium">
@@ -1089,7 +1089,7 @@ export function AsciiTextArtTool() {
                   <button
                     type="button"
                     onClick={() => setMosaicPattern(text.replace(/\s+/g, '') || '★')}
-                    className="cursor-pointer text-[11px] font-medium text-[var(--pt-accent)] underline-offset-2 hover:underline"
+                    className="cursor-pointer text-xs font-medium text-[var(--pt-accent)] underline-offset-2 hover:underline"
                   >
                     {copy.stampUseInput}
                   </button>
@@ -1262,7 +1262,7 @@ export function AsciiTextArtTool() {
                       onChange={(e) => setCustomStart(e.target.value)}
                       className="h-7 w-9 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                     />
-                    <span className="pt-mono text-[11px]">{customStart}</span>
+                    <span className="pt-mono text-xs">{customStart}</span>
                   </label>
                   <span className="text-xs text-[var(--pt-ink-muted)]">→</span>
                   <label className="inline-flex items-center gap-1.5 text-xs">
@@ -1272,7 +1272,7 @@ export function AsciiTextArtTool() {
                       onChange={(e) => setCustomEnd(e.target.value)}
                       className="h-7 w-9 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                     />
-                    <span className="pt-mono text-[11px]">{customEnd}</span>
+                    <span className="pt-mono text-xs">{customEnd}</span>
                   </label>
                 </div>
               )}
@@ -1385,7 +1385,7 @@ export function AsciiTextArtTool() {
 
           <CodeOutput
             value={activeTabValue}
-            className="max-h-[300px] overflow-auto !break-normal !whitespace-pre text-[11px]"
+            className="max-h-[300px] overflow-auto !break-normal !whitespace-pre text-xs"
           />
         </div>
       </ToolPanel>

@@ -841,7 +841,7 @@ export function IcalRruleGeneratorTool() {
                   {occurrences.map((dt, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-[11px] text-[var(--pt-ink)]"
+                      className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs text-[var(--pt-ink)]"
                     >
                       #{idx + 1} {dt.getUTCFullYear()}-{pad2(dt.getUTCMonth() + 1)}-
                       {pad2(dt.getUTCDate())}

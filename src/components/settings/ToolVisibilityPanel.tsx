@@ -65,14 +65,14 @@ function ToolSwitchRow({
         />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="pt-mono text-[10px] font-bold text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
               {tool.code}
             </span>
             <span className="truncate text-xs font-semibold text-[var(--pt-ink)]">
               {toolCopy.name}
             </span>
           </div>
-          <p className="truncate text-[11px] text-[var(--pt-ink-muted)]">
+          <p className="truncate text-xs text-[var(--pt-ink-muted)]">
             {toolCopy.description}
           </p>
         </div>
@@ -299,7 +299,7 @@ export function ToolVisibilityPanel({
               </div>
               {searchResult.totalPages > 1 && (
                 <div className="flex items-center justify-between pt-2">
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {searchResult.page} / {searchResult.totalPages} ({searchResult.total})
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -365,13 +365,13 @@ export function ToolVisibilityPanel({
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="pt-mono text-[10px] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+                        <span className="pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
                           {category.hallZone}
                         </span>
                         <h4 className="pt-display text-base font-bold leading-tight text-[var(--pt-ink)]">
                           {catCopy.name}
                         </h4>
-                        <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                           {catVisibleCount}/{totalInCategory}
                         </span>
                         <ChevronDown
@@ -381,7 +381,7 @@ export function ToolVisibilityPanel({
                           )}
                         />
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                      <p className="mt-0.5 text-xs leading-snug text-[var(--pt-ink-muted)]">
                         {catCopy.description}
                       </p>
                     </div>
@@ -390,7 +390,7 @@ export function ToolVisibilityPanel({
                   <ToolButton
                     variant="ghost"
                     size="sm"
-                    className="shrink-0 px-2.5 py-1 text-[11px]"
+                    className="shrink-0 px-2.5 py-1 text-xs"
                     onClick={() => setCategoryVisible(category.id, !catAllVisible)}
                   >
                     {catAllVisible ? (
@@ -427,7 +427,7 @@ export function ToolVisibilityPanel({
                         ))}
                         {pageData && pageData.totalPages > 1 && (
                           <div className="flex items-center justify-between pt-2">
-                            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {currentPage} / {pageData.totalPages}
                             </span>
                             <div className="flex items-center gap-1.5">

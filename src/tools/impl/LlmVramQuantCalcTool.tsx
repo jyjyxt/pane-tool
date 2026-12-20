@@ -622,7 +622,7 @@ export function LlmVramQuantCalcTool() {
                     key={ctx}
                     type="button"
                     onClick={() => setContextLen(ctx)}
-                    className={`cursor-pointer rounded border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors ${
+                    className={`cursor-pointer rounded border px-2 py-1 pt-mono text-xs font-semibold transition-colors ${
                       contextLen === ctx
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]'
@@ -745,21 +745,21 @@ export function LlmVramQuantCalcTool() {
             <div className="space-y-3">
               <div className="flex h-7 w-full overflow-hidden rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
                 <div
-                  className="flex items-center justify-center bg-[var(--pt-accent)] pt-mono text-[10px] font-bold text-white transition-all"
+                  className="flex items-center justify-center bg-[var(--pt-accent)] pt-mono text-[0.75rem] font-bold text-white transition-all"
                   style={{ width: `${Math.max(wPct, 3)}%` }}
                   title={`${copy.statWeights}: ${estimate.weightsGb.toFixed(2)} GB`}
                 >
                   {wPct >= 14 ? `${estimate.weightsGb.toFixed(1)}G` : ''}
                 </div>
                 <div
-                  className="flex items-center justify-center bg-[var(--pt-accent-2)] pt-mono text-[10px] font-bold text-white transition-all"
+                  className="flex items-center justify-center bg-[var(--pt-accent-2)] pt-mono text-[0.75rem] font-bold text-white transition-all"
                   style={{ width: `${Math.max(kvPct, 2)}%` }}
                   title={`${copy.statKv}: ${estimate.kvCacheGb.toFixed(2)} GB`}
                 >
                   {kvPct >= 12 ? `${estimate.kvCacheGb.toFixed(1)}G` : ''}
                 </div>
                 <div
-                  className="flex items-center justify-center bg-amber-500 pt-mono text-[10px] font-bold text-black transition-all"
+                  className="flex items-center justify-center bg-amber-500 pt-mono text-[0.75rem] font-bold text-black transition-all"
                   style={{ width: `${Math.max(ohPct, 2)}%` }}
                   title={`${copy.statOverhead}: ${estimate.overheadGb.toFixed(2)} GB`}
                 >
@@ -797,7 +797,7 @@ export function LlmVramQuantCalcTool() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                  <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                     <th className="py-2 pr-2">{copy.colDevice}</th>
                     <th className="py-2 pr-2">{copy.colUsable}</th>
                     <th className="py-2 pr-2">{copy.colFit}</th>
@@ -860,7 +860,7 @@ export function LlmVramQuantCalcTool() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+              <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                 <th className="py-2 pr-3">{copy.colQuant}</th>
                 <th className="py-2 pr-3">{copy.colBpw}</th>
                 <th className="py-2 pr-3">{copy.colWeights}</th>

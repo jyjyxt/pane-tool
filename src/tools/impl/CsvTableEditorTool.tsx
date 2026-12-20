@@ -811,7 +811,7 @@ export function CsvTableEditorTool() {
           <table className="w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[var(--pt-surface-alt)]">
               <tr>
-                <th className="w-10 border-b border-r border-[var(--pt-border)] px-2 py-2 text-center pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <th className="w-10 border-b border-r border-[var(--pt-border)] px-2 py-2 text-center pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   #
                 </th>
                 {table.headers.map((header, ci) => (
@@ -873,7 +873,7 @@ export function CsvTableEditorTool() {
                     key={rowIndex}
                     className="border-b border-[var(--pt-border)] hover:bg-[var(--pt-surface-alt)]/50"
                   >
-                    <td className="border-r border-[var(--pt-border)] px-2 py-1 text-center pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <td className="border-r border-[var(--pt-border)] px-2 py-1 text-center pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {rowIndex + 1}
                     </td>
                     {row.map((cell, ci) => (
@@ -916,12 +916,12 @@ export function CsvTableEditorTool() {
                 className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs"
               >
                 <div className="font-bold text-[var(--pt-ink)]">{p.header}</div>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span>{`${copy.nonEmpty}: ${p.nonEmpty}/${table.rows.length}`}</span>
                   <span>{`${copy.uniqueCount}: ${p.unique}`}</span>
                 </div>
                 {p.numSummary && (
-                  <div className="mt-0.5 pt-mono text-[11px] text-[var(--pt-accent)]">
+                  <div className="mt-0.5 pt-mono text-xs text-[var(--pt-accent)]">
                     {`${copy.numericRange}: ${p.numSummary}`}
                   </div>
                 )}

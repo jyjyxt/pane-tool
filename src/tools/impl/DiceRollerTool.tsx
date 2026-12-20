@@ -231,7 +231,7 @@ function DieFaceVisual({ die, rolling }: { die: DiceRollDie; rolling: boolean })
       )}
       style={{ minWidth: 74, minHeight: 74 }}
     >
-      <span className="pt-mono absolute top-1 left-1.5 text-[9px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+      <span className="pt-mono absolute top-1 left-1.5 text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
         d{die.sides}
       </span>
 
@@ -442,7 +442,7 @@ export function DiceRollerTool() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               {copy.shortcutsHint}
             </span>
             <ToolButton
@@ -611,7 +611,7 @@ export function DiceRollerTool() {
                 className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
               >
                 <div className="flex items-center gap-2">
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {entry.timestamp}
                   </span>
                   <ToolBadge>{entry.result.expression}</ToolBadge>

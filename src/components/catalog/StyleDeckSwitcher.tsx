@@ -79,7 +79,7 @@ export function StyleDeckSwitcher() {
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
+          <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
             {copy.eyebrow}
           </span>
           <kbd className="pt-kbd hidden sm:inline-block">{copy.shortcutHint}</kbd>
@@ -90,7 +90,7 @@ export function StyleDeckSwitcher() {
             type="button"
             onClick={toggleDarkMode}
             title={isDark ? copy.toLight : copy.toDark}
-            className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+            className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             {isDark ? (
@@ -108,7 +108,7 @@ export function StyleDeckSwitcher() {
 
           <Link
             to="/settings"
-            className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border-subtle)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+            className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border-subtle)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <Settings className="h-3 w-3" />
@@ -166,7 +166,7 @@ export function StyleDeckSwitcher() {
               {/* Theme Name */}
               <div className="flex items-center justify-between gap-1 px-0.5">
                 <span
-                  className={`truncate pt-mono text-[10px] leading-tight font-bold ${
+                  className={`truncate pt-mono text-[0.75rem] leading-tight font-bold ${
                     active
                       ? 'text-[var(--pt-accent)]'
                       : 'text-[var(--pt-ink-soft)] group-hover:text-[var(--pt-ink)]'

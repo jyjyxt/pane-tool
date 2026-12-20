@@ -1256,7 +1256,7 @@ export function AsciiBoxTreeBuilderTool() {
                           type="button"
                           onClick={() => cycleColumnAlign(idx)}
                           className={cn(
-                            'cursor-pointer border px-2 py-1 pt-mono text-[11px] transition-colors',
+                            'cursor-pointer border px-2 py-1 pt-mono text-xs transition-colors',
                             override
                               ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                               : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]',

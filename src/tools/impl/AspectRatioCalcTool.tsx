@@ -316,11 +316,11 @@ export function AspectRatioCalcTool() {
                 >
                   <div className="flex items-baseline justify-between gap-1">
                     <span className="pt-mono text-sm font-bold text-[var(--pt-ink)]">{p.label}</span>
-                    <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {p.w}×{p.h}
                     </span>
                   </div>
-                  <span className="mt-0.5 truncate text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="mt-0.5 truncate text-xs text-[var(--pt-ink-muted)]">
                     {p.note[locale]}
                   </span>
                 </button>

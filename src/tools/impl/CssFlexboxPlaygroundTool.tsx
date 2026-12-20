@@ -595,7 +595,7 @@ export function CssFlexboxPlaygroundTool() {
                       <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                         {idx + 1}. {item.label}
                       </span>
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         flex: {item.grow} {item.shrink} {item.basis || 'auto'}
                         {item.order !== 0 ? ` · ord ${item.order}` : ''}
                       </span>

@@ -792,7 +792,7 @@ export function MarketHoursClockTool() {
             }}
             className="w-full accent-[var(--pt-accent)]"
           />
-          <div className="pt-mono mt-1 flex justify-between text-[10px] text-[var(--pt-ink-muted)]">
+          <div className="pt-mono mt-1 flex justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
             <span>-12h</span>
             <span>-6h</span>
             <span>NOW</span>
@@ -816,7 +816,7 @@ export function MarketHoursClockTool() {
                   <span
                     key={h}
                     style={{ left: `${(h / 24) * 100}%` }}
-                    className="pt-mono absolute -translate-x-1/2 text-[10px] text-[var(--pt-ink-muted)]"
+                    className="pt-mono absolute -translate-x-1/2 text-[0.75rem] text-[var(--pt-ink-muted)]"
                   >
                     {String(h).padStart(2, '0')}
                   </span>
@@ -906,7 +906,7 @@ export function MarketHoursClockTool() {
               </div>
             </div>
 
-            <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.overlapNote}</p>
+            <p className="text-xs text-[var(--pt-ink-muted)]">{copy.overlapNote}</p>
           </div>
         </div>
       </ToolPanel>
@@ -954,7 +954,7 @@ export function MarketHoursClockTool() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[var(--pt-border)] pt-2 text-[11px]">
+                <div className="flex items-center justify-between border-t border-[var(--pt-border)] pt-2 text-xs">
                   <span className="flex items-center gap-1 text-[var(--pt-ink-muted)]">
                     <Clock className="h-3 w-3" /> {countdownPrefix}
                   </span>

@@ -954,7 +954,7 @@ export function BreathingPaceTimerTool() {
                       ? phaseRemaining.toFixed(1)
                       : formatNum(currentPhase.duration)}
                 </span>
-                <span className="mt-1.5 text-[11px] font-medium text-[var(--pt-ink-muted)]">
+                <span className="mt-1.5 text-xs font-medium text-[var(--pt-ink-muted)]">
                   {isCompleted
                     ? copy.completedPrompt
                     : isRunning
@@ -985,11 +985,11 @@ export function BreathingPaceTimerTool() {
                         className="inline-block h-2 w-2 rounded-full"
                         style={{ backgroundColor: dur > 0 ? PHASE_COLORS[key] : 'var(--pt-border)' }}
                       />
-                      <span className="text-[11px] font-semibold text-[var(--pt-ink)]">
+                      <span className="text-xs font-semibold text-[var(--pt-ink)]">
                         {copy.phases[key]}
                       </span>
                     </div>
-                    <span className="pt-mono mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                       {dur > 0 ? `${formatNum(dur)}${copy.secondsShort}` : '—'}
                     </span>
                   </div>
@@ -1019,7 +1019,7 @@ export function BreathingPaceTimerTool() {
               </ToolButton>
             </div>
 
-            <div className="mt-3 text-[11px] text-[var(--pt-ink-muted)]">{copy.shortcutsHint}</div>
+            <div className="mt-3 text-xs text-[var(--pt-ink-muted)]">{copy.shortcutsHint}</div>
 
             {/* Live Metrics Strip */}
             <div className="mt-5 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -1077,7 +1077,7 @@ export function BreathingPaceTimerTool() {
                     <span className="text-xs font-bold text-[var(--pt-ink)]">{meta.name}</span>
                     <ToolBadge tone={selected ? 'accent' : 'neutral'}>{preset.cadenceLabel}</ToolBadge>
                   </div>
-                  <span className="mt-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                  <span className="mt-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
                     {meta.desc}
                   </span>
                 </button>

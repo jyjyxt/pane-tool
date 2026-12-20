@@ -360,7 +360,7 @@ export function Ieee754FloatTool() {
             <ToolBadge tone="accent2">
               {copy.mantissa} ({mantBitsCount} bits)
             </ToolBadge>
-            <span className="text-[11px] text-[var(--pt-ink-muted)]">{copy.clickHint}</span>
+            <span className="text-xs text-[var(--pt-ink-muted)]">{copy.clickHint}</span>
           </div>
 
           <div className="flex flex-wrap gap-1">
@@ -388,7 +388,7 @@ export function Ieee754FloatTool() {
                   className={`pt-mono flex h-8 w-7 cursor-pointer flex-col items-center justify-center rounded border text-xs font-bold transition-transform hover:scale-105 ${colorClass}`}
                 >
                   <span>{bit}</span>
-                  <span className="text-[8px] opacity-60">{precision - 1 - idx}</span>
+                  <span className="text-[0.75rem] opacity-60">{precision - 1 - idx}</span>
                 </button>
               )
             })}
@@ -418,10 +418,10 @@ export function Ieee754FloatTool() {
                   <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
                   {String(label)}
                 </div>
-                <div className="mt-1 text-[11px] text-[var(--pt-ink)]">
+                <div className="mt-1 text-xs text-[var(--pt-ink)]">
                   {formatHex(b as bigint, 64).be}
                 </div>
-                <div className="mt-0.5 truncate text-[10px]">{formatFloatExact(v as number)}</div>
+                <div className="mt-0.5 truncate text-[0.75rem]">{formatFloatExact(v as number)}</div>
               </div>
             ))}
           </div>

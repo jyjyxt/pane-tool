@@ -2154,7 +2154,7 @@ export function BsonCodecInspectorTool() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="pt-label">{copy.decodeInputLabel}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.inputEncodingLabel}
                     </span>
                     <ToolSelect
@@ -2224,7 +2224,7 @@ export function BsonCodecInspectorTool() {
                     }
                     className="pt-mono text-xs leading-relaxed"
                   />
-                  <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-xs text-[var(--pt-ink-muted)]">
                     <span>{copy.dropHint}</span>
                     {!uploadedFile && decodeResult.bytes.length > 0 && (
                       <ToolBadge tone="neutral">{decodeResult.detected}</ToolBadge>
@@ -2306,7 +2306,7 @@ export function BsonCodecInspectorTool() {
               actions={
                 decodeResult.docs.length > 1 ? (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.docSelectorLabel}:
                     </span>
                     {decodeResult.docs.map((d) => (
@@ -2331,7 +2331,7 @@ export function BsonCodecInspectorTool() {
             >
               {/* Color-Coded Anatomy Legend */}
               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   {(
                     [
                       ['size', copy.legendSize],
@@ -2344,7 +2344,7 @@ export function BsonCodecInspectorTool() {
                     <span
                       key={role}
                       className={cn(
-                        'inline-flex items-center gap-1.5 border px-2 py-0.5 pt-mono text-[11px] font-medium',
+                        'inline-flex items-center gap-1.5 border px-2 py-0.5 pt-mono text-xs font-medium',
                         ROLE_CHIP_STYLE[role],
                       )}
                     >
@@ -2379,7 +2379,7 @@ export function BsonCodecInspectorTool() {
                     </span>
                     <span
                       className={cn(
-                        'border px-1.5 py-0.5 text-[11px]',
+                        'border px-1.5 py-0.5 text-xs',
                         ROLE_CHIP_STYLE[hoveredByteMeta.role],
                       )}
                     >
@@ -2412,7 +2412,7 @@ export function BsonCodecInspectorTool() {
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="pt-label">{copy.hexGridTitle}</span>
                     <div className="flex items-center gap-2">
-                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {copy.hexGridSubtitle(visibleByteCount, activeDocBytes.length)}
                       </span>
                       {activeDocBytes.length > 512 && (
@@ -2427,7 +2427,7 @@ export function BsonCodecInspectorTool() {
                     </div>
                   </div>
 
-                  <div className="max-h-[460px] overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5 pt-mono text-[11px]">
+                  <div className="max-h-[460px] overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5 pt-mono text-xs">
                     <div className="min-w-[500px] space-y-1">
                       {hexRows.map((rowStart) => {
                         const rowEnd = Math.min(rowStart + 16, visibleByteCount)
@@ -2438,7 +2438,7 @@ export function BsonCodecInspectorTool() {
                             className="grid grid-cols-[44px_1fr_118px] items-center gap-2"
                           >
                             {/* Offset */}
-                            <span className="select-none text-[10px] text-[var(--pt-ink-muted)]">
+                            <span className="select-none text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {absRowOffset.toString(16).padStart(4, '0')}
                             </span>
 
@@ -2485,7 +2485,7 @@ export function BsonCodecInspectorTool() {
                                     }}
                                     title={`0x${absIdx.toString(16).padStart(4, '0')} · ${meta?.label ?? ''}`}
                                     className={cn(
-                                      'inline-flex h-[20px] w-[22px] cursor-pointer items-center justify-center border text-[10.5px] leading-none transition-transform',
+                                      'inline-flex h-[20px] w-[22px] cursor-pointer items-center justify-center border text-[0.75rem] leading-none transition-transform',
                                       col === 8 && 'ml-1.5',
                                       ROLE_CELL_STYLE[meta?.role ?? 'value'],
                                       inActiveField &&
@@ -2533,7 +2533,7 @@ export function BsonCodecInspectorTool() {
                 <div className="xl:col-span-6">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="pt-label">{copy.tableTitle}</span>
-                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {activeDoc.fields.length} {copy.statFields}
                     </span>
                   </div>
@@ -2541,7 +2541,7 @@ export function BsonCodecInspectorTool() {
                   <div className="max-h-[460px] overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead className="sticky top-0 z-10 bg-[var(--pt-surface-alt)]">
-                        <tr className="border-b border-[var(--pt-border)] text-[10.5px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                        <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase tracking-wider text-[var(--pt-ink-muted)]">
                           <th className="px-2 py-2">{copy.colOffset}</th>
                           <th className="px-2 py-2">{copy.colType}</th>
                           <th className="px-2 py-2">{copy.colPath}</th>
@@ -2568,7 +2568,7 @@ export function BsonCodecInspectorTool() {
                                   : 'hover:bg-[var(--pt-surface-alt)]',
                               )}
                             >
-                              <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+                              <td className="whitespace-nowrap px-2 py-1.5 text-xs text-[var(--pt-ink-muted)]">
                                 0x{field.startOffset.toString(16).padStart(4, '0')}
                                 <span className="ml-1 opacity-75">(+{len})</span>
                               </td>
@@ -2621,7 +2621,7 @@ export function BsonCodecInspectorTool() {
                         <div className="pt-display text-sm font-bold text-[var(--pt-ink)]">
                           {copy.oidPanelTitle}
                         </div>
-                        <div className="pt-label text-[10px]">{copy.oidPanelEyebrow}</div>
+                        <div className="pt-label text-[0.75rem]">{copy.oidPanelEyebrow}</div>
                       </div>
                     </div>
                   </div>
@@ -2665,7 +2665,7 @@ export function BsonCodecInspectorTool() {
                             </span>
                           </div>
 
-                          <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px]">
+                          <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
                             <div className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2 py-1.5">
                               <div className="flex items-center gap-1 text-[var(--pt-ink-muted)]">
                                 <Clock className="h-3 w-3" />

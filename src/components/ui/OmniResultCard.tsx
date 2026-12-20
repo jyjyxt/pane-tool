@@ -122,7 +122,7 @@ export function OmniTextResultCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className="inline-flex shrink-0 items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
+            className="inline-flex shrink-0 items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <Zap className="h-3 w-3" />
@@ -130,7 +130,7 @@ export function OmniTextResultCard({
           </span>
           {detection.statusBadge && (
             <span
-              className={`inline-flex shrink-0 items-center border px-2 py-0.5 pt-mono text-[10px] font-bold tracking-wider uppercase ${statusPillClass(detection.statusBadge.tone)}`}
+              className={`inline-flex shrink-0 items-center border px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider uppercase ${statusPillClass(detection.statusBadge.tone)}`}
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               {detection.statusBadge.label}
@@ -154,7 +154,7 @@ export function OmniTextResultCard({
         <button
           type="button"
           onClick={() => void handleCopy(detection.primaryCopyValue, 'primary')}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] transition-opacity hover:opacity-90"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] transition-opacity hover:opacity-90"
           style={{ borderRadius: 'var(--pt-radius-pill)' }}
         >
           {copiedKey === 'primary' ? (
@@ -188,7 +188,7 @@ export function OmniTextResultCard({
               style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
               <div className="min-w-0">
-                <div className="pt-mono text-[9.5px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                <div className="pt-mono text-[0.75rem] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                   {field.label}
                 </div>
                 <div className={`truncate pt-mono text-xs ${toneClass(field.tone)}`}>
@@ -217,7 +217,7 @@ export function OmniTextResultCard({
       {/* Optional Code Preview */}
       {detection.previewCode && (
         <pre
-          className="mt-2 max-h-28 overflow-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] p-2.5 pt-mono text-[11px] leading-relaxed text-[var(--pt-ink-soft)]"
+          className="mt-2 max-h-28 overflow-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] p-2.5 pt-mono text-xs leading-relaxed text-[var(--pt-ink-soft)]"
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
           {detection.previewCode}
@@ -227,7 +227,7 @@ export function OmniTextResultCard({
       {/* Recommended Tools to Open With Payload */}
       {visibleActions.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+          <span className="mr-1 inline-flex items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
             <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
             {copy.openInTool}
           </span>
@@ -236,7 +236,7 @@ export function OmniTextResultCard({
               key={`${action.route}-${action.toolId}`}
               type="button"
               onClick={() => onRunAction(action)}
-              className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
                 idx === 0
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-surface)] text-[var(--pt-accent)] hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]'
                   : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
@@ -299,13 +299,13 @@ export function OmniFileResultCard({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="inline-flex items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
+              className="inline-flex items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               <Zap className="h-3 w-3" />
               {detection.badge}
             </span>
-            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               {copy.localZeroUpload}
             </span>
           </div>

@@ -528,7 +528,7 @@ export function HexDumpViewerTool() {
                   : copy.pickFile}
               </div>
               {fileMeta && fileMeta.totalSize > MAX_INSPECT_BYTES && (
-                <div className="text-[11px] text-[var(--pt-ink-muted)]">{copy.truncatedNote}</div>
+                <div className="text-xs text-[var(--pt-ink-muted)]">{copy.truncatedNote}</div>
               )}
               <div className="flex gap-2">
                 <ToolButton
@@ -776,7 +776,7 @@ export function HexDumpViewerTool() {
               </div>
 
               <div className="overflow-hidden rounded-[var(--pt-radius-input)] border border-[var(--pt-border)]">
-                <table className="w-full text-left pt-mono text-[11px]">
+                <table className="w-full text-left pt-mono text-xs">
                   <thead className="bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]">
                     <tr>
                       <th className="px-2.5 py-1.5">Type</th>

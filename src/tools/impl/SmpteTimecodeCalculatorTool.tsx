@@ -460,9 +460,9 @@ export function SmpteTimecodeCalculatorTool() {
                     key={row.preset.id}
                     className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2"
                   >
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">{row.preset.id} fps</div>
+                    <div className="text-xs text-[var(--pt-ink-muted)]">{row.preset.id} fps</div>
                     <div className="pt-mono text-sm font-bold text-[var(--pt-ink)]">{row.tc}</div>
-                    <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {row.frames.toLocaleString()} f
                     </div>
                   </div>

@@ -709,7 +709,7 @@ export function IcuMessageFormatLabTool() {
               />
             </ToolField>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--pt-ink-muted)]">
               <Languages className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
               <span>{copy.cldrLabel}:</span>
               {cldrInfo.cardinal.map((cat) => (

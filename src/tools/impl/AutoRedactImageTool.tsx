@@ -1389,7 +1389,7 @@ export function AutoRedactImageTool() {
                   />
                 </CheckerboardStage>
 
-                <p className="mt-2 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {interactionMode === 'toggle' ? t.canvasHintToggle : t.canvasHintDraw}
                 </p>
               </ToolPanel>

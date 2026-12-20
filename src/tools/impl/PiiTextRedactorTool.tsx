@@ -449,7 +449,7 @@ export function PiiTextRedactorTool() {
                   {result.uniqueMap.map(([raw, rep]) => (
                     <div
                       key={`${raw}-${rep}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-[11px]"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-xs"
                     >
                       <ToolBadge tone="accent">{rep}</ToolBadge>
                       <span className="truncate text-[var(--pt-ink-soft)]">{raw}</span>

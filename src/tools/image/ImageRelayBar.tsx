@@ -134,7 +134,7 @@ export function ImageRelayBar({
     >
       <div className="flex items-center gap-1.5 pr-1">
         <GitBranch className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-        <span className="pt-mono text-[10.5px] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
+        <span className="pt-mono text-[0.75rem] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
           {copy.label}
         </span>
       </div>
@@ -144,7 +144,7 @@ export function ImageRelayBar({
           type="button"
           disabled={disabled || busyTarget !== null}
           onClick={() => void handleStashToShelf()}
-          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:cursor-not-allowed disabled:opacity-50"
           style={{ borderRadius: 'var(--pt-radius-pill)' }}
         >
           {stashedOk ? (
@@ -166,7 +166,7 @@ export function ImageRelayBar({
               disabled={disabled || busyTarget !== null}
               title={copy.hint}
               onClick={() => void handleRelay(target.id, target.route)}
-              className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                 isWorkflow
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] hover:opacity-90'
                   : isLiveAirpane

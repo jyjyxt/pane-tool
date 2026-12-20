@@ -415,7 +415,7 @@ export function ImageToSvgTool() {
                   {traced.palette.map((hex) => (
                     <span
                       key={hex}
-                      className="inline-flex items-center gap-1 border border-[var(--pt-border)] px-2 py-0.5 pt-mono text-[11px]"
+                      className="inline-flex items-center gap-1 border border-[var(--pt-border)] px-2 py-0.5 pt-mono text-xs"
                     >
                       <span
                         className="h-3 w-3 border border-black/15"

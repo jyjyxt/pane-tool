@@ -1048,7 +1048,7 @@ export function GhostLegLotteryTool() {
             {players.map((p, idx) => (
               <div key={idx} className="grid grid-cols-[24px_1fr_1fr_auto] items-center gap-2">
                 <span
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full pt-mono text-[10px] font-bold text-white"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full pt-mono text-[0.75rem] font-bold text-white"
                   style={{ backgroundColor: LANE_COLORS[idx % LANE_COLORS.length] }}
                 >
                   {idx + 1}

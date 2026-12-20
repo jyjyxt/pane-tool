@@ -574,7 +574,7 @@ export function HtmlSelectorXpathTool() {
                   {item.extracted || <span className="italic text-[var(--pt-ink-muted)]">(empty)</span>}
                 </div>
                 {item.attrs.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="mt-1.5 flex flex-wrap gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {item.attrs.slice(0, 6).map(([k, v]) => (
                       <span key={k} className="border border-[var(--pt-border)] px-1.5 py-0.5">
                         {k}="{v}"
@@ -604,7 +604,7 @@ export function HtmlSelectorXpathTool() {
                 <ToolBadge tone={item.mode === 'css' ? 'accent' : 'accent2'}>
                   {item.mode.toUpperCase()}
                 </ToolBadge>
-                <span className="text-[11px] text-[var(--pt-ink-muted)]">{item.note[locale]}</span>
+                <span className="text-xs text-[var(--pt-ink-muted)]">{item.note[locale]}</span>
               </div>
               <code className="pt-mono text-xs text-[var(--pt-ink)]">{item.expr}</code>
             </button>

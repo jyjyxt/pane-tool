@@ -1891,7 +1891,7 @@ export function PdfSignatureTool() {
                       className="relative z-10 block h-40 w-full cursor-crosshair touch-none"
                     />
                   </div>
-                  <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.drawHint}</p>
+                  <p className="text-xs text-[var(--pt-ink-muted)]">{copy.drawHint}</p>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <ToolField label={copy.inkColorLabel}>
@@ -2107,7 +2107,7 @@ export function PdfSignatureTool() {
                     </ToolButton>
                     {uploadedName && <ToolBadge tone="neutral">{uploadedName}</ToolBadge>}
                   </div>
-                  <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.uploadHint}</p>
+                  <p className="text-xs text-[var(--pt-ink-muted)]">{copy.uploadHint}</p>
 
                   <ToolToggle
                     checked={knockoutWhite}
@@ -2184,7 +2184,7 @@ export function PdfSignatureTool() {
               </div>
             ) : (
               <div className="space-y-2.5">
-                <p className="text-[11px] text-[var(--pt-ink-muted)]">{copy.trayPlaceHint}</p>
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.trayPlaceHint}</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   {assets.map((asset) => (
                     <div
@@ -2205,7 +2205,7 @@ export function PdfSignatureTool() {
                         />
                       </button>
                       <div className="flex items-center justify-between gap-1 border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-1.5">
-                        <span className="truncate text-[11px] font-medium text-[var(--pt-ink)]">
+                        <span className="truncate text-xs font-medium text-[var(--pt-ink)]">
                           {asset.label}
                         </span>
                         <div className="flex shrink-0 items-center gap-1">
@@ -2213,7 +2213,7 @@ export function PdfSignatureTool() {
                             type="button"
                             onClick={() => placeAssetOnActivePage(asset)}
                             title={copy.placeAction}
-                            className="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pt-accent)] hover:bg-[var(--pt-accent-soft)]"
+                            className="cursor-pointer rounded px-1.5 py-0.5 text-[0.75rem] font-semibold text-[var(--pt-accent)] hover:bg-[var(--pt-accent-soft)]"
                           >
                             +{copy.placeAction}
                           </button>
@@ -2307,7 +2307,7 @@ export function PdfSignatureTool() {
                             setActivePage(i)
                             setSelectedPlacementId(null)
                           }}
-                          className={`pt-mono cursor-pointer rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                          className={`pt-mono cursor-pointer rounded border px-2 py-0.5 text-xs font-semibold transition-colors ${
                             isCurrent
                               ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                               : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
@@ -2401,7 +2401,7 @@ export function PdfSignatureTool() {
                                 handleDeletePlacement(pl.id)
                               }}
                               title={copy.deleteBtn}
-                              className="absolute -top-3 -right-3 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[var(--pt-danger)] text-[10px] font-bold text-white shadow"
+                              className="absolute -top-3 -right-3 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[var(--pt-danger)] text-[0.75rem] font-bold text-white shadow"
                             >
                               ×
                             </button>
@@ -2497,7 +2497,7 @@ export function PdfSignatureTool() {
                           <button
                             type="button"
                             onClick={() => updateSelected({ rotation: 0 })}
-                            className="inline-flex cursor-pointer items-center gap-0.5 text-[11px] font-medium text-[var(--pt-accent)] hover:underline"
+                            className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-[var(--pt-accent)] hover:underline"
                           >
                             <RotateCcw className="h-3 w-3" />
                             {copy.resetRotBtn}

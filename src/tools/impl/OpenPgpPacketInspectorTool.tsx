@@ -859,7 +859,7 @@ export function OpenPgpPacketInspectorTool() {
                       </ToolBadge>
                       <span className="text-xs font-bold text-[var(--pt-ink)]">{pkt.tagName}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       <span>@{pkt.offset}</span>
                       <span>·</span>
                       <span>

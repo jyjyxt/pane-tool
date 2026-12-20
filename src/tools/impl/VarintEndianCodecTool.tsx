@@ -421,14 +421,14 @@ export function VarintEndianCodecTool() {
             className="rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 B{idx}
               </span>
               <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                 0x{b.toString(16).toUpperCase().padStart(2, '0')}
               </span>
             </div>
-            <div className="pt-mono mt-1 text-[11px] tracking-wider">
+            <div className="pt-mono mt-1 text-xs tracking-wider">
               <span
                 className={
                   cont
@@ -532,7 +532,7 @@ export function VarintEndianCodecTool() {
                       <CopyButton value={formatHex(encoded.uleb)} />
                     </div>
                     {parsedInt < 0n && (
-                      <p className="mt-1 text-[11px] text-[var(--pt-ink-muted)]">
+                      <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">
                         {c.unsignedNegNote}
                       </p>
                     )}
@@ -692,7 +692,7 @@ export function VarintEndianCodecTool() {
                             <Cpu className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                             <span>{row.value}</span>
                             {row.note && (
-                              <span className="text-[11px] font-normal text-[var(--pt-ink-muted)]">
+                              <span className="text-xs font-normal text-[var(--pt-ink-muted)]">
                                 ({row.note})
                               </span>
                             )}

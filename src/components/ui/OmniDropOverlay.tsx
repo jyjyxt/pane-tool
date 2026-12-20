@@ -392,7 +392,7 @@ export function OmniDropOverlay({
           <Sparkles className="h-5 w-5 shrink-0" />
           <div className="min-w-0">
             <div className="truncate text-sm font-bold">{copy.dockTitle}</div>
-            <div className="truncate pt-mono text-[11px] opacity-80">{copy.dockSubtitle}</div>
+            <div className="truncate pt-mono text-xs opacity-80">{copy.dockSubtitle}</div>
           </div>
         </div>
       )}
@@ -442,7 +442,7 @@ export function OmniDropOverlay({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+            <div className="flex items-center justify-between border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               <span>{modal.kind === 'text' ? copy.footerText : copy.footerFile}</span>
               <span>PaneTool · 0 B Uploaded</span>
             </div>

@@ -629,7 +629,7 @@ export function PrivacyView() {
                   <li>
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                      className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                       <span>{messages.nav.catalog}</span>
@@ -714,10 +714,10 @@ export function PrivacyView() {
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
-                  <th className="px-3.5 py-2.5 pt-mono text-[11px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                  <th className="px-3.5 py-2.5 pt-mono text-xs font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                     {copy.localStorage.keyColumn}
                   </th>
-                  <th className="px-3.5 py-2.5 pt-mono text-[11px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                  <th className="px-3.5 py-2.5 pt-mono text-xs font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                     {copy.localStorage.purposeColumn}
                   </th>
                 </tr>
@@ -824,7 +824,7 @@ export function PrivacyView() {
                       href={svc.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-accent)] hover:underline"
+                      className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-accent)] hover:underline"
                     >
                       <span>{copy.thirdParty.policyLinkLabel}</span>
                       <ExternalLink className="h-3 w-3" />

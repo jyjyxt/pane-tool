@@ -351,7 +351,7 @@ export function ImageTransformTool() {
                       key={r}
                       type="button"
                       onClick={() => setRadiusPct(r)}
-                      className="pt-chip px-2 py-0.5 text-[11px]"
+                      className="pt-chip px-2 py-0.5 text-xs"
                     >
                       {r === 50 ? copy.circleRadius : `${r}%`}
                     </button>

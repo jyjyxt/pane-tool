@@ -100,7 +100,7 @@ export function SettingsView({
                   <li>
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                      className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                       <span>{messages.nav.catalog}</span>
@@ -149,7 +149,7 @@ export function SettingsView({
           eyebrow={messages.settings.colorModeEyebrow}
           title={messages.settings.colorModeTitle}
           actions={
-            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="inline-flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
               {resolvedColorMode === 'dark' ? (
                 <Moon className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
               ) : (
@@ -192,7 +192,7 @@ export function SettingsView({
                     </div>
                     <p
                       className={cn(
-                        'mt-1 text-[11px] leading-snug',
+                        'mt-1 text-xs leading-snug',
                         active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                       )}
                     >
@@ -205,7 +205,7 @@ export function SettingsView({
           </div>
 
           {colorMode === 'system' && (
-            <div className="mt-3 flex items-center gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="mt-3 flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
               <Monitor className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
               <span>{messages.settings.systemDetected(systemColorMode)}</span>
             </div>
@@ -217,7 +217,7 @@ export function SettingsView({
           eyebrow={messages.settings.languageEyebrow}
           title={messages.settings.languageTitle}
           actions={
-            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="inline-flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
               <Languages className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
               <span>{activeLocaleDef.code}</span>
             </span>
@@ -247,7 +247,7 @@ export function SettingsView({
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={cn(
-                        'border px-1.5 py-0.5 pt-mono text-[10px] font-bold',
+                        'border px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold',
                         active
                           ? 'border-current/40 bg-black/15'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
@@ -264,7 +264,7 @@ export function SettingsView({
                     </div>
                     <p
                       className={cn(
-                        'mt-1 text-[11px] leading-snug',
+                        'mt-1 text-xs leading-snug',
                         active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                       )}
                     >
@@ -283,7 +283,7 @@ export function SettingsView({
         eyebrow={messages.settings.styleEyebrow}
         title={messages.settings.styleTitle}
         actions={
-          <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <span className="inline-flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
             <Palette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
             <span>ALT+T</span>
           </span>
@@ -429,7 +429,7 @@ export function SettingsView({
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 space-y-1.5">
                         <div
-                          className="truncate text-[11px] font-bold leading-none"
+                          className="truncate text-xs font-bold leading-none"
                           style={{
                             color: swatch.ink,
                             fontFamily: isNudge
@@ -457,7 +457,7 @@ export function SettingsView({
                         {/* Style-specific mini button preview */}
                         <div className="flex items-center gap-1">
                           <span
-                            className="inline-block px-1.5 py-0.5 text-[8.5px] font-bold tracking-wider uppercase"
+                            className="inline-block px-1.5 py-0.5 text-[0.75rem] font-bold tracking-wider uppercase"
                             style={{
                               backgroundColor: isNudge
                                 ? swatch.accent
@@ -495,7 +495,7 @@ export function SettingsView({
                                   : 'ACTION'}
                           </span>
                           <span
-                            className="inline-block px-1.5 py-0.5 text-[8.5px] font-bold tracking-wider uppercase"
+                            className="inline-block px-1.5 py-0.5 text-[0.75rem] font-bold tracking-wider uppercase"
                             style={{
                               backgroundColor: isNudge
                                 ? '#F5E648'
@@ -609,19 +609,19 @@ export function SettingsView({
                         <h3 className="pt-display truncate text-[15px] font-bold text-[var(--pt-ink)]">
                           {copy.name}
                         </h3>
-                        <span className="shrink-0 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="shrink-0 pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {t.nativeName}
                         </span>
                       </div>
                       {active && (
-                        <ToolBadge tone="accent" className="shrink-0 px-1.5 py-0.5 text-[10px]">
+                        <ToolBadge tone="accent" className="shrink-0 px-1.5 py-0.5 text-[0.75rem]">
                           <Check className="h-2.5 w-2.5" />
                           <span>{messages.common.active}</span>
                         </ToolBadge>
                       )}
                     </div>
 
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--pt-ink-soft)]">
+                    <p className="mt-1 line-clamp-2 text-xs leading-snug text-[var(--pt-ink-soft)]">
                       {copy.tagline}
                     </p>
                   </div>
@@ -632,7 +632,7 @@ export function SettingsView({
                   {copy.details.map((trait) => (
                     <span
                       key={trait}
-                      className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[9.5px] font-medium text-[var(--pt-ink-soft)]"
+                      className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-medium text-[var(--pt-ink-soft)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {trait}
@@ -719,7 +719,7 @@ export function SettingsView({
                   >
                     <span className="text-[var(--pt-ink-soft)]">{item.label}</span>
                     <kbd
-                      className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink)]"
+                      className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {item.keys}
@@ -780,7 +780,7 @@ export function SettingsView({
         eyebrow={messages.settings.contactEyebrow}
         title={messages.settings.contactTitle}
         actions={
-          <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <span className="inline-flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
             <MessageCircle className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
             <span>TELEGRAM</span>
           </span>

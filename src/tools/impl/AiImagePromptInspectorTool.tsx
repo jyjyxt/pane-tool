@@ -824,7 +824,7 @@ export function AiImagePromptInspectorTool() {
                         </div>
                         <CopyButton value={ch.value} />
                       </div>
-                      <pre className="max-h-40 overflow-auto pt-mono text-[11px] whitespace-pre-wrap text-[var(--pt-ink-soft)]">
+                      <pre className="max-h-40 overflow-auto pt-mono text-xs whitespace-pre-wrap text-[var(--pt-ink-soft)]">
                         {ch.value}
                       </pre>
                     </div>

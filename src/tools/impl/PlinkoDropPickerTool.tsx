@@ -705,7 +705,7 @@ export function PlinkoDropPickerTool() {
             onChange={(e) => setSlotsText(e.target.value)}
             className="text-xs"
           />
-          <p className="mt-2 text-[11px] text-[var(--pt-ink-muted)]">{copy.slotsHint}</p>
+          <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">{copy.slotsHint}</p>
         </ToolPanel>
 
         <ToolPanel

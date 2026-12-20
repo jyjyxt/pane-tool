@@ -394,7 +394,7 @@ export function KeycodeEventInspectorTool() {
             <div className="max-h-[260px] overflow-auto">
               <table className="w-full border-collapse text-left pt-mono text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--pt-border-subtle)] text-[10px] text-[var(--pt-ink-muted)] uppercase">
+                  <tr className="border-b border-[var(--pt-border-subtle)] text-[0.75rem] text-[var(--pt-ink-muted)] uppercase">
                     <th className="py-1.5 pr-2">{copy.colEvent}</th>
                     <th className="py-1.5 pr-2">{copy.colKey}</th>
                     <th className="py-1.5 pr-2">{copy.colCode}</th>

@@ -899,11 +899,11 @@ export function JweInspectorLabTool() {
                       >
                         <div className="mb-1 flex items-center justify-between gap-2">
                           <ToolBadge tone={seg.tone}>{seg.label}</ToolBadge>
-                          <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                             {seg.bytes} bytes
                           </span>
                         </div>
-                        <div className="pt-mono truncate text-[11px] text-[var(--pt-ink-soft)]">
+                        <div className="pt-mono truncate text-xs text-[var(--pt-ink-soft)]">
                           {seg.preview}
                         </div>
                       </div>

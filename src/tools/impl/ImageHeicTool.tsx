@@ -358,7 +358,7 @@ export function ImageHeicTool() {
                   )}
                   <div className="min-w-0">
                     <div className="truncate pt-mono text-xs font-bold">{it.file.name}</div>
-                    <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {formatBytes(it.file.size)}
                       {it.outBlob ? ` → ${formatBytes(it.outBlob.size)}` : ''}
                     </div>

@@ -656,7 +656,7 @@ export function PdfPageOrganizerTool() {
                       >
                         <FileText className="h-6 w-6 opacity-60" />
                         <span className="pt-mono mt-1 text-xs font-bold">P{page.originalNumber}</span>
-                        <span className="pt-mono text-[9px] opacity-60">
+                        <span className="pt-mono text-[0.75rem] opacity-60">
                           {page.widthPt}×{page.heightPt}
                         </span>
                       </div>

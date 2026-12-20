@@ -676,7 +676,7 @@ export function SemverRangeTesterTool() {
                 className="flex items-center justify-between gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2"
               >
                 <div>
-                  <div className="pt-label text-[10px]">{b.label}</div>
+                  <div className="pt-label text-[0.75rem]">{b.label}</div>
                   <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                     {b.next}
                   </div>

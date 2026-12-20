@@ -317,7 +317,7 @@ export function CoinFlipTool() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               {copy.shortcutHint}
             </span>
             <ToolButton
@@ -474,7 +474,7 @@ export function CoinFlipTool() {
                 <span
                   key={idx}
                   className={cn(
-                    'pt-mono inline-flex h-6 min-w-6 items-center justify-center border px-1.5 text-[10px] font-bold',
+                    'pt-mono inline-flex h-6 min-w-6 items-center justify-center border px-1.5 text-[0.75rem] font-bold',
                     r === 'heads'
                       ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                       : 'border-[var(--pt-accent-2)] bg-[var(--pt-accent-2)] text-[var(--pt-accent-2-ink)]',

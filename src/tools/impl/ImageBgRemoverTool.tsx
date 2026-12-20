@@ -322,7 +322,7 @@ export function ImageBgRemoverTool() {
                 <span>{progressText ?? copy.runAiBtn}</span>
               </ToolButton>
 
-              <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+              <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.privacyNote}
               </p>
 

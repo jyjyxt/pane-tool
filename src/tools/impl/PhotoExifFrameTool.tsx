@@ -626,7 +626,7 @@ export function PhotoExifFrameTool() {
             <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-5 text-center text-xs hover:border-[var(--pt-accent)]">
               <ImagePlus className="h-5 w-5 text-[var(--pt-accent)]" />
               <span className="font-semibold text-[var(--pt-ink)]">{copy.pickPhoto}</span>
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">{photoName}</span>
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{photoName}</span>
               <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
             </label>
             {exifStatus !== 'demo' && (

@@ -376,7 +376,7 @@ export function ImageCropperTool() {
                     type="button"
                     data-active={aspect === p}
                     onClick={() => applyAspectPreset(p)}
-                    className="pt-tab cursor-pointer px-2.5 py-1 text-[11px] uppercase"
+                    className="pt-tab cursor-pointer px-2.5 py-1 text-xs uppercase"
                   >
                     {p === 'free' ? copy.aspectFree : p}
                   </button>
@@ -538,7 +538,7 @@ export function ImageCropperTool() {
               </ToolField>
 
               <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
-                <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span className="inline-flex items-center gap-1">
                     <Crop className="h-3 w-3" />
                     {crop.w} × {crop.h} px

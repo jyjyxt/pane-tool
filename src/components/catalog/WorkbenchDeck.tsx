@@ -289,11 +289,11 @@ export function WorkbenchDeck({
     <section className="space-y-3.5">
       {/* Section Eyebrow */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="pt-mono text-[11px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+        <span className="pt-mono text-xs font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
           {copy.sectionEyebrow}
         </span>
         <span
-          className="hidden items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase sm:inline-flex"
+          className="hidden items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase sm:inline-flex"
           style={{ borderRadius: 'var(--pt-radius-pill)' }}
         >
           <Upload className="h-3 w-3 text-[var(--pt-accent)]" />
@@ -344,7 +344,7 @@ export function WorkbenchDeck({
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 border px-2 py-0.5 pt-mono text-[10px] font-bold tracking-[0.12em] uppercase ${
+                    className={`inline-flex items-center gap-1.5 border px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-[0.12em] uppercase ${
                       card.live
                         ? 'border-[var(--pt-success)] bg-[var(--pt-surface-alt)] text-[var(--pt-success)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]'
@@ -370,7 +370,7 @@ export function WorkbenchDeck({
                 </p>
               </div>
 
-              <div className="mt-3.5 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-accent)]">
+              <div className="mt-3.5 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[0.75rem] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-accent)]">
                 <span>{card.cta}</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -384,7 +384,7 @@ export function WorkbenchDeck({
         <div className="pt-panel flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex shrink-0 items-center gap-2">
             <Clock className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-            <span className="pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink)] uppercase">
+            <span className="pt-mono text-xs font-bold tracking-[0.12em] text-[var(--pt-ink)] uppercase">
               {copy.recentLabel}
             </span>
           </div>
@@ -432,7 +432,7 @@ export function WorkbenchDeck({
                     {isOver ? copy.dropToLaunch : (toolCopy?.shortName ?? tool.shortName)}
                   </span>
                   <span
-                    className={`pt-mono text-[9.5px] ${
+                    className={`pt-mono text-[0.75rem] ${
                       isOver ? 'opacity-85' : 'text-[var(--pt-ink-muted)]'
                     }`}
                   >
@@ -443,7 +443,7 @@ export function WorkbenchDeck({
             })}
           </div>
 
-          <span className="hidden shrink-0 pt-mono text-[10px] text-[var(--pt-ink-muted)] 2xl:inline">
+          <span className="hidden shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] 2xl:inline">
             {copy.recentDropHint}
           </span>
         </div>

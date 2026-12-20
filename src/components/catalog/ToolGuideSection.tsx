@@ -32,7 +32,7 @@ function CapabilityGrid({
           className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
-          <dt className="pt-mono text-[10px] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+          <dt className="pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
             {spec.label}
           </dt>
           <dd className="mt-1 text-xs leading-relaxed text-[var(--pt-ink)]">
@@ -97,7 +97,7 @@ export function ToolGuideSection({
           >
             <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
             <p>
-              <span className="mr-1.5 pt-mono text-[10px] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
+              <span className="mr-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.1em] text-[var(--pt-ink)] uppercase">
                 {meta.labels.noteLabel}:
               </span>
               {guide.note}
@@ -119,12 +119,12 @@ export function ToolGuideSection({
                 className="flex items-start gap-3 border-b border-[var(--pt-border-subtle)] pb-3 last:border-b-0 last:pb-0"
               >
                 <span
-                  className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] pt-mono text-[11px] font-bold text-[var(--pt-accent)]"
+                  className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] pt-mono text-xs font-bold text-[var(--pt-accent)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <span className="text-xs leading-relaxed text-[var(--pt-ink)] sm:text-[13px]">
+                <span className="text-xs leading-relaxed text-[var(--pt-ink)] sm:text-xs">
                   {step}
                 </span>
               </li>

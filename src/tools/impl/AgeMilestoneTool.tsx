@@ -316,7 +316,7 @@ export function AgeMilestoneTool() {
                   <div className="pt-mono mt-1.5 text-sm font-extrabold text-[var(--pt-ink)]">
                     {m.dateStr}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                     {m.diffDays.toLocaleString()} {m.passed ? copy.daysAgo : copy.daysLeft}
                   </div>
                 </div>

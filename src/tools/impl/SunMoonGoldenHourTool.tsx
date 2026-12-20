@@ -495,7 +495,7 @@ export function SunMoonGoldenHourTool() {
                 />
               )}
             </div>
-            <div className="pt-mono flex justify-between text-[10px] text-[var(--pt-ink-muted)]">
+            <div className="pt-mono flex justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
               <span>00:00</span>
               <span>06:00</span>
               <span>12:00</span>

@@ -337,12 +337,12 @@ export function IsoWeekCalendarTool() {
                   <CalendarDays className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {m.monthName}
                 </span>
-                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {displayYear}-{String(m.mIdx + 1).padStart(2, '0')}
                 </span>
               </div>
 
-              <div className="grid grid-cols-[28px_repeat(7,1fr)] gap-0.5 text-center pt-mono text-[10px]">
+              <div className="grid grid-cols-[28px_repeat(7,1fr)] gap-0.5 text-center pt-mono text-[0.75rem]">
                 <div className="py-0.5 text-[var(--pt-ink-muted)]">W</div>
                 {WEEKDAY_SHORT[locale].map((wd, i) => (
                   <div
@@ -363,7 +363,7 @@ export function IsoWeekCalendarTool() {
                           const firstCell = wk.days.find((x) => x !== null)
                           if (firstCell) setSelectedDate(firstCell.iso)
                         }}
-                        className={`py-1 text-[10px] font-bold transition-colors ${
+                        className={`py-1 text-[0.75rem] font-bold transition-colors ${
                           isActiveWeek
                             ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
@@ -380,7 +380,7 @@ export function IsoWeekCalendarTool() {
                             key={cell.iso}
                             type="button"
                             onClick={() => setSelectedDate(cell.iso)}
-                            className={`py-1 text-[11px] transition-colors ${
+                            className={`py-1 text-xs transition-colors ${
                               isSel
                                 ? 'bg-[var(--pt-ink)] font-bold text-[var(--pt-surface-elevated)]'
                                 : isToday

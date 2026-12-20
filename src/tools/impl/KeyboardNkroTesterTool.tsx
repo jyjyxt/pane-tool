@@ -423,7 +423,7 @@ export function KeyboardNkroTesterTool() {
                       <div
                         key={k.code}
                         style={{ flex: k.w ?? 1 }}
-                        className={`flex h-11 select-none flex-col items-center justify-center rounded-lg border pt-mono text-[11px] font-bold transition-all ${
+                        className={`flex h-11 select-none flex-col items-center justify-center rounded-lg border pt-mono text-xs font-bold transition-all ${
                           isPressed
                             ? 'translate-y-[1px] border-[#F5326F] bg-[#F5326F] text-white shadow-[0_0_14px_rgba(245,50,111,0.55)]'
                             : isChatter
@@ -457,7 +457,7 @@ export function KeyboardNkroTesterTool() {
                 {copy.legendChatter}
               </span>
             </div>
-            <span className="text-[11px] text-[var(--pt-ink-muted)]">{copy.nkroHint}</span>
+            <span className="text-xs text-[var(--pt-ink-muted)]">{copy.nkroHint}</span>
           </div>
         </div>
       </ToolPanel>
@@ -473,7 +473,7 @@ export function KeyboardNkroTesterTool() {
           <div className="max-h-72 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                   <th className="py-1.5 pr-3">{copy.colCode}</th>
                   <th className="py-1.5 pr-3">{copy.colKey}</th>
                   <th className="py-1.5 pr-3">{copy.colGap}</th>

@@ -1409,7 +1409,7 @@ export function GeohashCoordCodecTool() {
                   >
                     <span
                       className={cn(
-                        'pt-mono text-[10px] font-bold uppercase tracking-wider',
+                        'pt-mono text-[0.75rem] font-bold uppercase tracking-wider',
                         cell.isCenter ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                       )}
                     >
@@ -1430,7 +1430,7 @@ export function GeohashCoordCodecTool() {
                 <div className="pt-mono text-xs text-[var(--pt-ink)] break-all">
                   [{computed.bboxText}]
                 </div>
-                <div className="grid grid-cols-2 gap-1 pt-1 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="grid grid-cols-2 gap-1 pt-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span>N: {computed.cell.maxLat.toFixed(6)}</span>
                   <span>S: {computed.cell.minLat.toFixed(6)}</span>
                   <span>W: {computed.cell.minLng.toFixed(6)}</span>
@@ -1485,7 +1485,7 @@ export function GeohashCoordCodecTool() {
                         onClick={() =>
                           setPointBInput(`${preset.lat.toFixed(6)}, ${preset.lng.toFixed(6)}`)
                         }
-                        className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 text-[10px] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                        className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 text-[0.75rem] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
                       >
                         {preset.label[localeCopy]}
                       </button>
@@ -1521,7 +1521,7 @@ export function GeohashCoordCodecTool() {
                     <div className="pt-stat-value pt-mono mt-1 text-base font-bold text-[var(--pt-ink)]">
                       {distanceCalc.bearing.toFixed(1)}° {distanceCalc.cardinal}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
                       A → B
                     </div>
                   </div>
@@ -1541,7 +1541,7 @@ export function GeohashCoordCodecTool() {
                   <div className="pt-mono mt-1 text-sm font-bold text-[var(--pt-ink)]">
                     {formatDecPair(distanceCalc.midpoint)}
                   </div>
-                  <div className="mt-0.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="mt-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                     Geohash: {distanceCalc.midGeohash}
                   </div>
                 </div>

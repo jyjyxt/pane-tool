@@ -236,11 +236,11 @@ export function CatalogView({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
+                    <span className="pt-mono text-xs font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
                       {themeCopy.name} · {theme.nativeName}
                     </span>
                     <span className="text-[var(--pt-ink-muted)]">/</span>
-                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)] uppercase">
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)] uppercase">
                       {messages.catalog.clientSideUtilities(visibleToolCount)}
                     </span>
                     <span className="text-[var(--pt-ink-muted)]">/</span>
@@ -248,7 +248,7 @@ export function CatalogView({
                       href="https://github.com/jyjyxt/pane-tool"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="pt-mono inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-soft)] uppercase transition-colors hover:text-[var(--pt-accent)]"
+                      className="pt-mono inline-flex items-center gap-1 text-xs font-bold tracking-[0.12em] text-[var(--pt-ink-soft)] uppercase transition-colors hover:text-[var(--pt-accent)]"
                     >
                       <Code2 className="h-3.5 w-3.5" />
                       <span>{messages.catalog.openSourceBadge}</span>
@@ -259,7 +259,7 @@ export function CatalogView({
                   <button
                     type="button"
                     onClick={() => setCommandOpen(true)}
-                    className="hidden cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[10px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] sm:inline-flex"
+                    className="hidden cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] sm:inline-flex"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     <Search className="h-3 w-3" />
@@ -295,7 +295,7 @@ export function CatalogView({
         {showHero && <div className="pt-divider mb-6" />}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="pt-mono text-[11px] font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
+            <div className="pt-mono text-xs font-bold tracking-[0.16em] text-[var(--pt-accent)] uppercase">
               {selectedCategory === 'all'
                 ? messages.catalog.completeIndex
                 : selectedCategory === 'favorites'
@@ -470,7 +470,7 @@ export function CatalogView({
                     {isDragOver && (
                       <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
                         <div
-                          className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3 py-1.5 pt-mono text-[11px] font-bold text-[var(--pt-accent)]"
+                          className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3 py-1.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
                           <Upload className="h-3.5 w-3.5" />
@@ -491,7 +491,7 @@ export function CatalogView({
                           />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+                          <div className="flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
                             <span>{tool.code}</span>
                             <span className="text-[var(--pt-ink-muted)]">·</span>
                             <span className="text-[var(--pt-ink-muted)]">
@@ -530,7 +530,7 @@ export function CatalogView({
                       <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
                         {toolCopy?.description ?? tool.description}
                       </p>
-                      <div className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-ink)]">
+                      <div className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[0.75rem] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-ink)]">
                         <span>{messages.common.openTool}</span>
                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </div>
@@ -546,7 +546,7 @@ export function CatalogView({
                 aria-label="Pagination"
                 className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-4"
               >
-                <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   {messages.catalog.showingRange(rangeStart, rangeEnd, pageData.total)}
                 </span>
 

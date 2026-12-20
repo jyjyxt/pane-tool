@@ -653,7 +653,7 @@ export function SqlDdlToErdTool() {
                       <Database className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                       {t.name}
                     </div>
-                    <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {t.columns.length} cols
                     </span>
                   </div>
@@ -671,7 +671,7 @@ export function SqlDdlToErdTool() {
                             {c.name}
                           </span>
                         </div>
-                        <span className="shrink-0 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                        <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {c.sqlType}
                           {c.nullable ? '?' : ''}
                         </span>
@@ -692,7 +692,7 @@ export function SqlDdlToErdTool() {
                   {parsed.relations.map((r, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[11px] text-[var(--pt-ink)]"
+                      className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-xs text-[var(--pt-ink)]"
                     >
                       {r.fromTable}.{r.fromColumn}{' '}
                       <span className="text-[var(--pt-accent)]">N → 1</span> {r.toTable}.{r.toColumn}

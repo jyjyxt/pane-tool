@@ -2041,7 +2041,7 @@ export function MazePuzzleGeneratorTool() {
                     <option value="prim">{copy.algoPrim}</option>
                     <option value="kruskal">{copy.algoKruskal}</option>
                   </ToolSelect>
-                  <p className="text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                  <p className="text-xs leading-snug text-[var(--pt-ink-muted)]">
                     {mazeAlgo === 'dfs'
                       ? copy.algoDfsDesc
                       : mazeAlgo === 'prim'
@@ -2176,7 +2176,7 @@ export function MazePuzzleGeneratorTool() {
                   <Trophy className="h-4 w-4 shrink-0 text-[var(--pt-success)]" />
                   <div>
                     <div className="text-xs font-bold">{copy.mazeWonTitle}</div>
-                    <div className="text-[11px] text-[var(--pt-ink-soft)]">
+                    <div className="text-xs text-[var(--pt-ink-soft)]">
                       {copy.mazeWonDesc(mazeSteps, optimalSteps, formatTimer(mazeElapsed))}
                     </div>
                   </div>
@@ -2348,7 +2348,7 @@ export function MazePuzzleGeneratorTool() {
 
             {/* On-Screen D-Pad */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-3.5">
-              <div className="text-[11px] font-medium text-[var(--pt-ink-muted)]">
+              <div className="text-xs font-medium text-[var(--pt-ink-muted)]">
                 {copy.dpadLabel}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -2449,7 +2449,7 @@ export function MazePuzzleGeneratorTool() {
                   label={copy.stringLabel}
                   actions={<CopyButton value={sudokuString81} label={copy.copyString} size="sm" />}
                 >
-                  <div className="pt-code-output pt-mono break-all p-2 text-[11px] leading-relaxed text-[var(--pt-ink-soft)]">
+                  <div className="pt-code-output pt-mono break-all p-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
                     {sudokuString81}
                   </div>
                 </ToolField>
@@ -2509,7 +2509,7 @@ export function MazePuzzleGeneratorTool() {
                   <Trophy className="h-4 w-4 shrink-0 text-[var(--pt-success)]" />
                   <div>
                     <div className="text-xs font-bold">{copy.sudokuWonTitle}</div>
-                    <div className="text-[11px] text-[var(--pt-ink-soft)]">
+                    <div className="text-xs text-[var(--pt-ink-soft)]">
                       {copy.sudokuWonDesc(formatTimer(sudokuElapsed), hintsUsed)}
                     </div>
                   </div>
@@ -2616,7 +2616,7 @@ export function MazePuzzleGeneratorTool() {
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                             <span
                               key={n}
-                              className="pt-mono flex items-center justify-center text-[8px] sm:text-[9px] leading-none text-[var(--pt-ink-muted)]"
+                              className="pt-mono flex items-center justify-center text-[0.75rem] sm:text-[0.75rem] leading-none text-[var(--pt-ink-muted)]"
                             >
                               {(cellNotes & (1 << n)) !== 0 ? n : ''}
                             </span>

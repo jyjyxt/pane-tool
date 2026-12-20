@@ -1025,7 +1025,7 @@ export function CborMsgpackCodecTool() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase tracking-wider text-[var(--pt-ink-muted)]">
+                <tr className="border-b border-[var(--pt-border)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
                   <th className="px-2 py-2">{copy.colOffset}</th>
                   <th className="px-2 py-2">{copy.colType}</th>
                   <th className="px-2 py-2">{copy.colHex}</th>

@@ -805,7 +805,7 @@ export function VideoComparePlayerTool() {
           <div className="flex flex-col gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
             <div className="flex items-center justify-between gap-2">
               <ToolBadge tone="accent">{c.labelA}</ToolBadge>
-              <span className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {metaA.name}
               </span>
             </div>
@@ -824,7 +824,7 @@ export function VideoComparePlayerTool() {
               <Upload className="h-3.5 w-3.5" />
               {c.uploadA}
             </ToolButton>
-            <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
               <span>{metaA.width ? `${metaA.width}×${metaA.height}` : '—'}</span>
               <span>{metaA.duration ? `${metaA.duration.toFixed(2)}s` : '—'}</span>
               <span>{formatBytes(metaA.size)}</span>
@@ -834,7 +834,7 @@ export function VideoComparePlayerTool() {
           <div className="flex flex-col gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
             <div className="flex items-center justify-between gap-2">
               <ToolBadge tone="accent2">{c.labelB}</ToolBadge>
-              <span className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {metaB.name}
               </span>
             </div>
@@ -853,14 +853,14 @@ export function VideoComparePlayerTool() {
               <Upload className="h-3.5 w-3.5" />
               {c.uploadB}
             </ToolButton>
-            <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
               <span>{metaB.width ? `${metaB.width}×${metaB.height}` : '—'}</span>
               <span>{metaB.duration ? `${metaB.duration.toFixed(2)}s` : '—'}</span>
               <span>{formatBytes(metaB.size)}</span>
             </div>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-[var(--pt-ink-muted)]">{c.dropHint}</p>
+        <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">{c.dropHint}</p>
       </ToolPanel>
 
       {/* Stats Strip */}
@@ -959,10 +959,10 @@ export function VideoComparePlayerTool() {
               />
               {viewMode !== 'diff' && (
                 <>
-                  <span className="pointer-events-none absolute top-2.5 left-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white">
+                  <span className="pointer-events-none absolute top-2.5 left-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                     {c.labelA}
                   </span>
-                  <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white">
+                  <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                     {c.labelB}
                   </span>
                 </>
@@ -971,7 +971,7 @@ export function VideoComparePlayerTool() {
 
             {viewMode === 'curtain' && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
                   <span>{c.curtainHint}</span>
                   <span className="pt-mono font-semibold text-[var(--pt-ink)]">
                     {Math.round(splitPct)}%

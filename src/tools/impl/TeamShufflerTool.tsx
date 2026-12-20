@@ -344,7 +344,7 @@ export function TeamShufflerTool() {
                 <ul className="space-y-1 text-xs text-[var(--pt-ink)]">
                   {group.map((member, mIdx) => (
                     <li key={`${member}-${mIdx}`} className="flex items-center gap-2">
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {mIdx + 1}.
                       </span>
                       <span>{member}</span>

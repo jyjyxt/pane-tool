@@ -588,7 +588,7 @@ export function AudioSilenceRemoverTool() {
 
               {/* Waveform with kept/cut highlight regions */}
               <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                <div className="mb-2 flex items-center gap-4 text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="mb-2 flex items-center gap-4 text-xs text-[var(--pt-ink-muted)]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[var(--pt-success)] opacity-60" />
                     {t.legendSpeech}

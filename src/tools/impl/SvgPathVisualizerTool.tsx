@@ -774,7 +774,7 @@ export function SvgPathVisualizerTool() {
           <div className="max-h-72 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                   <th className="py-1.5 pr-2">{copy.colIdx}</th>
                   <th className="py-1.5 pr-2">{copy.colCmd}</th>
                   <th className="py-1.5 pr-2">{copy.colArgs}</th>

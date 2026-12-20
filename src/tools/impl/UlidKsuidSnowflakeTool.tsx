@@ -914,7 +914,7 @@ function DecodedCard({
         <div className="space-y-2.5 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="pt-label">{copy.bitLayout}</span>
-            <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               {item.snowflakeParts.preset}
             </span>
           </div>
@@ -928,10 +928,10 @@ function DecodedCard({
                   seg.colorClass,
                 )}
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                <div className="text-[0.75rem] font-semibold uppercase tracking-wide opacity-80">
                   {seg.label}
                 </div>
-                <div className="pt-mono mt-0.5 break-all text-[11px] font-bold">{seg.bits}</div>
+                <div className="pt-mono mt-0.5 break-all text-xs font-bold">{seg.bits}</div>
               </div>
             ))}
           </div>

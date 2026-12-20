@@ -2202,11 +2202,11 @@ function Asn1TreeView({
         )}
 
         <span className="pt-mono font-semibold text-[var(--pt-accent)]">{node.tagName}</span>
-        <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
           ({node.tagHex} · {offsetLabel}:{node.offset} · {lenLabel}:{node.valueLen})
         </span>
         {node.summary && (
-          <span className="pt-mono break-all text-[11px] text-[var(--pt-ink)]">
+          <span className="pt-mono break-all text-xs text-[var(--pt-ink)]">
             {node.summary}
           </span>
         )}
@@ -2229,7 +2229,7 @@ function Asn1TreeView({
           {node.encapsulated && node.encapsulated.length > 0 && (
             <div>
               <div
-                className="pt-mono py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pt-accent-2)]"
+                className="pt-mono py-0.5 text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--pt-accent-2)]"
                 style={{ paddingLeft: `${(depth + 1) * 16 + 10}px` }}
               >
                 ↳ {encapsulatedLabel}
@@ -2859,7 +2859,7 @@ export function CsrGeneratorInspectorTool() {
                   }
                 >
                   {!showPrivateKey && (
-                    <div className="mb-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="mb-1.5 text-xs text-[var(--pt-ink-muted)]">
                       {copy.privateKeyHiddenNotice}
                     </div>
                   )}
@@ -2977,7 +2977,7 @@ export function CsrGeneratorInspectorTool() {
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <div className="font-semibold">{copy.parseErrorTitle}</div>
-                  <div className="pt-mono mt-0.5 text-[11px]">{parseResult.error}</div>
+                  <div className="pt-mono mt-0.5 text-xs">{parseResult.error}</div>
                 </div>
               </div>
             )}
@@ -3070,7 +3070,7 @@ export function CsrGeneratorInspectorTool() {
                           )}
                           <div>
                             <div className="font-semibold text-[var(--pt-ink)]">{item.label}</div>
-                            <div className="mt-0.5 text-[11px] leading-relaxed text-[var(--pt-ink-soft)]">
+                            <div className="mt-0.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
                               {item.detail}
                             </div>
                           </div>
@@ -3109,15 +3109,15 @@ export function CsrGeneratorInspectorTool() {
                             <td className="px-3 py-2 font-semibold text-[var(--pt-ink)]">
                               <span className="pt-mono">{dn.short}</span>
                               {dn.name !== dn.short && (
-                                <span className="ml-1.5 text-[11px] font-normal text-[var(--pt-ink-muted)]">
+                                <span className="ml-1.5 text-xs font-normal text-[var(--pt-ink-muted)]">
                                   ({dn.name})
                                 </span>
                               )}
                             </td>
-                            <td className="pt-mono px-3 py-2 text-[11px] text-[var(--pt-ink-muted)]">
+                            <td className="pt-mono px-3 py-2 text-xs text-[var(--pt-ink-muted)]">
                               {dn.oid}
                             </td>
-                            <td className="pt-mono px-3 py-2 text-[11px] text-[var(--pt-ink-soft)]">
+                            <td className="pt-mono px-3 py-2 text-xs text-[var(--pt-ink-soft)]">
                               {dn.tagName}
                             </td>
                             <td className="pt-mono break-all px-3 py-2 font-semibold text-[var(--pt-ink)]">
@@ -3237,14 +3237,14 @@ export function CsrGeneratorInspectorTool() {
                                 <span className="font-semibold text-[var(--pt-ink)]">
                                   {ext.short}
                                 </span>
-                                <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                                   ({ext.oid})
                                 </span>
                                 {ext.critical && (
                                   <ToolBadge tone="danger">{copy.extCritical}</ToolBadge>
                                 )}
                               </div>
-                              <span className="pt-mono break-all text-[11px] text-[var(--pt-ink-soft)]">
+                              <span className="pt-mono break-all text-xs text-[var(--pt-ink-soft)]">
                                 {ext.summary}
                               </span>
                             </div>
@@ -3266,11 +3266,11 @@ export function CsrGeneratorInspectorTool() {
                                 <span className="font-semibold text-[var(--pt-ink)]">
                                   {attr.name}
                                 </span>
-                                <span className="pt-mono ml-1.5 text-[10px] text-[var(--pt-ink-muted)]">
+                                <span className="pt-mono ml-1.5 text-[0.75rem] text-[var(--pt-ink-muted)]">
                                   ({attr.oid})
                                 </span>
                               </div>
-                              <span className="pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                              <span className="pt-mono text-xs text-[var(--pt-ink-soft)]">
                                 {attr.summary}
                               </span>
                             </div>

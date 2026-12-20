@@ -224,7 +224,7 @@ export function SplitPaneStage({
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="pt-mono text-[10px] font-bold text-[var(--pt-accent)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)] uppercase">
                   {tool?.code ?? copy.title}
                 </span>
                 <span className="truncate text-sm font-bold text-[var(--pt-ink)]">
@@ -241,7 +241,7 @@ export function SplitPaneStage({
                 setPickerOpen((o) => !o)
                 setSearchQuery('')
               }}
-              className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+              className="pt-btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs"
             >
               <Search className="h-3 w-3" />
               <span>{copy.switchTool}</span>
@@ -252,7 +252,7 @@ export function SplitPaneStage({
                 type="button"
                 onClick={swapWithPrimary}
                 title={copy.swapPanes}
-                className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+                className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs"
               >
                 <ArrowLeftRight className="h-3 w-3" />
               </button>
@@ -262,7 +262,7 @@ export function SplitPaneStage({
               to="/tools/$toolId"
               params={{ toolId: activeToolId }}
               title={copy.openFull}
-              className="pt-btn-ghost inline-flex items-center p-1.5 text-[11px]"
+              className="pt-btn-ghost inline-flex items-center p-1.5 text-xs"
             >
               <ExternalLink className="h-3 w-3" />
             </Link>
@@ -271,7 +271,7 @@ export function SplitPaneStage({
               type="button"
               onClick={closeSplitPane}
               title={copy.close}
-              className="pt-btn-ghost inline-flex cursor-pointer items-center p-1.5 text-[11px] hover:text-[var(--pt-danger)]"
+              className="pt-btn-ghost inline-flex cursor-pointer items-center p-1.5 text-xs hover:text-[var(--pt-danger)]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -284,7 +284,7 @@ export function SplitPaneStage({
             <button
               type="button"
               onClick={pushLeftToRight}
-              className="pt-btn-primary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px]"
+              className="pt-btn-primary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs"
             >
               <span>{copy.leftToRight}</span>
               <ArrowRight className="h-3 w-3" />
@@ -292,7 +292,7 @@ export function SplitPaneStage({
             <button
               type="button"
               onClick={pushRightToLeft}
-              className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+              className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs"
             >
               <ArrowLeft className="h-3 w-3" />
               <span>{copy.rightToLeft}</span>

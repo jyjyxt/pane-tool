@@ -642,7 +642,7 @@ export function CssAnimationStudioTool() {
               <>
                 <Sparkles className="mb-1.5 h-6 w-6 text-[var(--pt-accent)]" />
                 <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">.{safeName}</span>
-                <span className="mt-0.5 text-[10px] text-[var(--pt-ink-muted)]">{duration}s</span>
+                <span className="mt-0.5 text-[0.75rem] text-[var(--pt-ink-muted)]">{duration}s</span>
               </>
             )}
             {target === 'button' && <span>Launch Motion</span>}
@@ -691,7 +691,7 @@ export function CssAnimationStudioTool() {
                   type="button"
                   onClick={() => setSelectedStopId(s.id)}
                   style={{ left: `${s.pct}%` }}
-                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 px-2 py-0.5 pt-mono text-[10px] font-bold transition-transform ${
+                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 px-2 py-0.5 pt-mono text-[0.75rem] font-bold transition-transform ${
                     selected
                       ? 'z-10 scale-110 border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                       : 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:scale-105'

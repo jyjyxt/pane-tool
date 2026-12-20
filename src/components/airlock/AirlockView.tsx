@@ -499,7 +499,7 @@ export function AirlockView() {
         <div className="space-y-1.5">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase transition-colors hover:text-[var(--pt-accent)]"
+            className="inline-flex items-center gap-1.5 pt-mono text-xs font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase transition-colors hover:text-[var(--pt-accent)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{copy.backCatalog}</span>
@@ -602,7 +602,7 @@ export function AirlockView() {
                           onClick={() =>
                             setConfig((prev) => ({ ...prev, [key]: !prev[key] }))
                           }
-                          className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
+                          className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
                             active
                               ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                               : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)]'
@@ -611,7 +611,7 @@ export function AirlockView() {
                         >
                           <span>{copy.ruleLabels[key]}</span>
                           {count > 0 && (
-                            <span className="rounded-full bg-black/20 px-1.5 text-[10px] tabular-nums">
+                            <span className="rounded-full bg-black/20 px-1.5 text-[0.75rem] tabular-nums">
                               {count}
                             </span>
                           )}
@@ -819,11 +819,11 @@ export function AirlockView() {
                         <span className="pt-mono text-xs font-bold text-[var(--pt-accent)]">
                           {entry.token}
                         </span>
-                        <span className="border border-[var(--pt-border)] px-1 py-0.2 pt-mono text-[9px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                        <span className="border border-[var(--pt-border)] px-1 py-0.2 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                           {copy.categoryBadges[entry.category]}
                         </span>
                       </div>
-                      <div className="truncate pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                      <div className="truncate pt-mono text-xs text-[var(--pt-ink-soft)]">
                         {revealVault ? entry.original : maskOriginalPreview(entry.original)}
                       </div>
                     </div>

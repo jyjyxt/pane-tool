@@ -2512,7 +2512,7 @@ export function CitationBibliographyGenTool() {
                           <Icon className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">{opt.label}</span>
                         </span>
-                        <span className="pt-mono text-[10px] opacity-80">{opt.marker}</span>
+                        <span className="pt-mono text-[0.75rem] opacity-80">{opt.marker}</span>
                       </button>
                     )
                   })}
@@ -2556,7 +2556,7 @@ export function CitationBibliographyGenTool() {
                         borderRadius: 'var(--pt-radius-input)',
                       }}
                     >
-                      <span className="pt-mono w-6 shrink-0 text-center text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono w-6 shrink-0 text-center text-xs font-semibold text-[var(--pt-ink-muted)]">
                         #{idx + 1}
                       </span>
                       <ToolInput
@@ -2769,7 +2769,7 @@ export function CitationBibliographyGenTool() {
                       <button
                         type="button"
                         onClick={handleSetToday}
-                        className="cursor-pointer text-[11px] font-semibold text-[var(--pt-accent)] underline-offset-2 hover:underline"
+                        className="cursor-pointer text-xs font-semibold text-[var(--pt-accent)] underline-offset-2 hover:underline"
                       >
                         {copy.todayBtn}
                       </button>
@@ -2922,7 +2922,7 @@ export function CitationBibliographyGenTool() {
                       </div>
                     </div>
 
-                    <p className="mb-2 text-[11px] text-[var(--pt-ink-muted)]">
+                    <p className="mb-2 text-xs text-[var(--pt-ink-muted)]">
                       {copy.formatNotes[card.id]}
                     </p>
 
@@ -2950,7 +2950,7 @@ export function CitationBibliographyGenTool() {
                           }}
                         >
                           {card.rendered.inText.narrative && (
-                            <span className="text-[10px] font-semibold uppercase text-[var(--pt-ink-muted)]">
+                            <span className="text-[0.75rem] font-semibold uppercase text-[var(--pt-ink-muted)]">
                               {copy.inTextParenthetical}
                             </span>
                           )}
@@ -2970,7 +2970,7 @@ export function CitationBibliographyGenTool() {
                               borderRadius: 'var(--pt-radius-pill)',
                             }}
                           >
-                            <span className="text-[10px] font-semibold uppercase text-[var(--pt-ink-muted)]">
+                            <span className="text-[0.75rem] font-semibold uppercase text-[var(--pt-ink-muted)]">
                               {copy.inTextNarrative}
                             </span>
                             <span className="pt-mono">{card.rendered.inText.narrative}</span>
@@ -3023,10 +3023,10 @@ export function CitationBibliographyGenTool() {
                         <CopyButton value={outputs.bibtex} />
                       </div>
                     </div>
-                    <p className="mb-2 text-[11px] text-[var(--pt-ink-muted)]">
+                    <p className="mb-2 text-xs text-[var(--pt-ink-muted)]">
                       {copy.formatNotes.bibtex}
                     </p>
-                    <pre className="pt-code-output flex-1 overflow-x-auto p-3 pt-mono text-[11px] leading-relaxed whitespace-pre text-[var(--pt-ink)]">
+                    <pre className="pt-code-output flex-1 overflow-x-auto p-3 pt-mono text-xs leading-relaxed whitespace-pre text-[var(--pt-ink)]">
                       {outputs.bibtex}
                     </pre>
                   </div>
@@ -3065,10 +3065,10 @@ export function CitationBibliographyGenTool() {
                         <CopyButton value={outputs.ris} />
                       </div>
                     </div>
-                    <p className="mb-2 text-[11px] text-[var(--pt-ink-muted)]">
+                    <p className="mb-2 text-xs text-[var(--pt-ink-muted)]">
                       {copy.formatNotes.ris}
                     </p>
-                    <pre className="pt-code-output flex-1 overflow-x-auto p-3 pt-mono text-[11px] leading-relaxed whitespace-pre text-[var(--pt-ink)]">
+                    <pre className="pt-code-output flex-1 overflow-x-auto p-3 pt-mono text-xs leading-relaxed whitespace-pre text-[var(--pt-ink)]">
                       {outputs.ris}
                     </pre>
                   </div>
@@ -3228,12 +3228,12 @@ export function CitationBibliographyGenTool() {
                         <ToolBadge tone={isEditing ? 'accent' : 'neutral'}>
                           #{idx + 1} · {getSourceMarker(entry.sourceType)}
                         </ToolBadge>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {generateCitationKey(entry)}
                         </span>
                       </div>
                       {isCode ? (
-                        <pre className="pt-code-output overflow-x-auto p-2.5 pt-mono text-[11px] leading-relaxed whitespace-pre text-[var(--pt-ink)]">
+                        <pre className="pt-code-output overflow-x-auto p-2.5 pt-mono text-xs leading-relaxed whitespace-pre text-[var(--pt-ink)]">
                           {rendered.plain}
                         </pre>
                       ) : (

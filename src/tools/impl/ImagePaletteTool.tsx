@@ -372,7 +372,7 @@ export function ImagePaletteTool() {
                       onClick={() => setSwatchCount(n)}
                       title={copy.swatchCountTitle(n)}
                       aria-label={copy.swatchCountTitle(n)}
-                      className="pt-tab cursor-pointer px-2 py-0.5 text-[11px]"
+                      className="pt-tab cursor-pointer px-2 py-0.5 text-xs"
                     >
                       {n}
                     </button>
@@ -407,11 +407,11 @@ export function ImagePaletteTool() {
                           <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                             {s.hex}
                           </span>
-                          <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {s.pct.toFixed(1)}%
                           </span>
                         </div>
-                        <div className="truncate pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                        <div className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           rgb({s.r}, {s.g}, {s.b})
                         </div>
                       </div>
@@ -438,7 +438,7 @@ export function ImagePaletteTool() {
                         type="button"
                         data-active={exportFormat === id}
                         onClick={() => setExportFormat(id)}
-                        className="pt-tab flex-1 cursor-pointer px-2.5 py-1 text-[11px]"
+                        className="pt-tab flex-1 cursor-pointer px-2.5 py-1 text-xs"
                       >
                         {label}
                       </button>

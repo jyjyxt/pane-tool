@@ -2567,7 +2567,7 @@ export function CsvTableDiffComparatorTool() {
                     <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                   )}
                 </div>
-                <span className="text-[11px] text-[var(--pt-ink-muted)]">{info.desc}</span>
+                <span className="text-xs text-[var(--pt-ink-muted)]">{info.desc}</span>
               </button>
             )
           })}
@@ -2598,7 +2598,7 @@ export function CsvTableDiffComparatorTool() {
                   {formatBadgeText(leftTable.format, copy)}
                 </ToolBadge>
                 {leftTable.columns.length > 0 && (
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {copy.rowsCols(leftTable.rows.length, leftTable.columns.length)}
                   </span>
                 )}
@@ -2663,7 +2663,7 @@ export function CsvTableDiffComparatorTool() {
               className="pt-mono w-full text-xs leading-relaxed"
             />
 
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="mt-1.5 flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
               <span>{copy.dropHint}</span>
               {leftTable.parseError && (
                 <span className="font-semibold text-[var(--pt-danger)]">
@@ -2696,7 +2696,7 @@ export function CsvTableDiffComparatorTool() {
                   {formatBadgeText(rightTable.format, copy)}
                 </ToolBadge>
                 {rightTable.columns.length > 0 && (
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {copy.rowsCols(rightTable.rows.length, rightTable.columns.length)}
                   </span>
                 )}
@@ -2761,7 +2761,7 @@ export function CsvTableDiffComparatorTool() {
               className="pt-mono w-full text-xs leading-relaxed"
             />
 
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--pt-ink-muted)]">
+            <div className="mt-1.5 flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
               <span>{copy.dropHint}</span>
               {rightTable.parseError && (
                 <span className="font-semibold text-[var(--pt-danger)]">
@@ -2828,7 +2828,7 @@ export function CsvTableDiffComparatorTool() {
               <div className="flex flex-col gap-2">
                 {diff.schema.commonColumns.length > 0 ? (
                   <>
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.compositeKeyHint}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -2850,18 +2850,18 @@ export function CsvTableDiffComparatorTool() {
                             )}
                           >
                             {isSelected && (
-                              <span className="inline-flex h-4 min-w-4 items-center justify-center bg-black/20 px-1 text-[10px] font-bold">
+                              <span className="inline-flex h-4 min-w-4 items-center justify-center bg-black/20 px-1 text-[0.75rem] font-bold">
                                 {keyOrder + 1}
                               </span>
                             )}
                             <span>{col}</span>
                             {isTop && !isSelected && (
-                              <span className="bg-[var(--pt-accent-soft)] px-1 text-[10px] font-semibold text-[var(--pt-accent)]">
+                              <span className="bg-[var(--pt-accent-soft)] px-1 text-[0.75rem] font-semibold text-[var(--pt-accent)]">
                                 ★ {copy.suggestedBadge}
                               </span>
                             )}
                             {suggestion?.isUniqueBoth && !isSelected && !isTop && (
-                              <span className="text-[10px] text-[var(--pt-ink-muted)]">100%</span>
+                              <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">100%</span>
                             )}
                           </button>
                         )
@@ -2892,7 +2892,7 @@ export function CsvTableDiffComparatorTool() {
                   <span>{copy.dupWarningTitle}</span>
                 </div>
                 <p className="text-[var(--pt-ink-soft)]">{copy.dupWarningDesc}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 pt-mono text-[11px]">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 pt-mono text-xs">
                   {diff.leftDuplicates.length > 0 && (
                     <div>
                       <span className="font-semibold text-[var(--pt-ink)]">
@@ -2963,7 +2963,7 @@ export function CsvTableDiffComparatorTool() {
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="pt-label">{copy.toleranceLabel}</span>
-                <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="text-xs text-[var(--pt-ink-muted)]">
                   {copy.toleranceHint}
                 </span>
               </div>
@@ -2983,7 +2983,7 @@ export function CsvTableDiffComparatorTool() {
                     type="button"
                     onClick={() => setToleranceMode(item.id)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       toleranceMode === item.id
                         ? 'border-[var(--pt-accent-2)] bg-[var(--pt-accent-2)] text-[var(--pt-accent-2-ink)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-border)]',
@@ -3014,7 +3014,7 @@ export function CsvTableDiffComparatorTool() {
                 <div className="flex items-center gap-2">
                   <EyeOff className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
                   <span className="pt-label">{copy.ignoreColsLabel}</span>
-                  <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="text-xs text-[var(--pt-ink-muted)]">
                     {copy.ignoreColsEmpty}
                   </span>
                 </div>
@@ -3037,7 +3037,7 @@ export function CsvTableDiffComparatorTool() {
                       type="button"
                       onClick={() => toggleIgnoreColumn(col)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-[11px] transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-xs transition-colors',
                         isIgnored
                           ? 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] line-through opacity-75'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-border)]',
@@ -3259,7 +3259,7 @@ export function CsvTableDiffComparatorTool() {
                     <span>{item.label}</span>
                     <span
                       className={cn(
-                        'pt-mono text-[10px]',
+                        'pt-mono text-[0.75rem]',
                         filterMode === item.id ? 'opacity-85' : 'text-[var(--pt-ink-muted)]',
                       )}
                     >
@@ -3311,11 +3311,11 @@ export function CsvTableDiffComparatorTool() {
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
                       <tr>
-                        <th className="sticky left-0 z-10 border-r border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-[11px] font-bold uppercase tracking-wider text-[var(--pt-ink)]">
+                        <th className="sticky left-0 z-10 border-r border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs font-bold uppercase tracking-wider text-[var(--pt-ink)]">
                           {copy.colStatus}
                         </th>
                         {diff.effectiveKeyMode === 'index' && (
-                          <th className="border-r border-[var(--pt-border-subtle)] px-3 py-2 pt-mono text-[11px] font-bold uppercase tracking-wider text-[var(--pt-ink)]">
+                          <th className="border-r border-[var(--pt-border-subtle)] px-3 py-2 pt-mono text-xs font-bold uppercase tracking-wider text-[var(--pt-ink)]">
                             {copy.colRowIdx}
                           </th>
                         )}
@@ -3328,29 +3328,29 @@ export function CsvTableDiffComparatorTool() {
                             <th
                               key={col}
                               className={cn(
-                                'whitespace-nowrap border-r border-[var(--pt-border-subtle)] px-3 py-2 pt-mono text-[11px] font-bold text-[var(--pt-ink)] last:border-r-0',
+                                'whitespace-nowrap border-r border-[var(--pt-border-subtle)] px-3 py-2 pt-mono text-xs font-bold text-[var(--pt-ink)] last:border-r-0',
                                 isIgnored && 'opacity-55',
                               )}
                             >
                               <div className="flex items-center gap-1.5">
                                 <span>{col}</span>
                                 {isKey && (
-                                  <span className="bg-[var(--pt-accent)] px-1 py-0.5 text-[9px] font-bold text-[var(--pt-accent-ink)]">
+                                  <span className="bg-[var(--pt-accent)] px-1 py-0.5 text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
                                     {copy.colBadgeKey}
                                   </span>
                                 )}
                                 {isAdded && (
-                                  <span className="bg-[var(--pt-success)] px-1 py-0.5 text-[9px] font-bold text-[#f5f2ea]">
+                                  <span className="bg-[var(--pt-success)] px-1 py-0.5 text-[0.75rem] font-bold text-[#f5f2ea]">
                                     {copy.colBadgeNew}
                                   </span>
                                 )}
                                 {isRemoved && (
-                                  <span className="bg-[var(--pt-danger)] px-1 py-0.5 text-[9px] font-bold text-[#f5f2ea]">
+                                  <span className="bg-[var(--pt-danger)] px-1 py-0.5 text-[0.75rem] font-bold text-[#f5f2ea]">
                                     {copy.colBadgeDel}
                                   </span>
                                 )}
                                 {isIgnored && (
-                                  <span className="border border-[var(--pt-border-subtle)] px-1 py-0.5 text-[9px] text-[var(--pt-ink-muted)]">
+                                  <span className="border border-[var(--pt-border-subtle)] px-1 py-0.5 text-[0.75rem] text-[var(--pt-ink-muted)]">
                                     {copy.colBadgeIgnored}
                                   </span>
                                 )}
@@ -3395,7 +3395,7 @@ export function CsvTableDiffComparatorTool() {
                             <td className="sticky left-0 z-10 whitespace-nowrap border-r border-[var(--pt-border-subtle)] bg-inherit px-3 py-2">
                               <div className="flex flex-col items-start gap-1">
                                 <ToolBadge tone={statusTone}>{statusText}</ToolBadge>
-                                <div className="flex items-center gap-1 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                                <div className="flex items-center gap-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                                   {row.reordered &&
                                   row.leftRowIndex !== null &&
                                   row.rightRowIndex !== null ? (
@@ -3414,7 +3414,7 @@ export function CsvTableDiffComparatorTool() {
                                     </span>
                                   )}
                                   {row.isDuplicateOccurrence && (
-                                    <span className="border border-[var(--pt-warning)] px-1 text-[9px] font-bold text-[var(--pt-warning)]">
+                                    <span className="border border-[var(--pt-warning)] px-1 text-[0.75rem] font-bold text-[var(--pt-warning)]">
                                       dup #{row.occurrence}
                                     </span>
                                   )}
@@ -3460,7 +3460,7 @@ export function CsvTableDiffComparatorTool() {
                                       <div className="mt-1">
                                         <span
                                           className={cn(
-                                            'inline-flex items-center gap-1 border px-1.5 py-0.5 text-[10px] font-bold',
+                                            'inline-flex items-center gap-1 border px-1.5 py-0.5 text-[0.75rem] font-bold',
                                             cell.numericDelta.direction === 'up'
                                               ? 'border-[var(--pt-success)] bg-[var(--pt-diff-add-bg)] text-[var(--pt-diff-add-ink)]'
                                               : cell.numericDelta.direction === 'down'
@@ -3681,7 +3681,7 @@ export function CsvTableDiffComparatorTool() {
           </div>
 
           {exportContent.length > PREVIEW_CHAR_LIMIT && (
-            <div className="mb-2 text-[11px] text-[var(--pt-warning)]">
+            <div className="mb-2 text-xs text-[var(--pt-warning)]">
               {copy.previewTruncated(exportContent.length)}
             </div>
           )}

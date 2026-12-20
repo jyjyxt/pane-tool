@@ -450,10 +450,10 @@ export function VideoToFramesTool() {
                     </div>
                     <div className="flex items-center justify-between gap-1 px-2 py-1.5">
                       <div className="min-w-0">
-                        <div className="truncate pt-mono text-[10px] font-bold text-[var(--pt-ink)]">
+                        <div className="truncate pt-mono text-[0.75rem] font-bold text-[var(--pt-ink)]">
                           #{frame.index} · {formatTimestamp(frame.timestamp)}
                         </div>
-                        <div className="pt-mono text-[9.5px] text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {formatBytes(frame.blob.size)}
                         </div>
                       </div>

@@ -1318,7 +1318,7 @@ export function OtpauthMigrationLabTool() {
                   <div className="text-xs font-semibold text-[var(--pt-ink)]">
                     {isScanning ? copy.scanning : copy.dropLabel}
                   </div>
-                  <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="text-xs text-[var(--pt-ink-muted)]">
                     {copy.dropHint}
                   </div>
                 </div>
@@ -1400,7 +1400,7 @@ export function OtpauthMigrationLabTool() {
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                           <div className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
-                            <div className="flex items-center justify-between text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
                               <span className="pt-label">
                                 {acc.type === 'TOTP'
                                   ? copy.liveCodeLabel
@@ -1469,7 +1469,7 @@ export function OtpauthMigrationLabTool() {
                               <span className="pt-label">{copy.otpauthLabel}</span>
                               <CopyButton value={otpauthUri} />
                             </div>
-                            <div className="pt-code-output max-h-16 overflow-auto px-2.5 py-1.5 pt-mono text-[11px] break-all text-[var(--pt-ink-muted)]">
+                            <div className="pt-code-output max-h-16 overflow-auto px-2.5 py-1.5 pt-mono text-xs break-all text-[var(--pt-ink-muted)]">
                               {isRevealed
                                 ? otpauthUri
                                 : otpauthUri.replace(
@@ -1488,7 +1488,7 @@ export function OtpauthMigrationLabTool() {
                               className="h-36 w-36 object-contain"
                             />
                           ) : (
-                            <div className="flex h-36 w-36 items-center justify-center bg-[var(--pt-surface-alt)] text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="flex h-36 w-36 items-center justify-center bg-[var(--pt-surface-alt)] text-xs text-[var(--pt-ink-muted)]">
                               QR
                             </div>
                           )}

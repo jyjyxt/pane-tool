@@ -855,7 +855,7 @@ export function SvgToPngBatchTool() {
                       <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                         {item.name}
                       </div>
-                      <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {item.width} × {item.height} px
                       </div>
                     </div>

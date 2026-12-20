@@ -356,7 +356,7 @@ export function WorldClockTool() {
                 }}
                 className="mt-2 w-full accent-[var(--pt-accent)]"
               />
-              <div className="mt-1 flex justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+              <div className="mt-1 flex justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 <span>00:00</span>
                 <span>06:00</span>
                 <span>12:00</span>
@@ -453,7 +453,7 @@ export function WorldClockTool() {
                         <ToolBadge tone="accent2">{dayStatus}</ToolBadge>
                       )}
                     </div>
-                    <div className="mt-0.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="mt-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {city.region[locale]} · {city.timeZone} · {snap?.offsetLabel ?? '—'}
                     </div>
                   </div>

@@ -415,7 +415,7 @@ export function SvgBadgeGeneratorTool() {
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[#d0d7de] bg-[#ffffff] p-6">
-            <span className="pt-mono text-[10px] font-semibold uppercase tracking-wider text-[#57606a]">
+            <span className="pt-mono text-[0.75rem] font-semibold uppercase tracking-wider text-[#57606a]">
               {copy.lightBg} · {built.width}×{built.height}px
             </span>
             <img
@@ -427,7 +427,7 @@ export function SvgBadgeGeneratorTool() {
             />
           </div>
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[#30363d] bg-[#0d1117] p-6">
-            <span className="pt-mono text-[10px] font-semibold uppercase tracking-wider text-[#8b949e]">
+            <span className="pt-mono text-[0.75rem] font-semibold uppercase tracking-wider text-[#8b949e]">
               {copy.darkBg} · {built.width}×{built.height}px
             </span>
             <img

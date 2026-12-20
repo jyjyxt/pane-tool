@@ -1108,7 +1108,7 @@ export function DartboardRafflePickerTool() {
                 </ToolButton>
               </div>
             ) : (
-              <p className="mt-2 text-center text-[11px] text-[var(--pt-ink-muted)]">
+              <p className="mt-2 text-center text-xs text-[var(--pt-ink-muted)]">
                 {c.clickToThrowHint}
               </p>
             )}
@@ -1204,14 +1204,14 @@ export function DartboardRafflePickerTool() {
                   {slices.slice(0, 16).map((s) => (
                     <span
                       key={s.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-[11px] text-[var(--pt-ink)]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
                     >
                       <span
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: s.color }}
                       />
                       <span className="max-w-[110px] truncate font-medium">{s.label}</span>
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {s.sharePct.toFixed(0)}%
                       </span>
                     </span>
@@ -1246,11 +1246,11 @@ export function DartboardRafflePickerTool() {
                       key={hit.id}
                       className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 text-center"
                     >
-                      <div className="text-[10px] text-[var(--pt-ink-muted)]">#{modeHistory.length - idx}</div>
+                      <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">#{modeHistory.length - idx}</div>
                       <div className="pt-mono mt-0.5 text-sm font-bold text-[var(--pt-ink)]">
                         {hit.label}
                       </div>
-                      <div className="pt-mono text-[11px] text-[var(--pt-accent)]">
+                      <div className="pt-mono text-xs text-[var(--pt-accent)]">
                         +{hit.points}
                       </div>
                     </div>
@@ -1299,7 +1299,7 @@ export function DartboardRafflePickerTool() {
                         <span className="truncate font-medium text-[var(--pt-ink)]">
                           {item.label}
                         </span>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {item.count} ({pct.toFixed(1)}%)
                         </span>
                       </div>
@@ -1331,7 +1331,7 @@ export function DartboardRafflePickerTool() {
                     className="flex items-center justify-between rounded-md border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         #{modeHistory.length - idx}
                       </span>
                       <span
@@ -1342,7 +1342,7 @@ export function DartboardRafflePickerTool() {
                         {hit.label}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="flex items-center gap-2 shrink-0 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       <span>{hit.detail}</span>
                       <span>{hit.timestamp}</span>
                     </div>

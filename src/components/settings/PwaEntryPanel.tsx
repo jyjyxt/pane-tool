@@ -170,7 +170,7 @@ export function PwaEntryPanel() {
               <span>{copy.installedBadge}</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <span className="inline-flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
               <Smartphone className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
               <span>{isIosSafari ? copy.iosHint : copy.browserHint}</span>
             </span>
@@ -232,7 +232,7 @@ export function PwaEntryPanel() {
               <a
                 href="/downloads/panetool-extension.zip"
                 download="panetool-extension.zip"
-                className="pt-btn-primary inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
+                className="pt-btn-primary inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
               >
                 <Download className="h-3 w-3" />
                 <span>{copy.cards.extensionDownload}</span>
@@ -240,7 +240,7 @@ export function PwaEntryPanel() {
               <button
                 type="button"
                 onClick={() => void handleCopyExtensionsUrl()}
-                className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px]"
+                className="pt-btn-ghost inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs"
               >
                 {copiedExtUrl ? (
                   <Check className="h-3 w-3 text-[var(--pt-success)]" />
@@ -250,7 +250,7 @@ export function PwaEntryPanel() {
                 <span>{copiedExtUrl ? copy.cards.copiedUrl : copy.cards.copyExtensionsUrl}</span>
               </button>
             </div>
-            <p className="mt-1.5 pt-mono text-[10.5px] leading-snug text-[var(--pt-ink-muted)]">
+            <p className="mt-1.5 pt-mono text-[0.75rem] leading-snug text-[var(--pt-ink-muted)]">
               {copy.cards.extensionSteps}
             </p>
           </div>

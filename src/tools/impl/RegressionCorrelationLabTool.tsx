@@ -1013,18 +1013,18 @@ export function RegressionCorrelationLabTool() {
                           </ToolBadge>
                         )}
                       </div>
-                      <div className="pt-mono mt-0.5 truncate text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono mt-0.5 truncate text-xs text-[var(--pt-ink-muted)]">
                         {m.valid ? m.formula : m.reason}
                       </div>
                     </div>
                     {m.valid && (
                       <div className="flex items-center gap-3 pt-mono text-xs">
                         <div>
-                          <span className="text-[10px] text-[var(--pt-ink-muted)]">R² </span>
+                          <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">R² </span>
                           <span className="font-bold text-[var(--pt-ink)]">{m.r2.toFixed(4)}</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-[var(--pt-ink-muted)]">RMSE </span>
+                          <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">RMSE </span>
                           <span className="font-semibold text-[var(--pt-ink-soft)]">
                             {fmtNum(m.rmse, 3)}
                           </span>
@@ -1117,7 +1117,7 @@ export function RegressionCorrelationLabTool() {
               <div className="max-h-60 overflow-y-auto">
                 <table className="w-full border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--pt-border)] text-left text-[10px] uppercase text-[var(--pt-ink-muted)]">
+                    <tr className="border-b border-[var(--pt-border)] text-left text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
                       <th className="py-1 pr-2">#</th>
                       <th className="py-1 pr-2">{xLabel}</th>
                       <th className="py-1 pr-2">{yLabel}</th>
@@ -1125,7 +1125,7 @@ export function RegressionCorrelationLabTool() {
                       <th className="py-1 text-right">Err</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-[11px]">
+                  <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
                     {points.map((p, i) => {
                       const err = activeModel.residuals[i] ?? 0
                       const yHat = p.y - err
@@ -1142,7 +1142,7 @@ export function RegressionCorrelationLabTool() {
                               {fmtNum(err, 3)}
                             </span>
                             {isOutlier && (
-                              <span className="ml-1 rounded bg-[var(--pt-danger)] px-1 py-0.5 text-[9px] text-white">
+                              <span className="ml-1 rounded bg-[var(--pt-danger)] px-1 py-0.5 text-[0.75rem] text-white">
                                 {c.outlierBadge}
                               </span>
                             )}

@@ -252,14 +252,14 @@ export function AppShell({
               </div>
               <div className="mt-1.5 flex items-center gap-1.5">
                 <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[var(--pt-accent)]" />
-                <span className="truncate pt-mono text-[9.5px] font-semibold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="truncate pt-mono text-[0.75rem] font-semibold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {messages.brand.subtitle}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="pt-brand-meta mt-3 flex items-center justify-between pt-2 pt-mono text-[9.5px] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+          <div className="pt-brand-meta mt-3 flex items-center justify-between pt-2 pt-mono text-[0.75rem] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
             <span>NO.{String(visibleToolCount).padStart(2, '0')}</span>
             <span className="text-[var(--pt-ink-soft)]">{theme.nativeName}</span>
           </div>
@@ -276,7 +276,7 @@ export function AppShell({
             >
               <Home className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{messages.nav.catalog}</span>
-              <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-70">
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
                 {visibleToolCount}/{totalToolCount}
               </span>
             </Link>
@@ -289,7 +289,7 @@ export function AppShell({
             >
               <Bookmark className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{messages.nav.saved}</span>
-              <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-70">
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
                 {visibleFavorites.length}
               </span>
             </Link>
@@ -302,7 +302,7 @@ export function AppShell({
             >
               <GitBranch className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
-              <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
                 {workflowsNavCopy.badge}
               </span>
             </Link>
@@ -315,7 +315,7 @@ export function AppShell({
             >
               <Lock className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.airlockLabel}</span>
-              <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
                 {workflowsNavCopy.airlockBadge}
               </span>
             </Link>
@@ -329,17 +329,17 @@ export function AppShell({
               <Radio className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
               {airpaneState === 'connected' ? (
-                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[10px] font-semibold tracking-normal text-[var(--pt-success)]">
+                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-normal text-[var(--pt-success)]">
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
                   <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
                 </span>
               ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
-                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[10px] tracking-normal text-[var(--pt-accent)]">
+                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] tracking-normal text-[var(--pt-accent)]">
                   <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
                   <span>{workflowsNavCopy.airpaneWaiting}</span>
                 </span>
               ) : (
-                <span className="shrink-0 pt-mono text-[10px] tracking-normal opacity-70">
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
                   {workflowsNavCopy.airpaneBadge}
                 </span>
               )}
@@ -366,7 +366,7 @@ export function AppShell({
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="flex-1 truncate">{catCopy.shortName}</span>
-                    <span className="shrink-0 pt-mono text-[10px] tracking-normal tabular-nums opacity-65">
+                    <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-65">
                       {enabledCount}/{totalCount}
                     </span>
                   </Link>
@@ -386,7 +386,7 @@ export function AppShell({
             >
               <Search className="h-4 w-4 shrink-0" />
               <span className="flex-1">{messages.nav.search}</span>
-              <span className="pt-mono text-[10px] opacity-65">⌘K</span>
+              <span className="pt-mono text-[0.75rem] opacity-65">⌘K</span>
             </button>
 
             <button
@@ -400,7 +400,7 @@ export function AppShell({
             >
               <Columns2 className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.splitLabel}</span>
-              <span className="pt-mono text-[10px] opacity-65">⌘\</span>
+              <span className="pt-mono text-[0.75rem] opacity-65">⌘\</span>
             </button>
 
             <button
@@ -414,7 +414,7 @@ export function AppShell({
             >
               <Archive className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.shelfLabel}</span>
-              <span className="pt-mono text-[10px] tabular-nums opacity-65">
+              <span className="pt-mono text-[0.75rem] tabular-nums opacity-65">
                 {shelfItems.length > 0 ? shelfItems.length : '⌘.'}
               </span>
             </button>
@@ -427,7 +427,7 @@ export function AppShell({
             >
               <Settings className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{messages.nav.settings}</span>
-              <span className="pt-mono text-[10px] opacity-65">{theme.nativeName}</span>
+              <span className="pt-mono text-[0.75rem] opacity-65">{theme.nativeName}</span>
             </Link>
 
             {canInstall && !isInstalled && (
@@ -441,7 +441,7 @@ export function AppShell({
               >
                 <Download className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
                 <span className="flex-1 truncate">{workflowsNavCopy.installApp}</span>
-                <span className="pt-mono text-[10px] text-[var(--pt-accent)]">PWA</span>
+                <span className="pt-mono text-[0.75rem] text-[var(--pt-accent)]">PWA</span>
               </button>
             )}
 
@@ -482,7 +482,7 @@ export function AppShell({
               <span>Pane</span>
               <span className="text-[var(--pt-accent)]">Tool</span>
             </div>
-            <div className="mt-0.5 pt-mono text-[9px] tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+            <div className="mt-0.5 pt-mono text-[0.75rem] tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
               {messages.brand.subtitle}
             </div>
           </div>
@@ -530,7 +530,7 @@ export function AppShell({
 
       {/* Desktop Fixed Left Sidebar (hidden in compact Chrome Side Panel mode) */}
       {!isEmbeddedSidePanel && (
-        <aside className="pt-sidebar fixed inset-y-0 left-0 z-30 hidden w-[228px] overflow-y-auto border-r-[1.5px] lg:block">
+        <aside className="pt-sidebar fixed inset-y-0 left-0 z-30 hidden w-[252px] overflow-y-auto border-r-[1.5px] lg:block">
           {sidebarContent}
         </aside>
       )}
@@ -538,7 +538,7 @@ export function AppShell({
       {/* Full-Screen Main Canvas */}
       <div
         className={`pt-main-canvas flex min-h-screen w-full flex-col ${
-          isEmbeddedSidePanel ? '' : 'lg:pl-[228px]'
+          isEmbeddedSidePanel ? '' : 'lg:pl-[252px]'
         }`}
       >
         <main
@@ -562,7 +562,7 @@ export function AppShell({
           )}
         </main>
         <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-5 py-4 sm:px-8 lg:px-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
             <span>
               PaneTool · {messages.brand.localBadge}
             </span>
@@ -632,7 +632,7 @@ export function AppShell({
                   : airpaneToast || `${workflowsNavCopy.airpaneLive} · ${airpanePeer?.name ?? 'P2P'}`}
             </span>
             {airpaneUnread > 0 && !airpanePillDrop && (
-              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[var(--pt-accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pt-accent-ink)]">
+              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[var(--pt-accent)] px-1.5 py-0.5 text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
                 {airpaneUnread}
               </span>
             )}
