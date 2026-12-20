@@ -1,3 +1,5 @@
+import { trackToolOutput } from '#/lib/analytics'
+
 export interface LoadedImage {
   file: File
   name: string
@@ -50,6 +52,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
+  trackToolOutput('download')
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 

@@ -1,3 +1,5 @@
+import { trackToolOutput } from '#/lib/analytics'
+
 /**
  * Browser File System Access API utilities for local folder batch processing
  * and watch-folder automation (zero server uploads, Chromium native support
@@ -144,6 +146,7 @@ export async function writeBlobToDirectory(
   } finally {
     await writable.close()
   }
+  trackToolOutput('download')
   return safeName
 }
 

@@ -2,6 +2,7 @@ import { ArrowRight, Check, Copy, FileText, Sparkles, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import type {
   OmniFieldTone,
@@ -100,6 +101,7 @@ export function OmniTextResultCard({
   const handleCopy = async (text: string, key: string) => {
     try {
       await navigator.clipboard.writeText(text)
+      trackToolOutput('copy', 'omni-desk')
       setCopiedKey(key)
       onCopied?.()
       window.setTimeout(() => {

@@ -3,6 +3,7 @@ import { Archive, ArrowRight, Check, GitBranch, Radio, Sparkles } from 'lucide-r
 import { useState } from 'react'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { useAirPane } from '#/store/AirPaneProvider'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { IMAGE_RELAY_TARGETS, stageImageRelay } from './imageRelay'
@@ -78,6 +79,7 @@ export function ImageRelayBar({
       const files = await getOutputFiles()
       if (!files || files.length === 0) return
       await addFilesToShelf(files, currentToolId)
+      trackToolOutput('stash', currentToolId)
       showWorkbenchToast(copy.stashedToast(files.length))
       setStashedOk(true)
       window.setTimeout(() => setStashedOk(false), 1600)
@@ -100,11 +102,13 @@ export function ImageRelayBar({
       // If AirPane P2P is already live, beam directly in-place without leaving the current tool!
       if (route === 'airpane' && airpaneConnected) {
         await sendAirpaneFiles(files)
+        trackToolOutput('p2p', currentToolId)
         showAirpaneToast(copy.beamedToast(files.length, airpanePeer?.name ?? 'Peer'))
         setBeamedOk(true)
         window.setTimeout(() => setBeamedOk(false), 1800)
         return
       }
+      trackToolOutput('relay', currentToolId)
       stageImageRelay({
         files,
         fromToolId: currentToolId,

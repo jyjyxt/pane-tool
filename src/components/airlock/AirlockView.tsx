@@ -31,6 +31,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { AirlockImageRedactor } from '#/tools/airlock/AirlockImageRedactor'
 import {
   DEFAULT_AIRLOCK_CONFIG,
@@ -432,11 +433,14 @@ export function AirlockView() {
       if (alsoCopy) {
         try {
           await navigator.clipboard.writeText(committed.sanitizedText)
+          trackToolOutput('copy', 'airlock')
           setCopiedSanitized(true)
           window.setTimeout(() => setCopiedSanitized(false), 1800)
         } catch {
           // ignore clipboard errors
         }
+      } else {
+        trackToolOutput('complete', 'airlock')
       }
     },
     [rawInput, effectiveConfig],
@@ -479,6 +483,7 @@ export function AirlockView() {
     a.href = url
     a.download = `panetool-airlock-vault-${Date.now()}.json`
     a.click()
+    trackToolOutput('download', 'airlock')
     URL.revokeObjectURL(url)
   }
 

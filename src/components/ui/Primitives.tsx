@@ -1,6 +1,7 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
+import { trackToolOutput } from '#/lib/analytics'
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -118,6 +119,7 @@ export function CopyButton({
     if (!value) return
     try {
       await navigator.clipboard.writeText(value)
+      trackToolOutput('copy')
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {

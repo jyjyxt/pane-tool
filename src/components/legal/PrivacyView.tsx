@@ -181,7 +181,7 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       title: 'Analytics & Cookies',
       paragraphs: [
         'PaneTool uses Google Tag Manager (GTM) and, where configured, Google Analytics to understand overall site traffic and which tool pages are most useful.',
-        'Page-view events report only normalized URL paths (for example, /tools/json-formatter) and page titles. Query string parameters (such as ?theme= or ?lang=) are stripped before reporting, and no tool inputs, clipboard contents, or local files are ever sent to analytics.',
+        'Page-view and anonymous tool-output events report only normalized URL paths (for example, /tools/json-formatter), page titles, tool IDs, and high-level output action types (such as copy or download). Query string parameters (such as ?theme= or ?lang=) are stripped before reporting, and no tool inputs, output contents, clipboard data, or local filenames are ever sent to analytics.',
         'Google Tag Manager and Google Analytics may set cookies or read standard technical signals (such as browser type, viewport/device class, referrer, and approximate region) in accordance with Google’s own privacy policy. You can block or opt out of analytics at any time using browser privacy controls, content blockers, or Google’s official opt-out add-on.',
       ],
       optOutLinkLabel: 'Google Analytics Opt-out Add-on',
@@ -351,7 +351,7 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       title: '访问统计与 Cookie 说明',
       paragraphs: [
         'PaneTool 使用 Google Tag Manager（GTM）及（在配置时）Google Analytics 来了解网站整体访问情况以及哪些工具页面更受用户欢迎。',
-        '页面访问事件仅上报规范化后的路径（例如 /tools/json-formatter）和页面标题，上报前会自动剔除查询参数（如 ?theme=、?lang=），且绝不会采集您在工具中输入的内容、剪贴板数据或本地文件信息。',
+        '页面访问与匿名工具输出事件仅上报规范化后的路径（例如 /tools/json-formatter）、页面标题、工具 ID 以及高层次输出动作类型（如复制或下载），上报前会自动剔除查询参数（如 ?theme=、?lang=），且绝不会采集您在工具中输入的内容、输出结果、剪贴板数据或本地文件名。',
         'Google Tag Manager 和 Google Analytics 可能会依据 Google 隐私政策设置 Cookie 或读取标准技术信息（如浏览器类型、设备类别、来源页面和大致地理区域）。您随时可以通过浏览器隐私设置、广告/追踪拦截插件或 Google 官方停用插件来阻止统计。',
       ],
       optOutLinkLabel: 'Google Analytics 停用浏览器插件',
@@ -521,7 +521,7 @@ const PRIVACY_COPY: Record<LocaleId, PrivacyCopy> = {
       title: 'アナリティクスおよび Cookie について',
       paragraphs: [
         'PaneTool では、全体の利用状況や利用頻度の高いページを把握するため、Google Tag Manager（GTM）および（設定時に）Google Analytics を使用しています。',
-        'ページビュー計測では正規化されたパス（例: /tools/json-formatter）とページタイトルのみを送信します。クエリ文字列（?theme= や ?lang= 等）は除外され、ツールの入力内容やローカルファイル情報が送信されることはありません。',
+        'ページビューおよび匿名のツール出力イベントでは、正規化されたパス（例: /tools/json-formatter）、ページタイトル、ツール ID、および出力アクション種別（コピー・ダウンロード等）のみを送信します。クエリ文字列（?theme= や ?lang= 等）は除外され、ツールの入力内容・出力内容・クリップボードデータ・ローカルファイル名が送信されることはありません。',
         'Google Tag Manager および Google Analytics は、Google のプライバシーポリシーに基づき Cookie や一般的な技術情報（ブラウザ種別、端末区分、参照元、おおよその地域等）を利用する場合があります。ブラウザの Cookie 設定、コンテンツブロッカー、または Google 公式オプトアウトアドオンによりいつでも計測を無効化できます。',
       ],
       optOutLinkLabel: 'Google アナリティクス オプトアウト アドオン',

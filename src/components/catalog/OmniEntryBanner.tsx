@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { catalogRepository } from '#/tools/catalog/repository'
@@ -343,6 +344,7 @@ export function OmniEntryBanner() {
         void navigator.clipboard
           .writeText(textDetection.primaryCopyValue)
           .then(() => {
+            trackToolOutput('copy', 'omni-desk')
             setCopiedNotice(true)
             window.setTimeout(() => setCopiedNotice(false), 1400)
           })

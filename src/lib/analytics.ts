@@ -61,6 +61,29 @@ export function normalizePagePath(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
 }
 
+export type ToolOutputAction =
+  | 'copy'
+  | 'download'
+  | 'relay'
+  | 'stash'
+  | 'split'
+  | 'p2p'
+  | 'complete'
+
+let lastTrackedPagePath = ''
+const reportedOutputsForVisit = new Set<string>()
+
+function resolveToolIdFromPath(pagePath: string): string {
+  if (pagePath.startsWith('/tools/')) {
+    return pagePath.slice('/tools/'.length).split('/')[0] || 'tool'
+  }
+  if (pagePath === '/workflows') return 'workflows'
+  if (pagePath === '/airpane') return 'airpane'
+  if (pagePath === '/airlock') return 'airlock'
+  if (pagePath === '/') return 'home'
+  return pagePath.replace(/^\/+/, '') || 'home'
+}
+
 /**
  * Report a page view keyed strictly by normalized pathname (ignoring query strings
  * such as ?theme= / ?lang= so each tool path aggregates cleanly).
@@ -71,6 +94,11 @@ export function trackPageView(pathname: string, pageTitle: string) {
   }
 
   const pagePath = normalizePagePath(pathname)
+  if (pagePath !== lastTrackedPagePath) {
+    lastTrackedPagePath = pagePath
+    reportedOutputsForVisit.clear()
+  }
+
   const pageLocation = `${window.location.origin}${pagePath}`
 
   window.dataLayer = window.dataLayer || []
@@ -86,6 +114,47 @@ export function trackPageView(pathname: string, pageTitle: string) {
       page_path: pagePath,
       page_location: pageLocation,
       page_title: pageTitle,
+    })
+  }
+}
+
+/**
+ * Report a single anonymous `tool_output` event per tool per page visit when the
+ * user explicitly copies, downloads, relays, stashes, or beams a result.
+ * Strictly sends only `tool_id`, `output_action`, and normalized `page_path` —
+ * never any user input, output content, or filenames.
+ */
+export function trackToolOutput(action: ToolOutputAction, toolId?: string) {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  const pagePath = normalizePagePath(window.location.pathname)
+  if (pagePath !== lastTrackedPagePath) {
+    lastTrackedPagePath = pagePath
+    reportedOutputsForVisit.clear()
+  }
+
+  const resolvedToolId = toolId?.trim() || resolveToolIdFromPath(pagePath)
+  const visitKey = `${pagePath}::${resolvedToolId}`
+  if (reportedOutputsForVisit.has(visitKey)) {
+    return
+  }
+  reportedOutputsForVisit.add(visitKey)
+
+  window.dataLayer = window.dataLayer || []
+  window.dataLayer.push({
+    event: 'tool_output',
+    tool_id: resolvedToolId,
+    output_action: action,
+    page_path: pagePath,
+  })
+
+  if (GA_MEASUREMENT_ID && typeof window.gtag === 'function') {
+    window.gtag('event', 'tool_output', {
+      tool_id: resolvedToolId,
+      output_action: action,
+      page_path: pagePath,
     })
   }
 }

@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { cn } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { useAirPane } from '#/store/AirPaneProvider'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { sniffText } from '#/tools/omni/contentSniffer'
@@ -238,6 +239,7 @@ export function UniversalOutputRelayBar({
   if (!outputText.trim()) return null
 
   const handleRelay = async (target: RelayTarget) => {
+    trackToolOutput('relay', toolId)
     stageTextRelay({
       text: outputText,
       targetToolId: target.route === 'airlock' ? 'airlock' : target.id,
@@ -253,6 +255,7 @@ export function UniversalOutputRelayBar({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(outputText)
+      trackToolOutput('copy', toolId)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     } catch {
@@ -262,12 +265,14 @@ export function UniversalOutputRelayBar({
 
   const handleStash = async () => {
     await addTextToShelf(outputText, `${toolName}`, toolId)
+    trackToolOutput('stash', toolId)
     showWorkbenchToast(copy.stashed)
   }
 
   const handleSendToSplit = () => {
     const rightStage = document.querySelector<HTMLElement>('[data-pt-split-stage="true"]')
     if (rightStage && injectTextIntoToolStage(rightStage, outputText)) {
+      trackToolOutput('split', toolId)
       showWorkbenchToast(copy.sentRight)
     }
   }
@@ -275,6 +280,7 @@ export function UniversalOutputRelayBar({
   const handleBeamP2P = () => {
     if (!airpaneConnected) return
     if (sendAirpaneText(outputText)) {
+      trackToolOutput('p2p', toolId)
       showWorkbenchToast(copy.beamed)
     }
   }

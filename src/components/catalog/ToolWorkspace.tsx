@@ -9,6 +9,7 @@ import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
 import { UniversalOutputRelayBar } from '#/components/workbench/UniversalOutputRelayBar'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { resolveToolEngine } from '#/tools/engines'
@@ -157,6 +158,7 @@ export function ToolWorkspace({
           void navigator.clipboard
             ?.writeText(after)
             .then(() => {
+              trackToolOutput('copy', tool.id)
               showWorkbenchToast(enhanceCopy.autoCopiedToast)
             })
             .catch(() => {
@@ -184,13 +186,16 @@ export function ToolWorkspace({
         e.preventDefault()
         void navigator.clipboard
           ?.writeText(out)
-          .then(() => showWorkbenchToast(enhanceCopy.shortcutCopiedToast))
+          .then(() => {
+            trackToolOutput('copy', tool.id)
+            showWorkbenchToast(enhanceCopy.shortcutCopiedToast)
+          })
           .catch(() => {})
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showWorkbenchToast, enhanceCopy.shortcutCopiedToast])
+  }, [tool.id, showWorkbenchToast, enhanceCopy.shortcutCopiedToast])
 
   const defaultRightToolId = visibleRelatedTools[0]?.id ?? 'text-diff'
 

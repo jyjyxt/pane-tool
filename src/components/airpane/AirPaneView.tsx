@@ -43,6 +43,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { useAirPane } from '#/store/AirPaneProvider'
 import type {
   AirPaneConnectionState,
@@ -1015,6 +1016,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
   const handleCopy = async (value: string, key: string) => {
     try {
       await navigator.clipboard.writeText(value)
+      trackToolOutput('copy', 'airpane')
       setCopiedKey(key)
       window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500)
     } catch {
@@ -1028,6 +1030,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
       targetToolId: targetTool || undefined,
       fromScanner,
     })
+    trackToolOutput('p2p', 'airpane')
   }
 
   const handleBeamStaged = async () => {
@@ -1041,6 +1044,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     if (!textDraft.trim() || !isConnected) return
     const ok = sendText(textDraft, textIntent)
     if (ok) {
+      trackToolOutput('p2p', 'airpane')
       setTextDraft('')
       showToast(copy.remoteSentToast(copy.sendTextBtn))
     }
@@ -1058,6 +1062,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     a.href = url
     a.download = file.name
     a.click()
+    trackToolOutput('download', 'airpane')
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
