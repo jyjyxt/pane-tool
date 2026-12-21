@@ -680,6 +680,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PdfSignatureTool',
   ),
   'pdf-splitter': lazyEngine(() => import('./impl/PdfSplitterTool'), 'PdfSplitterTool'),
+  'pdf-to-markdown': lazyEngine(
+    () => import('./impl/PdfToMarkdownTool'),
+    'PdfToMarkdownTool',
+  ),
   'pdf-watermark': lazyEngine(() => import('./impl/PdfWatermarkTool'), 'PdfWatermarkTool'),
   'photo-exif-frame': lazyEngine(
     () => import('./impl/PhotoExifFrameTool'),

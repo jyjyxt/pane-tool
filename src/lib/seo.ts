@@ -34,7 +34,7 @@ export function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-const FALLBACK_TOTAL_TOOLS = 324
+const FALLBACK_TOTAL_TOOLS = 325
 
 export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
   return `Free, open-source, local-first online toolbox for image & video conversion, dice, timers, mock data, JSON, Base64, and ${totalTools} browser tools. Zero uploads.`

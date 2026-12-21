@@ -4295,5 +4295,21 @@
       "Mermaid甘特图代码与ICS日历导出",
       "产品发版迭代时间线排期表"
     ]
+  },
+  "pdf-to-markdown": {
+    "name": "PDF 转 Markdown / AI 坐标 JSON 解析器",
+    "shortName": "PDF 转 Markdown",
+    "description": "纯浏览器本地将 PDF 解析为 AI 友好的 Markdown、Bounding Box 坐标 JSON 与 HTML，支持 XY-Cut 多栏阅读顺序还原、表格识别、结构框可视化与隐藏提示词注入拦截。",
+    "keywords": [
+      "PDF转Markdown",
+      "PDF解析",
+      "RAG",
+      "多栏PDF",
+      "表格提取",
+      "提示词注入",
+      "隐藏文本",
+      "Bounding Box",
+      "坐标JSON"
+    ]
   }
 }

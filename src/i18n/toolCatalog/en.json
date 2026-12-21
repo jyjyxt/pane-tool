@@ -1618,5 +1618,21 @@
     "name": "Gantt Chart & Milestone Timeline Planner",
     "shortName": "Gantt Timeline",
     "description": "Plan projects with interactive Gantt bars, milestones, workday math, dependency cascades, and critical paths locally; export SVG, PNG, or ICS."
+  },
+  "pdf-to-markdown": {
+    "name": "PDF to Markdown & AI JSON Parser",
+    "shortName": "PDF → Markdown",
+    "description": "Parse PDFs into AI-ready Markdown, Bounding-Box JSON, and HTML locally with XY-Cut multi-column reading order, table extraction, annotated preview, and hidden prompt-injection blocking.",
+    "keywords": [
+      "pdf to markdown",
+      "pdf parser",
+      "pdf to json",
+      "bounding box",
+      "xy-cut",
+      "rag",
+      "prompt injection",
+      "hidden text",
+      "table"
+    ]
   }
 }

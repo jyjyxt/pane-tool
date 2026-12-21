@@ -1090,6 +1090,44 @@
     }
   },
   {
+    "id": "pdf-to-markdown",
+    "code": "A-49",
+    "name": "PDF to Markdown & AI JSON Parser",
+    "shortName": "PDF → Markdown",
+    "description": "Parse PDFs into AI-ready Markdown, Bounding-Box JSON, and HTML locally with XY-Cut multi-column reading order, table extraction, annotated preview, and hidden prompt-injection blocking.",
+    "category": "images",
+    "keywords": [
+      "pdf to markdown",
+      "pdf parser",
+      "pdf to json",
+      "bounding box",
+      "xy-cut",
+      "multi column pdf",
+      "rag pdf parser",
+      "pdf prompt injection",
+      "hidden text pdf",
+      "pdf table extractor",
+      "annotated pdf",
+      "local pdf markdown"
+    ],
+    "iconName": "file-text",
+    "engineId": "pdf-to-markdown",
+    "relatedIds": [
+      "rag-chunk-visualizer",
+      "llm-token-counter",
+      "pdf-metadata-cleaner",
+      "pdf-merger",
+      "pdf-splitter",
+      "image-ocr",
+      "html-to-markdown",
+      "markdown-live-editor"
+    ],
+    "seo": {
+      "titleOverride": "PDF to Markdown & JSON Parser — Free Local AI | PaneTool",
+      "descriptionOverride": "Convert PDFs to AI-ready Markdown and Bounding-Box JSON locally with XY-Cut multi-column order, tables, annotated preview, and hidden prompt-injection defense."
+    }
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",

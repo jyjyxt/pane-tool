@@ -306,6 +306,10 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
       totalBytes,
       actions: buildActions(
         [
+          {
+            toolId: 'pdf-to-markdown',
+            label: { en: 'PDF → Markdown (AI)', 'zh-CN': 'PDF 转 Markdown (AI)', ja: 'PDF → Markdown (AI)' },
+          },
           { toolId: 'pdf-merger', label: { en: 'Merge PDF', 'zh-CN': 'PDF 合并', ja: 'PDF 結合' } },
           { toolId: 'pdf-splitter', label: { en: 'Split PDF', 'zh-CN': 'PDF 拆分', ja: 'PDF 分割' } },
           {

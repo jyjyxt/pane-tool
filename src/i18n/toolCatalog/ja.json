@@ -4084,5 +4084,20 @@
       "MermaidガントチャートICSカレンダー出力",
       "ログイン不要スケジュールタイムライン"
     ]
+  },
+  "pdf-to-markdown": {
+    "name": "PDF → Markdown / AI 座標 JSON パーサー",
+    "shortName": "PDF → Markdown",
+    "description": "PDF を AI 向け Markdown・Bounding Box 座標 JSON・HTML へローカル変換。XY-Cut 多段組読み順復元、表抽出、Annotated PDF 構造枠可視化、隠しプロンプト注入防御に対応。",
+    "keywords": [
+      "PDF Markdown変換",
+      "PDFパーサー",
+      "RAG",
+      "多段組",
+      "表抽出",
+      "プロンプトインジェクション",
+      "隠しテキスト",
+      "座標JSON"
+    ]
   }
 }
