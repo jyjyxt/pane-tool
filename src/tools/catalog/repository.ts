@@ -57,17 +57,60 @@ export interface ServerCatalogRepository extends CatalogRepository {
   listAllIndexableToolsWithGuides(): Promise<CategoryToolsWithGuidesGroup[]>
   listIndexableToolRefs(category?: ToolCategoryId): Promise<IndexableToolRef[]>
   getCatalogLastModified(): Promise<string>
+  getCategoryLastModifiedMap(): Promise<Partial<Record<ToolCategoryId, string>>>
 }
 
 export const DEFAULT_CATALOG_PAGE_SIZE = 24
-export const CATEGORY_CATALOG_PAGE_SIZE = 48
+export const CATEGORY_CATALOG_PAGE_SIZE = 100
 export const DEFAULT_RELATED_LIMIT = 8
 export const DEFAULT_SEARCH_LIMIT = 24
+
+function stripNonEnglishSummary<T extends ToolSummary>(tool: T): T {
+  if (!tool.i18n) return tool
+  if (tool.i18n.en) {
+    return { ...tool, i18n: { en: tool.i18n.en } }
+  }
+  const { i18n: _dropped, ...rest } = tool
+  return rest as T
+}
+
+function createSsrSlimRepository(repo: ServerCatalogRepository): CatalogRepository {
+  return {
+    async getOverview() {
+      const overview = await repo.getOverview()
+      return {
+        ...overview,
+        featuredTools: overview.featuredTools.map(stripNonEnglishSummary),
+      }
+    },
+    async getToolPageData(id, relatedLimit) {
+      const data = await repo.getToolPageData(id, relatedLimit)
+      return {
+        tool: data.tool ? stripNonEnglishSummary(data.tool) : null,
+        relatedTools: data.relatedTools.map(stripNonEnglishSummary),
+        guideEntry: data.guideEntry?.en
+          ? ({ en: data.guideEntry.en } as ToolPageData['guideEntry'])
+          : undefined,
+      }
+    },
+    async listTools(params) {
+      const page = await repo.listTools(params)
+      return {
+        ...page,
+        items: page.items.map(stripNonEnglishSummary),
+      }
+    },
+    async searchTools(params) {
+      const items = await repo.searchTools(params)
+      return items.map(stripNonEnglishSummary)
+    },
+  }
+}
 
 const resolveRepository = createIsomorphicFn()
   .server(async (): Promise<CatalogRepository> => {
     const mod = await import('./sqliteRepository')
-    return mod.sqliteCatalogRepository
+    return createSsrSlimRepository(mod.sqliteCatalogRepository)
   })
   .client(async (): Promise<CatalogRepository> => httpCatalogRepository)
 

@@ -12,6 +12,7 @@ import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useWorkbench } from '#/store/WorkbenchProvider'
+import { catalogRepository } from '#/tools/catalog/repository'
 import { resolveToolEngine } from '#/tools/engines'
 import type { LocalizedToolGuide } from '#/tools/guides/types'
 import { ToolIcon } from '#/tools/icons'
@@ -90,8 +91,42 @@ export function ToolWorkspace({
     toggleAutoCopy,
     showWorkbenchToast,
   } = useWorkbench()
-  const { messages, getCategoryCopy, getToolCopy } = useI18n()
+  const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
   const enhanceCopy = useLocalizedCopy(WORKSPACE_ENHANCE_COPY)
+
+  const [hydratedTool, setHydratedTool] = useState<ToolDetail>(tool)
+  const [hydratedRelated, setHydratedRelated] = useState<readonly ToolSummary[]>(relatedTools)
+  const [hydratedGuide, setHydratedGuide] = useState<LocalizedToolGuide | undefined>(guideEntry)
+
+  useEffect(() => {
+    setHydratedTool(tool)
+    setHydratedRelated(relatedTools)
+    setHydratedGuide(guideEntry)
+  }, [tool, relatedTools, guideEntry])
+
+  useEffect(() => {
+    if (locale === 'en') return
+    const missingToolI18n = !hydratedTool.i18n?.[locale]
+    const missingGuideI18n = Boolean(hydratedGuide) && !hydratedGuide?.[locale]
+    if (!missingToolI18n && !missingGuideI18n) return
+
+    let cancelled = false
+    void catalogRepository
+      .getToolPageData(tool.id)
+      .then((fresh) => {
+        if (cancelled) return
+        if (fresh.tool) setHydratedTool(fresh.tool)
+        if (fresh.relatedTools.length > 0) setHydratedRelated(fresh.relatedTools)
+        if (fresh.guideEntry) setHydratedGuide(fresh.guideEntry)
+      })
+      .catch(() => {
+        // fallback gracefully to English SSR data
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [locale, tool.id, hydratedTool.i18n, hydratedGuide])
 
   const primaryStageRef = useRef<HTMLDivElement>(null)
   const [engineResetKey, setEngineResetKey] = useState(0)
@@ -103,12 +138,12 @@ export function ToolWorkspace({
   const fav = isFavorite(tool.id)
   const autoCopyOn = isAutoCopyEnabled(tool.id)
   const categoryCopy = getCategoryCopy(tool.category)
-  const toolCopy = getToolCopy(tool)
+  const toolCopy = getToolCopy(hydratedTool)
   const ToolEngine = resolveToolEngine(tool.engineId)
 
   const visibleRelatedTools = useMemo(
-    () => relatedTools.filter((t) => isToolVisible(t.id, t.category)),
-    [relatedTools, isToolVisible],
+    () => hydratedRelated.filter((t) => isToolVisible(t.id, t.category)),
+    [hydratedRelated, isToolVisible],
   )
 
   // Universal zero-config relay auto-fill fallback:
@@ -365,7 +400,7 @@ export function ToolWorkspace({
         {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
         {!splitOpen && (
           <ToolGuideSection
-            guideEntry={guideEntry}
+            guideEntry={hydratedGuide}
             toolName={toolCopy?.name ?? tool.name}
           />
         )}

@@ -25,6 +25,7 @@ import type { LocaleId } from '#/i18n/types'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
+  CATEGORY_CATALOG_PAGE_SIZE,
   DEFAULT_CATALOG_PAGE_SIZE,
   catalogRepository,
 } from '#/tools/catalog/repository'
@@ -77,7 +78,7 @@ export function CatalogView({
 }) {
   const navigate = useNavigate()
   const { theme, themeId } = useTheme()
-  const { messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
+  const { locale, messages, getCategoryCopy, getToolCopy, getThemeCopy } = useI18n()
   const cardDropCopy = useLocalizedCopy(CATALOG_CARD_DROP_COPY)
   const {
     searchQuery,
@@ -104,7 +105,7 @@ export function CatalogView({
     initialPage?.pageSize ??
     (selectedCategory === 'all' || selectedCategory === 'favorites'
       ? DEFAULT_CATALOG_PAGE_SIZE
-      : 48)
+      : CATEGORY_CATALOG_PAGE_SIZE)
 
   const [pageData, setPageData] = useState<CatalogPageResult>(
     () =>
@@ -119,12 +120,17 @@ export function CatalogView({
 
   // Keep state synced synchronously when route loader delivers a fresh initialPage
   // and no client-only filter (search / visibility overrides / favorites / pack) is active.
+  const needsLocaleHydration =
+    locale !== 'en' &&
+    Boolean(initialPage?.items.some((item) => !item.i18n?.[locale]))
+
   const hasClientFilter =
     selectedCategory === 'favorites' ||
     searchQuery.trim() !== '' ||
     hiddenToolIds.length > 0 ||
     hiddenCategoryIds.length > 0 ||
-    activePack !== null
+    activePack !== null ||
+    needsLocaleHydration
 
   useEffect(() => {
     if (!hasClientFilter && initialPage) {

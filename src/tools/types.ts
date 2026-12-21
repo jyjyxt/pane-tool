@@ -110,6 +110,8 @@ export interface ToolCategory {
 export interface ToolSeoConfig {
   /** Explicit SEO title override when auto-generated title is suboptimal */
   titleOverride?: string
+  /** Explicit meta description override when card description is too long or needs tailored search copy */
+  descriptionOverride?: string
   /** Whether search engines should index this tool page (default: true) */
   indexable?: boolean
   /** Optional canonical tool ID when consolidating near-duplicate variants */
@@ -167,6 +169,7 @@ export interface ToolPageData {
 export interface IndexableToolRef {
   id: string
   category: ToolCategoryId
+  lastmod?: string
 }
 
 export interface CatalogPageResult {

@@ -152,7 +152,7 @@ export function WorkbenchDeck({
   fallbackTools: readonly ToolSummary[]
 }) {
   const navigate = useNavigate()
-  const { getToolCopy } = useI18n()
+  const { locale, getToolCopy } = useI18n()
   const copy = useLocalizedCopy(WORKBENCH_DECK_COPY)
   const { recentIds, isToolVisible } = useToolboxStore()
   const { connState: airpaneState } = useAirPane()
@@ -170,13 +170,35 @@ export function WorkbenchDeck({
   const recentKey = targetRecentIds.join(',')
 
   useEffect(() => {
-    if (targetRecentIds.length === 0) {
-      setRecentTools(
-        fallbackTools.filter((t) => isToolVisible(t.id, t.category)).slice(0, 6),
-      )
-      return
-    }
     let cancelled = false
+    if (targetRecentIds.length === 0) {
+      const visibleFallbacks = fallbackTools
+        .filter((t) => isToolVisible(t.id, t.category))
+        .slice(0, 6)
+      setRecentTools(visibleFallbacks)
+      if (
+        locale !== 'en' &&
+        visibleFallbacks.some((t) => !t.i18n?.[locale])
+      ) {
+        void catalogRepository
+          .getOverview()
+          .then((ov) => {
+            if (!cancelled) {
+              setRecentTools(
+                ov.featuredTools
+                  .filter((t) => isToolVisible(t.id, t.category))
+                  .slice(0, 6),
+              )
+            }
+          })
+          .catch(() => {
+            // keep English fallback on error
+          })
+      }
+      return () => {
+        cancelled = true
+      }
+    }
     void catalogRepository
       .listTools({
         ids: targetRecentIds,
@@ -199,7 +221,7 @@ export function WorkbenchDeck({
     return () => {
       cancelled = true
     }
-  }, [recentKey, fallbackTools, isToolVisible])
+  }, [recentKey, fallbackTools, isToolVisible, locale])
 
   const handleSuperDrop = async (
     cardId: SuperCardId,

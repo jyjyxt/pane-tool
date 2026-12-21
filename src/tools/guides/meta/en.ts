@@ -6,6 +6,8 @@ export const EN_GUIDE_META: GuideMetaBundle = {
     capabilitiesTitle: "At a Glance",
     howToEyebrow: "Workflow",
     howToTitle: "How to Use",
+    faqEyebrow: "FAQ",
+    faqTitle: "Common Questions",
     categoryCapabilitiesEyebrow: "Suite Overview",
     categoryCapabilitiesTitle: "Category Capabilities",
     noteLabel: "Tip",

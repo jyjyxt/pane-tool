@@ -214,6 +214,46 @@ function resolveCatalogLastMod() {
   return new Date().toISOString().slice(0, 10)
 }
 
+function resolveToolLastMods() {
+  const map = new Map()
+  try {
+    const out = execFileSync(
+      'git',
+      [
+        'log',
+        '--format=DATE:%cs',
+        '--name-only',
+        '--',
+        'src/tools/guides/tools',
+      ],
+      {
+        cwd: ROOT_DIR,
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    )
+    let currentDate = null
+    for (const rawLine of out.split(/\r?\n/)) {
+      const line = rawLine.trim()
+      if (!line) continue
+      if (line.startsWith('DATE:')) {
+        const d = line.slice(5).trim()
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d)) currentDate = d
+        continue
+      }
+      if (!currentDate) continue
+      const match = line.match(/^src\/tools\/guides\/tools\/([^/]+)\.ts$/)
+      if (match && !map.has(match[1])) {
+        map.set(match[1], currentDate)
+      }
+    }
+  } catch {
+    // Fall back to catalog-level lastmod when git history is unavailable
+  }
+  return map
+}
+
 function buildSearchBlob(spec, translations) {
   const parts = [
     spec.id,
@@ -301,6 +341,7 @@ export async function buildCatalogDatabase(options = {}) {
         related_ids_json TEXT,
         seo_json TEXT,
         indexable INTEGER NOT NULL DEFAULT 1,
+        lastmod TEXT,
         translations_json TEXT NOT NULL,
         search_blob TEXT NOT NULL
       );
@@ -334,11 +375,11 @@ export async function buildCatalogDatabase(options = {}) {
       INSERT INTO tools (
         id, seq, code, name, short_name, description, category, family,
         keywords_json, icon_name, featured, engine_id, engine_config_json,
-        related_ids_json, seo_json, indexable, translations_json, search_blob
+        related_ids_json, seo_json, indexable, lastmod, translations_json, search_blob
       ) VALUES (
         ?, ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?
       )
     `)
 
@@ -358,6 +399,9 @@ export async function buildCatalogDatabase(options = {}) {
     const insertMeta = db.prepare(`
       INSERT INTO meta (key, value) VALUES (?, ?)
     `)
+
+    const catalogLastMod = resolveCatalogLastMod()
+    const toolLastMods = resolveToolLastMods()
 
     db.exec('BEGIN')
 
@@ -421,6 +465,7 @@ export async function buildCatalogDatabase(options = {}) {
         spec.relatedIds ? JSON.stringify(spec.relatedIds) : null,
         spec.seo ? JSON.stringify(spec.seo) : null,
         indexable,
+        toolLastMods.get(spec.id) || catalogLastMod,
         JSON.stringify(displayTranslations),
         searchBlob,
       )
@@ -470,7 +515,6 @@ export async function buildCatalogDatabase(options = {}) {
       featuredTools,
     }
 
-    const catalogLastMod = resolveCatalogLastMod()
     insertMeta.run('schema_version', '1')
     insertMeta.run('built_at', new Date().toISOString())
     insertMeta.run('catalog_lastmod', catalogLastMod)

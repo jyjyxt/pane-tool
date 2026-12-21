@@ -6,6 +6,8 @@ export const ZH_CN_GUIDE_META: GuideMetaBundle = {
     capabilitiesTitle: "核心规格",
     howToEyebrow: "使用说明",
     howToTitle: "操作步骤",
+    faqEyebrow: "常见问题",
+    faqTitle: "实用解答",
     categoryCapabilitiesEyebrow: "套件概览",
     categoryCapabilitiesTitle: "本类能力速览",
     noteLabel: "提示",

@@ -4,21 +4,25 @@ import { sqliteCatalogRepository } from '#/tools/catalog/sqliteRepository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 
 async function buildSitemapIndexXml(): Promise<string> {
-  const [overview, lastmod] = await Promise.all([
+  const [overview, lastmod, catLastmods] = await Promise.all([
     sqliteCatalogRepository.getOverview(),
     sqliteCatalogRepository.getCatalogLastModified(),
+    sqliteCatalogRepository.getCategoryLastModifiedMap(),
   ])
-  const locations = [
-    buildCanonicalUrl('/sitemaps/pages.xml'),
+  const entriesList = [
+    { loc: buildCanonicalUrl('/sitemaps/pages.xml'), lastmod },
     ...TOOL_CATEGORIES.filter((cat) => (overview.categoryCounts[cat.id] ?? 0) > 0).map(
-      (cat) => buildCanonicalUrl(`/sitemaps/${cat.id}.xml`),
+      (cat) => ({
+        loc: buildCanonicalUrl(`/sitemaps/${cat.id}.xml`),
+        lastmod: catLastmods[cat.id] || lastmod,
+      }),
     ),
   ]
 
-  const entries = locations
+  const entries = entriesList
     .map(
-      (loc) =>
-        `  <sitemap>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </sitemap>`,
+      ({ loc, lastmod: lm }) =>
+        `  <sitemap>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lm}</lastmod>\n  </sitemap>`,
     )
     .join('\n')
 

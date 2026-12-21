@@ -11,6 +11,11 @@ export interface CategoryGuide {
   specs: readonly CapabilityItem[]
 }
 
+export interface ToolFaqItem {
+  question: string
+  answer: string
+}
+
 export interface ToolGuide {
   summary: string
   specs: readonly CapabilityItem[]
@@ -18,6 +23,8 @@ export interface ToolGuide {
   steps?: readonly string[]
   /** Concise practical tip when genuinely helpful */
   note?: string
+  /** Real user questions & practical answers (never filler) */
+  faq?: readonly ToolFaqItem[]
 }
 
 export interface GuideLabels {
@@ -25,6 +32,8 @@ export interface GuideLabels {
   capabilitiesTitle: string
   howToEyebrow: string
   howToTitle: string
+  faqEyebrow: string
+  faqTitle: string
   categoryCapabilitiesEyebrow: string
   categoryCapabilitiesTitle: string
   noteLabel: string

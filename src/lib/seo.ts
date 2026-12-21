@@ -34,7 +34,7 @@ export function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-const FALLBACK_TOTAL_TOOLS = 168
+const FALLBACK_TOTAL_TOOLS = 324
 
 export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
   return `Free, open-source, local-first online toolbox for image & video conversion, dice, timers, mock data, JSON, Base64, and ${totalTools} browser tools. Zero uploads.`
@@ -87,7 +87,7 @@ export const WORKFLOWS_SEO: PageSeoMeta = {
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Any (Web Browser)',
         isAccessibleForFree: true,
-        image: `${SITE_URL}/og-image.png`,
+        image: DEFAULT_OG_IMAGE,
         inLanguage: 'en',
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
@@ -138,7 +138,7 @@ export const AIRLOCK_SEO: PageSeoMeta = {
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Any (Web Browser)',
         isAccessibleForFree: true,
-        image: `${SITE_URL}/og-image.png`,
+        image: DEFAULT_OG_IMAGE,
         inLanguage: 'en',
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
@@ -189,7 +189,7 @@ export const AIRPANE_SEO: PageSeoMeta = {
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any (Web Browser)',
         isAccessibleForFree: true,
-        image: `${SITE_URL}/og-image.png`,
+        image: DEFAULT_OG_IMAGE,
         inLanguage: 'en',
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
@@ -266,14 +266,14 @@ export const PRIVACY_SEO: PageSeoMeta = {
 
 const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> = {
   images: {
-    title: `Free Online Image Tools — Compress & Convert | ${SITE_NAME}`,
+    title: `Free Online Image & PDF Tools — Compress & Edit | ${SITE_NAME}`,
     description:
-      'Compress, convert (PNG, JPG, WebP, AVIF, ICO), resize, crop, watermark, filter, and inspect image EXIF locally in your browser. Zero uploads.',
+      'Compress, convert (PNG/JPG/WebP/AVIF/HEIC/SVG), resize, remove backgrounds, run OCR, and merge or split PDFs locally in your browser. Zero uploads.',
   },
   videos: {
-    title: `Free Online Video Tools — Convert & Compress | ${SITE_NAME}`,
+    title: `Free Online Video & Audio Tools — Convert & Edit | ${SITE_NAME}`,
     description:
-      'Convert MP4/WebM/MOV/MKV, compress video size, extract frames to ZIP, make GIFs, trim, crop, rotate, adjust speed, and extract audio in your browser.',
+      'Convert MP4/WebM/MOV/MKV, compress video, make GIFs, trim, edit subtitles, record screen/webcam, and edit or merge audio locally in your browser.',
   },
   random: {
     title: `Random & Chance Tools — Dice, Wheel, Coin & RNG | ${SITE_NAME}`,
@@ -281,34 +281,34 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
       'Roll dice, flip coins, spin decision wheels, draw raffle names, split teams, deal cards, pick lottery numbers, and simulate gacha odds locally.',
   },
   generators: {
-    title: `Design & Data Generators — Color, QR & Mock | ${SITE_NAME}`,
+    title: `Design, CSS & Data Generators — Color, QR & SVG | ${SITE_NAME}`,
     description:
-      'Generate color palettes, check WCAG contrast, build SVG QR codes, JSON/CSV/SQL mock data, CSS layouts, random words, emoji, dates, and coordinates.',
+      'Generate color palettes, WCAG/APCA contrast matrices, Tailwind scales, CSS layouts & animations, SVG patterns, QR codes, and mock datasets locally.',
   },
   crypto: {
-    title: `Crypto & Security Tools — Hash, UUID & JWT | ${SITE_NAME}`,
+    title: `Crypto & Security Tools — AES, JWT, Hash & Keys | ${SITE_NAME}`,
     description:
-      'Generate MD5/SHA hashes, UUID v4/v7, NanoID, secure passwords, HMAC signatures, and decode JWT tokens locally in your browser with zero uploads.',
+      'Encrypt with AES-256-GCM, generate RSA/SSH/X.509 keys, TOTP 2FA, UUID v4/v7, passwords, MD5/SHA/HMAC hashes, and decode JWTs locally. Zero uploads.',
   },
   encoders: {
-    title: `Encoders & Radix — Base64, URL & Number Base | ${SITE_NAME}`,
+    title: `Encoders & Binary Codecs — Base64, URL & Protobuf | ${SITE_NAME}`,
     description:
-      'Encode or decode UTF-8 Base64 & Base64URL, parse URLs and query parameters, and convert arbitrary BigInt numbers across binary, hex, and radix 2–36.',
+      'Encode Base64, URL, HTML entities, Gzip/Brotli, MessagePack/CBOR, Protobuf, ASN.1, IEEE-754 floats, hex dumps, and arbitrary-radix numbers locally.',
   },
   data: {
-    title: `Data & Diff Tools — JSON, YAML, CSV & Diff | ${SITE_NAME}`,
+    title: `Data, JSON, SQL & Diff Tools — Format & Convert | ${SITE_NAME}`,
     description:
-      'Format, minify, and validate JSON, convert between JSON, YAML, and CSV, and compare text or code diffs side-by-side locally in your browser.',
+      'Format & query JSON/JSONPath/JSONL, convert YAML/TOML/XML/CSV/SQL, generate TS/Zod types, inspect ERDs, and run semantic or 3-way diffs locally.',
   },
   web: {
-    title: `Web & Network Tools — Cron, HTTP & Subnet | ${SITE_NAME}`,
+    title: `Web, Network & DevOps Tools — Cron, Subnet & CSP | ${SITE_NAME}`,
     description:
-      'Explain cron expressions, search HTTP status codes, calculate Unix chmod permissions, and compute IPv4/CIDR subnets locally in your browser.',
+      'Parse cron & curl, calculate IPv4/IPv6 CIDR subnets, build CSP/CORS/Nginx/Docker/robots.txt configs, and inspect HTTP/DNS/SSL locally in your browser.',
   },
   text: {
-    title: `Text & Regex Tools — Regex, Case & Slug | ${SITE_NAME}`,
+    title: `Text, Regex & Writing Tools — Diff, Case & RAG | ${SITE_NAME}`,
     description:
-      'Test regular expressions with capture groups, convert camelCase/snake_case/kebab-case with byte stats, and generate URL slugs or placeholder copy.',
+      'Test regex & globs, convert case/Kana/Unicode, clean transcripts, chunk text for RAG/LLM prompts, check similarity, and lint Markdown locally.',
   },
   time: {
     title: `Online Timers, Fullscreen Clock & Time Tools | ${SITE_NAME}`,
@@ -348,6 +348,9 @@ function buildToolTitle(tool: ToolSummary): string {
 }
 
 function buildToolDescription(tool: ToolSummary): string {
+  const override = tool.seo?.descriptionOverride?.trim()
+  if (override) return override
+
   const base = tool.description.trim()
   const mentionsLocally = /\blocal(ly)?\b/i.test(base)
   const suffixes = mentionsLocally
@@ -601,6 +604,22 @@ export function buildToolJsonLd(
         },
       ],
     },
+    ...(guide?.faq?.length
+      ? [
+          {
+            '@type': 'FAQPage',
+            '@id': `${toolUrl}#faq`,
+            mainEntity: guide.faq.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer,
+              },
+            })),
+          },
+        ]
+      : []),
   ]
 
   return {
@@ -635,6 +654,7 @@ export function getHomeMeta(
       ? buildHomePaginatedDescription(page, totalTools)
       : buildHomeDescription(totalTools),
     canonicalPath: isPaginated ? `/?page=${page}` : '/',
+    ...(isPaginated ? { robots: 'noindex, follow' } : {}),
     jsonLd: isPaginated
       ? buildHomePaginatedJsonLd(tools, totalTools, page, pageSize)
       : buildHomeJsonLd(totalTools),

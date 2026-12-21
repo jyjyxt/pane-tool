@@ -286,9 +286,14 @@ function getRelatedToolsSync(
     }
   }
 
-  // 3. Surrounding category neighbors (distributes internal SEO links evenly across 5k tools)
+  // 3. Bidirectional circular category neighbors so flagship tools at the start
+  //    of each category receive just as many incoming links as middle/end tools.
   if (results.length < limit) {
-    const remaining = limit - results.length + seen.size
+    const needed = limit - results.length
+    const afterTarget = Math.ceil(needed / 2)
+    const beforeTarget = needed - afterTarget
+    const fetchSlack = seen.size + 4
+
     const afterRows = db
       .prepare(
         `SELECT ${SUMMARY_COLUMNS} FROM tools
@@ -296,14 +301,35 @@ function getRelatedToolsSync(
          ORDER BY seq ASC
          LIMIT ?`,
       )
-      .all(current.category, current.seq, remaining) as unknown as RawToolRow[]
+      .all(current.category, current.seq, afterTarget + fetchSlack) as unknown as RawToolRow[]
+    let afterAdded = 0
     for (const row of afterRows) {
-      pushSummary(mapSummaryRow(row))
+      if (afterAdded >= afterTarget) break
+      const summary = mapSummaryRow(row)
+      if (!seen.has(summary.id) && results.length < limit) {
+        pushSummary(summary)
+        afterAdded++
+      }
     }
-  }
+    if (afterAdded < afterTarget && results.length < limit) {
+      const wrapAfterRows = db
+        .prepare(
+          `SELECT ${SUMMARY_COLUMNS} FROM tools
+           WHERE category = ? AND seq < ?
+           ORDER BY seq ASC
+           LIMIT ?`,
+        )
+        .all(current.category, current.seq, afterTarget - afterAdded + fetchSlack) as unknown as RawToolRow[]
+      for (const row of wrapAfterRows) {
+        if (afterAdded >= afterTarget) break
+        const summary = mapSummaryRow(row)
+        if (!seen.has(summary.id) && results.length < limit) {
+          pushSummary(summary)
+          afterAdded++
+        }
+      }
+    }
 
-  if (results.length < limit) {
-    const remaining = limit - results.length + seen.size
     const beforeRows = db
       .prepare(
         `SELECT ${SUMMARY_COLUMNS} FROM tools
@@ -311,9 +337,33 @@ function getRelatedToolsSync(
          ORDER BY seq DESC
          LIMIT ?`,
       )
-      .all(current.category, current.seq, remaining) as unknown as RawToolRow[]
+      .all(current.category, current.seq, beforeTarget + fetchSlack) as unknown as RawToolRow[]
+    let beforeAdded = 0
     for (const row of beforeRows) {
-      pushSummary(mapSummaryRow(row))
+      if (beforeAdded >= beforeTarget) break
+      const summary = mapSummaryRow(row)
+      if (!seen.has(summary.id) && results.length < limit) {
+        pushSummary(summary)
+        beforeAdded++
+      }
+    }
+    if (beforeAdded < beforeTarget && results.length < limit) {
+      const wrapBeforeRows = db
+        .prepare(
+          `SELECT ${SUMMARY_COLUMNS} FROM tools
+           WHERE category = ? AND seq > ?
+           ORDER BY seq DESC
+           LIMIT ?`,
+        )
+        .all(current.category, current.seq, beforeTarget - beforeAdded + fetchSlack) as unknown as RawToolRow[]
+      for (const row of wrapBeforeRows) {
+        if (beforeAdded >= beforeTarget) break
+        const summary = mapSummaryRow(row)
+        if (!seen.has(summary.id) && results.length < limit) {
+          pushSummary(summary)
+          beforeAdded++
+        }
+      }
     }
   }
 
@@ -652,12 +702,30 @@ export const sqliteCatalogRepository: ServerCatalogRepository = {
     if (category) {
       return db
         .prepare(
-          'SELECT id, category FROM tools WHERE indexable = 1 AND category = ? ORDER BY seq ASC',
+          'SELECT id, category, lastmod FROM tools WHERE indexable = 1 AND category = ? ORDER BY seq ASC',
         )
         .all(category) as unknown as IndexableToolRef[]
     }
     return db
-      .prepare('SELECT id, category FROM tools WHERE indexable = 1 ORDER BY seq ASC')
+      .prepare(
+        'SELECT id, category, lastmod FROM tools WHERE indexable = 1 ORDER BY seq ASC',
+      )
       .all() as unknown as IndexableToolRef[]
+  },
+
+  async getCategoryLastModifiedMap(): Promise<Partial<Record<ToolCategoryId, string>>> {
+    const db = getDb()
+    const rows = db
+      .prepare(
+        'SELECT category, MAX(lastmod) AS lastmod FROM tools WHERE indexable = 1 AND lastmod IS NOT NULL GROUP BY category',
+      )
+      .all() as unknown as Array<{ category: ToolCategoryId; lastmod: string | null }>
+    const map: Partial<Record<ToolCategoryId, string>> = {}
+    for (const row of rows) {
+      if (row.lastmod && /^\d{4}-\d{2}-\d{2}$/.test(row.lastmod)) {
+        map[row.category] = row.lastmod
+      }
+    }
+    return map
   },
 }

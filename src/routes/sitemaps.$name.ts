@@ -69,7 +69,7 @@ export const Route = createFileRoute('/sitemaps/$name')({
         const refs = await sqliteCatalogRepository.listIndexableToolRefs(category.id)
         const urls = refs.map((ref) => ({
           loc: buildCanonicalUrl(`/tools/${ref.id}`),
-          lastmod,
+          lastmod: ref.lastmod || lastmod,
         }))
 
         return new Response(renderUrlSet(urls), {

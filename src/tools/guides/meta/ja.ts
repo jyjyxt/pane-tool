@@ -6,6 +6,8 @@ export const JA_GUIDE_META: GuideMetaBundle = {
     capabilitiesTitle: "主な機能",
     howToEyebrow: "使い方",
     howToTitle: "操作手順",
+    faqEyebrow: "よくある質問",
+    faqTitle: "Q&A",
     categoryCapabilitiesEyebrow: "カテゴリ概要",
     categoryCapabilitiesTitle: "対応機能まとめ",
     noteLabel: "ヒント",

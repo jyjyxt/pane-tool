@@ -562,24 +562,41 @@ export function AppShell({
           )}
         </main>
         <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-5 py-4 sm:px-8 lg:px-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
-            <span>
-              PaneTool · {messages.brand.localBadge}
-            </span>
-            <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
-              <Link
-                to="/settings"
-                className="transition-colors hover:text-[var(--pt-accent)]"
-              >
-                {messages.nav.settings}
-              </Link>
-              <Link
-                to="/privacy"
-                className="transition-colors hover:text-[var(--pt-accent)]"
-              >
-                {messages.nav.privacy}
-              </Link>
+          <div className="flex flex-col gap-3">
+            <nav
+              aria-label="Tool categories"
+              className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]"
+            >
+              {TOOL_CATEGORIES.map((cat) => (
+                <Link
+                  key={cat.id}
+                  to="/$categoryId"
+                  params={{ categoryId: cat.id }}
+                  className="transition-colors hover:text-[var(--pt-accent)]"
+                >
+                  {getCategoryCopy(cat.id).shortName}
+                </Link>
+              ))}
             </nav>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3 pt-mono text-xs text-[var(--pt-ink-muted)]">
+              <span>
+                PaneTool · {messages.brand.localBadge}
+              </span>
+              <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+                <Link
+                  to="/settings"
+                  className="transition-colors hover:text-[var(--pt-accent)]"
+                >
+                  {messages.nav.settings}
+                </Link>
+                <Link
+                  to="/privacy"
+                  className="transition-colors hover:text-[var(--pt-accent)]"
+                >
+                  {messages.nav.privacy}
+                </Link>
+              </nav>
+            </div>
           </div>
         </footer>
       </div>

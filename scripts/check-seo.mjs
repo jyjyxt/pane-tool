@@ -181,6 +181,10 @@ for (const fullUrl of sitemapUrls) {
     desc.length >= 50 && desc.length <= 160,
     `${p}: description length ${desc.length} outside [50, 160]: "${desc}"`,
   )
+  assert(
+    !desc.endsWith('…') && !desc.endsWith('...'),
+    `${p}: description must not be truncated with ellipsis: "${desc}"`,
+  )
 
   const canonicals = page.links.filter((l) => l.rel === 'canonical').map((l) => l.href)
   assert(
@@ -245,7 +249,7 @@ const homeCatalogData = JSON.parse(homeCatalogRes.text)
 const homeTotalPages = Number(homeCatalogData.totalPages) || 1
 assert(homeTotalPages >= 2, `Expected homeTotalPages >= 2, got ${homeTotalPages}`)
 
-const imagesCatalogRes = await fetchApp('/api/catalog/tools?category=images&page=1&pageSize=48')
+const imagesCatalogRes = await fetchApp('/api/catalog/tools?category=images&page=1&pageSize=100')
 assert(imagesCatalogRes.status === 200, `/api/catalog/tools?category=images returned ${imagesCatalogRes.status}`)
 const imagesCatalogData = JSON.parse(imagesCatalogRes.text)
 const imagesTotalPages = Number(imagesCatalogData.totalPages) || 1
@@ -260,7 +264,12 @@ for (let pNum = 2; pNum <= homeTotalPages; pNum++) {
   const page = parsePage(r.text)
   const desc = page.metas.find((m) => m.name === 'description')?.content || ''
   const canonical = page.links.find((l) => l.rel === 'canonical')?.href
+  const robots = page.metas.filter((m) => m.name === 'robots').map((m) => m.content)
   assert(canonical === `${ORIGIN}${pathStr}`, `${pathStr}: canonical=${canonical}`)
+  assert(
+    robots.some((v) => v.includes('noindex') && v.includes('follow')),
+    `${pathStr}: paginated home page should have robots="noindex, follow"`,
+  )
   assert(!seenDescs.has(desc), `${pathStr}: description duplicates another page`)
   seenDescs.set(desc, pathStr)
   assert(page.h1s.length === 1 && !seenPagedH1s.has(page.h1s[0]), `${pathStr}: duplicate or missing H1 (${JSON.stringify(page.h1s)})`)
