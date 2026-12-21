@@ -1,16 +1,22 @@
+import { useNavigate } from '@tanstack/react-router'
 import {
+  ArrowRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
   Copy,
   Download,
   Eraser,
+  FileCheck2,
   FileText,
   Image as ImageIcon,
   Layers,
   PenTool,
   Plus,
+  Printer,
   RotateCcw,
+  ScanLine,
+  ShieldCheck,
   Sparkles,
   Stamp,
   Trash2,
@@ -31,7 +37,13 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { stageFileRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
+import {
+  SCANNER_PRESETS,
+  buildScannedPdf,
+  flattenPdfToStaticPages,
+  getDefaultScanOptions,
+} from '#/tools/pdf/pdfScannerEngine'
 
 type StudioTab = 'draw' | 'type' | 'upload'
 type TypeStampStyle = 'script' | 'serif' | 'mono' | 'circle-seal' | 'rect-seal'
@@ -834,6 +846,21 @@ interface CopyShape {
   msgDateInserted: (dateStr: string, page: number) => string
   msgDupAll: (added: number) => string
   msgExportDone: (placements: number, pages: number, size: string) => string
+  msgFlattenDone: (pages: number, size: string) => string
+  msgScanDone: (pages: number, size: string) => string
+  workflowEyebrow: string
+  workflowTitle: string
+  workflowDesc: string
+  workflowSteps: readonly string[]
+  workflowFlattenBtn: string
+  workflowFlattenDesc: string
+  workflowScanColorBtn: string
+  workflowScanBwBtn: string
+  workflowScanDesc: string
+  workflowRelayScanBtn: string
+  workflowRelayMetaBtn: string
+  workflowProgressFlatten: (cur: number, total: number) => string
+  workflowProgressScan: (cur: number, total: number) => string
   errEmptyDraw: string
   errLoadPdfFirst: string
   errNoPlacements: string
@@ -925,6 +952,24 @@ const COPY: Record<LocaleId, CopyShape> = {
         : 'Only 1 page in this PDF.',
     msgExportDone: (pl, pg, sz) =>
       `Exported signed PDF with ${pl} mark(s) across ${pg} page(s) (${sz}). Download started.`,
+    msgFlattenDone: (pg, sz) =>
+      `Exported portal-ready flattened PDF (${pg} read-only page(s), ${sz}). Signatures are permanently burned in.`,
+    msgScanDone: (pg, sz) =>
+      `Exported printerless signed & scanned PDF (${pg} page(s), ${sz}). Ready to email back!`,
+    workflowEyebrow: 'PRINTERLESS CONTRACT WORKFLOW',
+    workflowTitle: 'Sign Without a Printer — Flatten or Make Look Scanned',
+    workflowDesc:
+      'Asked by a bank, landlord, or government portal to "flatten" or "print, sign, and scan back"? Finish the entire workflow locally in 1 click.',
+    workflowSteps: ['1. Sign & Stamp', '2. Burn-In / Flatten', '3. Look Scanned'],
+    workflowFlattenBtn: 'Export Portal-Ready Flattened PDF',
+    workflowFlattenDesc: 'Burns signatures & form layers into static read-only pages (200 DPI)',
+    workflowScanColorBtn: '1-Click Sign & Color Scan',
+    workflowScanBwBtn: '1-Click Sign & B&W Scan',
+    workflowScanDesc: 'Adds realistic tilt, paper grain & flatbed shadow — zero printer needed',
+    workflowRelayScanBtn: 'Fine-tune in PDF Look Scanned',
+    workflowRelayMetaBtn: 'Strip PDF Metadata',
+    workflowProgressFlatten: (c, t) => `Flattening page ${c}/${t}…`,
+    workflowProgressScan: (c, t) => `Scanning page ${c}/${t}…`,
     errEmptyDraw: 'Draw a signature on the pad before saving or downloading.',
     errLoadPdfFirst: 'Load a PDF or generate the 2-page sample agreement before placing stamps.',
     errNoPlacements: 'Place at least one signature or stamp onto a page before exporting.',
@@ -1009,6 +1054,24 @@ const COPY: Record<LocaleId, CopyShape> = {
     msgDateInserted: (d, p) => `已将日期章「${d}」插入到第 ${p} 页。`,
     msgDupAll: (added) => (added > 0 ? `已将该印章复制到其余 ${added} 个页面。` : '当前 PDF 仅有 1 页。'),
     msgExportDone: (pl, pg, sz) => `已本地导出签名版 PDF：共 ${pg} 页 ${pl} 处印记（${sz}），开始下载。`,
+    msgFlattenDone: (pg, sz) =>
+      `已导出防拒收扁平化 PDF（${pg} 页静态只读，${sz}）：签名与表单已彻底合并固化。`,
+    msgScanDone: (pg, sz) =>
+      `已一键导出「免打印机签字扫描版 PDF」（${pg} 页，${sz}），可直接回传！`,
+    workflowEyebrow: '免打印机签合同 WORKFLOW',
+    workflowTitle: '一键扁平化防拒收 / 仿真打印扫描回传',
+    workflowDesc:
+      '银行、房东、税务或政务门户要求「扁平化防篡改」或「打印签字后再扫描回传」？无需打印机，纯本地一键串联交付。',
+    workflowSteps: ['1. 电子签字盖章', '2. 扁平化固化防拒收', '3. 仿真打印扫描'],
+    workflowFlattenBtn: '导出扁平化只读 PDF（防门户拒收）',
+    workflowFlattenDesc: '200 DPI 彻底烧录签名、公章与表单层，杜绝网站不显示签名或报错',
+    workflowScanColorBtn: '一键签字 + 彩色扫描版',
+    workflowScanBwBtn: '一键签字 + 黑白复印版',
+    workflowScanDesc: '自动加入轻微纸张倾角、扫描噪点与边缘阴影，保留蓝墨/红章真实感',
+    workflowRelayScanBtn: '送入「PDF 扫描做旧」精调参数',
+    workflowRelayMetaBtn: '送入「清除 PDF 元数据」',
+    workflowProgressFlatten: (c, t) => `正在扁平化第 ${c}/${t} 页…`,
+    workflowProgressScan: (c, t) => `正在仿真扫描第 ${c}/${t} 页…`,
     errEmptyDraw: '请先在画板上书写签名，再保存或导出。',
     errLoadPdfFirst: '请先加载 PDF 文件或点击生成示例合同，再进行盖章。',
     errNoPlacements: '请至少在页面上放置 1 个签名或印章后再导出。',
@@ -1094,6 +1157,24 @@ const COPY: Record<LocaleId, CopyShape> = {
     msgDateInserted: (d, p) => `日付印「${d}」を ${p} ページ目に挿入しました。`,
     msgDupAll: (added) => (added > 0 ? `他の ${added} ページにも複製しました。` : '1ページのみの PDF です。'),
     msgExportDone: (pl, pg, sz) => `${pg} ページに計 ${pl} 個の印影を埋め込みました（${sz}）。`,
+    msgFlattenDone: (pg, sz) =>
+      `提出用フラット化 PDF を書き出しました（全 ${pg} ページ読み取り専用・${sz}）。`,
+    msgScanDone: (pg, sz) =>
+      `プリンタ不要の署名＋スキャン風 PDF を書き出しました（全 ${pg} ページ・${sz}）。`,
+    workflowEyebrow: 'プリンタ不要の契約署名ワークフロー',
+    workflowTitle: 'フラット化（提出用固定）・スキャン風変換をワンクリック連携',
+    workflowDesc:
+      '役所・銀行・取引先から「印刷して押印しスキャン返送」や「フォームのフラット化」を求められても、ブラウザ内だけで完結します。',
+    workflowSteps: ['1. 署名・押印', '2. フラット化固定', '3. スキャン風仕上げ'],
+    workflowFlattenBtn: '提出用フラット化 PDF を書き出し',
+    workflowFlattenDesc: '署名・印影・フォームを 200 DPI の静的ページへ焼き付け固定',
+    workflowScanColorBtn: 'ワンクリック署名＋カラースキャン',
+    workflowScanBwBtn: 'ワンクリック署名＋モノクロコピー風',
+    workflowScanDesc: '紙の傾き・ノイズ・影を加えて印刷スキャン済みの見た目に変換',
+    workflowRelayScanBtn: 'PDF スキャン風加工ツールで微調整',
+    workflowRelayMetaBtn: 'PDF メタデータを削除',
+    workflowProgressFlatten: (c, t) => `ページ ${c}/${t} をフラット化中…`,
+    workflowProgressScan: (c, t) => `ページ ${c}/${t} をスキャン処理中…`,
     errEmptyDraw: '先に署名パッドに手書きしてから保存・書き出ししてください。',
     errLoadPdfFirst: '先に PDF を読み込むかサンプル契約書を生成してください。',
     errNoPlacements: '書き出す前に少なくとも1つの署名またはスタンプをページへ配置してください。',
@@ -1108,6 +1189,8 @@ const COPY: Record<LocaleId, CopyShape> = {
 
 export function PdfSignatureTool() {
   const copy = useLocalizedCopy(COPY)
+  const navigate = useNavigate()
+  const [workflowBusyLabel, setWorkflowBusyLabel] = useState<string | null>(null)
 
   // File & PDF state
   const pdfInputRef = useRef<HTMLInputElement | null>(null)
@@ -1684,7 +1767,62 @@ export function PdfSignatureTool() {
     }
   }
 
-  // Export Signed PDF locally via pdf-lib with accurate Y-flip + rotation math
+  // Shared helper: build signed PDF bytes via pdf-lib with accurate Y-flip + rotation math
+  const buildSignedPdfBytes = async (): Promise<{
+    bytes: Uint8Array
+    touchedPages: number
+  }> => {
+    if (!pdfBytes) {
+      throw new Error(copy.errLoadPdfFirst)
+    }
+    if (placements.length === 0) {
+      throw new Error(copy.errNoPlacements)
+    }
+    const { PDFDocument, degrees } = await import('pdf-lib')
+    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
+    const pages = doc.getPages()
+    const embeddedCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>()
+    const touchedPages = new Set<number>()
+
+    for (const pl of placements) {
+      const page = pages[pl.pageIndex]
+      if (!page) continue
+      let embedded = embeddedCache.get(pl.pngDataUrl)
+      if (!embedded) {
+        embedded = await doc.embedPng(dataUrlToUint8Array(pl.pngDataUrl))
+        embeddedCache.set(pl.pngDataUrl, embedded)
+      }
+
+      const box = page.getCropBox()
+      const pageW = box.width
+      const pageH = box.height
+      const centerX = box.x + pl.cx * pageW
+      const centerY = box.y + (1 - pl.cy) * pageH
+
+      const drawW = pl.w * pageW
+      const drawH = drawW / Math.max(0.05, pl.aspectRatio)
+      const thetaDeg = -pl.rotation
+      const theta = (thetaDeg * Math.PI) / 180
+
+      const dx = (drawW / 2) * Math.cos(theta) - (drawH / 2) * Math.sin(theta)
+      const dy = (drawW / 2) * Math.sin(theta) + (drawH / 2) * Math.cos(theta)
+
+      page.drawImage(embedded, {
+        x: centerX - dx,
+        y: centerY - dy,
+        width: drawW,
+        height: drawH,
+        rotate: degrees(thetaDeg),
+        opacity: pl.opacity,
+      })
+      touchedPages.add(pl.pageIndex)
+    }
+
+    const outBytes = await doc.save()
+    return { bytes: new Uint8Array(outBytes), touchedPages: touchedPages.size }
+  }
+
+  // Export Signed PDF locally via pdf-lib
   const handleExportSignedPdf = async () => {
     setErrorMsg(null)
     setStatusMsg(null)
@@ -1698,51 +1836,112 @@ export function PdfSignatureTool() {
     }
     setBusy(true)
     try {
-      const { PDFDocument, degrees } = await import('pdf-lib')
-      const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
-      const pages = doc.getPages()
-      const embeddedCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>()
-      const touchedPages = new Set<number>()
-
-      for (const pl of placements) {
-        const page = pages[pl.pageIndex]
-        if (!page) continue
-        let embedded = embeddedCache.get(pl.pngDataUrl)
-        if (!embedded) {
-          embedded = await doc.embedPng(dataUrlToUint8Array(pl.pngDataUrl))
-          embeddedCache.set(pl.pngDataUrl, embedded)
-        }
-
-        const box = page.getCropBox()
-        const pageW = box.width
-        const pageH = box.height
-        const centerX = box.x + pl.cx * pageW
-        const centerY = box.y + (1 - pl.cy) * pageH
-
-        const drawW = pl.w * pageW
-        const drawH = drawW / Math.max(0.05, pl.aspectRatio)
-        const thetaDeg = -pl.rotation
-        const theta = (thetaDeg * Math.PI) / 180
-
-        const dx = (drawW / 2) * Math.cos(theta) - (drawH / 2) * Math.sin(theta)
-        const dy = (drawW / 2) * Math.sin(theta) + (drawH / 2) * Math.cos(theta)
-
-        page.drawImage(embedded, {
-          x: centerX - dx,
-          y: centerY - dy,
-          width: drawW,
-          height: drawH,
-          rotate: degrees(thetaDeg),
-          opacity: pl.opacity,
-        })
-        touchedPages.add(pl.pageIndex)
-      }
-
-      const outBytes = await doc.save()
-      const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' })
+      const { bytes, touchedPages } = await buildSignedPdfBytes()
+      const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' })
       const base = fileName.replace(/\.pdf$/i, '') || 'document'
       downloadBlob(blob, `${base}-signed.pdf`)
-      setStatusMsg(copy.msgExportDone(placements.length, touchedPages.size, formatBytes(blob.size)))
+      setStatusMsg(copy.msgExportDone(placements.length, touchedPages, formatBytes(blob.size)))
+    } catch {
+      setErrorMsg(copy.errPdfParse)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Export Portal-Ready Flattened Signed PDF (burns signatures & form layers into static pages)
+  const handleExportFlattenedPdf = async () => {
+    setErrorMsg(null)
+    setStatusMsg(null)
+    if (!pdfBytes) {
+      setErrorMsg(copy.errLoadPdfFirst)
+      return
+    }
+    if (placements.length === 0) {
+      setErrorMsg(copy.errNoPlacements)
+      return
+    }
+    setBusy(true)
+    setWorkflowBusyLabel(copy.workflowProgressFlatten(1, Math.max(1, pageCount)))
+    try {
+      const { bytes: signedBytes } = await buildSignedPdfBytes()
+      const { bytes: flatBytes, pageCount: totalPages } = await flattenPdfToStaticPages(
+        signedBytes,
+        { dpi: 200, jpegQuality: 0.92 },
+        (cur, tot) => setWorkflowBusyLabel(copy.workflowProgressFlatten(cur, tot)),
+      )
+      const blob = new Blob([new Uint8Array(flatBytes)], { type: 'application/pdf' })
+      const base = fileName.replace(/\.pdf$/i, '') || 'document'
+      downloadBlob(blob, `${base}-signed-flattened.pdf`)
+      setStatusMsg(copy.msgFlattenDone(totalPages, formatBytes(blob.size)))
+    } catch {
+      setErrorMsg(copy.errPdfParse)
+    } finally {
+      setBusy(false)
+      setWorkflowBusyLabel(null)
+    }
+  }
+
+  // 1-Click Printerless Sign & Look Scanned PDF
+  const handleExportScannedPdf = async (style: 'color-flatbed' | 'office-bw') => {
+    setErrorMsg(null)
+    setStatusMsg(null)
+    if (!pdfBytes) {
+      setErrorMsg(copy.errLoadPdfFirst)
+      return
+    }
+    if (placements.length === 0) {
+      setErrorMsg(copy.errNoPlacements)
+      return
+    }
+    setBusy(true)
+    setWorkflowBusyLabel(copy.workflowProgressScan(1, Math.max(1, pageCount)))
+    try {
+      const { bytes: signedBytes } = await buildSignedPdfBytes()
+      const scanOpts = {
+        ...getDefaultScanOptions(),
+        preset: style,
+        ...SCANNER_PRESETS[style],
+        seed: Math.floor(Math.random() * 1e9),
+      }
+      const { bytes: scannedBytes, pageCount: totalPages } = await buildScannedPdf(
+        signedBytes,
+        scanOpts,
+        (cur, tot) => setWorkflowBusyLabel(copy.workflowProgressScan(cur, tot)),
+      )
+      const blob = new Blob([new Uint8Array(scannedBytes)], { type: 'application/pdf' })
+      const base = fileName.replace(/\.pdf$/i, '') || 'document'
+      downloadBlob(blob, `${base}-signed-scanned.pdf`)
+      setStatusMsg(copy.msgScanDone(totalPages, formatBytes(blob.size)))
+    } catch {
+      setErrorMsg(copy.errPdfParse)
+    } finally {
+      setBusy(false)
+      setWorkflowBusyLabel(null)
+    }
+  }
+
+  // Relay signed (or loaded) PDF directly to PDF Look Scanned or PDF Metadata Cleaner
+  const handleRelaySignedPdf = async (targetToolId: 'pdf-look-scanned' | 'pdf-metadata-cleaner') => {
+    setErrorMsg(null)
+    if (!pdfBytes) {
+      void navigate({ to: '/tools/$toolId', params: { toolId: targetToolId } })
+      return
+    }
+    setBusy(true)
+    try {
+      const bytesToRelay =
+        placements.length > 0 ? (await buildSignedPdfBytes()).bytes : pdfBytes
+      const copyBuf = new Uint8Array(bytesToRelay.byteLength)
+      copyBuf.set(bytesToRelay)
+      const base = fileName.replace(/\.pdf$/i, '') || 'document'
+      const outName = placements.length > 0 ? `${base}-signed.pdf` : fileName || 'document.pdf'
+      const file = new File([copyBuf.buffer], outName, { type: 'application/pdf' })
+      stageFileRelay({
+        files: [file],
+        targetToolId,
+        fromToolId: 'pdf-signature',
+      })
+      void navigate({ to: '/tools/$toolId', params: { toolId: targetToolId } })
     } catch {
       setErrorMsg(copy.errPdfParse)
     } finally {
@@ -2518,6 +2717,107 @@ export function PdfSignatureTool() {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Printerless Contract Workflow: Flatten & Make Look Scanned */}
+            <div className="space-y-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Printer className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  <span className="pt-label">{copy.workflowEyebrow}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {copy.workflowSteps.map((step, idx) => (
+                    <span
+                      key={step}
+                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]"
+                    >
+                      <span className="rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[var(--pt-ink)]">
+                        {step}
+                      </span>
+                      {idx < copy.workflowSteps.length - 1 && (
+                        <ArrowRight className="h-3 w-3 opacity-60" />
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-bold text-[var(--pt-ink)]">
+                  {copy.workflowTitle}
+                </div>
+                <p className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
+                  {copy.workflowDesc}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="flex flex-col justify-between gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
+                  <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                    {copy.workflowFlattenDesc}
+                  </p>
+                  <ToolButton
+                    size="sm"
+                    variant="secondary"
+                    className="w-full"
+                    disabled={busy || !pdfBytes || placements.length === 0}
+                    onClick={() => void handleExportFlattenedPdf()}
+                  >
+                    <FileCheck2 className="h-3.5 w-3.5" />
+                    <span>{workflowBusyLabel ?? copy.workflowFlattenBtn}</span>
+                  </ToolButton>
+                </div>
+
+                <div className="flex flex-col justify-between gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
+                  <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                    {copy.workflowScanDesc}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <ToolButton
+                      size="sm"
+                      variant="primary"
+                      disabled={busy || !pdfBytes || placements.length === 0}
+                      onClick={() => void handleExportScannedPdf('color-flatbed')}
+                    >
+                      <ScanLine className="h-3.5 w-3.5" />
+                      <span className="truncate">{copy.workflowScanColorBtn}</span>
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy || !pdfBytes || placements.length === 0}
+                      onClick={() => void handleExportScannedPdf('office-bw')}
+                    >
+                      <ScanLine className="h-3.5 w-3.5" />
+                      <span className="truncate">{copy.workflowScanBwBtn}</span>
+                    </ToolButton>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void handleRelaySignedPdf('pdf-look-scanned')}
+                >
+                  <ScanLine className="h-3.5 w-3.5" />
+                  <span>{copy.workflowRelayScanBtn}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </ToolButton>
+                <ToolButton
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void handleRelaySignedPdf('pdf-metadata-cleaner')}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>{copy.workflowRelayMetaBtn}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </ToolButton>
+              </div>
             </div>
 
             {statusMsg && (

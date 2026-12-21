@@ -1,117 +1,114 @@
 import type { LocalizedToolGuide } from '../types'
 
 const guide: LocalizedToolGuide = {
-  "en": {
-    "summary": "Reduces video file size locally via quality presets, automatic Target MB bitrate calculation, resolution caps, and FPS limits.",
-    "specs": [
+  en: {
+    summary:
+      'Local 8mb.video alternative that shrinks screen recordings and clips under Discord (8 MB / 10 MB), Slack (15 MB), Gmail (25 MB), or Discord Nitro (50 MB) limits with one-click bitrate auto-fit and zero uploads.',
+    specs: [
       {
-        "label": "Bitrate Control",
-        "value": "Quality presets or Target MB auto-fit"
+        label: '1-Click Platform Presets',
+        value: 'Discord 8 MB, Discord 10 MB, Slack 15 MB, Gmail 25 MB, Discord Nitro 50 MB, or custom MB',
       },
       {
-        "label": "Scale & FPS",
-        "value": "Cap resolution (1080p/720p/480p/360p) & 30/24/15 FPS"
+        label: 'Smart Bitrate & Scale Cap',
+        value: 'Auto-calculates video & audio bitrate with container headroom, plus 720p/480p and 30/24 FPS caps',
       },
       {
-        "label": "Output",
-        "value": "MP4 (H.264) or compact WebM (VP9), optional mute"
+        label: 'Auto Cap Check & Retry',
+        value: 'Verifies final file size against your platform cap and offers 1-click tighter re-compression if needed',
       },
       {
-        "label": "Privacy",
-        "value": "100% local encoding — no upload file size caps"
-      }
+        label: 'Privacy',
+        value: '100% local WebCodecs / FFmpeg.wasm encoding — no server queues or upload size caps',
+      },
     ],
-    "steps": [
-      "Drop a video to inspect original file size and estimated source bitrate.",
-      "Select a compression level or enter a Target File Size (MB) plus optional resolution/FPS caps.",
-      "Compress locally and download with before/after size savings."
+    steps: [
+      'Pick a 1-click platform preset on the first screen (Discord 8 MB, Discord 10 MB, Slack 15 MB, or Gmail 25 MB).',
+      'Drop any video clip to inspect duration, source bitrate, and automatically computed target video bitrate.',
+      'Click Compress Video locally, verify the green "Fits under limit" check, and download immediately.',
     ],
-    "note": "Entering a Target MB automatically computes target video bitrate from clip duration — ideal for Discord, Slack, or email limits.",
-    "faq": [
+    note: 'Each platform preset automatically reserves container/muxing headroom (e.g., targeting 7.5 MB for an 8 MB cap or 9.4 MB for Discord 10 MB) so your exported MP4 does not land at 10.1 MB.',
+    faq: [
       {
-        "question": "How do I shrink a video under Discord (10 MB / 25 MB) or email size limits?",
-        "answer": "Scale resolution down to 720p (or 480p for longer clips) first, then lower target bitrate or pick a stronger compression preset. Downscaling resolution saves far more MB with cleaner detail than crushing 4K at low bitrate."
+        question: 'How does this compare to 8mb.video for Discord 8 MB / 10 MB compression?',
+        answer:
+          'Unlike cloud compressors, PaneTool runs 100% inside your browser using hardware-accelerated WebCodecs (with FFmpeg.wasm fallback). There is no waiting in server queues, no 100 MB upload limit, and your private screen recordings never leave your device.',
       },
       {
-        "question": "Are private screen recordings or family videos uploaded anywhere?",
-        "answer": "Never. Compression runs 100% inside your browser via WebCodecs and FFmpeg.wasm—disconnect your Wi-Fi after loading the page and it still works."
-      }
-    ]
+        question: 'How do I keep a 2-minute clip sharp under Discord 10 MB or Gmail 25 MB?',
+        answer:
+          'The Discord 8 MB / 10 MB presets automatically cap resolution to 720p at 30 FPS; for longer clips, click the built-in "Apply 480p · 24 FPS" suggestion or mute audio to dedicate more bits per pixel.',
+      },
+    ],
   },
-  "zh-CN": {
-    "summary": "在本地通过压缩档位、目标 MB 自动反算码率、分辨率上限和帧率上限显著缩小视频体积。",
-    "specs": [
+  'zh-CN': {
+    summary:
+      '8mb.video 纯本地免上传平替：首屏一键选择 Discord 8MB / 10MB、Slack 15MB、Gmail 25MB 或 Nitro 50MB 体积预设，按时长自动预留封装余量并反算最佳码率与分辨率上限。',
+    specs: [
       {
-        "label": "码率控制",
-        "value": "画质档位预设或按目标 MB 自动反算码率"
+        label: '首屏一键平台预设',
+        value: 'Discord 8 MB、Discord 10 MB、Slack 15 MB、Gmail 25 MB、Discord Nitro 50 MB 或自定义 MB',
       },
       {
-        "label": "尺寸与帧率",
-        "value": "支持 1080p/720p/480p/360p 及 30/24/15 FPS 上限"
+        label: '智能码率与分辨率控制',
+        value: '自动预留 MP4/WebM 封装开销反算音视频码率，配合 720p/480p 与 30/24 FPS 保持清晰度',
       },
       {
-        "label": "输出格式",
-        "value": "MP4（H.264）或轻量 WebM（VP9），可选去音轨"
+        label: '达标核验与一键收紧',
+        value: '压制完成后自动校验是否低于目标上限，若轻微超出可一键自动收紧码率重压',
       },
       {
-        "label": "隐私安全",
-        "value": "100% 本地压缩，不受服务器上传体积限制"
-      }
+        label: '隐私与零限制',
+        value: '100% 本地 WebCodecs / FFmpeg.wasm 编码，无云端排队与上传大小限制',
+      },
     ],
-    "steps": [
-      "拖入视频查看原始体积与估算源码率。",
-      "选择压缩档位，或直接填入「目标文件大小（MB）」并配合分辨率/帧率上限。",
-      "点击开始压缩，完成后查看体积对比并下载成品。"
+    steps: [
+      '在首屏直接点击目标平台上限（如 Discord 8 MB、Discord 10 MB、Slack 15 MB 或 Gmail 25 MB）。',
+      '拖入录屏或视频片段，查看自动反算出的目标码率与长视频降分辨率建议。',
+      '点击开始压缩，完成后确认绿色达标提示即可直接下载上传。',
     ],
-    "note": "填写目标 MB 会按视频时长自动反算视频码率，非常适合微信、Discord、Slack 或邮件附件的大小限制。",
-    "faq": [
+    note: '所有平台预设都会自动预留约 6%–10% 容器封装余量（例如 10 MB 预设按 9.4 MB 计算码率），避免压出 10.1 MB 导致平台拒收。',
+    faq: [
       {
-        "question": "怎么把视频压到微信/邮件/Discord（10MB 或 25MB）限制以内？",
-        "answer": "优先把分辨率降到 720p（较长视频可降到 480p），再调低码率或选更高压缩档位；直接降分辨率比死压 4K 码率画质更清晰、体积更小。"
+        question: '和 8mb.video 等在线压缩网站有什么区别？',
+        answer:
+          '全程通过浏览器本地 WebCodecs 硬件加速与 FFmpeg.wasm 压制，不用把私密录屏上传到第三方服务器，也没有云端排队和原文件体积上限。',
       },
       {
-        "question": "压缩私密录屏或家庭视频会上传到云端吗？",
-        "answer": "绝对不会。全部压缩运算都在本地浏览器内通过 WebCodecs 与 FFmpeg.wasm 完成，页面加载后甚至断网也能正常压缩。"
-      }
-    ]
+        question: '怎么把较长的录屏稳压在 Discord 10 MB 或邮件 25 MB 以内且不糊？',
+        answer:
+          '点选 Discord 8/10 MB 预设时会自动建议 720p · 30 FPS；若视频较长，页面会自动提示一键切到 480p · 24 FPS，比硬压 1080p 低码率画面清晰得多。',
+      },
+    ],
   },
-  "ja": {
-    "summary": "品質プリセットや目標MBからのビットレート自動逆算、解像度・FPS上限設定で動画容量をブラウザ内で削減します。",
-    "specs": [
+  ja: {
+    summary:
+      '8mb.video のローカル代替ツール。Discord 8MB / 10MB・Slack 15MB・Gmail 25MB・Nitro 50MB のワンクリック上限プリセットを備え、再生時間からビットレートを自動逆算してブラウザ内で圧縮します。',
+    specs: [
       {
-        "label": "ビットレート制御",
-        "value": "品質プリセットまたは目標MB自動計算"
+        label: 'プラットフォーム上限プリセット',
+        value: 'Discord 8 MB / 10 MB・Slack 15 MB・Gmail 25 MB・Discord Nitro 50 MB・任意 MB',
       },
       {
-        "label": "解像度・FPS",
-        "value": "1080p/720p/480p/360p 上限および 30/24/15 FPS"
+        label: '自動ビットレート＆解像度制御',
+        value: 'コンテナ容量を考慮した安全マージン付きビットレート計算＋720p/480p・30/24 FPS 上限',
       },
       {
-        "label": "出力形式",
-        "value": "MP4 (H.264) または軽量 WebM (VP9)・音声削除可"
+        label: '上限チェック＆ワンクリック再圧縮',
+        value: '書き出し後に上限内かを自動判定し、わずかに超過した場合はワンクリックで再圧縮可能',
       },
       {
-        "label": "プライバシー",
-        "value": "100% ローカル圧縮・アップロード上限なし"
-      }
+        label: 'プライバシー',
+        value: '100% ローカル処理（WebCodecs / FFmpeg.wasm）・アップロード不要',
+      },
     ],
-    "steps": [
-      "動画をドロップして元サイズと推定ビットレートを確認します。",
-      "圧縮レベルまたは目標ファイルサイズ（MB）と解像度/FPS上限を設定します。",
-      "圧縮を実行し、削減率を確認して保存します。"
+    steps: [
+      '上部プリセットから Discord 8MB / 10MB・Slack 15MB・Gmail 25MB などを選択します。',
+      '動画をドロップして元ビットレートと自動計算された目標ビットレートを確認します。',
+      '圧縮を実行し、上限クリア表示を確認してダウンロードします。',
     ],
-    "note": "目標MBを入力すると再生時間から自動でビットレートを逆算するため、Discord・Slack・メール添付の容量制限に最適です。",
-    "faq": [
-      {
-        "question": "Discord（10MB/25MB）やメール添付の上限以下に収めるコツは？",
-        "answer": "まず解像度を 720p（長尺なら 480p）へ下げてからビットレートを調整してください。4K のまま低ビットレートにするより鮮明かつ軽量に仕上がります。"
-      },
-      {
-        "question": "社外秘の画面録画やプライベート動画はアップロードされますか？",
-        "answer": "いいえ。WebCodecs と FFmpeg.wasm により 100% ブラウザ内で圧縮されるため、サーバーへの送信は一切ありません。"
-      }
-    ]
-  }
+    note: '各プリセットは MP4/WebM のコンテナ増加分を見込んで安全マージン（例: 10MB 上限なら 9.4MB 目標）を設定するため、上限をわずかに超える失敗を防ぎます。',
+  },
 }
 
 export default guide

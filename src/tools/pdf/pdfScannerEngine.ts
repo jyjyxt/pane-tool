@@ -391,6 +391,62 @@ export async function buildScannedPdf(
 }
 
 /**
+ * Permanently flattens every page of a PDF (baking interactive forms, annotations,
+ * electronic signatures, and stamps into clean read-only raster pages) so government,
+ * bank, tax, and landlord portals cannot drop signature overlays or reject editable fields.
+ */
+export async function flattenPdfToStaticPages(
+  pdfBytes: Uint8Array,
+  options?: { dpi?: number; jpegQuality?: number },
+  onProgress?: (current: number, total: number) => void,
+): Promise<{ bytes: Uint8Array; pageCount: number }> {
+  const dpi = options?.dpi ?? 200
+  const jpegQuality = options?.jpegQuality ?? 0.92
+  const [pdfjsLib, { PDFDocument }] = await Promise.all([loadPdfJs(), import('pdf-lib')])
+  const loadingTask = pdfjsLib.getDocument({ data: pdfBytes.slice() })
+  try {
+    const srcDoc = await loadingTask.promise
+    const total = srcDoc.numPages
+    const outDoc = await PDFDocument.create()
+    outDoc.setProducer('PaneTool Local PDF')
+    outDoc.setCreator('PaneTool Flattener')
+
+    const scale = dpi / 72
+
+    for (let p = 1; p <= total; p++) {
+      onProgress?.(p, total)
+      const page = await srcDoc.getPage(p)
+      const baseViewport = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale })
+
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(viewport.width))
+      canvas.height = Math.max(1, Math.round(viewport.height))
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      await page.render({ canvasContext: ctx, viewport, canvas }).promise
+
+      const jpgBytes = await canvasToJpegBytes(canvas, jpegQuality)
+      const jpgImg = await outDoc.embedJpg(jpgBytes)
+
+      const outPage = outDoc.addPage([baseViewport.width, baseViewport.height])
+      outPage.drawImage(jpgImg, {
+        x: 0,
+        y: 0,
+        width: baseViewport.width,
+        height: baseViewport.height,
+      })
+    }
+
+    const bytes = await outDoc.save({ useObjectStreams: true })
+    return { bytes, pageCount: total }
+  } finally {
+    await loadingTask.destroy()
+  }
+}
+
+/**
  * Generates a realistic signed rental/NDA agreement PDF in-memory so users can test
  * the Look Scanned simulator in 1 click.
  */

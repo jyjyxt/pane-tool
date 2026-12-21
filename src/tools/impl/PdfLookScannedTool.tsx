@@ -107,6 +107,7 @@ const COPY: Record<
     statDpi: string
     errPdf: string
     renderingPreview: string
+    relayedFromSign: string
   }
 > = {
   en: {
@@ -166,6 +167,8 @@ const COPY: Record<
     statDpi: 'Output DPI',
     errPdf: 'Unable to read this PDF. Make sure it is a valid, unencrypted PDF file.',
     renderingPreview: 'Rendering scanner preview…',
+    relayedFromSign:
+      'Signed PDF received from PDF Signer (Color Flatbed selected to preserve ink & seal colors). Adjust sliders or export below.',
   },
   'zh-CN': {
     uploadEyebrow: '100% 浏览器本地渲染 · 零文件上传',
@@ -224,6 +227,8 @@ const COPY: Record<
     statDpi: '输出 DPI',
     errPdf: '无法解析该 PDF 文件，请确认未加密且文件完整。',
     renderingPreview: '正在渲染扫描预览…',
+    relayedFromSign:
+      '已承接来自「PDF 电子签名」的已签合同（默认切换为彩色平板扫描以保留墨迹/红章原色），微调参数后即可导出。',
   },
   ja: {
     uploadEyebrow: '完全ローカル Canvas & PDF-Lib · サーバー送信ゼロ',
@@ -282,6 +287,8 @@ const COPY: Record<
     statDpi: '出力 DPI',
     errPdf: 'PDF を読み込めませんでした。破損またはパスワード保護されていないか確認してください。',
     renderingPreview: 'スキャンプレビューを描画中…',
+    relayedFromSign:
+      'PDF 電子署名ツールから署名済み PDF を引き継ぎました（インク・印影の色を保つカラースキャン設定を適用済み）。',
   },
 }
 
@@ -336,6 +343,7 @@ export function PdfLookScannedTool() {
   const [exportProgress, setExportProgress] = useState<{ cur: number; total: number } | null>(null)
   const [lastOutputBytes, setLastOutputBytes] = useState<Uint8Array | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [relayedBanner, setRelayedBanner] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
 
   const loadBytes = useCallback(async (bytes: Uint8Array, name: string) => {
@@ -362,8 +370,18 @@ export function PdfLookScannedTool() {
     [c.errPdf, loadBytes],
   )
 
-  useRelayedFiles('pdf-look-scanned', (relayed) => {
-    if (relayed.length > 0) void handleFiles(relayed)
+  useRelayedFiles('pdf-look-scanned', (relayed, payload) => {
+    if (relayed.length > 0) {
+      if (payload.fromToolId === 'pdf-signature') {
+        setOptions((prev) => ({
+          ...prev,
+          preset: 'color-flatbed',
+          ...SCANNER_PRESETS['color-flatbed'],
+        }))
+        setRelayedBanner(true)
+      }
+      void handleFiles(relayed)
+    }
   })
 
   // Render raw page via pdfjs whenever pdfBytes or activePage changes
@@ -562,6 +580,12 @@ export function PdfLookScannedTool() {
             </ToolButton>
           </div>
         </div>
+
+        {relayedBanner && (
+          <div className="mt-3 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-medium text-[var(--pt-ink)]">
+            {c.relayedFromSign}
+          </div>
+        )}
 
         {error && (
           <div className="mt-3 border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">

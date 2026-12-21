@@ -614,11 +614,16 @@
     "code": "A-26",
     "name": "ID Photo Maker & 6-Inch Print Sheet",
     "shortName": "ID Photo",
-    "description": "Crop 300 DPI passport/visa/resume ID photos, swap studio backgrounds (white/blue/red), and auto-layout a 4×6\" printable sheet.",
+    "description": "Create 300 DPI US 2×2\", UK, EU/Schengen, Japan, and Canada passport photos with AI background swap, dashed cut lines, and 4×6\" print sheets locally.",
     "category": "images",
     "keywords": [
       "id photo",
       "passport photo",
+      "us passport photo 2x2",
+      "cvs walgreens 4x6 passport photo",
+      "uk passport photo 35x45",
+      "schengen visa photo",
+      "japan passport photo",
       "visa photo",
       "resume photo",
       "print sheet",
@@ -628,7 +633,7 @@
     "iconName": "id-card",
     "engineId": "image-id-photo",
     "seo": {
-      "titleOverride": "Passport & ID Photo Maker (4×6 Print Sheet) | PaneTool"
+      "titleOverride": "Passport Photo Maker (US 2×2, UK/EU 4×6 Sheet) | PaneTool"
     }
   },
   {
@@ -1173,11 +1178,14 @@
     "code": "A-48",
     "name": "PDF Electronic Signature & Stamp Studio",
     "shortName": "PDF Signer & Stamp",
-    "description": "Draw, type, or upload transparent signatures and red seals, drag and resize them on any PDF page, and export signed PDFs locally.",
+    "description": "Sign and stamp PDFs locally, then flatten for portals or make look scanned in one click—skip the printer with zero uploads.",
     "category": "images",
     "keywords": [
       "pdf electronic signature online local",
       "sign pdf free no upload browser",
+      "sign pdf without printer",
+      "flatten signed pdf portal ready",
+      "sign and scan pdf locally",
       "handwritten signature pdf contract stamp",
       "red company seal pdf stamper",
       "remove white background signature png pdf",
@@ -1186,12 +1194,14 @@
     "iconName": "pen-tool",
     "engineId": "pdf-signature",
     "relatedIds": [
+      "pdf-look-scanned",
+      "pdf-metadata-cleaner",
       "signature-pad",
       "pdf-watermark",
       "pdf-page-organizer"
     ],
     "seo": {
-      "titleOverride": "Sign PDF Online — Free Signature & Stamp | PaneTool"
+      "titleOverride": "Sign PDF Online — Flatten & Look Scanned Local | PaneTool"
     }
   },
   {
@@ -1309,12 +1319,18 @@
     "code": "V-02",
     "name": "Video Compressor",
     "shortName": "Video Compress",
-    "description": "Reduce video file size by quality preset, target MB bitrate auto-fit, resolution cap, and FPS limit.",
+    "description": "Compress videos locally under Discord 8MB / 10MB, Slack 15MB, or Gmail 25MB limits with one-click target MB bitrate auto-fit and zero uploads.",
     "category": "videos",
     "keywords": [
       "video",
       "compress",
       "shrink",
+      "discord 8mb",
+      "discord 10mb",
+      "8mb.video alternative",
+      "compress video for discord",
+      "gmail 25mb video",
+      "slack video compressor",
       "bitrate",
       "size",
       "optimize",
@@ -1325,7 +1341,7 @@
     "featured": true,
     "engineId": "video-compressor",
     "seo": {
-      "titleOverride": "Compress Video Online to Target MB Size | PaneTool"
+      "titleOverride": "Compress Video for Discord 8MB / 10MB & Gmail | PaneTool"
     }
   },
   {

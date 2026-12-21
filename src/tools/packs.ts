@@ -473,6 +473,7 @@ export const WORKSPACE_PACKS: readonly WorkspacePack[] = [
       { id: 'pdf-watermark', category: 'images' },
       { id: 'pdf-page-organizer', category: 'images' },
       { id: 'pdf-signature', category: 'images' },
+      { id: 'pdf-look-scanned', category: 'images' },
       { id: 'image-pdf', category: 'images' },
       { id: 'image-ocr', category: 'images' },
       { id: 'id-card-a4-watermark', category: 'images' },

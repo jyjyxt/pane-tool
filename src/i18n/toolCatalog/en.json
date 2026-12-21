@@ -167,7 +167,7 @@
   "video-compressor": {
     "name": "Video Compressor",
     "shortName": "Video Compress",
-    "description": "Reduce video file size by quality preset, target MB bitrate auto-fit, resolution cap, and FPS limit."
+    "description": "Compress videos locally under Discord 8MB / 10MB, Slack 15MB, or Gmail 25MB limits with one-click target MB bitrate auto-fit and zero uploads."
   },
   "video-to-frames": {
     "name": "Video to Frames Extractor",
@@ -402,7 +402,7 @@
   "image-id-photo": {
     "name": "ID Photo Maker & 6-Inch Print Sheet",
     "shortName": "ID Photo",
-    "description": "Crop 300 DPI passport/visa/resume ID photos, swap studio backgrounds (white/blue/red), and auto-layout a 4×6\" printable sheet."
+    "description": "Create 300 DPI US 2×2\", UK, EU/Schengen, Japan, and Canada passport photos with AI background swap, dashed cut lines, and 4×6\" print sheets locally."
   },
   "image-upscaler": {
     "name": "Image Upscaler & Detail Enhancer",
@@ -1557,7 +1557,7 @@
   "pdf-signature": {
     "name": "PDF Electronic Signature & Stamp Studio",
     "shortName": "PDF Signer & Stamp",
-    "description": "Draw, type, or upload transparent signatures and red seals, drag and resize them on any PDF page, and export signed PDFs locally."
+    "description": "Sign and stamp PDFs locally, then flatten for portals or make look scanned in one click—skip the printer with zero uploads."
   },
   "chart-maker-quick": {
     "name": "Quick Chart Maker (Bar, Line, Pie & Radar)",
