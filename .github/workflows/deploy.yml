@@ -104,6 +104,15 @@ jobs:
 
           # Sync static assets additively before reload so active tabs never 404 old chunks
           rsync -a --exclude='._*' --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r "$RELEASE_DIR/dist/client/" "$STATIC_DIR/"
+          # Refresh mtime on both the outgoing live release and the new release so previous
+          # chunks always survive >= 48h even when deploys are days or weeks apart
+          for asset_root in "$APP_DIR/current/dist/client/assets" "$RELEASE_DIR/dist/client/assets"; do
+            if [ -d "$asset_root" ]; then
+              (cd "$asset_root" && find . -type f -print0) | while IFS= read -r -d '' f; do
+                [ -f "$STATIC_DIR/assets/$f" ] && touch "$STATIC_DIR/assets/$f"
+              done
+            fi
+          done
           find "$STATIC_DIR" -name '._*' -delete || true
           find "$STATIC_DIR/assets" -type f -mtime +2 -delete || true
 
