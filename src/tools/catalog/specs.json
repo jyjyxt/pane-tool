@@ -31,7 +31,10 @@
       "image-bg-remover",
       "image-pdf",
       "svg-to-png-batch"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Image Compressor — Shrink PNG, JPG & WebP | PaneTool"
+    }
   },
   {
     "id": "image-converter",
@@ -65,7 +68,10 @@
       "image-favicon",
       "image-to-svg",
       "image-metadata"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Image Converter — PNG, JPG, WebP & AVIF | PaneTool"
+    }
   },
   {
     "id": "image-resizer",
@@ -87,7 +93,10 @@
       "zip"
     ],
     "iconName": "maximize-2",
-    "engineId": "image-resizer"
+    "engineId": "image-resizer",
+    "seo": {
+      "titleOverride": "Image Resizer — Resize by Pixels & Presets | PaneTool"
+    }
   },
   {
     "id": "image-cropper",
@@ -107,7 +116,10 @@
       "profile"
     ],
     "iconName": "crop",
-    "engineId": "image-cropper"
+    "engineId": "image-cropper",
+    "seo": {
+      "titleOverride": "Image Cropper — Aspect Ratio & Circle Avatar | PaneTool"
+    }
   },
   {
     "id": "image-transform",
@@ -127,7 +139,10 @@
       "padding"
     ],
     "iconName": "rotate-cw",
-    "engineId": "image-transform"
+    "engineId": "image-transform",
+    "seo": {
+      "titleOverride": "Rotate, Flip & Round Image Corners Online | PaneTool"
+    }
   },
   {
     "id": "image-filters",
@@ -148,7 +163,10 @@
       "vignette"
     ],
     "iconName": "sliders-horizontal",
-    "engineId": "image-filters"
+    "engineId": "image-filters",
+    "seo": {
+      "titleOverride": "Online Photo Filters & Color Adjustments | PaneTool"
+    }
   },
   {
     "id": "image-watermark",
@@ -169,7 +187,10 @@
       "zip"
     ],
     "iconName": "stamp",
-    "engineId": "image-watermark"
+    "engineId": "image-watermark",
+    "seo": {
+      "titleOverride": "Add Text & Logo Watermark to Images Batch | PaneTool"
+    }
   },
   {
     "id": "image-favicon",
@@ -189,7 +210,10 @@
       "tab"
     ],
     "iconName": "app-window",
-    "engineId": "image-favicon"
+    "engineId": "image-favicon",
+    "seo": {
+      "titleOverride": "Favicon.ico & Apple/PWA App Icon Generator | PaneTool"
+    }
   },
   {
     "id": "image-palette",
@@ -209,7 +233,10 @@
       "css"
     ],
     "iconName": "pipette",
-    "engineId": "image-palette"
+    "engineId": "image-palette",
+    "seo": {
+      "titleOverride": "Image Color Picker & Palette Extractor | PaneTool"
+    }
   },
   {
     "id": "image-metadata",
@@ -262,7 +289,10 @@
       "auto-redact-image",
       "auto-blur-faces",
       "image-metadata"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Blur, Pixelate & Redact Images Online | PaneTool"
+    }
   },
   {
     "id": "image-collage",
@@ -282,7 +312,10 @@
     ],
     "iconName": "layout-grid",
     "featured": true,
-    "engineId": "image-collage"
+    "engineId": "image-collage",
+    "seo": {
+      "titleOverride": "Image Stitcher & Photo Grid Collage Maker | PaneTool"
+    }
   },
   {
     "id": "image-splitter",
@@ -302,7 +335,10 @@
       "zip"
     ],
     "iconName": "grid-3x3",
-    "engineId": "image-splitter"
+    "engineId": "image-splitter",
+    "seo": {
+      "titleOverride": "Image Grid Splitter — Slice 3×3 Photo Tiles | PaneTool"
+    }
   },
   {
     "id": "image-annotator",
@@ -321,7 +357,10 @@
       "step numbers"
     ],
     "iconName": "pen-tool",
-    "engineId": "image-annotator"
+    "engineId": "image-annotator",
+    "seo": {
+      "titleOverride": "Screenshot Annotator — Arrows, Boxes & Text | PaneTool"
+    }
   },
   {
     "id": "image-mockup",
@@ -341,7 +380,10 @@
     ],
     "iconName": "frame",
     "featured": true,
-    "engineId": "image-mockup"
+    "engineId": "image-mockup",
+    "seo": {
+      "titleOverride": "Screenshot Beautifier & macOS Frame Mockup | PaneTool"
+    }
   },
   {
     "id": "image-chroma",
@@ -360,7 +402,10 @@
       "logo"
     ],
     "iconName": "eraser",
-    "engineId": "image-chroma"
+    "engineId": "image-chroma",
+    "seo": {
+      "titleOverride": "Remove Solid Color Background to PNG | PaneTool"
+    }
   },
   {
     "id": "image-meme",
@@ -379,7 +424,10 @@
       "macro"
     ],
     "iconName": "message-square-text",
-    "engineId": "image-meme"
+    "engineId": "image-meme",
+    "seo": {
+      "titleOverride": "Online Meme Generator & Caption Maker | PaneTool"
+    }
   },
   {
     "id": "image-diff",
@@ -398,7 +446,10 @@
       "ui check"
     ],
     "iconName": "columns-2",
-    "engineId": "image-diff"
+    "engineId": "image-diff",
+    "seo": {
+      "titleOverride": "Image Diff & Visual Side-by-Side Compare | PaneTool"
+    }
   },
   {
     "id": "image-gif-studio",
@@ -418,7 +469,10 @@
     ],
     "iconName": "film",
     "featured": true,
-    "engineId": "image-gif-studio"
+    "engineId": "image-gif-studio",
+    "seo": {
+      "titleOverride": "GIF Maker, Frame Splitter & Size Optimizer | PaneTool"
+    }
   },
   {
     "id": "image-pdf",
@@ -438,7 +492,10 @@
     ],
     "iconName": "file-text",
     "featured": true,
-    "engineId": "image-pdf"
+    "engineId": "image-pdf",
+    "seo": {
+      "titleOverride": "Image to PDF & PDF to JPG/PNG Converter | PaneTool"
+    }
   },
   {
     "id": "image-heic",
@@ -457,7 +514,10 @@
       "convert"
     ],
     "iconName": "smartphone",
-    "engineId": "image-heic"
+    "engineId": "image-heic",
+    "seo": {
+      "titleOverride": "HEIC to JPG, PNG & WebP Batch Converter | PaneTool"
+    }
   },
   {
     "id": "image-svg-optimizer",
@@ -477,7 +537,10 @@
       "recolor"
     ],
     "iconName": "code-2",
-    "engineId": "image-svg-optimizer"
+    "engineId": "image-svg-optimizer",
+    "seo": {
+      "titleOverride": "SVG Optimizer, Minifier, Recolor & JSX | PaneTool"
+    }
   },
   {
     "id": "image-to-svg",
@@ -495,7 +558,10 @@
       "bitmap to vector"
     ],
     "iconName": "spline",
-    "engineId": "image-to-svg"
+    "engineId": "image-to-svg",
+    "seo": {
+      "titleOverride": "PNG/JPG to SVG Vector Tracer Online | PaneTool"
+    }
   },
   {
     "id": "image-bg-remover",
@@ -515,7 +581,10 @@
     ],
     "iconName": "wand-2",
     "featured": true,
-    "engineId": "image-bg-remover"
+    "engineId": "image-bg-remover",
+    "seo": {
+      "titleOverride": "AI Background Remover — Transparent PNG | PaneTool"
+    }
   },
   {
     "id": "image-ocr",
@@ -535,7 +604,10 @@
     ],
     "iconName": "scan-text",
     "featured": true,
-    "engineId": "image-ocr"
+    "engineId": "image-ocr",
+    "seo": {
+      "titleOverride": "Image to Text OCR — EN, Chinese & Japanese | PaneTool"
+    }
   },
   {
     "id": "image-id-photo",
@@ -554,7 +626,10 @@
       "background color"
     ],
     "iconName": "id-card",
-    "engineId": "image-id-photo"
+    "engineId": "image-id-photo",
+    "seo": {
+      "titleOverride": "Passport & ID Photo Maker (4×6 Print Sheet) | PaneTool"
+    }
   },
   {
     "id": "image-upscaler",
@@ -574,7 +649,10 @@
       "hd"
     ],
     "iconName": "zoom-in",
-    "engineId": "image-upscaler"
+    "engineId": "image-upscaler",
+    "seo": {
+      "titleOverride": "Image Upscaler 2×/4× & Detail Enhancer | PaneTool"
+    }
   },
   {
     "id": "image-qr-reader",
@@ -592,7 +670,10 @@
       "read qr image"
     ],
     "iconName": "scan-qr-code",
-    "engineId": "image-qr-reader"
+    "engineId": "image-qr-reader",
+    "seo": {
+      "titleOverride": "Scan QR Code & Barcode from Image Online | PaneTool"
+    }
   },
   {
     "id": "image-pixel-dither",
@@ -612,7 +693,10 @@
       "retro"
     ],
     "iconName": "grid-2x2",
-    "engineId": "image-pixel-dither"
+    "engineId": "image-pixel-dither",
+    "seo": {
+      "titleOverride": "Photo to Pixel Art & Dithering Converter | PaneTool"
+    }
   },
   {
     "id": "image-ascii",
@@ -630,7 +714,10 @@
       "terminal art"
     ],
     "iconName": "terminal",
-    "engineId": "image-ascii"
+    "engineId": "image-ascii",
+    "seo": {
+      "titleOverride": "Image to ASCII & Unicode Braille Art | PaneTool"
+    }
   },
   {
     "id": "image-sprite",
@@ -649,7 +736,10 @@
       "animation preview"
     ],
     "iconName": "layers",
-    "engineId": "image-sprite"
+    "engineId": "image-sprite",
+    "seo": {
+      "titleOverride": "CSS Sprite Sheet Packer & Frame Slicer | PaneTool"
+    }
   },
   {
     "id": "image-og-placeholder",
@@ -688,7 +778,10 @@
       "rgb"
     ],
     "iconName": "eye",
-    "engineId": "image-colorblind"
+    "engineId": "image-colorblind",
+    "seo": {
+      "titleOverride": "Color Blindness Simulator & RGB Histogram | PaneTool"
+    }
   },
   {
     "id": "signature-pad",
@@ -712,7 +805,10 @@
       "image-annotator",
       "image-watermark",
       "image-chroma"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Online Signature Pad — Draw PNG & SVG | PaneTool"
+    }
   },
   {
     "id": "code-to-image",
@@ -739,7 +835,7 @@
     ],
     "seo": {
       "descriptionOverride": "Turn code into crisp high-DPI PNG cards with syntax highlighting, window frames, gradients, line focus, and 1x–3x export. Free, local, zero uploads.",
-      "titleOverride": "Code to Image Beautifier — Free Online Tool | PaneTool"
+      "titleOverride": "Code to Image — Syntax Highlighted PNG Card | PaneTool"
     }
   },
   {
@@ -1015,7 +1111,10 @@
       "image-redact",
       "auto-blur-faces",
       "pii-text-redactor"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Auto Redact PII & Blur Sensitive Screenshots | PaneTool"
+    }
   },
   {
     "id": "auto-blur-faces",
@@ -1038,7 +1137,10 @@
       "auto-redact-image",
       "image-redact",
       "image-metadata"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Auto Blur Faces & Emoji Face Censor Online | PaneTool"
+    }
   },
   {
     "id": "ai-footprint-remover",
@@ -1061,7 +1163,10 @@
       "image-metadata",
       "ai-image-prompt-inspector",
       "video-inspector"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Strip AI Metadata, C2PA & EXIF from Media | PaneTool"
+    }
   },
   {
     "id": "pdf-signature",
@@ -1194,7 +1299,10 @@
       "video-resize-crop",
       "video-inspector",
       "video-speed-mute"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Video Converter — MP4, WebM, MOV & MKV | PaneTool"
+    }
   },
   {
     "id": "video-compressor",
@@ -1215,7 +1323,10 @@
     ],
     "iconName": "sliders-horizontal",
     "featured": true,
-    "engineId": "video-compressor"
+    "engineId": "video-compressor",
+    "seo": {
+      "titleOverride": "Compress Video Online to Target MB Size | PaneTool"
+    }
   },
   {
     "id": "video-to-frames",
@@ -1236,7 +1347,10 @@
       "zip"
     ],
     "iconName": "images",
-    "engineId": "video-to-frames"
+    "engineId": "video-to-frames",
+    "seo": {
+      "titleOverride": "Extract Video Frames to PNG/JPG ZIP Online | PaneTool"
+    }
   },
   {
     "id": "video-to-gif",
@@ -1255,7 +1369,10 @@
       "convert"
     ],
     "iconName": "sparkles",
-    "engineId": "video-to-gif"
+    "engineId": "video-to-gif",
+    "seo": {
+      "titleOverride": "Video to Animated GIF Converter Online | PaneTool"
+    }
   },
   {
     "id": "video-trimmer",
@@ -1274,7 +1391,10 @@
       "range"
     ],
     "iconName": "scissors",
-    "engineId": "video-trimmer"
+    "engineId": "video-trimmer",
+    "seo": {
+      "titleOverride": "Trim & Cut Video Online — Lossless Cutter | PaneTool"
+    }
   },
   {
     "id": "video-resize-crop",
@@ -1295,7 +1415,10 @@
       "720p"
     ],
     "iconName": "crop",
-    "engineId": "video-resize-crop"
+    "engineId": "video-resize-crop",
+    "seo": {
+      "titleOverride": "Crop & Resize Video (16:9, 9:16, 1:1, 4K) | PaneTool"
+    }
   },
   {
     "id": "video-transform",
@@ -1314,7 +1437,10 @@
       "180"
     ],
     "iconName": "rotate-cw",
-    "engineId": "video-transform"
+    "engineId": "video-transform",
+    "seo": {
+      "titleOverride": "Rotate & Flip Video 90°/180°/270° Online | PaneTool"
+    }
   },
   {
     "id": "video-speed-mute",
@@ -1334,7 +1460,10 @@
       "silent"
     ],
     "iconName": "gauge",
-    "engineId": "video-speed-mute"
+    "engineId": "video-speed-mute",
+    "seo": {
+      "titleOverride": "Change Video Speed (0.25×–4×) or Mute Audio | PaneTool"
+    }
   },
   {
     "id": "video-to-audio",
@@ -1355,7 +1484,10 @@
       "sound"
     ],
     "iconName": "music",
-    "engineId": "video-to-audio"
+    "engineId": "video-to-audio",
+    "seo": {
+      "titleOverride": "Extract Audio from Video — MP3, WAV & M4A | PaneTool"
+    }
   },
   {
     "id": "video-inspector",
@@ -1377,7 +1509,10 @@
       "grid"
     ],
     "iconName": "film",
-    "engineId": "video-inspector"
+    "engineId": "video-inspector",
+    "seo": {
+      "titleOverride": "Video Codec Inspector & Thumbnail Sheet | PaneTool"
+    }
   },
   {
     "id": "subtitle-converter-sync",
@@ -1644,7 +1779,10 @@
       "audio-speed-pitch-eq",
       "voice-recorder-studio",
       "metronome"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Online Tone Generator (20–20k Hz) & Sweep | PaneTool"
+    }
   },
   {
     "id": "audio-bpm-key-detector",
@@ -1667,7 +1805,10 @@
       "audio-tone-generator",
       "metronome",
       "audio-speed-pitch-eq"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Audio BPM Detector, Tap Tempo & Pitch Tuner | PaneTool"
+    }
   },
   {
     "id": "audio-silence-remover",
@@ -1690,7 +1831,10 @@
       "audio-waveform-trimmer",
       "audio-merger-normalizer",
       "audio-bpm-key-detector"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Remove Silence from Audio & Podcasts Online | PaneTool"
+    }
   },
   {
     "id": "audio-channel-studio",
@@ -1713,7 +1857,10 @@
       "audio-speed-pitch-eq",
       "audio-waveform-trimmer",
       "audio-silence-remover"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Stereo to Mono Converter & Vocal Isolator | PaneTool"
+    }
   },
   {
     "id": "audio-spectrum-visualizer",
@@ -1738,7 +1885,8 @@
       "audio-channel-studio"
     ],
     "seo": {
-      "descriptionOverride": "Turn audio tracks into animated FFT spectrum, waveform, or radial audiogram WebM videos and PNG covers in 16:9, 9:16, or 1:1. 100% local."
+      "descriptionOverride": "Turn audio tracks into animated FFT spectrum, waveform, or radial audiogram WebM videos and PNG covers in 16:9, 9:16, or 1:1. 100% local.",
+      "titleOverride": "Audio Spectrum & Waveform Audiogram Maker | PaneTool"
     }
   },
   {
@@ -1900,7 +2048,10 @@
       "random-picker",
       "team-shuffler",
       "yes-no-oracle"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Online Dice Roller — d6 & TRPG d4–d100 | PaneTool"
+    }
   },
   {
     "id": "coin-flip",
@@ -1930,7 +2081,10 @@
       "team-shuffler",
       "card-drawer",
       "lottery-generator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Flip a Coin Online & 1,000× Batch Simulator | PaneTool"
+    }
   },
   {
     "id": "spin-wheel",
@@ -1951,7 +2105,10 @@
     ],
     "iconName": "disc-3",
     "featured": true,
-    "engineId": "spin-wheel"
+    "engineId": "spin-wheel",
+    "seo": {
+      "titleOverride": "Spin the Wheel — Random Decision Picker | PaneTool"
+    }
   },
   {
     "id": "random-picker",
@@ -1971,7 +2128,10 @@
       "random"
     ],
     "iconName": "trophy",
-    "engineId": "random-picker"
+    "engineId": "random-picker",
+    "seo": {
+      "titleOverride": "Random Name Picker & Weighted Raffle Draw | PaneTool"
+    }
   },
   {
     "id": "team-shuffler",
@@ -1991,7 +2151,10 @@
       "random"
     ],
     "iconName": "users",
-    "engineId": "team-shuffler"
+    "engineId": "team-shuffler",
+    "seo": {
+      "titleOverride": "Random Team Generator & List Shuffler | PaneTool"
+    }
   },
   {
     "id": "card-drawer",
@@ -2011,7 +2174,10 @@
       "random"
     ],
     "iconName": "spade",
-    "engineId": "card-drawer"
+    "engineId": "card-drawer",
+    "seo": {
+      "titleOverride": "Playing Card Shuffler & Random Deck Drawer | PaneTool"
+    }
   },
   {
     "id": "yes-no-oracle",
@@ -2031,7 +2197,10 @@
       "decision"
     ],
     "iconName": "compass",
-    "engineId": "yes-no-oracle"
+    "engineId": "yes-no-oracle",
+    "seo": {
+      "titleOverride": "Yes or No Oracle, Magic 8-Ball & Omikuji | PaneTool"
+    }
   },
   {
     "id": "random-number",
@@ -2051,7 +2220,10 @@
       "csv"
     ],
     "iconName": "shuffle",
-    "engineId": "random-number"
+    "engineId": "random-number",
+    "seo": {
+      "titleOverride": "Random Number Generator (Uniform & Normal) | PaneTool"
+    }
   },
   {
     "id": "lottery-generator",
@@ -2070,7 +2242,10 @@
       "quick pick"
     ],
     "iconName": "ticket",
-    "engineId": "lottery-generator"
+    "engineId": "lottery-generator",
+    "seo": {
+      "titleOverride": "Lottery Number Generator — Powerball & Loto | PaneTool"
+    }
   },
   {
     "id": "gacha-simulator",
@@ -2090,7 +2265,10 @@
       "simulator"
     ],
     "iconName": "percent",
-    "engineId": "gacha-simulator"
+    "engineId": "gacha-simulator",
+    "seo": {
+      "titleOverride": "Gacha Pull & Weighted Loot Rate Simulator | PaneTool"
+    }
   },
   {
     "id": "tournament-bracket-gen",
@@ -2142,7 +2320,8 @@
       "spin-wheel"
     ],
     "seo": {
-      "descriptionOverride": "Match Secret Santa exchanges locally with exclusion rules, single-loop derangement, confidential reveal cards, and private slip codes. Zero uploads."
+      "descriptionOverride": "Match Secret Santa exchanges locally with exclusion rules, single-loop derangement, confidential reveal cards, and private slip codes. Zero uploads.",
+      "titleOverride": "Secret Santa Generator with Exclusions | PaneTool"
     }
   },
   {
@@ -2168,7 +2347,8 @@
       "dice-roller"
     ],
     "seo": {
-      "descriptionOverride": "Live multi-team scoreboard and tally counter with +1/+2/+5/-1 controls, 1–9 shortcuts, target bar, undo history, chimes, and CSV export. Free."
+      "descriptionOverride": "Live multi-team scoreboard and tally counter with +1/+2/+5/-1 controls, 1–9 shortcuts, target bar, undo history, chimes, and CSV export. Free.",
+      "titleOverride": "Online Multi-Team Scoreboard & Tally Counter | PaneTool"
     }
   },
   {
@@ -2195,7 +2375,8 @@
       "scoreboard-tally-counter"
     ],
     "seo": {
-      "descriptionOverride": "Batch-generate up to 20 shuffled 3×3, 4×4, or 5×5 Bingo cards from custom themes or 75-ball numbers, play live, and export printable PNGs. Free."
+      "descriptionOverride": "Batch-generate up to 20 shuffled 3×3, 4×4, or 5×5 Bingo cards from custom themes or 75-ball numbers, play live, and export printable PNGs. Free.",
+      "titleOverride": "Custom Printable Bingo Card Generator | PaneTool"
     }
   },
   {
@@ -2566,7 +2747,10 @@
       "printable-grid-paper-pdf",
       "bingo-card-generator",
       "dice-roller"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Printable Maze & Sudoku Puzzle Generator | PaneTool"
+    }
   },
   {
     "id": "pairwise-choice-ranker",
@@ -2611,7 +2795,10 @@
     ],
     "iconName": "swatch-book",
     "featured": true,
-    "engineId": "random-palette"
+    "engineId": "random-palette",
+    "seo": {
+      "titleOverride": "Random Color Palette Generator (CSS & JSON) | PaneTool"
+    }
   },
   {
     "id": "color-converter",
@@ -2630,7 +2817,10 @@
       "contrast"
     ],
     "iconName": "palette",
-    "engineId": "color-converter"
+    "engineId": "color-converter",
+    "seo": {
+      "titleOverride": "HEX, RGB, HSL & CMYK Converter + Contrast | PaneTool"
+    }
   },
   {
     "id": "qr-code",
@@ -2658,7 +2848,10 @@
       "color-converter",
       "image-watermark",
       "svg-to-png-batch"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "QR Code Generator — Download Vector SVG | PaneTool"
+    }
   },
   {
     "id": "mock-data-generator",
@@ -2679,7 +2872,10 @@
       "generator"
     ],
     "iconName": "database",
-    "engineId": "mock-data-generator"
+    "engineId": "mock-data-generator",
+    "seo": {
+      "titleOverride": "Mock Data Generator — JSON, CSV & SQL Rows | PaneTool"
+    }
   },
   {
     "id": "random-word-emoji",
@@ -2699,7 +2895,10 @@
       "random"
     ],
     "iconName": "smile",
-    "engineId": "random-word-emoji"
+    "engineId": "random-word-emoji",
+    "seo": {
+      "titleOverride": "Random Word, Letter & Emoji Generator | PaneTool"
+    }
   },
   {
     "id": "random-date-coord",
@@ -2719,7 +2918,10 @@
       "csv"
     ],
     "iconName": "map-pin",
-    "engineId": "random-date-coord"
+    "engineId": "random-date-coord",
+    "seo": {
+      "titleOverride": "Random Date & GPS Coordinates Generator | PaneTool"
+    }
   },
   {
     "id": "css-box-shadow",
@@ -2738,7 +2940,10 @@
     ],
     "iconName": "layers",
     "featured": true,
-    "engineId": "css-box-shadow"
+    "engineId": "css-box-shadow",
+    "seo": {
+      "titleOverride": "Layered CSS Box Shadow & Tailwind Generator | PaneTool"
+    }
   },
   {
     "id": "css-gradient-generator",
@@ -2757,7 +2962,10 @@
     ],
     "iconName": "palette",
     "featured": true,
-    "engineId": "css-gradient-generator"
+    "engineId": "css-gradient-generator",
+    "seo": {
+      "titleOverride": "CSS Gradient Generator (Linear, Radial, PNG) | PaneTool"
+    }
   },
   {
     "id": "barcode-generator",
@@ -2779,7 +2987,10 @@
     ],
     "iconName": "scan-qr-code",
     "featured": true,
-    "engineId": "barcode-generator"
+    "engineId": "barcode-generator",
+    "seo": {
+      "titleOverride": "Barcode Generator — Code 128, EAN-13 & UPC-A | PaneTool"
+    }
   },
   {
     "id": "ascii-text-art",
@@ -2833,7 +3044,10 @@
       "css-box-shadow",
       "css-gradient-generator",
       "color-converter"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Glassmorphism CSS & Tailwind Blur Generator | PaneTool"
+    }
   },
   {
     "id": "tailwind-color-shades",
@@ -2859,7 +3073,10 @@
       "color-converter",
       "random-palette",
       "css-glassmorphism"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Tailwind 50–950 Color Scale Generator (OKLCH) | PaneTool"
+    }
   },
   {
     "id": "css-cubic-bezier",
@@ -2884,7 +3101,10 @@
       "css-box-shadow",
       "css-gradient-generator",
       "css-glassmorphism"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "CSS Cubic-Bezier & Easing Curve Generator | PaneTool"
+    }
   },
   {
     "id": "css-clamp-fluid-type",
@@ -2932,7 +3152,10 @@
       "css-gradient-generator",
       "css-glassmorphism",
       "image-svg-optimizer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "SVG Wave & Section Divider Generator | PaneTool"
+    }
   },
   {
     "id": "css-grid-generator",
@@ -2955,7 +3178,10 @@
       "css-box-shadow",
       "css-gradient-generator",
       "css-clamp-fluid-type"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Visual CSS Grid Layout & Area Generator | PaneTool"
+    }
   },
   {
     "id": "svg-pattern-background",
@@ -3005,7 +3231,10 @@
       "css-gradient-generator",
       "svg-pattern-background",
       "random-palette"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "CSS Mesh Gradient Generator — SVG & 2K PNG | PaneTool"
+    }
   },
   {
     "id": "css-flexbox-playground",
@@ -3057,7 +3286,8 @@
       "css-flexbox-playground"
     ],
     "seo": {
-      "descriptionOverride": "Visually drag polygon vertices or tune circle(), ellipse(), and inset() CSS clip-path masks with grid snapping, image preview, and Tailwind output."
+      "descriptionOverride": "Visually drag polygon vertices or tune circle(), ellipse(), and inset() CSS clip-path masks with grid snapping, image preview, and Tailwind output.",
+      "titleOverride": "CSS Clip-Path Polygon & Shape Generator | PaneTool"
     }
   },
   {
@@ -3083,7 +3313,8 @@
       "random-palette"
     ],
     "seo": {
-      "descriptionOverride": "Paste a color palette or CSS variables to audit every N×N text-on-background pairing with WCAG 2.1 (AA/AAA) and APCA Lc scores. Free & local."
+      "descriptionOverride": "Paste a color palette or CSS variables to audit every N×N text-on-background pairing with WCAG 2.1 (AA/AAA) and APCA Lc scores. Free & local.",
+      "titleOverride": "WCAG & APCA Color Palette Contrast Matrix | PaneTool"
     }
   },
   {
@@ -3161,7 +3392,8 @@
       "css-box-shadow"
     ],
     "seo": {
-      "descriptionOverride": "Design organic 8-point CSS border-radius shapes and smooth SVG blobs with curated presets, gradients, shadow layers, and SVG/PNG/CSS export."
+      "descriptionOverride": "Design organic 8-point CSS border-radius shapes and smooth SVG blobs with curated presets, gradients, shadow layers, and SVG/PNG/CSS export.",
+      "titleOverride": "CSS Border-Radius & Organic SVG Blob Maker | PaneTool"
     }
   },
   {
@@ -3315,7 +3547,10 @@
       "css-animation-studio",
       "css-box-shadow",
       "css-glassmorphism"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "CSS 3D Transform & Perspective Generator | PaneTool"
+    }
   },
   {
     "id": "color-wheel",
@@ -3338,7 +3573,10 @@
       "random-palette",
       "color-converter",
       "color-contrast-matrix"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Interactive Color Wheel & Harmony Picker | PaneTool"
+    }
   },
   {
     "id": "chart-maker-quick",
@@ -3380,7 +3618,10 @@
     ],
     "iconName": "hash",
     "featured": true,
-    "engineId": "hash-generator"
+    "engineId": "hash-generator",
+    "seo": {
+      "titleOverride": "Hash Generator — MD5, SHA-1, SHA-256 & 512 | PaneTool"
+    }
   },
   {
     "id": "uuid-generator",
@@ -3408,7 +3649,10 @@
       "totp-2fa-generator",
       "passphrase-diceware",
       "mock-data-generator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "UUID v4, UUID v7 & NanoID Bulk Generator | PaneTool"
+    }
   },
   {
     "id": "password-generator",
@@ -3436,7 +3680,10 @@
       "aes-text-cipher",
       "rsa-ecdsa-keygen",
       "hmac-generator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Strong Password & API Token Generator | PaneTool"
+    }
   },
   {
     "id": "jwt-decoder",
@@ -3465,7 +3712,10 @@
       "x509-pem-cert-decoder",
       "oauth-pkce-url-lab",
       "json-formatter"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "JWT Decoder — Inspect Header, Payload & Exp | PaneTool"
+    }
   },
   {
     "id": "hmac-generator",
@@ -3482,7 +3732,10 @@
       "auth"
     ],
     "iconName": "shield-alert",
-    "engineId": "hmac-generator"
+    "engineId": "hmac-generator",
+    "seo": {
+      "titleOverride": "HMAC-SHA256 / SHA-512 Signature Generator | PaneTool"
+    }
   },
   {
     "id": "aes-text-cipher",
@@ -3503,7 +3756,10 @@
     ],
     "iconName": "lock",
     "featured": true,
-    "engineId": "aes-text-cipher"
+    "engineId": "aes-text-cipher",
+    "seo": {
+      "titleOverride": "AES-256-GCM Text Encrypt & Decrypt Online | PaneTool"
+    }
   },
   {
     "id": "password-strength-audit",
@@ -3522,7 +3778,10 @@
       "zxcvbn"
     ],
     "iconName": "shield-alert",
-    "engineId": "password-strength-audit"
+    "engineId": "password-strength-audit",
+    "seo": {
+      "titleOverride": "Password Strength, Entropy & Crack Time Test | PaneTool"
+    }
   },
   {
     "id": "totp-2fa-generator",
@@ -3542,7 +3801,10 @@
       "otpauth"
     ],
     "iconName": "key-round",
-    "engineId": "totp-2fa-generator"
+    "engineId": "totp-2fa-generator",
+    "seo": {
+      "titleOverride": "Online TOTP 2FA Code Generator (RFC 6238) | PaneTool"
+    }
   },
   {
     "id": "jwt-signer-builder",
@@ -3569,7 +3831,10 @@
       "jwt-decoder",
       "hmac-generator",
       "aes-text-cipher"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "JWT Signer & Verifier (HS256, RS256, ES256) | PaneTool"
+    }
   },
   {
     "id": "rsa-ecdsa-keygen",
@@ -3626,7 +3891,8 @@
       "timestamp"
     ],
     "seo": {
-      "descriptionOverride": "Generate and decode sortable ULID, KSUID, and 64-bit Snowflake IDs (Twitter, Discord, Instagram, custom epochs) with UTC time & bitfield view."
+      "descriptionOverride": "Generate and decode sortable ULID, KSUID, and 64-bit Snowflake IDs (Twitter, Discord, Instagram, custom epochs) with UTC time & bitfield view.",
+      "titleOverride": "ULID, KSUID & Snowflake ID Generator/Decoder | PaneTool"
     }
   },
   {
@@ -3651,7 +3917,10 @@
       "password-generator",
       "password-strength-audit",
       "uuid-generator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Diceware EFF Passphrase Generator Online | PaneTool"
+    }
   },
   {
     "id": "file-checksum-verifier",
@@ -3676,7 +3945,10 @@
       "hash-generator",
       "hmac-generator",
       "hex-dump-viewer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Local File SHA-256, SHA-512 & CRC32 Verifier | PaneTool"
+    }
   },
   {
     "id": "checksum-luhn-iban-validator",
@@ -3703,7 +3975,8 @@
       "mock-data-generator"
     ],
     "seo": {
-      "descriptionOverride": "Validate credit cards (Luhn Mod-10 + test generator), IBAN (ISO 13616 MOD-97), China 18-digit ID, and ISBN/EAN/UPC barcodes 100% offline."
+      "descriptionOverride": "Validate credit cards (Luhn Mod-10 + test generator), IBAN (ISO 13616 MOD-97), China 18-digit ID, and ISBN/EAN/UPC barcodes 100% offline.",
+      "titleOverride": "Luhn Credit Card, IBAN & ISBN Validator | PaneTool"
     }
   },
   {
@@ -3831,7 +4104,8 @@
       "base64-file-inspector"
     ],
     "seo": {
-      "descriptionOverride": "Scan local folders or file batches in your browser to find byte-identical duplicates via size grouping and SHA-256 hashing. 100% local, zero uploads."
+      "descriptionOverride": "Scan local folders or file batches in your browser to find byte-identical duplicates via size grouping and SHA-256 hashing. 100% local, zero uploads.",
+      "titleOverride": "Find Duplicate Files Locally via SHA-256 | PaneTool"
     }
   },
   {
@@ -3936,7 +4210,8 @@
       "jwk-pem-key-converter"
     ],
     "seo": {
-      "descriptionOverride": "Inspect OpenPGP/GPG ASCII-armored keys, detached signatures, and encrypted messages locally. Verify CRC-24 checksums, packets, and v4 fingerprints."
+      "descriptionOverride": "Inspect OpenPGP/GPG ASCII-armored keys, detached signatures, and encrypted messages locally. Verify CRC-24 checksums, packets, and v4 fingerprints.",
+      "titleOverride": "OpenPGP / GPG Key & Packet Inspector | PaneTool"
     }
   },
   {
@@ -3960,7 +4235,10 @@
       "hmac-generator",
       "jwt-signer-builder",
       "hash-generator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Webhook HMAC Signature Verifier (Stripe/GH) | PaneTool"
+    }
   },
   {
     "id": "otpauth-migration-lab",
@@ -3983,7 +4261,10 @@
       "totp-2fa-generator",
       "qr-code",
       "image-qr-reader"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Google Authenticator QR Export Decoder | PaneTool"
+    }
   },
   {
     "id": "merkle-tree-proof-lab",
@@ -4006,7 +4287,10 @@
       "hash-generator",
       "hmac-generator",
       "file-checksum-verifier"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "SHA-256 Merkle Tree & Inclusion Proof Lab | PaneTool"
+    }
   },
   {
     "id": "hkdf-key-derivation-lab",
@@ -4109,7 +4393,10 @@
       "rsa-ecdsa-keygen",
       "asn1-der-decoder",
       "jwk-pem-key-converter"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "SSL CSR Generator & PKCS#10 PEM Decoder | PaneTool"
+    }
   },
   {
     "id": "x509-self-signed-cert-gen",
@@ -4158,7 +4445,10 @@
       "base64-decoder",
       "base64-file-inspector",
       "url-parser"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Base64 Encoder — Text & File to Base64URL | PaneTool"
+    }
   },
   {
     "id": "base64-decoder",
@@ -4183,7 +4473,10 @@
       "base64-encoder",
       "base64-file-inspector",
       "url-parser"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Base64 & Base64URL Decoder to UTF-8 Text | PaneTool"
+    }
   },
   {
     "id": "url-parser",
@@ -4201,7 +4494,10 @@
       "parser"
     ],
     "iconName": "link-2",
-    "engineId": "url-parser"
+    "engineId": "url-parser",
+    "seo": {
+      "titleOverride": "URL Parser, Query Inspector & URI Encoder | PaneTool"
+    }
   },
   {
     "id": "number-base",
@@ -4219,7 +4515,10 @@
       "bigint"
     ],
     "iconName": "calculator",
-    "engineId": "number-base"
+    "engineId": "number-base",
+    "seo": {
+      "titleOverride": "Binary, Octal, Decimal & Hex Base Converter | PaneTool"
+    }
   },
   {
     "id": "html-entity-codec",
@@ -4239,7 +4538,10 @@
       "ampersand"
     ],
     "iconName": "code-2",
-    "engineId": "html-entity-codec"
+    "engineId": "html-entity-codec",
+    "seo": {
+      "titleOverride": "HTML Entities Encoder, Decoder & Reference | PaneTool"
+    }
   },
   {
     "id": "unicode-inspector",
@@ -4260,7 +4562,10 @@
       "emoji"
     ],
     "iconName": "binary",
-    "engineId": "unicode-inspector"
+    "engineId": "unicode-inspector",
+    "seo": {
+      "titleOverride": "Unicode Code Point, Emoji & UTF-8 Inspector | PaneTool"
+    }
   },
   {
     "id": "string-escape-unescape",
@@ -4306,7 +4611,10 @@
       "base64-encoder",
       "base64-decoder",
       "number-base"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Base32, Base58, ASCII85 & Z85 Codec Online | PaneTool"
+    }
   },
   {
     "id": "bitwise-calculator",
@@ -4334,7 +4642,10 @@
       "number-base",
       "base64-encoder",
       "base32-base58-base85"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Bitwise & Two's Complement Binary Calculator | PaneTool"
+    }
   },
   {
     "id": "hex-dump-viewer",
@@ -4362,7 +4673,8 @@
       "unicode-inspector"
     ],
     "seo": {
-      "descriptionOverride": "Inspect UTF-8, hex, Base64, or binary files up to 64 KiB locally with magic-byte detection, entropy analysis, endian decoding, and xxd/C/Rust export."
+      "descriptionOverride": "Inspect UTF-8, hex, Base64, or binary files up to 64 KiB locally with magic-byte detection, entropy analysis, endian decoding, and xxd/C/Rust export.",
+      "titleOverride": "Online Hex Dump & Binary File Inspector | PaneTool"
     }
   },
   {
@@ -4388,7 +4700,10 @@
       "base64-encoder",
       "base64-decoder",
       "hex-dump-viewer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Gzip & Deflate Online Compressor / Decoder | PaneTool"
+    }
   },
   {
     "id": "base64-file-inspector",
@@ -4539,7 +4854,10 @@
       "unicode-inspector",
       "hex-dump-viewer",
       "base64-decoder"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Mojibake & Encoding Fixer (UTF-8, GBK, SJIS) | PaneTool"
+    }
   },
   {
     "id": "roman-numeral-converter",
@@ -4564,7 +4882,8 @@
       "unicode-inspector"
     ],
     "seo": {
-      "descriptionOverride": "Bidirectional Arabic (1–3,999) ↔ Roman numeral converter with canonical validation, additive/subtractive breakdown, symbol table, and bulk mode."
+      "descriptionOverride": "Bidirectional Arabic (1–3,999) ↔ Roman numeral converter with canonical validation, additive/subtractive breakdown, symbol table, and bulk mode.",
+      "titleOverride": "Roman Numeral Converter (1–3,999) & Guide | PaneTool"
     }
   },
   {
@@ -4590,7 +4909,8 @@
       "charset-mojibake-fixer"
     ],
     "seo": {
-      "descriptionOverride": "Sniff true file formats from binary magic bytes and headers (PNG, WebP, HEIC, PDF, ZIP, SQLite, WASM, ELF, Mach-O) to catch spoofed extensions."
+      "descriptionOverride": "Sniff true file formats from binary magic bytes and headers (PNG, WebP, HEIC, PDF, ZIP, SQLite, WASM, ELF, Mach-O) to catch spoofed extensions.",
+      "titleOverride": "File Magic Bytes & True Format Detector | PaneTool"
     }
   },
   {
@@ -4696,7 +5016,8 @@
       "charset-mojibake-fixer"
     ],
     "seo": {
-      "descriptionOverride": "Encode and decode Quoted-Printable (RFC 2045), RFC 2047 email headers, HTTP filename* (RFC 5987), and batch-decode raw .eml headers 100% locally."
+      "descriptionOverride": "Encode and decode Quoted-Printable (RFC 2045), RFC 2047 email headers, HTTP filename* (RFC 5987), and batch-decode raw .eml headers 100% locally.",
+      "titleOverride": "Quoted-Printable & RFC 2047 MIME Decoder | PaneTool"
     }
   },
   {
@@ -4720,7 +5041,10 @@
       "hex-dump-viewer",
       "cbor-msgpack-codec",
       "file-magic-type-detector"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Torrent File InfoHash & Magnet Link Decoder | PaneTool"
+    }
   },
   {
     "id": "geohash-coord-codec",
@@ -4743,7 +5067,10 @@
       "random-date-coord",
       "base32-base58-base85",
       "number-base"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Geohash, Plus Code & WGS84/GCJ02 Converter | PaneTool"
+    }
   },
   {
     "id": "varint-endian-codec",
@@ -4768,7 +5095,8 @@
       "ieee754-float-visualizer"
     ],
     "seo": {
-      "descriptionOverride": "Encode and decode 64-bit BigInt integers locally across Protobuf Varint (ULEB128), SLEB128, ZigZag, and Little/Big-Endian bytes with bit breakdown."
+      "descriptionOverride": "Encode and decode 64-bit BigInt integers locally across Protobuf Varint (ULEB128), SLEB128, ZigZag, and Little/Big-Endian bytes with bit breakdown.",
+      "titleOverride": "Protobuf Varint, ZigZag & Endianness Codec | PaneTool"
     }
   },
   {
@@ -4923,7 +5251,10 @@
       "json-to-code-types",
       "json-flatten-unflatten",
       "text-diff"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "JSON Formatter, Validator & Minifier Online | PaneTool"
+    }
   },
   {
     "id": "json-yaml-csv",
@@ -4962,7 +5293,10 @@
       "code"
     ],
     "iconName": "file-diff",
-    "engineId": "text-diff"
+    "engineId": "text-diff",
+    "seo": {
+      "titleOverride": "Online Text & Code Diff Checker (Side-by-Side) | PaneTool"
+    }
   },
   {
     "id": "json-to-code-types",
@@ -4983,7 +5317,10 @@
     ],
     "iconName": "braces",
     "featured": true,
-    "engineId": "json-to-code-types"
+    "engineId": "json-to-code-types",
+    "seo": {
+      "titleOverride": "JSON to TypeScript, Zod, Go, Rust & Python | PaneTool"
+    }
   },
   {
     "id": "sql-formatter-dialect",
@@ -5005,7 +5342,10 @@
     ],
     "iconName": "database",
     "featured": true,
-    "engineId": "sql-formatter-dialect"
+    "engineId": "sql-formatter-dialect",
+    "seo": {
+      "titleOverride": "SQL Formatter, Beautifier & Minifier Online | PaneTool"
+    }
   },
   {
     "id": "xml-formatter-converter",
@@ -5048,7 +5388,10 @@
       "environment variables"
     ],
     "iconName": "sliders-horizontal",
-    "engineId": "env-ini-converter"
+    "engineId": "env-ini-converter",
+    "seo": {
+      "titleOverride": ".env & INI Config Validator, Diff & JSON | PaneTool"
+    }
   },
   {
     "id": "curl-to-code",
@@ -5076,7 +5419,10 @@
       "json-formatter",
       "url-parser",
       "http-status"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "cURL to Fetch, Axios, Python, Go & PHP | PaneTool"
+    }
   },
   {
     "id": "json-path-jq-playground",
@@ -5103,7 +5449,10 @@
       "json-formatter",
       "json-yaml-csv",
       "json-to-code-types"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "JSONPath Query & Filter Playground Online | PaneTool"
+    }
   },
   {
     "id": "json-semantic-diff-patch",
@@ -5130,7 +5479,8 @@
       "json-path-jq-playground"
     ],
     "seo": {
-      "descriptionOverride": "Compare two JSON documents ignoring key order, inspect JSON Pointer changes, generate RFC 6902 JSON Patch or RFC 7396 Merge Patch, and apply locally."
+      "descriptionOverride": "Compare two JSON documents ignoring key order, inspect JSON Pointer changes, generate RFC 6902 JSON Patch or RFC 7396 Merge Patch, and apply locally.",
+      "titleOverride": "JSON Diff & RFC 6902 JSON Patch Generator | PaneTool"
     }
   },
   {
@@ -5155,7 +5505,10 @@
       "json-yaml-csv",
       "env-ini-converter",
       "json-formatter"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "TOML to JSON & YAML Bidirectional Converter | PaneTool"
+    }
   },
   {
     "id": "json-to-sql-insert",
@@ -5228,7 +5581,10 @@
       "json-formatter",
       "json-to-code-types",
       "json-semantic-diff-patch"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "JSON Schema Generator & Validator (2020-12) | PaneTool"
+    }
   },
   {
     "id": "sql-ddl-to-erd-types",
@@ -5305,7 +5661,8 @@
       "html-to-markdown"
     ],
     "seo": {
-      "descriptionOverride": "Live-test CSS selectors and XPath 1.0 expressions against HTML snippets, inspect matched attributes, and bulk-export values as lines, JSON, or CSV."
+      "descriptionOverride": "Live-test CSS selectors and XPath 1.0 expressions against HTML snippets, inspect matched attributes, and bulk-export values as lines, JSON, or CSV.",
+      "titleOverride": "HTML CSS Selector & XPath 1.0 Live Tester | PaneTool"
     }
   },
   {
@@ -5333,7 +5690,7 @@
     ],
     "seo": {
       "descriptionOverride": "Open, edit, sort, filter, deduplicate, and clean CSV or TSV files locally in an interactive table with column profiling and CSV/JSON/Markdown export.",
-      "titleOverride": "Online CSV & TSV Table Editor — Free Tool | PaneTool"
+      "titleOverride": "CSV & TSV Table Editor, Cleaner & Converter | PaneTool"
     }
   },
   {
@@ -5386,7 +5743,8 @@
       "env-ini-converter"
     ],
     "seo": {
-      "descriptionOverride": "Flatten nested JSON into dot/underscore/slash paths or unflatten i18n dictionaries with array modes, filtering, and JSON/.env/CSV/TS export. Local."
+      "descriptionOverride": "Flatten nested JSON into dot/underscore/slash paths or unflatten i18n dictionaries with array modes, filtering, and JSON/.env/CSV/TS export. Local.",
+      "titleOverride": "JSON Flattener & i18n Key Unflattener Online | PaneTool"
     }
   },
   {
@@ -5438,7 +5796,8 @@
       "bandwidth-transfer-calc"
     ],
     "seo": {
-      "descriptionOverride": "Estimate local LLM GPU VRAM and Apple Silicon Unified Memory across FP16 to Q2_K quantizations, KV cache, and context lengths with tok/s estimates."
+      "descriptionOverride": "Estimate local LLM GPU VRAM and Apple Silicon Unified Memory across FP16 to Q2_K quantizations, KV cache, and context lengths with tok/s estimates.",
+      "titleOverride": "LLM GPU VRAM & GGUF Quantization Calculator | PaneTool"
     }
   },
   {
@@ -5566,7 +5925,10 @@
       "jsonl-ndjson-viewer",
       "regex-tester",
       "har-archive-analyzer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Nginx, JSONL & Syslog Parser & Timeline | PaneTool"
+    }
   },
   {
     "id": "csv-json-pivot-aggregator",
@@ -5591,7 +5953,8 @@
       "statistics-descriptive-calc"
     ],
     "seo": {
-      "descriptionOverride": "Group and cross-tabulate CSV, TSV, or JSON arrays locally with Sum, Count, Avg, Min, Max, Median, and Distinct aggregations plus CSV/Markdown export."
+      "descriptionOverride": "Group and cross-tabulate CSV, TSV, or JSON arrays locally with Sum, Count, Avg, Min, Max, Median, and Distinct aggregations plus CSV/Markdown export.",
+      "titleOverride": "CSV & JSON Pivot Table & Group-By Aggregator | PaneTool"
     }
   },
   {
@@ -5641,7 +6004,10 @@
       "text-diff",
       "json-semantic-diff-patch",
       "conventional-changelog-builder"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "3-Way Merge & Git Conflict Resolver Online | PaneTool"
+    }
   },
   {
     "id": "csv-table-diff-comparator",
@@ -5664,7 +6030,10 @@
       "csv-table-editor",
       "json-semantic-diff-patch",
       "text-diff"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "CSV & JSON Table Diff by Primary Key | PaneTool"
+    }
   },
   {
     "id": "cron-explainer",
@@ -5681,7 +6050,10 @@
       "job"
     ],
     "iconName": "calendar-clock",
-    "engineId": "cron-explainer"
+    "engineId": "cron-explainer",
+    "seo": {
+      "titleOverride": "Cron Expression Explainer & Schedule Preview | PaneTool"
+    }
   },
   {
     "id": "http-status",
@@ -5722,7 +6094,10 @@
       "755"
     ],
     "iconName": "terminal-square",
-    "engineId": "chmod-calculator"
+    "engineId": "chmod-calculator",
+    "seo": {
+      "titleOverride": "Chmod Calculator — Octal & Symbolic (755) | PaneTool"
+    }
   },
   {
     "id": "ipv4-subnet",
@@ -5740,7 +6115,10 @@
       "mask"
     ],
     "iconName": "network",
-    "engineId": "ipv4-subnet"
+    "engineId": "ipv4-subnet",
+    "seo": {
+      "titleOverride": "IPv4 CIDR Subnet & Netmask Calculator | PaneTool"
+    }
   },
   {
     "id": "utm-link-builder",
@@ -5759,7 +6137,10 @@
       "utm_medium"
     ],
     "iconName": "link-2",
-    "engineId": "utm-link-builder"
+    "engineId": "utm-link-builder",
+    "seo": {
+      "titleOverride": "UTM Link Builder & Campaign URL Parser | PaneTool"
+    }
   },
   {
     "id": "meta-og-tags-generator",
@@ -5779,7 +6160,10 @@
       "head"
     ],
     "iconName": "layout-template",
-    "engineId": "meta-og-tags-generator"
+    "engineId": "meta-og-tags-generator",
+    "seo": {
+      "titleOverride": "SEO Meta, Open Graph & Twitter Card Builder | PaneTool"
+    }
   },
   {
     "id": "user-agent-parser",
@@ -5799,7 +6183,10 @@
       "crawler"
     ],
     "iconName": "smartphone",
-    "engineId": "user-agent-parser"
+    "engineId": "user-agent-parser",
+    "seo": {
+      "titleOverride": "User-Agent Parser & Browser Device Inspector | PaneTool"
+    }
   },
   {
     "id": "docker-run-to-compose",
@@ -5824,7 +6211,10 @@
       "env-ini-converter",
       "chmod-calculator",
       "cron-explainer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Docker Run to docker-compose.yml Converter | PaneTool"
+    }
   },
   {
     "id": "csp-security-headers",
@@ -5851,7 +6241,10 @@
       "http-status",
       "meta-og-tags-generator",
       "docker-run-to-compose"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "CSP & HTTP Security Headers Builder & Audit | PaneTool"
+    }
   },
   {
     "id": "nginx-caddy-config-gen",
@@ -5880,7 +6273,8 @@
       "http-status"
     ],
     "seo": {
-      "descriptionOverride": "Generate production Nginx server blocks and Caddy v2 Caddyfiles for reverse proxies, SPAs, load balancers, and redirects with HTTPS & WebSockets."
+      "descriptionOverride": "Generate production Nginx server blocks and Caddy v2 Caddyfiles for reverse proxies, SPAs, load balancers, and redirects with HTTPS & WebSockets.",
+      "titleOverride": "Nginx Server Block & Caddyfile Generator | PaneTool"
     }
   },
   {
@@ -5907,7 +6301,10 @@
       "docker-run-to-compose",
       "nginx-caddy-config-gen",
       "env-ini-converter"
-    ]
+    ],
+    "seo": {
+      "titleOverride": ".gitignore Generator for Multi-Stack Repos | PaneTool"
+    }
   },
   {
     "id": "robots-sitemap-generator",
@@ -5931,7 +6328,10 @@
       "meta-og-tags-generator",
       "nginx-caddy-config-gen",
       "csp-security-headers"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "robots.txt & XML Sitemap Generator Online | PaneTool"
+    }
   },
   {
     "id": "ipv6-subnet-calculator",
@@ -5956,7 +6356,10 @@
       "ipv4-subnet",
       "nginx-caddy-config-gen",
       "bitwise-calculator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "IPv6 CIDR Subnet, ip6.arpa & ULA Calculator | PaneTool"
+    }
   },
   {
     "id": "ssh-config-generator",
@@ -5981,7 +6384,10 @@
       "chmod-calculator",
       "nginx-caddy-config-gen",
       "docker-run-to-compose"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "SSH Config & ProxyJump Bastion Generator | PaneTool"
+    }
   },
   {
     "id": "dns-spf-dmarc-builder",
@@ -6055,7 +6461,10 @@
       "user-agent-parser",
       "http-status",
       "regex-tester"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "JavaScript KeyboardEvent & Keycode Tester | PaneTool"
+    }
   },
   {
     "id": "redirect-rules-generator",
@@ -6081,7 +6490,8 @@
       "http-status"
     ],
     "seo": {
-      "descriptionOverride": "Convert bulk old-to-new URL mappings into Nginx, Apache .htaccess, Vercel, Netlify, Cloudflare Pages, and Caddy redirect rules with loop auditing."
+      "descriptionOverride": "Convert bulk old-to-new URL mappings into Nginx, Apache .htaccess, Vercel, Netlify, Cloudflare Pages, and Caddy redirect rules with loop auditing.",
+      "titleOverride": "Bulk 301 Redirect Generator (Nginx/Vercel) | PaneTool"
     }
   },
   {
@@ -6161,7 +6571,8 @@
       "jsonld-schema-generator"
     ],
     "seo": {
-      "descriptionOverride": "Design client-safe HTML email signatures with 4 business layouts, brand colors, local avatar compression, and rich-HTML copy for Gmail & Outlook."
+      "descriptionOverride": "Design client-safe HTML email signatures with 4 business layouts, brand colors, local avatar compression, and rich-HTML copy for Gmail & Outlook.",
+      "titleOverride": "HTML Email Signature Generator (Gmail/Mail) | PaneTool"
     }
   },
   {
@@ -6187,7 +6598,8 @@
       "css-border-radius-blob"
     ],
     "seo": {
-      "descriptionOverride": "Convert CSS units across px, rem, em, vw, vh, pt, %, mm, and cm with custom root font-size, viewport presets, Tailwind scale, and batch CSS convert."
+      "descriptionOverride": "Convert CSS units across px, rem, em, vw, vh, pt, %, mm, and cm with custom root font-size, viewport presets, Tailwind scale, and batch CSS convert.",
+      "titleOverride": "CSS PX to REM, EM, VW & PT Unit Converter | PaneTool"
     }
   },
   {
@@ -6312,7 +6724,10 @@
       "http-cache-cors-builder",
       "csp-security-headers",
       "jwt-decoder"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "HTTP Set-Cookie Header Builder & Auditor | PaneTool"
+    }
   },
   {
     "id": "oauth-pkce-url-lab",
@@ -6337,7 +6752,8 @@
       "http-cookie-header-lab"
     ],
     "seo": {
-      "descriptionOverride": "Build OAuth 2.0/OIDC auth URLs locally with CSPRNG PKCE S256 challenges, token-exchange cURL/fetch snippets, callback debugger, and PKCE verification."
+      "descriptionOverride": "Build OAuth 2.0/OIDC auth URLs locally with CSPRNG PKCE S256 challenges, token-exchange cURL/fetch snippets, callback debugger, and PKCE verification.",
+      "titleOverride": "OAuth 2.0 & PKCE S256 Auth URL Debugger | PaneTool"
     }
   },
   {
@@ -6388,7 +6804,10 @@
       "http-cache-cors-builder",
       "nginx-caddy-config-gen",
       "http-status"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "API Rate Limit & Exponential Backoff Sim | PaneTool"
+    }
   },
   {
     "id": "mouse-polling-doubleclick-test",
@@ -6439,7 +6858,10 @@
       "string-escape-unescape",
       "text-line-tools",
       "slug-lorem"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Regex Tester, Debugger & Live Replacer | PaneTool"
+    }
   },
   {
     "id": "case-converter",
@@ -6459,7 +6881,7 @@
     "iconName": "case-sensitive",
     "engineId": "case-converter",
     "seo": {
-      "titleOverride": "Case Converter & Word Counter — Free Tool | PaneTool",
+      "titleOverride": "Case Converter — camelCase, snake_case & Stats | PaneTool",
       "indexable": true
     }
   },
@@ -6503,7 +6925,10 @@
     ],
     "iconName": "file-text",
     "featured": true,
-    "engineId": "markdown-live-editor"
+    "engineId": "markdown-live-editor",
+    "seo": {
+      "titleOverride": "Online Markdown Editor & HTML Live Preview | PaneTool"
+    }
   },
   {
     "id": "text-line-tools",
@@ -6562,7 +6987,10 @@
       "人民币大写"
     ],
     "iconName": "coins",
-    "engineId": "chinese-rmb-uppercase"
+    "engineId": "chinese-rmb-uppercase",
+    "seo": {
+      "titleOverride": "Chinese RMB Amount to Uppercase Converter | PaneTool"
+    }
   },
   {
     "id": "markdown-table-generator",
@@ -6589,7 +7017,10 @@
       "markdown-live-editor",
       "json-yaml-csv",
       "text-line-tools"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Markdown Table Generator & Excel/CSV Import | PaneTool"
+    }
   },
   {
     "id": "invisible-char-inspector",
@@ -6616,7 +7047,10 @@
       "unicode-inspector",
       "text-line-tools",
       "regex-tester"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Invisible, Zero-Width & BiDi Char Inspector | PaneTool"
+    }
   },
   {
     "id": "html-to-markdown",
@@ -6669,7 +7103,10 @@
       "regex-tester",
       "text-line-tools",
       "list-set-operations"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Extract Emails, URLs, IPs & Phones from Text | PaneTool"
+    }
   },
   {
     "id": "word-frequency-readability",
@@ -6693,7 +7130,10 @@
       "case-converter",
       "text-line-tools",
       "email-phone-url-extractor"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Word Count, Keyword Density & Readability | PaneTool"
+    }
   },
   {
     "id": "batch-find-replace",
@@ -6795,7 +7235,8 @@
       "case-converter"
     ],
     "seo": {
-      "descriptionOverride": "Convert full-width and half-width digits, Latin letters, ASCII symbols, ideographic spaces, CJK punctuation, and Japanese Katakana 100% locally."
+      "descriptionOverride": "Convert full-width and half-width digits, Latin letters, ASCII symbols, ideographic spaces, CJK punctuation, and Japanese Katakana 100% locally.",
+      "titleOverride": "Full-Width ↔ Half-Width & Katakana Converter | PaneTool"
     }
   },
   {
@@ -6822,7 +7263,8 @@
       "smart-typography-fixer"
     ],
     "seo": {
-      "descriptionOverride": "Strip timestamps, sequence numbers, markup, duplicates, and spoken fillers from SRT/VTT subtitles and transcripts, then merge paragraphs locally."
+      "descriptionOverride": "Strip timestamps, sequence numbers, markup, duplicates, and spoken fillers from SRT/VTT subtitles and transcripts, then merge paragraphs locally.",
+      "titleOverride": "Clean SRT/VTT Subtitles & Meeting Transcripts | PaneTool"
     }
   },
   {
@@ -6902,7 +7344,8 @@
       "transcript-cleaner"
     ],
     "seo": {
-      "descriptionOverride": "Split long text by characters, words, or LLM tokens while keeping paragraph/sentence boundaries, with RAG/social presets, overlap, and 1/N labels."
+      "descriptionOverride": "Split long text by characters, words, or LLM tokens while keeping paragraph/sentence boundaries, with RAG/social presets, overlap, and 1/N labels.",
+      "titleOverride": "Split Long Text into LLM Token & RAG Chunks | PaneTool"
     }
   },
   {
@@ -7006,7 +7449,8 @@
       "text-line-tools"
     ],
     "seo": {
-      "descriptionOverride": "Test file glob expressions (*, **, ?, [abc], {a,b}, !negation) and .gitignore/.dockerignore rules locally with compiled RegExp and rule attribution."
+      "descriptionOverride": "Test file glob expressions (*, **, ?, [abc], {a,b}, !negation) and .gitignore/.dockerignore rules locally with compiled RegExp and rule attribution.",
+      "titleOverride": "Glob Pattern & .gitignore Path Match Tester | PaneTool"
     }
   },
   {
@@ -7053,7 +7497,10 @@
       "email-phone-url-extractor",
       "batch-find-replace",
       "invisible-char-inspector"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "PII Text Redactor & AI Prompt Privacy Masker | PaneTool"
+    }
   },
   {
     "id": "ascii-box-tree-builder",
@@ -7076,7 +7523,10 @@
       "markdown-table-generator",
       "ascii-text-art",
       "markdown-toc-auditor"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "ASCII Directory Tree, Banner & Table Maker | PaneTool"
+    }
   },
   {
     "id": "conventional-changelog-builder",
@@ -7151,7 +7601,10 @@
       "markdown-live-editor",
       "markdown-toc-auditor",
       "word-frequency-readability"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "APA, MLA, IEEE, GB/T 7714 & BibTeX Formatter | PaneTool"
+    }
   },
   {
     "id": "text-magnifier",
@@ -7174,7 +7627,10 @@
       "video-teleprompter",
       "ascii-text-art",
       "fullscreen-clock"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Large Text Magnifier & Fullscreen Display | PaneTool"
+    }
   },
   {
     "id": "timestamp",
@@ -7202,7 +7658,10 @@
       "countdown-timer",
       "fullscreen-clock",
       "cron-explainer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Unix Timestamp & Epoch Date Converter | PaneTool"
+    }
   },
   {
     "id": "countdown-timer",
@@ -7222,7 +7681,10 @@
     ],
     "iconName": "timer",
     "featured": true,
-    "engineId": "countdown-timer"
+    "engineId": "countdown-timer",
+    "seo": {
+      "titleOverride": "Online Countdown Timer — Fullscreen & Alerts | PaneTool"
+    }
   },
   {
     "id": "fullscreen-clock",
@@ -7242,7 +7704,10 @@
     ],
     "iconName": "monitor",
     "featured": true,
-    "engineId": "fullscreen-clock"
+    "engineId": "fullscreen-clock",
+    "seo": {
+      "titleOverride": "Fullscreen Digital & Flip Clock Online | PaneTool"
+    }
   },
   {
     "id": "pomodoro-timer",
@@ -7260,7 +7725,10 @@
       "deep work"
     ],
     "iconName": "flame",
-    "engineId": "pomodoro-timer"
+    "engineId": "pomodoro-timer",
+    "seo": {
+      "titleOverride": "Online Pomodoro Timer (25/5) & Focus Noise | PaneTool"
+    }
   },
   {
     "id": "stopwatch",
@@ -7278,7 +7746,10 @@
       "csv"
     ],
     "iconName": "watch",
-    "engineId": "stopwatch"
+    "engineId": "stopwatch",
+    "seo": {
+      "titleOverride": "Online Stopwatch with Split Laps & CSV | PaneTool"
+    }
   },
   {
     "id": "world-clock",
@@ -7297,7 +7768,10 @@
       "cities"
     ],
     "iconName": "globe-2",
-    "engineId": "world-clock"
+    "engineId": "world-clock",
+    "seo": {
+      "titleOverride": "World Clock & Interactive Timezone Converter | PaneTool"
+    }
   },
   {
     "id": "date-calculator",
@@ -7315,7 +7789,10 @@
       "calendar"
     ],
     "iconName": "calendar-days",
-    "engineId": "date-calculator"
+    "engineId": "date-calculator",
+    "seo": {
+      "titleOverride": "Date Difference & Days Between Dates Calc | PaneTool"
+    }
   },
   {
     "id": "alarm-clock",
@@ -7333,7 +7810,10 @@
       "bell"
     ],
     "iconName": "alarm-clock",
-    "engineId": "alarm-clock"
+    "engineId": "alarm-clock",
+    "seo": {
+      "titleOverride": "Online Alarm Clock with Browser Ringtones | PaneTool"
+    }
   },
   {
     "id": "interval-timer",
@@ -7352,7 +7832,10 @@
       "rounds"
     ],
     "iconName": "activity",
-    "engineId": "interval-timer"
+    "engineId": "interval-timer",
+    "seo": {
+      "titleOverride": "HIIT, Tabata & EMOM Workout Interval Timer | PaneTool"
+    }
   },
   {
     "id": "time-duration",
@@ -7371,7 +7854,10 @@
       "add time"
     ],
     "iconName": "hourglass",
-    "engineId": "time-duration"
+    "engineId": "time-duration",
+    "seo": {
+      "titleOverride": "Time Duration & Weekly Work Hours Calculator | PaneTool"
+    }
   },
   {
     "id": "meeting-timezone-planner",
@@ -7398,7 +7884,8 @@
       "date-calculator"
     ],
     "seo": {
-      "descriptionOverride": "Find working-hour overlap windows across global IANA timezones on a color-coded 24-hour matrix, copy multi-city invites, and export .ics calendars."
+      "descriptionOverride": "Find working-hour overlap windows across global IANA timezones on a color-coded 24-hour matrix, copy multi-city invites, and export .ics calendars.",
+      "titleOverride": "Meeting Timezone Planner & .ics Overlap | PaneTool"
     }
   },
   {
@@ -7423,7 +7910,10 @@
       "date-calculator",
       "time-duration",
       "meeting-timezone-planner"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Business & Working Days Calculator Online | PaneTool"
+    }
   },
   {
     "id": "age-milestone-calculator",
@@ -7447,7 +7937,10 @@
       "date-calculator",
       "business-days-calculator",
       "timestamp"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Exact Age & 10,000-Day Milestone Calculator | PaneTool"
+    }
   },
   {
     "id": "sun-moon-golden-hour",
@@ -7522,7 +8015,8 @@
       "interval-timer"
     ],
     "seo": {
-      "descriptionOverride": "Two-player digital chess & Go clock with Fischer increment, Simple Delay, Japanese Byo-yomi, custom handicaps, keyboard controls, and Web Audio clicks."
+      "descriptionOverride": "Two-player digital chess & Go clock with Fischer increment, Simple Delay, Japanese Byo-yomi, custom handicaps, keyboard controls, and Web Audio clicks.",
+      "titleOverride": "Online Chess, Go & Byo-yomi Dual Game Clock | PaneTool"
     }
   },
   {
@@ -7630,7 +8124,8 @@
       "shift-roster-calendar"
     ],
     "seo": {
-      "descriptionOverride": "Look up ISO 8601 week numbers (W01–W53), Mon–Sun ranges, day of year, and quarter for any date, reverse-lookup weeks, and export CSV locally."
+      "descriptionOverride": "Look up ISO 8601 week numbers (W01–W53), Mon–Sun ranges, day of year, and quarter for any date, reverse-lookup weeks, and export CSV locally.",
+      "titleOverride": "ISO 8601 Week Number & Year Calendar Lookup | PaneTool"
     }
   },
   {
@@ -7657,7 +8152,7 @@
     ],
     "seo": {
       "descriptionOverride": "Drift-free Web Audio metronome with 20–300 BPM, Tap Tempo, 8 time signatures (2/4 to 12/8), subdivisions, accent/mute grid, and 4 click timbres. Free.",
-      "titleOverride": "Online Metronome (20–300 BPM) — Free Tool | PaneTool"
+      "titleOverride": "Online Metronome (20–300 BPM) & Tap Tempo | PaneTool"
     }
   },
   {
@@ -7764,7 +8259,7 @@
     ],
     "seo": {
       "descriptionOverride": "Calculate optimal bedtimes and wake-up times across 90-minute sleep cycles with a 5-cycle hypnogram, NASA power nap windows, caffeine cutoff & .ics.",
-      "titleOverride": "Sleep Cycle Calculator — Free Online Tool | PaneTool"
+      "titleOverride": "Sleep Cycle, Wake-Up Time & Caffeine Calc | PaneTool"
     }
   },
   {
@@ -7788,7 +8283,10 @@
       "subtitle-converter-sync",
       "video-inspector",
       "time-duration"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "SMPTE Timecode & Video Frame Calculator | PaneTool"
+    }
   },
   {
     "id": "breathing-pace-timer",
@@ -7811,7 +8309,10 @@
       "ambient-noise-mixer",
       "pomodoro-timer",
       "sleep-cycle-calculator"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Box Breathing (4-4-4-4) & 4-7-8 Calm Timer | PaneTool"
+    }
   },
   {
     "id": "speech-cue-timer",
@@ -7836,7 +8337,8 @@
       "interval-timer"
     ],
     "seo": {
-      "descriptionOverride": "Stage presentation timer with multi-segment run-of-show cues, green/amber/red/overtime alerts, fullscreen display, chimes, and script pace calculator."
+      "descriptionOverride": "Stage presentation timer with multi-segment run-of-show cues, green/amber/red/overtime alerts, fullscreen display, chimes, and script pace calculator.",
+      "titleOverride": "Presentation & Stage Speech Countdown Timer | PaneTool"
     }
   },
   {
@@ -7887,7 +8389,10 @@
       "age-milestone-calculator",
       "date-calculator",
       "countdown-timer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Year Progress Bar & Life in Weeks Visualizer | PaneTool"
+    }
   },
   {
     "id": "timeline-gantt-planner",

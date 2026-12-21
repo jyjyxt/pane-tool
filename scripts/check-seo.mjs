@@ -175,6 +175,10 @@ for (const fullUrl of sitemapUrls) {
     title.length >= 15 && title.length <= 60,
     `${p}: title length ${title.length} outside [15, 60]: "${title}"`,
   )
+  assert(
+    !/—\s*(Free Online Tool|Online Tool|Free Tool)\s*\|/.test(title),
+    `${p}: title uses generic non-intent suffix: "${title}"`,
+  )
 
   const desc = page.metas.find((m) => m.name === 'description')?.content || ''
   assert(

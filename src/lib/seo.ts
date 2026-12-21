@@ -331,20 +331,10 @@ const CATEGORY_SCHEMA_APP_TYPE: Record<ToolCategoryId, string> = {
 }
 
 function buildToolTitle(tool: ToolSummary): string {
-  const override = tool.seo?.titleOverride
+  const override = tool.seo?.titleOverride?.trim()
   if (override) return override
 
-  const candidates = [
-    `${tool.name} — Free Online Tool | ${SITE_NAME}`,
-    `${tool.name} — Online Tool | ${SITE_NAME}`,
-    `${tool.name} — Free Tool | ${SITE_NAME}`,
-    `${tool.name} | ${SITE_NAME}`,
-  ]
-
-  for (const candidate of candidates) {
-    if (candidate.length <= 60) return candidate
-  }
-  return candidates[candidates.length - 1]
+  return `${tool.name} | ${SITE_NAME}`
 }
 
 function buildToolDescription(tool: ToolSummary): string {
