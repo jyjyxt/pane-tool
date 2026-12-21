@@ -25,6 +25,7 @@ const SVG_EXT = /\.svg$/i
 const VIDEO_EXT = /\.(mp4|m4v|webm|mov|mkv|avi|flv|wmv|ogv|3gp|ts)$/i
 const AUDIO_EXT = /\.(mp3|wav|m4a|ogg|flac|aac|opus|weba)$/i
 const PDF_EXT = /\.pdf$/i
+const DOCX_EXT = /\.docx$/i
 const TEXT_DATA_EXT = /\.(json|jsonl|ndjson|csv|tsv|ya?ml|xml|sql|md|markdown|txt|log|srt|vtt)$/i
 
 const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
@@ -327,6 +328,48 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
           {
             toolId: 'pdf-metadata-cleaner',
             label: { en: 'Clean Metadata', 'zh-CN': 'PDF 隐私清理', ja: 'PDF メタ削除' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'docx',
+    priority: 65,
+    kind: 'docx',
+    match: (f) =>
+      DOCX_EXT.test(f.name.toLowerCase()) ||
+      f.type.toLowerCase() ===
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'docx',
+      badge: 'DOCX',
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 份 Word 文档`
+          : locale === 'ja'
+            ? `${files.length} 件の Word 文書を取得`
+            : files.length === 1
+              ? '1 Word (.docx) Document'
+              : `${files.length} Word (.docx) Documents`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'handwriting-simulator',
+            label: {
+              en: 'Handwriting Simulator',
+              'zh-CN': '转为高仿真手写稿',
+              ja: '手書きシミュレーター',
+            },
+          },
+          {
+            toolId: 'airpane',
+            route: 'airpane',
+            label: { en: 'Send via AirPane P2P', 'zh-CN': '虫洞直传给设备', ja: 'AirPane P2P 送信' },
           },
         ],
         locale,

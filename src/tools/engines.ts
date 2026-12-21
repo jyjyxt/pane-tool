@@ -406,6 +406,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/GzipDeflateCodecTool'),
     'GzipDeflateCodecTool',
   ),
+  'handwriting-simulator': lazyEngine(
+    () => import('./impl/HandwritingSimulatorTool'),
+    'HandwritingSimulatorTool',
+  ),
   'har-archive-analyzer': lazyEngine(
     () => import('./impl/HarArchiveAnalyzerTool'),
     'HarArchiveAnalyzerTool',

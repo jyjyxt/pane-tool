@@ -1634,5 +1634,19 @@
       "hidden text",
       "table"
     ]
+  },
+  "handwriting-simulator": {
+    "name": "Handwriting Simulator & Realistic Paper Generator",
+    "shortName": "Handwriting Sim",
+    "description": "Turn text or Word (.docx) into authentic handwritten pages locally with stroke-level connected-component perturbation, typo cross-outs, custom paper & multi-region boxes, lighting folds, and 4-corner perspective warp.",
+    "keywords": [
+      "handwriting simulator",
+      "text to handwriting",
+      "docx to handwriting",
+      "stroke perturbation",
+      "handwritten pdf",
+      "essay grid",
+      "perspective warp"
+    ]
   }
 }

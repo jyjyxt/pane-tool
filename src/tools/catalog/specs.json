@@ -1128,6 +1128,42 @@
     }
   },
   {
+    "id": "handwriting-simulator",
+    "code": "A-50",
+    "name": "Handwriting Simulator & Realistic Paper Generator",
+    "shortName": "Handwriting Sim",
+    "description": "Turn text or Word (.docx) into authentic handwritten pages locally with stroke-level connected-component perturbation, typo cross-outs, custom paper & multi-region boxes, lighting folds, and 4-corner perspective warp.",
+    "category": "images",
+    "keywords": [
+      "handwriting simulator",
+      "handwriting generator",
+      "text to handwriting",
+      "docx to handwriting",
+      "handwritten notes maker",
+      "stroke perturbation",
+      "essay paper generator",
+      "handwritten pdf",
+      "realistic handwriting",
+      "custom font handwriting"
+    ],
+    "iconName": "pen-tool",
+    "engineId": "handwriting-simulator",
+    "relatedIds": [
+      "signature-pad",
+      "printable-grid-paper-pdf",
+      "image-pdf",
+      "image-filters",
+      "image-compressor",
+      "image-watermark",
+      "pdf-merger",
+      "pdf-watermark"
+    ],
+    "seo": {
+      "titleOverride": "Handwriting Simulator — Text & DOCX to Handwritten Paper | PaneTool",
+      "descriptionOverride": "Convert text or .docx documents into realistic handwritten images and PDFs locally with per-stroke jitter, essay grids, multi-font mixing, typo scratch-outs, and 4-corner perspective warp."
+    }
+  },
+  {
     "id": "video-converter",
     "code": "V-01",
     "name": "Video Format Converter",
