@@ -311,6 +311,18 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
             toolId: 'pdf-to-markdown',
             label: { en: 'PDF → Markdown (AI)', 'zh-CN': 'PDF 转 Markdown (AI)', ja: 'PDF → Markdown (AI)' },
           },
+          {
+            toolId: 'pdf-look-scanned',
+            label: { en: 'Make Look Scanned', 'zh-CN': 'PDF 做旧成扫描件', ja: 'スキャン風に変換' },
+          },
+          {
+            toolId: 'shipping-label-4x6-cropper',
+            label: { en: 'Crop 4×6 Shipping Label', 'zh-CN': '快递面单裁 4×6 热敏', ja: '4×6 ラベル切り抜き' },
+          },
+          {
+            toolId: 'bank-statement-pdf-to-csv',
+            label: { en: 'Bank Statement → CSV', 'zh-CN': '银行对账单转 CSV', ja: '銀行明細 → CSV' },
+          },
           { toolId: 'pdf-merger', label: { en: 'Merge PDF', 'zh-CN': 'PDF 合并', ja: 'PDF 結合' } },
           { toolId: 'pdf-splitter', label: { en: 'Split PDF', 'zh-CN': 'PDF 拆分', ja: 'PDF 分割' } },
           {

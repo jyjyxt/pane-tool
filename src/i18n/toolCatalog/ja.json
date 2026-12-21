@@ -4114,5 +4114,43 @@
       "手書きPDF",
       "パース変形"
     ]
+  },
+  "pdf-look-scanned": {
+    "name": "PDF スキャン風加工・フラット化ツール (Look Scanned)",
+    "shortName": "PDF スキャン風",
+    "description": "デジタル PDF に自然な傾き・紙ノイズ・影・折り目をブラウザ内だけで付与し、テキスト選択不可のリアルなスキャン風 PDF へ変換。外部送信ゼロ。",
+    "keywords": [
+      "PDFスキャン風",
+      "Look Scanned",
+      "スキャナ加工",
+      "フラット化PDF",
+      "契約書スキャン"
+    ]
+  },
+  "shipping-label-4x6-cropper": {
+    "name": "配送ラベル A4/Letter → 4×6 サーマル用紙一括切り抜き",
+    "shortName": "4×6 ラベル切抜",
+    "description": "A4 / 8.5×11 配送ラベル PDF を 4×6（100×150mm）サーマルプリンタ用 PDF へ完全ローカルで一括トリミング。バーコードはベクター保持で住所送信ゼロ。",
+    "keywords": [
+      "配送ラベル切り抜き",
+      "4x6サーマル",
+      "100x150mm",
+      "eBayラベル",
+      "DHLラベル",
+      "ベクターバーコード"
+    ]
+  },
+  "bank-statement-pdf-to-csv": {
+    "name": "銀行明細・請求書 PDF → CSV / Excel ローカル変換",
+    "shortName": "銀行PDF→CSV",
+    "description": "銀行取引明細や請求書 PDF をブラウザ内完結で CSV / Excel へ変換。折り返し摘要結合と残高連続性の自動検算付きで、機密財務データの外部送信ゼロ。",
+    "keywords": [
+      "銀行明細PDF",
+      "PDF CSV変換",
+      "Excel家計簿",
+      "残高チェック",
+      "UTF-8 BOM",
+      "オフライン変換"
+    ]
   }
 }

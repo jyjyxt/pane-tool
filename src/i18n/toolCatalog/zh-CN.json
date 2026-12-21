@@ -4327,5 +4327,45 @@
       "手写PDF导出",
       "纸张透视实拍"
     ]
+  },
+  "pdf-look-scanned": {
+    "name": "电子 PDF 一键做旧成实体扫描件 (Look Scanned)",
+    "shortName": "PDF 扫描做旧",
+    "description": "纯浏览器本地将电子 PDF 做旧成逼真的打印扫描件，支持自然微倾斜、噪点、阴影、折痕并彻底扁平化为不可选中文字的扫描 PDF，零上传。",
+    "keywords": [
+      "PDF做旧扫描件",
+      "模拟扫描PDF",
+      "Look Scanned",
+      "扫描件生成器",
+      "合同扫描效果",
+      "PDF扁平化"
+    ]
+  },
+  "shipping-label-4x6-cropper": {
+    "name": "快递面单 A4/Letter 批量裁切 4×6 热敏纸 PDF",
+    "shortName": "4×6 面单裁切",
+    "description": "纯本地批量把 A4 / 8.5×11 整页快递面单 PDF 自动裁切旋转为 4×6（100×150mm）热敏纸格式，保留原始矢量条码，买家地址零上传。",
+    "keywords": [
+      "快递面单裁切",
+      "4x6热敏面单",
+      "A4转4x6",
+      "eBay面单",
+      "USPS面单",
+      "热敏打印机PDF",
+      "矢量条码"
+    ]
+  },
+  "bank-statement-pdf-to-csv": {
+    "name": "银行对账单 / 发票 PDF 本地转 CSV / Excel",
+    "shortName": "银行账单转CSV",
+    "description": "100% 浏览器离线将银行对账单与发票 PDF 提取为干净表格，自动合并折行摘要并逐行校验余额连续性，导出 Excel 防乱码 UTF-8 BOM CSV。",
+    "keywords": [
+      "银行对账单转CSV",
+      "银行流水PDF转Excel",
+      "本地账单解析",
+      "余额校验",
+      "发票PDF提取",
+      "UTF-8 BOM"
+    ]
   }
 }

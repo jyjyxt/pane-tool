@@ -1648,5 +1648,44 @@
       "essay grid",
       "perspective warp"
     ]
+  },
+  "pdf-look-scanned": {
+    "name": "Make PDF Look Scanned (Local Scanner Simulator)",
+    "shortName": "PDF Look Scanned",
+    "description": "Make any digital PDF look printed and scanned locally in your browser with realistic tilt, paper noise, shadows, and full raster flattening. Zero uploads.",
+    "keywords": [
+      "look scanned",
+      "scanned pdf",
+      "copier effect",
+      "flatten pdf",
+      "scanner simulator",
+      "signed contract scan"
+    ]
+  },
+  "shipping-label-4x6-cropper": {
+    "name": "4x6 Thermal Shipping Label PDF Batch Cropper",
+    "shortName": "4x6 Label Cropper",
+    "description": "Batch crop 8.5x11 and A4 eBay, USPS, UPS, FedEx, or DHL shipping label PDFs to 4x6 thermal printer format locally with crisp vector barcodes. Zero uploads.",
+    "keywords": [
+      "shipping label cropper",
+      "4x6 thermal",
+      "100x150mm",
+      "ebay label",
+      "usps label",
+      "rollo munbyn"
+    ]
+  },
+  "bank-statement-pdf-to-csv": {
+    "name": "Local Bank Statement & Invoice PDF to CSV / Excel",
+    "shortName": "Bank PDF to CSV",
+    "description": "Convert bank statement and invoice PDFs into Excel-safe UTF-8 CSV or JSON 100% locally in your browser with balance continuity audit and zero uploads.",
+    "keywords": [
+      "bank statement pdf",
+      "pdf to csv",
+      "excel bookkeeping",
+      "balance audit",
+      "invoice extractor",
+      "offline csv"
+    ]
   }
 }

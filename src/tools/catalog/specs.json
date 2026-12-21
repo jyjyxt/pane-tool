@@ -8416,5 +8416,83 @@
       "ical-rrule-generator",
       "date-calculator"
     ]
+  },
+  {
+    "id": "pdf-look-scanned",
+    "code": "A-51",
+    "name": "Make PDF Look Scanned (Local Scanner Simulator)",
+    "shortName": "PDF Look Scanned",
+    "description": "Make any digital PDF look printed and scanned locally in your browser with realistic tilt, paper noise, shadows, and full raster flattening. Zero uploads.",
+    "category": "images",
+    "keywords": [
+      "make pdf look scanned online free local",
+      "lookscanned alternative offline browser pdf",
+      "simulate scanned pdf copier tilt noise shadow",
+      "flatten signed pdf look printed scanned",
+      "convert digital pdf to realistic scan no upload",
+      "add scanner effect crease dust to pdf"
+    ],
+    "iconName": "scan-text",
+    "engineId": "pdf-look-scanned",
+    "relatedIds": [
+      "pdf-signature",
+      "pdf-metadata-cleaner",
+      "handwriting-simulator"
+    ],
+    "seo": {
+      "titleOverride": "Make PDF Look Scanned Online — Local | PaneTool"
+    }
+  },
+  {
+    "id": "shipping-label-4x6-cropper",
+    "code": "A-52",
+    "name": "4x6 Thermal Shipping Label PDF Batch Cropper",
+    "shortName": "4x6 Label Cropper",
+    "description": "Batch crop 8.5x11 and A4 eBay, USPS, UPS, FedEx, or DHL shipping label PDFs to 4x6 thermal printer format locally with crisp vector barcodes. Zero uploads.",
+    "category": "images",
+    "keywords": [
+      "crop 8.5x11 shipping label pdf to 4x6 thermal",
+      "a4 to 100x150mm thermal label cropper batch",
+      "ebay usps mercari poshmark 4x6 label pdf",
+      "rollo munbyn zebra thermal printer label crop",
+      "vector barcode shipping label cropper local",
+      "strip packing slip from shipping label pdf"
+    ],
+    "iconName": "crop",
+    "engineId": "shipping-label-4x6-cropper",
+    "relatedIds": [
+      "pdf-splitter",
+      "pdf-merger",
+      "barcode-generator"
+    ],
+    "seo": {
+      "titleOverride": "Crop Shipping Labels to 4x6 Thermal PDF | PaneTool"
+    }
+  },
+  {
+    "id": "bank-statement-pdf-to-csv",
+    "code": "D-32",
+    "name": "Local Bank Statement & Invoice PDF to CSV / Excel",
+    "shortName": "Bank PDF to CSV",
+    "description": "Convert bank statement and invoice PDFs into Excel-safe UTF-8 CSV or JSON 100% locally in your browser with balance continuity audit and zero uploads.",
+    "category": "data",
+    "keywords": [
+      "bank statement pdf to csv excel free local",
+      "convert bank statement pdf without uploading",
+      "extract transactions from pdf balance audit",
+      "offline bank pdf to quickbooks xero csv",
+      "invoice pdf table extractor utf8 bom csv",
+      "privacy client side bank statement converter"
+    ],
+    "iconName": "file-spreadsheet",
+    "engineId": "bank-statement-pdf-to-csv",
+    "relatedIds": [
+      "pdf-to-markdown",
+      "csv-table-editor",
+      "csv-json-pivot-aggregator"
+    ],
+    "seo": {
+      "titleOverride": "Bank Statement PDF to CSV & Excel Local | PaneTool"
+    }
   }
 ]

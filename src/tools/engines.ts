@@ -129,6 +129,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/BandwidthTransferCalcTool'),
     'BandwidthTransferCalcTool',
   ),
+  'bank-statement-pdf-to-csv': lazyEngine(
+    () => import('./impl/BankStatementToCsvTool'),
+    'BankStatementToCsvTool',
+  ),
   'barcode-generator': lazyEngine(
     () => import('./impl/BarcodeGeneratorTool'),
     'BarcodeGeneratorTool',
@@ -666,6 +670,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PasswordStrengthTool'),
     'PasswordStrengthTool',
   ),
+  'pdf-look-scanned': lazyEngine(
+    () => import('./impl/PdfLookScannedTool'),
+    'PdfLookScannedTool',
+  ),
   'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
   'pdf-metadata-cleaner': lazyEngine(
     () => import('./impl/PdfMetadataCleanerTool'),
@@ -796,6 +804,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'shift-roster-calendar': lazyEngine(
     () => import('./impl/ShiftRosterCalendarTool'),
     'ShiftRosterCalendarTool',
+  ),
+  'shipping-label-4x6-cropper': lazyEngine(
+    () => import('./impl/ShippingLabelCropperTool'),
+    'ShippingLabelCropperTool',
   ),
   'signature-pad': lazyEngine(() => import('./impl/SignaturePadTool'), 'SignaturePadTool'),
   'sla-slo-budget-calculator': lazyEngine(
