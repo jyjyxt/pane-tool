@@ -184,4 +184,5 @@ export interface CatalogOverview {
   totalTools: number
   categoryCounts: Record<ToolCategoryId, number>
   featuredTools: ToolSummary[]
+  newTools?: ToolSummary[]
 }

@@ -81,6 +81,9 @@ function createSsrSlimRepository(repo: ServerCatalogRepository): CatalogReposito
       return {
         ...overview,
         featuredTools: overview.featuredTools.map(stripNonEnglishSummary),
+        ...(overview.newTools
+          ? { newTools: overview.newTools.map(stripNonEnglishSummary) }
+          : {}),
       }
     },
     async getToolPageData(id, relatedLimit) {

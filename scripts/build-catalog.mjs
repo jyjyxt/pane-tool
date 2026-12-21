@@ -286,6 +286,12 @@ export async function buildCatalogDatabase(options = {}) {
   const seenIds = new Set()
   const categoryCounts = Object.fromEntries(VALID_CATEGORIES.map((c) => [c, 0]))
   const featuredTools = []
+  const newReleasePath = path.join(ROOT_DIR, 'src/tools/catalog/newReleases.json')
+  const newReleaseIds = existsSync(newReleasePath)
+    ? JSON.parse(await readFile(newReleasePath, 'utf8'))
+    : []
+  const newReleaseSet = new Set(newReleaseIds)
+  const newToolsById = new Map()
 
   for (const spec of specs) {
     if (!spec.id || typeof spec.id !== 'string') {
@@ -492,27 +498,36 @@ export async function buildCatalogDatabase(options = {}) {
       )
 
       categoryCounts[spec.category] = (categoryCounts[spec.category] || 0) + 1
+      const summaryObj = {
+        id: spec.id,
+        code: spec.code,
+        name: spec.name,
+        shortName: spec.shortName,
+        description: spec.description,
+        category: spec.category,
+        ...(spec.family ? { family: spec.family } : {}),
+        iconName: spec.iconName,
+        ...(featured ? { featured: true } : {}),
+        ...(spec.seo ? { seo: spec.seo } : {}),
+        i18n: displayTranslations,
+      }
       if (featured && featuredTools.length < 6) {
-        featuredTools.push({
-          id: spec.id,
-          code: spec.code,
-          name: spec.name,
-          shortName: spec.shortName,
-          description: spec.description,
-          category: spec.category,
-          ...(spec.family ? { family: spec.family } : {}),
-          iconName: spec.iconName,
-          featured: true,
-          ...(spec.seo ? { seo: spec.seo } : {}),
-          i18n: displayTranslations,
-        })
+        featuredTools.push(summaryObj)
+      }
+      if (newReleaseSet.has(spec.id)) {
+        newToolsById.set(spec.id, summaryObj)
       }
     }
+
+    const newTools = newReleaseIds
+      .map((id) => newToolsById.get(id))
+      .filter(Boolean)
 
     const overview = {
       totalTools: specs.length,
       categoryCounts,
       featuredTools,
+      newTools,
     }
 
     insertMeta.run('schema_version', '1')

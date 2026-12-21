@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HeroClock } from '#/components/catalog/HeroClock'
+import { NewReleasesSection } from '#/components/catalog/NewReleasesSection'
 import { OmniEntryBanner } from '#/components/catalog/OmniEntryBanner'
 import { StyleDeckSwitcher } from '#/components/catalog/StyleDeckSwitcher'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
@@ -31,6 +32,7 @@ import {
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
 import { ToolIcon } from '#/tools/icons'
+import { isNewReleaseTool } from '#/tools/newReleases'
 import { hasDroppedFiles } from '#/tools/omni/dropFiles'
 import { relayDropToTool } from '#/tools/omni/dropToTool'
 import type {
@@ -292,6 +294,14 @@ export function CatalogView({
 
           {/* Signature Workflows (Drop-Enabled) + Quick Resume Rail */}
           <WorkbenchDeck fallbackTools={overview.featuredTools} />
+
+          {/* Recently Shipped Tools Spotlight with NEW Badges */}
+          {overview.newTools && overview.newTools.length > 0 && (
+            <>
+              <div className="pt-divider" />
+              <NewReleasesSection initialTools={overview.newTools} />
+            </>
+          )}
         </>
       )}
 
@@ -494,7 +504,15 @@ export function CatalogView({
                           />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+                          <div className="flex flex-wrap items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+                            {isNewReleaseTool(tool.id) && (
+                              <span
+                                className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.65rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
+                                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                              >
+                                NEW
+                              </span>
+                            )}
                             <span>{tool.code}</span>
                             <span className="text-[var(--pt-ink-muted)]">·</span>
                             <span className="text-[var(--pt-ink-muted)]">
