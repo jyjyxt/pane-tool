@@ -13,8 +13,8 @@ const CLIENT_DIR = path.resolve(ROOT_DIR, 'dist/client')
 const HOST = process.env.HOST || '127.0.0.1'
 const PORT = Number(process.env.PORT || 5541)
 
-const MAX_CACHE_ENTRIES = 400
-const MAX_CACHE_BYTES = 24 * 1024 * 1024
+const MAX_CACHE_ENTRIES = 2000
+const MAX_CACHE_BYTES = 128 * 1024 * 1024
 const MAX_SINGLE_ENTRY_BYTES = 2 * 1024 * 1024
 const MAX_CACHEABLE_URL_LENGTH = 512
 
@@ -348,7 +348,11 @@ async function sendWebResponse(req, res, response, cacheKey, startedAt) {
     if (contentType.includes('text/html')) {
       headers.set(
         'cache-control',
-        'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+        'public, max-age=0, s-maxage=600, stale-while-revalidate=86400',
+      )
+      headers.set(
+        'cdn-cache-control',
+        'public, max-age=600, stale-while-revalidate=86400',
       )
     }
   } else if (response.status >= 400 && !headers.has('cache-control')) {
