@@ -1159,8 +1159,8 @@
       "pdf-watermark"
     ],
     "seo": {
-      "titleOverride": "Handwriting Simulator — Text & DOCX to Handwritten Paper | PaneTool",
-      "descriptionOverride": "Convert text or .docx documents into realistic handwritten images and PDFs locally with per-stroke jitter, essay grids, multi-font mixing, typo scratch-outs, and 4-corner perspective warp."
+      "titleOverride": "Handwriting Simulator — Text & DOCX to Paper | PaneTool",
+      "descriptionOverride": "Turn text or .docx files into realistic handwritten images and PDFs locally with stroke jitter, essay grids, typo cross-outs, and perspective warp."
     }
   },
   {
