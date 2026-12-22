@@ -6,7 +6,6 @@ import {
   Code2,
   Copy,
   ExternalLink,
-  Globe,
   HeartHandshake,
   Lightbulb,
   MessageSquarePlus,
@@ -73,7 +72,6 @@ interface CoCreationCopy {
   creditNamePlaceholder: string
   creditUrlLabel: string
   creditUrlPlaceholder: string
-  creditUrlHint: string
   contactLabel: string
   contactHint: string
   contactPlaceholder: string
@@ -113,7 +111,6 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
       idea: 'Idea',
       bug: 'Bug Report',
       ux: 'UX Polish',
-      i18n: 'Translation',
       code: 'Code',
     },
     modalEyebrow: 'Co-Creation · No Login Needed',
@@ -131,7 +128,6 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     creditNamePlaceholder: 'e.g. @alex or Alex Chen',
     creditUrlLabel: 'Profile Link (optional)',
     creditUrlPlaceholder: 'https://github.com/you or personal site',
-    creditUrlHint: 'Reviewed before publishing (nofollow)',
     contactLabel: 'Notify me when shipped (optional)',
     contactHint: 'Private — never shown publicly',
     contactPlaceholder: 'Email, Telegram @handle, or X',
@@ -173,7 +169,6 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
       idea: '点子',
       bug: '捉虫',
       ux: '体验',
-      i18n: '翻译',
       code: '代码',
     },
     modalEyebrow: '免登录 · 20 秒参与改进',
@@ -190,7 +185,6 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     creditNamePlaceholder: '例如：@阿哲 或 小林',
     creditUrlLabel: '主页链接（选填）',
     creditUrlPlaceholder: 'GitHub / X / 个人主页链接',
-    creditUrlHint: '审核后展示（nofollow）',
     contactLabel: '改好后通知我（选填）',
     contactHint: '仅作者可见，绝不公开展示',
     contactPlaceholder: '邮箱 / Telegram / 微信 / X',
@@ -231,7 +225,6 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
       idea: 'アイデア',
       bug: 'バグ報告',
       ux: 'UX 改善',
-      i18n: '翻訳',
       code: 'コード',
     },
     modalEyebrow: 'ログイン不要 · 20秒で参加',
@@ -248,7 +241,6 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     creditNamePlaceholder: '例：@mika または Mika',
     creditUrlLabel: 'プロフィール URL（任意）',
     creditUrlPlaceholder: 'https://github.com/you など',
-    creditUrlHint: '確認後に掲載（nofollow）',
     contactLabel: '反映時の連絡先（任意）',
     contactHint: '非公開・作者のみ閲覧',
     contactPlaceholder: 'メール / Telegram / X など',
@@ -275,7 +267,7 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
   },
 }
 
-const SUBMITTABLE_KINDS: readonly SubmittableKind[] = ['idea', 'bug', 'ux', 'i18n']
+const SUBMITTABLE_KINDS: readonly SubmittableKind[] = ['idea', 'bug', 'ux']
 
 function KindIcon({
   kind,
@@ -291,8 +283,6 @@ function KindIcon({
       return <Bug className={className} />
     case 'ux':
       return <Sparkles className={className} />
-    case 'i18n':
-      return <Globe className={className} />
     case 'code':
       return <Code2 className={className} />
   }
@@ -364,7 +354,7 @@ function CreditRow({
           <a
             href={safeUrl}
             target="_blank"
-            rel="noopener noreferrer ugc nofollow"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
           >
             <span>{credit.name}</span>
@@ -738,10 +728,7 @@ function ToolFeedbackModal({
                         placeholder={copy.creditNamePlaceholder}
                       />
                     </ToolField>
-                    <ToolField
-                      label={copy.creditUrlLabel}
-                      hint={copy.creditUrlHint}
-                    >
+                    <ToolField label={copy.creditUrlLabel}>
                       <ToolInput
                         type="text"
                         maxLength={200}

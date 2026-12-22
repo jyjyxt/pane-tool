@@ -1,6 +1,6 @@
 import type { LocaleId } from '#/i18n/types'
 
-export type ContributionKind = 'idea' | 'bug' | 'ux' | 'i18n' | 'code'
+export type ContributionKind = 'idea' | 'bug' | 'ux' | 'code'
 
 export interface ToolContributorCredit {
   /** Stable unique ID within this tool's credit list */

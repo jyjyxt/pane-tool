@@ -4,7 +4,7 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { createFileRoute } from '@tanstack/react-router'
 
-type FeedbackKind = 'idea' | 'bug' | 'ux' | 'i18n'
+type FeedbackKind = 'idea' | 'bug' | 'ux'
 type FeedbackStatus = 'new' | 'adopted' | 'archived'
 
 interface FeedbackRow {
@@ -147,7 +147,7 @@ function normalizeString(raw: unknown, maxLen: number): string {
 }
 
 function normalizeKind(raw: unknown): FeedbackKind {
-  if (raw === 'bug' || raw === 'ux' || raw === 'i18n' || raw === 'idea') {
+  if (raw === 'bug' || raw === 'ux' || raw === 'idea') {
     return raw
   }
   return 'idea'
@@ -235,7 +235,6 @@ const KIND_TELEGRAM_LABEL: Record<FeedbackKind, string> = {
   idea: '💡 功能建议',
   bug: '🐛 发现问题',
   ux: '✨ 体验优化',
-  i18n: '🌐 翻译纠错',
 }
 
 function escapeTelegramHtml(input: string): string {
