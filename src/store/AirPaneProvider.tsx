@@ -11,6 +11,7 @@ import {
 import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
 import type {
   AirPaneConnectionState,
+  AirPaneNetworkPath,
   AirPanePersistedSession,
   AirPaneReceivedFile,
   AirPaneReceivedText,
@@ -103,6 +104,7 @@ export interface AirPaneContextValue {
   roomId: string | null
   peerInfo: AirPanePeerInfo | null
   sasCode: string | null
+  networkPath: AirPaneNetworkPath | null
   isConnected: boolean
   isReconnecting: boolean
   autoRouteIncoming: boolean
@@ -147,6 +149,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [roomId, setRoomId] = useState<string | null>(null)
   const [peerInfo, setPeerInfo] = useState<AirPanePeerInfo | null>(null)
   const [sasCode, setSasCode] = useState<string | null>(null)
+  const [networkPath, setNetworkPath] = useState<AirPaneNetworkPath | null>(null)
   const [autoRouteIncoming, setAutoRouteIncoming] = useState(true)
   const [transfers, setTransfers] = useState<AirPaneTransferProgress[]>([])
   const [pendingPartials, setPendingPartials] = useState<StoredPartialTransfer[]>([])
@@ -375,6 +378,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setConnError(null)
     setPeerInfo(null)
     setSasCode(null)
+    setNetworkPath(null)
 
     const { AirPaneSession: AirPaneSessionCtor } = await import('#/tools/airpane/airpaneClient')
 
@@ -390,6 +394,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           autoResumeInterruptedTasks()
         } else if (state === 'reconnecting') {
           setConnError(null)
+          setNetworkPath(null)
         }
       },
       onRoomReady: (id) => {
@@ -404,6 +409,10 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         if (sessionSeqRef.current !== seq) return
         setSasCode(sas)
       },
+      onNetworkPath: (path) => {
+        if (sessionSeqRef.current !== seq) return
+        setNetworkPath(path)
+      },
       onSessionChange: (persisted) => {
         if (sessionSeqRef.current !== seq) return
         writePersistedSession(persisted)
@@ -417,6 +426,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         setRoomId(null)
         setPeerInfo(null)
         setSasCode(null)
+        setNetworkPath(null)
       },
       onTextReceived: (item) => {
         if (sessionSeqRef.current !== seq) return
@@ -527,6 +537,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setRoomId(null)
     setPeerInfo(null)
     setSasCode(null)
+    setNetworkPath(null)
     setUnreadCount(0)
   }, [])
 
@@ -669,6 +680,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       roomId,
       peerInfo,
       sasCode,
+      networkPath,
       isConnected: connState === 'connected',
       isReconnecting: connState === 'reconnecting',
       autoRouteIncoming,
@@ -701,6 +713,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       roomId,
       peerInfo,
       sasCode,
+      networkPath,
       autoRouteIncoming,
       transfers,
       pendingPartials,

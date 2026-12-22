@@ -32,6 +32,8 @@ export type AirPaneConnectionState =
   | 'disconnected'
   | 'error'
 
+export type AirPaneNetworkPath = 'lan' | 'cross-network' | 'relay' | 'unknown'
+
 export type AirPaneTransferStatus =
   | 'queued'
   | 'negotiating'
@@ -102,6 +104,7 @@ export interface AirPaneCallbacks {
   onRoomReady: (roomId: string, expiresAt: number) => void
   onPeerInfo: (peer: AirPanePeerInfo) => void
   onSasCode: (sas: string) => void
+  onNetworkPath?: (path: AirPaneNetworkPath) => void
   onTextReceived: (item: AirPaneReceivedText) => void
   onFileProgress: (progress: AirPaneTransferProgress) => void
   onFileReceived: (item: AirPaneReceivedFile) => void
@@ -152,6 +155,29 @@ const RTC_ICE_SERVERS: RTCIceServer[] = [
 ]
 
 const POLL_INTERVAL_MS = 650
+
+function isPrivateOrLocalAddress(raw: string): boolean {
+  const addr = raw.trim().toLowerCase()
+  if (!addr) return true
+  if (addr.endsWith('.local')) return true
+  if (addr === '::1' || addr.startsWith('fe80:') || addr.startsWith('fc') || addr.startsWith('fd')) {
+    return true
+  }
+  if (
+    addr.startsWith('10.') ||
+    addr.startsWith('127.') ||
+    addr.startsWith('169.254.') ||
+    addr.startsWith('192.168.')
+  ) {
+    return true
+  }
+  const m172 = /^172\.(\d+)\./.exec(addr)
+  if (m172) {
+    const second = Number(m172[1])
+    if (second >= 16 && second <= 31) return true
+  }
+  return false
+}
 const DISCONNECT_GRACE_MS = 4000
 const KEEPALIVE_INTERVAL_MS = 4 * 60 * 1000
 const RECONNECT_HANDSHAKE_TIMEOUT_MS = 18_000
@@ -680,6 +706,7 @@ export class AirPaneSession {
       const iceState = pc.iceConnectionState
       if (iceState === 'connected' || iceState === 'completed') {
         this.clearDisconnectGraceTimer()
+        void this.updateNetworkPath(gen)
       } else if (iceState === 'failed') {
         this.clearDisconnectGraceTimer()
         if (this.everConnected && !this.userDisconnected) {
@@ -729,6 +756,7 @@ export class AirPaneSession {
         capabilities: { resumable: true },
       })
       void this.updateSasFingerprint()
+      void this.updateNetworkPath(gen)
       void this.notifyPeerConnected()
     }
 
@@ -775,6 +803,94 @@ export class AirPaneSession {
     )
     if (sas) {
       this.callbacks.onSasCode(sas)
+    }
+  }
+
+  private async updateNetworkPath(gen: number): Promise<void> {
+    const pc = this.pc
+    if (!pc || this.transportGen !== gen || this.closed) return
+    try {
+      const stats = await pc.getStats()
+      if (this.transportGen !== gen || this.closed) return
+
+      let selectedPairId: string | null = null
+      const pairs: Array<{
+        id: string
+        state?: string
+        nominated?: boolean
+        localCandidateId?: string
+        remoteCandidateId?: string
+      }> = []
+      const candidates = new Map<
+        string,
+        { candidateType?: string; address?: string; ip?: string }
+      >()
+
+      stats.forEach((report) => {
+        const rec = report as Record<string, unknown>
+        if (rec.type === 'transport' && typeof rec.selectedCandidatePairId === 'string') {
+          selectedPairId = rec.selectedCandidatePairId
+        } else if (rec.type === 'candidate-pair') {
+          pairs.push({
+            id: String(rec.id ?? ''),
+            state: typeof rec.state === 'string' ? rec.state : undefined,
+            nominated: Boolean(rec.nominated),
+            localCandidateId:
+              typeof rec.localCandidateId === 'string' ? rec.localCandidateId : undefined,
+            remoteCandidateId:
+              typeof rec.remoteCandidateId === 'string' ? rec.remoteCandidateId : undefined,
+          })
+        } else if (rec.type === 'local-candidate' || rec.type === 'remote-candidate') {
+          candidates.set(String(rec.id ?? ''), {
+            candidateType:
+              typeof rec.candidateType === 'string' ? rec.candidateType : undefined,
+            address: typeof rec.address === 'string' ? rec.address : undefined,
+            ip: typeof rec.ip === 'string' ? rec.ip : undefined,
+          })
+        }
+      })
+
+      const activePair =
+        (selectedPairId ? pairs.find((p) => p.id === selectedPairId) : undefined) ??
+        pairs.find((p) => p.state === 'succeeded' && p.nominated) ??
+        pairs.find((p) => p.state === 'succeeded')
+
+      if (!activePair) return
+
+      const local = activePair.localCandidateId
+        ? candidates.get(activePair.localCandidateId)
+        : undefined
+      const remote = activePair.remoteCandidateId
+        ? candidates.get(activePair.remoteCandidateId)
+        : undefined
+
+      const localType = local?.candidateType
+      const remoteType = remote?.candidateType
+
+      let detected: AirPaneNetworkPath = 'unknown'
+      if (localType === 'relay' || remoteType === 'relay') {
+        detected = 'relay'
+      } else if (
+        localType === 'srflx' ||
+        localType === 'prflx' ||
+        remoteType === 'srflx' ||
+        remoteType === 'prflx'
+      ) {
+        detected = 'cross-network'
+      } else if (localType === 'host' && remoteType === 'host') {
+        const localAddr = local?.address || local?.ip || ''
+        const remoteAddr = remote?.address || remote?.ip || ''
+        const hasPublicAddr =
+          (localAddr !== '' && !isPrivateOrLocalAddress(localAddr)) ||
+          (remoteAddr !== '' && !isPrivateOrLocalAddress(remoteAddr))
+        detected = hasPublicAddr ? 'cross-network' : 'lan'
+      }
+
+      if (detected !== 'unknown') {
+        this.callbacks.onNetworkPath?.(detected)
+      }
+    } catch {
+      // Ignore browsers that restrict WebRTC stats inspection
     }
   }
 

@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Globe,
   Laptop,
   Link2,
   Maximize2,
@@ -26,6 +27,7 @@ import {
   Trash2,
   Unplug,
   Upload,
+  Wifi,
   X,
 } from 'lucide-react'
 import QRCode from 'qrcode'
@@ -48,6 +50,7 @@ import { trackToolOutput } from '#/lib/analytics'
 import { useAirPane } from '#/store/AirPaneProvider'
 import type {
   AirPaneConnectionState,
+  AirPaneNetworkPath,
   AirPaneTransferStatus,
 } from '#/tools/airpane/airpaneClient'
 import {
@@ -76,6 +79,9 @@ const AIRPANE_COPY: Record<
     subtitle: string
     badgeP2P: string
     badgeDtls: string
+    crossNetworkNoticeTitle: string
+    crossNetworkNoticeBody: string
+    networkPathLabels: Record<AirPaneNetworkPath, string>
     hostEyebrow: string
     hostTitle: string
     hostHint: string
@@ -186,6 +192,15 @@ const AIRPANE_COPY: Record<
       'Pair phone & desktop with one QR scan over end-to-end encrypted WebRTC DataChannel. Beam full-resolution photos, PDFs, clipboards, or scan documents directly into Desktop OCR & AI Cutout — 0 file bytes touch any server.',
     badgeP2P: 'WebRTC Direct P2P',
     badgeDtls: '0 B Server Storage',
+    crossNetworkNoticeTitle: 'Works across different Wi-Fi & 4G/5G — 0 file bytes touch the server',
+    crossNetworkNoticeBody:
+      'Only tiny handshake signals pass through the server to pair devices; files always transfer directly P2P. Same Wi-Fi runs at LAN speed, while different networks auto-punch via STUN (only strict corporate firewalls or symmetric NAT require the same Wi-Fi).',
+    networkPathLabels: {
+      lan: 'LAN Direct',
+      'cross-network': 'Cross-Network P2P (0 Relay)',
+      relay: 'Encrypted Relay',
+      unknown: 'P2P Direct',
+    },
     hostEyebrow: 'Option A · Host Device (Desktop)',
     hostTitle: 'Create Wormhole & Scan with Phone',
     hostHint:
@@ -304,7 +319,7 @@ const AIRPANE_COPY: Record<
       expired: 'Pairing room not found or expired. Click "New Code" to generate a fresh code.',
       alreadyPaired: 'This room is already paired with another device. Generate a new code.',
       natFailed:
-        'P2P handshake failed (network/NAT/firewall blocked direct UDP). Connect both devices to the same Wi-Fi and try again.',
+        'Direct P2P handshake failed (strict NAT / corporate firewall blocked direct UDP, and AirPane never relays your files through a server). Connect both devices to the same Wi-Fi, turn on a phone hotspot, or temporarily pause VPN/proxy and try again.',
       invalidCode: 'Invalid pairing code. Enter the 6-character code shown on the host device.',
       unreachable: 'Unable to reach the signaling service. Please check your network and retry.',
       interrupted: 'P2P DataChannel was interrupted. Please reconnect.',
@@ -377,12 +392,21 @@ const AIRPANE_COPY: Record<
   },
   'zh-CN': {
     backCatalog: '返回工具目录',
-    eyebrow: 'AirPane · 零云端双屏局域网虫洞',
+    eyebrow: 'AirPane · 零云端双屏 P2P 虫洞',
     title: 'AirPane —— 手机 ↔ 电脑点对点直连与无线扫描仪',
     subtitle:
-      '手机一扫二维码，基于端到端加密 WebRTC DataChannel 建立局域网直连：无损互传原图/PDF/剪贴板，或手机拍合同直接飞进电脑「本地 OCR / AI 抠图 / 隐私打码」，文件 0 字节经过服务器。',
+      '手机一扫二维码，基于端到端加密 WebRTC DataChannel 建立点对点直连（同 Wi-Fi 满速，不同 Wi-Fi / 4G·5G 也可直传）：无损互传原图/PDF/剪贴板，或手机拍合同直接飞进电脑「本地 OCR / AI 抠图 / 隐私打码」，文件 0 字节经过服务器。',
     badgeP2P: 'WebRTC 端到端直连',
     badgeDtls: '文件 0 字节过云',
+    crossNetworkNoticeTitle: '支持不同 Wi-Fi / 4G·5G 跨网直传 · 仅握手过服务器，文件 0 中转',
+    crossNetworkNoticeBody:
+      '服务器只负责中转极小的配对信令，所有文件与文字均端到端直传：同 Wi-Fi 自动走局域网满速；不同网络自动通过 STUN 打洞直连（仅当两端同时处于严格公司防火墙或对称 NAT 时，才需切到同一 Wi-Fi 或开手机热点）。',
+    networkPathLabels: {
+      lan: '局域网直连',
+      'cross-network': '跨网 P2P 直连（0 中转）',
+      relay: '加密中继',
+      unknown: 'P2P 直连',
+    },
     hostEyebrow: '方式 A · 主控端（电脑 / 发起方）',
     hostTitle: '生成虫洞二维码 · 手机扫码即连',
     hostHint:
@@ -498,7 +522,7 @@ const AIRPANE_COPY: Record<
       expired: '配对码不存在或已过期，请点击「换一个码」重新生成。',
       alreadyPaired: '该配对码已被另一台设备占用，请重新生成配对码。',
       natFailed:
-        'P2P 直连握手失败（当前网络或 NAT/防火墙拦截了 UDP 直连）。建议将两台设备连到同一 Wi-Fi 后重试。',
+        '跨网 P2P 打洞失败（当前网络的防火墙或对称 NAT 拦截了 UDP 直连，且 AirPane 坚持不把文件经服务器中转）。请将两台设备连到同一 Wi-Fi、开启手机热点，或暂时关闭 VPN/代理后重试。',
       invalidCode: '配对码格式无效，请输入完整的 6 位配对码。',
       unreachable: '信令服务暂时无法连接，请检查网络后重试。',
       interrupted: '点对点数据通道意外中断，请重新配对。',
@@ -577,6 +601,15 @@ const AIRPANE_COPY: Record<
       'QR コード 1 回でスマホと PC を暗号化 WebRTC DataChannel 直結。原寸画像・PDF・クリップボード転送や、スマホ撮影から PC の OCR・AI 背景切り抜きへ直行。サーバー保存 0 B。',
     badgeP2P: 'WebRTC P2P 直結',
     badgeDtls: 'サーバー保存 0 B',
+    crossNetworkNoticeTitle: '異なる Wi-Fi・4G/5G 間でも直結可能（サーバー経由は握手信号のみ）',
+    crossNetworkNoticeBody:
+      'サーバーは接続用の小さなシグナリング情報のみ仲介し、ファイル本体は 0 バイト中継の P2P 直結です。同一 Wi-Fi では LAN 最速、別回線間では STUN で自動直結します（厳格な企業ファイアウォールや対称 NAT 環境のみ同一 Wi-Fi をお試しください）。',
+    networkPathLabels: {
+      lan: 'LAN 直結',
+      'cross-network': '別回線 P2P 直結（中継なし）',
+      relay: '暗号化リレー',
+      unknown: 'P2P 直結',
+    },
     hostEyebrow: '方法 A · ホスト端末 (PC)',
     hostTitle: 'ワームホール QR を開いてスマホでスキャン',
     hostHint:
@@ -692,7 +725,7 @@ const AIRPANE_COPY: Record<
       expired: 'ペアリングコードが見つからないか期限切れです。「コード再発行」をお試しください。',
       alreadyPaired: 'このコードは既に別の端末と接続済みです。新しいコードを発行してください。',
       natFailed:
-        'P2P 接続に失敗しました（ネットワークまたは NAT/ファイアウォールが UDP を遮断しています）。同じ Wi-Fi に接続してお試しください。',
+        'P2P 接続に失敗しました（厳格な NAT や企業ファイアウォールが UDP 直結を遮断しており、AirPane はファイルをサーバー経由で中継しません）。同一 Wi-Fi に接続するか、テザリング利用・VPN 一時オフでお試しください。',
       invalidCode: 'ペアリングコードが無効です。6 桁のコードを入力してください。',
       unreachable: 'シグナリングサービスに接続できません。ネットワークを確認して再試行してください。',
       interrupted: 'P2P データチャネルが中断されました。再接続してください。',
@@ -796,6 +829,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     roomId,
     peerInfo,
     sasCode,
+    networkPath,
     isConnected,
     isReconnecting,
     autoRouteIncoming,
@@ -1199,7 +1233,21 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
 
       {/* Stage 1: Pairing Cards (when neither connected nor auto-reconnecting; mobile puts Join first) */}
       {!isDeckVisible && (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="space-y-4">
+          <div
+            className="flex items-start gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3 text-xs leading-relaxed text-[var(--pt-ink-soft)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+            <div className="space-y-0.5">
+              <div className="pt-mono font-bold text-[var(--pt-ink)]">
+                {copy.crossNetworkNoticeTitle}
+              </div>
+              <div>{copy.crossNetworkNoticeBody}</div>
+            </div>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
           {/* Host Card */}
           <div className={localInfo.platform === 'mobile' ? 'order-2 lg:order-1' : 'order-1'}>
           <ToolPanel
@@ -1327,6 +1375,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
             </form>
           </ToolPanel>
           </div>
+          </div>
         </div>
       )}
 
@@ -1368,6 +1417,16 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
                       <span>
                         {copy.sasLabel}: {sasCode}
                       </span>
+                    </ToolBadge>
+                  )}
+                  {networkPath && networkPath !== 'unknown' && (
+                    <ToolBadge tone={networkPath === 'lan' ? 'success' : 'accent'}>
+                      {networkPath === 'lan' ? (
+                        <Wifi className="h-3 w-3" />
+                      ) : (
+                        <Globe className="h-3 w-3" />
+                      )}
+                      <span>{copy.networkPathLabels[networkPath]}</span>
                     </ToolBadge>
                   )}
                   {remoteToast && (
