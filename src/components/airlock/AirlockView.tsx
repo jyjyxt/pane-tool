@@ -18,6 +18,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
   CodeOutput,
   StatTile,
@@ -847,6 +848,12 @@ export function AirlockView() {
           </ToolPanel>
         </>
       )}
+
+      <ToolCoCreationSection
+        toolId="airlock"
+        toolName={copy.title}
+        toolCode="SAFE"
+      />
     </div>
   )
 }

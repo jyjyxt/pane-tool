@@ -21,6 +21,7 @@ import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkflowsRouteImport } from './routes/workflows'
+import { Route as ApiToolFeedbackRouteImport } from './routes/api.tool-feedback'
 import { Route as SitemapsNameRouteImport } from './routes/sitemaps.$name'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
 import { Route as ApiAirpaneSignalRouteImport } from './routes/api.airpane.signal'
@@ -89,6 +90,11 @@ const WorkflowsRoute = WorkflowsRouteImport.update({
   path: '/workflows',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiToolFeedbackRoute = ApiToolFeedbackRouteImport.update({
+  id: '/api/tool-feedback',
+  path: '/api/tool-feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapsNameRoute = SitemapsNameRouteImport.update({
   id: '/sitemaps/$name',
   path: '/sitemaps/$name',
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/workflows': typeof WorkflowsRoute
+  '/api/tool-feedback': typeof ApiToolFeedbackRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/api/airpane/signal': typeof ApiAirpaneSignalRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/workflows': typeof WorkflowsRoute
+  '/api/tool-feedback': typeof ApiToolFeedbackRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/api/airpane/signal': typeof ApiAirpaneSignalRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/workflows': typeof WorkflowsRoute
+  '/api/tool-feedback': typeof ApiToolFeedbackRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/api/airpane/signal': typeof ApiAirpaneSignalRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/workflows'
+    | '/api/tool-feedback'
     | '/sitemaps/$name'
     | '/tools/$toolId'
     | '/api/airpane/signal'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/workflows'
+    | '/api/tool-feedback'
     | '/sitemaps/$name'
     | '/tools/$toolId'
     | '/api/airpane/signal'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/workflows'
+    | '/api/tool-feedback'
     | '/sitemaps/$name'
     | '/tools/$toolId'
     | '/api/airpane/signal'
@@ -268,6 +280,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkflowsRoute: typeof WorkflowsRoute
+  ApiToolFeedbackRoute: typeof ApiToolFeedbackRoute
   SitemapsNameRoute: typeof SitemapsNameRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
   ApiAirpaneSignalRoute: typeof ApiAirpaneSignalRoute
@@ -362,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkflowsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tool-feedback': {
+      id: '/api/tool-feedback'
+      path: '/api/tool-feedback'
+      fullPath: '/api/tool-feedback'
+      preLoaderRoute: typeof ApiToolFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemaps/$name': {
       id: '/sitemaps/$name'
       path: '/sitemaps/$name'
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkflowsRoute: WorkflowsRoute,
+  ApiToolFeedbackRoute: ApiToolFeedbackRoute,
   SitemapsNameRoute: SitemapsNameRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
   ApiAirpaneSignalRoute: ApiAirpaneSignalRoute,

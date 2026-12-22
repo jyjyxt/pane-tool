@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
   StatTile,
   ToolBadge,
@@ -2015,6 +2016,12 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
           </div>
         </ToolPanel>
       </div>
+
+      <ToolCoCreationSection
+        toolId="airpane"
+        toolName={copy.title}
+        toolCode="P2P"
+      />
     </div>
   )
 }

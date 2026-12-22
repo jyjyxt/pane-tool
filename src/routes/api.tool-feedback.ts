@@ -1,0 +1,663 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
+import { chmodSync, existsSync, mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { createFileRoute } from '@tanstack/react-router'
+
+type FeedbackKind = 'idea' | 'bug' | 'ux' | 'i18n'
+type FeedbackStatus = 'new' | 'adopted' | 'archived'
+
+interface FeedbackRow {
+  id: number
+  tool_id: string
+  tool_name: string
+  kind: string
+  message: string
+  credit_opt_in: number
+  credit_name: string
+  credit_url: string
+  contact: string
+  locale: string
+  page_path: string
+  status: string
+  created_at: number
+}
+
+const MAX_BODY_BYTES = 16 * 1024
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000
+const RATE_LIMIT_MAX_PER_WINDOW = 8
+const DUPLICATE_COOLDOWN_MS = 10 * 60 * 1000
+const TOOL_ID_RE = /^[a-z0-9][a-z0-9_-]{0,79}$/i
+
+let cachedDb: DatabaseSync | null = null
+let envLoaded = false
+
+function ensureOptionalEnvLoaded(): void {
+  if (envLoaded) return
+  envLoaded = true
+  if (typeof process.loadEnvFile !== 'function') return
+
+  const cwd = process.cwd()
+  const candidates: string[] = []
+  for (const rel of ['../shared', '../../shared']) {
+    const dir = path.resolve(cwd, rel)
+    if (existsSync(path.join(dir, 'logs'))) {
+      candidates.push(path.join(dir, '.env'))
+    }
+  }
+  candidates.push(path.join(cwd, '.env'))
+
+  for (const filePath of candidates) {
+    if (!existsSync(filePath)) continue
+    try {
+      process.loadEnvFile(filePath)
+    } catch {
+      // Ignore unreadable or malformed optional .env file
+    }
+  }
+}
+
+export function resolveFeedbackDbPath(): string {
+  if (process.env.FEEDBACK_DB_PATH?.trim()) {
+    return path.resolve(process.env.FEEDBACK_DB_PATH.trim())
+  }
+
+  // Match AirPane's PM2 production layout (/home/web/panetool/current -> ../shared)
+  // so feedback persists across zero-downtime deploys and cluster workers.
+  const cwd = process.cwd()
+  for (const rel of ['../shared', '../../shared']) {
+    const candidate = path.resolve(cwd, rel)
+    if (existsSync(path.join(candidate, 'logs'))) {
+      return path.join(candidate, 'panetool-feedback.sqlite')
+    }
+  }
+
+  return path.join(cwd, 'data', 'local-feedback.sqlite')
+}
+
+function getFeedbackDb(): DatabaseSync {
+  if (cachedDb) return cachedDb
+
+  const dbPath = resolveFeedbackDbPath()
+  let db: DatabaseSync
+  try {
+    mkdirSync(path.dirname(dbPath), { recursive: true })
+    db = new DatabaseSync(dbPath)
+    try {
+      chmodSync(dbPath, 0o600)
+    } catch {
+      // Ignore chmod errors on platforms without POSIX permissions
+    }
+  } catch {
+    db = new DatabaseSync(':memory:')
+  }
+
+  db.exec(`
+    PRAGMA busy_timeout = 5000;
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA temp_store = MEMORY;
+
+    CREATE TABLE IF NOT EXISTS tool_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tool_id TEXT NOT NULL,
+      tool_name TEXT NOT NULL DEFAULT '',
+      kind TEXT NOT NULL DEFAULT 'idea',
+      message TEXT NOT NULL,
+      credit_opt_in INTEGER NOT NULL DEFAULT 1,
+      credit_name TEXT NOT NULL DEFAULT '',
+      credit_url TEXT NOT NULL DEFAULT '',
+      contact TEXT NOT NULL DEFAULT '',
+      locale TEXT NOT NULL DEFAULT 'en',
+      page_path TEXT NOT NULL DEFAULT '',
+      ip_hash TEXT NOT NULL DEFAULT '',
+      user_agent TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_tool_feedback_tool_created
+      ON tool_feedback (tool_id, created_at DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_tool_feedback_status_created
+      ON tool_feedback (status, created_at DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_tool_feedback_ip_created
+      ON tool_feedback (ip_hash, created_at DESC);
+  `)
+
+  cachedDb = db
+  return db
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  })
+}
+
+function normalizeString(raw: unknown, maxLen: number): string {
+  if (typeof raw !== 'string') return ''
+  return raw.replace(/\r\n/g, '\n').trim().slice(0, maxLen)
+}
+
+function normalizeKind(raw: unknown): FeedbackKind {
+  if (raw === 'bug' || raw === 'ux' || raw === 'i18n' || raw === 'idea') {
+    return raw
+  }
+  return 'idea'
+}
+
+function normalizeStatus(raw: unknown): FeedbackStatus | null {
+  if (raw === 'new' || raw === 'adopted' || raw === 'archived') {
+    return raw
+  }
+  return null
+}
+
+function normalizeLocale(raw: unknown): string {
+  if (raw === 'zh-CN' || raw === 'ja' || raw === 'en') {
+    return raw
+  }
+  return 'en'
+}
+
+function normalizeCreditUrl(raw: unknown): { value: string; valid: boolean } {
+  const trimmed = normalizeString(raw, 200)
+  if (!trimmed) return { value: '', valid: true }
+
+  const candidate =
+    /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const parsed = new URL(candidate)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { value: '', valid: false }
+    }
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      return { value: '', valid: false }
+    }
+    return { value: parsed.toString().slice(0, 200), valid: true }
+  } catch {
+    return { value: '', valid: false }
+  }
+}
+
+function getClientIpHash(request: Request): string {
+  const cfIp = request.headers.get('cf-connecting-ip')
+  const forwarded = request.headers.get('x-forwarded-for')
+  const realIp = request.headers.get('x-real-ip')
+  const rawIp =
+    cfIp?.trim() ||
+    forwarded?.split(',')[0]?.trim() ||
+    realIp?.trim() ||
+    'unknown'
+  const salt = process.env.FEEDBACK_IP_SALT || 'panetool-feedback-v1'
+  return createHash('sha256')
+    .update(`${salt}:${rawIp}`)
+    .digest('hex')
+    .slice(0, 24)
+}
+
+function isAuthorizedAdmin(request: Request): boolean {
+  ensureOptionalEnvLoaded()
+  const configured = process.env.FEEDBACK_ADMIN_TOKEN?.trim()
+  if (!configured) return false
+  const header = request.headers.get('authorization') || ''
+  const match = header.match(/^Bearer\s+(.+)$/i)
+  if (!match) return false
+  const provided = match[1].trim()
+  const a = Buffer.from(configured)
+  const b = Buffer.from(provided)
+  if (a.length !== b.length) return false
+  return timingSafeEqual(a, b)
+}
+
+interface FeedbackNotifyPayload {
+  id: number
+  toolId: string
+  toolName: string
+  kind: FeedbackKind
+  message: string
+  creditOptIn: boolean
+  creditName: string
+  creditUrl: string
+  contact: string
+  locale: string
+  pagePath: string
+}
+
+const KIND_TELEGRAM_LABEL: Record<FeedbackKind, string> = {
+  idea: '💡 功能建议',
+  bug: '🐛 发现问题',
+  ux: '✨ 体验优化',
+  i18n: '🌐 翻译纠错',
+}
+
+function escapeTelegramHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function shouldIncludeContactForChat(chatId: string): boolean {
+  const override = process.env.TELEGRAM_INCLUDE_CONTACT?.trim().toLowerCase()
+  if (override === 'true' || override === '1') return true
+  if (override === 'false' || override === '0') return false
+  // Telegram group/supergroup chat IDs are negative; private DM chat IDs are positive.
+  // Default to redacting private contact info when posting into groups.
+  return !chatId.startsWith('-')
+}
+
+function buildTelegramMessageHtml(
+  payload: FeedbackNotifyPayload,
+  includeContact: boolean,
+): string {
+  const siteBase = (
+    process.env.PUBLIC_SITE_URL?.trim() || 'https://panetool.com'
+  ).replace(/\/+$/, '')
+  const normalizedPath = payload.pagePath.startsWith('/')
+    ? payload.pagePath
+    : `/tools/${payload.toolId}`
+  const toolUrl = `${siteBase}${normalizedPath}`
+
+  const kindLabel = KIND_TELEGRAM_LABEL[payload.kind] || payload.kind
+  const toolDisplay = payload.toolName
+    ? `${payload.toolName} (${payload.toolId})`
+    : payload.toolId
+
+  const creditText = payload.creditOptIn
+    ? payload.creditName
+      ? `${escapeTelegramHtml(payload.creditName)}${
+          payload.creditUrl
+            ? ` · ${escapeTelegramHtml(payload.creditUrl)}`
+            : ''
+        }`
+      : '愿意署名（未填昵称）'
+    : '匿名 / 不署名'
+
+  let contactLine = ''
+  if (payload.contact) {
+    contactLine = includeContact
+      ? `<b>联系：</b>${escapeTelegramHtml(payload.contact)}`
+      : '<b>联系：</b>已留联系方式（群内已自动隐藏，请运行 <code>pnpm feedback:inbox</code> 查看）'
+  }
+
+  const snippetMessage =
+    payload.message.length > 1200
+      ? `${payload.message.slice(0, 1200)}…`
+      : payload.message
+
+  const lines = [
+    `${kindLabel} <b>PaneTool 新共创建议 #${payload.id}</b>`,
+    '',
+    `<b>工具：</b><a href="${escapeTelegramHtml(toolUrl)}">${escapeTelegramHtml(toolDisplay)}</a>`,
+    `<b>语言：</b><code>${escapeTelegramHtml(payload.locale)}</code>`,
+    '',
+    `<b>内容：</b>\n${escapeTelegramHtml(snippetMessage)}`,
+    '',
+    `<b>署名：</b>${creditText}`,
+  ]
+  if (contactLine) {
+    lines.push(contactLine)
+  }
+
+  return lines.join('\n')
+}
+
+function notifyTelegramAsync(payload: FeedbackNotifyPayload): void {
+  ensureOptionalEnvLoaded()
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim()
+  const rawChatIds = process.env.TELEGRAM_CHAT_ID?.trim()
+  if (!botToken || !rawChatIds) return
+
+  const chatIds = rawChatIds
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+  if (chatIds.length === 0) return
+
+  const apiBase = (
+    process.env.TELEGRAM_API_BASE?.trim() || 'https://api.telegram.org'
+  ).replace(/\/+$/, '')
+  const rawThreadId = process.env.TELEGRAM_THREAD_ID?.trim()
+  const threadId =
+    rawThreadId && /^\d+$/.test(rawThreadId) ? Number(rawThreadId) : null
+
+  const endpoint = `${apiBase}/bot${botToken}/sendMessage`
+
+  for (const chatId of chatIds) {
+    const includeContact = shouldIncludeContactForChat(chatId)
+    const text = buildTelegramMessageHtml(payload, includeContact)
+    const body: Record<string, unknown> = {
+      chat_id: chatId,
+      text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    }
+    if (threadId !== null && chatId.startsWith('-')) {
+      body.message_thread_id = threadId
+    }
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 5000)
+    timer.unref?.()
+
+    void fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const detail = await res.text().catch(() => '')
+          console.warn(
+            `[panetool] telegram notify failed (${res.status}) for chat ${chatId}: ${detail.slice(0, 200)}`,
+          )
+        }
+      })
+      .catch((err) => {
+        console.warn(
+          `[panetool] telegram notify error for chat ${chatId}:`,
+          err instanceof Error ? err.message : String(err),
+        )
+      })
+      .finally(() => {
+        clearTimeout(timer)
+      })
+  }
+}
+
+function notifyWebhookAsync(payload: FeedbackNotifyPayload): void {
+  ensureOptionalEnvLoaded()
+  const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim()
+  if (!webhookUrl) return
+
+  const title = `[PaneTool 共创建议 #${payload.id}] ${payload.toolName || payload.toolId} (${payload.kind})`
+  const lines = [
+    `Tool: ${payload.toolId}${payload.toolName ? ` (${payload.toolName})` : ''}`,
+    `Type: ${payload.kind} | Locale: ${payload.locale}`,
+    `Message:\n${payload.message}`,
+    payload.creditOptIn
+      ? `Credit: ${payload.creditName || '(not provided)'}${payload.creditUrl ? ` <${payload.creditUrl}>` : ''}`
+      : 'Credit: opt-out',
+    payload.contact ? `Contact: ${payload.contact}` : 'Contact: (none)',
+  ]
+  const text = `${title}\n${lines.join('\n')}`
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 3500)
+  timer.unref?.()
+
+  void fetch(webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      text,
+      content: text,
+      title,
+      body: lines.join('\n'),
+      feedback: payload,
+    }),
+    signal: controller.signal,
+  })
+    .catch(() => {
+      // Never block or fail user submission if external webhook fails
+    })
+    .finally(() => {
+      clearTimeout(timer)
+    })
+}
+
+export const Route = createFileRoute('/api/tool-feedback')({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const contentLength = Number(request.headers.get('content-length') || '0')
+        if (contentLength > MAX_BODY_BYTES) {
+          return jsonResponse({ error: 'Payload too large' }, 413)
+        }
+
+        let rawText = ''
+        try {
+          rawText = await request.text()
+        } catch {
+          return jsonResponse({ error: 'Invalid request body' }, 400)
+        }
+        if (Buffer.byteLength(rawText, 'utf8') > MAX_BODY_BYTES) {
+          return jsonResponse({ error: 'Payload too large' }, 413)
+        }
+
+        let body: Record<string, unknown>
+        try {
+          const parsed = JSON.parse(rawText)
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return jsonResponse({ error: 'Invalid JSON body' }, 400)
+          }
+          body = parsed as Record<string, unknown>
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body' }, 400)
+        }
+
+        // Silent honeypot for naive spam bots
+        if (typeof body.website === 'string' && body.website.trim().length > 0) {
+          return jsonResponse({ ok: true, id: 0 }, 200)
+        }
+
+        const toolId = normalizeString(body.toolId, 80)
+        if (!toolId || !TOOL_ID_RE.test(toolId)) {
+          return jsonResponse({ error: 'Invalid toolId' }, 400)
+        }
+
+        const message = normalizeString(body.message, 1500)
+        if (message.length < 4) {
+          return jsonResponse({ error: 'Message is too short' }, 400)
+        }
+
+        const toolName = normalizeString(body.toolName, 120)
+        const kind = normalizeKind(body.kind)
+        const creditOptIn = Boolean(body.creditOptIn)
+        const creditName = creditOptIn ? normalizeString(body.creditName, 40) : ''
+        const creditUrlResult = creditOptIn
+          ? normalizeCreditUrl(body.creditUrl)
+          : { value: '', valid: true }
+        if (!creditUrlResult.valid) {
+          return jsonResponse({ error: 'Invalid creditUrl' }, 400)
+        }
+        const contact = normalizeString(body.contact, 120)
+        const locale = normalizeLocale(body.locale)
+        const pagePath = normalizeString(body.pagePath, 200)
+        const userAgent = normalizeString(request.headers.get('user-agent'), 240)
+        const ipHash = getClientIpHash(request)
+        const now = Date.now()
+
+        const db = getFeedbackDb()
+
+        // Rate limit per hashed IP
+        const recentRow = db
+          .prepare(
+            `SELECT COUNT(*) AS cnt
+             FROM tool_feedback
+             WHERE ip_hash = ? AND created_at > ?`,
+          )
+          .get(ipHash, now - RATE_LIMIT_WINDOW_MS) as
+          | { cnt: number | bigint }
+          | undefined
+
+        if (Number(recentRow?.cnt ?? 0) >= RATE_LIMIT_MAX_PER_WINDOW) {
+          return jsonResponse(
+            { error: 'Too many submissions. Please try again later.' },
+            429,
+          )
+        }
+
+        // Deduplicate accidental double-clicks within 10 minutes
+        const dupRow = db
+          .prepare(
+            `SELECT id
+             FROM tool_feedback
+             WHERE ip_hash = ? AND tool_id = ? AND message = ? AND created_at > ?
+             LIMIT 1`,
+          )
+          .get(ipHash, toolId, message, now - DUPLICATE_COOLDOWN_MS) as
+          | { id: number | bigint }
+          | undefined
+
+        if (dupRow) {
+          return jsonResponse({ ok: true, id: Number(dupRow.id), duplicate: true })
+        }
+
+        const result = db
+          .prepare(
+            `INSERT INTO tool_feedback (
+              tool_id, tool_name, kind, message,
+              credit_opt_in, credit_name, credit_url, contact,
+              locale, page_path, ip_hash, user_agent, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+          )
+          .run(
+            toolId,
+            toolName,
+            kind,
+            message,
+            creditOptIn ? 1 : 0,
+            creditName,
+            creditUrlResult.value,
+            contact,
+            locale,
+            pagePath,
+            ipHash,
+            userAgent,
+            now,
+          )
+
+        const id = Number(result.lastInsertRowid)
+
+        const notifyPayload: FeedbackNotifyPayload = {
+          id,
+          toolId,
+          toolName,
+          kind,
+          message,
+          creditOptIn,
+          creditName,
+          creditUrl: creditUrlResult.value,
+          contact,
+          locale,
+          pagePath,
+        }
+
+        notifyTelegramAsync(notifyPayload)
+        notifyWebhookAsync(notifyPayload)
+
+        return jsonResponse({ ok: true, id }, 201)
+      },
+
+      GET: async ({ request }) => {
+        ensureOptionalEnvLoaded()
+        if (!process.env.FEEDBACK_ADMIN_TOKEN?.trim()) {
+          return jsonResponse({ error: 'Not found' }, 404)
+        }
+        if (!isAuthorizedAdmin(request)) {
+          return jsonResponse({ error: 'Unauthorized' }, 401)
+        }
+
+        const db = getFeedbackDb()
+        const url = new URL(request.url)
+        const status = normalizeStatus(url.searchParams.get('status'))
+        const toolId = normalizeString(url.searchParams.get('toolId'), 80)
+        const limit = Math.max(
+          1,
+          Math.min(200, Number(url.searchParams.get('limit') || '50') || 50),
+        )
+
+        const clauses: string[] = []
+        const params: Array<string | number> = []
+
+        if (status) {
+          clauses.push('status = ?')
+          params.push(status)
+        }
+        if (toolId) {
+          clauses.push('tool_id = ?')
+          params.push(toolId)
+        }
+
+        const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
+        params.push(limit)
+
+        const rows = db
+          .prepare(
+            `SELECT id, tool_id, tool_name, kind, message,
+                    credit_opt_in, credit_name, credit_url, contact,
+                    locale, page_path, status, created_at
+             FROM tool_feedback
+             ${where}
+             ORDER BY created_at DESC
+             LIMIT ?`,
+          )
+          .all(...params) as unknown as FeedbackRow[]
+
+        return jsonResponse({
+          ok: true,
+          count: rows.length,
+          items: rows.map((row) => ({
+            id: Number(row.id),
+            toolId: row.tool_id,
+            toolName: row.tool_name,
+            kind: row.kind,
+            message: row.message,
+            creditOptIn: Boolean(row.credit_opt_in),
+            creditName: row.credit_name,
+            creditUrl: row.credit_url,
+            contact: row.contact,
+            locale: row.locale,
+            pagePath: row.page_path,
+            status: row.status,
+            createdAt: Number(row.created_at),
+          })),
+        })
+      },
+
+      PATCH: async ({ request }) => {
+        ensureOptionalEnvLoaded()
+        if (!process.env.FEEDBACK_ADMIN_TOKEN?.trim()) {
+          return jsonResponse({ error: 'Not found' }, 404)
+        }
+        if (!isAuthorizedAdmin(request)) {
+          return jsonResponse({ error: 'Unauthorized' }, 401)
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = (await request.json()) as Record<string, unknown>
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body' }, 400)
+        }
+
+        const id = Number(body.id)
+        const status = normalizeStatus(body.status)
+        if (!Number.isSafeInteger(id) || id <= 0 || !status) {
+          return jsonResponse({ error: 'Invalid id or status' }, 400)
+        }
+
+        const db = getFeedbackDb()
+        const info = db
+          .prepare('UPDATE tool_feedback SET status = ? WHERE id = ?')
+          .run(status, id)
+
+        if (Number(info.changes) === 0) {
+          return jsonResponse({ error: 'Feedback item not found' }, 404)
+        }
+
+        return jsonResponse({ ok: true, id, status })
+      },
+    },
+  },
+})

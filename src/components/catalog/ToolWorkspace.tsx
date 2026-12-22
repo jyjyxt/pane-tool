@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Bookmark, Columns2, Zap } from 'lucide-react'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
@@ -396,6 +397,15 @@ export function ToolWorkspace({
           categoryId={tool.category}
           stageRef={primaryStageRef}
         />
+
+        {/* Co-Creation Credits & Lightweight Improvement Loop */}
+        {!splitOpen && (
+          <ToolCoCreationSection
+            toolId={tool.id}
+            toolName={toolCopy?.name ?? tool.name}
+            toolCode={tool.code}
+          />
+        )}
 
         {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}
         {!splitOpen && (

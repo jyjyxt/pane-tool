@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
   StatTile,
   ToolBadge,
@@ -1091,6 +1092,12 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
           </div>
         </div>
       </div>
+
+      <ToolCoCreationSection
+        toolId="workflows"
+        toolName={copy.title}
+        toolCode="FLOW"
+      />
     </div>
   )
 }
