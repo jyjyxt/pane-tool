@@ -1,0 +1,81 @@
+name: Release Browser Extension
+
+on:
+  push:
+    tags:
+      - 'extension-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (leave empty to use extension-v<manifest.version>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Extension ZIP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build and verify extension ZIP
+        run: |
+          node --check extension/background.js
+          node --check extension/sidepanel.js
+          node scripts/build-extension.mjs
+          unzip -t public/downloads/panetool-extension.zip
+
+      - name: Resolve release tag and version
+        id: meta
+        run: |
+          VERSION="$(node -p "JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8')).version")"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="extension-v${VERSION}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          cat << 'EOF' > /tmp/extension-release-notes.md
+          ## PaneTool Side Panel Extension (`v__VERSION__`)
+
+          Chrome / Edge Manifest V3 Side Panel extension for **PaneTool** ([panetool.com](https://panetool.com)).
+
+          ### Highlights
+          - Right-click selected text, images, or links on any web page to process locally in the Side Panel (AI AirLock redaction, Local OCR, AI Background Remover, Image Compressor, EXIF Strip, JSON Formatter, Text Diff, Regex Tester, URL/QR tools).
+          - Built-in English (`en`), Simplified Chinese (`zh_CN`), and Japanese (`ja`) localization.
+          - 100% local processing — no user files uploaded to third-party servers.
+
+          ### Usage
+          - **Store upload**: Upload `panetool-extension.zip` directly to Chrome Web Store or Microsoft Edge Add-ons.
+          - **Manual install**: Unzip `panetool-extension.zip`, open `chrome://extensions` or `edge://extensions`, enable Developer mode, and click **Load unpacked**.
+          EOF
+          sed -i "s/__VERSION__/${VERSION}/g" /tmp/extension-release-notes.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" public/downloads/panetool-extension.zip --clobber
+            gh release edit "$TAG" --title "PaneTool Side Panel Extension v${VERSION}" --notes-file /tmp/extension-release-notes.md
+          else
+            gh release create "$TAG" public/downloads/panetool-extension.zip \
+              --title "PaneTool Side Panel Extension v${VERSION}" \
+              --notes-file /tmp/extension-release-notes.md
+          fi

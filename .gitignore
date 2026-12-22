@@ -6,3 +6,4 @@ data
 *.local
 .env
 .tanstack
+public/downloads/panetool-extension.zip
