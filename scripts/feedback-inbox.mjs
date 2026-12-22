@@ -8,11 +8,12 @@
  *   node scripts/feedback-inbox.mjs --snippet <id>
  *   node scripts/feedback-inbox.mjs --tg-chats
  *   node scripts/feedback-inbox.mjs --tg-test
+ *   node scripts/feedback-inbox.mjs --email-test
  *
- * Reads FEEDBACK_DB_PATH / TELEGRAM_* from environment or optional .env
- * (checks ../shared/.env, ../../shared/.env, ./.env).
+ * Reads FEEDBACK_DB_PATH / RESEND_* / TELEGRAM_* from environment or optional .env
+ * (checks ../shared/.env, ../../shared/.env, ./.env) and key files (../shared/resend, ./data/resend).
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -64,6 +65,7 @@ function parseArgs(argv) {
     db: '',
     tgChats: false,
     tgTest: false,
+    emailTest: false,
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -84,6 +86,8 @@ function parseArgs(argv) {
       opts.tgChats = true
     } else if (arg === '--tg-test') {
       opts.tgTest = true
+    } else if (arg === '--email-test') {
+      opts.emailTest = true
     } else if (arg === '-h' || arg === '--help') {
       console.log(`PaneTool Feedback Inbox CLI
 
@@ -91,6 +95,7 @@ Usage:
   node scripts/feedback-inbox.mjs [--status new|adopted|archived] [--tool <toolId>] [--limit 50]
   node scripts/feedback-inbox.mjs --mark <id> adopted|archived|new
   node scripts/feedback-inbox.mjs --snippet <id>
+  node scripts/feedback-inbox.mjs --email-test # Send a test email via Resend to RESEND_TO_EMAIL (default hi@panetool.com)
   node scripts/feedback-inbox.mjs --tg-chats   # Discover Telegram chat_id & thread_id
   node scripts/feedback-inbox.mjs --tg-test    # Send a test notification to TELEGRAM_CHAT_ID
 `)
@@ -98,6 +103,68 @@ Usage:
     }
   }
   return opts
+}
+
+function resolveResendKey() {
+  const keyRe = /\bre_[A-Za-z0-9_]{16,}\b/
+  const fromEnv = process.env.RESEND_API_KEY?.trim()
+  if (fromEnv) {
+    const m = fromEnv.match(keyRe)
+    return { key: m ? m[0] : fromEnv, source: 'env:RESEND_API_KEY' }
+  }
+  const candidates = []
+  if (process.env.RESEND_KEY_FILE?.trim()) {
+    candidates.push(path.resolve(process.env.RESEND_KEY_FILE.trim()))
+  }
+  const cwd = process.cwd()
+  for (const rel of ['../shared', '../../shared']) {
+    const dir = path.resolve(cwd, rel)
+    if (existsSync(path.join(dir, 'logs'))) {
+      candidates.push(path.join(dir, 'resend'))
+    }
+  }
+  candidates.push(path.join(cwd, 'data', 'resend'))
+  for (const filePath of candidates) {
+    if (!existsSync(filePath)) continue
+    const content = readFileSync(filePath, 'utf8')
+    const m = content.match(keyRe)
+    if (m) return { key: m[0], source: filePath }
+  }
+  return null
+}
+
+async function runEmailTest() {
+  const resolved = resolveResendKey()
+  if (!resolved) {
+    console.error('Missing Resend API key (checked RESEND_API_KEY env, ../shared/resend, data/resend)')
+    process.exit(1)
+  }
+  const to = (process.env.RESEND_TO_EMAIL?.trim() || 'hi@panetool.com')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'PaneTool <hi@panetool.com>'
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${resolved.key}`,
+      'Content-Type': 'application/json; charset=utf-8',
+    },
+    body: JSON.stringify({
+      from,
+      to,
+      subject: '[PaneTool] 共创建议邮件提醒连通测试',
+      text: '如果你收到这封邮件，说明 PaneTool 的共创建议邮件提醒已经配置成功！以后只要有用户提交建议或许愿新工具，都会立刻发到这个邮箱。',
+    }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    console.error(`Resend API error (${res.status}) [from=${from} -> to=${to.join(',')}]:`, JSON.stringify(data))
+    process.exit(1)
+  }
+  console.log(`Email sent via Resend (id=${data.id || 'ok'}, from=${from}, to=${to.join(',')}, keySource=${resolved.source})`)
+  process.exit(0)
 }
 
 async function runTgChats() {
@@ -223,6 +290,9 @@ function formatTimestamp(ms) {
 }
 
 const opts = parseArgs(process.argv.slice(2))
+if (opts.emailTest) {
+  await runEmailTest()
+}
 if (opts.tgChats) {
   await runTgChats()
 }

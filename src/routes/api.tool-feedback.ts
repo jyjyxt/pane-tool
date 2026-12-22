@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { createFileRoute } from '@tanstack/react-router'
@@ -31,6 +31,53 @@ const TOOL_ID_RE = /^[a-z0-9][a-z0-9_-]{0,79}$/i
 
 let cachedDb: DatabaseSync | null = null
 let envLoaded = false
+let cachedResendKey: string | null | undefined
+
+const RESEND_KEY_RE = /\bre_[A-Za-z0-9_]{16,}\b/
+const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function resolveResendApiKey(): string | null {
+  ensureOptionalEnvLoaded()
+
+  const envKey = process.env.RESEND_API_KEY?.trim()
+  if (envKey) {
+    const match = envKey.match(RESEND_KEY_RE)
+    return match ? match[0] : envKey
+  }
+
+  if (cachedResendKey !== undefined) return cachedResendKey
+
+  const candidates: string[] = []
+  if (process.env.RESEND_KEY_FILE?.trim()) {
+    candidates.push(path.resolve(process.env.RESEND_KEY_FILE.trim()))
+  }
+
+  const cwd = process.cwd()
+  for (const rel of ['../shared', '../../shared']) {
+    const dir = path.resolve(cwd, rel)
+    if (existsSync(path.join(dir, 'logs'))) {
+      candidates.push(path.join(dir, 'resend'))
+    }
+  }
+  candidates.push(path.join(cwd, 'data', 'resend'))
+
+  for (const filePath of candidates) {
+    if (!existsSync(filePath)) continue
+    try {
+      const content = readFileSync(filePath, 'utf8')
+      const match = content.match(RESEND_KEY_RE)
+      if (match) {
+        cachedResendKey = match[0]
+        return cachedResendKey
+      }
+    } catch {
+      // Ignore unreadable key file
+    }
+  }
+
+  cachedResendKey = null
+  return null
+}
 
 function ensureOptionalEnvLoaded(): void {
   if (envLoaded) return
@@ -380,6 +427,152 @@ function notifyTelegramAsync(payload: FeedbackNotifyPayload): void {
   }
 }
 
+function notifyResendEmailAsync(payload: FeedbackNotifyPayload): void {
+  const apiKey = resolveResendApiKey()
+  if (!apiKey) return
+
+  const rawTo = process.env.RESEND_TO_EMAIL?.trim() || 'hi@panetool.com'
+  const to = rawTo
+    .split(',')
+    .map((addr) => addr.trim())
+    .filter(Boolean)
+  if (to.length === 0) return
+
+  const from =
+    process.env.RESEND_FROM_EMAIL?.trim() || 'PaneTool <hi@panetool.com>'
+
+  const siteBase = (
+    process.env.PUBLIC_SITE_URL?.trim() || 'https://panetool.com'
+  ).replace(/\/+$/, '')
+  const isNewToolWish = payload.toolId === 'new-tool-wish'
+  const normalizedPath = payload.pagePath.startsWith('/')
+    ? payload.pagePath
+    : isNewToolWish
+      ? '/'
+      : `/tools/${payload.toolId}`
+  const toolUrl = `${siteBase}${normalizedPath}`
+
+  const kindLabel = isNewToolWish
+    ? '🌟 新工具许愿'
+    : KIND_TELEGRAM_LABEL[payload.kind] || payload.kind
+  const toolDisplay = isNewToolWish
+    ? '首页新工具许愿'
+    : payload.toolName
+      ? `${payload.toolName} (${payload.toolId})`
+      : payload.toolId
+
+  const preview = payload.message.replace(/\s+/g, ' ').trim().slice(0, 48)
+  const subjectPrefix = isNewToolWish
+    ? `[PaneTool 新工具许愿 #${payload.id}]`
+    : `[PaneTool 共创建议 #${payload.id}] ${payload.toolName || payload.toolId}`
+  const subject = `${subjectPrefix} — ${preview}${payload.message.length > 48 ? '…' : ''}`
+
+  const creditText = payload.creditOptIn
+    ? payload.creditName
+      ? `${payload.creditName}${payload.creditUrl ? ` (${payload.creditUrl})` : ''}`
+      : '愿意署名（未填昵称）'
+    : '匿名 / 不署名'
+
+  const textLines = [
+    `${kindLabel} #${payload.id}`,
+    `工具：${toolDisplay}`,
+    `链接：${toolUrl}`,
+    `语言：${payload.locale}`,
+    '',
+    '内容：',
+    payload.message,
+    '',
+    `署名：${creditText}`,
+    `联系：${payload.contact || '（未填）'}`,
+    '',
+    `快速生成鸣谢代码：pnpm feedback:inbox -- --snippet ${payload.id}`,
+  ]
+
+  const safeUrl = escapeTelegramHtml(toolUrl)
+  const safeCreditUrl = payload.creditUrl ? escapeTelegramHtml(payload.creditUrl) : ''
+  const html = `
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;color:#18181b;line-height:1.6;">
+  <div style="padding:16px 20px;border:1px solid #e4e4e7;border-radius:10px;background:#ffffff;">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#e11d48;">
+      ${escapeTelegramHtml(kindLabel)} · #${payload.id}
+    </div>
+    <h2 style="margin:6px 0 12px;font-size:18px;line-height:1.35;">
+      <a href="${safeUrl}" style="color:#18181b;text-decoration:none;">${escapeTelegramHtml(toolDisplay)}</a>
+    </h2>
+    <div style="padding:14px 16px;border-radius:8px;background:#f4f4f5;border:1px solid #e4e4e7;white-space:pre-wrap;font-size:14px;color:#09090b;">${escapeTelegramHtml(payload.message)}</div>
+    <table style="width:100%;margin-top:14px;border-collapse:collapse;font-size:13px;color:#3f3f46;">
+      <tr>
+        <td style="padding:4px 8px 4px 0;color:#71717a;width:72px;">工具页</td>
+        <td style="padding:4px 0;"><a href="${safeUrl}" style="color:#e11d48;">${safeUrl}</a></td>
+      </tr>
+      <tr>
+        <td style="padding:4px 8px 4px 0;color:#71717a;">署名</td>
+        <td style="padding:4px 0;">${
+          payload.creditOptIn && payload.creditName
+            ? safeCreditUrl
+              ? `${escapeTelegramHtml(payload.creditName)} · <a href="${safeCreditUrl}" style="color:#e11d48;">${safeCreditUrl}</a>`
+              : escapeTelegramHtml(payload.creditName)
+            : escapeTelegramHtml(creditText)
+        }</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 8px 4px 0;color:#71717a;">联系方式</td>
+        <td style="padding:4px 0;">${escapeTelegramHtml(payload.contact || '（未填）')}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 8px 4px 0;color:#71717a;">语言</td>
+        <td style="padding:4px 0;"><code>${escapeTelegramHtml(payload.locale)}</code></td>
+      </tr>
+    </table>
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e4e4e7;font-size:12px;color:#71717a;">
+      生成鸣谢代码：<code>pnpm feedback:inbox -- --snippet ${payload.id}</code>
+    </div>
+  </div>
+</div>`.trim()
+
+  const emailBody: Record<string, unknown> = {
+    from,
+    to,
+    subject,
+    text: textLines.join('\n'),
+    html,
+  }
+  if (payload.contact && SIMPLE_EMAIL_RE.test(payload.contact)) {
+    emailBody.reply_to = payload.contact
+  }
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
+  timer.unref?.()
+
+  void fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json; charset=utf-8',
+    },
+    body: JSON.stringify(emailBody),
+    signal: controller.signal,
+  })
+    .then(async (res) => {
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '')
+        console.warn(
+          `[panetool] resend email notify failed (${res.status}): ${detail.slice(0, 200)}`,
+        )
+      }
+    })
+    .catch((err) => {
+      console.warn(
+        '[panetool] resend email notify error:',
+        err instanceof Error ? err.message : String(err),
+      )
+    })
+    .finally(() => {
+      clearTimeout(timer)
+    })
+}
+
 function notifyWebhookAsync(payload: FeedbackNotifyPayload): void {
   ensureOptionalEnvLoaded()
   const webhookUrl = process.env.FEEDBACK_WEBHOOK_URL?.trim()
@@ -564,6 +757,7 @@ export const Route = createFileRoute('/api/tool-feedback')({
           pagePath,
         }
 
+        notifyResendEmailAsync(notifyPayload)
         notifyTelegramAsync(notifyPayload)
         notifyWebhookAsync(notifyPayload)
 
