@@ -14,6 +14,10 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HeroClock } from '#/components/catalog/HeroClock'
+import {
+  HomeCoCreationSection,
+  focusHomeWishComposer,
+} from '#/components/catalog/HomeCoCreationSection'
 import { NewReleasesSection } from '#/components/catalog/NewReleasesSection'
 import { OmniEntryBanner } from '#/components/catalog/OmniEntryBanner'
 import { StyleDeckSwitcher } from '#/components/catalog/StyleDeckSwitcher'
@@ -41,10 +45,29 @@ import type {
   ToolCategoryId,
 } from '#/tools/types'
 
-const CATALOG_CARD_DROP_COPY: Record<LocaleId, { dropToOpen: string }> = {
-  en: { dropToOpen: 'Drop to open here' },
-  'zh-CN': { dropToOpen: '松手直接用此工具打开' },
-  ja: { dropToOpen: 'ドロップしてすぐ開く' },
+const CATALOG_CARD_DROP_COPY: Record<
+  LocaleId,
+  {
+    dropToOpen: string
+    wishMissingTool: string
+    wishPrefill: (query: string) => string
+  }
+> = {
+  en: {
+    dropToOpen: 'Drop to open here',
+    wishMissingTool: 'Wish for this tool →',
+    wishPrefill: (q) => `Would love a tool for "${q}"`,
+  },
+  'zh-CN': {
+    dropToOpen: '松手直接用此工具打开',
+    wishMissingTool: '没找到？许愿加上这个工具 →',
+    wishPrefill: (q) => `希望能新增一个「${q}」工具`,
+  },
+  ja: {
+    dropToOpen: 'ドロップしてすぐ開く',
+    wishMissingTool: '見つからない？このツールをリクエスト →',
+    wishPrefill: (q) => `「${q}」のツールを追加してほしい`,
+  },
 }
 
 function buildPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
@@ -425,19 +448,33 @@ export function CatalogView({
             <p className="pt-editorial-copy text-base text-[var(--pt-ink-soft)]">
               {messages.catalog.noMatchingTools}
             </p>
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              className="mt-3"
-              onClick={() => {
-                setSearchQuery('')
-                if (selectedCategory !== 'all') {
-                  void navigate({ to: '/' })
-                }
-              }}
-            >
-              {messages.common.resetFilter}
-            </ToolButton>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery('')
+                  if (selectedCategory !== 'all') {
+                    void navigate({ to: '/' })
+                  }
+                }}
+              >
+                {messages.common.resetFilter}
+              </ToolButton>
+              {searchQuery.trim() && (
+                <ToolButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    focusHomeWishComposer(
+                      cardDropCopy.wishPrefill(searchQuery.trim()),
+                    )
+                  }
+                >
+                  {cardDropCopy.wishMissingTool}
+                </ToolButton>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -636,6 +673,13 @@ export function CatalogView({
 
       {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
         <CategoryGuideSection categoryId={selectedCategory} />
+      )}
+
+      {selectedCategory !== 'favorites' && (
+        <>
+          <div className="pt-divider" />
+          <HomeCoCreationSection />
+        </>
       )}
     </div>
   )

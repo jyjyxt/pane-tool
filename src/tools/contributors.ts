@@ -14,10 +14,21 @@ export interface ToolContributorCredit {
   /** Shipped date label, e.g. "2026-12" or "2026-12-22" */
   date: string
   /**
+   * Optional friendly tool name for homepage "recently improved" highlights.
+   * Falls back to `toolId` if omitted.
+   */
+  toolLabel?: string | Partial<Record<LocaleId, string>>
+  /**
    * Concrete description of what was improved thanks to this contributor.
    * Accepts either a plain string or localized copy per locale.
    */
   contribution: string | Partial<Record<LocaleId, string>>
+}
+
+export interface RecentToolCreditItem {
+  toolId: string
+  href: string
+  credit: ToolContributorCredit
 }
 
 /**
@@ -25,11 +36,9 @@ export interface ToolContributorCredit {
  *
  * Design principle:
  * - Only list real, verified contributions that resulted in a concrete improvement.
- * - Tools with no entries yet do NOT render an empty "thanks list"; they only show
- *   a subtle invite to suggest improvements.
- * - Supports all 324 tool IDs as well as flagship pages: "workflows", "airpane", "airlock".
+ * - Supports all tool IDs as well as flagship pages: "workflows", "airpane", "airlock".
  *
- * Example entry (you can also generate snippets via `node scripts/feedback-inbox.mjs --snippet <id>`):
+ * Example entry (you can also generate snippets via `pnpm feedback:inbox -- --snippet <id>`):
  *
  *   'json-formatter': [
  *     {
@@ -38,6 +47,7 @@ export interface ToolContributorCredit {
  *       url: 'https://github.com/example',
  *       kind: 'idea',
  *       date: '2026-12',
+ *       toolLabel: { 'zh-CN': 'JSON 格式化', en: 'JSON Formatter', ja: 'JSON 整形' },
  *       contribution: {
  *         'zh-CN': '建议支持粘贴多行日志自动切分格式化',
  *         en: 'Suggested auto-splitting multi-line logs before formatting',
@@ -50,6 +60,26 @@ export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]>
 
 export function getToolCredits(toolId: string): readonly ToolContributorCredit[] {
   return TOOL_CONTRIBUTORS[toolId] ?? []
+}
+
+export function resolveToolHref(toolId: string): string {
+  if (toolId === 'workflows') return '/workflows'
+  if (toolId === 'airpane') return '/airpane'
+  if (toolId === 'airlock') return '/airlock'
+  return `/tools/${toolId}`
+}
+
+export function getRecentToolCredits(limit = 6): readonly RecentToolCreditItem[] {
+  const flattened: RecentToolCreditItem[] = []
+  for (const [toolId, credits] of Object.entries(TOOL_CONTRIBUTORS)) {
+    const href = resolveToolHref(toolId)
+    for (const credit of credits) {
+      flattened.push({ toolId, href, credit })
+    }
+  }
+
+  flattened.sort((a, b) => b.credit.date.localeCompare(a.credit.date))
+  return flattened.slice(0, Math.max(0, limit))
 }
 
 export function resolveCreditContribution(
@@ -65,6 +95,22 @@ export function resolveCreditContribution(
     credit.contribution.en ??
     credit.contribution.ja ??
     ''
+  )
+}
+
+export function resolveCreditToolLabel(
+  toolId: string,
+  credit: ToolContributorCredit,
+  locale: LocaleId,
+): string {
+  if (!credit.toolLabel) return toolId
+  if (typeof credit.toolLabel === 'string') return credit.toolLabel
+  return (
+    credit.toolLabel[locale] ??
+    credit.toolLabel['zh-CN'] ??
+    credit.toolLabel.en ??
+    credit.toolLabel.ja ??
+    toolId
   )
 }
 

@@ -1097,6 +1097,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
         toolId="workflows"
         toolName={copy.title}
         toolCode="FLOW"
+        categoryId="workflows"
       />
     </div>
   )

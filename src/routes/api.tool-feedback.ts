@@ -260,15 +260,22 @@ function buildTelegramMessageHtml(
   const siteBase = (
     process.env.PUBLIC_SITE_URL?.trim() || 'https://panetool.com'
   ).replace(/\/+$/, '')
+  const isNewToolWish = payload.toolId === 'new-tool-wish'
   const normalizedPath = payload.pagePath.startsWith('/')
     ? payload.pagePath
-    : `/tools/${payload.toolId}`
+    : isNewToolWish
+      ? '/'
+      : `/tools/${payload.toolId}`
   const toolUrl = `${siteBase}${normalizedPath}`
 
-  const kindLabel = KIND_TELEGRAM_LABEL[payload.kind] || payload.kind
-  const toolDisplay = payload.toolName
-    ? `${payload.toolName} (${payload.toolId})`
-    : payload.toolId
+  const kindLabel = isNewToolWish
+    ? '🌟 新工具许愿'
+    : KIND_TELEGRAM_LABEL[payload.kind] || payload.kind
+  const toolDisplay = isNewToolWish
+    ? '首页新工具许愿'
+    : payload.toolName
+      ? `${payload.toolName} (${payload.toolId})`
+      : payload.toolId
 
   const creditText = payload.creditOptIn
     ? payload.creditName

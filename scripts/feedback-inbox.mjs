@@ -274,6 +274,7 @@ if (opts.snippetId !== null) {
     ...(row.credit_url ? { url: row.credit_url } : {}),
     kind: row.kind || 'idea',
     date: ym,
+    ...(row.tool_name ? { toolLabel: row.tool_name } : {}),
     contribution: {
       'zh-CN': row.message,
       en: row.message,

@@ -434,6 +434,7 @@ export function ToolWorkspace({
             toolId={tool.id}
             toolName={toolCopy?.name ?? tool.name}
             toolCode={tool.code}
+            categoryId={tool.category}
           />
         )}
 

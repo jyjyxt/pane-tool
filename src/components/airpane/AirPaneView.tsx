@@ -2021,6 +2021,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
         toolId="airpane"
         toolName={copy.title}
         toolCode="P2P"
+        categoryId="airpane"
       />
     </div>
   )

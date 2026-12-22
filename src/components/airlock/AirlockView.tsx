@@ -853,6 +853,7 @@ export function AirlockView() {
         toolId="airlock"
         toolName={copy.title}
         toolCode="SAFE"
+        categoryId="airlock"
       />
     </div>
   )

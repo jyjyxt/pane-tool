@@ -1,4 +1,5 @@
 import {
+  Award,
   Bug,
   Check,
   ChevronDown,
@@ -28,6 +29,13 @@ import {
   type ContributionKind,
   type ToolContributorCredit,
 } from '#/tools/contributors'
+import type { ToolCategoryId } from '#/tools/types'
+
+export type CoCreationCategory =
+  | ToolCategoryId
+  | 'workflows'
+  | 'airpane'
+  | 'airlock'
 
 type SubmittableKind = Exclude<ContributionKind, 'code'>
 
@@ -58,6 +66,77 @@ interface SavedContributorProfile {
   contact: string
 }
 
+const CATEGORY_IDEA_PLACEHOLDERS: Record<
+  CoCreationCategory,
+  Record<LocaleId, string>
+> = {
+  images: {
+    'zh-CN': '比如：支持一次拖多张图批量导出 / 增加 AVIF 格式 / 记住上次的压缩画质…',
+    en: 'e.g. Support dropping multiple images at once / add AVIF export / remember quality…',
+    ja: '例：複数画像をまとめて処理したい / AVIF 書き出しを追加 / 画質設定を記憶…',
+  },
+  videos: {
+    'zh-CN': '比如：导出保留原帧率 / 支持单独静音或裁切音轨 / 显示预计剩余时间…',
+    en: 'e.g. Keep original frame rate / mute audio track / show remaining export time…',
+    ja: '例：元のフレームレートを維持したい / 音声トラックのミュート / 残り時間表示…',
+  },
+  random: {
+    'zh-CN': '比如：给选项加权重比例 / 导出中奖名单 / 加一个静音开关或全屏模式…',
+    en: 'e.g. Add weighted odds per item / export winners list / add mute or fullscreen…',
+    ja: '例：項目ごとの重み付け / 当選リストの書き出し / ミュートや全画面モード…',
+  },
+  generators: {
+    'zh-CN': '比如：一次批量生成 50 条 / 一键导出 CSV 或 JSON / 支持自定义前缀格式…',
+    en: 'e.g. Generate 50 items at once / export as CSV or JSON / custom prefix template…',
+    ja: '例：50 件まとめて生成したい / CSV・JSON 出力 / カスタム接頭辞テンプレート…',
+  },
+  crypto: {
+    'zh-CN': '比如：支持拖入文件直接算哈希 / 自动识别常见编码 / 一键复制大写结果…',
+    en: 'e.g. Drop a file to hash directly / auto-detect format / uppercase copy toggle…',
+    ja: '例：ファイルドロップでハッシュ計算 / 形式の自動判別 / 大文字コピー切替…',
+  },
+  encoders: {
+    'zh-CN': '比如：粘贴自动去首尾引号和换行 / 支持 URL-Safe 模式 / 显示字节长度…',
+    en: 'e.g. Auto-trim quotes & newlines on paste / URL-safe mode / show byte length…',
+    ja: '例：貼り付け時の改行・引用符を自動除去 / URL-Safe 対応 / バイト数表示…',
+  },
+  data: {
+    'zh-CN': '比如：支持粘贴多行日志自动切分 / 一键转 TypeScript 类型 / 记住缩进空格数…',
+    en: 'e.g. Split multi-line logs on paste / convert to TypeScript types / remember indent…',
+    ja: '例：複数行ログの自動分割 / TypeScript 型への変換 / インデント幅を記憶…',
+  },
+  web: {
+    'zh-CN': '比如：支持直接贴 cURL 自动解析 / 一键导出代码片段 / 高亮关键字段…',
+    en: 'e.g. Parse pasted cURL directly / export code snippet / highlight key fields…',
+    ja: '例：cURL をそのまま貼り付けて解析 / コード断片を出力 / 重要フィールド強調…',
+  },
+  text: {
+    'zh-CN': '比如：增加忽略大小写选项 / 一键导出对比结果 / 保留或去除空行开关…',
+    en: 'e.g. Add case-insensitive toggle / export diff report / keep or strip blank lines…',
+    ja: '例：大文字小文字を区別しないオプション / 比較結果を書き出し / 空行の保持切替…',
+  },
+  time: {
+    'zh-CN': '比如：自动识别秒和毫秒 / 常用时区一键切换 / 倒计时结束加个提醒音…',
+    en: 'e.g. Auto-detect seconds vs ms / quick timezone presets / custom alarm sound…',
+    ja: '例：秒とミリ秒の自動判別 / よく使うタイムゾーン切替 / タイマー終了音…',
+  },
+  workflows: {
+    'zh-CN': '比如：新增圆角/边框步骤 / 保存多套常用配方 / 导出沿用原文件名…',
+    en: 'e.g. Add rounded-corner step / save multiple preset recipes / keep original filenames…',
+    ja: '例：角丸・枠線ステップを追加 / 複数レシピを保存 / 元ファイル名を維持…',
+  },
+  airpane: {
+    'zh-CN': '比如：支持选整个文件夹直传 / 收到文字一键弹窗复制 / 显示实时传输速度…',
+    en: 'e.g. Send whole folders directly / quick-copy popup for text / show live transfer speed…',
+    ja: '例：フォルダ丸ごと送信 / テキスト受信時の即コピー / 転送速度の表示…',
+  },
+  airlock: {
+    'zh-CN': '比如：自定义脱敏词库 / 识别更多证件号格式 / 还原后自动复制到剪贴板…',
+    en: 'e.g. Custom redaction dictionary / more ID patterns / auto-copy after restoring…',
+    ja: '例：カスタム伏せ字辞書 / 追加のIDパターン認識 / 復元後に自動コピー…',
+  },
+}
+
 interface CoCreationCopy {
   eyebrow: string
   titleWithoutCredits: string
@@ -66,6 +145,9 @@ interface CoCreationCopy {
   subtitleWithCredits: string
   creditsCount: (count: number) => string
   thanksPrefix: string
+  firstSeatBadge: string
+  firstSeatDesc: string
+  firstSeatName: string
   showAll: (count: number) => string
   showLess: string
   quickTags: Record<SubmittableKind, string>
@@ -93,15 +175,18 @@ interface CoCreationCopy {
 
 const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
   en: {
-    eyebrow: 'Build Together',
-    titleWithoutCredits: 'Help shape this tool — your name goes in the credits',
+    eyebrow: 'Build Together · Credits',
+    titleWithoutCredits: 'Missing a step here? Say the word and I’ll build it',
     titleWithCredits: (toolName) => `Thank You · ${toolName}`,
     subtitleWithoutCredits:
-      'Missing an option or spotted something clunky? Drop a quick note below — when your suggestion helps improve this tool, we’ll add your name and link right here.',
+      'Tell me any option you wish this tool had, a snag, or a bug. Once added, your name and homepage link go right into this tool’s credits.',
     subtitleWithCredits:
       'These improvements came from real users. Have an idea too? Drop a quick note below and join the credits.',
     creditsCount: (count) => `${count} ${count === 1 ? 'contributor' : 'contributors'}`,
     thanksPrefix: 'Thanks to',
+    firstSeatBadge: '1st Co-Creator Spot',
+    firstSeatDesc: 'Your idea & improvement shipped here',
+    firstSeatName: 'Your Name + Link',
     showAll: (count) => `Show all ${count}`,
     showLess: 'Show fewer',
     quickTags: {
@@ -117,20 +202,24 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     },
     inputPlaceholder: {
       idea: 'e.g. Would love batch folder drop or a shortcut for…',
-      bug: 'e.g. Exported WebP looks blurry on Safari when…',
+      bug: 'e.g. Exported output looks wrong on Safari when…',
       ux: 'e.g. The output panel is a bit hard to copy because…',
     },
     creditNamePlaceholder: 'Your name for credits (optional)',
     creditUrlPlaceholder: 'Homepage / GitHub / X (optional)',
     contactPlaceholder: 'How to reach you when done (optional)',
-    optionalHint: 'All fields below are optional — leave your name to be added to this tool’s thank-you list',
+    optionalHint:
+      'All fields below are optional — leave your name & link to be added to this tool’s thank-you list',
     shortcutHint: '⌘↵ to send',
     submit: 'Send',
     submitting: 'Sending…',
     errTooShort: 'Write a quick word or two so I know what to improve.',
-    errInvalidUrl: 'That link doesn’t look like a valid URL — you can fix it or leave it blank.',
-    errRateLimit: 'Whoa, lots of messages in a row! Take a short breather and try again in a bit.',
-    errNetwork: 'Couldn’t reach the server just now — you can copy your note and drop it in Telegram.',
+    errInvalidUrl:
+      'That link doesn’t look like a valid URL — you can fix it or leave it blank.',
+    errRateLimit:
+      'Whoa, lots of messages in a row! Take a short breather and try again in a bit.',
+    errNetwork:
+      'Couldn’t reach the server just now — you can copy your note and drop it in Telegram.',
     copyFallback: 'Copy note',
     copiedFallback: 'Copied ✓',
     successTitle: 'Got it — thank you!',
@@ -143,14 +232,17 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
   },
   'zh-CN': {
     eyebrow: '一起打磨 · 感谢名单',
-    titleWithoutCredits: '这个工具还差什么？直接说，改好把你写进感谢名单',
+    titleWithoutCredits: '这个工具差哪一步？直接说，我来帮你加上',
     titleWithCredits: (toolName) => `感谢一起打磨 · ${toolName}`,
     subtitleWithoutCredits:
-      '不管是少了一个顺手的选项、遇到小 Bug，还是哪里用着别扭，一句话告诉我；帮你改好后，会把你的名字和主页放进这里的感谢名单。',
+      '少了一个顺手选项、遇到小 Bug、或者哪里用着别扭，一句话告诉我；改好后会把你的名字和主页永久放进这里，成为本工具的首位共创者。',
     subtitleWithCredits:
       '下面这些改进都来自真实用户的建议。你也觉得哪里还能更好用？直接在下面说一句，一起上榜。',
     creditsCount: (count) => `${count} 位共创者`,
     thanksPrefix: '感谢',
+    firstSeatBadge: '首位共创席位',
+    firstSeatDesc: '你的建议帮这个工具变好用后，这里会展示你推动的改进',
+    firstSeatName: '你的名字 · 主页链接',
     showAll: (count) => `展开全部 ${count} 条`,
     showLess: '收起',
     quickTags: {
@@ -166,13 +258,14 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     },
     inputPlaceholder: {
       idea: '比如：希望能一次拖整个文件夹处理、加个某某格式导出…',
-      bug: '比如：我在 Safari 下导出图片变糊了 / 粘贴某段内容没反应…',
+      bug: '比如：我在 Safari 下导出结果异常 / 粘贴某段内容没反应…',
       ux: '比如：按钮藏得太深了 / 希望能记住我上次选的参数…',
     },
     creditNamePlaceholder: '你的署名（放进感谢名单，选填）',
     creditUrlPlaceholder: '个人主页 / GitHub / X（选填）',
     contactPlaceholder: '改好后怎么通知你（邮箱 / TG / 微信，选填）',
-    optionalHint: '下面三项都是选填——填了署名，改好后就会把你放进这个工具的感谢名单',
+    optionalHint:
+      '下面三项都是选填——填了署名和主页，改好后就会直接展示在本工具的感谢名单里',
     shortcutHint: '⌘↵ 直接发送',
     submit: '发给作者',
     submitting: '发送中…',
@@ -192,14 +285,17 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
   },
   ja: {
     eyebrow: '一緒に育てる · 感謝リスト',
-    titleWithoutCredits: 'このツール、ここを良くしてほしい！採用されたら感謝リストに掲載します',
+    titleWithoutCredits: 'あと一歩足りない機能は？一言くれれば追加します',
     titleWithCredits: (toolName) => `感謝リスト · ${toolName}`,
     subtitleWithoutCredits:
-      '欲しいオプションや気になる点があれば一言どうぞ。あなたの提案で改善できたら、お名前とリンクをここに掲載します。',
+      '欲しいオプションや気になる点があれば一言どうぞ。あなたの提案で改善できたら、お名前とリンクをこのツールの感謝リストに掲載します。',
     subtitleWithCredits:
       'ユーザーの声から生まれた改善です。気づいたことがあれば下から気軽に送ってください。',
     creditsCount: (count) => `${count} 名が参加`,
     thanksPrefix: 'Thanks:',
+    firstSeatBadge: '最初の共創スポット',
+    firstSeatDesc: 'あなたの提案で改善できたら、ここに改善内容とクレジットを掲載',
+    firstSeatName: 'あなたの名前 + URL',
     showAll: (count) => `すべて表示 (${count})`,
     showLess: '折りたたむ',
     quickTags: {
@@ -215,20 +311,24 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     },
     inputPlaceholder: {
       idea: '例：フォルダごとまとめてドロップできるようにしてほしい…',
-      bug: '例：Safari で書き出すと画像が少しぼやける…',
+      bug: '例：Safari で書き出すと結果が少しおかしくなる…',
       ux: '例：前回の設定を自動で覚えてくれると嬉しい…',
     },
     creditNamePlaceholder: '感謝リストに載せる名前（任意）',
     creditUrlPlaceholder: 'GitHub / X / サイト URL（任意）',
     contactPlaceholder: '反映時の連絡先（メール / TG 等・任意）',
-    optionalHint: '以下はすべて任意です。名前を入れると改善後にこのツールの感謝リストへ掲載します',
+    optionalHint:
+      '以下はすべて任意です。名前と URL を入れると改善後にこのツールの感謝リストへ掲載します',
     shortcutHint: '⌘↵ で送信',
     submit: '作者に送る',
     submitting: '送信中…',
     errTooShort: '改善したいポイントをひとこと入力してください。',
-    errInvalidUrl: 'URL の形式が正しくないようです。修正するか空欄にしてください。',
-    errRateLimit: 'たくさんのご提案ありがとうございます！少し時間を置いてからまた送ってください。',
-    errNetwork: '接続できませんでした。内容をコピーして Telegram グループで送ることもできます。',
+    errInvalidUrl:
+      'URL の形式が正しくないようです。修正するか空欄にしてください。',
+    errRateLimit:
+      'たくさんのご提案ありがとうございます！少し時間を置いてからまた送ってください。',
+    errNetwork:
+      '接続できませんでした。内容をコピーして Telegram グループで送ることもできます。',
     copyFallback: '内容をコピー',
     copiedFallback: 'コピーしました ✓',
     successTitle: '受け取りました！ありがとうございます！',
@@ -262,7 +362,7 @@ function KindIcon({
   }
 }
 
-function loadSavedProfile(): SavedContributorProfile {
+export function loadSavedContributorProfile(): SavedContributorProfile {
   if (typeof window === 'undefined') {
     return { creditName: '', creditUrl: '', contact: '' }
   }
@@ -271,16 +371,23 @@ function loadSavedProfile(): SavedContributorProfile {
     if (!raw) return { creditName: '', creditUrl: '', contact: '' }
     const parsed = JSON.parse(raw) as Partial<SavedContributorProfile>
     return {
-      creditName: typeof parsed.creditName === 'string' ? parsed.creditName.slice(0, 40) : '',
-      creditUrl: typeof parsed.creditUrl === 'string' ? parsed.creditUrl.slice(0, 200) : '',
-      contact: typeof parsed.contact === 'string' ? parsed.contact.slice(0, 120) : '',
+      creditName:
+        typeof parsed.creditName === 'string'
+          ? parsed.creditName.slice(0, 40)
+          : '',
+      creditUrl:
+        typeof parsed.creditUrl === 'string'
+          ? parsed.creditUrl.slice(0, 200)
+          : '',
+      contact:
+        typeof parsed.contact === 'string' ? parsed.contact.slice(0, 120) : '',
     }
   } catch {
     return { creditName: '', creditUrl: '', contact: '' }
   }
 }
 
-function saveProfile(profile: SavedContributorProfile): void {
+export function saveContributorProfile(profile: SavedContributorProfile): void {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
@@ -346,10 +453,12 @@ export function ToolCoCreationSection({
   toolId,
   toolName,
   toolCode,
+  categoryId,
 }: {
   toolId: string
   toolName: string
   toolCode?: string
+  categoryId?: CoCreationCategory
 }) {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(CO_CREATION_COPY)
@@ -378,7 +487,7 @@ export function ToolCoCreationSection({
 
   // Hydrate saved contributor profile once on client and reset per-tool transient state
   useEffect(() => {
-    const saved = loadSavedProfile()
+    const saved = loadSavedContributorProfile()
     setCreditName(saved.creditName)
     setCreditUrl(saved.creditUrl)
     setContact(saved.contact)
@@ -395,6 +504,11 @@ export function ToolCoCreationSection({
   const trimmedCreditName = creditName.trim()
   const trimmedCreditUrl = creditUrl.trim()
   const trimmedContact = contact.trim()
+
+  const resolvedPlaceholder =
+    kind === 'idea' && categoryId && CATEGORY_IDEA_PLACEHOLDERS[categoryId]
+      ? CATEGORY_IDEA_PLACEHOLDERS[categoryId][locale]
+      : copy.inputPlaceholder[kind]
 
   const buildFallbackText = () => {
     const lines = [
@@ -452,7 +566,7 @@ export function ToolCoCreationSection({
       }
     }
 
-    saveProfile({
+    saveContributorProfile({
       creditName: trimmedCreditName,
       creditUrl: trimmedCreditUrl,
       contact: trimmedContact,
@@ -562,8 +676,8 @@ export function ToolCoCreationSection({
           {hasCredits ? copy.subtitleWithCredits : copy.subtitleWithoutCredits}
         </p>
 
-        {/* Existing credits wall (only rendered when this tool has real credits) */}
-        {hasCredits && (
+        {/* Real credits wall OR inviting "1st Co-Creator Spot" preview */}
+        {hasCredits ? (
           <div className="mb-4">
             <ul className="space-y-2">
               {visibleCredits.map((credit) => (
@@ -598,6 +712,35 @@ export function ToolCoCreationSection({
               </div>
             )}
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setComposerExpanded(true)
+              setSubmitted(null)
+              window.setTimeout(() => inputRef.current?.focus(), 20)
+            }}
+            className="mb-3.5 flex w-full cursor-pointer flex-col gap-1.5 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--pt-accent)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+              <span
+                className="inline-flex shrink-0 items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[0.7rem] font-bold text-[var(--pt-accent)]"
+                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+              >
+                <Award className="h-3 w-3" />
+                <span>{copy.firstSeatBadge}</span>
+              </span>
+              <span className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                {copy.firstSeatDesc}
+              </span>
+            </div>
+
+            <span className="inline-flex shrink-0 items-center gap-1 pl-6 text-xs font-semibold text-[var(--pt-accent)] sm:pl-0">
+              <span>{copy.firstSeatName}</span>
+              <ExternalLink className="h-3 w-3 opacity-75" />
+            </span>
+          </button>
         )}
 
         {/* Inline zero-friction composer */}
@@ -698,7 +841,7 @@ export function ToolCoCreationSection({
                     void submitFeedback()
                   }
                 }}
-                placeholder={copy.inputPlaceholder[kind]}
+                placeholder={resolvedPlaceholder}
                 className="pt-textarea min-h-[40px] flex-1 resize-y px-3 py-2 text-xs leading-relaxed"
               />
 
