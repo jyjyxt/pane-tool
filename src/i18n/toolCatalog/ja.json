@@ -4160,5 +4160,19 @@
       "UTF-8 BOM",
       "オフライン変換"
     ]
+  },
+  "fit-file-toolkit": {
+    "name": "FIT ファイル表示・修復・トリミング＆変換ツール",
+    "shortName": "FIT ファイルツール",
+    "description": "Garmin・Wahoo・COROS・Zwift の .FIT ファイルをブラウザ内だけで表示・破損修復・トリミング・結合・スパイク除去し、FIT/GPX/TCX/CSV/GeoJSON に変換できます。",
+    "keywords": [
+      "FITファイル修復",
+      "FITビューアー",
+      "FIT GPX変換",
+      "Garminトリミング",
+      "FITファイル結合",
+      "Stravaデータ修正",
+      "プライバシーゾーン"
+    ]
   }
 }

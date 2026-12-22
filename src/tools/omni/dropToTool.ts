@@ -20,7 +20,9 @@ export async function relayDropToTool(params: {
   if (files.length === 0) return false
 
   const prefersFiles =
-    FILE_FIRST_CATEGORIES.has(params.category) || params.toolId.startsWith('pdf-')
+    FILE_FIRST_CATEGORIES.has(params.category) ||
+    params.toolId.startsWith('pdf-') ||
+    params.toolId === 'fit-file-toolkit'
 
   if (!prefersFiles && files.length === 1 && isTextLikeFile(files[0])) {
     try {

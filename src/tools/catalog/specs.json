@@ -8569,5 +8569,35 @@
     "seo": {
       "titleOverride": "Bank Statement PDF to CSV & Excel (No Upload) | PaneTool"
     }
+  },
+  {
+    "id": "fit-file-toolkit",
+    "code": "D-33",
+    "name": "FIT File Viewer, Repair, Trim & Converter",
+    "shortName": "FIT File Toolkit",
+    "description": "Inspect, repair, trim, combine, and convert Garmin, Wahoo, and Zwift .FIT files to GPX, TCX, CSV, or GeoJSON 100% locally in your browser with zero uploads.",
+    "category": "data",
+    "keywords": [
+      "fit file viewer",
+      "fit file repair",
+      "fit file editor",
+      "trim fit file",
+      "combine merge fit files",
+      "fit to gpx tcx csv converter",
+      "garmin wahoo coros zwift strava",
+      "privacy zone gps scrubber",
+      "remove power heart rate spikes",
+      "change garmin device fit"
+    ],
+    "iconName": "activity",
+    "engineId": "fit-file-toolkit",
+    "relatedIds": [
+      "csv-table-editor",
+      "geohash-coord-codec",
+      "csv-json-pivot-aggregator"
+    ],
+    "seo": {
+      "titleOverride": "FIT File Viewer, Repair, Trim & GPX Converter | PaneTool"
+    }
   }
 ]

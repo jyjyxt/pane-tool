@@ -25,6 +25,7 @@ const SVG_EXT = /\.svg$/i
 const VIDEO_EXT = /\.(mp4|m4v|webm|mov|mkv|avi|flv|wmv|ogv|3gp|ts)$/i
 const AUDIO_EXT = /\.(mp3|wav|m4a|ogg|flac|aac|opus|weba)$/i
 const PDF_EXT = /\.pdf$/i
+const FIT_EXT = /\.fit$/i
 const DOCX_EXT = /\.docx$/i
 const TEXT_DATA_EXT = /\.(json|jsonl|ndjson|csv|tsv|ya?ml|xml|sql|md|markdown|txt|log|srt|vtt)$/i
 
@@ -280,6 +281,44 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
           {
             toolId: 'audio-bpm-key-detector',
             label: { en: 'BPM & Key', 'zh-CN': 'BPM 与调性检测', ja: 'BPM・キー検出' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'fit',
+    priority: 72,
+    kind: 'fit',
+    match: (f) => FIT_EXT.test(f.name.toLowerCase()),
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'fit',
+      badge: 'FIT',
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 个 FIT 运动数据文件`
+          : locale === 'ja'
+            ? `${files.length} 件の FIT ファイルを取得`
+            : files.length === 1
+              ? '1 FIT Activity File'
+              : `${files.length} FIT Activity Files`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'fit-file-toolkit',
+            label: {
+              en: 'Open in FIT File Toolkit',
+              'zh-CN': '用 FIT 文件工具箱打开',
+              ja: 'FIT ファイルツールで開く',
+            },
+          },
+          {
+            toolId: 'hex-dump-viewer',
+            label: { en: 'Inspect Hex Dump', 'zh-CN': '查看十六进制字节', ja: 'Hex ダンプ表示' },
           },
         ],
         locale,

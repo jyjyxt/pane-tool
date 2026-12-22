@@ -371,6 +371,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/FinetuneJsonlValidatorTool'),
     'FinetuneJsonlValidatorTool',
   ),
+  'fit-file-toolkit': lazyEngine(
+    () => import('./impl/FitFileToolkitTool'),
+    'FitFileToolkitTool',
+  ),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
   'formula-calculator': lazyEngine(
     () => import('./impl/FormulaCalculatorTool'),

@@ -4377,5 +4377,20 @@
       "发票PDF提取",
       "UTF-8 BOM"
     ]
+  },
+  "fit-file-toolkit": {
+    "name": "FIT 运动文件查看、修复、裁剪与转换器",
+    "shortName": "FIT 文件工具箱",
+    "description": "100% 浏览器本地查看、修复损坏、裁剪起终点隐私区、清洗功率心率毛刺、多文件拼接融合 Garmin/Wahoo/高驰/Zwift .FIT 文件，支持转 GPX/TCX/CSV/GeoJSON。",
+    "keywords": [
+      "FIT文件查看器",
+      "FIT文件修复",
+      "FIT转GPX",
+      "佳明轨迹裁剪",
+      "FIT合并拼接",
+      "Strava码表数据清洗",
+      "起终点隐私区",
+      "功率毛刺修复"
+    ]
   }
 }
