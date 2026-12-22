@@ -1,25 +1,59 @@
 const PROD_ORIGIN = 'https://panetool.com'
-const LOCAL_ORIGIN = 'http://localhost:5539'
-const ORIGIN_STORAGE_KEY = 'panetoolOriginMode'
 
 const frame = document.getElementById('pt-frame')
 const btnHome = document.getElementById('btn-home')
 const btnGrab = document.getElementById('btn-grab')
-const btnOrigin = document.getElementById('btn-origin')
+const btnOpen = document.getElementById('btn-open')
 
-let currentOrigin = PROD_ORIGIN
 let frameReady = false
 let queuedPayloads = []
 
-function buildFrameUrl(origin, path = '/') {
-  const url = new URL(path, origin)
+function t(key, fallback) {
+  try {
+    return chrome.i18n?.getMessage(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
+function resolveLangParam() {
+  try {
+    const ui = (chrome.i18n?.getUILanguage?.() || navigator.language || 'en').toLowerCase()
+    if (ui.startsWith('zh')) return 'zh-CN'
+    if (ui.startsWith('ja')) return 'ja'
+  } catch {
+    // default en
+  }
+  return 'en'
+}
+
+function buildFrameUrl(path = '/') {
+  const url = new URL(path, PROD_ORIGIN)
   url.searchParams.set('embed', 'sidepanel')
+  url.searchParams.set('lang', resolveLangParam())
   return url.toString()
+}
+
+function buildFullTabUrl() {
+  const url = new URL('/', PROD_ORIGIN)
+  url.searchParams.set('lang', resolveLangParam())
+  return url.toString()
+}
+
+function applyLocalization() {
+  const lang = resolveLangParam()
+  document.documentElement.lang = lang
+  btnHome.textContent = t('btnHome', 'Home')
+  btnHome.title = t('btnHomeTitle', 'Back to PaneTool home')
+  btnGrab.textContent = t('btnGrab', 'Grab Text')
+  btnGrab.title = t('btnGrabTitle', 'Grab selected text from the active tab')
+  btnOpen.textContent = t('btnOpenTab', 'Full Tab')
+  btnOpen.title = t('btnOpenTabTitle', 'Open PaneTool in a new tab')
 }
 
 function loadFrame(path = '/') {
   frameReady = false
-  frame.src = buildFrameUrl(currentOrigin, path)
+  frame.src = buildFrameUrl(path)
 }
 
 function postPayloadToFrame(payload) {
@@ -33,7 +67,7 @@ function postPayloadToFrame(payload) {
       type: 'panetool:ext-payload',
       ...payload,
     },
-    currentOrigin,
+    PROD_ORIGIN,
   )
 }
 
@@ -61,7 +95,7 @@ async function consumeSessionPendingPayload() {
 }
 
 window.addEventListener('message', (event) => {
-  if (event.origin !== currentOrigin) return
+  if (event.origin !== PROD_ORIGIN) return
   if (event.data?.type === 'panetool:ready') {
     frameReady = true
     flushQueue()
@@ -97,23 +131,12 @@ btnGrab.addEventListener('click', async () => {
   }
 })
 
-btnOrigin.addEventListener('click', async () => {
-  const nextMode = currentOrigin === PROD_ORIGIN ? 'local' : 'prod'
-  currentOrigin = nextMode === 'local' ? LOCAL_ORIGIN : PROD_ORIGIN
-  btnOrigin.textContent = nextMode === 'local' ? '本地:5539' : '线上'
-  await chrome.storage.local.set({ [ORIGIN_STORAGE_KEY]: nextMode })
-  loadFrame('/')
+btnOpen.addEventListener('click', () => {
+  chrome.tabs.create({ url: buildFullTabUrl() })
 })
 
 async function init() {
-  try {
-    const saved = await chrome.storage.local.get(ORIGIN_STORAGE_KEY)
-    const mode = saved?.[ORIGIN_STORAGE_KEY] || 'prod'
-    currentOrigin = mode === 'local' ? LOCAL_ORIGIN : PROD_ORIGIN
-    btnOrigin.textContent = mode === 'local' ? '本地:5539' : '线上'
-  } catch {
-    currentOrigin = PROD_ORIGIN
-  }
+  applyLocalization()
   loadFrame('/')
   await consumeSessionPendingPayload()
 }

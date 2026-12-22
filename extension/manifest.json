@@ -1,18 +1,24 @@
 {
   "manifest_version": 3,
-  "name": "PaneTool Side Panel — Instant Local Workbench",
-  "short_name": "PaneTool",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
   "version": "1.0.0",
-  "description": "Right-click any text, image, or link on the web to process it locally in Chrome/Edge Side Panel with PaneTool's 324+ tools.",
+  "description": "__MSG_extDesc__",
+  "homepage_url": "https://panetool.com",
   "icons": {
-    "128": "icons/icon-192.png",
-    "192": "icons/icon-192.png",
-    "512": "icons/icon-512.png"
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Open PaneTool Side Panel",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
-      "128": "icons/icon-192.png"
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
     }
   },
   "side_panel": {
@@ -29,6 +35,7 @@
     "scripting"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "https://*/*",
+    "http://*/*"
   ]
 }

@@ -1,0 +1,68 @@
+{
+  "extName": {
+    "message": "PaneTool 侧边栏 — 本地全能工作台"
+  },
+  "extShortName": {
+    "message": "PaneTool"
+  },
+  "extDesc": {
+    "message": "网页右键文字、图片或链接，在侧边栏本地秒处理：320+ 免费工具，含 AI 隐私脱敏、OCR 识字、AI 抠图、压缩与 JSON 格式化。"
+  },
+  "actionTitle": {
+    "message": "打开 PaneTool 侧边栏"
+  },
+  "menuRoot": {
+    "message": "用 PaneTool 处理"
+  },
+  "menuTextOmni": {
+    "message": "智能解析 / 格式化选中内容 (Omni)"
+  },
+  "menuTextAirlock": {
+    "message": "用 AI 隐私气闸脱敏选中内容"
+  },
+  "menuTextJson": {
+    "message": "JSON 格式化"
+  },
+  "menuTextDiff": {
+    "message": "发送到文本 Diff 对比"
+  },
+  "menuTextRegex": {
+    "message": "发送到正则测试器"
+  },
+  "menuImgCompress": {
+    "message": "压缩 / 转格式此图片"
+  },
+  "menuImgOcr": {
+    "message": "本地 OCR 识别图片文字"
+  },
+  "menuImgBg": {
+    "message": "本地 AI 一键抠图"
+  },
+  "menuImgExif": {
+    "message": "查看 / 清空图片 EXIF 元数据"
+  },
+  "menuLinkUrl": {
+    "message": "解析此链接 URL 参数"
+  },
+  "menuLinkQr": {
+    "message": "为此链接生成二维码"
+  },
+  "btnHome": {
+    "message": "首页"
+  },
+  "btnHomeTitle": {
+    "message": "回到 PaneTool 首页"
+  },
+  "btnGrab": {
+    "message": "抓选中文字"
+  },
+  "btnGrabTitle": {
+    "message": "抓取当前网页选中的文字"
+  },
+  "btnOpenTab": {
+    "message": "新标签"
+  },
+  "btnOpenTabTitle": {
+    "message": "在新标签页打开完整版 PaneTool"
+  }
+}

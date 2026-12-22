@@ -1,0 +1,68 @@
+{
+  "extName": {
+    "message": "PaneTool サイドパネル — ローカル作業台"
+  },
+  "extShortName": {
+    "message": "PaneTool"
+  },
+  "extDesc": {
+    "message": "Web上の文字・画像・リンクを右クリックしサイドパネルで完全ローカル処理。OCR、AI背景透過、圧縮、AI脱敏、JSON整形など320+ツール。"
+  },
+  "actionTitle": {
+    "message": "PaneTool サイドパネルを開く"
+  },
+  "menuRoot": {
+    "message": "PaneTool で処理"
+  },
+  "menuTextOmni": {
+    "message": "選択テキストをスマート解析・整形 (Omni)"
+  },
+  "menuTextAirlock": {
+    "message": "AI エアロックで機密情報をマスク"
+  },
+  "menuTextJson": {
+    "message": "JSON を整形"
+  },
+  "menuTextDiff": {
+    "message": "テキスト差分比較 (Diff) へ送る"
+  },
+  "menuTextRegex": {
+    "message": "正規表現テスターへ送る"
+  },
+  "menuImgCompress": {
+    "message": "画像を圧縮・形式変換"
+  },
+  "menuImgOcr": {
+    "message": "ローカル OCR で文字抽出"
+  },
+  "menuImgBg": {
+    "message": "ローカル AI 背景透過"
+  },
+  "menuImgExif": {
+    "message": "EXIF メタデータ確認・削除"
+  },
+  "menuLinkUrl": {
+    "message": "URL パラメータを解析"
+  },
+  "menuLinkQr": {
+    "message": "このリンクの QR コードを作成"
+  },
+  "btnHome": {
+    "message": "ホーム"
+  },
+  "btnHomeTitle": {
+    "message": "PaneTool ホームに戻る"
+  },
+  "btnGrab": {
+    "message": "選択を取得"
+  },
+  "btnGrabTitle": {
+    "message": "現在のタブで選択中のテキストを取得"
+  },
+  "btnOpenTab": {
+    "message": "タブで開く"
+  },
+  "btnOpenTabTitle": {
+    "message": "PaneTool を新しいタブで開く"
+  }
+}

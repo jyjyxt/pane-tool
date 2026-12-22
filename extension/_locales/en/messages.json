@@ -1,0 +1,68 @@
+{
+  "extName": {
+    "message": "PaneTool Side Panel — Local Workbench"
+  },
+  "extShortName": {
+    "message": "PaneTool"
+  },
+  "extDesc": {
+    "message": "Right-click text, images, or links to run 320+ local tools in Side Panel: OCR, AI bg remover, compression, AirLock & JSON."
+  },
+  "actionTitle": {
+    "message": "Open PaneTool Side Panel"
+  },
+  "menuRoot": {
+    "message": "Process with PaneTool"
+  },
+  "menuTextOmni": {
+    "message": "Smart Parse / Format Selection (Omni)"
+  },
+  "menuTextAirlock": {
+    "message": "Redact with AI AirLock"
+  },
+  "menuTextJson": {
+    "message": "Format JSON"
+  },
+  "menuTextDiff": {
+    "message": "Send to Text Diff"
+  },
+  "menuTextRegex": {
+    "message": "Send to Regex Tester"
+  },
+  "menuImgCompress": {
+    "message": "Compress / Convert Image"
+  },
+  "menuImgOcr": {
+    "message": "Local OCR Text Extraction"
+  },
+  "menuImgBg": {
+    "message": "Local AI Background Remover"
+  },
+  "menuImgExif": {
+    "message": "Inspect / Strip EXIF Metadata"
+  },
+  "menuLinkUrl": {
+    "message": "Parse URL Parameters"
+  },
+  "menuLinkQr": {
+    "message": "Generate QR Code"
+  },
+  "btnHome": {
+    "message": "Home"
+  },
+  "btnHomeTitle": {
+    "message": "Back to PaneTool home"
+  },
+  "btnGrab": {
+    "message": "Grab Text"
+  },
+  "btnGrabTitle": {
+    "message": "Grab selected text from the active tab"
+  },
+  "btnOpenTab": {
+    "message": "Full Tab"
+  },
+  "btnOpenTabTitle": {
+    "message": "Open PaneTool in a new tab"
+  }
+}

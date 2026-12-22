@@ -1,38 +1,51 @@
 const MENU_ROOT = 'panetool-root'
 
+function t(key, fallback) {
+  try {
+    return chrome.i18n?.getMessage(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
 const MENU_ITEMS = [
   // Selection actions
   {
     id: 'pt-text-omni',
-    title: '智能解析 / 格式化选中内容 (Omni)',
+    titleKey: 'menuTextOmni',
+    fallbackTitle: 'Smart Parse / Format Selection (Omni)',
     contexts: ['selection'],
     kind: 'text',
     targetToolId: '',
   },
   {
     id: 'pt-text-airlock',
-    title: '用 AI 隐私气闸脱敏选中内容',
+    titleKey: 'menuTextAirlock',
+    fallbackTitle: 'Redact with AI AirLock',
     contexts: ['selection'],
     kind: 'text',
     targetToolId: 'airlock',
   },
   {
     id: 'pt-text-json',
-    title: 'JSON 格式化',
+    titleKey: 'menuTextJson',
+    fallbackTitle: 'Format JSON',
     contexts: ['selection'],
     kind: 'text',
     targetToolId: 'json-formatter',
   },
   {
     id: 'pt-text-diff',
-    title: '发送到文本 Diff 对比',
+    titleKey: 'menuTextDiff',
+    fallbackTitle: 'Send to Text Diff',
     contexts: ['selection'],
     kind: 'text',
     targetToolId: 'text-diff',
   },
   {
     id: 'pt-text-regex',
-    title: '发送到正则测试器',
+    titleKey: 'menuTextRegex',
+    fallbackTitle: 'Send to Regex Tester',
     contexts: ['selection'],
     kind: 'text',
     targetToolId: 'regex-tester',
@@ -40,28 +53,32 @@ const MENU_ITEMS = [
   // Image actions
   {
     id: 'pt-img-compress',
-    title: '压缩 / 转格式此图片',
+    titleKey: 'menuImgCompress',
+    fallbackTitle: 'Compress / Convert Image',
     contexts: ['image'],
     kind: 'image',
     targetToolId: 'image-compressor',
   },
   {
     id: 'pt-img-ocr',
-    title: '本地 OCR 识别图片文字',
+    titleKey: 'menuImgOcr',
+    fallbackTitle: 'Local OCR Text Extraction',
     contexts: ['image'],
     kind: 'image',
     targetToolId: 'image-ocr',
   },
   {
     id: 'pt-img-bg',
-    title: '本地 AI 一键抠图',
+    titleKey: 'menuImgBg',
+    fallbackTitle: 'Local AI Background Remover',
     contexts: ['image'],
     kind: 'image',
     targetToolId: 'image-bg-remover',
   },
   {
     id: 'pt-img-exif',
-    title: '查看 / 清空图片 EXIF 元数据',
+    titleKey: 'menuImgExif',
+    fallbackTitle: 'Inspect / Strip EXIF Metadata',
     contexts: ['image'],
     kind: 'image',
     targetToolId: 'image-metadata',
@@ -69,14 +86,16 @@ const MENU_ITEMS = [
   // Link actions
   {
     id: 'pt-link-url',
-    title: '解析此链接 URL 参数',
+    titleKey: 'menuLinkUrl',
+    fallbackTitle: 'Parse URL Parameters',
     contexts: ['link'],
     kind: 'link',
     targetToolId: 'url-parser',
   },
   {
     id: 'pt-link-qr',
-    title: '为此链接生成二维码',
+    titleKey: 'menuLinkQr',
+    fallbackTitle: 'Generate QR Code',
     contexts: ['link'],
     kind: 'link',
     targetToolId: 'qr-code',
@@ -87,14 +106,14 @@ function registerMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_ROOT,
-      title: '用 PaneTool 处理',
+      title: t('menuRoot', 'Process with PaneTool'),
       contexts: ['selection', 'image', 'link'],
     })
     for (const item of MENU_ITEMS) {
       chrome.contextMenus.create({
         id: item.id,
         parentId: MENU_ROOT,
-        title: item.title,
+        title: t(item.titleKey, item.fallbackTitle),
         contexts: item.contexts,
       })
     }
