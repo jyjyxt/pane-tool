@@ -25,7 +25,7 @@ interface FeedbackRow {
 
 const MAX_BODY_BYTES = 16 * 1024
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000
-const RATE_LIMIT_MAX_PER_WINDOW = 8
+const RATE_LIMIT_MAX_PER_WINDOW = 30
 const DUPLICATE_COOLDOWN_MS = 10 * 60 * 1000
 const TOOL_ID_RE = /^[a-z0-9][a-z0-9_-]{0,79}$/i
 
@@ -455,16 +455,21 @@ export const Route = createFileRoute('/api/tool-feedback')({
         }
 
         const message = normalizeString(body.message, 1500)
-        if (message.length < 4) {
+        if (message.length < 2) {
           return jsonResponse({ error: 'Message is too short' }, 400)
         }
 
         const toolName = normalizeString(body.toolName, 120)
         const kind = normalizeKind(body.kind)
-        const creditOptIn = Boolean(body.creditOptIn)
-        const creditName = creditOptIn ? normalizeString(body.creditName, 40) : ''
+        const rawCreditName = normalizeString(body.creditName, 40)
+        const rawCreditUrl = normalizeCreditUrl(body.creditUrl)
+        const creditOptIn =
+          Boolean(body.creditOptIn) ||
+          Boolean(rawCreditName) ||
+          Boolean(rawCreditUrl.value)
+        const creditName = creditOptIn ? rawCreditName : ''
         const creditUrlResult = creditOptIn
-          ? normalizeCreditUrl(body.creditUrl)
+          ? rawCreditUrl
           : { value: '', valid: true }
         if (!creditUrlResult.valid) {
           return jsonResponse({ error: 'Invalid creditUrl' }, 400)

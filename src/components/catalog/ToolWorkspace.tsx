@@ -1,7 +1,17 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Bookmark, Columns2, Zap } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  Columns2,
+  MessageSquarePlus,
+  Zap,
+} from 'lucide-react'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
+import {
+  ToolCoCreationSection,
+  focusToolCoCreationInput,
+} from '#/components/catalog/ToolCoCreationSection'
 import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
@@ -41,6 +51,8 @@ const WORKSPACE_ENHANCE_COPY: Record<
     splitPaneClose: string
     splitPaneTitle: string
     autoFilledToast: string
+    suggestImprove: string
+    suggestImproveTitle: string
   }
 > = {
   en: {
@@ -52,6 +64,8 @@ const WORKSPACE_ENHANCE_COPY: Record<
     splitPaneClose: 'Close Split',
     splitPaneTitle: 'Toggle side-by-side split pane (⌘\\)',
     autoFilledToast: 'Auto-filled carried payload',
+    suggestImprove: 'Suggest',
+    suggestImproveTitle: 'Suggest an improvement and get listed in this tool’s thank-you credits',
   },
   'zh-CN': {
     autoCopy: '粘贴即复制',
@@ -62,6 +76,8 @@ const WORKSPACE_ENHANCE_COPY: Record<
     splitPaneClose: '关闭分屏',
     splitPaneTitle: '开关左右双栏分屏 (⌘\\)',
     autoFilledToast: '已自动填入携带内容',
+    suggestImprove: '提建议',
+    suggestImproveTitle: '说说这个工具怎么改更好用，改好后把你写进感谢名单',
   },
   ja: {
     autoCopy: '貼付即コピー',
@@ -72,6 +88,8 @@ const WORKSPACE_ENHANCE_COPY: Record<
     splitPaneClose: '分割を閉じる',
     splitPaneTitle: '左右の2画面分割を切替 (⌘\\)',
     autoFilledToast: '引き継ぎデータを自動入力しました',
+    suggestImprove: '改善提案',
+    suggestImproveTitle: '改善アイデアを送る（反映後に感謝リストへ掲載）',
   },
 }
 
@@ -307,6 +325,18 @@ export function ToolWorkspace({
                 <Columns2 className="h-3.5 w-3.5" />
                 <span>{splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}</span>
               </ToolButton>
+
+              {!splitOpen && (
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={focusToolCoCreationInput}
+                  title={enhanceCopy.suggestImproveTitle}
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  <span>{enhanceCopy.suggestImprove}</span>
+                </ToolButton>
+              )}
 
               <ToolButton
                 variant={fav ? 'primary' : 'secondary'}
