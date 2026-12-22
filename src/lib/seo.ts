@@ -37,18 +37,18 @@ export function escapeXml(value: string): string {
 const FALLBACK_TOTAL_TOOLS = 329
 
 export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
-  return `Free, open-source, local-first online toolbox for image & video conversion, dice, timers, mock data, JSON, Base64, and ${totalTools} browser tools. Zero uploads.`
+  return `Free open-source browser toolbox: ${totalTools} local tools for PDFs, images, videos, JSON, Base64, timers & crypto. 100% private, no signup, zero uploads.`
 }
 
 export function buildHomePaginatedDescription(
   page: number,
   totalTools = FALLBACK_TOTAL_TOOLS,
 ): string {
-  return `Browse page ${page} of ${totalTools} free local-first PaneTool utilities for images, videos, timers, data, crypto, and web dev. 100% private in your browser.`
+  return `Page ${page} of ${totalTools} free local browser tools for PDFs, images, videos, timers, data, crypto, and dev workflows. 100% private with zero uploads.`
 }
 
 export const DEFAULT_SEO: PageSeoMeta = {
-  title: 'PaneTool — Free Online Image, Video, Random & Dev Tools',
+  title: 'PaneTool — Free Local Image, PDF, Video & Dev Tools',
   description: buildHomeDescription(),
   canonicalPath: '/',
 }
@@ -70,9 +70,9 @@ export const SETTINGS_SEO: PageSeoMeta = {
 }
 
 export const WORKFLOWS_SEO: PageSeoMeta = {
-  title: `Image Recipe Pipeline — Batch Workflows | ${SITE_NAME}`,
+  title: `Batch Image Processor — Resize, Watermark & EXIF | ${SITE_NAME}`,
   description:
-    'Chain image resize, crop, filters, watermark, EXIF strip, and compression locally in your browser. Supports local folders and shareable URLs.',
+    'Batch resize, crop, compress, watermark, filter, and strip EXIF from folders of images in one reusable pipeline. 100% local in your browser, zero uploads.',
   canonicalPath: '/workflows',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -80,9 +80,9 @@ export const WORKFLOWS_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/workflows#webapp`,
-        name: `Image Recipe Pipeline | ${SITE_NAME}`,
+        name: `Batch Image Processor (Recipe Pipeline) | ${SITE_NAME}`,
         description:
-          'Chain image resize, crop, filters, watermark, EXIF strip, and compression locally in your browser with local folder batching and shareable recipe links.',
+          'Batch resize, crop, compress, watermark, filter, and strip EXIF from folders of images locally in your browser with reusable recipe links.',
         url: `${SITE_URL}/workflows`,
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Any (Web Browser)',
@@ -121,9 +121,9 @@ export const WORKFLOWS_SEO: PageSeoMeta = {
 }
 
 export const AIRLOCK_SEO: PageSeoMeta = {
-  title: `AI Privacy Airlock — Local Redaction & Restore | ${SITE_NAME}`,
+  title: `Redact API Keys & PII for AI Prompts — Airlock | ${SITE_NAME}`,
   description:
-    'Sanitize API keys, secrets, PII, and screenshots locally before pasting into AI, then restore real values in one click from RAM. Zero uploads.',
+    'Mask API keys, secrets, PII, and screenshots locally before pasting into ChatGPT or Claude, then restore real values in one click from RAM. Zero uploads.',
   canonicalPath: '/airlock',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -131,9 +131,9 @@ export const AIRLOCK_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/airlock#webapp`,
-        name: `AI Privacy Airlock | ${SITE_NAME}`,
+        name: `AI Prompt Privacy Redactor (Airlock) | ${SITE_NAME}`,
         description:
-          'Reversible local-first privacy airlock to sanitize API keys, secrets, PII, and screenshots before pasting into AI assistants, with instant local restoration.',
+          'Reversible local-first privacy airlock to mask API keys, secrets, PII, and screenshots before pasting into ChatGPT, Claude, or other AI assistants, with one-click local restoration.',
         url: `${SITE_URL}/airlock`,
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Any (Web Browser)',
@@ -172,9 +172,9 @@ export const AIRLOCK_SEO: PageSeoMeta = {
 }
 
 export const AIRPANE_SEO: PageSeoMeta = {
-  title: `AirPane — Zero-Cloud WebRTC P2P Device Bridge | ${SITE_NAME}`,
+  title: `P2P File Transfer & Phone-to-PC Bridge (AirPane) | ${SITE_NAME}`,
   description:
-    'Pair phone and desktop with one QR scan over encrypted WebRTC P2P. Beam original photos, PDFs, clipboards, or scan straight into Desktop OCR.',
+    'Transfer original photos, PDFs, and clipboard text between phone and PC via one QR scan over encrypted WebRTC P2P, or scan straight to OCR. Zero cloud.',
   canonicalPath: '/airpane',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -182,9 +182,9 @@ export const AIRPANE_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/airpane#webapp`,
-        name: `AirPane P2P Device Bridge | ${SITE_NAME}`,
+        name: `AirPane P2P File Transfer & Phone-to-PC Bridge | ${SITE_NAME}`,
         description:
-          'Zero-cloud WebRTC peer-to-peer wormhole connecting phone and desktop for lossless file transfers, wireless OCR scanning, and clipboard sync.',
+          'Zero-cloud WebRTC peer-to-peer bridge connecting phone and PC via QR scan for lossless photo/PDF transfers, wireless OCR scanning, and clipboard sync.',
         url: `${SITE_URL}/airpane`,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any (Web Browser)',
@@ -268,52 +268,52 @@ const CATEGORY_SEO: Record<ToolCategoryId, Omit<PageSeoMeta, 'canonicalPath'>> =
   images: {
     title: `Free Online Image & PDF Tools — Compress & Edit | ${SITE_NAME}`,
     description:
-      'Compress, convert (PNG/JPG/WebP/AVIF/HEIC/SVG), resize, remove backgrounds, run OCR, and merge or split PDFs locally in your browser. Zero uploads.',
+      'Compress, convert (PNG/JPG/WebP/AVIF/HEIC/SVG), resize, remove backgrounds, run OCR, and merge, split, or sign PDFs locally in your browser. Zero uploads.',
   },
   videos: {
     title: `Free Online Video & Audio Tools — Convert & Edit | ${SITE_NAME}`,
     description:
-      'Convert MP4/WebM/MOV/MKV, compress video, make GIFs, trim, edit subtitles, record screen/webcam, and edit or merge audio locally in your browser.',
+      'Convert MP4/WebM/MOV/MKV, compress video for Discord/Gmail, make GIFs, trim, edit SRT subtitles, record screen, and edit audio locally. Zero uploads.',
   },
   random: {
-    title: `Random & Chance Tools — Dice, Wheel, Coin & RNG | ${SITE_NAME}`,
+    title: `Random Pickers & Games — Wheel, Dice, Coin & RNG | ${SITE_NAME}`,
     description:
-      'Roll dice, flip coins, spin decision wheels, draw raffle names, split teams, deal cards, pick lottery numbers, and simulate gacha odds locally.',
+      'Spin decision wheels, roll TRPG dice, flip coins, pick random names, generate teams or Secret Santa pairs, draw cards, and run fair raffles locally.',
   },
   generators: {
     title: `Design, CSS & Data Generators — Color, QR & SVG | ${SITE_NAME}`,
     description:
-      'Generate color palettes, WCAG/APCA contrast matrices, Tailwind scales, CSS layouts & animations, SVG patterns, QR codes, and mock datasets locally.',
+      'Generate color palettes, WCAG/APCA contrast matrices, Tailwind scales, CSS layouts & animations, SVG patterns, QR/barcodes, and mock datasets locally.',
   },
   crypto: {
-    title: `Crypto & Security Tools — AES, JWT, Hash & Keys | ${SITE_NAME}`,
+    title: `Encryption & Security Tools — AES, JWT, Hash | ${SITE_NAME}`,
     description:
-      'Encrypt with AES-256-GCM, generate RSA/SSH/X.509 keys, TOTP 2FA, UUID v4/v7, passwords, MD5/SHA/HMAC hashes, and decode JWTs locally. Zero uploads.',
+      'Encrypt text or files with AES-256-GCM, generate RSA/SSH/X.509 keys, TOTP 2FA, UUIDs, strong passwords, SHA/HMAC hashes, and decode JWTs locally.',
   },
   encoders: {
     title: `Encoders & Binary Codecs — Base64, URL & Protobuf | ${SITE_NAME}`,
     description:
-      'Encode Base64, URL, HTML entities, Gzip/Brotli, MessagePack/CBOR, Protobuf, ASN.1, IEEE-754 floats, hex dumps, and arbitrary-radix numbers locally.',
+      'Encode & decode Base64, URL, HTML entities, Gzip, MessagePack, CBOR, Protobuf, ASN.1, IEEE-754 floats, hex dumps, and number bases locally. Zero uploads.',
   },
   data: {
-    title: `Data, JSON, SQL & Diff Tools — Format & Convert | ${SITE_NAME}`,
+    title: `JSON, SQL, CSV & Diff Tools — Format & Convert | ${SITE_NAME}`,
     description:
-      'Format & query JSON/JSONPath/JSONL, convert YAML/TOML/XML/CSV/SQL, generate TS/Zod types, inspect ERDs, and run semantic or 3-way diffs locally.',
+      'Format & query JSON/JSONPath/JSONL, convert YAML/TOML/XML/CSV/SQL, extract bank PDFs to CSV, generate TS/Zod types, and run code or table diffs locally.',
   },
   web: {
     title: `Web, Network & DevOps Tools — Cron, Subnet & CSP | ${SITE_NAME}`,
     description:
-      'Parse cron & curl, calculate IPv4/IPv6 CIDR subnets, build CSP/CORS/Nginx/Docker/robots.txt configs, and inspect HTTP/DNS/SSL locally in your browser.',
+      'Explain cron schedules, calculate IPv4/IPv6 CIDR subnets, build Nginx/Docker/CSP/CORS/SPF/robots.txt configs, and test keyboards or OAuth PKCE locally.',
   },
   text: {
-    title: `Text, Regex & Writing Tools — Diff, Case & RAG | ${SITE_NAME}`,
+    title: `Text, Regex & Markdown Tools — Case, Word Count | ${SITE_NAME}`,
     description:
-      'Test regex & globs, convert case/Kana/Unicode, clean transcripts, chunk text for RAG/LLM prompts, check similarity, and lint Markdown locally.',
+      'Test regex & globs, convert text case or Japanese Kana, edit Markdown, count words & LLM tokens, chunk text for RAG, redact PII, and clean transcripts.',
   },
   time: {
-    title: `Online Timers, Fullscreen Clock & Time Tools | ${SITE_NAME}`,
+    title: `Online Timers, Flip Clock & Timezone Tools | ${SITE_NAME}`,
     description:
-      'Free online countdown timer, flip clock, Pomodoro, stopwatch, world clock, alarm, HIIT timer, date & duration calculators, and Unix timestamps.',
+      'Free online countdown timer, fullscreen flip clock, Pomodoro, stopwatch, world clock, alarm, HIIT timer, date/age calculators, and Unix timestamps.',
   },
 }
 
@@ -342,6 +342,12 @@ function buildToolDescription(tool: ToolSummary): string {
   if (override) return override
 
   const base = tool.description.trim()
+  const mentionsPrivacy = /\b(zero uploads?|no uploads?|offline)\b/i.test(base)
+  if (mentionsPrivacy) {
+    if (base.length <= 155) return base
+    return `${base.slice(0, 152).replace(/\s+\S*$/, '')}…`
+  }
+
   const mentionsLocally = /\blocal(ly)?\b/i.test(base)
   const suffixes = mentionsLocally
     ? [

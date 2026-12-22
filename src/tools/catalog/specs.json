@@ -33,7 +33,8 @@
       "svg-to-png-batch"
     ],
     "seo": {
-      "titleOverride": "Image Compressor — Shrink PNG, JPG & WebP | PaneTool"
+      "titleOverride": "Image Compressor — Compress PNG, JPG, WebP | PaneTool",
+      "descriptionOverride": "Compress PNG, JPEG, and WebP images (single or batch ZIP) with quality slider, target KB auto-fit, and split compare. 100% local, zero uploads."
     }
   },
   {
@@ -189,7 +190,7 @@
     "iconName": "stamp",
     "engineId": "image-watermark",
     "seo": {
-      "titleOverride": "Add Text & Logo Watermark to Images Batch | PaneTool"
+      "titleOverride": "Add Watermark to Images — Text & Logo Batch | PaneTool"
     }
   },
   {
@@ -261,7 +262,7 @@
     "iconName": "info",
     "engineId": "image-metadata",
     "seo": {
-      "titleOverride": "Image EXIF Inspector & Stripper — Online | PaneTool",
+      "titleOverride": "EXIF Viewer & Photo Metadata Remover | PaneTool",
       "indexable": true
     }
   },
@@ -337,7 +338,7 @@
     "iconName": "grid-3x3",
     "engineId": "image-splitter",
     "seo": {
-      "titleOverride": "Image Grid Splitter — Slice 3×3 Photo Tiles | PaneTool"
+      "titleOverride": "Split Image into 3×3 Grid & Photo Tiles | PaneTool"
     }
   },
   {
@@ -404,7 +405,7 @@
     "iconName": "eraser",
     "engineId": "image-chroma",
     "seo": {
-      "titleOverride": "Remove Solid Color Background to PNG | PaneTool"
+      "titleOverride": "Remove White & Solid Background to PNG | PaneTool"
     }
   },
   {
@@ -448,7 +449,7 @@
     "iconName": "columns-2",
     "engineId": "image-diff",
     "seo": {
-      "titleOverride": "Image Diff & Visual Side-by-Side Compare | PaneTool"
+      "titleOverride": "Compare Two Images Side-by-Side (Image Diff) | PaneTool"
     }
   },
   {
@@ -560,7 +561,7 @@
     "iconName": "spline",
     "engineId": "image-to-svg",
     "seo": {
-      "titleOverride": "PNG/JPG to SVG Vector Tracer Online | PaneTool"
+      "titleOverride": "PNG & JPG to SVG Vector Converter Online | PaneTool"
     }
   },
   {
@@ -583,7 +584,8 @@
     "featured": true,
     "engineId": "image-bg-remover",
     "seo": {
-      "titleOverride": "AI Background Remover — Transparent PNG | PaneTool"
+      "titleOverride": "AI Image Background Remover (No Upload) | PaneTool",
+      "descriptionOverride": "Remove image backgrounds automatically with in-browser AI to transparent, solid, or gradient PNGs for people and products. 100% local, zero uploads."
     }
   },
   {
@@ -700,7 +702,8 @@
     "iconName": "grid-2x2",
     "engineId": "image-pixel-dither",
     "seo": {
-      "titleOverride": "Photo to Pixel Art & Dithering Converter | PaneTool"
+      "titleOverride": "Photo to Pixel Art & Dithering Converter | PaneTool",
+      "descriptionOverride": "Convert photos into crisp pixel art and retro dithered images with Floyd-Steinberg, Atkinson, and Bayer palettes in your browser. 100% local, zero uploads."
     }
   },
   {
@@ -763,7 +766,11 @@
       "banner"
     ],
     "iconName": "layout-template",
-    "engineId": "image-og-placeholder"
+    "engineId": "image-og-placeholder",
+    "seo": {
+      "titleOverride": "Open Graph (OG) Image & Placeholder Maker | PaneTool",
+      "descriptionOverride": "Design 1200×630 Open Graph and Twitter share cards or custom PNG/SVG placeholder images with Data URIs locally in your browser. Zero uploads."
+    }
   },
   {
     "id": "image-colorblind",
@@ -785,7 +792,8 @@
     "iconName": "eye",
     "engineId": "image-colorblind",
     "seo": {
-      "titleOverride": "Color Blindness Simulator & RGB Histogram | PaneTool"
+      "titleOverride": "Color Blindness Simulator & RGB Histogram | PaneTool",
+      "descriptionOverride": "Simulate Protanopia, Deuteranopia, Tritanopia, and Achromatopsia on UI screenshots and photos with a live RGB histogram locally. Zero uploads."
     }
   },
   {
@@ -868,7 +876,7 @@
     ],
     "seo": {
       "descriptionOverride": "Arrange front & back ID or passport photos at true 1:1 scale on A4 (300 DPI) with anti-theft watermarks and PDF export. 100% offline, zero uploads.",
-      "titleOverride": "ID Card A4 Print Layout & Watermark — Free | PaneTool"
+      "titleOverride": "ID Card A4 Print Layout & Safety Watermark | PaneTool"
     }
   },
   {
@@ -895,7 +903,7 @@
     ],
     "seo": {
       "descriptionOverride": "Read JPEG camera EXIF (lens, focal length, aperture, shutter, ISO) and render Leica/Hasselblad bars or Polaroid frames locally. Zero uploads.",
-      "titleOverride": "Camera EXIF Photo Frame & Polaroid — Free | PaneTool"
+      "titleOverride": "Camera EXIF Photo Frame & Polaroid Maker | PaneTool"
     }
   },
   {
@@ -922,7 +930,7 @@
     ],
     "seo": {
       "descriptionOverride": "Batch convert SVG icons into @1x/@2x/@3x/@4x or fixed-width PNG and WebP assets with padding and ZIP export. 100% local in your browser.",
-      "titleOverride": "Batch SVG to PNG & WebP Converter — Free | PaneTool"
+      "titleOverride": "Batch SVG to PNG & WebP (@1x–@4x) Converter | PaneTool"
     }
   },
   {
@@ -954,7 +962,7 @@
     ],
     "seo": {
       "descriptionOverride": "Merge multiple PDF files free in your browser with drag-and-drop order, page thumbnails, range extraction, and rotation. 100% local, zero uploads.",
-      "titleOverride": "Merge PDF Files Online — Free & Local | PaneTool"
+      "titleOverride": "Merge & Combine PDF Files Online (No Upload) | PaneTool"
     }
   },
   {
@@ -986,7 +994,7 @@
     ],
     "seo": {
       "descriptionOverride": "Split PDFs and extract pages visually with thumbnails, page ranges (1-3, odd, even), fixed chunking, and ZIP download. 100% local, zero uploads.",
-      "titleOverride": "Split PDF & Extract Pages Online — Free | PaneTool"
+      "titleOverride": "Split PDF & Extract Pages Online (No Upload) | PaneTool"
     }
   },
   {
@@ -1013,7 +1021,7 @@
     ],
     "seo": {
       "descriptionOverride": "Add tiled, centered, or corner text and PNG logo watermarks to PDFs with CJK support, opacity, and live preview. 100% local, zero uploads.",
-      "titleOverride": "Add Watermark to PDF Online — Free & Local | PaneTool"
+      "titleOverride": "Add Text & Logo Watermark to PDF (No Upload) | PaneTool"
     }
   },
   {
@@ -1040,7 +1048,7 @@
     ],
     "seo": {
       "descriptionOverride": "Visually reorder, rotate (90°/180°/270°), duplicate, reverse, and delete PDF pages with thumbnails and lossless export. 100% local, zero uploads.",
-      "titleOverride": "Reorder, Rotate & Delete PDF Pages — Free | PaneTool"
+      "titleOverride": "Reorder, Rotate & Delete PDF Pages (No Upload) | PaneTool"
     }
   },
   {
@@ -1066,7 +1074,7 @@
       "image-metadata"
     ],
     "seo": {
-      "titleOverride": "PDF Metadata Viewer & Cleaner — Free Online | PaneTool"
+      "titleOverride": "PDF Metadata Viewer, Editor & Remover | PaneTool"
     }
   },
   {
@@ -1092,7 +1100,7 @@
       "pdf-metadata-cleaner"
     ],
     "seo": {
-      "titleOverride": "Add PDF Page Numbers & Bates Stamp — Free | PaneTool"
+      "titleOverride": "Add Page Numbers & Bates Stamp to PDF | PaneTool"
     }
   },
   {
@@ -1170,7 +1178,7 @@
       "video-inspector"
     ],
     "seo": {
-      "titleOverride": "Strip AI Metadata, C2PA & EXIF from Media | PaneTool"
+      "titleOverride": "Remove AI Metadata, C2PA & EXIF from Images | PaneTool"
     }
   },
   {
@@ -1201,7 +1209,8 @@
       "pdf-page-organizer"
     ],
     "seo": {
-      "titleOverride": "Sign PDF Online — Flatten & Look Scanned Local | PaneTool"
+      "titleOverride": "Sign PDF Online — Draw Signature (No Upload) | PaneTool",
+      "descriptionOverride": "Sign and stamp PDFs in your browser, flatten signatures for portals, or apply a scanned-paper look in one click. 100% local, zero uploads."
     }
   },
   {
@@ -1238,8 +1247,8 @@
       "markdown-live-editor"
     ],
     "seo": {
-      "titleOverride": "PDF to Markdown & JSON Parser — Free Local AI | PaneTool",
-      "descriptionOverride": "Convert PDFs to AI-ready Markdown and Bounding-Box JSON locally with XY-Cut multi-column order, tables, annotated preview, and hidden prompt-injection defense."
+      "titleOverride": "PDF to Markdown & JSON Converter for LLMs | PaneTool",
+      "descriptionOverride": "Convert PDFs to LLM-ready Markdown and bounding-box JSON locally with multi-column reading order, tables, and prompt-injection checks. Zero uploads."
     }
   },
   {
@@ -1274,8 +1283,8 @@
       "pdf-watermark"
     ],
     "seo": {
-      "titleOverride": "Handwriting Simulator — Text & DOCX to Paper | PaneTool",
-      "descriptionOverride": "Turn text or .docx files into realistic handwritten images and PDFs locally with stroke jitter, essay grids, typo cross-outs, and perspective warp."
+      "titleOverride": "Text to Handwriting Generator (Image & PDF) | PaneTool",
+      "descriptionOverride": "Convert text or .docx files into realistic handwritten paper images and PDFs locally with stroke jitter, lined or grid sheets, and perspective warp."
     }
   },
   {
@@ -1555,7 +1564,7 @@
       "batch-find-replace"
     ],
     "seo": {
-      "titleOverride": "Subtitle Converter & Sync (SRT/VTT/ASS) Free | PaneTool"
+      "titleOverride": "SRT, VTT & ASS Subtitle Converter & Time Sync | PaneTool"
     }
   },
   {
@@ -1581,7 +1590,8 @@
       "fullscreen-clock"
     ],
     "seo": {
-      "descriptionOverride": "Smooth browser teleprompter with adjustable scroll speed, fonts, beam-splitter mirroring, 3s countdown, and speaking time estimate. Free & local."
+      "descriptionOverride": "Free browser teleprompter with smooth scroll speed, font sizing, beam-splitter mirroring, 3s countdown, and speaking time estimate. 100% local.",
+      "titleOverride": "Online Teleprompter — Fullscreen & Mirror | PaneTool"
     }
   },
   {
@@ -1608,7 +1618,7 @@
       "video-teleprompter"
     ],
     "seo": {
-      "titleOverride": "Free Online Screen & Tab Recorder | PaneTool"
+      "titleOverride": "Online Screen Recorder — No Watermark (Local) | PaneTool"
     }
   },
   {
@@ -1635,8 +1645,8 @@
       "video-trimmer"
     ],
     "seo": {
-      "descriptionOverride": "Record webcam video and capture PNG snapshots in your browser with mirror mode, resolution presets, countdown, and mic meter. 100% local.",
-      "titleOverride": "Online Webcam Recorder & Snapshot — Free | PaneTool"
+      "descriptionOverride": "Record webcam video and capture PNG snapshots locally in your browser with mirror mode, resolution presets, countdown, and mic meter. Zero uploads.",
+      "titleOverride": "Online Webcam Video Recorder & Photo Capture | PaneTool"
     }
   },
   {
@@ -1663,7 +1673,7 @@
     ],
     "seo": {
       "descriptionOverride": "Edit SRT and WebVTT subtitles alongside video with live caption preview, cue split/merge, time shifting, and CPS checks. 100% local, zero uploads.",
-      "titleOverride": "Online Subtitle Editor (SRT & WebVTT) — Free | PaneTool"
+      "titleOverride": "Online SRT & WebVTT Subtitle Editor & Sync | PaneTool"
     }
   },
   {
@@ -1690,7 +1700,7 @@
     ],
     "seo": {
       "descriptionOverride": "Visualize, trim, fade, normalize, or cut local audio and video soundtracks on an interactive waveform with lossless 16-bit WAV export. Zero uploads.",
-      "titleOverride": "Online Audio Trimmer & Waveform Editor — Free | PaneTool"
+      "titleOverride": "Online Audio Trimmer, Cutter & Fade Editor | PaneTool"
     }
   },
   {
@@ -1717,7 +1727,7 @@
     ],
     "seo": {
       "descriptionOverride": "Adjust audio speed and pitch, sculpt tone with a 10-band EQ, add reverb or reverse playback, and export lossless WAV. 100% local, zero uploads.",
-      "titleOverride": "Online Audio Speed, Pitch & 10-Band EQ — Free | PaneTool"
+      "titleOverride": "Audio Speed, Pitch Changer & 10-Band EQ | PaneTool"
     }
   },
   {
@@ -1743,8 +1753,8 @@
       "video-to-audio"
     ],
     "seo": {
-      "descriptionOverride": "Merge audio clips with crossfades or silence, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS, and export WAV. 100% local.",
-      "titleOverride": "Online Audio Merger & LUFS Normalizer — Free | PaneTool"
+      "descriptionOverride": "Merge audio clips with crossfades or silence, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS, and export WAV locally. Zero uploads.",
+      "titleOverride": "Audio Merger, Crossfade & LUFS Normalizer | PaneTool"
     }
   },
   {
@@ -1901,7 +1911,7 @@
       "audio-channel-studio"
     ],
     "seo": {
-      "descriptionOverride": "Turn audio tracks into animated FFT spectrum, waveform, or radial audiogram WebM videos and PNG covers in 16:9, 9:16, or 1:1. 100% local.",
+      "descriptionOverride": "Turn audio tracks into animated FFT spectrum, waveform, or radial audiogram WebM videos and PNG covers in 16:9, 9:16, or 1:1 locally. Zero uploads.",
       "titleOverride": "Audio Spectrum & Waveform Audiogram Maker | PaneTool"
     }
   },
@@ -1928,7 +1938,8 @@
       "image-diff"
     ],
     "seo": {
-      "descriptionOverride": "Compare two local videos frame-by-frame with Split Curtain wipe, Side-by-Side sync, Pixel Diff Heatmap, PSNR readout, and PNG export. Zero uploads."
+      "descriptionOverride": "Compare two local videos frame-by-frame with Split Curtain wipe, Side-by-Side sync, Pixel Diff Heatmap, PSNR readout, and PNG export. Zero uploads.",
+      "titleOverride": "Compare Two Videos Side-by-Side & Frame Diff | PaneTool"
     }
   },
   {
@@ -1954,7 +1965,8 @@
       "image-watermark"
     ],
     "seo": {
-      "descriptionOverride": "Burn text watermarks, PNG/SVG logos, live SMPTE timecodes, lower-thirds, and safe-area guides onto local videos with WebM/PNG export. Zero uploads."
+      "descriptionOverride": "Burn text watermarks, PNG/SVG logos, live SMPTE timecodes, lower-thirds, and safe-area guides onto local videos with WebM/PNG export. Zero uploads.",
+      "titleOverride": "Add Watermark, Logo & Timecode to Video | PaneTool"
     }
   },
   {
@@ -1976,7 +1988,7 @@
     "engineId": "video-chapter-marker",
     "seo": {
       "titleOverride": "Video Chapter Marker & YouTube Timestamps | PaneTool",
-      "descriptionOverride": "Mark video chapters with auto thumbnails, lint YouTube chapter rules, and export timestamps, WebVTT, FFmpeg metadata, and storyboards. 100% local."
+      "descriptionOverride": "Mark video chapters with thumbnails, validate YouTube chapter rules, and export timestamps, WebVTT, FFmpeg metadata, and storyboards locally. Zero uploads."
     },
     "relatedIds": [
       "subtitle-editor",
@@ -2008,7 +2020,8 @@
       "video-to-frames"
     ],
     "seo": {
-      "descriptionOverride": "Create smooth boomerang, reversed, ping-pong, and crossfade loop clips from any video. Export GIF, WebM, or contact strips locally. Zero uploads."
+      "descriptionOverride": "Create smooth boomerang, reversed, ping-pong, and crossfade loop clips from any video. Export GIF, WebM, or contact strips locally. Zero uploads.",
+      "titleOverride": "Video Boomerang, Reverse & Loop Maker Online | PaneTool"
     }
   },
   {
@@ -2238,7 +2251,8 @@
     "iconName": "shuffle",
     "engineId": "random-number",
     "seo": {
-      "titleOverride": "Random Number Generator (Uniform & Normal) | PaneTool"
+      "titleOverride": "Random Number Generator (Uniform & Normal) | PaneTool",
+      "descriptionOverride": "Generate unbiased CSPRNG random integers or decimals (uniform or normal Gaussian) with no-repeat mode, histogram, and CSV export locally."
     }
   },
   {
@@ -2260,7 +2274,8 @@
     "iconName": "ticket",
     "engineId": "lottery-generator",
     "seo": {
-      "titleOverride": "Lottery Number Generator — Powerball & Loto | PaneTool"
+      "titleOverride": "Lottery Number Generator — Powerball & Loto | PaneTool",
+      "descriptionOverride": "Quick-pick random lottery numbers for Powerball, Mega Millions, EuroMillions, Loto 6/7, Double Color Ball, or custom rules locally in your browser."
     }
   },
   {
@@ -2310,7 +2325,7 @@
       "spin-wheel"
     ],
     "seo": {
-      "descriptionOverride": "Generate interactive single-elimination brackets with automatic BYEs and round-robin schedules with live standings, SVG, and Markdown export. Free."
+      "descriptionOverride": "Generate interactive single-elimination tournament brackets with automatic BYEs and round-robin schedules with live standings, SVG, and Markdown export."
     }
   },
   {
@@ -2363,8 +2378,8 @@
       "dice-roller"
     ],
     "seo": {
-      "descriptionOverride": "Live multi-team scoreboard and tally counter with +1/+2/+5/-1 controls, 1–9 shortcuts, target bar, undo history, chimes, and CSV export. Free.",
-      "titleOverride": "Online Multi-Team Scoreboard & Tally Counter | PaneTool"
+      "descriptionOverride": "Run a live multi-team scoreboard and tally counter with +1/+2/+5/-1 buttons, 1–9 keyboard shortcuts, target bars, chimes, and CSV export in your browser.",
+      "titleOverride": "Online Scoreboard & Tally Counter (Multi-Team) | PaneTool"
     }
   },
   {
@@ -2391,7 +2406,7 @@
       "scoreboard-tally-counter"
     ],
     "seo": {
-      "descriptionOverride": "Batch-generate up to 20 shuffled 3×3, 4×4, or 5×5 Bingo cards from custom themes or 75-ball numbers, play live, and export printable PNGs. Free.",
+      "descriptionOverride": "Batch-generate up to 20 shuffled 3×3, 4×4, or 5×5 custom or 75-ball Bingo cards, play live in your browser, and export printable PNG sheets.",
       "titleOverride": "Custom Printable Bingo Card Generator | PaneTool"
     }
   },
@@ -2418,7 +2433,8 @@
       "secret-santa-matcher"
     ],
     "seo": {
-      "descriptionOverride": "Randomize classroom grids or banquet tables with keep-apart/together constraints, VIP seat pinning, click-to-swap editing, and CSV export. Local."
+      "descriptionOverride": "Randomize classroom grids or event seating charts with keep-apart/together constraints, VIP seat pinning, click-to-swap editing, and CSV export locally.",
+      "titleOverride": "Random Seating Chart Generator (Class & Event) | PaneTool"
     }
   },
   {
@@ -2444,8 +2460,8 @@
       "random-picker"
     ],
     "seo": {
-      "descriptionOverride": "Build metallic foil scratch-off prize boards with fair Web Crypto shuffling, touch/mouse scratching, remaining prize counts, and CSV logs. Free.",
-      "titleOverride": "Online Scratch-Off Card Maker — Free Board | PaneTool"
+      "descriptionOverride": "Create interactive metallic foil scratch-off prize boards in your browser with fair Web Crypto shuffling, touch/mouse scratching, and CSV draw logs.",
+      "titleOverride": "Online Scratch-Off Card & Prize Board Maker | PaneTool"
     }
   },
   {
@@ -2471,8 +2487,8 @@
       "scratch-card-raffle"
     ],
     "seo": {
-      "descriptionOverride": "Run fair Ghost Leg (Amidakuji) ladder lotteries for 2–12 players with CSPRNG rungs, curtain suspense mode, path tracing, and CSV export. Free.",
-      "titleOverride": "Online Amidakuji & Ghost Leg Ladder — Free | PaneTool"
+      "descriptionOverride": "Run fair Ghost Leg (Amidakuji) ladder lotteries for 2–12 players with CSPRNG rungs, curtain suspense reveal, path tracing, and CSV export in browser.",
+      "titleOverride": "Online Ghost Leg & Amidakuji Ladder Lottery | PaneTool"
     }
   },
   {
@@ -2498,8 +2514,8 @@
       "gacha-simulator"
     ],
     "seo": {
-      "descriptionOverride": "Drop balls down an interactive CSPRNG Plinko pegboard into 5–13 custom slots with animated bounces, bias control, +100 sim, and binomial curve. Free.",
-      "titleOverride": "Online Plinko Board Picker — Free Galton Sim | PaneTool"
+      "descriptionOverride": "Drop balls down an interactive CSPRNG Plinko pegboard into 5–13 custom slots with animated bounces, bias control, +100 batch sim, and binomial curve.",
+      "titleOverride": "Online Plinko Picker & Galton Board Simulator | PaneTool"
     }
   },
   {
@@ -2525,7 +2541,7 @@
       "ghost-leg-lottery"
     ],
     "seo": {
-      "titleOverride": "Online Duck & Marble Race Picker — Free | PaneTool"
+      "titleOverride": "Online Duck Race & Random Name Race Picker | PaneTool"
     }
   },
   {
@@ -2552,7 +2568,7 @@
     ],
     "seo": {
       "descriptionOverride": "Play an interactive CSPRNG arcade claw machine capsule picker with manual or weighted auto-aim grabs, elimination mode, sound FX, and CSV export.",
-      "titleOverride": "Online Claw Machine Picker — Free Arcade Draw | PaneTool"
+      "titleOverride": "Online Claw Machine Random Name & Prize Picker | PaneTool"
     }
   },
   {
@@ -2578,7 +2594,7 @@
       "gacha-simulator"
     ],
     "seo": {
-      "titleOverride": "Online Blind Box & Mystery Grid — Free Draw | PaneTool"
+      "titleOverride": "Online Blind Box & Mystery Egg Raffle Picker | PaneTool"
     }
   },
   {
@@ -2604,7 +2620,7 @@
       "mystery-box-grid-picker"
     ],
     "seo": {
-      "titleOverride": "Online 3-Reel Slot Machine Picker — Free | PaneTool"
+      "titleOverride": "Online 3-Reel Slot Machine Random Name Picker | PaneTool"
     }
   },
   {
@@ -2630,7 +2646,7 @@
       "slot-machine-picker"
     ],
     "seo": {
-      "titleOverride": "Online Gachapon Capsule Machine — Free Sim | PaneTool"
+      "titleOverride": "Online Gachapon Capsule Machine Raffle Picker | PaneTool"
     }
   },
   {
@@ -2656,8 +2672,8 @@
       "capsule-gachapon-picker"
     ],
     "seo": {
-      "descriptionOverride": "Throw CSPRNG darts at an interactive SVG board for weighted picks, no-repeat draws, or classic 1–20 Double/Treble/Bullseye scoring. Free & local.",
-      "titleOverride": "Online Dartboard Picker & Scoreboard — Free | PaneTool"
+      "descriptionOverride": "Throw CSPRNG darts at an interactive SVG dartboard locally for weighted random picks, no-repeat raffles, or classic 1–20 Double/Treble/Bullseye scoring.",
+      "titleOverride": "Online Dartboard Random Picker & Scoreboard | PaneTool"
     }
   },
   {
@@ -2684,7 +2700,7 @@
     ],
     "seo": {
       "descriptionOverride": "Shake an interactive SVG bamboo cylinder powered by CSPRNG for Omikuji fortunes, custom lot draws, or no-repeat multi-stick picks with CSV logs.",
-      "titleOverride": "Online Omikuji & Fortune Stick Shaker — Free | PaneTool"
+      "titleOverride": "Online Omikuji & Fortune Stick Lot Picker | PaneTool"
     }
   },
   {
@@ -2710,8 +2726,8 @@
       "fortune-stick-picker"
     ],
     "seo": {
-      "descriptionOverride": "Spin an SVG bottle, compass, arrow, or pen around a 2–16 seat circle with weighted sectors, no-repeat mode, seat pairing, and prompt decks. Free.",
-      "titleOverride": "Spin the Bottle Online — Free Circle Picker | PaneTool"
+      "descriptionOverride": "Spin an SVG bottle, arrow, compass, or pen around a 2–16 seat circle locally with weighted sectors, no-repeat mode, seat pairing, and prompt decks.",
+      "titleOverride": "Spin the Bottle Online — Random Seat Picker | PaneTool"
     }
   },
   {
@@ -2738,8 +2754,8 @@
       "random-picker"
     ],
     "seo": {
-      "descriptionOverride": "Drop numbered marbles through an interactive 2D pinball bumper maze powered by CSPRNG physics to pick winners with photo-finish replays. Free.",
-      "titleOverride": "Online Marble Race & Pinball Drop — Free | PaneTool"
+      "descriptionOverride": "Drop numbered marbles through an interactive 2D pinball bumper maze powered by CSPRNG physics locally to pick winners with photo-finish replays.",
+      "titleOverride": "Online Marble Race & Pinball Drop Picker | PaneTool"
     }
   },
   {
@@ -2813,7 +2829,8 @@
     "featured": true,
     "engineId": "random-palette",
     "seo": {
-      "titleOverride": "Random Color Palette Generator (CSS & JSON) | PaneTool"
+      "titleOverride": "Random Color Palette Generator (CSS & JSON) | PaneTool",
+      "descriptionOverride": "Generate harmonious color palettes (analogous, complementary, triadic, pastel, earthy), lock swatches, and export CSS, Tailwind, or JSON locally."
     }
   },
   {
@@ -2890,7 +2907,8 @@
     "iconName": "database",
     "engineId": "mock-data-generator",
     "seo": {
-      "titleOverride": "Mock Data Generator — JSON, CSV & SQL Rows | PaneTool"
+      "titleOverride": "Mock Data Generator — JSON, CSV & SQL Rows | PaneTool",
+      "descriptionOverride": "Generate realistic mock data (names, emails, UUIDs, dates, IPs, cities, prices) up to 500 rows and export JSON, CSV, SQL, or Markdown locally."
     }
   },
   {
@@ -2913,7 +2931,8 @@
     "iconName": "smile",
     "engineId": "random-word-emoji",
     "seo": {
-      "titleOverride": "Random Word, Letter & Emoji Generator | PaneTool"
+      "titleOverride": "Random Word, Letter & Emoji Generator | PaneTool",
+      "descriptionOverride": "Generate random English or Chinese words, letters with ambiguous-character filtering, and themed emoji batches for brainstorming locally in browser."
     }
   },
   {
@@ -2936,7 +2955,8 @@
     "iconName": "map-pin",
     "engineId": "random-date-coord",
     "seo": {
-      "titleOverride": "Random Date & GPS Coordinates Generator | PaneTool"
+      "titleOverride": "Random Date & GPS Coordinates Generator | PaneTool",
+      "descriptionOverride": "Generate random dates in custom ranges (weekdays optional) and area-uniform random GPS coordinates with map links and CSV export locally."
     }
   },
   {
@@ -3033,7 +3053,8 @@
     "featured": true,
     "engineId": "ascii-text-art",
     "seo": {
-      "descriptionOverride": "Turn English, CJK, or Emoji text into 10 ASCII art styles with frames, 24-bit ANSI CLI code, SVG, PNG, and animated GIF export. Free & local."
+      "descriptionOverride": "Turn English, CJK, or Emoji text into 10 ASCII art styles with frames, 24-bit ANSI CLI output, SVG, PNG, and animated GIF export locally in browser.",
+      "titleOverride": "ASCII Text Art & Banner Generator (ANSI/SVG) | PaneTool"
     }
   },
   {
@@ -3062,7 +3083,8 @@
       "color-converter"
     ],
     "seo": {
-      "titleOverride": "Glassmorphism CSS & Tailwind Blur Generator | PaneTool"
+      "titleOverride": "Glassmorphism CSS & Tailwind Blur Generator | PaneTool",
+      "descriptionOverride": "Generate frosted-glass CSS glassmorphism with live backdrop blur, saturation, tint opacity, border rim, and Tailwind CSS code locally in browser."
     }
   },
   {
@@ -3091,7 +3113,8 @@
       "css-glassmorphism"
     ],
     "seo": {
-      "titleOverride": "Tailwind 50–950 Color Scale Generator (OKLCH) | PaneTool"
+      "titleOverride": "Tailwind 50–950 Color Scale Generator (OKLCH) | PaneTool",
+      "descriptionOverride": "Generate perceptually uniform Tailwind 50–950 color scales in OKLCH with WCAG contrast ratios, live UI preview, and v4/v3/CSS/SVG export locally."
     }
   },
   {
@@ -3223,7 +3246,7 @@
       "css-grid-generator"
     ],
     "seo": {
-      "descriptionOverride": "Design 9 seamless geometric SVG background tiles (dots, grid, hex, isometric, waves, Seigaiha) with CSS Data URI, SVG, and PNG export. Free."
+      "descriptionOverride": "Design 9 seamless geometric SVG background patterns (dots, grid, hex, isometric, waves, Seigaiha) with CSS Data URI, SVG, and PNG export locally."
     }
   },
   {
@@ -3329,7 +3352,7 @@
       "random-palette"
     ],
     "seo": {
-      "descriptionOverride": "Paste a color palette or CSS variables to audit every N×N text-on-background pairing with WCAG 2.1 (AA/AAA) and APCA Lc scores. Free & local.",
+      "descriptionOverride": "Paste a color palette or CSS variables to check every N×N text-on-background pairing with WCAG 2.1 (AA/AAA) and APCA Lc contrast scores locally.",
       "titleOverride": "WCAG & APCA Color Palette Contrast Matrix | PaneTool"
     }
   },
@@ -3382,7 +3405,7 @@
       "css-grid-generator"
     ],
     "seo": {
-      "descriptionOverride": "Calculate simplified aspect ratios and megapixels, scale locked sizes across 12 presets, check mod-2/8/16 alignment, and copy CSS snippets. Free."
+      "descriptionOverride": "Calculate simplified aspect ratios and megapixels, scale locked dimensions across 12 presets, check mod-2/8/16 alignment, and copy CSS aspect-ratio."
     }
   },
   {
@@ -3462,7 +3485,7 @@
     ],
     "seo": {
       "descriptionOverride": "Build colorblind-safe chart palettes with Okabe-Ito, Paul Tol, IBM, and Viridis presets, 5-vision CVD simulation, ΔE checks, and CSS/Python export.",
-      "titleOverride": "Colorblind-Safe Palette Generator — Free | PaneTool"
+      "titleOverride": "Colorblind-Safe Chart Palette Generator (CVD) | PaneTool"
     }
   },
   {
@@ -3489,7 +3512,7 @@
     ],
     "seo": {
       "descriptionOverride": "Parse and visualize SVG path d commands on an interactive grid with anchor points and Bézier handles; convert Absolute ↔ Relative, scale & flip.",
-      "titleOverride": "SVG Path Visualizer & Editor — Free Online | PaneTool"
+      "titleOverride": "SVG Path (d) Visualizer, Editor & Converter | PaneTool"
     }
   },
   {
@@ -3516,7 +3539,7 @@
     ],
     "seo": {
       "descriptionOverride": "Visually design CSS @keyframes animations on a 0%–100% timeline with 10 presets, slow-mo preview, reduced-motion guard, and Tailwind v4/v3 export.",
-      "titleOverride": "CSS Keyframes Animation Generator — Free | PaneTool"
+      "titleOverride": "CSS @keyframes Animation Timeline Generator | PaneTool"
     }
   },
   {
@@ -3878,7 +3901,10 @@
       "jwt-signer-builder",
       "hmac-generator",
       "aes-text-cipher"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "RSA, ECDSA & Ed25519 Keypair Generator | PaneTool"
+    }
   },
   {
     "id": "ulid-ksuid-snowflake",
@@ -3935,7 +3961,8 @@
       "uuid-generator"
     ],
     "seo": {
-      "titleOverride": "Diceware EFF Passphrase Generator Online | PaneTool"
+      "titleOverride": "Diceware EFF Passphrase Generator Online | PaneTool",
+      "descriptionOverride": "Generate high-entropy Diceware EFF passphrases locally with Web Crypto CSPRNG, custom separators, casing rules, entropy bits, and crack-time estimates."
     }
   },
   {
@@ -3963,7 +3990,7 @@
       "hex-dump-viewer"
     ],
     "seo": {
-      "titleOverride": "Local File SHA-256, SHA-512 & CRC32 Verifier | PaneTool"
+      "titleOverride": "SHA-256, SHA-512 & CRC32 File Checksum Tool | PaneTool"
     }
   },
   {
@@ -4018,7 +4045,10 @@
       "rsa-ecdsa-keygen",
       "jwt-decoder",
       "hash-generator"
-    ]
+    ],
+    "seo": {
+      "descriptionOverride": "Decode X.509 SSL/TLS PEM certificate chains and .crt/.der files offline to inspect Subject, Issuer, SAN, expiry, SHA-256 fingerprints, and ASN.1 tree."
+    }
   },
   {
     "id": "shamir-secret-sharing",
@@ -4174,7 +4204,7 @@
     ],
     "seo": {
       "descriptionOverride": "Encrypt and decrypt any binary file 100% offline using Web Crypto AES-256-GCM and PBKDF2-SHA256 with random salt/IV and AAD tamper protection.",
-      "titleOverride": "AES-256-GCM File Encryptor — Free Offline | PaneTool"
+      "titleOverride": "Encrypt & Decrypt Files (AES-256-GCM) Offline | PaneTool"
     }
   },
   {
@@ -4600,7 +4630,10 @@
       "csv"
     ],
     "iconName": "terminal-square",
-    "engineId": "string-escape-unescape"
+    "engineId": "string-escape-unescape",
+    "seo": {
+      "titleOverride": "String Escape & Unescape (JSON, JS, SQL, XML) | PaneTool"
+    }
   },
   {
     "id": "base32-base58-base85",
@@ -4743,7 +4776,10 @@
       "base64-decoder",
       "base64-encoder",
       "hex-dump-viewer"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Base64 to File & Data URI Sniffer / Decoder | PaneTool"
+    }
   },
   {
     "id": "ieee754-float-visualizer",
@@ -4872,7 +4908,8 @@
       "base64-decoder"
     ],
     "seo": {
-      "titleOverride": "Mojibake & Encoding Fixer (UTF-8, GBK, SJIS) | PaneTool"
+      "titleOverride": "Mojibake & Encoding Fixer (UTF-8, GBK, SJIS) | PaneTool",
+      "descriptionOverride": "Fix garbled mojibake in TXT, CSV, or SRT files locally across UTF-8, GBK, Big5, Shift_JIS, EUC-KR, and UTF-16 side by side, then export clean UTF-8."
     }
   },
   {
@@ -4925,7 +4962,7 @@
       "charset-mojibake-fixer"
     ],
     "seo": {
-      "descriptionOverride": "Sniff true file formats from binary magic bytes and headers (PNG, WebP, HEIC, PDF, ZIP, SQLite, WASM, ELF, Mach-O) to catch spoofed extensions.",
+      "descriptionOverride": "Detect true file formats locally from binary magic bytes (PNG, WebP, HEIC, PDF, ZIP, SQLite, WASM, ELF, Mach-O) to catch spoofed extensions. Zero uploads.",
       "titleOverride": "File Magic Bytes & True Format Detector | PaneTool"
     }
   },
@@ -4952,7 +4989,8 @@
       "base64-file-inspector"
     ],
     "seo": {
-      "descriptionOverride": "Read Stable Diffusion, ComfyUI workflow JSON, and NovelAI prompts, seeds, and models from PNG chunks locally, or strip metadata losslessly."
+      "descriptionOverride": "Read Stable Diffusion, ComfyUI workflow JSON, and NovelAI prompts, seeds, and models from PNG chunks locally, or strip metadata losslessly.",
+      "titleOverride": "Stable Diffusion & ComfyUI PNG Info Viewer | PaneTool"
     }
   },
   {
@@ -5006,7 +5044,7 @@
       "hex-dump-viewer"
     ],
     "seo": {
-      "descriptionOverride": "Decode ASN.1 DER, PEM, Base64, or Hex into an interactive TLV tree with 55+ OID names, synced hex highlighting, and ECDSA DER ↔ P1363 conversion."
+      "descriptionOverride": "Decode ASN.1 DER, PEM, Base64, or Hex locally into an interactive TLV tree with 55+ OID names, synced hex highlights, and ECDSA DER ↔ P1363 conversion."
     }
   },
   {
@@ -5290,7 +5328,7 @@
     "iconName": "file-spreadsheet",
     "engineId": "json-yaml-csv",
     "seo": {
-      "titleOverride": "JSON to YAML & CSV Converter — Free Online | PaneTool",
+      "titleOverride": "JSON, YAML & CSV Bidirectional Converter | PaneTool",
       "indexable": true
     }
   },
@@ -5383,7 +5421,7 @@
     "iconName": "file-text",
     "engineId": "xml-formatter-converter",
     "seo": {
-      "titleOverride": "XML Formatter, Validator & JSON Tool — Free | PaneTool"
+      "titleOverride": "XML Formatter, Validator & XML to JSON | PaneTool"
     }
   },
   {
@@ -5406,7 +5444,8 @@
     "iconName": "sliders-horizontal",
     "engineId": "env-ini-converter",
     "seo": {
-      "titleOverride": ".env & INI Config Validator, Diff & JSON | PaneTool"
+      "titleOverride": ".env & INI Config Validator, Diff & JSON | PaneTool",
+      "descriptionOverride": "Validate .env and INI config files locally, spot duplicate or empty keys, diff .env vs .env.example, and export JSON, YAML, or clean templates."
     }
   },
   {
@@ -5549,7 +5588,10 @@
       "sql-formatter-dialect",
       "json-yaml-csv",
       "json-formatter"
-    ]
+    ],
+    "seo": {
+      "descriptionOverride": "Convert JSON arrays or CSV datasets locally into PostgreSQL, MySQL, SQLite, or SQL Server CREATE TABLE DDL, batched INSERT VALUES, and UPSERT scripts."
+    }
   },
   {
     "id": "jsonl-ndjson-viewer",
@@ -5573,7 +5615,10 @@
       "json-formatter",
       "json-path-jq-playground",
       "json-yaml-csv"
-    ]
+    ],
+    "seo": {
+      "descriptionOverride": "Inspect and filter newline-delimited JSONL/NDJSON logs and LLM datasets locally with fault-tolerant line checks, table view, and JSON/CSV export."
+    }
   },
   {
     "id": "json-schema-validator-gen",
@@ -5732,8 +5777,8 @@
       "json-schema-validator-gen"
     ],
     "seo": {
-      "descriptionOverride": "Visualize nested JSON as an interactive SVG node-relationship graph or searchable collapsible tree with JSONPath lookup and SVG export. 100% local.",
-      "titleOverride": "JSON Tree & Node Graph Viewer — Free Online | PaneTool"
+      "descriptionOverride": "Visualize nested JSON as an interactive SVG node-relationship graph or searchable collapsible tree with JSONPath lookup and SVG export locally.",
+      "titleOverride": "JSON Tree Viewer & Interactive Node Graph | PaneTool"
     }
   },
   {
@@ -5759,7 +5804,7 @@
       "env-ini-converter"
     ],
     "seo": {
-      "descriptionOverride": "Flatten nested JSON into dot/underscore/slash paths or unflatten i18n dictionaries with array modes, filtering, and JSON/.env/CSV/TS export. Local.",
+      "descriptionOverride": "Flatten nested JSON into dot, underscore, or slash paths or unflatten i18n keys locally with array modes, filtering, and JSON/.env/CSV/TS export.",
       "titleOverride": "JSON Flattener & i18n Key Unflattener Online | PaneTool"
     }
   },
@@ -5786,7 +5831,8 @@
       "json-tree-graph-viewer"
     ],
     "seo": {
-      "descriptionOverride": "Compute mean, median, variance, std dev, IQR, P90/P95/P99, skewness, kurtosis, and Tukey outliers with interactive histogram, box plot & PNG export."
+      "descriptionOverride": "Compute mean, median, variance, std dev, IQR, P90/P95/P99, skewness, kurtosis, and Tukey outliers with interactive histogram, box plot & PNG export.",
+      "titleOverride": "Descriptive Statistics Calculator & Histogram | PaneTool"
     }
   },
   {
@@ -5839,7 +5885,7 @@
       "llm-vram-quant-calc"
     ],
     "seo": {
-      "descriptionOverride": "Compute A/B test Z-test, p-value, confidence interval, observed power, and normal curves, plus plan pre-test sample size & duration by MDE. Local."
+      "descriptionOverride": "Compute A/B test Z-test, p-value, confidence interval, observed power, and normal curves locally, plus plan pre-test sample size & duration by MDE."
     }
   },
   {
@@ -6090,7 +6136,7 @@
     "iconName": "arrow-left-right",
     "engineId": "http-status",
     "seo": {
-      "titleOverride": "HTTP Status Code Reference — Free Online | PaneTool",
+      "titleOverride": "HTTP Status Codes List & Reference (1xx–5xx) | PaneTool",
       "indexable": true
     }
   },
@@ -6259,7 +6305,8 @@
       "docker-run-to-compose"
     ],
     "seo": {
-      "titleOverride": "CSP & HTTP Security Headers Builder & Audit | PaneTool"
+      "titleOverride": "CSP & HTTP Security Headers Builder & Audit | PaneTool",
+      "descriptionOverride": "Build and audit Content-Security-Policy, HSTS, COOP, and Referrer HTTP security headers locally with Nginx, Caddy, Apache, Vercel, and Netlify export."
     }
   },
   {
@@ -6535,7 +6582,7 @@
     ],
     "seo": {
       "descriptionOverride": "Build and audit Schema.org JSON-LD for Article, FAQPage, Product, SoftwareApplication, BreadcrumbList, Organization, and HowTo with live SERP preview.",
-      "titleOverride": "JSON-LD Schema.org Generator — Free Online | PaneTool"
+      "titleOverride": "Schema.org JSON-LD Structured Data Generator | PaneTool"
     }
   },
   {
@@ -6919,7 +6966,7 @@
     "iconName": "sparkles",
     "engineId": "slug-lorem",
     "seo": {
-      "titleOverride": "URL Slug & Lorem Ipsum Generator — Online | PaneTool",
+      "titleOverride": "URL Slug & Lorem Ipsum Text Generator | PaneTool",
       "indexable": true
     }
   },
@@ -6965,7 +7012,10 @@
     ],
     "iconName": "sliders-horizontal",
     "featured": true,
-    "engineId": "text-line-tools"
+    "engineId": "text-line-tools",
+    "seo": {
+      "titleOverride": "Remove Duplicate Lines, Sort & Filter Text | PaneTool"
+    }
   },
   {
     "id": "list-set-operations",
@@ -6984,7 +7034,10 @@
       "reconcile"
     ],
     "iconName": "columns-2",
-    "engineId": "list-set-operations"
+    "engineId": "list-set-operations",
+    "seo": {
+      "titleOverride": "Compare Two Lists — Diff, Union & Intersect | PaneTool"
+    }
   },
   {
     "id": "chinese-rmb-uppercase",
@@ -7065,7 +7118,8 @@
       "regex-tester"
     ],
     "seo": {
-      "titleOverride": "Invisible, Zero-Width & BiDi Char Inspector | PaneTool"
+      "titleOverride": "Invisible, Zero-Width & BiDi Char Inspector | PaneTool",
+      "descriptionOverride": "Highlight and strip invisible zero-width chars, BOM, NBSP, Trojan Source BiDi overrides, and Cyrillic/Greek homoglyphs locally in your browser."
     }
   },
   {
@@ -7093,7 +7147,7 @@
     ],
     "seo": {
       "descriptionOverride": "Paste rich webpage text or raw HTML to convert headings, nested lists, GFM tables, task checkboxes, and code blocks into clean Markdown 100% locally.",
-      "titleOverride": "HTML to Markdown Converter — Free Online | PaneTool"
+      "titleOverride": "HTML & Rich Text to Markdown Converter | PaneTool"
     }
   },
   {
@@ -7121,7 +7175,8 @@
       "list-set-operations"
     ],
     "seo": {
-      "titleOverride": "Extract Emails, URLs, IPs & Phones from Text | PaneTool"
+      "titleOverride": "Extract Emails, URLs, IPs & Phones from Text | PaneTool",
+      "descriptionOverride": "Bulk extract emails, URLs, IPv4s, phones, domains, and hex colors from logs or messy text locally with deduplication and CSV/JSON export. Zero uploads."
     }
   },
   {
@@ -7173,7 +7228,11 @@
       "regex-tester",
       "text-line-tools",
       "invisible-char-inspector"
-    ]
+    ],
+    "seo": {
+      "titleOverride": "Bulk Find & Replace Text (Multi-Rule Regex) | PaneTool",
+      "descriptionOverride": "Chain ordered text and regex ($1) find-and-replace rules locally with live match counts, PII redaction presets, and side-by-side output. Zero uploads."
+    }
   },
   {
     "id": "llm-token-counter",
@@ -7308,7 +7367,7 @@
       "smart-typography-fixer"
     ],
     "seo": {
-      "descriptionOverride": "Convert between Hiragana, full/half-width Katakana, and Hepburn or Kunrei-shiki Romaji with sokuon/yoon handling and interactive Gojūon chart. Free."
+      "descriptionOverride": "Convert between Japanese Hiragana, full/half-width Katakana, and Hepburn or Kunrei-shiki Romaji locally with sokuon/yoon handling and Gojūon chart."
     }
   },
   {
@@ -7334,7 +7393,7 @@
       "csv-table-editor"
     ],
     "seo": {
-      "descriptionOverride": "Split multi-line logs, CLI output, or CSV/TSV by delimiter or regex, select and reorder columns like awk/cut, and export as Markdown, SQL, or JSON."
+      "descriptionOverride": "Split multi-line logs, CLI output, or CSV/TSV by delimiter or regex locally, reorder columns like awk/cut, and export Markdown, SQL, or JSON."
     }
   },
   {
@@ -7645,7 +7704,7 @@
       "fullscreen-clock"
     ],
     "seo": {
-      "titleOverride": "Large Text Magnifier & Fullscreen Display | PaneTool"
+      "titleOverride": "Large Text Fullscreen Display & Big Sign | PaneTool"
     }
   },
   {
@@ -7807,7 +7866,7 @@
     "iconName": "calendar-days",
     "engineId": "date-calculator",
     "seo": {
-      "titleOverride": "Date Difference & Days Between Dates Calc | PaneTool"
+      "titleOverride": "Days Between Dates & Date Difference Tool | PaneTool"
     }
   },
   {
@@ -8032,7 +8091,7 @@
     ],
     "seo": {
       "descriptionOverride": "Two-player digital chess & Go clock with Fischer increment, Simple Delay, Japanese Byo-yomi, custom handicaps, keyboard controls, and Web Audio clicks.",
-      "titleOverride": "Online Chess, Go & Byo-yomi Dual Game Clock | PaneTool"
+      "titleOverride": "Online Chess Clock & Go Byo-yomi Game Timer | PaneTool"
     }
   },
   {
@@ -8060,7 +8119,7 @@
     ],
     "seo": {
       "descriptionOverride": "Convert dates between Gregorian and Japanese eras (Meiji, Taisho, Showa, Heisei, Reiwa), build resume school timelines, and browse a 1868–2035 chart.",
-      "titleOverride": "Japanese Era (Wareki) Converter — Free Online | PaneTool"
+      "titleOverride": "Japanese Era (Wareki) to Gregorian Converter | PaneTool"
     }
   },
   {
@@ -8087,8 +8146,8 @@
       "sun-moon-golden-hour"
     ],
     "seo": {
-      "descriptionOverride": "Offline Gregorian ↔ Chinese Lunar calendar (1900–2100) with leap months, Gan-Zhi pillars, Zodiac, traditional festivals, and 24 Solar Terms. Free.",
-      "titleOverride": "Chinese Lunar Calendar Converter — Free | PaneTool"
+      "descriptionOverride": "Convert Gregorian and Chinese Lunar dates (1900–2100) offline with leap months, Gan-Zhi pillars, Zodiac signs, traditional festivals, and 24 Solar Terms.",
+      "titleOverride": "Chinese Lunar Calendar & 24 Solar Terms Tool | PaneTool"
     }
   },
   {
@@ -8167,7 +8226,7 @@
       "pomodoro-timer"
     ],
     "seo": {
-      "descriptionOverride": "Drift-free Web Audio metronome with 20–300 BPM, Tap Tempo, 8 time signatures (2/4 to 12/8), subdivisions, accent/mute grid, and 4 click timbres. Free.",
+      "descriptionOverride": "Drift-free online Web Audio metronome with 20–300 BPM, Tap Tempo, 8 time signatures (2/4 to 12/8), subdivisions, accent/mute grid, and 4 click timbres.",
       "titleOverride": "Online Metronome (20–300 BPM) & Tap Tempo | PaneTool"
     }
   },
@@ -8248,7 +8307,7 @@
     ],
     "seo": {
       "descriptionOverride": "Calculate running pace and race finish times (km/mi), build negative/even split pace bands, compute 5 training zones, and predict times via Riegel.",
-      "titleOverride": "Running Pace & Split Calculator — Free Online | PaneTool"
+      "titleOverride": "Running Pace, Race Time & Split Calculator | PaneTool"
     }
   },
   {
@@ -8275,7 +8334,7 @@
     ],
     "seo": {
       "descriptionOverride": "Calculate optimal bedtimes and wake-up times across 90-minute sleep cycles with a 5-cycle hypnogram, NASA power nap windows, caffeine cutoff & .ics.",
-      "titleOverride": "Sleep Cycle, Wake-Up Time & Caffeine Calc | PaneTool"
+      "titleOverride": "Sleep Cycle & Optimal Wake-Up Time Calculator | PaneTool"
     }
   },
   {
@@ -8381,7 +8440,7 @@
     ],
     "seo": {
       "descriptionOverride": "Live DST-aware clock for 12 global stock exchanges and Forex sessions with a 24h overlap timeline, lunch breaks, countdowns, and ±12h time scrubber.",
-      "titleOverride": "Stock & Forex Market Hours Clock — Free | PaneTool"
+      "titleOverride": "Stock Market & Forex Trading Hours Clock | PaneTool"
     }
   },
   {
@@ -8456,7 +8515,7 @@
       "handwriting-simulator"
     ],
     "seo": {
-      "titleOverride": "Make PDF Look Scanned Online — Local | PaneTool"
+      "titleOverride": "Make PDF Look Scanned Online (No Upload) | PaneTool"
     }
   },
   {
@@ -8508,7 +8567,7 @@
       "csv-json-pivot-aggregator"
     ],
     "seo": {
-      "titleOverride": "Bank Statement PDF to CSV & Excel Local | PaneTool"
+      "titleOverride": "Bank Statement PDF to CSV & Excel (No Upload) | PaneTool"
     }
   }
 ]

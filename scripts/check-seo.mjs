@@ -176,7 +176,9 @@ for (const fullUrl of sitemapUrls) {
     `${p}: title length ${title.length} outside [15, 60]: "${title}"`,
   )
   assert(
-    !/—\s*(Free Online Tool|Online Tool|Free Tool)\s*\|/.test(title),
+    !/—\s*(Free Online Tool|Online Tool|Free Tool|Free Online|Free Local|Free Offline|Free & Local|Free|Online|Local)\s*\|/i.test(
+      title,
+    ),
     `${p}: title uses generic non-intent suffix: "${title}"`,
   )
 
@@ -188,6 +190,14 @@ for (const fullUrl of sitemapUrls) {
   assert(
     !desc.endsWith('…') && !desc.endsWith('...'),
     `${p}: description must not be truncated with ellipsis: "${desc}"`,
+  )
+  assert(
+    !/\.\s*(Free|Local|Free & local)\.?$/i.test(desc),
+    `${p}: description ends with orphan filler sentence: "${desc}"`,
+  )
+  assert(
+    !/zero uploads?\.\s*zero uploads?/i.test(desc),
+    `${p}: description contains duplicated "Zero uploads": "${desc}"`,
   )
 
   const canonicals = page.links.filter((l) => l.rel === 'canonical').map((l) => l.href)

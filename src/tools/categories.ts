@@ -18,7 +18,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     name: 'Images & Graphics',
     shortName: 'Images',
     hallZone: 'A',
-    description: 'Compress, convert, resize, crop, filter, watermark, and inspect images locally.',
+    description:
+      'Compress, convert, resize, crop, remove backgrounds, run OCR, create passport photos, and merge, split, or sign PDFs locally.',
     icon: Image,
   },
   {
@@ -27,7 +28,7 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     shortName: 'Videos',
     hallZone: 'V',
     description:
-      'Convert, compress, extract frames, make GIFs, trim, crop, rotate, adjust speed, and extract audio locally.',
+      'Convert, compress, trim, crop, make GIFs, edit SRT/VTT subtitles, record screen or webcam, and edit or normalize audio locally.',
     icon: Film,
   },
   {
@@ -45,7 +46,7 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     shortName: 'Generators',
     hallZone: 'H',
     description:
-      'Random color palettes, color contrast lab, vector QR codes, mock datasets, random words & emoji, and dates or coordinates.',
+      'Color palettes, WCAG/APCA contrast, Tailwind scales, CSS Grid/Flexbox/shadows/animations, SVG waves & patterns, QR/barcodes, and mock data.',
     icon: Sparkles,
   },
   {
@@ -62,7 +63,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     name: 'Crypto & Security',
     shortName: 'Crypto',
     hallZone: 'B',
-    description: 'Hashing, UUIDs, tokens, JWT inspection, and HMAC signatures.',
+    description:
+      'AES-256-GCM encryption, RSA/ECDSA/SSH/X.509 keys, JWT signing & decoding, TOTP 2FA, UUIDs, passwords, SHA/HMAC hashes, and checksums.',
     icon: ShieldCheck,
   },
   {
@@ -70,7 +72,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     name: 'Encoders & Radix',
     shortName: 'Encoders',
     hallZone: 'C',
-    description: 'UTF-8 Base64, Data URI, URL parsing, and arbitrary radix number conversion.',
+    description:
+      'Base64, URL, HTML entities, Unicode, Gzip, MessagePack, CBOR, Protobuf, ASN.1 DER, IEEE-754 floats, hex dumps, and number bases.',
     icon: Binary,
   },
   {
@@ -78,7 +81,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     name: 'Data & Diff',
     shortName: 'Data',
     hallZone: 'D',
-    description: 'JSON formatting, YAML/CSV conversion, and line-level code diffing.',
+    description:
+      'JSON formatting, JSONPath, YAML/TOML/XML/CSV/SQL conversion, bank PDF to CSV, TypeScript/Zod generation, OpenAPI, GraphQL, and code/table diffs.',
     icon: Braces,
   },
   {
@@ -86,7 +90,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     name: 'Web & Network',
     shortName: 'Network',
     hallZone: 'E',
-    description: 'Cron expressions, HTTP status codes, chmod permissions, and CIDR subnets.',
+    description:
+      'Cron schedules, IPv4/IPv6 CIDR subnets, Nginx/Caddy/Docker/CSP/CORS/SPF/robots.txt configs, JSON-LD, OAuth PKCE, and keyboard/mouse tests.',
     icon: Globe,
   },
   {
@@ -94,7 +99,8 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
     name: 'Text & Regex',
     shortName: 'Text',
     hallZone: 'F',
-    description: 'Regular expressions, case transforms, slugs, and placeholder copy.',
+    description:
+      'Regex & glob testing, case & Kana conversion, Markdown editing, word/LLM token counting, RAG chunking, PII redaction, and transcript cleanup.',
     icon: Type,
   },
 ] as const

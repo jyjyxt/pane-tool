@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "PaneTool — 318 Local Everyday Tools",
+  "name": "PaneTool — 329 Local Everyday Tools",
   "short_name": "PaneTool",
-  "description": "318 free, 100% browser-local utilities for images, videos, PDFs, data, crypto, design, and developer workflows. Zero uploads, zero signup.",
+  "description": "329 free, 100% browser-local utilities for PDFs, images, videos, data, crypto, design, and developer workflows. Zero uploads, zero signup.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
