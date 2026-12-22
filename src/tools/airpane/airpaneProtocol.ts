@@ -7,6 +7,52 @@ export interface AirPanePeerInfo {
 
 export type AirPaneTextIntent = 'none' | 'copy' | 'airlock' | 'magnifier' | 'omni'
 
+export interface AirPaneSignaturePoint {
+  /** Normalized 0..1 coordinates relative to pad canvas */
+  x: number
+  y: number
+  /** Pointer pressure 0..1 */
+  p?: number
+}
+
+export interface AirPaneSignatureStroke {
+  id: string
+  color: string
+  width: number
+  points: AirPaneSignaturePoint[]
+}
+
+export type AirPaneSignatureEvent =
+  | {
+      action: 'begin'
+      strokeId: string
+      color: string
+      width: number
+      point: AirPaneSignaturePoint
+    }
+  | {
+      action: 'points'
+      strokeId: string
+      points: AirPaneSignaturePoint[]
+    }
+  | {
+      action: 'end'
+      strokeId: string
+    }
+  | {
+      action: 'undo'
+    }
+  | {
+      action: 'clear'
+    }
+
+export interface AirPaneBarcodeScan {
+  id: string
+  value: string
+  format: string
+  scannedAt: number
+}
+
 export type AirPaneRemoteCommand =
   | { command: 'open-tool'; toolId: string }
   | { command: 'magnifier-text'; text: string }
@@ -80,6 +126,14 @@ export type AirPaneControlMessage =
   | {
       type: 'remote-command'
       action: AirPaneRemoteCommand
+    }
+  | {
+      type: 'signature-event'
+      event: AirPaneSignatureEvent
+    }
+  | {
+      type: 'barcode-scan'
+      scan: AirPaneBarcodeScan
     }
 
 export interface BinaryChunkHeader {

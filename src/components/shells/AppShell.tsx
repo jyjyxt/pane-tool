@@ -5,6 +5,7 @@ import {
   ClipboardPaste,
   Columns2,
   Download,
+  Flame,
   GitBranch,
   Home,
   Lock,
@@ -14,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   Unplug,
+  Webhook,
   X,
 } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
@@ -46,6 +48,10 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: string
     airpaneLabel: string
     airpaneBadge: string
+    dropLabel: string
+    dropBadge: string
+    hookbinLabel: string
+    hookbinBadge: string
     airpaneLive: string
     airpaneReconnecting: string
     airpaneWaiting: string
@@ -67,6 +73,10 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
+    dropLabel: 'BurnDrop Secrets',
+    dropBadge: 'E2EE',
+    hookbinLabel: 'HookBin Catcher',
+    hookbinBadge: 'HOOK',
     airpaneLive: 'LIVE',
     airpaneReconnecting: 'RECONNECTING',
     airpaneWaiting: 'WAIT',
@@ -87,6 +97,10 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: '双屏虫洞 P2P',
     airpaneBadge: 'P2P',
+    dropLabel: '阅后即焚 · 取件码',
+    dropBadge: 'E2EE',
+    hookbinLabel: 'Webhook 捕获箱',
+    hookbinBadge: 'HOOK',
     airpaneLive: '已连',
     airpaneReconnecting: '自动重连中',
     airpaneWaiting: '待连',
@@ -107,6 +121,10 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
+    dropLabel: 'BurnDrop 焼却共有',
+    dropBadge: 'E2EE',
+    hookbinLabel: 'HookBin 受信箱',
+    hookbinBadge: 'HOOK',
     airpaneLive: '接続中',
     airpaneReconnecting: '再接続中',
     airpaneWaiting: '待機',
@@ -194,6 +212,8 @@ export function AppShell({
   const isWorkflows = pathname === '/workflows'
   const isAirlock = pathname === '/airlock'
   const isAirpane = pathname === '/airpane'
+  const isDrop = pathname === '/drop'
+  const isHookbin = pathname === '/hookbin'
   const isSettings = pathname === '/settings'
   const isPrivacy = pathname === '/privacy'
 
@@ -343,6 +363,32 @@ export function AppShell({
                   {workflowsNavCopy.airpaneBadge}
                 </span>
               )}
+            </Link>
+
+            <Link
+              to="/drop"
+              className="pt-nav-item"
+              data-active={isDrop}
+              onClick={closeMobile}
+            >
+              <Flame className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.dropLabel}</span>
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                {workflowsNavCopy.dropBadge}
+              </span>
+            </Link>
+
+            <Link
+              to="/hookbin"
+              className="pt-nav-item"
+              data-active={isHookbin}
+              onClick={closeMobile}
+            >
+              <Webhook className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{workflowsNavCopy.hookbinLabel}</span>
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                {workflowsNavCopy.hookbinBadge}
+              </span>
             </Link>
           </div>
 

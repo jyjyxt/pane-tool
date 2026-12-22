@@ -188,6 +188,12 @@ export function resolveCurrentToolRouteId(): string | undefined {
   if (path === '/airpane' || path.startsWith('/airpane/')) {
     return 'airpane'
   }
+  if (path === '/drop' || path.startsWith('/drop/')) {
+    return 'drop'
+  }
+  if (path === '/hookbin' || path.startsWith('/hookbin/')) {
+    return 'hookbin'
+  }
   const match = path.match(/^\/tools\/([^/?#]+)/)
   return match?.[1]
 }

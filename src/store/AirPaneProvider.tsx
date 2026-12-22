@@ -23,8 +23,11 @@ import {
   AIRPANE_CHUNK_BYTES,
   computeFileFingerprint,
   detectDeviceIdentity,
+  type AirPaneBarcodeScan,
   type AirPanePeerInfo,
   type AirPaneRemoteCommand,
+  type AirPaneSignatureEvent,
+  type AirPaneSignatureStroke,
   type AirPaneTextIntent,
 } from '#/tools/airpane/airpaneProtocol'
 import {
@@ -113,6 +116,8 @@ export interface AirPaneContextValue {
   pendingPartials: StoredPartialTransfer[]
   receivedFiles: AirPaneReceivedFile[]
   receivedTexts: AirPaneReceivedText[]
+  signatureStrokes: AirPaneSignatureStroke[]
+  scannedBarcodes: AirPaneBarcodeScan[]
   unreadCount: number
   remoteToast: string | null
   showToast: (message: string) => void
@@ -130,6 +135,9 @@ export interface AirPaneContextValue {
   clearPartialCache: (fileKey?: string) => Promise<void>
   sendText: (text: string, intent?: AirPaneTextIntent) => boolean
   sendRemoteCommand: (action: AirPaneRemoteCommand) => boolean
+  applySignatureEvent: (event: AirPaneSignatureEvent, broadcast?: boolean) => void
+  recordBarcodeScan: (scan: AirPaneBarcodeScan, broadcast?: boolean) => void
+  clearScannedBarcodes: () => void
   routeFileToTarget: (file: File, dest: string) => void
   routeTextToTarget: (text: string, dest: 'airlock' | 'text-magnifier' | 'omni') => void
 }
@@ -155,6 +163,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [pendingPartials, setPendingPartials] = useState<StoredPartialTransfer[]>([])
   const [receivedFiles, setReceivedFiles] = useState<AirPaneReceivedFile[]>([])
   const [receivedTexts, setReceivedTexts] = useState<AirPaneReceivedText[]>([])
+  const [signatureStrokes, setSignatureStrokes] = useState<AirPaneSignatureStroke[]>([])
+  const [scannedBarcodes, setScannedBarcodes] = useState<AirPaneBarcodeScan[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [remoteToast, setRemoteToast] = useState<string | null>(null)
 
@@ -237,6 +247,58 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((message: string) => {
     setRemoteToast(message)
+  }, [])
+
+  const applySignatureEvent = useCallback(
+    (event: AirPaneSignatureEvent, broadcast = false) => {
+      setSignatureStrokes((prev) => {
+        if (event.action === 'clear') return []
+        if (event.action === 'undo') return prev.slice(0, -1)
+        if (event.action === 'begin') {
+          return [
+            ...prev.slice(-199),
+            {
+              id: event.strokeId,
+              color: event.color,
+              width: event.width,
+              points: [event.point],
+            },
+          ]
+        }
+        if (event.action === 'points' && event.points.length > 0) {
+          const idx = prev.findIndex((s) => s.id === event.strokeId)
+          if (idx === -1) return prev
+          const next = [...prev]
+          next[idx] = {
+            ...next[idx],
+            points: [...next[idx].points, ...event.points],
+          }
+          return next
+        }
+        return prev
+      })
+      if (broadcast && sessionRef.current?.isConnected) {
+        sessionRef.current.sendSignatureEvent(event)
+      }
+    },
+    [],
+  )
+
+  const recordBarcodeScan = useCallback(
+    (scan: AirPaneBarcodeScan, broadcast = false) => {
+      setScannedBarcodes((prev) => {
+        if (prev.some((item) => item.id === scan.id)) return prev
+        return [scan, ...prev].slice(0, 100)
+      })
+      if (broadcast && sessionRef.current?.isConnected) {
+        sessionRef.current.sendBarcodeScan(scan)
+      }
+    },
+    [],
+  )
+
+  const clearScannedBarcodes = useCallback(() => {
+    setScannedBarcodes([])
   }, [])
 
   const upsertTransfer = useCallback((progress: AirPaneTransferProgress) => {
@@ -471,6 +533,19 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           setRemoteToast(`P2P Ping ✓ (${Math.max(1, Math.abs(Date.now() - action.sentAt))} ms)`)
         }
       },
+      onSignatureEvent: (event: AirPaneSignatureEvent) => {
+        if (sessionSeqRef.current !== seq) return
+        applySignatureEvent(event, false)
+      },
+      onBarcodeScan: (scan: AirPaneBarcodeScan) => {
+        if (sessionSeqRef.current !== seq) return
+        recordBarcodeScan(scan, false)
+        if (!isOnAirPaneRef.current) {
+          setUnreadCount((n) => n + 1)
+          const preview = scan.value.slice(0, 28)
+          setRemoteToast(`Scan · ${preview}${scan.value.length > 28 ? '…' : ''}`)
+        }
+      },
     })
 
     if (sessionSeqRef.current === seq) {
@@ -480,8 +555,10 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }
     return { session, seq }
   }, [
+    applySignatureEvent,
     autoResumeInterruptedTasks,
     navigate,
+    recordBarcodeScan,
     refreshPartials,
     routeFileToTarget,
     routeTextToTarget,
@@ -689,6 +766,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       pendingPartials,
       receivedFiles,
       receivedTexts,
+      signatureStrokes,
+      scannedBarcodes,
       unreadCount,
       remoteToast,
       showToast,
@@ -703,6 +782,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       clearPartialCache,
       sendText,
       sendRemoteCommand,
+      applySignatureEvent,
+      recordBarcodeScan,
+      clearScannedBarcodes,
       routeFileToTarget,
       routeTextToTarget,
     }),
@@ -719,6 +801,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       pendingPartials,
       receivedFiles,
       receivedTexts,
+      signatureStrokes,
+      scannedBarcodes,
       unreadCount,
       remoteToast,
       showToast,
@@ -733,6 +817,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       clearPartialCache,
       sendText,
       sendRemoteCommand,
+      applySignatureEvent,
+      recordBarcodeScan,
+      clearScannedBarcodes,
       routeFileToTarget,
       routeTextToTarget,
     ],

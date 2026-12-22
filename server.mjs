@@ -25,6 +25,8 @@ const PAGINATED_PATH_NON_CATEGORIES = new Set([
   '/workflows',
   '/airlock',
   '/airpane',
+  '/drop',
+  '/hookbin',
   '/sitemap.xml',
   '/llms.txt',
   '/llms-full.txt',
@@ -199,7 +201,15 @@ function supportsPageQuery(pathname) {
 
 function buildCacheKey(rawUrl, pathname) {
   if (rawUrl.length > MAX_CACHEABLE_URL_LENGTH) return null
-  if (pathname.startsWith('/api/airpane/')) return null
+  if (
+    pathname.startsWith('/api/airpane/') ||
+    pathname === '/api/drop' ||
+    pathname.startsWith('/api/drop/') ||
+    pathname === '/api/hookbin' ||
+    pathname.startsWith('/api/hook/')
+  ) {
+    return null
+  }
   const qIndex = rawUrl.indexOf('?')
   if (qIndex === -1) return pathname
 

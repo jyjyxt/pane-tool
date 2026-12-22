@@ -14,6 +14,8 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as CategoryIdRouteImport } from './routes/$categoryId'
 import { Route as AirlockRouteImport } from './routes/airlock'
 import { Route as AirpaneRouteImport } from './routes/airpane'
+import { Route as DropRouteImport } from './routes/drop'
+import { Route as HookbinRouteImport } from './routes/hookbin'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -21,6 +23,8 @@ import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkflowsRouteImport } from './routes/workflows'
+import { Route as ApiDropRouteImport } from './routes/api.drop'
+import { Route as ApiHookbinRouteImport } from './routes/api.hookbin'
 import { Route as ApiToolFeedbackRouteImport } from './routes/api.tool-feedback'
 import { Route as SitemapsNameRouteImport } from './routes/sitemaps.$name'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
@@ -28,6 +32,7 @@ import { Route as ApiAirpaneSignalRouteImport } from './routes/api.airpane.signa
 import { Route as ApiCatalogOverviewRouteImport } from './routes/api.catalog.overview'
 import { Route as ApiCatalogSearchRouteImport } from './routes/api.catalog.search'
 import { Route as ApiCatalogToolsRouteImport } from './routes/api.catalog.tools'
+import { Route as ApiHookBinIdRouteImport } from './routes/api.hook.$binId'
 import { Route as ApiCatalogToolsToolIdRouteImport } from './routes/api.catalog.tools.$toolId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +58,16 @@ const AirlockRoute = AirlockRouteImport.update({
 const AirpaneRoute = AirpaneRouteImport.update({
   id: '/airpane',
   path: '/airpane',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DropRoute = DropRouteImport.update({
+  id: '/drop',
+  path: '/drop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HookbinRoute = HookbinRouteImport.update({
+  id: '/hookbin',
+  path: '/hookbin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
@@ -90,6 +105,16 @@ const WorkflowsRoute = WorkflowsRouteImport.update({
   path: '/workflows',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDropRoute = ApiDropRouteImport.update({
+  id: '/api/drop',
+  path: '/api/drop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHookbinRoute = ApiHookbinRouteImport.update({
+  id: '/api/hookbin',
+  path: '/api/hookbin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiToolFeedbackRoute = ApiToolFeedbackRouteImport.update({
   id: '/api/tool-feedback',
   path: '/api/tool-feedback',
@@ -125,6 +150,11 @@ const ApiCatalogToolsRoute = ApiCatalogToolsRouteImport.update({
   path: '/api/catalog/tools',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHookBinIdRoute = ApiHookBinIdRouteImport.update({
+  id: '/api/hook/$binId',
+  path: '/api/hook/$binId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCatalogToolsToolIdRoute = ApiCatalogToolsToolIdRouteImport.update({
   id: '/$toolId',
   path: '/$toolId',
@@ -137,6 +167,8 @@ export interface FileRoutesByFullPath {
   '/$categoryId': typeof CategoryIdRoute
   '/airlock': typeof AirlockRoute
   '/airpane': typeof AirpaneRoute
+  '/drop': typeof DropRoute
+  '/hookbin': typeof HookbinRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -144,6 +176,8 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/workflows': typeof WorkflowsRoute
+  '/api/drop': typeof ApiDropRoute
+  '/api/hookbin': typeof ApiHookbinRoute
   '/api/tool-feedback': typeof ApiToolFeedbackRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
@@ -151,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
+  '/api/hook/$binId': typeof ApiHookBinIdRoute
   '/api/catalog/tools/$toolId': typeof ApiCatalogToolsToolIdRoute
 }
 export interface FileRoutesByTo {
@@ -159,6 +194,8 @@ export interface FileRoutesByTo {
   '/$categoryId': typeof CategoryIdRoute
   '/airlock': typeof AirlockRoute
   '/airpane': typeof AirpaneRoute
+  '/drop': typeof DropRoute
+  '/hookbin': typeof HookbinRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -166,6 +203,8 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/workflows': typeof WorkflowsRoute
+  '/api/drop': typeof ApiDropRoute
+  '/api/hookbin': typeof ApiHookbinRoute
   '/api/tool-feedback': typeof ApiToolFeedbackRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
@@ -173,6 +212,7 @@ export interface FileRoutesByTo {
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
+  '/api/hook/$binId': typeof ApiHookBinIdRoute
   '/api/catalog/tools/$toolId': typeof ApiCatalogToolsToolIdRoute
 }
 export interface FileRoutesById {
@@ -182,6 +222,8 @@ export interface FileRoutesById {
   '/$categoryId': typeof CategoryIdRoute
   '/airlock': typeof AirlockRoute
   '/airpane': typeof AirpaneRoute
+  '/drop': typeof DropRoute
+  '/hookbin': typeof HookbinRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -189,6 +231,8 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/workflows': typeof WorkflowsRoute
+  '/api/drop': typeof ApiDropRoute
+  '/api/hookbin': typeof ApiHookbinRoute
   '/api/tool-feedback': typeof ApiToolFeedbackRoute
   '/sitemaps/$name': typeof SitemapsNameRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
@@ -196,6 +240,7 @@ export interface FileRoutesById {
   '/api/catalog/overview': typeof ApiCatalogOverviewRoute
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/catalog/tools': typeof ApiCatalogToolsRouteWithChildren
+  '/api/hook/$binId': typeof ApiHookBinIdRoute
   '/api/catalog/tools/$toolId': typeof ApiCatalogToolsToolIdRoute
 }
 export interface FileRouteTypes {
@@ -206,6 +251,8 @@ export interface FileRouteTypes {
     | '/$categoryId'
     | '/airlock'
     | '/airpane'
+    | '/drop'
+    | '/hookbin'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -213,6 +260,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/workflows'
+    | '/api/drop'
+    | '/api/hookbin'
     | '/api/tool-feedback'
     | '/sitemaps/$name'
     | '/tools/$toolId'
@@ -220,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/catalog/overview'
     | '/api/catalog/search'
     | '/api/catalog/tools'
+    | '/api/hook/$binId'
     | '/api/catalog/tools/$toolId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -228,6 +278,8 @@ export interface FileRouteTypes {
     | '/$categoryId'
     | '/airlock'
     | '/airpane'
+    | '/drop'
+    | '/hookbin'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -235,6 +287,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/workflows'
+    | '/api/drop'
+    | '/api/hookbin'
     | '/api/tool-feedback'
     | '/sitemaps/$name'
     | '/tools/$toolId'
@@ -242,6 +296,7 @@ export interface FileRouteTypes {
     | '/api/catalog/overview'
     | '/api/catalog/search'
     | '/api/catalog/tools'
+    | '/api/hook/$binId'
     | '/api/catalog/tools/$toolId'
   id:
     | '__root__'
@@ -250,6 +305,8 @@ export interface FileRouteTypes {
     | '/$categoryId'
     | '/airlock'
     | '/airpane'
+    | '/drop'
+    | '/hookbin'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -257,6 +314,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/workflows'
+    | '/api/drop'
+    | '/api/hookbin'
     | '/api/tool-feedback'
     | '/sitemaps/$name'
     | '/tools/$toolId'
@@ -264,6 +323,7 @@ export interface FileRouteTypes {
     | '/api/catalog/overview'
     | '/api/catalog/search'
     | '/api/catalog/tools'
+    | '/api/hook/$binId'
     | '/api/catalog/tools/$toolId'
   fileRoutesById: FileRoutesById
 }
@@ -273,6 +333,8 @@ export interface RootRouteChildren {
   CategoryIdRoute: typeof CategoryIdRoute
   AirlockRoute: typeof AirlockRoute
   AirpaneRoute: typeof AirpaneRoute
+  DropRoute: typeof DropRoute
+  HookbinRoute: typeof HookbinRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -280,6 +342,8 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkflowsRoute: typeof WorkflowsRoute
+  ApiDropRoute: typeof ApiDropRoute
+  ApiHookbinRoute: typeof ApiHookbinRoute
   ApiToolFeedbackRoute: typeof ApiToolFeedbackRoute
   SitemapsNameRoute: typeof SitemapsNameRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
@@ -287,6 +351,7 @@ export interface RootRouteChildren {
   ApiCatalogOverviewRoute: typeof ApiCatalogOverviewRoute
   ApiCatalogSearchRoute: typeof ApiCatalogSearchRoute
   ApiCatalogToolsRoute: typeof ApiCatalogToolsRouteWithChildren
+  ApiHookBinIdRoute: typeof ApiHookBinIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -324,6 +389,20 @@ declare module '@tanstack/react-router' {
       path: '/airpane'
       fullPath: '/airpane'
       preLoaderRoute: typeof AirpaneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drop': {
+      id: '/drop'
+      path: '/drop'
+      fullPath: '/drop'
+      preLoaderRoute: typeof DropRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hookbin': {
+      id: '/hookbin'
+      path: '/hookbin'
+      fullPath: '/hookbin'
+      preLoaderRoute: typeof HookbinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-full.txt': {
@@ -375,6 +454,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkflowsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/drop': {
+      id: '/api/drop'
+      path: '/api/drop'
+      fullPath: '/api/drop'
+      preLoaderRoute: typeof ApiDropRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hookbin': {
+      id: '/api/hookbin'
+      path: '/api/hookbin'
+      fullPath: '/api/hookbin'
+      preLoaderRoute: typeof ApiHookbinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/tool-feedback': {
       id: '/api/tool-feedback'
       path: '/api/tool-feedback'
@@ -424,6 +517,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCatalogToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hook/$binId': {
+      id: '/api/hook/$binId'
+      path: '/api/hook/$binId'
+      fullPath: '/api/hook/$binId'
+      preLoaderRoute: typeof ApiHookBinIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/catalog/tools/$toolId': {
       id: '/api/catalog/tools/$toolId'
       path: '/$toolId'
@@ -452,6 +552,8 @@ const rootRouteChildren: RootRouteChildren = {
   CategoryIdRoute: CategoryIdRoute,
   AirlockRoute: AirlockRoute,
   AirpaneRoute: AirpaneRoute,
+  DropRoute: DropRoute,
+  HookbinRoute: HookbinRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   PrivacyRoute: PrivacyRoute,
@@ -459,6 +561,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkflowsRoute: WorkflowsRoute,
+  ApiDropRoute: ApiDropRoute,
+  ApiHookbinRoute: ApiHookbinRoute,
   ApiToolFeedbackRoute: ApiToolFeedbackRoute,
   SitemapsNameRoute: SitemapsNameRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
@@ -466,6 +570,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCatalogOverviewRoute: ApiCatalogOverviewRoute,
   ApiCatalogSearchRoute: ApiCatalogSearchRoute,
   ApiCatalogToolsRoute: ApiCatalogToolsRouteWithChildren,
+  ApiHookBinIdRoute: ApiHookBinIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

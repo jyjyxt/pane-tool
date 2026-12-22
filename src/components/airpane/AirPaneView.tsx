@@ -15,9 +15,11 @@ import {
   Maximize2,
   Paperclip,
   Pause,
+  PenTool,
   Play,
   Radio,
   RefreshCw,
+  ScanLine,
   Send,
   Shield,
   ShieldCheck,
@@ -32,6 +34,10 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AirPaneBarcodeScanner,
+  AirPaneSignaturePad,
+} from '#/components/airpane/AirPanePeripherals'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
   StatTile,
@@ -820,8 +826,47 @@ function extractSingleHttpUrl(raw: string): string | null {
   }
 }
 
-export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
+export type AirPaneDeckMode = 'files' | 'sign' | 'scan'
+
+const DECK_MODE_COPY: Record<
+  LocaleId,
+  {
+    files: string
+    sign: string
+    scan: string
+    qrModeHint: string
+  }
+> = {
+  en: {
+    files: 'Files & Clipboard',
+    sign: 'Live Signature Pad',
+    scan: 'Barcode / QR Scanner',
+    qrModeHint: 'Phone opens directly into selected mode after scanning QR.',
+  },
+  'zh-CN': {
+    files: '文件与剪贴板',
+    sign: '手写签名板',
+    scan: '无线扫码枪',
+    qrModeHint: '选定模式后手机扫码将自动直达对应外设（支持签字/连续扫码）。',
+  },
+  ja: {
+    files: 'ファイル・クリップボード',
+    sign: '手書き署名パッド',
+    scan: 'バーコード / QR スキャナー',
+    qrModeHint: '選択中のモードでスマホ QR 読み取り直後に自動で開きます。',
+  },
+}
+
+export function AirPaneView({
+  initialJoinCode,
+  initialMode,
+}: {
+  initialJoinCode?: string
+  initialMode?: AirPaneDeckMode
+}) {
   const copy = useLocalizedCopy(AIRPANE_COPY)
+  const modeCopy = useLocalizedCopy(DECK_MODE_COPY)
+  const [deckMode, setDeckMode] = useState<AirPaneDeckMode>(initialMode ?? 'files')
   const {
     localInfo,
     connState,
@@ -838,6 +883,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     pendingPartials,
     receivedFiles,
     receivedTexts,
+    scannedBarcodes,
     remoteToast,
     showToast,
     startHost,
@@ -958,11 +1004,12 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
     return () => window.removeEventListener('paste', onPaste)
   }, [isConnected, sendFiles, sendText, showToast, copy])
 
-  // Generate QR code when roomId is ready
+  // Generate QR code when roomId is ready (carries selected mode so phone jumps right in!)
   const joinUrl = useMemo(() => {
     if (!roomId || typeof window === 'undefined') return ''
-    return `${window.location.origin}/airpane?join=${roomId}`
-  }, [roomId])
+    const modeQuery = deckMode !== 'files' ? `&mode=${deckMode}` : ''
+    return `${window.location.origin}/airpane?join=${roomId}${modeQuery}`
+  }, [roomId, deckMode])
 
   useEffect(() => {
     if (!joinUrl) {
@@ -1201,6 +1248,44 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
         <StatTile label={copy.statBytes} value={formatBytes(totalTransferredBytes)} />
       </div>
 
+      {/* Mode Switcher: Files / Live Signature Pad / Wireless Barcode Scanner */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ToolButton
+            variant={deckMode === 'files' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setDeckMode('files')}
+          >
+            <Radio className="h-3.5 w-3.5" />
+            <span>{modeCopy.files}</span>
+          </ToolButton>
+          <ToolButton
+            variant={deckMode === 'sign' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setDeckMode('sign')}
+          >
+            <PenTool className="h-3.5 w-3.5" />
+            <span>{modeCopy.sign}</span>
+          </ToolButton>
+          <ToolButton
+            variant={deckMode === 'scan' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setDeckMode('scan')}
+          >
+            <ScanLine className="h-3.5 w-3.5" />
+            <span>
+              {modeCopy.scan}
+              {scannedBarcodes.length > 0 ? ` (${scannedBarcodes.length})` : ''}
+            </span>
+          </ToolButton>
+        </div>
+        {!isDeckVisible && (
+          <span className="text-xs text-[var(--pt-ink-muted)]">
+            {modeCopy.qrModeHint}
+          </span>
+        )}
+      </div>
+
       {/* Staged Relay Banner (visible even before pairing!) */}
       {stagedFiles.length > 0 && (
         <div
@@ -1376,6 +1461,9 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
           </ToolPanel>
           </div>
           </div>
+
+          {deckMode === 'sign' && <AirPaneSignaturePad />}
+          {deckMode === 'scan' && <AirPaneBarcodeScanner />}
         </div>
       )}
 
@@ -1458,7 +1546,12 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
             </div>
           </div>
 
+          {/* Peripheral Modes (Signature Pad / Wireless Barcode Scanner) */}
+          {deckMode === 'sign' && <AirPaneSignaturePad />}
+          {deckMode === 'scan' && <AirPaneBarcodeScanner />}
+
           {/* Main P2P Action Grid */}
+          {deckMode === 'files' && (
           <div className="grid gap-5 xl:grid-cols-2">
             {/* Module 1: Wireless Scanner & File Beam */}
             <ToolPanel eyebrow={copy.scannerEyebrow} title={copy.scannerTitle}>
@@ -1669,6 +1762,7 @@ export function AirPaneView({ initialJoinCode }: { initialJoinCode?: string }) {
               </ToolPanel>
             </div>
           </div>
+          )}
 
           {/* Live Transfer Bars & Saved Resume Checkpoints */}
           {(transfers.length > 0 || orphanPartials.length > 0) && (

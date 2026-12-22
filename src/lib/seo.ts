@@ -174,7 +174,7 @@ export const AIRLOCK_SEO: PageSeoMeta = {
 export const AIRPANE_SEO: PageSeoMeta = {
   title: `P2P File Transfer & Phone-to-PC Bridge (AirPane) | ${SITE_NAME}`,
   description:
-    'Transfer original photos, PDFs, and clipboard text between phone and PC via one QR scan over encrypted WebRTC P2P, or scan straight to OCR. Zero cloud.',
+    'Transfer original photos, PDFs, and clipboards between phone and PC over encrypted WebRTC P2P, or turn your phone into a live signature pad and barcode scanner.',
   canonicalPath: '/airpane',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -184,7 +184,7 @@ export const AIRPANE_SEO: PageSeoMeta = {
         '@id': `${SITE_URL}/airpane#webapp`,
         name: `AirPane P2P File Transfer & Phone-to-PC Bridge | ${SITE_NAME}`,
         description:
-          'Zero-cloud WebRTC peer-to-peer bridge connecting phone and PC via QR scan for lossless photo/PDF transfers, wireless OCR scanning, and clipboard sync.',
+          'Zero-cloud WebRTC peer-to-peer bridge connecting phone and PC via QR scan for lossless photo/PDF transfers, live signature pad, wireless barcode scanner, and clipboard sync.',
         url: `${SITE_URL}/airpane`,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any (Web Browser)',
@@ -215,6 +215,108 @@ export const AIRPANE_SEO: PageSeoMeta = {
             position: 2,
             name: 'AirPane P2P Bridge',
             item: `${SITE_URL}/airpane`,
+          },
+        ],
+      },
+    ],
+  },
+}
+
+export const DROP_SEO: PageSeoMeta = {
+  title: `Burn-After-Reading Secrets & Pickup Clipboard | ${SITE_NAME}`,
+  description:
+    'Share .env files, passwords, and API keys via AES-256-GCM burn-after-reading links or 6-char pickup codes. Key stays in URL hash, zero plaintext stored.',
+  canonicalPath: '/drop',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE_URL}/drop#webapp`,
+        name: `BurnDrop Zero-Knowledge Secret & Pickup Clipboard | ${SITE_NAME}`,
+        description:
+          'Client-side AES-256-GCM burn-after-reading secret links and 6-character cross-device pickup clipboard with link-preview bot protection.',
+        url: `${SITE_URL}/drop`,
+        applicationCategory: 'SecurityApplication',
+        operatingSystem: 'Any (Web Browser)',
+        isAccessibleForFree: true,
+        image: DEFAULT_OG_IMAGE,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/drop#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'BurnDrop Secrets',
+            item: `${SITE_URL}/drop`,
+          },
+        ],
+      },
+    ],
+  },
+}
+
+export const HOOKBIN_SEO: PageSeoMeta = {
+  title: `Live Webhook Catcher & HTTP Request Inspector | ${SITE_NAME}`,
+  description:
+    'Generate a free temporary public webhook URL instantly with no signup. Inspect Stripe, GitHub, and Slack payloads live, mock responses, and replay cURL.',
+  canonicalPath: '/hookbin',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE_URL}/hookbin#webapp`,
+        name: `HookBin Live Webhook Catcher & Inspector | ${SITE_NAME}`,
+        description:
+          'Instant ephemeral public webhook endpoint to capture and inspect incoming HTTP requests, configure mock responses, and generate localhost replay cURL commands.',
+        url: `${SITE_URL}/hookbin`,
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Any (Web Browser)',
+        isAccessibleForFree: true,
+        image: DEFAULT_OG_IMAGE,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/hookbin#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'HookBin Webhook Catcher',
+            item: `${SITE_URL}/hookbin`,
           },
         ],
       },
@@ -344,8 +446,8 @@ function buildToolDescription(tool: ToolSummary): string {
   const base = tool.description.trim()
   const mentionsPrivacy = /\b(zero uploads?|no uploads?|offline)\b/i.test(base)
   if (mentionsPrivacy) {
-    if (base.length <= 155) return base
-    return `${base.slice(0, 152).replace(/\s+\S*$/, '')}…`
+    if (base.length <= 160) return base
+    return `${base.slice(0, 157).replace(/\s+\S*$/, '')}…`
   }
 
   const mentionsLocally = /\blocal(ly)?\b/i.test(base)
@@ -363,11 +465,11 @@ function buildToolDescription(tool: ToolSummary): string {
 
   for (const suffix of suffixes) {
     const combined = `${base} ${suffix}`
-    if (combined.length <= 155) return combined
+    if (combined.length <= 160) return combined
   }
 
-  if (base.length <= 155) return base
-  return `${base.slice(0, 152).replace(/\s+\S*$/, '')}…`
+  if (base.length <= 160) return base
+  return `${base.slice(0, 157).replace(/\s+\S*$/, '')}…`
 }
 
 export function buildHomeJsonLd(totalTools = FALLBACK_TOTAL_TOOLS): Record<string, unknown> {

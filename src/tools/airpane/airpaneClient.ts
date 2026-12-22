@@ -7,9 +7,11 @@ import {
   computeSasCode,
   decodeBinaryChunk,
   encodeBinaryChunk,
+  type AirPaneBarcodeScan,
   type AirPaneControlMessage,
   type AirPanePeerInfo,
   type AirPaneRemoteCommand,
+  type AirPaneSignatureEvent,
   type AirPaneTextIntent,
 } from './airpaneProtocol'
 import {
@@ -109,6 +111,8 @@ export interface AirPaneCallbacks {
   onFileProgress: (progress: AirPaneTransferProgress) => void
   onFileReceived: (item: AirPaneReceivedFile) => void
   onRemoteCommand: (action: AirPaneRemoteCommand) => void
+  onSignatureEvent?: (event: AirPaneSignatureEvent) => void
+  onBarcodeScan?: (scan: AirPaneBarcodeScan) => void
   onSessionChange?: (session: AirPanePersistedSession | null) => void
   onPartialsChanged?: () => void
   onPeerDisconnected?: () => void
@@ -1475,6 +1479,10 @@ export class AirPaneSession {
       }
     } else if (msg.type === 'remote-command') {
       this.callbacks.onRemoteCommand(msg.action)
+    } else if (msg.type === 'signature-event') {
+      this.callbacks.onSignatureEvent?.(msg.event)
+    } else if (msg.type === 'barcode-scan') {
+      this.callbacks.onBarcodeScan?.(msg.scan)
     }
   }
 
@@ -1640,6 +1648,16 @@ export class AirPaneSession {
   public sendRemoteCommand(action: AirPaneRemoteCommand): boolean {
     if (!this.isConnected) return false
     return this.sendControl({ type: 'remote-command', action })
+  }
+
+  public sendSignatureEvent(event: AirPaneSignatureEvent): boolean {
+    if (!this.isConnected) return false
+    return this.sendControl({ type: 'signature-event', event })
+  }
+
+  public sendBarcodeScan(scan: AirPaneBarcodeScan): boolean {
+    if (!this.isConnected) return false
+    return this.sendControl({ type: 'barcode-scan', scan })
   }
 
   /**

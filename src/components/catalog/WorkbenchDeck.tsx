@@ -2,10 +2,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Clock,
+  Flame,
   GitBranch,
   Radio,
   ShieldCheck,
   Upload,
+  Webhook,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -51,6 +53,20 @@ const WORKBENCH_DECK_COPY: Record<
       cta: string
       dropCue: string
     }
+    drop: {
+      badge: string
+      title: string
+      desc: string
+      cta: string
+      dropCue: string
+    }
+    hookbin: {
+      badge: string
+      title: string
+      desc: string
+      cta: string
+      dropCue: string
+    }
     recentLabel: string
     recentDropHint: string
     dropToLaunch: string
@@ -70,7 +86,7 @@ const WORKBENCH_DECK_COPY: Record<
       badge: 'P2P · CROSS-DEVICE',
       liveBadge: 'LIVE · PAIRED',
       title: 'AirPane Bridge',
-      desc: 'Pair phone & desktop with a quick scan to beam files, photos & clipboard directly.',
+      desc: 'Pair phone & desktop via QR to beam files, sign live on phone, or use your phone as a wireless barcode scanner.',
       cta: 'Open Bridge',
       dropCue: 'Drop files to beam P2P',
     },
@@ -80,6 +96,20 @@ const WORKBENCH_DECK_COPY: Record<
       desc: 'Mask API keys, emails, phones & sensitive regions before pasting to AI — restore replies in one click.',
       cta: 'Open Airlock',
       dropCue: 'Drop log or screenshot to mask',
+    },
+    drop: {
+      badge: 'E2EE · BURN DROP',
+      title: 'BurnDrop Secrets',
+      desc: 'Share .env, passwords & cross-device text via AES-GCM burn-after-reading links or 6-char pickup codes.',
+      cta: 'Open BurnDrop',
+      dropCue: 'Drop text/.env to encrypt',
+    },
+    hookbin: {
+      badge: 'LIVE · WEBHOOK',
+      title: 'HookBin Catcher',
+      desc: 'Instant public webhook URL to inspect Stripe, GitHub & Slack payloads live, mock replies & replay cURL.',
+      cta: 'Open HookBin',
+      dropCue: 'Open live webhook catcher',
     },
     recentLabel: 'Jump Back In',
     recentDropHint: 'Drop a file onto any tool to open preloaded',
@@ -99,7 +129,7 @@ const WORKBENCH_DECK_COPY: Record<
       badge: 'P2P · 跨设备直传',
       liveBadge: '已连接 · 在线',
       title: '双屏虫洞 P2P',
-      desc: '手机和电脑扫码直连，文件、照片与剪贴板跨设备秒传，免登录、不绕网盘。',
+      desc: '手机电脑扫码直连：秒传文件与剪贴板，还能把手机变成电脑实时手写签名板与无线扫码枪。',
       cta: '打开双屏虫洞',
       dropCue: '松手立即跨设备传输',
     },
@@ -109,6 +139,20 @@ const WORKBENCH_DECK_COPY: Record<
       desc: '发给 ChatGPT / Claude 前一键替换密钥、姓名、手机号与截图隐私区，拿到回复秒还原。',
       cta: '打开气闸舱',
       dropCue: '松手直接脱敏处理',
+    },
+    drop: {
+      badge: 'E2EE · 阅后即焚',
+      title: '阅后即焚与取件码',
+      desc: '端到端加密分享 .env / 密码 / 密钥，支持阅后即焚链接、6 位异步取件码与终端 curl 直取。',
+      cta: '打开发送箱',
+      dropCue: '松手加密封存文本',
+    },
+    hookbin: {
+      badge: 'LIVE · 回调抓包',
+      title: 'Webhook 捕获箱',
+      desc: '免费免登录临时公网回调地址，实时抓包检查请求体、配置 Mock 响应并一键生成 localhost 回放 cURL。',
+      cta: '打开捕获箱',
+      dropCue: '打开 Webhook 捕获箱',
     },
     recentLabel: '最近在用',
     recentDropHint: '把文件拖到任意工具上松手即开',
@@ -128,7 +172,7 @@ const WORKBENCH_DECK_COPY: Record<
       badge: 'P2P · 端末間転送',
       liveBadge: '接続中 · LIVE',
       title: 'AirPane P2P',
-      desc: 'スマホと PC を QR で直結し、ファイルやクリップボードをログイン不要で瞬時に送受信。',
+      desc: 'スマホと PC を QR で直結。ファイル転送に加え、スマホ手書き署名パッド・無線バーコードスキャナー対応。',
       cta: 'AirPane を開く',
       dropCue: 'ドロップして別端末へ送信',
     },
@@ -139,13 +183,27 @@ const WORKBENCH_DECK_COPY: Record<
       cta: 'エアロックを開く',
       dropCue: 'ドロップしてマスク処理',
     },
+    drop: {
+      badge: 'E2EE · 閲覧後焼却',
+      title: 'BurnDrop 暗号共有',
+      desc: 'AES-GCM 暗号化で .env・パスワードを閲覧後焼却リンクや 6桁コードで安全共有。サーバー平文ゼロ。',
+      cta: 'BurnDrop を開く',
+      dropCue: 'ドロップして暗号化共有',
+    },
+    hookbin: {
+      badge: 'LIVE · WEBHOOK',
+      title: 'HookBin 受信箱',
+      desc: '登録不要で公開一時 Webhook URL を即発行。受信 JSON 検査、Mock 応答、localhost リプレイ対応。',
+      cta: 'HookBin を開く',
+      dropCue: 'Webhook 受信箱を開く',
+    },
     recentLabel: '最近使ったツール',
     recentDropHint: 'ファイルをツールにドロップして即起動',
     dropToLaunch: 'ドロップ',
   },
 }
 
-type SuperCardId = 'workflows' | 'airpane' | 'airlock'
+type SuperCardId = 'workflows' | 'airpane' | 'airlock' | 'drop' | 'hookbin'
 
 export function WorkbenchDeck({
   fallbackTools,
@@ -235,12 +293,12 @@ export function WorkbenchDeck({
     const files = await extractDroppedFiles(e.dataTransfer)
     if (files.length === 0) return
 
-    if (cardId === 'airlock' && files.length === 1 && isTextLikeFile(files[0])) {
+    if ((cardId === 'airlock' || cardId === 'drop') && files.length === 1 && isTextLikeFile(files[0])) {
       try {
         const text = await files[0].text()
         if (text) {
-          stageTextRelay({ text, targetToolId: 'airlock', fromLabel: files[0].name })
-          void navigate({ to: '/airlock' })
+          stageTextRelay({ text, targetToolId: cardId, fromLabel: files[0].name })
+          void navigate({ to: cardId === 'drop' ? '/drop' : '/airlock' })
           return
         }
       } catch {
@@ -257,6 +315,10 @@ export function WorkbenchDeck({
       void navigate({ to: '/workflows' })
     } else if (cardId === 'airpane') {
       void navigate({ to: '/airpane' })
+    } else if (cardId === 'drop') {
+      void navigate({ to: '/drop' })
+    } else if (cardId === 'hookbin') {
+      void navigate({ to: '/hookbin' })
     } else {
       void navigate({ to: '/airlock' })
     }
@@ -266,7 +328,7 @@ export function WorkbenchDeck({
 
   const superCards: Array<{
     id: SuperCardId
-    to: '/workflows' | '/airpane' | '/airlock'
+    to: '/workflows' | '/airpane' | '/airlock' | '/drop' | '/hookbin'
     icon: typeof GitBranch
     badge: string
     live?: boolean
@@ -306,6 +368,26 @@ export function WorkbenchDeck({
       cta: copy.airlock.cta,
       dropCue: copy.airlock.dropCue,
     },
+    {
+      id: 'drop',
+      to: '/drop',
+      icon: Flame,
+      badge: copy.drop.badge,
+      title: copy.drop.title,
+      desc: copy.drop.desc,
+      cta: copy.drop.cta,
+      dropCue: copy.drop.dropCue,
+    },
+    {
+      id: 'hookbin',
+      to: '/hookbin',
+      icon: Webhook,
+      badge: copy.hookbin.badge,
+      title: copy.hookbin.title,
+      desc: copy.hookbin.desc,
+      cta: copy.hookbin.cta,
+      dropCue: copy.hookbin.dropCue,
+    },
   ]
 
   return (
@@ -324,8 +406,8 @@ export function WorkbenchDeck({
         </span>
       </div>
 
-      {/* 3 Signature Workflow Cards (Drop-Enabled) */}
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+      {/* 5 Signature Workflow Cards (Drop-Enabled) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {superCards.map((card) => {
           const Icon = card.icon
           const isOver = hoveredSuper === card.id
