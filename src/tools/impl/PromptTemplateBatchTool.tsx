@@ -56,7 +56,7 @@ function parseCsvRows(input: string): Record<string, string>[] {
 
   const headers = rows[0]
   return rows.slice(1).map((r) => {
-    const obj: Record<string, string> = {}
+    const obj: Record<string, string> = Object.create(null)
     headers.forEach((h, idx) => {
       if (h) obj[h] = r[idx] ?? ''
     })
@@ -66,7 +66,7 @@ function parseCsvRows(input: string): Record<string, string>[] {
 
 function extractVariables(template: string): Array<{ name: string; fallback?: string }> {
   const found = new Map<string, string | undefined>()
-  const rx = /\{\{\s*([a-zA-Z0-9_.-]+)(?:\s*\|\s*([^}]+))?\s*\}\}/g
+  const rx = /\{\{\s*([\p{L}\p{M}\p{N}_.-]+)(?:\s*\|\s*([^}]+))?\s*\}\}/gu
   let m: RegExpExecArray | null
   while ((m = rx.exec(template)) !== null) {
     const name = m[1]
@@ -81,9 +81,9 @@ function renderTemplate(
 ): { text: string; missing: string[] } {
   const missing: string[] = []
   const text = template.replace(
-    /\{\{\s*([a-zA-Z0-9_.-]+)(?:\s*\|\s*([^}]+))?\s*\}\}/g,
+    /\{\{\s*([\p{L}\p{M}\p{N}_.-]+)(?:\s*\|\s*([^}]+))?\s*\}\}/gu,
     (_, key: string, fallback?: string) => {
-      const val = row[key]
+      const val = Object.prototype.hasOwnProperty.call(row, key) ? row[key] : undefined
       if (val !== undefined && val !== '') return String(val)
       if (fallback !== undefined) return fallback.trim()
       if (!missing.includes(key)) missing.push(key)
@@ -261,10 +261,15 @@ export function PromptTemplateBatchTool() {
       const obj = JSON.parse(rawData)
       if (!Array.isArray(obj)) return { rows: [], error: true }
       const rows = obj.map((item) => {
-        const out: Record<string, string> = {}
+        const out: Record<string, string> = Object.create(null)
         if (item && typeof item === 'object') {
           for (const [k, v] of Object.entries(item as Record<string, unknown>)) {
-            out[k] = v === null || v === undefined ? '' : String(v)
+            out[k] =
+              v === null || v === undefined
+                ? ''
+                : typeof v === 'object'
+                  ? JSON.stringify(v)
+                  : String(v)
           }
         }
         return out

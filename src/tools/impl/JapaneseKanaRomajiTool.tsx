@@ -225,14 +225,29 @@ const ROMAJI_TO_HIRA: Record<string, string> = {
   a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お',
 }
 
+const MACRON_EXPANSIONS: Record<string, string> = {
+  ā: 'aa',
+  ī: 'ii',
+  ū: 'uu',
+  ē: 'ee',
+  ō: 'ou',
+}
+
 function romajiToHiragana(input: string): string {
-  const s = input
-    .toLowerCase()
-    .replace(/ā/g, 'aa')
-    .replace(/ī/g, 'ii')
-    .replace(/ū/g, 'uu')
-    .replace(/ē/g, 'ee')
-    .replace(/ō/g, 'ou')
+  let s = ''
+  const orig: string[] = []
+  for (let k = 0; k < input.length; k++) {
+    const ch = input[k]
+    const lower = ch.toLowerCase()
+    const expanded = MACRON_EXPANSIONS[lower]
+    if (expanded) {
+      s += expanded
+      for (let j = 0; j < expanded.length; j++) orig.push(expanded[j])
+    } else {
+      s += lower
+      for (let j = 0; j < lower.length; j++) orig.push(j === 0 ? ch : lower[j])
+    }
+  }
 
   let out = ''
   let i = 0
@@ -245,7 +260,8 @@ function romajiToHiragana(input: string): string {
     }
     if (s.startsWith('nn', i)) {
       out += 'ん'
-      i += 2
+      const after = s[i + 2]
+      i += after && /[aiueoy]/.test(after) ? 1 : 2
       continue
     }
     // tch -> っち
@@ -292,7 +308,7 @@ function romajiToHiragana(input: string): string {
       i++
       continue
     }
-    out += input[i]
+    out += orig[i]
     i++
   }
   return out

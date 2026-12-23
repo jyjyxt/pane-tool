@@ -75,7 +75,14 @@ const COPY: Record<
   },
 }
 
-export function numberToChineseRmb(raw: string, includePrefix: boolean): string | null {
+interface ParsedRmbAmount {
+  negative: boolean
+  intBig: bigint
+  intStr: string
+  centsTotal: number
+}
+
+function parseRmbAmount(raw: string): ParsedRmbAmount | null {
   const cleaned = raw.replace(/[,\s¥￥]/g, '')
   if (!cleaned || !/^-?\d+(\.\d+)?$/.test(cleaned)) return null
 
@@ -98,6 +105,25 @@ export function numberToChineseRmb(raw: string, includePrefix: boolean): string 
   }
   const intStr = intBig.toString()
   if (intStr.length > 16) return null
+
+  return { negative, intBig, intStr, centsTotal }
+}
+
+function formatParsedRmbNumeric(parsed: ParsedRmbAmount | null): string {
+  if (!parsed) return '—'
+  const { negative, intBig, intStr, centsTotal } = parsed
+  const isZero = intBig === 0n && centsTotal === 0
+  const groupedInt = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const decStr = String(centsTotal).padStart(2, '0')
+  const sign = negative && !isZero ? '-' : ''
+  return `¥ ${sign}${groupedInt}.${decStr}`
+}
+
+export function numberToChineseRmb(raw: string, includePrefix: boolean): string | null {
+  const parsed = parseRmbAmount(raw)
+  if (!parsed) return null
+
+  const { negative, intBig, intStr, centsTotal } = parsed
 
   const jiao = Math.floor(centsTotal / 10)
   const fen = centsTotal % 10
@@ -175,12 +201,10 @@ export function ChineseRmbTool() {
     [amount, includePrefix],
   )
 
-  const formattedNum = useMemo(() => {
-    const cleaned = amount.replace(/[,\s¥￥]/g, '')
-    const n = Number(cleaned)
-    if (!cleaned || !Number.isFinite(n)) return '—'
-    return `¥ ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }, [amount])
+  const formattedNum = useMemo(
+    () => formatParsedRmbNumeric(parseRmbAmount(amount)),
+    [amount],
+  )
 
   return (
     <div className="space-y-4">

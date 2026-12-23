@@ -120,29 +120,46 @@ function sanitizeUrl(url: string): string {
   return '#'
 }
 
+function formatEmphasis(escaped: string): string {
+  return escaped
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w])__([^_]+)__(?!\w)/g, '$1<strong>$2</strong>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/(^|[^\w])_([^_]+)_(?!\w)/g, '$1<em>$2</em>')
+}
+
 function renderInline(text: string): string {
   const codeSlots: string[] = []
-  let out = escapeHtml(text).replace(/`([^`]+)`/g, (_, code: string) => {
+  const withCodeSlots = text.replace(/`([^`]+)`/g, (_, code: string) => {
     const idx = codeSlots.length
-    codeSlots.push(`<code>${code}</code>`)
+    codeSlots.push(`<code>${escapeHtml(code)}</code>`)
     return `\u0000CODE${idx}\u0000`
   })
 
-  out = out
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, href: string) => {
-      return `<a href="${sanitizeUrl(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`
-    })
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
-    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/_([^_]+)_/g, '<em>$1</em>')
+  const restoreCode = (s: string) =>
+    s.replace(/\u0000CODE(\d+)\u0000/g, (_, i: string) => codeSlots[Number(i)] ?? '')
 
-  return out.replace(/\u0000CODE(\d+)\u0000/g, (_, i: string) => codeSlots[Number(i)] ?? '')
+  const linkSlots: string[] = []
+  const withLinkSlots = withCodeSlots.replace(
+    /\[([^\]]+)\]\(([^)]+)\)/g,
+    (_, label: string, href: string) => {
+      const idx = linkSlots.length
+      const renderedLabel = restoreCode(formatEmphasis(escapeHtml(label)))
+      const cleanHref = href.replace(/\u0000CODE(\d+)\u0000/g, '')
+      linkSlots.push(
+        `<a href="${sanitizeUrl(cleanHref)}" target="_blank" rel="noopener noreferrer">${renderedLabel}</a>`,
+      )
+      return `\u0000LINK${idx}\u0000`
+    },
+  )
+
+  const out = restoreCode(formatEmphasis(escapeHtml(withLinkSlots)))
+  return out.replace(/\u0000LINK(\d+)\u0000/g, (_, i: string) => linkSlots[Number(i)] ?? '')
 }
 
 function markdownToHtml(md: string): string {
-  const lines = md.replace(/\r\n/g, '\n').split('\n')
+  const lines = md.replace(/\r\n?|\u2028|\u2029/g, '\n').split('\n')
   const html: string[] = []
   let i = 0
 
@@ -170,7 +187,7 @@ function markdownToHtml(md: string): string {
     }
 
     // Headings
-    const hMatch = line.match(/^(#{1,6})\s+(.*)$/)
+    const hMatch = line.match(/^(#{1,6})\s+([\s\S]*)$/)
     if (hMatch) {
       const lvl = hMatch[1].length
       html.push(`<h${lvl}>${renderInline(hMatch[2])}</h${lvl}>`)
@@ -192,7 +209,7 @@ function markdownToHtml(md: string): string {
         quoteLines.push(lines[i].replace(/^>\s?/, ''))
         i++
       }
-      html.push(`<blockquote><p>${renderInline(quoteLines.join('<br />'))}</p></blockquote>`)
+      html.push(`<blockquote><p>${quoteLines.map(renderInline).join('<br />')}</p></blockquote>`)
       continue
     }
 
@@ -262,6 +279,10 @@ function markdownToHtml(md: string): string {
       lines[i].trim() &&
       !/^(#{1,6}\s|```|>|\s*[-*+]\s|\s*\d+\.\s)/.test(lines[i])
     ) {
+      para.push(lines[i])
+      i++
+    }
+    if (para.length === 0) {
       para.push(lines[i])
       i++
     }

@@ -94,9 +94,10 @@ function splitToSpans(
   }
 
   // Build atomic boundary units with exact source indices
-  const findBoundary = (from: number, targetEnd: number): number => {
+  const findBoundary = (from: number, targetEnd: number, minEnd: number): number => {
     if (targetEnd >= n) return n
-    const windowStart = Math.max(from + Math.floor(size * 0.45), from + 1)
+    const windowStart = Math.max(from + Math.floor(size * 0.45), minEnd, from + 1)
+    if (windowStart >= targetEnd) return targetEnd
     const slice = text.slice(windowStart, targetEnd)
 
     const patterns: RegExp[] =
@@ -121,18 +122,22 @@ function splitToSpans(
   }
 
   let start = 0
+  let prevEnd = 0
   let guard = 0
   while (start < n && guard < 2000) {
     guard++
     const rawEnd = Math.min(n, start + size)
-    const end = rawEnd < n ? findBoundary(start, rawEnd) : n
-    const safeEnd = Math.max(start + 1, end)
+    const end = rawEnd < n ? findBoundary(start, rawEnd, prevEnd) : n
+    const safeEnd = Math.min(n, Math.max(start + 1, prevEnd + 1, end))
     spans.push({ start, end: safeEnd })
+    prevEnd = safeEnd
     if (safeEnd >= n) break
 
-    let nextStart = Math.max(start + 1, safeEnd - ov)
+    const maxOv = Math.floor((safeEnd - start) * 0.5)
+    const effOv = Math.min(ov, maxOv)
+    let nextStart = Math.max(start + 1, safeEnd - effOv)
     // Snap overlap start gently forward to word/line boundary when overlap > 0
-    if (ov > 0 && nextStart > start + 1 && nextStart < safeEnd - 8) {
+    if (effOv > 0 && nextStart > start + 1 && nextStart < safeEnd - 8) {
       const boundaryIdx = text.indexOf(' ', nextStart)
       if (boundaryIdx !== -1 && boundaryIdx - nextStart <= 14 && boundaryIdx < safeEnd - 4) {
         nextStart = boundaryIdx + 1

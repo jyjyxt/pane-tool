@@ -25,6 +25,10 @@ const PRESETS: ReadonlyArray<{ id: PresetId; pattern: string; flags: string }> =
   { id: 'isoDates', pattern: '(\\d{4})-(\\d{2})-(\\d{2})', flags: 'g' },
 ]
 
+function formatCaptureGroups(groups: Array<string | undefined>): string {
+  return groups.map((g) => (g === undefined ? 'undefined' : JSON.stringify(g))).join(', ')
+}
+
 const REGEX_COPY: Record<
   LocaleId,
   {
@@ -44,7 +48,7 @@ const REGEX_COPY: Record<
     inspectEyebrow: string
     inspectTitle: string
     atIndex: (index: number) => string
-    groupsLabel: (groups: string[]) => string
+    groupsLabel: (groups: Array<string | undefined>) => string
     sampleBtn: string
     clearBtn: string
   }
@@ -71,7 +75,7 @@ const REGEX_COPY: Record<
     inspectEyebrow: 'Inspect',
     inspectTitle: 'Match & Capture Groups',
     atIndex: (index) => `@ index ${index}`,
-    groupsLabel: (groups) => `groups: [${groups.map((g) => `"${g}"`).join(', ')}]`,
+    groupsLabel: (groups) => `groups: [${formatCaptureGroups(groups)}]`,
     sampleBtn: 'Sample',
     clearBtn: 'Clear',
   },
@@ -97,7 +101,7 @@ const REGEX_COPY: Record<
     inspectEyebrow: '详情',
     inspectTitle: '匹配项与捕获组',
     atIndex: (index) => `索引 ${index}`,
-    groupsLabel: (groups) => `捕获组：[${groups.map((g) => `"${g}"`).join(', ')}]`,
+    groupsLabel: (groups) => `捕获组：[${formatCaptureGroups(groups)}]`,
     sampleBtn: '示例',
     clearBtn: '清空',
   },
@@ -123,7 +127,7 @@ const REGEX_COPY: Record<
     inspectEyebrow: '詳細',
     inspectTitle: 'マッチとキャプチャグループ',
     atIndex: (index) => `位置 ${index}`,
-    groupsLabel: (groups) => `グループ: [${groups.map((g) => `"${g}"`).join(', ')}]`,
+    groupsLabel: (groups) => `グループ: [${formatCaptureGroups(groups)}]`,
     sampleBtn: 'サンプル',
     clearBtn: 'クリア',
   },
@@ -150,7 +154,7 @@ export function RegexTester() {
     if (!pattern) {
       return {
         error: null,
-        matches: [] as Array<{ full: string; index: number; groups: string[] }>,
+        matches: [] as Array<{ full: string; index: number; groups: Array<string | undefined> }>,
         segments: [{ text: sample, match: false }],
         replaced: sample,
       }
@@ -158,7 +162,7 @@ export function RegexTester() {
     try {
       const safeFlags = flags.includes('g') ? flags : `${flags}g`
       const regex = new RegExp(pattern, safeFlags)
-      const matches: Array<{ full: string; index: number; groups: string[] }> = []
+      const matches: Array<{ full: string; index: number; groups: Array<string | undefined> }> = []
       const segments: Array<{ text: string; match: boolean }> = []
 
       let lastIndex = 0
@@ -175,7 +179,10 @@ export function RegexTester() {
         matches.push({ full, index: start, groups: m.slice(1) })
         lastIndex = start + full.length
         if (full.length === 0) {
-          regex.lastIndex++
+          const isUnicode = regex.unicode || regex.flags.includes('v')
+          const step =
+            isUnicode && (sample.codePointAt(regex.lastIndex) ?? 0) > 0xffff ? 2 : 1
+          regex.lastIndex += step
         }
         if (!flags.includes('g')) break
       }

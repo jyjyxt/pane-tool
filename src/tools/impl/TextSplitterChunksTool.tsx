@@ -112,7 +112,7 @@ function splitIntoAtomicUnits(text: string, preserveBoundaries: boolean): string
       units.push(part)
       continue
     }
-    const sentences = part.match(/[^。！？.!?\n]+[。！？.!?\n]*/g)
+    const sentences = part.match(/[^。！？.!?\n]*[。！？.!?\n]+[ \t]*|[^。！？.!?\n]+/g)
     if (sentences) {
       for (const s of sentences) {
         if (s) units.push(s)
@@ -135,9 +135,11 @@ function splitTextIntoChunks(
   const trimmed = text.trim()
   if (!trimmed) return []
 
+  const safeRawLimit = Number.isFinite(rawLimit) ? Math.max(20, rawLimit) : 20
   const badgeReserve = numbering === 'none' ? 0 : unit === 'chars' ? 12 : unit === 'tokens' ? 4 : 2
-  const limit = Math.max(10, rawLimit - badgeReserve)
-  const overlap = Math.max(0, Math.min(rawOverlap, Math.floor(limit * 0.5)))
+  const limit = Math.max(10, safeRawLimit - badgeReserve)
+  const safeRawOverlap = Number.isFinite(rawOverlap) ? rawOverlap : 0
+  const overlap = Math.max(0, Math.min(safeRawOverlap, Math.floor(limit * 0.5)))
 
   const atoms = splitIntoAtomicUnits(trimmed, preserveBoundaries)
   // Break any oversized atom into smaller pieces (words or characters)
@@ -146,7 +148,7 @@ function splitTextIntoChunks(
     if (measure(atom, unit) <= limit) {
       pieces.push(atom)
     } else {
-      const subTokens = atom.match(/\S+\s*/g) || Array.from(atom)
+      const subTokens = atom.match(/\s*\S+\s*/g) || Array.from(atom)
       for (const st of subTokens) {
         if (measure(st, unit) <= limit) {
           pieces.push(st)
@@ -188,6 +190,9 @@ function splitTextIntoChunks(
           } else {
             break
           }
+        }
+        while (carry.length > 0 && measure([...carry, piece].join('').trim(), unit) > limit) {
+          carry.shift()
         }
         currentPieces = [...carry, piece]
       } else {
@@ -314,10 +319,16 @@ export function TextSplitterChunksTool() {
 
   const [text, setText] = useState('')
   const [unit, setUnit] = useState<SplitUnit>('chars')
-  const [limit, setLimit] = useState(280)
+  const [limitInput, setLimitInput] = useState('280')
   const [overlap, setOverlap] = useState(0)
   const [preserveBoundaries, setPreserveBoundaries] = useState(true)
   const [numbering, setNumbering] = useState<NumberingStyle>('suffix-slash')
+
+  const parsedLimit = Number(limitInput)
+  const limit =
+    limitInput.trim() !== '' && Number.isFinite(parsedLimit)
+      ? Math.min(100000, Math.max(20, Math.floor(parsedLimit)))
+      : 20
 
   const chunks = useMemo(
     () => splitTextIntoChunks(text, unit, limit, overlap, preserveBoundaries, numbering),
@@ -379,7 +390,7 @@ export function TextSplitterChunksTool() {
                       size="sm"
                       onClick={() => {
                         setUnit(p.unit)
-                        setLimit(p.limit)
+                        setLimitInput(String(p.limit))
                         setOverlap(p.overlap)
                         setNumbering(p.numbering)
                       }}
@@ -405,8 +416,9 @@ export function TextSplitterChunksTool() {
                     type="number"
                     min={20}
                     max={100000}
-                    value={limit}
-                    onChange={(e) => setLimit(Math.max(20, Number(e.target.value) || 20))}
+                    value={limitInput}
+                    onChange={(e) => setLimitInput(e.target.value)}
+                    onBlur={() => setLimitInput(String(limit))}
                     className="pt-mono"
                   />
                 </ToolField>

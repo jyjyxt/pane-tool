@@ -18,7 +18,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -504,7 +504,7 @@ function formatApa(record: CitationRecord): RenderedCitation {
   const parts: FormattedPart[] = []
 
   if (authorsStr) {
-    parts.push({ text: `${authorsStr} (${yearText}). ` })
+    parts.push({ text: `${stripEndPeriod(authorsStr)}. (${yearText}). ` })
   } else {
     parts.push({ text: '' })
   }
@@ -914,7 +914,7 @@ function formatIeee(record: CitationRecord, indexNum = 1): RenderedCitation {
   } else if (record.sourceType === 'book') {
     parts.push({ text: title, italic: true })
     if (record.edition.trim()) {
-      parts.push({ text: `, ${formatEditionApa(record.edition)}` })
+      parts.push({ text: `, ${stripEndPeriod(formatEditionApa(record.edition))}` })
     }
     parts.push({ text: '.' })
     const pub = location && publisher ? `${location}: ${publisher}` : publisher || location
@@ -1158,14 +1158,14 @@ function parseBibtexAuthors(raw: string): AuthorEntry[] {
 function parseBibtexEntries(input: string): CitationRecord[] {
   const results: CitationRecord[] = []
   const cleanedInput = input.replace(/^\s*%.*$/gm, '')
-  const headerRegex = /@([a-zA-Z]+)\s*[{(]\s*([^,\s]+)\s*,/g
+  const headerRegex = /@([a-zA-Z]+)\s*([{(])\s*([^,\s]+)\s*,/g
 
   let match: RegExpExecArray | null
   while ((match = headerRegex.exec(cleanedInput)) !== null) {
     const rawType = match[1].toLowerCase()
-    const key = match[2].trim()
+    const openChar = match[2]
+    const key = match[3].trim()
     const startIdx = match.index + match[0].length
-    const openChar = cleanedInput[cleanedInput.indexOf(match[1], match.index) + match[1].length]
     const closeChar = openChar === '(' ? ')' : '}'
 
     let depth = 1
@@ -2061,7 +2061,7 @@ export function CitationBibliographyGenTool() {
 
   // Bibliography list persisted in localStorage (SSR-safe hydration)
   const [bibliography, setBibliography] = useState<CitationRecord[]>([])
-  const hydratedRef = useRef(false)
+  const [isHydrated, setIsHydrated] = useState(false)
   const [bibStyle, setBibStyle] = useState<CitationFormatId>('apa')
   const [sortMode, setSortMode] = useState<SortMode>('insertion')
   const [numberGbtInList, setNumberGbtInList] = useState(true)
@@ -2078,18 +2078,18 @@ export function CitationBibliographyGenTool() {
     } catch {
       // ignore storage read error
     } finally {
-      hydratedRef.current = true
+      setIsHydrated(true)
     }
   }, [])
 
   useEffect(() => {
-    if (!hydratedRef.current) return
+    if (!isHydrated) return
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(bibliography))
     } catch {
       // ignore quota error
     }
-  }, [bibliography])
+  }, [bibliography, isHydrated])
 
   const computedKey = useMemo(() => generateCitationKey(record), [record])
 

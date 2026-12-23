@@ -623,15 +623,18 @@ function renderBox(
     wrapper: CommentWrapper
   },
 ): string {
-  const title = opts.title.trim()
+  const title = opts.title.replace(/\t/g, '    ').trim()
   if (!body.trim() && !title) return ''
-  const lines = body.replace(/\r\n/g, '\n').split('\n')
-  const pad = Math.min(6, Math.max(1, opts.padding))
+  const lines = body.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')
+  const pad = Number.isFinite(opts.padding) ? Math.min(6, Math.max(1, Math.floor(opts.padding))) : 1
   const c = BOX_CHARS[opts.border]
 
   const maxLineWidth = lines.reduce((m, l) => Math.max(m, displayWidth(l)), 0)
   const titleWidth = title ? displayWidth(title) : 0
-  const minInner = Math.max(0, opts.minWidth - 2)
+  const safeMinWidth = Number.isFinite(opts.minWidth)
+    ? Math.min(500, Math.max(0, Math.floor(opts.minWidth)))
+    : 0
+  const minInner = Math.max(0, safeMinWidth - 2)
   const innerWidth = Math.max(
     maxLineWidth + pad * 2,
     title ? titleWidth + 4 : 2,
@@ -690,26 +693,27 @@ function parseCsvLine(line: string): string[] {
 }
 
 function parseTableData(raw: string): string[][] {
-  const lines = raw
-    .replace(/\r\n/g, '\n')
+  const rawLines = raw
+    .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-  if (lines.length === 0) return []
+    .filter((l) => l.trim().length > 0)
+  if (rawLines.length === 0) return []
 
-  const isMarkdown = lines.filter((l) => l.includes('|')).length >= Math.ceil(lines.length / 2)
-  const isTsv = !isMarkdown && lines.some((l) => l.includes('\t'))
+  const isMarkdown =
+    rawLines.filter((l) => l.includes('|')).length >= Math.ceil(rawLines.length / 2)
+  const isTsv = !isMarkdown && rawLines.some((l) => l.includes('\t'))
 
   const parsed: string[][] = []
-  for (const line of lines) {
+  for (const rawLine of rawLines) {
     if (isMarkdown) {
+      const line = rawLine.trim()
       if (/^\|?[\s:|-]+\|?$/.test(line) && line.includes('-')) continue
       const stripped = line.replace(/^\|/, '').replace(/\|$/, '')
       parsed.push(stripped.split('|').map((c) => c.trim()))
     } else if (isTsv) {
-      parsed.push(line.split('\t').map((c) => c.trim()))
+      parsed.push(rawLine.split('\t').map((c) => c.trim()))
     } else {
-      parsed.push(parseCsvLine(line))
+      parsed.push(parseCsvLine(rawLine.trim()))
     }
   }
 
@@ -1166,7 +1170,10 @@ export function AsciiBoxTreeBuilderTool() {
                     min={0}
                     max={140}
                     value={boxMinWidth}
-                    onChange={(e) => setBoxMinWidth(Math.max(0, Number(e.target.value) || 0))}
+                    onChange={(e) => {
+                      const n = Number(e.target.value)
+                      setBoxMinWidth(Number.isFinite(n) ? Math.min(140, Math.max(0, Math.floor(n))) : 0)
+                    }}
                     className="pt-mono text-xs"
                   />
                 </ToolField>

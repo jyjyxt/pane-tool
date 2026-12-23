@@ -121,6 +121,8 @@ function parseTranscript(raw: string): TranscriptSegment[] {
   let curStart: number | null = null
   let curEnd: number | null = null
   let buffer: string[] = []
+  let isVtt = false
+  let skipBlock = false
 
   const flush = () => {
     const joined = buffer.join(' ').replace(/\s+/g, ' ').trim()
@@ -139,12 +141,27 @@ function parseTranscript(raw: string): TranscriptSegment[] {
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim()
     if (!trimmed) {
+      skipBlock = false
       flush()
       curStart = null
       curEnd = null
       continue
     }
-    if (/^WEBVTT/i.test(trimmed) || /^NOTE\b/i.test(trimmed) || /^STYLE\b/i.test(trimmed)) {
+    if (skipBlock) {
+      continue
+    }
+    if (/^WEBVTT/i.test(trimmed)) {
+      isVtt = true
+      continue
+    }
+    if (
+      buffer.length === 0 &&
+      curStart === null &&
+      (isVtt
+        ? /^(?:NOTE|STYLE|REGION)(?:\s|$)/i.test(trimmed)
+        : /^(?:NOTE|STYLE|REGION)(?:\s|$)/.test(trimmed))
+    ) {
+      skipBlock = true
       continue
     }
     // Pure SRT numeric sequence index when followed by timestamp range
@@ -179,6 +196,12 @@ function parseTranscript(raw: string): TranscriptSegment[] {
         if (rest) buffer.push(rest)
         continue
       }
+    }
+
+    if (buffer.length > 0 && SPEAKER_LINE_RE.test(trimmed)) {
+      flush()
+      curStart = null
+      curEnd = null
     }
 
     buffer.push(trimmed)
@@ -353,12 +376,17 @@ export function TranscriptCleanerTool() {
     return Array.from(set)
   }, [parsedSegments])
 
+  const activeSpeakerFilter =
+    speakerFilter !== '__ALL__' && detectedSpeakers.includes(speakerFilter)
+      ? speakerFilter
+      : '__ALL__'
+
   const cleanedOutput = useMemo(() => {
     const processed: TranscriptSegment[] = []
     let prevNormText = ''
 
     for (const seg of parsedSegments) {
-      if (speakerFilter !== '__ALL__' && seg.speaker !== speakerFilter) continue
+      if (activeSpeakerFilter !== '__ALL__' && seg.speaker !== activeSpeakerFilter) continue
       let text = seg.text
       if (stripTags) text = stripMarkup(text)
       if (stripFillers) text = removeFillers(text)
@@ -421,7 +449,7 @@ export function TranscriptCleanerTool() {
       .join('\n\n')
   }, [
     parsedSegments,
-    speakerFilter,
+    activeSpeakerFilter,
     stripTags,
     stripFillers,
     dedupeAdjacent,
@@ -504,7 +532,14 @@ export function TranscriptCleanerTool() {
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{copy.loadSample}</span>
               </ToolButton>
-              <ToolButton variant="ghost" size="sm" onClick={() => setRawInput('')}>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setRawInput('')
+                  setSpeakerFilter('__ALL__')
+                }}
+              >
                 <Eraser className="h-3.5 w-3.5" />
                 <span>{copy.clear}</span>
               </ToolButton>
@@ -583,7 +618,7 @@ export function TranscriptCleanerTool() {
               <div className="space-y-2.5">
                 <ToolField label={copy.speakerFilter}>
                   <ToolSelect
-                    value={speakerFilter}
+                    value={activeSpeakerFilter}
                     onChange={(e) => setSpeakerFilter(e.target.value)}
                   >
                     <option value="__ALL__">{copy.allSpeakers}</option>

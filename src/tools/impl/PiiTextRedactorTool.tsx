@@ -44,7 +44,7 @@ National ID Ref: 11010519900307281X`
 
 const SAMPLE_CUSTOM_WORDS = 'Acme Corp, Alex Rivera'
 const SAMPLE_REPLY =
-  'Please follow up with [CUSTOM_2] at [EMAIL_1] regarding invoice on card [CARD_1].'
+  'Please follow up with [CUSTOM_1] at [EMAIL_1] regarding invoice on card [CARD_1].'
 
 const COPY: Record<
   LocaleId,
@@ -199,6 +199,45 @@ function luhnValid(digits: string): boolean {
   return sum % 10 === 0
 }
 
+const IPV4_SEGMENT_RE = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/
+const IPV6_HEX_GROUP_RE = /^[0-9A-Fa-f]{1,4}$/
+
+function isValidIpv6(candidate: string): boolean {
+  if (candidate === '::' || candidate.includes(':::')) return false
+  const halves = candidate.split('::')
+  if (halves.length > 2) return false
+
+  const hasCompression = halves.length === 2
+  const parseSide = (side: string, allowIpv4Tail: boolean): number | null => {
+    if (side === '') return 0
+    const parts = side.split(':')
+    let groups = 0
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i]
+      if (!part) return null
+      if (allowIpv4Tail && i === parts.length - 1 && part.includes('.')) {
+        if (!IPV4_SEGMENT_RE.test(part)) return null
+        groups += 2
+      } else if (IPV6_HEX_GROUP_RE.test(part)) {
+        groups += 1
+      } else {
+        return null
+      }
+    }
+    return groups
+  }
+
+  if (!hasCompression) {
+    const total = parseSide(halves[0], true)
+    return total === 8
+  }
+  const left = parseSide(halves[0], false)
+  const right = parseSide(halves[1], true)
+  if (left === null || right === null) return false
+  const total = left + right
+  return total >= 1 && total < 8
+}
+
 function partialMask(raw: string, kind: EntityKind): string {
   if (kind === 'email') {
     const [local, domain] = raw.split('@')
@@ -255,6 +294,11 @@ export function PiiTextRedactorTool() {
     }
     if (rules.ip) {
       scan(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, 'ip')
+      scan(
+        /(?<![A-Za-z0-9_:])(?:[0-9A-Fa-f]{0,4}:){2,7}(?:(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)|[0-9A-Fa-f]{0,4})(?![A-Za-z0-9_:])/g,
+        'ip',
+        isValidIpv6,
+      )
     }
     if (rules.phone) {
       scan(/(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{3}[\s.-]?)\d{3,4}[\s.-]?\d{4}\b/g, 'phone')

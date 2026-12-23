@@ -1,5 +1,5 @@
 import { ClipboardPaste, Download, FileCode2, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
@@ -42,9 +42,13 @@ function detectCodeLanguage(el: Element): string {
   return m ? m[1].toLowerCase() : ''
 }
 
+const HARD_BREAK = '\uE000__PT_BR__\uE000'
+
 function tableToMarkdown(table: Element, opts: ConvertOptions): string {
   const rows: string[][] = []
-  const trList = Array.from(table.querySelectorAll('tr'))
+  const trList = Array.from(table.querySelectorAll('tr')).filter(
+    (tr) => tr.closest('table') === table,
+  )
   for (const tr of trList) {
     const cells = Array.from(tr.children).filter(
       (c) => c.tagName === 'TH' || c.tagName === 'TD',
@@ -53,6 +57,7 @@ function tableToMarkdown(table: Element, opts: ConvertOptions): string {
     rows.push(
       cells.map((cell) =>
         convertChildren(cell, opts, 0)
+          .replaceAll(HARD_BREAK, '')
           .replace(/\r?\n+/g, ' ')
           .replace(/\|/g, '\\|')
           .trim(),
@@ -89,7 +94,7 @@ function convertNode(node: Node, opts: ConvertOptions, listDepth: number): strin
     return ''
   }
 
-  if (tag === 'br') return '  \n'
+  if (tag === 'br') return `${HARD_BREAK}\n`
   if (tag === 'hr') return '\n\n---\n\n'
 
   if (/^h[1-6]$/.test(tag)) {
@@ -129,16 +134,27 @@ function convertNode(node: Node, opts: ConvertOptions, listDepth: number): strin
     }
     const text = (el.textContent ?? '').replace(/\r?\n/g, ' ')
     if (!text) return ''
-    const fence = text.includes('`') ? '``' : '`'
-    return `${fence}${text}${fence}`
+    const backtickRuns = text.match(/`+/g)
+    const maxRun = backtickRuns ? Math.max(...backtickRuns.map((r) => r.length)) : 0
+    const fence = '`'.repeat(maxRun + 1)
+    const needsPad =
+      text.startsWith('`') ||
+      text.endsWith('`') ||
+      (text.startsWith(' ') && text.endsWith(' ') && text.trim().length > 0)
+    return needsPad ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`
   }
 
   if (tag === 'pre') {
-    const codeChild = el.querySelector('code')
-    const lang = detectCodeLanguage(codeChild ?? el)
-    const rawCode = (codeChild ? codeChild.textContent : el.textContent) ?? ''
+    const codeChildren = el.querySelectorAll('code')
+    const lang = detectCodeLanguage(codeChildren.length === 1 ? codeChildren[0] : el)
+    const rawCode = el.textContent ?? ''
     const trimmed = rawCode.replace(/^\n+|\n+$/g, '')
-    return `\n\n${opts.codeFence}${lang}\n${trimmed}\n${opts.codeFence}\n\n`
+    const fenceChar = opts.codeFence[0]
+    const fenceRx = fenceChar === '`' ? /`+/g : /~+/g
+    const runs = trimmed.match(fenceRx)
+    const maxRun = runs ? Math.max(...runs.map((r) => r.length)) : 0
+    const fence = fenceChar.repeat(Math.max(opts.codeFence.length, maxRun + 1))
+    return `\n\n${fence}${lang}\n${trimmed}\n${fence}\n\n`
   }
 
   if (tag === 'blockquote') {
@@ -172,16 +188,17 @@ function convertNode(node: Node, opts: ConvertOptions, listDepth: number): strin
 
   if (tag === 'ul' || tag === 'ol') {
     const items = Array.from(el.children).filter((c) => c.tagName.toLowerCase() === 'li')
-    const startNum = Number(el.getAttribute('start')) || 1
-    const indent = '  '.repeat(listDepth)
+    const rawStart = el.getAttribute('start')
+    const parsedStart = rawStart !== null ? Number.parseInt(rawStart, 10) : Number.NaN
+    const startNum = Number.isNaN(parsedStart) ? 1 : parsedStart
     const lines = items.map((li, idx) => {
       const checkbox = li.querySelector(':scope > input[type="checkbox"]') as HTMLInputElement | null
-      let prefix =
-        tag === 'ol' ? `${indent}${startNum + idx}. ` : `${indent}${opts.bulletMarker} `
-      if (checkbox) {
-        prefix = `${indent}${opts.bulletMarker} [${checkbox.checked ? 'x' : ' '}] `
-      }
-      const parts: string[] = []
+      const marker = tag === 'ol' ? `${startNum + idx}. ` : `${opts.bulletMarker} `
+      const prefix = checkbox
+        ? `${opts.bulletMarker} [${checkbox.checked ? 'x' : ' '}] `
+        : marker
+      const contIndent = ' '.repeat(checkbox ? `${opts.bulletMarker} `.length : marker.length)
+      let text = ''
       for (const child of Array.from(li.childNodes)) {
         if (
           child.nodeType === 1 &&
@@ -190,13 +207,34 @@ function convertNode(node: Node, opts: ConvertOptions, listDepth: number): strin
         ) {
           continue
         }
-        parts.push(convertNode(child, opts, listDepth + 1))
+        const part = convertNode(child, opts, listDepth + 1)
+        if (!part) continue
+        if (!text) {
+          const cleanedStart = part.replace(/^[ \t\n]+/, '')
+          if (cleanedStart) text = cleanedStart
+          continue
+        }
+        if (/^[ \t]+$/.test(part) && text.endsWith('\n')) {
+          continue
+        }
+        if (part.startsWith('\n')) {
+          text = text.replace(/[ \t]+$/, '')
+          const trailingNl = text.match(/\n+$/)?.[0].length ?? 0
+          const leadingNl = part.match(/^\n+/)?.[0].length ?? 0
+          const totalNl = Math.min(2, trailingNl + leadingNl)
+          text = text.replace(/\n+$/, '') + '\n'.repeat(totalNl) + part.replace(/^\n+/, '')
+        } else {
+          text += part
+        }
       }
-      const text = parts
-        .join('')
-        .replace(/^\n+|\n+$/g, '')
-        .replace(/\n{3,}/g, '\n\n')
-      return `${prefix}${text.replace(/\n(?!\s*[-*+\d])/g, `\n${indent}  `)}`
+      text = text.replace(/\n+$/, '').replace(/[ \t]+$/, '')
+      return text
+        .split('\n')
+        .map((line, lineIdx) => {
+          if (lineIdx === 0) return `${prefix}${line}`
+          return line ? `${contIndent}${line}` : ''
+        })
+        .join('\n')
     })
     return listDepth === 0 ? `\n\n${lines.join('\n')}\n\n` : `\n${lines.join('\n')}`
   }
@@ -220,6 +258,63 @@ function convertChildren(parent: Element, opts: ConvertOptions, listDepth: numbe
     .join('')
 }
 
+function cleanupMarkdown(raw: string): string {
+  const rawLines = raw.split('\n')
+  const out: string[] = []
+  let inFence: { char: string; len: number } | null = null
+  let prevBlank = false
+
+  for (const line of rawLines) {
+    if (inFence) {
+      out.push(line)
+      prevBlank = false
+      const closeMatch = line.match(/^(?:[ \t>]*)(`{3,}|~{3,})[ \t]*$/)
+      if (
+        closeMatch &&
+        closeMatch[1][0] === inFence.char &&
+        closeMatch[1].length >= inFence.len
+      ) {
+        inFence = null
+      }
+      continue
+    }
+
+    const openMatch = line.match(/^(?:[ \t>]*)((`{3,})([^`]*)|(~{3,})(.*))$/)
+    if (openMatch) {
+      const fenceSeq = openMatch[2] ?? openMatch[4]
+      inFence = { char: fenceSeq[0], len: fenceSeq.length }
+      out.push(line)
+      prevBlank = false
+      continue
+    }
+
+    const hasHardBreak = line.endsWith(HARD_BREAK)
+    let cleanedLine = (
+      hasHardBreak
+        ? `${line.slice(0, -HARD_BREAK.length).replace(/[ \t]+$/, '')}  `
+        : line.replace(/[ \t]+$/, '')
+    ).replaceAll(HARD_BREAK, '')
+    if (out.length === 0 && !hasHardBreak) {
+      cleanedLine = cleanedLine.replace(/^[ \t]+/, '')
+    }
+
+    const isBlank = !hasHardBreak && cleanedLine === ''
+    if (isBlank) {
+      if (out.length === 0 || prevBlank) continue
+      out.push('')
+      prevBlank = true
+    } else {
+      out.push(cleanedLine)
+      prevBlank = false
+    }
+  }
+
+  while (out.length > 0 && out[out.length - 1] === '') {
+    out.pop()
+  }
+  return out.join('\n')
+}
+
 function htmlToMarkdown(html: string, opts: ConvertOptions): string {
   if (!html.trim()) return ''
   if (typeof DOMParser === 'undefined') {
@@ -228,12 +323,7 @@ function htmlToMarkdown(html: string, opts: ConvertOptions): string {
   const parser = new DOMParser()
   const doc = parser.parseFromString(html, 'text/html')
   const raw = convertChildren(doc.body, opts, 0)
-  const cleaned = raw
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n[ \t]+\n/g, '\n\n')
-    .replace(opts.stripEmptyLines ? /\n{2,}/g : /\n{3,}/g, opts.stripEmptyLines ? '\n\n' : '\n\n')
-    .trim()
-  return cleaned
+  return cleanupMarkdown(raw)
 }
 
 const SAMPLE_HTML = `<article>
@@ -350,6 +440,8 @@ export function HtmlToMarkdownTool() {
   const [mounted, setMounted] = useState(false)
   const [html, setHtml] = useState('')
   const [pastedNotice, setPastedNotice] = useState(false)
+  const [richHasContent, setRichHasContent] = useState(false)
+  const richBoxRef = useRef<HTMLDivElement>(null)
   const [opts, setOpts] = useState<ConvertOptions>({
     headingStyle: 'atx',
     bulletMarker: '-',
@@ -378,11 +470,15 @@ export function HtmlToMarkdownTool() {
     if (pastedHtml) {
       e.preventDefault()
       setHtml(pastedHtml)
+      e.currentTarget.innerHTML = ''
+      setRichHasContent(false)
       setPastedNotice(true)
       window.setTimeout(() => setPastedNotice(false), 2500)
     } else if (pastedPlain) {
       e.preventDefault()
       setHtml(pastedPlain)
+      e.currentTarget.innerHTML = ''
+      setRichHasContent(false)
     }
   }
 
@@ -400,21 +496,40 @@ export function HtmlToMarkdownTool() {
   return (
     <div className="space-y-4">
       <ToolPanel eyebrow="CLIPBOARD RICH TEXT" title={copy.richPasteHint}>
-        <div
-          contentEditable
-          suppressContentEditableWarning
-          onPaste={handleRichPaste}
-          onInput={(e) => {
-            const target = e.currentTarget
-            if (target.innerHTML) setHtml(target.innerHTML)
-          }}
-          className="flex min-h-[60px] cursor-text items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]/70 px-4 py-3 text-xs text-[var(--pt-ink-muted)] outline-none focus:border-[var(--pt-accent)]"
-        >
-          <span className="inline-flex items-center gap-2 pointer-events-none select-none">
-            <ClipboardPaste className="h-4 w-4 text-[var(--pt-accent)]" />
-            {copy.richPastePlaceholder}
-          </span>
-          {pastedNotice && <ToolBadge tone="success">{copy.pastedBadge}</ToolBadge>}
+        <div className="relative">
+          <div
+            ref={richBoxRef}
+            contentEditable
+            suppressContentEditableWarning
+            aria-label={copy.richPastePlaceholder}
+            onPaste={handleRichPaste}
+            onInput={(e) => {
+              const target = e.currentTarget
+              const hasRealContent =
+                (target.textContent ?? '').length > 0 ||
+                target.querySelector('img,table,hr,pre,blockquote') !== null
+              if (hasRealContent) {
+                setHtml(target.innerHTML)
+                setRichHasContent(true)
+              } else {
+                target.innerHTML = ''
+                setHtml('')
+                setRichHasContent(false)
+              }
+            }}
+            className="min-h-[60px] cursor-text rounded-xl border border-dashed border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]/70 px-4 py-3 text-xs text-[var(--pt-ink)] outline-none focus:border-[var(--pt-accent)]"
+          />
+          <div className="pointer-events-none absolute inset-0 flex select-none items-center justify-between gap-2 px-4 py-3 text-xs text-[var(--pt-ink-muted)]">
+            {!richHasContent ? (
+              <span className="inline-flex items-center gap-2">
+                <ClipboardPaste className="h-4 w-4 text-[var(--pt-accent)]" />
+                {copy.richPastePlaceholder}
+              </span>
+            ) : (
+              <span />
+            )}
+            {pastedNotice && <ToolBadge tone="success">{copy.pastedBadge}</ToolBadge>}
+          </div>
         </div>
       </ToolPanel>
 
@@ -497,7 +612,15 @@ export function HtmlToMarkdownTool() {
                 <FileCode2 className="h-3.5 w-3.5" />
                 {copy.loadSample}
               </ToolButton>
-              <ToolButton size="sm" variant="ghost" onClick={() => setHtml('')}>
+              <ToolButton
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setHtml('')
+                  if (richBoxRef.current) richBoxRef.current.innerHTML = ''
+                  setRichHasContent(false)
+                }}
+              >
                 <Trash2 className="h-3.5 w-3.5" />
                 {copy.clearBtn}
               </ToolButton>

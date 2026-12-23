@@ -38,7 +38,7 @@ const RULE_PRESETS: Array<{ label: string; rules: ReplaceRule[] }> = [
       { id: 'w1', find: '[“”]', replace: '"', isRegex: true, caseSensitive: false, enabled: true },
       { id: 'w2', find: '[‘’]', replace: "'", isRegex: true, caseSensitive: false, enabled: true },
       { id: 'w3', find: '[ \\t]+$', replace: '', isRegex: true, caseSensitive: false, enabled: true },
-      { id: 'w4', find: '\\n{3,}', replace: '\n\n', isRegex: true, caseSensitive: false, enabled: true },
+      { id: 'w4', find: '\\n{3,}', replace: '\\n\\n', isRegex: true, caseSensitive: false, enabled: true },
     ],
   },
   {
@@ -156,7 +156,9 @@ export function BatchFindReplaceTool() {
         const replacement = rule.isRegex
           ? rule.replace.replace(/\\n/g, '\n').replace(/\\t/g, '\t')
           : rule.replace
-        current = current.replace(rx, replacement)
+        current = rule.isRegex
+          ? current.replace(rx, replacement)
+          : current.replace(rx, () => replacement)
         perRule[rule.id] = { matches: hits }
         totalMatches += hits
       } catch (e) {

@@ -82,12 +82,31 @@ Duplicate heading titles automatically receive \`-1\` suffixes in GitHub & GitLa
 `
 
 function stripInlineMarkdown(raw: string): string {
-  return raw
+  const codeSpans: string[] = []
+  let text = raw.replace(/(`+)([\s\S]+?)\1/g, (_m, _ticks, code: string) => {
+    const idx = codeSpans.length
+    codeSpans.push(code)
+    return `\uE000${idx}\uE001`
+  })
+
+  text = text
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/(\*\*|__|\*|_|~~)/g, '')
     .replace(/<[^>]+>/g, '')
+
+  for (let pass = 0; pass < 3; pass++) {
+    const next = text
+      .replace(/~~([^\s~](?:[\s\S]*?[^\s~])?)~~/g, '$1')
+      .replace(/\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*/g, '$1')
+      .replace(/(?<![\p{L}\p{N}_])__([^\s_](?:[\s\S]*?[^\s_])?)__(?![\p{L}\p{N}_])/gu, '$1')
+      .replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '$1')
+      .replace(/(?<![\p{L}\p{N}_])_([^\s_](?:[\s\S]*?[^\s_])?)_(?![\p{L}\p{N}_])/gu, '$1')
+    if (next === text) break
+    text = next
+  }
+
+  return text
+    .replace(/\uE000(\d+)\uE001/g, (_m, idx) => codeSpans[Number(idx)] ?? '')
     .trim()
 }
 
@@ -154,7 +173,7 @@ function analyzeMarkdown(
     if (inFence) continue
 
     // ATX headings (# .. ######)
-    const hMatch = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/)
+    const hMatch = line.match(/^\s{0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/)
     if (hMatch) {
       const level = hMatch[1].length
       const rawText = hMatch[2]
@@ -439,17 +458,17 @@ export function MarkdownTocAuditorTool() {
     if (!tocSnippet) return markdown
     const markerRe = /<!--\s*toc\s*-->[\s\S]*?<!--\s*\/toc\s*-->/i
     if (markerRe.test(markdown)) {
-      return markdown.replace(markerRe, tocSnippet)
+      return markdown.replace(markerRe, () => tocSnippet)
     }
     // Insert right after first H1 if present, else prepend
-    const lines = markdown.split(/\r?\n/)
-    const h1Idx = lines.findIndex((l) => /^\s*#\s+/.test(l))
-    if (h1Idx >= 0) {
-      lines.splice(h1Idx + 1, 0, '', tocSnippet)
+    const firstH1 = analysis.headings.find((h) => h.level === 1)
+    if (firstH1) {
+      const lines = markdown.split(/\r?\n/)
+      lines.splice(firstH1.line, 0, '', tocSnippet)
       return lines.join('\n')
     }
     return `${tocSnippet}\n\n${markdown}`
-  }, [markdown, tocSnippet])
+  }, [markdown, tocSnippet, analysis.headings])
 
   return (
     <div className="space-y-4">

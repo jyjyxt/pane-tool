@@ -38,7 +38,7 @@ interface GlobToken {
 }
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.+^$|()\\]/g, '\\$&')
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 function tokenizeGlob(pattern: string): GlobToken[] {
@@ -90,6 +90,108 @@ function tokenizeGlob(pattern: string): GlobToken[] {
   return tokens
 }
 
+function findMatchingBrace(pat: string, openIdx: number): { close: number; alts: string[] } | null {
+  let depth = 0
+  let partStart = openIdx + 1
+  const alts: string[] = []
+  for (let j = openIdx; j < pat.length; j++) {
+    const c = pat[j]
+    if (c === '\\' && j + 1 < pat.length) {
+      j++
+      continue
+    }
+    if (c === '[') {
+      const closeBracket = pat.indexOf(']', j + 1)
+      if (closeBracket !== -1) {
+        j = closeBracket
+        continue
+      }
+    }
+    if (c === '{') {
+      depth++
+    } else if (c === '}') {
+      depth--
+      if (depth === 0) {
+        alts.push(pat.slice(partStart, j))
+        return { close: j, alts }
+      }
+    } else if (c === ',' && depth === 1) {
+      alts.push(pat.slice(partStart, j))
+      partStart = j + 1
+    }
+  }
+  return null
+}
+
+function compileGlobBody(pat: string, opts: GlobOptions, atStartOfSegment: boolean): string {
+  let re = ''
+  let i = 0
+  while (i < pat.length) {
+    const ch = pat[i]
+    if (ch === '\\' && i + 1 < pat.length) {
+      re += escapeRegExp(pat[i + 1])
+      i += 2
+      continue
+    }
+    if (pat.startsWith('**/', i)) {
+      re += opts.dot ? '(?:.+/)?' : '(?:(?:[^./][^/]*/)+)?'
+      i += 3
+      continue
+    }
+    if (pat.startsWith('/**', i) && i + 3 === pat.length) {
+      re += opts.dot ? '(?:/.*)?' : '(?:/(?:[^./][^/]*)(?:/[^./][^/]*)*)?'
+      i += 3
+      continue
+    }
+    if (pat.startsWith('**', i)) {
+      re += opts.dot ? '.*' : '(?:[^./][^/]*(?:/[^./][^/]*)*)?'
+      i += 2
+      continue
+    }
+    if (ch === '*') {
+      const atSegmentStart = (i === 0 && atStartOfSegment) || pat[i - 1] === '/'
+      if (!opts.dot && atSegmentStart) {
+        re += '(?!\\.)[^/]*'
+      } else {
+        re += '[^/]*'
+      }
+      i += 1
+      continue
+    }
+    if (ch === '?') {
+      const atSegmentStart = (i === 0 && atStartOfSegment) || pat[i - 1] === '/'
+      re += !opts.dot && atSegmentStart ? '(?!\\.)[^/]' : '[^/]'
+      i += 1
+      continue
+    }
+    if (ch === '[') {
+      const close = pat.indexOf(']', i + 1)
+      if (close > i + 1) {
+        let body = pat.slice(i + 1, close)
+        if (body.startsWith('!')) body = '^' + body.slice(1)
+        re += `[${body}]`
+        i = close + 1
+        continue
+      }
+    }
+    if (ch === '{') {
+      const brace = findMatchingBrace(pat, i)
+      if (brace) {
+        const atSegmentStart = (i === 0 && atStartOfSegment) || pat[i - 1] === '/'
+        const compiledAlts = brace.alts.map((alt) =>
+          compileGlobBody(alt, opts, atSegmentStart),
+        )
+        re += `(?:${compiledAlts.join('|')})`
+        i = brace.close + 1
+        continue
+      }
+    }
+    re += escapeRegExp(ch)
+    i += 1
+  }
+  return re
+}
+
 /**
  * Compiles a glob expression into a JavaScript RegExp supporting:
  * `**`, `*`, `?`, `[abc]`/`[!abc]`, `{a,b,c}`, leading `/` anchoring,
@@ -116,73 +218,13 @@ function compileGlobToRegex(
   const hasSlash = pat.includes('/')
   const shouldMatchBase = !anchoredLeading && !hasSlash && (isGitignoreRule || opts.matchBase)
 
-  let re = ''
-  let i = 0
-  while (i < pat.length) {
-    const ch = pat[i]
-    if (ch === '\\' && i + 1 < pat.length) {
-      re += escapeRegExp(pat[i + 1])
-      i += 2
-      continue
-    }
-    if (pat.startsWith('**/', i)) {
-      re += opts.dot ? '(?:.+/)?' : '(?:(?:[^./][^/]*/)+)?'
-      i += 3
-      continue
-    }
-    if (pat.startsWith('/**', i) && i + 3 === pat.length) {
-      re += opts.dot ? '(?:/.*)?' : '(?:/(?:[^./][^/]*)(?:/[^./][^/]*)*)?'
-      i += 3
-      continue
-    }
-    if (pat.startsWith('**', i)) {
-      re += opts.dot ? '.*' : '(?:[^./][^/]*(?:/[^./][^/]*)*)?'
-      i += 2
-      continue
-    }
-    if (ch === '*') {
-      const atSegmentStart = i === 0 || pat[i - 1] === '/'
-      if (!opts.dot && atSegmentStart) {
-        re += '(?!\\.)[^/]*'
-      } else {
-        re += '[^/]*'
-      }
-      i += 1
-      continue
-    }
-    if (ch === '?') {
-      const atSegmentStart = i === 0 || pat[i - 1] === '/'
-      re += !opts.dot && atSegmentStart ? '(?!\\.)[^/]' : '[^/]'
-      i += 1
-      continue
-    }
-    if (ch === '[') {
-      const close = pat.indexOf(']', i + 1)
-      if (close !== -1) {
-        let body = pat.slice(i + 1, close)
-        if (body.startsWith('!')) body = '^' + body.slice(1)
-        re += `[${body}]`
-        i = close + 1
-        continue
-      }
-    }
-    if (ch === '{') {
-      const close = pat.indexOf('}', i + 1)
-      if (close !== -1) {
-        const alts = pat
-          .slice(i + 1, close)
-          .split(',')
-          .map((alt) => escapeRegExp(alt))
-        re += `(?:${alts.join('|')})`
-        i = close + 1
-        continue
-      }
-    }
-    re += escapeRegExp(ch)
-    i += 1
-  }
+  const re = compileGlobBody(pat, opts, true)
 
-  const prefix = shouldMatchBase ? '^(?:.+/)?' : '^'
+  const prefix = shouldMatchBase
+    ? opts.dot
+      ? '^(?:.+/)?'
+      : '^(?:(?:[^./][^/]*/)+)?'
+    : '^'
   const suffix = dirOnly ? '(?:/.*)?$' : isGitignoreRule ? '(?:/.*)?$' : '$'
   const source = `${prefix}${re}${suffix}`
   const flags = opts.nocase ? 'i' : ''

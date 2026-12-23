@@ -68,8 +68,12 @@ function protectSegments(text: string): { masked: string; tokens: string[] } {
   masked = masked.replace(/```[\s\S]*?```/g, store)
   // Protect inline code
   masked = masked.replace(/`[^`\n]+`/g, store)
-  // Protect URLs
-  masked = masked.replace(/https?:\/\/[^\s)）\]】>]+/g, store)
+  // Protect URLs (ASCII URL chars only; keep trailing sentence punctuation outside token)
+  masked = masked.replace(/https?:\/\/[A-Za-z0-9\-._~:/?#@!$&*+,;=%]+/g, (m) => {
+    const trimmed = m.replace(/[.,!?;:]+$/, '')
+    const trailing = m.slice(trimmed.length)
+    return `${store(trimmed)}${trailing}`
+  })
   return { masked, tokens }
 }
 
@@ -159,7 +163,12 @@ function applyTypographyFixes(input: string, opts: FixOptions): { output: string
 
     // Normalize paired single quotes (avoid English contractions like don't)
     let sOpen = true
-    text = text.replace(/(?<![A-Za-z])[‘’『』'](?![A-Za-z])/g, (ch) => {
+    text = text.replace(/[‘’『』']/g, (ch, offset: number, str: string) => {
+      const prev = offset > 0 ? str[offset - 1] : ''
+      const next = offset + 1 < str.length ? str[offset + 1] : ''
+      if ((ch === "'" || ch === '’') && /[A-Za-z]/.test(prev) && /[A-Za-z]/.test(next)) {
+        return ch
+      }
       const target = sOpen ? openS : closeS
       sOpen = !sOpen
       if (ch !== target) metrics.quoteFixes++

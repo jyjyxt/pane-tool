@@ -191,8 +191,9 @@ function parseDelimited(text: string, delimiter: string): string[][] {
       } else {
         cell += ch
       }
-    } else if (ch === '"') {
+    } else if (ch === '"' && cell.trim().length === 0) {
       inQuotes = true
+      cell = ''
     } else if (ch === delimiter) {
       row.push(cell.trim())
       cell = ''
@@ -223,24 +224,28 @@ function parseSmartImport(raw: string): {
   if (trimmed.startsWith('[')) {
     try {
       const parsed = JSON.parse(trimmed) as unknown
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
+        if (parsed.length === 0) return null
         if (Array.isArray(parsed[0])) {
           const matrix = parsed.map((r) => (Array.isArray(r) ? r.map(String) : [String(r)]))
-          const cols = Math.max(...matrix.map((r) => r.length))
+          const cols = Math.max(0, ...matrix.map((r) => r.length))
+          if (cols === 0) return null
           const headers = Array.from({ length: cols }, (_, i) => matrix[0][i] ?? `Col ${i + 1}`)
-          const rows = matrix
+          const bodyRows = matrix
             .slice(1)
             .map((r) => Array.from({ length: cols }, (_, i) => r[i] ?? ''))
+          const rows = bodyRows.length > 0 ? bodyRows : [headers.map(() => '')]
           return { headers, rows, aligns: headers.map(() => 'left') }
         }
         if (typeof parsed[0] === 'object' && parsed[0] !== null) {
           const keySet = new Set<string>()
           for (const item of parsed) {
-            if (item && typeof item === 'object') {
+            if (item && typeof item === 'object' && !Array.isArray(item)) {
               for (const k of Object.keys(item as Record<string, unknown>)) keySet.add(k)
             }
           }
           const headers = Array.from(keySet)
+          if (headers.length === 0) return null
           const rows = parsed.map((item) =>
             headers.map((k) => {
               const v = (item as Record<string, unknown>)?.[k]
@@ -288,7 +293,8 @@ function parseSmartImport(raw: string): {
   const delimiter = trimmed.includes('\t') ? '\t' : ','
   const matrix = parseDelimited(trimmed, delimiter)
   if (matrix.length === 0) return null
-  const cols = Math.max(...matrix.map((r) => r.length))
+  const cols = Math.max(0, ...matrix.map((r) => r.length))
+  if (cols === 0) return null
   const headers = Array.from({ length: cols }, (_, i) => matrix[0][i] || `Col ${i + 1}`)
   const rows =
     matrix.length > 1
@@ -306,7 +312,18 @@ function escapeHtml(s: string): string {
 }
 
 function escapeLatex(s: string): string {
-  return s.replace(/([&%$#_{}])/g, '\\$1')
+  return s.replace(/[\\&%$#_{}^~]/g, (ch) => {
+    switch (ch) {
+      case '\\':
+        return '\\textbackslash{}'
+      case '^':
+        return '\\textasciicircum{}'
+      case '~':
+        return '\\textasciitilde{}'
+      default:
+        return `\\${ch}`
+    }
+  })
 }
 
 export function MarkdownTableTool() {
@@ -380,9 +397,10 @@ export function MarkdownTableTool() {
     const transposed: string[][] = Array.from({ length: nextRowsCount }, (_, r) =>
       Array.from({ length: nextCols }, (_, c) => matrix[c]?.[r] ?? ''),
     )
-    setHeaders(transposed[0] ?? ['Col 1'])
-    setAligns((transposed[0] ?? ['Col 1']).map(() => 'left'))
-    setRows(transposed.slice(1).length > 0 ? transposed.slice(1) : [transposed[0].map(() => '')])
+    const nextHeaders = transposed[0] ?? ['Col 1']
+    setHeaders(nextHeaders)
+    setAligns(nextHeaders.map(() => 'left'))
+    setRows(transposed.slice(1).length > 0 ? transposed.slice(1) : [nextHeaders.map(() => '')])
   }
 
   const handleApplyImport = () => {

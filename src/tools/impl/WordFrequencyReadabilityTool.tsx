@@ -175,8 +175,8 @@ export function WordFrequencyReadabilityTool() {
         charCount: 0,
         sentenceCount: 0,
         readSec: 0,
-        fleschEase: 0,
-        fkGrade: 0,
+        fleschEase: null as number | null,
+        fkGrade: null as number | null,
         topKeywords: [] as Array<{ word: string; count: number; density: number }>,
         csv: '',
       }
@@ -197,8 +197,8 @@ export function WordFrequencyReadabilityTool() {
     const readSec = Math.max(1, Math.round(readMin * 60))
 
     // Flesch metrics (computed on Latin prose; defaults gracefully for pure CJK)
-    let fleschEase = 0
-    let fkGrade = 0
+    let fleschEase: number | null = null
+    let fkGrade: number | null = null
     if (latinWords.length > 0) {
       const syllables = latinWords.reduce((acc, w) => acc + countSyllables(w), 0)
       const wps = latinWords.length / sentenceCount
@@ -250,13 +250,15 @@ export function WordFrequencyReadabilityTool() {
       : `${Math.floor(analysis.readSec / 60)}m ${analysis.readSec % 60}s`
 
   const easeBadge =
-    analysis.fleschEase >= 80
-      ? copy.easeVeryEasy
-      : analysis.fleschEase >= 60
-        ? copy.easeEasy
-        : analysis.fleschEase >= 45
-          ? copy.easeStandard
-          : copy.easeDifficult
+    analysis.fleschEase === null
+      ? undefined
+      : analysis.fleschEase >= 80
+        ? copy.easeVeryEasy
+        : analysis.fleschEase >= 60
+          ? copy.easeEasy
+          : analysis.fleschEase >= 45
+            ? copy.easeStandard
+            : copy.easeDifficult
 
   const maxCount = analysis.topKeywords[0]?.count ?? 1
 
@@ -269,12 +271,12 @@ export function WordFrequencyReadabilityTool() {
         <StatTile label={copy.statReadTime} value={readLabel} />
         <StatTile
           label={copy.statFlesch}
-          value={analysis.fleschEase > 0 ? analysis.fleschEase : '—'}
-          sub={analysis.fleschEase > 0 ? easeBadge : undefined}
+          value={analysis.fleschEase !== null ? analysis.fleschEase : '—'}
+          sub={easeBadge}
         />
         <StatTile
           label={copy.statGrade}
-          value={analysis.fleschEase > 0 ? `Grade ${analysis.fkGrade}` : '—'}
+          value={analysis.fkGrade !== null ? `Grade ${analysis.fkGrade}` : '—'}
         />
       </div>
 

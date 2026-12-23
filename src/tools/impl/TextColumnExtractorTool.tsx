@@ -339,27 +339,35 @@ export function TextColumnExtractorTool() {
     }
 
     if (outputMode === 'json') {
-      const objs = rows.map((r) => {
+      let objs = rows.map((r) => {
         const obj: Record<string, string> = {}
         for (const c of effectiveCols) {
           obj[colHeaderName(c)] = r.cells[c] ?? ''
         }
         return obj
       })
+      if (dedupeOutput) {
+        const seen = new Set<string>()
+        objs = objs.filter((obj) => {
+          const key = JSON.stringify(obj)
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+      }
       return JSON.stringify(objs, null, 2)
     }
 
     const actualJoin = joinSep === '\\t' ? '\t' : joinSep === '\\n' ? '\n' : joinSep
     let lines = rows.map((r, rowIdx) => {
       if (outputMode === 'template') {
-        return template
-          .replace(/\$NR\b/g, String(rowIdx + 1))
-          .replace(/\$NF\b/g, r.cells[r.cells.length - 1] ?? '')
-          .replace(/\$0\b/g, r.raw)
-          .replace(/\$(\d+)/g, (_, numStr) => {
-            const idx = Number(numStr) - 1
-            return idx >= 0 ? (r.cells[idx] ?? '') : ''
-          })
+        return template.replace(/\$(NR\b|NF\b|0\b|\d+)/g, (_, token: string) => {
+          if (token === 'NR') return String(rowIdx + 1)
+          if (token === 'NF') return r.cells[r.cells.length - 1] ?? ''
+          if (token === '0') return r.raw
+          const idx = Number(token) - 1
+          return idx >= 0 ? (r.cells[idx] ?? '') : ''
+        })
       }
       return effectiveCols.map((c) => r.cells[c] ?? '').join(actualJoin)
     })

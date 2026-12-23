@@ -44,14 +44,15 @@ function tokenizeWithSpans(
   ignorePunct: boolean,
   ignoreStopwords: boolean,
 ): TokenSpan[] {
-  // Match CJK single chars, Latin/number words, or separators/punctuation
-  const regex = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]|[A-Za-z0-9_']+|\s+|[^\sA-Za-z0-9_'\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]+/g
+  // Match CJK single chars, Unicode words (non-CJK), whitespace, or punctuation/symbols
+  const regex =
+    /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]|(?:(?![\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af])[\p{L}\p{M}\p{N}_'])+|\s+|[^\s\p{L}\p{M}\p{N}_']+/gu
   const spans: TokenSpan[] = []
   let m: RegExpExecArray | null
   while ((m = regex.exec(text)) !== null) {
     const raw = m[0]
     const isWhitespace = /^\s+$/.test(raw)
-    const isPunct = !isWhitespace && !/^[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7afA-Za-z0-9_']+$/.test(raw)
+    const isPunct = !isWhitespace && !/^[\p{L}\p{M}\p{N}_']+$/u.test(raw)
     if (isWhitespace || (ignorePunct && isPunct)) {
       spans.push({ raw, norm: '', isWord: false })
       continue
@@ -378,6 +379,7 @@ export function TextSimilarityAnalyzerTool() {
         cosine: 0,
         jaccard: 0,
         dice: 0,
+        effectiveN: ngramN,
         ngramOverlap: 0,
         sharedNgramCount: 0,
         lev: { distance: 0, similarity: 0, capped: false },
@@ -393,18 +395,22 @@ export function TextSimilarityAnalyzerTool() {
     const cosine = computeCosine(wordsA, wordsB)
     const { jaccard, dice } = computeSetMetrics(wordsA, wordsB)
 
-    const ngramsA = buildNgrams(wordsA, ngramN)
-    const ngramsB = buildNgrams(wordsB, ngramN)
+    const effectiveN =
+      wordsA.length > 0 && wordsB.length > 0
+        ? Math.min(ngramN, wordsA.length, wordsB.length)
+        : ngramN
+    const ngramsA = buildNgrams(wordsA, effectiveN)
+    const ngramsB = buildNgrams(wordsB, effectiveN)
     const sharedNgrams = new Set<string>()
     for (const g of ngramsA) {
       if (ngramsB.has(g)) sharedNgrams.add(g)
     }
     const ngramUnion = ngramsA.size + ngramsB.size - sharedNgrams.size
-    const ngramOverlap = ngramUnion > 0 ? sharedNgrams.size / ngramUnion : wordsA.length === 0 && wordsB.length === 0 ? 1 : 0
+    const ngramOverlap = ngramUnion > 0 ? sharedNgrams.size / ngramUnion : 0
 
     const lev = computeLevenshtein(wordsA, wordsB)
-    const matchedA = markMatchedSpans(spansA, sharedNgrams, ngramN)
-    const matchedB = markMatchedSpans(spansB, sharedNgrams, ngramN)
+    const matchedA = markMatchedSpans(spansA, sharedNgrams, effectiveN)
+    const matchedB = markMatchedSpans(spansB, sharedNgrams, effectiveN)
 
     const freqA = new Map<string, number>()
     const freqB = new Map<string, number>()
@@ -439,6 +445,7 @@ export function TextSimilarityAnalyzerTool() {
       cosine,
       jaccard,
       dice,
+      effectiveN,
       ngramOverlap,
       sharedNgramCount: sharedNgrams.size,
       lev,
@@ -469,7 +476,7 @@ export function TextSimilarityAnalyzerTool() {
       `- **Cosine Similarity (TF):** ${pct(analysis.cosine)}`,
       `- **Jaccard Index:** ${pct(analysis.jaccard)}`,
       `- **Sørensen–Dice:** ${pct(analysis.dice)}`,
-      `- **${ngramN}-Gram Overlap:** ${pct(analysis.ngramOverlap)} (${analysis.sharedNgramCount} shared shingles)`,
+      `- **${analysis.effectiveN}-Gram Overlap:** ${pct(analysis.ngramOverlap)} (${analysis.sharedNgramCount} shared shingles)`,
       `- **Token Edit Similarity (Levenshtein):** ${pct(analysis.lev.similarity)} (${analysis.lev.distance} edits)`,
       `- **Token Counts:** Doc A = ${analysis.wordsA.length}, Doc B = ${analysis.wordsB.length}`,
       analysis.sharedTerms.length > 0
@@ -606,7 +613,7 @@ export function TextSimilarityAnalyzerTool() {
           <StatTile
             label={copy.statNgram}
             value={pct(analysis.ngramOverlap)}
-            sub={`${analysis.sharedNgramCount} × ${ngramN}-gram`}
+            sub={`${analysis.sharedNgramCount} × ${analysis.effectiveN}-gram`}
           />
           <StatTile
             label={copy.statLevenshtein}
@@ -621,7 +628,7 @@ export function TextSimilarityAnalyzerTool() {
             { label: copy.statCosine, val: analysis.cosine },
             { label: copy.statJaccard, val: analysis.jaccard },
             { label: copy.statDice, val: analysis.dice },
-            { label: `${ngramN}-Gram Overlap`, val: analysis.ngramOverlap },
+            { label: `${analysis.effectiveN}-Gram Overlap`, val: analysis.ngramOverlap },
             { label: copy.statLevenshtein, val: analysis.lev.similarity },
           ].map((m) => (
             <div key={m.label} className="flex items-center gap-3 text-xs">

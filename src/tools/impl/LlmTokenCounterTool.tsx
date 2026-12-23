@@ -350,7 +350,9 @@ export function LlmTokenCounterTool() {
             </thead>
             <tbody className="divide-y divide-[var(--pt-border)]/60">
               {MODELS.map((m) => {
-                const ctxPct = Math.min(100, ((stats.totalTokens + outputTokens) / m.contextWindow) * 100)
+                const rawCtxPct = ((stats.totalTokens + outputTokens) / m.contextWindow) * 100
+                const barCtxPct = Math.min(100, Math.max(0, rawCtxPct))
+                const isOverflow = rawCtxPct > 100
                 const inSingle = (stats.totalTokens * m.inputPer1M) / 1_000_000
                 const totalBatch =
                   ((stats.totalTokens * m.inputPer1M + outputTokens * m.outputPer1M) / 1_000_000) *
@@ -367,12 +369,14 @@ export function LlmTokenCounterTool() {
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-24 overflow-hidden rounded-full bg-[var(--pt-surface-alt)]">
                           <div
-                            className="h-full bg-[var(--pt-accent)]"
-                            style={{ width: `${Math.max(ctxPct, ctxPct > 0 ? 2 : 0)}%` }}
+                            className={`h-full ${isOverflow ? 'bg-[var(--pt-danger)]' : 'bg-[var(--pt-accent)]'}`}
+                            style={{ width: `${Math.max(barCtxPct, rawCtxPct > 0 ? 2 : 0)}%` }}
                           />
                         </div>
-                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                          {ctxPct.toFixed(2)}% ({(m.contextWindow / 1000).toLocaleString()}k)
+                        <span
+                          className={`pt-mono text-xs ${isOverflow ? 'font-semibold text-[var(--pt-danger)]' : 'text-[var(--pt-ink-muted)]'}`}
+                        >
+                          {rawCtxPct.toFixed(2)}% ({(m.contextWindow / 1000).toLocaleString()}k)
                         </span>
                       </div>
                     </td>

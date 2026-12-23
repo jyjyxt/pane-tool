@@ -41,8 +41,10 @@ interface ParseResult {
 
 interface VariableSchema {
   name: string
-  kind: 'string' | 'number' | 'date' | 'select'
+  kind: 'string' | 'number' | 'date' | 'time' | 'select'
   options?: string[]
+  pluralKind?: 'plural' | 'selectordinal'
+  pluralOffset?: number
 }
 
 interface LintWarning {
@@ -242,15 +244,23 @@ function collectVariables(nodes: AstNode[]): VariableSchema[] {
         const nextKind: VariableSchema['kind'] =
           node.format === 'number'
             ? 'number'
-            : node.format === 'date' || node.format === 'time'
+            : node.format === 'date'
               ? 'date'
-              : 'string'
+              : node.format === 'time'
+                ? 'time'
+                : 'string'
         if (!prev || prev.kind === 'string') {
           map.set(node.name, { name: node.name, kind: nextKind })
         }
       } else if (node.type === 'branch') {
         if (node.kind === 'plural' || node.kind === 'selectordinal') {
-          map.set(node.name, { name: node.name, kind: 'number' })
+          const prev = map.get(node.name)
+          map.set(node.name, {
+            name: node.name,
+            kind: 'number',
+            pluralKind: prev?.pluralKind ?? node.kind,
+            pluralOffset: prev?.pluralOffset ?? node.offset,
+          })
         } else {
           const opts = node.cases.map((c) => c.key)
           const prev = map.get(node.name)
@@ -337,16 +347,43 @@ function formatIcuAst(
               return new Intl.NumberFormat(targetLocale, { maximumFractionDigits: 0 }).format(num)
             }
             if (node.style?.startsWith('currency')) {
-              const curr = node.style.split('/')[1] || 'USD'
+              const curr = (node.style.split('/')[1] || 'USD').trim()
+              if (!/^[A-Za-z]{3}$/.test(curr)) {
+                return new Intl.NumberFormat(targetLocale).format(num)
+              }
               return new Intl.NumberFormat(targetLocale, {
                 style: 'currency',
-                currency: curr,
+                currency: curr.toUpperCase(),
               }).format(num)
             }
             return new Intl.NumberFormat(targetLocale).format(num)
           }
           if (node.format === 'date' || node.format === 'time') {
-            const d = raw ? new Date(raw) : new Date()
+            const trimmed = raw.trim()
+            let d: Date
+            if (!trimmed) {
+              d = new Date()
+            } else {
+              const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+              const timeOnlyMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed)
+              if (dateOnlyMatch) {
+                const year = Number(dateOnlyMatch[1])
+                const month = Number(dateOnlyMatch[2])
+                const day = Number(dateOnlyMatch[3])
+                d = new Date(0)
+                d.setFullYear(year, month - 1, day)
+                d.setHours(0, 0, 0, 0)
+              } else if (timeOnlyMatch) {
+                const hh = Number(timeOnlyMatch[1])
+                const mm = Number(timeOnlyMatch[2])
+                const ss = timeOnlyMatch[3] ? Number(timeOnlyMatch[3]) : 0
+                if (hh > 23 || mm > 59 || ss > 59) return raw
+                d = new Date()
+                d.setHours(hh, mm, ss, 0)
+              } else {
+                d = new Date(trimmed)
+              }
+            }
             if (Number.isNaN(d.getTime())) return raw
             const style = (['short', 'medium', 'long', 'full'].includes(node.style || '')
               ? node.style
@@ -620,16 +657,30 @@ export function IcuMessageFormatLabTool() {
 
   const sweepRows = useMemo(() => {
     if (parsed.error || !firstNumericVar) return []
-    const cardinalRules = new Intl.PluralRules(targetLocale, { type: 'cardinal' })
-    return SWEEP_NUMBERS.map((n) => ({
-      n,
-      category: cardinalRules.select(n),
-      output: formatIcuAst(
-        parsed.nodes,
-        { ...values, [firstNumericVar.name]: String(n) },
-        targetLocale,
-      ),
-    }))
+    try {
+      const pluralType = firstNumericVar.pluralKind === 'selectordinal' ? 'ordinal' : 'cardinal'
+      const pluralOffset = firstNumericVar.pluralOffset ?? 0
+      const rules = new Intl.PluralRules(targetLocale, { type: pluralType })
+      return SWEEP_NUMBERS.map((n) => {
+        let output: string
+        try {
+          output = formatIcuAst(
+            parsed.nodes,
+            { ...values, [firstNumericVar.name]: String(n) },
+            targetLocale,
+          )
+        } catch (err) {
+          output = `Format error: ${err instanceof Error ? err.message : String(err)}`
+        }
+        return {
+          n,
+          category: rules.select(n - pluralOffset),
+          output,
+        }
+      })
+    } catch {
+      return []
+    }
   }, [parsed, firstNumericVar, targetLocale, values])
 
   const applyPreset = (id: string) => {
@@ -746,7 +797,7 @@ export function IcuMessageFormatLabTool() {
                   >
                     {v.kind === 'select' && v.options ? (
                       <ToolSelect
-                        value={val}
+                        value={val || (v.options.includes('other') ? 'other' : (v.options[0] ?? ''))}
                         onChange={(e) =>
                           setValues((prev) => ({ ...prev, [v.name]: e.target.value }))
                         }
@@ -782,6 +833,14 @@ export function IcuMessageFormatLabTool() {
                     ) : v.kind === 'date' ? (
                       <ToolInput
                         type="date"
+                        value={val}
+                        onChange={(e) =>
+                          setValues((prev) => ({ ...prev, [v.name]: e.target.value }))
+                        }
+                      />
+                    ) : v.kind === 'time' ? (
+                      <ToolInput
+                        type="time"
                         value={val}
                         onChange={(e) =>
                           setValues((prev) => ({ ...prev, [v.name]: e.target.value }))

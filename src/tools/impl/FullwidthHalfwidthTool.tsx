@@ -103,6 +103,9 @@ function convertText(
     if (!asciiToCjk.has(half)) asciiToCjk.set(half, full)
   }
 
+  let doubleQuoteOpen = true
+  let singleQuoteOpen = true
+
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i]
     const cp = ch.codePointAt(0) ?? 0
@@ -129,14 +132,15 @@ function convertText(
         changedCount++
         continue
       }
-      // Fullwidth ASCII symbols (remaining U+FF01..U+FF5E)
+      // Fullwidth ASCII symbols (remaining U+FF01..U+FF5E, excluding CJK punctuation)
       if (
         opts.symbols &&
         cp >= 0xff01 &&
         cp <= 0xff5e &&
         !(cp >= 0xff10 && cp <= 0xff19) &&
         !(cp >= 0xff21 && cp <= 0xff3a) &&
-        !(cp >= 0xff41 && cp <= 0xff5a)
+        !(cp >= 0xff41 && cp <= 0xff5a) &&
+        !cjkToAscii.has(ch)
       ) {
         out.push(String.fromCodePoint(cp - 0xfee0))
         changedCount++
@@ -175,6 +179,24 @@ function convertText(
         changedCount++
         continue
       }
+      if (opts.cjkPunctuation && ch === '"') {
+        out.push(doubleQuoteOpen ? '「' : '」')
+        doubleQuoteOpen = !doubleQuoteOpen
+        changedCount++
+        continue
+      }
+      if (opts.cjkPunctuation && ch === "'") {
+        const prev = i > 0 ? chars[i - 1] : ''
+        const next = i + 1 < chars.length ? chars[i + 1] : ''
+        if (/[A-Za-z]/.test(prev) && /[A-Za-z]/.test(next)) {
+          out.push(ch)
+          continue
+        }
+        out.push(singleQuoteOpen ? '『' : '』')
+        singleQuoteOpen = !singleQuoteOpen
+        changedCount++
+        continue
+      }
       if (opts.cjkPunctuation && asciiToCjk.has(ch)) {
         out.push(asciiToCjk.get(ch)!)
         changedCount++
@@ -186,7 +208,8 @@ function convertText(
         cp <= 0x7e &&
         !(cp >= 0x30 && cp <= 0x39) &&
         !(cp >= 0x41 && cp <= 0x5a) &&
-        !(cp >= 0x61 && cp <= 0x7a)
+        !(cp >= 0x61 && cp <= 0x7a) &&
+        !asciiToCjk.has(ch)
       ) {
         out.push(String.fromCodePoint(cp + 0xfee0))
         changedCount++
@@ -375,7 +398,7 @@ export function FullwidthHalfwidthTool() {
                   setOpts({
                     digits: true,
                     letters: true,
-                    symbols: true,
+                    symbols: false,
                     spaces: true,
                     cjkPunctuation: false,
                     katakana: false,

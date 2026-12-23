@@ -21,12 +21,12 @@ type ExportStyle = 'lines' | 'csv' | 'json'
 
 const ENTITY_PATTERNS: Record<EntityKind, RegExp> = {
   email: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}\b/g,
-  url: /\bhttps?:\/\/[^\s"'<>()[\]]+/gi,
+  url: /\bhttps?:\/\/[A-Za-z0-9\-._~:/?#@!$&*+,;=%]+/gi,
   ipv4: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g,
   phone: /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)\d{3,4}[\s.-]?\d{4}\b/g,
   domain: /\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:com|org|net|io|dev|ai|app|co|cn|jp|uk|de|edu|gov|cloud|tech|me)\b/gi,
   hexColor: /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g,
-  hashtag: /(?:^|\s)(#[A-Za-z0-9_\u4e00-\u9fff\u3040-\u30ff]+)/g,
+  hashtag: /(?<![A-Za-z0-9_&/=?#])(#[A-Za-z0-9_\u4e00-\u9fff\u3040-\u30ff]+)/g,
 }
 
 function extractByKind(text: string, kind: EntityKind): string[] {

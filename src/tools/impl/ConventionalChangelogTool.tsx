@@ -87,7 +87,7 @@ function parseCommitLines(raw: string): ParsedCommit[] {
 
     const issues: string[] = []
     const prRefs = [...header.matchAll(/#(\d+)/g)].map((m) => m[1])
-    const ccMatch = header.match(/^([a-zA-Z]+)(?:\(([^)]*)\))?(!)?:\s*(.*)$/)
+    const ccMatch = header.match(/^([a-zA-Z]+)(?:\(([^)]*)\))?(!)?:(\s*)(.*)$/)
 
     if (!ccMatch) {
       issues.push('Does not match `type(scope)?: description` format')
@@ -108,7 +108,8 @@ function parseCommitLines(raw: string): ParsedCommit[] {
     const type = rawType.toLowerCase()
     const scope = ccMatch[2]?.trim() || undefined
     const bang = Boolean(ccMatch[3])
-    const subject = ccMatch[4].trim()
+    const colonSpace = ccMatch[4]
+    const subject = ccMatch[5].trim()
     const breaking = bang || /BREAKING[\s-]CHANGE/i.test(header)
 
     if (rawType !== type) {
@@ -123,6 +124,9 @@ function parseCommitLines(raw: string): ParsedCommit[] {
     if (!subject) {
       issues.push('Missing commit subject after `: `')
     } else {
+      if (!colonSpace.startsWith(' ')) {
+        issues.push('Missing required space after `:`')
+      }
       if (subject.length > 72) {
         issues.push(`Subject length ${subject.length} exceeds 72 chars`)
       }
@@ -375,7 +379,8 @@ export function ConventionalChangelogTool() {
   const generatedOutput = useMemo(() => {
     if (parsed.length === 0) return ''
     const cleanRepo = repoUrl.trim().replace(/\/+$/, '')
-    const today = new Date().toISOString().slice(0, 10)
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     const linkify = (item: ParsedCommit): string => {
       let text = item.subject
       if (cleanRepo) {
@@ -408,6 +413,7 @@ export function ConventionalChangelogTool() {
           bump: summary.bump,
           date: today,
           breakingCount: breakingItems.length,
+          breaking: breakingItems,
           sections: grouped,
         },
         null,
@@ -464,13 +470,13 @@ export function ConventionalChangelogTool() {
       parts.push('', ...footers)
     }
     const rawMsg = parts.join('\n')
-    const escapedHeader = header.replaceAll('"', '\\"')
-    const cmdParts = [`git commit -m "${escapedHeader}"`]
+    const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`
+    const cmdParts = [`git commit -m ${shellQuote(header)}`]
     if (compBody.trim()) {
-      cmdParts.push(`-m "${compBody.trim().replaceAll('"', '\\"')}"`)
+      cmdParts.push(`-m ${shellQuote(compBody.trim())}`)
     }
     if (footers.length > 0) {
-      cmdParts.push(`-m "${footers.join('\n').replaceAll('"', '\\"')}"`)
+      cmdParts.push(`-m ${shellQuote(footers.join('\n'))}`)
     }
     return { header, rawMsg, gitCmd: cmdParts.join(' \\\n  ') }
   }, [compType, compScope, compSubject, compBody, compBreaking, compBreakingNote, compRef])

@@ -633,7 +633,7 @@ function formatCodePoint(ch: string): string {
 }
 
 function tokenizeCharacters(text: string): CharToken[] {
-  const graphemes = splitGraphemes(text)
+  const graphemes = splitGraphemes(text.replace(/\r\n?/g, '\n'))
   const tokens: CharToken[] = []
   let idx = 0
   for (const ch of graphemes) {
@@ -665,6 +665,7 @@ function tokenizeCharacters(text: string): CharToken[] {
 
 function groupByFour(input: string): string {
   return input
+    .replace(/\r\n?/g, '\n')
     .split('\n')
     .map((line) => {
       const compact = line.replace(/\s+/g, '')
@@ -724,7 +725,7 @@ function wrapCanvasLines(
   maxWidth: number,
   nowrap: boolean,
 ): string[] {
-  const rawLines = text.split('\n')
+  const rawLines = text.replace(/\r\n?/g, '\n').split('\n')
   if (nowrap) return rawLines
   const out: string[] = []
   for (const rawLine of rawLines) {
@@ -807,6 +808,8 @@ export function TextMagnifierTool() {
   const hudTimerRef = useRef<number | null>(null)
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null)
   const marqueeOffsetRef = useRef<number>(0)
+  const marqueeSpeedRef = useRef<number>(marqueeSpeed)
+  marqueeSpeedRef.current = marqueeSpeed
 
   const fullscreen = useFullscreenStage(stageRef)
   const wakeLock = useWakeLock(keepAwake && text.trim().length > 0)
@@ -868,7 +871,10 @@ export function TextMagnifierTool() {
     () => charTokens.filter((t) => !t.isNewline).length,
     [charTokens],
   )
-  const lineCount = useMemo(() => (text ? text.split('\n').length : 0), [text])
+  const lineCount = useMemo(
+    () => (text ? text.replace(/\r\n?/g, '\n').split('\n').length : 0),
+    [text],
+  )
 
   // Clear character spotlight when text changes out of bounds
   useEffect(() => {
@@ -903,6 +909,12 @@ export function TextMagnifierTool() {
     return () => observer.disconnect()
   }, [fullscreen.isFullscreen])
 
+  const stagePadding = useMemo(() => {
+    const padX = Math.max(20, Math.round((stageSize.width * paddingPct) / 100))
+    const padY = Math.max(20, Math.round((stageSize.height * paddingPct) / 100))
+    return { padX, padY }
+  }, [stageSize.width, stageSize.height, paddingPct])
+
   // Binary search auto-fit font size for Large Type mode
   useLayoutEffect(() => {
     if (stageMode !== 'large') return
@@ -910,8 +922,7 @@ export function TextMagnifierTool() {
     if (!probe) return
 
     const displayText = text.trim().length > 0 ? text : copy.stagePlaceholder
-    const padX = Math.max(20, (stageSize.width * paddingPct) / 100)
-    const padY = Math.max(20, (stageSize.height * paddingPct) / 100)
+    const { padX, padY } = stagePadding
     const availW = Math.max(120, stageSize.width - padX * 2)
     const availH = Math.max(80, stageSize.height - padY * 2)
 
@@ -950,7 +961,7 @@ export function TextMagnifierTool() {
     copy.stagePlaceholder,
     stageSize.width,
     stageSize.height,
-    paddingPct,
+    stagePadding,
     fontStyle,
     fontWeight,
     letterSpacingEm,
@@ -966,34 +977,42 @@ export function TextMagnifierTool() {
     return Math.max(14, Math.min(560, Math.round((autoFontPx * scalePct) / 100)))
   }, [stageMode, stageSize.height, autoFontPx, scalePct])
 
-  // Smooth rAF marquee scrolling
+  // Reset marquee position only when switching mode or changing text
+  useEffect(() => {
+    marqueeOffsetRef.current = 0
+    const track = marqueeTrackRef.current
+    if (track) {
+      track.style.transform = 'translate3d(0px, 0, 0)'
+    }
+  }, [stageMode, text])
+
+  // Smooth rAF marquee scrolling (preserves position on pause & speed changes)
   useEffect(() => {
     if (stageMode !== 'marquee') return
     const track = marqueeTrackRef.current
     if (!track) return
 
+    track.style.transform = `translate3d(${-marqueeOffsetRef.current}px, 0, 0)`
+    if (!marqueePlaying) return
+
     let rafId = 0
     let lastTs = performance.now()
-    marqueeOffsetRef.current = 0
-    track.style.transform = 'translate3d(0px, 0, 0)'
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000)
       lastTs = now
-      if (marqueePlaying) {
-        const halfWidth = track.scrollWidth / 2
-        if (halfWidth > 0) {
-          const pxPerSec = 70 + marqueeSpeed * 70
-          marqueeOffsetRef.current = (marqueeOffsetRef.current + pxPerSec * dt) % halfWidth
-          track.style.transform = `translate3d(${-marqueeOffsetRef.current}px, 0, 0)`
-        }
+      const halfWidth = track.scrollWidth / 2
+      if (halfWidth > 0) {
+        const pxPerSec = 70 + marqueeSpeedRef.current * 70
+        marqueeOffsetRef.current = (marqueeOffsetRef.current + pxPerSec * dt) % halfWidth
+        track.style.transform = `translate3d(${-marqueeOffsetRef.current}px, 0, 0)`
       }
       rafId = window.requestAnimationFrame(tick)
     }
 
     rafId = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(rafId)
-  }, [stageMode, marqueePlaying, marqueeSpeed, text, effectiveFontPx, fontStyle, fontWeight])
+  }, [stageMode, marqueePlaying])
 
   // Auto-hide fullscreen HUD after inactivity
   const bumpHud = useCallback(() => {
@@ -1094,13 +1113,14 @@ export function TextMagnifierTool() {
   }, [])
 
   const handleSpeak = useCallback(() => {
-    if (!speechSupported || !text.trim()) return
+    if (!speechSupported) return
     const synth = window.speechSynthesis
     if (isSpeaking) {
       synth.cancel()
       setIsSpeaking(false)
       return
     }
+    if (!text.trim()) return
     synth.cancel()
     const utterance = new SpeechSynthesisUtterance(text.trim())
     const hasCjk = /[\u4e00-\u9fff]/.test(text)
@@ -1261,7 +1281,7 @@ export function TextMagnifierTool() {
     return Math.max(24, Math.min(160, Math.round((base * scalePct) / 100)))
   }, [visibleCharCount, stageSize.width, scalePct])
 
-  const marqueeText = (text.trim() || copy.stagePlaceholder).replace(/\s*\n+\s*/g, '   ·   ')
+  const marqueeText = (text.trim() || copy.stagePlaceholder).replace(/\s*[\r\n]+\s*/g, '   ·   ')
 
   const isEmpty = text.trim().length === 0
 
@@ -1291,7 +1311,7 @@ export function TextMagnifierTool() {
                 variant={isSpeaking ? 'secondary' : 'ghost'}
                 size="sm"
                 onClick={handleSpeak}
-                disabled={isEmpty}
+                disabled={isEmpty && !isSpeaking}
               >
                 {isSpeaking ? (
                   <VolumeX className="h-3.5 w-3.5" />
@@ -1375,6 +1395,14 @@ export function TextMagnifierTool() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  if (speechSupported && isSpeaking) {
+                    try {
+                      window.speechSynthesis.cancel()
+                    } catch {
+                      // ignore
+                    }
+                    setIsSpeaking(false)
+                  }
                   setHasEdited(true)
                   setText('')
                   setSelectedTokenIndex(null)
@@ -1470,7 +1498,7 @@ export function TextMagnifierTool() {
             ? 'fixed inset-0 z-50 h-dvh w-screen rounded-none border-0'
             : fullscreen.isNativeFullscreen
               ? 'h-full w-full rounded-none border-0'
-              : 'min-h-[300px] w-full rounded-2xl border border-[var(--pt-border)] shadow-sm sm:min-h-[380px]',
+              : 'h-[300px] w-full rounded-2xl border border-[var(--pt-border)] shadow-sm sm:h-[380px]',
           pulseAttention && 'ring-4 ring-inset ring-current/40',
         )}
       >
@@ -1502,7 +1530,7 @@ export function TextMagnifierTool() {
         {stageMode === 'large' && (
           <div
             style={{
-              padding: `${paddingPct}%`,
+              padding: `${stagePadding.padY}px ${stagePadding.padX}px`,
               transform: stageTransform,
               fontFamily: FONT_STACKS[fontStyle],
               fontWeight,
@@ -1516,9 +1544,18 @@ export function TextMagnifierTool() {
                 fontStyle === 'mono' ? 'slashed-zero tabular-nums' : 'tabular-nums',
               color: isEmpty ? activePalette.muted : activePalette.fg,
             }}
-            className="flex h-full w-full items-center justify-center transition-[transform] duration-200"
+            className={cn(
+              'flex h-full w-full items-center transition-[transform] duration-200',
+              align === 'left'
+                ? 'justify-start'
+                : align === 'right'
+                  ? 'justify-end'
+                  : 'justify-center',
+            )}
           >
-            <div className="max-w-full">{isEmpty ? copy.stagePlaceholder : text}</div>
+            <div className={wrapMode === 'nowrap' ? 'max-w-full' : 'w-full'}>
+              {isEmpty ? copy.stagePlaceholder : text}
+            </div>
           </div>
         )}
 
@@ -1526,7 +1563,7 @@ export function TextMagnifierTool() {
         {stageMode === 'inspect' && (
           <div
             style={{
-              padding: `${Math.max(4, paddingPct * 0.75)}%`,
+              padding: `${Math.max(16, Math.round(stagePadding.padY * 0.75))}px ${Math.max(16, Math.round(stagePadding.padX * 0.75))}px`,
               transform: stageTransform,
             }}
             className="flex h-full w-full flex-col items-center justify-center gap-4 overflow-y-auto"
