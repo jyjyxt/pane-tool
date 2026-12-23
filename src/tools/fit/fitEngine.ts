@@ -1331,6 +1331,10 @@ export function processFitFiles(
   let hrSpikesFixed = 0
   let gpsSpikesFixed = 0
   let lastValidGps: { lat: number; lon: number; ts: number } | null = null
+  const safePowerScalePct = Math.max(
+    50,
+    Math.min(150, Number.isFinite(config.powerScalePct) ? config.powerScalePct : 100),
+  )
 
   for (const r of working) {
     if (r.power !== undefined) {
@@ -1338,8 +1342,8 @@ export function processFitFiles(
         r.power = config.maxPowerCapW
         powerSpikesFixed++
       }
-      if (config.powerScalePct !== 100) {
-        r.power = Math.max(0, Math.round((r.power * config.powerScalePct) / 100))
+      if (safePowerScalePct !== 100) {
+        r.power = Math.max(0, Math.round((r.power * safePowerScalePct) / 100))
       }
     }
 
@@ -1419,11 +1423,22 @@ export function processFitFiles(
         break
       }
     }
-    if (firstGps && lastGps && firstGps.lat !== undefined && firstGps.lon !== undefined && lastGps.lat !== undefined && lastGps.lon !== undefined) {
+    if (
+      firstGps &&
+      lastGps &&
+      firstGps.lat !== undefined &&
+      firstGps.lon !== undefined &&
+      lastGps.lat !== undefined &&
+      lastGps.lon !== undefined
+    ) {
+      const startLat = firstGps.lat
+      const startLon = firstGps.lon
+      const endLat = lastGps.lat
+      const endLon = lastGps.lon
       for (const r of trimmed) {
         if (r.lat === undefined || r.lon === undefined) continue
-        const dStart = haversineMeters(firstGps.lat, firstGps.lon, r.lat, r.lon)
-        const dEnd = haversineMeters(lastGps.lat, lastGps.lon, r.lat, r.lon)
+        const dStart = haversineMeters(startLat, startLon, r.lat, r.lon)
+        const dEnd = haversineMeters(endLat, endLon, r.lat, r.lon)
         if (dStart < config.privacyRadiusM || dEnd < config.privacyRadiusM) {
           delete r.lat
           delete r.lon
@@ -1437,18 +1452,23 @@ export function processFitFiles(
   if (trimmed.length > 0) {
     const startTs = trimmed[0].timestampMs
     const startDist = trimmed.find((r) => r.distance !== undefined)?.distance
+    const hasGps = trimmed.some((r) => r.lat !== undefined && r.lon !== undefined)
+    const useHaversine =
+      hasGps && ((config.fixGpsSpikes && gpsSpikesFixed > 0) || startDist === undefined)
     let runningHaversine = 0
     let prevGps: { lat: number; lon: number } | null = null
     for (const r of trimmed) {
       r.elapsedSec = Math.max(0, (r.timestampMs - startTs) / 1000)
-      if (startDist !== undefined && r.distance !== undefined && !config.fixGpsSpikes) {
-        r.distance = Math.max(0, r.distance - startDist)
-      } else if (r.lat !== undefined && r.lon !== undefined) {
-        if (prevGps) {
-          runningHaversine += haversineMeters(prevGps.lat, prevGps.lon, r.lat, r.lon)
+      if (useHaversine) {
+        if (r.lat !== undefined && r.lon !== undefined) {
+          if (prevGps) {
+            runningHaversine += haversineMeters(prevGps.lat, prevGps.lon, r.lat, r.lon)
+          }
+          prevGps = { lat: r.lat, lon: r.lon }
         }
-        prevGps = { lat: r.lat, lon: r.lon }
         r.distance = runningHaversine
+      } else if (startDist !== undefined && r.distance !== undefined) {
+        r.distance = Math.max(0, r.distance - startDist)
       }
     }
   }
@@ -2229,12 +2249,12 @@ export function formatDuration(seconds: number): string {
 }
 
 export function formatPaceOrSpeed(speedMs: number | undefined, sportId: number): string {
-  if (!speedMs || speedMs <= 0.05) return '—'
+  if (!speedMs || !Number.isFinite(speedMs) || speedMs <= 0.05) return '—'
   if (sportId === 1 || sportId === 11 || sportId === 17) {
     // Running / walking / hiking -> min/km
-    const secPerKm = 1000 / speedMs
-    const min = Math.floor(secPerKm / 60)
-    const sec = Math.round(secPerKm % 60)
+    const totalSec = Math.round(1000 / speedMs)
+    const min = Math.floor(totalSec / 60)
+    const sec = totalSec % 60
     return `${min}:${String(sec).padStart(2, '0')} /km`
   }
   return `${(speedMs * 3.6).toFixed(1)} km/h`

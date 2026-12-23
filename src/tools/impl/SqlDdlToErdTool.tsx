@@ -176,10 +176,129 @@ function splitTopLevelCommas(body: string): string[] {
   return result
 }
 
+function stripSqlComments(sql: string): string {
+  let out = ''
+  let inSingle = false
+  let inDouble = false
+  let inBacktick = false
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i]
+    const next = sql[i + 1]
+
+    if (inSingle) {
+      out += ch
+      if (ch === "'" && next === "'") {
+        out += next
+        i += 1
+      } else if (ch === "'") {
+        inSingle = false
+      }
+      continue
+    }
+
+    if (inDouble) {
+      out += ch
+      if (ch === '"' && next === '"') {
+        out += next
+        i += 1
+      } else if (ch === '"') {
+        inDouble = false
+      }
+      continue
+    }
+
+    if (inBacktick) {
+      out += ch
+      if (ch === '`' && next === '`') {
+        out += next
+        i += 1
+      } else if (ch === '`') {
+        inBacktick = false
+      }
+      continue
+    }
+
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < sql.length && !(sql[i] === '*' && sql[i + 1] === '/')) {
+        i += 1
+      }
+      i += 1
+      out += ' '
+    } else if (ch === '-' && next === '-') {
+      i += 2
+      while (i < sql.length && sql[i] !== '\n') {
+        i += 1
+      }
+      out += i < sql.length ? '\n' : ' '
+    } else if (ch === "'") {
+      inSingle = true
+      out += ch
+    } else if (ch === '"') {
+      inDouble = true
+      out += ch
+    } else if (ch === '`') {
+      inBacktick = true
+      out += ch
+    } else {
+      out += ch
+    }
+  }
+
+  return out
+}
+
+const PARAMETERIZED_SQL_TYPES = new Set([
+  'VARCHAR',
+  'NVARCHAR',
+  'CHAR',
+  'NCHAR',
+  'CHARACTER',
+  'VARBINARY',
+  'BINARY',
+  'DECIMAL',
+  'NUMERIC',
+  'DEC',
+  'FIXED',
+  'FLOAT',
+  'DOUBLE',
+  'REAL',
+  'INT',
+  'INTEGER',
+  'BIGINT',
+  'SMALLINT',
+  'TINYINT',
+  'MEDIUMINT',
+  'BIT',
+  'ENUM',
+  'SET',
+  'TIME',
+  'TIMESTAMP',
+  'DATETIME',
+  'YEAR',
+  'VECTOR',
+])
+
+function isTableConstraintOrIndex(item: string): boolean {
+  if (/^CONSTRAINT\s+\S+\s+(?:PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|EXCLUDE|INDEX|KEY)\b/i.test(item)) {
+    return true
+  }
+  if (/^UNIQUE\s+(?:KEY|INDEX)\b/i.test(item)) return true
+  if (/^UNIQUE\s+(?:NULLS\s+(?:NOT\s+)?DISTINCT\s*)?\(/i.test(item)) return true
+  if (/^CHECK\s*\(/i.test(item)) return true
+  if (/^(?:FULLTEXT|SPATIAL)\s+(?:INDEX|KEY)\b/i.test(item)) return true
+  if (/^(?:INDEX|KEY)\s*\(/i.test(item)) return true
+  const namedIdx = item.match(/^(?:INDEX|KEY)\s+([`"'[]?[\w-]+[`"'\]]?)\s*(?:USING\s+\w+\s*)?\(/i)
+  if (namedIdx) {
+    const token = stripIdentifier(namedIdx[1]).toUpperCase()
+    if (!PARAMETERIZED_SQL_TYPES.has(token)) return true
+  }
+  return false
+}
+
 function parseSqlDdl(sql: string): { tables: ParsedTable[]; relations: ParsedRelation[] } {
-  const stripped = sql
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/--[^\n]*/g, ' ')
+  const stripped = stripSqlComments(sql)
 
   const tables: ParsedTable[] = []
   const relations: ParsedRelation[] = []
@@ -215,7 +334,6 @@ function parseSqlDdl(sql: string): { tables: ParsedTable[]; relations: ParsedRel
       const item = rawItem.replace(/\s+/g, ' ').trim()
       if (!item) continue
 
-      const upper = item.toUpperCase()
       // Table-level PRIMARY KEY
       if (/^(?:CONSTRAINT\s+\S+\s+)?PRIMARY\s+KEY\s*\(/i.test(item)) {
         const pkMatch = item.match(/PRIMARY\s+KEY\s*\(([^)]+)\)/i)
@@ -240,7 +358,7 @@ function parseSqlDdl(sql: string): { tables: ParsedTable[]; relations: ParsedRel
         continue
       }
       // Ignore standalone INDEX / KEY / UNIQUE / CHECK constraints
-      if (/^(?:CONSTRAINT\b|UNIQUE\b|INDEX\b|KEY\b|CHECK\b|FULLTEXT\b|SPATIAL\b)/i.test(upper)) {
+      if (isTableConstraintOrIndex(item)) {
         continue
       }
 
@@ -302,6 +420,8 @@ function parseSqlDdl(sql: string): { tables: ParsedTable[]; relations: ParsedRel
 
 function toPascalCase(s: string): string {
   return s
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .split(/[^a-zA-Z0-9]+/)
     .filter(Boolean)
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
@@ -313,10 +433,14 @@ function toCamelCase(s: string): string {
   return p ? p.charAt(0).toLowerCase() + p.slice(1) : s
 }
 
+const SQL_INT_RX = /^(?:TINY|SMALL|MEDIUM|BIG)?INT(?:EGER|\d+)?\b|^(?:SMALL|BIG)?SERIAL\b/
+const SQL_BIGINT_RX = /^BIG(?:INT|SERIAL)\b|^INT8\b/
+const SQL_FLOAT_RX = /^(?:DECIMAL|NUMERIC|DEC|FIXED|FLOAT\d?|DOUBLE(?:\s+PRECISION)?|REAL|MONEY)\b/
+
 function sqlTypeToTs(sqlType: string): string {
   const t = sqlType.toUpperCase()
   if (/BOOL/.test(t)) return 'boolean'
-  if (/INT|SERIAL|DECIMAL|NUMERIC|FLOAT|DOUBLE|REAL|MONEY/.test(t)) return 'number'
+  if (SQL_INT_RX.test(t) || SQL_FLOAT_RX.test(t)) return 'number'
   if (/JSON/.test(t)) return 'Record<string, unknown>'
   if (/DATE|TIME/.test(t)) return 'string'
   if (/BYTEA|BLOB|BINARY/.test(t)) return 'Uint8Array'
@@ -326,10 +450,10 @@ function sqlTypeToTs(sqlType: string): string {
 function sqlTypeToPrisma(sqlType: string): string {
   const t = sqlType.toUpperCase()
   if (/BOOL/.test(t)) return 'Boolean'
-  if (/BIGINT|BIGSERIAL/.test(t)) return 'BigInt'
-  if (/INT|SERIAL/.test(t)) return 'Int'
-  if (/DECIMAL|NUMERIC/.test(t)) return 'Decimal'
-  if (/FLOAT|DOUBLE|REAL/.test(t)) return 'Float'
+  if (SQL_BIGINT_RX.test(t)) return 'BigInt'
+  if (SQL_INT_RX.test(t)) return 'Int'
+  if (/^(?:DECIMAL|NUMERIC|DEC|FIXED|MONEY)\b/.test(t)) return 'Decimal'
+  if (/^(?:FLOAT\d?|DOUBLE(?:\s+PRECISION)?|REAL)\b/.test(t)) return 'Float'
   if (/JSON/.test(t)) return 'Json'
   if (/DATE|TIME/.test(t)) return 'DateTime'
   if (/BYTEA|BLOB|BINARY/.test(t)) return 'Bytes'
@@ -340,10 +464,12 @@ function sqlTypeToZod(sqlType: string): string {
   const t = sqlType.toUpperCase()
   if (/UUID/.test(t)) return 'z.string().uuid()'
   if (/BOOL/.test(t)) return 'z.boolean()'
-  if (/INT|SERIAL/.test(t)) return 'z.number().int()'
-  if (/DECIMAL|NUMERIC|FLOAT|DOUBLE|REAL/.test(t)) return 'z.number()'
+  if (SQL_INT_RX.test(t)) return 'z.number().int()'
+  if (SQL_FLOAT_RX.test(t)) return 'z.number()'
   if (/JSON/.test(t)) return 'z.record(z.string(), z.unknown())'
-  if (/DATE|TIME/.test(t)) return 'z.string().datetime()'
+  if (/^(?:TIMESTAMP|DATETIME)/.test(t)) return 'z.string().datetime()'
+  if (/^DATE\b/.test(t)) return 'z.string().date()'
+  if (/^TIME(?:TZ)?\b/.test(t)) return 'z.string().time()'
   return 'z.string()'
 }
 
@@ -385,15 +511,20 @@ function buildPrisma(tables: ParsedTable[]): string {
   return tables
     .map((t) => {
       const modelName = toPascalCase(t.name)
+      const pkCols = t.columns.filter((c) => c.isPk)
+      const isCompositePk = pkCols.length > 1
       const lines = [`model ${modelName} {`]
       for (const c of t.columns) {
         const pType = sqlTypeToPrisma(c.sqlType)
-        const attrs = [c.isPk ? '@id' : '', c.isUnique ? '@unique' : '']
+        const attrs = [c.isPk && !isCompositePk ? '@id' : '', c.isUnique ? '@unique' : '']
           .filter(Boolean)
           .join(' ')
         lines.push(
           `  ${c.name.padEnd(18)} ${pType}${c.nullable ? '?' : ''}${attrs ? ` ${attrs}` : ''}`,
         )
+      }
+      if (isCompositePk) {
+        lines.push(`  @@id([${pkCols.map((c) => c.name).join(', ')}])`)
       }
       lines.push(`  @@map("${t.name}")`)
       lines.push('}')

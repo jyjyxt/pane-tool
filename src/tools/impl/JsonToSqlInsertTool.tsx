@@ -19,11 +19,31 @@ import type { LocaleId } from '#/i18n/types'
 type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'mssql'
 type InputMode = 'auto' | 'json' | 'csv'
 
+interface CsvCell {
+  raw: string
+  quoted: boolean
+}
+
+const BIGINT_MIN = -9223372036854775808n
+const BIGINT_MAX = 9223372036854775807n
+
 function parseCsvRows(csv: string): Array<Record<string, unknown>> {
-  const lines: string[][] = []
-  let row: string[] = []
+  const lines: CsvCell[][] = []
+  let row: CsvCell[] = []
   let field = ''
   let inQuotes = false
+  let wasQuoted = false
+  let afterQuote = false
+
+  const pushCell = () => {
+    row.push({
+      raw: wasQuoted ? field : field.trim(),
+      quoted: wasQuoted,
+    })
+    field = ''
+    wasQuoted = false
+    afterQuote = false
+  }
 
   for (let i = 0; i < csv.length; i++) {
     const ch = csv[i]
@@ -33,50 +53,76 @@ function parseCsvRows(csv: string): Array<Record<string, unknown>> {
         i++
       } else if (ch === '"') {
         inQuotes = false
+        afterQuote = true
       } else {
         field += ch
       }
-    } else if (ch === '"') {
+    } else if (ch === '"' && !wasQuoted && field.trim() === '') {
       inQuotes = true
-    } else if (ch === ',') {
-      row.push(field.trim())
+      wasQuoted = true
       field = ''
+    } else if (ch === ',') {
+      pushCell()
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && csv[i + 1] === '\n') i++
-      row.push(field.trim())
-      if (row.some((cell) => cell !== '')) lines.push(row)
+      pushCell()
+      if (row.some((cell) => cell.quoted || cell.raw !== '')) lines.push(row)
       row = []
-      field = ''
+    } else if (afterQuote && (ch === ' ' || ch === '\t')) {
+      // ignore trailing unquoted whitespace after closing quote
     } else {
       field += ch
     }
   }
-  if (field !== '' || row.length > 0) {
-    row.push(field.trim())
-    if (row.some((cell) => cell !== '')) lines.push(row)
+  if (field !== '' || wasQuoted || row.length > 0) {
+    pushCell()
+    if (row.some((cell) => cell.quoted || cell.raw !== '')) lines.push(row)
   }
   if (lines.length < 2) throw new Error('CSV must include a header row and at least one data row')
 
-  const headers = lines[0]
+  const headers = lines[0].map((cell) => (cell.quoted ? cell.raw : cell.raw.trim()))
   return lines.slice(1).map((cells) => {
     const obj: Record<string, unknown> = {}
     headers.forEach((h, idx) => {
-      const raw = cells[idx] ?? ''
+      const cell = cells[idx]
+      if (!cell) {
+        obj[h] = null
+        return
+      }
+      if (cell.quoted) {
+        obj[h] = cell.raw
+        return
+      }
+      const raw = cell.raw
       if (raw === '' || raw.toLowerCase() === 'null') obj[h] = null
       else if (raw.toLowerCase() === 'true') obj[h] = true
       else if (raw.toLowerCase() === 'false') obj[h] = false
-      else if (/^-?\d+(\.\d+)?$/.test(raw)) obj[h] = Number(raw)
-      else obj[h] = raw
+      else if (/^-?(?:0|[1-9]\d*)$/.test(raw)) {
+        const num = Number(raw)
+        if (Number.isSafeInteger(num)) {
+          obj[h] = num
+        } else {
+          const bi = BigInt(raw)
+          obj[h] = bi >= BIGINT_MIN && bi <= BIGINT_MAX ? bi : raw
+        }
+      } else if (/^-?(?:0|[1-9]\d*)\.\d+$/.test(raw)) {
+        obj[h] = Number(raw)
+      } else {
+        obj[h] = raw
+      }
     })
     return obj
   })
 }
 
+function getOwnValue(row: Record<string, unknown>, col: string): unknown {
+  return Object.prototype.hasOwnProperty.call(row, col) ? row[col] : undefined
+}
+
 function quoteIdent(name: string, dialect: SqlDialect): string {
-  const safe = name.trim() || 'items'
-  if (dialect === 'mysql') return `\`${safe.replace(/`/g, '``')}\``
-  if (dialect === 'mssql') return `[${safe.replace(/\]/g, ']]')}]`
-  return `"${safe.replace(/"/g, '""')}"`
+  if (dialect === 'mysql') return `\`${name.replace(/`/g, '``')}\``
+  if (dialect === 'mssql') return `[${name.replace(/\]/g, ']]')}]`
+  return `"${name.replace(/"/g, '""')}"`
 }
 
 function inferSqlType(values: unknown[], dialect: SqlDialect): string {
@@ -85,10 +131,18 @@ function inferSqlType(values: unknown[], dialect: SqlDialect): string {
   if (nonNull.every((v) => typeof v === 'boolean')) {
     return dialect === 'mssql' ? 'BIT' : dialect === 'sqlite' ? 'INTEGER' : 'BOOLEAN'
   }
-  if (nonNull.every((v) => typeof v === 'number')) {
-    const allInt = nonNull.every((v) => Number.isInteger(v))
+  if (nonNull.every((v) => typeof v === 'number' || typeof v === 'bigint')) {
+    const allInt = nonNull.every((v) => typeof v === 'bigint' || Number.isInteger(v))
     if (allInt) {
-      const maxAbs = Math.max(...nonNull.map((v) => Math.abs(v as number)))
+      let maxAbs = 0
+      for (const v of nonNull) {
+        if (typeof v === 'bigint') {
+          if (v > 2147483647n || v < -2147483648n) return 'BIGINT'
+        } else {
+          const abs = Math.abs(v as number)
+          if (abs > maxAbs) maxAbs = abs
+        }
+      }
       return maxAbs > 2147483647 ? 'BIGINT' : 'INTEGER'
     }
     return dialect === 'sqlite' ? 'REAL' : 'DECIMAL(18, 4)'
@@ -105,7 +159,11 @@ function inferSqlType(values: unknown[], dialect: SqlDialect): string {
   ) {
     return dialect === 'postgres' ? 'TIMESTAMPTZ' : dialect === 'sqlite' ? 'TEXT' : 'DATETIME'
   }
-  const maxLen = Math.max(...nonNull.map((v) => String(v).length))
+  let maxLen = 0
+  for (const v of nonNull) {
+    const len = String(v).length
+    if (len > maxLen) maxLen = len
+  }
   if (dialect === 'sqlite') return 'TEXT'
   return maxLen <= 255 ? `VARCHAR(${Math.max(32, Math.ceil(maxLen / 32) * 32)})` : 'TEXT'
 }
@@ -115,6 +173,9 @@ function formatSqlLiteral(val: unknown, dialect: SqlDialect): string {
   if (typeof val === 'boolean') {
     if (dialect === 'mssql' || dialect === 'sqlite') return val ? '1' : '0'
     return val ? 'TRUE' : 'FALSE'
+  }
+  if (typeof val === 'bigint') {
+    return val.toString()
   }
   if (typeof val === 'number') {
     return Number.isFinite(val) ? String(val) : 'NULL'
@@ -246,45 +307,72 @@ export function JsonToSqlInsertTool() {
       const cols = Array.from(colSet)
       if (cols.length === 0) throw new Error('No columns detected')
 
-      const tbl = quoteIdent(tableName, dialect)
+      const safeTableName = tableName.trim() || 'items'
+      const tbl = quoteIdent(safeTableName, dialect)
       const quotedCols = cols.map((c) => quoteIdent(c, dialect))
       const blocks: string[] = []
+      const pkCol = cols[0]
 
       if (includeDdl) {
-        const colDefs = cols.map((c) => {
-          const sqlType = inferSqlType(
-            rows.map((r) => r[c]),
-            dialect,
-          )
-          const nullable = rows.some((r) => r[c] === null || r[c] === undefined) ? '' : ' NOT NULL'
-          return `  ${quoteIdent(c, dialect)} ${sqlType}${nullable}`
+        const colDefs = cols.map((c, idx) => {
+          const colVals = rows.map((r) => getOwnValue(r, c))
+          const sqlType = inferSqlType(colVals, dialect)
+          const isPk = upsert && idx === 0
+          const hasNull = colVals.some((v) => v === null || v === undefined)
+          const nullable = hasNull && !isPk ? '' : ' NOT NULL'
+          const pkClause = isPk ? ' PRIMARY KEY' : ''
+          return `  ${quoteIdent(c, dialect)} ${sqlType}${nullable}${pkClause}`
         })
-        blocks.push(`CREATE TABLE IF NOT EXISTS ${tbl} (\n${colDefs.join(',\n')}\n);`)
+        if (dialect === 'mssql') {
+          const mssqlObjName = tbl.replace(/'/g, "''")
+          blocks.push(
+            `IF OBJECT_ID(N'${mssqlObjName}', N'U') IS NULL\nCREATE TABLE ${tbl} (\n${colDefs.join(',\n')}\n);`,
+          )
+        } else {
+          blocks.push(`CREATE TABLE IF NOT EXISTS ${tbl} (\n${colDefs.join(',\n')}\n);`)
+        }
       }
 
       const step = multiRow ? Math.max(1, batchSize) : 1
       let batches = 0
-      const pkCol = cols[0]
 
       for (let i = 0; i < rows.length; i += step) {
         const slice = rows.slice(i, i + step)
         const tuples = slice.map(
-          (r) => `  (${cols.map((c) => formatSqlLiteral(r[c], dialect)).join(', ')})`,
+          (r) => `  (${cols.map((c) => formatSqlLiteral(getOwnValue(r, c), dialect)).join(', ')})`,
         )
-        let stmt = `INSERT INTO ${tbl} (${quotedCols.join(', ')})\nVALUES\n${tuples.join(',\n')}`
-        if (upsert && cols.length > 1) {
+        let stmt: string
+        if (upsert && dialect === 'mssql') {
+          const qPk = quoteIdent(pkCol, dialect)
           const updateCols = cols.slice(1)
-          if (dialect === 'mysql') {
-            stmt += `\nON DUPLICATE KEY UPDATE\n  ${updateCols
-              .map((c) => `${quoteIdent(c, dialect)} = VALUES(${quoteIdent(c, dialect)})`)
-              .join(',\n  ')}`
-          } else if (dialect === 'postgres' || dialect === 'sqlite') {
-            stmt += `\nON CONFLICT (${quoteIdent(pkCol, dialect)}) DO UPDATE SET\n  ${updateCols
-              .map((c) => `${quoteIdent(c, dialect)} = EXCLUDED.${quoteIdent(c, dialect)}`)
-              .join(',\n  ')}`
+          const matchedClause =
+            updateCols.length > 0
+              ? `\nWHEN MATCHED THEN\n  UPDATE SET\n    ${updateCols
+                  .map((c) => `target.${quoteIdent(c, dialect)} = source.${quoteIdent(c, dialect)}`)
+                  .join(',\n    ')}`
+              : ''
+          stmt =
+            `MERGE INTO ${tbl} AS target\n` +
+            `USING (VALUES\n${tuples.join(',\n')}\n) AS source (${quotedCols.join(', ')})\n` +
+            `ON target.${qPk} = source.${qPk}` +
+            matchedClause +
+            `\nWHEN NOT MATCHED THEN\n  INSERT (${quotedCols.join(', ')})\n  VALUES (${quotedCols.map((c) => `source.${c}`).join(', ')});`
+        } else {
+          stmt = `INSERT INTO ${tbl} (${quotedCols.join(', ')})\nVALUES\n${tuples.join(',\n')}`
+          if (upsert && cols.length > 1) {
+            const updateCols = cols.slice(1)
+            if (dialect === 'mysql') {
+              stmt += `\nON DUPLICATE KEY UPDATE\n  ${updateCols
+                .map((c) => `${quoteIdent(c, dialect)} = VALUES(${quoteIdent(c, dialect)})`)
+                .join(',\n  ')}`
+            } else if (dialect === 'postgres' || dialect === 'sqlite') {
+              stmt += `\nON CONFLICT (${quoteIdent(pkCol, dialect)}) DO UPDATE SET\n  ${updateCols
+                .map((c) => `${quoteIdent(c, dialect)} = EXCLUDED.${quoteIdent(c, dialect)}`)
+                .join(',\n  ')}`
+            }
           }
+          stmt += ';'
         }
-        stmt += ';'
         blocks.push(stmt)
         batches++
       }

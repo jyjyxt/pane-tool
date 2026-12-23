@@ -220,12 +220,33 @@ const SAMPLE_HAR = JSON.stringify(
 function classifyResource(mime: string, url: string): ParsedEntry['resourceType'] {
   const m = mime.toLowerCase()
   if (m.includes('html')) return 'doc'
+  if (m.startsWith('image/')) return 'img'
+  if (m.includes('font')) return 'font'
   if (m.includes('json') || m.includes('xml') || m.includes('event-stream')) return 'xhr'
   if (m.includes('javascript') || m.includes('ecmascript') || /\.m?js(\?|$)/i.test(url)) return 'js'
   if (m.includes('css') || /\.css(\?|$)/i.test(url)) return 'css'
-  if (m.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif|svg|ico)(\?|$)/i.test(url)) return 'img'
-  if (m.includes('font') || /\.(woff2?|ttf|otf)(\?|$)/i.test(url)) return 'font'
+  if (/\.(png|jpe?g|webp|avif|gif|svg|ico)(\?|$)/i.test(url)) return 'img'
+  if (/\.(woff2?|ttf|otf)(\?|$)/i.test(url)) return 'font'
   return 'other'
+}
+
+function isErrorStatus(status: number): boolean {
+  return status >= 400 || status === 0
+}
+
+function normalizeHeaders(raw: unknown): HarHeader[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((h): h is Record<string, unknown> => h !== null && typeof h === 'object')
+    .map((h) => ({
+      name: typeof h.name === 'string' ? h.name : h.name == null ? '' : String(h.name),
+      value: typeof h.value === 'string' ? h.value : h.value == null ? '' : String(h.value),
+    }))
+}
+
+function nonNegNumber(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) && n >= 0 ? n : fallback
 }
 
 function formatBytes(bytes: number): string {
@@ -235,7 +256,7 @@ function formatBytes(bytes: number): string {
 }
 
 function posTime(v: number | undefined): number {
-  return typeof v === 'number' && v > 0 ? v : 0
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
 }
 
 function parseHarJson(raw: string): { entries: ParsedEntry[]; totalSpanMs: number; error?: string } {
@@ -248,43 +269,78 @@ function parseHarJson(raw: string): { entries: ParsedEntry[]; totalSpanMs: numbe
       return { entries: [], totalSpanMs: 0, error: 'Missing log.entries[] array in HAR JSON.' }
     }
 
-    const timestamps = rawEntries.map((e) => Date.parse(e.startedDateTime) || 0)
-    const minStart = timestamps.length > 0 ? Math.min(...timestamps) : 0
+    let minStart = Infinity
+    const parsedTimestamps = rawEntries.map((e) => {
+      const ts =
+        e && typeof e === 'object' && typeof e.startedDateTime === 'string'
+          ? Date.parse(e.startedDateTime)
+          : NaN
+      if (Number.isFinite(ts) && ts < minStart) minStart = ts
+      return ts
+    })
+    if (!Number.isFinite(minStart)) minStart = 0
 
     let maxEnd = 0
     const entries: ParsedEntry[] = rawEntries.map((e, idx) => {
-      const startMs = Math.max(0, (Date.parse(e.startedDateTime) || minStart) - minStart)
-      const durationMs = Math.max(0, Number(e.time) || 0)
+      const safeEntry = e && typeof e === 'object' ? e : ({} as Partial<HarEntry>)
+      const rawTs = parsedTimestamps[idx]
+      const startMs = Number.isFinite(rawTs) ? Math.max(0, rawTs - minStart) : 0
+      const durationMs = nonNegNumber(safeEntry.time, 0)
       if (startMs + durationMs > maxEnd) maxEnd = startMs + durationMs
 
+      const url =
+        typeof safeEntry.request?.url === 'string'
+          ? safeEntry.request.url
+          : safeEntry.request?.url == null
+            ? ''
+            : String(safeEntry.request.url)
+
       let host = ''
-      let path = e.request?.url ?? ''
+      let path = url
       try {
-        const u = new URL(e.request?.url ?? 'http://invalid')
+        const u = new URL(url || 'http://invalid')
         host = u.host
         path = u.pathname + u.search
       } catch {
         // keep fallback
       }
 
-      const mimeType = e.response?.content?.mimeType ?? ''
-      const contentBytes = Math.max(0, e.response?.content?.size ?? 0)
-      const transferBytes = Math.max(
-        0,
-        e.response?._transferSize ??
-          (e.response?.bodySize && e.response.bodySize > 0 ? e.response.bodySize : contentBytes),
-      )
+      const method = (
+        typeof safeEntry.request?.method === 'string'
+          ? safeEntry.request.method
+          : safeEntry.request?.method == null
+            ? 'GET'
+            : String(safeEntry.request.method)
+      ).toUpperCase()
 
-      const t = e.timings ?? {}
+      const rawStatus = Number(safeEntry.response?.status)
+      const status = Number.isFinite(rawStatus) ? rawStatus : 0
+      const mimeType =
+        typeof safeEntry.response?.content?.mimeType === 'string'
+          ? safeEntry.response.content.mimeType
+          : ''
+      const contentBytes = nonNegNumber(safeEntry.response?.content?.size, 0)
+      const bodySize = nonNegNumber(safeEntry.response?.bodySize, 0)
+      const transferBytes =
+        safeEntry.response?._transferSize != null
+          ? nonNegNumber(safeEntry.response._transferSize, 0)
+          : bodySize > 0
+            ? bodySize
+            : contentBytes
+
+      const rawPostText = safeEntry.request?.postData?.text
+      const postText = rawPostText != null ? String(rawPostText) : undefined
+
+      const t = safeEntry.timings && typeof safeEntry.timings === 'object' ? safeEntry.timings : {}
       return {
         idx,
-        method: (e.request?.method ?? 'GET').toUpperCase(),
-        url: e.request?.url ?? '',
+        method,
+        url,
         host,
         path,
-        status: e.response?.status ?? 0,
+        status,
         mimeType,
-        resourceType: classifyResource(mimeType, e.request?.url ?? ''),
+        resourceType: classifyResource(mimeType, url),
         transferBytes,
         contentBytes,
         startMs,
@@ -298,10 +354,10 @@ function parseHarJson(raw: string): { entries: ParsedEntry[]; totalSpanMs: numbe
           wait: posTime(t.wait),
           receive: posTime(t.receive),
         },
-        requestHeaders: e.request?.headers ?? [],
-        responseHeaders: e.response?.headers ?? [],
-        queryString: e.request?.queryString ?? [],
-        postText: e.request?.postData?.text,
+        requestHeaders: normalizeHeaders(safeEntry.request?.headers),
+        responseHeaders: normalizeHeaders(safeEntry.response?.headers),
+        queryString: normalizeHeaders(safeEntry.request?.queryString),
+        postText,
       }
     })
 
@@ -316,13 +372,17 @@ function parseHarJson(raw: string): { entries: ParsedEntry[]; totalSpanMs: numbe
 }
 
 function buildCurlCommand(entry: ParsedEntry): string {
-  const parts = [`curl -X ${entry.method} '${entry.url.replace(/'/g, "'\\''")}'`]
-  for (const h of entry.requestHeaders) {
-    if (h.name.startsWith(':')) continue
-    parts.push(`  -H '${h.name}: ${h.value.replace(/'/g, "'\\''")}'`)
+  const safeUrl = String(entry.url ?? '')
+  const safeMethod = String(entry.method ?? 'GET')
+  const parts = [`curl -X ${safeMethod} '${safeUrl.replace(/'/g, "'\\''")}'`]
+  for (const h of entry.requestHeaders ?? []) {
+    const name = String(h?.name ?? '')
+    const value = String(h?.value ?? '')
+    if (!name || name.startsWith(':')) continue
+    parts.push(`  -H '${name}: ${value.replace(/'/g, "'\\''")}'`)
   }
   if (entry.postText) {
-    parts.push(`  --data-raw '${entry.postText.replace(/'/g, "'\\''")}'`)
+    parts.push(`  --data-raw '${String(entry.postText).replace(/'/g, "'\\''")}'`)
   }
   return parts.join(' \\\n')
 }
@@ -472,7 +532,7 @@ export function HarArchiveAnalyzerTool() {
     const q = query.trim().toLowerCase()
     return parsed.entries.filter((e) => {
       if (typeFilter !== 'all' && e.resourceType !== typeFilter) return false
-      if (statusFilter === 'errors' && e.status < 400) return false
+      if (statusFilter === 'errors' && !isErrorStatus(e.status)) return false
       if (statusFilter === 'slow' && e.durationMs <= 300) return false
       if (q && !e.url.toLowerCase().includes(q) && !e.method.toLowerCase().includes(q)) return false
       return true
@@ -484,7 +544,7 @@ export function HarArchiveAnalyzerTool() {
     let errors = 0
     for (const e of parsed.entries) {
       transfer += e.transferBytes
-      if (e.status >= 400 || e.status === 0) errors++
+      if (isErrorStatus(e.status)) errors++
     }
     return { transfer, errors }
   }, [parsed.entries])
@@ -504,18 +564,22 @@ export function HarArchiveAnalyzerTool() {
 
   const auditFindings = useMemo(() => {
     const list: Array<{ tone: 'danger' | 'accent'; text: string }> = []
-    const errList = parsed.entries.filter((e) => e.status >= 400)
+    const errList = parsed.entries.filter((e) => isErrorStatus(e.status))
     if (errList.length > 0) {
       list.push({
         tone: 'danger',
-        text: `${errList.length} failed request(s) (HTTP 4xx/5xx): ${errList.slice(0, 2).map((e) => `${e.status} ${e.path}`).join(', ')}`,
+        text: `${errList.length} failed request(s) (HTTP 4xx/5xx/network): ${errList.slice(0, 2).map((e) => `${e.status || 'ERR'} ${e.path}`).join(', ')}`,
       })
     }
     const slowTtfb = parsed.entries.filter((e) => e.timings.wait > 400)
     if (slowTtfb.length > 0) {
+      let maxWait = 0
+      for (const e of slowTtfb) {
+        if (e.timings.wait > maxWait) maxWait = e.timings.wait
+      }
       list.push({
         tone: 'accent',
-        text: `${slowTtfb.length} slow TTFB request(s) > 400ms (max ${Math.round(Math.max(...slowTtfb.map((e) => e.timings.wait)))}ms).`,
+        text: `${slowTtfb.length} slow TTFB request(s) > 400ms (max ${Math.round(maxWait)}ms).`,
       })
     }
     const heavyAssets = parsed.entries.filter((e) => e.transferBytes > 250 * 1024)
@@ -715,7 +779,7 @@ export function HarArchiveAnalyzerTool() {
                   const widthPct = Math.max(1.5, Math.min(100 - leftPct, (e.durationMs / parsed.totalSpanMs) * 100))
                   const isSelected = selectedEntry?.idx === e.idx
                   const statusTone =
-                    e.status >= 400 || e.status === 0
+                    isErrorStatus(e.status)
                       ? 'danger'
                       : e.status >= 300
                         ? 'accent2'
@@ -748,7 +812,7 @@ export function HarArchiveAnalyzerTool() {
                           <div
                             style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                             className={`absolute top-0.5 bottom-0.5 rounded-sm ${
-                              e.status >= 400
+                              isErrorStatus(e.status)
                                 ? 'bg-[var(--pt-danger)]'
                                 : e.durationMs > 300
                                   ? 'bg-[var(--pt-accent)]'

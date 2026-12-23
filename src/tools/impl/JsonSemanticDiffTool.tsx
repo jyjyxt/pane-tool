@@ -45,13 +45,15 @@ function isPlainObject(v: JsonValue): v is { [key: string]: JsonValue } {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
-function canonicalStringify(v: JsonValue): string {
+function canonicalStringify(v: JsonValue, ignoreArrayOrder = false): string {
   if (Array.isArray(v)) {
-    return `[${v.map(canonicalStringify).join(',')}]`
+    const items = v.map((item) => canonicalStringify(item, ignoreArrayOrder))
+    if (ignoreArrayOrder) items.sort()
+    return `[${items.join(',')}]`
   }
   if (isPlainObject(v)) {
     const keys = Object.keys(v).sort()
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(v[k])}`).join(',')}}`
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(v[k], ignoreArrayOrder)}`).join(',')}}`
   }
   return JSON.stringify(v)
 }
@@ -64,8 +66,8 @@ function deepEqual(a: JsonValue, b: JsonValue, ignoreArrayOrder: boolean): boole
     if (!ignoreArrayOrder) {
       return a.every((item, idx) => deepEqual(item, b[idx], false))
     }
-    const sortedA = a.map(canonicalStringify).sort()
-    const sortedB = b.map(canonicalStringify).sort()
+    const sortedA = a.map((item) => canonicalStringify(item, true)).sort()
+    const sortedB = b.map((item) => canonicalStringify(item, true)).sort()
     return sortedA.every((item, idx) => item === sortedB[idx])
   }
   if (isPlainObject(a) && isPlainObject(b)) {
@@ -108,8 +110,8 @@ function computeSemanticDiff(
 
   if (Array.isArray(a) && Array.isArray(b)) {
     if (ignoreArrayOrder) {
-      const setA = a.map(canonicalStringify)
-      const setB = b.map(canonicalStringify)
+      const setA = a.map((item) => canonicalStringify(item, true))
+      const setB = b.map((item) => canonicalStringify(item, true))
       const remainingB = [...setB]
       const removedItems: JsonValue[] = []
       for (let i = 0; i < a.length; i++) {
@@ -131,7 +133,7 @@ function computeSemanticDiff(
         diffs.push({ kind: 'added', path: `${basePath}/*`, after: item })
       }
       if (removedItems.length > 0 || addedItems.length > 0) {
-        ops.push({ op: 'replace', path: basePath || '/', value: b })
+        ops.push({ op: 'replace', path: basePath, value: b })
       }
       return
     }
@@ -166,7 +168,7 @@ function computeSemanticDiff(
     before: a,
     after: b,
   })
-  ops.push({ op: 'replace', path: basePath || '/', value: b })
+  ops.push({ op: 'replace', path: basePath, value: b })
 }
 
 function buildMergePatch(a: JsonValue, b: JsonValue): JsonValue {
@@ -189,6 +191,157 @@ function buildMergePatch(a: JsonValue, b: JsonValue): JsonValue {
   return patch
 }
 
+function parseJsonPointer(pointer: string): string[] {
+  if (pointer === '') return []
+  if (!pointer.startsWith('/')) {
+    throw new Error(`Invalid JSON Pointer "${pointer}": must be "" or start with "/"`)
+  }
+  return pointer.slice(1).split('/').map(unescapePointer)
+}
+
+function parseArrayIndex(segment: string): number {
+  if (!/^(0|[1-9]\d*)$/.test(segment)) return -1
+  return Number(segment)
+}
+
+function setObjectProperty(
+  obj: { [key: string]: JsonValue },
+  key: string,
+  value: JsonValue,
+): void {
+  if (key === '__proto__') {
+    Object.defineProperty(obj, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  } else {
+    obj[key] = value
+  }
+}
+
+function getAtPointer(doc: JsonValue, pointer: string): JsonValue {
+  const tokens = parseJsonPointer(pointer)
+  let cursor: JsonValue = doc
+  for (const seg of tokens) {
+    if (Array.isArray(cursor)) {
+      const idx = parseArrayIndex(seg)
+      if (idx < 0 || idx >= cursor.length) {
+        throw new Error(`Array index out of bounds at "${pointer}"`)
+      }
+      cursor = cursor[idx]
+    } else if (isPlainObject(cursor)) {
+      if (!Object.prototype.hasOwnProperty.call(cursor, seg)) {
+        throw new Error(`Missing path segment "${seg}" in "${pointer}"`)
+      }
+      cursor = cursor[seg]
+    } else {
+      throw new Error(`Cannot traverse primitive at "${pointer}"`)
+    }
+  }
+  return cursor
+}
+
+function resolvePointerParent(
+  doc: JsonValue,
+  pointer: string,
+): { parent: JsonValue; last: string } {
+  const tokens = parseJsonPointer(pointer)
+  if (tokens.length === 0) {
+    throw new Error(`Invalid JSON Pointer: ${pointer}`)
+  }
+  let cursor: JsonValue = doc
+  for (let i = 0; i < tokens.length - 1; i++) {
+    const seg = tokens[i]
+    if (Array.isArray(cursor)) {
+      const idx = parseArrayIndex(seg)
+      if (idx < 0 || idx >= cursor.length) {
+        throw new Error(`Array index out of bounds at "${pointer}"`)
+      }
+      cursor = cursor[idx]
+    } else if (isPlainObject(cursor)) {
+      if (!Object.prototype.hasOwnProperty.call(cursor, seg)) {
+        throw new Error(`Missing path segment "${seg}" in "${pointer}"`)
+      }
+      cursor = cursor[seg]
+    } else {
+      throw new Error(`Cannot traverse primitive at "${pointer}"`)
+    }
+  }
+  return { parent: cursor, last: tokens[tokens.length - 1] }
+}
+
+function addAtPointer(doc: JsonValue, pointer: string, value: JsonValue): JsonValue {
+  const cloned = structuredClone(value)
+  if (pointer === '') return cloned
+  const { parent, last } = resolvePointerParent(doc, pointer)
+  if (Array.isArray(parent)) {
+    if (last === '-') {
+      parent.push(cloned)
+    } else {
+      const idx = parseArrayIndex(last)
+      if (idx < 0 || idx > parent.length) {
+        throw new Error(`Invalid array add index "${last}" at "${pointer}"`)
+      }
+      parent.splice(idx, 0, cloned)
+    }
+  } else if (isPlainObject(parent)) {
+    setObjectProperty(parent, last, cloned)
+  } else {
+    throw new Error(`Target parent is not an object or array at "${pointer}"`)
+  }
+  return doc
+}
+
+function removeAtPointer(
+  doc: JsonValue,
+  pointer: string,
+): { doc: JsonValue; removed: JsonValue } {
+  if (pointer === '') {
+    return { doc: null, removed: doc }
+  }
+  const { parent, last } = resolvePointerParent(doc, pointer)
+  if (Array.isArray(parent)) {
+    const idx = parseArrayIndex(last)
+    if (idx < 0 || idx >= parent.length) {
+      throw new Error(`Invalid array remove index "${last}" at "${pointer}"`)
+    }
+    const [removed] = parent.splice(idx, 1)
+    return { doc, removed }
+  }
+  if (isPlainObject(parent)) {
+    if (!Object.prototype.hasOwnProperty.call(parent, last)) {
+      throw new Error(`Cannot remove non-existent key "${last}" at "${pointer}"`)
+    }
+    const removed = parent[last]
+    delete parent[last]
+    return { doc, removed }
+  }
+  throw new Error(`Target parent is not an object or array at "${pointer}"`)
+}
+
+function replaceAtPointer(doc: JsonValue, pointer: string, value: JsonValue): JsonValue {
+  const cloned = structuredClone(value)
+  if (pointer === '') return cloned
+  const { parent, last } = resolvePointerParent(doc, pointer)
+  if (Array.isArray(parent)) {
+    const idx = parseArrayIndex(last)
+    if (idx < 0 || idx >= parent.length) {
+      throw new Error(`Invalid array replace index "${last}" at "${pointer}"`)
+    }
+    parent[idx] = cloned
+  } else if (isPlainObject(parent)) {
+    if (!Object.prototype.hasOwnProperty.call(parent, last)) {
+      throw new Error(`Cannot replace non-existent key "${last}" at "${pointer}"`)
+    }
+    setObjectProperty(parent, last, cloned)
+  } else {
+    throw new Error(`Target parent is not an object or array at "${pointer}"`)
+  }
+  return doc
+}
+
 function applyRfc6902Patch(target: JsonValue, patchOps: unknown): JsonValue {
   if (!Array.isArray(patchOps)) {
     throw new Error('RFC 6902 Patch must be a JSON array of operations')
@@ -196,81 +349,55 @@ function applyRfc6902Patch(target: JsonValue, patchOps: unknown): JsonValue {
   let root: JsonValue = structuredClone(target)
 
   for (const rawOp of patchOps) {
-    if (!rawOp || typeof rawOp !== 'object') {
+    if (!rawOp || typeof rawOp !== 'object' || Array.isArray(rawOp)) {
       throw new Error('Invalid patch operation object')
     }
     const op = rawOp as { op?: string; path?: string; value?: JsonValue; from?: string }
     if (typeof op.path !== 'string') {
       throw new Error('Each operation must include a string "path"')
     }
-    if (op.path === '' || op.path === '/') {
-      if (op.op === 'add' || op.op === 'replace') {
-        root = structuredClone(op.value ?? null)
+    const hasValue = Object.prototype.hasOwnProperty.call(op, 'value')
+
+    if (op.op === 'add') {
+      if (!hasValue) throw new Error(`Operation "add" requires a "value" at "${op.path}"`)
+      root = addAtPointer(root, op.path, op.value as JsonValue)
+    } else if (op.op === 'remove') {
+      root = removeAtPointer(root, op.path).doc
+    } else if (op.op === 'replace') {
+      if (!hasValue) throw new Error(`Operation "replace" requires a "value" at "${op.path}"`)
+      root = replaceAtPointer(root, op.path, op.value as JsonValue)
+    } else if (op.op === 'copy') {
+      if (typeof op.from !== 'string') {
+        throw new Error('Operation "copy" must include a string "from"')
+      }
+      const val = getAtPointer(root, op.from)
+      root = addAtPointer(root, op.path, val)
+    } else if (op.op === 'move') {
+      if (typeof op.from !== 'string') {
+        throw new Error('Operation "move" must include a string "from"')
+      }
+      parseJsonPointer(op.from)
+      parseJsonPointer(op.path)
+      if (
+        (op.from === '' && op.path !== '') ||
+        (op.from !== '' && op.path.startsWith(`${op.from}/`))
+      ) {
+        throw new Error(`Cannot move "${op.from}" into a child of itself ("${op.path}")`)
+      }
+      if (op.from === op.path) {
+        getAtPointer(root, op.from)
         continue
       }
-      if (op.op === 'remove') {
-        root = null
-        continue
-      }
-    }
-    const tokens = op.path.split('/').slice(1).map(unescapePointer)
-    if (tokens.length === 0) throw new Error(`Invalid JSON Pointer: ${op.path}`)
-
-    let cursor: JsonValue = root
-    for (let i = 0; i < tokens.length - 1; i++) {
-      const seg = tokens[i]
-      if (Array.isArray(cursor)) {
-        const idx = Number(seg)
-        if (!Number.isInteger(idx) || idx < 0 || idx >= cursor.length) {
-          throw new Error(`Array index out of bounds at "${op.path}"`)
-        }
-        cursor = cursor[idx]
-      } else if (isPlainObject(cursor)) {
-        if (!Object.prototype.hasOwnProperty.call(cursor, seg)) {
-          throw new Error(`Missing path segment "${seg}" in "${op.path}"`)
-        }
-        cursor = cursor[seg]
-      } else {
-        throw new Error(`Cannot traverse primitive at "${op.path}"`)
-      }
-    }
-
-    const last = tokens[tokens.length - 1]
-    if (Array.isArray(cursor)) {
-      if (op.op === 'add') {
-        if (last === '-') cursor.push(structuredClone(op.value ?? null))
-        else {
-          const idx = Number(last)
-          if (!Number.isInteger(idx) || idx < 0 || idx > cursor.length) {
-            throw new Error(`Invalid array add index "${last}"`)
-          }
-          cursor.splice(idx, 0, structuredClone(op.value ?? null))
-        }
-      } else if (op.op === 'remove') {
-        const idx = Number(last)
-        if (!Number.isInteger(idx) || idx < 0 || idx >= cursor.length) {
-          throw new Error(`Invalid array remove index "${last}"`)
-        }
-        cursor.splice(idx, 1)
-      } else if (op.op === 'replace') {
-        const idx = Number(last)
-        if (!Number.isInteger(idx) || idx < 0 || idx >= cursor.length) {
-          throw new Error(`Invalid array replace index "${last}"`)
-        }
-        cursor[idx] = structuredClone(op.value ?? null)
-      } else {
-        throw new Error(`Unsupported op "${op.op}"`)
-      }
-    } else if (isPlainObject(cursor)) {
-      if (op.op === 'add' || op.op === 'replace') {
-        cursor[last] = structuredClone(op.value ?? null)
-      } else if (op.op === 'remove') {
-        delete cursor[last]
-      } else {
-        throw new Error(`Unsupported op "${op.op}"`)
+      const removed = removeAtPointer(root, op.from)
+      root = addAtPointer(removed.doc, op.path, removed.removed)
+    } else if (op.op === 'test') {
+      if (!hasValue) throw new Error(`Operation "test" requires a "value" at "${op.path}"`)
+      const actual = getAtPointer(root, op.path)
+      if (!deepEqual(actual, op.value as JsonValue, false)) {
+        throw new Error(`Test operation failed at "${op.path}"`)
       }
     } else {
-      throw new Error(`Target parent is not an object or array at "${op.path}"`)
+      throw new Error(`Unsupported op "${op.op}"`)
     }
   }
   return root

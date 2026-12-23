@@ -96,12 +96,11 @@ function sortKeysDeep(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeysDeep)
   if (value !== null && typeof value === 'object') {
     const obj = value as Record<string, unknown>
-    return Object.keys(obj)
-      .sort()
-      .reduce<Record<string, unknown>>((acc, key) => {
-        acc[key] = sortKeysDeep(obj[key])
-        return acc
-      }, {})
+    const acc = Object.create(null) as Record<string, unknown>
+    for (const key of Object.keys(obj).sort()) {
+      acc[key] = sortKeysDeep(obj[key])
+    }
+    return acc
   }
   return value
 }

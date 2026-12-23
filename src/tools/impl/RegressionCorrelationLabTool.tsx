@@ -202,7 +202,7 @@ function evaluateModel(
   }
 
   const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 1
-  const adjR2 = n > numParams + 1 ? 1 - ((1 - r2) * (n - 1)) / (n - numParams - 1) : r2
+  const adjR2 = n > numParams ? 1 - ((1 - r2) * (n - 1)) / (n - numParams) : r2
   const rmse = Math.sqrt(ssRes / n)
   const mae = absErr / n
 
@@ -252,42 +252,95 @@ function pearsonR(xs: number[], ys: number[]): number {
   return num / Math.sqrt(dx2 * dy2)
 }
 
-// Accurate two-tailed p-value approximation for Student's t via normal CDF / Hill transform
-function erfcApprox(x: number): number {
-  const z = Math.abs(x)
-  const t = 1 / (1 + 0.5 * z)
-  const ans =
-    t *
-    Math.exp(
-      -z * z -
-        1.26551223 +
-        t *
-          (1.00002368 +
-            t *
-              (0.37409196 +
-                t *
-                  (0.09678418 +
-                    t *
-                      (-0.18628806 +
-                        t *
-                          (0.27886807 +
-                            t *
-                              (-1.13520398 +
-                                t *
-                                  (1.48851587 +
-                                    t * (-0.82215223 + t * 0.17087277)))))))),
-    )
-  return x >= 0 ? ans : 2 - ans
+// Lanczos approximation for ln(Gamma(z))
+function logGamma(z: number): number {
+  const g = 7
+  const p = [
+    0.99999999999980993,
+    676.5203681218851,
+    -1259.1392167224028,
+    771.32342877765313,
+    -176.61502916214059,
+    12.507343278686905,
+    -0.13857109526572012,
+    9.9843695780195716e-6,
+    1.5056327351493116e-7,
+  ]
+  if (z < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z)
+  }
+  const zm = z - 1
+  let x = p[0]
+  for (let i = 1; i < p.length; i++) {
+    x += p[i] / (zm + i)
+  }
+  const t = zm + g + 0.5
+  return 0.5 * Math.log(2 * Math.PI) + (zm + 0.5) * Math.log(t) - t + Math.log(x)
 }
 
+// Continued fraction for regularized incomplete beta I_x(a, b) (Modified Lentz)
+function betacf(a: number, b: number, x: number): number {
+  const MAXIT = 200
+  const EPS = 3e-12
+  const FPMIN = 1e-300
+  const qab = a + b
+  const qap = a + 1
+  const qam = a - 1
+  let c = 1
+  let d = 1 - (qab * x) / qap
+  if (Math.abs(d) < FPMIN) d = FPMIN
+  d = 1 / d
+  let h = d
+  for (let m = 1; m <= MAXIT; m++) {
+    const m2 = 2 * m
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2))
+    d = 1 + aa * d
+    if (Math.abs(d) < FPMIN) d = FPMIN
+    c = 1 + aa / c
+    if (Math.abs(c) < FPMIN) c = FPMIN
+    d = 1 / d
+    h *= d * c
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2))
+    d = 1 + aa * d
+    if (Math.abs(d) < FPMIN) d = FPMIN
+    c = 1 + aa / c
+    if (Math.abs(c) < FPMIN) c = FPMIN
+    d = 1 / d
+    const del = d * c
+    h *= del
+    if (Math.abs(del - 1) < EPS) break
+  }
+  return h
+}
+
+// Exact two-tailed p-value for Student's t via regularized incomplete beta I_{df/(df+t^2)}(df/2, 1/2)
 function twoTailedPFromT(tStat: number, df: number): number {
-  if (!Number.isFinite(tStat) || df < 1) return Number.NaN
+  if (Number.isNaN(tStat) || df < 1) return Number.NaN
+  if (!Number.isFinite(tStat)) return 0
   const absT = Math.abs(tStat)
-  if (df === 1) return 1 - (2 * Math.atan(absT)) / Math.PI
-  if (df === 2) return 1 - absT / Math.sqrt(absT * absT + 2)
-  // Wallace / Gleeson t-to-z transform for df >= 3
-  const z = absT * (1 - 1 / (4 * df)) / Math.sqrt(1 + (absT * absT) / (2 * df))
-  return Math.max(0, Math.min(1, erfcApprox(z / Math.SQRT2)))
+  if (absT === 0) return 1
+  if (df === 1) return Math.max(0, Math.min(1, (2 * Math.atan(1 / absT)) / Math.PI))
+  if (df === 2) {
+    const h = Math.hypot(absT, Math.SQRT2)
+    return Math.max(0, Math.min(1, 2 / (h * (h + absT))))
+  }
+  const t2 = absT * absT
+  if (!Number.isFinite(t2)) return 0
+  const denom = df + t2
+  const x = df / denom
+  const oneMinusX = t2 / denom
+  if (x <= 0) return 0
+  if (oneMinusX <= 0) return 1
+  const a = df / 2
+  const b = 0.5
+  const bt = Math.exp(
+    logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(oneMinusX),
+  )
+  const p =
+    x < (a + 1) / (a + b + 2)
+      ? (bt * betacf(a, b, x)) / a
+      : 1 - (bt * betacf(b, a, oneMinusX)) / b
+  return Math.max(0, Math.min(1, p))
 }
 
 function fitAllModels(points: DataPoint[]): FittedModel[] {
@@ -690,19 +743,88 @@ export function RegressionCorrelationLabTool() {
 
   const reportMarkdown = useMemo(() => {
     if (!activeModel) return ''
+    const pText = !Number.isFinite(corrStats.pVal)
+      ? '—'
+      : corrStats.pVal < 0.0001
+        ? '<0.0001'
+        : fmtNum(corrStats.pVal)
     return [
       `## Regression Report (${modelNames[activeModel.kind]})`,
       `- Formula: \`${activeModel.formula}\``,
       `- R²: ${activeModel.r2.toFixed(5)} | Adjusted R²: ${activeModel.adjR2.toFixed(5)}`,
       `- RMSE: ${fmtNum(activeModel.rmse)} | MAE: ${fmtNum(activeModel.mae)}`,
-      `- Pearson r: ${fmtNum(corrStats.r)} | Spearman ρ: ${fmtNum(corrStats.rho)} | p-value: ${fmtNum(corrStats.pVal)}`,
+      `- Pearson r: ${fmtNum(corrStats.r)} | Spearman ρ: ${fmtNum(corrStats.rho)} | p-value: ${pText}`,
     ].join('\n')
   }, [activeModel, modelNames, corrStats])
+
+  const buildExportSvg = (svg: SVGSVGElement): { serialized: string; backgroundColor: string } => {
+    const computed = window.getComputedStyle(svg)
+    const fallbackByVar: Record<string, string> = {
+      '--pt-ink': computed.color || '#e4e4e7',
+      '--pt-surface': '#18181b',
+      '--pt-surface-alt': '#121214',
+      '--pt-surface-dark': '#09090b',
+      '--pt-accent': '#f97316',
+      '--pt-accent-2': '#38bdf8',
+    }
+
+    const resolveCssValue = (raw: string): string => {
+      let current = raw.trim()
+      for (let depth = 0; depth < 4; depth++) {
+        if (current === 'currentColor') {
+          current = computed.getPropertyValue('--pt-ink').trim() || fallbackByVar['--pt-ink']
+          continue
+        }
+        const match = current.match(/^var\((--[^,)]+)(?:,\s*([^)]+))?\)$/)
+        if (!match) break
+        const varName = match[1].trim()
+        const inlineFallback = match[2]?.trim()
+        const resolved = computed.getPropertyValue(varName).trim()
+        current = resolved || inlineFallback || fallbackByVar[varName] || fallbackByVar['--pt-ink']
+      }
+      return current
+    }
+
+    const backgroundColor = resolveCssValue('var(--pt-surface-alt)')
+    const inkColor = resolveCssValue('currentColor')
+    const clone = svg.cloneNode(true) as SVGSVGElement
+    const viewBoxParts = (clone.getAttribute('viewBox') ?? '0 0 640 360').trim().split(/\s+/)
+    const width = viewBoxParts[2] || '640'
+    const height = viewBoxParts[3] || '360'
+
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    clone.setAttribute('width', width)
+    clone.setAttribute('height', height)
+    clone.setAttribute('color', inkColor)
+
+    const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    bgRect.setAttribute('x', '0')
+    bgRect.setAttribute('y', '0')
+    bgRect.setAttribute('width', width)
+    bgRect.setAttribute('height', height)
+    bgRect.setAttribute('fill', backgroundColor)
+    clone.insertBefore(bgRect, clone.firstChild)
+
+    const nodes = [clone, ...Array.from(clone.querySelectorAll('*'))]
+    for (const node of nodes) {
+      for (const attr of ['fill', 'stroke', 'color']) {
+        const val = node.getAttribute(attr)
+        if (val && (val === 'currentColor' || val.includes('var('))) {
+          node.setAttribute(attr, resolveCssValue(val))
+        }
+      }
+    }
+
+    return {
+      serialized: new XMLSerializer().serializeToString(clone),
+      backgroundColor,
+    }
+  }
 
   const handleDownloadSvg = () => {
     const svg = svgRef.current
     if (!svg) return
-    const serialized = new XMLSerializer().serializeToString(svg)
+    const { serialized } = buildExportSvg(svg)
     const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -715,7 +837,7 @@ export function RegressionCorrelationLabTool() {
   const handleDownloadPng = () => {
     const svg = svgRef.current
     if (!svg) return
-    const serialized = new XMLSerializer().serializeToString(svg)
+    const { serialized, backgroundColor } = buildExportSvg(svg)
     const img = new Image()
     const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -725,7 +847,7 @@ export function RegressionCorrelationLabTool() {
       canvas.height = 720
       const ctx = canvas.getContext('2d')
       if (ctx) {
-        ctx.fillStyle = '#121214'
+        ctx.fillStyle = backgroundColor
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         const a = document.createElement('a')

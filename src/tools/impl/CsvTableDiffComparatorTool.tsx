@@ -298,10 +298,22 @@ function canonicalStringify(value: unknown): string {
   return JSON.stringify(sortKeysDeep(value))
 }
 
+function createNullRecord<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>
+}
+
+function getOwnValue<T>(
+  record: Record<string, T> | null | undefined,
+  key: string,
+): T | undefined {
+  if (!record) return undefined
+  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined
+}
+
 function sortKeysDeep(value: unknown): unknown {
   if (value === null || typeof value !== 'object') return value
   if (Array.isArray(value)) return value.map(sortKeysDeep)
-  const sorted: Record<string, unknown> = {}
+  const sorted = createNullRecord<unknown>()
   const keys = Object.keys(value as Record<string, unknown>).sort()
   for (const key of keys) {
     sorted[key] = sortKeysDeep((value as Record<string, unknown>)[key])
@@ -314,7 +326,7 @@ function flattenObject(
   flattenNested: boolean,
   prefix = '',
   depth = 0,
-  out: Record<string, string> = {},
+  out: Record<string, string> = createNullRecord<string>(),
 ): Record<string, string> {
   for (const [key, val] of Object.entries(obj)) {
     const fullKey = prefix ? `${prefix}.${key}` : key
@@ -380,7 +392,8 @@ function parseJsonDataset(rawText: string, flattenNested: boolean): ParsedTable 
     if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
       flat = flattenObject(item as Record<string, unknown>, flattenNested)
     } else {
-      flat = { value: canonicalStringify(item) }
+      flat = createNullRecord<string>()
+      flat.value = canonicalStringify(item)
     }
     for (const key of Object.keys(flat)) {
       if (!columnSet.has(key)) {
@@ -393,9 +406,9 @@ function parseJsonDataset(rawText: string, flattenNested: boolean): ParsedTable 
 
   // Ensure every row has all discovered keys
   const normalizedRows = rows.map((row) => {
-    const normalized: Record<string, string> = {}
+    const normalized = createNullRecord<string>()
     for (const col of columns) {
-      normalized[col] = row[col] ?? ''
+      normalized[col] = getOwnValue(row, col) ?? ''
     }
     return normalized
   })
@@ -467,7 +480,7 @@ function parseDataset(
   const rows: Record<string, string>[] = []
   for (let r = 1; r < matrix.length; r += 1) {
     const rawRow = matrix[r]
-    const record: Record<string, string> = {}
+    const record = createNullRecord<string>()
     for (let c = 0; c < columns.length; c += 1) {
       record[columns[c]] = rawRow[c] ?? ''
     }
@@ -628,8 +641,8 @@ function suggestPrimaryKeys(left: ParsedTable, right: ParsedTable): KeySuggestio
   if (common.length === 0) return []
 
   const suggestions: KeySuggestion[] = common.map((col, idx) => {
-    const leftVals = left.rows.map((r) => (r[col] ?? '').trim())
-    const rightVals = right.rows.map((r) => (r[col] ?? '').trim())
+    const leftVals = left.rows.map((r) => (getOwnValue(r, col) ?? '').trim())
+    const rightVals = right.rows.map((r) => (getOwnValue(r, col) ?? '').trim())
 
     const leftNonEmpty = leftVals.filter(Boolean)
     const rightNonEmpty = rightVals.filter(Boolean)
@@ -717,10 +730,10 @@ function buildRowKeyParts(
 ): { normalizedKey: string; displayKey: string; keyValues: Record<string, string> } {
   const normParts: string[] = []
   const displayParts: string[] = []
-  const keyValues: Record<string, string> = {}
+  const keyValues = createNullRecord<string>()
 
   for (const col of keyColumns) {
-    const raw = row[col] ?? ''
+    const raw = getOwnValue(row, col) ?? ''
     const display = options.trimWhitespace ? raw.trim() : raw
     const norm = options.caseInsensitive ? display.toLowerCase() : display
     normParts.push(norm)
@@ -800,15 +813,15 @@ function computeTableDiff(
     leftRowIndex: number | null,
     rightRowIndex: number | null,
   ): DiffRow => {
-    const cells: Record<string, CellDiff> = {}
+    const cells = createNullRecord<CellDiff>()
     const changedColumns: string[] = []
 
     for (const col of allColumns) {
       const isAddedCol = !leftColSet.has(col)
       const isRemovedCol = !rightColSet.has(col)
       const isIgnored = ignoredSet.has(col)
-      const leftVal = leftRow ? (leftRow[col] ?? '') : ''
-      const rightVal = rightRow ? (rightRow[col] ?? '') : ''
+      const leftVal = getOwnValue(leftRow, col) ?? ''
+      const rightVal = getOwnValue(rightRow, col) ?? ''
 
       let changed = false
       let numericDelta: NumericDelta | null = null
@@ -1177,13 +1190,13 @@ function buildMarkdownReport(
     const keyCells =
       diff.effectiveKeyMode === 'key'
         ? diff.activeKeyColumns.map((col, idx) => {
-            const val = row.keyValues[col] ?? ''
+            const val = getOwnValue(row.keyValues, col) ?? ''
             return idx === 0 && row.isDuplicateOccurrence ? `${val} (#${row.occurrence})` : val
           })
         : [`#${row.leftRowIndex ?? row.rightRowIndex ?? ''}`]
 
     const valueCells = detailCols.map((col) => {
-      const cell = row.cells[col]
+      const cell = getOwnValue(row.cells, col)
       if (!cell) return ''
       if (row.status === 'added') return cell.rightValue
       if (row.status === 'removed') return cell.leftValue
@@ -1216,7 +1229,7 @@ function buildDeltaCsv(diff: DiffResult): string {
     const keyCells =
       diff.effectiveKeyMode === 'key'
         ? diff.activeKeyColumns.map((col, idx) => {
-            const val = row.keyValues[col] ?? ''
+            const val = getOwnValue(row.keyValues, col) ?? ''
             return idx === 0 && row.isDuplicateOccurrence ? `${val} #${row.occurrence}` : val
           })
         : [String(row.leftRowIndex ?? row.rightRowIndex ?? '')]
@@ -1229,7 +1242,7 @@ function buildDeltaCsv(diff: DiffResult): string {
           : 'ALL (removed)'
 
     const valueCells = dataCols.map((col) => {
-      const cell = row.cells[col]
+      const cell = getOwnValue(row.cells, col)
       if (!cell) return ''
       if (row.status === 'added') return cell.rightValue
       if (row.status === 'removed') return cell.leftValue
@@ -1254,9 +1267,9 @@ function buildJsonPatch(
   const added = diff.rows
     .filter((r) => r.status === 'added')
     .map((r) => {
-      const values: Record<string, string> = {}
+      const values = createNullRecord<string>()
       for (const col of diff.schema.rightColumns) {
-        values[col] = r.cells[col]?.rightValue ?? ''
+        values[col] = getOwnValue(r.cells, col)?.rightValue ?? ''
       }
       return {
         key: r.isDuplicateOccurrence ? `${r.displayKey} #${r.occurrence}` : r.displayKey,
@@ -1268,9 +1281,9 @@ function buildJsonPatch(
   const removed = diff.rows
     .filter((r) => r.status === 'removed')
     .map((r) => {
-      const values: Record<string, string> = {}
+      const values = createNullRecord<string>()
       for (const col of diff.schema.leftColumns) {
-        values[col] = r.cells[col]?.leftValue ?? ''
+        values[col] = getOwnValue(r.cells, col)?.leftValue ?? ''
       }
       return {
         key: r.isDuplicateOccurrence ? `${r.displayKey} #${r.occurrence}` : r.displayKey,
@@ -1282,18 +1295,15 @@ function buildJsonPatch(
   const modified = diff.rows
     .filter((r) => r.status === 'modified')
     .map((r) => {
-      const changes: Record<
-        string,
-        {
-          before: string
-          after: string
-          delta?: number
-          deltaPercent?: number | null
-        }
-      > = {}
+      const changes = createNullRecord<{
+        before: string
+        after: string
+        delta?: number
+        deltaPercent?: number | null
+      }>()
 
       for (const col of r.changedColumns) {
-        const cell = r.cells[col]
+        const cell = getOwnValue(r.cells, col)
         if (!cell) continue
         changes[col] = {
           before: cell.leftValue,
@@ -2333,7 +2343,7 @@ export function CsvTableDiffComparatorTool() {
       if (!q) return true
       if (row.displayKey.toLowerCase().includes(q)) return true
       for (const col of diff.schema.allColumns) {
-        const cell = row.cells[col]
+        const cell = getOwnValue(row.cells, col)
         if (!cell) continue
         if (cell.leftValue.toLowerCase().includes(q) || cell.rightValue.toLowerCase().includes(q)) {
           return true
@@ -3431,7 +3441,7 @@ export function CsvTableDiffComparatorTool() {
                             )}
 
                             {visibleColumns.map((col) => {
-                              const cell = row.cells[col]
+                              const cell = getOwnValue(row.cells, col)
                               if (!cell) {
                                 return (
                                   <td

@@ -367,19 +367,35 @@ function detectNumericColumns(
 function computeAgg(values: string[], fn: AggFn): number {
   if (fn === 'count') return values.length
   if (fn === 'distinct') return new Set(values).size
-  const nums = values
-    .map((v) => Number(v.replaceAll(',', '')))
-    .filter((n) => Number.isFinite(n))
+  const nums: number[] = []
+  for (const raw of values) {
+    const trimmed = raw.trim()
+    if (trimmed.length === 0) continue
+    const n = Number(trimmed.replaceAll(',', ''))
+    if (Number.isFinite(n)) nums.push(n)
+  }
   if (nums.length === 0) return 0
   if (fn === 'sum') return nums.reduce((a, b) => a + b, 0)
   if (fn === 'avg') return nums.reduce((a, b) => a + b, 0) / nums.length
-  if (fn === 'min') return Math.min(...nums)
-  if (fn === 'max') return Math.max(...nums)
-  const sorted = [...nums].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid]
+  if (fn === 'min') {
+    let m = nums[0]
+    for (let i = 1; i < nums.length; i++) {
+      if (nums[i] < m) m = nums[i]
+    }
+    return m
+  }
+  if (fn === 'max') {
+    let m = nums[0]
+    for (let i = 1; i < nums.length; i++) {
+      if (nums[i] > m) m = nums[i]
+    }
+    return m
+  }
+  nums.sort((a, b) => a - b)
+  const mid = Math.floor(nums.length / 2)
+  return nums.length % 2 === 0
+    ? (nums[mid - 1] + nums[mid]) / 2
+    : nums[mid]
 }
 
 function fmtNum(n: number): string {
@@ -434,6 +450,7 @@ export function CsvJsonPivotAggregatorTool() {
         }>,
         colTotals: {} as Record<string, number>,
         grandTotal: 0,
+        topGroup: null as string | null,
       }
     }
 
@@ -488,13 +505,22 @@ export function CsvJsonPivotAggregatorTool() {
       r.share = sumRowTotals > 0 ? (Math.max(0, r.total) / sumRowTotals) * 100 : 0
     }
 
+    let topGroup: string | null = null
+    let topTotal = Number.NEGATIVE_INFINITY
+    for (const r of builtRows) {
+      if (r.total > topTotal) {
+        topTotal = r.total
+        topGroup = r.key
+      }
+    }
+
     builtRows.sort((a, b) => {
       if (sortDir === 'alpha') return a.key.localeCompare(b.key)
       if (sortDir === 'asc') return a.total - b.total
       return b.total - a.total
     })
 
-    return { colKeys, rows: builtRows, colTotals, grandTotal }
+    return { colKeys, rows: builtRows, colTotals, grandTotal, topGroup }
   }, [filteredRows, activeRowField, activeColField, activeValField, aggFn, sortDir])
 
   const markdownExport = useMemo(() => {
@@ -767,7 +793,7 @@ export function CsvJsonPivotAggregatorTool() {
         <StatTile label={c.statRows} value={filteredRows.length} />
         <StatTile label={c.statGroups} value={pivot.rows.length} />
         <StatTile label={c.statGrand} value={fmtNum(pivot.grandTotal)} />
-        <StatTile label={c.statTopGroup} value={pivot.rows[0]?.key ?? '—'} />
+        <StatTile label={c.statTopGroup} value={pivot.topGroup ?? '—'} />
       </div>
 
       {/* Pivot Output Table */}

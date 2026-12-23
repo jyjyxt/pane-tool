@@ -90,17 +90,139 @@ function toPascalCase(str: string): string {
 }
 
 function toSnakeCase(str: string): string {
-  return str
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replace(/[^a-zA-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .toLowerCase() || 'field'
+  const out =
+    str
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .toLowerCase() || 'field'
+  return /^[0-9]/.test(out) ? `f_${out}` : out
+}
+
+const RUST_NON_RAW_KEYWORDS = new Set(['crate', 'self', 'super', 'Self'])
+const RUST_KEYWORDS = new Set([
+  'as', 'async', 'await', 'break', 'const', 'continue', 'crate', 'dyn', 'else', 'enum', 'extern',
+  'false', 'fn', 'for', 'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub',
+  'ref', 'return', 'self', 'Self', 'static', 'struct', 'super', 'trait', 'true', 'type', 'unsafe',
+  'use', 'where', 'while', 'abstract', 'become', 'box', 'do', 'final', 'macro', 'override', 'priv',
+  'try', 'typeof', 'unsized', 'virtual', 'yield', 'gen',
+])
+
+const PYTHON_KEYWORDS = new Set([
+  'False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue',
+  'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in',
+  'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with',
+  'yield',
+])
+
+function makeUniqueGoField(key: string, used: Set<string>): string {
+  const base = toPascalCase(key)
+  if (!used.has(base)) {
+    used.add(base)
+    return base
+  }
+  let idx = 2
+  while (used.has(`${base}${idx}`)) idx++
+  const cand = `${base}${idx}`
+  used.add(cand)
+  return cand
+}
+
+function makeUniqueRustField(key: string, used: Set<string>): string {
+  const base = toSnakeCase(key)
+  const normalize = (cand: string): string => {
+    if (RUST_NON_RAW_KEYWORDS.has(cand)) return `${cand}_`
+    if (RUST_KEYWORDS.has(cand)) return `r#${cand}`
+    return cand
+  }
+  let cand = normalize(base)
+  if (!used.has(cand)) {
+    used.add(cand)
+    return cand
+  }
+  let idx = 2
+  while (used.has(normalize(`${base}_${idx}`))) idx++
+  cand = normalize(`${base}_${idx}`)
+  used.add(cand)
+  return cand
+}
+
+function makeUniquePythonField(key: string, used: Set<string>): string {
+  const base = toSnakeCase(key)
+  const normalize = (cand: string): string => (PYTHON_KEYWORDS.has(cand) ? `${cand}_` : cand)
+  let cand = normalize(base)
+  if (!used.has(cand)) {
+    used.add(cand)
+    return cand
+  }
+  let idx = 2
+  while (used.has(normalize(`${base}_${idx}`))) idx++
+  cand = normalize(`${base}_${idx}`)
+  used.add(cand)
+  return cand
+}
+
+function escapeRustString(str: string): string {
+  let out = ''
+  for (const ch of str) {
+    const code = ch.codePointAt(0)!
+    if (ch === '\\') out += '\\\\'
+    else if (ch === '"') out += '\\"'
+    else if (ch === '\n') out += '\\n'
+    else if (ch === '\r') out += '\\r'
+    else if (ch === '\t') out += '\\t'
+    else if (code < 0x20 || code === 0x7f) out += `\\u{${code.toString(16)}}`
+    else out += ch
+  }
+  return out
+}
+
+function escapeGoDoubleQuoted(str: string): string {
+  let out = ''
+  for (const ch of str) {
+    const code = ch.codePointAt(0)!
+    if (ch === '\\') out += '\\\\'
+    else if (ch === '"') out += '\\"'
+    else if (ch === '\n') out += '\\n'
+    else if (ch === '\r') out += '\\r'
+    else if (ch === '\t') out += '\\t'
+    else if (code < 0x20 || code === 0x7f) out += `\\u${code.toString(16).padStart(4, '0')}`
+    else out += ch
+  }
+  return out
+}
+
+function formatGoJsonTag(key: string, omitempty: string): string {
+  const innerTag = `json:"${escapeGoDoubleQuoted(key)}${omitempty}"`
+  if (!key.includes('`') && !key.includes('\n') && !key.includes('\r')) {
+    return `\`${innerTag}\``
+  }
+  return `"${escapeGoDoubleQuoted(innerTag)}"`
+}
+
+interface SchemaField {
+  node: SchemaNode
+  optional: boolean
 }
 
 type SchemaNode =
-  | { kind: 'primitive'; type: 'string' | 'int' | 'float' | 'boolean' | 'null' | 'any' }
-  | { kind: 'array'; item: SchemaNode }
-  | { kind: 'object'; fields: Record<string, { node: SchemaNode; optional: boolean }> }
+  | {
+      kind: 'primitive'
+      type: 'string' | 'int' | 'float' | 'boolean' | 'null' | 'any'
+      nullable?: boolean
+    }
+  | { kind: 'array'; item: SchemaNode; nullable?: boolean }
+  | { kind: 'object'; fields: Map<string, SchemaField>; nullable?: boolean }
+
+function isNullNode(node: SchemaNode): boolean {
+  return node.kind === 'primitive' && node.type === 'null'
+}
+
+function makeNullable(node: SchemaNode): SchemaNode {
+  if (isNullNode(node)) return node
+  if (node.kind === 'primitive' && node.type === 'any') return node
+  return { ...node, nullable: true }
+}
 
 function inferSchema(val: unknown): SchemaNode {
   if (val === null) return { kind: 'primitive', type: 'null' }
@@ -118,9 +240,9 @@ function inferSchema(val: unknown): SchemaNode {
     return { kind: 'array', item: merged }
   }
   if (typeof val === 'object') {
-    const fields: Record<string, { node: SchemaNode; optional: boolean }> = {}
+    const fields = new Map<string, SchemaField>()
     for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-      fields[k] = { node: inferSchema(v), optional: false }
+      fields.set(k, { node: inferSchema(v), optional: false })
     }
     return { kind: 'object', fields }
   }
@@ -128,38 +250,73 @@ function inferSchema(val: unknown): SchemaNode {
 }
 
 function mergeSchemas(a: SchemaNode, b: SchemaNode): SchemaNode {
+  if (isNullNode(a) && isNullNode(b)) return a
+  if (isNullNode(a)) return makeNullable(b)
+  if (isNullNode(b)) return makeNullable(a)
+
+  const nullable = Boolean(a.nullable || b.nullable)
+
   if (a.kind === 'primitive' && b.kind === 'primitive') {
-    if (a.type === b.type) return a
+    if (a.type === b.type) return nullable ? { ...a, nullable: true } : a
     if ((a.type === 'int' && b.type === 'float') || (a.type === 'float' && b.type === 'int')) {
-      return { kind: 'primitive', type: 'float' }
+      return nullable
+        ? { kind: 'primitive', type: 'float', nullable: true }
+        : { kind: 'primitive', type: 'float' }
     }
-    if (a.type === 'null') return b
-    if (b.type === 'null') return a
     return { kind: 'primitive', type: 'any' }
   }
   if (a.kind === 'array' && b.kind === 'array') {
-    return { kind: 'array', item: mergeSchemas(a.item, b.item) }
+    const item = mergeSchemas(a.item, b.item)
+    return nullable ? { kind: 'array', item, nullable: true } : { kind: 'array', item }
   }
   if (a.kind === 'object' && b.kind === 'object') {
-    const allKeys = new Set([...Object.keys(a.fields), ...Object.keys(b.fields)])
-    const fields: Record<string, { node: SchemaNode; optional: boolean }> = {}
+    const allKeys = new Set([...a.fields.keys(), ...b.fields.keys()])
+    const fields = new Map<string, SchemaField>()
     for (const key of allKeys) {
-      const fa = a.fields[key]
-      const fb = b.fields[key]
+      const fa = a.fields.get(key)
+      const fb = b.fields.get(key)
       if (fa && fb) {
-        fields[key] = {
+        fields.set(key, {
           node: mergeSchemas(fa.node, fb.node),
           optional: fa.optional || fb.optional,
-        }
+        })
       } else if (fa) {
-        fields[key] = { node: fa.node, optional: true }
+        fields.set(key, { node: fa.node, optional: true })
       } else if (fb) {
-        fields[key] = { node: fb.node, optional: true }
+        fields.set(key, { node: fb.node, optional: true })
       }
     }
-    return { kind: 'object', fields }
+    return nullable ? { kind: 'object', fields, nullable: true } : { kind: 'object', fields }
   }
   return { kind: 'primitive', type: 'any' }
+}
+
+function createTypeNameAllocator(reserved: string[] = []) {
+  const used = new Set<string>(reserved)
+  return (preferred: string, parentName?: string): string => {
+    const base = toPascalCase(preferred)
+    if (!used.has(base)) {
+      used.add(base)
+      return base
+    }
+    if (parentName && parentName !== base) {
+      const qualified = `${parentName}${base}`
+      if (!used.has(qualified)) {
+        used.add(qualified)
+        return qualified
+      }
+      let idx = 2
+      while (used.has(`${qualified}${idx}`)) idx++
+      const unique = `${qualified}${idx}`
+      used.add(unique)
+      return unique
+    }
+    let idx = 2
+    while (used.has(`${base}${idx}`)) idx++
+    const unique = `${base}${idx}`
+    used.add(unique)
+    return unique
+  }
 }
 
 function generateCode(data: unknown, lang: TargetLang, rootNameRaw: string): string {
@@ -168,29 +325,37 @@ function generateCode(data: unknown, lang: TargetLang, rootNameRaw: string): str
 
   if (lang === 'typescript') {
     const blocks: string[] = []
-    const emit = (node: SchemaNode, name: string): string => {
+    const reserveTypeName = createTypeNameAllocator()
+    const finalRootName = schema.kind === 'object' ? rootName : reserveTypeName(rootName)
+    const emit = (node: SchemaNode, name: string, parentName?: string): string => {
       if (node.kind === 'primitive') {
-        if (node.type === 'int' || node.type === 'float') return 'number'
-        if (node.type === 'any') return 'unknown'
-        return node.type
+        const base =
+          node.type === 'int' || node.type === 'float'
+            ? 'number'
+            : node.type === 'any'
+              ? 'unknown'
+              : node.type
+        return node.nullable && base !== 'null' && base !== 'unknown' ? `${base} | null` : base
       }
       if (node.kind === 'array') {
-        const inner = emit(node.item, `${name}Item`)
-        return `${inner}[]`
+        const inner = emit(node.item, `${name}Item`, parentName)
+        const arrType = inner.includes(' | ') ? `(${inner})[]` : `${inner}[]`
+        return node.nullable ? `${arrType} | null` : arrType
       }
-      const lines = [`export interface ${name} {`]
-      for (const [key, field] of Object.entries(node.fields)) {
+      const typeName = reserveTypeName(name, parentName)
+      const lines = [`export interface ${typeName} {`]
+      for (const [key, field] of node.fields.entries()) {
         const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : JSON.stringify(key)
-        const childType = emit(field.node, toPascalCase(key))
+        const childType = emit(field.node, toPascalCase(key), typeName)
         lines.push(`  ${safeKey}${field.optional ? '?' : ''}: ${childType}`)
       }
       lines.push('}')
       blocks.push(lines.join('\n'))
-      return name
+      return node.nullable ? `${typeName} | null` : typeName
     }
-    const rootType = emit(schema, rootName)
+    const rootType = emit(schema, finalRootName)
     if (schema.kind !== 'object') {
-      blocks.push(`export type ${rootName} = ${rootType}`)
+      blocks.push(`export type ${finalRootName} = ${rootType}`)
     }
     return blocks.join('\n\n')
   }
@@ -198,91 +363,135 @@ function generateCode(data: unknown, lang: TargetLang, rootNameRaw: string): str
   if (lang === 'zod') {
     const emit = (node: SchemaNode, indent: string): string => {
       if (node.kind === 'primitive') {
-        if (node.type === 'string') return 'z.string()'
-        if (node.type === 'int') return 'z.number().int()'
-        if (node.type === 'float') return 'z.number()'
-        if (node.type === 'boolean') return 'z.boolean()'
-        if (node.type === 'null') return 'z.null()'
-        return 'z.unknown()'
+        const base =
+          node.type === 'string'
+            ? 'z.string()'
+            : node.type === 'int'
+              ? 'z.number().int()'
+              : node.type === 'float'
+                ? 'z.number()'
+                : node.type === 'boolean'
+                  ? 'z.boolean()'
+                  : node.type === 'null'
+                    ? 'z.null()'
+                    : 'z.unknown()'
+        return node.nullable && node.type !== 'null' && node.type !== 'any'
+          ? `${base}.nullable()`
+          : base
       }
       if (node.kind === 'array') {
-        return `z.array(${emit(node.item, indent)})`
+        const arr = `z.array(${emit(node.item, indent)})`
+        return node.nullable ? `${arr}.nullable()` : arr
       }
       const lines = ['z.object({']
-      for (const [key, field] of Object.entries(node.fields)) {
-        const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : JSON.stringify(key)
+      for (const [key, field] of node.fields.entries()) {
+        const safeKey =
+          key === '__proto__'
+            ? '["__proto__"]'
+            : /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key)
+              ? key
+              : JSON.stringify(key)
         const val = emit(field.node, `${indent}  `)
         lines.push(`${indent}  ${safeKey}: ${val}${field.optional ? '.optional()' : ''},`)
       }
       lines.push(`${indent}})`)
-      return lines.join('\n')
+      const obj = lines.join('\n')
+      return node.nullable ? `${obj}.nullable()` : obj
     }
     return `import { z } from 'zod'\n\nexport const ${rootName}Schema = ${emit(schema, '')}\n\nexport type ${rootName} = z.infer<typeof ${rootName}Schema>`
   }
 
   if (lang === 'go') {
     const blocks: string[] = []
-    const emit = (node: SchemaNode, name: string): string => {
+    const reserveTypeName = createTypeNameAllocator()
+    const finalRootName = schema.kind === 'object' ? rootName : reserveTypeName(rootName)
+    const emit = (node: SchemaNode, name: string, parentName?: string): string => {
       if (node.kind === 'primitive') {
-        if (node.type === 'string') return 'string'
-        if (node.type === 'int') return 'int64'
-        if (node.type === 'float') return 'float64'
-        if (node.type === 'boolean') return 'bool'
-        return 'any'
+        const base =
+          node.type === 'string'
+            ? 'string'
+            : node.type === 'int'
+              ? 'int64'
+              : node.type === 'float'
+                ? 'float64'
+                : node.type === 'boolean'
+                  ? 'bool'
+                  : 'any'
+        return node.nullable && base !== 'any' ? `*${base}` : base
       }
       if (node.kind === 'array') {
-        return `[]${emit(node.item, `${name}Item`)}`
+        return `[]${emit(node.item, `${name}Item`, parentName)}`
       }
-      const lines = [`type ${name} struct {`]
-      for (const [key, field] of Object.entries(node.fields)) {
-        const goField = toPascalCase(key)
-        const childType = emit(field.node, goField)
-        const ptr = field.optional && !childType.startsWith('[]') && childType !== 'any' ? '*' : ''
+      const typeName = reserveTypeName(name, parentName)
+      const usedFields = new Set<string>()
+      const lines = [`type ${typeName} struct {`]
+      for (const [key, field] of node.fields.entries()) {
+        const goField = makeUniqueGoField(key, usedFields)
+        const childType = emit(field.node, toPascalCase(key), typeName)
+        const ptr =
+          field.optional &&
+          !childType.startsWith('*') &&
+          !childType.startsWith('[]') &&
+          childType !== 'any'
+            ? '*'
+            : ''
         const omitempty = field.optional ? ',omitempty' : ''
-        lines.push(`\t${goField} ${ptr}${childType} \`json:"${key}${omitempty}"\``)
+        const tag = formatGoJsonTag(key, omitempty)
+        lines.push(`\t${goField} ${ptr}${childType} ${tag}`)
       }
       lines.push('}')
       blocks.push(lines.join('\n'))
-      return name
+      return node.nullable ? `*${typeName}` : typeName
     }
-    const rootType = emit(schema, rootName)
+    const rootType = emit(schema, finalRootName)
     if (schema.kind !== 'object') {
-      blocks.push(`type ${rootName} ${rootType}`)
+      blocks.push(`type ${finalRootName} ${rootType}`)
     }
     return blocks.join('\n\n')
   }
 
   if (lang === 'rust') {
     const blocks: string[] = ['use serde::{Deserialize, Serialize};']
-    const emit = (node: SchemaNode, name: string): string => {
+    const reserveTypeName = createTypeNameAllocator(['Self', 'Option', 'Vec', 'String'])
+    const finalRootName = schema.kind === 'object' ? rootName : reserveTypeName(rootName)
+    const emit = (node: SchemaNode, name: string, parentName?: string): string => {
       if (node.kind === 'primitive') {
-        if (node.type === 'string') return 'String'
-        if (node.type === 'int') return 'i64'
-        if (node.type === 'float') return 'f64'
-        if (node.type === 'boolean') return 'bool'
-        return 'Option<serde_json::Value>'
+        const base =
+          node.type === 'string'
+            ? 'String'
+            : node.type === 'int'
+              ? 'i64'
+              : node.type === 'float'
+                ? 'f64'
+                : node.type === 'boolean'
+                  ? 'bool'
+                  : 'Option<serde_json::Value>'
+        return node.nullable && !base.startsWith('Option<') ? `Option<${base}>` : base
       }
       if (node.kind === 'array') {
-        return `Vec<${emit(node.item, `${name}Item`)}>`
+        const vec = `Vec<${emit(node.item, `${name}Item`, parentName)}>`
+        return node.nullable ? `Option<${vec}>` : vec
       }
-      const lines = ['#[derive(Debug, Clone, Serialize, Deserialize)]', `pub struct ${name} {`]
-      for (const [key, field] of Object.entries(node.fields)) {
-        const rustField = toSnakeCase(key)
-        const childType = emit(field.node, toPascalCase(key))
+      const typeName = reserveTypeName(name, parentName)
+      const usedFields = new Set<string>()
+      const lines = ['#[derive(Debug, Clone, Serialize, Deserialize)]', `pub struct ${typeName} {`]
+      for (const [key, field] of node.fields.entries()) {
+        const rustField = makeUniqueRustField(key, usedFields)
+        const childType = emit(field.node, toPascalCase(key), typeName)
         const finalType =
           field.optional && !childType.startsWith('Option<') ? `Option<${childType}>` : childType
         if (rustField !== key) {
-          lines.push(`    #[serde(rename = "${key}")]`)
+          lines.push(`    #[serde(rename = "${escapeRustString(key)}")]`)
         }
         lines.push(`    pub ${rustField}: ${finalType},`)
       }
       lines.push('}')
       blocks.push(lines.join('\n'))
-      return name
+      return node.nullable ? `Option<${typeName}>` : typeName
     }
-    const rootType = emit(schema, rootName)
+    const rootType = emit(schema, finalRootName)
     if (schema.kind !== 'object') {
-      blocks.push(`pub type ${rootName} = ${rootType};`)
+      blocks.push(`pub type ${finalRootName} = ${rootType};`)
     }
     return blocks.join('\n\n')
   }
@@ -291,39 +500,60 @@ function generateCode(data: unknown, lang: TargetLang, rootNameRaw: string): str
   const blocks: string[] = [
     'from dataclasses import dataclass\nfrom typing import Any, List, Optional',
   ]
-  const emit = (node: SchemaNode, name: string): string => {
+  const reserveTypeName = createTypeNameAllocator([
+    'None',
+    'True',
+    'False',
+    'Any',
+    'List',
+    'Optional',
+  ])
+  const finalRootName = schema.kind === 'object' ? rootName : reserveTypeName(rootName)
+  const emit = (node: SchemaNode, name: string, parentName?: string): string => {
     if (node.kind === 'primitive') {
-      if (node.type === 'string') return 'str'
-      if (node.type === 'int') return 'int'
-      if (node.type === 'float') return 'float'
-      if (node.type === 'boolean') return 'bool'
-      return 'Optional[Any]'
+      const base =
+        node.type === 'string'
+          ? 'str'
+          : node.type === 'int'
+            ? 'int'
+            : node.type === 'float'
+              ? 'float'
+              : node.type === 'boolean'
+                ? 'bool'
+                : 'Optional[Any]'
+      return node.nullable && !base.startsWith('Optional[') ? `Optional[${base}]` : base
     }
     if (node.kind === 'array') {
-      return `List[${emit(node.item, `${name}Item`)}]`
+      const list = `List[${emit(node.item, `${name}Item`, parentName)}]`
+      return node.nullable ? `Optional[${list}]` : list
     }
-    const lines = ['@dataclass', `class ${name}:`]
-    const entries = Object.entries(node.fields)
+    const typeName = reserveTypeName(name, parentName)
+    const usedFields = new Set<string>()
+    const lines = ['@dataclass', `class ${typeName}:`]
+    const entries = Array.from(node.fields.entries())
     if (entries.length === 0) {
       lines.push('    pass')
     } else {
       const req = entries.filter(([, f]) => !f.optional)
       const opt = entries.filter(([, f]) => f.optional)
       for (const [key, field] of req) {
-        const childType = emit(field.node, toPascalCase(key))
-        lines.push(`    ${toSnakeCase(key)}: ${childType}`)
+        const pyField = makeUniquePythonField(key, usedFields)
+        const childType = emit(field.node, toPascalCase(key), typeName)
+        lines.push(`    ${pyField}: ${childType}`)
       }
       for (const [key, field] of opt) {
-        const childType = emit(field.node, toPascalCase(key))
-        lines.push(`    ${toSnakeCase(key)}: Optional[${childType}] = None`)
+        const pyField = makeUniquePythonField(key, usedFields)
+        const childType = emit(field.node, toPascalCase(key), typeName)
+        const optType = childType.startsWith('Optional[') ? childType : `Optional[${childType}]`
+        lines.push(`    ${pyField}: ${optType} = None`)
       }
     }
     blocks.push(lines.join('\n'))
-    return name
+    return node.nullable ? `Optional[${typeName}]` : typeName
   }
-  const rootType = emit(schema, rootName)
+  const rootType = emit(schema, finalRootName)
   if (schema.kind !== 'object') {
-    blocks.push(`${rootName} = ${rootType}`)
+    blocks.push(`${finalRootName} = ${rootType}`)
   }
   return blocks.join('\n\n')
 }
@@ -335,12 +565,25 @@ export function JsonToCodeTool() {
   const [rootName, setRootName] = useState('ApiResponse')
 
   const result = useMemo(() => {
-    if (!input.trim()) return { code: '', error: null as string | null }
+    if (!input.trim()) return { code: '', error: null as string | null, isParseError: false }
+    let parsed: unknown
     try {
-      const parsed = JSON.parse(input) as unknown
-      return { code: generateCode(parsed, lang, rootName), error: null }
+      parsed = JSON.parse(input) as unknown
     } catch (err) {
-      return { code: '', error: err instanceof Error ? err.message : 'Invalid JSON' }
+      return {
+        code: '',
+        error: err instanceof Error ? err.message : 'Invalid JSON',
+        isParseError: true,
+      }
+    }
+    try {
+      return { code: generateCode(parsed, lang, rootName), error: null, isParseError: false }
+    } catch (err) {
+      return {
+        code: '',
+        error: err instanceof Error ? err.message : 'Code generation failed',
+        isParseError: false,
+      }
     }
   }, [input, lang, rootName])
 
@@ -382,7 +625,8 @@ export function JsonToCodeTool() {
 
         {result.error && (
           <p className="mb-3 border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-3 py-2 pt-mono text-xs text-[var(--pt-danger)]">
-            {copy.invalidJson} {result.error}
+            {result.isParseError ? `${copy.invalidJson} ` : ''}
+            {result.error}
           </p>
         )}
 

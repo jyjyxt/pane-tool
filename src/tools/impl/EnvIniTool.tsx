@@ -116,17 +116,48 @@ const COPY: Record<
 
 interface ParsedEnv {
   flat: Record<string, string>
+  root: Record<string, string>
   sections: Record<string, Record<string, string>>
   duplicates: string[]
   empties: string[]
   malformedLines: number[]
 }
 
+function parseEnvValue(rawVal: string): string {
+  const val = rawVal.trim()
+  if (val.length === 0) return ''
+  const quote = val[0]
+  if (quote === '"' || quote === "'") {
+    if (val.length >= 2) {
+      let closeIdx = -1
+      for (let i = 1; i < val.length; i++) {
+        if (quote === '"' && val[i] === '\\' && i + 1 < val.length) {
+          i++
+          continue
+        }
+        if (val[i] === quote) {
+          closeIdx = i
+          break
+        }
+      }
+      if (closeIdx !== -1) {
+        const trailing = val.slice(closeIdx + 1).trim()
+        if (trailing === '' || trailing.startsWith('#') || trailing.startsWith(';')) {
+          return val.slice(1, closeIdx)
+        }
+      }
+    }
+    return val
+  }
+  const inlineComment = val.search(/\s+#/)
+  return inlineComment !== -1 ? val.slice(0, inlineComment).trim() : val
+}
+
 function parseEnvOrIni(raw: string): ParsedEnv {
-  const flat: Record<string, string> = {}
-  const sections: Record<string, Record<string, string>> = {}
+  const flat: Record<string, string> = Object.create(null)
+  const root: Record<string, string> = Object.create(null)
+  const sections: Record<string, Record<string, string>> = Object.create(null)
   const duplicates: string[] = []
-  const empties: string[] = []
   const malformedLines: number[] = []
   let currentSection = ''
 
@@ -137,8 +168,15 @@ function parseEnvOrIni(raw: string): ParsedEnv {
 
     const secMatch = line.match(/^\[([^\]]+)\]$/)
     if (secMatch) {
-      currentSection = secMatch[1].trim()
-      if (!sections[currentSection]) sections[currentSection] = {}
+      const nextSection = secMatch[1].trim()
+      if (!nextSection) {
+        malformedLines.push(idx + 1)
+        return
+      }
+      currentSection = nextSection
+      if (!Object.prototype.hasOwnProperty.call(sections, currentSection)) {
+        sections[currentSection] = Object.create(null)
+      }
       return
     }
 
@@ -150,29 +188,25 @@ function parseEnvOrIni(raw: string): ParsedEnv {
     }
 
     const key = cleaned.slice(0, eqIdx).trim()
-    let val = cleaned.slice(eqIdx + 1).trim()
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1)
-    } else {
-      const inlineComment = val.indexOf(' #')
-      if (inlineComment !== -1) val = val.slice(0, inlineComment).trim()
-    }
+    const val = parseEnvValue(cleaned.slice(eqIdx + 1))
 
     const fullKey = currentSection ? `${currentSection}.${key}` : key
-    if (fullKey in flat && !duplicates.includes(fullKey)) {
+    if (Object.prototype.hasOwnProperty.call(flat, fullKey) && !duplicates.includes(fullKey)) {
       duplicates.push(fullKey)
     }
     flat[fullKey] = val
     if (currentSection) {
       sections[currentSection][key] = val
+    } else {
+      root[key] = val
     }
-    if (val === '') empties.push(fullKey)
   })
 
-  return { flat, sections, duplicates, empties, malformedLines }
+  const empties = Object.entries(flat)
+    .filter(([, v]) => v === '')
+    .map(([k]) => k)
+
+  return { flat, root, sections, duplicates, empties, malformedLines }
 }
 
 export function EnvIniTool() {
@@ -188,7 +222,18 @@ export function EnvIniTool() {
   const convertedOutput = useMemo(() => {
     if (!leftInput.trim()) return ''
     const hasSections = Object.keys(parsedLeft.sections).length > 0
-    const dataObj = hasSections ? parsedLeft.sections : parsedLeft.flat
+    let dataObj: Record<string, unknown>
+    if (hasSections) {
+      dataObj = Object.create(null)
+      for (const [k, v] of Object.entries(parsedLeft.root)) {
+        dataObj[k] = v
+      }
+      for (const [sec, vals] of Object.entries(parsedLeft.sections)) {
+        dataObj[sec] = vals
+      }
+    } else {
+      dataObj = parsedLeft.flat
+    }
     if (outFmt === 'json') return JSON.stringify(dataObj, null, 2)
     if (outFmt === 'yaml') return dumpYaml(dataObj, { indent: 2 })
     return Object.keys(parsedLeft.flat)

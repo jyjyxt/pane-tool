@@ -165,10 +165,17 @@ function tokenizeShell(raw: string): string[] {
     }
     if (quote === '"') {
       if (ch === '\\' && i + 1 < normalized.length) {
-        const next = normalized[++i]
-        if (next === 'n') current += '\n'
-        else if (next === 't') current += '\t'
-        else current += next
+        const next = normalized[i + 1]
+        if (next === '"' || next === '\\' || next === '$' || next === '`') {
+          current += next
+          i++
+        } else if (next === '\n') {
+          i++
+        } else if (next === '\r' && normalized[i + 2] === '\n') {
+          i += 2
+        } else {
+          current += '\\'
+        }
       } else if (ch === '"') {
         quote = null
       } else {
@@ -484,6 +491,59 @@ function generateAxios(req: ParsedCurl): string {
   return lines.join('\n')
 }
 
+const PYTHON_REQUESTS_METHODS = new Set([
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'head',
+  'options',
+])
+
+function toPythonLiteral(val: unknown, level = 0): string {
+  if (val === null) return 'None'
+  if (typeof val === 'boolean') return val ? 'True' : 'False'
+  if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'None'
+  if (typeof val === 'string') return JSON.stringify(val)
+  const pad = '    '.repeat(level)
+  const childPad = '    '.repeat(level + 1)
+  if (Array.isArray(val)) {
+    if (val.length === 0) return '[]'
+    const items = val.map((item) => `${childPad}${toPythonLiteral(item, level + 1)}`)
+    return `[\n${items.join(',\n')}\n${pad}]`
+  }
+  if (typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>)
+    if (entries.length === 0) return '{}'
+    const pairs = entries.map(
+      ([k, v]) => `${childPad}${JSON.stringify(k)}: ${toPythonLiteral(v, level + 1)}`,
+    )
+    return `{\n${pairs.join(',\n')}\n${pad}}`
+  }
+  return 'None'
+}
+
+function phpString(val: string): string {
+  if (!/[\x00-\x1f\x7f]/.test(val)) {
+    return `'${val.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+  }
+  let out = '"'
+  for (let i = 0; i < val.length; i++) {
+    const ch = val[i]
+    const code = val.charCodeAt(i)
+    if (ch === '\\') out += '\\\\'
+    else if (ch === '"') out += '\\"'
+    else if (ch === '$') out += '\\$'
+    else if (ch === '\n') out += '\\n'
+    else if (ch === '\r') out += '\\r'
+    else if (ch === '\t') out += '\\t'
+    else if (code < 0x20 || code === 0x7f) out += `\\x${code.toString(16).padStart(2, '0')}`
+    else out += ch
+  }
+  return `${out}"`
+}
+
 function generatePython(req: ParsedCurl): string {
   const lines: string[] = ['import requests', '']
   const parsedUrl = new URL(req.url)
@@ -529,10 +589,7 @@ function generatePython(req: ParsedCurl): string {
   } else if (req.body !== null) {
     const parsed = tryParseJson(req.body)
     if (parsed !== null) {
-      const pyJson = JSON.stringify(parsed, null, 4)
-        .replace(/\btrue\b/g, 'True')
-        .replace(/\bfalse\b/g, 'False')
-        .replace(/\bnull\b/g, 'None')
+      const pyJson = toPythonLiteral(parsed)
       lines.push(`json_payload = ${pyJson}`)
       args.push('json=json_payload')
     } else {
@@ -543,8 +600,14 @@ function generatePython(req: ParsedCurl): string {
   if (req.insecure) args.push('verify=False')
   if (req.followRedirects) args.push('allow_redirects=True')
 
+  const lowerMethod = req.method.toLowerCase()
   lines.push('')
-  lines.push(`response = requests.${req.method.toLowerCase()}(`)
+  if (PYTHON_REQUESTS_METHODS.has(lowerMethod)) {
+    lines.push(`response = requests.${lowerMethod}(`)
+  } else {
+    lines.push('response = requests.request(')
+    lines.push(`    ${JSON.stringify(req.method)},`)
+  }
   for (const a of args) lines.push(`    ${a},`)
   lines.push(')')
   lines.push('print(response.status_code, response.text)')
@@ -552,9 +615,17 @@ function generatePython(req: ParsedCurl): string {
 }
 
 function generateGo(req: ParsedCurl): string {
-  const hasBody = req.body !== null
+  const hasForm = req.formFields.length > 0
+  const hasFiles = req.formFields.some((f) => f.isFile)
+  const hasBody = !hasForm && req.body !== null
   const imports = ['"fmt"', '"io"', '"net/http"']
-  if (hasBody) imports.push('"strings"')
+  if (hasForm) {
+    imports.push('"bytes"', '"mime/multipart"')
+    if (hasFiles) imports.push('"os"', '"path/filepath"')
+  } else if (hasBody) {
+    imports.push('"strings"')
+  }
+  imports.sort()
 
   const lines: string[] = [
     'package main',
@@ -565,7 +636,35 @@ function generateGo(req: ParsedCurl): string {
     '',
     'func main() {',
   ]
-  if (hasBody) {
+  if (hasForm) {
+    lines.push('\tvar body bytes.Buffer')
+    lines.push('\twriter := multipart.NewWriter(&body)')
+    let fileIdx = 0
+    for (const f of req.formFields) {
+      if (f.isFile) {
+        const fVar = `file${fileIdx}`
+        const pVar = `part${fileIdx}`
+        fileIdx++
+        lines.push(`\t${fVar}, err := os.Open(${JSON.stringify(f.value)})`)
+        lines.push('\tif err != nil {', '\t\tpanic(err)', '\t}')
+        lines.push(`\tdefer ${fVar}.Close()`)
+        lines.push(
+          `\t${pVar}, err := writer.CreateFormFile(${JSON.stringify(f.name)}, filepath.Base(${JSON.stringify(f.value)}))`,
+        )
+        lines.push('\tif err != nil {', '\t\tpanic(err)', '\t}')
+        lines.push(`\tif _, err := io.Copy(${pVar}, ${fVar}); err != nil {`, '\t\tpanic(err)', '\t}')
+      } else {
+        lines.push(
+          `\tif err := writer.WriteField(${JSON.stringify(f.name)}, ${JSON.stringify(f.value)}); err != nil {`,
+          '\t\tpanic(err)',
+          '\t}',
+        )
+      }
+    }
+    lines.push('\tif err := writer.Close(); err != nil {', '\t\tpanic(err)', '\t}')
+    lines.push('')
+    lines.push(`\treq, err := http.NewRequest(${JSON.stringify(req.method)}, ${JSON.stringify(req.url)}, &body)`)
+  } else if (hasBody) {
     lines.push(`\tbody := strings.NewReader(${JSON.stringify(req.body)})`)
     lines.push(`\treq, err := http.NewRequest(${JSON.stringify(req.method)}, ${JSON.stringify(req.url)}, body)`)
   } else {
@@ -573,7 +672,11 @@ function generateGo(req: ParsedCurl): string {
   }
   lines.push('\tif err != nil {', '\t\tpanic(err)', '\t}')
   for (const [k, v] of req.headers) {
+    if (hasForm && k.toLowerCase() === 'content-type') continue
     lines.push(`\treq.Header.Set(${JSON.stringify(k)}, ${JSON.stringify(v)})`)
+  }
+  if (hasForm) {
+    lines.push('\treq.Header.Set("Content-Type", writer.FormDataContentType())')
   }
   if (req.basicAuth) {
     lines.push(
@@ -595,10 +698,10 @@ function generateGo(req: ParsedCurl): string {
 }
 
 function generatePhp(req: ParsedCurl): string {
-  const lines: string[] = ['<?php', `$ch = curl_init(${JSON.stringify(req.url)});`, '']
+  const lines: string[] = ['<?php', `$ch = curl_init(${phpString(req.url)});`, '']
   lines.push('curl_setopt_array($ch, [')
   lines.push('    CURLOPT_RETURNTRANSFER => true,')
-  lines.push(`    CURLOPT_CUSTOMREQUEST => ${JSON.stringify(req.method)},`)
+  lines.push(`    CURLOPT_CUSTOMREQUEST => ${phpString(req.method)},`)
   if (req.followRedirects) lines.push('    CURLOPT_FOLLOWLOCATION => true,')
   if (req.insecure) {
     lines.push('    CURLOPT_SSL_VERIFYPEER => false,')
@@ -607,13 +710,13 @@ function generatePhp(req: ParsedCurl): string {
   if (req.headers.length > 0) {
     lines.push('    CURLOPT_HTTPHEADER => [')
     for (const [k, v] of req.headers) {
-      lines.push(`        ${JSON.stringify(`${k}: ${v}`)},`)
+      lines.push(`        ${phpString(`${k}: ${v}`)},`)
     }
     lines.push('    ],')
   }
   if (req.basicAuth) {
     lines.push(
-      `    CURLOPT_USERPWD => ${JSON.stringify(`${req.basicAuth.user}:${req.basicAuth.pass}`)},`,
+      `    CURLOPT_USERPWD => ${phpString(`${req.basicAuth.user}:${req.basicAuth.pass}`)},`,
     )
   }
   if (req.formFields.length > 0) {
@@ -621,13 +724,13 @@ function generatePhp(req: ParsedCurl): string {
     for (const f of req.formFields) {
       lines.push(
         f.isFile
-          ? `        ${JSON.stringify(f.name)} => new CURLFile(${JSON.stringify(f.value)}),`
-          : `        ${JSON.stringify(f.name)} => ${JSON.stringify(f.value)},`,
+          ? `        ${phpString(f.name)} => new CURLFile(${phpString(f.value)}),`
+          : `        ${phpString(f.name)} => ${phpString(f.value)},`,
       )
     }
     lines.push('    ],')
   } else if (req.body !== null) {
-    lines.push(`    CURLOPT_POSTFIELDS => ${JSON.stringify(req.body)},`)
+    lines.push(`    CURLOPT_POSTFIELDS => ${phpString(req.body)},`)
   }
   lines.push(']);', '', '$response = curl_exec($ch);', 'curl_close($ch);', 'echo $response;')
   return lines.join('\n')
@@ -639,11 +742,35 @@ function generateRawHttp(req: ParsedCurl): string {
     `${req.method} ${parsed.pathname}${parsed.search} HTTP/1.1`,
     `Host: ${parsed.host}`,
   ]
-  for (const [k, v] of req.headers) lines.push(`${k}: ${v}`)
+  const hasForm = req.formFields.length > 0
+  for (const [k, v] of req.headers) {
+    if (hasForm && k.toLowerCase() === 'content-type') continue
+    lines.push(`${k}: ${v}`)
+  }
   if (req.basicAuth) {
     lines.push(`Authorization: Basic ${encodeBase64Utf8(`${req.basicAuth.user}:${req.basicAuth.pass}`)}`)
   }
-  if (req.body !== null) {
+  if (hasForm) {
+    const boundary = '----PaneToolFormBoundary7MA4YWxkTrZu0gW'
+    lines.push(`Content-Type: multipart/form-data; boundary=${boundary}`)
+    lines.push('')
+    for (const f of req.formFields) {
+      lines.push(`--${boundary}`)
+      const safeName = f.name.replace(/["\r\n]/g, '_')
+      if (f.isFile) {
+        const filename = (f.value.split(/[\\/]/).pop() || 'file').replace(/["\r\n]/g, '_')
+        lines.push(`Content-Disposition: form-data; name="${safeName}"; filename="${filename}"`)
+        lines.push('Content-Type: application/octet-stream')
+        lines.push('')
+        lines.push(`<binary content of ${f.value}>`)
+      } else {
+        lines.push(`Content-Disposition: form-data; name="${safeName}"`)
+        lines.push('')
+        lines.push(f.value)
+      }
+    }
+    lines.push(`--${boundary}--`)
+  } else if (req.body !== null) {
     lines.push('', req.body)
   }
   return lines.join('\n')

@@ -18,11 +18,60 @@ import type { LocaleId } from '#/i18n/types'
 type DataFormat = 'toml' | 'json' | 'yaml'
 
 function stripInlineComment(line: string): string {
+  let quote: '"' | "'" | '"""' | "'''" | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (quote === '"""') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (line.startsWith('"""', i)) {
+        let extra = 0
+        while (extra < 2 && i + 3 + extra < line.length && line[i + 3 + extra] === '"') extra++
+        i += 2 + extra
+        quote = null
+      }
+    } else if (quote === "'''") {
+      if (line.startsWith("'''", i)) {
+        let extra = 0
+        while (extra < 2 && i + 3 + extra < line.length && line[i + 3 + extra] === "'") extra++
+        i += 2 + extra
+        quote = null
+      }
+    } else if (quote === '"') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '"') quote = null
+    } else if (quote === "'") {
+      if (ch === "'") quote = null
+    } else {
+      if (line.startsWith('"""', i)) {
+        quote = '"""'
+        i += 2
+      } else if (line.startsWith("'''", i)) {
+        quote = "'''"
+        i += 2
+      } else if (ch === '"') {
+        quote = '"'
+      } else if (ch === "'") {
+        quote = "'"
+      } else if (ch === '#') {
+        return line.slice(0, i)
+      }
+    }
+  }
+  return line
+}
+
+function findKeyValueSeparator(str: string): number {
   let inSingle = false
   let inDouble = false
   let escaped = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i]
     if (escaped) {
       escaped = false
       continue
@@ -33,9 +82,173 @@ function stripInlineComment(line: string): string {
     }
     if (ch === '"' && !inSingle) inDouble = !inDouble
     else if (ch === "'" && !inDouble) inSingle = !inSingle
-    else if (ch === '#' && !inSingle && !inDouble) return line.slice(0, i)
+    else if (ch === '=' && !inSingle && !inDouble) return i
   }
-  return line
+  return -1
+}
+
+function findTripleQuoteEnd(str: string, delim: '"""' | "'''", startIdx: number): number {
+  const q = delim[0]
+  const allowEscape = delim === '"""'
+  let i = startIdx
+  while (i < str.length) {
+    if (allowEscape && str[i] === '\\') {
+      i += 2
+      continue
+    }
+    if (str.startsWith(delim, i)) {
+      let end = i + 3
+      let extra = 0
+      while (extra < 2 && end < str.length && str[end] === q) {
+        end++
+        extra++
+      }
+      return end
+    }
+    i++
+  }
+  return -1
+}
+
+function decodeBasicString(content: string, multiline: boolean): string {
+  let out = ''
+  let i = 0
+  while (i < content.length) {
+    const ch = content[i]
+    if (ch === '\\') {
+      if (i + 1 >= content.length) {
+        throw new Error('Unterminated escape sequence in TOML string')
+      }
+      const next = content[i + 1]
+      if (multiline && (next === '\n' || next === '\r' || next === ' ' || next === '\t')) {
+        let j = i + 1
+        while (j < content.length && (content[j] === ' ' || content[j] === '\t')) j++
+        if (content[j] === '\r' || content[j] === '\n') {
+          while (
+            j < content.length &&
+            (content[j] === ' ' || content[j] === '\t' || content[j] === '\r' || content[j] === '\n')
+          ) {
+            j++
+          }
+          i = j
+          continue
+        }
+        throw new Error(`Invalid escape sequence "\\${next}" in TOML string`)
+      }
+      switch (next) {
+        case 'b':
+          out += '\b'
+          i += 2
+          break
+        case 't':
+          out += '\t'
+          i += 2
+          break
+        case 'n':
+          out += '\n'
+          i += 2
+          break
+        case 'f':
+          out += '\f'
+          i += 2
+          break
+        case 'r':
+          out += '\r'
+          i += 2
+          break
+        case '"':
+          out += '"'
+          i += 2
+          break
+        case '\\':
+          out += '\\'
+          i += 2
+          break
+        case 'u': {
+          const hex = content.slice(i + 2, i + 6)
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) {
+            throw new Error(`Invalid \\u escape: \\u${hex}`)
+          }
+          out += String.fromCodePoint(parseInt(hex, 16))
+          i += 6
+          break
+        }
+        case 'U': {
+          const hex = content.slice(i + 2, i + 10)
+          if (!/^[0-9a-fA-F]{8}$/.test(hex)) {
+            throw new Error(`Invalid \\U escape: \\U${hex}`)
+          }
+          const cp = parseInt(hex, 16)
+          if (cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+            throw new Error(`Invalid Unicode scalar value: \\U${hex}`)
+          }
+          out += String.fromCodePoint(cp)
+          i += 10
+          break
+        }
+        default:
+          throw new Error(`Invalid escape sequence "\\${next}" in TOML string`)
+      }
+    } else if (!multiline && (ch === '"' || ch === '\n' || ch === '\r')) {
+      throw new Error(`Unexpected character ${JSON.stringify(ch)} in TOML basic string`)
+    } else {
+      out += ch
+      i++
+    }
+  }
+  return out
+}
+
+function countUnclosedBrackets(str: string): { depth: number; inString: boolean } {
+  let depth = 0
+  let quote: '"' | "'" | '"""' | "'''" | null = null
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i]
+    if (quote === '"""') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (str.startsWith('"""', i)) {
+        let extra = 0
+        while (extra < 2 && i + 3 + extra < str.length && str[i + 3 + extra] === '"') extra++
+        i += 2 + extra
+        quote = null
+      }
+    } else if (quote === "'''") {
+      if (str.startsWith("'''", i)) {
+        let extra = 0
+        while (extra < 2 && i + 3 + extra < str.length && str[i + 3 + extra] === "'") extra++
+        i += 2 + extra
+        quote = null
+      }
+    } else if (quote === '"') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '"') quote = null
+    } else if (quote === "'") {
+      if (ch === "'") quote = null
+    } else {
+      if (str.startsWith('"""', i)) {
+        quote = '"""'
+        i += 2
+      } else if (str.startsWith("'''", i)) {
+        quote = "'''"
+        i += 2
+      } else if (ch === '"') {
+        quote = '"'
+      } else if (ch === "'") {
+        quote = "'"
+      } else if (ch === '[') {
+        depth++
+      } else if (ch === ']') {
+        depth--
+      }
+    }
+  }
+  return { depth, inString: quote !== null }
 }
 
 function splitTopLevel(input: string, sep: string): string[] {
@@ -43,34 +256,77 @@ function splitTopLevel(input: string, sep: string): string[] {
   let cur = ''
   let depthBracket = 0
   let depthBrace = 0
-  let inSingle = false
-  let inDouble = false
-  let escaped = false
+  let quote: '"' | "'" | '"""' | "'''" | null = null
 
   for (let i = 0; i < input.length; i++) {
     const ch = input[i]
-    if (escaped) {
-      cur += ch
-      escaped = false
-      continue
-    }
-    if (inDouble && ch === '\\') {
-      cur += ch
-      escaped = true
-      continue
-    }
-    if (ch === '"' && !inSingle) inDouble = !inDouble
-    else if (ch === "'" && !inDouble) inSingle = !inSingle
-    else if (!inSingle && !inDouble) {
-      if (ch === '[') depthBracket++
-      else if (ch === ']') depthBracket--
-      else if (ch === '{') depthBrace++
-      else if (ch === '}') depthBrace--
-      else if (ch === sep && depthBracket === 0 && depthBrace === 0) {
-        parts.push(cur.trim())
-        cur = ''
+    if (quote === '"""') {
+      if (ch === '\\' && i + 1 < input.length) {
+        cur += ch + input[i + 1]
+        i++
         continue
       }
+      if (input.startsWith('"""', i)) {
+        let extra = 0
+        while (extra < 2 && i + 3 + extra < input.length && input[i + 3 + extra] === '"') extra++
+        cur += input.slice(i, i + 3 + extra)
+        i += 2 + extra
+        quote = null
+        continue
+      }
+      cur += ch
+      continue
+    }
+    if (quote === "'''") {
+      if (input.startsWith("'''", i)) {
+        let extra = 0
+        while (extra < 2 && i + 3 + extra < input.length && input[i + 3 + extra] === "'") extra++
+        cur += input.slice(i, i + 3 + extra)
+        i += 2 + extra
+        quote = null
+        continue
+      }
+      cur += ch
+      continue
+    }
+    if (quote === '"') {
+      if (ch === '\\' && i + 1 < input.length) {
+        cur += ch + input[i + 1]
+        i++
+        continue
+      }
+      if (ch === '"') quote = null
+      cur += ch
+      continue
+    }
+    if (quote === "'") {
+      if (ch === "'") quote = null
+      cur += ch
+      continue
+    }
+
+    if (input.startsWith('"""', i)) {
+      quote = '"""'
+      cur += '"""'
+      i += 2
+      continue
+    }
+    if (input.startsWith("'''", i)) {
+      quote = "'''"
+      cur += "'''"
+      i += 2
+      continue
+    }
+    if (ch === '"') quote = '"'
+    else if (ch === "'") quote = "'"
+    else if (ch === '[') depthBracket++
+    else if (ch === ']') depthBracket--
+    else if (ch === '{') depthBrace++
+    else if (ch === '}') depthBrace--
+    else if (ch === sep && depthBracket === 0 && depthBrace === 0) {
+      parts.push(cur.trim())
+      cur = ''
+      continue
     }
     cur += ch
   }
@@ -80,23 +336,67 @@ function splitTopLevel(input: string, sep: string): string[] {
 
 function parseKeyPath(raw: string): string[] {
   const segments: string[] = []
-  let cur = ''
-  let quote: '"' | "'" | null = null
-  for (let i = 0; i < raw.length; i++) {
+  let i = 0
+  const len = raw.length
+
+  const skipWs = () => {
+    while (i < len && (raw[i] === ' ' || raw[i] === '\t')) i++
+  }
+
+  skipWs()
+  if (i >= len) throw new Error('Empty TOML key')
+
+  while (i < len) {
+    skipWs()
+    if (i >= len) throw new Error(`Trailing dot in TOML key: ${raw}`)
+
     const ch = raw[i]
-    if (quote) {
-      if (ch === quote) quote = null
-      else cur += ch
-    } else if (ch === '"' || ch === "'") {
-      quote = ch
-    } else if (ch === '.') {
-      segments.push(cur.trim())
-      cur = ''
+    if (ch === '"') {
+      let j = i + 1
+      let closed = false
+      while (j < len) {
+        if (raw[j] === '\\') {
+          j += 2
+          continue
+        }
+        if (raw[j] === '"') {
+          closed = true
+          break
+        }
+        j++
+      }
+      if (!closed) throw new Error(`Unterminated double-quoted key: ${raw}`)
+      segments.push(decodeBasicString(raw.slice(i + 1, j), false))
+      i = j + 1
+    } else if (ch === "'") {
+      const end = raw.indexOf("'", i + 1)
+      if (end === -1) throw new Error(`Unterminated single-quoted key: ${raw}`)
+      segments.push(raw.slice(i + 1, end))
+      i = end + 1
     } else {
-      cur += ch
+      const start = i
+      while (i < len && raw[i] !== '.' && raw[i] !== ' ' && raw[i] !== '\t') {
+        if (raw[i] === '"' || raw[i] === "'") {
+          throw new Error(`Invalid quote inside bare key: ${raw}`)
+        }
+        i++
+      }
+      const bare = raw.slice(start, i)
+      if (!bare) throw new Error(`Empty key segment in: ${raw}`)
+      segments.push(bare)
+    }
+
+    skipWs()
+    if (i < len) {
+      if (raw[i] !== '.') {
+        throw new Error(`Expected "." between key segments in: ${raw}`)
+      }
+      i++
+      skipWs()
+      if (i >= len) throw new Error(`Trailing dot in TOML key: ${raw}`)
     }
   }
-  if (cur.trim() !== '') segments.push(cur.trim())
+
   return segments
 }
 
@@ -104,13 +404,41 @@ function parseTomlValue(raw: string): unknown {
   const v = raw.trim()
   if (v === 'true') return true
   if (v === 'false') return false
-  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-    if (v.startsWith("'")) return v.slice(1, -1)
-    try {
-      return JSON.parse(v)
-    } catch {
-      return v.slice(1, -1)
+  if (v === 'inf' || v === '+inf') return Infinity
+  if (v === '-inf') return -Infinity
+  if (v === 'nan' || v === '+nan' || v === '-nan') return NaN
+
+  if (v.startsWith('"""')) {
+    const endIdx = findTripleQuoteEnd(v, '"""', 3)
+    if (endIdx !== v.length) {
+      throw new Error(`Invalid multi-line basic string: ${v}`)
     }
+    let inner = v.slice(3, -3)
+    if (inner.startsWith('\r\n')) inner = inner.slice(2)
+    else if (inner.startsWith('\n')) inner = inner.slice(1)
+    return decodeBasicString(inner, true)
+  }
+  if (v.startsWith("'''")) {
+    const endIdx = findTripleQuoteEnd(v, "'''", 3)
+    if (endIdx !== v.length) {
+      throw new Error(`Invalid multi-line literal string: ${v}`)
+    }
+    let inner = v.slice(3, -3)
+    if (inner.startsWith('\r\n')) inner = inner.slice(2)
+    else if (inner.startsWith('\n')) inner = inner.slice(1)
+    return inner
+  }
+  if (v.startsWith('"')) {
+    if (v.length < 2 || !v.endsWith('"')) {
+      throw new Error(`Unterminated double-quoted string: ${v}`)
+    }
+    return decodeBasicString(v.slice(1, -1), false)
+  }
+  if (v.startsWith("'")) {
+    if (v.length < 2 || !v.endsWith("'") || v.slice(1, -1).includes("'")) {
+      throw new Error(`Invalid literal string: ${v}`)
+    }
+    return v.slice(1, -1)
   }
   if (v.startsWith('[') && v.endsWith(']')) {
     const inner = v.slice(1, -1).trim()
@@ -122,10 +450,18 @@ function parseTomlValue(raw: string): unknown {
     const obj: Record<string, unknown> = {}
     if (!inner) return obj
     for (const pair of splitTopLevel(inner, ',')) {
-      const eq = pair.indexOf('=')
+      const eq = findKeyValueSeparator(pair)
       if (eq === -1) throw new Error(`Invalid inline table entry: ${pair}`)
-      const key = parseKeyPath(pair.slice(0, eq).trim()).join('.')
-      obj[key] = parseTomlValue(pair.slice(eq + 1))
+      const segments = parseKeyPath(pair.slice(0, eq).trim())
+      let cursor: Record<string, unknown> = obj
+      for (let k = 0; k < segments.length - 1; k++) {
+        const seg = segments[k]
+        if (!Object.prototype.hasOwnProperty.call(cursor, seg) || !isPlainObject(cursor[seg])) {
+          cursor[seg] = {}
+        }
+        cursor = cursor[seg] as Record<string, unknown>
+      }
+      cursor[segments[segments.length - 1]] = parseTomlValue(pair.slice(eq + 1))
     }
     return obj
   }
@@ -147,7 +483,8 @@ function parseToml(source: string): Record<string, unknown> {
 
   let i = 0
   while (i < rawLines.length) {
-    let line = stripInlineComment(rawLines[i]).trim()
+    const rawLine = rawLines[i]
+    const line = stripInlineComment(rawLine).trim()
     i++
     if (!line) continue
 
@@ -157,7 +494,7 @@ function parseToml(source: string): Record<string, unknown> {
       let cursor: Record<string, unknown> = root
       for (let k = 0; k < keys.length - 1; k++) {
         const seg = keys[k]
-        const next = cursor[seg]
+        const next = Object.prototype.hasOwnProperty.call(cursor, seg) ? cursor[seg] : undefined
         if (Array.isArray(next)) {
           cursor = next[next.length - 1] as Record<string, unknown>
         } else {
@@ -166,7 +503,9 @@ function parseToml(source: string): Record<string, unknown> {
         }
       }
       const last = keys[keys.length - 1]
-      if (!Array.isArray(cursor[last])) cursor[last] = []
+      if (!Object.prototype.hasOwnProperty.call(cursor, last) || !Array.isArray(cursor[last])) {
+        cursor[last] = []
+      }
       const item: Record<string, unknown> = {}
       ;(cursor[last] as unknown[]).push(item)
       current = item
@@ -178,7 +517,7 @@ function parseToml(source: string): Record<string, unknown> {
       const keys = parseKeyPath(line.slice(1, -1).trim())
       let cursor: Record<string, unknown> = root
       for (const seg of keys) {
-        const next = cursor[seg]
+        const next = Object.prototype.hasOwnProperty.call(cursor, seg) ? cursor[seg] : undefined
         if (Array.isArray(next)) {
           cursor = next[next.length - 1] as Record<string, unknown>
         } else {
@@ -191,22 +530,49 @@ function parseToml(source: string): Record<string, unknown> {
     }
 
     // Key = value (join multi-line arrays / triple-quoted strings)
-    const eqIdx = line.indexOf('=')
+    const eqIdx = findKeyValueSeparator(line)
     if (eqIdx === -1) {
       throw new Error(`Line ${i}: Expected key = value, got "${line}"`)
     }
     const keyPart = line.slice(0, eqIdx).trim()
     let valPart = line.slice(eqIdx + 1).trim()
 
-    // Multiline array support
-    if (valPart.startsWith('[') && !valPart.endsWith(']')) {
-      let depth = (valPart.match(/\[/g) || []).length - (valPart.match(/\]/g) || []).length
-      while (depth > 0 && i < rawLines.length) {
-        const nextLine = stripInlineComment(rawLines[i]).trim()
+    // Multiline triple-quoted string support
+    if (valPart.startsWith('"""') || valPart.startsWith("'''")) {
+      const delim = valPart.startsWith('"""') ? '"""' : "'''"
+      const rawEqIdx = findKeyValueSeparator(rawLine)
+      let combined = rawLine.slice(rawEqIdx + 1).trimStart()
+      let endIdx = findTripleQuoteEnd(combined, delim, 3)
+      while (endIdx === -1 && i < rawLines.length) {
+        combined += '\n' + rawLines[i]
         i++
-        if (!nextLine) continue
-        valPart += ' ' + nextLine
-        depth += (nextLine.match(/\[/g) || []).length - (nextLine.match(/\]/g) || []).length
+        endIdx = findTripleQuoteEnd(combined, delim, 3)
+      }
+      if (endIdx === -1) {
+        throw new Error(`Line ${i}: Unterminated multi-line string`)
+      }
+      const trailing = stripInlineComment(combined.slice(endIdx)).trim()
+      if (trailing) {
+        throw new Error(`Line ${i}: Unexpected trailing content after string: ${trailing}`)
+      }
+      valPart = combined.slice(0, endIdx)
+    } else if (valPart.startsWith('[')) {
+      // Multiline array support (quote- and escape-aware bracket counting)
+      let state = countUnclosedBrackets(valPart)
+      while ((state.depth > 0 || state.inString) && i < rawLines.length) {
+        const nextRaw = rawLines[i]
+        i++
+        if (state.inString) {
+          valPart += '\n' + nextRaw
+        } else {
+          const nextLine = stripInlineComment(nextRaw).trim()
+          if (!nextLine) continue
+          valPart += ' ' + nextLine
+        }
+        state = countUnclosedBrackets(valPart)
+      }
+      if (state.depth > 0 || state.inString) {
+        throw new Error(`Line ${i}: Unterminated TOML array`)
       }
     }
 
@@ -214,7 +580,9 @@ function parseToml(source: string): Record<string, unknown> {
     let cursor = current
     for (let k = 0; k < keys.length - 1; k++) {
       const seg = keys[k]
-      if (!cursor[seg] || typeof cursor[seg] !== 'object') cursor[seg] = {}
+      if (!Object.prototype.hasOwnProperty.call(cursor, seg) || !isPlainObject(cursor[seg])) {
+        cursor[seg] = {}
+      }
       cursor = cursor[seg] as Record<string, unknown>
     }
     cursor[keys[keys.length - 1]] = parseTomlValue(valPart)
@@ -233,7 +601,13 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 
 function formatTomlPrimitive(v: unknown): string {
   if (typeof v === 'string') return JSON.stringify(v)
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v)
+  if (typeof v === 'number') {
+    if (Number.isNaN(v)) return 'nan'
+    if (v === Infinity) return 'inf'
+    if (v === -Infinity) return '-inf'
+    return String(v)
+  }
+  if (typeof v === 'boolean') return String(v)
   if (v === null || v === undefined) return '""'
   if (Array.isArray(v)) {
     return `[${v.map(formatTomlPrimitive).join(', ')}]`

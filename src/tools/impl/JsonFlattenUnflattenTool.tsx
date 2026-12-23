@@ -60,33 +60,42 @@ const SAMPLE_FLAT = JSON.stringify(
   2,
 )
 
+function defineOwnProp(obj: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(obj, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+}
+
 function flattenObject(
   input: unknown,
   delimiter: string,
   arrayMode: ArrayMode,
   maxDepth: number,
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
+  const out: Record<string, unknown> = Object.create(null)
 
   const walk = (val: unknown, prefix: string, depth: number) => {
     const isArray = Array.isArray(val)
     const isPlainObj = val !== null && typeof val === 'object' && !isArray
 
     if (depth >= maxDepth || (!isPlainObj && !(isArray && arrayMode !== 'keep'))) {
-      if (prefix) out[prefix] = val
+      if (depth > 0) defineOwnProp(out, prefix, val)
       return
     }
 
     if (isArray) {
       if (val.length === 0) {
-        if (prefix) out[prefix] = []
+        if (depth > 0) defineOwnProp(out, prefix, [])
         return
       }
       val.forEach((item, idx) => {
         const nextKey =
           arrayMode === 'bracket'
             ? `${prefix}[${idx}]`
-            : prefix
+            : depth > 0
               ? `${prefix}${delimiter}${idx}`
               : String(idx)
         walk(item, nextKey, depth + 1)
@@ -96,61 +105,112 @@ function flattenObject(
 
     const entries = Object.entries(val as Record<string, unknown>)
     if (entries.length === 0) {
-      if (prefix) out[prefix] = {}
+      if (depth > 0) defineOwnProp(out, prefix, {})
       return
     }
     for (const [k, v] of entries) {
-      const nextKey = prefix ? `${prefix}${delimiter}${k}` : k
+      const nextKey = depth > 0 ? `${prefix}${delimiter}${k}` : k
       walk(v, nextKey, depth + 1)
     }
   }
 
-  if (input !== null && typeof input === 'object') {
+  if (Array.isArray(input) && arrayMode === 'keep') {
+    defineOwnProp(out, 'value', input)
+  } else if (input !== null && typeof input === 'object') {
     walk(input, '', 0)
   } else {
-    out.value = input
+    defineOwnProp(out, 'value', input)
   }
   return out
 }
 
-function splitPathSegments(key: string, delimiter: string): Array<string | number> {
+const MAX_SAFE_ARRAY_INDEX = 100_000
+const MAX_SAFE_ARRAY_GAPS = 1_000
+
+function splitPathSegments(key: string, delimiter: string): string[] {
+  if (key === '') return ['']
   // Support both delimiter and bracket syntax like a[0].b
-  const normalized = key.replace(/\[(\d+)\]/g, `${delimiter}$1`)
+  const normalized = key.replace(/\[(\d+)\]/g, (_, idx: string) => `${delimiter}${idx}`)
   const rawParts = delimiter ? normalized.split(delimiter) : [normalized]
-  return rawParts
-    .filter((p) => p.length > 0)
-    .map((p) => (/^\d+$/.test(p) ? Number(p) : p))
+  return rawParts.filter((p) => p.length > 0)
 }
 
 function unflattenObject(flat: Record<string, unknown>, delimiter: string): unknown {
-  const root: Record<string, unknown> | unknown[] = {}
   const entries = Object.entries(flat)
   if (entries.length === 0) return {}
 
-  const firstSegs = splitPathSegments(entries[0][0], delimiter)
-  const result: unknown = typeof firstSegs[0] === 'number' ? [] : root
+  const createdContainers = new WeakSet<object>()
+  const root: Record<string, unknown> = Object.create(null)
+  createdContainers.add(root)
 
   for (const [rawKey, value] of entries) {
     const segs = splitPathSegments(rawKey, delimiter)
     if (segs.length === 0) continue
-    let curr: Record<string | number, unknown> = result as Record<string | number, unknown>
+    let curr: Record<string, unknown> = root
 
     for (let i = 0; i < segs.length; i++) {
       const seg = segs[i]
       const isLast = i === segs.length - 1
       if (isLast) {
-        curr[seg] = value
+        defineOwnProp(curr, seg, value)
       } else {
-        const nextSeg = segs[i + 1]
-        if (curr[seg] === undefined || curr[seg] === null || typeof curr[seg] !== 'object') {
-          curr[seg] = typeof nextSeg === 'number' ? [] : {}
+        const existing = Object.prototype.hasOwnProperty.call(curr, seg) ? curr[seg] : undefined
+        if (
+          existing === undefined ||
+          existing === null ||
+          typeof existing !== 'object' ||
+          !createdContainers.has(existing)
+        ) {
+          const nextObj: Record<string, unknown> = Object.create(null)
+          createdContainers.add(nextObj)
+          defineOwnProp(curr, seg, nextObj)
+          curr = nextObj
+        } else {
+          curr = existing as Record<string, unknown>
         }
-        curr = curr[seg] as Record<string | number, unknown>
       }
     }
   }
 
-  return result
+  const finalize = (node: unknown): unknown => {
+    if (node === null || typeof node !== 'object' || !createdContainers.has(node)) {
+      return node
+    }
+    const rec = node as Record<string, unknown>
+    const keys = Object.keys(rec)
+    for (const k of keys) {
+      defineOwnProp(rec, k, finalize(rec[k]))
+    }
+
+    if (keys.length === 0) return rec
+
+    let allIndices = true
+    let maxIdx = -1
+    for (const k of keys) {
+      if (!/^(?:0|[1-9]\d*)$/.test(k)) {
+        allIndices = false
+        break
+      }
+      const idx = Number(k)
+      if (!Number.isSafeInteger(idx) || idx >= MAX_SAFE_ARRAY_INDEX) {
+        allIndices = false
+        break
+      }
+      if (idx > maxIdx) maxIdx = idx
+    }
+
+    if (allIndices && maxIdx >= 0 && maxIdx + 1 - keys.length <= MAX_SAFE_ARRAY_GAPS) {
+      const arr: unknown[] = new Array(maxIdx + 1).fill(null)
+      for (const k of keys) {
+        arr[Number(k)] = rec[k]
+      }
+      return arr
+    }
+
+    return rec
+  }
+
+  return finalize(root)
 }
 
 const COPY: Record<
@@ -315,7 +375,10 @@ export function JsonFlattenUnflattenTool() {
           const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
           text = ['key,value', ...entries.map(([k, v]) => `${esc(k)},${esc(typeof v === 'string' ? v : JSON.stringify(v))}`)].join('\n')
         } else {
-          text = `export type I18nKey =\n${entries.map(([k]) => `  | ${JSON.stringify(k)}`).join('\n')};`
+          text =
+            entries.length === 0
+              ? 'export type I18nKey = never;'
+              : `export type I18nKey =\n${entries.map(([k]) => `  | ${JSON.stringify(k)}`).join('\n')};`
         }
 
         return { ok: true as const, text, keyCount: entries.length, jsonText: JSON.stringify(flat, null, 2), error: '' }

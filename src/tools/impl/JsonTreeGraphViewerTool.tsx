@@ -31,7 +31,7 @@ interface GraphNode {
   path: string
   title: string
   kind: 'object' | 'array' | 'primitive'
-  entries: Array<{ key: string; value: string; type: string }>
+  entries: Array<{ key: string; raw: unknown; type: string }>
   children: Array<{ edgeLabel: string; node: GraphNode }>
   raw: unknown
   // Layout coordinates
@@ -106,6 +106,87 @@ function formatScalar(val: unknown): string {
   return String(val)
 }
 
+function formatFullScalar(val: unknown): string {
+  if (val === null) return 'null'
+  if (typeof val === 'string') return `"${val}"`
+  return String(val)
+}
+
+function formatChildPath(parentPath: string, key: string): string {
+  return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key)
+    ? `${parentPath}.${key}`
+    : `${parentPath}[${JSON.stringify(key)}]`
+}
+
+function resolveJsonPath(root: unknown, path: string): { found: boolean; value: unknown } {
+  if (path === '$') return { found: true, value: root }
+  if (!path.startsWith('$')) return { found: false, value: undefined }
+  let curr: unknown = root
+  let i = 1
+  while (i < path.length) {
+    if (curr === null || typeof curr !== 'object') {
+      return { found: false, value: undefined }
+    }
+    const ch = path[i]
+    if (ch === '.') {
+      i++
+      let end = i
+      while (end < path.length && path[end] !== '.' && path[end] !== '[') end++
+      const key = path.slice(i, end)
+      if (!key || Array.isArray(curr) || !Object.prototype.hasOwnProperty.call(curr, key)) {
+        return { found: false, value: undefined }
+      }
+      curr = (curr as Record<string, unknown>)[key]
+      i = end
+    } else if (ch === '[') {
+      i++
+      if (path[i] === '"') {
+        let end = i + 1
+        let escaped = false
+        while (end < path.length) {
+          const c = path[end]
+          if (escaped) {
+            escaped = false
+          } else if (c === '\\') {
+            escaped = true
+          } else if (c === '"') {
+            break
+          }
+          end++
+        }
+        if (end >= path.length || path[end + 1] !== ']') {
+          return { found: false, value: undefined }
+        }
+        let key: string
+        try {
+          key = JSON.parse(path.slice(i, end + 1))
+        } catch {
+          return { found: false, value: undefined }
+        }
+        if (Array.isArray(curr) || !Object.prototype.hasOwnProperty.call(curr, key)) {
+          return { found: false, value: undefined }
+        }
+        curr = (curr as Record<string, unknown>)[key]
+        i = end + 2
+      } else {
+        const close = path.indexOf(']', i)
+        if (close === -1) return { found: false, value: undefined }
+        const idxStr = path.slice(i, close)
+        if (!/^\d+$/.test(idxStr)) return { found: false, value: undefined }
+        const idx = Number(idxStr)
+        if (!Array.isArray(curr) || idx < 0 || idx >= curr.length) {
+          return { found: false, value: undefined }
+        }
+        curr = curr[idx]
+        i = close + 1
+      }
+    } else {
+      return { found: false, value: undefined }
+    }
+  }
+  return { found: true, value: curr }
+}
+
 function buildGraph(
   val: unknown,
   title: string,
@@ -130,7 +211,7 @@ function buildGraph(
             counter.truncated = true
           }
         } else {
-          entries.push({ key: `[${idx}]`, value: formatScalar(item), type: valueType(item) })
+          entries.push({ key: `[${idx}]`, raw: item, type: valueType(item) })
         }
       })
       const h = Math.max(46, 32 + Math.min(entries.length, 10) * 20 + (entries.length > 10 ? 18 : 0))
@@ -140,7 +221,7 @@ function buildGraph(
     const keys = Object.keys(val as Record<string, unknown>)
     for (const k of keys) {
       const childVal = (val as Record<string, unknown>)[k]
-      const childPath = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? `${path}.${k}` : `${path}["${k}"]`
+      const childPath = formatChildPath(path, k)
       if (childVal !== null && typeof childVal === 'object') {
         if (counter.count < MAX_GRAPH_NODES) {
           children.push({
@@ -151,14 +232,14 @@ function buildGraph(
           counter.truncated = true
         }
       } else {
-        entries.push({ key: k, value: formatScalar(childVal), type: valueType(childVal) })
+        entries.push({ key: k, raw: childVal, type: valueType(childVal) })
       }
     }
     const h = Math.max(46, 32 + Math.min(entries.length, 10) * 20 + (entries.length > 10 ? 18 : 0))
     return { id, path, title: `${title} {${keys.length}}`, kind: 'object', entries, children, raw: val, x: 0, y: 0, w: 224, h }
   }
 
-  entries.push({ key: 'value', value: formatScalar(val), type: valueType(val) })
+  entries.push({ key: 'value', raw: val, type: valueType(val) })
   return { id, path, title, kind: 'primitive', entries, children, raw: val, x: 0, y: 0, w: 210, h: 56 }
 }
 
@@ -249,7 +330,9 @@ function nodeMatchesQuery(node: GraphNode, q: string): boolean {
     return true
   }
   return node.entries.some(
-    (e) => e.key.toLowerCase().includes(lower) || e.value.toLowerCase().includes(lower),
+    (e) =>
+      e.key.toLowerCase().includes(lower) ||
+      formatFullScalar(e.raw).toLowerCase().includes(lower),
   )
 }
 
@@ -289,7 +372,7 @@ function JsonTreeRow({
     ? isArr
       ? (value as unknown[]).map((v, i) => [String(i), v, `${path}[${i}]`] as const)
       : Object.entries(value as Record<string, unknown>).map(
-          ([k, v]) => [k, v, /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? `${path}.${k}` : `${path}["${k}"]`] as const,
+          ([k, v]) => [k, v, formatChildPath(path, k)] as const,
         )
     : []
 
@@ -463,7 +546,6 @@ export function JsonTreeGraphViewerTool() {
   const [treeKey, setTreeKey] = useState(0)
   const [expandDepth, setExpandDepth] = useState(3)
   const [selectedPath, setSelectedPath] = useState('$')
-  const [selectedVal, setSelectedVal] = useState<unknown>(null)
 
   const parsed = useMemo(() => {
     if (!rawJson.trim()) {
@@ -498,7 +580,10 @@ export function JsonTreeGraphViewerTool() {
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    file.text().then((txt) => setRawJson(txt))
+    file.text().then((txt) => {
+      setRawJson(txt)
+      setSelectedPath('$')
+    })
     e.target.value = ''
   }
 
@@ -524,14 +609,25 @@ export function JsonTreeGraphViewerTool() {
     URL.revokeObjectURL(url)
   }
 
-  const selectedSnippet = useMemo(() => {
-    if (parsed.empty && selectedVal === null) return ''
-    try {
-      return JSON.stringify(selectedVal, null, 2)
-    } catch {
-      return String(selectedVal)
+  const selection = useMemo(() => {
+    if (!parsed.ok) {
+      return { path: '$', hasValue: false as const, value: undefined as unknown }
     }
-  }, [parsed.empty, selectedVal])
+    const resolved = resolveJsonPath(parsed.value, selectedPath)
+    if (resolved.found) {
+      return { path: selectedPath, hasValue: true as const, value: resolved.value }
+    }
+    return { path: '$', hasValue: true as const, value: parsed.value }
+  }, [parsed, selectedPath])
+
+  const selectedSnippet = useMemo(() => {
+    if (!selection.hasValue) return ''
+    try {
+      return JSON.stringify(selection.value, null, 2)
+    } catch {
+      return String(selection.value)
+    }
+  }, [selection])
 
   return (
     <div className="space-y-5">
@@ -556,7 +652,6 @@ export function JsonTreeGraphViewerTool() {
                     onClick={() => {
                       setRawJson(s.json)
                       setSelectedPath('$')
-                      setSelectedVal(JSON.parse(s.json))
                     }}
                   >
                     {s.label[locale]}
@@ -576,7 +671,10 @@ export function JsonTreeGraphViewerTool() {
             <ToolTextarea
               rows={14}
               value={rawJson}
-              onChange={(e) => setRawJson(e.target.value)}
+              onChange={(e) => {
+                setRawJson(e.target.value)
+                setSelectedPath('$')
+              }}
               placeholder={SAMPLES[0].json}
               className="pt-mono text-xs"
               spellCheck={false}
@@ -592,7 +690,7 @@ export function JsonTreeGraphViewerTool() {
             title={copy.inspectorTitle}
             actions={
               <div className="flex items-center gap-1.5">
-                <CopyButton value={selectedPath} label={copy.copyPath} />
+                <CopyButton value={selection.path} label={copy.copyPath} />
                 <CopyButton value={selectedSnippet} label={copy.copyJson} />
               </div>
             }
@@ -600,7 +698,7 @@ export function JsonTreeGraphViewerTool() {
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs">
                 <span className="pt-label shrink-0">{copy.selectedPath}</span>
-                <span className="truncate font-semibold text-[var(--pt-accent)]">{selectedPath}</span>
+                <span className="truncate font-semibold text-[var(--pt-accent)]">{selection.path}</span>
               </div>
               <CodeOutput value={selectedSnippet} copyable={false} className="max-h-52 overflow-auto" />
             </div>
@@ -728,7 +826,7 @@ export function JsonTreeGraphViewerTool() {
                   {/* Nodes */}
                   {graph.nodes.map((node) => {
                     const isMatch = nodeMatchesQuery(node, search.trim())
-                    const isSel = selectedPath === node.path
+                    const isSel = selection.path === node.path
                     const headerFill =
                       node.kind === 'array' ? '#0f766e' : node.kind === 'object' ? '#1e3a8a' : '#475569'
                     const visibleEntries = node.entries.slice(0, 10)
@@ -738,7 +836,6 @@ export function JsonTreeGraphViewerTool() {
                         transform={`translate(${node.x}, ${node.y})`}
                         onClick={() => {
                           setSelectedPath(node.path)
-                          setSelectedVal(node.raw)
                         }}
                         style={{ cursor: 'pointer' }}
                       >
@@ -791,7 +888,7 @@ export function JsonTreeGraphViewerTool() {
                               fontSize={11}
                               fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                             >
-                              {entry.value.slice(0, 18)}
+                              {formatScalar(entry.raw).slice(0, 18)}
                             </text>
                           </g>
                         ))}
@@ -824,11 +921,10 @@ export function JsonTreeGraphViewerTool() {
                 depth={0}
                 query={search}
                 defaultExpandedDepth={expandDepth}
-                onSelect={(p, v) => {
+                onSelect={(p) => {
                   setSelectedPath(p)
-                  setSelectedVal(v)
                 }}
-                selectedPath={selectedPath}
+                selectedPath={selection.path}
               />
             </div>
           )}

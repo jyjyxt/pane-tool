@@ -115,7 +115,7 @@ export function parseMoneyToken(
   raw: string,
   decimalCommaEuropean = false,
 ): { value: number; explicitSign: -1 | 1 | 0; isDrCr?: 'DR' | 'CR' } | null {
-  let s = raw.trim()
+  let s = raw.trim().replaceAll('\u2212', '-')
   if (!s) return null
   // Reject dates or pure reference codes
   if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)) return null
@@ -132,6 +132,29 @@ export function parseMoneyToken(
     isDrCr = 'DR'
     explicitSign = -1
     s = s.replace(/\bDR$/i, '').trim()
+  }
+
+  // Strip currency symbols & ISO codes before sign/parenthesis detection so
+  // currency-prefixed/suffixed signs like "$-184.35", "USD -184.35", "$(42.80)" parse cleanly.
+  const withoutCurrency = s.replace(
+    /(?:US|CA|AU|HK|NZ|SG)?[$€£¥￥₹₩]|USD|EUR|GBP|CAD|AUD|CNY|RMB|JPY|KRW|CHF|HKD|SGD/gi,
+    '',
+  )
+  const hasCurrency = withoutCurrency.length !== s.length
+  s = withoutCurrency.trim()
+  if (!s) return null
+
+  // Also handle trailing CR/DR that preceded a currency code (e.g. "184.35 DR USD")
+  if (!isDrCr) {
+    if (/\bCR$/i.test(s)) {
+      isDrCr = 'CR'
+      explicitSign = 1
+      s = s.replace(/\bCR$/i, '').trim()
+    } else if (/\bDR$/i.test(s)) {
+      isDrCr = 'DR'
+      explicitSign = -1
+      s = s.replace(/\bDR$/i, '').trim()
+    }
   }
 
   if (s.startsWith('(') && s.endsWith(')')) {
@@ -153,21 +176,34 @@ export function parseMoneyToken(
     s = s.slice(1).trim()
   }
 
-  // Strip currency symbols & spaces
-  s = s.replace(/[$€£¥₹₩]|USD|EUR|GBP|CAD|AUD|CNY|RMB|JPY/gi, '').replace(/\s+/g, '')
+  s = s.replace(/\s+/g, '')
   if (!s) return null
 
-  // Validate numeric shape (must have decimal or thousands separator, or at least look like currency)
+  // Validate numeric shape (decimal amount, thousands-grouped integer, or currency-tagged integer)
   let normalized = s
   if (decimalCommaEuropean) {
-    if (!/^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$/.test(s)) return null
-    normalized = s.replaceAll('.', '').replace(',', '.')
+    if (/^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$/.test(s)) {
+      normalized = s.replaceAll('.', '').replace(',', '.')
+    } else if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) {
+      normalized = s.replaceAll('.', '')
+    } else if (/^\d{1,3}(?:,\d{3})+$/.test(s)) {
+      normalized = s.replaceAll(',', '')
+    } else if (hasCurrency && /^\d+$/.test(s)) {
+      normalized = s
+    } else {
+      return null
+    }
   } else {
-    // Accept either standard 1,234.56 / 1234.56 OR auto-fallback if comma-decimal 1.234,56
+    // Accept standard 1,234.56 / 1234.56, auto-fallback comma-decimal 1.234,56,
+    // or zero-decimal / thousands-grouped integers (e.g. ¥12,500, ₩50,000, ¥500)
     if (/^\d{1,3}(?:,\d{3})*\.\d{2}$|^\d+\.\d{2}$/.test(s)) {
       normalized = s.replaceAll(',', '')
     } else if (/^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$/.test(s)) {
       normalized = s.replaceAll('.', '').replace(',', '.')
+    } else if (/^\d{1,3}(?:,\d{3})+$/.test(s)) {
+      normalized = s.replaceAll(',', '')
+    } else if (hasCurrency && /^\d+$/.test(s)) {
+      normalized = s
     } else {
       return null
     }

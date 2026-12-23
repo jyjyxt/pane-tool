@@ -227,8 +227,23 @@ const COPY: Record<
 
 const NGINX_RE =
   /^(\S+)\s+\S+\s+\S+\s+\[([^\]]+)\]\s+"([^"]*)"\s+(\d{3})\s+(\d+|-)(?:\s+"([^"]*)"\s+"([^"]*)")?/
-const SYSLOG_RE =
-  /^([A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}T\S+)\s+(\S+)\s+([^\s:]+)(?:\[\d+\])?:\s*(.*)$/
+const SYSLOG_5424_RE =
+  /^<(\d{1,3})>(\d+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+((?:\[(?:\\.|[^\]])*\])+|-)(?:\s+(.*))?$/
+const SYSLOG_3164_RE =
+  /^(?:<(\d{1,3})>)?([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}T\S+)\s+(\S+)\s+([^\s:]+)(?:\[\d+\])?:\s*(.*)$/
+
+function syslogSeverityFromPri(priStr: string | undefined, msg: string): Severity {
+  if (priStr !== undefined) {
+    const pri = Number(priStr)
+    if (Number.isFinite(pri)) {
+      const sev = pri % 8
+      if (sev <= 3) return 'error'
+      if (sev === 4) return 'warn'
+      if (sev === 7) return 'debug'
+    }
+  }
+  return normalizeSeverity(msg)
+}
 
 function normalizeSeverity(raw: string, status?: number): Severity {
   const low = raw.toLowerCase()
@@ -263,8 +278,8 @@ function detectFormat(lines: string[]): Exclude<LogFormat, 'auto' | 'custom'> {
   for (const line of sample) {
     if (line.startsWith('{') && line.endsWith('}')) jsonHits++
     else if (NGINX_RE.test(line)) nginxHits++
+    else if (SYSLOG_5424_RE.test(line) || SYSLOG_3164_RE.test(line)) syslogHits++
     else if (Object.keys(parseLogfmtLine(line)).length >= 2) logfmtHits++
-    else if (SYSLOG_RE.test(line)) syslogHits++
   }
   const max = Math.max(jsonHits, nginxHits, logfmtHits, syslogHits)
   if (max === 0) return 'syslog'
@@ -359,17 +374,47 @@ export function LogParserAnalyzerTool() {
           }
         }
       } else if (activeFormat === 'syslog') {
-        const m = raw.match(SYSLOG_RE)
-        if (m) {
+        const m5424 = raw.match(SYSLOG_5424_RE)
+        if (m5424) {
+          const msg = m5424[9] ?? ''
           return {
             lineNo,
             raw,
-            timestamp: m[1],
-            level: normalizeSeverity(m[4]),
-            source: `${m[2]}/${m[3]}`,
+            timestamp: m5424[3],
+            level: syslogSeverityFromPri(m5424[1], msg),
+            source: m5424[5] !== '-' ? `${m5424[4]}/${m5424[5]}` : m5424[4],
+            statusOrCode: m5424[7] !== '-' ? m5424[7] : '—',
+            message: msg || (m5424[8] !== '-' ? m5424[8] : raw),
+            fields: {
+              pri: m5424[1],
+              version: m5424[2],
+              time: m5424[3],
+              host: m5424[4],
+              app: m5424[5],
+              procId: m5424[6],
+              msgId: m5424[7],
+              sd: m5424[8],
+              msg,
+            },
+          }
+        }
+        const m3164 = raw.match(SYSLOG_3164_RE)
+        if (m3164) {
+          return {
+            lineNo,
+            raw,
+            timestamp: m3164[2],
+            level: syslogSeverityFromPri(m3164[1], m3164[5]),
+            source: `${m3164[3]}/${m3164[4]}`,
             statusOrCode: '—',
-            message: m[4],
-            fields: { time: m[1], host: m[2], proc: m[3], msg: m[4] },
+            message: m3164[5],
+            fields: {
+              ...(m3164[1] !== undefined ? { pri: m3164[1] } : {}),
+              time: m3164[2],
+              host: m3164[3],
+              proc: m3164[4],
+              msg: m3164[5],
+            },
           }
         }
       } else if (activeFormat === 'custom' && customRe) {

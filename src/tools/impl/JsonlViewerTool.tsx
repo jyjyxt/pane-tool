@@ -38,6 +38,10 @@ function cellString(v: unknown): string {
   return String(v)
 }
 
+function getOwnField(obj: Record<string, unknown>, key: string): unknown {
+  return Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined
+}
+
 const COPY: Record<
   LocaleId,
   {
@@ -157,12 +161,15 @@ export function JsonlViewerTool() {
     return { rows, validRows, invalidRows, columns }
   }, [input])
 
+  const activeFieldFilter =
+    fieldFilter === '__all__' || parsed.columns.includes(fieldFilter) ? fieldFilter : '__all__'
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return parsed.validRows
 
     const eqIdx = q.indexOf('=')
-    if (eqIdx > 0 && fieldFilter === '__all__') {
+    if (eqIdx > 0 && activeFieldFilter === '__all__') {
       const fk = q.slice(0, eqIdx).trim()
       const fv = q.slice(eqIdx + 1).trim()
       return parsed.validRows.filter((r) => {
@@ -174,13 +181,15 @@ export function JsonlViewerTool() {
     }
 
     return parsed.validRows.filter((r) => {
-      if (fieldFilter !== '__all__' && r.value && typeof r.value === 'object' && !Array.isArray(r.value)) {
-        const val = (r.value as Record<string, unknown>)[fieldFilter]
-        return cellString(val).toLowerCase().includes(q)
+      if (activeFieldFilter !== '__all__') {
+        if (!r.value || typeof r.value !== 'object' || Array.isArray(r.value)) return false
+        const obj = r.value as Record<string, unknown>
+        if (!Object.prototype.hasOwnProperty.call(obj, activeFieldFilter)) return false
+        return cellString(obj[activeFieldFilter]).toLowerCase().includes(q)
       }
       return r.raw.toLowerCase().includes(q)
     })
-  }, [parsed.validRows, query, fieldFilter])
+  }, [parsed.validRows, query, activeFieldFilter])
 
   const exportedText = useMemo(() => {
     if (filtered.length === 0) return ''
@@ -193,7 +202,7 @@ export function JsonlViewerTool() {
     const body = values.map((v) => {
       const obj = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
       return cols
-        .map((c) => `"${cellString(obj[c]).replace(/"/g, '""')}"`)
+        .map((c) => `"${cellString(getOwnField(obj, c)).replace(/"/g, '""')}"`)
         .join(',')
     })
     return [header, ...body].join('\n')
@@ -258,7 +267,7 @@ export function JsonlViewerTool() {
 
         <ToolField label={copy.fieldLabel} className="sm:col-span-3">
           <ToolSelect
-            value={fieldFilter}
+            value={activeFieldFilter}
             onChange={(e) => setFieldFilter(e.target.value)}
             className="text-xs"
           >
@@ -335,15 +344,18 @@ export function JsonlViewerTool() {
                       <td className="px-2.5 py-1.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {row.lineNo}
                       </td>
-                      {parsed.columns.map((col) => (
-                        <td
-                          key={col}
-                          className="max-w-[260px] truncate px-2.5 py-1.5 pt-mono text-xs text-[var(--pt-ink)]"
-                          title={cellString(obj[col])}
-                        >
-                          {cellString(obj[col]) || '—'}
-                        </td>
-                      ))}
+                      {parsed.columns.map((col) => {
+                        const cellVal = cellString(getOwnField(obj, col))
+                        return (
+                          <td
+                            key={col}
+                            className="max-w-[260px] truncate px-2.5 py-1.5 pt-mono text-xs text-[var(--pt-ink)]"
+                            title={cellVal}
+                          >
+                            {cellVal || '—'}
+                          </td>
+                        )
+                      })}
                     </tr>
                   )
                 })}

@@ -105,7 +105,11 @@ function quantile(sorted: number[], p: number): number {
   const base = Math.floor(pos)
   const rest = pos - base
   const next = sorted[base + 1]
-  return next !== undefined ? sorted[base] + rest * (next - sorted[base]) : sorted[base]
+  if (next === undefined || next === sorted[base]) return sorted[base]
+  const diff = next - sorted[base]
+  return Number.isFinite(diff)
+    ? sorted[base] + rest * diff
+    : (1 - rest) * sorted[base] + rest * next
 }
 
 function computeStats(values: number[]): StatsSummary | null {
@@ -359,21 +363,33 @@ export function StatisticsDescriptiveCalcTool() {
     const autoCount = Math.max(3, Math.min(20, Math.ceil(Math.log2(stats.n) + 1)))
     const binCount = manualBins > 0 ? manualBins : autoCount
     const span = stats.max - stats.min
-    if (span === 0) {
-      return {
-        bins: [{ start: stats.min, end: stats.max, count: stats.n }],
-        maxCount: stats.n,
-        binCount: 1,
-      }
+    const singleBin = {
+      bins: [{ start: stats.min, end: stats.max, count: stats.n }],
+      maxCount: stats.n,
+      binCount: 1,
     }
-    const step = span / binCount
+    if (span === 0 || binCount <= 1) {
+      return singleBin
+    }
+
+    const useHalfScale = !Number.isFinite(span)
+    const halfSpan = useHalfScale ? stats.max / 2 - stats.min / 2 : 0
+    const step = useHalfScale ? (halfSpan / binCount) * 2 : span / binCount
+    if (!Number.isFinite(step) || step <= 0 || (useHalfScale && (!Number.isFinite(halfSpan) || halfSpan <= 0))) {
+      return singleBin
+    }
+
+    const halfStep = useHalfScale ? halfSpan / binCount : 0
     const bins = Array.from({ length: binCount }, (_, i) => ({
-      start: stats.min + i * step,
-      end: stats.min + (i + 1) * step,
+      start: useHalfScale ? (stats.min / 2 + i * halfStep) * 2 : stats.min + i * step,
+      end: useHalfScale ? (stats.min / 2 + (i + 1) * halfStep) * 2 : stats.min + (i + 1) * step,
       count: 0,
     }))
     for (const v of stats.sorted) {
-      const idx = Math.min(binCount - 1, Math.floor((v - stats.min) / step))
+      const rawIdx = useHalfScale
+        ? Math.floor(((v / 2 - stats.min / 2) / halfSpan) * binCount)
+        : Math.floor((v - stats.min) / step)
+      const idx = Number.isFinite(rawIdx) ? Math.max(0, Math.min(binCount - 1, rawIdx)) : binCount - 1
       bins[idx].count++
     }
     const maxCount = Math.max(...bins.map((b) => b.count), 1)
@@ -403,7 +419,11 @@ export function StatisticsDescriptiveCalcTool() {
     const svgEl = svgRef.current
     if (!svgEl) return
     const serializer = new XMLSerializer()
-    const svgStr = serializer.serializeToString(svgEl)
+    const clone = svgEl.cloneNode(true) as SVGSVGElement
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    clone.setAttribute('width', '1400')
+    clone.setAttribute('height', '680')
+    const svgStr = serializer.serializeToString(clone)
     const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const img = new Image()
@@ -430,13 +450,21 @@ export function StatisticsDescriptiveCalcTool() {
       }
       URL.revokeObjectURL(url)
     }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+    }
     img.src = url
   }
 
   // Coordinate helper for SVG Box Plot (x from 60 to 660)
   const mapX = (val: number): number => {
-    if (!stats || stats.max === stats.min) return 360
-    return 60 + ((val - stats.min) / (stats.max - stats.min)) * 600
+    if (!stats || !Number.isFinite(val) || stats.max === stats.min) return 360
+    const span = stats.max - stats.min
+    const ratio = Number.isFinite(span)
+      ? (val - stats.min) / span
+      : (val / 2 - stats.min / 2) / (stats.max / 2 - stats.min / 2)
+    if (!Number.isFinite(ratio)) return 360
+    return 60 + Math.max(0, Math.min(1, ratio)) * 600
   }
 
   return (
@@ -618,7 +646,10 @@ export function StatisticsDescriptiveCalcTool() {
                 {/* X-axis ticks */}
                 <line x1={60} y1={210} x2={660} y2={210} stroke="rgba(255,255,255,0.3)" />
                 {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-                  const v = stats.min + (stats.max - stats.min) * t
+                  const span = stats.max - stats.min
+                  const v = Number.isFinite(span)
+                    ? stats.min + span * t
+                    : stats.min * (1 - t) + stats.max * t
                   const x = 60 + t * 600
                   return (
                     <text

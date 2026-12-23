@@ -46,7 +46,7 @@ function parseJsonPath(rawQuery: string): Segment[] {
       i += 2
       if (i >= q.length) throw new Error('Unexpected end after ".."')
       if (q[i] === '*') {
-        segments.push({ type: 'recursive', key: null })
+        segments.push({ type: 'recursive', key: null }, { type: 'wildcard' })
         i++
       } else if (q[i] === '[') {
         segments.push({ type: 'recursive', key: null })
@@ -99,10 +99,7 @@ function parseJsonPath(rawQuery: string): Segment[] {
       if (inner === '*') {
         segments.push({ type: 'wildcard' })
       } else if (inner.startsWith('?')) {
-        let expr = inner.slice(1).trim()
-        if (expr.startsWith('(') && expr.endsWith(')')) {
-          expr = expr.slice(1, -1).trim()
-        }
+        const expr = stripOuterParens(inner.slice(1).trim())
         segments.push({ type: 'filter', expr })
       } else if (inner.includes(':') && !/^['"]/.test(inner)) {
         const parts = inner.split(':').map((p) => p.trim())
@@ -318,21 +315,21 @@ function evalFilterExpr(rawExpr: string, current: unknown, root: unknown): boole
         case '!=':
           return left !== right
         case '<':
-          return typeof left === 'number' && typeof right === 'number'
-            ? left < right
-            : String(left) < String(right)
+          if (typeof left === 'number' && typeof right === 'number') return left < right
+          if (typeof left === 'string' && typeof right === 'string') return left < right
+          return false
         case '<=':
-          return typeof left === 'number' && typeof right === 'number'
-            ? left <= right
-            : String(left) <= String(right)
+          if (typeof left === 'number' && typeof right === 'number') return left <= right
+          if (typeof left === 'string' && typeof right === 'string') return left <= right
+          return false
         case '>':
-          return typeof left === 'number' && typeof right === 'number'
-            ? left > right
-            : String(left) > String(right)
+          if (typeof left === 'number' && typeof right === 'number') return left > right
+          if (typeof left === 'string' && typeof right === 'string') return left > right
+          return false
         case '>=':
-          return typeof left === 'number' && typeof right === 'number'
-            ? left >= right
-            : String(left) >= String(right)
+          if (typeof left === 'number' && typeof right === 'number') return left >= right
+          if (typeof left === 'string' && typeof right === 'string') return left >= right
+          return false
       }
     }
   }

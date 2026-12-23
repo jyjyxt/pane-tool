@@ -138,6 +138,22 @@ const COPY: Record<
   },
 }
 
+const SQL_FUNCTIONS = new Set(['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'COALESCE', 'CAST'])
+
+const THREE_CHAR_OPS = new Set(['->>', '<=>', '#>>', '!~*'])
+const TWO_CHAR_OPS = new Set([
+  '>=', '<=', '<>', '!=', '||', '::', '->', '@>', '<@', '#>', ':=', '&&', '~*', '!~', '?&', '?|',
+])
+
+const SCI_NUM_RE = /(?:\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d+(?![\p{L}\p{N}_])/yu
+const WORD_RE = /[\p{L}\p{M}\p{N}_.$]+/yu
+
+function isFunctionNameToken(tok: SqlToken | null): boolean {
+  if (!tok || tok.type !== 'word') return false
+  const upper = tok.value.toUpperCase()
+  return !SQL_KEYWORDS.has(upper) || SQL_FUNCTIONS.has(upper)
+}
+
 interface SqlToken {
   type: 'word' | 'string' | 'comment' | 'symbol' | 'paren' | 'comma' | 'semicolon'
   value: string
@@ -199,21 +215,35 @@ function tokenizeSql(sql: string): SqlToken[] {
       i++
       continue
     }
-    if (/[a-zA-Z0-9_.$]/.test(ch)) {
-      let j = i + 1
-      while (j < sql.length && /[a-zA-Z0-9_.$]/.test(sql[j])) j++
-      tokens.push({ type: 'word', value: sql.slice(i, j) })
-      i = j
+    SCI_NUM_RE.lastIndex = i
+    const numMatch = SCI_NUM_RE.exec(sql)
+    if (numMatch) {
+      tokens.push({ type: 'word', value: numMatch[0] })
+      i = SCI_NUM_RE.lastIndex
+      continue
+    }
+    WORD_RE.lastIndex = i
+    const wordMatch = WORD_RE.exec(sql)
+    if (wordMatch) {
+      tokens.push({ type: 'word', value: wordMatch[0] })
+      i = WORD_RE.lastIndex
+      continue
+    }
+    const three = sql.slice(i, i + 3)
+    if (THREE_CHAR_OPS.has(three)) {
+      tokens.push({ type: 'symbol', value: three })
+      i += 3
       continue
     }
     const two = sql.slice(i, i + 2)
-    if (['>=', '<=', '<>', '!=', '||', '::', '->'].includes(two)) {
+    if (TWO_CHAR_OPS.has(two)) {
       tokens.push({ type: 'symbol', value: two })
       i += 2
       continue
     }
-    tokens.push({ type: 'symbol', value: ch })
-    i++
+    const cp = String.fromCodePoint(sql.codePointAt(i)!)
+    tokens.push({ type: 'symbol', value: cp })
+    i += cp.length
   }
   return tokens
 }
@@ -237,21 +267,19 @@ function formatSql(
 
   if (mode === 'minify') {
     const parts: string[] = []
+    let prevTok: SqlToken | null = null
     for (const tok of rawTokens) {
       if (tok.type === 'comment') continue
       const val = tok.type === 'word' ? formatWord(tok.value) : tok.value
-      const prev = parts[parts.length - 1]
-      if (
-        !prev ||
-        val === ',' ||
-        val === ';' ||
-        val === ')' ||
-        prev === '('
-      ) {
-        parts.push(val)
-      } else {
-        parts.push(' ' + val)
-      }
+      const noSpace =
+        !prevTok ||
+        tok.type === 'comma' ||
+        tok.type === 'semicolon' ||
+        (tok.type === 'paren' && tok.value === ')') ||
+        (prevTok.type === 'paren' && prevTok.value === '(') ||
+        (tok.type === 'paren' && tok.value === '(' && isFunctionNameToken(prevTok))
+      parts.push(noSpace ? val : ' ' + val)
+      prevTok = tok
     }
     return parts.join('').trim()
   }
@@ -260,6 +288,8 @@ function formatSql(
   let out = ''
   let depth = 0
   let inSelectList = false
+  const parenStack: Array<{ isSubquery: boolean; prevInSelectList: boolean }> = []
+  let prevNonCommentTok: SqlToken | null = null
 
   const nl = (extra = 0) => '\n' + indentUnit.repeat(Math.max(0, depth + extra))
 
@@ -305,58 +335,77 @@ function formatSql(
           out += ' '
         }
         i += count - 1
+        prevNonCommentTok = rawTokens[i]
         continue
       }
 
       if (SUB_CLAUSES.includes(upper1)) {
         out = out.trimEnd() + nl(1) + formatWord(tok.value) + ' '
+        prevNonCommentTok = tok
         continue
       }
 
       const w = formatWord(tok.value)
       if (out.length > 0 && !/[\s(]$/.test(out)) out += ' '
       out += w
+      prevNonCommentTok = tok
       continue
     }
 
     if (tok.type === 'comma') {
-      if (inSelectList) {
+      const inNonSubqueryParen =
+        parenStack.length > 0 && !parenStack[parenStack.length - 1].isSubquery
+      if (inSelectList && !inNonSubqueryParen) {
         out = out.trimEnd() + ',' + nl(1)
       } else {
         out = out.trimEnd() + ', '
       }
+      prevNonCommentTok = tok
       continue
     }
 
     if (tok.type === 'paren') {
       if (tok.value === '(') {
         const nextWord = rawTokens[i + 1]?.type === 'word' ? rawTokens[i + 1].value.toUpperCase() : ''
-        if (nextWord === 'SELECT') {
+        const isSubquery = nextWord === 'SELECT' || nextWord === 'WITH'
+        const isFuncCall = !isSubquery && isFunctionNameToken(prevNonCommentTok)
+        if (!isFuncCall && out.length > 0 && !/[\s(]$/.test(out)) {
+          out += ' '
+        }
+        parenStack.push({ isSubquery, prevInSelectList: inSelectList })
+        if (isSubquery) {
           depth++
           out += '(' + nl()
         } else {
           out += '('
         }
       } else {
-        if (depth > 0 && out.includes('\n')) {
-          depth--
+        const frame = parenStack.pop()
+        if (frame) {
+          inSelectList = frame.prevInSelectList
+        }
+        if (frame?.isSubquery) {
+          depth = Math.max(0, depth - 1)
           out = out.trimEnd() + nl() + ')'
         } else {
           out = out.trimEnd() + ')'
         }
       }
+      prevNonCommentTok = tok
       continue
     }
 
     if (tok.type === 'semicolon') {
       inSelectList = false
       out = out.trimEnd() + ';\n\n'
+      prevNonCommentTok = tok
       continue
     }
 
     if (tok.type === 'string' || tok.type === 'symbol') {
       if (out.length > 0 && !/[\s(]$/.test(out)) out += ' '
       out += tok.value
+      prevNonCommentTok = tok
     }
   }
 

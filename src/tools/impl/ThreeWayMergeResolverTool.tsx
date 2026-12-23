@@ -80,12 +80,17 @@ interface MergeChunk {
   conflictIndex?: number
 }
 
+type ImportedSegment =
+  | { kind: 'clean'; lines: string[] }
+  | { kind: 'conflict'; baseLines: string[]; oursLines: string[]; theirsLines: string[] }
+
 interface ParsedConflictResult {
   ok: boolean
   error?: 'no-markers' | 'unclosed-marker' | 'malformed-marker'
   base: string
   ours: string
   theirs: string
+  segments: ImportedSegment[]
   oursLabel?: string
   baseLabel?: string
   theirsLabel?: string
@@ -1019,6 +1024,15 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
   const baseOut: string[] = []
   const oursOut: string[] = []
   const theirsOut: string[] = []
+  const segments: ImportedSegment[] = []
+  let curClean: string[] = []
+
+  const flushClean = () => {
+    if (curClean.length > 0) {
+      segments.push({ kind: 'clean', lines: curClean })
+      curClean = []
+    }
+  }
 
   let state: 'normal' | 'ours' | 'base' | 'theirs' = 'normal'
   let curOurs: string[] = []
@@ -1035,34 +1049,46 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
 
   for (const line of lines) {
     const startMatch = line.match(/^<{7,}(?:\s+(.*))?$/)
+
+    if (state === 'normal') {
+      if (startMatch) {
+        flushClean()
+        state = 'ours'
+        curOurs = []
+        curBase = []
+        curTheirs = []
+        hasBaseSection = false
+        const label = startMatch[1]?.trim()
+        if (label && !oursLabel) {
+          oursLabel = label
+        }
+        continue
+      }
+
+      curClean.push(line)
+      baseOut.push(line)
+      oursOut.push(line)
+      theirsOut.push(line)
+      continue
+    }
+
+    if (startMatch) {
+      return {
+        ok: false,
+        error: 'malformed-marker',
+        base: '',
+        ours: '',
+        theirs: '',
+        segments: [],
+        conflictCount: 0,
+        diff3Count: 0,
+        twoWayCount: 0,
+      }
+    }
+
     const baseMatch = line.match(/^\|{7,}(?:\s+(.*))?$/)
     const sepMatch = /^={7,}\s*$/.test(line)
     const endMatch = line.match(/^>{7,}(?:\s+(.*))?$/)
-
-    if (startMatch) {
-      if (state !== 'normal') {
-        return {
-          ok: false,
-          error: 'malformed-marker',
-          base: '',
-          ours: '',
-          theirs: '',
-          conflictCount: 0,
-          diff3Count: 0,
-          twoWayCount: 0,
-        }
-      }
-      state = 'ours'
-      curOurs = []
-      curBase = []
-      curTheirs = []
-      hasBaseSection = false
-      const label = startMatch[1]?.trim()
-      if (label && !oursLabel) {
-        oursLabel = label
-      }
-      continue
-    }
 
     if (baseMatch) {
       if (state !== 'ours') {
@@ -1072,6 +1098,7 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
           base: '',
           ours: '',
           theirs: '',
+          segments: [],
           conflictCount: 0,
           diff3Count: 0,
           twoWayCount: 0,
@@ -1094,6 +1121,7 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
           base: '',
           ours: '',
           theirs: '',
+          segments: [],
           conflictCount: 0,
           diff3Count: 0,
           twoWayCount: 0,
@@ -1111,6 +1139,7 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
           base: '',
           ours: '',
           theirs: '',
+          segments: [],
           conflictCount: 0,
           diff3Count: 0,
           twoWayCount: 0,
@@ -1130,25 +1159,20 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
         baseOut.push(...curBase)
       } else {
         twoWayCount += 1
-        // Preserve conflict detection even if one side deleted the entire block in 2-way markers.
-        if (curOurs.length === 0 && curTheirs.length > 0) {
-          const placeholder = curTheirs.length === 1 && curTheirs[0] === '' ? ' ' : ''
-          baseOut.push(placeholder)
-        } else if (curTheirs.length === 0 && curOurs.length > 0) {
-          const placeholder = curOurs.length === 1 && curOurs[0] === '' ? ' ' : ''
-          baseOut.push(placeholder)
-        }
       }
+
+      segments.push({
+        kind: 'conflict',
+        baseLines: hasBaseSection ? [...curBase] : [],
+        oursLines: [...curOurs],
+        theirsLines: [...curTheirs],
+      })
 
       state = 'normal'
       continue
     }
 
-    if (state === 'normal') {
-      baseOut.push(line)
-      oursOut.push(line)
-      theirsOut.push(line)
-    } else if (state === 'ours') {
+    if (state === 'ours') {
       curOurs.push(line)
     } else if (state === 'base') {
       curBase.push(line)
@@ -1157,6 +1181,8 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
     }
   }
 
+  flushClean()
+
   if (state !== 'normal') {
     return {
       ok: false,
@@ -1164,6 +1190,7 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
       base: '',
       ours: '',
       theirs: '',
+      segments: [],
       conflictCount: 0,
       diff3Count: 0,
       twoWayCount: 0,
@@ -1177,6 +1204,7 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
       base: '',
       ours: '',
       theirs: '',
+      segments: [],
       conflictCount: 0,
       diff3Count: 0,
       twoWayCount: 0,
@@ -1188,6 +1216,7 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
     base: baseOut.join('\n'),
     ours: oursOut.join('\n'),
     theirs: theirsOut.join('\n'),
+    segments,
     oursLabel,
     baseLabel,
     theirsLabel,
@@ -1195,6 +1224,63 @@ function parseGitConflictFile(raw: string): ParsedConflictResult {
     diff3Count,
     twoWayCount,
   }
+}
+
+function buildChunksFromImportedSegments(
+  segments: ImportedSegment[],
+  ignoreTrailingWs: boolean,
+): MergeChunk[] {
+  const chunks: MergeChunk[] = []
+  const sigCount = new Map<string, number>()
+  let baseCursor = 0
+  let conflictCounter = 0
+
+  for (const seg of segments) {
+    if (seg.kind === 'clean') {
+      const start = baseCursor
+      baseCursor += seg.lines.length
+      chunks.push({
+        id: `clean-${start}-${baseCursor}`,
+        kind: 'clean',
+        baseStartLine: start + 1,
+        baseEndLine: baseCursor,
+        baseLines: seg.lines,
+        oursLines: seg.lines,
+        theirsLines: seg.lines,
+        resolvedLines: seg.lines,
+      })
+      continue
+    }
+
+    const start = baseCursor
+    baseCursor += seg.baseLines.length
+    const isSame = linesEqual(seg.oursLines, seg.theirsLines, ignoreTrailingWs)
+    const kind: ChunkKind = isSame ? 'auto-both-same' : 'conflict'
+    let conflictIndex: number | undefined
+    if (kind === 'conflict') {
+      conflictCounter += 1
+      conflictIndex = conflictCounter
+    }
+
+    const rawSig = `${kind}\0${seg.baseLines.join('\n')}\0${seg.oursLines.join('\n')}\0${seg.theirsLines.join('\n')}`
+    const sigHash = fnv1aHash(rawSig)
+    const occ = (sigCount.get(sigHash) ?? 0) + 1
+    sigCount.set(sigHash, occ)
+
+    chunks.push({
+      id: `${kind}-${sigHash}-${occ}`,
+      kind,
+      baseStartLine: start + 1,
+      baseEndLine: baseCursor,
+      baseLines: seg.baseLines,
+      oursLines: seg.oursLines,
+      theirsLines: seg.theirsLines,
+      resolvedLines: isSame ? seg.oursLines : [],
+      conflictIndex,
+    })
+  }
+
+  return chunks
 }
 
 function getConflictResolvedLines(
@@ -1314,6 +1400,7 @@ export function ThreeWayMergeResolverTool() {
   const [baseText, setBaseText] = useState('')
   const [oursText, setOursText] = useState('')
   const [theirsText, setTheirsText] = useState('')
+  const [importedSegments, setImportedSegments] = useState<ImportedSegment[] | null>(null)
 
   const [rawConflictInput, setRawConflictInput] = useState('')
   const [importError, setImportError] = useState<string | null>(null)
@@ -1334,8 +1421,11 @@ export function ThreeWayMergeResolverTool() {
   const hunkRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   const chunks = useMemo(
-    () => computeThreeWayMerge(baseText, oursText, theirsText, ignoreTrailingWs),
-    [baseText, oursText, theirsText, ignoreTrailingWs],
+    () =>
+      importedSegments
+        ? buildChunksFromImportedSegments(importedSegments, ignoreTrailingWs)
+        : computeThreeWayMerge(baseText, oursText, theirsText, ignoreTrailingWs),
+    [importedSegments, baseText, oursText, theirsText, ignoreTrailingWs],
   )
 
   const conflictChunks = useMemo(
@@ -1392,6 +1482,7 @@ export function ThreeWayMergeResolverTool() {
 
   const handleLoadPreset = useCallback((preset: MergePreset) => {
     setActivePreset(preset.id)
+    setImportedSegments(null)
     setImportError(null)
     setImportNotice(null)
     setFilename(preset.filename)
@@ -1419,6 +1510,15 @@ export function ThreeWayMergeResolverTool() {
     setTheirsText(oursText)
     setOursLabel(theirsLabel)
     setTheirsLabel(oursLabel)
+    setImportedSegments((prev) =>
+      prev
+        ? prev.map((seg) =>
+            seg.kind === 'conflict'
+              ? { ...seg, oursLines: seg.theirsLines, theirsLines: seg.oursLines }
+              : seg,
+          )
+        : null,
+    )
     setResolutions({})
     setFocusedConflictId(null)
     setActivePreset(null)
@@ -1441,6 +1541,7 @@ export function ThreeWayMergeResolverTool() {
     setBaseText(parsed.base)
     setOursText(parsed.ours)
     setTheirsText(parsed.theirs)
+    setImportedSegments(parsed.segments)
     if (parsed.oursLabel) setOursLabel(parsed.oursLabel)
     if (parsed.baseLabel) setBaseLabel(parsed.baseLabel)
     if (parsed.theirsLabel) setTheirsLabel(parsed.theirsLabel)
@@ -1670,6 +1771,7 @@ export function ThreeWayMergeResolverTool() {
                   value={oursText}
                   onChange={(e) => {
                     setOursText(e.target.value)
+                    setImportedSegments(null)
                     setActivePreset(null)
                   }}
                   placeholder={initialPreset.ours}
@@ -1698,6 +1800,7 @@ export function ThreeWayMergeResolverTool() {
                   value={baseText}
                   onChange={(e) => {
                     setBaseText(e.target.value)
+                    setImportedSegments(null)
                     setActivePreset(null)
                   }}
                   placeholder={initialPreset.base}
@@ -1726,6 +1829,7 @@ export function ThreeWayMergeResolverTool() {
                   value={theirsText}
                   onChange={(e) => {
                     setTheirsText(e.target.value)
+                    setImportedSegments(null)
                     setActivePreset(null)
                   }}
                   placeholder={initialPreset.theirs}

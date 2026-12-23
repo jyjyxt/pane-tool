@@ -104,8 +104,12 @@ function escapeXmlText(val: string): string {
     .replace(/'/g, '&apos;')
 }
 
-function serializeNodePretty(node: Node, level: number, indentStr: string): string {
-  const pad = indentStr.repeat(level)
+function isValidXmlTagName(name: string): boolean {
+  return /^[\p{L}_][\p{L}\p{N}._-]*(?::[\p{L}_][\p{L}\p{N}._-]*)?$/u.test(name)
+}
+
+function serializeNodePretty(node: Node, level: number, indentStr: string, compact = false): string {
+  const pad = compact ? '' : indentStr.repeat(level)
   if (node.nodeType === 3) {
     const t = node.textContent?.trim() ?? ''
     return t ? `${pad}${escapeXmlText(t)}` : ''
@@ -135,14 +139,17 @@ function serializeNodePretty(node: Node, level: number, indentStr: string): stri
   }
 
   const inner = children
-    .map((c) => serializeNodePretty(c, level + 1, indentStr))
+    .map((c) => serializeNodePretty(c, level + 1, indentStr, compact))
     .filter(Boolean)
-    .join('\n')
+    .join(compact ? '' : '\n')
+  if (compact) {
+    return `<${el.tagName}${attrs}>${inner}</${el.tagName}>`
+  }
   return `${pad}<${el.tagName}${attrs}>\n${inner}\n${pad}</${el.tagName}>`
 }
 
 function elementToJson(el: Element): unknown {
-  const obj: Record<string, unknown> = {}
+  const obj: Record<string, unknown> = Object.create(null)
   for (const attr of Array.from(el.attributes)) {
     obj[`@${attr.name}`] = attr.value
   }
@@ -168,7 +175,7 @@ function elementToJson(el: Element): unknown {
 
   for (const child of childElements) {
     const val = elementToJson(child)
-    if (child.tagName in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, child.tagName)) {
       const existing = obj[child.tagName]
       if (Array.isArray(existing)) existing.push(val)
       else obj[child.tagName] = [existing, val]
@@ -186,7 +193,10 @@ function jsonToXml(value: unknown, tagName: string, level: number, indentStr: st
     return `${pad}<${tagName} />`
   }
   if (Array.isArray(value)) {
-    return value.map((item) => jsonToXml(item, tagName, level, indentStr)).join('\n')
+    return value
+      .map((item) => jsonToXml(item, tagName, level, indentStr))
+      .filter(Boolean)
+      .join('\n')
   }
   if (typeof value !== 'object') {
     return `${pad}<${tagName}>${escapeXmlText(String(value))}</${tagName}>`
@@ -202,7 +212,8 @@ function jsonToXml(value: unknown, tagName: string, level: number, indentStr: st
     } else if (k === '#text') {
       textVal = escapeXmlText(String(v ?? ''))
     } else {
-      children.push(jsonToXml(v, k, level + 1, indentStr))
+      const childXml = jsonToXml(v, k, level + 1, indentStr)
+      if (childXml) children.push(childXml)
     }
   }
 
@@ -240,13 +251,23 @@ export function XmlFormatterTool() {
     if (action === 'json-to-xml') {
       try {
         const parsed = JSON.parse(trimmed) as unknown
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const keys = Object.keys(parsed as Record<string, unknown>)
+        if (Array.isArray(parsed)) {
+          return {
+            output: `<?xml version="1.0" encoding="UTF-8"?>\n${jsonToXml({ item: parsed }, 'root', 0, indentStr)}`,
+            error: null,
+          }
+        }
+        if (parsed && typeof parsed === 'object') {
+          const rec = parsed as Record<string, unknown>
+          const keys = Object.keys(rec)
           if (keys.length === 1) {
             const rootKey = keys[0]
-            return {
-              output: `<?xml version="1.0" encoding="UTF-8"?>\n${jsonToXml((parsed as Record<string, unknown>)[rootKey], rootKey, 0, indentStr)}`,
-              error: null,
+            const rootVal = rec[rootKey]
+            if (!Array.isArray(rootVal) && isValidXmlTagName(rootKey)) {
+              return {
+                output: `<?xml version="1.0" encoding="UTF-8"?>\n${jsonToXml(rootVal, rootKey, 0, indentStr)}`,
+                error: null,
+              }
             }
           }
         }
@@ -279,11 +300,12 @@ export function XmlFormatterTool() {
       return { output: prolog ? `${prolog}\n${pretty}` : pretty, error: null }
     }
     if (action === 'minify') {
-      const compact = serializeNodePretty(root, 0, '').replace(/\n+/g, '')
+      const compact = serializeNodePretty(root, 0, '', true)
       return { output: prolog ? `${prolog}${compact}` : compact, error: null }
     }
     // xml-to-json
-    const jsonObj = { [root.tagName]: elementToJson(root) }
+    const jsonObj: Record<string, unknown> = Object.create(null)
+    jsonObj[root.tagName] = elementToJson(root)
     return { output: JSON.stringify(jsonObj, null, indent), error: null }
   }, [input, action, indent])
 

@@ -49,8 +49,8 @@ const SAMPLE_CSV = `id,name,department,city,salary,status
 function detectDelimiter(text: string): ',' | '\t' | ';' | '|' {
   const sampleLines = text
     .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
+    .map((l) => l.replace(/\r$/, ''))
+    .filter((l) => /\S/.test(l))
     .slice(0, 8)
   if (sampleLines.length === 0) return ','
   const candidates: Array<',' | '\t' | ';' | '|'> = [',', '\t', ';', '|']
@@ -92,7 +92,7 @@ function parseDelimited(text: string, delimiter: string): TableData {
       continue
     }
 
-    if (ch === '"') {
+    if (ch === '"' && cell.length === 0) {
       inQuotes = true
     } else if (ch === delimiter) {
       row.push(cell)
@@ -127,7 +127,10 @@ function parseDelimited(text: string, delimiter: string): TableData {
     return { headers: [], rows: [] }
   }
 
-  const maxCols = Math.max(...rows.map((r) => r.length), 1)
+  let maxCols = 1
+  for (const r of rows) {
+    if (r.length > maxCols) maxCols = r.length
+  }
   const rawHeaders = rows[0]
   const headers = Array.from({ length: maxCols }, (_, idx) => {
     const h = (rawHeaders[idx] ?? '').trim()
@@ -168,10 +171,17 @@ function serializeJson(table: TableData): string {
     const item: Record<string, string | number | null> = {}
     table.headers.forEach((h, idx) => {
       const val = r[idx] ?? ''
+      const trimmed = val.trim()
       if (val === '') {
         item[h] = null
-      } else if (/^-?\d+(?:\.\d+)?$/.test(val.trim())) {
-        item[h] = Number(val.trim())
+      } else if (/^-?\d+(?:\.\d+)?$/.test(trimmed) && !/^-?0\d/.test(trimmed)) {
+        const n = Number(trimmed)
+        const isInt = !trimmed.includes('.')
+        if (Number.isFinite(n) && (!isInt || Number.isSafeInteger(n))) {
+          item[h] = n
+        } else {
+          item[h] = val
+        }
       } else {
         item[h] = val
       }
@@ -440,12 +450,19 @@ export function CsvTableEditorTool() {
       const nums = nonEmpty
         .filter((v) => /^-?\d+(?:\.\d+)?$/.test(v))
         .map((v) => Number(v))
+        .filter(Number.isFinite)
       const isNumeric = nonEmpty.length > 0 && nums.length === nonEmpty.length
       let numSummary: string | null = null
       if (isNumeric) {
-        const min = Math.min(...nums)
-        const max = Math.max(...nums)
-        const avg = nums.reduce((a, b) => a + b, 0) / nums.length
+        let min = nums[0]
+        let max = nums[0]
+        let sum = 0
+        for (const n of nums) {
+          if (n < min) min = n
+          if (n > max) max = n
+          sum += n
+        }
+        const avg = sum / nums.length
         numSummary = `${min} / ${avg.toFixed(1)} / ${max}`
       }
       return { header, nonEmpty: nonEmpty.length, unique, numSummary }
@@ -580,8 +597,11 @@ export function CsvTableEditorTool() {
       headers: prev.headers.filter((_, ci) => ci !== colIndex),
       rows: prev.rows.map((r) => r.filter((_, ci) => ci !== colIndex)),
     }))
-    if (sortCol === colIndex) setSortCol(null)
-    setDedupeColIdx(0)
+    setSortCol((prev) =>
+      prev === null ? null : prev === colIndex ? null : prev > colIndex ? prev - 1 : prev,
+    )
+    setFilterColIdx((prev) => (prev === colIndex ? -1 : prev > colIndex ? prev - 1 : prev))
+    setDedupeColIdx((prev) => (prev === colIndex ? 0 : prev > colIndex ? prev - 1 : prev))
   }
 
   const addRow = () => {

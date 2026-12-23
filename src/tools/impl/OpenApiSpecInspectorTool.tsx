@@ -36,6 +36,7 @@ interface OpenApiObject {
   host?: string
   basePath?: string
   schemes?: string[]
+  consumes?: string[]
   security?: Array<Record<string, string[]>>
   paths?: Record<string, Record<string, unknown>>
   components?: {
@@ -356,7 +357,10 @@ function synthesizeExample(
     return [synthesizeExample(root, schema.items as Record<string, unknown> | undefined, depth + 1)]
   }
   if (schema.type === 'object' || schema.properties) {
-    const props = (schema.properties as Record<string, Record<string, unknown>>) || {}
+    const props =
+      schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties)
+        ? (schema.properties as Record<string, Record<string, unknown>>)
+        : {}
     const out: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(props)) {
       out[k] = synthesizeExample(root, v, depth + 1)
@@ -372,7 +376,7 @@ function synthesizeExample(
 }
 
 function schemaToTsType(schema: Record<string, unknown> | undefined, indent = 0): string {
-  if (!schema) return 'unknown'
+  if (!schema || typeof schema !== 'object') return 'unknown'
   if (typeof schema.$ref === 'string') {
     return schema.$ref.split('/').pop() || 'unknown'
   }
@@ -399,7 +403,10 @@ function schemaToTsType(schema: Record<string, unknown> | undefined, indent = 0)
   if (schema.type === 'boolean') return `boolean${nullable}`
   if (schema.type === 'string') return `string${nullable}`
   if (schema.type === 'object' || schema.properties) {
-    const props = (schema.properties as Record<string, Record<string, unknown>>) || {}
+    const props =
+      schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties)
+        ? (schema.properties as Record<string, Record<string, unknown>>)
+        : {}
     const req = new Set(Array.isArray(schema.required) ? (schema.required as string[]) : [])
     const pad = '  '.repeat(indent + 1)
     const closePad = '  '.repeat(indent)
@@ -573,9 +580,11 @@ export function OpenApiSpecInspectorTool() {
           ? `Swagger ${obj.swagger}`
           : 'Unknown'
 
-      const baseUrl =
-        obj.servers?.[0]?.url ||
+      const rawBaseUrl =
+        (Array.isArray(obj.servers) ? obj.servers[0]?.url : undefined) ||
         (obj.host ? `${obj.schemes?.[0] || 'https'}://${obj.host}${obj.basePath || ''}` : 'https://api.example.com')
+      const baseUrl =
+        typeof rawBaseUrl === 'string' ? rawBaseUrl : String(rawBaseUrl ?? 'https://api.example.com')
 
       const endpoints: ParsedEndpoint[] = []
       const opIdCounts = new Map<string, number>()
@@ -632,13 +641,19 @@ export function OpenApiSpecInspectorTool() {
           }
 
           const rawParams = [...pathLevelParams, ...(Array.isArray(op.parameters) ? op.parameters : [])]
-          const parameters: ParsedParam[] = rawParams
-            .map((rawP): ParsedParam | null => {
+          const resolvedParams = rawParams
+            .map((rawP): Record<string, unknown> | null => {
               const pObj =
                 rawP && typeof rawP === 'object' && typeof (rawP as Record<string, unknown>).$ref === 'string'
                   ? resolveRef(rootRecord, (rawP as Record<string, unknown>).$ref as string)
                   : (rawP as Record<string, unknown>)
-              if (!pObj) return null
+              return pObj && typeof pObj === 'object' ? pObj : null
+            })
+            .filter((x): x is Record<string, unknown> => Boolean(x))
+
+          const parameters: ParsedParam[] = resolvedParams
+            .filter((pObj) => pObj.in !== 'body')
+            .map((pObj): ParsedParam => {
               const schema = (pObj.schema as Record<string, unknown> | undefined) || pObj
               return {
                 name: String(pObj.name || ''),
@@ -649,7 +664,7 @@ export function OpenApiSpecInspectorTool() {
                 example: pObj.example ?? schema.example ?? schema.default,
               }
             })
-            .filter((x): x is ParsedParam => Boolean(x && x.name))
+            .filter((x) => Boolean(x.name))
 
           // Extract Request Body (OpenAPI 3 or Swagger 2 body param)
           let requestBodySchema: Record<string, unknown> | undefined
@@ -668,6 +683,21 @@ export function OpenApiSpecInspectorTool() {
                 requestContentType = firstMime
                 requestBodySchema = content[firstMime]?.schema as Record<string, unknown> | undefined
               }
+            }
+          } else {
+            const bodyParam = [...resolvedParams].reverse().find((pObj) => pObj.in === 'body')
+            if (bodyParam && bodyParam.schema && typeof bodyParam.schema === 'object') {
+              requestBodySchema = bodyParam.schema as Record<string, unknown>
+              const consumes = Array.isArray(op.consumes)
+                ? op.consumes
+                : Array.isArray(obj.consumes)
+                  ? obj.consumes
+                  : []
+              requestContentType = consumes.includes('application/json')
+                ? 'application/json'
+                : typeof consumes[0] === 'string'
+                  ? consumes[0]
+                  : 'application/json'
             }
           }
 
@@ -692,6 +722,21 @@ export function OpenApiSpecInspectorTool() {
             })
           }
 
+          const effectiveSecurity = Array.isArray(op.security)
+            ? op.security
+            : Array.isArray(obj.security)
+              ? obj.security
+              : []
+          const hasSecurity =
+            effectiveSecurity.length > 0 &&
+            effectiveSecurity.some(
+              (item) =>
+                item !== null &&
+                typeof item === 'object' &&
+                !Array.isArray(item) &&
+                Object.keys(item as Record<string, unknown>).length > 0,
+            )
+
           endpoints.push({
             key: `${method} ${pathStr}`,
             method,
@@ -699,13 +744,15 @@ export function OpenApiSpecInspectorTool() {
             operationId: opId,
             summary: String(op.summary || ''),
             description: String(op.description || ''),
-            tags: Array.isArray(op.tags) ? (op.tags as string[]) : ['Default'],
+            tags: Array.isArray(op.tags)
+              ? op.tags.map((t) => (typeof t === 'string' ? t : t != null ? String(t) : ''))
+              : ['Default'],
             deprecated: Boolean(op.deprecated),
             parameters,
             requestBodySchema,
             requestContentType,
             responses,
-            hasSecurity: Boolean(op.security || obj.security),
+            hasSecurity,
           })
         }
       }
@@ -746,8 +793,24 @@ export function OpenApiSpecInspectorTool() {
 
       // Generate TypeScript interfaces
       const tsBlocks = schemaEntries.map(([name, rawSchema]) => {
+        if (!rawSchema || typeof rawSchema !== 'object' || Array.isArray(rawSchema)) {
+          return `export type ${name} = unknown`
+        }
         const s = rawSchema as Record<string, unknown>
-        if ((s.type === 'object' || s.properties) && !s.allOf && !s.oneOf && !s.enum) {
+        const props =
+          s.properties && typeof s.properties === 'object' && !Array.isArray(s.properties)
+            ? (s.properties as Record<string, unknown>)
+            : null
+        const canBeInterface =
+          Boolean(props && Object.keys(props).length > 0) &&
+          (s.type === undefined || s.type === 'object') &&
+          typeof s.$ref !== 'string' &&
+          s.nullable !== true &&
+          !s.allOf &&
+          !s.oneOf &&
+          !s.anyOf &&
+          !s.enum
+        if (canBeInterface) {
           return `export interface ${name} ${schemaToTsType(s, 0)}`
         }
         return `export type ${name} = ${schemaToTsType(s, 0)}`
@@ -762,8 +825,18 @@ export function OpenApiSpecInspectorTool() {
         error: '',
         rootRecord,
         specVersion,
-        title: obj.info?.title || 'Untitled API',
-        version: obj.info?.version || '',
+        title:
+          typeof obj.info?.title === 'string'
+            ? obj.info.title || 'Untitled API'
+            : obj.info?.title != null
+              ? String(obj.info.title)
+              : 'Untitled API',
+        version:
+          typeof obj.info?.version === 'string'
+            ? obj.info.version
+            : obj.info?.version != null
+              ? String(obj.info.version)
+              : '',
         baseUrl: baseUrl.replace(/\/$/, ''),
         endpoints,
         schemaCount: schemaEntries.length,

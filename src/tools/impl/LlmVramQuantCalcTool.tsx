@@ -243,8 +243,10 @@ function estimateMemory(params: {
   const weightsGb = (paramsB * 1e9 * (bpw / 8)) / bytesPerGb
   const activeWeightsGb = (Math.min(paramsB, activeParamsB) * 1e9 * (bpw / 8)) / bytesPerGb
 
-  const headDim = hiddenSize / Math.max(1, qHeads)
-  const kvElements = 2 * layers * kvHeads * headDim * contextLen * batchSize
+  const safeQHeads = Math.max(1, qHeads)
+  const safeKvHeads = Math.max(1, Math.min(kvHeads, safeQHeads))
+  const headDim = hiddenSize / safeQHeads
+  const kvElements = 2 * layers * safeKvHeads * headDim * contextLen * batchSize
   const kvCacheGb = (kvElements * kvBytesPerElem) / bytesPerGb
 
   // CUDA/Metal runtime context + intermediate activation buffers
@@ -716,8 +718,10 @@ export function LlmVramQuantCalcTool() {
                   max={256}
                   value={qHeads}
                   onChange={(e) => {
+                    const v = Math.max(1, Number(e.target.value) || 1)
                     setSelectedPreset('custom')
-                    setQHeads(Math.max(1, Number(e.target.value) || 1))
+                    setQHeads(v)
+                    setKvHeads((prev) => Math.min(prev, v))
                   }}
                   className="w-full pt-mono text-xs"
                 />

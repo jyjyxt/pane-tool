@@ -410,7 +410,10 @@ export function FitFileToolkitTool() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [files, setFiles] = useState<ParsedFitFile[]>([])
+  const filesRef = useRef<ParsedFitFile[]>(files)
+  filesRef.current = files
   const [editConfig, setEditConfig] = useState<FitEditConfig>(() => createDefaultEditConfig(0))
+  const [powerScaleDraft, setPowerScaleDraft] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('overview')
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
   const [colorMetric, setColorMetric] = useState<RouteColorMetric>('speed')
@@ -425,6 +428,14 @@ export function FitFileToolkitTool() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
+  const getExpectedRecordCount = (fileList: ParsedFitFile[], mode: MultiFileMode): number => {
+    if (fileList.length === 0) return 0
+    if (fileList.length > 1 && mode === 'stitch') {
+      return fileList.reduce((acc, f) => acc + f.records.length, 0)
+    }
+    return fileList[0].records.length
+  }
+
   const loadFilesList = useCallback(async (incomingFiles: File[], append = false) => {
     setErrorMsg(null)
     try {
@@ -437,27 +448,24 @@ export function FitFileToolkitTool() {
       }
       if (parsedBatch.length === 0) return
 
-      setFiles((prev) => {
-        const next = append ? [...prev, ...parsedBatch] : parsedBatch
-        const totalRecs =
-          next.length > 1 && append
-            ? next.reduce((acc, f) => acc + f.records.length, 0)
-            : next[0].records.length
-        setEditConfig((prevCfg) => {
-          const base = append ? { ...prevCfg } : createDefaultEditConfig(next[0].records.length)
-          if (next.length > 1) {
-            base.multiMode = append && prevCfg.multiMode !== 'single' ? prevCfg.multiMode : 'stitch'
-            base.trimStartIdx = 0
-            base.trimEndIdx = Math.max(0, totalRecs - 1)
-          } else {
-            base.multiMode = 'single'
-            base.trimStartIdx = 0
-            base.trimEndIdx = Math.max(0, next[0].records.length - 1)
-          }
-          return base
-        })
-        return next
+      const next = append ? [...filesRef.current, ...parsedBatch] : parsedBatch
+      filesRef.current = next
+      setFiles(next)
+      setEditConfig((prevCfg) => {
+        const targetMode: MultiFileMode =
+          next.length > 1
+            ? append && prevCfg.multiMode !== 'single'
+              ? prevCfg.multiMode
+              : 'stitch'
+            : 'single'
+        const expectedLen = getExpectedRecordCount(next, targetMode)
+        const base = append ? { ...prevCfg } : createDefaultEditConfig(expectedLen)
+        base.multiMode = targetMode
+        base.trimStartIdx = 0
+        base.trimEndIdx = Math.max(0, expectedLen - 1)
+        return base
       })
+      if (!append) setPowerScaleDraft(null)
       setHoverIdx(null)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to parse FIT file.')
@@ -475,8 +483,10 @@ export function FitFileToolkitTool() {
     setErrorMsg(null)
     const demo = generateSampleFitBinary(mode)
     const parsed = parseFitBytes(demo.bytes, demo.fileName)
+    filesRef.current = [parsed]
     setFiles([parsed])
     setEditConfig(createDefaultEditConfig(parsed.records.length))
+    setPowerScaleDraft(null)
     setHoverIdx(null)
     setActiveTab('overview')
   }
@@ -523,21 +533,31 @@ export function FitFileToolkitTool() {
 
   const handleResetEdits = () => {
     if (!primaryFile) return
-    const next = createDefaultEditConfig(primaryFile.records.length)
-    if (files.length > 1) {
-      next.multiMode = editConfig.multiMode
-    }
+    const targetMode: MultiFileMode = files.length > 1 ? editConfig.multiMode : 'single'
+    const expectedLen = getExpectedRecordCount(files, targetMode)
+    const next = createDefaultEditConfig(expectedLen)
+    next.multiMode = targetMode
     setEditConfig(next)
+    setPowerScaleDraft(null)
   }
 
   const handleRemoveFile = (id: string) => {
-    setFiles((prev) => {
-      const next = prev.filter((f) => f.id !== id)
-      if (next.length <= 1) {
-        setEditConfig(createDefaultEditConfig(next[0]?.records.length ?? 0))
-      }
-      return next
-    })
+    const next = filesRef.current.filter((f) => f.id !== id)
+    filesRef.current = next
+    setFiles(next)
+    if (next.length <= 1) {
+      setEditConfig(createDefaultEditConfig(next[0]?.records.length ?? 0))
+      setPowerScaleDraft(null)
+    } else {
+      setEditConfig((prevCfg) => {
+        const expectedLen = getExpectedRecordCount(next, prevCfg.multiMode)
+        return {
+          ...prevCfg,
+          trimStartIdx: 0,
+          trimEndIdx: Math.max(0, expectedLen - 1),
+        }
+      })
+    }
   }
 
   const handleExport = (format: 'fit' | 'gpx' | 'tcx' | 'csv' | 'geojson') => {
@@ -634,7 +654,9 @@ export function FitFileToolkitTool() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
+                    filesRef.current = []
                     setFiles([])
+                    setPowerScaleDraft(null)
                     setHoverIdx(null)
                     setErrorMsg(null)
                   }}
@@ -1214,13 +1236,28 @@ export function FitFileToolkitTool() {
                         min={50}
                         max={150}
                         step={1}
-                        value={editConfig.powerScalePct}
-                        onChange={(e) =>
-                          setEditConfig((c) => ({
-                            ...c,
-                            powerScalePct: Math.max(50, Math.min(150, Number(e.target.value) || 100)),
-                          }))
-                        }
+                        value={powerScaleDraft ?? String(editConfig.powerScalePct)}
+                        onFocus={() => setPowerScaleDraft(String(editConfig.powerScalePct))}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setPowerScaleDraft(raw)
+                          const parsed = Number(raw)
+                          if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 50 && parsed <= 150) {
+                            setEditConfig((c) => ({ ...c, powerScalePct: parsed }))
+                          }
+                        }}
+                        onBlur={(e) => {
+                          const trimmed = e.currentTarget.value.trim()
+                          const parsed = trimmed === '' ? 100 : Number(trimmed)
+                          const clamped = Number.isFinite(parsed)
+                            ? Math.max(50, Math.min(150, parsed))
+                            : 100
+                          setEditConfig((c) => ({ ...c, powerScalePct: clamped }))
+                          setPowerScaleDraft(null)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur()
+                        }}
                       />
                     </ToolField>
                   </div>
@@ -1380,7 +1417,15 @@ export function FitFileToolkitTool() {
                       size="sm"
                       variant={editConfig.multiMode === m ? 'primary' : 'secondary'}
                       disabled={m !== 'single' && files.length < 2}
-                      onClick={() => setEditConfig((c) => ({ ...c, multiMode: m }))}
+                      onClick={() => {
+                        const expectedLen = getExpectedRecordCount(files, m)
+                        setEditConfig((c) => ({
+                          ...c,
+                          multiMode: m,
+                          trimStartIdx: 0,
+                          trimEndIdx: Math.max(0, expectedLen - 1),
+                        }))
+                      }}
                     >
                       {label}
                     </ToolButton>

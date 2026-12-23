@@ -115,10 +115,14 @@ env:
 
 function escapeCsvCell(val: unknown): string {
   const s = val === null || val === undefined ? '' : typeof val === 'object' ? JSON.stringify(val) : String(val)
-  if (/[",\n]/.test(s)) {
+  if (/[",\r\n]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`
   }
   return s
+}
+
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
 }
 
 function jsonArrayToCsv(
@@ -129,11 +133,7 @@ function jsonArrayToCsv(
     throw new Error(errors.csvExpectsArray)
   }
   const headers = Array.from(
-    new Set(
-      data.flatMap((row) =>
-        row && typeof row === 'object' ? Object.keys(row as Record<string, unknown>) : [],
-      ),
-    ),
+    new Set(data.flatMap((row) => (isPlainRecord(row) ? Object.keys(row) : []))),
   )
   if (headers.length === 0) {
     throw new Error(errors.csvExpectsKeys)
@@ -141,8 +141,12 @@ function jsonArrayToCsv(
   const lines = [
     headers.map(escapeCsvCell).join(','),
     ...data.map((row) => {
-      const rec = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>
-      return headers.map((h) => escapeCsvCell(rec[h])).join(',')
+      const rec = isPlainRecord(row) ? row : null
+      return headers
+        .map((h) =>
+          escapeCsvCell(rec && Object.prototype.hasOwnProperty.call(rec, h) ? rec[h] : ''),
+        )
+        .join(',')
     }),
   ]
   return lines.join('\n')

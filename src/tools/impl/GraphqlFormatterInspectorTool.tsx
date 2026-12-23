@@ -134,6 +134,7 @@ function formatGraphql(source: string, indentSize: number, keepComments: boolean
   let indent = 0
   let parenDepth = 0
   let bracketDepth = 0
+  const stack: Array<'selection' | 'object' | 'paren' | 'bracket'> = []
 
   const isTopDecl = (v: string) =>
     [
@@ -156,6 +157,7 @@ function formatGraphql(source: string, indentSize: number, keepComments: boolean
     const tok = tokens[i]
     const prev = tokens[i - 1]
     const next = tokens[i + 1]
+    const top = stack[stack.length - 1]
 
     if (tok.kind === 'comment') {
       if (out.length > 0 && !out.endsWith('\n')) out += '\n'
@@ -171,42 +173,75 @@ function formatGraphql(source: string, indentSize: number, keepComments: boolean
     }
 
     if (tok.value === '{') {
-      if (out.length > 0 && !out.endsWith(' ') && !out.endsWith('\n')) out += ' '
-      out += '{\n'
-      indent++
+      const isInputObject =
+        parenDepth > 0 || bracketDepth > 0 || prev?.value === '=' || top === 'object'
+      if (isInputObject) {
+        if (top === 'bracket' && prev && prev.value !== '[') {
+          out += ', '
+        } else if (
+          out.length > 0 &&
+          !out.endsWith(' ') &&
+          !out.endsWith('\n') &&
+          !out.endsWith('(') &&
+          !out.endsWith('[')
+        ) {
+          out += ' '
+        }
+        out += next?.value === '}' ? '{' : '{ '
+        stack.push('object')
+      } else {
+        if (out.length > 0 && !out.endsWith(' ') && !out.endsWith('\n')) out += ' '
+        out += '{\n'
+        indent++
+        stack.push('selection')
+      }
       continue
     }
 
     if (tok.value === '}') {
-      indent = Math.max(0, indent - 1)
-      if (!out.endsWith('\n')) out += '\n'
-      out += `${pad(indent)}}`
-      if (next && next.value !== '}' && next.value !== ')') {
-        out += indent === 0 ? '\n\n' : '\n'
+      if (top === 'object') {
+        stack.pop()
+        if (prev?.value !== '{') out += ' '
+        out += '}'
+      } else {
+        if (top === 'selection') stack.pop()
+        indent = Math.max(0, indent - 1)
+        if (!out.endsWith('\n')) out += '\n'
+        out += `${pad(indent)}}`
+        if (next && next.value !== '}' && next.value !== ')') {
+          out += indent === 0 ? '\n\n' : '\n'
+        }
       }
       continue
     }
 
     if (tok.value === '(') {
       parenDepth++
+      stack.push('paren')
       out += '('
       continue
     }
 
     if (tok.value === ')') {
       parenDepth = Math.max(0, parenDepth - 1)
+      if (top === 'paren') stack.pop()
       out += ')'
       continue
     }
 
     if (tok.value === '[') {
+      if (top === 'bracket' && prev && prev.value !== '[') {
+        out += ', '
+      }
       bracketDepth++
+      stack.push('bracket')
       out += '['
       continue
     }
 
     if (tok.value === ']') {
       bracketDepth = Math.max(0, bracketDepth - 1)
+      if (top === 'bracket') stack.pop()
       out += ']'
       continue
     }
@@ -237,24 +272,29 @@ function formatGraphql(source: string, indentSize: number, keepComments: boolean
     }
 
     if (tok.value === '$' || tok.value === '@' || tok.value === '...') {
-      if (parenDepth === 0 && bracketDepth === 0 && out.endsWith('\n')) {
+      if (tok.value === '...' && parenDepth === 0 && bracketDepth === 0 && top !== 'object') {
+        if (out.length > 0 && !out.endsWith('\n')) out += '\n'
+        out += `${pad(indent)}...`
+        continue
+      }
+      if (parenDepth === 0 && bracketDepth === 0 && top !== 'object' && out.endsWith('\n')) {
         out += pad(indent)
       } else if (
         prev &&
-        !['(', '[', ':', '=', '\n'].includes(prev.value) &&
+        !['(', '[', '{', ':', '=', '\n'].includes(prev.value) &&
         !out.endsWith(' ') &&
         !out.endsWith('\n')
       ) {
-        if (parenDepth > 0 && tok.value === '$') out += ', '
+        if ((top === 'paren' || top === 'bracket') && tok.value === '$') out += ', '
         else out += ' '
       }
       out += tok.value
       continue
     }
 
-    // Start of a new field / line inside `{ ... }` or top-level
+    // Comma separators inside parentheses (args), brackets (lists), or input object literals
     const isArgSep =
-      parenDepth > 0 &&
+      top === 'paren' &&
       prev &&
       prev.value !== '(' &&
       prev.value !== ':' &&
@@ -262,22 +302,31 @@ function formatGraphql(source: string, indentSize: number, keepComments: boolean
       prev.value !== '$' &&
       prev.value !== '@' &&
       prev.value !== '[' &&
+      prev.value !== '{' &&
+      tok.kind === 'name' &&
+      next?.value === ':'
+
+    const isObjFieldSep =
+      top === 'object' &&
+      prev &&
+      prev.value !== '{' &&
+      prev.value !== ':' &&
       tok.kind === 'name' &&
       next?.value === ':'
 
     const isListSep =
-      bracketDepth > 0 &&
+      top === 'bracket' &&
       prev &&
       prev.value !== '[' &&
       prev.value !== '$' &&
       prev.value !== '!'
 
-    if (isArgSep || isListSep) {
+    if (isArgSep || isObjFieldSep || isListSep) {
       out += `, ${tok.value}`
       continue
     }
 
-    if (parenDepth === 0 && bracketDepth === 0) {
+    if (parenDepth === 0 && bracketDepth === 0 && top !== 'object') {
       const startsNewLine =
         out.endsWith('\n') ||
         (indent === 0 &&
@@ -295,42 +344,33 @@ function formatGraphql(source: string, indentSize: number, keepComments: boolean
       if (out.length === 0 || out.endsWith('\n')) {
         out += `${pad(indent)}${tok.value}`
       } else {
+        const prevIsInlineFragmentOn =
+          prev?.value === 'on' && tokens[i - 2]?.value === '...'
         const needsNewFieldLine =
           indent > 0 &&
           prev &&
-          ![
-            ':',
-            '=',
-            '@',
-            '$',
-            '...',
-            'on',
-            'implements',
-            '|',
-            '&',
-            'query',
-            'mutation',
-            'subscription',
-            'fragment',
-            'type',
-            'input',
-            'interface',
-            'enum',
-            'union',
-            'scalar',
-            'extend',
-          ].includes(prev.value) &&
-          !(prev.kind === 'name' && next?.value === '{')
+          ![':', '=', '@', '$', '...', '|', '&'].includes(prev.value) &&
+          !prevIsInlineFragmentOn
 
         if (needsNewFieldLine) {
           out += `\n${pad(indent)}${tok.value}`
         } else {
-          const tightAfter = prev && ['$', '@', '(', '[', '...'].includes(prev.value)
+          const tightAfter =
+            out.endsWith(' ') ||
+            out.endsWith('\n') ||
+            Boolean(
+              prev &&
+                (['$', '@', '(', '['].includes(prev.value) ||
+                  (prev.value === '...' && tok.value !== 'on')),
+            )
           out += tightAfter ? tok.value : ` ${tok.value}`
         }
       }
     } else {
-      const tightAfter = prev && ['$', '@', '(', '['].includes(prev.value)
+      const tightAfter =
+        out.endsWith(' ') ||
+        out.endsWith('\n') ||
+        Boolean(prev && ['$', '@', '(', '['].includes(prev.value))
       out += tightAfter ? tok.value : ` ${tok.value}`
     }
   }
@@ -393,14 +433,18 @@ function inspectGraphql(source: string): GraphqlAudit {
     const prev = tokens[i - 1]
 
     if (t.value === '{') {
-      depth++
-      if (depth > maxDepth) maxDepth = depth
-      inOpHeader = false
+      if (!(inOpHeader && opParenDepth > 0)) {
+        depth++
+        if (depth > maxDepth) maxDepth = depth
+        inOpHeader = false
+      }
     } else if (t.value === '}') {
-      depth = Math.max(0, depth - 1)
+      if (!(inOpHeader && opParenDepth > 0)) {
+        depth = Math.max(0, depth - 1)
+      }
     }
 
-    if (depth === 0 && t.kind === 'name') {
+    if (depth === 0 && !inOpHeader && t.kind === 'name') {
       if (['query', 'mutation', 'subscription'].includes(t.value)) {
         const opName = next?.kind === 'name' ? next.value : '(anonymous)'
         operations.push({ kind: t.value, name: opName })

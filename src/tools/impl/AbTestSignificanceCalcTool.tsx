@@ -158,7 +158,7 @@ const COPY: Record<
     alphaLabel: 'Significance Level (α)',
     tailedLabel: 'Hypothesis Test',
     twoTailed: 'Two-Tailed (Recommended)',
-    oneTailed: 'One-Tailed',
+    oneTailed: 'One-Tailed (B > A)',
     statLift: 'Relative Lift',
     statPValue: 'p-value',
     statZScore: 'Z-Score',
@@ -195,7 +195,7 @@ const COPY: Record<
     alphaLabel: '显著性水平 (α)',
     tailedLabel: '假设检验方向',
     twoTailed: '双尾检验（推荐标准）',
-    oneTailed: '单尾检验',
+    oneTailed: '单尾检验 (B > A)',
     statLift: '相对提升 (Lift)',
     statPValue: 'p 值 (p-value)',
     statZScore: 'Z 统计量',
@@ -232,7 +232,7 @@ const COPY: Record<
     alphaLabel: '有意水準 (α)',
     tailedLabel: '検定方式',
     twoTailed: '両側検定（推奨）',
-    oneTailed: '片側検定',
+    oneTailed: '片側検定 (B > A)',
     statLift: '相対リフト',
     statPValue: 'p 値',
     statZScore: 'Z スコア',
@@ -288,17 +288,23 @@ export function AbTestSignificanceCalcTool() {
     const sePool = Math.sqrt(Math.max(1e-12, pPool * (1 - pPool) * (1 / nA + 1 / nB)))
     const z = absDiff / sePool
     const pTwo = 2 * (1 - normalCdf(Math.abs(z)))
-    const pOne = 1 - normalCdf(Math.abs(z))
+    const pOne = 1 - normalCdf(z)
     const pValue = twoTailed ? pTwo : pOne
-    const significant = pValue < alpha
+    const significant = twoTailed ? pTwo < alpha : z > 0 && pOne < alpha
 
     const seA = Math.sqrt(Math.max(1e-12, (pA * (1 - pA)) / nA))
     const seB = Math.sqrt(Math.max(1e-12, (pB * (1 - pB)) / nB))
     const seDiff = Math.sqrt(seA * seA + seB * seB)
-    const zCrit = normalInv(1 - (twoTailed ? alpha / 2 : alpha))
-    const ciLow = absDiff - zCrit * seDiff
-    const ciHigh = absDiff + zCrit * seDiff
-    const observedPower = 1 - normalCdf(zCrit - Math.abs(absDiff) / Math.max(1e-12, seDiff))
+    const zTestCrit = normalInv(1 - (twoTailed ? alpha / 2 : alpha))
+    const zCi = normalInv(1 - alpha / 2)
+    const ciLow = absDiff - zCi * seDiff
+    const ciHigh = absDiff + zCi * seDiff
+    const safeSeDiff = Math.max(1e-12, seDiff)
+    const observedPower = twoTailed
+      ? 1 -
+        normalCdf(zTestCrit - Math.abs(absDiff) / safeSeDiff) +
+        normalCdf(-zTestCrit - Math.abs(absDiff) / safeSeDiff)
+      : 1 - normalCdf(zTestCrit - absDiff / safeSeDiff)
 
     return {
       pA,
@@ -402,7 +408,7 @@ export function AbTestSignificanceCalcTool() {
       `- **Control A**: ${cA.toLocaleString()} / ${vA.toLocaleString()} (**${(analysis.pA * 100).toFixed(2)}%**)`,
       `- **Variant B**: ${cB.toLocaleString()} / ${vB.toLocaleString()} (**${(analysis.pB * 100).toFixed(2)}%**)`,
       `- **Relative Lift**: ${(analysis.relLift * 100).toFixed(2)}% (${(analysis.absDiff * 100).toFixed(2)} pp)`,
-      `- **Z-Score / p-value**: z = ${analysis.z.toFixed(3)}, p = ${analysis.pValue.toFixed(4)} (${twoTailed ? 'two-tailed' : 'one-tailed'}, α = ${alpha})`,
+      `- **Z-Score / p-value**: z = ${analysis.z.toFixed(3)}, p = ${analysis.pValue.toFixed(4)} (${twoTailed ? 'two-tailed' : 'one-tailed, B > A'}, α = ${alpha})`,
       `- **${Math.round((1 - alpha) * 100)}% CI (Abs Diff)**: [${(analysis.ciLow * 100).toFixed(2)}%, ${(analysis.ciHigh * 100).toFixed(2)}%]`,
       `- **Observed Power**: ${(analysis.observedPower * 100).toFixed(1)}%`,
       `- **Verdict**: **${verdict}**`,

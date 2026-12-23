@@ -13,7 +13,16 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ChangeEvent,
+  type FocusEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   CopyButton,
   StatTile,
@@ -301,6 +310,12 @@ export function BankStatementToCsvTool() {
   })
 
   const [searchQuery, setSearchQuery] = useState('')
+  const [editingCell, setEditingCell] = useState<{
+    id: string
+    field: 'debit' | 'credit' | 'balance'
+    draft: string
+  } | null>(null)
+  const skipBlurCommitRef = useRef(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -308,6 +323,7 @@ export function BankStatementToCsvTool() {
   const applyParsedResult = useCallback((res: BankStatementResult, syncSuggestedSplits: boolean) => {
     setOpeningBalance(res.openingBalance)
     setRows(res.rows)
+    setEditingCell(null)
     setIsScannedLikely(res.isScannedLikely)
     if (syncSuggestedSplits && res.detectedColumns.headerFound) {
       setOptions((prev) => ({
@@ -400,8 +416,9 @@ export function BankStatementToCsvTool() {
           return { ...r, [field]: rawVal }
         }
         const cleaned = rawVal.replaceAll(',', '').trim()
-        const num = cleaned === '' ? null : Number(cleaned)
-        if (cleaned !== '' && !Number.isFinite(num)) return r
+        const parsed = cleaned === '' ? null : Number(cleaned)
+        if (cleaned !== '' && (parsed === null || !Number.isFinite(parsed))) return r
+        const num = parsed !== null ? Number(parsed.toFixed(2)) : null
         const next: BankTransactionRow = { ...r, [field]: num }
         if (field === 'debit' || field === 'credit') {
           next.amount =
@@ -414,8 +431,46 @@ export function BankStatementToCsvTool() {
     )
   }
 
+  const getNumericCellProps = (
+    row: BankTransactionRow,
+    field: 'debit' | 'credit' | 'balance',
+  ) => {
+    const isEditing = editingCell?.id === row.id && editingCell.field === field
+    const formatted = row[field] !== null ? row[field].toFixed(2) : ''
+    return {
+      value: isEditing ? editingCell.draft : formatted,
+      onFocus: () => {
+        skipBlurCommitRef.current = false
+        setEditingCell({ id: row.id, field, draft: formatted })
+      },
+      onChange: (e: ChangeEvent<HTMLInputElement>) => {
+        setEditingCell({ id: row.id, field, draft: e.target.value })
+      },
+      onBlur: (e: FocusEvent<HTMLInputElement>) => {
+        if (skipBlurCommitRef.current) {
+          skipBlurCommitRef.current = false
+          return
+        }
+        if (editingCell && editingCell.id === row.id && editingCell.field === field) {
+          updateRowCell(row.id, field, e.currentTarget.value)
+          setEditingCell(null)
+        }
+      },
+      onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          skipBlurCommitRef.current = true
+          setEditingCell(null)
+          e.currentTarget.blur()
+        }
+      },
+    }
+  }
+
   const deleteRow = (id: string) => {
     setRows((prev) => prev.filter((r) => r.id !== id))
+    setEditingCell((prev) => (prev?.id === id ? null : prev))
   }
 
   const updateSplit = (key: keyof ColumnSplitsPct, val: number) => {
@@ -755,24 +810,21 @@ export function BankStatementToCsvTool() {
                         </td>
                         <td className="px-2 py-1.5 text-right align-middle">
                           <input
-                            value={row.debit !== null ? row.debit.toFixed(2) : ''}
-                            onChange={(e) => updateRowCell(row.id, 'debit', e.target.value)}
+                            {...getNumericCellProps(row, 'debit')}
                             placeholder="—"
                             className="w-22 bg-transparent text-right pt-mono text-xs text-[var(--pt-danger)] focus:outline-none focus:underline"
                           />
                         </td>
                         <td className="px-2 py-1.5 text-right align-middle">
                           <input
-                            value={row.credit !== null ? row.credit.toFixed(2) : ''}
-                            onChange={(e) => updateRowCell(row.id, 'credit', e.target.value)}
+                            {...getNumericCellProps(row, 'credit')}
                             placeholder="—"
                             className="w-22 bg-transparent text-right pt-mono text-xs text-[var(--pt-success)] focus:outline-none focus:underline"
                           />
                         </td>
                         <td className="px-2 py-1.5 text-right align-middle">
                           <input
-                            value={row.balance !== null ? row.balance.toFixed(2) : ''}
-                            onChange={(e) => updateRowCell(row.id, 'balance', e.target.value)}
+                            {...getNumericCellProps(row, 'balance')}
                             placeholder="—"
                             className="w-24 bg-transparent text-right pt-mono text-xs font-semibold text-[var(--pt-ink)] focus:outline-none focus:underline"
                           />

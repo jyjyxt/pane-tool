@@ -16,6 +16,7 @@ import type { LocaleId } from '#/i18n/types'
 
 type SchemaDraft = '2020-12' | 'draft-07'
 type JsonSchema = Record<string, unknown>
+type JsonSchemaValue = JsonSchema | boolean
 
 interface ValidationIssue {
   path: string
@@ -25,15 +26,64 @@ interface ValidationIssue {
 const FORMAT_REGEXES: Record<string, RegExp> = {
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-  'date-time': /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/,
-  date: /^\d{4}-\d{2}-\d{2}$/,
+  'date-time': /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/,
+  date: /^(\d{4})-(\d{2})-(\d{2})$/,
   uri: /^https?:\/\/[^\s/$.?#].[^\s]*$/i,
   ipv4: /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/,
 }
 
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
+}
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1) return false
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+  const daysInMonth = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  return day <= daysInMonth[month - 1]
+}
+
+function matchesFormat(fmt: string, str: string): boolean {
+  if (!Object.prototype.hasOwnProperty.call(FORMAT_REGEXES, fmt)) return true
+  const rx = FORMAT_REGEXES[fmt]
+  const match = rx.exec(str)
+  if (!match) return false
+  if (fmt === 'date') {
+    return isValidCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))
+  }
+  if (fmt === 'date-time') {
+    const year = Number(match[1])
+    const month = Number(match[2])
+    const day = Number(match[3])
+    const hour = Number(match[4])
+    const minute = Number(match[5])
+    const second = Number(match[6])
+    if (!isValidCalendarDate(year, month, day)) return false
+    if (hour > 23 || minute > 59 || second > 59) return false
+    if (match[7]) {
+      const tzHour = Number(match[8])
+      const tzMinute = Number(match[9])
+      if (tzHour > 23 || tzMinute > 59) return false
+    }
+  }
+  return true
+}
+
+function canonicalJson(val: unknown): string {
+  if (val === null || typeof val !== 'object') {
+    return JSON.stringify(val)
+  }
+  if (Array.isArray(val)) {
+    return `[${val.map(canonicalJson).join(',')}]`
+  }
+  const obj = val as Record<string, unknown>
+  const keys = Object.keys(obj).sort()
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`
+}
+
 function detectFormat(str: string): string | undefined {
-  for (const [fmt, rx] of Object.entries(FORMAT_REGEXES)) {
-    if (rx.test(str)) return fmt
+  for (const fmt of Object.keys(FORMAT_REGEXES)) {
+    if (matchesFormat(fmt, str)) return fmt
   }
   return undefined
 }
@@ -131,6 +181,14 @@ function mergeSchemas(
         ? { type: 'string', format: [...fmts][0] }
         : { type: 'string' }
     }
+    if (only === 'array') {
+      const innerItems = schemas
+        .map((s) => s.items)
+        .filter((item): item is JsonSchema => isPlainObject(item))
+      return innerItems.length > 0
+        ? { type: 'array', items: mergeSchemas(innerItems, opts) }
+        : { type: 'array' }
+    }
     return { type: only }
   }
   return { type: [...types] }
@@ -151,18 +209,26 @@ function matchesType(val: unknown, expected: string): boolean {
 
 function validateAgainstSchema(
   data: unknown,
-  schema: JsonSchema,
+  schema: JsonSchemaValue | unknown,
   path: string,
   issues: ValidationIssue[],
 ): void {
-  if (!schema || typeof schema !== 'object') return
+  if (schema === false) {
+    issues.push({ path, message: 'Value is rejected by false schema' })
+    return
+  }
+  if (schema === true || !isPlainObject(schema)) return
 
-  if ('const' in schema && JSON.stringify(data) !== JSON.stringify(schema.const)) {
+  if (
+    Object.prototype.hasOwnProperty.call(schema, 'const') &&
+    canonicalJson(data) !== canonicalJson(schema.const)
+  ) {
     issues.push({ path, message: `Expected constant ${JSON.stringify(schema.const)}` })
   }
 
   if (Array.isArray(schema.enum)) {
-    const ok = schema.enum.some((v) => JSON.stringify(v) === JSON.stringify(data))
+    const dataCanonical = canonicalJson(data)
+    const ok = schema.enum.some((v) => canonicalJson(v) === dataCanonical)
     if (!ok) {
       issues.push({ path, message: `Value must be one of: ${schema.enum.map((v) => JSON.stringify(v)).join(', ')}` })
     }
@@ -177,11 +243,12 @@ function validateAgainstSchema(
   }
 
   if (typeof data === 'string') {
-    if (typeof schema.minLength === 'number' && data.length < schema.minLength) {
-      issues.push({ path, message: `Length ${data.length} < minLength ${schema.minLength}` })
+    const charLen = Array.from(data).length
+    if (typeof schema.minLength === 'number' && charLen < schema.minLength) {
+      issues.push({ path, message: `Length ${charLen} < minLength ${schema.minLength}` })
     }
-    if (typeof schema.maxLength === 'number' && data.length > schema.maxLength) {
-      issues.push({ path, message: `Length ${data.length} > maxLength ${schema.maxLength}` })
+    if (typeof schema.maxLength === 'number' && charLen > schema.maxLength) {
+      issues.push({ path, message: `Length ${charLen} > maxLength ${schema.maxLength}` })
     }
     if (typeof schema.pattern === 'string') {
       try {
@@ -192,8 +259,11 @@ function validateAgainstSchema(
         // invalid regex in schema
       }
     }
-    if (typeof schema.format === 'string' && FORMAT_REGEXES[schema.format]) {
-      if (!FORMAT_REGEXES[schema.format].test(data)) {
+    if (
+      typeof schema.format === 'string' &&
+      Object.prototype.hasOwnProperty.call(FORMAT_REGEXES, schema.format)
+    ) {
+      if (!matchesFormat(schema.format, data)) {
         issues.push({ path, message: `Invalid format "${schema.format}"` })
       }
     }
@@ -228,46 +298,49 @@ function validateAgainstSchema(
       issues.push({ path, message: `Array has ${data.length} items > maxItems ${schema.maxItems}` })
     }
     if (schema.uniqueItems === true) {
-      const seen = new Set(data.map((x) => JSON.stringify(x)))
+      const seen = new Set(data.map((x) => canonicalJson(x)))
       if (seen.size !== data.length) {
         issues.push({ path, message: 'Array items must be unique' })
       }
     }
-    if (schema.items && typeof schema.items === 'object' && !Array.isArray(schema.items)) {
+    if (schema.items === false || isPlainObject(schema.items)) {
       data.forEach((item, idx) =>
-        validateAgainstSchema(item, schema.items as JsonSchema, `${path}[${idx}]`, issues),
+        validateAgainstSchema(item, schema.items, `${path}[${idx}]`, issues),
       )
     }
   }
 
-  if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
-    const obj = data as Record<string, unknown>
+  if (isPlainObject(data)) {
+    const obj = data
     if (Array.isArray(schema.required)) {
       for (const reqKey of schema.required) {
-        if (!(String(reqKey) in obj)) {
-          issues.push({ path: `${path}.${String(reqKey)}`, message: `Missing required property "${String(reqKey)}"` })
+        const key = String(reqKey)
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) {
+          issues.push({ path: `${path}.${key}`, message: `Missing required property "${key}"` })
         }
       }
     }
-    const props = (schema.properties as Record<string, JsonSchema>) || {}
+    const props = isPlainObject(schema.properties) ? schema.properties : {}
     for (const [k, v] of Object.entries(obj)) {
-      if (k in props) {
+      if (Object.prototype.hasOwnProperty.call(props, k)) {
         validateAgainstSchema(v, props[k], `${path}.${k}`, issues)
       } else if (schema.additionalProperties === false) {
         issues.push({ path: `${path}.${k}`, message: `Additional property "${k}" is not allowed` })
+      } else if (isPlainObject(schema.additionalProperties)) {
+        validateAgainstSchema(v, schema.additionalProperties, `${path}.${k}`, issues)
       }
     }
   }
 
   if (Array.isArray(schema.allOf)) {
     for (const sub of schema.allOf) {
-      validateAgainstSchema(data, sub as JsonSchema, path, issues)
+      validateAgainstSchema(data, sub, path, issues)
     }
   }
   if (Array.isArray(schema.anyOf)) {
     const matched = schema.anyOf.some((sub) => {
       const subIssues: ValidationIssue[] = []
-      validateAgainstSchema(data, sub as JsonSchema, path, subIssues)
+      validateAgainstSchema(data, sub, path, subIssues)
       return subIssues.length === 0
     })
     if (!matched) {
@@ -278,7 +351,7 @@ function validateAgainstSchema(
     let matches = 0
     for (const sub of schema.oneOf) {
       const subIssues: ValidationIssue[] = []
-      validateAgainstSchema(data, sub as JsonSchema, path, subIssues)
+      validateAgainstSchema(data, sub, path, subIssues)
       if (subIssues.length === 0) matches += 1
     }
     if (matches !== 1) {
@@ -418,31 +491,48 @@ export function JsonSchemaTool() {
   }
 
   const validation = useMemo(() => {
-    if (!jsonText.trim() || !schemaText.trim()) {
+    const hasJson = jsonText.trim().length > 0
+    const hasSchema = schemaText.trim().length > 0
+    if (!hasJson && !hasSchema) {
       return { empty: true, parseError: null, issues: [] as ValidationIssue[] }
     }
     let parsedJson: unknown
-    let parsedSchema: JsonSchema
-    try {
-      parsedJson = JSON.parse(jsonText)
-    } catch (err) {
-      return {
-        empty: false,
-        parseError: `JSON syntax error: ${err instanceof Error ? err.message : String(err)}`,
-        issues: [] as ValidationIssue[],
+    let parsedSchema: unknown
+    if (hasJson) {
+      try {
+        parsedJson = JSON.parse(jsonText)
+      } catch (err) {
+        return {
+          empty: false,
+          parseError: `JSON syntax error: ${err instanceof Error ? err.message : String(err)}`,
+          issues: [] as ValidationIssue[],
+        }
       }
     }
-    try {
-      parsedSchema = JSON.parse(schemaText)
-    } catch (err) {
-      return {
-        empty: false,
-        parseError: `Schema syntax error: ${err instanceof Error ? err.message : String(err)}`,
-        issues: [] as ValidationIssue[],
+    if (hasSchema) {
+      try {
+        parsedSchema = JSON.parse(schemaText)
+      } catch (err) {
+        return {
+          empty: false,
+          parseError: `Schema syntax error: ${err instanceof Error ? err.message : String(err)}`,
+          issues: [] as ValidationIssue[],
+        }
       }
+    }
+    if (!hasJson || !hasSchema) {
+      return { empty: true, parseError: null, issues: [] as ValidationIssue[] }
     }
     const issues: ValidationIssue[] = []
-    validateAgainstSchema(parsedJson, parsedSchema, '$', issues)
+    try {
+      validateAgainstSchema(parsedJson, parsedSchema, '$', issues)
+    } catch (err) {
+      return {
+        empty: false,
+        parseError: `Validation error: ${err instanceof Error ? err.message : String(err)}`,
+        issues: [] as ValidationIssue[],
+      }
+    }
     return { empty: false, parseError: null, issues }
   }, [jsonText, schemaText])
 
