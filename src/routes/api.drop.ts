@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -13,6 +13,8 @@ interface DropRow {
   ciphertext: string
   iv: string
   salt: string | null
+  pass_verifier: string | null
+  failed_attempts: number
   has_passphrase: number
   remaining_reads: number
   max_reads: number
@@ -29,6 +31,7 @@ const MIN_TTL_MS = 60 * 1000
 const MAX_E2EE_TTL_MS = 24 * 60 * 60 * 1000
 const MAX_RAW_TTL_MS = 10 * 60 * 1000 // Plaintext curl mode strictly capped at 10 min
 const MAX_READS_CAP = 50
+const MAX_PASSPHRASE_ATTEMPTS = 5
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
 const RATE_WINDOW_MS = 60 * 1000
 const RATE_LIMIT_CREATES_PER_MIN = 20
@@ -82,6 +85,8 @@ function getDropDb(): DatabaseSync {
       ciphertext TEXT NOT NULL,
       iv TEXT NOT NULL,
       salt TEXT,
+      pass_verifier TEXT,
+      failed_attempts INTEGER NOT NULL DEFAULT 0,
       has_passphrase INTEGER NOT NULL DEFAULT 0,
       remaining_reads INTEGER NOT NULL DEFAULT 1,
       max_reads INTEGER NOT NULL DEFAULT 1,
@@ -101,6 +106,16 @@ function getDropDb(): DatabaseSync {
       PRIMARY KEY (ip_hash, bucket)
     );
   `)
+
+  // Safe schema migration for existing SQLite files created before pass_verifier was added
+  const cols = db.prepare('PRAGMA table_info(drop_items)').all() as Array<{ name?: string }>
+  const colNames = new Set(cols.map((c) => c.name))
+  if (!colNames.has('pass_verifier')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN pass_verifier TEXT')
+  }
+  if (!colNames.has('failed_attempts')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0')
+  }
 
   cachedDb = db
   return db
@@ -210,18 +225,54 @@ function getActiveItem(db: DatabaseSync, id: string, now: number): DropRow | und
     .get(id, now) as DropRow | undefined
 }
 
+function safeEqualString(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return timingSafeEqual(bufA, bufB)
+}
+
+type ClaimOutcome =
+  | { status: 'not_found' }
+  | { status: 'wrong_passphrase'; remainingAttempts: number; burned: boolean }
+  | { status: 'claimed'; item: DropRow; burned: boolean; remainingReads: number }
+
 function claimItemAtomically(
   db: DatabaseSync,
   id: string,
   now: number,
-): { item: DropRow; burned: boolean; remainingReads: number } | null {
+  passVerifier?: string,
+): ClaimOutcome {
   db.exec('BEGIN IMMEDIATE')
   try {
     const row = getActiveItem(db, id, now)
     if (!row) {
       db.exec('ROLLBACK')
-      return null
+      return { status: 'not_found' }
     }
+
+    if (row.pass_verifier) {
+      const provided = typeof passVerifier === 'string' ? passVerifier.trim() : ''
+      if (!provided || !safeEqualString(provided, row.pass_verifier)) {
+        const nextFailed = Number(row.failed_attempts ?? 0) + 1
+        const remainingAttempts = Math.max(0, MAX_PASSPHRASE_ATTEMPTS - nextFailed)
+        if (remainingAttempts <= 0) {
+          db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+        } else {
+          db.prepare('UPDATE drop_items SET failed_attempts = ? WHERE id = ?').run(
+            nextFailed,
+            row.id,
+          )
+        }
+        db.exec('COMMIT')
+        return {
+          status: 'wrong_passphrase',
+          remainingAttempts,
+          burned: remainingAttempts <= 0,
+        }
+      }
+    }
+
     const nextReads = Math.max(0, Number(row.remaining_reads) - 1)
     if (nextReads <= 0) {
       db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
@@ -233,6 +284,7 @@ function claimItemAtomically(
     }
     db.exec('COMMIT')
     return {
+      status: 'claimed',
       item: row,
       burned: nextReads <= 0,
       remainingReads: nextReads,
@@ -266,7 +318,7 @@ export const Route = createFileRoute('/api/drop')({
           }
           const lookupId = `raw_${code}`
           const claimed = claimItemAtomically(db, lookupId, now)
-          if (!claimed || claimed.item.kind !== 'raw') {
+          if (claimed.status !== 'claimed' || claimed.item.kind !== 'raw') {
             return textResponse('Drop not found, expired, or already burned.\n', 404)
           }
           return textResponse(claimed.item.ciphertext, 200)
@@ -285,7 +337,12 @@ export const Route = createFileRoute('/api/drop')({
         return jsonResponse({
           id: item.id,
           kind: item.kind,
+          salt: item.salt,
           hasPassphrase: Boolean(item.has_passphrase),
+          hasPassVerifier: Boolean(item.pass_verifier),
+          remainingPassAttempts: item.pass_verifier
+            ? Math.max(0, MAX_PASSPHRASE_ATTEMPTS - Number(item.failed_attempts ?? 0))
+            : null,
           remainingReads: Number(item.remaining_reads),
           maxReads: Number(item.max_reads),
           sizeBytes: Number(item.size_bytes),
@@ -414,6 +471,10 @@ export const Route = createFileRoute('/api/drop')({
           const iv = typeof body.iv === 'string' ? body.iv.trim() : ''
           const salt = typeof body.salt === 'string' ? body.salt.trim().slice(0, 96) : null
           const hasPassphrase = body.hasPassphrase ? 1 : 0
+          const passVerifier =
+            hasPassphrase && typeof body.passVerifier === 'string' && body.passVerifier.trim()
+              ? body.passVerifier.trim().slice(0, 96)
+              : null
           const sizeBytes =
             typeof body.sizeBytes === 'number' && Number.isFinite(body.sizeBytes)
               ? Math.max(0, Math.min(MAX_BODY_BYTES, Math.floor(body.sizeBytes)))
@@ -428,8 +489,8 @@ export const Route = createFileRoute('/api/drop')({
 
           const insertStmt = db.prepare(
             `INSERT OR IGNORE INTO drop_items
-              (id, kind, ciphertext, iv, salt, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              (id, kind, ciphertext, iv, salt, pass_verifier, failed_attempts, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
+             VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
           )
 
           if (kind === 'pickup') {
@@ -444,6 +505,7 @@ export const Route = createFileRoute('/api/drop')({
               ciphertext,
               iv,
               salt,
+              passVerifier,
               hasPassphrase,
               maxReads,
               maxReads,
@@ -475,6 +537,7 @@ export const Route = createFileRoute('/api/drop')({
               ciphertext,
               iv,
               salt,
+              passVerifier,
               hasPassphrase,
               maxReads,
               maxReads,
@@ -508,11 +571,23 @@ export const Route = createFileRoute('/api/drop')({
           if (!id) {
             return jsonResponse({ error: 'Missing drop id' }, 400)
           }
-          const claimed = claimItemAtomically(db, id, now)
-          if (!claimed) {
+          const passVerifier =
+            typeof body.passVerifier === 'string' ? body.passVerifier.trim().slice(0, 96) : undefined
+          const claimed = claimItemAtomically(db, id, now, passVerifier)
+          if (claimed.status === 'not_found') {
             return jsonResponse(
               { error: 'Secret not found, expired, or already burned' },
               404,
+            )
+          }
+          if (claimed.status === 'wrong_passphrase') {
+            return jsonResponse(
+              {
+                error: 'WRONG_PASSPHRASE',
+                remainingAttempts: claimed.remainingAttempts,
+                burned: claimed.burned,
+              },
+              403,
             )
           }
 

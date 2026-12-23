@@ -4,10 +4,10 @@ import {
   Check,
   Copy,
   Download,
-  Eye,
   Flame,
   KeyRound,
   Lock,
+  RotateCcw,
   Shield,
   ShieldCheck,
   Terminal,
@@ -15,7 +15,7 @@ import {
   Unlock,
 } from 'lucide-react'
 import QRCode from 'qrcode'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
 import {
@@ -35,13 +35,16 @@ import { trackToolOutput } from '#/lib/analytics'
 import {
   decryptBurnSecret,
   decryptPickupSecret,
+  deriveBurnPassVerifier,
   derivePickupLookupId,
+  derivePickupPassVerifier,
   encryptBurnSecret,
   encryptPickupSecret,
   formatPickupCode,
   generatePickupCode,
   isWebCryptoAvailable,
   normalizePickupCode,
+  parseDropPasteInput,
 } from '#/tools/drop/dropCrypto'
 import { formatBytes } from '#/tools/image/imageUtils'
 import { stageTextRelay, useRelayedText } from '#/tools/omni/payloadRelay'
@@ -72,13 +75,17 @@ interface CreatedPickupState {
 interface PeekedDropMeta {
   id: string
   kind: 'burn' | 'pickup' | 'raw'
+  salt?: string | null
   hasPassphrase: boolean
+  hasPassVerifier?: boolean
+  remainingPassAttempts?: number | null
   remainingReads: number
   maxReads: number
   sizeBytes: number
   createdAt: number
   expiresAt: number
   pickupCode?: string
+  keyFragment?: string
 }
 
 interface RevealedResult {
@@ -160,11 +167,15 @@ const DROP_COPY: Record<
     openEyebrow: string
     openTitle: string
     openCodeLabel: string
+    openCodeHint: string
     openCodePlaceholder: string
+    quickPickupPlaceholder: string
     lookupBtn: string
     checkingBtn: string
     previewCardTitle: string
     previewCardWarn: string
+    passphraseCardTitle: string
+    passphraseCardWarn: string
     passphrasePromptLabel: string
     passphrasePromptPlaceholder: string
     revealBurnBtn: string
@@ -172,7 +183,11 @@ const DROP_COPY: Record<
     decryptingBtn: string
     missingFragmentErr: string
     wrongPassErr: string
+    wrongPassRetryErr: (remaining: number) => string
+    wrongPassBurnedErr: string
     notFoundErr: string
+    retrieveAnotherBtn: string
+    switchCodeBtn: string
     revealedEyebrow: string
     revealedBurnedBadge: string
     revealedRemainingBadge: (n: number) => string
@@ -251,14 +266,19 @@ const DROP_COPY: Record<
     zeroKnowledgeNote:
       'Keep this link/code safe — the server cannot recover the key once you close this tab.',
     openEyebrow: 'Retrieve & Decrypt Locally',
-    openTitle: 'Open a Burn Link or Enter a 6-Char Pickup Code',
-    openCodeLabel: '6-Character Pickup Code',
+    openTitle: 'Enter a 6-Char Pickup Code — Instant Decrypt',
+    openCodeLabel: '6-Char Pickup Code (or Paste Share Link)',
+    openCodeHint: 'Auto-decrypts immediately once all 6 characters are entered',
     openCodePlaceholder: 'e.g. K7M-2P9',
-    lookupBtn: 'Check Availability',
-    checkingBtn: 'Checking…',
+    quickPickupPlaceholder: '6-char code to pick up…',
+    lookupBtn: 'Retrieve Now',
+    checkingBtn: 'Decrypting…',
     previewCardTitle: 'Encrypted Drop Ready to Claim',
     previewCardWarn:
       'Clicking reveal will consume 1 view on the server and decrypt locally in your browser.',
+    passphraseCardTitle: 'Passphrase Required to Decrypt',
+    passphraseCardWarn:
+      'Mistyping the passphrase will NOT burn the secret (up to 5 tries) — it only burns once verified.',
     passphrasePromptLabel: 'Extra Passphrase Required',
     passphrasePromptPlaceholder: 'Enter the passphrase set by the sender',
     revealBurnBtn: 'Decrypt & Burn Now',
@@ -268,7 +288,13 @@ const DROP_COPY: Record<
       'Missing decryption key (#k=...) in the URL fragment. Ask the sender for the complete link.',
     wrongPassErr:
       'Decryption failed — check the passphrase or complete URL fragment. (Note: if views were 1, the ciphertext was already burned.)',
+    wrongPassRetryErr: (n) =>
+      `Incorrect passphrase. The secret has NOT been burned (${n} attempt(s) remaining).`,
+    wrongPassBurnedErr:
+      'Too many incorrect passphrase attempts — the secret has been burned for safety.',
     notFoundErr: 'Drop not found, expired, or already burned.',
+    retrieveAnotherBtn: 'Retrieve Another',
+    switchCodeBtn: 'Try Another Code',
     revealedEyebrow: 'Decrypted Locally in Browser',
     revealedBurnedBadge: 'BURNED FROM SERVER',
     revealedRemainingBadge: (n) => `${n} VIEW(S) LEFT`,
@@ -292,8 +318,8 @@ const DROP_COPY: Record<
         desc: 'In E2EE Pickup mode, the server only sees a SHA-256 lookup hash of your 6-char code and AES-GCM ciphertext.',
       },
       {
-        title: 'Link-Preview Bot Safe',
-        desc: 'Opening a link only peeks metadata. Bots from WeChat, Slack, or Telegram never trigger the atomic burn until a human clicks Reveal.',
+        title: 'Link-Preview Bot Safe, Manual Code Instant',
+        desc: 'Opening a shared URL only peeks metadata so chat preview bots never burn it; typing a 6-char pickup code here decrypts directly in one step.',
       },
     ],
   },
@@ -360,16 +386,21 @@ const DROP_COPY: Record<
     zeroKnowledgeNote:
       '提示：服务端没有密钥，关闭本页后无法找回链接或取件码。',
     openEyebrow: '取件与本地解密',
-    openTitle: '输入 6 位取件码，或直接打开阅后即焚链接',
-    openCodeLabel: '6 位取件码',
+    openTitle: '输入 6 位取件码，输满即自动解密',
+    openCodeLabel: '6 位取件码（也支持直接粘贴密信链接）',
+    openCodeHint: '输满 6 位自动取件解密，无需二次点击',
     openCodePlaceholder: '例如 K7M-2P9',
-    lookupBtn: '查询状态',
-    checkingBtn: '查询中…',
+    quickPickupPlaceholder: '输 6 位取件码直取…',
+    lookupBtn: '立即取件',
+    checkingBtn: '正在取件解密…',
     previewCardTitle: '发现待领取的加密内容',
     previewCardWarn:
-      '点击下方按钮才会正式消耗 1 次查看次数并在本地浏览器解密（预览页面不会触发焚毁）。',
+      '点击下方按钮才会正式消耗 1 次查看次数并在本地浏览器解密（打开链接预览不会触发焚毁）。',
+    passphraseCardTitle: '需要输入二次口令解密',
+    passphraseCardWarn:
+      '口令输错不会误烧密文（最多可重试 5 次），口令验证通过后才会原子扣减次数。',
     passphrasePromptLabel: '发件人设置了二次口令',
-    passphrasePromptPlaceholder: '输入发件人提供的口令 / PIN',
+    passphrasePromptPlaceholder: '输入发件人提供的口令 / PIN 后回车',
     revealBurnBtn: '立即解密并焚毁',
     revealOnceBtn: (n) => `立即解密查看（剩余 ${n} 次）`,
     decryptingBtn: '正在本地解密…',
@@ -377,7 +408,11 @@ const DROP_COPY: Record<
       '当前链接缺少 #k=... 解密密钥片段，请向发送者索要完整链接。',
     wrongPassErr:
       '解密失败：请检查二次口令或链接是否完整。（若原本仅限查看 1 次，服务端密文已按约定焚毁。）',
+    wrongPassRetryErr: (n) => `口令错误，密文尚未焚毁，还可重试 ${n} 次。`,
+    wrongPassBurnedErr: '口令连续输错已达上限，为安全起见密文已自动焚毁。',
     notFoundErr: '未找到对应内容，可能已过期、被撤回或已被阅后即焚。',
+    retrieveAnotherBtn: '再取一条',
+    switchCodeBtn: '换一个取件码',
     revealedEyebrow: '已在本地浏览器解密完成',
     revealedBurnedBadge: '服务端已焚毁',
     revealedRemainingBadge: (n) => `剩余 ${n} 次可看`,
@@ -400,8 +435,8 @@ const DROP_COPY: Record<
         desc: '端到端取件码模式下，6 位码在本地生成，服务端只收到它的 SHA-256 索引哈希与 AES-GCM 密文。',
       },
       {
-        title: '两步领取，防爬虫误烧',
-        desc: '打开链接只拉取元信息，微信/飞书/Slack 的链接卡片预抓取绝不会误触焚毁，只有真人点击按钮才原子扣减并删除。',
+        title: '链接防爬虫误烧，手输取件码一步直达',
+        desc: '通过链接打开时只拉取元信息，防微信/飞书预览误焚；手动输入 6 位取件码则无需二次确认，输满即在本地完成解密。',
       },
     ],
   },
@@ -467,13 +502,18 @@ const DROP_COPY: Record<
     readsRemaining: (n) => `残り ${n} 回`,
     zeroKnowledgeNote: '鍵はサーバーにないため、このタブを閉じると復元できません。',
     openEyebrow: '受取とローカル復号',
-    openTitle: '6桁受取コードを入力、または焼却リンクを開く',
-    openCodeLabel: '6桁受取コード',
+    openTitle: '6桁受取コードを入力すると自動で復号します',
+    openCodeLabel: '6桁受取コード（共有リンクの貼付にも対応）',
+    openCodeHint: '6文字入力するとワンステップで自動受取・復号します',
     openCodePlaceholder: '例: K7M-2P9',
-    lookupBtn: '状態を確認',
-    checkingBtn: '確認中…',
+    quickPickupPlaceholder: '6桁コードで即受取…',
+    lookupBtn: '今すぐ受け取る',
+    checkingBtn: '受取・復号中…',
     previewCardTitle: '暗号化ドロップの受取準備完了',
     previewCardWarn: '下のボタンを押すとサーバーの閲覧回数を1消費し、ブラウザ内で復号します。',
+    passphraseCardTitle: '復号には追加パスフレーズが必要です',
+    passphraseCardWarn:
+      'パスフレーズを誤入力しても即焼却されません（最大5回まで再試行可能）。一致時のみ焼却します。',
     passphrasePromptLabel: '追加パスフレーズが必要です',
     passphrasePromptPlaceholder: '送信者から共有されたパスフレーズを入力',
     revealBurnBtn: '復号して今すぐ焼却',
@@ -481,7 +521,13 @@ const DROP_COPY: Record<
     decryptingBtn: 'ローカル復号中…',
     missingFragmentErr: 'URL に #k=... 復号鍵フラグメントがありません。完全なリンクを確認してください。',
     wrongPassErr: '復号に失敗しました。パスフレーズまたは完全な URL を確認してください。',
+    wrongPassRetryErr: (n) =>
+      `パスフレーズが違います。暗号文は未焼却です（残り ${n} 回試行可能）。`,
+    wrongPassBurnedErr:
+      'パスフレーズの誤入力が上限に達したため、安全のため暗号文を焼却しました。',
     notFoundErr: '該当データが見つかりません。期限切れまたは焼却済みの可能性があります。',
+    retrieveAnotherBtn: '別のデータを受け取る',
+    switchCodeBtn: '別のコードを入力',
     revealedEyebrow: 'ブラウザ内で復号完了',
     revealedBurnedBadge: 'サーバーから焼却済み',
     revealedRemainingBadge: (n) => `残り ${n} 回`,
@@ -504,8 +550,8 @@ const DROP_COPY: Record<
         desc: 'E2EE 受取モードではコードの SHA-256 ハッシュと AES-GCM 暗号文のみをサーバーが一時保持します。',
       },
       {
-        title: 'プレビューボット誤焼却を防止',
-        desc: 'ページを開いただけではメタ情報のみ確認し、人間が復号ボタンを押した瞬間に初めて原子的削除を行います。',
+        title: 'リンク誤焼却防止と手入力ワンステップ受取',
+        desc: '共有URLを開いただけではプレビューボット対策としてメタ情報のみ取得し、6桁コードを手入力した場合は確認なしで即復号します。',
       },
     ],
   },
@@ -551,12 +597,20 @@ export function BurnDropView({
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   // Open / Retrieve state
-  const [lookupCodeInput, setLookupCodeInput] = useState(initialCode ?? '')
+  const [lookupCodeInput, setLookupCodeInput] = useState(
+    initialCode ? formatPickupCode(initialCode) : '',
+  )
+  const [quickCodeInput, setQuickCodeInput] = useState('')
   const [openPassphrase, setOpenPassphrase] = useState('')
   const [peekMeta, setPeekMeta] = useState<PeekedDropMeta | null>(null)
   const [revealed, setRevealed] = useState<RevealedResult | null>(null)
   const [openBusy, setOpenBusy] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
+
+  const codeInputRef = useRef<HTMLInputElement | null>(null)
+  const passphraseInputRef = useRef<HTMLInputElement | null>(null)
+  const lastAutoTriggeredCodeRef = useRef<string>('')
+  const openRequestSeqRef = useRef(0)
 
   // Support relayed text from Omni / Workbench / HookBin
   useRelayedText('drop', (text) => {
@@ -609,66 +663,348 @@ export function BurnDropView({
     }
   }, [])
 
+  // Auto-focus pickup code input when switching to Open tab, or passphrase input when required
+  useEffect(() => {
+    if (tab !== 'open') return
+    if (peekMeta?.hasPassphrase) {
+      window.setTimeout(() => passphraseInputRef.current?.focus(), 0)
+    } else if (!peekMeta && !revealed) {
+      window.setTimeout(() => codeInputRef.current?.focus(), 0)
+    }
+  }, [tab, peekMeta, revealed])
+
+  const claimAndDecrypt = useCallback(
+    async (meta: PeekedDropMeta, passInput: string, seq?: number): Promise<boolean> => {
+      const isStale = () => seq !== undefined && seq !== openRequestSeqRef.current
+      const keyFrag = meta.keyFragment || parseKeyFromHash()
+
+      if (meta.kind === 'burn') {
+        if (!keyFrag) {
+          if (!isStale()) setOpenError(copy.missingFragmentErr)
+          return false
+        }
+        if (!isWebCryptoAvailable()) {
+          if (!isStale()) setOpenError(copy.cryptoUnavailableErr)
+          return false
+        }
+      }
+
+      if (meta.kind === 'pickup' && !isWebCryptoAvailable()) {
+        if (!isStale()) setOpenError(copy.cryptoUnavailableErr)
+        return false
+      }
+
+      let passVerifier: string | undefined
+      if (meta.hasPassphrase && meta.hasPassVerifier && meta.salt) {
+        if (meta.kind === 'burn') {
+          passVerifier = await deriveBurnPassVerifier({
+            keyFragment: keyFrag,
+            salt: meta.salt,
+            passphrase: passInput,
+          })
+        } else if (meta.kind === 'pickup') {
+          passVerifier = await derivePickupPassVerifier({
+            code: meta.pickupCode ?? lookupCodeInput,
+            salt: meta.salt,
+            passphrase: passInput,
+          })
+        }
+      }
+
+      const res = await fetch('/api/drop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'claim',
+          id: meta.id,
+          passVerifier,
+        }),
+      })
+      if (isStale()) return false
+
+      if (res.status === 403) {
+        const errData = (await res.json().catch(() => ({}))) as {
+          error?: string
+          remainingAttempts?: number
+          burned?: boolean
+        }
+        if (errData.error === 'WRONG_PASSPHRASE') {
+          if (errData.burned || Number(errData.remainingAttempts ?? 0) <= 0) {
+            setOpenError(copy.wrongPassBurnedErr)
+            setPeekMeta(null)
+          } else {
+            const left = Number(errData.remainingAttempts ?? 1)
+            setOpenError(copy.wrongPassRetryErr(left))
+            setOpenPassphrase('')
+            setPeekMeta((prev) =>
+              prev ? { ...prev, remainingPassAttempts: left } : null,
+            )
+            window.setTimeout(() => passphraseInputRef.current?.focus(), 0)
+          }
+          return false
+        }
+      }
+
+      if (!res.ok) {
+        setOpenError(copy.notFoundErr)
+        setPeekMeta(null)
+        return false
+      }
+
+      const data = (await res.json()) as {
+        kind: 'burn' | 'pickup' | 'raw'
+        ciphertext: string
+        iv: string
+        salt?: string | null
+        burned: boolean
+        remainingReads: number
+      }
+      if (isStale()) return false
+
+      if (data.kind === 'raw') {
+        setRevealed({
+          text: data.ciphertext,
+          burned: data.burned,
+          remainingReads: data.remainingReads,
+          kind: 'raw',
+        })
+        setPeekMeta(null)
+        trackToolOutput('complete', 'drop')
+        return true
+      }
+
+      try {
+        if (data.kind === 'burn') {
+          const envelope = await decryptBurnSecret({
+            ciphertext: data.ciphertext,
+            iv: data.iv,
+            keyFragment: keyFrag,
+            salt: data.salt,
+            passphrase: passInput,
+          })
+          if (isStale()) return false
+          setRevealed({
+            text: envelope.text,
+            label: envelope.label,
+            burned: data.burned,
+            remainingReads: data.remainingReads,
+            kind: 'burn',
+          })
+        } else {
+          const envelope = await decryptPickupSecret({
+            code: meta.pickupCode ?? lookupCodeInput,
+            ciphertext: data.ciphertext,
+            iv: data.iv,
+            salt: data.salt ?? '',
+            passphrase: passInput,
+          })
+          if (isStale()) return false
+          setRevealed({
+            text: envelope.text,
+            label: envelope.label,
+            burned: data.burned,
+            remainingReads: data.remainingReads,
+            kind: 'pickup',
+          })
+        }
+        setPeekMeta(null)
+        setOpenPassphrase('')
+        trackToolOutput('complete', 'drop')
+        return true
+      } catch {
+        if (isStale()) return false
+        setOpenError(copy.wrongPassErr)
+        if (data.burned) {
+          setPeekMeta(null)
+        } else {
+          setPeekMeta((prev) =>
+            prev ? { ...prev, remainingReads: data.remainingReads } : null,
+          )
+        }
+        return false
+      }
+    },
+    [
+      copy.cryptoUnavailableErr,
+      copy.missingFragmentErr,
+      copy.notFoundErr,
+      copy.wrongPassBurnedErr,
+      copy.wrongPassErr,
+      copy.wrongPassRetryErr,
+      lookupCodeInput,
+    ],
+  )
+
   const peekDropById = useCallback(
-    async (id: string, pickupCode?: string) => {
+    async (id: string, pickupCode?: string, keyFragment?: string) => {
+      const seq = ++openRequestSeqRef.current
       setOpenBusy(true)
       setOpenError(null)
       setPeekMeta(null)
       setRevealed(null)
       try {
         const res = await fetch(`/api/drop?id=${encodeURIComponent(id)}`)
+        if (seq !== openRequestSeqRef.current) return
         if (!res.ok) {
           setOpenError(copy.notFoundErr)
           return
         }
         const data = (await res.json()) as PeekedDropMeta
-        setPeekMeta({ ...data, pickupCode })
+        if (seq !== openRequestSeqRef.current) return
+        setPeekMeta({ ...data, pickupCode, keyFragment })
       } catch {
-        setOpenError(copy.notFoundErr)
+        if (seq === openRequestSeqRef.current) setOpenError(copy.notFoundErr)
       } finally {
-        setOpenBusy(false)
+        if (seq === openRequestSeqRef.current) setOpenBusy(false)
       }
     },
     [copy.notFoundErr],
   )
 
-  const lookupPickupCode = useCallback(
+  const fetchPickupMeta = useCallback(async (clean: string): Promise<PeekedDropMeta | null> => {
+    // First try zero-knowledge E2EE lookup hash
+    if (isWebCryptoAvailable()) {
+      const e2eeId = await derivePickupLookupId(clean)
+      const res = await fetch(`/api/drop?id=${encodeURIComponent(e2eeId)}`)
+      if (res.ok) {
+        const data = (await res.json()) as PeekedDropMeta
+        return { ...data, pickupCode: clean }
+      }
+    }
+    // Fallback: check opt-in raw curl drop
+    const rawRes = await fetch(`/api/drop?id=${encodeURIComponent(`raw_${clean}`)}`)
+    if (rawRes.ok) {
+      const data = (await rawRes.json()) as PeekedDropMeta
+      return { ...data, pickupCode: clean }
+    }
+    return null
+  }, [])
+
+  // URL arrival (?code=...) stays peek-only to protect against link preview bots / accidental taps
+  const peekPickupCode = useCallback(
     async (rawCode: string) => {
       const clean = normalizePickupCode(rawCode)
       if (clean.length < 6) {
         setOpenError(copy.notFoundErr)
         return
       }
+      const seq = ++openRequestSeqRef.current
       setOpenBusy(true)
       setOpenError(null)
       setPeekMeta(null)
       setRevealed(null)
       try {
-        // First try zero-knowledge E2EE lookup hash
-        if (isWebCryptoAvailable()) {
-          const e2eeId = await derivePickupLookupId(clean)
-          const res = await fetch(`/api/drop?id=${encodeURIComponent(e2eeId)}`)
-          if (res.ok) {
-            const data = (await res.json()) as PeekedDropMeta
-            setPeekMeta({ ...data, pickupCode: clean })
-            return
-          }
-        }
-        // Fallback: check opt-in raw curl drop
-        const rawRes = await fetch(`/api/drop?id=${encodeURIComponent(`raw_${clean}`)}`)
-        if (rawRes.ok) {
-          const data = (await rawRes.json()) as PeekedDropMeta
-          setPeekMeta({ ...data, pickupCode: clean })
+        const meta = await fetchPickupMeta(clean)
+        if (seq !== openRequestSeqRef.current) return
+        if (!meta) {
+          setOpenError(copy.notFoundErr)
           return
         }
-        setOpenError(copy.notFoundErr)
+        setPeekMeta(meta)
       } catch {
-        setOpenError(copy.notFoundErr)
+        if (seq === openRequestSeqRef.current) setOpenError(copy.notFoundErr)
       } finally {
-        setOpenBusy(false)
+        if (seq === openRequestSeqRef.current) setOpenBusy(false)
       }
     },
-    [copy.notFoundErr],
+    [copy.notFoundErr, fetchPickupMeta],
+  )
+
+  // Manual 6-char pickup code input -> 1-step instant decrypt (only pauses if extra passphrase is set)
+  const retrievePickupCodeDirect = useCallback(
+    async (rawCode: string) => {
+      const clean = normalizePickupCode(rawCode)
+      if (clean.length < 6) {
+        setOpenError(copy.notFoundErr)
+        return
+      }
+      const seq = ++openRequestSeqRef.current
+      setOpenBusy(true)
+      setOpenError(null)
+      setPeekMeta(null)
+      setRevealed(null)
+      try {
+        const meta = await fetchPickupMeta(clean)
+        if (seq !== openRequestSeqRef.current) return
+        if (!meta) {
+          setOpenError(copy.notFoundErr)
+          return
+        }
+        if (meta.hasPassphrase) {
+          setPeekMeta(meta)
+          return
+        }
+        await claimAndDecrypt(meta, '', seq)
+      } catch {
+        if (seq === openRequestSeqRef.current) setOpenError(copy.notFoundErr)
+      } finally {
+        if (seq === openRequestSeqRef.current) setOpenBusy(false)
+      }
+    },
+    [claimAndDecrypt, copy.notFoundErr, fetchPickupMeta],
+  )
+
+  const handleResetOpen = useCallback(() => {
+    openRequestSeqRef.current++
+    lastAutoTriggeredCodeRef.current = ''
+    setLookupCodeInput('')
+    setOpenPassphrase('')
+    setPeekMeta(null)
+    setRevealed(null)
+    setOpenError(null)
+    setOpenBusy(false)
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.search || window.location.hash)
+    ) {
+      void navigate({ to: '/drop', replace: true })
+    }
+    window.setTimeout(() => codeInputRef.current?.focus(), 0)
+  }, [navigate])
+
+  const handlePickupInputChange = useCallback(
+    (rawValue: string, options?: { fromQuickBar?: boolean }) => {
+      const parsedLink = parseDropPasteInput(rawValue)
+      if (parsedLink) {
+        setQuickCodeInput('')
+        setTab('open')
+        if (parsedLink.type === 'pickup') {
+          setLookupCodeInput(formatPickupCode(parsedLink.code))
+          lastAutoTriggeredCodeRef.current = parsedLink.code
+          void retrievePickupCodeDirect(parsedLink.code)
+        } else {
+          setLookupCodeInput('')
+          lastAutoTriggeredCodeRef.current = ''
+          void peekDropById(parsedLink.id, undefined, parsedLink.keyFragment)
+        }
+        return
+      }
+
+      const clean = normalizePickupCode(rawValue)
+      const formatted = formatPickupCode(clean)
+
+      if (options?.fromQuickBar) {
+        setQuickCodeInput(formatted)
+        if (clean.length === 6) {
+          setQuickCodeInput('')
+          setTab('open')
+          setLookupCodeInput(formatted)
+          lastAutoTriggeredCodeRef.current = clean
+          void retrievePickupCodeDirect(clean)
+        }
+        return
+      }
+
+      setLookupCodeInput(formatted)
+      if (clean.length < 6) {
+        lastAutoTriggeredCodeRef.current = ''
+        setOpenError(null)
+      } else if (clean.length === 6 && lastAutoTriggeredCodeRef.current !== clean) {
+        lastAutoTriggeredCodeRef.current = clean
+        void retrievePickupCodeDirect(clean)
+      }
+    },
+    [peekDropById, retrievePickupCodeDirect],
   )
 
   // Auto-peek when arriving with ?id=... or ?code=...
@@ -679,9 +1015,10 @@ export function BurnDropView({
     } else if (initialCode) {
       setTab('open')
       setLookupCodeInput(formatPickupCode(initialCode))
-      void lookupPickupCode(initialCode)
+      lastAutoTriggeredCodeRef.current = normalizePickupCode(initialCode)
+      void peekPickupCode(initialCode)
     }
-  }, [initialId, initialCode, peekDropById, lookupPickupCode])
+  }, [initialId, initialCode, peekDropById, peekPickupCode])
 
   const handleCreateBurn = async () => {
     setComposeError(null)
@@ -716,6 +1053,7 @@ export function BurnDropView({
           ciphertext: sealed.ciphertext,
           iv: sealed.iv,
           salt: sealed.salt,
+          passVerifier: sealed.passVerifier,
           hasPassphrase: sealed.hasPassphrase,
           sizeBytes: sealed.sizeBytes,
           maxReads,
@@ -833,6 +1171,7 @@ export function BurnDropView({
             ciphertext: sealed.ciphertext,
             iv: sealed.iv,
             salt: sealed.salt,
+            passVerifier: sealed.passVerifier,
             hasPassphrase: sealed.hasPassphrase,
             sizeBytes: sealed.sizeBytes,
             maxReads,
@@ -891,97 +1230,9 @@ export function BurnDropView({
   const handleRevealClaim = async () => {
     if (!peekMeta) return
     setOpenError(null)
-
-    if (peekMeta.kind === 'burn') {
-      const keyFrag = parseKeyFromHash()
-      if (!keyFrag) {
-        setOpenError(copy.missingFragmentErr)
-        return
-      }
-      if (!isWebCryptoAvailable()) {
-        setOpenError(copy.cryptoUnavailableErr)
-        return
-      }
-    }
-
     setOpenBusy(true)
     try {
-      const res = await fetch('/api/drop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'claim', id: peekMeta.id }),
-      })
-      if (!res.ok) {
-        setOpenError(copy.notFoundErr)
-        setPeekMeta(null)
-        return
-      }
-      const data = (await res.json()) as {
-        kind: 'burn' | 'pickup' | 'raw'
-        ciphertext: string
-        iv: string
-        salt?: string | null
-        burned: boolean
-        remainingReads: number
-      }
-
-      if (data.kind === 'raw') {
-        setRevealed({
-          text: data.ciphertext,
-          burned: data.burned,
-          remainingReads: data.remainingReads,
-          kind: 'raw',
-        })
-        setPeekMeta(null)
-        trackToolOutput('complete', 'drop')
-        return
-      }
-
-      try {
-        if (data.kind === 'burn') {
-          const envelope = await decryptBurnSecret({
-            ciphertext: data.ciphertext,
-            iv: data.iv,
-            keyFragment: parseKeyFromHash(),
-            salt: data.salt,
-            passphrase: openPassphrase,
-          })
-          setRevealed({
-            text: envelope.text,
-            label: envelope.label,
-            burned: data.burned,
-            remainingReads: data.remainingReads,
-            kind: 'burn',
-          })
-        } else {
-          const envelope = await decryptPickupSecret({
-            code: peekMeta.pickupCode ?? lookupCodeInput,
-            ciphertext: data.ciphertext,
-            iv: data.iv,
-            salt: data.salt ?? '',
-            passphrase: openPassphrase,
-          })
-          setRevealed({
-            text: envelope.text,
-            label: envelope.label,
-            burned: data.burned,
-            remainingReads: data.remainingReads,
-            kind: 'pickup',
-          })
-        }
-        setPeekMeta(null)
-        setOpenPassphrase('')
-        trackToolOutput('complete', 'drop')
-      } catch {
-        setOpenError(copy.wrongPassErr)
-        if (data.burned) {
-          setPeekMeta(null)
-        } else {
-          setPeekMeta((prev) =>
-            prev ? { ...prev, remainingReads: data.remainingReads } : null,
-          )
-        }
-      }
+      await claimAndDecrypt(peekMeta, openPassphrase)
     } catch {
       setOpenError(copy.notFoundErr)
     } finally {
@@ -1055,38 +1306,59 @@ export function BurnDropView({
         <StatTile label={copy.statServerLabel} value={copy.statServerValue} />
       </div>
 
-      {/* Mode Tabs */}
-      <div className="flex flex-wrap gap-2">
-        <ToolButton
-          variant={tab === 'burn' ? 'primary' : 'secondary'}
-          onClick={() => {
-            setTab('burn')
-            setComposeError(null)
-          }}
-        >
-          <Flame className="h-3.5 w-3.5" />
-          <span>{copy.tabBurn}</span>
-        </ToolButton>
-        <ToolButton
-          variant={tab === 'pickup' ? 'primary' : 'secondary'}
-          onClick={() => {
-            setTab('pickup')
-            setComposeError(null)
-          }}
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          <span>{copy.tabPickup}</span>
-        </ToolButton>
-        <ToolButton
-          variant={tab === 'open' ? 'primary' : 'secondary'}
-          onClick={() => {
-            setTab('open')
-            setOpenError(null)
-          }}
-        >
-          <Unlock className="h-3.5 w-3.5" />
-          <span>{copy.tabOpen}</span>
-        </ToolButton>
+      {/* Mode Tabs + Inline Quick Pickup */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-2">
+          <ToolButton
+            variant={tab === 'burn' ? 'primary' : 'secondary'}
+            onClick={() => {
+              setTab('burn')
+              setComposeError(null)
+            }}
+          >
+            <Flame className="h-3.5 w-3.5" />
+            <span>{copy.tabBurn}</span>
+          </ToolButton>
+          <ToolButton
+            variant={tab === 'pickup' ? 'primary' : 'secondary'}
+            onClick={() => {
+              setTab('pickup')
+              setComposeError(null)
+            }}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            <span>{copy.tabPickup}</span>
+          </ToolButton>
+          <ToolButton
+            variant={tab === 'open' ? 'primary' : 'secondary'}
+            onClick={() => {
+              if (quickCodeInput) {
+                setLookupCodeInput(quickCodeInput)
+                setQuickCodeInput('')
+              }
+              setTab('open')
+              setOpenError(null)
+            }}
+          >
+            <Unlock className="h-3.5 w-3.5" />
+            <span>{copy.tabOpen}</span>
+          </ToolButton>
+        </div>
+
+        {tab !== 'open' && (
+          <div className="relative w-full sm:w-56">
+            <KeyRound className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pt-ink-muted)]" />
+            <ToolInput
+              value={quickCodeInput}
+              onChange={(e) =>
+                handlePickupInputChange(e.target.value, { fromQuickBar: true })
+              }
+              placeholder={copy.quickPickupPlaceholder}
+              aria-label={copy.quickPickupPlaceholder}
+              className="w-full py-1.5 pl-8 pr-3 pt-mono text-xs font-semibold tracking-[0.14em]"
+            />
+          </div>
+        )}
       </div>
 
       {/* Mode 1 & 2: Compose / Created */}
@@ -1439,16 +1711,26 @@ export function BurnDropView({
                 className="flex flex-col gap-3 sm:flex-row sm:items-end"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  void lookupPickupCode(lookupCodeInput)
+                  const clean = normalizePickupCode(lookupCodeInput)
+                  if (clean.length === 6) {
+                    lastAutoTriggeredCodeRef.current = clean
+                    void retrievePickupCodeDirect(clean)
+                  }
                 }}
               >
-                <ToolField label={copy.openCodeLabel} className="flex-1">
+                <ToolField
+                  label={copy.openCodeLabel}
+                  hint={copy.openCodeHint}
+                  className="flex-1"
+                >
                   <ToolInput
+                    ref={codeInputRef}
                     value={lookupCodeInput}
-                    onChange={(e) => setLookupCodeInput(e.target.value.toUpperCase())}
+                    onChange={(e) => handlePickupInputChange(e.target.value)}
                     placeholder={copy.openCodePlaceholder}
                     className="pt-mono text-base font-bold tracking-[0.2em] uppercase"
-                    maxLength={8}
+                    autoComplete="off"
+                    spellCheck={false}
                   />
                 </ToolField>
                 <ToolButton
@@ -1456,7 +1738,7 @@ export function BurnDropView({
                   variant="primary"
                   disabled={openBusy || normalizePickupCode(lookupCodeInput).length < 6}
                 >
-                  <Eye className="h-4 w-4" />
+                  <Unlock className="h-4 w-4" />
                   <span>{openBusy ? copy.checkingBtn : copy.lookupBtn}</span>
                 </ToolButton>
               </form>
@@ -1472,8 +1754,27 @@ export function BurnDropView({
           )}
 
           {peekMeta && (
-            <ToolPanel eyebrow={copy.openEyebrow} title={copy.previewCardTitle}>
-              <div className="space-y-4">
+            <ToolPanel
+              eyebrow={copy.openEyebrow}
+              title={
+                peekMeta.hasPassphrase ? copy.passphraseCardTitle : copy.previewCardTitle
+              }
+              actions={
+                <ToolButton variant="ghost" size="sm" onClick={handleResetOpen}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.switchCodeBtn}</span>
+                </ToolButton>
+              }
+            >
+              <form
+                className="space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!openBusy && (!peekMeta.hasPassphrase || openPassphrase.trim())) {
+                    void handleRevealClaim()
+                  }
+                }}
+              >
                 <div className="flex flex-wrap gap-2">
                   <ToolBadge tone="accent">
                     {copy.readsRemaining(peekMeta.remainingReads)}
@@ -1489,16 +1790,20 @@ export function BurnDropView({
                 </div>
 
                 <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                  {copy.previewCardWarn}
+                  {peekMeta.hasPassphrase && peekMeta.hasPassVerifier
+                    ? copy.passphraseCardWarn
+                    : copy.previewCardWarn}
                 </p>
 
                 {peekMeta.hasPassphrase && (
                   <ToolField label={copy.passphrasePromptLabel}>
                     <ToolInput
+                      ref={passphraseInputRef}
                       type="password"
                       value={openPassphrase}
                       onChange={(e) => setOpenPassphrase(e.target.value)}
                       placeholder={copy.passphrasePromptPlaceholder}
+                      autoComplete="off"
                     />
                   </ToolField>
                 )}
@@ -1514,9 +1819,9 @@ export function BurnDropView({
 
                 <div className="flex flex-wrap items-center gap-2">
                   <ToolButton
+                    type="submit"
                     variant="primary"
                     disabled={openBusy || (peekMeta.hasPassphrase && !openPassphrase.trim())}
-                    onClick={() => void handleRevealClaim()}
                   >
                     <Flame className="h-4 w-4" />
                     <span>
@@ -1528,7 +1833,7 @@ export function BurnDropView({
                     </span>
                   </ToolButton>
                 </div>
-              </div>
+              </form>
             </ToolPanel>
           )}
 
@@ -1537,11 +1842,17 @@ export function BurnDropView({
               eyebrow={copy.revealedEyebrow}
               title={revealed.label || copy.revealedEyebrow}
               actions={
-                <ToolBadge tone={revealed.burned ? 'danger' : 'success'}>
-                  {revealed.burned
-                    ? copy.revealedBurnedBadge
-                    : copy.revealedRemainingBadge(revealed.remainingReads)}
-                </ToolBadge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToolBadge tone={revealed.burned ? 'danger' : 'success'}>
+                    {revealed.burned
+                      ? copy.revealedBurnedBadge
+                      : copy.revealedRemainingBadge(revealed.remainingReads)}
+                  </ToolBadge>
+                  <ToolButton variant="ghost" size="sm" onClick={handleResetOpen}>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{copy.retrieveAnotherBtn}</span>
+                  </ToolButton>
+                </div>
               }
             >
               <div className="space-y-4">

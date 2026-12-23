@@ -62,7 +62,44 @@ export function normalizePickupCode(raw: string): string {
 
 export function formatPickupCode(code: string): string {
   const clean = normalizePickupCode(code)
-  return clean.length === 6 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean
+  return clean.length > 3 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean
+}
+
+export type ParsedDropInput =
+  | { type: 'burn'; id: string; keyFragment: string }
+  | { type: 'pickup'; code: string }
+
+export function parseDropPasteInput(raw: string): ParsedDropInput | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+
+  // Match full URL, relative /drop URL, or curl command containing /api/drop?raw=...
+  const urlMatch = trimmed.match(/https?:\/\/[^\s"'<>]+|\/(?:api\/)?drop\?[^\s"'<>]+/i)
+  if (urlMatch) {
+    try {
+      const parsed = new URL(urlMatch[0], 'https://panetool.local')
+      const rawCode = parsed.searchParams.get('raw')
+      if (rawCode) {
+        const clean = normalizePickupCode(rawCode)
+        if (clean.length === 6) return { type: 'pickup', code: clean }
+      }
+      const code = parsed.searchParams.get('code')
+      if (code) {
+        const clean = normalizePickupCode(code)
+        if (clean.length === 6) return { type: 'pickup', code: clean }
+      }
+      const id = parsed.searchParams.get('id')?.trim()
+      if (id) {
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''))
+        const keyFragment = hashParams.get('k')?.trim() ?? ''
+        return { type: 'burn', id: id.slice(0, 48), keyFragment }
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  return null
 }
 
 export async function derivePickupLookupId(code: string): Promise<string> {
@@ -102,6 +139,55 @@ async function deriveAesKeyFromMaterial(
   )
 }
 
+async function derivePassphraseVerifier(
+  material: string,
+  salt: Uint8Array,
+): Promise<string> {
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    textEncoder.encode(`panetool:verify:v1:${material}`),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits'],
+  )
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: salt as BufferSource,
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    baseKey,
+    256,
+  )
+  const digest = await crypto.subtle.digest('SHA-256', bits)
+  return toBase64Url(new Uint8Array(digest))
+}
+
+export async function deriveBurnPassVerifier(params: {
+  keyFragment: string
+  salt: string
+  passphrase: string
+}): Promise<string> {
+  const saltBytes = fromBase64Url(params.salt)
+  const pass = params.passphrase.trim()
+  return derivePassphraseVerifier(`${params.keyFragment}::${pass}`, saltBytes)
+}
+
+export async function derivePickupPassVerifier(params: {
+  code: string
+  salt: string
+  passphrase: string
+}): Promise<string> {
+  const cleanCode = normalizePickupCode(params.code)
+  const saltBytes = fromBase64Url(params.salt)
+  const pass = params.passphrase.trim()
+  return derivePassphraseVerifier(
+    `panetool:pickup:key:v1:${cleanCode}::${pass}`,
+    saltBytes,
+  )
+}
+
 async function importRawAesKey(rawKeyBytes: Uint8Array): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
@@ -121,6 +207,7 @@ export async function encryptBurnSecret(params: {
   ciphertext: string
   iv: string
   salt: string | null
+  passVerifier: string | null
   hasPassphrase: boolean
   sizeBytes: number
 }> {
@@ -140,12 +227,17 @@ export async function encryptBurnSecret(params: {
   const pass = params.passphrase?.trim() ?? ''
   let aesKey: CryptoKey
   let saltStr: string | null = null
+  let passVerifier: string | null = null
 
   if (pass) {
     const saltBytes = new Uint8Array(16)
     crypto.getRandomValues(saltBytes)
     saltStr = toBase64Url(saltBytes)
-    aesKey = await deriveAesKeyFromMaterial(`${keyFragment}::${pass}`, saltBytes)
+    const material = `${keyFragment}::${pass}`
+    ;[aesKey, passVerifier] = await Promise.all([
+      deriveAesKeyFromMaterial(material, saltBytes),
+      derivePassphraseVerifier(material, saltBytes),
+    ])
   } else {
     aesKey = await importRawAesKey(rawKey)
   }
@@ -162,6 +254,7 @@ export async function encryptBurnSecret(params: {
     ciphertext,
     iv: toBase64Url(ivBytes),
     salt: saltStr,
+    passVerifier,
     hasPassphrase: Boolean(pass),
     sizeBytes: plaintextBytes.byteLength,
   }
@@ -214,6 +307,7 @@ export async function encryptPickupSecret(params: {
   ciphertext: string
   iv: string
   salt: string
+  passVerifier: string | null
   hasPassphrase: boolean
   sizeBytes: number
 }> {
@@ -232,10 +326,11 @@ export async function encryptPickupSecret(params: {
   crypto.getRandomValues(saltBytes)
   const pass = params.passphrase?.trim() ?? ''
 
-  const aesKey = await deriveAesKeyFromMaterial(
-    `panetool:pickup:key:v1:${cleanCode}::${pass}`,
-    saltBytes,
-  )
+  const material = `panetool:pickup:key:v1:${cleanCode}::${pass}`
+  const [aesKey, passVerifier] = await Promise.all([
+    deriveAesKeyFromMaterial(material, saltBytes),
+    pass ? derivePassphraseVerifier(material, saltBytes) : Promise.resolve(null),
+  ])
   const encrypted = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: ivBytes as BufferSource },
     aesKey,
@@ -247,6 +342,7 @@ export async function encryptPickupSecret(params: {
     ciphertext: toBase64Url(new Uint8Array(encrypted)),
     iv: toBase64Url(ivBytes),
     salt: toBase64Url(saltBytes),
+    passVerifier,
     hasPassphrase: Boolean(pass),
     sizeBytes: plaintextBytes.byteLength,
   }
