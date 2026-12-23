@@ -28,8 +28,28 @@ const RECENT_KEY = 'panetool:recent:v1'
 const HIDDEN_TOOLS_KEY = 'panetool:hidden-tools:v1'
 const HIDDEN_CATEGORIES_KEY = 'panetool:hidden-categories:v1'
 const HIDDEN_TOOL_CATEGORIES_KEY = 'panetool:hidden-tool-categories:v1'
+const HIDDEN_MODULES_KEY = 'panetool:hidden-modules:v1'
 const ACTIVE_PACK_KEY = 'panetool:active-pack:v1'
 const CUSTOM_PACKS_KEY = 'panetool:custom-packs:v1'
+
+export type FeaturedModuleId =
+  | 'saved'
+  | 'workflows'
+  | 'airlock'
+  | 'airpane'
+  | 'drop'
+  | 'hookbin'
+
+export const FEATURED_MODULE_IDS: readonly FeaturedModuleId[] = [
+  'saved',
+  'workflows',
+  'airlock',
+  'airpane',
+  'drop',
+  'hookbin',
+]
+
+const FEATURED_MODULE_SET = new Set<string>(FEATURED_MODULE_IDS)
 
 const DEFAULT_FAVORITES = [
   'image-compressor',
@@ -93,6 +113,7 @@ interface ToolboxStoreValue {
   recentIds: string[]
   hiddenToolIds: string[]
   hiddenCategoryIds: ToolCategoryId[]
+  hiddenModuleIds: FeaturedModuleId[]
   visibleCategories: ToolCategory[]
   customPacks: WorkspacePack[]
   allPacks: WorkspacePack[]
@@ -115,9 +136,12 @@ interface ToolboxStoreValue {
   toggleFavorite: (toolId: string) => void
   isFavorite: (toolId: string) => boolean
   isToolVisible: (toolId: string, categoryId?: ToolCategoryId) => boolean
+  isModuleVisible: (moduleId: FeaturedModuleId) => boolean
   getVisibleCountForCategory: (categoryId: ToolCategoryId, totalInCategory: number) => number
   getTotalVisibleCount: (categoryCounts: Record<ToolCategoryId, number>) => number
   toggleToolVisibility: (toolId: string, categoryId?: ToolCategoryId) => void
+  toggleModuleVisibility: (moduleId: FeaturedModuleId) => void
+  setAllModulesVisible: (visible: boolean) => void
   setCategoryVisible: (categoryId: ToolCategoryId, visible: boolean) => void
   showAllTools: () => void
   hideAllCategories: () => void
@@ -223,6 +247,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [recentIds, setRecentIds] = useState<string[]>(DEFAULT_RECENT)
   const [hiddenToolIds, setHiddenToolIds] = useState<string[]>([])
   const [hiddenCategoryIds, setHiddenCategoryIds] = useState<ToolCategoryId[]>([])
+  const [hiddenModuleIds, setHiddenModuleIds] = useState<FeaturedModuleId[]>([])
   const [hiddenToolCategoryMap, setHiddenToolCategoryMap] = useState<
     Record<string, ToolCategoryId>
   >({})
@@ -317,6 +342,15 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     )
     setHiddenCategoryIds(storedHiddenCats)
 
+    const storedHiddenModules = Array.from(
+      new Set(
+        safeReadStringArray(HIDDEN_MODULES_KEY, []).filter((id): id is FeaturedModuleId =>
+          FEATURED_MODULE_SET.has(id),
+        ),
+      ),
+    )
+    setHiddenModuleIds(storedHiddenModules)
+
     const storedHiddenMap = safeReadCategoryMap(HIDDEN_TOOL_CATEGORIES_KEY)
     let mapChanged = false
     for (const [legacyId, replacements] of Object.entries(LEGACY_TOOL_ID_EXPANSIONS)) {
@@ -339,6 +373,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
   const hiddenToolSet = useMemo(() => new Set(hiddenToolIds), [hiddenToolIds])
   const hiddenCategorySet = useMemo(() => new Set(hiddenCategoryIds), [hiddenCategoryIds])
+  const hiddenModuleSet = useMemo(() => new Set(hiddenModuleIds), [hiddenModuleIds])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
   const customPacks = useMemo(
     () => customPackRecords.map((record) => buildCustomWorkspacePack(record)),
@@ -558,6 +593,27 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     [activePack, hiddenToolSet, hiddenCategorySet],
   )
 
+  const isModuleVisible = useCallback(
+    (moduleId: FeaturedModuleId) => !hiddenModuleSet.has(moduleId),
+    [hiddenModuleSet],
+  )
+
+  const toggleModuleVisibility = useCallback((moduleId: FeaturedModuleId) => {
+    setHiddenModuleIds((prev) => {
+      const next = prev.includes(moduleId)
+        ? prev.filter((id) => id !== moduleId)
+        : [...prev, moduleId]
+      safeWriteJson(HIDDEN_MODULES_KEY, next)
+      return next
+    })
+  }, [])
+
+  const setAllModulesVisible = useCallback((visible: boolean) => {
+    const next: FeaturedModuleId[] = visible ? [] : [...FEATURED_MODULE_IDS]
+    setHiddenModuleIds(next)
+    safeWriteJson(HIDDEN_MODULES_KEY, next)
+  }, [])
+
   const hiddenCountByCategory = useMemo(() => {
     const counts: Partial<Record<ToolCategoryId, number>> = {}
     for (const toolId of hiddenToolIds) {
@@ -692,18 +748,23 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     setActivePackId(null)
     setHiddenToolIds([])
     setHiddenCategoryIds([])
+    setHiddenModuleIds([])
     setHiddenToolCategoryMap({})
     safeWriteJson(HIDDEN_TOOLS_KEY, [])
     safeWriteJson(HIDDEN_CATEGORIES_KEY, [])
+    safeWriteJson(HIDDEN_MODULES_KEY, [])
     safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, {})
   }, [setActivePackId])
 
   const hideAllCategories = useCallback(() => {
     const allCats = TOOL_CATEGORIES.map((c) => c.id)
+    const allModules = [...FEATURED_MODULE_IDS]
     setHiddenCategoryIds(allCats)
+    setHiddenModuleIds(allModules)
     setHiddenToolIds([])
     setHiddenToolCategoryMap({})
     safeWriteJson(HIDDEN_CATEGORIES_KEY, allCats)
+    safeWriteJson(HIDDEN_MODULES_KEY, allModules)
     safeWriteJson(HIDDEN_TOOLS_KEY, [])
     safeWriteJson(HIDDEN_TOOL_CATEGORIES_KEY, {})
   }, [])
@@ -728,6 +789,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       recentIds,
       hiddenToolIds,
       hiddenCategoryIds,
+      hiddenModuleIds,
       visibleCategories,
       customPacks,
       allPacks,
@@ -747,9 +809,12 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       toggleFavorite,
       isFavorite,
       isToolVisible,
+      isModuleVisible,
       getVisibleCountForCategory,
       getTotalVisibleCount,
       toggleToolVisibility,
+      toggleModuleVisibility,
+      setAllModulesVisible,
       setCategoryVisible,
       showAllTools,
       hideAllCategories,
@@ -762,6 +827,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       recentIds,
       hiddenToolIds,
       hiddenCategoryIds,
+      hiddenModuleIds,
       visibleCategories,
       customPacks,
       allPacks,
@@ -779,9 +845,12 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       toggleFavorite,
       isFavorite,
       isToolVisible,
+      isModuleVisible,
       getVisibleCountForCategory,
       getTotalVisibleCount,
       toggleToolVisibility,
+      toggleModuleVisibility,
+      setAllModulesVisible,
       setCategoryVisible,
       showAllTools,
       hideAllCategories,

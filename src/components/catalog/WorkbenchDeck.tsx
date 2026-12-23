@@ -213,7 +213,7 @@ export function WorkbenchDeck({
   const navigate = useNavigate()
   const { locale, getToolCopy } = useI18n()
   const copy = useLocalizedCopy(WORKBENCH_DECK_COPY)
-  const { recentIds, isToolVisible } = useToolboxStore()
+  const { recentIds, isToolVisible, isModuleVisible } = useToolboxStore()
   const { connState: airpaneState } = useAirPane()
 
   const [hoveredSuper, setHoveredSuper] = useState<SuperCardId | null>(null)
@@ -390,25 +390,44 @@ export function WorkbenchDeck({
     },
   ]
 
+  const visibleSuperCards = superCards.filter((card) => isModuleVisible(card.id))
+
+  if (visibleSuperCards.length === 0 && recentTools.length === 0) {
+    return null
+  }
+
+  const superGridCols =
+    visibleSuperCards.length === 1
+      ? 'grid-cols-1'
+      : visibleSuperCards.length === 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : visibleSuperCards.length === 3
+          ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+          : visibleSuperCards.length === 4
+            ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
+            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
+
   return (
     <section className="space-y-3.5">
-      {/* Section Eyebrow */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="pt-mono text-xs font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
-          {copy.sectionEyebrow}
-        </span>
-        <span
-          className="hidden items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase sm:inline-flex"
-          style={{ borderRadius: 'var(--pt-radius-pill)' }}
-        >
-          <Upload className="h-3 w-3 text-[var(--pt-accent)]" />
-          {copy.dropHintBadge}
-        </span>
-      </div>
+      {visibleSuperCards.length > 0 && (
+        <>
+          {/* Section Eyebrow */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="pt-mono text-xs font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+              {copy.sectionEyebrow}
+            </span>
+            <span
+              className="hidden items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase sm:inline-flex"
+              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+            >
+              <Upload className="h-3 w-3 text-[var(--pt-accent)]" />
+              {copy.dropHintBadge}
+            </span>
+          </div>
 
-      {/* 5 Signature Workflow Cards (Drop-Enabled) */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {superCards.map((card) => {
+          {/* Signature Workflow Cards (Drop-Enabled) */}
+          <div className={`grid gap-3.5 ${superGridCols}`}>
+            {visibleSuperCards.map((card) => {
           const Icon = card.icon
           const isOver = hoveredSuper === card.id
           return (
@@ -482,7 +501,9 @@ export function WorkbenchDeck({
             </Link>
           )
         })}
-      </div>
+          </div>
+        </>
+      )}
 
       {/* Quick Resume Rail (Recently Used / Drop-to-Open Tools) */}
       {recentTools.length > 0 && (

@@ -1,10 +1,16 @@
 import {
+  Bookmark,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  Flame,
+  GitBranch,
+  Lock,
+  Radio,
   Search,
+  Webhook,
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,8 +21,13 @@ import {
   ToolPanel,
   cn,
 } from '#/components/ui/Primitives'
-import { useI18n } from '#/i18n/I18nProvider'
-import { useToolboxStore } from '#/store/useToolboxStore'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
+import {
+  FEATURED_MODULE_IDS,
+  useToolboxStore,
+  type FeaturedModuleId,
+} from '#/store/useToolboxStore'
 import { catalogRepository } from '#/tools/catalog/repository'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import { ToolIcon } from '#/tools/icons'
@@ -28,6 +39,143 @@ import type {
 } from '#/tools/types'
 
 const PANEL_PAGE_SIZE = 16
+
+const FEATURED_MODULES_COPY: Record<
+  LocaleId,
+  {
+    eyebrow: string
+    title: string
+    description: string
+    items: Record<
+      FeaturedModuleId,
+      { badge: string; name: string; description: string }
+    >
+  }
+> = {
+  en: {
+    eyebrow: 'Sidebar & Home Deck',
+    title: 'Signature Workflow Modules',
+    description:
+      'Toggle standalone workflow entries shown in the sidebar and home deck. Direct URLs stay accessible anytime.',
+    items: {
+      saved: {
+        badge: 'SAVED',
+        name: 'Saved',
+        description: 'Show your bookmarked tools shortcut in the sidebar.',
+      },
+      workflows: {
+        badge: 'FLOW',
+        name: 'Image Recipes',
+        description: 'Batch image resize, crop, watermark & compression pipeline.',
+      },
+      airlock: {
+        badge: 'SAFE',
+        name: 'AI Privacy Airlock',
+        description: 'Mask secrets & screenshots before pasting to AI, restore in 1 click.',
+      },
+      airpane: {
+        badge: 'P2P',
+        name: 'AirPane P2P',
+        description: 'Local WebRTC phone-to-desktop file beam, live signature & scanner.',
+      },
+      drop: {
+        badge: 'E2EE',
+        name: 'BurnDrop Secrets',
+        description: 'AES-GCM burn-after-reading links and 6-char pickup codes.',
+      },
+      hookbin: {
+        badge: 'HOOK',
+        name: 'HookBin Catcher',
+        description: 'Instant public webhook catcher, mock replies & cURL replay.',
+      },
+    },
+  },
+  'zh-CN': {
+    eyebrow: '侧边栏与首页入口',
+    title: '高阶工作流模块',
+    description:
+      '自由开启或隐藏侧边栏和首页展示的独立工作流模块；关闭后仍可通过网址直接访问。',
+    items: {
+      saved: {
+        badge: 'SAVED',
+        name: '已收藏',
+        description: '在侧边栏显示已收藏工具的快捷入口。',
+      },
+      workflows: {
+        badge: 'FLOW',
+        name: '配方流水线',
+        description: '把缩放、裁切、水印、压缩串成批量图像处理流水线。',
+      },
+      airlock: {
+        badge: 'SAFE',
+        name: 'AI 隐私气闸舱',
+        description: '发给 AI 前一键脱敏密钥与截图，收到回复秒还原。',
+      },
+      airpane: {
+        badge: 'P2P',
+        name: '双屏虫洞 P2P',
+        description: '手机电脑点对点直传文件、手写签名板与无线扫码枪。',
+      },
+      drop: {
+        badge: 'E2EE',
+        name: '阅后即焚 · 取件码',
+        description: '端到端加密分享密码 / .env，支持阅后即焚与 6 位取件码。',
+      },
+      hookbin: {
+        badge: 'HOOK',
+        name: 'Webhook 捕获箱',
+        description: '免登录临时公网回调抓包、Mock 响应与 cURL 回放。',
+      },
+    },
+  },
+  ja: {
+    eyebrow: 'サイドバー＆ホーム',
+    title: 'ワークフロー機能モジュール',
+    description:
+      'サイドバーやホームに表示される独立ワークフロー機能の表示・非表示を切り替えます。URL からの直接アクセスは維持されます。',
+    items: {
+      saved: {
+        badge: 'SAVED',
+        name: 'お気に入り',
+        description: 'サイドバーにお気に入りツールの入口を表示します。',
+      },
+      workflows: {
+        badge: 'FLOW',
+        name: '画像レシピ',
+        description: 'リサイズ・切抜・透かし・圧縮を一括実行する画像パイプライン。',
+      },
+      airlock: {
+        badge: 'SAFE',
+        name: 'AI エアロック',
+        description: 'AI 送信前に機密情報やスクショをマスクし、返信をワンクリック復元。',
+      },
+      airpane: {
+        badge: 'P2P',
+        name: 'AirPane P2P',
+        description: 'スマホ・PC 間の WebRTC 直結転送、手書き署名、無線スキャナー。',
+      },
+      drop: {
+        badge: 'E2EE',
+        name: 'BurnDrop 焼却共有',
+        description: 'AES-GCM 暗号化の閲覧後焼却リンクと 6 桁受取コード。',
+      },
+      hookbin: {
+        badge: 'HOOK',
+        name: 'HookBin 受信箱',
+        description: '登録不要の一時公開 Webhook 受信、Mock 応答、cURL リプレイ。',
+      },
+    },
+  },
+}
+
+const FEATURED_MODULE_ICONS: Record<FeaturedModuleId, typeof GitBranch> = {
+  saved: Bookmark,
+  workflows: GitBranch,
+  airlock: Lock,
+  airpane: Radio,
+  drop: Flame,
+  hookbin: Webhook,
+}
 
 function ToolSwitchRow({
   tool,
@@ -110,9 +258,14 @@ export function ToolVisibilityPanel({
   overview: CatalogOverview
 }) {
   const { messages, getCategoryCopy } = useI18n()
+  const featuredCopy = useLocalizedCopy(FEATURED_MODULES_COPY)
   const {
+    hiddenModuleIds,
     isToolVisible,
+    isModuleVisible,
     toggleToolVisibility,
+    toggleModuleVisibility,
+    setAllModulesVisible,
     setCategoryVisible,
     showAllTools,
     hideAllCategories,
@@ -204,8 +357,24 @@ export function ToolVisibilityPanel({
 
   const totalCount = overview.totalTools
   const visibleCount = getTotalVisibleCount(overview.categoryCounts)
-  const allVisible = visibleCount === totalCount
-  const noneVisible = visibleCount === 0
+  const totalModulesCount = FEATURED_MODULE_IDS.length
+  const visibleModulesCount = totalModulesCount - hiddenModuleIds.length
+  const allModulesVisible = visibleModulesCount === totalModulesCount
+  const allVisible = visibleCount === totalCount && allModulesVisible
+  const noneVisible = visibleCount === 0 && visibleModulesCount === 0
+
+  const matchingModules = trimmedQuery
+    ? FEATURED_MODULE_IDS.filter((id) => {
+        const q = trimmedQuery.toLowerCase()
+        const item = featuredCopy.items[id]
+        return (
+          id.includes(q) ||
+          item.badge.toLowerCase().includes(q) ||
+          item.name.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q)
+        )
+      })
+    : FEATURED_MODULE_IDS
 
   return (
     <ToolPanel
@@ -280,7 +449,79 @@ export function ToolVisibilityPanel({
       )}
 
       {trimmedQuery ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          {matchingModules.length > 0 && (
+            <div className="space-y-2">
+              <div className="pt-mono text-xs font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+                {featuredCopy.title}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {matchingModules.map((moduleId) => {
+                  const Icon = FEATURED_MODULE_ICONS[moduleId]
+                  const item = featuredCopy.items[moduleId]
+                  const visible = isModuleVisible(moduleId)
+                  return (
+                    <button
+                      key={moduleId}
+                      type="button"
+                      role="switch"
+                      aria-checked={visible}
+                      onClick={() => toggleModuleVisibility(moduleId)}
+                      className={cn(
+                        'flex w-full cursor-pointer items-center justify-between gap-3 border px-3 py-2 text-left transition-all',
+                        visible
+                          ? 'border-[var(--pt-border)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] opacity-65 hover:border-[var(--pt-border)] hover:opacity-85',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Icon
+                          className={cn(
+                            'h-4 w-4 shrink-0 stroke-[1.6]',
+                            visible
+                              ? 'text-[var(--pt-accent)]'
+                              : 'text-[var(--pt-ink-muted)]',
+                          )}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
+                              {item.badge}
+                            </span>
+                            <span className="truncate text-xs font-semibold text-[var(--pt-ink)]">
+                              {item.name}
+                            </span>
+                          </div>
+                          <p className="truncate text-xs text-[var(--pt-ink-muted)]">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        data-checked={visible ? 'true' : 'false'}
+                        className={cn(
+                          'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 items-center transition-colors',
+                          visible
+                            ? 'bg-[var(--pt-accent)]'
+                            : 'bg-[var(--pt-surface-alt)]',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
+                            visible ? 'translate-x-4' : 'translate-x-0.5',
+                          )}
+                        />
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {searchLoading && !searchResult ? (
             <div className="py-6 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
               ...
@@ -325,14 +566,124 @@ export function ToolVisibilityPanel({
                 </div>
               )}
             </>
-          ) : (
+          ) : matchingModules.length === 0 ? (
             <div className="py-6 text-center text-xs text-[var(--pt-ink-muted)]">
               {messages.catalog.noMatchingTools}
             </div>
-          )}
+          ) : null}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          {/* Signature Workflow Modules (FLOW / SAFE / P2P / E2EE / HOOK) */}
+          <div
+            className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5 sm:p-4"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
+                    {featuredCopy.eyebrow}
+                  </span>
+                  <h4 className="pt-display text-base font-bold leading-tight text-[var(--pt-ink)]">
+                    {featuredCopy.title}
+                  </h4>
+                  <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
+                    {visibleModulesCount}/{totalModulesCount}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-snug text-[var(--pt-ink-muted)]">
+                  {featuredCopy.description}
+                </p>
+              </div>
+
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                className="shrink-0 px-2.5 py-1 text-xs"
+                onClick={() => setAllModulesVisible(!allModulesVisible)}
+              >
+                {allModulesVisible ? (
+                  <EyeOff className="h-3 w-3" />
+                ) : (
+                  <Eye className="h-3 w-3" />
+                )}
+                <span>
+                  {allModulesVisible
+                    ? messages.settings.categoryHideAll
+                    : messages.settings.categoryShowAll}
+                </span>
+              </ToolButton>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURED_MODULE_IDS.map((moduleId) => {
+                const Icon = FEATURED_MODULE_ICONS[moduleId]
+                const item = featuredCopy.items[moduleId]
+                const visible = isModuleVisible(moduleId)
+                return (
+                  <button
+                    key={moduleId}
+                    type="button"
+                    role="switch"
+                    aria-checked={visible}
+                    onClick={() => toggleModuleVisibility(moduleId)}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center justify-between gap-3 border px-3 py-2 text-left transition-all',
+                      visible
+                        ? 'border-[var(--pt-border)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] opacity-65 hover:border-[var(--pt-border)] hover:opacity-85',
+                    )}
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0 stroke-[1.6]',
+                          visible
+                            ? 'text-[var(--pt-accent)]'
+                            : 'text-[var(--pt-ink-muted)]',
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
+                            {item.badge}
+                          </span>
+                          <span className="truncate text-xs font-semibold text-[var(--pt-ink)]">
+                            {item.name}
+                          </span>
+                        </div>
+                        <p className="truncate text-xs text-[var(--pt-ink-muted)]">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      aria-hidden="true"
+                      data-checked={visible ? 'true' : 'false'}
+                      className={cn(
+                        'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 items-center transition-colors',
+                        visible
+                          ? 'bg-[var(--pt-accent)]'
+                          : 'bg-[var(--pt-surface-alt)]',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
+                          visible ? 'translate-x-4' : 'translate-x-0.5',
+                        )}
+                      />
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {TOOL_CATEGORIES.map((category) => {
             const CategoryIcon = category.icon
             const catCopy = getCategoryCopy(category.id)
@@ -463,6 +814,7 @@ export function ToolVisibilityPanel({
               </div>
             )
           })}
+          </div>
         </div>
       )}
     </ToolPanel>

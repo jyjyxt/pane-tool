@@ -175,6 +175,7 @@ export function AppShell({
     commandOpen,
     visibleFavorites,
     visibleCategories,
+    isModuleVisible,
     getVisibleCountForCategory,
     getTotalVisibleCount,
     setCommandOpen,
@@ -301,95 +302,107 @@ export function AppShell({
               </span>
             </Link>
 
-            <Link
-              to="/saved"
-              className="pt-nav-item"
-              data-active={isSaved}
-              onClick={closeMobile}
-            >
-              <Bookmark className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{messages.nav.saved}</span>
-              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
-                {visibleFavorites.length}
-              </span>
-            </Link>
-
-            <Link
-              to="/workflows"
-              className="pt-nav-item"
-              data-active={isWorkflows}
-              onClick={closeMobile}
-            >
-              <GitBranch className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
-              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                {workflowsNavCopy.badge}
-              </span>
-            </Link>
-
-            <Link
-              to="/airlock"
-              className="pt-nav-item"
-              data-active={isAirlock}
-              onClick={closeMobile}
-            >
-              <Lock className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{workflowsNavCopy.airlockLabel}</span>
-              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                {workflowsNavCopy.airlockBadge}
-              </span>
-            </Link>
-
-            <Link
-              to="/airpane"
-              className="pt-nav-item"
-              data-active={isAirpane}
-              onClick={closeMobile}
-            >
-              <Radio className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
-              {airpaneState === 'connected' ? (
-                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-normal text-[var(--pt-success)]">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
-                  <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
+            {isModuleVisible('saved') && (
+              <Link
+                to="/saved"
+                className="pt-nav-item"
+                data-active={isSaved}
+                onClick={closeMobile}
+              >
+                <Bookmark className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{messages.nav.saved}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
+                  {visibleFavorites.length}
                 </span>
-              ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
-                <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] tracking-normal text-[var(--pt-accent)]">
-                  <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
-                  <span>{workflowsNavCopy.airpaneWaiting}</span>
-                </span>
-              ) : (
+              </Link>
+            )}
+
+            {isModuleVisible('workflows') && (
+              <Link
+                to="/workflows"
+                className="pt-nav-item"
+                data-active={isWorkflows}
+                onClick={closeMobile}
+              >
+                <GitBranch className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
                 <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                  {workflowsNavCopy.airpaneBadge}
+                  {workflowsNavCopy.badge}
                 </span>
-              )}
-            </Link>
+              </Link>
+            )}
 
-            <Link
-              to="/drop"
-              className="pt-nav-item"
-              data-active={isDrop}
-              onClick={closeMobile}
-            >
-              <Flame className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{workflowsNavCopy.dropLabel}</span>
-              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                {workflowsNavCopy.dropBadge}
-              </span>
-            </Link>
+            {isModuleVisible('airlock') && (
+              <Link
+                to="/airlock"
+                className="pt-nav-item"
+                data-active={isAirlock}
+                onClick={closeMobile}
+              >
+                <Lock className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.airlockLabel}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                  {workflowsNavCopy.airlockBadge}
+                </span>
+              </Link>
+            )}
 
-            <Link
-              to="/hookbin"
-              className="pt-nav-item"
-              data-active={isHookbin}
-              onClick={closeMobile}
-            >
-              <Webhook className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate">{workflowsNavCopy.hookbinLabel}</span>
-              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                {workflowsNavCopy.hookbinBadge}
-              </span>
-            </Link>
+            {isModuleVisible('airpane') && (
+              <Link
+                to="/airpane"
+                className="pt-nav-item"
+                data-active={isAirpane}
+                onClick={closeMobile}
+              >
+                <Radio className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
+                {airpaneState === 'connected' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-normal text-[var(--pt-success)]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
+                    <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
+                  </span>
+                ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] tracking-normal text-[var(--pt-accent)]">
+                    <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
+                    <span>{workflowsNavCopy.airpaneWaiting}</span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                    {workflowsNavCopy.airpaneBadge}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {isModuleVisible('drop') && (
+              <Link
+                to="/drop"
+                className="pt-nav-item"
+                data-active={isDrop}
+                onClick={closeMobile}
+              >
+                <Flame className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.dropLabel}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                  {workflowsNavCopy.dropBadge}
+                </span>
+              </Link>
+            )}
+
+            {isModuleVisible('hookbin') && (
+              <Link
+                to="/hookbin"
+                className="pt-nav-item"
+                data-active={isHookbin}
+                onClick={closeMobile}
+              >
+                <Webhook className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.hookbinLabel}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                  {workflowsNavCopy.hookbinBadge}
+                </span>
+              </Link>
+            )}
           </div>
 
           {visibleCategories.length > 0 && (
