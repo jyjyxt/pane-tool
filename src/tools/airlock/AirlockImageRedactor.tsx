@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { StatTile, ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { ImageDropzone } from '#/tools/image/ImageDropzone'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
@@ -27,7 +28,7 @@ interface RedactRect {
 const REDACTOR_COPY: Record<
   LocaleId,
   {
-    dropTitle: string
+    dropTitle: (pasteKey: string) => string
     dropSubtitle: string
     panelEyebrow: string
     panelTitle: string
@@ -51,7 +52,7 @@ const REDACTOR_COPY: Record<
   }
 > = {
   en: {
-    dropTitle: 'Drop or Paste a Screenshot to Redact',
+    dropTitle: (pasteKey) => `Drop or Paste (${pasteKey}) a Screenshot to Redact`,
     dropSubtitle: 'Drag rectangles to pixelate, blur, or blackout secrets. EXIF is stripped automatically.',
     panelEyebrow: 'Visual Redaction · Zero Upload',
     panelTitle: 'Screenshot & Document Masking Canvas',
@@ -74,7 +75,7 @@ const REDACTOR_COPY: Record<
     dragHint: 'Click & drag on the image to draw a redaction mask',
   },
   'zh-CN': {
-    dropTitle: '拖入或 ⌘V 粘贴截图开始隐私打码',
+    dropTitle: (pasteKey) => `拖入或 ${pasteKey} 粘贴截图开始隐私打码`,
     dropSubtitle: '鼠标/手指框选敏感区域，支持马赛克、高斯模糊或纯黑遮挡，导出自动剥离 EXIF 元数据。',
     panelEyebrow: '视觉打码 · 零上传',
     panelTitle: '截图 / 证件隐私打码画布',
@@ -97,7 +98,8 @@ const REDACTOR_COPY: Record<
     dragHint: '在下方图片上按住拖拽框选需要打码的区域',
   },
   ja: {
-    dropTitle: 'スクリーンショットをドロップまたは貼付して黒塗り',
+    dropTitle: (pasteKey) =>
+      `スクリーンショットをドロップまたは ${pasteKey} で貼付して黒塗り`,
     dropSubtitle: 'ドラッグでモザイク・ぼかし・黒塗り。書き出し時に EXIF メタデータも自動除去します。',
     panelEyebrow: '画像マスキング · ローカル処理',
     panelTitle: 'スクリーンショット・書類マスキングキャンバス',
@@ -193,6 +195,7 @@ export function AirlockImageRedactor({
   onConsumedInitialFiles?: () => void
 }) {
   const copy = useLocalizedCopy(REDACTOR_COPY)
+  const shortcuts = useShortcutLabels()
   const [loaded, setLoaded] = useState<LoadedImage | null>(null)
   const [rects, setRects] = useState<RedactRect[]>([])
   const [draftRect, setDraftRect] = useState<RedactRect | null>(null)
@@ -328,7 +331,7 @@ export function AirlockImageRedactor({
       <ToolPanel eyebrow={copy.panelEyebrow} title={copy.panelTitle}>
         <ImageDropzone
           onFiles={handleFiles}
-          title={copy.dropTitle}
+          title={copy.dropTitle(shortcuts.paste)}
           subtitle={copy.dropSubtitle}
         />
       </ToolPanel>

@@ -69,7 +69,7 @@ export interface Messages {
     heroDescription: string
     browseCatalog: string
     appearanceSettings: string
-    quickJump: string
+    quickJump: (shortcut: string) => string
     pillars: {
       localTop: string
       localSub: string
@@ -122,7 +122,7 @@ export interface Messages {
     noResults: (query: string) => string
     allToolsHidden: string
     footerNavigate: string
-    footerShortcuts: string
+    footerShortcuts: (pasteShortcut: string) => string
   }
   settings: {
     eyebrow: string

@@ -16,6 +16,7 @@ import {
 import { ToolBadge, ToolButton, cn } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import {
   ALL_PACK_ICON,
@@ -38,7 +39,7 @@ const PACK_BAR_COPY: Record<
     copyShareLink: string
     linkCopied: string
     resetAll: string
-    activeHint: (name: string, count: number) => string
+    activeHint: (name: string, count: number, searchKey: string) => string
     sharedPreviewHint: (name: string, count: number) => string
     cardsSubtitle: string
     newCustomPack: string
@@ -62,8 +63,8 @@ const PACK_BAR_COPY: Record<
     copyShareLink: 'Share Link',
     linkCopied: 'Link Copied',
     resetAll: 'Show All',
-    activeHint: (name, count) =>
-      `${name} active (${count} tools) — sidebar & ⌘K search filtered`,
+    activeHint: (name, count, searchKey) =>
+      `${name} active (${count} tools) — sidebar & ${searchKey} search filtered`,
     sharedPreviewHint: (name, count) =>
       `Previewing shared pack "${name}" (${count} tools) — save locally to keep it`,
     cardsSubtitle:
@@ -88,8 +89,8 @@ const PACK_BAR_COPY: Record<
     copyShareLink: '复制分享链接',
     linkCopied: '已复制链接',
     resetAll: '切回全部',
-    activeHint: (name, count) =>
-      `当前为「${name}」（${count} 款工具）— 首页、侧边栏与 ⌘K 搜索已同步过滤`,
+    activeHint: (name, count, searchKey) =>
+      `当前为「${name}」（${count} 款工具）— 首页、侧边栏与 ${searchKey} 搜索已同步过滤`,
     sharedPreviewHint: (name, count) =>
       `正在预览分享的自定义工具包「${name}」（${count} 款）— 保存后可随时切换`,
     cardsSubtitle:
@@ -114,8 +115,8 @@ const PACK_BAR_COPY: Record<
     copyShareLink: '共有URL',
     linkCopied: 'コピー済み',
     resetAll: 'すべてに戻す',
-    activeHint: (name, count) =>
-      `「${name}」適用中（${count} 件）— サイドバー・⌘K 検索も同期`,
+    activeHint: (name, count, searchKey) =>
+      `「${name}」適用中（${count} 件）— サイドバー・${searchKey} 検索も同期`,
     sharedPreviewHint: (name, count) =>
       `共有パック「${name}」（${count} 件）をプレビュー中 — ローカルに保存できます`,
     cardsSubtitle:
@@ -143,6 +144,7 @@ export function WorkspacePackBar({
 }) {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(PACK_BAR_COPY)
+  const shortcuts = useShortcutLabels()
   const {
     activePackId,
     activePack,
@@ -558,6 +560,7 @@ export function WorkspacePackBar({
                 : copy.activeHint(
                     activePack.copy[locale].name,
                     activePack.toolIds.length,
+                    shortcuts.search,
                   )}
             </span>
             <div className="flex flex-wrap items-center gap-2">

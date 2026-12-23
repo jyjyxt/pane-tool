@@ -22,8 +22,10 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import {
   COFFEE_THANK_YOU_STATUS,
+  getContributorUrlHost,
   getRecentToolCredits,
   getSafeContributorUrl,
   resolveCreditContribution,
@@ -73,7 +75,7 @@ interface HomeCoCreationCopy {
   creditUrlPlaceholder: string
   contactPlaceholder: string
   optionalHint: string
-  shortcutHint: string
+  shortcutHint: (shortcut: string) => string
   submit: string
   submitting: string
   joinTg: string
@@ -113,7 +115,7 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
     contactPlaceholder: 'How to notify you when shipped (optional)',
     optionalHint:
       'All fields below are optional — leave your name & link to be credited as the tool’s #001 co-creator',
-    shortcutHint: '⌘↵ to send',
+    shortcutHint: (shortcut) => `${shortcut} to send`,
     submit: 'Send Wish',
     submitting: 'Sending…',
     joinTg: 'Telegram Group',
@@ -153,7 +155,7 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
     contactPlaceholder: '做完后怎么通知你（邮箱 / TG / 微信，选填）',
     optionalHint:
       '下面三项都是选填——填了署名和主页，新工具上线后就会把你放进感谢名单第一位',
-    shortcutHint: '⌘↵ 直接发送',
+    shortcutHint: (shortcut) => `${shortcut} 直接发送`,
     submit: '许愿这个工具',
     submitting: '发送中…',
     joinTg: '来 TG 群聊',
@@ -193,7 +195,7 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
     contactPlaceholder: '完成時の連絡先（メール / TG 等・任意）',
     optionalHint:
       '以下はすべて任意です。名前と URL を入れると完成時に発起人 #001 として掲載します',
-    shortcutHint: '⌘↵ で送信',
+    shortcutHint: (shortcut) => `${shortcut} で送信`,
     submit: 'リクエストを送る',
     submitting: '送信中…',
     joinTg: 'Telegram へ',
@@ -215,6 +217,8 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
 export function HomeCoCreationSection() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(HOME_CO_CREATION_COPY)
+  const shortcuts = useShortcutLabels()
+  const submitShortcutHint = copy.shortcutHint(shortcuts.submit)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const recentCredits = useMemo(() => getRecentToolCredits(6), [])
@@ -391,6 +395,7 @@ export function HomeCoCreationSection() {
                 const toolLabel = resolveCreditToolLabel(toolId, credit, locale)
                 const desc = resolveCreditContribution(credit, locale)
                 const safeUrl = getSafeContributorUrl(credit.url)
+                const hostLabel = getContributorUrlHost(credit.url)
 
                 return (
                   <div
@@ -426,10 +431,15 @@ export function HomeCoCreationSection() {
                           href={safeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
+                          className="inline-flex min-w-0 items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
                         >
-                          <span>{credit.name}</span>
-                          <ExternalLink className="h-3 w-3 opacity-75" />
+                          <span className="truncate">{credit.name}</span>
+                          {hostLabel && (
+                            <span className="shrink-0 pt-mono text-[0.7rem] font-normal text-[var(--pt-ink-muted)]">
+                              · {hostLabel}
+                            </span>
+                          )}
+                          <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
                         </a>
                       ) : (
                         <span className="font-semibold text-[var(--pt-ink)]">
@@ -598,7 +608,7 @@ export function HomeCoCreationSection() {
                   variant="primary"
                   size="md"
                   disabled={submitting || trimmedMessage.length === 0}
-                  title={copy.shortcutHint}
+                  title={submitShortcutHint}
                   className="shrink-0 self-end sm:h-[40px]"
                 >
                   <Wand2 className="h-3.5 w-3.5" />
@@ -640,7 +650,7 @@ export function HomeCoCreationSection() {
                       <span>{copy.optionalHint}</span>
                     </span>
                     <span className="pt-mono hidden sm:inline">
-                      {copy.shortcutHint}
+                      {submitShortcutHint}
                     </span>
                   </div>
                 </div>

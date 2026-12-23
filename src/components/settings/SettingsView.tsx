@@ -27,6 +27,7 @@ import {
   cn,
 } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import { COLOR_MODES } from '#/themes/registry'
@@ -58,6 +59,7 @@ export function SettingsView({
     resetAppearance,
   } = useTheme()
   const { locale, locales, setLocale, messages, getThemeCopy } = useI18n()
+  const shortcuts = useShortcutLabels()
   const { visibleFavorites, recentIds, clearRecent, getTotalVisibleCount } =
     useToolboxStore()
   const visibleToolCount = getTotalVisibleCount(overview.categoryCounts)
@@ -709,7 +711,7 @@ export function SettingsView({
               </div>
               <div className="divide-y divide-[var(--pt-border-subtle)] border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]">
                 {[
-                  { keys: '⌘K / Ctrl+K', label: messages.settings.shortcutCommand },
+                  { keys: shortcuts.search, label: messages.settings.shortcutCommand },
                   { keys: 'Alt+T', label: messages.settings.shortcutStyle },
                   { keys: 'Alt+D', label: messages.settings.shortcutDarkMode },
                 ].map((item) => (

@@ -2,6 +2,8 @@ import type { LocaleId } from '#/i18n/types'
 
 export type ContributionKind = 'idea' | 'bug' | 'ux' | 'code'
 
+export type RewardPayoutStatus = 'pending' | 'sent'
+
 export interface ToolContributorCredit {
   /** Stable unique ID within this tool's credit list */
   id: string
@@ -28,6 +30,11 @@ export interface ToolContributorCredit {
    * Shown subtly on the /feedback thank-you wall when set.
    */
   coffeeUsd?: number
+  /**
+   * Optional reward payout status shown on /feedback.
+   * Use `'pending'` to mark valid submissions whose reward has not been sent yet.
+   */
+  rewardStatus?: RewardPayoutStatus
 }
 
 export interface CoffeeThankYouStatus {
@@ -119,7 +126,32 @@ export interface RecentToolCreditItem {
  *     },
  *   ],
  */
-export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {}
+export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-23 · 造梦橱窗 (https://zm94.com/) 反馈 Windows 设备下仍显示 macOS 快捷键
+  // （⌘↵、⌘K、⌘\、⌘.），建议 Windows 显示 Ctrl + Enter 等、macOS 再显示 ⌘ + Enter 等。
+  'site-feedback': [
+    {
+      id: '2026-12-zm94-os-shortcuts',
+      name: '造梦橱窗',
+      url: 'https://zm94.com/',
+      kind: 'ux',
+      date: '2026-12-23',
+      // 奖励暂未发放（待后续统一结算发放后改为 'sent' 并补充 coffeeUsd）
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': '全站快捷键 · 反馈页',
+        en: 'Site-wide Shortcuts & Feedback',
+        ja: 'サイト共通ショートカット・フィードバック',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈 Windows 设备仍显示 macOS 快捷键（⌘↵、⌘K、⌘\\、⌘.），建议按系统自适应显示（Windows 显示 Ctrl + Enter / Ctrl+K 等，macOS 显示 ⌘ + Enter 等）',
+        en: 'Reported that Windows devices still showed macOS ⌘ shortcuts (⌘↵, ⌘K, ⌘\\, ⌘.) and suggested OS-aware labels (Ctrl + Enter on Windows, ⌘ + Enter on macOS)',
+        ja: 'Windows 環境でも macOS 向けの ⌘ ショートカット（⌘↵・⌘K・⌘\\・⌘.）が表示される問題を報告し、OS に合わせた表記切替（Windows は Ctrl + Enter、macOS は ⌘ + Enter）を提案',
+      },
+    },
+  ],
+}
 
 export function getToolCredits(toolId: string): readonly ToolContributorCredit[] {
   return TOOL_CONTRIBUTORS[toolId] ?? []
@@ -194,6 +226,17 @@ export function getSafeContributorUrl(raw?: string): string | null {
       return parsed.toString()
     }
     return null
+  } catch {
+    return null
+  }
+}
+
+export function getContributorUrlHost(raw?: string): string | null {
+  const safe = getSafeContributorUrl(raw)
+  if (!safe) return null
+  try {
+    const host = new URL(safe).hostname.replace(/^www\./i, '')
+    return host || null
   } catch {
     return null
   }

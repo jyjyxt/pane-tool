@@ -33,6 +33,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { AirlockImageRedactor } from '#/tools/airlock/AirlockImageRedactor'
 import {
   DEFAULT_AIRLOCK_CONFIG,
@@ -97,7 +98,7 @@ const AIRLOCK_COPY: Record<
     fillSampleReply: string
     restoredOutputLabel: string
     restoredPlaceholder: string
-    omniTip: string
+    omniTip: (pasteKey: string) => string
     statDetected: string
     statVaultSize: string
     statRestored: string
@@ -152,8 +153,8 @@ const AIRLOCK_COPY: Record<
     fillSampleReply: 'Simulate AI Reply',
     restoredOutputLabel: 'Restored output (original values reinstated)',
     restoredPlaceholder: 'Restored text with original values will appear here…',
-    omniTip:
-      'Pro tip: Press ⌘V anywhere in PaneTool with an AI reply in your clipboard — Omni automatically detects active Airlock tokens and restores them in place.',
+    omniTip: (pasteKey) =>
+      `Pro tip: Press ${pasteKey} anywhere in PaneTool with an AI reply in your clipboard — Omni automatically detects active Airlock tokens and restores them in place.`,
     statDetected: 'Detected Now',
     statVaultSize: 'Vault Entries',
     statRestored: 'Restored Tokens',
@@ -227,8 +228,8 @@ const AIRLOCK_COPY: Record<
     fillSampleReply: '模拟一段 AI 回复',
     restoredOutputLabel: '还原真值版（可直接使用）',
     restoredPlaceholder: '还原后的完整文本将实时显示在这里…',
-    omniTip:
-      '效率秘技：在 PaneTool 任意页面直接按 ⌘V 粘贴 AI 回复，万能入口会自动识别保险箱里的占位符并原地一键还原！',
+    omniTip: (pasteKey) =>
+      `效率秘技：在 PaneTool 任意页面直接按 ${pasteKey} 粘贴 AI 回复，万能入口会自动识别保险箱里的占位符并原地一键还原！`,
     statDetected: '本次命中敏感项',
     statVaultSize: '保险箱词条数',
     statRestored: '已还原占位符',
@@ -302,8 +303,8 @@ const AIRLOCK_COPY: Record<
     fillSampleReply: 'AI 返信をテスト',
     restoredOutputLabel: '復元結果（元の値に戻したテキスト）',
     restoredPlaceholder: '復元されたテキストがここに表示されます…',
-    omniTip:
-      'ヒント：PaneTool のどの画面でも AI の返信を ⌘V 貼り付けするだけで、オムニ入口がボルト内のトークンを自動復元します。',
+    omniTip: (pasteKey) =>
+      `ヒント：PaneTool のどの画面でも AI の返信を ${pasteKey} 貼り付けするだけで、オムニ入口がボルト内のトークンを自動復元します。`,
     statDetected: '検出数',
     statVaultSize: 'ボルト登録数',
     statRestored: '復元トークン',
@@ -363,6 +364,7 @@ function maskOriginalPreview(val: string): string {
 
 export function AirlockView() {
   const copy = useLocalizedCopy(AIRLOCK_COPY)
+  const shortcuts = useShortcutLabels()
   const vault = useAirlockVault()
 
   const [activeTab, setActiveTab] = useState<'text' | 'image'>('text')
@@ -731,7 +733,7 @@ export function AirlockView() {
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
                   <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                  <span>{copy.omniTip}</span>
+                  <span>{copy.omniTip(shortcuts.paste)}</span>
                 </div>
               </div>
             </ToolPanel>

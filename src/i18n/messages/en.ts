@@ -41,7 +41,7 @@ export const EN_MESSAGES: Messages = {
       'A free, open-source, local-first everyday toolbox for image compression, conversion, cropping, watermarks, data, and text—zero uploads, instant in-browser use, seamless multi-style themes without layout shift, and customizable tool visibility.',
     browseCatalog: 'Browse Catalog',
     appearanceSettings: 'Appearance & Settings',
-    quickJump: 'Quick Jump ⌘K',
+    quickJump: (shortcut) => `Quick Jump ${shortcut}`,
     pillars: {
       localTop: '100% LOCAL',
       localSub: 'BROWSER ONLY',
@@ -96,7 +96,7 @@ export const EN_MESSAGES: Messages = {
     noResults: (query) => `No matching tools found for “${query}”.`,
     allToolsHidden: 'All tools are currently hidden. Open Settings to enable tools.',
     footerNavigate: '↑↓ NAVIGATE · ↵ OPEN / COPY · TAB SEND TO TOOL',
-    footerShortcuts: '⌘V ANYWHERE · ALT+T STYLE · ALT+D DARK',
+    footerShortcuts: (pasteShortcut) => `${pasteShortcut} ANYWHERE · ALT+T STYLE · ALT+D DARK`,
   },
   settings: {
     eyebrow: 'Preferences',

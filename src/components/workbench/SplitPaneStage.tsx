@@ -12,6 +12,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
 import { preloadToolEngine, resolveToolEngine } from '#/tools/engines'
@@ -43,7 +44,7 @@ const SPLIT_COPY: Record<
     rightToLeft: string
     swapPanes: string
     openFull: string
-    close: string
+    close: (splitKey: string) => string
     pushedRight: string
     pushedLeft: string
     noLeftOutput: string
@@ -59,7 +60,7 @@ const SPLIT_COPY: Record<
     rightToLeft: 'Right → Left',
     swapPanes: 'Swap',
     openFull: 'Open full page',
-    close: 'Close split (⌘\\)',
+    close: (splitKey) => `Close split (${splitKey})`,
     pushedRight: 'Sent left output → right pane',
     pushedLeft: 'Sent right output → left pane',
     noLeftOutput: 'No text output found in left pane yet',
@@ -74,7 +75,7 @@ const SPLIT_COPY: Record<
     rightToLeft: '右结果 → 左',
     swapPanes: '互换',
     openFull: '单独打开',
-    close: '关闭分屏 (⌘\\)',
+    close: (splitKey) => `关闭分屏 (${splitKey})`,
     pushedRight: '已把左边结果塞进右侧分屏',
     pushedLeft: '已把右边结果塞进左侧工具',
     noLeftOutput: '左侧工具还没有可传递的输出文本',
@@ -89,7 +90,7 @@ const SPLIT_COPY: Record<
     rightToLeft: '右 → 左へ送る',
     swapPanes: '左右入替',
     openFull: '全画面で開く',
-    close: '分割を閉じる (⌘\\)',
+    close: (splitKey) => `分割を閉じる (${splitKey})`,
     pushedRight: '左の出力を右ペインへ送りました',
     pushedLeft: '右の出力を左ペインへ送りました',
     noLeftOutput: '左ペインに出力テキストがありません',
@@ -107,6 +108,7 @@ export function SplitPaneStage({
 }) {
   const { getToolCopy } = useI18n()
   const copy = useLocalizedCopy(SPLIT_COPY)
+  const shortcuts = useShortcutLabels()
   const navigate = useNavigate()
   const {
     splitToolId,
@@ -270,7 +272,7 @@ export function SplitPaneStage({
             <button
               type="button"
               onClick={closeSplitPane}
-              title={copy.close}
+              title={copy.close(shortcuts.split)}
               className="pt-btn-ghost inline-flex cursor-pointer items-center p-1.5 text-xs hover:text-[var(--pt-danger)]"
             >
               <X className="h-3.5 w-3.5" />

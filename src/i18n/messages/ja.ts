@@ -41,7 +41,7 @@ export const JA_MESSAGES: Messages = {
       '画像圧縮・変換、切り抜き・透かし、データやテキスト処理まで揃う、無料・オープンソース＆ローカル優先の実用ツール箱。アップロード不要でブラウザ上で即座に動作し、レイアウトを崩さない多彩なスタイル切替と必要なツールだけを残せるカスタマイズ性を備えています。',
     browseCatalog: 'カタログを見る',
     appearanceSettings: '外観・言語設定',
-    quickJump: 'クイック移動 ⌘K',
+    quickJump: (shortcut) => `クイック移動 ${shortcut}`,
     pillars: {
       localTop: '100% ローカル',
       localSub: 'ブラウザ完結',
@@ -95,7 +95,7 @@ export const JA_MESSAGES: Messages = {
     noResults: (query) => `「${query}」に一致するツールはありません。`,
     allToolsHidden: '現在すべてのツールが非表示です。設定ページから有効にしてください。',
     footerNavigate: '↑↓ 移動 · ↵ 開く/コピー · TAB ツールへ送る',
-    footerShortcuts: '⌘V どこでも貼付 · ALT+T スタイル · ALT+D ダーク',
+    footerShortcuts: (pasteShortcut) => `${pasteShortcut} どこでも貼付 · ALT+T スタイル · ALT+D ダーク`,
   },
   settings: {
     eyebrow: '環境設定',

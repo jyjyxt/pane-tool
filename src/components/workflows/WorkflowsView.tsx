@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
@@ -104,7 +105,7 @@ const WORKFLOW_COPY: Record<
     statDimensions: string
     savedPct: (pct: string) => string
     largerPct: (pct: string) => string
-    dropTitle: string
+    dropTitle: (pasteKey: string) => string
     dropSubtitle: string
     previewEmptyHint: string
     shareHint: string
@@ -166,7 +167,8 @@ const WORKFLOW_COPY: Record<
     statDimensions: 'Output Size',
     savedPct: (pct) => `-${pct}% smaller`,
     largerPct: (pct) => `+${pct}%`,
-    dropTitle: 'Drop images, paste (⌘V), or open a local folder to run this recipe',
+    dropTitle: (pasteKey) =>
+      `Drop images, paste (${pasteKey}), or open a local folder to run this recipe`,
     dropSubtitle: 'Batch ZIP export, direct local folder write & Watch Folder mode supported',
     previewEmptyHint: 'Load an image or sample above to preview the pipeline live.',
     shareHint: 'Share this URL so teammates can run the exact same steps locally:',
@@ -227,7 +229,8 @@ const WORKFLOW_COPY: Record<
     statDimensions: '输出分辨率',
     savedPct: (pct) => `减小 ${pct}%`,
     largerPct: (pct) => `增加 ${pct}%`,
-    dropTitle: '拖入多张图片、粘贴 (⌘V) 或打开本地文件夹，一键跑完当前配方',
+    dropTitle: (pasteKey) =>
+      `拖入多张图片、粘贴 (${pasteKey}) 或打开本地文件夹，一键跑完当前配方`,
     dropSubtitle: '支持批量 ZIP、直接写入本地文件夹与监听文件夹自动处理',
     previewEmptyHint: '在上方载入图片或点击「加载示例图片」即可实时预览配方效果。',
     shareHint: '复制下方链接发给同事或存进书签，打开即可直接复用完全一致的步骤与参数：',
@@ -288,7 +291,8 @@ const WORKFLOW_COPY: Record<
     statDimensions: '出力解像度',
     savedPct: (pct) => `-${pct}% 削減`,
     largerPct: (pct) => `+${pct}%`,
-    dropTitle: '画像をドロップ、貼り付け、またはローカルフォルダを開いて一括実行',
+    dropTitle: (pasteKey) =>
+      `画像をドロップ、貼り付け (${pasteKey})、またはローカルフォルダを開いて一括実行`,
     dropSubtitle: 'ZIP一括・ローカルフォルダ直接保存・フォルダ監視に対応',
     previewEmptyHint: '上で画像を読み込むとレシピ結果がリアルタイム表示されます。',
     shareHint: 'このURLを共有すると同じ手順とパラメータをそのまま再現できます：',
@@ -334,6 +338,7 @@ function StepToggleHeader({
 export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: string }) {
   const { locale, messages } = useI18n()
   const copy = useLocalizedCopy(WORKFLOW_COPY)
+  const shortcuts = useShortcutLabels()
 
   const [recipe, setRecipe] = useState<ImageRecipe>(() => {
     const decoded = decodeRecipeFromQuery(initialRecipeParam)
@@ -586,7 +591,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
         onFiles={handleFiles}
         compact={Boolean(source)}
         currentImage={source}
-        title={copy.dropTitle}
+        title={copy.dropTitle(shortcuts.paste)}
         subtitle={copy.dropSubtitle}
         onClear={() => {
           batch.forEach((b) => revokeLoadedImage(b))

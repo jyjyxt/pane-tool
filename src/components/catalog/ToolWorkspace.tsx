@@ -21,6 +21,7 @@ import { UniversalOutputRelayBar } from '#/components/workbench/UniversalOutputR
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
@@ -46,10 +47,10 @@ const WORKSPACE_ENHANCE_COPY: Record<
     autoCopy: string
     autoCopyTitle: string
     autoCopiedToast: string
-    shortcutCopiedToast: string
+    shortcutCopiedToast: (copyKey: string) => string
     splitPane: string
     splitPaneClose: string
-    splitPaneTitle: string
+    splitPaneTitle: (splitKey: string) => string
     autoFilledToast: string
     suggestImprove: string
     suggestImproveTitle: string
@@ -59,10 +60,10 @@ const WORKSPACE_ENHANCE_COPY: Record<
     autoCopy: 'Auto-Copy',
     autoCopyTitle: 'When enabled, pasting into this tool automatically copies the output to your clipboard',
     autoCopiedToast: '⚡ Output auto-copied to clipboard',
-    shortcutCopiedToast: 'Copied primary output (⌘⇧C)',
+    shortcutCopiedToast: (copyKey) => `Copied primary output (${copyKey})`,
     splitPane: 'Split',
     splitPaneClose: 'Close Split',
-    splitPaneTitle: 'Toggle side-by-side split pane (⌘\\)',
+    splitPaneTitle: (splitKey) => `Toggle side-by-side split pane (${splitKey})`,
     autoFilledToast: 'Auto-filled carried payload',
     suggestImprove: 'Suggest',
     suggestImproveTitle: 'Suggest an improvement and get listed in this tool’s thank-you credits',
@@ -71,10 +72,10 @@ const WORKSPACE_ENHANCE_COPY: Record<
     autoCopy: '粘贴即复制',
     autoCopyTitle: '开启后，在此工具中粘贴内容时会自动把输出结果写回剪贴板',
     autoCopiedToast: '⚡ 已自动复制转换结果',
-    shortcutCopiedToast: '已复制主输出 (⌘⇧C)',
+    shortcutCopiedToast: (copyKey) => `已复制主输出 (${copyKey})`,
     splitPane: '双栏分屏',
     splitPaneClose: '关闭分屏',
-    splitPaneTitle: '开关左右双栏分屏 (⌘\\)',
+    splitPaneTitle: (splitKey) => `开关左右双栏分屏 (${splitKey})`,
     autoFilledToast: '已自动填入携带内容',
     suggestImprove: '提建议',
     suggestImproveTitle: '说说这个工具怎么改更好用，改好后把你写进感谢名单',
@@ -83,10 +84,10 @@ const WORKSPACE_ENHANCE_COPY: Record<
     autoCopy: '貼付即コピー',
     autoCopyTitle: 'ON にすると、貼り付け時の変換結果を自動でクリップボードへコピーします',
     autoCopiedToast: '⚡ 出力を自動コピーしました',
-    shortcutCopiedToast: '出力をコピーしました (⌘⇧C)',
+    shortcutCopiedToast: (copyKey) => `出力をコピーしました (${copyKey})`,
     splitPane: '2画面分割',
     splitPaneClose: '分割を閉じる',
-    splitPaneTitle: '左右の2画面分割を切替 (⌘\\)',
+    splitPaneTitle: (splitKey) => `左右の2画面分割を切替 (${splitKey})`,
     autoFilledToast: '引き継ぎデータを自動入力しました',
     suggestImprove: '改善提案',
     suggestImproveTitle: '改善アイデアを送る（反映後に感謝リストへ掲載）',
@@ -112,6 +113,7 @@ export function ToolWorkspace({
   } = useWorkbench()
   const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
   const enhanceCopy = useLocalizedCopy(WORKSPACE_ENHANCE_COPY)
+  const shortcuts = useShortcutLabels()
 
   const [hydratedTool, setHydratedTool] = useState<ToolDetail>(tool)
   const [hydratedRelated, setHydratedRelated] = useState<readonly ToolSummary[]>(relatedTools)
@@ -242,14 +244,14 @@ export function ToolWorkspace({
           ?.writeText(out)
           .then(() => {
             trackToolOutput('copy', tool.id)
-            showWorkbenchToast(enhanceCopy.shortcutCopiedToast)
+            showWorkbenchToast(enhanceCopy.shortcutCopiedToast(shortcuts.copyOutput))
           })
           .catch(() => {})
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tool.id, showWorkbenchToast, enhanceCopy.shortcutCopiedToast])
+  }, [tool.id, showWorkbenchToast, enhanceCopy.shortcutCopiedToast, shortcuts.copyOutput])
 
   const defaultRightToolId = visibleRelatedTools[0]?.id ?? 'text-diff'
 
@@ -320,7 +322,7 @@ export function ToolWorkspace({
                 variant={splitOpen ? 'primary' : 'secondary'}
                 size="sm"
                 onClick={() => toggleSplitPane(defaultRightToolId)}
-                title={enhanceCopy.splitPaneTitle}
+                title={enhanceCopy.splitPaneTitle(shortcuts.split)}
               >
                 <Columns2 className="h-3.5 w-3.5" />
                 <span>{splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}</span>

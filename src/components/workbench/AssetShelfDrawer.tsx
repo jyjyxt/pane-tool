@@ -17,6 +17,7 @@ import { useState } from 'react'
 import { cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useAirPane } from '#/store/AirPaneProvider'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { extractDroppedFiles } from '#/tools/omni/dropFiles'
@@ -41,7 +42,6 @@ const SHELF_COPY: Record<
     tabLabel: string
     title: string
     subtitle: string
-    shortcut: string
     dropPrompt: string
     emptyTitle: string
     emptyDesc: string
@@ -67,7 +67,6 @@ const SHELF_COPY: Record<
     tabLabel: 'Shelf',
     title: 'Temp Asset Shelf',
     subtitle: 'Drop files or snippets here to carry across tools without downloading.',
-    shortcut: '⌘.',
     dropPrompt: 'Drop files or text to stash on shelf',
     emptyTitle: 'Shelf is empty',
     emptyDesc: 'Drag any file onto this tab, paste from clipboard, or click "Stash" in any tool.',
@@ -92,7 +91,6 @@ const SHELF_COPY: Record<
     tabLabel: '货架',
     title: '临时素材货架',
     subtitle: '跨工具暂存图片、PDF、代码片段，免去反复下载再上传。',
-    shortcut: '⌘.',
     dropPrompt: '松手即可存入临时货架',
     emptyTitle: '货架空空如也',
     emptyDesc: '把文件直接拖到右侧「货架」标签上、点下方存入剪贴板，或在任意工具输出区点「存货架」。',
@@ -117,7 +115,6 @@ const SHELF_COPY: Record<
     tabLabel: 'シェルフ',
     title: '一時アセットシェルフ',
     subtitle: '画像・PDF・テキストをツール間で一時保管。再アップロード不要。',
-    shortcut: '⌘.',
     dropPrompt: 'ドロップしてシェルフに保管',
     emptyTitle: 'シェルフは空です',
     emptyDesc: 'ファイルをここへドロップするか、各ツールの「保管」ボタンで追加できます。',
@@ -142,6 +139,7 @@ const SHELF_COPY: Record<
 
 export function AssetShelfDrawer() {
   const copy = useLocalizedCopy(SHELF_COPY)
+  const shortcuts = useShortcutLabels()
   const {
     shelfOpen,
     setShelfOpen,
@@ -307,7 +305,7 @@ export function AssetShelfDrawer() {
           }}
           onDragLeave={() => setDragOver(false)}
           onDrop={(e) => void handleDropData(e)}
-          title={`${copy.title} (${copy.shortcut})`}
+          title={`${copy.title} (${shortcuts.shelf})`}
           className={cn(
             'fixed right-0 top-1/2 z-40 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5 border border-r-0 px-2 py-3 shadow-md transition-all',
             dragOver
@@ -363,7 +361,7 @@ export function AssetShelfDrawer() {
                   {copy.title}
                 </h2>
                 <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                  {copy.shortcut}
+                  {shortcuts.shelf}
                 </span>
               </div>
               <p className="mt-1 text-xs leading-snug text-[var(--pt-ink-soft)]">

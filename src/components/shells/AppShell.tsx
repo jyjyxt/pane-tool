@@ -28,6 +28,7 @@ import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import { usePwaInstall } from '#/lib/pwa'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useAirPane } from '#/store/AirPaneProvider'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { useToolboxStore } from '#/store/useToolboxStore'
@@ -160,6 +161,7 @@ export function AppShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { messages, getCategoryCopy } = useI18n()
   const workflowsNavCopy = useLocalizedCopy(WORKFLOWS_NAV_COPY)
+  const shortcuts = useShortcutLabels()
   const { theme } = useTheme()
   const { canInstall, isInstalled, promptInstall } = usePwaInstall()
   const {
@@ -448,7 +450,9 @@ export function AppShell({
             >
               <Search className="h-4 w-4 shrink-0" />
               <span className="flex-1">{messages.nav.search}</span>
-              <span className="pt-mono text-[0.75rem] opacity-65">⌘K</span>
+              <span className="shrink-0 pt-mono text-[0.75rem] opacity-65">
+                {shortcuts.search}
+              </span>
             </button>
 
             <button
@@ -462,7 +466,9 @@ export function AppShell({
             >
               <Columns2 className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.splitLabel}</span>
-              <span className="pt-mono text-[0.75rem] opacity-65">⌘\</span>
+              <span className="shrink-0 pt-mono text-[0.75rem] opacity-65">
+                {shortcuts.split}
+              </span>
             </button>
 
             <button
@@ -476,8 +482,8 @@ export function AppShell({
             >
               <Archive className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{workflowsNavCopy.shelfLabel}</span>
-              <span className="pt-mono text-[0.75rem] tabular-nums opacity-65">
-                {shelfItems.length > 0 ? shelfItems.length : '⌘.'}
+              <span className="shrink-0 pt-mono text-[0.75rem] tabular-nums opacity-65">
+                {shelfItems.length > 0 ? shelfItems.length : shortcuts.shelf}
               </span>
             </button>
 

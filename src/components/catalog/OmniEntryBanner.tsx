@@ -14,6 +14,7 @@ import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
 import { importWithRetry } from '#/lib/chunkRecovery'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { catalogRepository } from '#/tools/catalog/repository'
 import { ToolIcon } from '#/tools/icons'
@@ -57,9 +58,9 @@ const OMNI_DESK_COPY: Record<
     tryLabel: string
     copiedToast: string
     matchingTools: string
-    noMatchHint: string
+    noMatchHint: (searchKey: string) => string
     shortcutSingle: string
-    shortcutMulti: string
+    shortcutMulti: (submitKey: string) => string
     statsCharsLines: (chars: number, lines: number) => string
     statsFiles: (count: number) => string
     sampleAirlockLabel: string
@@ -82,9 +83,9 @@ const OMNI_DESK_COPY: Record<
     tryLabel: 'Try live:',
     copiedToast: 'Copied result',
     matchingTools: 'Instant Tool Launch',
-    noMatchHint: 'No direct match — press ⌘K to browse all tools',
+    noMatchHint: (searchKey) => `No direct match — press ${searchKey} to browse all tools`,
     shortcutSingle: '↵ copy/open · Tab carry to tool · Esc clear',
-    shortcutMulti: '⌘↵ copy result · Tab carry to tool · Esc clear',
+    shortcutMulti: (submitKey) => `${submitKey} copy result · Tab carry to tool · Esc clear`,
     statsCharsLines: (chars, lines) =>
       `${chars.toLocaleString()} chars · ${lines} ${lines === 1 ? 'line' : 'lines'}`,
     statsFiles: (count) => `${count} ${count === 1 ? 'file' : 'files'} staged`,
@@ -108,9 +109,9 @@ const OMNI_DESK_COPY: Record<
     tryLabel: '点一下立试：',
     copiedToast: '已复制结果',
     matchingTools: '直达工具',
-    noMatchHint: '未匹配到具体工具，可按 ⌘K 浏览全部目录',
+    noMatchHint: (searchKey) => `未匹配到具体工具，可按 ${searchKey} 浏览全部目录`,
     shortcutSingle: '↵ 复制/启动 · Tab 带入精修 · Esc 清空',
-    shortcutMulti: '⌘↵ 复制结果 · Tab 带入精修 · Esc 清空',
+    shortcutMulti: (submitKey) => `${submitKey} 复制结果 · Tab 带入精修 · Esc 清空`,
     statsCharsLines: (chars, lines) => `${chars.toLocaleString()} 字 · ${lines} 行`,
     statsFiles: (count) => `已载入 ${count} 个文件`,
     sampleAirlockLabel: 'AI 隐私脱敏',
@@ -133,9 +134,9 @@ const OMNI_DESK_COPY: Record<
     tryLabel: '今すぐ試す：',
     copiedToast: '結果をコピーしました',
     matchingTools: 'ツールをすぐ開く',
-    noMatchHint: '一致するツールがありません（⌘K で全検索）',
+    noMatchHint: (searchKey) => `一致するツールがありません（${searchKey} で全検索）`,
     shortcutSingle: '↵ コピー/起動 · Tab ツールへ送る · Esc クリア',
-    shortcutMulti: '⌘↵ コピー · Tab ツールへ送る · Esc クリア',
+    shortcutMulti: (submitKey) => `${submitKey} コピー · Tab ツールへ送る · Esc クリア`,
     statsCharsLines: (chars, lines) => `${chars.toLocaleString()} 文字 · ${lines} 行`,
     statsFiles: (count) => `${count} 件のファイル`,
     sampleAirlockLabel: 'AI 機密マスク',
@@ -161,6 +162,7 @@ export function OmniEntryBanner() {
   const navigate = useNavigate()
   const { locale, getCategoryCopy, getToolCopy } = useI18n()
   const copy = useLocalizedCopy(OMNI_DESK_COPY)
+  const shortcuts = useShortcutLabels()
   const { activePack, hiddenToolIds, hiddenCategoryIds } = useToolboxStore()
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -579,7 +581,11 @@ export function OmniEntryBanner() {
                 {copy.copiedToast}
               </span>
             ) : (
-              <span>{isMultiline ? copy.shortcutMulti : copy.shortcutSingle}</span>
+              <span>
+                {isMultiline
+                  ? copy.shortcutMulti(shortcuts.submit)
+                  : copy.shortcutSingle}
+              </span>
             )}
           </div>
         </div>
@@ -647,7 +653,7 @@ export function OmniEntryBanner() {
 
           {!fileDetection && !textDetection && toolMatches.length === 0 && trimmed && !searchingTools && (
             <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-              {copy.noMatchHint}
+              {copy.noMatchHint(shortcuts.search)}
             </div>
           )}
         </div>

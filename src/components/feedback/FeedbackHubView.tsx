@@ -5,6 +5,7 @@ import {
   Award,
   Bug,
   Check,
+  Clock,
   Code2,
   Coffee,
   Copy,
@@ -32,9 +33,11 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import {
   COFFEE_THANK_YOU_STATUS,
   getAllToolCredits,
+  getContributorUrlHost,
   getSafeContributorUrl,
   resolveCreditContribution,
   resolveCreditToolLabel,
@@ -97,7 +100,7 @@ interface FeedbackHubCopy {
     creditUrlPlaceholder: string
     arcAddressPlaceholder: string
     arcAddressPrivacyHint: string
-    shortcutHint: string
+    shortcutHint: (shortcut: string) => string
     submit: string
     submitting: string
     orUse: string
@@ -121,6 +124,7 @@ interface FeedbackHubCopy {
     intro: string
     kindLabels: Record<ContributionKind, string>
     coffeeBadge: (usd: number) => string
+    rewardPendingBadge: string
     emptyTitle: string
     emptyDesc: string
     emptySampleBadge: string
@@ -229,7 +233,7 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
       arcAddressPlaceholder: 'Arc 收款地址（0x…，选填）',
       arcAddressPrivacyHint:
         '注意链上转账记录在 Arc 浏览器上是公开可见的。如果未填署名，致谢名单会记为匿名贡献者。',
-      shortcutHint: '⌘↵ 发送',
+      shortcutHint: (shortcut) => `${shortcut} 发送`,
       submit: '提交',
       submitting: '提交中…',
       orUse: '其他入口：',
@@ -259,6 +263,7 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
         code: '代码',
       },
       coffeeBadge: (usd) => `$${usd} USDC`,
+      rewardPendingBadge: '奖励暂未发放',
       emptyTitle: '暂无记录',
       emptyDesc: '页面刚上线，目前还没有收录记录。提交有效 Bug 或建议即可列在这里。',
       emptySampleBadge: '展示样式',
@@ -365,7 +370,7 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
       arcAddressPlaceholder: 'Arc address (0x…, optional)',
       arcAddressPrivacyHint:
         'Note that on-chain transfers are publicly visible on the Arc explorer. If no name is provided, you will be listed as an anonymous contributor.',
-      shortcutHint: '⌘↵ to submit',
+      shortcutHint: (shortcut) => `${shortcut} to submit`,
       submit: 'Submit',
       submitting: 'Submitting…',
       orUse: 'Other channels:',
@@ -395,6 +400,7 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
         code: 'Code',
       },
       coffeeBadge: (usd) => `$${usd} USDC`,
+      rewardPendingBadge: 'Reward not sent yet',
       emptyTitle: 'No entries yet',
       emptyDesc: 'This page just launched. Valid bug reports and suggestions will be listed here.',
       emptySampleBadge: 'Example',
@@ -501,7 +507,7 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
       arcAddressPlaceholder: 'Arc アドレス（0x…・任意）',
       arcAddressPrivacyHint:
         'オンチェーン送金履歴は Arc エクスプローラー上で公開されます。掲載名の記入がない場合は「匿名コントリビューター」として掲載します。',
-      shortcutHint: '⌘↵ で送信',
+      shortcutHint: (shortcut) => `${shortcut} で送信`,
       submit: '送信',
       submitting: '送信中…',
       orUse: 'その他の窓口：',
@@ -531,6 +537,7 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
         code: 'コード',
       },
       coffeeBadge: (usd) => `$${usd} USDC`,
+      rewardPendingBadge: '報酬未送付',
       emptyTitle: 'まだ記録がありません',
       emptyDesc: '公開直後のため未登録です。有効な報告・提案をここに掲載します。',
       emptySampleBadge: '表示例',
@@ -559,6 +566,8 @@ export function FeedbackHubView({
 } = {}) {
   const { locale, messages } = useI18n()
   const copy = useLocalizedCopy(FEEDBACK_HUB_COPY)
+  // OS-aware shortcut label (Ctrl + Enter on Windows/Linux, ⌘ + Enter on macOS) — suggested by 造梦橱窗 (https://zm94.com/)
+  const shortcuts = useShortcutLabels()
   const messageRef = useRef<HTMLTextAreaElement>(null)
 
   const allCredits = useMemo(() => getAllToolCredits(), [])
@@ -1109,7 +1118,7 @@ export function FeedbackHubView({
                     <span>{submitting ? copy.form.submitting : copy.form.submit}</span>
                   </ToolButton>
                   <span className="hidden pt-mono text-xs text-[var(--pt-ink-muted)] sm:inline">
-                    {copy.form.shortcutHint}
+                    {copy.form.shortcutHint(shortcuts.submit)}
                   </span>
                 </div>
 
@@ -1159,6 +1168,7 @@ export function FeedbackHubView({
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {allCredits.map(({ toolId, href, credit }) => {
                 const safeUrl = getSafeContributorUrl(credit.url)
+                const hostLabel = getContributorUrlHost(credit.url)
                 const KindIcon = KIND_ICONS[credit.kind]
                 const toolLabel = resolveCreditToolLabel(toolId, credit, locale)
                 const contributionText = resolveCreditContribution(credit, locale)
@@ -1177,10 +1187,15 @@ export function FeedbackHubView({
                             <a
                               href={safeUrl}
                               target="_blank"
-                              rel="noopener noreferrer nofollow"
-                              className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-[var(--pt-ink)] transition-colors hover:text-[var(--pt-accent)]"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-[var(--pt-ink)] transition-colors hover:text-[var(--pt-accent)]"
                             >
                               <span className="truncate">{credit.name}</span>
+                              {hostLabel && (
+                                <span className="shrink-0 pt-mono text-xs font-normal text-[var(--pt-ink-muted)]">
+                                  · {hostLabel}
+                                </span>
+                              )}
                               <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-70" />
                             </a>
                           ) : (
@@ -1197,7 +1212,15 @@ export function FeedbackHubView({
                               {copy.wall.kindLabels[credit.kind]}
                             </span>
                           </ToolBadge>
-                          {typeof credit.coffeeUsd === 'number' &&
+                          {credit.rewardStatus === 'pending' ? (
+                            <ToolBadge tone="neutral">
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {copy.wall.rewardPendingBadge}
+                              </span>
+                            </ToolBadge>
+                          ) : (
+                            typeof credit.coffeeUsd === 'number' &&
                             credit.coffeeUsd > 0 && (
                               <ToolBadge tone="accent2">
                                 <span className="inline-flex items-center gap-1">
@@ -1205,7 +1228,8 @@ export function FeedbackHubView({
                                   {copy.wall.coffeeBadge(credit.coffeeUsd)}
                                 </span>
                               </ToolBadge>
-                            )}
+                            )
+                          )}
                         </div>
                       </div>
 

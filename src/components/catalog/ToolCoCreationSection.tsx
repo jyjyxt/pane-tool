@@ -23,8 +23,10 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import {
   COFFEE_THANK_YOU_STATUS,
+  getContributorUrlHost,
   getSafeContributorUrl,
   getToolCredits,
   resolveCreditContribution,
@@ -162,7 +164,7 @@ interface CoCreationCopy {
   creditUrlPlaceholder: string
   contactPlaceholder: string
   optionalHint: string
-  shortcutHint: string
+  shortcutHint: (shortcut: string) => string
   submit: string
   submitting: string
   errTooShort: string
@@ -219,7 +221,7 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     contactPlaceholder: 'How to reach you when done (optional)',
     optionalHint:
       'All fields below are optional — leave your name & link to be added to this tool’s thank-you list',
-    shortcutHint: '⌘↵ to send',
+    shortcutHint: (shortcut) => `${shortcut} to send`,
     submit: 'Send',
     submitting: 'Sending…',
     errTooShort: 'Write a quick word or two so I know what to improve.',
@@ -279,7 +281,7 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     contactPlaceholder: '改好后怎么通知你（邮箱 / TG / 微信，选填）',
     optionalHint:
       '下面三项都是选填——填了署名和主页，改好后就会直接展示在本工具的感谢名单里',
-    shortcutHint: '⌘↵ 直接发送',
+    shortcutHint: (shortcut) => `${shortcut} 直接发送`,
     submit: '发给作者',
     submitting: '发送中…',
     errTooShort: '随便写几个字告诉我哪里可以改得更好吧。',
@@ -336,7 +338,7 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
     contactPlaceholder: '反映時の連絡先（メール / TG 等・任意）',
     optionalHint:
       '以下はすべて任意です。名前と URL を入れると改善後にこのツールの感謝リストへ掲載します',
-    shortcutHint: '⌘↵ で送信',
+    shortcutHint: (shortcut) => `${shortcut} で送信`,
     submit: '作者に送る',
     submitting: '送信中…',
     errTooShort: '改善したいポイントをひとこと入力してください。',
@@ -423,6 +425,7 @@ function CreditRow({
   copy: CoCreationCopy
 }) {
   const safeUrl = getSafeContributorUrl(credit.url)
+  const hostLabel = getContributorUrlHost(credit.url)
   const description = resolveCreditContribution(credit, locale)
 
   return (
@@ -450,10 +453,15 @@ function CreditRow({
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
+            className="inline-flex min-w-0 items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
           >
-            <span>{credit.name}</span>
-            <ExternalLink className="h-3 w-3 opacity-75" />
+            <span className="truncate">{credit.name}</span>
+            {hostLabel && (
+              <span className="shrink-0 pt-mono text-[0.7rem] font-normal text-[var(--pt-ink-muted)]">
+                · {hostLabel}
+              </span>
+            )}
+            <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
           </a>
         ) : (
           <span className="font-semibold text-[var(--pt-ink)]">{credit.name}</span>
@@ -495,6 +503,8 @@ export function ToolCoCreationSection({
   const [networkFailed, setNetworkFailed] = useState(false)
   const [copiedFallback, setCopiedFallback] = useState(false)
   const [submitted, setSubmitted] = useState<{ creditName: string } | null>(null)
+  const shortcuts = useShortcutLabels()
+  const submitShortcutHint = copy.shortcutHint(shortcuts.submit)
 
   const credits = useMemo(() => getToolCredits(toolId), [toolId])
   const hasCredits = credits.length > 0
@@ -882,7 +892,7 @@ export function ToolCoCreationSection({
                 variant="primary"
                 size="md"
                 disabled={submitting || trimmedMessage.length === 0}
-                title={copy.shortcutHint}
+                title={submitShortcutHint}
                 className="shrink-0 self-end sm:h-[40px]"
               >
                 <Send className="h-3.5 w-3.5" />
@@ -925,7 +935,7 @@ export function ToolCoCreationSection({
                     <span>{copy.optionalHint}</span>
                   </span>
                   <span className="pt-mono hidden sm:inline">
-                    {copy.shortcutHint}
+                    {submitShortcutHint}
                   </span>
                 </div>
               </div>

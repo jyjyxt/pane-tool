@@ -3,6 +3,7 @@ import { ArrowRight, Moon, Search, Settings, SlidersHorizontal, Star, Sun, X } f
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n } from '#/i18n/I18nProvider'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
@@ -36,6 +37,7 @@ export function CommandPalette() {
   } = useToolboxStore()
   const { resolvedColorMode, toggleDarkMode } = useTheme()
   const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
+  const shortcuts = useShortcutLabels()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [pastedFiles, setPastedFiles] = useState<File[]>([])
@@ -381,7 +383,11 @@ export function CommandPalette() {
         {/* Footer Hints */}
         <div className="flex items-center justify-between border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
           <span>{messages.commandPalette.footerNavigate}</span>
-          <span>{messages.commandPalette.footerShortcuts}</span>
+          <span>
+            {messages.commandPalette.footerShortcuts(
+              shortcuts.isApple ? shortcuts.paste : shortcuts.paste.toUpperCase(),
+            )}
+          </span>
         </div>
       </div>
     </div>

@@ -27,6 +27,7 @@ import { WorkspacePackBar } from '#/components/catalog/WorkspacePackBar'
 import { ToolButton } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
@@ -139,6 +140,7 @@ export function CatalogView({
     setCommandOpen,
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
+  const shortcuts = useShortcutLabels()
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null)
 
   const selectedCategory = activeCategory
@@ -311,7 +313,7 @@ export function CatalogView({
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     <Search className="h-3 w-3" />
-                    <span>{messages.catalog.quickJump}</span>
+                    <span>{messages.catalog.quickJump(shortcuts.search)}</span>
                   </button>
                 </div>
 
