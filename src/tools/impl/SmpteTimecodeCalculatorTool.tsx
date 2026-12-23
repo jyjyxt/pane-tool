@@ -203,7 +203,7 @@ function parseTimecodeToFrames(tc: string, preset: FpsPreset): number {
   const parts = clean
     .replace(/^-/, '')
     .split(/[:;.]/)
-    .map((p) => Number.parseInt(p, 10) || 0)
+    .map((p) => Math.max(0, Number.parseInt(p, 10) || 0))
 
   let h = 0
   let m = 0
@@ -223,6 +223,9 @@ function parseTimecodeToFrames(tc: string, preset: FpsPreset): number {
   if (preset.dropFrame) {
     const dropFrames = preset.nominal === 60 ? 4 : 2
     const totalMinutes = 60 * h + m
+    if (s === 0 && totalMinutes % 10 !== 0 && f < dropFrames) {
+      f = dropFrames
+    }
     const nonDropTotal = (h * 3600 + m * 60 + s) * preset.nominal + f
     totalFrames = nonDropTotal - dropFrames * (totalMinutes - Math.floor(totalMinutes / 10))
   } else {
@@ -261,12 +264,14 @@ function framesToTimecode(rawFrames: number, preset: FpsPreset): string {
 }
 
 function formatWallClock(seconds: number): string {
-  const neg = seconds < 0
-  const abs = Math.abs(seconds)
-  const h = Math.floor(abs / 3600)
-  const m = Math.floor((abs % 3600) / 60)
-  const s = abs % 60
-  return `${neg ? '-' : ''}${pad2(h)}:${pad2(m)}:${s.toFixed(3).padStart(6, '0')}`
+  if (!Number.isFinite(seconds)) return '00:00:00.000'
+  const totalMs = Math.round(Math.abs(seconds) * 1000)
+  const neg = seconds < 0 && totalMs > 0
+  const h = Math.floor(totalMs / 3_600_000)
+  const m = Math.floor((totalMs % 3_600_000) / 60_000)
+  const s = Math.floor((totalMs % 60_000) / 1000)
+  const ms = totalMs % 1000
+  return `${neg ? '-' : ''}${pad2(h)}:${pad2(m)}:${pad2(s)}.${String(ms).padStart(3, '0')}`
 }
 
 export function SmpteTimecodeCalculatorTool() {
@@ -274,12 +279,13 @@ export function SmpteTimecodeCalculatorTool() {
   const [fpsId, setFpsId] = useState('29.97df')
   const [sampleRate, setSampleRate] = useState(48000)
   const [tcInput, setTcInput] = useState('00:10:00;00')
+  const [secondsDraft, setSecondsDraft] = useState<string | null>(null)
 
   // Arithmetic state
   const [tcA, setTcA] = useState('00:04:18;12')
   const [tcB, setTcB] = useState('00:01:45;20')
   const [mathOp, setMathOp] = useState<'add' | 'sub' | 'mul' | 'div'>('add')
-  const [factor, setFactor] = useState(2)
+  const [factorInput, setFactorInput] = useState('2')
 
   // Clip sequencer state
   const [clips, setClips] = useState<ClipRow[]>([
@@ -312,16 +318,33 @@ export function SmpteTimecodeCalculatorTool() {
     )
   }, [realSeconds])
 
+  const parsedFactor = useMemo(() => {
+    const trimmed = factorInput.trim()
+    if (!trimmed) return Number.NaN
+    const n = Number(trimmed)
+    return Number.isFinite(n) ? n : Number.NaN
+  }, [factorInput])
+
+  const mathInvalid =
+    (mathOp === 'div' && (!Number.isFinite(parsedFactor) || Math.abs(parsedFactor) < 1e-6)) ||
+    (mathOp === 'mul' && !Number.isFinite(parsedFactor))
+
   const mathFrames = useMemo(() => {
     const a = parseTimecodeToFrames(tcA, preset)
     const b = parseTimecodeToFrames(tcB, preset)
     if (mathOp === 'add') return a + b
     if (mathOp === 'sub') return a - b
-    if (mathOp === 'mul') return Math.round(a * (factor || 1))
-    return Math.round(a / Math.max(0.01, factor || 1))
-  }, [tcA, tcB, mathOp, factor, preset])
+    if (mathOp === 'mul') {
+      return Number.isFinite(parsedFactor) ? Math.round(a * parsedFactor) : 0
+    }
+    if (!Number.isFinite(parsedFactor) || Math.abs(parsedFactor) < 1e-6) return 0
+    return Math.round(a / parsedFactor)
+  }, [tcA, tcB, mathOp, parsedFactor, preset])
 
-  const mathTc = useMemo(() => framesToTimecode(mathFrames, preset), [mathFrames, preset])
+  const mathTc = useMemo(
+    () => (mathInvalid ? '—' : framesToTimecode(mathFrames, preset)),
+    [mathFrames, mathInvalid, preset],
+  )
 
   const sequence = useMemo(() => {
     let cursor = 0
@@ -388,7 +411,13 @@ export function SmpteTimecodeCalculatorTool() {
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <ToolField label={t.fpsLabel}>
-                <ToolSelect value={fpsId} onChange={(e) => setFpsId(e.target.value)}>
+                <ToolSelect
+                  value={fpsId}
+                  onChange={(e) => {
+                    setSecondsDraft(null)
+                    setFpsId(e.target.value)
+                  }}
+                >
                   {FPS_PRESETS.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
@@ -413,7 +442,10 @@ export function SmpteTimecodeCalculatorTool() {
               <ToolField label={t.tcInputLabel} hint={t.tcInputHint}>
                 <ToolInput
                   value={tcInput}
-                  onChange={(e) => setTcInput(e.target.value)}
+                  onChange={(e) => {
+                    setSecondsDraft(null)
+                    setTcInput(e.target.value)
+                  }}
                   className="pt-mono font-semibold"
                 />
               </ToolField>
@@ -423,6 +455,7 @@ export function SmpteTimecodeCalculatorTool() {
                   type="number"
                   value={totalFrames}
                   onChange={(e) => {
+                    setSecondsDraft(null)
                     const nextF = Number.parseInt(e.target.value, 10) || 0
                     setTcInput(framesToTimecode(nextF, preset))
                   }}
@@ -434,10 +467,20 @@ export function SmpteTimecodeCalculatorTool() {
                 <ToolInput
                   type="number"
                   step="0.01"
-                  value={Number(realSeconds.toFixed(3))}
+                  value={secondsDraft ?? String(Number(realSeconds.toFixed(3)))}
                   onChange={(e) => {
-                    const sec = Number.parseFloat(e.target.value) || 0
-                    setTcInput(framesToTimecode(Math.round(sec * preset.exact), preset))
+                    const raw = e.target.value
+                    setSecondsDraft(raw)
+                    const trimmed = raw.trim()
+                    if (trimmed === '') return
+                    const sec = Number(trimmed)
+                    if (Number.isFinite(sec)) {
+                      setTcInput(framesToTimecode(Math.round(sec * preset.exact), preset))
+                    }
+                  }}
+                  onBlur={() => setSecondsDraft(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setSecondsDraft(null)
                   }}
                   className="pt-mono"
                 />
@@ -475,7 +518,7 @@ export function SmpteTimecodeCalculatorTool() {
         <ToolPanel
           eyebrow={t.eyebrowMath}
           title={t.titleMath}
-          actions={<CopyButton value={mathTc} />}
+          actions={<CopyButton value={mathInvalid ? '' : mathTc} />}
         >
           <div className="space-y-3">
             <ToolField label={t.opLabel}>
@@ -521,8 +564,8 @@ export function SmpteTimecodeCalculatorTool() {
                 <ToolInput
                   type="number"
                   step="0.25"
-                  value={factor}
-                  onChange={(e) => setFactor(Number.parseFloat(e.target.value) || 1)}
+                  value={factorInput}
+                  onChange={(e) => setFactorInput(e.target.value)}
                   className="pt-mono"
                 />
               </ToolField>
@@ -534,13 +577,17 @@ export function SmpteTimecodeCalculatorTool() {
                   <Calculator className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{t.mathResult}</span>
                 </span>
-                <ToolBadge tone="accent">{mathFrames.toLocaleString()} f</ToolBadge>
+                <ToolBadge tone="accent">
+                  {mathInvalid ? '—' : `${mathFrames.toLocaleString()} f`}
+                </ToolBadge>
               </div>
               <div className="pt-mono mt-2 text-2xl font-extrabold text-[var(--pt-ink)]">
                 {mathTc}
               </div>
               <div className="pt-mono mt-1 text-xs text-[var(--pt-ink-muted)]">
-                {formatWallClock(mathFrames / preset.exact)} ({(mathFrames / preset.exact).toFixed(3)}s)
+                {mathInvalid
+                  ? '—'
+                  : `${formatWallClock(mathFrames / preset.exact)} (${(mathFrames / preset.exact).toFixed(3)}s)`}
               </div>
             </div>
           </div>

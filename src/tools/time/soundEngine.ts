@@ -6,13 +6,22 @@ let sharedAudioCtx: AudioContext | null = null
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  if (!sharedAudioCtx) {
-    sharedAudioCtx = new AudioContext()
+  try {
+    if (!sharedAudioCtx) {
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext
+      if (!AudioCtor) return null
+      sharedAudioCtx = new AudioCtor()
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume().catch(() => {})
+    }
+    return sharedAudioCtx
+  } catch {
+    return null
   }
-  if (sharedAudioCtx.state === 'suspended') {
-    void sharedAudioCtx.resume().catch(() => {})
-  }
-  return sharedAudioCtx
 }
 
 function scheduleNote(
@@ -187,8 +196,18 @@ export class AmbientNoiseController {
   }
 
   setVolume(volume: number): void {
-    if (!this.gain || !sharedAudioCtx) return
-    const target = Math.min(1, Math.max(0, volume)) * 0.24
+    const clamped = Math.min(1, Math.max(0, volume))
+    if (!this.gain || !sharedAudioCtx) {
+      if (clamped > 0 && this.kind !== 'off') {
+        this.start(this.kind, clamped)
+      }
+      return
+    }
+    if (clamped <= 0) {
+      this.gain.gain.setTargetAtTime(0.0001, sharedAudioCtx.currentTime, 0.05)
+      return
+    }
+    const target = clamped * 0.24
     this.gain.gain.setTargetAtTime(
       Math.max(0.0001, target),
       sharedAudioCtx.currentTime,

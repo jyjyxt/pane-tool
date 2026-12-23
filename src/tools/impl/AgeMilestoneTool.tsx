@@ -46,6 +46,27 @@ function parseYmd(str: string): { y: number; m: number; d: number } | null {
   return { y, m: mo, d }
 }
 
+function daysInUtcMonth(year: number, month1Based: number): number {
+  return new Date(Date.UTC(year, month1Based, 0)).getUTCDate()
+}
+
+function getChineseLunarYear(y: number, m: number, d: number): number {
+  try {
+    const dtf = new Intl.DateTimeFormat('en-u-ca-chinese', {
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+    const parts = dtf.formatToParts(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
+    const relatedYear = parts.find((p) => (p.type as string) === 'relatedYear')?.value
+    if (relatedYear && /^-?\d+$/.test(relatedYear)) {
+      return Number(relatedYear)
+    }
+  } catch {
+    // fallback to Gregorian year if Intl chinese calendar is unavailable
+  }
+  return y
+}
+
 function formatUtcYmd(ms: number): string {
   const dt = new Date(ms)
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`
@@ -175,15 +196,18 @@ export function AgeMilestoneTool() {
     const totalDays = Math.floor((targetMs - birthMs) / DAY_MS)
     const nominalAge = t.y - b.y + 1
 
-    // Next birthday
-    let nextBdayMs = Date.UTC(t.y, b.m - 1, b.d)
+    // Next birthday (clamp Feb 29 to Feb 28 in non-leap years to stay consistent with diffCalendarYmd)
+    const clampedBdayMs = (year: number) =>
+      Date.UTC(year, b.m - 1, Math.min(b.d, daysInUtcMonth(year, b.m)))
+    let nextBdayMs = clampedBdayMs(t.y)
     if (nextBdayMs <= targetMs) {
-      nextBdayMs = Date.UTC(t.y + 1, b.m - 1, b.d)
+      nextBdayMs = clampedBdayMs(t.y + 1)
     }
     const daysToNextBday = Math.round((nextBdayMs - targetMs) / DAY_MS)
 
-    const stem = STEMS[((b.y - 4) % 10 + 10) % 10]
-    const branchIdx = ((b.y - 4) % 12 + 12) % 12
+    const chineseYear = getChineseLunarYear(b.y, b.m, b.d)
+    const stem = STEMS[((chineseYear - 4) % 10 + 10) % 10]
+    const branchIdx = ((chineseYear - 4) % 12 + 12) % 12
     const branch = BRANCHES[branchIdx]
     const zodiac = getWesternZodiac(b.m, b.d)
 

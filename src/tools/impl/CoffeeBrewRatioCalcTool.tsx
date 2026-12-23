@@ -114,11 +114,30 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+function ensureAudioContext(
+  ctxRef: React.MutableRefObject<AudioContext | null>,
+): AudioContext | null {
+  try {
+    if (!ctxRef.current || ctxRef.current.state === 'closed') {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!AudioCtx) return null
+      ctxRef.current = new AudioCtx()
+    }
+    if (ctxRef.current.state === 'suspended') {
+      void ctxRef.current.resume().catch(() => {})
+    }
+    return ctxRef.current
+  } catch {
+    return null
+  }
+}
+
 function playStepChime(ctxRef: React.MutableRefObject<AudioContext | null>, final = false) {
   try {
-    if (!ctxRef.current) ctxRef.current = new AudioContext()
-    const ctx = ctxRef.current
-    if (ctx.state === 'suspended') void ctx.resume()
+    const ctx = ensureAudioContext(ctxRef)
+    if (!ctx) return
     const freqs = final ? [587.33, 880, 1174.66] : [659.25, 880]
     freqs.forEach((f, idx) => {
       const osc = ctx.createOscillator()
@@ -302,27 +321,82 @@ export function CoffeeBrewRatioCalcTool() {
   const copy = useLocalizedCopy(COPY)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const lastStepIdxRef = useRef<number>(-1)
+  const startedAtRef = useRef<number>(0)
 
   const [recipeId, setRecipeId] = useState<string>('hoffmann-v60')
   const [doseG, setDoseG] = useState<number>(18)
   const [ratio, setRatio] = useState<number>(16.7)
+  const [totalWaterG, setTotalWaterG] = useState<number>(Math.round(18 * 16.7))
+  const [doseDraft, setDoseDraft] = useState<string | null>(null)
+  const [ratioDraft, setRatioDraft] = useState<string | null>(null)
+  const [waterDraft, setWaterDraft] = useState<string | null>(null)
   const [iced, setIced] = useState<boolean>(false)
   const [icePct, setIcePct] = useState<number>(40)
 
   const [elapsedSec, setElapsedSec] = useState<number>(0)
   const [running, setRunning] = useState<boolean>(false)
   const [chimeEnabled, setChimeEnabled] = useState<boolean>(true)
+  const chimeEnabledRef = useRef<boolean>(chimeEnabled)
+  chimeEnabledRef.current = chimeEnabled
 
   const recipe = useMemo(
     () => RECIPES.find((r) => r.id === recipeId) ?? RECIPES[0],
     [recipeId],
   )
 
-  const totalWaterG = Math.round(doseG * ratio)
   const iceG = iced ? Math.round((totalWaterG * icePct) / 100) : 0
   const hotWaterG = Math.max(10, totalWaterG - iceG)
   const estYieldMl = Math.max(0, Math.round(totalWaterG - doseG * 2))
   const totalBrewSec = recipe.steps[recipe.steps.length - 1]?.endSec ?? 180
+
+  const updateDose = (nextDose: number) => {
+    const clamped = Math.round(Math.min(200, Math.max(5, nextDose)) * 10) / 10
+    setDoseG(clamped)
+    setTotalWaterG(Math.round(clamped * ratio))
+  }
+
+  const updateRatio = (nextRatio: number) => {
+    const clamped = Math.round(Math.min(25, Math.max(8, nextRatio)) * 10) / 10
+    setRatio(clamped)
+    setTotalWaterG(Math.round(doseG * clamped))
+  }
+
+  const updateTotalWater = (nextWater: number) => {
+    const clampedW = Math.round(Math.min(3000, Math.max(50, nextWater)))
+    const nextDose = Math.round(Math.min(200, Math.max(5, clampedW / ratio)) * 10) / 10
+    setTotalWaterG(clampedW)
+    setDoseG(nextDose)
+  }
+
+  const commitDoseDraft = () => {
+    if (doseDraft !== null) {
+      const parsed = Number(doseDraft.trim())
+      if (doseDraft.trim() !== '' && Number.isFinite(parsed)) {
+        updateDose(parsed)
+      }
+      setDoseDraft(null)
+    }
+  }
+
+  const commitRatioDraft = () => {
+    if (ratioDraft !== null) {
+      const parsed = Number(ratioDraft.trim())
+      if (ratioDraft.trim() !== '' && Number.isFinite(parsed)) {
+        updateRatio(parsed)
+      }
+      setRatioDraft(null)
+    }
+  }
+
+  const commitWaterDraft = () => {
+    if (waterDraft !== null) {
+      const parsed = Number(waterDraft.trim())
+      if (waterDraft.trim() !== '' && Number.isFinite(parsed)) {
+        updateTotalWater(parsed)
+      }
+      setWaterDraft(null)
+    }
+  }
 
   const stepPlan = useMemo(() => {
     let prevTarget = 0
@@ -347,28 +421,28 @@ export function CoffeeBrewRatioCalcTool() {
 
   useEffect(() => {
     return () => {
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close()
-        audioCtxRef.current = null
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {})
       }
+      audioCtxRef.current = null
     }
   }, [])
 
   useEffect(() => {
     if (!running) return
     const id = window.setInterval(() => {
-      setElapsedSec((prev) => {
-        const next = prev + 0.25
-        if (next >= totalBrewSec) {
-          setRunning(false)
-          if (chimeEnabled) playStepChime(audioCtxRef, true)
-          return totalBrewSec
-        }
-        return next
-      })
+      const next = Math.max(0, (performance.now() - startedAtRef.current) / 1000)
+      if (next >= totalBrewSec) {
+        window.clearInterval(id)
+        setElapsedSec(totalBrewSec)
+        setRunning(false)
+        if (chimeEnabledRef.current) playStepChime(audioCtxRef, true)
+      } else {
+        setElapsedSec(next)
+      }
     }, 250)
     return () => window.clearInterval(id)
-  }, [running, totalBrewSec, chimeEnabled])
+  }, [running, totalBrewSec])
 
   useEffect(() => {
     if (!running) {
@@ -389,10 +463,15 @@ export function CoffeeBrewRatioCalcTool() {
     setRecipeId(r.id)
     setDoseG(r.doseG)
     setRatio(r.ratio)
+    setTotalWaterG(Math.round(r.doseG * r.ratio))
+    setDoseDraft(null)
+    setRatioDraft(null)
+    setWaterDraft(null)
     setIced(r.iced)
     setIcePct(r.icePct || 40)
     setRunning(false)
     setElapsedSec(0)
+    startedAtRef.current = 0
   }
 
   const currentTargetG =
@@ -436,16 +515,33 @@ export function CoffeeBrewRatioCalcTool() {
                   min={8}
                   max={60}
                   step={1}
-                  value={doseG}
-                  onChange={(e) => setDoseG(Number(e.target.value))}
+                  value={Math.min(60, Math.max(8, doseG))}
+                  onChange={(e) => {
+                    setDoseDraft(null)
+                    setWaterDraft(null)
+                    updateDose(Number(e.target.value))
+                  }}
                   className="flex-1 accent-[var(--pt-accent)]"
                 />
                 <ToolInput
                   type="number"
                   min={5}
                   max={200}
-                  value={doseG}
-                  onChange={(e) => setDoseG(Math.max(5, Number(e.target.value) || 15))}
+                  step="0.1"
+                  value={doseDraft ?? String(doseG)}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setDoseDraft(raw)
+                    const parsed = Number(raw.trim())
+                    if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 5 && parsed <= 200) {
+                      setWaterDraft(null)
+                      updateDose(parsed)
+                    }
+                  }}
+                  onBlur={commitDoseDraft}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitDoseDraft()
+                  }}
                   className="w-20 pt-mono text-xs"
                 />
               </div>
@@ -458,8 +554,12 @@ export function CoffeeBrewRatioCalcTool() {
                   min={12}
                   max={20}
                   step={0.1}
-                  value={ratio}
-                  onChange={(e) => setRatio(Number(e.target.value))}
+                  value={Math.min(20, Math.max(12, ratio))}
+                  onChange={(e) => {
+                    setRatioDraft(null)
+                    setWaterDraft(null)
+                    updateRatio(Number(e.target.value))
+                  }}
                   className="flex-1 accent-[var(--pt-accent-2)]"
                 />
                 <ToolInput
@@ -467,8 +567,20 @@ export function CoffeeBrewRatioCalcTool() {
                   min={8}
                   max={25}
                   step="0.1"
-                  value={ratio}
-                  onChange={(e) => setRatio(Math.max(8, Number(e.target.value) || 16))}
+                  value={ratioDraft ?? String(ratio)}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setRatioDraft(raw)
+                    const parsed = Number(raw.trim())
+                    if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 8 && parsed <= 25) {
+                      setWaterDraft(null)
+                      updateRatio(parsed)
+                    }
+                  }}
+                  onBlur={commitRatioDraft}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRatioDraft()
+                  }}
                   className="w-20 pt-mono text-xs"
                 />
               </div>
@@ -478,7 +590,11 @@ export function CoffeeBrewRatioCalcTool() {
                     key={r}
                     size="sm"
                     variant={Math.abs(ratio - r) < 0.05 ? 'primary' : 'ghost'}
-                    onClick={() => setRatio(r)}
+                    onClick={() => {
+                      setRatioDraft(null)
+                      setWaterDraft(null)
+                      updateRatio(r)
+                    }}
                   >
                     1:{r}
                   </ToolButton>
@@ -491,10 +607,20 @@ export function CoffeeBrewRatioCalcTool() {
                 type="number"
                 min={50}
                 max={3000}
-                value={totalWaterG}
+                step={1}
+                value={waterDraft ?? String(totalWaterG)}
                 onChange={(e) => {
-                  const w = Math.max(50, Number(e.target.value) || 250)
-                  setDoseG(Math.max(5, Math.round(w / ratio)))
+                  const raw = e.target.value
+                  setWaterDraft(raw)
+                  const parsed = Number(raw.trim())
+                  if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 50 && parsed <= 3000) {
+                    setDoseDraft(null)
+                    updateTotalWater(parsed)
+                  }
+                }}
+                onBlur={commitWaterDraft}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitWaterDraft()
                 }}
                 className="w-full pt-mono text-xs"
               />
@@ -528,7 +654,13 @@ export function CoffeeBrewRatioCalcTool() {
             <ToolButton
               size="sm"
               variant="ghost"
-              onClick={() => setChimeEnabled((c) => !c)}
+              onClick={() => {
+                setChimeEnabled((c) => {
+                  const next = !c
+                  if (next) ensureAudioContext(audioCtxRef)
+                  return next
+                })
+              }}
             >
               {chimeEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
               {chimeEnabled ? copy.chimeOn : copy.chimeOff}
@@ -558,8 +690,20 @@ export function CoffeeBrewRatioCalcTool() {
                 <ToolButton
                   variant="primary"
                   onClick={() => {
-                    if (elapsedSec >= totalBrewSec) setElapsedSec(0)
-                    setRunning((r) => !r)
+                    if (running) {
+                      const pausedAt = Math.min(
+                        totalBrewSec,
+                        Math.max(0, (performance.now() - startedAtRef.current) / 1000),
+                      )
+                      setElapsedSec(pausedAt)
+                      setRunning(false)
+                      return
+                    }
+                    ensureAudioContext(audioCtxRef)
+                    const baseElapsed = elapsedSec >= totalBrewSec ? 0 : elapsedSec
+                    if (baseElapsed === 0) setElapsedSec(0)
+                    startedAtRef.current = performance.now() - baseElapsed * 1000
+                    setRunning(true)
                   }}
                 >
                   {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -570,6 +714,7 @@ export function CoffeeBrewRatioCalcTool() {
                   onClick={() => {
                     setRunning(false)
                     setElapsedSec(0)
+                    startedAtRef.current = 0
                   }}
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -600,7 +745,11 @@ export function CoffeeBrewRatioCalcTool() {
                 return (
                   <div
                     key={st.idx}
-                    onClick={() => setElapsedSec(st.startSec)}
+                    onClick={() => {
+                      startedAtRef.current = performance.now() - st.startSec * 1000
+                      lastStepIdxRef.current = st.idx
+                      setElapsedSec(st.startSec)
+                    }}
                     className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-[var(--pt-radius-input)] border px-3 py-2.5 transition-colors ${
                       isActive
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'

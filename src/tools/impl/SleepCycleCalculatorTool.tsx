@@ -78,17 +78,46 @@ function currentTimeHHMM(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
-function downloadBedtimeIcs(bedtimeMin: number, wakeMin: number, cycles: number) {
+function downloadBedtimeIcs(
+  bedtimeMin: number,
+  wakeMin: number,
+  cycles: number,
+  mode: 'wake-at' | 'sleep-at',
+) {
   const now = new Date()
-  const start = new Date(now)
-  const bedH = Math.floor(((bedtimeMin % 1440) + 1440) % 1440 / 60)
-  const bedM = ((bedtimeMin % 1440) + 1440) % 1440 % 60
-  start.setHours(bedH, bedM, 0, 0)
-  if (start.getTime() < now.getTime()) start.setDate(start.getDate() + 1)
+  const nowMinuteMs = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    now.getHours(),
+    now.getMinutes(),
+    0,
+    0,
+  ).getTime()
 
+  const normBed = ((Math.round(bedtimeMin) % 1440) + 1440) % 1440
+  const bedH = Math.floor(normBed / 60)
+  const bedM = normBed % 60
+  const bedStart = new Date(now)
+  bedStart.setHours(bedH, bedM, 0, 0)
+  if (bedStart.getTime() < nowMinuteMs) bedStart.setDate(bedStart.getDate() + 1)
+
+  const isWakeEvent = mode === 'sleep-at'
+  const start = isWakeEvent
+    ? new Date(bedStart.getTime() + Math.round(wakeMin - bedtimeMin) * 60 * 1000)
+    : bedStart
   const end = new Date(start.getTime() + 15 * 60 * 1000)
   const fmt = (d: Date) =>
     d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+
+  const summary = isWakeEvent
+    ? `Wake-Up Alarm (${cycles} Sleep Cycles · Bedtime ${formatMinutes(bedtimeMin, true)})`
+    : `Bedtime (${cycles} Sleep Cycles → Wake ${formatMinutes(wakeMin, true)})`
+  const description = isWakeEvent
+    ? `Wake up cleanly at the end of ${cycles} complete sleep cycles.`
+    : 'Wind down and head to bed to wake cleanly at the end of a REM cycle.'
+  const alarmTrigger = isWakeEvent ? 'TRIGGER:PT0M' : 'TRIGGER:-PT15M'
+  const alarmDesc = isWakeEvent ? 'Wake-Up Alarm' : 'Bedtime in 15 minutes'
 
   const ics = [
     'BEGIN:VCALENDAR',
@@ -99,12 +128,12 @@ function downloadBedtimeIcs(bedtimeMin: number, wakeMin: number, cycles: number)
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
-    `SUMMARY:Bedtime (${cycles} Sleep Cycles → Wake ${formatMinutes(wakeMin, true)})`,
-    'DESCRIPTION:Wind down and head to bed to wake cleanly at the end of a REM cycle.',
+    `SUMMARY:${summary}`,
+    `DESCRIPTION:${description}`,
     'BEGIN:VALARM',
-    'TRIGGER:-PT15M',
+    alarmTrigger,
     'ACTION:DISPLAY',
-    'DESCRIPTION:Bedtime in 15 minutes',
+    `DESCRIPTION:${alarmDesc}`,
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
@@ -114,7 +143,7 @@ function downloadBedtimeIcs(bedtimeMin: number, wakeMin: number, cycles: number)
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `bedtime-${cycles}cycles.ics`
+  a.download = isWakeEvent ? `wakeup-${cycles}cycles.ics` : `bedtime-${cycles}cycles.ics`
   document.body.appendChild(a)
   a.click()
   a.remove()
@@ -368,7 +397,7 @@ export function SleepCycleCalculatorTool() {
     const drinkMin = parseTimeToMinutes(drinkTime)
     const bedMin = parseTimeToMinutes(bedTimeRef)
     let diffMin = bedMin - drinkMin
-    if (diffMin <= 0) diffMin += 1440
+    if (diffMin < 0) diffMin += 1440
     const hoursElapsed = diffMin / 60
     const remainingMg = totalMg * 0.5 ** (hoursElapsed / Math.max(1, halfLifeHours))
 
@@ -376,12 +405,15 @@ export function SleepCycleCalculatorTool() {
     const hoursNeeded =
       totalMg <= 50 ? 0 : Math.log2(totalMg / 50) * Math.max(1, halfLifeHours)
     const cutoffMin = bedMin - Math.round(hoursNeeded * 60)
+    const cutoffDayOffset = Math.floor(cutoffMin / 1440)
 
     return {
       totalMg,
       remainingMg,
       hoursElapsed,
+      hoursNeeded,
       cutoffMin,
+      cutoffDayOffset,
       impact: remainingMg < 50 ? 'safe' : remainingMg <= 100 ? 'caution' : 'high',
     }
   }, [bedTimeRef, cups, drinkId, drinkTime, halfLifeHours])
@@ -561,7 +593,7 @@ export function SleepCycleCalculatorTool() {
                         variant="ghost"
                         size="sm"
                         className="w-full"
-                        onClick={() => downloadBedtimeIcs(bedMin, wakeMin, slot.cycles)}
+                        onClick={() => downloadBedtimeIcs(bedMin, wakeMin, slot.cycles, mode)}
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>{copy.exportIcs}</span>
@@ -751,8 +783,18 @@ export function SleepCycleCalculatorTool() {
               />
               <StatTile
                 label={copy.statCutoffTime}
-                value={formatMinutes(caffeineStats.cutoffMin, use24h)}
-                sub="for < 50 mg"
+                value={`${formatMinutes(caffeineStats.cutoffMin, use24h)}${
+                  caffeineStats.cutoffDayOffset === -1
+                    ? ' (-1 day)'
+                    : caffeineStats.cutoffDayOffset < -1
+                      ? ` (${caffeineStats.cutoffDayOffset} days)`
+                      : ''
+                }`}
+                sub={
+                  caffeineStats.hoursNeeded > 0
+                    ? `${caffeineStats.hoursNeeded.toFixed(1)}h before bed (< 50 mg)`
+                    : 'for < 50 mg'
+                }
               />
               <StatTile
                 label={copy.statClearance}

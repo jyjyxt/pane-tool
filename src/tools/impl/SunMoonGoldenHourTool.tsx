@@ -42,7 +42,8 @@ function julianDayFromYmd(y: number, m: number, d: number): number {
 }
 
 // NOAA Solar equations
-function computeSolarForDate(y: number, m: number, d: number, lat: number, lon: number, tzOffset: number) {
+function computeSolarForDate(y: number, m: number, d: number, rawLat: number, lon: number, tzOffset: number) {
+  const lat = Math.max(-90, Math.min(90, rawLat))
   const jd = julianDayFromYmd(y, m, d)
   const T = (jd - 2451545.0) / 36525.0
 
@@ -77,17 +78,27 @@ function computeSolarForDate(y: number, m: number, d: number, lat: number, lon: 
   const solarNoonMin = 720 - 4 * lon - eqTimeMin + tzOffset * 60
   const maxElevation = 90 - Math.abs(lat - declDeg)
 
-  const timeForAltitude = (altDeg: number): { rise: number | null; set: number | null } => {
+  const timeForAltitude = (
+    altDeg: number,
+  ): { rise: number | null; set: number | null; state: 'normal' | 'always' | 'never' } => {
     const zenithRad = (90 - altDeg) * DEG
     const latRad = lat * DEG
-    const cosH =
-      (Math.cos(zenithRad) - Math.sin(latRad) * Math.sin(declRad)) /
-      (Math.cos(latRad) * Math.cos(declRad))
-    if (cosH > 1 || cosH < -1) return { rise: null, set: null }
+    const denom = Math.cos(latRad) * Math.cos(declRad)
+    const numer = Math.cos(zenithRad) - Math.sin(latRad) * Math.sin(declRad)
+    if (Math.abs(denom) < 1e-12) {
+      const poleAlt = lat >= 0 ? declDeg : -declDeg
+      return poleAlt >= altDeg
+        ? { rise: null, set: null, state: 'always' }
+        : { rise: null, set: null, state: 'never' }
+    }
+    const cosH = numer / denom
+    if (cosH < -1) return { rise: null, set: null, state: 'always' }
+    if (cosH > 1) return { rise: null, set: null, state: 'never' }
     const haDeg = Math.acos(cosH) * RAD
     return {
       rise: solarNoonMin - 4 * haDeg,
       set: solarNoonMin + 4 * haDeg,
+      state: 'normal',
     }
   }
 
@@ -99,7 +110,11 @@ function computeSolarForDate(y: number, m: number, d: number, lat: number, lon: 
   const blueStart = timeForAltitude(-4)
 
   const dayLengthMin =
-    sun.rise !== null && sun.set !== null ? sun.set - sun.rise : maxElevation > 0 ? 1440 : 0
+    sun.rise !== null && sun.set !== null
+      ? sun.set - sun.rise
+      : sun.state === 'always'
+        ? 1440
+        : 0
 
   return {
     solarNoonMin,
@@ -304,14 +319,28 @@ const COPY: Record<
   },
 }
 
+function parseClampedNumeric(raw: string, min: number, max: number, fallback: number): number {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed === '-' || trimmed === '+' || trimmed === '.' || trimmed === '-.' || trimmed === '+.') {
+    return fallback
+  }
+  const n = Number(trimmed)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
+}
+
 export function SunMoonGoldenHourTool() {
   const copy = useLocalizedCopy(COPY)
   const moonNames = useLocalizedCopy(MOON_NAMES)
   const [dateStr, setDateStr] = useState('2026-12-09')
-  const [lat, setLat] = useState(39.9042)
-  const [lon, setLon] = useState(116.4074)
-  const [tzOffset, setTzOffset] = useState(8)
+  const [latInput, setLatInput] = useState('39.9042')
+  const [lonInput, setLonInput] = useState('116.4074')
+  const [tzOffsetInput, setTzOffsetInput] = useState('8')
   const [selectedCity, setSelectedCity] = useState('Beijing')
+
+  const lat = useMemo(() => parseClampedNumeric(latInput, -90, 90, 0), [latInput])
+  const lon = useMemo(() => parseClampedNumeric(lonInput, -180, 180, 0), [lonInput])
+  const tzOffset = useMemo(() => parseClampedNumeric(tzOffsetInput, -12, 14, 0), [tzOffsetInput])
 
   useEffect(() => {
     const now = new Date()
@@ -321,9 +350,9 @@ export function SunMoonGoldenHourTool() {
   const applyGeolocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return
     navigator.geolocation.getCurrentPosition((pos) => {
-      setLat(Number(pos.coords.latitude.toFixed(4)))
-      setLon(Number(pos.coords.longitude.toFixed(4)))
-      setTzOffset(Number((-new Date().getTimezoneOffset() / 60).toFixed(2)))
+      setLatInput(String(Number(pos.coords.latitude.toFixed(4))))
+      setLonInput(String(Number(pos.coords.longitude.toFixed(4))))
+      setTzOffsetInput(String(Number((-new Date().getTimezoneOffset() / 60).toFixed(2))))
       setSelectedCity('My Location')
     })
   }
@@ -347,6 +376,27 @@ export function SunMoonGoldenHourTool() {
 
   const barPct = (m: number | null) =>
     m === null ? 0 : Math.max(0, Math.min(100, ((((m % 1440) + 1440) % 1440) / 1440) * 100))
+
+  const wrappedSegments = (
+    startMin: number | null,
+    endMin: number | null,
+  ): Array<{ left: number; width: number }> => {
+    if (startMin === null || endMin === null || Number.isNaN(startMin) || Number.isNaN(endMin)) {
+      return []
+    }
+    const duration = endMin - startMin
+    if (duration <= 0) return []
+    if (duration >= 1440) return [{ left: 0, width: 100 }]
+    const startPct = barPct(startMin)
+    const endPct = barPct(endMin)
+    if (startPct <= endPct) {
+      return [{ left: startPct, width: endPct - startPct }]
+    }
+    const segs: Array<{ left: number; width: number }> = []
+    if (100 - startPct > 0) segs.push({ left: startPct, width: 100 - startPct })
+    if (endPct > 0) segs.push({ left: 0, width: endPct })
+    return segs
+  }
 
   // Exact SVG path for illuminated lunar disk (right-lit waxing, left-lit waning)
   const moonLitPath = useMemo(() => {
@@ -391,9 +441,9 @@ export function SunMoonGoldenHourTool() {
               variant={selectedCity === city.name ? 'primary' : 'ghost'}
               onClick={() => {
                 setSelectedCity(city.name)
-                setLat(city.lat)
-                setLon(city.lon)
-                setTzOffset(city.tzOffset)
+                setLatInput(String(city.lat))
+                setLonInput(String(city.lon))
+                setTzOffsetInput(String(city.tzOffset))
               }}
             >
               {city.name}
@@ -407,38 +457,32 @@ export function SunMoonGoldenHourTool() {
           </ToolField>
           <ToolField label={copy.latLabel}>
             <ToolInput
-              type="number"
-              step={0.01}
-              min={-90}
-              max={90}
-              value={lat}
+              type="text"
+              inputMode="decimal"
+              value={latInput}
               onChange={(e) => {
-                setLat(Number(e.target.value) || 0)
+                setLatInput(e.target.value)
                 setSelectedCity('Custom')
               }}
             />
           </ToolField>
           <ToolField label={copy.lonLabel}>
             <ToolInput
-              type="number"
-              step={0.01}
-              min={-180}
-              max={180}
-              value={lon}
+              type="text"
+              inputMode="decimal"
+              value={lonInput}
               onChange={(e) => {
-                setLon(Number(e.target.value) || 0)
+                setLonInput(e.target.value)
                 setSelectedCity('Custom')
               }}
             />
           </ToolField>
           <ToolField label={copy.tzLabel}>
             <ToolInput
-              type="number"
-              step={0.5}
-              min={-12}
-              max={14}
-              value={tzOffset}
-              onChange={(e) => setTzOffset(Number(e.target.value) || 0)}
+              type="text"
+              inputMode="decimal"
+              value={tzOffsetInput}
+              onChange={(e) => setTzOffsetInput(e.target.value)}
             />
           </ToolField>
         </div>
@@ -469,31 +513,27 @@ export function SunMoonGoldenHourTool() {
         {solar.sunrise !== null && solar.sunset !== null && (
           <div className="mt-4 space-y-1.5">
             <div className="relative h-6 w-full overflow-hidden rounded-full border border-[var(--pt-border)] bg-slate-900">
-              {solar.civilDawn !== null && solar.civilDusk !== null && (
+              {wrappedSegments(solar.civilDawn, solar.civilDusk).map((seg, i) => (
                 <div
+                  key={`civil-${i}`}
                   className="absolute inset-y-0 bg-indigo-500/70"
-                  style={{
-                    left: `${barPct(solar.civilDawn)}%`,
-                    width: `${Math.max(0, barPct(solar.civilDusk) - barPct(solar.civilDawn))}%`,
-                  }}
+                  style={{ left: `${seg.left}%`, width: `${seg.width}%` }}
                 />
-              )}
-              <div
-                className="absolute inset-y-0 bg-amber-400"
-                style={{
-                  left: `${barPct(solar.sunrise)}%`,
-                  width: `${Math.max(0, barPct(solar.sunset) - barPct(solar.sunrise))}%`,
-                }}
-              />
-              {solar.goldenAmEnd !== null && solar.goldenPmStart !== null && (
+              ))}
+              {wrappedSegments(solar.sunrise, solar.sunset).map((seg, i) => (
                 <div
-                  className="absolute inset-y-0 bg-sky-300"
-                  style={{
-                    left: `${barPct(solar.goldenAmEnd)}%`,
-                    width: `${Math.max(0, barPct(solar.goldenPmStart) - barPct(solar.goldenAmEnd))}%`,
-                  }}
+                  key={`day-${i}`}
+                  className="absolute inset-y-0 bg-amber-400"
+                  style={{ left: `${seg.left}%`, width: `${seg.width}%` }}
                 />
-              )}
+              ))}
+              {wrappedSegments(solar.goldenAmEnd, solar.goldenPmStart).map((seg, i) => (
+                <div
+                  key={`mid-${i}`}
+                  className="absolute inset-y-0 bg-sky-300"
+                  style={{ left: `${seg.left}%`, width: `${seg.width}%` }}
+                />
+              ))}
             </div>
             <div className="pt-mono flex justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
               <span>00:00</span>

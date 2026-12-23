@@ -1212,7 +1212,7 @@ function computeLifeModel(
   const nextRoundDay = {
     targetDays: nextTargetDays,
     dateYmd: formatUtcYmd(nextRoundUtc),
-    daysLeft: Math.max(0, nextTargetDays - daysLived),
+    daysLeft: Math.max(0, Math.ceil((nextRoundUtc - todayUtcMs) / DAY_MS)),
   }
 
   // Next Decade birthday (10, 20, 30, 40...)

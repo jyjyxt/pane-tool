@@ -98,6 +98,35 @@ function formatIcsUtc(date: Date): string {
   )
 }
 
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+}
+
+function foldIcsLine(line: string, maxOctets = 75): string {
+  const encoder = new TextEncoder()
+  if (encoder.encode(line).length <= maxOctets) return line
+  const chunks: string[] = []
+  let current = ''
+  let currentBytes = 0
+  for (const ch of line) {
+    const chBytes = encoder.encode(ch).length
+    if (currentBytes + chBytes > maxOctets && current.length > 0) {
+      chunks.push(current)
+      current = ` ${ch}`
+      currentBytes = 1 + chBytes
+    } else {
+      current += ch
+      currentBytes += chBytes
+    }
+  }
+  if (current.length > 0) chunks.push(current)
+  return chunks.join('\r\n')
+}
+
 const COPY: Record<
   LocaleId,
   {
@@ -297,27 +326,30 @@ export function MeetingTimezonePlannerTool() {
   const handleDownloadIcs = () => {
     const startUtc = new Date(baseMidnightUtcMs + selectedUtcHour * 3600_000)
     const endUtc = new Date(startUtc.getTime() + durationMin * 60_000)
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//PaneTool//Meeting Timezone Planner//EN',
-      'BEGIN:VEVENT',
-      `UID:panetool-${startUtc.getTime()}@panetool.com`,
-      `DTSTAMP:${formatIcsUtc(new Date())}`,
-      `DTSTART:${formatIcsUtc(startUtc)}`,
-      `DTEND:${formatIcsUtc(endUtc)}`,
-      `SUMMARY:${(meetingTitle || 'Team Meeting').replace(/\r?\n/g, ' ')}`,
-      `DESCRIPTION:${inviteSummary.replace(/\r?\n/g, '\\n')}`,
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n')
+    const ics =
+      [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//PaneTool//Meeting Timezone Planner//EN',
+        'BEGIN:VEVENT',
+        `UID:panetool-${startUtc.getTime()}@panetool.com`,
+        `DTSTAMP:${formatIcsUtc(new Date())}`,
+        `DTSTART:${formatIcsUtc(startUtc)}`,
+        `DTEND:${formatIcsUtc(endUtc)}`,
+        `SUMMARY:${escapeIcsText((meetingTitle || 'Team Meeting').replace(/\r?\n/g, ' '))}`,
+        `DESCRIPTION:${escapeIcsText(inviteSummary)}`,
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ]
+        .map((line) => foldIcsLine(line))
+        .join('\r\n') + '\r\n'
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = `meeting-${dateStr}-${pad2(selectedUtcHour)}00utc.ics`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const slotComfortLabel = currentSlot.isGolden

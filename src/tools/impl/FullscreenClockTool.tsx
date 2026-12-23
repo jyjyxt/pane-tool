@@ -146,9 +146,10 @@ const COPY: Record<
 }
 
 function getIsoWeekAndDayOfYear(date: Date): { dayOfYear: number; isoWeek: number } {
-  const startOfYear = new Date(date.getFullYear(), 0, 1)
-  const dayOfYear = Math.floor((date.getTime() - startOfYear.getTime()) / 86400000) + 1
-  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  const utcDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const utcStart = Date.UTC(date.getFullYear(), 0, 1)
+  const dayOfYear = Math.floor((utcDay - utcStart) / 86400000) + 1
+  const utc = new Date(utcDay)
   const dayNum = utc.getUTCDay() || 7
   utc.setUTCDate(utc.getUTCDate() + 4 - dayNum)
   const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1))
@@ -329,7 +330,7 @@ export function FullscreenClockTool() {
   const [controlsVisible, setControlsVisible] = useState(true)
 
   const fullscreen = useFullscreenStage(stageRef)
-  const wakeLock = useWakeLock(keepAwake && fullscreen.isFullscreen)
+  const wakeLock = useWakeLock(keepAwake)
 
   // Client-only live ticker to avoid SSR hydration mismatch
   useEffect(() => {

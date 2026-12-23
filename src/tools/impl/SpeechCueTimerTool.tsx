@@ -95,7 +95,8 @@ function estimateScriptSeconds(text: string, wpm: number): { words: number; cjk:
   const nonCjk = trimmed
     .replace(/[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g, ' ')
     .trim()
-  const words = nonCjk ? nonCjk.split(/\s+/).filter(Boolean).length : 0
+  const wordMatches = nonCjk.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)
+  const words = wordMatches ? wordMatches.length : 0
   // Standard speech pace: English wpm (~140 wpm), CJK ~1.55x chars per English word (~215 cpm)
   const effectiveWords = words + cjk / 1.55
   return {
@@ -468,12 +469,13 @@ export function SpeechCueTimerTool() {
       setSegRemaining((prev) => {
         const next = prev - 1
         if (soundEnabled) {
-          if (next === warnAtSec && !firedFlagsRef.current.warn) {
+          if (next <= 0 && !firedFlagsRef.current.overtime) {
+            firedFlagsRef.current.overtime = true
+            firedFlagsRef.current.warn = true
+            playCueBell(audioCtxRef, 'overtime')
+          } else if (next <= warnAtSec && !firedFlagsRef.current.warn) {
             firedFlagsRef.current.warn = true
             playCueBell(audioCtxRef, 'warn')
-          } else if (next === 0 && !firedFlagsRef.current.overtime) {
-            firedFlagsRef.current.overtime = true
-            playCueBell(audioCtxRef, 'overtime')
           }
         }
         return next
@@ -546,16 +548,33 @@ export function SpeechCueTimerTool() {
     ])
   }
 
-  const removeSegment = (id: string) => {
-    setSegments((prev) => {
-      if (prev.length <= 1) return prev
-      const next = prev.filter((s) => s.id !== id)
-      if (activeIndex >= next.length) {
-        setActiveIndex(next.length - 1)
-        setSegRemaining(next[next.length - 1].seconds)
+  const adjustRemaining = (delta: number) => {
+    setSegRemaining((prev) => {
+      const next = prev + delta
+      if (next > warnAtSec) {
+        firedFlagsRef.current.warn = false
+      }
+      if (next > 0) {
+        firedFlagsRef.current.overtime = false
       }
       return next
     })
+  }
+
+  const removeSegment = (id: string) => {
+    if (segments.length <= 1) return
+    const removedIdx = segments.findIndex((s) => s.id === id)
+    if (removedIdx === -1) return
+    const next = segments.filter((s) => s.id !== id)
+    setSegments(next)
+    if (removedIdx < activeIndex) {
+      setActiveIndex(activeIndex - 1)
+    } else if (removedIdx === activeIndex) {
+      const newIdx = Math.min(activeIndex, next.length - 1)
+      setActiveIndex(newIdx)
+      setSegRemaining(next[newIdx].seconds)
+      firedFlagsRef.current = { warn: false, overtime: false }
+    }
   }
 
   const scriptEst = useMemo(() => estimateScriptSeconds(scriptText, wpm), [scriptText, wpm])
@@ -728,10 +747,10 @@ export function SpeechCueTimerTool() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <ToolButton size="sm" variant="ghost" onClick={() => setSegRemaining((s) => s - 60)}>
+            <ToolButton size="sm" variant="ghost" onClick={() => adjustRemaining(-60)}>
               {c.minusMin}
             </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={() => setSegRemaining((s) => s + 60)}>
+            <ToolButton size="sm" variant="ghost" onClick={() => adjustRemaining(60)}>
               {c.plusMin}
             </ToolButton>
           </div>

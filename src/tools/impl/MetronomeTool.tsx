@@ -293,8 +293,11 @@ export function MetronomeTool() {
 
   const audioCtxRef = useRef<AudioContext | null>(null)
   const timerIdRef = useRef<number | null>(null)
+  const visualTimeoutsRef = useRef<Set<number>>(new Set())
   const nextNoteTimeRef = useRef(0)
-  const stepIndexRef = useRef(0)
+  const measureRef = useRef(1)
+  const beatInMeasureRef = useRef(0)
+  const subInBeatRef = useRef(0)
   const tapTimesRef = useRef<number[]>([])
 
   // Live refs so Web Audio lookahead scheduler picks up instant edits without restarting
@@ -305,27 +308,48 @@ export function MetronomeTool() {
 
   const clampBpm = (val: number) => Math.max(20, Math.min(300, Math.round(val)))
 
+  const clearVisualTimeouts = useCallback(() => {
+    for (const tid of visualTimeoutsRef.current) {
+      window.clearTimeout(tid)
+    }
+    visualTimeoutsRef.current.clear()
+  }, [])
+
   const stop = useCallback(() => {
     if (timerIdRef.current !== null) {
       window.clearInterval(timerIdRef.current)
       timerIdRef.current = null
     }
+    clearVisualTimeouts()
     setIsPlaying(false)
     setActiveBeat(-1)
     setActiveSub(0)
-  }, [])
+  }, [clearVisualTimeouts])
 
   const start = useCallback(() => {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new AudioCtx()
+    if (timerIdRef.current !== null) {
+      window.clearInterval(timerIdRef.current)
+      timerIdRef.current = null
+    }
+    clearVisualTimeouts()
+
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return
+    try {
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx()
+      }
+    } catch {
+      return
     }
     const ctx = audioCtxRef.current
     if (ctx.state === 'suspended') {
       void ctx.resume()
     }
 
-    stepIndexRef.current = 0
+    measureRef.current = 1
+    beatInMeasureRef.current = 0
+    subInBeatRef.current = 0
     setMeasureCount(1)
     nextNoteTimeRef.current = ctx.currentTime + 0.05
     setIsPlaying(true)
@@ -336,35 +360,62 @@ export function MetronomeTool() {
     const tick = () => {
       const c = audioCtxRef.current
       if (!c) return
-      while (nextNoteTimeRef.current < c.currentTime + scheduleAheadSec) {
+
+      // Guard against browser background-tab timer throttling or device sleep causing catch-up bursts
+      if (nextNoteTimeRef.current < c.currentTime - 0.15) {
+        nextNoteTimeRef.current = c.currentTime + 0.05
+      }
+
+      let scheduledThisTick = 0
+      while (nextNoteTimeRef.current < c.currentTime + scheduleAheadSec && scheduledThisTick < 32) {
+        scheduledThisTick += 1
         const { bpm: curBpm, pattern: curPattern, subdivision: curSub, timbre: curTimbre, volume: curVol } =
           liveRef.current
-        const totalStepsPerMeasure = curPattern.length * curSub
-        const stepInMeasure = stepIndexRef.current % totalStepsPerMeasure
-        const beatIdx = Math.floor(stepInMeasure / curSub)
-        const subIdx = stepInMeasure % curSub
+
+        if (subInBeatRef.current >= curSub) {
+          subInBeatRef.current = 0
+          beatInMeasureRef.current += 1
+        }
+        if (beatInMeasureRef.current >= curPattern.length) {
+          beatInMeasureRef.current = 0
+          measureRef.current += 1
+        }
+
+        const beatIdx = beatInMeasureRef.current
+        const subIdx = subInBeatRef.current
+        const currentMeasure = measureRef.current
         const scheduledTime = nextNoteTimeRef.current
-        const currentMeasure = Math.floor(stepIndexRef.current / totalStepsPerMeasure) + 1
 
         const level = subIdx === 0 ? (curPattern[beatIdx] ?? 'normal') : 'sub'
         scheduleClick(c, scheduledTime, level, curTimbre, curVol)
 
         const delayMs = Math.max(0, (scheduledTime - c.currentTime) * 1000)
-        window.setTimeout(() => {
+        const tid = window.setTimeout(() => {
+          visualTimeoutsRef.current.delete(tid)
           setActiveBeat(beatIdx)
           setActiveSub(subIdx)
           setMeasureCount(currentMeasure)
         }, delayMs)
+        visualTimeoutsRef.current.add(tid)
 
         const secPerBeat = 60 / curBpm
         nextNoteTimeRef.current += secPerBeat / curSub
-        stepIndexRef.current++
+
+        subInBeatRef.current += 1
+        if (subInBeatRef.current >= curSub) {
+          subInBeatRef.current = 0
+          beatInMeasureRef.current += 1
+          if (beatInMeasureRef.current >= curPattern.length) {
+            beatInMeasureRef.current = 0
+            measureRef.current += 1
+          }
+        }
       }
     }
 
     tick()
     timerIdRef.current = window.setInterval(tick, lookaheadMs)
-  }, [])
+  }, [clearVisualTimeouts])
 
   const togglePlay = useCallback(() => {
     if (isPlaying) stop()
@@ -393,12 +444,13 @@ export function MetronomeTool() {
   useEffect(() => {
     return () => {
       if (timerIdRef.current !== null) window.clearInterval(timerIdRef.current)
+      clearVisualTimeouts()
       if (audioCtxRef.current) {
         void audioCtxRef.current.close()
         audioCtxRef.current = null
       }
     }
-  }, [])
+  }, [clearVisualTimeouts])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -425,7 +477,9 @@ export function MetronomeTool() {
   const handleChangeSignature = (idx: number) => {
     setSigIndex(idx)
     setPattern([...TIME_SIGNATURES[idx].defaultPattern])
-    stepIndexRef.current = 0
+    measureRef.current = 1
+    beatInMeasureRef.current = 0
+    subInBeatRef.current = 0
   }
 
   const cycleBeat = (idx: number) => {

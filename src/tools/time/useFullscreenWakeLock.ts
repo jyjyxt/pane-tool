@@ -17,6 +17,7 @@ export function useWakeLock(shouldKeepAwake: boolean) {
   const [supported, setSupported] = useState(false)
   const [active, setActive] = useState(false)
   const sentinelRef = useRef<WakeLockSentinelLike | null>(null)
+  const acquiringRef = useRef(false)
 
   useEffect(() => {
     const nav = navigator as NavigatorWithWakeLock
@@ -30,26 +31,43 @@ export function useWakeLock(shouldKeepAwake: boolean) {
     let cancelled = false
 
     const acquire = async () => {
-      if (cancelled || !shouldKeepAwake || document.visibilityState !== 'visible') {
+      if (
+        cancelled ||
+        !shouldKeepAwake ||
+        document.visibilityState !== 'visible' ||
+        acquiringRef.current
+      ) {
         return
       }
+      if (sentinelRef.current && !sentinelRef.current.released) {
+        setActive(true)
+        return
+      }
+      acquiringRef.current = true
       try {
-        if (sentinelRef.current && !sentinelRef.current.released) {
-          setActive(true)
-          return
-        }
         const sentinel = await nav.wakeLock!.request('screen')
         if (cancelled) {
           void sentinel.release().catch(() => {})
           return
         }
+        const prev = sentinelRef.current
+        if (prev && !prev.released && prev !== sentinel) {
+          void prev.release().catch(() => {})
+        }
         sentinelRef.current = sentinel
         setActive(true)
         sentinel.addEventListener?.('release', () => {
-          setActive(false)
+          if (sentinelRef.current === sentinel) {
+            sentinelRef.current = null
+            setActive(false)
+          }
         })
       } catch {
-        setActive(false)
+        if (!cancelled && !sentinelRef.current) {
+          setActive(false)
+        }
+      } finally {
+        acquiringRef.current = false
       }
     }
 
@@ -63,7 +81,9 @@ export function useWakeLock(shouldKeepAwake: boolean) {
           // ignore
         }
       }
-      setActive(false)
+      if (!sentinelRef.current) {
+        setActive(false)
+      }
     }
 
     if (shouldKeepAwake) {

@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Download } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -180,8 +180,14 @@ export function IsoWeekCalendarTool() {
   const [displayYear, setDisplayYear] = useState(now.getFullYear())
 
   const info = useMemo(() => getIsoWeekInfo(selectedDate), [selectedDate])
+  const selectedIsoYearWeeks = useMemo(() => isoWeeksInYear(info.isoYear), [info.isoYear])
   const totalIsoWeeks = useMemo(() => isoWeeksInYear(displayYear), [displayYear])
   const isLeap = isLeapYear(displayYear)
+  const [weekDraft, setWeekDraft] = useState(() => String(info.week))
+
+  useEffect(() => {
+    setWeekDraft(String(info.week))
+  }, [selectedDate, info.week])
 
   const months = useMemo(() => {
     return Array.from({ length: 12 }, (_, mIdx) => {
@@ -215,9 +221,12 @@ export function IsoWeekCalendarTool() {
   }, [displayYear, locale])
 
   const jumpToWeek = (weekNum: number) => {
-    const clamped = Math.max(1, Math.min(totalIsoWeeks, weekNum))
-    const { monday } = isoWeekToRange(displayYear, clamped)
+    if (!Number.isFinite(weekNum)) return
+    const clamped = Math.max(1, Math.min(selectedIsoYearWeeks, Math.trunc(weekNum)))
+    const { monday } = isoWeekToRange(info.isoYear, clamped)
     setSelectedDate(monday)
+    const mondayYear = Number(monday.slice(0, 4))
+    if (mondayYear >= 1900 && mondayYear <= 2100) setDisplayYear(mondayYear)
   }
 
   const exportYearCsv = () => {
@@ -276,14 +285,35 @@ export function IsoWeekCalendarTool() {
             />
           </ToolField>
 
-          <ToolField label={`${copy.reverseWeek} (1–${totalIsoWeeks})`}>
+          <ToolField label={`${copy.reverseWeek} (${info.isoYear}: 1–${selectedIsoYearWeeks})`}>
             <div className="flex items-center gap-2">
               <ToolInput
                 type="number"
                 min={1}
-                max={totalIsoWeeks}
-                value={info.week}
-                onChange={(e) => jumpToWeek(Number(e.target.value) || 1)}
+                max={selectedIsoYearWeeks}
+                step={1}
+                value={weekDraft}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setWeekDraft(raw)
+                  const trimmed = raw.trim()
+                  if (trimmed === '') return
+                  const parsed = Number(trimmed)
+                  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= selectedIsoYearWeeks) {
+                    jumpToWeek(parsed)
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = weekDraft.trim()
+                  const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                  if (Number.isFinite(parsed)) {
+                    const clamped = Math.max(1, Math.min(selectedIsoYearWeeks, Math.trunc(parsed)))
+                    setWeekDraft(String(clamped))
+                    if (clamped !== info.week) jumpToWeek(clamped)
+                  } else {
+                    setWeekDraft(String(info.week))
+                  }
+                }}
                 className="pt-mono w-24"
               />
               <ToolButton

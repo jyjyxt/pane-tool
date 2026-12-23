@@ -380,12 +380,18 @@ export function RunningPaceSplitsTool() {
         midRatio: (i - 0.5) / totalUnits,
       })
     }
-    if (remainder > 0.02) {
+    if (remainder > 0.02 || (remainder > 1e-6 && segments.length === 0)) {
       segments.push({
         label: `${totalUnits.toFixed(2)} ${unit} (Finish)`,
         distUnits: remainder,
         midRatio: (fullCount + remainder * 0.5) / totalUnits,
       })
+    } else if (remainder > 1e-6 && segments.length > 0) {
+      const last = segments[segments.length - 1]
+      const combinedDist = last.distUnits + remainder
+      last.label = `${totalUnits.toFixed(2)} ${unit} (Finish)`
+      last.distUnits = combinedDist
+      last.midRatio = (fullCount - 1 + combinedDist * 0.5) / totalUnits
     }
 
     // Weight factor: splitBiasPct < 0 => slower start, faster finish

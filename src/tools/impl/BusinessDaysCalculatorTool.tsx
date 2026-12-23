@@ -19,6 +19,9 @@ import { pad2 } from '#/tools/time/timeFormat'
 type CalcTab = 'between' | 'add'
 type WeekendScheme = 'sat-sun' | 'fri-sat' | 'sun-only'
 
+const DAY_MS = 86_400_000
+const MAX_ADD_BUSINESS_DAYS = 100_000
+
 function parseIsoDateUtc(s: string): Date | null {
   const m = s.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (!m) return null
@@ -183,7 +186,7 @@ export function BusinessDaysCalculatorTool() {
   const [startStr, setStartStr] = useState('2026-12-09')
   const [endStr, setEndStr] = useState('2027-01-15')
   const [includeEnd, setIncludeEnd] = useState(true)
-  const [deltaDays, setDeltaDays] = useState(15)
+  const [deltaDaysInput, setDeltaDaysInput] = useState('15')
   const [weekend, setWeekend] = useState<WeekendScheme>('sat-sun')
   const [holidaysRaw, setHolidaysRaw] = useState('2026-12-25 Christmas\n2027-01-01 New Year')
 
@@ -194,77 +197,132 @@ export function BusinessDaysCalculatorTool() {
     const e = parseIsoDateUtc(endStr)
     if (!s || !e) return null
 
-    const reverse = s.getTime() > e.getTime()
-    const from = reverse ? e : s
-    const to = reverse ? s : e
-    const maxDays = 366 * 50 // guard huge spans
+    const startMs = s.getTime()
+    const endMs = e.getTime()
+    const reverse = startMs > endMs
+    const rangeStartMs = reverse ? (includeEnd ? endMs : endMs + DAY_MS) : startMs
+    const rangeEndMs = reverse ? startMs : includeEnd ? endMs : endMs - DAY_MS
 
-    let calendarDays = 0
-    let businessDays = 0
-    let weekendDays = 0
-    let holidaysHit = 0
-    const byDow = [0, 0, 0, 0, 0, 0, 0]
-
-    const cur = new Date(from.getTime())
-    while (
-      (includeEnd ? cur.getTime() <= to.getTime() : cur.getTime() < to.getTime()) &&
-      calendarDays < maxDays
-    ) {
-      calendarDays++
-      const dow = cur.getUTCDay()
-      byDow[dow]++
-      const iso = formatIsoUtc(cur)
-      if (isWeekendDay(dow, weekend)) {
-        weekendDays++
-      } else if (holidaySet.has(iso)) {
-        holidaysHit++
-      } else {
-        businessDays++
+    if (rangeEndMs < rangeStartMs) {
+      return {
+        calendarDays: 0,
+        businessDays: 0,
+        weekendDays: 0,
+        holidaysHit: 0,
+        byDow: [0, 0, 0, 0, 0, 0, 0],
       }
-      cur.setUTCDate(cur.getUTCDate() + 1)
     }
 
+    const calendarDays = Math.round((rangeEndMs - rangeStartMs) / DAY_MS) + 1
+    const fullWeeks = Math.floor(calendarDays / 7)
+    const rem = calendarDays % 7
+    const startDow = new Date(rangeStartMs).getUTCDay()
+    const byDow = [fullWeeks, fullWeeks, fullWeeks, fullWeeks, fullWeeks, fullWeeks, fullWeeks]
+    for (let i = 0; i < rem; i++) {
+      byDow[(startDow + i) % 7]++
+    }
+
+    let weekendDays = 0
+    for (let dow = 0; dow < 7; dow++) {
+      if (isWeekendDay(dow, weekend)) {
+        weekendDays += byDow[dow]
+      }
+    }
+
+    let holidaysHit = 0
+    for (const iso of holidaySet) {
+      const dt = parseIsoDateUtc(iso)
+      if (!dt) continue
+      const t = dt.getTime()
+      if (t >= rangeStartMs && t <= rangeEndMs && !isWeekendDay(dt.getUTCDay(), weekend)) {
+        holidaysHit++
+      }
+    }
+
+    const businessDays = calendarDays - weekendDays - holidaysHit
     return { calendarDays, businessDays, weekendDays, holidaysHit, byDow }
   }, [startStr, endStr, includeEnd, weekend, holidaySet])
+
+  const effectiveDelta = useMemo(() => {
+    const trimmed = deltaDaysInput.trim()
+    if (!trimmed || trimmed === '-' || trimmed === '+') return 0
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed)) return 0
+    const truncated = Math.trunc(parsed)
+    return Math.max(-MAX_ADD_BUSINESS_DAYS, Math.min(MAX_ADD_BUSINESS_DAYS, truncated))
+  }, [deltaDaysInput])
 
   const addResult = useMemo(() => {
     const s = parseIsoDateUtc(startStr)
     if (!s) return null
-    const step = deltaDays >= 0 ? 1 : -1
-    let remaining = Math.min(10000, Math.abs(Math.trunc(deltaDays)))
-    const cur = new Date(s.getTime())
-    let skippedWeekends = 0
-    let skippedHolidays = 0
-    let calendarDelta = 0
+    const startMs = s.getTime()
+    const n = Math.abs(effectiveDelta)
 
-    while (remaining > 0) {
-      cur.setUTCDate(cur.getUTCDate() + step)
-      calendarDelta++
-      const dow = cur.getUTCDay()
-      const iso = formatIsoUtc(cur)
-      if (isWeekendDay(dow, weekend)) {
-        skippedWeekends++
-      } else if (holidaySet.has(iso)) {
-        skippedHolidays++
-      } else {
-        remaining--
+    if (n === 0) {
+      return {
+        effectiveDelta: 0,
+        targetIso: formatIsoUtc(s),
+        targetDow: weekdayNames[s.getUTCDay()],
+        calendarDelta: 0,
+        skippedWeekends: 0,
+        skippedHolidays: 0,
       }
     }
 
+    const step = effectiveDelta > 0 ? 1 : -1
+    const bizPerWeek = weekend === 'sun-only' ? 6 : 5
+    const fullWeeks = Math.floor((n - 1) / bizPerWeek)
+    let rem = n - fullWeeks * bizPerWeek
+    let curMs = startMs + step * fullWeeks * 7 * DAY_MS
+
+    while (rem > 0) {
+      curMs += step * DAY_MS
+      if (!isWeekendDay(new Date(curMs).getUTCDay(), weekend)) {
+        rem--
+      }
+    }
+
+    const validHolidays: number[] = []
+    for (const iso of holidaySet) {
+      const dt = parseIsoDateUtc(iso)
+      if (!dt || isWeekendDay(dt.getUTCDay(), weekend)) continue
+      const t = dt.getTime()
+      if (step === 1 ? t > startMs : t < startMs) {
+        validHolidays.push(t)
+      }
+    }
+    validHolidays.sort((a, b) => (step === 1 ? a - b : b - a))
+
+    let skippedHolidays = 0
+    while (
+      skippedHolidays < validHolidays.length &&
+      (step === 1 ? validHolidays[skippedHolidays] <= curMs : validHolidays[skippedHolidays] >= curMs)
+    ) {
+      skippedHolidays++
+      do {
+        curMs += step * DAY_MS
+      } while (isWeekendDay(new Date(curMs).getUTCDay(), weekend))
+    }
+
+    const cur = new Date(curMs)
+    const calendarDelta = Math.round(Math.abs(curMs - startMs) / DAY_MS)
+    const skippedWeekends = calendarDelta - n - skippedHolidays
+
     return {
+      effectiveDelta,
       targetIso: formatIsoUtc(cur),
       targetDow: weekdayNames[cur.getUTCDay()],
       calendarDelta,
       skippedWeekends,
       skippedHolidays,
     }
-  }, [startStr, deltaDays, weekend, holidaySet, weekdayNames])
+  }, [startStr, effectiveDelta, weekend, holidaySet, weekdayNames])
 
   const summaryText =
     tab === 'between' && betweenResult
       ? `${startStr} → ${endStr}: ${betweenResult.businessDays} business days (${betweenResult.businessDays * 8}h), ${betweenResult.calendarDays} calendar days, ${betweenResult.weekendDays} weekend days, ${betweenResult.holidaysHit} holidays excluded.`
       : addResult
-        ? `${startStr} ${deltaDays >= 0 ? '+' : ''}${deltaDays} business days = ${addResult.targetIso} (${addResult.targetDow})`
+        ? `${startStr} ${addResult.effectiveDelta >= 0 ? '+' : ''}${addResult.effectiveDelta} business days = ${addResult.targetIso} (${addResult.targetDow})`
         : ''
 
   return (
@@ -310,11 +368,10 @@ export function BusinessDaysCalculatorTool() {
           ) : (
             <ToolField label={copy.deltaDays}>
               <ToolInput
-                type="number"
-                min={-3650}
-                max={3650}
-                value={deltaDays}
-                onChange={(e) => setDeltaDays(Number(e.target.value) || 0)}
+                type="text"
+                inputMode="numeric"
+                value={deltaDaysInput}
+                onChange={(e) => setDeltaDaysInput(e.target.value)}
               />
             </ToolField>
           )}

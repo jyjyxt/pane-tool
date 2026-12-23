@@ -40,16 +40,30 @@ function formatSignedSeconds(totalSec: number): string {
 }
 
 function calcShiftMinutes(start: string, end: string, breakMin: number): number {
-  const [sh, sm] = start.split(':').map(Number)
-  const [eh, em] = end.split(':').map(Number)
-  if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return 0
+  const smatch = /^(\d{1,2}):(\d{2})$/.exec(start.trim())
+  const ematch = /^(\d{1,2}):(\d{2})$/.exec(end.trim())
+  if (!smatch || !ematch) return 0
+  const sh = Number(smatch[1])
+  const sm = Number(smatch[2])
+  const eh = Number(ematch[1])
+  const em = Number(ematch[2])
+  if (
+    [sh, sm, eh, em].some((n) => !Number.isFinite(n)) ||
+    sh > 23 ||
+    sm > 59 ||
+    eh > 23 ||
+    em > 59
+  ) {
+    return 0
+  }
+  const safeBreak = Number.isFinite(breakMin) ? Math.max(0, breakMin) : 0
   const startTotal = sh * 60 + sm
   let endTotal = eh * 60 + em
   if (endTotal < startTotal) {
     // Overnight shift support
     endTotal += 24 * 60
   }
-  return Math.max(0, endTotal - startTotal - Math.max(0, breakMin))
+  return Math.max(0, endTotal - startTotal - safeBreak)
 }
 
 const COPY: Record<

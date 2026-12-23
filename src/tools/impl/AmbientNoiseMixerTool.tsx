@@ -114,7 +114,10 @@ function buildAudioEngine(
   masterVol: number,
   binauralHz: number,
 ): AudioEngineHandle {
-  const ctx = new AudioContext()
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+  const ctx = new AudioCtx()
   const masterGain = ctx.createGain()
   masterGain.gain.value = masterVol / 100
 
@@ -273,7 +276,9 @@ function buildAudioEngine(
           // already stopped
         }
       })
-      void ctx.close()
+      if (ctx.state !== 'closed') {
+        void ctx.close().catch(() => {})
+      }
     },
   }
 }
@@ -444,6 +449,11 @@ const COPY: Record<
 export function AmbientNoiseMixerTool() {
   const copy = useLocalizedCopy(COPY)
   const engineRef = useRef<AudioEngineHandle | null>(null)
+  const fadingEngineRef = useRef<AudioEngineHandle | null>(null)
+  const fadeTimeoutRef = useRef<number | null>(null)
+  const mountedRef = useRef<boolean>(true)
+  const startingRef = useRef<boolean>(false)
+  const playSeqRef = useRef<number>(0)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false)
@@ -454,10 +464,48 @@ export function AmbientNoiseMixerTool() {
   const [binauralHz, setBinauralHz] = useState<number>(10)
   const [timerMinutes, setTimerMinutes] = useState<number>(0)
   const [remainingSec, setRemainingSec] = useState<number>(0)
+  const remainingSecRef = useRef<number>(remainingSec)
+  remainingSecRef.current = remainingSec
+
+  const clearFadingEngine = () => {
+    if (fadeTimeoutRef.current !== null) {
+      window.clearTimeout(fadeTimeoutRef.current)
+      fadeTimeoutRef.current = null
+    }
+    if (fadingEngineRef.current) {
+      fadingEngineRef.current.stop()
+      fadingEngineRef.current = null
+    }
+  }
+
+  const fadeOutAndStopEngine = () => {
+    clearFadingEngine()
+    const eng = engineRef.current
+    engineRef.current = null
+    if (!eng) return
+    fadingEngineRef.current = eng
+    try {
+      eng.masterGain.gain.setTargetAtTime(0, eng.ctx.currentTime, 0.35)
+    } catch {
+      // ignore scheduling errors
+    }
+    fadeTimeoutRef.current = window.setTimeout(() => {
+      fadeTimeoutRef.current = null
+      if (fadingEngineRef.current === eng) {
+        fadingEngineRef.current = null
+      }
+      eng.stop()
+    }, 1200)
+  }
 
   // Clean up on unmount
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
+      playSeqRef.current += 1
+      startingRef.current = false
+      clearFadingEngine()
       engineRef.current?.stop()
       engineRef.current = null
     }
@@ -492,28 +540,25 @@ export function AmbientNoiseMixerTool() {
   }, [binauralHz])
 
   // Sleep timer countdown
+  const timerActive = isPlaying && remainingSec > 0
   useEffect(() => {
-    if (!isPlaying || remainingSec <= 0) return
+    if (!timerActive) return
     const id = window.setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          // Smooth fade out and stop
-          const eng = engineRef.current
-          if (eng) {
-            eng.masterGain.gain.setTargetAtTime(0, eng.ctx.currentTime, 0.5)
-            window.setTimeout(() => {
-              engineRef.current?.stop()
-              engineRef.current = null
-            }, 1200)
-          }
-          setIsPlaying(false)
-          return 0
-        }
-        return prev - 1
-      })
+      const next = remainingSecRef.current - 1
+      if (next <= 0) {
+        window.clearInterval(id)
+        remainingSecRef.current = 0
+        setRemainingSec(0)
+        playSeqRef.current += 1
+        fadeOutAndStopEngine()
+        setIsPlaying(false)
+      } else {
+        remainingSecRef.current = next
+        setRemainingSec(next)
+      }
     }, 1000)
     return () => window.clearInterval(id)
-  }, [isPlaying, remainingSec])
+  }, [timerActive])
 
   // Real-time spectrum visualizer
   useEffect(() => {
@@ -567,20 +612,58 @@ export function AmbientNoiseMixerTool() {
 
   const handleTogglePlay = async () => {
     if (isPlaying) {
+      playSeqRef.current += 1
+      startingRef.current = false
+      clearFadingEngine()
       engineRef.current?.stop()
       engineRef.current = null
       setIsPlaying(false)
       return
     }
-    const eng = buildAudioEngine(levels, muted ? 0 : masterVol, binauralHz)
-    if (eng.ctx.state === 'suspended') {
-      await eng.ctx.resume()
+    if (startingRef.current) return
+    startingRef.current = true
+    const seq = ++playSeqRef.current
+
+    clearFadingEngine()
+    if (engineRef.current) {
+      engineRef.current.stop()
+      engineRef.current = null
     }
-    engineRef.current = eng
-    if (timerMinutes > 0 && remainingSec === 0) {
-      setRemainingSec(timerMinutes * 60)
+
+    let eng: AudioEngineHandle | null = null
+    try {
+      eng = buildAudioEngine(levels, muted ? 0 : masterVol, binauralHz)
+      engineRef.current = eng
+      if (eng.ctx.state === 'suspended') {
+        await eng.ctx.resume()
+      }
+      if (!mountedRef.current || playSeqRef.current !== seq) {
+        if (engineRef.current === eng) {
+          engineRef.current = null
+        }
+        eng.stop()
+        return
+      }
+      if (timerMinutes > 0 && remainingSecRef.current === 0) {
+        remainingSecRef.current = timerMinutes * 60
+        setRemainingSec(timerMinutes * 60)
+      }
+      setIsPlaying(true)
+    } catch {
+      if (eng) {
+        if (engineRef.current === eng) {
+          engineRef.current = null
+        }
+        eng.stop()
+      }
+      if (mountedRef.current && playSeqRef.current === seq) {
+        setIsPlaying(false)
+      }
+    } finally {
+      if (playSeqRef.current === seq) {
+        startingRef.current = false
+      }
     }
-    setIsPlaying(true)
   }
 
   const applyPreset = (id: string) => {

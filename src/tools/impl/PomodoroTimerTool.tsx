@@ -390,7 +390,7 @@ export function PomodoroTimerTool() {
           if (!muted) playTonePreset('chime', 0.7)
           if (enableNotify) notifyLocal(copy.phases.focus, copy.notifyFocusDone)
         }
-        const takeLong = nextCycle > 0 && nextCycle % longEvery === 0
+        const takeLong = wasCompleted && nextCycle > 0 && nextCycle % longEvery === 0
         const nextPhase: PomodoroPhase = takeLong ? 'long' : 'short'
         const nextMs = getPhaseDurationMs(nextPhase)
         setCompletedInCycle(nextCycle)

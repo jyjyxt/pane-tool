@@ -999,8 +999,29 @@ function computeChartLayout(
     chartEndDay = chartStartDay + minDays - 1
   }
 
-  const totalDays = chartEndDay - chartStartDay + 1
-  const dayWidth = zoom === 'day' ? 34 : zoom === 'week' ? 16 : 7.5
+  const totalDays = Math.max(1, chartEndDay - chartStartDay + 1)
+
+  // Automatically coarsen granularity on wide spans so SVG DOM node count and width stay bounded
+  type EffectiveZoom = ZoomLevel | 'year'
+  let effectiveZoom: EffectiveZoom = zoom
+  if (totalDays > 7300) {
+    effectiveZoom = 'year'
+  } else if (totalDays > 2200 && effectiveZoom !== 'month') {
+    effectiveZoom = 'month'
+  } else if (totalDays > 730 && effectiveZoom === 'day') {
+    effectiveZoom = 'week'
+  }
+
+  const MAX_TIMELINE_WIDTH = effectiveZoom === 'year' ? 6000 : 25000
+  const baseDayWidth =
+    effectiveZoom === 'day'
+      ? 34
+      : effectiveZoom === 'week'
+        ? 16
+        : effectiveZoom === 'month'
+          ? 7.5
+          : 1.2
+  const dayWidth = Math.min(baseDayWidth, MAX_TIMELINE_WIDTH / totalDays)
   const timelineWidth = Math.ceil(totalDays * dayWidth)
   const width = labelWidth + timelineWidth + 16
   const bodyHeight = Math.max(1, summary.items.length) * rowHeight + 16
@@ -1013,36 +1034,46 @@ function computeChartLayout(
   const minorTicks: ChartMinorTick[] = []
   const weekendSpans: Array<{ key: string; x: number; width: number }> = []
 
-  // Collect weekend columns (skip individual tiny shading only if too narrow, keep subtle in all views)
-  for (let d = chartStartDay; d <= chartEndDay; d++) {
-    if (isWeekendDay(d)) {
-      weekendSpans.push({
-        key: `wknd-${d}`,
-        x: dayToX(d),
-        width: dayWidth,
-      })
+  // Collect weekend columns only in fine zooms with reasonable spans
+  if (
+    effectiveZoom !== 'month' &&
+    effectiveZoom !== 'year' &&
+    totalDays <= 365
+  ) {
+    for (let d = chartStartDay; d <= chartEndDay; d++) {
+      if (isWeekendDay(d)) {
+        weekendSpans.push({
+          key: `wknd-${d}`,
+          x: dayToX(d),
+          width: dayWidth,
+        })
+      }
     }
   }
 
-  if (zoom === 'day') {
-    // Major = Month + Year, Minor = Individual days
+  const pushMonthMajorTicks = () => {
+    let { year, month } = epochDayToParts(chartStartDay)
     let segStart = chartStartDay
-    let curParts = epochDayToParts(chartStartDay)
-    for (let d = chartStartDay; d <= chartEndDay + 1; d++) {
-      const p = d <= chartEndDay ? epochDayToParts(d) : null
-      if (!p || p.month !== curParts.month || p.year !== curParts.year) {
-        majorTicks.push({
-          key: `maj-${curParts.year}-${curParts.month}`,
-          label: formatMonthYear(curParts.year, curParts.month, locale),
-          x: dayToX(segStart),
-          width: (d - segStart) * dayWidth,
-        })
-        if (p) {
-          segStart = d
-          curParts = p
-        }
-      }
+    while (segStart <= chartEndDay) {
+      const nextYear = month === 12 ? year + 1 : year
+      const nextMonth = month === 12 ? 1 : month + 1
+      const nextMonthStart = getMonthStartDay(nextYear, nextMonth)
+      const segEndExclusive = Math.min(nextMonthStart, chartEndDay + 1)
+      majorTicks.push({
+        key: `maj-${year}-${month}`,
+        label: formatMonthYear(year, month, locale),
+        x: dayToX(segStart),
+        width: (segEndExclusive - segStart) * dayWidth,
+      })
+      segStart = nextMonthStart
+      year = nextYear
+      month = nextMonth
     }
+  }
+
+  if (effectiveZoom === 'day') {
+    // Major = Month + Year, Minor = Individual days
+    pushMonthMajorTicks()
     for (let d = chartStartDay; d <= chartEndDay; d++) {
       const p = epochDayToParts(d)
       const dow = getDayOfWeek(d)
@@ -1055,25 +1086,9 @@ function computeChartLayout(
         isWeekend: dow === 0 || dow === 6,
       })
     }
-  } else if (zoom === 'week') {
+  } else if (effectiveZoom === 'week') {
     // Major = Month + Year, Minor = Weeks starting Monday
-    let segStart = chartStartDay
-    let curParts = epochDayToParts(chartStartDay)
-    for (let d = chartStartDay; d <= chartEndDay + 1; d++) {
-      const p = d <= chartEndDay ? epochDayToParts(d) : null
-      if (!p || p.month !== curParts.month || p.year !== curParts.year) {
-        majorTicks.push({
-          key: `maj-${curParts.year}-${curParts.month}`,
-          label: formatMonthYear(curParts.year, curParts.month, locale),
-          x: dayToX(segStart),
-          width: (d - segStart) * dayWidth,
-        })
-        if (p) {
-          segStart = d
-          curParts = p
-        }
-      }
-    }
+    pushMonthMajorTicks()
     let wStart = getMondayOnOrBefore(chartStartDay)
     while (wStart <= chartEndDay) {
       const visStart = Math.max(wStart, chartStartDay)
@@ -1089,39 +1104,92 @@ function computeChartLayout(
       }
       wStart += 7
     }
-  } else {
-    // Month zoom: Major = Year, Minor = Months
-    let ySegStart = chartStartDay
-    let curYear = epochDayToParts(chartStartDay).year
-    let mSegStart = chartStartDay
-    let curM = epochDayToParts(chartStartDay)
+  } else if (effectiveZoom === 'month') {
+    // Month zoom: Major = Year, Minor = Months (O(months), no day-by-day loop)
+    const startParts = epochDayToParts(chartStartDay)
+    const endParts = epochDayToParts(chartEndDay)
 
-    for (let d = chartStartDay; d <= chartEndDay + 1; d++) {
-      const p = d <= chartEndDay ? epochDayToParts(d) : null
-      if (!p || p.year !== curYear) {
+    for (let y = startParts.year; y <= endParts.year; y++) {
+      const segStart = Math.max(chartStartDay, getMonthStartDay(y, 1))
+      const segEndExclusive = Math.min(
+        chartEndDay + 1,
+        getMonthStartDay(y + 1, 1),
+      )
+      if (segEndExclusive > segStart) {
         majorTicks.push({
-          key: `yr-${curYear}`,
-          label: String(curYear),
-          x: dayToX(ySegStart),
-          width: (d - ySegStart) * dayWidth,
+          key: `yr-${y}`,
+          label: String(y),
+          x: dayToX(segStart),
+          width: (segEndExclusive - segStart) * dayWidth,
         })
-        if (p) {
-          ySegStart = d
-          curYear = p.year
-        }
       }
-      if (!p || p.month !== curM.month || p.year !== curM.year) {
+    }
+
+    let { year, month } = startParts
+    let segStart = chartStartDay
+    while (segStart <= chartEndDay) {
+      const nextYear = month === 12 ? year + 1 : year
+      const nextMonth = month === 12 ? 1 : month + 1
+      const nextMonthStart = getMonthStartDay(nextYear, nextMonth)
+      const segEndExclusive = Math.min(nextMonthStart, chartEndDay + 1)
+      minorTicks.push({
+        key: `mo-${year}-${month}`,
+        label: MONTH_ABBR[locale][month - 1],
+        x: dayToX(segStart),
+        width: (segEndExclusive - segStart) * dayWidth,
+        isWeekend: false,
+      })
+      segStart = nextMonthStart
+      year = nextYear
+      month = nextMonth
+    }
+  } else {
+    // Year zoom for multi-decade spans: Major = Decades/20y, Minor = Stepped years
+    const startYear = epochDayToParts(chartStartDay).year
+    const endYear = epochDayToParts(chartEndDay).year
+    const yearSpan = Math.max(1, endYear - startYear + 1)
+    const majorStep = yearSpan > 150 ? 20 : 10
+    const minorStep =
+      yearSpan <= 40 ? 1 : yearSpan <= 100 ? 2 : yearSpan <= 200 ? 5 : 10
+
+    for (
+      let y = Math.floor(startYear / majorStep) * majorStep;
+      y <= endYear;
+      y += majorStep
+    ) {
+      const segStart = Math.max(chartStartDay, getMonthStartDay(y, 1))
+      const segEndExclusive = Math.min(
+        chartEndDay + 1,
+        getMonthStartDay(y + majorStep, 1),
+      )
+      if (segEndExclusive > segStart) {
+        majorTicks.push({
+          key: `dec-${y}`,
+          label: majorStep === 10 ? `${y}s` : `${y}–${y + majorStep - 1}`,
+          x: dayToX(segStart),
+          width: (segEndExclusive - segStart) * dayWidth,
+        })
+      }
+    }
+
+    for (
+      let y = Math.floor(startYear / minorStep) * minorStep;
+      y <= endYear;
+      y += minorStep
+    ) {
+      const segStart = Math.max(chartStartDay, getMonthStartDay(y, 1))
+      const segEndExclusive = Math.min(
+        chartEndDay + 1,
+        getMonthStartDay(y + minorStep, 1),
+      )
+      if (segEndExclusive > segStart) {
         minorTicks.push({
-          key: `mo-${curM.year}-${curM.month}`,
-          label: MONTH_ABBR[locale][curM.month - 1],
-          x: dayToX(mSegStart),
-          width: (d - mSegStart) * dayWidth,
+          key: `yr-min-${y}`,
+          label: String(y),
+          x: dayToX(segStart),
+          width: (segEndExclusive - segStart) * dayWidth,
           isWeekend: false,
         })
-        if (p) {
-          mSegStart = d
-          curM = p
-        }
       }
     }
   }
@@ -1633,6 +1701,7 @@ function buildMermaidGantt(
   projectTitle: string,
   summary: ScheduleSummary,
   workdayMode: boolean,
+  autoSchedule: boolean,
 ): string {
   const lines: string[] = [
     'gantt',
@@ -1677,7 +1746,9 @@ function buildMermaidGantt(
         else if (item.task.progress > 0) tags.push('active')
       }
       const depMId = item.validDependsOn ? mIdMap.get(item.validDependsOn) : null
-      const startToken = depMId ? `after ${depMId}` : item.effectiveStartIso
+      const pred = item.validDependsOn ? summary.byId.get(item.validDependsOn) : null
+      const useAfterDep = Boolean(depMId && autoSchedule && pred && item.es === pred.ef)
+      const startToken = useAfterDep ? `after ${depMId}` : item.effectiveStartIso
       const durToken =
         item.task.type === 'milestone' ? '0d' : `${item.task.duration}d`
       const parts = [...tags, mId, startToken, durToken].join(', ')
@@ -2199,6 +2270,7 @@ export function TimelineGanttPlannerTool() {
   const [projectTitle, setProjectTitle] = useState(initialTemplate.projectTitle)
   const [tasks, setTasks] = useState<GanttTask[]>(initialTemplate.tasks)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>('t1')
+  const [durationDrafts, setDurationDrafts] = useState<Record<string, string>>({})
 
   // Scheduling & Display Controls
   const [zoom, setZoom] = useState<ZoomLevel>('day')
@@ -2263,8 +2335,8 @@ export function TimelineGanttPlannerTool() {
   )
 
   const mermaidOutput = useMemo(
-    () => buildMermaidGantt(projectTitle, summary, workdayMode),
-    [projectTitle, summary, workdayMode],
+    () => buildMermaidGantt(projectTitle, summary, workdayMode, autoSchedule),
+    [projectTitle, summary, workdayMode, autoSchedule],
   )
 
   const exportMetaLine = useMemo(() => {
@@ -2282,6 +2354,7 @@ export function TimelineGanttPlannerTool() {
       setHasUserEdited(false)
       setProjectTitle(tpl.projectTitle)
       setTasks(tpl.tasks)
+      setDurationDrafts({})
       setSelectedTaskId(tpl.tasks[0]?.id ?? null)
       setStatusMessage(null)
     },
@@ -2355,6 +2428,26 @@ export function TimelineGanttPlannerTool() {
     [],
   )
 
+  const commitDurationDraft = useCallback(
+    (taskId: string) => {
+      const raw = durationDrafts[taskId]
+      if (raw === undefined) return
+      setDurationDrafts((prev) => {
+        if (!(taskId in prev)) return prev
+        const next = { ...prev }
+        delete next[taskId]
+        return next
+      })
+      if (raw.trim() !== '') {
+        const parsed = Number(raw)
+        if (Number.isFinite(parsed)) {
+          updateTask(taskId, { duration: clampInt(parsed, 1, 180) })
+        }
+      }
+    },
+    [durationDrafts, updateTask],
+  )
+
   const handleAddItem = useCallback(
     (type: TaskType) => {
       setHasUserEdited(true)
@@ -2416,6 +2509,12 @@ export function TimelineGanttPlannerTool() {
 
   const handleDeleteTask = useCallback((id: string) => {
     setHasUserEdited(true)
+    setDurationDrafts((prev) => {
+      if (!(id in prev)) return prev
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
     setTasks((prev) => {
       const filtered = prev
         .filter((t) => t.id !== id)
@@ -2498,22 +2597,25 @@ export function TimelineGanttPlannerTool() {
 
     img.onload = () => {
       try {
-        const scale = 2
+        const MAX_CANVAS_DIM = 16_384
+        const MAX_CANVAS_AREA = 16_777_216
         const bannerHeight = 68
         const footerHeight = 34
-        const w = layout.width
-        const h = bannerHeight + layout.height + footerHeight
+        const w = Math.max(1, layout.width)
+        const h = Math.max(1, bannerHeight + layout.height + footerHeight)
+        const maxScaleByDim = Math.min(MAX_CANVAS_DIM / w, MAX_CANVAS_DIM / h)
+        const maxScaleByArea = Math.sqrt(MAX_CANVAS_AREA / (w * h))
+        const scale = Math.min(2, maxScaleByDim, maxScaleByArea)
         const canvas = document.createElement('canvas')
-        canvas.width = Math.round(w * scale)
-        canvas.height = Math.round(h * scale)
+        canvas.width = Math.max(1, Math.floor(w * scale))
+        canvas.height = Math.max(1, Math.floor(h * scale))
         const ctx = canvas.getContext('2d')
         if (!ctx) {
           throw new Error('Canvas 2D unavailable')
         }
         ctx.fillStyle = exportTheme === 'dark' ? '#0f172a' : '#ffffff'
         ctx.fillRect(0, 0, canvas.width, canvas.height)
-        ctx.scale(scale, scale)
-        ctx.drawImage(img, 0, 0, w, h)
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         canvas.toBlob(
           (pngBlob) => {
             window.URL.revokeObjectURL(url)
@@ -2524,7 +2626,7 @@ export function TimelineGanttPlannerTool() {
             }
             triggerFileDownload(
               pngBlob,
-              `${slugifyFileName(projectTitle)}-gantt-2x.png`,
+              `${slugifyFileName(projectTitle)}-gantt${scale >= 1.99 ? '-2x' : ''}.png`,
             )
           },
           'image/png',
@@ -2683,6 +2785,7 @@ export function TimelineGanttPlannerTool() {
             setZoom(parsed.zoom)
           }
           setTasks(sanitized)
+          setDurationDrafts({})
           setSelectedTaskId(sanitized[0].id)
           setStatusMessage({
             tone: 'success',
@@ -3713,12 +3816,29 @@ export function TimelineGanttPlannerTool() {
                           min={task.type === 'milestone' ? 0 : 1}
                           max={180}
                           disabled={task.type === 'milestone'}
-                          value={task.type === 'milestone' ? 0 : task.duration}
-                          onChange={(e) =>
-                            updateTask(task.id, {
-                              duration: Number(e.target.value),
-                            })
+                          value={
+                            task.type === 'milestone'
+                              ? 0
+                              : (durationDrafts[task.id] ?? String(task.duration))
                           }
+                          onChange={(e) => {
+                            const raw = e.target.value
+                            setDurationDrafts((prev) => ({
+                              ...prev,
+                              [task.id]: raw,
+                            }))
+                            if (raw.trim() === '') return
+                            const parsed = Number(raw)
+                            if (Number.isFinite(parsed) && parsed >= 1) {
+                              updateTask(task.id, { duration: parsed })
+                            }
+                          }}
+                          onBlur={() => commitDurationDraft(task.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              commitDurationDraft(task.id)
+                            }
+                          }}
                           className="pt-mono w-16 px-2 py-1.5 text-right text-xs disabled:opacity-50"
                         />
                       </td>

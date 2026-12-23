@@ -112,7 +112,7 @@ export function exportCsvFile(
   link.href = url
   link.download = filename
   link.click()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -132,12 +132,33 @@ export interface YmdParts {
   d: number
 }
 
-function addMonthsClampedUtc(start: YmdParts, monthsToAdd: number): number {
+function utcMsFromYmd(y: number, m: number, d: number): number {
+  const dt = new Date(0)
+  dt.setUTCFullYear(y, m - 1, d)
+  return dt.getTime()
+}
+
+function daysInUtcMonth(year: number, zeroBasedMonth: number): number {
+  const dt = new Date(0)
+  dt.setUTCFullYear(year, zeroBasedMonth + 1, 0)
+  return dt.getUTCDate()
+}
+
+export function addMonthsClampedYmd(start: YmdParts, monthsToAdd: number): YmdParts {
   const zeroBasedMonth = start.m - 1 + monthsToAdd
   const targetYear = start.y + Math.floor(zeroBasedMonth / 12)
   const targetMonth = ((zeroBasedMonth % 12) + 12) % 12
-  const maxDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
-  return Date.UTC(targetYear, targetMonth, Math.min(start.d, maxDay))
+  const maxDay = daysInUtcMonth(targetYear, targetMonth)
+  return {
+    y: targetYear,
+    m: targetMonth + 1,
+    d: Math.min(start.d, maxDay),
+  }
+}
+
+function addMonthsClampedUtc(start: YmdParts, monthsToAdd: number): number {
+  const next = addMonthsClampedYmd(start, monthsToAdd)
+  return utcMsFromYmd(next.y, next.m, next.d)
 }
 
 /**
@@ -150,8 +171,8 @@ export function diffCalendarYmd(
   a: YmdParts,
   b: YmdParts,
 ): { years: number; months: number; days: number } {
-  const aMs = Date.UTC(a.y, a.m - 1, a.d)
-  const bMs = Date.UTC(b.y, b.m - 1, b.d)
+  const aMs = utcMsFromYmd(a.y, a.m, a.d)
+  const bMs = utcMsFromYmd(b.y, b.m, b.d)
   const start = aMs <= bMs ? a : b
   const end = aMs <= bMs ? b : a
   const endMs = Math.max(aMs, bMs)

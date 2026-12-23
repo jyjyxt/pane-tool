@@ -712,9 +712,13 @@ export function MarketHoursClockTool() {
               variant={isLive ? 'primary' : 'secondary'}
               size="sm"
               onClick={() => {
-                setIsLive(true)
-                setSimOffsetMin(0)
-                setNowTs(Date.now())
+                if (isLive) {
+                  setIsLive(false)
+                } else {
+                  setIsLive(true)
+                  setSimOffsetMin(0)
+                  setNowTs(Date.now())
+                }
               }}
             >
               {isLive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}

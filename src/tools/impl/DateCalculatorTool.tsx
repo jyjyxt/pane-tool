@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -13,7 +13,13 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { diffCalendarYmd, pad2, safeLoadStorage, safeSaveStorage } from '#/tools/time/timeFormat'
+import {
+  addMonthsClampedYmd,
+  diffCalendarYmd,
+  pad2,
+  safeLoadStorage,
+  safeSaveStorage,
+} from '#/tools/time/timeFormat'
 
 interface MilestoneEvent {
   id: string
@@ -45,39 +51,71 @@ function calendarDiff(a: Date, b: Date): { years: number; months: number; days: 
   )
 }
 
+const DAY_MS = 86_400_000
+const MAX_OFFSET_AMOUNT = 10000
+
+function toUtcDayIndex(d: Date): number {
+  const utc = new Date(0)
+  utc.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round(utc.getTime() / DAY_MS)
+}
+
+function fromUtcDayIndex(dayIndex: number): Date {
+  const utc = new Date(dayIndex * DAY_MS)
+  if (Number.isNaN(utc.getTime())) return utc
+  const local = new Date(0)
+  local.setFullYear(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate())
+  local.setHours(0, 0, 0, 0)
+  return local
+}
+
 function countWeekdays(start: Date, end: Date, inclusive: boolean): { workdays: number; weekends: number } {
-  const s = start <= end ? new Date(start) : new Date(end)
-  const e = start <= end ? new Date(end) : new Date(start)
-  let workdays = 0
-  let weekends = 0
-  const limit = new Date(e)
-  if (!inclusive) {
-    limit.setDate(limit.getDate() - 1)
-  }
-  const cursor = new Date(s)
-  let guard = 0
-  while (cursor <= limit && guard < 40000) {
-    const day = cursor.getDay()
-    if (day === 0 || day === 6) weekends++
+  const sIdx = toUtcDayIndex(start)
+  const eIdx = toUtcDayIndex(end)
+  const lo = Math.min(sIdx, eIdx)
+  const hi = Math.max(sIdx, eIdx)
+  const totalDays = hi - lo + (inclusive ? 1 : 0)
+  if (totalDays <= 0) return { workdays: 0, weekends: 0 }
+
+  const fullWeeks = Math.floor(totalDays / 7)
+  const rem = totalDays % 7
+  let workdays = fullWeeks * 5
+  let weekends = fullWeeks * 2
+
+  const startDow = new Date(lo * DAY_MS).getUTCDay()
+  for (let i = 0; i < rem; i++) {
+    const dow = (startDow + i) % 7
+    if (dow === 0 || dow === 6) weekends++
     else workdays++
-    cursor.setDate(cursor.getDate() + 1)
-    guard++
   }
   return { workdays, weekends }
 }
 
 function addBusinessDays(base: Date, delta: number): Date {
-  const result = new Date(base)
-  let remaining = Math.abs(delta)
-  const step = delta >= 0 ? 1 : -1
-  let guard = 0
-  while (remaining > 0 && guard < 40000) {
-    result.setDate(result.getDate() + step)
-    const day = result.getDay()
-    if (day !== 0 && day !== 6) remaining--
-    guard++
+  if (delta === 0) return new Date(base)
+  let dayIdx = toUtcDayIndex(base)
+  let dow = new Date(dayIdx * DAY_MS).getUTCDay()
+
+  if (delta > 0) {
+    if (dow === 6) {
+      dayIdx += 1
+      dow = 0
+    }
+    const total = dow + delta
+    const weekends = Math.floor((total - 1) / 5)
+    dayIdx += delta + weekends * 2
+  } else {
+    const rem = -delta
+    if (dow === 0) {
+      dayIdx -= 1
+      dow = 6
+    }
+    const revDow = 6 - dow
+    const total = revDow + rem
+    const weekends = Math.floor((total - 1) / 5)
+    dayIdx -= rem + weekends * 2
   }
-  return result
+  return fromUtcDayIndex(dayIdx)
 }
 
 function getIsoWeek(date: Date): number {
@@ -291,6 +329,8 @@ export function DateCalculatorTool() {
   const [events, setEvents] = useState<MilestoneEvent[]>([])
   const [eventTitle, setEventTitle] = useState('')
   const [eventDate, setEventDate] = useState('')
+  const defaultNewYearRef = useRef(copy.defaultNewYear)
+  defaultNewYearRef.current = copy.defaultNewYear
 
   useEffect(() => {
     const now = new Date()
@@ -305,19 +345,29 @@ export function DateCalculatorTool() {
     setBaseStr(today)
     setEventDate(nextYear)
 
-    const saved = safeLoadStorage<MilestoneEvent[]>(EVENTS_KEY, [])
-    if (saved.length > 0) {
+    const saved = safeLoadStorage<MilestoneEvent[] | null>(EVENTS_KEY, null)
+    if (saved !== null) {
       setEvents(saved)
     } else {
-      setEvents([{ id: 'preset-new-year', title: copy.defaultNewYear, dateStr: nextYear }])
+      setEvents([{ id: 'preset-new-year', title: defaultNewYearRef.current, dateStr: nextYear }])
     }
+  }, [])
+
+  useEffect(() => {
+    setEvents((prev) =>
+      prev.some((e) => e.id === 'preset-new-year')
+        ? prev.map((e) =>
+            e.id === 'preset-new-year' ? { ...e, title: copy.defaultNewYear } : e,
+          )
+        : prev,
+    )
   }, [copy.defaultNewYear])
 
   const diffResult = useMemo(() => {
     const a = parseYmd(startStr)
     const b = parseYmd(endStr)
     if (!a || !b) return null
-    const rawDays = Math.round(Math.abs(b.getTime() - a.getTime()) / 86400000)
+    const rawDays = Math.abs(toUtcDayIndex(b) - toUtcDayIndex(a))
     const totalDays = rawDays + (includeEnd ? 1 : 0)
     const endAdjusted = new Date(a <= b ? b : a)
     if (includeEnd) endAdjusted.setDate(endAdjusted.getDate() + 1)
@@ -338,19 +388,28 @@ export function DateCalculatorTool() {
   const shiftResult = useMemo(() => {
     const base = parseYmd(baseStr)
     if (!base) return null
-    const signed = (op === 'add' ? 1 : -1) * Math.max(0, Math.floor(amount))
-    let res = new Date(base)
+    const safeAmount = Number.isFinite(amount)
+      ? Math.min(MAX_OFFSET_AMOUNT, Math.max(0, Math.floor(amount)))
+      : 0
+    const signed = (op === 'add' ? 1 : -1) * safeAmount
+    let res: Date
     if (unit === 'days') {
-      res.setDate(res.getDate() + signed)
+      res = fromUtcDayIndex(toUtcDayIndex(base) + signed)
     } else if (unit === 'weeks') {
-      res.setDate(res.getDate() + signed * 7)
-    } else if (unit === 'months') {
-      res.setMonth(res.getMonth() + signed)
-    } else if (unit === 'years') {
-      res.setFullYear(res.getFullYear() + signed)
+      res = fromUtcDayIndex(toUtcDayIndex(base) + signed * 7)
+    } else if (unit === 'months' || unit === 'years') {
+      const next = addMonthsClampedYmd(
+        { y: base.getFullYear(), m: base.getMonth() + 1, d: base.getDate() },
+        unit === 'years' ? signed * 12 : signed,
+      )
+      res = new Date(0)
+      res.setFullYear(next.y, next.m - 1, next.d)
+      res.setHours(0, 0, 0, 0)
     } else {
       res = addBusinessDays(base, signed)
     }
+
+    if (Number.isNaN(res.getTime())) return null
 
     const weekday = new Intl.DateTimeFormat(copy.dateLocale, { weekday: 'long' }).format(res)
     const longDate = new Intl.DateTimeFormat(copy.dateLocale, {
@@ -509,9 +568,16 @@ export function DateCalculatorTool() {
               <ToolInput
                 type="number"
                 min={0}
-                max={10000}
+                max={MAX_OFFSET_AMOUNT}
                 value={amount}
-                onChange={(e) => setAmount(Math.max(0, Number(e.target.value) || 0))}
+                onChange={(e) => {
+                  const raw = Number(e.target.value)
+                  setAmount(
+                    Number.isFinite(raw)
+                      ? Math.min(MAX_OFFSET_AMOUNT, Math.max(0, Math.floor(raw)))
+                      : 0,
+                  )
+                }}
               />
             </ToolField>
             <ToolField label={copy.unit} className="sm:col-span-3">

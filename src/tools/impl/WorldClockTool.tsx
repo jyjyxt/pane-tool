@@ -160,6 +160,7 @@ const COPY: Record<
 }
 
 function getZoneSnapshot(date: Date, timeZone: string, dateLocale: string, use24h: boolean) {
+  const safeDate = Number.isNaN(date.getTime()) ? new Date() : date
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
@@ -169,7 +170,7 @@ function getZoneSnapshot(date: Date, timeZone: string, dateLocale: string, use24
     minute: '2-digit',
     second: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(date)
+  }).formatToParts(safeDate)
 
   const map: Record<string, string> = {}
   for (const p of parts) {
@@ -177,21 +178,21 @@ function getZoneSnapshot(date: Date, timeZone: string, dateLocale: string, use24
   }
   const hour24 = Number(map.hour ?? 0)
   const minute = Number(map.minute ?? 0)
-  const dayKey = `${map.year}-${map.month}-${map.day}`
+  const dayKey = `${(map.year ?? '').padStart(4, '0')}-${map.month}-${map.day}`
 
   const formattedTime = new Intl.DateTimeFormat(dateLocale, {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',
     hour12: !use24h,
-  }).format(date)
+  }).format(safeDate)
 
   const formattedDate = new Intl.DateTimeFormat(dateLocale, {
     timeZone,
     month: 'short',
     day: 'numeric',
     weekday: 'short',
-  }).format(date)
+  }).format(safeDate)
 
   let offsetLabel = 'UTC'
   try {
@@ -199,7 +200,7 @@ function getZoneSnapshot(date: Date, timeZone: string, dateLocale: string, use24
       timeZone,
       timeZoneName: 'shortOffset',
     })
-      .formatToParts(date)
+      .formatToParts(safeDate)
       .find((p) => p.type === 'timeZoneName')
     if (tzPart?.value) offsetLabel = tzPart.value.replace('GMT', 'UTC')
   } catch {
@@ -254,9 +255,24 @@ export function WorldClockTool() {
     if (isLive) return now
     if (!customDateStr) return now
     const [y, m, d] = customDateStr.split('-').map(Number)
-    if (!y || !m || !d) return now
+    if (
+      !Number.isFinite(y) ||
+      !Number.isFinite(m) ||
+      !Number.isFinite(d) ||
+      y < 1 ||
+      m < 1 ||
+      m > 12 ||
+      d < 1 ||
+      d > 31
+    ) {
+      return now
+    }
     const totalMin = sliderStep * 15
-    return new Date(y, m - 1, d, Math.floor(totalMin / 60), totalMin % 60, 0)
+    const dt = new Date(0)
+    dt.setFullYear(y, m - 1, d)
+    dt.setHours(Math.floor(totalMin / 60), totalMin % 60, 0, 0)
+    if (Number.isNaN(dt.getTime())) return now
+    return dt
   }, [isLive, now, customDateStr, sliderStep])
 
   const availableToAdd = useMemo(
@@ -368,6 +384,8 @@ export function WorldClockTool() {
             <ToolField label={copy.dateLabel} className="sm:col-span-3">
               <ToolInput
                 type="date"
+                min="1900-01-01"
+                max="2100-12-31"
                 value={customDateStr}
                 onChange={(e) => {
                   setIsLive(false)

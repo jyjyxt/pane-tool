@@ -325,13 +325,13 @@ export function ShiftRosterCalendarTool() {
   }
 
   const generateExportRange = () => {
-    const start = new Date(viewYear, viewMonth, 1)
-    const end = new Date(viewYear, viewMonth + exportMonths, 0)
+    const start = new Date(Date.UTC(viewYear, viewMonth, 1))
+    const end = new Date(Date.UTC(viewYear, viewMonth + exportMonths, 0))
     const out: Array<{ y: number; m: number; d: number; iso: string; kind: ShiftKind }> = []
-    for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
-      const y = dt.getFullYear()
-      const m = dt.getMonth()
-      const d = dt.getDate()
+    for (let dt = new Date(start.getTime()); dt <= end; dt.setUTCDate(dt.getUTCDate() + 1)) {
+      const y = dt.getUTCFullYear()
+      const m = dt.getUTCMonth()
+      const d = dt.getUTCDate()
       const iso = toIsoDate(y, m, d)
       out.push({ y, m, d, iso, kind: shiftForDate(iso, anchorDate, cycle).kind })
     }
@@ -340,6 +340,7 @@ export function ShiftRosterCalendarTool() {
 
   const exportIcs = () => {
     const days = generateExportRange()
+    const dtStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -349,11 +350,16 @@ export function ShiftRosterCalendarTool() {
     for (const item of days) {
       const def = SHIFT_DEFS[item.kind]
       const dtStart = formatIcsDate(item.y, item.m, item.d)
-      const nextDate = new Date(item.y, item.m, item.d + 1)
-      const dtEnd = formatIcsDate(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate())
+      const nextDate = new Date(Date.UTC(item.y, item.m, item.d + 1))
+      const dtEnd = formatIcsDate(
+        nextDate.getUTCFullYear(),
+        nextDate.getUTCMonth(),
+        nextDate.getUTCDate(),
+      )
       lines.push(
         'BEGIN:VEVENT',
         `UID:panetool-shift-${item.iso}@panetool.com`,
+        `DTSTAMP:${dtStamp}`,
         `DTSTART;VALUE=DATE:${dtStart}`,
         `DTEND;VALUE=DATE:${dtEnd}`,
         `SUMMARY:${def.label[locale]}${def.start ? ` (${def.start}-${def.end})` : ''}`,
@@ -361,7 +367,7 @@ export function ShiftRosterCalendarTool() {
       )
     }
     lines.push('END:VCALENDAR')
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' })
+    const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url

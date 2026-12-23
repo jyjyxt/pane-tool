@@ -302,48 +302,71 @@ export function CountdownTimerTool() {
     return () => window.clearInterval(id)
   }, [ringingTimerId, muted, soundPreset])
 
+  const prevFinishedIdsRef = useRef<Set<string>>(new Set())
+  const alertOptionsRef = useRef({
+    muted,
+    soundPreset,
+    enableNotify,
+    statusFinished: copy.statusFinished,
+    finishedBanner: copy.finishedBanner,
+  })
+  alertOptionsRef.current = {
+    muted,
+    soundPreset,
+    enableNotify,
+    statusFinished: copy.statusFinished,
+    finishedBanner: copy.finishedBanner,
+  }
+
+  // Trigger completion alert when any timer transitions to finished
+  useEffect(() => {
+    const prevFinished = prevFinishedIdsRef.current
+    const newlyFinished = timers.filter((t) => t.finished && !prevFinished.has(t.id))
+    prevFinishedIdsRef.current = new Set(
+      timers.filter((t) => t.finished).map((t) => t.id),
+    )
+
+    if (newlyFinished.length > 0) {
+      const first = newlyFinished[0]
+      const opts = alertOptionsRef.current
+      setRingingTimerId(first.id)
+      if (!opts.muted) {
+        playTonePreset(opts.soundPreset, 0.75)
+      }
+      if (opts.enableNotify) {
+        notifyLocal(
+          first.label || opts.statusFinished,
+          opts.finishedBanner,
+        )
+      }
+    }
+  }, [timers])
+
   // High-precision wall-clock tick
   useEffect(() => {
     if (!anyRunning) return
     const id = window.setInterval(() => {
       const now = Date.now()
-      const newlyFinished: CountdownItem[] = []
       setTimers((prev) =>
         prev.map((timer) => {
           if (!timer.running || timer.endAt === null) return timer
           const remaining = Math.max(0, timer.endAt - now)
           if (remaining === 0) {
-            const done = {
+            return {
               ...timer,
               remainingMs: 0,
               running: false,
               endAt: null,
               finished: true,
             }
-            newlyFinished.push(done)
-            return done
           }
           return { ...timer, remainingMs: remaining }
         }),
       )
-
-      if (newlyFinished.length > 0) {
-        const first = newlyFinished[0]
-        setRingingTimerId(first.id)
-        if (!muted) {
-          playTonePreset(soundPreset, 0.75)
-        }
-        if (enableNotify) {
-          notifyLocal(
-            first.label || copy.statusFinished,
-            copy.finishedBanner,
-          )
-        }
-      }
     }, 100)
 
     return () => window.clearInterval(id)
-  }, [anyRunning, muted, soundPreset, enableNotify, copy.statusFinished, copy.finishedBanner])
+  }, [anyRunning])
 
   // Sync remaining time to document.title
   useEffect(() => {
@@ -368,6 +391,8 @@ export function CountdownTimerTool() {
   }, [syncTabTitle, activeTimer, copy.statusFinished])
 
   const toggleTimer = useCallback((id: string) => {
+    // Unlock/resume AudioContext within user gesture for Safari/iOS
+    playTonePreset('chime', 0)
     setRingingTimerId((curr) => (curr === id ? null : curr))
     setTimers((prev) =>
       prev.map((t) => {

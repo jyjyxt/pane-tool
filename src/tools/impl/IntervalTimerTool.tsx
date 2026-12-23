@@ -53,6 +53,12 @@ const PRESETS: readonly IntervalPreset[] = [
   { id: 'circuit', warmupSec: 15, workSec: 45, restSec: 15, rounds: 4, sets: 3, setRestSec: 60 },
 ]
 
+function clampInt(raw: string, min: number, max: number): number {
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return min
+  return Math.max(min, Math.min(max, Math.floor(n)))
+}
+
 function buildSegments(cfg: {
   warmupSec: number
   workSec: number
@@ -61,22 +67,28 @@ function buildSegments(cfg: {
   sets: number
   setRestSec: number
 }): IntervalSegment[] {
+  const warmupSec = Math.max(0, Math.floor(Number.isFinite(cfg.warmupSec) ? cfg.warmupSec : 0))
+  const workSec = Math.max(1, Math.floor(Number.isFinite(cfg.workSec) ? cfg.workSec : 1))
+  const restSec = Math.max(0, Math.floor(Number.isFinite(cfg.restSec) ? cfg.restSec : 0))
+  const rounds = Math.max(1, Math.floor(Number.isFinite(cfg.rounds) ? cfg.rounds : 1))
+  const sets = Math.max(1, Math.floor(Number.isFinite(cfg.sets) ? cfg.sets : 1))
+  const setRestSec = Math.max(0, Math.floor(Number.isFinite(cfg.setRestSec) ? cfg.setRestSec : 0))
   const list: IntervalSegment[] = []
-  if (cfg.warmupSec > 0) {
-    list.push({ kind: 'warmup', durationSec: cfg.warmupSec, round: 0, set: 1 })
+  if (warmupSec > 0) {
+    list.push({ kind: 'warmup', durationSec: warmupSec, round: 0, set: 1 })
   }
-  for (let s = 1; s <= cfg.sets; s++) {
-    for (let r = 1; r <= cfg.rounds; r++) {
-      if (cfg.workSec > 0) {
-        list.push({ kind: 'work', durationSec: cfg.workSec, round: r, set: s })
+  for (let s = 1; s <= sets; s++) {
+    for (let r = 1; r <= rounds; r++) {
+      if (workSec > 0) {
+        list.push({ kind: 'work', durationSec: workSec, round: r, set: s })
       }
-      const isLastRoundOfSet = r === cfg.rounds
-      if (cfg.restSec > 0 && !isLastRoundOfSet) {
-        list.push({ kind: 'rest', durationSec: cfg.restSec, round: r, set: s })
+      const isLastRoundOfSet = r === rounds
+      if (restSec > 0 && !isLastRoundOfSet) {
+        list.push({ kind: 'rest', durationSec: restSec, round: r, set: s })
       }
     }
-    if (s < cfg.sets && cfg.setRestSec > 0) {
-      list.push({ kind: 'setRest', durationSec: cfg.setRestSec, round: cfg.rounds, set: s })
+    if (s < sets && setRestSec > 0) {
+      list.push({ kind: 'setRest', durationSec: setRestSec, round: rounds, set: s })
     }
   }
   return list
@@ -347,9 +359,7 @@ export function IntervalTimerTool() {
     setRounds(nextCfg.rounds)
     setSets(nextCfg.sets)
     setBetweenSetsSec(nextCfg.setRestSec)
-    if (!running) {
-      resetWorkout(buildSegments(nextCfg))
-    }
+    resetWorkout(buildSegments(nextCfg))
   }
 
   const toggleRun = useCallback(() => {
@@ -545,7 +555,7 @@ export function IntervalTimerTool() {
                   : 'text-[clamp(3.4rem,10vw,6.4rem)]',
               )}
             >
-              {formatDurationMs(remainingMs)}
+              {formatDurationMs(Math.ceil(remainingMs / 1000) * 1000)}
             </div>
 
             <div className="mt-5 h-2.5 w-full max-w-2xl overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
@@ -612,7 +622,7 @@ export function IntervalTimerTool() {
               />
               <StatTile
                 label={copy.statTotalLeft}
-                value={formatDurationMs(remainingTotalMs)}
+                value={formatDurationMs(Math.ceil(remainingTotalMs / 1000) * 1000)}
               />
               <StatTile
                 label={copy.statTotalTime}
@@ -649,7 +659,7 @@ export function IntervalTimerTool() {
                 max={300}
                 value={warmupSec}
                 onChange={(e) =>
-                  updateParam({ warmupSec: Math.max(0, Number(e.target.value) || 0) })
+                  updateParam({ warmupSec: clampInt(e.target.value, 0, 300) })
                 }
               />
             </ToolField>
@@ -660,7 +670,7 @@ export function IntervalTimerTool() {
                 max={3600}
                 value={workSec}
                 onChange={(e) =>
-                  updateParam({ workSec: Math.max(1, Number(e.target.value) || 1) })
+                  updateParam({ workSec: clampInt(e.target.value, 1, 3600) })
                 }
               />
             </ToolField>
@@ -671,7 +681,7 @@ export function IntervalTimerTool() {
                 max={1800}
                 value={restSec}
                 onChange={(e) =>
-                  updateParam({ restSec: Math.max(0, Number(e.target.value) || 0) })
+                  updateParam({ restSec: clampInt(e.target.value, 0, 1800) })
                 }
               />
             </ToolField>
@@ -682,7 +692,7 @@ export function IntervalTimerTool() {
                 max={99}
                 value={rounds}
                 onChange={(e) =>
-                  updateParam({ rounds: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })
+                  updateParam({ rounds: clampInt(e.target.value, 1, 99) })
                 }
               />
             </ToolField>
@@ -693,7 +703,7 @@ export function IntervalTimerTool() {
                 max={20}
                 value={sets}
                 onChange={(e) =>
-                  updateParam({ sets: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })
+                  updateParam({ sets: clampInt(e.target.value, 1, 20) })
                 }
               />
             </ToolField>
@@ -704,7 +714,7 @@ export function IntervalTimerTool() {
                 max={600}
                 value={betweenSetsSec}
                 onChange={(e) =>
-                  updateParam({ setRestSec: Math.max(0, Number(e.target.value) || 0) })
+                  updateParam({ setRestSec: clampInt(e.target.value, 0, 600) })
                 }
               />
             </ToolField>

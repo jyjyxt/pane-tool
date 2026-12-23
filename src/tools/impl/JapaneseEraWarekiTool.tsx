@@ -116,7 +116,9 @@ function dateKey(y: number, m: number, d: number): number {
 }
 
 function getZodiac(year: number) {
-  const idx = (((year - 4) % 12) + 12) % 12
+  if (!Number.isFinite(year)) return ZODIAC[0]
+  const y = Math.trunc(year)
+  const idx = (((y - 4) % 12) + 12) % 12
   return ZODIAC[idx]
 }
 
@@ -144,7 +146,12 @@ function gregorianToWareki(year: number, month: number, day: number) {
   return null
 }
 
-function formatYearWarekiSummary(year: number): { primary: string; transition?: string; abbr: string } {
+function formatYearWarekiSummary(year: number): {
+  primary: string
+  transition?: string
+  abbr: string
+  romaji: string
+} {
   const jan1 = gregorianToWareki(year, 1, 1)
   const dec31 = gregorianToWareki(year, 12, 31)
   if (jan1 && dec31 && jan1.era.id !== dec31.era.id) {
@@ -152,11 +159,12 @@ function formatYearWarekiSummary(year: number): { primary: string; transition?: 
       primary: `${jan1.yearKanji} / ${dec31.yearKanji}`,
       transition: `${dec31.era.startMonth}/${dec31.era.startDay} → ${dec31.era.kanji}`,
       abbr: `${jan1.shortCode} / ${dec31.shortCode}`,
+      romaji: `${jan1.romaji} / ${dec31.romaji}`,
     }
   }
   const res = dec31 ?? jan1
-  if (!res) return { primary: '—', abbr: '—' }
-  return { primary: res.yearKanji, abbr: res.shortCode }
+  if (!res) return { primary: '—', abbr: '—', romaji: '' }
+  return { primary: res.yearKanji, abbr: res.shortCode, romaji: res.romaji }
 }
 
 interface Copy {
@@ -367,20 +375,36 @@ export function JapaneseEraWarekiTool() {
   const w2g = useMemo(() => {
     const era = ERAS.find((e) => e.id === eraId)
     if (!era) return null
-    if (!Number.isFinite(eraYearInput) || eraYearInput < 1 || eraYearInput > era.maxYear) {
+    if (
+      !Number.isInteger(eraYearInput) ||
+      eraYearInput < 1 ||
+      eraYearInput > era.maxYear ||
+      !Number.isInteger(eraMonth) ||
+      eraMonth < 1 ||
+      eraMonth > 12 ||
+      !Number.isInteger(eraDay) ||
+      eraDay < 1 ||
+      eraDay > 31
+    ) {
       return { valid: false as const }
     }
     const y = era.startYear + eraYearInput - 1
-    const mo = Math.min(12, Math.max(1, eraMonth))
-    const d = Math.min(31, Math.max(1, eraDay))
-    const verified = gregorianToWareki(y, mo, d)
+    const dt = new Date(Date.UTC(y, eraMonth - 1, eraDay))
+    if (
+      dt.getUTCFullYear() !== y ||
+      dt.getUTCMonth() + 1 !== eraMonth ||
+      dt.getUTCDate() !== eraDay
+    ) {
+      return { valid: false as const }
+    }
+    const verified = gregorianToWareki(y, eraMonth, eraDay)
     if (!verified || verified.era.id !== era.id) {
       return { valid: false as const }
     }
     const pad = (n: number) => String(n).padStart(2, '0')
     return {
       valid: true as const,
-      iso: `${y}-${pad(mo)}-${pad(d)}`,
+      iso: `${y}-${pad(eraMonth)}-${pad(eraDay)}`,
       year: y,
       age: Math.max(0, REFERENCE_CURRENT_YEAR - y),
       zodiac: getZodiac(y),
@@ -390,7 +414,7 @@ export function JapaneseEraWarekiTool() {
 
   // Japanese resume academic timeline
   const resumeTimeline = useMemo(() => {
-    if (!Number.isFinite(birthYear) || birthYear < 1900 || birthYear > 2050) return []
+    if (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > 2050) return []
     const base = isEarlyBorn ? birthYear - 1 : birthYear
     const rows = [
       { label: copy.milestones.elementaryIn, year: base + 7, month: 4 },
@@ -429,7 +453,7 @@ export function JapaneseEraWarekiTool() {
       const zodiacText = locale === 'ja' ? z.ja : locale === 'zh-CN' ? z.zh : `${z.en} (${z.kanji})`
       const age = REFERENCE_CURRENT_YEAR - year
       if (q) {
-        const hay = `${year} ${summary.primary} ${summary.abbr} ${zodiacText}`.toLowerCase()
+        const hay = `${year} ${summary.primary} ${summary.abbr} ${summary.romaji} ${zodiacText}`.toLowerCase()
         if (!hay.includes(q)) continue
       }
       rows.push({

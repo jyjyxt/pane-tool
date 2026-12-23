@@ -223,6 +223,10 @@ export function ChessDualClockTool() {
   const [p2BaseMin, setP2BaseMin] = useState(5)
   const [incSec, setIncSec] = useState(2)
   const [byoPeriodsCfg, setByoPeriodsCfg] = useState(3)
+  const [p1MinDraft, setP1MinDraft] = useState('5')
+  const [p2MinDraft, setP2MinDraft] = useState('5')
+  const [incSecDraft, setIncSecDraft] = useState('2')
+  const [byoPeriodsDraft, setByoPeriodsDraft] = useState('3')
   const [soundOn, setSoundOn] = useState(true)
 
   const [p1Ms, setP1Ms] = useState(300_000)
@@ -239,16 +243,49 @@ export function ChessDualClockTool() {
   const [flaggedSide, setFlaggedSide] = useState<Side | null>(null)
 
   const lastTickRef = useRef<number>(0)
+  const delayLeftRef = useRef<number>(0)
+  const clockRef = useRef({
+    p1Ms: 300_000,
+    p2Ms: 300_000,
+    p1Byo: 3,
+    p2Byo: 3,
+    p1InByo: false,
+    p2InByo: false,
+  })
 
   const resetWith = useCallback(
-    (nextMode: ClockMode, m1: number, m2: number, nextInc: number, nextPeriods: number) => {
+    (
+      nextMode: ClockMode,
+      m1: number,
+      m2: number,
+      nextInc: number,
+      nextPeriods: number,
+      syncDrafts = true,
+    ) => {
+      const ms1 = Math.round(m1 * 60_000)
+      const ms2 = Math.round(m2 * 60_000)
+      clockRef.current = {
+        p1Ms: ms1,
+        p2Ms: ms2,
+        p1Byo: nextPeriods,
+        p2Byo: nextPeriods,
+        p1InByo: false,
+        p2InByo: false,
+      }
+      delayLeftRef.current = 0
       setMode(nextMode)
       setP1BaseMin(m1)
       setP2BaseMin(m2)
       setIncSec(nextInc)
       setByoPeriodsCfg(nextPeriods)
-      setP1Ms(Math.round(m1 * 60_000))
-      setP2Ms(Math.round(m2 * 60_000))
+      if (syncDrafts) {
+        setP1MinDraft(String(m1))
+        setP2MinDraft(String(m2))
+        setIncSecDraft(String(nextInc))
+        setByoPeriodsDraft(String(nextPeriods))
+      }
+      setP1Ms(ms1)
+      setP2Ms(ms2)
       setP1Byo(nextPeriods)
       setP2Byo(nextPeriods)
       setP1InByo(false)
@@ -272,9 +309,11 @@ export function ChessDualClockTool() {
       if (flaggedSide) return
       if (activeSide === null) {
         const next: Side = pressedSide === 'p1' ? 'p2' : 'p1'
+        const nextDelay = mode === 'delay' ? incSec * 1000 : 0
+        delayLeftRef.current = nextDelay
         setActiveSide(next)
         setIsPaused(false)
-        setDelayLeftMs(mode === 'delay' ? incSec * 1000 : 0)
+        setDelayLeftMs(nextDelay)
         lastTickRef.current = performance.now()
         if (soundOn) playBeep(580, 40)
         return
@@ -284,21 +323,35 @@ export function ChessDualClockTool() {
       // Apply increment or reset current byo-yomi period for the side that just finished moving
       if (pressedSide === 'p1') {
         setMovesP1((c) => c + 1)
-        if (mode === 'fischer' && incSec > 0) setP1Ms((t) => t + incSec * 1000)
-        if (mode === 'byoyomi' && p1InByo) setP1Ms(incSec * 1000)
+        if (mode === 'fischer' && incSec > 0) {
+          clockRef.current.p1Ms += incSec * 1000
+          setP1Ms(clockRef.current.p1Ms)
+        }
+        if (mode === 'byoyomi' && clockRef.current.p1InByo) {
+          clockRef.current.p1Ms = incSec * 1000
+          setP1Ms(clockRef.current.p1Ms)
+        }
       } else {
         setMovesP2((c) => c + 1)
-        if (mode === 'fischer' && incSec > 0) setP2Ms((t) => t + incSec * 1000)
-        if (mode === 'byoyomi' && p2InByo) setP2Ms(incSec * 1000)
+        if (mode === 'fischer' && incSec > 0) {
+          clockRef.current.p2Ms += incSec * 1000
+          setP2Ms(clockRef.current.p2Ms)
+        }
+        if (mode === 'byoyomi' && clockRef.current.p2InByo) {
+          clockRef.current.p2Ms = incSec * 1000
+          setP2Ms(clockRef.current.p2Ms)
+        }
       }
 
       const next: Side = pressedSide === 'p1' ? 'p2' : 'p1'
+      const nextDelay = mode === 'delay' ? incSec * 1000 : 0
+      delayLeftRef.current = nextDelay
       setActiveSide(next)
-      setDelayLeftMs(mode === 'delay' ? incSec * 1000 : 0)
+      setDelayLeftMs(nextDelay)
       lastTickRef.current = performance.now()
       if (soundOn) playBeep(pressedSide === 'p1' ? 520 : 660, 40)
     },
-    [flaggedSide, activeSide, isPaused, mode, incSec, p1InByo, p2InByo, soundOn],
+    [flaggedSide, activeSide, isPaused, mode, incSec, soundOn],
   )
 
   // Precision 50ms clock tick loop
@@ -307,76 +360,98 @@ export function ChessDualClockTool() {
     lastTickRef.current = performance.now()
     const id = window.setInterval(() => {
       const now = performance.now()
-      const dt = now - lastTickRef.current
+      const dt = Math.max(0, now - lastTickRef.current)
       lastTickRef.current = now
 
-      if (mode === 'delay' && delayLeftMs > 0) {
-        const remainingDelay = delayLeftMs - dt
+      let timeToDeduct = dt
+      if (mode === 'delay' && delayLeftRef.current > 0) {
+        const remainingDelay = delayLeftRef.current - dt
         if (remainingDelay > 0) {
+          delayLeftRef.current = remainingDelay
           setDelayLeftMs(remainingDelay)
           return
         }
+        delayLeftRef.current = 0
         setDelayLeftMs(0)
-        const overflow = -remainingDelay
-        if (activeSide === 'p1') {
-          setP1Ms((prev) => {
-            const next = prev - overflow
-            if (next <= 0) {
-              setFlaggedSide('p1')
-              if (soundOn) playBeep(220, 350)
-              return 0
-            }
-            return next
-          })
-        } else {
-          setP2Ms((prev) => {
-            const next = prev - overflow
-            if (next <= 0) {
-              setFlaggedSide('p2')
-              if (soundOn) playBeep(220, 350)
-              return 0
-            }
-            return next
-          })
-        }
-        return
+        timeToDeduct = -remainingDelay
       }
 
-      const deduct = (
-        prevMs: number,
-        inByo: boolean,
-        periodsLeft: number,
-        setInByo: (v: boolean) => void,
-        setPeriods: (v: number) => void,
-        side: Side,
-      ): number => {
-        const next = prevMs - dt
-        if (next > 0) return next
-        if (mode === 'byoyomi') {
+      if (timeToDeduct <= 0) return
+
+      const isP1 = activeSide === 'p1'
+      let ms = (isP1 ? clockRef.current.p1Ms : clockRef.current.p2Ms) - timeToDeduct
+      let inByo = isP1 ? clockRef.current.p1InByo : clockRef.current.p2InByo
+      let periodsLeft = isP1 ? clockRef.current.p1Byo : clockRef.current.p2Byo
+      let beepedByo = false
+
+      if (ms <= 0) {
+        if (mode === 'byoyomi' && incSec > 0) {
+          const periodMs = incSec * 1000
           if (!inByo && periodsLeft > 0) {
-            setInByo(true)
-            if (soundOn) playBeep(880, 90)
-            return incSec * 1000
+            inByo = true
+            ms += periodMs
+            beepedByo = true
           }
-          if (inByo && periodsLeft > 1) {
-            setPeriods(periodsLeft - 1)
-            if (soundOn) playBeep(880, 90)
-            return incSec * 1000
+          while (ms <= 0 && inByo && periodsLeft > 1) {
+            periodsLeft -= 1
+            ms += periodMs
+            beepedByo = true
           }
         }
-        setFlaggedSide(side)
-        if (soundOn) playBeep(220, 420)
-        return 0
+
+        if (ms <= 0) {
+          ms = 0
+          if (mode === 'byoyomi' && inByo) {
+            periodsLeft = 0
+          }
+          if (isP1) {
+            clockRef.current.p1Ms = 0
+            clockRef.current.p1InByo = inByo
+            clockRef.current.p1Byo = periodsLeft
+            setP1Ms(0)
+            setP1InByo(inByo)
+            setP1Byo(periodsLeft)
+          } else {
+            clockRef.current.p2Ms = 0
+            clockRef.current.p2InByo = inByo
+            clockRef.current.p2Byo = periodsLeft
+            setP2Ms(0)
+            setP2InByo(inByo)
+            setP2Byo(periodsLeft)
+          }
+          setFlaggedSide(activeSide)
+          if (soundOn) playBeep(220, 420)
+          return
+        }
       }
 
-      if (activeSide === 'p1') {
-        setP1Ms((prev) => deduct(prev, p1InByo, p1Byo, setP1InByo, setP1Byo, 'p1'))
+      if (isP1) {
+        clockRef.current.p1Ms = ms
+        if (clockRef.current.p1InByo !== inByo) {
+          clockRef.current.p1InByo = inByo
+          setP1InByo(inByo)
+        }
+        if (clockRef.current.p1Byo !== periodsLeft) {
+          clockRef.current.p1Byo = periodsLeft
+          setP1Byo(periodsLeft)
+        }
+        setP1Ms(ms)
       } else {
-        setP2Ms((prev) => deduct(prev, p2InByo, p2Byo, setP2InByo, setP2Byo, 'p2'))
+        clockRef.current.p2Ms = ms
+        if (clockRef.current.p2InByo !== inByo) {
+          clockRef.current.p2InByo = inByo
+          setP2InByo(inByo)
+        }
+        if (clockRef.current.p2Byo !== periodsLeft) {
+          clockRef.current.p2Byo = periodsLeft
+          setP2Byo(periodsLeft)
+        }
+        setP2Ms(ms)
       }
+      if (beepedByo && soundOn) playBeep(880, 90)
     }, 50)
     return () => window.clearInterval(id)
-  }, [activeSide, isPaused, flaggedSide, mode, delayLeftMs, p1InByo, p2InByo, p1Byo, p2Byo, incSec, soundOn])
+  }, [activeSide, isPaused, flaggedSide, mode, incSec, soundOn])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -562,10 +637,25 @@ export function ChessDualClockTool() {
               min={0.5}
               max={180}
               step={0.5}
-              value={p1BaseMin}
+              value={p1MinDraft}
               onChange={(e) => {
-                const v = Math.max(0.5, Number(e.target.value) || 1)
-                resetWith(mode, v, p2BaseMin, incSec, byoPeriodsCfg)
+                const raw = e.target.value
+                setP1MinDraft(raw)
+                const trimmed = raw.trim()
+                if (trimmed === '') return
+                const parsed = Number(trimmed)
+                if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 180) {
+                  resetWith(mode, parsed, p2BaseMin, incSec, byoPeriodsCfg, false)
+                }
+              }}
+              onBlur={() => {
+                const trimmed = p1MinDraft.trim()
+                const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                const next = Number.isFinite(parsed) ? Math.min(180, Math.max(0.5, parsed)) : p1BaseMin
+                setP1MinDraft(String(next))
+                if (next !== p1BaseMin) {
+                  resetWith(mode, next, p2BaseMin, incSec, byoPeriodsCfg, false)
+                }
               }}
               className="w-full pt-mono"
             />
@@ -577,10 +667,25 @@ export function ChessDualClockTool() {
               min={0.5}
               max={180}
               step={0.5}
-              value={p2BaseMin}
+              value={p2MinDraft}
               onChange={(e) => {
-                const v = Math.max(0.5, Number(e.target.value) || 1)
-                resetWith(mode, p1BaseMin, v, incSec, byoPeriodsCfg)
+                const raw = e.target.value
+                setP2MinDraft(raw)
+                const trimmed = raw.trim()
+                if (trimmed === '') return
+                const parsed = Number(trimmed)
+                if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 180) {
+                  resetWith(mode, p1BaseMin, parsed, incSec, byoPeriodsCfg, false)
+                }
+              }}
+              onBlur={() => {
+                const trimmed = p2MinDraft.trim()
+                const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                const next = Number.isFinite(parsed) ? Math.min(180, Math.max(0.5, parsed)) : p2BaseMin
+                setP2MinDraft(String(next))
+                if (next !== p2BaseMin) {
+                  resetWith(mode, p1BaseMin, next, incSec, byoPeriodsCfg, false)
+                }
               }}
               className="w-full pt-mono"
             />
@@ -591,10 +696,25 @@ export function ChessDualClockTool() {
               type="number"
               min={0}
               max={120}
-              value={incSec}
+              value={incSecDraft}
               onChange={(e) => {
-                const v = Math.max(0, Number(e.target.value) || 0)
-                resetWith(mode, p1BaseMin, p2BaseMin, v, byoPeriodsCfg)
+                const raw = e.target.value
+                setIncSecDraft(raw)
+                const trimmed = raw.trim()
+                if (trimmed === '') return
+                const parsed = Number(trimmed)
+                if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0 && parsed <= 120) {
+                  resetWith(mode, p1BaseMin, p2BaseMin, parsed, byoPeriodsCfg, false)
+                }
+              }}
+              onBlur={() => {
+                const trimmed = incSecDraft.trim()
+                const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                const next = Number.isFinite(parsed) ? Math.min(120, Math.max(0, parsed)) : incSec
+                setIncSecDraft(String(next))
+                if (next !== incSec) {
+                  resetWith(mode, p1BaseMin, p2BaseMin, next, byoPeriodsCfg, false)
+                }
               }}
               className="w-full pt-mono"
             />
@@ -609,10 +729,28 @@ export function ChessDualClockTool() {
                 type="number"
                 min={1}
                 max={10}
-                value={byoPeriodsCfg}
+                step={1}
+                value={byoPeriodsDraft}
                 onChange={(e) => {
-                  const v = Math.max(1, Math.min(10, Number(e.target.value) || 3))
-                  resetWith(mode, p1BaseMin, p2BaseMin, incSec, v)
+                  const raw = e.target.value
+                  setByoPeriodsDraft(raw)
+                  const trimmed = raw.trim()
+                  if (trimmed === '') return
+                  const parsed = Number(trimmed)
+                  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 10) {
+                    resetWith(mode, p1BaseMin, p2BaseMin, incSec, parsed, false)
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = byoPeriodsDraft.trim()
+                  const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                  const next = Number.isFinite(parsed)
+                    ? Math.min(10, Math.max(1, Math.trunc(parsed)))
+                    : byoPeriodsCfg
+                  setByoPeriodsDraft(String(next))
+                  if (next !== byoPeriodsCfg) {
+                    resetWith(mode, p1BaseMin, p2BaseMin, incSec, next, false)
+                  }
                 }}
                 className="w-20 pt-mono text-xs"
               />

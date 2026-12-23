@@ -171,11 +171,25 @@ function ganZhiFromIndex(idx: number): string {
   return `${STEMS[n % 10]}${BRANCHES[n % 12]}`
 }
 
+const MIN_SOLAR_UTC = Date.UTC(1900, 0, 31) // 1900-01-31 (Lunar 1900-01-01)
+const MAX_SOLAR_UTC = Date.UTC(2101, 0, 28) // 2101-01-28 (Lunar 2100-12-29)
+
+function clampSolarYmd(y: number, m: number, d: number): { year: number; month: number; day: number } {
+  const safeY = Math.min(2101, Math.max(1900, Math.trunc(y)))
+  const safeM = Math.min(12, Math.max(1, Math.trunc(m)))
+  const maxD = new Date(Date.UTC(safeY, safeM, 0)).getUTCDate()
+  const safeD = Math.min(maxD, Math.max(1, Math.trunc(d)))
+  const utc = Date.UTC(safeY, safeM - 1, safeD)
+  if (utc < MIN_SOLAR_UTC) return { year: 1900, month: 1, day: 31 }
+  if (utc > MAX_SOLAR_UTC) return { year: 2101, month: 1, day: 28 }
+  return { year: safeY, month: safeM, day: safeD }
+}
+
 function solarToLunar(year: number, month: number, day: number): LunarDateResult | null {
-  const baseUtc = Date.UTC(1900, 0, 31)
+  const baseUtc = MIN_SOLAR_UTC
   const targetUtc = Date.UTC(year, month - 1, day)
   let offset = Math.round((targetUtc - baseUtc) / 86400000)
-  if (offset < 0 || year > 2100) return null
+  if (offset < 0) return null
 
   let ly = 1900
   while (ly <= 2100) {
@@ -427,8 +441,8 @@ export function ChineseLunarCalendarTool() {
 
   const initialDate = useMemo(() => {
     const now = new Date()
-    const y = Math.min(2100, Math.max(1900, now.getFullYear()))
-    return `${y}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
+    const clamped = clampSolarYmd(now.getFullYear(), now.getMonth() + 1, now.getDate())
+    return `${clamped.year}-${pad2(clamped.month)}-${pad2(clamped.day)}`
   }, [])
 
   const [solarStr, setSolarStr] = useState(initialDate)
@@ -436,11 +450,7 @@ export function ChineseLunarCalendarTool() {
   const parsedSolar = useMemo(() => {
     const m = solarStr.match(/^(\d{4})-(\d{2})-(\d{2})$/)
     if (!m) return { year: 2026, month: 2, day: 17 }
-    return {
-      year: Math.min(2100, Math.max(1900, Number(m[1]))),
-      month: Math.min(12, Math.max(1, Number(m[2]))),
-      day: Math.min(31, Math.max(1, Number(m[3]))),
-    }
+    return clampSolarYmd(Number(m[1]), Number(m[2]), Number(m[3]))
   }, [solarStr])
 
   const lunar = useMemo(
@@ -449,6 +459,7 @@ export function ChineseLunarCalendarTool() {
   )
 
   const [lunarYearInput, setLunarYearInput] = useState(() => lunar?.lunarYear ?? 2026)
+  const [lunarYearDraft, setLunarYearDraft] = useState(() => String(lunar?.lunarYear ?? 2026))
   const [lunarMonthInput, setLunarMonthInput] = useState(() => lunar?.lunarMonth ?? 1)
   const [lunarDayInput, setLunarDayInput] = useState(() => lunar?.lunarDay ?? 1)
   const [lunarLeapInput, setLunarLeapInput] = useState(() => lunar?.isLeap ?? false)
@@ -460,12 +471,13 @@ export function ChineseLunarCalendarTool() {
       : lunarMonthDays(lunarYearInput, lunarMonthInput)
 
   const applySolarDate = (y: number, m: number, d: number) => {
-    const clampedY = Math.min(2100, Math.max(1900, y))
-    const nextStr = `${clampedY}-${pad2(m)}-${pad2(d)}`
+    const clamped = clampSolarYmd(y, m, d)
+    const nextStr = `${clamped.year}-${pad2(clamped.month)}-${pad2(clamped.day)}`
     setSolarStr(nextStr)
-    const nextLunar = solarToLunar(clampedY, m, d)
+    const nextLunar = solarToLunar(clamped.year, clamped.month, clamped.day)
     if (nextLunar) {
       setLunarYearInput(nextLunar.lunarYear)
+      setLunarYearDraft(String(nextLunar.lunarYear))
       setLunarMonthInput(nextLunar.lunarMonth)
       setLunarDayInput(nextLunar.lunarDay)
       setLunarLeapInput(nextLunar.isLeap)
@@ -473,12 +485,14 @@ export function ChineseLunarCalendarTool() {
   }
 
   const applyLunarSelection = (ly: number, lm: number, lday: number, isLeap: boolean) => {
-    const clampedLy = Math.min(2100, Math.max(1900, ly))
+    if (!Number.isFinite(ly)) return
+    const clampedLy = Math.min(2100, Math.max(1900, Math.trunc(ly)))
     const validLeap = isLeap && leapMonthOf(clampedLy) === lm
     const maxD = validLeap ? leapDaysOf(clampedLy) : lunarMonthDays(clampedLy, lm)
-    const clampedDay = Math.min(maxD, Math.max(1, lday))
+    const clampedDay = Math.min(maxD, Math.max(1, Math.trunc(lday)))
 
     setLunarYearInput(clampedLy)
+    setLunarYearDraft(String(clampedLy))
     setLunarMonthInput(lm)
     setLunarDayInput(clampedDay)
     setLunarLeapInput(validLeap)
@@ -533,10 +547,16 @@ export function ChineseLunarCalendarTool() {
     return cells
   }, [parsedSolar, solarTermByMonthDay, locale])
 
+  const isAtMinMonth = parsedSolar.year === 1900 && parsedSolar.month === 1
+  const isAtMaxMonth = parsedSolar.year === 2101 && parsedSolar.month === 1
+
   const shiftMonth = (delta: number) => {
-    const dt = new Date(Date.UTC(parsedSolar.year, parsedSolar.month - 1 + delta, 1))
-    const ny = Math.min(2100, Math.max(1900, dt.getUTCFullYear()))
-    const nm = dt.getUTCMonth() + 1
+    const totalMonths = parsedSolar.year * 12 + (parsedSolar.month - 1) + delta
+    const minMonths = 1900 * 12 + 0 // 1900-01
+    const maxMonths = 2101 * 12 + 0 // 2101-01 (end of lunar year 2100)
+    const clampedMonths = Math.min(maxMonths, Math.max(minMonths, totalMonths))
+    const ny = Math.floor(clampedMonths / 12)
+    const nm = (clampedMonths % 12) + 1
     const maxDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate()
     applySolarDate(ny, nm, Math.min(parsedSolar.day, maxDay))
   }
@@ -549,9 +569,11 @@ export function ChineseLunarCalendarTool() {
         : ZODIAC_ZH[lunar.zodiacIndex]
     : '—'
 
+  const canonicalSolarStr = `${parsedSolar.year}-${pad2(parsedSolar.month)}-${pad2(parsedSolar.day)}`
+
   const summaryText = lunar
-    ? `${solarStr} | 农历 ${lunar.lunarYear}年 (${lunar.ganZhiYear}年 · ${ZODIAC_ZH[lunar.zodiacIndex]}) ${lunar.monthName}${lunar.dayName} | 日柱 ${lunar.ganZhiDay}${selectedTerm ? ` | 节气 ${selectedTerm.zh}` : ''}${lunar.festival ? ` | 节日 ${lunar.festival}` : ''}`
-    : solarStr
+    ? `${canonicalSolarStr} | 农历 ${lunar.lunarYear}年 (${lunar.ganZhiYear}年 · ${ZODIAC_ZH[lunar.zodiacIndex]}) ${lunar.monthName}${lunar.dayName} | 日柱 ${lunar.ganZhiDay}${selectedTerm ? ` | 节气 ${selectedTerm.zh}` : ''}${lunar.festival ? ` | 节日 ${lunar.festival}` : ''}`
+    : canonicalSolarStr
 
   return (
     <div className="space-y-4">
@@ -598,7 +620,7 @@ export function ChineseLunarCalendarTool() {
               <ToolInput
                 type="date"
                 min="1900-01-31"
-                max="2100-12-31"
+                max="2101-01-28"
                 value={solarStr}
                 onChange={(e) => {
                   const val = e.target.value
@@ -616,15 +638,29 @@ export function ChineseLunarCalendarTool() {
                     type="number"
                     min={1900}
                     max={2100}
-                    value={lunarYearInput}
-                    onChange={(e) =>
-                      applyLunarSelection(
-                        Number(e.target.value) || 2026,
-                        lunarMonthInput,
-                        lunarDayInput,
-                        lunarLeapInput,
-                      )
-                    }
+                    step={1}
+                    value={lunarYearDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setLunarYearDraft(raw)
+                      const trimmed = raw.trim()
+                      if (/^\d{4}$/.test(trimmed)) {
+                        const n = Number(trimmed)
+                        if (Number.isInteger(n) && n >= 1900 && n <= 2100) {
+                          applyLunarSelection(n, lunarMonthInput, lunarDayInput, lunarLeapInput)
+                        }
+                      }
+                    }}
+                    onBlur={() => {
+                      const trimmed = lunarYearDraft.trim()
+                      const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                      if (Number.isFinite(parsed)) {
+                        const clamped = Math.min(2100, Math.max(1900, Math.trunc(parsed)))
+                        applyLunarSelection(clamped, lunarMonthInput, lunarDayInput, lunarLeapInput)
+                      } else {
+                        setLunarYearDraft(String(lunarYearInput))
+                      }
+                    }}
                   />
                 </ToolField>
 
@@ -701,11 +737,21 @@ export function ChineseLunarCalendarTool() {
           className="lg:col-span-7"
           actions={
             <div className="flex items-center gap-1.5">
-              <ToolButton variant="secondary" size="sm" onClick={() => shiftMonth(-1)}>
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                disabled={isAtMinMonth}
+                onClick={() => shiftMonth(-1)}
+              >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>{copy.prevMonth}</span>
               </ToolButton>
-              <ToolButton variant="secondary" size="sm" onClick={() => shiftMonth(1)}>
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                disabled={isAtMaxMonth}
+                onClick={() => shiftMonth(1)}
+              >
                 <span>{copy.nextMonth}</span>
                 <ChevronRight className="h-3.5 w-3.5" />
               </ToolButton>

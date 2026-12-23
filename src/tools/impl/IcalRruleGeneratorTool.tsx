@@ -59,15 +59,82 @@ function escapeIcsText(s: string): string {
     .replace(/\r?\n/g, '\\n')
 }
 
+function utf8CharByteLength(ch: string): number {
+  const cp = ch.codePointAt(0) ?? 0
+  if (cp <= 0x7f) return 1
+  if (cp <= 0x7ff) return 2
+  if (cp <= 0xffff) return 3
+  return 4
+}
+
 function foldIcsLine(line: string): string {
-  if (line.length <= 75) return line
-  const parts: string[] = [line.slice(0, 75)]
-  let pos = 75
-  while (pos < line.length) {
-    parts.push(` ${line.slice(pos, pos + 74)}`)
-    pos += 74
+  const parts: string[] = []
+  let cur = ''
+  let curBytes = 0
+
+  for (const ch of line) {
+    const chBytes = utf8CharByteLength(ch)
+    if (curBytes + chBytes > 75 && cur.length > 0) {
+      parts.push(cur)
+      cur = ` ${ch}`
+      curBytes = 1 + chBytes
+    } else {
+      cur += ch
+      curBytes += chBytes
+    }
+  }
+  if (cur.length > 0 || parts.length === 0) {
+    parts.push(cur)
   }
   return parts.join('\r\n')
+}
+
+function addUtcDaysYmd(dateStr: string, days: number): string {
+  const m = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return dateStr
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days))
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`
+}
+
+function getTzOffsetMs(utcMs: number, tz: string): number {
+  try {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    })
+    const parts = dtf.formatToParts(new Date(utcMs))
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+    const asUtc = Date.UTC(
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      get('hour') % 24,
+      get('minute'),
+      get('second'),
+    )
+    return asUtc - utcMs
+  } catch {
+    return 0
+  }
+}
+
+function formatUntilUtcForTz(untilDate: string, tz: string): string {
+  const m = untilDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return `${untilDate.replace(/-/g, '')}T235959Z`
+  if (tz === 'UTC') {
+    return `${m[1]}${m[2]}${m[3]}T235959Z`
+  }
+  const wallAsUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59)
+  const offset1 = getTzOffsetMs(wallAsUtc, tz)
+  const offset2 = getTzOffsetMs(wallAsUtc - offset1, tz)
+  const dt = new Date(wallAsUtc - offset2)
+  return `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}T${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}${pad2(dt.getUTCSeconds())}Z`
 }
 
 function formatDateCompact(dateStr: string, timeStr: string, allDay: boolean, isUtc: boolean): string {
@@ -117,39 +184,54 @@ function computeNextOccurrences(params: {
       cur = new Date(cur.getTime() + interval * 86_400_000)
     }
   } else if (params.freq === 'WEEKLY') {
-    const allowedDays = new Set(
-      (params.weekdays.length > 0 ? params.weekdays : ['MO']).map(
-        (code) => WEEKDAYS.find((w) => w.code === code)?.jsDay ?? 1,
+    const allowedOffsets = Array.from(
+      new Set(
+        (params.weekdays.length > 0 ? params.weekdays : ['MO']).map(
+          (code) => WEEKDAYS.find((w) => w.code === code)?.jsDay ?? 1,
+        ),
       ),
     )
+      .map((jsDay) => (jsDay + 6) % 7)
+      .sort((a, b) => a - b)
+
     const startMondayOffset = (start.getUTCDay() + 6) % 7
     const startWeekAnchor = start.getTime() - startMondayOffset * 86_400_000
-    for (let dayOffset = 0; dayOffset < 800 && out.length < maxOut; dayOffset++) {
-      const candidate = new Date(start.getTime() + dayOffset * 86_400_000)
-      if (candidate.getTime() > untilMs) break
-      const candMondayOffset = (candidate.getUTCDay() + 6) % 7
-      const candWeekAnchor = candidate.getTime() - candMondayOffset * 86_400_000
-      const weekDiff = Math.round((candWeekAnchor - startWeekAnchor) / (7 * 86_400_000))
-      if (weekDiff % interval === 0 && allowedDays.has(candidate.getUTCDay())) {
-        out.push(candidate)
+    const startMs = start.getTime()
+
+    for (let weekStep = 0; weekStep < 500 && out.length < maxOut; weekStep++) {
+      const weekAnchor = startWeekAnchor + weekStep * interval * 7 * 86_400_000
+      if (weekAnchor > untilMs) break
+      for (const monOffset of allowedOffsets) {
+        const candidateMs = weekAnchor + monOffset * 86_400_000
+        if (candidateMs < startMs) continue
+        if (candidateMs > untilMs) break
+        out.push(new Date(candidateMs))
+        if (out.length >= maxOut) break
       }
     }
   } else if (params.freq === 'MONTHLY') {
-    for (let step = 0; step < 120 && out.length < maxOut; step++) {
+    for (let step = 0; step < 500 && out.length < maxOut; step++) {
       const totalMonths = m - 1 + step * interval
       const ty = y + Math.floor(totalMonths / 12)
       const tm = totalMonths % 12
       const daysInMonth = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate()
-      const clampedDay = Math.min(d, daysInMonth)
-      const cand = new Date(Date.UTC(ty, tm, clampedDay, hh || 0, mm || 0, 0))
+      if (d > daysInMonth) {
+        if (Date.UTC(ty, tm, 1) > untilMs) break
+        continue
+      }
+      const cand = new Date(Date.UTC(ty, tm, d, hh || 0, mm || 0, 0))
       if (cand.getTime() > untilMs) break
       out.push(cand)
     }
   } else if (params.freq === 'YEARLY') {
-    for (let step = 0; step < 40 && out.length < maxOut; step++) {
+    for (let step = 0; step < 400 && out.length < maxOut; step++) {
       const ty = y + step * interval
       const daysInMonth = new Date(Date.UTC(ty, m, 0)).getUTCDate()
-      const cand = new Date(Date.UTC(ty, m - 1, Math.min(d, daysInMonth), hh || 0, mm || 0, 0))
+      if (d > daysInMonth) {
+        if (Date.UTC(ty, m - 1, 1) > untilMs) break
+        continue
+      }
+      const cand = new Date(Date.UTC(ty, m - 1, d, hh || 0, mm || 0, 0))
       if (cand.getTime() > untilMs) break
       out.push(cand)
     }
@@ -169,6 +251,33 @@ interface ParsedIcsSummary {
   alarm: string
 }
 
+function splitIcsContentLine(line: string): { name: string; value: string } | null {
+  let inQuotes = false
+  let colonIdx = -1
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (ch === '"') {
+      inQuotes = !inQuotes
+    } else if (ch === ':' && !inQuotes) {
+      colonIdx = i
+      break
+    }
+  }
+  if (colonIdx === -1) return null
+  const header = line.slice(0, colonIdx)
+  const semiIdx = header.indexOf(';')
+  const name = (semiIdx === -1 ? header : header.slice(0, semiIdx)).trim().toUpperCase()
+  const value = line.slice(colonIdx + 1)
+  return { name, value }
+}
+
+function unescapeIcsText(s: string): string {
+  return s.replace(/\\([\\,;nN])/g, (_, ch: string) => {
+    if (ch === 'n' || ch === 'N') return '\n'
+    return ch
+  })
+}
+
 function parseIcsOrRrule(raw: string): ParsedIcsSummary {
   const unfolded = raw.replace(/\r?\n[ \t]/g, '')
   const lines = unfolded.split(/\r?\n/).map((l) => l.trim())
@@ -183,18 +292,36 @@ function parseIcsOrRrule(raw: string): ParsedIcsSummary {
     alarm: '',
   }
 
+  let inValarm = false
   for (const line of lines) {
-    if (/^RRULE:/i.test(line)) res.rrule = line.slice(6).trim()
-    else if (/^FREQ=/i.test(line)) res.rrule = line.trim()
-    else if (/^SUMMARY(;[^:]*)?:/i.test(line)) res.summary = line.slice(line.indexOf(':') + 1)
-    else if (/^DTSTART(;[^:]*)?:/i.test(line)) res.dtstart = line.slice(line.indexOf(':') + 1)
-    else if (/^DTEND(;[^:]*)?:/i.test(line)) res.dtend = line.slice(line.indexOf(':') + 1)
-    else if (/^LOCATION(;[^:]*)?:/i.test(line)) res.location = line.slice(line.indexOf(':') + 1)
-    else if (/^DESCRIPTION(;[^:]*)?:/i.test(line))
-      res.description = line.slice(line.indexOf(':') + 1).replace(/\\n/g, '\n')
-    else if (/^ATTENDEE(;[^:]*)?:/i.test(line))
-      res.attendees.push(line.slice(line.indexOf(':') + 1).replace(/^mailto:/i, ''))
-    else if (/^TRIGGER(;[^:]*)?:/i.test(line)) res.alarm = line.slice(line.indexOf(':') + 1)
+    if (!line) continue
+    if (/^BEGIN:VALARM$/i.test(line)) {
+      inValarm = true
+      continue
+    }
+    if (/^END:VALARM$/i.test(line)) {
+      inValarm = false
+      continue
+    }
+    if (/^FREQ=/i.test(line)) {
+      res.rrule = line.trim()
+      continue
+    }
+    const parsed = splitIcsContentLine(line)
+    if (!parsed) continue
+    const { name, value } = parsed
+    if (inValarm) {
+      if (name === 'TRIGGER' && !res.alarm) res.alarm = value.trim()
+      continue
+    }
+    if (name === 'RRULE') res.rrule = value.trim()
+    else if (name === 'SUMMARY') res.summary = unescapeIcsText(value)
+    else if (name === 'DTSTART') res.dtstart = value.trim()
+    else if (name === 'DTEND') res.dtend = value.trim()
+    else if (name === 'LOCATION') res.location = unescapeIcsText(value)
+    else if (name === 'DESCRIPTION') res.description = unescapeIcsText(value)
+    else if (name === 'ATTENDEE') res.attendees.push(value.trim().replace(/^mailto:/i, ''))
+    else if (name === 'TRIGGER') res.alarm = value.trim()
   }
 
   return res
@@ -376,10 +503,14 @@ export function IcalRruleGeneratorTool() {
     if (endMode === 'count') {
       parts.push(`COUNT=${Math.max(1, count)}`)
     } else if (endMode === 'until' && untilDate) {
-      parts.push(`UNTIL=${untilDate.replace(/-/g, '')}T235959Z`)
+      if (allDay) {
+        parts.push(`UNTIL=${untilDate.replace(/-/g, '')}`)
+      } else {
+        parts.push(`UNTIL=${formatUntilUtcForTz(untilDate, tz)}`)
+      }
     }
     return parts.join(';')
-  }, [recurring, freq, interval, weekdays, endMode, count, untilDate])
+  }, [recurring, freq, interval, weekdays, endMode, count, untilDate, allDay, tz])
 
   const occurrences = useMemo(
     () =>
@@ -402,7 +533,10 @@ export function IcalRruleGeneratorTool() {
   const icsContent = useMemo(() => {
     const isUtc = tz === 'UTC'
     const dtStartVal = formatDateCompact(startDate, startTime, allDay, isUtc)
-    const dtEndVal = formatDateCompact(endDate || startDate, endTime, allDay, isUtc)
+    const effectiveEndDate = allDay
+      ? addUtcDaysYmd(endDate && endDate >= startDate ? endDate : startDate, 1)
+      : endDate || startDate
+    const dtEndVal = formatDateCompact(effectiveEndDate, endTime, allDay, isUtc)
     const dtStamp = `${startDate.replace(/-/g, '')}T000000Z`
     const uid = `panetool-${startDate.replace(/-/g, '')}-${summary.length}@panetool.com`
 
@@ -470,7 +604,10 @@ export function IcalRruleGeneratorTool() {
 
   const googleCalUrl = useMemo(() => {
     const dtStart = formatDateCompact(startDate, startTime, allDay, false)
-    const dtEnd = formatDateCompact(endDate || startDate, endTime, allDay, false)
+    const effectiveEndDate = allDay
+      ? addUtcDaysYmd(endDate && endDate >= startDate ? endDate : startDate, 1)
+      : endDate || startDate
+    const dtEnd = formatDateCompact(effectiveEndDate, endTime, allDay, false)
     const qs = new URLSearchParams({
       action: 'TEMPLATE',
       text: summary || 'Event',

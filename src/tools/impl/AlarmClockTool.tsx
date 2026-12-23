@@ -33,6 +33,12 @@ interface AlarmItem {
   sound: SoundPresetId
   enabled: boolean
   days: number[] // 0=Sun..6=Sat; empty = one-shot
+  targetMs?: number // Exact trigger timestamp (used for snooze)
+}
+
+function getMinuteStamp(d: Date): string {
+  const hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${hm}`
 }
 
 const STORAGE_KEY = 'panetool:alarms:v1'
@@ -202,6 +208,9 @@ const COPY: Record<
 
 function getNextTriggerMs(alarm: AlarmItem, now: Date): number | null {
   if (!alarm.enabled) return null
+  if (typeof alarm.targetMs === 'number' && Number.isFinite(alarm.targetMs)) {
+    return Math.max(0, alarm.targetMs - now.getTime())
+  }
   const [hStr, mStr] = alarm.time.split(':')
   const h = Number(hStr)
   const m = Number(mStr)
@@ -228,6 +237,7 @@ function getNextTriggerMs(alarm: AlarmItem, now: Date): number | null {
 export function AlarmClockTool() {
   const copy = useLocalizedCopy(COPY)
   const firedMinuteKeyRef = useRef<Set<string>>(new Set())
+  const alarmsRef = useRef<AlarmItem[]>([])
 
   const [now, setNow] = useState<Date | null>(null)
   const [alarms, setAlarms] = useState<AlarmItem[]>([])
@@ -240,7 +250,8 @@ export function AlarmClockTool() {
   const [enableNotify, setEnableNotify] = useState(false)
   const [keepAwake, setKeepAwake] = useState(false)
 
-  const [ringingAlarm, setRingingAlarm] = useState<AlarmItem | null>(null)
+  const [ringingQueue, setRingingQueue] = useState<AlarmItem[]>([])
+  const ringingAlarm = ringingQueue[0] ?? null
 
   const hasEnabled = useMemo(() => alarms.some((a) => a.enabled), [alarms])
   useWakeLock(keepAwake && (hasEnabled || Boolean(ringingAlarm)))
@@ -251,7 +262,16 @@ export function AlarmClockTool() {
     setNow(d)
     const plus15 = new Date(d.getTime() + 15 * 60 * 1000)
     setTimeInput(`${pad2(plus15.getHours())}:${pad2(plus15.getMinutes())}`)
-    setAlarms(safeLoadStorage<AlarmItem[]>(STORAGE_KEY, []))
+    const loaded = safeLoadStorage<AlarmItem[]>(STORAGE_KEY, [])
+    const currentHm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+    const minuteStamp = getMinuteStamp(d)
+    for (const alarm of loaded) {
+      if (alarm.enabled && !alarm.targetMs && alarm.time === currentHm) {
+        firedMinuteKeyRef.current.add(`${alarm.id}@${minuteStamp}`)
+      }
+    }
+    alarmsRef.current = loaded
+    setAlarms(loaded)
   }, [])
 
   // Live clock + alarm trigger check
@@ -260,46 +280,60 @@ export function AlarmClockTool() {
       const current = new Date()
       setNow(current)
 
+      const nowMs = current.getTime()
       const hm = `${pad2(current.getHours())}:${pad2(current.getMinutes())}`
-      const minuteStamp = `${current.getFullYear()}-${current.getMonth()}-${current.getDate()}-${hm}`
+      const minuteStamp = getMinuteStamp(current)
       const dow = current.getDay()
 
-      setAlarms((prev) => {
-        let changed = false
-        let triggered: AlarmItem | null = null
-        const next = prev.map((alarm) => {
-          if (!alarm.enabled) return alarm
-          if (alarm.time !== hm) return alarm
-          if (alarm.days.length > 0 && !alarm.days.includes(dow)) return alarm
-          const dedupeKey = `${alarm.id}@${minuteStamp}`
-          if (firedMinuteKeyRef.current.has(dedupeKey)) return alarm
+      let changed = false
+      const triggered: AlarmItem[] = []
+      const next = alarmsRef.current.map((alarm) => {
+        if (!alarm.enabled) return alarm
 
-          firedMinuteKeyRef.current.add(dedupeKey)
-          triggered = alarm
-          if (alarm.days.length === 0) {
-            changed = true
-            return { ...alarm, enabled: false }
-          }
-          return alarm
+        if (typeof alarm.targetMs === 'number' && Number.isFinite(alarm.targetMs)) {
+          if (nowMs < alarm.targetMs) return alarm
+          triggered.push(alarm)
+          changed = true
+          const nextAlarm: AlarmItem = { ...alarm, enabled: false }
+          delete nextAlarm.targetMs
+          return nextAlarm
+        }
+
+        if (alarm.time !== hm) return alarm
+        if (alarm.days.length > 0 && !alarm.days.includes(dow)) return alarm
+        const dedupeKey = `${alarm.id}@${minuteStamp}`
+        if (firedMinuteKeyRef.current.has(dedupeKey)) return alarm
+
+        firedMinuteKeyRef.current.add(dedupeKey)
+        triggered.push(alarm)
+        if (alarm.days.length === 0) {
+          changed = true
+          return { ...alarm, enabled: false }
+        }
+        return alarm
+      })
+
+      if (changed) {
+        alarmsRef.current = next
+        setAlarms(next)
+        safeSaveStorage(STORAGE_KEY, next)
+      }
+
+      if (triggered.length > 0) {
+        setRingingQueue((prev) => {
+          const added = triggered.filter((t) => !prev.some((p) => p.id === t.id))
+          return added.length > 0 ? [...prev, ...added] : prev
         })
-
-        if (triggered) {
-          const t: AlarmItem = triggered
-          setRingingAlarm(t)
-          playTonePreset(t.sound, volume)
-          if (enableNotify) {
+        playTonePreset(triggered[0].sound, volume)
+        if (enableNotify) {
+          for (const t of triggered) {
             notifyLocal(
               t.label || copy.ringingTitle,
               `${t.time} — ${copy.ringingTitle}`,
             )
           }
         }
-        if (changed) {
-          safeSaveStorage(STORAGE_KEY, next)
-          return next
-        }
-        return prev
-      })
+      }
     }, 500)
     return () => window.clearInterval(id)
   }, [volume, enableNotify, copy.ringingTitle])
@@ -321,25 +355,31 @@ export function AlarmClockTool() {
       if (ms !== null && ms < minMs) minMs = ms
     }
     if (!Number.isFinite(minMs)) return null
-    return formatDurationMs(minMs, { alwaysHours: true })
+    return formatDurationMs(Math.ceil(minMs / 1000) * 1000, { alwaysHours: true })
   }, [alarms, now])
 
   const saveAlarms = (next: AlarmItem[]) => {
+    alarmsRef.current = next
     setAlarms(next)
     safeSaveStorage(STORAGE_KEY, next)
   }
 
   const handleAddAlarm = () => {
     if (!/^\d{2}:\d{2}$/.test(timeInput)) return
+    const current = new Date()
+    const currentHm = `${pad2(current.getHours())}:${pad2(current.getMinutes())}`
     const item: AlarmItem = {
-      id: `alarm-${Date.now()}`,
+      id: `alarm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       time: timeInput,
       label: labelInput.trim() || copy.defaultLabel,
       sound: soundInput,
       enabled: true,
       days: [...daysInput].sort((a, b) => a - b),
     }
-    saveAlarms([...alarms, item].sort((a, b) => a.time.localeCompare(b.time)))
+    if (item.time === currentHm) {
+      firedMinuteKeyRef.current.add(`${item.id}@${getMinuteStamp(current)}`)
+    }
+    saveAlarms([...alarmsRef.current, item].sort((a, b) => a.time.localeCompare(b.time)))
     setLabelInput('')
   }
 
@@ -350,29 +390,48 @@ export function AlarmClockTool() {
   }
 
   const toggleAlarmEnabled = (id: string) => {
+    const current = new Date()
+    const currentHm = `${pad2(current.getHours())}:${pad2(current.getMinutes())}`
+    const minuteStamp = getMinuteStamp(current)
     saveAlarms(
-      alarms.map((a) => (a.id === id ? { ...a, enabled: !a.enabled } : a)),
+      alarmsRef.current.map((a) => {
+        if (a.id !== id) return a
+        const nextEnabled = !a.enabled
+        if (nextEnabled) {
+          if (a.time === currentHm) {
+            firedMinuteKeyRef.current.add(`${a.id}@${minuteStamp}`)
+          }
+          if (typeof a.targetMs === 'number' && a.targetMs <= current.getTime()) {
+            const nextAlarm: AlarmItem = { ...a, enabled: true }
+            delete nextAlarm.targetMs
+            return nextAlarm
+          }
+        }
+        return { ...a, enabled: nextEnabled }
+      }),
     )
   }
 
   const removeAlarm = (id: string) => {
-    if (ringingAlarm?.id === id) setRingingAlarm(null)
-    saveAlarms(alarms.filter((a) => a.id !== id))
+    setRingingQueue((prev) => prev.filter((a) => a.id !== id))
+    saveAlarms(alarmsRef.current.filter((a) => a.id !== id))
   }
 
   const handleSnooze = (minutes: number) => {
     if (!ringingAlarm) return
-    const target = new Date(Date.now() + minutes * 60 * 1000)
+    const targetMs = Date.now() + minutes * 60 * 1000
+    const target = new Date(targetMs)
     const snoozeItem: AlarmItem = {
-      id: `snooze-${Date.now()}`,
+      id: `snooze-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       time: `${pad2(target.getHours())}:${pad2(target.getMinutes())}`,
       label: `${ringingAlarm.label} (+${minutes}m)`,
       sound: ringingAlarm.sound,
       enabled: true,
       days: [],
+      targetMs,
     }
-    saveAlarms([...alarms, snoozeItem].sort((a, b) => a.time.localeCompare(b.time)))
-    setRingingAlarm(null)
+    saveAlarms([...alarmsRef.current, snoozeItem].sort((a, b) => a.time.localeCompare(b.time)))
+    setRingingQueue((prev) => prev.slice(1))
   }
 
   const fillQuickOffset = (mode: '15m' | '30m' | 'nextHour') => {
@@ -417,6 +476,11 @@ export function AlarmClockTool() {
                 </div>
                 <div className="pt-mono text-2xl font-bold text-[var(--pt-ink)]">
                   {ringingAlarm.time} · {ringingAlarm.label}
+                  {ringingQueue.length > 1 && (
+                    <span className="ml-2 text-sm text-[var(--pt-danger)]">
+                      (+{ringingQueue.length - 1})
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -438,7 +502,7 @@ export function AlarmClockTool() {
               <ToolButton
                 variant="primary"
                 size="sm"
-                onClick={() => setRingingAlarm(null)}
+                onClick={() => setRingingQueue((prev) => prev.slice(1))}
               >
                 {copy.dismiss}
               </ToolButton>

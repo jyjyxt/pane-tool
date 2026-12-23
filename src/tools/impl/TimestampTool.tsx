@@ -135,7 +135,7 @@ export function TimestampTool() {
     if (/^-?\d+$/.test(trimmed)) {
       const n = Number(trimmed)
       // Heuristic: >= 12 digits treated as ms, otherwise seconds
-      const ms = Math.abs(n) >= 1e12 ? n : n * 1000
+      const ms = Math.abs(n) >= 1e11 ? n : n * 1000
       date = new Date(ms)
     } else {
       date = new Date(trimmed)
