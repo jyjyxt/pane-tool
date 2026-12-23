@@ -88,21 +88,25 @@ const SAMPLE_FILES: Array<{
   },
 ]
 
+function encodeUtf8AsWin1252(text: string): string {
+  return new TextDecoder('windows-1252').decode(new TextEncoder().encode(text))
+}
+
 const SAMPLE_MOJIBAKE_PRESETS = [
   {
     id: 'utf8-as-latin1-zh',
     label: 'UTF-8 → Latin-1 (中文)',
-    text: 'ä¸­æ–‡ä¹±ç æ¢å¤æµ‹è¯•ï¼šPaneTool æœ¬åœ°å­—ç¬¦é›†è½¬æ¢',
+    text: encodeUtf8AsWin1252('中文乱码恢复测试：PaneTool 本地字符集转换'),
   },
   {
     id: 'utf8-as-latin1-ja',
     label: 'UTF-8 → Latin-1 (日本語)',
-    text: 'æ—¥æœ¬èªžã®æ–‡å­—åŒ–ã‘ã‚’ãƒ­ãƒ¼ã‚«ãƒ«ã§ä¿®å¾©',
+    text: encodeUtf8AsWin1252('日本語の文字化けをローカルで修復'),
   },
   {
     id: 'utf8-as-latin1-eu',
     label: 'UTF-8 → Latin-1 (Café / €)',
-    text: 'CafÃ© crÃ¨me â€” 4,50 â‚¬ Â· NaÃ¯ve rÃ©sumÃ©',
+    text: encodeUtf8AsWin1252('Café crème — 4,50 € · Naïve résumé'),
   },
   {
     id: 'gbk-as-latin1',
@@ -141,32 +145,61 @@ function decodeBytes(bytes: Uint8Array, encoding: string): { text: string; fatal
   }
 }
 
+// High-frequency Hanzi and Hangul syllables to distinguish real CJK text from
+// cross-decoded byte collisions between GB18030, Big5, EUC-JP, and EUC-KR.
+const COMMON_CJK = new Set(
+  '的一是不了人我在有他这为之大来以个中上们到说国和地也子时道出而要于就下得可你年生自会那后能对着事其里所去行过家十用发天如然作方成者多日都三小军二无同么经法当起与好看学进种将还分此心前面又定见只主没公从名品单号数表项备注明书测试数据系统软件网页面文件记录信息管理服务用户订单价格时间金额地址电话邮箱公司产品快件发货键盘电脑手机图片视频音频编码字符文本内容语言中国日本韩国北京上海深圳广州香港台湾繁體中文測試本地瀏覽器編碼轉換檔案資料系統網路資訊'.split(
+    '',
+  ),
+)
+const COMMON_HANGUL = new Set(
+  '이가는의에을를은는다하한할해했고로으로에서와과도만기지자정수시사서성세소신실안요여연영원위유인일임입장재전제조주중지진차천최출태통특하학한합행현형화확환회효후히글테스팀트프컴넷데터비녕세니습합되있없것등및또는그저무어누언어떻왜얼마하나둘셋넷다섯여섯일곱여덟아홉열백천만억원년월일시분초'.split(
+    '',
+  ),
+)
+
 function scoreDecodedText(text: string, fatalOk: boolean, encoding: string): number {
   if (!text) return -999
   let score = fatalOk ? 40 : 0
   let replacementCount = 0
   let controlCount = 0
+  let puaCount = 0
+  let halfwidthKanaCount = 0
   let cjkCount = 0
+  let commonCjkCount = 0
   let kanaCount = 0
   let hangulCount = 0
+  let commonHangulCount = 0
   let printableAscii = 0
   let latinExtCount = 0
 
   const sample = text.slice(0, 4000)
   for (let i = 0; i < sample.length; i++) {
     const cp = sample.charCodeAt(i)
+    const ch = sample[i]
     if (cp === 0xfffd) {
       replacementCount++
     } else if (cp < 0x20 && cp !== 0x09 && cp !== 0x0a && cp !== 0x0d) {
       controlCount++
+    } else if (cp >= 0xe000 && cp <= 0xf8ff) {
+      puaCount++
+    } else if (cp >= 0xff61 && cp <= 0xff9f) {
+      halfwidthKanaCount++
     } else if (cp >= 0x20 && cp <= 0x7e) {
       printableAscii++
-    } else if ((cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3000 && cp <= 0x303f) || (cp >= 0xff00 && cp <= 0xffef)) {
+    } else if (
+      (cp >= 0x4e00 && cp <= 0x9fff) ||
+      (cp >= 0x3000 && cp <= 0x303f) ||
+      (cp >= 0xff01 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6)
+    ) {
       cjkCount++
+      if (COMMON_CJK.has(ch)) commonCjkCount++
     } else if (cp >= 0x3040 && cp <= 0x30ff) {
       kanaCount++
     } else if (cp >= 0xac00 && cp <= 0xd7af) {
       hangulCount++
+      if (COMMON_HANGUL.has(ch)) commonHangulCount++
     } else if (cp >= 0x00a0 && cp <= 0x024f) {
       latinExtCount++
     }
@@ -175,7 +208,21 @@ function scoreDecodedText(text: string, fatalOk: boolean, encoding: string): num
   const len = Math.max(1, sample.length)
   score -= (replacementCount / len) * 260
   score -= (controlCount / len) * 200
-  score += ((cjkCount + kanaCount * 1.4 + hangulCount * 1.2 + printableAscii * 0.4) / len) * 70
+  score -= (puaCount / len) * 220
+  score -= (halfwidthKanaCount / len) * 60
+  score += ((cjkCount + kanaCount * 1.4 + hangulCount + printableAscii * 0.4) / len) * 60
+  score += ((commonCjkCount + commonHangulCount) / len) * 35
+
+  // Script-consistency heuristics for ambiguous legacy CJK byte ranges
+  if (encoding === 'euc-kr' && hangulCount > 0 && cjkCount > 0) {
+    score -= 15
+  }
+  if (encoding === 'euc-jp' && cjkCount > 0 && kanaCount === 0) {
+    score -= 10
+  }
+  if (encoding === 'gb18030' && cjkCount > 0 && kanaCount > 0) {
+    score -= 15
+  }
   if (encoding === 'windows-1252' && latinExtCount > len * 0.25) {
     // High density of Ã/ä/Â/¶ etc. usually signals UTF-8 or GBK misread as Latin-1
     score -= 35

@@ -478,6 +478,29 @@ function encodeBsonElement(out: number[], key: string, value: unknown, depth: nu
     const keys = Object.keys(obj)
 
     // MongoDB Extended JSON v2 wrappers
+    if (
+      keys.length === 2 &&
+      Object.prototype.hasOwnProperty.call(obj, '$code') &&
+      Object.prototype.hasOwnProperty.call(obj, '$scope')
+    ) {
+      if (typeof obj.$code !== 'string') {
+        throw new Error(`Invalid $code for "${key}": expected string`)
+      }
+      if (!obj.$scope || typeof obj.$scope !== 'object' || Array.isArray(obj.$scope)) {
+        throw new Error(`Invalid $scope for "${key}": expected document object`)
+      }
+      const codeBuf: number[] = []
+      writeBsonString(codeBuf, obj.$code)
+      const scopeBytes = encodeBsonDocument(obj.$scope as Record<string, unknown>, depth + 1)
+      const totalLen = 4 + codeBuf.length + scopeBytes.length
+      out.push(0x0f)
+      writeCString(out, key, `key "${key}"`)
+      writeInt32LE(out, totalLen)
+      for (let i = 0; i < codeBuf.length; i++) out.push(codeBuf[i])
+      for (let i = 0; i < scopeBytes.length; i++) out.push(scopeBytes[i])
+      return
+    }
+
     if (keys.length === 1) {
       const k0 = keys[0]
 
@@ -566,7 +589,14 @@ function encodeBsonElement(out: number[], key: string, value: unknown, depth: nu
 
       if (k0 === '$numberInt') {
         const rawInt = obj.$numberInt
-        const n = typeof rawInt === 'number' ? rawInt : Number(rawInt)
+        let n: number
+        if (typeof rawInt === 'number') {
+          n = rawInt
+        } else if (typeof rawInt === 'string' && /^-?\d+$/.test(rawInt.trim())) {
+          n = Number(rawInt.trim())
+        } else {
+          throw new Error(`Invalid $numberInt for "${key}": must be signed 32-bit integer`)
+        }
         if (!Number.isInteger(n) || n < INT32_MIN || n > INT32_MAX) {
           throw new Error(`Invalid $numberInt for "${key}": must be signed 32-bit integer`)
         }
@@ -587,16 +617,25 @@ function encodeBsonElement(out: number[], key: string, value: unknown, depth: nu
       if (k0 === '$numberDouble') {
         const rawD = obj.$numberDouble
         let d: number
-        if (rawD === 'NaN') d = Number.NaN
-        else if (rawD === 'Infinity') d = Number.POSITIVE_INFINITY
-        else if (rawD === '-Infinity') d = Number.NEGATIVE_INFINITY
-        else if (rawD === '-0.0' || rawD === '-0') d = -0
-        else d = Number(rawD)
-        if (typeof rawD !== 'string' && typeof rawD !== 'number') {
+        if (typeof rawD === 'number') {
+          d = rawD
+        } else if (typeof rawD === 'string') {
+          const trimmed = rawD.trim()
+          if (trimmed.length === 0) {
+            throw new Error(`Invalid $numberDouble value for "${key}": "${rawD}"`)
+          }
+          if (trimmed === 'NaN') d = Number.NaN
+          else if (trimmed === 'Infinity') d = Number.POSITIVE_INFINITY
+          else if (trimmed === '-Infinity') d = Number.NEGATIVE_INFINITY
+          else if (trimmed === '-0.0' || trimmed === '-0') d = -0
+          else {
+            d = Number(trimmed)
+            if (Number.isNaN(d)) {
+              throw new Error(`Invalid $numberDouble value for "${key}": "${rawD}"`)
+            }
+          }
+        } else {
           throw new Error(`Invalid $numberDouble for "${key}"`)
-        }
-        if (rawD !== 'NaN' && Number.isNaN(d)) {
-          throw new Error(`Invalid $numberDouble value for "${key}": "${String(rawD)}"`)
         }
         out.push(0x01)
         writeCString(out, key, `key "${key}"`)
@@ -659,10 +698,23 @@ function encodeBsonElement(out: number[], key: string, value: unknown, depth: nu
         return
       }
 
-      if (k0 === '$code' && typeof obj.$code === 'string') {
+      if (k0 === '$code') {
+        if (typeof obj.$code !== 'string') {
+          throw new Error(`Invalid $code for "${key}": expected string`)
+        }
         out.push(0x0d)
         writeCString(out, key, `key "${key}"`)
         writeBsonString(out, obj.$code)
+        return
+      }
+
+      if (k0 === '$symbol') {
+        if (typeof obj.$symbol !== 'string') {
+          throw new Error(`Invalid $symbol for "${key}": expected string`)
+        }
+        out.push(0x0e)
+        writeCString(out, key, `key "${key}"`)
+        writeBsonString(out, obj.$symbol)
         return
       }
     }
@@ -818,7 +870,7 @@ function decodeBsonStream(bytes: Uint8Array): DecodedBsonDocument[] {
       if (depth > 64) {
         throw new Error('Maximum BSON nesting depth (64) exceeded')
       }
-      if (start + 5 > docEnd) {
+      if (start < docStart || start + 5 > docEnd) {
         throw new Error(`Truncated nested BSON document at offset 0x${start.toString(16)}`)
       }
       const size = view.getInt32(start, true)
@@ -1131,17 +1183,43 @@ function decodeBsonStream(bytes: Uint8Array): DecodedBsonDocument[] {
             // JavaScript Code w/ Scope
             ensureVal(4)
             const totalLen = view.getInt32(cursor, true)
-            if (totalLen < 14 || cursor + totalLen > end - 1) {
+            const elemEnd = cursor + totalLen
+            if (totalLen < 14 || elemEnd > end - 1) {
               throw new Error(`Invalid JS Code w/ Scope length for "${fieldPath}"`)
             }
             const codeLen = view.getInt32(cursor + 4, true)
             const codeStart = cursor + 8
-            const codeStr = UTF8_DEC_LOOSE.decode(
-              bytes.subarray(codeStart, codeStart + codeLen - 1),
-            )
             const scopeStart = codeStart + codeLen
+            if (codeLen < 1 || scopeStart + 5 > elemEnd) {
+              throw new Error(
+                `Invalid JS Code w/ Scope code length (${codeLen}) for "${fieldPath}"`,
+              )
+            }
+            if (bytes[scopeStart - 1] !== 0x00) {
+              throw new Error(`JS Code w/ Scope missing NUL terminator for "${fieldPath}"`)
+            }
+            const expectedScopeSize = elemEnd - scopeStart
+            const actualScopeSize = view.getInt32(scopeStart, true)
+            if (actualScopeSize < 5 || actualScopeSize !== expectedScopeSize) {
+              throw new Error(
+                `Invalid JS Code w/ Scope document size (${actualScopeSize}, expected ${expectedScopeSize}) for "${fieldPath}"`,
+              )
+            }
+            const codeStr = UTF8_DEC_LOOSE.decode(
+              bytes.subarray(codeStart, scopeStart - 1),
+            )
+            markRange(
+              valStart,
+              scopeStart,
+              'value',
+              fieldId,
+              `${fieldPath} · CodeWithScope header + code (${codeLen - 1} B)`,
+            )
             const scopeRes = decodeDoc(scopeStart, false, `${fieldPath}.$scope`, depth + 1, fieldId)
-            cursor += totalLen
+            if (scopeRes.end !== elemEnd) {
+              throw new Error(`JS Code w/ Scope size mismatch for "${fieldPath}"`)
+            }
+            cursor = elemEnd
             canonicalVal = { $code: codeStr, $scope: scopeRes.canonical }
             relaxedVal = { $code: codeStr, $scope: scopeRes.relaxed }
             displayValue = `CodeWithScope(${codeStr.slice(0, 40)})`
@@ -1250,8 +1328,18 @@ function decodeBsonStream(bytes: Uint8Array): DecodedBsonDocument[] {
           canonicalArr.push(canonicalVal)
           relaxedArr.push(relaxedVal)
         } else {
-          canonicalObj[key] = canonicalVal
-          relaxedObj[key] = relaxedVal
+          Object.defineProperty(canonicalObj, key, {
+            value: canonicalVal,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          })
+          Object.defineProperty(relaxedObj, key, {
+            value: relaxedVal,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          })
         }
       }
 

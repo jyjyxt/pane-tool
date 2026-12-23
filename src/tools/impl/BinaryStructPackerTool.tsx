@@ -395,14 +395,14 @@ function generateStructCode(
   }
 
   if (lang === 'python') {
-    const prefix = pack === 'natural' ? (endian === 'le' ? '@' : '>') : endian === 'le' ? '<' : '>'
+    const prefix = endian === 'le' ? '<' : '>'
     let fmt = prefix
     layout.placed.forEach(({ field, paddingBefore }) => {
-      if (paddingBefore > 0 && prefix !== '@') fmt += `${paddingBefore}x`
+      if (paddingBefore > 0) fmt += `${paddingBefore}x`
       const m = TYPE_META[field.type]
       fmt += m.isArray ? `${field.count}${m.pyFmt}` : m.pyFmt
     })
-    if (layout.tailPadding > 0 && prefix !== '@') fmt += `${layout.tailPadding}x`
+    if (layout.tailPadding > 0) fmt += `${layout.tailPadding}x`
     return [
       'import struct',
       '',

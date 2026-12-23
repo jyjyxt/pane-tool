@@ -136,7 +136,8 @@ function computeBitwise(a: bigint, b: bigint, op: BitwiseOp, width: BitWidth, sh
   const ua = toUnsigned(a, width)
   const ub = toUnsigned(b, width)
   const wBig = BigInt(width)
-  const s = BigInt(((shiftAmount % width) + width) % width)
+  const safeShift = Number.isFinite(shiftAmount) ? Math.trunc(shiftAmount) : 0
+  const s = BigInt(((safeShift % width) + width) % width)
 
   switch (op) {
     case 'AND':
@@ -154,12 +155,12 @@ function computeBitwise(a: bigint, b: bigint, op: BitwiseOp, width: BitWidth, sh
     case 'NOT':
       return ~ua & mask
     case 'SHL':
-      return shiftAmount >= width ? 0n : (ua << BigInt(Math.max(0, shiftAmount))) & mask
+      return safeShift >= width ? 0n : (ua << BigInt(Math.max(0, safeShift))) & mask
     case 'LSR':
-      return shiftAmount >= width ? 0n : ua >> BigInt(Math.max(0, shiftAmount))
+      return safeShift >= width ? 0n : ua >> BigInt(Math.max(0, safeShift))
     case 'ASR': {
       const signed = toSigned(ua, width)
-      const shift = BigInt(Math.min(width, Math.max(0, shiftAmount)))
+      const shift = BigInt(Math.min(width, Math.max(0, safeShift)))
       return toUnsigned(signed >> shift, width)
     }
     case 'ROL':
@@ -484,7 +485,10 @@ export function BitwiseCalculatorTool() {
                 key={w}
                 size="sm"
                 variant={width === w ? 'primary' : 'ghost'}
-                onClick={() => setWidth(w)}
+                onClick={() => {
+                  setWidth(w)
+                  setShiftAmount((prev) => Math.min(prev, w))
+                }}
               >
                 {w}-bit
               </ToolButton>
@@ -525,15 +529,18 @@ export function BitwiseCalculatorTool() {
                   min={0}
                   max={width}
                   value={Math.min(shiftAmount, width)}
-                  onChange={(e) => setShiftAmount(Number(e.target.value))}
+                  onChange={(e) => setShiftAmount(Math.trunc(Number(e.target.value)) || 0)}
                   className="w-full accent-[var(--pt-accent)]"
                 />
                 <ToolInput
                   type="number"
                   min={0}
                   max={width}
+                  step={1}
                   value={shiftAmount}
-                  onChange={(e) => setShiftAmount(Math.max(0, Math.min(width, Number(e.target.value) || 0)))}
+                  onChange={(e) =>
+                    setShiftAmount(Math.max(0, Math.min(width, Math.trunc(Number(e.target.value) || 0))))
+                  }
                   className="pt-mono w-20 text-center"
                 />
               </div>

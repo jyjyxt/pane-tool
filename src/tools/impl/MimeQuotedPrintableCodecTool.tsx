@@ -59,6 +59,7 @@ function encodeQuotedPrintable(text: string, wrap76: boolean, lowercaseHex: bool
 function decodeQuotedPrintable(input: string, charset = 'utf-8'): string {
   // Remove soft line breaks `=\r\n` or `=\n`
   const unfolded = input.replace(/=\r?\n/g, '')
+  const textEncoder = new TextEncoder()
   const bytes: number[] = []
   for (let i = 0; i < unfolded.length; i++) {
     if (
@@ -73,7 +74,15 @@ function decodeQuotedPrintable(input: string, charset = 'utf-8'): string {
       if (code < 128) {
         bytes.push(code)
       } else {
-        const utf = new TextEncoder().encode(unfolded[i])
+        const isSurrogatePair =
+          code >= 0xd800 &&
+          code <= 0xdbff &&
+          i + 1 < unfolded.length &&
+          unfolded.charCodeAt(i + 1) >= 0xdc00 &&
+          unfolded.charCodeAt(i + 1) <= 0xdfff
+        const ch = isSurrogatePair ? unfolded.slice(i, i + 2) : unfolded[i]
+        if (isSurrogatePair) i++
+        const utf = textEncoder.encode(ch)
         for (const u of utf) bytes.push(u)
       }
     }
@@ -96,31 +105,62 @@ function base64ToBytes(b64: string): Uint8Array {
 }
 
 function encodeRfc2047(text: string, encoding: 'B' | 'Q'): string {
-  const bytes = new TextEncoder().encode(text)
+  // RFC 2047 §2 limits each encoded-word to <= 75 chars ("=?UTF-8?B?" + "?=" = 12 chars overhead -> max 63 payload chars)
+  // RFC 2047 §5 requires not splitting multi-byte UTF-8 sequences across encoded-words
+  const encoder = new TextEncoder()
   if (encoding === 'B') {
-    return `=?UTF-8?B?${bytesToBase64(bytes)}?=`
-  }
-  let q = ''
-  for (const b of bytes) {
-    if (b === 0x20) {
-      q += '_'
-    } else if (
-      (b >= 0x30 && b <= 0x39) ||
-      (b >= 0x41 && b <= 0x5a) ||
-      (b >= 0x61 && b <= 0x7a) ||
-      b === 0x2d ||
-      b === 0x2e ||
-      b === 0x21 ||
-      b === 0x2a ||
-      b === 0x2b ||
-      b === 0x2f
-    ) {
-      q += String.fromCharCode(b)
-    } else {
-      q += '=' + b.toString(16).padStart(2, '0').toUpperCase()
+    const maxRawBytes = 45 // 45 bytes -> 60 base64 chars -> 72 total chars <= 75
+    const words: string[] = []
+    let chunk: number[] = []
+    for (const ch of text) {
+      const chBytes = encoder.encode(ch)
+      if (chunk.length > 0 && chunk.length + chBytes.length > maxRawBytes) {
+        words.push(`=?UTF-8?B?${bytesToBase64(new Uint8Array(chunk))}?=`)
+        chunk = []
+      }
+      for (const b of chBytes) chunk.push(b)
     }
+    if (chunk.length > 0 || words.length === 0) {
+      words.push(`=?UTF-8?B?${bytesToBase64(new Uint8Array(chunk))}?=`)
+    }
+    return words.join(' ')
   }
-  return `=?UTF-8?Q?${q}?=`
+
+  const maxPayloadChars = 63 // 12 + 63 = 75 total chars
+  const words: string[] = []
+  let chunkQ = ''
+  for (const ch of text) {
+    const chBytes = encoder.encode(ch)
+    let encodedCh = ''
+    for (const b of chBytes) {
+      if (b === 0x20) {
+        encodedCh += '_'
+      } else if (
+        (b >= 0x30 && b <= 0x39) ||
+        (b >= 0x41 && b <= 0x5a) ||
+        (b >= 0x61 && b <= 0x7a) ||
+        b === 0x2d ||
+        b === 0x2e ||
+        b === 0x21 ||
+        b === 0x2a ||
+        b === 0x2b ||
+        b === 0x2f
+      ) {
+        encodedCh += String.fromCharCode(b)
+      } else {
+        encodedCh += '=' + b.toString(16).padStart(2, '0').toUpperCase()
+      }
+    }
+    if (chunkQ.length > 0 && chunkQ.length + encodedCh.length > maxPayloadChars) {
+      words.push(`=?UTF-8?Q?${chunkQ}?=`)
+      chunkQ = ''
+    }
+    chunkQ += encodedCh
+  }
+  if (chunkQ.length > 0 || words.length === 0) {
+    words.push(`=?UTF-8?Q?${chunkQ}?=`)
+  }
+  return words.join(' ')
 }
 
 function decodeRfc2047(input: string): { decoded: string; tokensDecoded: number; charsets: string[] } {
@@ -195,7 +235,11 @@ function decodeRfc5987(input: string): string {
     try {
       const bytes: number[] = []
       for (let i = 0; i < val.length; i++) {
-        if (val[i] === '%' && i + 2 < val.length) {
+        if (
+          val[i] === '%' &&
+          i + 2 < val.length &&
+          /^[0-9a-fA-F]{2}$/.test(val.slice(i + 1, i + 3))
+        ) {
           bytes.push(Number.parseInt(val.slice(i + 1, i + 3), 16))
           i += 2
         } else {
@@ -362,7 +406,9 @@ export function MimeQuotedPrintableCodecTool() {
 
   const computed = useMemo(() => {
     if (mode === 'eml') {
-      const lines = emlInput.split(/\r?\n/)
+      // RFC 5322 §2.2.3: unfold multi-line continuation headers (CRLF/LF followed by WSP)
+      const unfolded = emlInput.replace(/\r?\n[ \t]+/g, ' ')
+      const lines = unfolded.split(/\r?\n/)
       const rows = lines
         .filter((l) => l.trim().length > 0)
         .map((line) => {
@@ -393,10 +439,12 @@ export function MimeQuotedPrintableCodecTool() {
 
     if (mode === 'rfc2047') {
       if (direction === 'encode') {
+        const encoded = encodeRfc2047(input, rfc2047Scheme)
+        const tokenCount = encoded ? encoded.split(' ').length : 0
         return {
-          output: encodeRfc2047(input, rfc2047Scheme),
+          output: encoded,
           extraHeader: '',
-          tokens: 1,
+          tokens: tokenCount,
           charsets: ['UTF-8'],
           emlRows: [],
         }

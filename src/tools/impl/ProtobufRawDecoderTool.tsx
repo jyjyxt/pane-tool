@@ -116,12 +116,15 @@ function readVarint(bytes: Uint8Array, offset: number): { value: bigint; nextOff
   let pos = offset
   while (pos < bytes.length) {
     const b = bytes[pos++]
+    if (shift === 63n && b > 0x01) {
+      throw new Error(`Varint overflow at byte ${offset}`)
+    }
     result |= BigInt(b & 0x7f) << shift
     if ((b & 0x80) === 0) {
       return { value: result, nextOffset: pos }
     }
     shift += 7n
-    if (shift > 70n) throw new Error(`Varint overflow at byte ${offset}`)
+    if (shift > 63n) throw new Error(`Varint overflow at byte ${offset}`)
   }
   throw new Error(`Truncated varint at byte ${offset}`)
 }
@@ -323,16 +326,17 @@ function inferProtoSchema(fields: DecodedField[], msgName = 'RootMessage', inden
 }
 
 function fieldsToJsonPreview(fields: DecodedField[]): unknown {
+  const maxSafeBigInt = BigInt(Number.MAX_SAFE_INTEGER)
   const obj: Record<string, unknown> = {}
   for (const f of fields) {
     const key = `field_${f.fieldNumber}`
     let val: unknown
-    if (f.wireType === 0) val = Number(f.varintBigInt ?? 0n) <= Number.MAX_SAFE_INTEGER ? Number(f.varintBigInt) : String(f.varintBigInt)
+    if (f.wireType === 0) val = (f.varintBigInt ?? 0n) <= maxSafeBigInt ? Number(f.varintBigInt ?? 0n) : String(f.varintBigInt)
     else if (f.wireType === 1) val = f.fixed64Double
     else if (f.wireType === 5) val = Number((f.fixed32Float ?? 0).toPrecision(6))
     else if (f.nestedFields) val = fieldsToJsonPreview(f.nestedFields)
     else if (f.isPrintableUtf8) val = f.utf8String
-    else if (f.packedVarints) val = f.packedVarints.map((v) => Number(v))
+    else if (f.packedVarints) val = f.packedVarints.map((v) => (v <= maxSafeBigInt ? Number(v) : String(v)))
     else val = `0x${f.rawHex.replace(/\s+/g, '')}`
 
     if (key in obj) {

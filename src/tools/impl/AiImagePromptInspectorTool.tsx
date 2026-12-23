@@ -60,14 +60,226 @@ async function inflateZlib(compressed: Uint8Array): Promise<string> {
   try {
     if (typeof DecompressionStream === 'undefined') return ''
     const ds = new DecompressionStream('deflate')
-    const writer = ds.writable.getWriter()
-    await writer.write(new Uint8Array(compressed))
-    await writer.close()
-    const out = await new Response(ds.readable).arrayBuffer()
+    const stream = new Blob([new Uint8Array(compressed)]).stream().pipeThrough(ds)
+    const out = await new Response(stream).arrayBuffer()
     return new TextDecoder('utf-8').decode(out)
   } catch {
     return ''
   }
+}
+
+function bytesIndexOf(haystack: Uint8Array, needle: number[], fromIndex = 0): number {
+  const limit = haystack.length - needle.length
+  outer: for (let i = Math.max(0, fromIndex); i <= limit; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (haystack[i + j] !== needle[j]) continue outer
+    }
+    return i
+  }
+  return -1
+}
+
+function decodeUtf16Auto(payload: Uint8Array, preferLittleEndian: boolean): string {
+  if (payload.length < 2) return ''
+  if (payload[0] === 0xfe && payload[1] === 0xff) {
+    const body = payload.subarray(2)
+    return new TextDecoder('utf-16be').decode(body.subarray(0, body.length - (body.length % 2))).replace(/\0+$/, '')
+  }
+  if (payload[0] === 0xff && payload[1] === 0xfe) {
+    const body = payload.subarray(2)
+    return new TextDecoder('utf-16le').decode(body.subarray(0, body.length - (body.length % 2))).replace(/\0+$/, '')
+  }
+
+  const evenLen = payload.length - (payload.length % 2)
+  const slice = payload.subarray(0, evenLen)
+  const be = new TextDecoder('utf-16be').decode(slice).replace(/\0+$/, '')
+  const le = new TextDecoder('utf-16le').decode(slice).replace(/\0+$/, '')
+
+  const hasPromptMarker = (s: string) =>
+    /\bSteps:\s*\d+/i.test(s) || /\bSampler:\s*/i.test(s) || s.includes('Negative prompt:') || s.trimStart().startsWith('{')
+
+  const beHas = hasPromptMarker(be)
+  const leHas = hasPromptMarker(le)
+  if (beHas && !leHas) return be
+  if (leHas && !beHas) return le
+
+  let evenZeros = 0
+  let oddZeros = 0
+  const inspectLen = Math.min(slice.length, 512)
+  for (let i = 0; i < inspectLen; i += 2) {
+    if (slice[i] === 0 && slice[i + 1] !== 0) evenZeros++
+    else if (slice[i + 1] === 0 && slice[i] !== 0) oddZeros++
+  }
+  if (evenZeros !== oddZeros) return evenZeros > oddZeros ? be : le
+  return preferLittleEndian ? le : be
+}
+
+function decodeExifUserComment(raw: Uint8Array, tiffLittleEndian: boolean): string {
+  if (raw.length === 0) return ''
+  const ascii = new TextDecoder('latin1')
+  if (raw.length >= 8) {
+    const prefix = ascii.decode(raw.subarray(0, 8))
+    if (prefix === 'UNICODE\0') {
+      return decodeUtf16Auto(raw.subarray(8), tiffLittleEndian).trim()
+    }
+    if (prefix === 'ASCII\0\0\0' || prefix === '\0\0\0\0\0\0\0\0') {
+      return new TextDecoder('utf-8').decode(raw.subarray(8)).replace(/\0+$/, '').trim()
+    }
+  }
+  return new TextDecoder('utf-8').decode(raw).replace(/\0+$/, '').trim()
+}
+
+function parseExifTiff(tiff: Uint8Array): RawChunkMeta[] {
+  if (tiff.length < 8) return []
+  const littleEndian =
+    tiff[0] === 0x49 && tiff[1] === 0x49
+      ? true
+      : tiff[0] === 0x4d && tiff[1] === 0x4d
+        ? false
+        : null
+  if (littleEndian === null) return []
+
+  const dv = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength)
+  if (dv.getUint16(2, littleEndian) !== 42) return []
+
+  const results: RawChunkMeta[] = []
+  const readValueBytes = (entryOffset: number, byteCount: number): Uint8Array | null => {
+    if (byteCount <= 0) return null
+    if (byteCount <= 4) {
+      return tiff.subarray(entryOffset + 8, Math.min(tiff.length, entryOffset + 8 + byteCount))
+    }
+    const valOffset = dv.getUint32(entryOffset + 8, littleEndian)
+    if (valOffset >= tiff.length) return null
+    return tiff.subarray(valOffset, Math.min(tiff.length, valOffset + byteCount))
+  }
+
+  const readIfd = (ifdOffset: number, isExifSubIfd: boolean) => {
+    if (ifdOffset < 8 || ifdOffset + 2 > tiff.length) return
+    const entryCount = dv.getUint16(ifdOffset, littleEndian)
+    for (let i = 0; i < entryCount; i++) {
+      const entryOffset = ifdOffset + 2 + i * 12
+      if (entryOffset + 12 > tiff.length) break
+      const tag = dv.getUint16(entryOffset, littleEndian)
+      const count = dv.getUint32(entryOffset + 4, littleEndian)
+
+      if (!isExifSubIfd && tag === 0x8769) {
+        const exifIfdOffset = dv.getUint32(entryOffset + 8, littleEndian)
+        readIfd(exifIfdOffset, true)
+      } else if (isExifSubIfd && tag === 0x9286) {
+        const raw = readValueBytes(entryOffset, count)
+        if (raw) {
+          const decoded = decodeExifUserComment(raw, littleEndian)
+          if (decoded) results.push({ chunkType: 'EXIF', keyword: 'UserComment', value: decoded })
+        }
+      } else if (!isExifSubIfd && (tag === 0x010e || tag === 0x010f)) {
+        const raw = readValueBytes(entryOffset, count)
+        if (raw) {
+          const text = new TextDecoder('utf-8').decode(raw).replace(/\0+$/, '').trim()
+          if (text) {
+            results.push({
+              chunkType: 'EXIF',
+              keyword: tag === 0x010e ? 'ImageDescription' : 'Make',
+              value: text,
+            })
+          }
+        }
+      }
+    }
+  }
+
+  const ifd0Offset = dv.getUint32(4, littleEndian)
+  readIfd(ifd0Offset, false)
+  return results
+}
+
+function extractNonPngMetadata(bytes: Uint8Array): {
+  format: 'webp' | 'jpeg' | 'other'
+  chunks: RawChunkMeta[]
+} {
+  const ascii = new TextDecoder('latin1')
+  const chunks: RawChunkMeta[] = []
+  let format: 'webp' | 'jpeg' | 'other' = 'other'
+
+  // JPEG container (SOI: FF D8)
+  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    format = 'jpeg'
+    let offset = 2
+    while (offset + 4 <= bytes.length) {
+      while (offset < bytes.length && bytes[offset] === 0xff) offset++
+      if (offset >= bytes.length) break
+      const marker = bytes[offset++]
+      if (marker === 0xd9 || marker === 0xda) break // EOI or SOS
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue
+      if (offset + 2 > bytes.length) break
+      const segLen = (bytes[offset] << 8) | bytes[offset + 1]
+      if (segLen < 2) break
+      const segStart = offset + 2
+      const segEnd = Math.min(bytes.length, offset + segLen)
+      const payload = bytes.subarray(segStart, segEnd)
+
+      if (marker === 0xe1 && payload.length > 6 && ascii.decode(payload.subarray(0, 6)) === 'Exif\0\0') {
+        chunks.push(...parseExifTiff(payload.subarray(6)))
+      } else if (marker === 0xfe && payload.length > 0) {
+        const comment = new TextDecoder('utf-8').decode(payload).replace(/\0+$/, '').trim()
+        if (comment) chunks.push({ chunkType: 'JPEG', keyword: 'COM', value: comment })
+      }
+      offset = segEnd
+    }
+  } else if (
+    // WebP container (RIFF .... WEBP)
+    bytes.length >= 12 &&
+    ascii.decode(bytes.subarray(0, 4)) === 'RIFF' &&
+    ascii.decode(bytes.subarray(8, 12)) === 'WEBP'
+  ) {
+    format = 'webp'
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 12
+    while (offset + 8 <= bytes.length) {
+      const chunkId = ascii.decode(bytes.subarray(offset, offset + 4))
+      const chunkSize = dv.getUint32(offset + 4, true)
+      const payloadStart = offset + 8
+      const payloadEnd = Math.min(bytes.length, payloadStart + chunkSize)
+      if (chunkId === 'EXIF' && payloadEnd > payloadStart) {
+        const payload = bytes.subarray(payloadStart, payloadEnd)
+        const tiff =
+          payload.length > 6 && ascii.decode(payload.subarray(0, 6)) === 'Exif\0\0'
+            ? payload.subarray(6)
+            : payload
+        chunks.push(...parseExifTiff(tiff))
+      }
+      offset = payloadStart + chunkSize + (chunkSize & 1)
+    }
+  }
+
+  // Fallback byte scan if container EXIF IFD parsing found no UserComment
+  if (!chunks.some((c) => c.keyword === 'UserComment')) {
+    const unicodeSig = [0x55, 0x4e, 0x49, 0x43, 0x4f, 0x44, 0x45, 0x00] // "UNICODE\0"
+    const uIdx = bytesIndexOf(bytes, unicodeSig)
+    if (uIdx >= 0) {
+      const start = uIdx + 8
+      let end = bytes.length
+      for (let i = start; i + 1 < bytes.length; i += 2) {
+        if (bytes[i] === 0 && bytes[i + 1] === 0) {
+          end = i
+          break
+        }
+      }
+      const decoded = decodeUtf16Auto(bytes.subarray(start, end), false).trim()
+      if (decoded) chunks.push({ chunkType: 'EXIF', keyword: 'UserComment', value: decoded })
+    } else {
+      const asciiSig = [0x41, 0x53, 0x43, 0x49, 0x49, 0x00, 0x00, 0x00] // "ASCII\0\0\0"
+      const aIdx = bytesIndexOf(bytes, asciiSig)
+      if (aIdx >= 0) {
+        const start = aIdx + 8
+        const nul = bytes.indexOf(0, start)
+        const end = nul >= 0 ? nul : bytes.length
+        const decoded = new TextDecoder('utf-8').decode(bytes.subarray(start, end)).trim()
+        if (decoded) chunks.push({ chunkType: 'EXIF', keyword: 'UserComment', value: decoded })
+      }
+    }
+  }
+
+  return { format, chunks }
 }
 
 async function extractPngChunks(bytes: Uint8Array): Promise<{
@@ -569,30 +781,99 @@ export function AiImagePromptInspectorTool() {
         rawChunks: chunks,
       })
     } else {
-      // Non-PNG fallback: scan ASCII/UTF-8 for A1111 parameters or ComfyUI prompt markers
-      const text = new TextDecoder('latin1').decode(bytes)
-      const markerIdx = text.indexOf('Steps:')
-      const chunks: RawChunkMeta[] = []
+      // Non-PNG parser: read EXIF UserComment (UTF-16BE/LE UNICODE\0 or ASCII/UTF-8) & JPEG/WebP metadata
+      const extracted = extractNonPngMetadata(bytes)
+      const chunks: RawChunkMeta[] = [...extracted.chunks]
       let positivePrompt = ''
       let negativePrompt = ''
       let params: Record<string, string> = {}
-      let sourceEngine: ParsedAiInfo['sourceEngine'] = 'None'
+      let comfyWorkflowJson: string | null = null
+      let comfyPromptJson: string | null = null
+      let sourceEngine: ParsedAiInfo['sourceEngine'] = chunks.length > 0 ? 'Generic Metadata' : 'None'
 
-      if (markerIdx > 0) {
-        const snippetStart = Math.max(0, markerIdx - 1200)
-        const snippet = text
-          .slice(snippetStart, Math.min(text.length, markerIdx + 500))
-          .replace(/[^\x20-\x7E\n]/g, '')
-        const parsed = parseA1111Parameters(snippet)
+      const userComment =
+        chunks.find((c) => c.keyword === 'UserComment') ??
+        chunks.find((c) => c.keyword === 'COM' && (/\bSteps:\s*\d+/i.test(c.value) || /\bSampler:\s*/i.test(c.value)))
+
+      if (userComment && (/\bSteps:\s*\d+/i.test(userComment.value) || /\bSampler:\s*/i.test(userComment.value))) {
+        const parsed = parseA1111Parameters(userComment.value)
         positivePrompt = parsed.positive
         negativePrompt = parsed.negative
         params = parsed.params
         sourceEngine = 'Automatic1111 / Forge'
-        chunks.push({ chunkType: 'EXIF', keyword: 'UserComment', value: snippet })
       }
 
+      // Support ComfyUI WebP EXIF tags (Make: "Prompt:{...}", ImageDescription: "Workflow:{...}")
+      for (const c of chunks) {
+        if (/^Prompt:\s*\{/i.test(c.value)) {
+          const jsonText = c.value.replace(/^Prompt:\s*/i, '')
+          try {
+            comfyPromptJson = JSON.stringify(JSON.parse(jsonText), null, 2)
+          } catch {
+            comfyPromptJson = jsonText
+          }
+          if (!positivePrompt) {
+            const cf = extractComfyFields(jsonText)
+            positivePrompt = cf.positive
+            negativePrompt = cf.negative
+            params = { ...params, ...cf.params }
+          }
+          if (sourceEngine !== 'Automatic1111 / Forge') sourceEngine = 'ComfyUI'
+        } else if (/^Workflow:\s*\{/i.test(c.value)) {
+          const jsonText = c.value.replace(/^Workflow:\s*/i, '')
+          try {
+            comfyWorkflowJson = JSON.stringify(JSON.parse(jsonText), null, 2)
+          } catch {
+            comfyWorkflowJson = jsonText
+          }
+          if (sourceEngine !== 'Automatic1111 / Forge') sourceEngine = 'ComfyUI'
+        }
+      }
+
+      // Final UTF-8 fallback only if structured EXIF/COM extraction found no A1111/ComfyUI metadata
+      if (sourceEngine === 'None' || sourceEngine === 'Generic Metadata') {
+        const utf8Text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+        const markerMatch = /\bSteps:\s*\d+/i.exec(utf8Text)
+        if (markerMatch && markerMatch.index > 0) {
+          const markerIdx = markerMatch.index
+          // Walk backwards to the nearest control/replacement boundary so binary headers don't leak in
+          let start = markerIdx
+          const minStart = Math.max(0, markerIdx - 4000)
+          while (start > minStart) {
+            const cp = utf8Text.charCodeAt(start - 1)
+            if (cp === 0xfffd || (cp < 0x20 && cp !== 0x0a && cp !== 0x0d && cp !== 0x09)) break
+            start--
+          }
+          let end = markerIdx + markerMatch[0].length
+          const maxEnd = Math.min(utf8Text.length, markerIdx + 1000)
+          while (end < maxEnd) {
+            const cp = utf8Text.charCodeAt(end)
+            if (cp === 0xfffd || (cp < 0x20 && cp !== 0x0a && cp !== 0x0d && cp !== 0x09)) break
+            end++
+          }
+          const snippet = utf8Text.slice(start, end).trim()
+          if (snippet) {
+            const parsed = parseA1111Parameters(snippet)
+            positivePrompt = parsed.positive
+            negativePrompt = parsed.negative
+            params = parsed.params
+            sourceEngine = 'Automatic1111 / Forge'
+            chunks.push({ chunkType: 'EXIF', keyword: 'UserComment', value: snippet })
+          }
+        }
+      }
+
+      const detectedFormat: ParsedAiInfo['format'] =
+        extracted.format !== 'other'
+          ? extracted.format
+          : name.toLowerCase().endsWith('.webp')
+            ? 'webp'
+            : name.toLowerCase().endsWith('.jpg') || name.toLowerCase().endsWith('.jpeg')
+              ? 'jpeg'
+              : 'other'
+
       setInfo({
-        format: name.toLowerCase().endsWith('.webp') ? 'webp' : 'jpeg',
+        format: detectedFormat,
         width: 0,
         height: 0,
         fileSize: bytes.byteLength,
@@ -600,8 +881,8 @@ export function AiImagePromptInspectorTool() {
         positivePrompt,
         negativePrompt,
         params,
-        comfyWorkflowJson: null,
-        comfyPromptJson: null,
+        comfyWorkflowJson,
+        comfyPromptJson,
         rawChunks: chunks,
       })
     }

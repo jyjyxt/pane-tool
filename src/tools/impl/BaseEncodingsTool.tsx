@@ -147,7 +147,10 @@ function bytesToHex(bytes: Uint8Array): string {
 }
 
 function hexToBytes(hex: string): Uint8Array {
-  const clean = hex.replace(/[^0-9a-fA-F]/g, '')
+  const clean = hex.replace(/\b0x(?=[0-9a-fA-F])/gi, '').replace(/[\s,:-]+/g, '')
+  if (/[^0-9a-fA-F]/.test(clean)) {
+    throw new Error('Hex input contains invalid non-hex characters.')
+  }
   if (clean.length % 2 !== 0) {
     throw new Error('Hex input must have an even number of hex digits.')
   }
@@ -238,7 +241,8 @@ function decodeBase58(input: string): Uint8Array {
 }
 
 async function doubleSha256(bytes: Uint8Array): Promise<Uint8Array> {
-  const first = await crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer)
+  const view = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  const first = await crypto.subtle.digest('SHA-256', view)
   const second = await crypto.subtle.digest('SHA-256', first)
   return new Uint8Array(second)
 }
@@ -320,6 +324,7 @@ function decodeAscii85(input: string): Uint8Array {
     for (let i = 0; i < padCount; i++) group.push(84)
     let val = 0
     for (const n of group) val = val * 85 + n
+    if (val > 0xffffffff) throw new Error('ASCII85 32-bit overflow.')
     const block = [(val >>> 24) & 0xff, (val >>> 16) & 0xff, (val >>> 8) & 0xff, val & 0xff]
     out.push(...block.slice(0, 4 - padCount))
   }
@@ -357,6 +362,7 @@ function decodeZ85(input: string): Uint8Array {
       if (idx === -1) throw new Error(`Invalid Z85 character: "${clean[i + j]}"`)
       val = val * 85 + idx
     }
+    if (val > 0xffffffff) throw new Error('Z85 32-bit overflow.')
     const base = (i / 5) * 4
     out[base] = (val >>> 24) & 0xff
     out[base + 1] = (val >>> 16) & 0xff

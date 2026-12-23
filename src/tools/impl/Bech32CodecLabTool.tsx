@@ -173,13 +173,26 @@ function inspectBech32(rawInput: string): DecodedBech32 {
     }
   }
   const hrp = str.slice(0, pos)
+  for (let i = 0; i < hrp.length; i++) {
+    const code = hrp.charCodeAt(i)
+    if (code < 33 || code > 126) {
+      return {
+        valid: false,
+        hrp,
+        separatorIdx: pos,
+        data5: [],
+        checksum5: [],
+        error: `Invalid HRP character at index ${i} (must be ASCII 33–126 per BIP-173).`,
+      }
+    }
+  }
   const dataPart = str.slice(pos + 1)
   const all5: number[] = []
-  let invalidCharIdx = -1
+  const invalidIndices: number[] = []
   for (let i = 0; i < dataPart.length; i++) {
     const v = CHARSET_MAP.get(dataPart[i])
     if (v === undefined) {
-      invalidCharIdx = pos + 1 + i
+      invalidIndices.push(pos + 1 + i)
       all5.push(0)
     } else {
       all5.push(v)
@@ -189,25 +202,71 @@ function inspectBech32(rawInput: string): DecodedBech32 {
   const data5 = all5.slice(0, -6)
   const checksum5 = all5.slice(-6)
   const check = polymod([...hrpExpand(hrp), ...all5])
+  const isSegwitHrp = hrp === 'bc' || hrp === 'tb' || hrp === 'bcrt'
 
-  if (invalidCharIdx === -1 && (check === BECH32_CONST || check === BECH32M_CONST)) {
+  const validateSegwit = (
+    payload5: number[],
+    variant: Bech32Variant,
+  ): {
+    segwit?: DecodedBech32['segwit']
+    payloadBytes?: number[]
+    error?: string
+  } => {
+    if (payload5.length < 1) {
+      return { error: 'SegWit address is missing witness version (BIP-173/BIP-350).' }
+    }
+    const version = payload5[0]
+    if (version > 16) {
+      return { error: `Invalid SegWit witness version ${version} (must be 0–16 per BIP-173/BIP-350).` }
+    }
+    if (version === 0 && variant !== 'bech32') {
+      return { error: 'SegWit v0 requires Bech32 (BIP-173), not Bech32m.' }
+    }
+    if (version > 0 && variant !== 'bech32m') {
+      return { error: `SegWit v${version} requires Bech32m (BIP-350), not Bech32.` }
+    }
+    const prog = convertBits(payload5.slice(1), 5, 8, false)
+    if (!prog) {
+      return { error: 'Invalid 5-to-8 bit padding in SegWit witness program (BIP-173).' }
+    }
+    if (prog.length < 2 || prog.length > 40) {
+      return { error: `Invalid SegWit witness program length (${prog.length} bytes; must be 2–40).` }
+    }
+    if (version === 0 && prog.length !== 20 && prog.length !== 32) {
+      return { error: `SegWit v0 witness program must be 20 or 32 bytes (got ${prog.length}).` }
+    }
+    let scriptType = `SegWit v${version} (${prog.length} bytes)`
+    if (version === 0 && prog.length === 20) scriptType = 'P2WPKH (SegWit v0 · 20B)'
+    else if (version === 0 && prog.length === 32) scriptType = 'P2WSH (SegWit v0 · 32B)'
+    else if (version === 1 && prog.length === 32) scriptType = 'P2TR Taproot (SegWit v1 · 32B)'
+    return {
+      payloadBytes: prog,
+      segwit: { version, programHex: bytesToHex(prog), scriptType },
+    }
+  }
+
+  if (invalidIndices.length === 0 && (check === BECH32_CONST || check === BECH32M_CONST)) {
     const variant: Bech32Variant = check === BECH32M_CONST ? 'bech32m' : 'bech32'
-    const isSegwitHrp = hrp === 'bc' || hrp === 'tb' || hrp === 'bcrt'
     let segwit: DecodedBech32['segwit']
     let payloadBytes: number[] | undefined
     let nostrTlv: DecodedBech32['nostrTlv']
 
-    if (isSegwitHrp && data5.length >= 1) {
-      const version = data5[0]
-      const prog = convertBits(data5.slice(1), 5, 8, false)
-      if (prog && prog.length >= 2 && prog.length <= 40) {
-        payloadBytes = prog
-        let scriptType = `SegWit v${version} (${prog.length} bytes)`
-        if (version === 0 && prog.length === 20) scriptType = 'P2WPKH (SegWit v0 · 20B)'
-        else if (version === 0 && prog.length === 32) scriptType = 'P2WSH (SegWit v0 · 32B)'
-        else if (version === 1 && prog.length === 32) scriptType = 'P2TR Taproot (SegWit v1 · 32B)'
-        segwit = { version, programHex: bytesToHex(prog), scriptType }
+    if (isSegwitHrp) {
+      const sw = validateSegwit(data5, variant)
+      if (sw.error) {
+        return {
+          valid: false,
+          variant,
+          hrp,
+          separatorIdx: pos,
+          data5,
+          checksum5,
+          syndrome: check,
+          error: sw.error,
+        }
       }
+      payloadBytes = sw.payloadBytes
+      segwit = sw.segwit
     } else {
       const converted = convertBits(data5, 5, 8, false)
       if (converted) {
@@ -234,24 +293,35 @@ function inspectBech32(rawInput: string): DecodedBech32 {
 
   // Attempt single-character error locator across the data + checksum section
   let suggestion: DecodedBech32['suggestion']
-  const expanded = hrpExpand(hrp)
-  for (let i = 0; i < dataPart.length && !suggestion; i++) {
-    const origChar = dataPart[i]
-    for (let c = 0; c < CHARSET.length; c++) {
-      if (CHARSET[c] === origChar) continue
-      const candidate = [...all5]
-      candidate[i] = c
-      const mod = polymod([...expanded, ...candidate])
-      if (mod === BECH32_CONST || mod === BECH32M_CONST) {
-        const fixedData = dataPart.slice(0, i) + CHARSET[c] + dataPart.slice(i + 1)
-        suggestion = {
-          index: pos + 1 + i,
-          originalChar: origChar,
-          fixedChar: CHARSET[c],
-          fixedString: `${hrp}1${fixedData}`,
-          variant: mod === BECH32M_CONST ? 'bech32m' : 'bech32',
+  if (invalidIndices.length <= 1) {
+    const expanded = hrpExpand(hrp)
+    const searchPositions =
+      invalidIndices.length === 1
+        ? [invalidIndices[0] - (pos + 1)]
+        : Array.from({ length: dataPart.length }, (_, idx) => idx)
+    for (const i of searchPositions) {
+      if (suggestion) break
+      const origChar = dataPart[i]
+      for (let c = 0; c < CHARSET.length; c++) {
+        if (CHARSET[c] === origChar) continue
+        const candidate = [...all5]
+        candidate[i] = c
+        const mod = polymod([...expanded, ...candidate])
+        if (mod === BECH32_CONST || mod === BECH32M_CONST) {
+          const candVariant: Bech32Variant = mod === BECH32M_CONST ? 'bech32m' : 'bech32'
+          if (isSegwitHrp && validateSegwit(candidate.slice(0, -6), candVariant).error) {
+            continue
+          }
+          const fixedData = dataPart.slice(0, i) + CHARSET[c] + dataPart.slice(i + 1)
+          suggestion = {
+            index: pos + 1 + i,
+            originalChar: origChar,
+            fixedChar: CHARSET[c],
+            fixedString: `${hrp}1${fixedData}`,
+            variant: candVariant,
+          }
+          break
         }
-        break
       }
     }
   }
@@ -264,9 +334,11 @@ function inspectBech32(rawInput: string): DecodedBech32 {
     checksum5,
     syndrome: check,
     error:
-      invalidCharIdx !== -1
-        ? `Invalid Bech32 character '${str[invalidCharIdx]}' at index ${invalidCharIdx}.`
-        : `Checksum verification failed (BCH polymod = 0x${check.toString(16).padStart(8, '0')}).`,
+      invalidIndices.length === 1
+        ? `Invalid Bech32 character '${str[invalidIndices[0]]}' at index ${invalidIndices[0]}.`
+        : invalidIndices.length > 1
+          ? `Invalid Bech32 characters at indices ${invalidIndices.join(', ')}.`
+          : `Checksum verification failed (BCH polymod = 0x${check.toString(16).padStart(8, '0')}).`,
     suggestion,
   }
 }
@@ -464,8 +536,8 @@ export function Bech32CodecLabTool() {
   const encodedResult = useMemo(() => {
     if (!encHex.trim()) return { error: '', value: '' }
     const cleanHrp = encHrp.trim().toLowerCase()
-    if (!cleanHrp || !/^[!-~]+$/.test(cleanHrp) || cleanHrp.includes('1')) {
-      return { error: 'HRP must be non-empty ASCII (33–126) without separator "1".', value: '' }
+    if (!cleanHrp || !/^[!-~]+$/.test(cleanHrp)) {
+      return { error: 'HRP must be non-empty ASCII (33–126).', value: '' }
     }
     const bytes = hexToBytes(encHex)
     if (!bytes) return { error: 'Invalid hexadecimal payload.', value: '' }

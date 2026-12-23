@@ -116,17 +116,27 @@ function decodeUtf8Base64(raw: string): Omit<DecodeOutcome, 'error'> {
     return { value: '', byteLength: 0, variant: null }
   }
 
-  if (variant !== 'data-uri' && /[-_]/.test(compact)) {
+  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)) {
+    throw new Error('invalid characters')
+  }
+
+  const hasStandard = /[+/]/.test(compact)
+  const hasUrlSafe = /[-_]/.test(compact)
+  if (hasStandard && hasUrlSafe) {
+    throw new Error('mixed alphabet')
+  }
+
+  if (variant !== 'data-uri' && hasUrlSafe) {
     variant = 'url-safe'
   }
 
-  if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(compact)) {
-    throw new Error('invalid characters')
+  if (compact.includes('=') && compact.length % 4 !== 0) {
+    throw new Error('invalid padding')
   }
 
   const normalized = compact.replace(/-/g, '+').replace(/_/g, '/')
   const unpadded = normalized.replace(/=+$/, '')
-  if (unpadded.length % 4 === 1) {
+  if (unpadded.length === 0 || unpadded.length % 4 === 1) {
     throw new Error('invalid length')
   }
 

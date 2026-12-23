@@ -41,7 +41,10 @@ function formatFloatExact(val: number): string {
   if (!Number.isFinite(val)) return val > 0 ? '+Infinity' : '-Infinity'
   if (Object.is(val, -0)) return '-0'
   if (val === 0) return '0'
-  return val.toPrecision(17).replace(/\.?0+(e|$)/, '$1')
+  return val
+    .toPrecision(17)
+    .replace(/(\.\d*?[1-9])0+(e|$)/, '$1$2')
+    .replace(/\.0+(e|$)/, '$1')
 }
 
 function formatHex(bits: bigint, precision: Precision): { be: string; le: string } {
@@ -152,6 +155,7 @@ export function Ieee754FloatTool() {
   const [precision, setPrecision] = useState<Precision>(32)
   const [bits, setBits] = useState<bigint>(() => floatToBits(0.1, 32))
   const [decText, setDecText] = useState('0.1')
+  const [hexText, setHexText] = useState(() => formatHex(floatToBits(0.1, 32), 32).be)
 
   const expBitsCount = precision === 32 ? 8 : 11
   const mantBitsCount = precision === 32 ? 23 : 52
@@ -160,33 +164,41 @@ export function Ieee754FloatTool() {
 
   const switchPrecision = (next: Precision) => {
     const currentFloat = bitsToFloat(bits, precision)
+    const nextBits = floatToBits(currentFloat, next)
     setPrecision(next)
-    setBits(floatToBits(currentFloat, next))
+    setBits(nextBits)
+    setHexText(formatHex(nextBits, next).be)
   }
 
   const applyDecimal = (raw: string) => {
     setDecText(raw)
     const trimmed = raw.trim()
     if (!trimmed) return
+    let nextBits: bigint | null = null
     if (trimmed === '-0') {
-      setBits(floatToBits(-0, precision))
-      return
+      nextBits = floatToBits(-0, precision)
+    } else if (trimmed.toLowerCase() === 'nan') {
+      nextBits = floatToBits(Number.NaN, precision)
+    } else {
+      const parsed = Number(trimmed)
+      if (!Number.isNaN(parsed)) {
+        nextBits = floatToBits(parsed, precision)
+      }
     }
-    const parsed = Number(trimmed)
-    if (trimmed.toLowerCase() === 'nan') {
-      setBits(floatToBits(Number.NaN, precision))
-    } else if (!Number.isNaN(parsed)) {
-      setBits(floatToBits(parsed, precision))
+    if (nextBits !== null) {
+      setBits(nextBits)
+      setHexText(formatHex(nextBits, precision).be)
     }
   }
 
   const applyHex = (raw: string) => {
-    const clean = raw.replace(/^0x/i, '').replace(/\s+/g, '')
-    if (!/^[0-9a-fA-F]+$/.test(clean)) return
+    setHexText(raw)
+    const clean = raw.trim().replace(/^0x/i, '').replace(/\s+/g, '')
+    if (!clean || !/^[0-9a-fA-F]+$/.test(clean)) return
     const mask = precision === 32 ? 0xffffffffn : 0xffffffffffffffffn
     const nextBits = BigInt(`0x${clean}`) & mask
     setBits(nextBits)
-    setDecText(String(bitsToFloat(nextBits, precision)))
+    setDecText(formatFloatExact(bitsToFloat(nextBits, precision)))
   }
 
   const toggleBit = (bitIndexFromMsb: number) => {
@@ -194,19 +206,32 @@ export function Ieee754FloatTool() {
     const nextBits = bits ^ (1n << shift)
     setBits(nextBits)
     setDecText(formatFloatExact(bitsToFloat(nextBits, precision)))
+    setHexText(formatHex(nextBits, precision).be)
   }
 
   const stepUlp = (delta: 1 | -1) => {
-    const mask = precision === 32 ? 0xffffffffn : 0xffffffffffffffffn
-    const signBit = (bits >> BigInt(precision - 1)) & 1n
-    let nextBits = bits
-    if (signBit === 0n) {
-      nextBits = (bits + BigInt(delta)) & mask
+    const signMask = 1n << BigInt(precision - 1)
+    const magMask = signMask - 1n
+    const infBits = BigInt(maxExp) << BigInt(mantBitsCount)
+    const mag = bits & magMask
+    const isNeg = (bits & signMask) !== 0n
+
+    if (mag > infBits) return
+    if (mag === infBits) {
+      if ((!isNeg && delta === 1) || (isNeg && delta === -1)) return
+    }
+
+    let nextBits: bigint
+    if (mag === 0n) {
+      nextBits = delta === 1 ? 1n : signMask | 1n
+    } else if (!isNeg) {
+      nextBits = bits + BigInt(delta)
     } else {
-      nextBits = (bits - BigInt(delta)) & mask
+      nextBits = bits - BigInt(delta)
     }
     setBits(nextBits)
     setDecText(formatFloatExact(bitsToFloat(nextBits, precision)))
+    setHexText(formatHex(nextBits, precision).be)
   }
 
   const decoded = useMemo(() => {
@@ -240,13 +265,26 @@ export function Ieee754FloatTool() {
       formula = `${signPrefix} × 2^(${unbiased}) × ${frac.toPrecision(9)}`
     }
 
+    const unbiasedExp = rawExp === 0 ? 1 - bias : rawExp - bias
+    let exponentDisplay: string
+    if (rawExp === maxExp) {
+      exponentDisplay = `Special (${rawExp})`
+    } else if (rawExp === 0 && mantInt === 0n) {
+      exponentDisplay = 'Zero (0)'
+    } else if (rawExp === 0) {
+      exponentDisplay = `1 − ${bias} = ${unbiasedExp} (subnormal)`
+    } else {
+      exponentDisplay = `${rawExp} − ${bias} = ${unbiasedExp}`
+    }
+
     return {
       bin,
       sign,
       expStr,
       mantStr,
       rawExp,
-      unbiasedExp: rawExp === 0 ? 1 - bias : rawExp - bias,
+      unbiasedExp,
+      exponentDisplay,
       floatVal,
       exact: formatFloatExact(floatVal),
       hex,
@@ -296,7 +334,7 @@ export function Ieee754FloatTool() {
             >
               <ToolInput
                 className="pt-mono text-base"
-                value={decoded.hex.be}
+                value={hexText}
                 onChange={(e) => applyHex(e.target.value)}
               />
             </ToolField>
@@ -313,6 +351,7 @@ export function Ieee754FloatTool() {
                     const b = floatToBits(p.value, precision)
                     setBits(b)
                     setDecText(p.label === '0.1 + 0.2' ? formatFloatExact(p.value) : p.label)
+                    setHexText(formatHex(b, precision).be)
                   }}
                 >
                   {p.label}
@@ -336,7 +375,7 @@ export function Ieee754FloatTool() {
             <StatTile label={copy.classification} value={decoded.classification} />
             <StatTile
               label={copy.exponent}
-              value={`${decoded.rawExp} − ${bias} = ${decoded.unbiasedExp}`}
+              value={decoded.exponentDisplay}
               sub={`raw 0b${decoded.expStr}`}
             />
             <StatTile label={copy.littleEndian} value={decoded.hex.le} />

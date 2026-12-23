@@ -300,13 +300,12 @@ function findPatternMatches(bytes: Uint8Array, query: string): Set<number> {
 }
 
 function buildExportString(bytes: Uint8Array, format: ExportFormat, rowWidth: number, upper: boolean): string {
-  const slice = bytes.subarray(0, Math.min(bytes.length, 4096))
-  if (slice.length === 0) return ''
+  if (bytes.length === 0) return ''
 
   if (format === 'xxd') {
     const lines: string[] = []
-    for (let off = 0; off < slice.length; off += rowWidth) {
-      const chunk = slice.subarray(off, Math.min(slice.length, off + rowWidth))
+    for (let off = 0; off < bytes.length; off += rowWidth) {
+      const chunk = bytes.subarray(off, Math.min(bytes.length, off + rowWidth))
       const hexParts: string[] = []
       let ascii = ''
       for (let i = 0; i < rowWidth; i++) {
@@ -322,22 +321,22 @@ function buildExportString(bytes: Uint8Array, format: ExportFormat, rowWidth: nu
     return lines.join('\n')
   }
 
-  const hexList = Array.from(slice, (b) => `0x${formatHexByte(b, upper)}`)
+  const hexList = Array.from(bytes, (b) => `0x${formatHexByte(b, upper)}`)
   const grouped: string[] = []
   for (let i = 0; i < hexList.length; i += 12) {
     grouped.push('  ' + hexList.slice(i, i + 12).join(', '))
   }
 
   if (format === 'c') {
-    return `const unsigned char data[${slice.length}] = {\n${grouped.join(',\n')}\n};`
+    return `const unsigned char data[${bytes.length}] = {\n${grouped.join(',\n')}\n};`
   }
   if (format === 'js') {
     return `const bytes = new Uint8Array([\n${grouped.join(',\n')}\n]);`
   }
   if (format === 'rust') {
-    return `const DATA: [u8; ${slice.length}] = [\n${grouped.join(',\n')}\n];`
+    return `const DATA: [u8; ${bytes.length}] = [\n${grouped.join(',\n')}\n];`
   }
-  const pyHex = Array.from(slice, (b) => `\\x${formatHexByte(b, false)}`).join('')
+  const pyHex = Array.from(bytes, (b) => `\\x${formatHexByte(b, false)}`).join('')
   return `data = b"${pyHex}"`
 }
 
@@ -461,6 +460,7 @@ export function HexDumpViewerTool() {
     setMode('file')
     setSelectedOffset(0)
     setPage(0)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   return (
@@ -545,6 +545,7 @@ export function HexDumpViewerTool() {
                     onClick={() => {
                       setFileBytes(null)
                       setFileMeta(null)
+                      if (fileInputRef.current) fileInputRef.current.value = ''
                     }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />

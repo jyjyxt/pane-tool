@@ -371,7 +371,11 @@ export function MorseCodeTool() {
 
   const asciiMorseForAudio = useMemo(() => {
     const raw = mode === 'encode' ? encoded.morse : morseInput
-    return raw.replace(/[·•∙]/g, '.').replace(/[−—–_]/g, '-')
+    return raw
+      .replace(/[·•∙]/g, '.')
+      .replace(/[−—–_]/g, '-')
+      .replace(/\s*[|/]\s*/g, ' / ')
+      .replace(/\s{3,}/g, ' / ')
   }, [mode, encoded.morse, morseInput])
 
   const timeline = useMemo(() => buildTimeline(asciiMorseForAudio), [asciiMorseForAudio])

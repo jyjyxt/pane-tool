@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRightLeft, Upload } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   ToolBadge,
@@ -115,6 +115,7 @@ export function Base64EncoderTool() {
   const [fileDataUri, setFileDataUri] = useState('')
   const [fileName, setFileName] = useState('')
   const [includeDataUri, setIncludeDataUri] = useState(true)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const encoded = useMemo(() => {
     if (!input) return { value: '', byteLength: 0 }
@@ -207,6 +208,9 @@ export function Base64EncoderTool() {
               onClick={() => {
                 setFileDataUri('')
                 setFileName('')
+                if (fileInputRef.current) {
+                  fileInputRef.current.value = ''
+                }
               }}
             >
               {copy.clearFile}
@@ -227,9 +231,14 @@ export function Base64EncoderTool() {
             <Upload className="h-4 w-4 text-[var(--pt-accent)]" />
             <span>{fileName || copy.chooseFile}</span>
             <input
+              ref={fileInputRef}
               type="file"
               className="hidden"
-              onChange={(e) => handleFile(e.target.files?.[0])}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.currentTarget.value = ''
+                handleFile(file)
+              }}
             />
           </label>
           {fileOutput && (

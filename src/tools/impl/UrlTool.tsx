@@ -150,16 +150,16 @@ export function UrlTool() {
         error: null,
         protocol: u.protocol,
         hostname: u.hostname,
-        port: u.port || copy.defaultPort,
+        port: u.port,
         pathname: u.pathname,
-        hash: u.hash || copy.none,
+        hash: u.hash,
         origin: u.origin,
         params: Array.from(u.searchParams.entries()),
       }
     } catch {
       return { empty: false, error: copy.invalidUrl, params: [] as Array<[string, string]> }
     }
-  }, [urlInput, copy.defaultPort, copy.none, copy.invalidUrl])
+  }, [urlInput, copy.invalidUrl])
 
   const encodedComponent = useMemo(() => {
     try {
@@ -171,9 +171,9 @@ export function UrlTool() {
 
   const decodedComponent = useMemo(() => {
     try {
-      return decodeURIComponent(rawText)
+      return { value: decodeURIComponent(rawText), error: null as string | null }
     } catch {
-      return copy.malformedUri
+      return { value: '', error: copy.malformedUri }
     }
   }, [rawText, copy.malformedUri])
 
@@ -209,14 +209,14 @@ export function UrlTool() {
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {(
                   [
-                    ['protocol', copy.parts.protocol, parsed.protocol],
-                    ['hostname', copy.parts.hostname, parsed.hostname],
-                    ['port', copy.parts.port, parsed.port],
-                    ['pathname', copy.parts.pathname, parsed.pathname],
-                    ['hash', copy.parts.hash, parsed.hash],
-                    ['origin', copy.parts.origin, parsed.origin],
+                    ['protocol', copy.parts.protocol, parsed.protocol ?? '', parsed.protocol ?? ''],
+                    ['hostname', copy.parts.hostname, parsed.hostname ?? '', parsed.hostname ?? ''],
+                    ['port', copy.parts.port, parsed.port || copy.defaultPort, parsed.port ?? ''],
+                    ['pathname', copy.parts.pathname, parsed.pathname ?? '', parsed.pathname ?? ''],
+                    ['hash', copy.parts.hash, parsed.hash || copy.none, parsed.hash ?? ''],
+                    ['origin', copy.parts.origin, parsed.origin ?? '', parsed.origin ?? ''],
                   ] as const
-                ).map(([key, label, val]) => (
+                ).map(([key, label, displayVal, copyVal]) => (
                   <div
                     key={key}
                     className="pt-row-card p-2.5"
@@ -224,9 +224,9 @@ export function UrlTool() {
                     <div className="pt-label">{label}</div>
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <span className="truncate pt-mono text-xs font-semibold">
-                        {val}
+                        {displayVal}
                       </span>
-                      <CopyButton value={String(val)} label="" />
+                      <CopyButton value={copyVal} label="" />
                     </div>
                   </div>
                 ))}
@@ -288,7 +288,13 @@ export function UrlTool() {
               <CodeOutput value={encodedComponent} />
             </ToolField>
             <ToolField label={copy.decodedLabel}>
-              <CodeOutput value={decodedComponent} />
+              {decodedComponent.error ? (
+                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs text-[var(--pt-danger)]">
+                  {decodedComponent.error}
+                </div>
+              ) : (
+                <CodeOutput value={decodedComponent.value} />
+              )}
             </ToolField>
           </div>
         </div>

@@ -204,8 +204,14 @@ export function UnicodeInspectorTool() {
     const asciiEscaped = points
       .map((ch) => {
         const cp = ch.codePointAt(0) ?? 0
+        if (ch === '"') return '\\"'
+        if (ch === '\\') return '\\\\'
         if (cp >= 0x20 && cp <= 0x7e) return ch
-        if (cp > 0xffff) return `\\u{${cp.toString(16).toUpperCase()}}`
+        if (cp > 0xffff) {
+          const hi = ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')
+          const lo = ch.charCodeAt(1).toString(16).toUpperCase().padStart(4, '0')
+          return `\\u${hi}\\u${lo}`
+        }
         return `\\u${cp.toString(16).toUpperCase().padStart(4, '0')}`
       })
       .join('')

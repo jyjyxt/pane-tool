@@ -440,6 +440,19 @@ function encodeCbor(val: unknown): Uint8Array {
   return new Uint8Array(out)
 }
 
+function decodeFloat16(bits: number): number {
+  const sign = (bits & 0x8000) !== 0 ? -1 : 1
+  const exp = (bits >>> 10) & 0x1f
+  const frac = bits & 0x03ff
+  if (exp === 0) {
+    return sign * frac * 2 ** -24
+  }
+  if (exp === 31) {
+    return frac === 0 ? sign * Infinity : Number.NaN
+  }
+  return sign * 2 ** (exp - 15) * (1 + frac / 1024)
+}
+
 function decodeCbor(bytes: Uint8Array): { value: unknown; tokens: ByteToken[]; consumed: number } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const textDec = new TextDecoder()
@@ -561,6 +574,13 @@ function decodeCbor(bytes: Uint8Array): { value: unknown; tokens: ByteToken[]; c
       if (ai === 23) {
         pushTok(start, pos, 'MT7 undef', 'undefined', depth)
         return null
+      }
+      if (ai === 25) {
+        ensure(2)
+        const v = decodeFloat16(view.getUint16(pos, false))
+        pos += 2
+        pushTok(start, pos, 'MT7 float16', String(v), depth)
+        return v
       }
       if (ai === 26) {
         ensure(4)

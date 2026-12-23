@@ -503,7 +503,7 @@ function extractSummary(bytes: Uint8Array): ParsedTorrentSummary {
 }
 
 const SAMPLE_BENCODE_TEXT =
-  'd8:announce36:udp://tracker.example.org:6969/ann10:created by8:PaneTool4:infod4:name10:readme.txt6:lengthi1024eee'
+  'd8:announce34:udp://tracker.example.org:6969/ann10:created by8:PaneTool4:infod6:lengthi1024e4:name10:readme.txtee'
 
 export function BencodeTorrentInspectorTool() {
   const t = useLocalizedCopy(COPY)
@@ -512,7 +512,7 @@ export function BencodeTorrentInspectorTool() {
   const [sha1Hex, setSha1Hex] = useState('')
   const [sha1Base32, setSha1Base32] = useState('')
   const [sha256Hex, setSha256Hex] = useState('')
-  const [parseError, setParseError] = useState('')
+  const [hasParseError, setHasParseError] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Codec tab
@@ -520,38 +520,35 @@ export function BencodeTorrentInspectorTool() {
   const [jsonText, setJsonText] = useState('')
   const [codecError, setCodecError] = useState('')
 
-  const inspectBytes = useCallback(
-    async (bytes: Uint8Array) => {
-      setParseError('')
-      try {
-        const parsed = extractSummary(bytes)
-        setSummary(parsed)
-        if (parsed.infoBytes && parsed.infoBytes.length > 0) {
-          const copy = new Uint8Array(parsed.infoBytes)
-          const [h1, h256] = await Promise.all([
-            crypto.subtle.digest('SHA-1', copy),
-            crypto.subtle.digest('SHA-256', copy),
-          ])
-          const b1 = new Uint8Array(h1)
-          const b256 = new Uint8Array(h256)
-          setSha1Hex(bytesToHex(b1))
-          setSha1Base32(bytesToBase32(b1))
-          setSha256Hex(bytesToHex(b256))
-        } else {
-          setSha1Hex('')
-          setSha1Base32('')
-          setSha256Hex('')
-        }
-      } catch {
-        setSummary(null)
+  const inspectBytes = useCallback(async (bytes: Uint8Array) => {
+    setHasParseError(false)
+    try {
+      const parsed = extractSummary(bytes)
+      setSummary(parsed)
+      if (parsed.infoBytes && parsed.infoBytes.length > 0) {
+        const copy = new Uint8Array(parsed.infoBytes)
+        const [h1, h256] = await Promise.all([
+          crypto.subtle.digest('SHA-1', copy),
+          crypto.subtle.digest('SHA-256', copy),
+        ])
+        const b1 = new Uint8Array(h1)
+        const b256 = new Uint8Array(h256)
+        setSha1Hex(bytesToHex(b1))
+        setSha1Base32(bytesToBase32(b1))
+        setSha256Hex(bytesToHex(b256))
+      } else {
         setSha1Hex('')
         setSha1Base32('')
         setSha256Hex('')
-        setParseError(t.parseError)
       }
-    },
-    [t.parseError],
-  )
+    } catch {
+      setSummary(null)
+      setSha1Hex('')
+      setSha1Base32('')
+      setSha256Hex('')
+      setHasParseError(true)
+    }
+  }, [])
 
   useEffect(() => {
     void inspectBytes(buildSampleTorrentBytes())
@@ -672,8 +669,8 @@ export function BencodeTorrentInspectorTool() {
               >
                 {t.chooseFile}
               </ToolButton>
-              {parseError && (
-                <p className="mt-1 text-xs font-medium text-[var(--pt-danger)]">{parseError}</p>
+              {hasParseError && (
+                <p className="mt-1 text-xs font-medium text-[var(--pt-danger)]">{t.parseError}</p>
               )}
             </div>
           </ToolPanel>

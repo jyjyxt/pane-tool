@@ -46,10 +46,31 @@ function digitToBasic(digit: number): number {
   return digit + 22 + 75 * (digit < 26 ? 1 : 0)
 }
 
+const CHUNK_SIZE = 8192
+const IDNA_LABEL_SEP = /[.\u3002\uFF0E\uFF61]/
+
+function codeUnitsToString(codes: number[]): string {
+  if (codes.length <= CHUNK_SIZE) return String.fromCharCode(...codes)
+  let result = ''
+  for (let i = 0; i < codes.length; i += CHUNK_SIZE) {
+    result += String.fromCharCode(...codes.slice(i, i + CHUNK_SIZE))
+  }
+  return result
+}
+
+function codePointsToString(codes: number[]): string {
+  if (codes.length <= CHUNK_SIZE) return String.fromCodePoint(...codes)
+  let result = ''
+  for (let i = 0; i < codes.length; i += CHUNK_SIZE) {
+    result += String.fromCodePoint(...codes.slice(i, i + CHUNK_SIZE))
+  }
+  return result
+}
+
 function basicToDigit(cp: number): number {
-  if (cp - 48 < 10) return cp - 22
-  if (cp - 65 < 26) return cp - 65
-  if (cp - 97 < 26) return cp - 97
+  if (cp >= 48 && cp <= 57) return cp - 22
+  if (cp >= 65 && cp <= 90) return cp - 65
+  if (cp >= 97 && cp <= 122) return cp - 97
   return BASE
 }
 
@@ -74,11 +95,16 @@ function punycodeEncode(unicode: string): string {
     for (const cp of input) {
       if (cp >= n && cp < m) m = cp
     }
+    if (m - n > Math.floor((MAX_INT - delta) / (handled + 1))) {
+      throw new Error('Punycode overflow')
+    }
     delta += (m - n) * (handled + 1)
     n = m
 
     for (const cp of input) {
-      if (cp < n) delta++
+      if (cp < n) {
+        if (++delta > MAX_INT) throw new Error('Punycode overflow')
+      }
       if (cp === n) {
         let q = delta
         for (let k = BASE; ; k += BASE) {
@@ -99,14 +125,16 @@ function punycodeEncode(unicode: string): string {
     n++
   }
 
-  return String.fromCharCode(...output)
+  return codeUnitsToString(output)
 }
 
 function punycodeDecode(ascii: string): string {
-  const output: number[] = []
   const inputLen = ascii.length
-  let basic = ascii.lastIndexOf('-')
-  if (basic < 0) basic = 0
+  if (inputLen === 0) throw new Error('Empty Punycode input')
+  const output: number[] = []
+  const delim = ascii.lastIndexOf('-')
+  if (delim === 0) throw new Error('Invalid Punycode leading delimiter')
+  const basic = delim > 0 ? delim : 0
 
   for (let j = 0; j < basic; j++) {
     const cp = ascii.charCodeAt(j)
@@ -117,7 +145,7 @@ function punycodeDecode(ascii: string): string {
   let n = INITIAL_N
   let i = 0
   let bias = INITIAL_BIAS
-  let index = basic > 0 ? basic + 1 : 0
+  let index = delim > 0 ? delim + 1 : 0
 
   while (index < inputLen) {
     const oldi = i
@@ -126,30 +154,42 @@ function punycodeDecode(ascii: string): string {
       if (index >= inputLen) throw new Error('Truncated Punycode sequence')
       const digit = basicToDigit(ascii.charCodeAt(index++))
       if (digit >= BASE) throw new Error('Invalid Punycode character')
+      if (digit > Math.floor((MAX_INT - i) / w)) throw new Error('Punycode overflow')
       i += digit * w
       const t = k <= bias ? TMIN : k >= bias + TMAX ? TMAX : k - bias
       if (digit < t) break
-      w *= BASE - t
+      const baseMinusT = BASE - t
+      if (w > Math.floor(MAX_INT / baseMinusT)) throw new Error('Punycode overflow')
+      w *= baseMinusT
     }
     const outLen = output.length + 1
     bias = adapt(i - oldi, outLen, oldi === 0)
-    n += Math.floor(i / outLen)
+    const q = Math.floor(i / outLen)
+    if (q > MAX_INT - n) throw new Error('Punycode overflow')
+    n += q
+    if (n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) {
+      throw new Error('Invalid Unicode code point')
+    }
     i %= outLen
     output.splice(i++, 0, n)
   }
 
-  return String.fromCodePoint(...output)
+  return codePointsToString(output)
 }
 
 function domainToAscii(domain: string): string {
   return domain
     .trim()
-    .split('.')
+    .split(IDNA_LABEL_SEP)
     .map((label) => {
       if (!label) return ''
-      const lower = label.toLowerCase()
-      if (/^[\x00-\x7f]*$/.test(lower)) return lower
-      return `xn--${punycodeEncode(lower)}`
+      const normalized = label.toLowerCase().normalize('NFC')
+      if (/^[\x00-\x7f]*$/.test(normalized)) return normalized
+      try {
+        return `xn--${punycodeEncode(normalized)}`
+      } catch {
+        return label
+      }
     })
     .join('.')
 }
@@ -157,10 +197,10 @@ function domainToAscii(domain: string): string {
 function domainToUnicode(domain: string): string {
   return domain
     .trim()
-    .split('.')
+    .split(IDNA_LABEL_SEP)
     .map((label) => {
       const lower = label.toLowerCase()
-      if (lower.startsWith('xn--')) {
+      if (lower.startsWith('xn--') && lower.length > 4) {
         try {
           return punycodeDecode(lower.slice(4))
         } catch {
@@ -198,21 +238,54 @@ function processLine(line: string, direction: 'to-ascii' | 'to-unicode') {
   if (/^https?:\/\//i.test(trimmed)) {
     const m = trimmed.match(/^(https?:\/\/)([^/?#]+)(.*)$/i)
     if (m) {
-      const [host, port] = m[2].split(':')
-      const convertedHost = fn(host)
-      const unicodeHost = direction === 'to-unicode' ? convertedHost : domainToUnicode(host)
+      const authority = m[2]
+      const atIdx = authority.lastIndexOf('@')
+      const userinfo = atIdx >= 0 ? authority.slice(0, atIdx + 1) : ''
+      const hostPort = atIdx >= 0 ? authority.slice(atIdx + 1) : authority
+
+      let host = hostPort
+      let port = ''
+      let isIpv6 = false
+      if (hostPort.startsWith('[')) {
+        const closeBracket = hostPort.indexOf(']')
+        if (closeBracket >= 0) {
+          host = hostPort.slice(0, closeBracket + 1)
+          port = hostPort.slice(closeBracket + 1)
+          isIpv6 = true
+        }
+      } else {
+        const colonIdx = hostPort.lastIndexOf(':')
+        if (colonIdx >= 0) {
+          host = hostPort.slice(0, colonIdx)
+          port = hostPort.slice(colonIdx)
+        }
+      }
+
+      const convertedHost = isIpv6 ? host : fn(host)
+      const unicodeHost = isIpv6
+        ? host
+        : direction === 'to-unicode'
+          ? convertedHost
+          : domainToUnicode(host)
+      const asciiHost = isIpv6
+        ? host
+        : direction === 'to-ascii'
+          ? convertedHost
+          : domainToAscii(host)
       return {
         source: trimmed,
-        converted: `${m[1]}${convertedHost}${port ? `:${port}` : ''}${m[3]}`,
+        converted: `${m[1]}${userinfo}${convertedHost}${port}${m[3]}`,
         unicodeHost,
-        asciiHost: direction === 'to-ascii' ? convertedHost : domainToAscii(host),
-        warning: detectHomographRisk(unicodeHost),
+        asciiHost,
+        warning: isIpv6 ? null : detectHomographRisk(unicodeHost),
       }
     }
   }
 
   if (trimmed.includes('@') && !trimmed.includes(' ')) {
-    const [local, host] = trimmed.split('@')
+    const atIdx = trimmed.lastIndexOf('@')
+    const local = trimmed.slice(0, atIdx)
+    const host = trimmed.slice(atIdx + 1)
     const convertedHost = fn(host)
     const unicodeHost = direction === 'to-unicode' ? convertedHost : domainToUnicode(host)
     return {

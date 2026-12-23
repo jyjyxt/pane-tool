@@ -243,7 +243,8 @@ function encodeSleb128(value: bigint): number[] {
 }
 
 function zigzagEncode64(n: bigint): bigint {
-  return BigInt.asUintN(64, (n << 1n) ^ (n >> 63n))
+  const s = BigInt.asIntN(64, n)
+  return BigInt.asUintN(64, (s << 1n) ^ (s >> 63n))
 }
 
 function zigzagDecode64(u: bigint): bigint {

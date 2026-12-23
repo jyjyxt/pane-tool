@@ -125,27 +125,59 @@ function escapeString(input: string, lang: EscapeLang): string {
   }
 }
 
+function hasUnescapedClosingQuote(s: string, quote: string): boolean {
+  if (s.length < 2 || !s.startsWith(quote) || !s.endsWith(quote)) return false
+  let backslashes = 0
+  for (let i = s.length - 2; i >= 1 && s[i] === '\\'; i--) backslashes++
+  return backslashes % 2 === 0
+}
+
 function unescapeString(input: string, lang: EscapeLang): string {
   switch (lang) {
     case 'json':
-    case 'js':
-      try {
-        const trimmed =
-          (input.startsWith('"') && input.endsWith('"')) ||
-          (input.startsWith("'") && input.endsWith("'"))
-            ? input.slice(1, -1)
-            : input
-        return JSON.parse(`"${trimmed.replace(/(?<!\\)"/g, '\\"')}"`) as string
-      } catch {
-        return input
-          .replace(/\\n/g, '\n')
-          .replace(/\\r/g, '\r')
-          .replace(/\\t/g, '\t')
-          .replace(/\\'/g, "'")
-          .replace(/\\"/g, '"')
-          .replace(/\\`/g, '`')
-          .replace(/\\\\/g, '\\')
-      }
+    case 'js': {
+      const trimmed =
+        hasUnescapedClosingQuote(input, '"') ||
+        hasUnescapedClosingQuote(input, "'") ||
+        (lang === 'js' && hasUnescapedClosingQuote(input, '`'))
+          ? input.slice(1, -1)
+          : input
+      return trimmed.replace(
+        /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[nrtbfv'"`\\/])/g,
+        (match, seq: string) => {
+          switch (seq) {
+            case 'n':
+              return '\n'
+            case 'r':
+              return '\r'
+            case 't':
+              return '\t'
+            case 'b':
+              return '\b'
+            case 'f':
+              return '\f'
+            case 'v':
+              return '\v'
+            case "'":
+              return "'"
+            case '"':
+              return '"'
+            case '`':
+              return '`'
+            case '\\':
+              return '\\'
+            case '/':
+              return '/'
+            default:
+              if (seq.startsWith('u{')) {
+                const cp = parseInt(seq.slice(2, -1), 16)
+                return cp <= 0x10ffff ? String.fromCodePoint(cp) : match
+              }
+              return String.fromCharCode(parseInt(seq.slice(1), 16))
+          }
+        },
+      )
+    }
     case 'sql': {
       const inner = input.startsWith("'") && input.endsWith("'") ? input.slice(1, -1) : input
       return inner.replace(/''/g, "'")

@@ -974,13 +974,14 @@ function computeIndexOfCoincidence(text: string): number {
 function computeShannonEntropy(text: string): number {
   if (!text.length) return 0
   const map = new Map<string, number>()
+  let total = 0
   for (const ch of text) {
     map.set(ch, (map.get(ch) ?? 0) + 1)
+    total += 1
   }
   let entropy = 0
-  const len = text.length
   for (const count of map.values()) {
-    const p = count / len
+    const p = count / total
     entropy -= p * Math.log2(p)
   }
   return entropy
@@ -1003,6 +1004,7 @@ const ROT47_SAMPLE = rot47Transform('PaneTool Studio #2026 — ASCII [33..126] c
 const AFFINE_VALID_A = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25] as const
 
 function gcd(a: number, b: number): number {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0
   let x = Math.abs(Math.trunc(a))
   let y = Math.abs(Math.trunc(b))
   while (y !== 0) {
@@ -1014,6 +1016,7 @@ function gcd(a: number, b: number): number {
 }
 
 function modInverse26(a: number): number | null {
+  if (!Number.isFinite(a)) return null
   const norm = ((Math.trunc(a) % 26) + 26) % 26
   for (let inv = 1; inv < 26; inv++) {
     if ((norm * inv) % 26 === 1) return inv
@@ -1064,12 +1067,13 @@ function runClassicalCipher(params: {
 
   if (cipher === 'railfence') {
     const rails = Math.max(2, Math.min(12, Math.floor(params.rails || 3)))
-    const len = source.length
+    const chars = Array.from(source)
+    const len = chars.length
     if (len === 0) {
       return { output: '', steps: [], railMatrix: { rails, cols: 0, cells: [] }, error: null }
     }
     if (len <= 1 || rails >= len) {
-      const cells: RailCell[] = Array.from(source).map((char, col) => ({
+      const cells: RailCell[] = chars.map((char, col) => ({
         col,
         row: Math.min(col, rails - 1),
         char,
@@ -1091,7 +1095,7 @@ function runClassicalCipher(params: {
       const railStrings: string[] = Array.from({ length: rails }, () => '')
       const cells: RailCell[] = []
       for (let i = 0; i < len; i++) {
-        const ch = source[i]
+        const ch = chars[i]
         const r = pattern[i]
         railStrings[r] += ch
         cells.push({ col: i, row: r, char: ch })
@@ -1106,10 +1110,10 @@ function runClassicalCipher(params: {
       const counts = new Array<number>(rails).fill(0)
       for (const r of pattern) counts[r] += 1
 
-      const railSlices: string[] = []
+      const railSlices: string[][] = []
       let cursor = 0
       for (let r = 0; r < rails; r++) {
-        railSlices.push(source.slice(cursor, cursor + counts[r]))
+        railSlices.push(chars.slice(cursor, cursor + counts[r]))
         cursor += counts[r]
       }
 
@@ -1443,8 +1447,7 @@ function encodeTextToNato(
   const outputTokens: string[] = []
   let ambiguousCount = 0
 
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]
+  for (const ch of text) {
     if (ch === '\n' || ch === '\r') {
       continue
     }
@@ -1461,7 +1464,7 @@ function encodeTextToNato(
       continue
     }
 
-    const code = ch.charCodeAt(0)
+    const code = ch.codePointAt(0) ?? 0
     const isUpper = code >= 65 && code <= 90
     const isLower = code >= 97 && code <= 122
     const isDigit = code >= 48 && code <= 57
@@ -1523,6 +1526,16 @@ function decodeNatoToText(input: string): {
     .split(/[\s,]+/)
     .filter(Boolean)
 
+  const hasUpperMarker = rawTokens.some((tok) => {
+    const l = tok.toLowerCase()
+    return l === 'capital' || l === 'uppercase' || l === 'upper'
+  })
+  const hasLowerMarker = rawTokens.some((tok) => {
+    const l = tok.toLowerCase()
+    return l === 'lowercase' || l === 'lower'
+  })
+  const defaultLower = hasUpperMarker && !hasLowerMarker
+
   let output = ''
   let unknownCount = 0
   let tokenCount = 0
@@ -1539,16 +1552,18 @@ function decodeNatoToText(input: string): {
       continue
     }
 
-    const mapped = NATO_DECODE_MAP[lower]
+    const mapped = Object.prototype.hasOwnProperty.call(NATO_DECODE_MAP, lower)
+      ? NATO_DECODE_MAP[lower]
+      : undefined
     if (mapped !== undefined) {
       tokenCount += 1
-      if (nextCase === 'lower' && /^[A-Z]$/.test(mapped)) {
+      if (/^[A-Z]$/.test(mapped) && (nextCase === 'lower' || (nextCase === null && defaultLower))) {
         output += mapped.toLowerCase()
       } else {
         output += mapped
       }
       nextCase = null
-    } else if (raw.length === 1) {
+    } else if (Array.from(raw).length === 1) {
       tokenCount += 1
       output += raw
       nextCase = null
@@ -1773,7 +1788,9 @@ function encodeTextToBraille(
       continue
     }
 
-    inNumberMode = false
+    if (ch !== '.' && ch !== ',') {
+      inNumberMode = false
+    }
     const punctMask = BRAILLE_PUNCT_MASKS[ch]
     if (punctMask !== undefined) {
       pushCell(punctMask, ch, 'punct')
@@ -1924,7 +1941,9 @@ function decodeBrailleToText(input: string): { output: string; cells: BrailleCel
 
     const punct = MASK_TO_PUNCT[mask6]
     if (punct) {
-      inNumberMode = false
+      if (punct !== '.' && punct !== ',') {
+        inNumberMode = false
+      }
       nextCap = false
       wordCaps = false
       const resolvedPunct = punct === '()' ? (parenOpen ? '(' : ')') : punct
@@ -2895,7 +2914,12 @@ export function ClassicalCipherPhoneticCodecTool() {
                           min={1}
                           max={25}
                           value={affineA}
-                          onChange={(e) => setAffineA(Number(e.target.value))}
+                          onChange={(e) => {
+                            const val = Number(e.target.value)
+                            if (Number.isFinite(val)) {
+                              setAffineA(Math.max(-999999, Math.min(999999, Math.trunc(val))))
+                            }
+                          }}
                           className="w-24 pt-mono"
                         />
                         {affineInv !== null ? (

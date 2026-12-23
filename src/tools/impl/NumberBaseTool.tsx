@@ -134,11 +134,24 @@ function parseBigIntRadix(raw: string, radix: number): bigint | null {
   return negative ? -acc : acc
 }
 
+function parseCustomRadix(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const num = Number(trimmed)
+  if (!Number.isFinite(num)) return null
+  return Math.min(36, Math.max(2, Math.trunc(num)))
+}
+
 export function NumberBaseTool() {
   const copy = useLocalizedCopy(NUMBER_BASE_COPY)
   const [input, setInput] = useState('')
   const [inputBase, setInputBase] = useState(10)
-  const [customBase, setCustomBase] = useState(36)
+  const [customBaseInput, setCustomBaseInput] = useState('36')
+
+  const effectiveCustomBase = useMemo(
+    () => parseCustomRadix(customBaseInput) ?? 2,
+    [customBaseInput],
+  )
 
   const parsed = useMemo(
     () => parseBigIntRadix(input, inputBase),
@@ -154,11 +167,11 @@ export function NumberBaseTool() {
       { id: 'hex', label: copy.outHex, value: parsed.toString(16).toUpperCase() },
       {
         id: 'custom',
-        label: copy.outCustom(customBase),
-        value: parsed.toString(Math.min(36, Math.max(2, customBase))).toUpperCase(),
+        label: copy.outCustom(effectiveCustomBase),
+        value: parsed.toString(effectiveCustomBase).toUpperCase(),
       },
     ]
-  }, [parsed, customBase, copy])
+  }, [parsed, effectiveCustomBase, copy])
 
   return (
     <div className="space-y-4">
@@ -209,10 +222,10 @@ export function NumberBaseTool() {
               type="number"
               min={2}
               max={36}
-              value={customBase}
-              onChange={(e) =>
-                setCustomBase(Math.min(36, Math.max(2, Number(e.target.value) || 2)))
-              }
+              step={1}
+              value={customBaseInput}
+              onChange={(e) => setCustomBaseInput(e.target.value)}
+              onBlur={() => setCustomBaseInput(String(effectiveCustomBase))}
             />
           </ToolField>
         </div>

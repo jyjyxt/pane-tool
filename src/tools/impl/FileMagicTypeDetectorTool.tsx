@@ -392,7 +392,41 @@ function detectMagic(bytes: Uint8Array): MagicDetection {
       confidence: 'container',
     }
   }
-  if (bytesMatch(bytes, 0, [0x49, 0x44, 0x33]) || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)) {
+  // Check UTF-16 BOM signatures before loose MPEG frame-sync detection (FF FE would
+  // otherwise match (bytes[1] & 0xe0) === 0xe0).
+  if (bytesMatch(bytes, 0, [0xff, 0xfe])) {
+    return {
+      format: 'UTF-16 LE Text (BOM)',
+      mime: 'text/plain; charset=utf-16le',
+      extensions: ['txt', 'csv', 'json', 'xml'],
+      category: 'Text',
+      magicHex: toHex(bytes, 0, 2),
+      matchedOffset: 0,
+      matchedLength: 2,
+      confidence: 'exact',
+    }
+  }
+  if (bytesMatch(bytes, 0, [0xfe, 0xff])) {
+    return {
+      format: 'UTF-16 BE Text (BOM)',
+      mime: 'text/plain; charset=utf-16be',
+      extensions: ['txt', 'csv', 'json', 'xml'],
+      category: 'Text',
+      magicHex: toHex(bytes, 0, 2),
+      matchedOffset: 0,
+      matchedLength: 2,
+      confidence: 'exact',
+    }
+  }
+  const isMpegFrameSync =
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    (bytes[1] & 0xe0) === 0xe0 &&
+    (bytes[1] & 0x18) !== 0x08 &&
+    (bytes[1] & 0x06) !== 0x00 &&
+    (bytes[2] & 0xf0) !== 0xf0 &&
+    (bytes[2] & 0x0c) !== 0x0c
+  if (bytesMatch(bytes, 0, [0x49, 0x44, 0x33]) || isMpegFrameSync) {
     return {
       format: bytes[0] === 0x49 ? 'MP3 Audio (ID3 Tag)' : 'MP3 Audio (MPEG Frame Sync)',
       mime: 'audio/mpeg',
@@ -587,28 +621,6 @@ function detectMagic(bytes: Uint8Array): MagicDetection {
   if (bytesMatch(bytes, 0, [0xef, 0xbb, 0xbf])) {
     bomNote = 'UTF-8 with BOM'
     textStart = 3
-  } else if (bytesMatch(bytes, 0, [0xff, 0xfe])) {
-    return {
-      format: 'UTF-16 LE Text (BOM)',
-      mime: 'text/plain; charset=utf-16le',
-      extensions: ['txt', 'csv', 'json', 'xml'],
-      category: 'Text',
-      magicHex: toHex(bytes, 0, 2),
-      matchedOffset: 0,
-      matchedLength: 2,
-      confidence: 'exact',
-    }
-  } else if (bytesMatch(bytes, 0, [0xfe, 0xff])) {
-    return {
-      format: 'UTF-16 BE Text (BOM)',
-      mime: 'text/plain; charset=utf-16be',
-      extensions: ['txt', 'csv', 'json', 'xml'],
-      category: 'Text',
-      magicHex: toHex(bytes, 0, 2),
-      matchedOffset: 0,
-      matchedLength: 2,
-      confidence: 'exact',
-    }
   }
 
   const slice = bytes.subarray(textStart, Math.min(bytes.length, 512))
@@ -1020,11 +1032,16 @@ export function FileMagicTypeDetectorTool() {
           >
             <FileSearch className="h-7 w-7 text-[var(--pt-accent)]" />
             <p className="text-xs text-[var(--pt-ink-soft)]">{copy.dropHint}</p>
-            <ToolButton variant="primary" size="sm" onClick={(e) => e.stopPropagation()}>
-              <span onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-1.5">
-                <Upload className="h-3.5 w-3.5" />
-                {copy.selectFiles}
-              </span>
+            <ToolButton
+              variant="primary"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation()
+                fileInputRef.current?.click()
+              }}
+            >
+              <Upload className="h-3.5 w-3.5" />
+              {copy.selectFiles}
             </ToolButton>
             <input
               ref={fileInputRef}

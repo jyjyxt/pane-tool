@@ -195,22 +195,77 @@ function encodeHtml(str: string, format: EncodeFormat): string {
   return out
 }
 
+const HTML5_NUMERIC_REPLACEMENTS: Record<number, number> = {
+  0x80: 0x20ac,
+  0x82: 0x201a,
+  0x83: 0x0192,
+  0x84: 0x201e,
+  0x85: 0x2026,
+  0x86: 0x2020,
+  0x87: 0x2021,
+  0x88: 0x02c6,
+  0x89: 0x2030,
+  0x8a: 0x0160,
+  0x8b: 0x2039,
+  0x8c: 0x0152,
+  0x8e: 0x017d,
+  0x91: 0x2018,
+  0x92: 0x2019,
+  0x93: 0x201c,
+  0x94: 0x201d,
+  0x95: 0x2022,
+  0x96: 0x2013,
+  0x97: 0x2014,
+  0x98: 0x02dc,
+  0x99: 0x2122,
+  0x9a: 0x0161,
+  0x9b: 0x203a,
+  0x9c: 0x0153,
+  0x9e: 0x017e,
+  0x9f: 0x0178,
+}
+
+let htmlEntityDecoderEl: HTMLTextAreaElement | null = null
+
+function decodeNumericCodePoint(cp: number): string {
+  if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return '\uFFFD'
+  }
+  const mapped = HTML5_NUMERIC_REPLACEMENTS[cp]
+  return String.fromCodePoint(mapped ?? cp)
+}
+
+function decodeNamedEntity(entity: string): string {
+  if (typeof document !== 'undefined') {
+    if (!htmlEntityDecoderEl) {
+      htmlEntityDecoderEl = document.createElement('textarea')
+    }
+    htmlEntityDecoderEl.innerHTML = entity
+    const decoded = htmlEntityDecoderEl.value
+    if (decoded.length > 1 && decoded.endsWith(';')) {
+      return entity
+    }
+    return decoded
+  }
+  return NAMED_DECODE_MAP[entity] ?? entity
+}
+
 function decodeHtml(str: string): string {
-  return str.replace(/&(?:#x([0-9a-fA-F]+)|#(\d+)|([a-zA-Z]+));/g, (full, hex, dec, name) => {
-    if (hex) {
-      const cp = Number.parseInt(hex, 16)
-      return cp <= 0x10ffff ? String.fromCodePoint(cp) : full
-    }
-    if (dec) {
-      const cp = Number.parseInt(dec, 10)
-      return cp <= 0x10ffff ? String.fromCodePoint(cp) : full
-    }
-    if (name) {
-      const mapped = NAMED_DECODE_MAP[`&${name};`]
-      if (mapped) return mapped
-    }
-    return full
-  })
+  return str.replace(
+    /&(?:#[xX]([0-9a-fA-F]+)|#(\d+)|([a-zA-Z][a-zA-Z0-9]+));/g,
+    (full, hex, dec, name) => {
+      if (hex) {
+        return decodeNumericCodePoint(Number.parseInt(hex, 16))
+      }
+      if (dec) {
+        return decodeNumericCodePoint(Number.parseInt(dec, 10))
+      }
+      if (name) {
+        return decodeNamedEntity(full)
+      }
+      return full
+    },
+  )
 }
 
 export function HtmlEntityTool() {
@@ -221,7 +276,7 @@ export function HtmlEntityTool() {
   const [query, setQuery] = useState('')
 
   useRelayedText('html-entity-codec', (text) => {
-    if (/&(?:#\d+|#x[0-9a-fA-F]+|lt|gt|amp|quot|apos|nbsp);/.test(text)) {
+    if (/&(?:#\d+|#[xX][0-9a-fA-F]+|lt|gt|amp|quot|apos|nbsp|LT|GT|AMP|QUOT);/.test(text)) {
       setMode('decode')
     }
     setInput(text)

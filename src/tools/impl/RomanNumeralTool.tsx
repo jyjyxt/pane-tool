@@ -72,16 +72,20 @@ function romanToInt(raw: string): {
   canonical: string | null
   isCanonical: boolean
   error: string | null
+  outOfRange: boolean
   steps: BreakdownStep[]
 } {
   const s = raw.trim().toUpperCase()
-  if (!s) return { value: null, canonical: null, isCanonical: false, error: null, steps: [] }
+  if (!s) {
+    return { value: null, canonical: null, isCanonical: false, error: null, outOfRange: false, steps: [] }
+  }
   if (!/^[IVXLCDM]+$/.test(s)) {
     return {
       value: null,
       canonical: null,
       isCanonical: false,
       error: 'Only Roman numeral characters I, V, X, L, C, D, M are allowed.',
+      outOfRange: false,
       steps: [],
     }
   }
@@ -104,9 +108,20 @@ function romanToInt(raw: string): {
     }
   }
 
-  const isCanonical = CANONICAL_ROMAN_RE.test(s) && total >= 1 && total <= 3999
-  const canonical = total >= 1 && total <= 3999 ? intToRoman(total)?.roman ?? null : null
-  return { value: total, canonical, isCanonical, error: null, steps }
+  if (total < 1 || total > 3999) {
+    return {
+      value: null,
+      canonical: null,
+      isCanonical: false,
+      error: 'Roman numeral value must be between 1 and 3,999 (I – MMMCMXCIX).',
+      outOfRange: true,
+      steps: [],
+    }
+  }
+
+  const isCanonical = CANONICAL_ROMAN_RE.test(s)
+  const canonical = intToRoman(total)?.roman ?? null
+  return { value: total, canonical, isCanonical, error: null, outOfRange: false, steps }
 }
 
 const SAMPLE_BATCH = `1984
@@ -278,10 +293,10 @@ export function RomanNumeralTool() {
     const parsed = romanToInt(romanInput)
     return {
       arabic: parsed.value,
-      roman: romanInput.trim().toUpperCase() || null,
+      roman: parsed.value !== null ? romanInput.trim().toUpperCase() : null,
       canonical: parsed.canonical,
       isCanonical: parsed.isCanonical,
-      error: parsed.error,
+      error: parsed.outOfRange ? copy.invalidRange : parsed.error,
       steps: parsed.steps,
     }
   }, [lastEdited, arabicInput, romanInput, copy.invalidRange])
@@ -289,9 +304,14 @@ export function RomanNumeralTool() {
   const handleArabicChange = (val: string) => {
     setLastEdited('arabic')
     setArabicInput(val)
-    const n = Number(val.trim())
+    const trimmed = val.trim()
+    if (!trimmed) {
+      setRomanInput('')
+      return
+    }
+    const n = Number(trimmed)
     const res = intToRoman(n)
-    if (res) setRomanInput(res.roman)
+    setRomanInput(res ? res.roman : '')
   }
 
   const handleRomanChange = (val: string) => {
@@ -299,7 +319,7 @@ export function RomanNumeralTool() {
     const upper = val.toUpperCase()
     setRomanInput(upper)
     const parsed = romanToInt(upper)
-    if (parsed.value !== null) setArabicInput(String(parsed.value))
+    setArabicInput(parsed.value !== null ? String(parsed.value) : '')
   }
 
   const batchOutput = useMemo(() => {
@@ -317,6 +337,9 @@ export function RomanNumeralTool() {
         if (parsed.value !== null) {
           const note = !parsed.isCanonical && parsed.canonical ? ` (canonical: ${parsed.canonical})` : ''
           return `${trimmed.toUpperCase()} → ${parsed.value}${note}`
+        }
+        if (parsed.outOfRange) {
+          return `${trimmed.toUpperCase()} → [out of range 1..3999]`
         }
         return `${trimmed} → [invalid]`
       })

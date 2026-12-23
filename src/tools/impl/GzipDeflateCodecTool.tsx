@@ -58,21 +58,23 @@ async function runStream(
       ? new CompressionStream(format)
       : new DecompressionStream(format)
   const writer = cs.writable.getWriter()
-  const writePromise = writer
-    .write(input)
-    .then(() => writer.close())
+  const writePromise = writer.write(input).then(() => writer.close())
+  writePromise.catch(() => {})
   const reader = cs.readable.getReader()
   const chunks: Uint8Array[] = []
   let total = 0
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    const chunk = value instanceof Uint8Array ? value : new Uint8Array(value)
-    chunks.push(chunk)
-    total += chunk.length
+  const readAll = async () => {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value)
+      chunks.push(chunk)
+      total += chunk.length
+    }
   }
-  await writePromise
+
+  await Promise.all([readAll(), writePromise])
 
   const merged = new Uint8Array(total)
   let offset = 0
@@ -174,7 +176,7 @@ const COPY: Record<
   },
 }
 
-const SAMPLE_COMPRESSED_B64 = 'H4sIAAAAAAAA/ytIzStNyU/PyQEA+c3Q6QoAAAA='
+const SAMPLE_COMPRESSED_B64 = 'H4sIAAAAAAAAE8tIzcnJVyhIzEstyc/PAQCm2GJLDgAAAA=='
 
 export function GzipDeflateCodecTool() {
   const copy = useLocalizedCopy(COPY)
@@ -242,7 +244,7 @@ export function GzipDeflateCodecTool() {
   }, [input, mode, format, encoding])
 
   const ratioPct = rawBytes > 0 ? Math.round((compressedBytes / rawBytes) * 100) : 0
-  const savedPct = rawBytes > 0 ? Math.round(((rawBytes - compressedBytes) / rawBytes) * 100) : 0
+  const savedPct = rawBytes > 0 ? Math.round(((rawBytes - compressedBytes) / rawBytes) * 100) || 0 : 0
 
   const handleSwap = () => {
     if (!output) return
@@ -305,7 +307,7 @@ export function GzipDeflateCodecTool() {
         <StatTile label={copy.statRaw} value={`${rawBytes.toLocaleString()} B`} />
         <StatTile label={copy.statCompressed} value={`${compressedBytes.toLocaleString()} B`} />
         <StatTile label={copy.statRatio} value={`${ratioPct}%`} />
-        <StatTile label={copy.statSaved} value={`${savedPct > 0 ? '-' : ''}${Math.abs(savedPct)}%`} />
+        <StatTile label={copy.statSaved} value={`${savedPct}%`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

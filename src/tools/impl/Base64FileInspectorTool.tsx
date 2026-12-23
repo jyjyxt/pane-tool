@@ -57,17 +57,25 @@ function sniffMagic(bytes: Uint8Array, declaredMime?: string): SniffResult {
     return { mime: 'image/x-icon', ext: 'ico', label: 'ICO Icon', previewKind: 'image' }
   }
 
-  // Try UTF-8 text / SVG / JSON check
+  // Try UTF-8 text / HTML / JSON / SVG check
   try {
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(b.slice(0, 4096)).trim()
-    if (text.startsWith('<svg') || text.includes('<svg ')) {
-      return { mime: 'image/svg+xml', ext: 'svg', label: 'SVG Vector Graphic', previewKind: 'image' }
+    const text = new TextDecoder('utf-8', { fatal: true })
+      .decode(b.subarray(0, 4096), { stream: b.length > 4096 })
+      .replace(/^\uFEFF/, '')
+      .trim()
+    if (/^<!doctype\s+html\b/i.test(text) || /^<html(?:\s|>|$)/i.test(text)) {
+      return { mime: 'text/html', ext: 'html', label: 'HTML Document', previewKind: 'text' }
     }
     if ((text.startsWith('{') && text.endsWith('}')) || (text.startsWith('[') && text.endsWith(']'))) {
       return { mime: 'application/json', ext: 'json', label: 'JSON Data', previewKind: 'text' }
     }
-    if (text.startsWith('<!DOCTYPE') || text.startsWith('<html')) {
-      return { mime: 'text/html', ext: 'html', label: 'HTML Document', previewKind: 'text' }
+    const svgHead = text
+      .replace(/^<\?xml[\s\S]*?\?>\s*/i, '')
+      .replace(/^(?:<!--[\s\S]*?-->\s*)*/, '')
+      .replace(/^<!doctype\s+svg\b[^>]*>\s*/i, '')
+      .replace(/^(?:<!--[\s\S]*?-->\s*)*/, '')
+    if (/^<svg(?:\s|>|$)/i.test(svgHead)) {
+      return { mime: 'image/svg+xml', ext: 'svg', label: 'SVG Vector Graphic', previewKind: 'image' }
     }
     return { mime: declaredMime || 'text/plain', ext: 'txt', label: 'UTF-8 Plain Text', previewKind: 'text' }
   } catch {
@@ -213,7 +221,9 @@ export function Base64FileInspectorTool() {
       const dataUri = `data:${sniff.mime};base64,${cleanBase64}`
       const textPreview =
         sniff.previewKind === 'text'
-          ? new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 8192))
+          ? new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 8192), {
+              stream: bytes.length > 8192,
+            })
           : null
       return { error: null as string | null, bytes, sniff, magicHex, dataUri, textPreview }
     } catch (e) {
@@ -236,7 +246,7 @@ export function Base64FileInspectorTool() {
     a.href = url
     a.download = `restored.${decoded.sniff.ext}`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const handleEncodeFile = (file: File) => {

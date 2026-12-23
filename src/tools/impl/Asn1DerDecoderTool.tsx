@@ -175,16 +175,32 @@ function parseInputToBytes(raw: string): { bytes: Uint8Array; detectedFormat: st
 
 function decodeOid(bytes: Uint8Array): string {
   if (bytes.length === 0) return '(empty OID)'
-  const first = Math.floor(bytes[0] / 40)
-  const second = bytes[0] % 40
-  const arcs: Array<number | bigint> = [first, second]
+  const subids: bigint[] = []
   let val = 0n
-  for (let i = 1; i < bytes.length; i++) {
+  let inSubid = false
+  for (let i = 0; i < bytes.length; i++) {
     val = (val << 7n) | BigInt(bytes[i] & 0x7f)
+    inSubid = true
     if ((bytes[i] & 0x80) === 0) {
-      arcs.push(val <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(val) : val)
+      subids.push(val)
       val = 0n
+      inSubid = false
     }
+  }
+  if (inSubid || subids.length === 0) {
+    throw new Error('Truncated OID subidentifier (unterminated base-128 VLQ).')
+  }
+  const toArc = (n: bigint): number | bigint =>
+    n <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(n) : n
+  const v0 = subids[0]
+  const arcs: Array<number | bigint> =
+    v0 < 40n
+      ? [0, toArc(v0)]
+      : v0 < 80n
+        ? [1, toArc(v0 - 40n)]
+        : [2, toArc(v0 - 80n)]
+  for (let i = 1; i < subids.length; i++) {
+    arcs.push(toArc(subids[i]))
   }
   return arcs.join('.')
 }
@@ -479,13 +495,13 @@ const SAMPLES: Record<SampleId, string> = {
 MCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=
 -----END PUBLIC KEY-----`,
   'p256-spki': `-----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfV4n0n8z4h2nK6f0v8l8W7H4z2cX
-8v2k2R2y5h8B7s8P2q9F4n7L5m9G4p8C3v6B2n9Q5k1M8d4T7r6S2w==
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEhV3+avNyqxTXO7NK0x1TirkQNDjW
+48z+YRAfUWes7OoVVSeKj31EbXK2NzRLAy39S5b+/+zpgj0KhXrRzNhM9Q==
 -----END PUBLIC KEY-----`,
   'ecdsa-sig':
     '3045022100c49d360886e704936a6678e1139d26b7819f7e9021000011223344556677889902203f7a9d411c72e2d4f0196e553b8a771c89d1b64234a59e7710a24b3c5d6e7f80',
   'x509-dn':
-    '304f310b300906035504061302555331153013060355040a0c0c50616e65546f6f6c204c61623115301306035504030c0c70616e65746f6f6c2e636f6d3012170d3236303130313030303030305a',
+    '304c310b300906035504061302555331153013060355040a0c0c50616e65546f6f6c204c61623115301306035504030c0c70616e65746f6f6c2e636f6d300f170d3236303130313030303030305a',
 }
 
 interface CopyBundle {
