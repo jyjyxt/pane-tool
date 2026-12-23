@@ -4,6 +4,8 @@
  *
  * Usage:
  *   node scripts/feedback-inbox.mjs [--status new|adopted|archived] [--tool <toolId>] [--limit 50]
+ *   node scripts/feedback-inbox.mjs --unemailed
+ *   node scripts/feedback-inbox.mjs --email-status skipped_limit|failed|sent|disabled
  *   node scripts/feedback-inbox.mjs --mark <id> adopted|archived|new
  *   node scripts/feedback-inbox.mjs --snippet <id>
  *   node scripts/feedback-inbox.mjs --tg-chats
@@ -58,6 +60,8 @@ function parseArgs(argv) {
   const opts = {
     status: '',
     tool: '',
+    emailStatus: '',
+    unemailed: false,
     limit: 50,
     markId: null,
     markStatus: '',
@@ -73,6 +77,10 @@ function parseArgs(argv) {
       opts.status = argv[++i]
     } else if (arg === '--tool' && argv[i + 1]) {
       opts.tool = argv[++i]
+    } else if (arg === '--email-status' && argv[i + 1]) {
+      opts.emailStatus = argv[++i]
+    } else if (arg === '--unemailed') {
+      opts.unemailed = true
     } else if (arg === '--limit' && argv[i + 1]) {
       opts.limit = Math.max(1, Math.min(200, Number(argv[++i]) || 50))
     } else if (arg === '--db' && argv[i + 1]) {
@@ -93,6 +101,8 @@ function parseArgs(argv) {
 
 Usage:
   node scripts/feedback-inbox.mjs [--status new|adopted|archived] [--tool <toolId>] [--limit 50]
+  node scripts/feedback-inbox.mjs --unemailed # Only show feedback whose email was skipped due to limit or failed
+  node scripts/feedback-inbox.mjs --email-status skipped_limit|failed|sent|disabled
   node scripts/feedback-inbox.mjs --mark <id> adopted|archived|new
   node scripts/feedback-inbox.mjs --snippet <id>
   node scripts/feedback-inbox.mjs --email-test # Send a test email via Resend to RESEND_TO_EMAIL (default hi@panetool.com)
@@ -366,6 +376,28 @@ if (opts.snippetId !== null) {
   process.exit(0)
 }
 
+function parseLimit(raw, fallback) {
+  if (raw === undefined || String(raw).trim() === '') return fallback
+  const n = Number(String(raw).trim())
+  if (!Number.isFinite(n) || n < 0) return fallback
+  return Math.floor(n)
+}
+
+const existingCols = new Set(
+  db
+    .prepare('PRAGMA table_info(tool_feedback)')
+    .all()
+    .map((c) => String(c.name || '')),
+)
+const hasEmailTracking = existingCols.has('email_status')
+const hasEmailLogTable = Boolean(
+  db
+    .prepare(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'email_send_log'",
+    )
+    .get(),
+)
+
 const clauses = []
 const params = []
 if (opts.status) {
@@ -376,6 +408,20 @@ if (opts.tool) {
   clauses.push('tool_id = ?')
   params.push(opts.tool)
 }
+if (opts.emailStatus) {
+  if (!hasEmailTracking) {
+    console.log('This database does not have email tracking columns yet.')
+    process.exit(0)
+  }
+  clauses.push('email_status = ?')
+  params.push(opts.emailStatus)
+} else if (opts.unemailed) {
+  if (!hasEmailTracking) {
+    console.log('This database does not have email tracking columns yet.')
+    process.exit(0)
+  }
+  clauses.push("email_status IN ('skipped_limit', 'failed')")
+}
 const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
 params.push(opts.limit)
 
@@ -385,7 +431,63 @@ const rows = db
   )
   .all(...params)
 
-console.log(`DB: ${dbPath} (${rows.length} item${rows.length === 1 ? '' : 's'})\n`)
+console.log(`DB: ${dbPath} (${rows.length} item${rows.length === 1 ? '' : 's'})`)
+
+if (hasEmailLogTable || hasEmailTracking) {
+  const nowIso = new Date().toISOString()
+  const dayKey = nowIso.slice(0, 10)
+  const monthKey = nowIso.slice(0, 7)
+  const dailyLimit = parseLimit(process.env.RESEND_DAILY_LIMIT, 95)
+  const monthlyLimit = parseLimit(process.env.RESEND_MONTHLY_LIMIT, 2900)
+
+  let dailyUsed = 0
+  let monthlyUsed = 0
+  let blockedNote = ''
+  if (hasEmailLogTable) {
+    dailyUsed = Number(
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM email_send_log WHERE day_key = ? AND status IN ('reserved', 'sent')",
+        )
+        .get(dayKey)?.cnt ?? 0,
+    )
+    monthlyUsed = Number(
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM email_send_log WHERE month_key = ? AND status IN ('reserved', 'sent')",
+        )
+        .get(monthKey)?.cnt ?? 0,
+    )
+    const blockRow =
+      db
+        .prepare(
+          "SELECT note FROM email_send_log WHERE month_key = ? AND status = 'quota_blocked_month' ORDER BY id DESC LIMIT 1",
+        )
+        .get(monthKey) ||
+      db
+        .prepare(
+          "SELECT note FROM email_send_log WHERE day_key = ? AND status = 'quota_blocked_day' ORDER BY id DESC LIMIT 1",
+        )
+        .get(dayKey)
+    if (blockRow?.note) blockedNote = String(blockRow.note)
+  }
+
+  let unemailedTotal = 0
+  if (hasEmailTracking) {
+    unemailedTotal = Number(
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM tool_feedback WHERE email_status IN ('skipped_limit', 'failed')",
+        )
+        .get()?.cnt ?? 0,
+    )
+  }
+
+  console.log(
+    `Email quota (UTC ${dayKey}): today ${dailyUsed}/${dailyLimit} | month ${monthlyUsed}/${monthlyLimit} | unemailed=${unemailedTotal}${blockedNote ? ` | PAUSED: ${blockedNote}` : ''}`,
+  )
+}
+console.log('')
 
 if (rows.length === 0) {
   console.log('(empty)')
@@ -396,13 +498,23 @@ for (const row of rows) {
   const creditLabel = row.credit_opt_in
     ? `${row.credit_name || '(no name)'}${row.credit_url ? ` <${row.credit_url}>` : ''}`
     : '(opt-out)'
+  const emailTag =
+    hasEmailTracking && row.email_status ? ` | email=${row.email_status}` : ''
   console.log(
-    `#${row.id} [${row.status}] ${formatTimestamp(Number(row.created_at))} | ${row.tool_id} (${row.tool_name || '-'}) | ${row.kind} | locale=${row.locale}`,
+    `#${row.id} [${row.status}] ${formatTimestamp(Number(row.created_at))} | ${row.tool_id} (${row.tool_name || '-'}) | ${row.kind} | locale=${row.locale}${emailTag}`,
   )
   console.log(`  Message: ${String(row.message).replace(/\n/g, '\n           ')}`)
   console.log(`  Credit : ${creditLabel}`)
   if (row.contact) {
     console.log(`  Contact: ${row.contact}`)
+  }
+  if (
+    hasEmailTracking &&
+    row.email_status &&
+    row.email_status !== 'sent' &&
+    row.email_note
+  ) {
+    console.log(`  Email  : ${row.email_status} — ${row.email_note}`)
   }
   console.log('')
 }

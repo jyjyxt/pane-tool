@@ -6,6 +6,12 @@ import { createFileRoute } from '@tanstack/react-router'
 
 type FeedbackKind = 'idea' | 'bug' | 'ux'
 type FeedbackStatus = 'new' | 'adopted' | 'archived'
+type EmailDeliveryStatus =
+  | ''
+  | 'sent'
+  | 'skipped_limit'
+  | 'failed'
+  | 'disabled'
 
 interface FeedbackRow {
   id: number
@@ -20,6 +26,9 @@ interface FeedbackRow {
   locale: string
   page_path: string
   status: string
+  email_status: string
+  email_note: string
+  email_updated_at: number
   created_at: number
 }
 
@@ -28,6 +37,11 @@ const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000
 const RATE_LIMIT_MAX_PER_WINDOW = 30
 const DUPLICATE_COOLDOWN_MS = 10 * 60 * 1000
 const TOOL_ID_RE = /^[a-z0-9][a-z0-9_-]{0,79}$/i
+
+// Resend free tier is 100/day and 3,000/month (UTC). Leave a small safety buffer
+// so we stop calling Resend locally before hitting the hard cap.
+const DEFAULT_RESEND_DAILY_LIMIT = 95
+const DEFAULT_RESEND_MONTHLY_LIMIT = 2900
 
 let cachedDb: DatabaseSync | null = null
 let envLoaded = false
@@ -160,6 +174,9 @@ function getFeedbackDb(): DatabaseSync {
       ip_hash TEXT NOT NULL DEFAULT '',
       user_agent TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'new',
+      email_status TEXT NOT NULL DEFAULT '',
+      email_note TEXT NOT NULL DEFAULT '',
+      email_updated_at INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     );
 
@@ -171,10 +188,333 @@ function getFeedbackDb(): DatabaseSync {
 
     CREATE INDEX IF NOT EXISTS idx_tool_feedback_ip_created
       ON tool_feedback (ip_hash, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS email_send_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      feedback_id INTEGER NOT NULL DEFAULT 0,
+      day_key TEXT NOT NULL,
+      month_key TEXT NOT NULL,
+      status TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_email_send_log_day_status
+      ON email_send_log (day_key, status);
+
+    CREATE INDEX IF NOT EXISTS idx_email_send_log_month_status
+      ON email_send_log (month_key, status);
+  `)
+
+  // Smoothly migrate existing databases created before email delivery tracking
+  const existingCols = new Set(
+    (
+      db.prepare('PRAGMA table_info(tool_feedback)').all() as Array<{
+        name?: string
+      }>
+    ).map((col) => String(col.name ?? '')),
+  )
+  if (!existingCols.has('email_status')) {
+    db.exec(
+      "ALTER TABLE tool_feedback ADD COLUMN email_status TEXT NOT NULL DEFAULT ''",
+    )
+  }
+  if (!existingCols.has('email_note')) {
+    db.exec(
+      "ALTER TABLE tool_feedback ADD COLUMN email_note TEXT NOT NULL DEFAULT ''",
+    )
+  }
+  if (!existingCols.has('email_updated_at')) {
+    db.exec(
+      'ALTER TABLE tool_feedback ADD COLUMN email_updated_at INTEGER NOT NULL DEFAULT 0',
+    )
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_tool_feedback_email_status_created
+      ON tool_feedback (email_status, created_at DESC);
   `)
 
   cachedDb = db
   return db
+}
+
+function getUtcDateKeys(nowMs = Date.now()): {
+  dayKey: string
+  monthKey: string
+} {
+  const iso = new Date(nowMs).toISOString()
+  return {
+    dayKey: iso.slice(0, 10),
+    monthKey: iso.slice(0, 7),
+  }
+}
+
+function parseNonNegativeLimit(
+  raw: string | undefined,
+  fallback: number,
+): number {
+  if (raw === undefined || raw.trim() === '') return fallback
+  const n = Number(raw.trim())
+  if (!Number.isFinite(n) || n < 0) return fallback
+  return Math.floor(n)
+}
+
+function resolveResendLimits(): { dailyLimit: number; monthlyLimit: number } {
+  ensureOptionalEnvLoaded()
+  return {
+    dailyLimit: parseNonNegativeLimit(
+      process.env.RESEND_DAILY_LIMIT,
+      DEFAULT_RESEND_DAILY_LIMIT,
+    ),
+    monthlyLimit: parseNonNegativeLimit(
+      process.env.RESEND_MONTHLY_LIMIT,
+      DEFAULT_RESEND_MONTHLY_LIMIT,
+    ),
+  }
+}
+
+interface EmailQuotaSnapshot {
+  dayKey: string
+  monthKey: string
+  dailyUsed: number
+  dailyLimit: number
+  monthlyUsed: number
+  monthlyLimit: number
+  blockedReason: string | null
+  unemailedCount: number
+}
+
+function getEmailQuotaSnapshot(
+  db: DatabaseSync,
+  nowMs = Date.now(),
+): EmailQuotaSnapshot {
+  const { dayKey, monthKey } = getUtcDateKeys(nowMs)
+  const { dailyLimit, monthlyLimit } = resolveResendLimits()
+
+  const dayCountRow = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt
+       FROM email_send_log
+       WHERE day_key = ? AND status IN ('reserved', 'sent')`,
+    )
+    .get(dayKey) as { cnt: number | bigint } | undefined
+  const monthCountRow = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt
+       FROM email_send_log
+       WHERE month_key = ? AND status IN ('reserved', 'sent')`,
+    )
+    .get(monthKey) as { cnt: number | bigint } | undefined
+  const monthBlockRow = db
+    .prepare(
+      `SELECT note
+       FROM email_send_log
+       WHERE month_key = ? AND status = 'quota_blocked_month'
+       ORDER BY id DESC
+       LIMIT 1`,
+    )
+    .get(monthKey) as { note: string } | undefined
+  const dayBlockRow = db
+    .prepare(
+      `SELECT note
+       FROM email_send_log
+       WHERE day_key = ? AND status = 'quota_blocked_day'
+       ORDER BY id DESC
+       LIMIT 1`,
+    )
+    .get(dayKey) as { note: string } | undefined
+  const unemailedRow = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt
+       FROM tool_feedback
+       WHERE email_status IN ('skipped_limit', 'failed')`,
+    )
+    .get() as { cnt: number | bigint } | undefined
+
+  const dailyUsed = Number(dayCountRow?.cnt ?? 0)
+  const monthlyUsed = Number(monthCountRow?.cnt ?? 0)
+  let blockedReason: string | null = null
+  if (monthBlockRow) {
+    blockedReason = monthBlockRow.note || `Resend monthly quota reached (${monthKey})`
+  } else if (monthlyUsed >= monthlyLimit) {
+    blockedReason = `Monthly email limit reached (${monthlyUsed}/${monthlyLimit})`
+  } else if (dayBlockRow) {
+    blockedReason = dayBlockRow.note || `Resend daily quota reached (${dayKey})`
+  } else if (dailyUsed >= dailyLimit) {
+    blockedReason = `Daily email limit reached (${dailyUsed}/${dailyLimit})`
+  }
+
+  return {
+    dayKey,
+    monthKey,
+    dailyUsed,
+    dailyLimit,
+    monthlyUsed,
+    monthlyLimit,
+    blockedReason,
+    unemailedCount: Number(unemailedRow?.cnt ?? 0),
+  }
+}
+
+function updateFeedbackEmailStatus(
+  db: DatabaseSync,
+  feedbackId: number,
+  status: EmailDeliveryStatus,
+  note: string,
+  nowMs = Date.now(),
+): void {
+  try {
+    db.prepare(
+      `UPDATE tool_feedback
+       SET email_status = ?, email_note = ?, email_updated_at = ?
+       WHERE id = ?`,
+    ).run(status, note.slice(0, 240), nowMs, feedbackId)
+  } catch {
+    // Ignore DB update errors on async email status tracking
+  }
+}
+
+function tryReserveResendSlot(
+  db: DatabaseSync,
+  feedbackId: number,
+  nowMs = Date.now(),
+): { allowed: true; logId: number } | { allowed: false; reason: string } {
+  const { dayKey, monthKey } = getUtcDateKeys(nowMs)
+  const { dailyLimit, monthlyLimit } = resolveResendLimits()
+
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const monthBlockRow = db
+      .prepare(
+        `SELECT note
+         FROM email_send_log
+         WHERE month_key = ? AND status = 'quota_blocked_month'
+         ORDER BY id DESC
+         LIMIT 1`,
+      )
+      .get(monthKey) as { note: string } | undefined
+    const dayBlockRow = db
+      .prepare(
+        `SELECT note
+         FROM email_send_log
+         WHERE day_key = ? AND status = 'quota_blocked_day'
+         ORDER BY id DESC
+         LIMIT 1`,
+      )
+      .get(dayKey) as { note: string } | undefined
+
+    const dayCountRow = db
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM email_send_log
+         WHERE day_key = ? AND status IN ('reserved', 'sent')`,
+      )
+      .get(dayKey) as { cnt: number | bigint } | undefined
+    const monthCountRow = db
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM email_send_log
+         WHERE month_key = ? AND status IN ('reserved', 'sent')`,
+      )
+      .get(monthKey) as { cnt: number | bigint } | undefined
+
+    const dailyUsed = Number(dayCountRow?.cnt ?? 0)
+    const monthlyUsed = Number(monthCountRow?.cnt ?? 0)
+
+    let skipReason: string | null = null
+    if (monthBlockRow) {
+      skipReason =
+        monthBlockRow.note || `Resend monthly quota reached (${monthKey})`
+    } else if (monthlyUsed >= monthlyLimit) {
+      skipReason = `Monthly email limit reached (${monthlyUsed}/${monthlyLimit})`
+    } else if (dayBlockRow) {
+      skipReason = dayBlockRow.note || `Resend daily quota reached (${dayKey})`
+    } else if (dailyUsed >= dailyLimit) {
+      skipReason = `Daily email limit reached (${dailyUsed}/${dailyLimit})`
+    }
+
+    if (skipReason) {
+      db.prepare(
+        `INSERT INTO email_send_log (feedback_id, day_key, month_key, status, note, created_at)
+         VALUES (?, ?, ?, 'skipped_limit', ?, ?)`,
+      ).run(feedbackId, dayKey, monthKey, skipReason.slice(0, 240), nowMs)
+      db.prepare(
+        `UPDATE tool_feedback
+         SET email_status = 'skipped_limit', email_note = ?, email_updated_at = ?
+         WHERE id = ?`,
+      ).run(skipReason.slice(0, 240), nowMs, feedbackId)
+      db.exec('COMMIT')
+      return { allowed: false, reason: skipReason }
+    }
+
+    const res = db
+      .prepare(
+        `INSERT INTO email_send_log (feedback_id, day_key, month_key, status, note, created_at)
+         VALUES (?, ?, ?, 'reserved', '', ?)`,
+      )
+      .run(feedbackId, dayKey, monthKey, nowMs)
+    db.exec('COMMIT')
+    return { allowed: true, logId: Number(res.lastInsertRowid) }
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK')
+    } catch {
+      // Ignore rollback errors
+    }
+    throw err
+  }
+}
+
+function finalizeResendSlot(
+  db: DatabaseSync,
+  params: {
+    logId: number
+    feedbackId: number
+    logStatus: 'sent' | 'failed' | 'quota_blocked_day' | 'quota_blocked_month'
+    feedbackEmailStatus: EmailDeliveryStatus
+    note: string
+  },
+): void {
+  const nowMs = Date.now()
+  const trimmedNote = params.note.slice(0, 240)
+  try {
+    db.prepare(
+      `UPDATE email_send_log
+       SET status = ?, note = ?
+       WHERE id = ?`,
+    ).run(params.logStatus, trimmedNote, params.logId)
+    db.prepare(
+      `UPDATE tool_feedback
+       SET email_status = ?, email_note = ?, email_updated_at = ?
+       WHERE id = ?`,
+    ).run(params.feedbackEmailStatus, trimmedNote, nowMs, params.feedbackId)
+  } catch {
+    // Ignore DB update errors on async email callback
+  }
+}
+
+function classifyResendQuotaError(
+  httpStatus: number,
+  detail: string,
+): 'month' | 'day' | null {
+  if (httpStatus !== 429 && httpStatus !== 403) return null
+  const lower = detail.toLowerCase()
+  // Ignore transient per-second rate limiting ("rate_limit_exceeded" / "too many requests")
+  if (
+    lower.includes('monthly_quota_exceeded') ||
+    (lower.includes('monthly') && (lower.includes('quota') || lower.includes('limit')))
+  ) {
+    return 'month'
+  }
+  if (
+    lower.includes('daily_quota_exceeded') ||
+    (lower.includes('daily') && (lower.includes('quota') || lower.includes('limit'))) ||
+    lower.includes('quota_exceeded')
+  ) {
+    return 'day'
+  }
+  return null
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -202,6 +542,18 @@ function normalizeKind(raw: unknown): FeedbackKind {
 
 function normalizeStatus(raw: unknown): FeedbackStatus | null {
   if (raw === 'new' || raw === 'adopted' || raw === 'archived') {
+    return raw
+  }
+  return null
+}
+
+function normalizeEmailStatus(raw: unknown): EmailDeliveryStatus | null {
+  if (
+    raw === 'sent' ||
+    raw === 'skipped_limit' ||
+    raw === 'failed' ||
+    raw === 'disabled'
+  ) {
     return raw
   }
   return null
@@ -428,15 +780,50 @@ function notifyTelegramAsync(payload: FeedbackNotifyPayload): void {
 }
 
 function notifyResendEmailAsync(payload: FeedbackNotifyPayload): void {
+  const db = getFeedbackDb()
   const apiKey = resolveResendApiKey()
-  if (!apiKey) return
+  if (!apiKey) {
+    updateFeedbackEmailStatus(db, payload.id, 'disabled', 'Resend API key not configured')
+    return
+  }
 
   const rawTo = process.env.RESEND_TO_EMAIL?.trim() || 'hi@panetool.com'
   const to = rawTo
     .split(',')
     .map((addr) => addr.trim())
     .filter(Boolean)
-  if (to.length === 0) return
+  if (to.length === 0) {
+    updateFeedbackEmailStatus(db, payload.id, 'disabled', 'RESEND_TO_EMAIL is empty')
+    return
+  }
+
+  let reservation:
+    | { allowed: true; logId: number }
+    | { allowed: false; reason: string }
+  try {
+    reservation = tryReserveResendSlot(db, payload.id)
+  } catch (err) {
+    console.warn(
+      `[panetool] resend quota check failed for feedback #${payload.id}, skipping email:`,
+      err instanceof Error ? err.message : String(err),
+    )
+    updateFeedbackEmailStatus(
+      db,
+      payload.id,
+      'failed',
+      `Quota check error: ${err instanceof Error ? err.message : String(err)}`,
+    )
+    return
+  }
+
+  if (!reservation.allowed) {
+    console.warn(
+      `[panetool] resend email skipped for feedback #${payload.id}: ${reservation.reason}`,
+    )
+    return
+  }
+
+  const { logId } = reservation
 
   const from =
     process.env.RESEND_FROM_EMAIL?.trim() || 'PaneTool <hi@panetool.com>'
@@ -555,18 +942,71 @@ function notifyResendEmailAsync(payload: FeedbackNotifyPayload): void {
     signal: controller.signal,
   })
     .then(async (res) => {
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '')
-        console.warn(
-          `[panetool] resend email notify failed (${res.status}): ${detail.slice(0, 200)}`,
-        )
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          id?: string
+        } | null
+        finalizeResendSlot(db, {
+          logId,
+          feedbackId: payload.id,
+          logStatus: 'sent',
+          feedbackEmailStatus: 'sent',
+          note: data?.id ? `resend:${data.id}` : 'sent',
+        })
+        return
       }
+
+      const detail = await res.text().catch(() => '')
+      const quotaKind = classifyResendQuotaError(res.status, detail)
+      if (quotaKind === 'month') {
+        const reason = `Resend monthly quota exceeded (${res.status}): ${detail.slice(0, 140)}`
+        finalizeResendSlot(db, {
+          logId,
+          feedbackId: payload.id,
+          logStatus: 'quota_blocked_month',
+          feedbackEmailStatus: 'skipped_limit',
+          note: reason,
+        })
+        console.warn(
+          `[panetool] ${reason} — pausing email notifications for this UTC month`,
+        )
+        return
+      }
+      if (quotaKind === 'day') {
+        const reason = `Resend daily quota exceeded (${res.status}): ${detail.slice(0, 140)}`
+        finalizeResendSlot(db, {
+          logId,
+          feedbackId: payload.id,
+          logStatus: 'quota_blocked_day',
+          feedbackEmailStatus: 'skipped_limit',
+          note: reason,
+        })
+        console.warn(
+          `[panetool] ${reason} — pausing email notifications for today (UTC)`,
+        )
+        return
+      }
+
+      const errNote = `Resend HTTP ${res.status}: ${detail.slice(0, 180)}`
+      finalizeResendSlot(db, {
+        logId,
+        feedbackId: payload.id,
+        logStatus: 'failed',
+        feedbackEmailStatus: 'failed',
+        note: errNote,
+      })
+      console.warn(`[panetool] resend email notify failed (${res.status}): ${detail.slice(0, 200)}`)
     })
     .catch((err) => {
-      console.warn(
-        '[panetool] resend email notify error:',
-        err instanceof Error ? err.message : String(err),
-      )
+      const msg = err instanceof Error ? err.message : String(err)
+      finalizeResendSlot(db, {
+        logId,
+        feedbackId: payload.id,
+        logStatus: 'failed',
+        feedbackEmailStatus: 'failed',
+        note: `Network error: ${msg}`,
+      })
+      console.warn('[panetool] resend email notify error:', msg)
     })
     .finally(() => {
       clearTimeout(timer)
@@ -777,6 +1217,12 @@ export const Route = createFileRoute('/api/tool-feedback')({
         const url = new URL(request.url)
         const status = normalizeStatus(url.searchParams.get('status'))
         const toolId = normalizeString(url.searchParams.get('toolId'), 80)
+        const emailStatus = normalizeEmailStatus(
+          url.searchParams.get('emailStatus'),
+        )
+        const unemailed =
+          url.searchParams.get('unemailed') === '1' ||
+          url.searchParams.get('unemailed') === 'true'
         const limit = Math.max(
           1,
           Math.min(200, Number(url.searchParams.get('limit') || '50') || 50),
@@ -793,6 +1239,12 @@ export const Route = createFileRoute('/api/tool-feedback')({
           clauses.push('tool_id = ?')
           params.push(toolId)
         }
+        if (emailStatus) {
+          clauses.push('email_status = ?')
+          params.push(emailStatus)
+        } else if (unemailed) {
+          clauses.push("email_status IN ('skipped_limit', 'failed')")
+        }
 
         const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
         params.push(limit)
@@ -801,7 +1253,9 @@ export const Route = createFileRoute('/api/tool-feedback')({
           .prepare(
             `SELECT id, tool_id, tool_name, kind, message,
                     credit_opt_in, credit_name, credit_url, contact,
-                    locale, page_path, status, created_at
+                    locale, page_path, status,
+                    email_status, email_note, email_updated_at,
+                    created_at
              FROM tool_feedback
              ${where}
              ORDER BY created_at DESC
@@ -812,6 +1266,7 @@ export const Route = createFileRoute('/api/tool-feedback')({
         return jsonResponse({
           ok: true,
           count: rows.length,
+          emailQuota: getEmailQuotaSnapshot(db),
           items: rows.map((row) => ({
             id: Number(row.id),
             toolId: row.tool_id,
@@ -825,6 +1280,9 @@ export const Route = createFileRoute('/api/tool-feedback')({
             locale: row.locale,
             pagePath: row.page_path,
             status: row.status,
+            emailStatus: row.email_status || '',
+            emailNote: row.email_note || '',
+            emailUpdatedAt: Number(row.email_updated_at || 0),
             createdAt: Number(row.created_at),
           })),
         })
