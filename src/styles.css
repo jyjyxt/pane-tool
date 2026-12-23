@@ -26,6 +26,8 @@
 html,
 body {
   min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -34,13 +36,26 @@ body {
   line-height: 1.55;
 }
 
+/* Eliminate mobile double-tap zoom on rapid taps while preserving pinch-to-zoom */
+a,
+button,
+summary,
+label,
+input,
+textarea,
+select,
+[role='button'],
+[role='switch'] {
+  touch-action: manipulation;
+}
+
 /* Prevent iOS Safari / mobile WebView auto-zoom on input focus (< 16px triggers page zoom).
-   Desktop sizes stay untouched, and intentionally larger inputs (text-lg+) are preserved. */
-@media (pointer: coarse), (max-width: 768px) {
+   Covers portrait/landscape phones & tablets without altering desktop sizes or text-lg+ inputs. */
+@media (hover: none) and (pointer: coarse), (max-width: 1024px) and (pointer: coarse), (max-width: 768px) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl),
   textarea:not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl),
   select:not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl),
-  [contenteditable='true']:not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl) {
+  [contenteditable]:not([contenteditable='false']):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl) {
     font-size: 16px;
   }
 }
