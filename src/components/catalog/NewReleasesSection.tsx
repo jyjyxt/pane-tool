@@ -11,6 +11,9 @@ import { hasDroppedFiles } from '#/tools/omni/dropFiles'
 import { relayDropToTool } from '#/tools/omni/dropToTool'
 import type { ToolSummary } from '#/tools/types'
 
+const MAX_DESKTOP_NEW_RELEASES = 8
+const MAX_MOBILE_NEW_RELEASES = 3
+
 const NEW_RELEASES_COPY: Record<
   LocaleId,
   {
@@ -84,12 +87,17 @@ export function NewReleasesSection({
     }
   }, [locale, tools])
 
-  const visibleTools = useMemo(
-    () => tools.filter((t) => isToolVisible(t.id, t.category)),
+  const displayedTools = useMemo(
+    () =>
+      tools
+        .filter((t) => isToolVisible(t.id, t.category))
+        .slice(0, MAX_DESKTOP_NEW_RELEASES),
     [tools, isToolVisible],
   )
 
-  if (visibleTools.length === 0) return null
+  if (displayedTools.length === 0) return null
+
+  const mobileCount = Math.min(displayedTools.length, MAX_MOBILE_NEW_RELEASES)
 
   return (
     <section className="space-y-3.5">
@@ -110,7 +118,10 @@ export function NewReleasesSection({
               className="inline-flex items-center bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.7rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
-              {copy.badgeCount(visibleTools.length)}
+              <span className="sm:hidden">{copy.badgeCount(mobileCount)}</span>
+              <span className="hidden sm:inline">
+                {copy.badgeCount(displayedTools.length)}
+              </span>
             </span>
           </div>
         </div>
@@ -118,12 +129,13 @@ export function NewReleasesSection({
 
       {/* Responsive Spotlight Cards Grid */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {visibleTools.map((tool) => {
+        {displayedTools.map((tool, index) => {
           const catCopy = getCategoryCopy(tool.category)
           const cat = getCategory(tool.category)
           const toolCopy = getToolCopy(tool)
           const fav = isFavorite(tool.id)
           const isDragOver = hoveredId === tool.id
+          const hideOnMobile = index >= MAX_MOBILE_NEW_RELEASES
 
           return (
             <div
@@ -151,7 +163,9 @@ export function NewReleasesSection({
                   navigate,
                 })
               }}
-              className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-4 transition-all ${
+              className={`pt-tool-card group relative ${
+                hideOnMobile ? 'hidden sm:flex' : 'flex'
+              } flex-col justify-between overflow-hidden p-4 transition-all ${
                 isDragOver
                   ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
                   : ''
