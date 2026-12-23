@@ -3,6 +3,7 @@ import {
   Archive,
   Bookmark,
   ClipboardPaste,
+  Coffee,
   Columns2,
   Download,
   Flame,
@@ -216,6 +217,7 @@ export function AppShell({
   const isDrop = pathname === '/drop'
   const isHookbin = pathname === '/hookbin'
   const isSettings = pathname === '/settings'
+  const isFeedback = pathname === '/feedback'
   const isPrivacy = pathname === '/privacy'
 
   const closeMobile = () => setMobileMenuOpen(false)
@@ -505,6 +507,16 @@ export function AppShell({
             )}
 
             <Link
+              to="/feedback"
+              className="pt-nav-item"
+              data-active={isFeedback}
+              onClick={closeMobile}
+            >
+              <Coffee className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+              <span className="flex-1 truncate">{messages.nav.feedback}</span>
+            </Link>
+
+            <Link
               to="/privacy"
               className="pt-nav-item"
               data-active={isPrivacy}
@@ -647,6 +659,12 @@ export function AppShell({
                   className="transition-colors hover:text-[var(--pt-accent)]"
                 >
                   {messages.nav.settings}
+                </Link>
+                <Link
+                  to="/feedback"
+                  className="transition-colors hover:text-[var(--pt-accent)]"
+                >
+                  {messages.nav.feedback}
                 </Link>
                 <Link
                   to="/privacy"

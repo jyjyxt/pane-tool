@@ -23,6 +23,67 @@ export interface ToolContributorCredit {
    * Accepts either a plain string or localized copy per locale.
    */
   contribution: string | Partial<Record<LocaleId, string>>
+  /**
+   * Optional coffee thank-you amount in USD (e.g. 1..5).
+   * Shown subtly on the /feedback thank-you wall when set.
+   */
+  coffeeUsd?: number
+}
+
+export interface CoffeeThankYouStatus {
+  /** Whether the small $30 coffee thank-you round is currently open */
+  active: boolean
+  /** Round label shown on /feedback */
+  roundLabel: Record<LocaleId, string>
+  /** Total coffee thank-you pool in USD */
+  poolUsd: number
+  /** Typical per-person thank-you range in USD */
+  minUsd: number
+  maxUsd: number
+  /** Full pool is guaranteed to be sent out once this many contributors join */
+  guaranteeMinPeople: number
+  /** Amount already sent out in USD (update as you send coffees) */
+  distributedUsd: number
+  /** Number of contributors thanked with coffee so far */
+  thankedWithCoffeeCount: number
+  /** Token symbol used for payouts */
+  token: string
+  /** Network name used for payouts */
+  network: string
+  /** Public pool wallet address where funds are pre-funded */
+  walletAddress: string
+  /** Block explorer URL to inspect the live balance of `walletAddress` */
+  explorerUrl: string
+  /** Closing date of the current round in YYYY-MM-DD */
+  endDateIso: string
+  /** Days after `endDateIso` within which payouts are sent */
+  payoutWindowDays: number
+}
+
+/**
+ * Editable state for the casual "$30 coffee thank-you" note on `/feedback`.
+ * Just bump `distributedUsd` & `thankedWithCoffeeCount` as you thank people.
+ */
+export const COFFEE_THANK_YOU_STATUS: CoffeeThankYouStatus = {
+  active: true,
+  roundLabel: {
+    'zh-CN': '进行中 · 第一期',
+    en: 'Open · Round 1',
+    ja: '受付中 · 第1回',
+  },
+  poolUsd: 30,
+  minUsd: 1,
+  maxUsd: 5,
+  guaranteeMinPeople: 6,
+  distributedUsd: 0,
+  thankedWithCoffeeCount: 0,
+  token: 'USDC',
+  network: 'Arc',
+  walletAddress: '0xD71d370031c6506184a8ce9F2354116928300310',
+  explorerUrl:
+    'https://explorer.arc.io/address/0xD71d370031c6506184a8ce9F2354116928300310',
+  endDateIso: '2027-01-15',
+  payoutWindowDays: 3,
 }
 
 export interface RecentToolCreditItem {
@@ -36,7 +97,8 @@ export interface RecentToolCreditItem {
  *
  * Design principle:
  * - Only list real, verified contributions that resulted in a concrete improvement.
- * - Supports all tool IDs as well as flagship pages: "workflows", "airpane", "airlock".
+ * - Supports all tool IDs as well as flagship pages:
+ *   "workflows", "airpane", "airlock", "drop", "hookbin", "site-feedback".
  *
  * Example entry (you can also generate snippets via `pnpm feedback:inbox -- --snippet <id>`):
  *
@@ -47,6 +109,7 @@ export interface RecentToolCreditItem {
  *       url: 'https://github.com/example',
  *       kind: 'idea',
  *       date: '2026-12',
+ *       coffeeUsd: 3,
  *       toolLabel: { 'zh-CN': 'JSON 格式化', en: 'JSON Formatter', ja: 'JSON 整形' },
  *       contribution: {
  *         'zh-CN': '建议支持粘贴多行日志自动切分格式化',
@@ -66,10 +129,13 @@ export function resolveToolHref(toolId: string): string {
   if (toolId === 'workflows') return '/workflows'
   if (toolId === 'airpane') return '/airpane'
   if (toolId === 'airlock') return '/airlock'
+  if (toolId === 'drop') return '/drop'
+  if (toolId === 'hookbin') return '/hookbin'
+  if (toolId === 'site-feedback' || toolId === 'new-tool-wish') return '/'
   return `/tools/${toolId}`
 }
 
-export function getRecentToolCredits(limit = 6): readonly RecentToolCreditItem[] {
+export function getAllToolCredits(): readonly RecentToolCreditItem[] {
   const flattened: RecentToolCreditItem[] = []
   for (const [toolId, credits] of Object.entries(TOOL_CONTRIBUTORS)) {
     const href = resolveToolHref(toolId)
@@ -79,7 +145,11 @@ export function getRecentToolCredits(limit = 6): readonly RecentToolCreditItem[]
   }
 
   flattened.sort((a, b) => b.credit.date.localeCompare(a.credit.date))
-  return flattened.slice(0, Math.max(0, limit))
+  return flattened
+}
+
+export function getRecentToolCredits(limit = 6): readonly RecentToolCreditItem[] {
+  return getAllToolCredits().slice(0, Math.max(0, limit))
 }
 
 export function resolveCreditContribution(

@@ -324,6 +324,48 @@ export const HOOKBIN_SEO: PageSeoMeta = {
   },
 }
 
+export const FEEDBACK_SEO: PageSeoMeta = {
+  title: `Feedback & Thank-You Wall — Help Improve ${SITE_NAME}`,
+  description:
+    'Report a bug, suggest an improvement, or share a tool idea for PaneTool. Every genuine contributor gets listed on our permanent thank-you wall, plus a small $30 coffee thank-you pool.',
+  canonicalPath: '/feedback',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${SITE_URL}/feedback#webpage`,
+        name: `Feedback & Thank-You Wall | ${SITE_NAME}`,
+        description:
+          'Solo-developer feedback hub and permanent contributor thank-you wall for PaneTool.',
+        url: `${SITE_URL}/feedback`,
+        inLanguage: 'en',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${SITE_URL}/feedback#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE_NAME,
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Feedback & Thank-You Wall',
+            item: `${SITE_URL}/feedback`,
+          },
+        ],
+      },
+    ],
+  },
+}
+
 export const PRIVACY_SEO: PageSeoMeta = {
   title: `Privacy Policy | ${SITE_NAME}`,
   description:

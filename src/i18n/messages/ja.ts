@@ -11,6 +11,7 @@ export const JA_MESSAGES: Messages = {
     saved: '保存済み',
     search: 'クイック検索',
     settings: '設定',
+    feedback: 'フィードバック & 感謝',
     privacy: 'プライバシー',
     searchToolsAria: 'ツールを検索',
     toggleNavAria: 'ナビゲーションを切替',

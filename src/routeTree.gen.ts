@@ -15,6 +15,7 @@ import { Route as CategoryIdRouteImport } from './routes/$categoryId'
 import { Route as AirlockRouteImport } from './routes/airlock'
 import { Route as AirpaneRouteImport } from './routes/airpane'
 import { Route as DropRouteImport } from './routes/drop'
+import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as HookbinRouteImport } from './routes/hookbin'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -63,6 +64,11 @@ const AirpaneRoute = AirpaneRouteImport.update({
 const DropRoute = DropRouteImport.update({
   id: '/drop',
   path: '/drop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedbackRoute = FeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HookbinRoute = HookbinRouteImport.update({
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/airlock': typeof AirlockRoute
   '/airpane': typeof AirpaneRoute
   '/drop': typeof DropRoute
+  '/feedback': typeof FeedbackRoute
   '/hookbin': typeof HookbinRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/airlock': typeof AirlockRoute
   '/airpane': typeof AirpaneRoute
   '/drop': typeof DropRoute
+  '/feedback': typeof FeedbackRoute
   '/hookbin': typeof HookbinRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/airlock': typeof AirlockRoute
   '/airpane': typeof AirpaneRoute
   '/drop': typeof DropRoute
+  '/feedback': typeof FeedbackRoute
   '/hookbin': typeof HookbinRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/airlock'
     | '/airpane'
     | '/drop'
+    | '/feedback'
     | '/hookbin'
     | '/llms-full.txt'
     | '/llms.txt'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/airlock'
     | '/airpane'
     | '/drop'
+    | '/feedback'
     | '/hookbin'
     | '/llms-full.txt'
     | '/llms.txt'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/airlock'
     | '/airpane'
     | '/drop'
+    | '/feedback'
     | '/hookbin'
     | '/llms-full.txt'
     | '/llms.txt'
@@ -334,6 +346,7 @@ export interface RootRouteChildren {
   AirlockRoute: typeof AirlockRoute
   AirpaneRoute: typeof AirpaneRoute
   DropRoute: typeof DropRoute
+  FeedbackRoute: typeof FeedbackRoute
   HookbinRoute: typeof HookbinRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -396,6 +409,13 @@ declare module '@tanstack/react-router' {
       path: '/drop'
       fullPath: '/drop'
       preLoaderRoute: typeof DropRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feedback': {
+      id: '/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof FeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hookbin': {
@@ -553,6 +573,7 @@ const rootRouteChildren: RootRouteChildren = {
   AirlockRoute: AirlockRoute,
   AirpaneRoute: AirpaneRoute,
   DropRoute: DropRoute,
+  FeedbackRoute: FeedbackRoute,
   HookbinRoute: HookbinRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,

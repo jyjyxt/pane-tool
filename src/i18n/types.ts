@@ -40,6 +40,7 @@ export interface Messages {
     saved: string
     search: string
     settings: string
+    feedback: string
     privacy: string
     searchToolsAria: string
     toggleNavAria: string
