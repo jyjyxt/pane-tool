@@ -46,6 +46,7 @@ interface LintIssue {
 
 function buildDockerfile(cfg: BuilderConfig): string {
   const port = cfg.port.trim() || '3000'
+  const customCmd = cfg.entrypointCmd.trim()
   const lines: string[] = ['# syntax=docker/dockerfile:1.7']
 
   if (cfg.stack === 'node-pnpm') {
@@ -89,7 +90,7 @@ function buildDockerfile(cfg: BuilderConfig): string {
         `HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- http://127.0.0.1:${port}/health || exit 1`,
       )
     }
-    lines.push(`CMD ${cfg.entrypointCmd || '["node", "dist/server.js"]'}`)
+    lines.push(`CMD ${customCmd || '["node", "dist/server.js"]'}`)
   } else if (cfg.stack === 'python-fastapi') {
     lines.push(
       '',
@@ -100,7 +101,7 @@ function buildDockerfile(cfg: BuilderConfig): string {
       'ENV PATH="/opt/venv/bin:$PATH"',
       'COPY requirements.txt .',
       cfg.cacheMount
-        ? 'RUN --mount=type=cache,target=/root/.cache/pip pip install --no-cache-dir -r requirements.txt'
+        ? 'RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt'
         : 'RUN pip install --no-cache-dir -r requirements.txt',
       '',
       'FROM python:3.12-slim AS runtime',
@@ -126,7 +127,7 @@ function buildDockerfile(cfg: BuilderConfig): string {
         `HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${port}/health')" || exit 1`,
       )
     }
-    lines.push(`CMD ${cfg.entrypointCmd || `["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "${port}"]`}`)
+    lines.push(`CMD ${customCmd || `["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "${port}"]`}`)
   } else if (cfg.stack === 'go-static') {
     lines.push(
       '',
@@ -148,7 +149,7 @@ function buildDockerfile(cfg: BuilderConfig): string {
     lines.push('COPY --from=builder /out/server /server')
     if (cfg.nonRoot) lines.push('USER nonroot:nonroot')
     lines.push(`EXPOSE ${port}`)
-    lines.push(`ENTRYPOINT ${cfg.entrypointCmd || '["/server"]'}`)
+    lines.push(`ENTRYPOINT ${customCmd || '["/server"]'}`)
   } else if (cfg.stack === 'rust-distroless') {
     lines.push(
       '',
@@ -168,7 +169,7 @@ function buildDockerfile(cfg: BuilderConfig): string {
     lines.push('COPY --from=builder /usr/local/bin/app /app')
     if (cfg.nonRoot) lines.push('USER nonroot:nonroot')
     lines.push(`EXPOSE ${port}`)
-    lines.push(`ENTRYPOINT ${cfg.entrypointCmd || '["/app"]'}`)
+    lines.push(`ENTRYPOINT ${customCmd || '["/app"]'}`)
   } else {
     lines.push(
       '',
@@ -195,7 +196,7 @@ function buildDockerfile(cfg: BuilderConfig): string {
         `HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:${port}/ || exit 1`,
       )
     }
-    lines.push('CMD ["nginx", "-g", "daemon off;"]')
+    lines.push(`CMD ${customCmd || '["nginx", "-g", "daemon off;"]'}`)
   }
 
   return lines.join('\n')
@@ -205,7 +206,39 @@ function lintDockerfile(source: string): { issues: LintIssue[]; score: number; s
   if (!source.trim()) {
     return { issues: [], score: 0, stageCount: 0, runCount: 0 }
   }
-  const lines = source.split('\n')
+  const rawLines = source.replace(/\r\n?/g, '\n').split('\n')
+  const logicalLines: Array<{ lineNo: number; text: string }> = []
+  let currentStartLine = 0
+  let currentParts: string[] = []
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const lineNo = i + 1
+    const trimmed = rawLines[i].trim()
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue
+    }
+    if (currentParts.length === 0) {
+      currentStartLine = lineNo
+    }
+    if (trimmed.endsWith('\\')) {
+      currentParts.push(trimmed.slice(0, -1).trimEnd())
+    } else {
+      currentParts.push(trimmed)
+      const text = currentParts.filter(Boolean).join(' ').trim()
+      if (text) {
+        logicalLines.push({ lineNo: currentStartLine, text })
+      }
+      currentParts = []
+      currentStartLine = 0
+    }
+  }
+  if (currentParts.length > 0) {
+    const text = currentParts.filter(Boolean).join(' ').trim()
+    if (text) {
+      logicalLines.push({ lineNo: currentStartLine, text })
+    }
+  }
+
   const issues: LintIssue[] = []
   let stageCount = 0
   let runCount = 0
@@ -213,10 +246,7 @@ function lintDockerfile(source: string): { issues: LintIssue[]; score: number; s
   let hasHealthcheck = false
   let hasExpose = false
 
-  lines.forEach((rawLine, idx) => {
-    const lineNo = idx + 1
-    const line = rawLine.trim()
-    if (!line || line.startsWith('#')) return
+  logicalLines.forEach(({ lineNo, text: line }) => {
 
     if (/^FROM\s+/i.test(line)) {
       stageCount++

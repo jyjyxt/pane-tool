@@ -242,8 +242,17 @@ export function Ipv6SubnetTool() {
     }
     try {
       const parts = trimmed.split('/')
+      if (parts.length > 2) {
+        throw new Error('Invalid CIDR notation: multiple "/" separators')
+      }
       const addrStr = parts[0]
-      const prefix = parts[1] !== undefined && parts[1] !== '' ? Number(parts[1]) : 64
+      let prefix = 64
+      if (parts[1] !== undefined && parts[1] !== '') {
+        if (!/^\d{1,3}$/.test(parts[1])) {
+          throw new Error('Prefix length must be a decimal integer between 0 and 128')
+        }
+        prefix = Number(parts[1])
+      }
       if (!Number.isInteger(prefix) || prefix < 0 || prefix > 128) {
         throw new Error('Prefix length must be an integer between 0 and 128')
       }

@@ -142,9 +142,28 @@ export function Ipv4SubnetTool() {
         error: '',
       }
     }
-    const [ipStr, prefixStr] = trimmed.split('/')
+    const parts = trimmed.split('/')
+    if (parts.length > 2) {
+      return {
+        ok: false as const,
+        empty: false as const,
+        error: copy.invalidCidr,
+      }
+    }
+    const [ipStr, rawPrefixStr] = parts
     const ip = ipToUint32(ipStr ?? '')
-    const prefix = prefixStr !== undefined ? Number(prefixStr) : 24
+    let prefix = 24
+    if (parts.length === 2) {
+      const prefixStr = (rawPrefixStr ?? '').trim()
+      if (!/^\d+$/.test(prefixStr)) {
+        return {
+          ok: false as const,
+          empty: false as const,
+          error: copy.invalidCidr,
+        }
+      }
+      prefix = Number(prefixStr)
+    }
     if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
       return {
         ok: false as const,

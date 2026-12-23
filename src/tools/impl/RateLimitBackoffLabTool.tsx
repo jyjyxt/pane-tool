@@ -436,7 +436,7 @@ function simulateBackoff(
   }
 
   const maxTimestampMs = Math.max(
-    baseDelayMs,
+    1,
     ...events.map((e) => e.cumulativeMs),
   )
 
@@ -449,7 +449,7 @@ function simulateBackoff(
   }))
 
   for (const e of events) {
-    const idx = Math.min(binCount - 1, Math.floor(e.cumulativeMs / (binWidth || 1)))
+    const idx = Math.max(0, Math.min(binCount - 1, Math.floor(e.cumulativeMs / (binWidth || 1))))
     densityBins[idx].hits++
   }
 
@@ -475,7 +475,7 @@ function simulateBackoff(
       minTheoryMs = expCap / 2
       maxTheoryMs = expCap
     } else if (strategy === 'decorrelated') {
-      minTheoryMs = baseDelayMs
+      minTheoryMs = Math.min(maxCapMs, baseDelayMs)
       maxTheoryMs = Math.min(maxCapMs, baseDelayMs * Math.pow(3, idx + 1))
     }
 
@@ -815,6 +815,11 @@ interface Copy {
   explainXReset: (v: string) => string
   explainStatus429: string
   explainStatus200: string
+  explainStatus2xx: (code: number) => string
+  explainStatus503: string
+  explainStatus5xx: (code: number) => string
+  explainStatus4xx: (code: number) => string
+  explainStatusOther: (code: number) => string
   explainUnrecognized: string
   reqUnit: string
   rpsUnit: string
@@ -979,6 +984,11 @@ const COPY: Record<LocaleId, Copy> = {
     explainXReset: (v) => `Window reset timestamp or delta-seconds: ${v}.`,
     explainStatus429: 'HTTP 429 Too Many Requests — client must obey Retry-After / exponential backoff.',
     explainStatus200: 'HTTP 200 OK — request accepted within rate-limit quota.',
+    explainStatus2xx: (code) => `HTTP ${code} — request succeeded within rate-limit quota.`,
+    explainStatus503: 'HTTP 503 Service Unavailable — server overloaded or in maintenance; obey Retry-After and exponential backoff.',
+    explainStatus5xx: (code) => `HTTP ${code} Server Error — upstream failure; retry cautiously with exponential backoff.`,
+    explainStatus4xx: (code) => `HTTP ${code} Client Error — request rejected (not a 429 rate-limit response); avoid blind retries.`,
+    explainStatusOther: (code) => `HTTP ${code} — informational or redirect status response.`,
     explainUnrecognized: 'General HTTP header (no rate-limit directive detected).',
     reqUnit: 'req',
     rpsUnit: 'req/s',
@@ -1136,6 +1146,11 @@ const COPY: Record<LocaleId, Copy> = {
     explainXReset: (v) => `配额重置时间戳或倒计时秒数：${v}。`,
     explainStatus429: 'HTTP 429 Too Many Requests — 已触发限流，请严格遵守 Retry-After 与指数退避。',
     explainStatus200: 'HTTP 200 OK — 请求在限流配额范围内正常放行。',
+    explainStatus2xx: (code) => `HTTP ${code} — 请求在限流配额范围内成功处理。`,
+    explainStatus503: 'HTTP 503 Service Unavailable — 服务端暂时不可用或过载，请遵守 Retry-After 并采用指数退避重试。',
+    explainStatus5xx: (code) => `HTTP ${code} 服务端错误 — 上游处理失败，请结合指数退避谨慎重试。`,
+    explainStatus4xx: (code) => `HTTP ${code} 客户端错误 — 请求被拒绝（非 429 限流响应），请勿盲目重试。`,
+    explainStatusOther: (code) => `HTTP ${code} — 信息或重定向类 HTTP 状态响应。`,
     explainUnrecognized: '常规 HTTP 响应头（未包含限流语义字段）。',
     reqUnit: '次',
     rpsUnit: 'req/s',
@@ -1298,6 +1313,11 @@ const COPY: Record<LocaleId, Copy> = {
     explainXReset: (v) => `ウィンドウリセット時刻（UNIX 秒または残り秒数）：${v}`,
     explainStatus429: 'HTTP 429 Too Many Requests — Retry-After と指数バックオフに従ってください。',
     explainStatus200: 'HTTP 200 OK — クォータ範囲内で正常に処理されました。',
+    explainStatus2xx: (code) => `HTTP ${code} — クォータ範囲内で正常に処理されました。`,
+    explainStatus503: 'HTTP 503 Service Unavailable — サーバー過負荷またはメンテナンス中です。Retry-After と指数バックオフに従ってください。',
+    explainStatus5xx: (code) => `HTTP ${code} サーバーエラー — アップストリーム障害のため、指数バックオフで慎重に再試行してください。`,
+    explainStatus4xx: (code) => `HTTP ${code} クライアントエラー — リクエストが拒否されました（429 レート制限ではありません）。無条件の再試行は避けてください。`,
+    explainStatusOther: (code) => `HTTP ${code} — 情報またはリダイレクト系の HTTP ステータス応答です。`,
     explainUnrecognized: '一般的な HTTP ヘッダー（レート制限ディレクティブなし）。',
     reqUnit: '件',
     rpsUnit: 'req/s',
@@ -1319,13 +1339,40 @@ function parseRateLimitHeaders(raw: string, c: Copy): ParsedHeaderItem[] {
 
   for (const line of lines) {
     if (/^HTTP\/\d/i.test(line)) {
-      const is429 = /\b429\b/.test(line)
+      const statusMatch = line.match(/^HTTP\/\S+\s+(\d{3})\b/i)
+      const statusCode = statusMatch ? Number(statusMatch[1]) : null
+      let tone: ParsedHeaderItem['tone'] = 'neutral'
+      let detail: string
+
+      if (statusCode === 429) {
+        tone = 'danger'
+        detail = c.explainStatus429
+      } else if (statusCode === 503) {
+        tone = 'danger'
+        detail = c.explainStatus503
+      } else if (statusCode !== null && statusCode >= 500 && statusCode <= 599) {
+        tone = 'danger'
+        detail = c.explainStatus5xx(statusCode)
+      } else if (statusCode !== null && statusCode >= 400 && statusCode <= 499) {
+        tone = 'danger'
+        detail = c.explainStatus4xx(statusCode)
+      } else if (statusCode !== null && statusCode >= 200 && statusCode <= 299) {
+        tone = 'success'
+        detail = statusCode === 200 ? c.explainStatus200 : c.explainStatus2xx(statusCode)
+      } else if (statusCode !== null) {
+        tone = 'accent'
+        detail = c.explainStatusOther(statusCode)
+      } else {
+        tone = 'neutral'
+        detail = c.explainUnrecognized
+      }
+
       items.push({
         name: 'Status',
         rawValue: line,
         standard: 'standard',
-        tone: is429 ? 'danger' : 'success',
-        details: [is429 ? c.explainStatus429 : c.explainStatus200],
+        tone,
+        details: [detail],
       })
       continue
     }

@@ -159,42 +159,127 @@ const COPY: Record<
   },
 }
 
-function tokenizeArgs(raw: string): string[] {
-  const clean = raw.replace(/\\\r?\n/g, ' ').trim()
-  const out: string[] = []
+const KNOWN_BOOLEAN_FLAGS = new Set([
+  '-P',
+  '--publish-all',
+  '--init',
+  '--oom-kill-disable',
+  '--sig-proxy',
+  '--no-healthcheck',
+  '--disable-content-trust',
+  '-q',
+  '--quiet',
+  '--replace',
+  '--no-hosts',
+  '--http-proxy',
+])
+
+function tokenizeCommandLines(raw: string): string[][] {
+  const lines: string[][] = []
+  let currentLine: string[] = []
   let cur = ''
   let quote: "'" | '"' | null = null
   let active = false
 
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i]
-    if (quote) {
-      if (ch === quote) quote = null
-      else if (quote === '"' && ch === '\\' && i + 1 < clean.length) cur += clean[++i]
-      else cur += ch
-      continue
+  const flushToken = () => {
+    if (active) {
+      currentLine.push(cur)
+      cur = ''
+      active = false
     }
-    if (/\s/.test(ch)) {
-      if (active) {
-        out.push(cur)
-        cur = ''
-        active = false
+  }
+
+  const flushLine = () => {
+    flushToken()
+    if (currentLine.length > 0) {
+      lines.push(currentLine)
+      currentLine = []
+    }
+  }
+
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]
+    if (quote) {
+      if (ch === quote) {
+        quote = null
+      } else if (quote === '"' && ch === '\\' && i + 1 < raw.length) {
+        const next = raw[i + 1]
+        if (next === '\n') {
+          i++
+        } else if (next === '\r' && raw[i + 2] === '\n') {
+          i += 2
+        } else {
+          cur += raw[++i]
+        }
+      } else {
+        cur += ch
       }
       continue
     }
+
+    if (ch === '\\' && i + 1 < raw.length) {
+      if (raw[i + 1] === '\n') {
+        flushToken()
+        i++
+        continue
+      }
+      if (raw[i + 1] === '\r' && raw[i + 2] === '\n') {
+        flushToken()
+        i += 2
+        continue
+      }
+    }
+
+    if (ch === '#' && !active) {
+      while (i + 1 < raw.length && raw[i + 1] !== '\n') i++
+      continue
+    }
+
+    if (ch === '\n' || ch === '\r') {
+      flushLine()
+      continue
+    }
+
+    if (/\s/.test(ch)) {
+      flushToken()
+      continue
+    }
+
     active = true
     if (ch === "'" || ch === '"') {
       quote = ch
       continue
     }
-    if (ch === '\\' && i + 1 < clean.length) {
-      cur += clean[++i]
+    if (ch === '\\' && i + 1 < raw.length) {
+      cur += raw[++i]
       continue
     }
     cur += ch
   }
-  if (active) out.push(cur)
-  return out
+  flushLine()
+  return lines
+}
+
+function isDockerRunStart(tokens: string[]): boolean {
+  let i = 0
+  if (tokens[i] === 'sudo') i++
+  if (tokens[i] !== 'docker' && tokens[i] !== 'podman') return false
+  i++
+  if (tokens[i] === 'container') i++
+  return tokens[i] === 'run'
+}
+
+function splitRunCommands(raw: string): string[][] {
+  const lines = tokenizeCommandLines(raw)
+  const commands: string[][] = []
+  for (const line of lines) {
+    if (commands.length === 0 || isDockerRunStart(line)) {
+      commands.push([...line])
+    } else {
+      commands[commands.length - 1].push(...line)
+    }
+  }
+  return commands
 }
 
 function deriveServiceName(image: string): string {
@@ -208,11 +293,15 @@ function shellQuote(val: string): string {
   return `'${val.replace(/'/g, "'\\''")}'`
 }
 
-function convertDockerRunToCompose(
-  raw: string,
-  includeVersion: boolean,
-): { yamlText: string; warnings: string[] } | { error: string } {
-  const tokens = tokenizeArgs(raw)
+function parseSingleDockerRun(tokens: string[]):
+  | {
+      serviceName: string
+      orderedService: Record<string, unknown>
+      namedVolumes: Set<string>
+      customNetworks: string[]
+      warnings: string[]
+    }
+  | { error: string } {
   let i = 0
   if (tokens[i] === 'sudo') i++
   if (tokens[i] === 'docker' || tokens[i] === 'podman') i++
@@ -250,6 +339,11 @@ function convertDockerRunToCompose(
     }
     if (image) {
       cmdArgs.push(rawTok)
+      continue
+    }
+
+    if (rawTok === '--') {
+      if (i + 1 < tokens.length) image = tokens[++i]
       continue
     }
 
@@ -320,9 +414,21 @@ function convertDockerRunToCompose(
         service.restart = takeVal()
         break
       case '--network':
-      case '--net':
-        networks.push(takeVal())
+      case '--net': {
+        const net = takeVal()
+        if (
+          net === 'host' ||
+          net === 'bridge' ||
+          net === 'none' ||
+          net.startsWith('container:') ||
+          net.startsWith('service:')
+        ) {
+          service.network_mode = net
+        } else if (net) {
+          networks.push(net)
+        }
         break
+      }
       case '-w':
       case '--workdir':
         service.working_dir = takeVal()
@@ -407,7 +513,16 @@ function convertDockerRunToCompose(
         break
       }
       default:
-        warnings.push(rawTok)
+        if (
+          inlineVal === null &&
+          !KNOWN_BOOLEAN_FLAGS.has(flag) &&
+          i + 2 < tokens.length &&
+          !tokens[i + 1].startsWith('-')
+        ) {
+          warnings.push(`${rawTok} ${tokens[++i]}`)
+        } else {
+          warnings.push(rawTok)
+        }
         break
     }
   }
@@ -427,7 +542,11 @@ function convertDockerRunToCompose(
   if (environment.length > 0) orderedService.environment = environment
   if (envFile.length > 0) orderedService.env_file = envFile
   if (volumes.length > 0) orderedService.volumes = volumes
-  if (networks.length > 0) orderedService.networks = networks
+  if (service.network_mode) {
+    orderedService.network_mode = service.network_mode
+  } else if (networks.length > 0) {
+    orderedService.networks = networks
+  }
   if (labels.length > 0) orderedService.labels = labels
   if (extraHosts.length > 0) orderedService.extra_hosts = extraHosts
   if (devices.length > 0) orderedService.devices = devices
@@ -440,28 +559,73 @@ function convertDockerRunToCompose(
   if (service.tty) orderedService.tty = true
   if (service.deploy) orderedService.deploy = service.deploy
   if (cmdArgs.length > 0) {
-    orderedService.command = cmdArgs.length === 1 ? cmdArgs[0] : cmdArgs.join(' ')
+    const needsExecForm = cmdArgs.some(
+      (arg) => arg === '' || /[\s"'\\$|&;<>()*?[\]#`~!]/.test(arg),
+    )
+    orderedService.command = needsExecForm
+      ? cmdArgs
+      : cmdArgs.length === 1
+        ? cmdArgs[0]
+        : cmdArgs.join(' ')
   }
 
   const serviceName = containerName
     ? containerName.toLowerCase().replace(/[^a-z0-9_-]/g, '-')
     : deriveServiceName(image)
 
+  return {
+    serviceName: serviceName || 'app',
+    orderedService,
+    namedVolumes,
+    customNetworks: service.network_mode ? [] : networks,
+    warnings,
+  }
+}
+
+function convertDockerRunToCompose(
+  raw: string,
+  includeVersion: boolean,
+): { yamlText: string; warnings: string[] } | { error: string } {
+  const commands = splitRunCommands(raw)
+  if (commands.length === 0) return { error: 'NO_IMAGE' }
+
+  const servicesMap: Record<string, Record<string, unknown>> = {}
+  const allNamedVolumes = new Set<string>()
+  const allCustomNetworks = new Set<string>()
+  const allWarnings: string[] = []
+
+  for (const tokens of commands) {
+    const parsed = parseSingleDockerRun(tokens)
+    if ('error' in parsed) return parsed
+
+    let finalName = parsed.serviceName
+    if (finalName in servicesMap) {
+      let suffix = 2
+      while (`${finalName}-${suffix}` in servicesMap) suffix++
+      finalName = `${finalName}-${suffix}`
+    }
+    servicesMap[finalName] = parsed.orderedService
+    for (const v of parsed.namedVolumes) allNamedVolumes.add(v)
+    for (const n of parsed.customNetworks) allCustomNetworks.add(n)
+    allWarnings.push(...parsed.warnings)
+  }
+
+  if (Object.keys(servicesMap).length === 0) return { error: 'NO_IMAGE' }
+
   const doc: Record<string, unknown> = {}
   if (includeVersion) doc.version = '3.9'
-  doc.services = { [serviceName]: orderedService }
-  if (namedVolumes.size > 0) {
-    doc.volumes = Object.fromEntries(Array.from(namedVolumes).map((v) => [v, null]))
+  doc.services = servicesMap
+  if (allNamedVolumes.size > 0) {
+    doc.volumes = Object.fromEntries(Array.from(allNamedVolumes).map((v) => [v, null]))
   }
-  if (networks.length > 0) {
+  if (allCustomNetworks.size > 0) {
     doc.networks = Object.fromEntries(
-      networks.filter((n) => n !== 'host' && n !== 'bridge' && n !== 'none').map((n) => [n, { external: true }]),
+      Array.from(allCustomNetworks).map((n) => [n, { external: true }]),
     )
-    if (Object.keys(doc.networks as Record<string, unknown>).length === 0) delete doc.networks
   }
 
   const yamlText = yaml.dump(doc, { lineWidth: 120, noRefs: true })
-  return { yamlText, warnings }
+  return { yamlText, warnings: allWarnings }
 }
 
 function convertComposeToDockerRun(
@@ -518,6 +682,9 @@ function convertComposeToDockerRun(
       parts.push(`--env-file ${shellQuote(svc.env_file)}`)
     } else if (Array.isArray(svc.env_file)) {
       for (const ef of svc.env_file) parts.push(`--env-file ${shellQuote(String(ef))}`)
+    }
+    if (svc.network_mode) {
+      parts.push(`--network ${shellQuote(String(svc.network_mode))}`)
     }
     if (Array.isArray(svc.networks)) {
       for (const n of svc.networks) parts.push(`--network ${shellQuote(String(n))}`)

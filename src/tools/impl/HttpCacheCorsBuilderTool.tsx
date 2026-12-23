@@ -148,10 +148,14 @@ function parseCacheHeader(raw: string): CacheState {
     swr: '',
     sie: '',
   }
-  for (const part of raw.split(',')) {
+  const stripped = raw.trim().replace(/^cache-control\s*:\s*/i, '')
+  for (const part of stripped.split(',')) {
     const clean = part.trim().toLowerCase()
     if (!clean) continue
-    const [k, v] = clean.split('=').map((s) => s.trim())
+    const eqIdx = clean.indexOf('=')
+    const k = (eqIdx === -1 ? clean : clean.slice(0, eqIdx)).trim()
+    const rawVal = eqIdx === -1 ? undefined : clean.slice(eqIdx + 1).trim()
+    const v = rawVal !== undefined ? rawVal.replace(/^"(.*)"$/, '$1').trim() : undefined
     if (k === 'public') next.visibility = 'public'
     else if (k === 'private') next.visibility = 'private'
     else if (k === 'no-cache') next.noCache = true
@@ -499,7 +503,11 @@ export function HttpCacheCorsBuilderTool() {
           .map((m) => m.trim().toUpperCase())
           .filter(Boolean),
       )
-      if (!allowedM.has('*') && !allowedM.has(methodUpper)) {
+      const methodAllowed =
+        SIMPLE_METHODS.has(methodUpper) ||
+        allowedM.has(methodUpper) ||
+        (!reqCreds && allowedM.has('*'))
+      if (!methodAllowed) {
         errors.push(copy.reasonMethodDenied)
       }
 
@@ -511,8 +519,9 @@ export function HttpCacheCorsBuilderTool() {
       )
       const neededHeaders = [...nonSafeHeaders.map((h) => h.toLowerCase())]
       if (ctBase && !SIMPLE_CONTENT_TYPES.has(ctBase)) neededHeaders.push('content-type')
-      const hasWildcardH = allowedH.has('*') && !reqCreds
-      if (!hasWildcardH && neededHeaders.some((h) => !allowedH.has(h))) {
+      const headerAllowed = (h: string) =>
+        allowedH.has(h) || (!reqCreds && allowedH.has('*') && h !== 'authorization')
+      if (neededHeaders.some((h) => !headerAllowed(h))) {
         errors.push(copy.reasonHeaderDenied)
       }
     }
@@ -572,12 +581,14 @@ export function HttpCacheCorsBuilderTool() {
     }
     if (snippetTarget === 'express') {
       const lines = headerPairs.map(([k, v]) => `  res.setHeader('${k}', '${v}')`)
-      return `app.use((req, res, next) => {\n${lines.join('\n')}\n  if (req.method === 'OPTIONS') return res.sendStatus(204)\n  next()\n})`
+      const optionsLine =
+        tab === 'cors' ? `\n  if (req.method === 'OPTIONS') return res.sendStatus(204)` : ''
+      return `app.use((req, res, next) => {\n${lines.join('\n')}${optionsLine}\n  next()\n})`
     }
     // Cloudflare Workers
     const obj = headerPairs.map(([k, v]) => `  '${k}': '${v}',`).join('\n')
     return `const headers = new Headers({\n${obj}\n})`
-  }, [headerPairs, snippetTarget])
+  }, [headerPairs, snippetTarget, tab])
 
   return (
     <div className="space-y-4">

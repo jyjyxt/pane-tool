@@ -31,6 +31,18 @@ function octalToGroup(digit: number): PermGroup {
   }
 }
 
+function formatChmodCommand(octal: string, rawPath: string): string {
+  const target = rawPath.trim() || 'file'
+  const needsEndOfOptions = target.startsWith('-')
+  const formattedTarget =
+    !needsEndOfOptions && /^[A-Za-z0-9_./:@+-]+$/.test(target)
+      ? target
+      : `'${target.replace(/'/g, "'\\''")}'`
+  return needsEndOfOptions
+    ? `chmod ${octal} -- ${formattedTarget}`
+    : `chmod ${octal} ${formattedTarget}`
+}
+
 const PRESET_CODES = ['755', '644', '600', '777'] as const
 type ChmodPresetCode = (typeof PRESET_CODES)[number]
 
@@ -127,7 +139,7 @@ export function ChmodCalculator() {
 
   const octal = `${groupToOctal(owner)}${groupToOctal(group)}${groupToOctal(pub)}`
   const symbolic = `-${groupToSym(owner)}${groupToSym(group)}${groupToSym(pub)}`
-  const command = `chmod ${octal} ${filename || 'file'}`
+  const command = formatChmodCommand(octal, filename)
 
   const applyOctal = (val: string) => {
     const clean = val.trim().slice(0, 3)

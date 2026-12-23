@@ -187,8 +187,22 @@ export function KeycodeEventInspectorTool() {
     const handleEvent = (e: KeyboardEvent) => {
       // Allow Command Palette shortcut (Cmd/Ctrl+K) to work unless user enabled preventDefault
       const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-        return
+      if (target) {
+        if (target.tagName === 'TEXTAREA' || target.isContentEditable) {
+          return
+        }
+        if (target.tagName === 'INPUT') {
+          const inputType = ((target as HTMLInputElement).type || 'text').toLowerCase()
+          if (
+            inputType !== 'checkbox' &&
+            inputType !== 'radio' &&
+            inputType !== 'button' &&
+            inputType !== 'submit' &&
+            inputType !== 'reset'
+          ) {
+            return
+          }
+        }
       }
       if (preventDefault && !((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r')) {
         e.preventDefault()
@@ -314,7 +328,10 @@ export function KeycodeEventInspectorTool() {
             <input
               type="checkbox"
               checked={preventDefault}
-              onChange={(e) => setPreventDefault(e.target.checked)}
+              onChange={(e) => {
+                setPreventDefault(e.target.checked)
+                e.currentTarget.blur()
+              }}
             />
             <span>{copy.preventDefaultLabel}</span>
           </label>

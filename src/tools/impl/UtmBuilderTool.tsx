@@ -103,6 +103,25 @@ const COPY: Record<
   },
 }
 
+function parseHttpUrl(input: string): URL | null {
+  const raw = input.trim()
+  if (!raw) return null
+  const hasHttpScheme = /^https?:\/\//i.test(raw)
+  const hasOtherScheme =
+    !hasHttpScheme &&
+    /^[a-z][a-z0-9+.-]*:/i.test(raw) &&
+    !/^(?:localhost|[a-z0-9-]+(?:\.[a-z0-9-]+)+):\d+(?:[/?#]|$)/i.test(raw)
+  if (hasOtherScheme) return null
+  try {
+    const u = new URL(hasHttpScheme ? raw : `https://${raw}`)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+    if (!u.hostname) return null
+    return u
+  } catch {
+    return null
+  }
+}
+
 export function UtmBuilderTool() {
   const copy = useLocalizedCopy(COPY)
   const [baseUrl, setBaseUrl] = useState('https://panetool.com/tools/image-compressor')
@@ -114,6 +133,7 @@ export function UtmBuilderTool() {
   const [forceLower, setForceLower] = useState(true)
   const [replaceSpaces, setReplaceSpaces] = useState(true)
   const [importUrl, setImportUrl] = useState('')
+  const [importError, setImportError] = useState(false)
 
   const normalize = (v: string) => {
     let s = v.trim()
@@ -125,43 +145,41 @@ export function UtmBuilderTool() {
   const built = useMemo(() => {
     const raw = baseUrl.trim()
     if (!raw) return { url: '', error: false }
-    try {
-      const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
-      const entries: Array<[string, string]> = [
-        ['utm_source', normalize(source)],
-        ['utm_medium', normalize(medium)],
-        ['utm_campaign', normalize(campaign)],
-        ['utm_term', normalize(term)],
-        ['utm_content', normalize(content)],
-      ]
-      for (const [k, v] of entries) {
-        if (v) u.searchParams.set(k, v)
-        else u.searchParams.delete(k)
-      }
-      return { url: u.toString(), error: false }
-    } catch {
-      return { url: '', error: true }
+    const u = parseHttpUrl(raw)
+    if (!u) return { url: '', error: true }
+    const entries: Array<[string, string]> = [
+      ['utm_source', normalize(source)],
+      ['utm_medium', normalize(medium)],
+      ['utm_campaign', normalize(campaign)],
+      ['utm_term', normalize(term)],
+      ['utm_content', normalize(content)],
+    ]
+    for (const [k, v] of entries) {
+      if (v) u.searchParams.set(k, v)
+      else u.searchParams.delete(k)
     }
+    return { url: u.toString(), error: false }
   }, [baseUrl, source, medium, campaign, term, content, forceLower, replaceSpaces])
 
   const handleImport = () => {
     const trimmed = importUrl.trim()
     if (!trimmed) return
-    try {
-      const u = new URL(trimmed)
-      setSource(u.searchParams.get('utm_source') ?? '')
-      setMedium(u.searchParams.get('utm_medium') ?? '')
-      setCampaign(u.searchParams.get('utm_campaign') ?? '')
-      setTerm(u.searchParams.get('utm_term') ?? '')
-      setContent(u.searchParams.get('utm_content') ?? '')
-      for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
-        u.searchParams.delete(k)
-      }
-      setBaseUrl(u.toString())
-      setImportUrl('')
-    } catch {
-      // ignore invalid URL
+    const u = parseHttpUrl(trimmed)
+    if (!u) {
+      setImportError(true)
+      return
     }
+    setImportError(false)
+    setSource(u.searchParams.get('utm_source') ?? '')
+    setMedium(u.searchParams.get('utm_medium') ?? '')
+    setCampaign(u.searchParams.get('utm_campaign') ?? '')
+    setTerm(u.searchParams.get('utm_term') ?? '')
+    setContent(u.searchParams.get('utm_content') ?? '')
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
+      u.searchParams.delete(k)
+    }
+    setBaseUrl(u.toString())
+    setImportUrl('')
   }
 
   return (
@@ -252,16 +270,24 @@ export function UtmBuilderTool() {
       </ToolPanel>
 
       <ToolPanel eyebrow={copy.parseEyebrow} title={copy.parseTitle}>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <ToolInput
-            value={importUrl}
-            onChange={(e) => setImportUrl(e.target.value)}
-            placeholder={copy.parsePlaceholder}
-            className="flex-1 pt-mono text-xs"
-          />
-          <ToolButton variant="secondary" onClick={handleImport} disabled={!importUrl.trim()}>
-            {copy.parseBtn}
-          </ToolButton>
+        <div className="space-y-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <ToolInput
+              value={importUrl}
+              onChange={(e) => {
+                setImportUrl(e.target.value)
+                if (importError) setImportError(false)
+              }}
+              placeholder={copy.parsePlaceholder}
+              className="flex-1 pt-mono text-xs"
+            />
+            <ToolButton variant="secondary" onClick={handleImport} disabled={!importUrl.trim()}>
+              {copy.parseBtn}
+            </ToolButton>
+          </div>
+          {importError && (
+            <p className="text-xs text-[var(--pt-danger)]">{copy.invalidUrl}</p>
+          )}
         </div>
       </ToolPanel>
     </div>

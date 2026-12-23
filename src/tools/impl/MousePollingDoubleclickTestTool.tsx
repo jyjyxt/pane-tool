@@ -33,6 +33,15 @@ type MouseButtonId = 0 | 2 | 1 | 3 | 4
 type ButtonHealth = 'idle' | 'pass' | 'suspect' | 'fault'
 type ExportFormat = 'markdown' | 'json'
 
+interface RawButtonStat {
+  id: MouseButtonId
+  clicks: number
+  intervals: number[]
+  minIntervalMs: number | null
+  lastIntervalMs: number | null
+  lastHoldMs: number | null
+}
+
 interface ButtonStat {
   id: MouseButtonId
   clicks: number
@@ -47,7 +56,6 @@ interface ClickLogEntry {
   btn: MouseButtonId
   intervalMs: number | null
   holdMs: number | null
-  fault: boolean
   timeLabel: string
 }
 
@@ -87,13 +95,13 @@ const BUCKET_LABELS = ['≤0.5ms', '0.5–1.5ms', '1.5–3ms', '3–6ms', '6–1
 
 const EMPTY_BUCKETS: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0]
 
-function createInitialButtonStats(): Record<MouseButtonId, ButtonStat> {
+function createInitialRawButtonStats(): Record<MouseButtonId, RawButtonStat> {
   return {
-    0: { id: 0, clicks: 0, faults: 0, minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
-    2: { id: 2, clicks: 0, faults: 0, minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
-    1: { id: 1, clicks: 0, faults: 0, minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
-    3: { id: 3, clicks: 0, faults: 0, minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
-    4: { id: 4, clicks: 0, faults: 0, minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
+    0: { id: 0, clicks: 0, intervals: [], minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
+    2: { id: 2, clicks: 0, intervals: [], minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
+    1: { id: 1, clicks: 0, intervals: [], minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
+    3: { id: 3, clicks: 0, intervals: [], minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
+    4: { id: 4, clicks: 0, intervals: [], minIntervalMs: null, lastIntervalMs: null, lastHoldMs: null },
   }
 }
 
@@ -781,8 +789,9 @@ export function MousePollingDoubleclickTestTool() {
 
   // --- Chatter Detector State ---
   const [thresholdMs, setThresholdMs] = useState(80)
-  const [buttonStats, setButtonStats] = useState<Record<MouseButtonId, ButtonStat>>(
-    createInitialButtonStats,
+  const [thresholdInput, setThresholdInput] = useState('80')
+  const [rawButtonStats, setRawButtonStats] = useState<Record<MouseButtonId, RawButtonStat>>(
+    createInitialRawButtonStats,
   )
   const [pressedButtons, setPressedButtons] = useState<Record<MouseButtonId, boolean>>({
     0: false,
@@ -792,6 +801,46 @@ export function MousePollingDoubleclickTestTool() {
     4: false,
   })
   const [clickLogs, setClickLogs] = useState<ClickLogEntry[]>([])
+
+  // Dynamically derive per-button fault counts from recorded intervals and live thresholdMs
+  const buttonStats = useMemo<Record<MouseButtonId, ButtonStat>>(() => {
+    const result = {} as Record<MouseButtonId, ButtonStat>
+    for (const id of BUTTON_ORDER) {
+      const raw = rawButtonStats[id]
+      let faults = 0
+      for (let i = 0; i < raw.intervals.length; i += 1) {
+        if (raw.intervals[i] < thresholdMs) faults += 1
+      }
+      result[id] = {
+        id: raw.id,
+        clicks: raw.clicks,
+        faults,
+        minIntervalMs: raw.minIntervalMs,
+        lastIntervalMs: raw.lastIntervalMs,
+        lastHoldMs: raw.lastHoldMs,
+      }
+    }
+    return result
+  }, [rawButtonStats, thresholdMs])
+
+  const commitThresholdInput = useCallback(
+    (raw: string) => {
+      const trimmed = raw.trim()
+      if (trimmed === '') {
+        setThresholdInput(String(thresholdMs))
+        return
+      }
+      const parsed = Number(trimmed)
+      if (!Number.isFinite(parsed)) {
+        setThresholdInput(String(thresholdMs))
+        return
+      }
+      const clamped = Math.max(40, Math.min(150, Math.round(parsed)))
+      setThresholdMs(clamped)
+      setThresholdInput(String(clamped))
+    },
+    [thresholdMs],
+  )
 
   // --- Scroll Encoder State ---
   const [scrollState, setScrollState] = useState<ScrollUiState>(createInitialScrollState)
@@ -806,7 +855,6 @@ export function MousePollingDoubleclickTestTool() {
 
   const isPausedRef = useRef(false)
   const useCoalescedRef = useRef(true)
-  const thresholdMsRef = useRef(80)
 
   useEffect(() => {
     isPausedRef.current = isPaused
@@ -815,10 +863,6 @@ export function MousePollingDoubleclickTestTool() {
   useEffect(() => {
     useCoalescedRef.current = useCoalesced
   }, [useCoalesced])
-
-  useEffect(() => {
-    thresholdMsRef.current = thresholdMs
-  }, [thresholdMs])
 
   // Pointer sampling buffers
   const sampleTsRef = useRef<number[]>([])
@@ -917,7 +961,7 @@ export function MousePollingDoubleclickTestTool() {
   const resetChatter = useCallback(() => {
     lastDownTsRef.current = { 0: null, 2: null, 1: null, 3: null, 4: null }
     activeDownLogIdRef.current = { 0: null, 2: null, 1: null, 3: null, 4: null }
-    setButtonStats(createInitialButtonStats())
+    setRawButtonStats(createInitialRawButtonStats())
     setPressedButtons({ 0: false, 2: false, 1: false, 3: false, 4: false })
     setClickLogs([])
   }, [])
@@ -1033,8 +1077,13 @@ export function MousePollingDoubleclickTestTool() {
     const canvas = canvasRef.current
     if (!canvas) return
 
+    const WAVEFORM_POINTS = 160
+    const WAVEFORM_WINDOW_MS = 2600
+    const WAVEFORM_STEP_MS = WAVEFORM_WINDOW_MS / (WAVEFORM_POINTS - 1)
     let rafId = 0
     let lastUiFlush = 0
+    let lastWaveformTick = 0
+    let waveformAccumulator = 0
     let canvasWidth = canvas.clientWidth || 600
     let canvasHeight = canvas.clientHeight || 180
 
@@ -1303,11 +1352,25 @@ export function MousePollingDoubleclickTestTool() {
         lastStabilityRef.current = score
       }
 
-      // Push waveform sample if active (not paused)
-      if (!isPausedRef.current) {
-        const hist = waveformHistoryRef.current
-        hist.push(currentHz)
-        if (hist.length > 160) hist.shift()
+      // Push waveform sample at a fixed time step so the 160-point buffer always spans 2.6s
+      if (isPausedRef.current) {
+        lastWaveformTick = rafNow
+        waveformAccumulator = 0
+      } else if (lastWaveformTick === 0) {
+        lastWaveformTick = rafNow
+      } else {
+        const elapsed = Math.min(Math.max(0, rafNow - lastWaveformTick), WAVEFORM_WINDOW_MS)
+        lastWaveformTick = rafNow
+        waveformAccumulator += elapsed
+        if (waveformAccumulator >= WAVEFORM_STEP_MS) {
+          const hist = waveformHistoryRef.current
+          const steps = Math.floor(waveformAccumulator / WAVEFORM_STEP_MS)
+          waveformAccumulator -= steps * WAVEFORM_STEP_MS
+          for (let s = 0; s < steps; s += 1) {
+            hist.push(currentHz)
+            if (hist.length > WAVEFORM_POINTS) hist.shift()
+          }
+        }
       }
 
       drawOscilloscope(currentHz)
@@ -1362,7 +1425,7 @@ export function MousePollingDoubleclickTestTool() {
       setPressedButtons((prev) => (prev[btn] ? { ...prev, [btn]: false } : prev))
 
       if (holdMs !== null) {
-        setButtonStats((prev) => ({
+        setRawButtonStats((prev) => ({
           ...prev,
           [btn]: {
             ...prev[btn],
@@ -1390,14 +1453,13 @@ export function MousePollingDoubleclickTestTool() {
     const now = performance.now()
     const prevDown = lastDownTsRef.current[btn]
     const intervalMs = prevDown !== null ? now - prevDown : null
-    const isFault = intervalMs !== null && intervalMs < thresholdMsRef.current
     const logId = clickLogIdRef.current++
 
     lastDownTsRef.current[btn] = now
     activeDownLogIdRef.current[btn] = logId
 
     setPressedButtons((prev) => ({ ...prev, [btn]: true }))
-    setButtonStats((prev) => {
+    setRawButtonStats((prev) => {
       const cur = prev[btn]
       const nextMin =
         intervalMs === null
@@ -1411,7 +1473,7 @@ export function MousePollingDoubleclickTestTool() {
         [btn]: {
           ...cur,
           clicks: cur.clicks + 1,
-          faults: cur.faults + (isFault ? 1 : 0),
+          intervals: intervalMs !== null ? [...cur.intervals, intervalMs] : cur.intervals,
           minIntervalMs: nextMin,
           lastIntervalMs: intervalMs,
         },
@@ -1423,7 +1485,6 @@ export function MousePollingDoubleclickTestTool() {
       btn,
       intervalMs,
       holdMs: null,
-      fault: isFault,
       timeLabel: formatTimeStamp(),
     }
     setClickLogs((prev) => [entry, ...prev].slice(0, 80))
@@ -1893,7 +1954,11 @@ export function MousePollingDoubleclickTestTool() {
                 max={150}
                 step={5}
                 value={thresholdMs}
-                onChange={(e) => setThresholdMs(Number(e.target.value))}
+                onChange={(e) => {
+                  const next = Number(e.target.value)
+                  setThresholdMs(next)
+                  setThresholdInput(String(next))
+                }}
                 className="h-2 flex-1 cursor-pointer accent-[var(--pt-accent)]"
                 aria-label={copy.thresholdLabel}
               />
@@ -1902,11 +1967,22 @@ export function MousePollingDoubleclickTestTool() {
                 min={40}
                 max={150}
                 step={5}
-                value={thresholdMs}
+                value={thresholdInput}
                 onChange={(e) => {
-                  const v = Number(e.target.value)
-                  if (!Number.isNaN(v)) {
-                    setThresholdMs(Math.max(40, Math.min(150, v)))
+                  const raw = e.target.value
+                  setThresholdInput(raw)
+                  const trimmed = raw.trim()
+                  if (trimmed !== '') {
+                    const v = Number(trimmed)
+                    if (Number.isFinite(v) && v >= 40 && v <= 150) {
+                      setThresholdMs(Math.round(v))
+                    }
+                  }
+                }}
+                onBlur={(e) => commitThresholdInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    commitThresholdInput(e.currentTarget.value)
                   }
                 }}
                 className="w-20 pt-mono text-center text-xs"
@@ -2086,45 +2162,49 @@ export function MousePollingDoubleclickTestTool() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
-                      {clickLogs.map((entry) => (
-                        <tr
-                          key={entry.id}
-                          className={entry.fault ? 'bg-[var(--pt-diff-del-bg)]' : ''}
-                        >
-                          <td className="py-1 pr-2 text-[var(--pt-ink-muted)]">
-                            {entry.id}
-                          </td>
-                          <td className="py-1 pr-2 text-[var(--pt-ink-muted)]">
-                            {entry.timeLabel}
-                          </td>
-                          <td className="py-1 pr-2 font-semibold text-[var(--pt-ink)]">
-                            {copy.btnNames[entry.btn].short}
-                          </td>
-                          <td
-                            className={cn(
-                              'py-1 pr-2 text-right',
-                              entry.fault
-                                ? 'font-bold text-[var(--pt-danger)]'
-                                : 'text-[var(--pt-ink-soft)]',
-                            )}
+                      {clickLogs.map((entry) => {
+                        const isFault =
+                          entry.intervalMs !== null && entry.intervalMs < thresholdMs
+                        return (
+                          <tr
+                            key={entry.id}
+                            className={isFault ? 'bg-[var(--pt-diff-del-bg)]' : ''}
                           >
-                            {formatMs(entry.intervalMs, 1)}
-                          </td>
-                          <td className="py-1 pr-2 text-right text-[var(--pt-ink-muted)]">
-                            {formatMs(entry.holdMs, 1)}
-                          </td>
-                          <td className="py-1 text-right">
-                            {entry.fault ? (
-                              <ToolBadge tone="danger">
-                                <AlertTriangle className="h-2.5 w-2.5" />
-                                {`${copy.logFaultPrefix}${thresholdMs}ms`}
-                              </ToolBadge>
-                            ) : (
-                              <ToolBadge tone="success">{copy.logOk}</ToolBadge>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="py-1 pr-2 text-[var(--pt-ink-muted)]">
+                              {entry.id}
+                            </td>
+                            <td className="py-1 pr-2 text-[var(--pt-ink-muted)]">
+                              {entry.timeLabel}
+                            </td>
+                            <td className="py-1 pr-2 font-semibold text-[var(--pt-ink)]">
+                              {copy.btnNames[entry.btn].short}
+                            </td>
+                            <td
+                              className={cn(
+                                'py-1 pr-2 text-right',
+                                isFault
+                                  ? 'font-bold text-[var(--pt-danger)]'
+                                  : 'text-[var(--pt-ink-soft)]',
+                              )}
+                            >
+                              {formatMs(entry.intervalMs, 1)}
+                            </td>
+                            <td className="py-1 pr-2 text-right text-[var(--pt-ink-muted)]">
+                              {formatMs(entry.holdMs, 1)}
+                            </td>
+                            <td className="py-1 text-right">
+                              {isFault ? (
+                                <ToolBadge tone="danger">
+                                  <AlertTriangle className="h-2.5 w-2.5" />
+                                  {`${copy.logFaultPrefix}${thresholdMs}ms`}
+                                </ToolBadge>
+                              ) : (
+                                <ToolBadge tone="success">{copy.logOk}</ToolBadge>
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>

@@ -164,7 +164,7 @@ function parseUserAgent(ua: string): ParsedUA {
   else if (isBot) engine = 'Crawler / Headless'
 
   let os = 'Unknown'
-  const macM = s.match(/Mac OS X ([\d_]+)/i)
+  const macM = s.match(/Mac OS X (\d+(?:[._]\d+)*)/i)
   const winM = s.match(/Windows NT ([\d.]+)/i)
   const iosM = s.match(/OS ([\d_]+) like Mac OS X/i)
   const andM = s.match(/Android ([\d.]+)/i)

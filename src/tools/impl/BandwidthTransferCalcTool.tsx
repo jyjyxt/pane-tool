@@ -68,14 +68,16 @@ const COMPARE_SPEEDS: Array<{ name: string; bps: number }> = [
 ]
 
 function formatDuration(seconds: number, locale: LocaleId): string {
+  if (seconds === Number.POSITIVE_INFINITY) return '∞'
   if (!Number.isFinite(seconds) || seconds <= 0) return '0s'
-  if (seconds < 1) return `${(seconds * 1000).toFixed(0)} ms`
-  if (seconds < 60) return `${seconds.toFixed(1)} s`
+  if (seconds < 0.9995) return `${(seconds * 1000).toFixed(0)} ms`
+  if (seconds < 59.95) return `${seconds.toFixed(1)} s`
 
-  const d = Math.floor(seconds / 86400)
-  const h = Math.floor((seconds % 86400) / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  const s = Math.round(seconds % 60)
+  const total = Math.round(seconds)
+  const d = Math.floor(total / 86400)
+  const h = Math.floor((total % 86400) / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
 
   const parts: string[] = []
   if (locale === 'zh-CN') {
@@ -100,7 +102,7 @@ function formatDuration(seconds: number, locale: LocaleId): string {
 }
 
 function formatNum(n: number): string {
-  if (!Number.isFinite(n)) return '0'
+  if (!Number.isFinite(n) || n === 0) return '0'
   if (n >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 })
   if (n >= 10) return n.toFixed(2).replace(/\.?0+$/, '')
   if (n >= 0.1) return n.toFixed(3).replace(/\.?0+$/, '')
@@ -235,12 +237,13 @@ export function BandwidthTransferCalcTool() {
   const transfer = useMemo(() => {
     const bytes = Math.max(0, sizeVal) * SIZE_TO_BYTES[sizeUnit]
     const totalBits = bytes * 8
-    const rawBps = Math.max(1, speedVal * SPEED_TO_BPS[speedUnit])
+    const rawBps = Math.max(0, speedVal) * SPEED_TO_BPS[speedUnit]
     const efficiency = Math.max(0.1, (100 - overheadPct) / 100)
     const effectiveBps = rawBps * efficiency
-    const seconds = totalBits / effectiveBps
-    const effectiveMBs = effectiveBps / 8e6
-    const effectiveMbps = effectiveBps / 1e6
+    const seconds =
+      effectiveBps <= 0 ? (totalBits > 0 ? Number.POSITIVE_INFINITY : 0) : totalBits / effectiveBps
+    const effectiveMBs = effectiveBps <= 0 ? 0 : effectiveBps / 8e6
+    const effectiveMbps = effectiveBps <= 0 ? 0 : effectiveBps / 1e6
     return {
       bytes,
       totalBits,

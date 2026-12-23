@@ -199,9 +199,28 @@ const COPY: Record<
   },
 }
 
-function auditCookieObject(c: Omit<ParsedCookie, 'findings' | 'grade'>): ParsedCookie {
+const COOKIE_TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
+const ILLEGAL_HEADER_CHARS_RE = /[;\r\n]/
+
+function parseIntegerMaxAge(raw: string | undefined): number | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!/^-?\d+$/.test(trimmed)) return null
+  const num = Number(trimmed)
+  return Number.isSafeInteger(num) ? num : null
+}
+
+function auditCookieObject(
+  c: Omit<ParsedCookie, 'findings' | 'grade'>,
+  extraIssues: Array<{ finding: AuditFinding; penalty: number }> = [],
+): ParsedCookie {
   const findings: AuditFinding[] = []
   let score = 100
+
+  for (const issue of extraIssues) {
+    findings.push(issue.finding)
+    score -= issue.penalty
+  }
 
   if (!c.secure) {
     findings.push({
@@ -219,14 +238,22 @@ function auditCookieObject(c: Omit<ParsedCookie, 'findings' | 'grade'>): ParsedC
     })
     score -= 15
   }
-  if (!c.sameSite) {
+  const sameSiteLower = c.sameSite?.toLowerCase()
+  if (!sameSiteLower) {
     findings.push({
       severity: 'warn',
       code: 'NO_SAMESITE',
       message: 'No explicit SameSite attribute — browsers default to Lax, but explicit Lax/Strict is recommended.',
     })
     score -= 10
-  } else if (c.sameSite.toLowerCase() === 'none' && !c.secure) {
+  } else if (sameSiteLower !== 'strict' && sameSiteLower !== 'lax' && sameSiteLower !== 'none') {
+    findings.push({
+      severity: 'error',
+      code: 'INVALID_SAMESITE',
+      message: `Invalid SameSite value "${c.sameSite}" — must be Strict, Lax, or None.`,
+    })
+    score -= 25
+  } else if (sameSiteLower === 'none' && !c.secure) {
     findings.push({
       severity: 'error',
       code: 'SAMESITE_NONE_INSECURE',
@@ -242,7 +269,16 @@ function auditCookieObject(c: Omit<ParsedCookie, 'findings' | 'grade'>): ParsedC
     })
     score -= 35
   }
-  if (c.name.startsWith('__Host-')) {
+  if (c.maxAge !== undefined && parseIntegerMaxAge(c.maxAge) === null) {
+    findings.push({
+      severity: 'error',
+      code: 'INVALID_MAX_AGE',
+      message: `Invalid Max-Age value "${c.maxAge}" — must be a finite integer in seconds.`,
+    })
+    score -= 25
+  }
+  const lowerName = c.name.toLowerCase()
+  if (lowerName.startsWith('__host-')) {
     if (!c.secure || c.domain || c.path !== '/') {
       findings.push({
         severity: 'error',
@@ -257,7 +293,7 @@ function auditCookieObject(c: Omit<ParsedCookie, 'findings' | 'grade'>): ParsedC
         message: '__Host- prefix contract satisfied (host-locked, Path=/, Secure).',
       })
     }
-  } else if (c.name.startsWith('__Secure-') && !c.secure) {
+  } else if (lowerName.startsWith('__secure-') && !c.secure) {
     findings.push({
       severity: 'error',
       code: 'SECURE_PREFIX_VIOLATION',
@@ -366,47 +402,133 @@ export function HttpCookieHeaderLabTool() {
   // Auditor state
   const [rawHeaders, setRawHeaders] = useState('')
 
+  const normalizedName = name.trim() || 'cookie'
+  const trimmedPath = path.trim()
+  const trimmedDomain = domain.trim()
+  const trimmedMaxAge = maxAge.trim()
+  const validMaxAge = parseIntegerMaxAge(trimmedMaxAge)
+
   const builtHeader = useMemo(() => {
-    const parts = [`${name || 'cookie'}=${value}`]
-    if (path) parts.push(`Path=${path}`)
-    if (domain) parts.push(`Domain=${domain}`)
-    if (maxAge.trim()) parts.push(`Max-Age=${maxAge.trim()}`)
+    const sanitizePart = (s: string) => s.replace(/[\r\n]/g, '')
+    const parts = [`${sanitizePart(normalizedName)}=${sanitizePart(value)}`]
+    if (trimmedPath) parts.push(`Path=${sanitizePart(trimmedPath)}`)
+    if (trimmedDomain) parts.push(`Domain=${sanitizePart(trimmedDomain)}`)
+    if (validMaxAge !== null) parts.push(`Max-Age=${validMaxAge}`)
     if (httpOnly) parts.push('HttpOnly')
     if (secure) parts.push('Secure')
     if (sameSite) parts.push(`SameSite=${sameSite}`)
     if (partitioned) parts.push('Partitioned')
     if (priority) parts.push(`Priority=${priority}`)
     return `Set-Cookie: ${parts.join('; ')}`
-  }, [name, value, path, domain, maxAge, httpOnly, secure, sameSite, partitioned, priority])
+  }, [
+    normalizedName,
+    value,
+    trimmedPath,
+    trimmedDomain,
+    validMaxAge,
+    httpOnly,
+    secure,
+    sameSite,
+    partitioned,
+    priority,
+  ])
 
-  const builderAudit = useMemo(() => parseSetCookieLine(builtHeader)!, [builtHeader])
+  const builderAudit = useMemo(() => {
+    const extraIssues: Array<{ finding: AuditFinding; penalty: number }> = []
+    if (!COOKIE_TOKEN_RE.test(normalizedName)) {
+      extraIssues.push({
+        finding: {
+          severity: 'error',
+          code: 'INVALID_COOKIE_NAME',
+          message:
+            'Cookie name contains illegal RFC 6265 characters (such as ";", "=", whitespace, or CR/LF).',
+        },
+        penalty: 40,
+      })
+    }
+    if (ILLEGAL_HEADER_CHARS_RE.test(value)) {
+      extraIssues.push({
+        finding: {
+          severity: 'error',
+          code: 'ILLEGAL_VALUE_CHARS',
+          message:
+            'Cookie value contains illegal characters (";", CR, or LF) that break Set-Cookie directive boundaries.',
+        },
+        penalty: 40,
+      })
+    }
+    if (ILLEGAL_HEADER_CHARS_RE.test(trimmedPath) || ILLEGAL_HEADER_CHARS_RE.test(trimmedDomain)) {
+      extraIssues.push({
+        finding: {
+          severity: 'error',
+          code: 'ILLEGAL_ATTR_CHARS',
+          message: 'Path or Domain contains illegal characters (";", CR, or LF).',
+        },
+        penalty: 40,
+      })
+    }
+    const byteSize = new TextEncoder().encode(`${normalizedName}=${value}`).length
+    return auditCookieObject(
+      {
+        name: normalizedName,
+        value,
+        path: trimmedPath || undefined,
+        domain: trimmedDomain || undefined,
+        maxAge: trimmedMaxAge || undefined,
+        sameSite: sameSite || undefined,
+        priority: priority || undefined,
+        httpOnly,
+        secure,
+        partitioned,
+        byteSize,
+      },
+      extraIssues,
+    )
+  }, [
+    normalizedName,
+    value,
+    trimmedPath,
+    trimmedDomain,
+    trimmedMaxAge,
+    sameSite,
+    priority,
+    httpOnly,
+    secure,
+    partitioned,
+  ])
 
   const expressSnippet = useMemo(() => {
     const opts: string[] = []
-    if (path) opts.push(`  path: '${path}',`)
-    if (domain) opts.push(`  domain: '${domain}',`)
-    if (maxAge.trim()) opts.push(`  maxAge: ${Number(maxAge) * 1000 || 0},`)
+    if (trimmedPath) opts.push(`  path: ${JSON.stringify(trimmedPath)},`)
+    if (trimmedDomain) opts.push(`  domain: ${JSON.stringify(trimmedDomain)},`)
+    if (validMaxAge !== null) {
+      const ms = validMaxAge * 1000
+      if (Number.isFinite(ms)) opts.push(`  maxAge: ${ms},`)
+    }
     opts.push(`  httpOnly: ${httpOnly},`)
     opts.push(`  secure: ${secure},`)
-    if (sameSite) opts.push(`  sameSite: '${sameSite.toLowerCase()}',`)
+    if (sameSite) opts.push(`  sameSite: ${JSON.stringify(sameSite.toLowerCase())},`)
     if (partitioned) opts.push(`  partitioned: true,`)
-    return `res.cookie('${name}', '${value}', {\n${opts.join('\n')}\n});`
-  }, [name, value, path, domain, maxAge, httpOnly, secure, sameSite, partitioned])
+    return `res.cookie(${JSON.stringify(normalizedName)}, ${JSON.stringify(value)}, {\n${opts.join('\n')}\n});`
+  }, [normalizedName, value, trimmedPath, trimmedDomain, validMaxAge, httpOnly, secure, sameSite, partitioned])
 
   const nextjsSnippet = useMemo(() => {
     const opts: string[] = []
-    if (path) opts.push(`  path: '${path}',`)
-    if (domain) opts.push(`  domain: '${domain}',`)
-    if (maxAge.trim()) opts.push(`  maxAge: ${Number(maxAge) || 0},`)
+    if (trimmedPath) opts.push(`  path: ${JSON.stringify(trimmedPath)},`)
+    if (trimmedDomain) opts.push(`  domain: ${JSON.stringify(trimmedDomain)},`)
+    if (validMaxAge !== null) opts.push(`  maxAge: ${validMaxAge},`)
     opts.push(`  httpOnly: ${httpOnly},`)
     opts.push(`  secure: ${secure},`)
-    if (sameSite) opts.push(`  sameSite: '${sameSite.toLowerCase()}',`)
+    if (sameSite) opts.push(`  sameSite: ${JSON.stringify(sameSite.toLowerCase())},`)
     if (partitioned) opts.push(`  partitioned: true,`)
-    return `const cookieStore = await cookies();\ncookieStore.set('${name}', '${value}', {\n${opts.join('\n')}\n});`
-  }, [name, value, path, domain, maxAge, httpOnly, secure, sameSite, partitioned])
+    return `const cookieStore = await cookies();\ncookieStore.set(${JSON.stringify(normalizedName)}, ${JSON.stringify(value)}, {\n${opts.join('\n')}\n});`
+  }, [normalizedName, value, trimmedPath, trimmedDomain, validMaxAge, httpOnly, secure, sameSite, partitioned])
 
   const nginxSnippet = useMemo(() => {
-    const valOnly = builtHeader.replace(/^Set-Cookie:\s*/, '')
+    const valOnly = builtHeader
+      .replace(/^Set-Cookie:\s*/, '')
+      .replaceAll('\\', '\\\\')
+      .replaceAll('"', '\\"')
     return `add_header Set-Cookie "${valOnly}" always;`
   }, [builtHeader])
 
@@ -418,12 +540,11 @@ export function HttpCookieHeaderLabTool() {
   }, [rawHeaders])
 
   const lifetimeDisplay = useMemo(() => {
-    const sec = Number(maxAge)
-    if (!maxAge.trim() || !Number.isFinite(sec)) return t.sessionCookie
-    if (sec >= 86400) return `${(sec / 86400).toFixed(1)}d`
-    if (sec >= 3600) return `${(sec / 3600).toFixed(1)}h`
-    return `${sec}s`
-  }, [maxAge, t.sessionCookie])
+    if (validMaxAge === null) return t.sessionCookie
+    if (validMaxAge >= 86400) return `${(validMaxAge / 86400).toFixed(1)}d`
+    if (validMaxAge >= 3600) return `${(validMaxAge / 3600).toFixed(1)}h`
+    return `${validMaxAge}s`
+  }, [validMaxAge, t.sessionCookie])
 
   const gradeTone = (g: ParsedCookie['grade']) =>
     g === 'A+' || g === 'A' ? 'success' : g === 'B' ? 'accent2' : 'danger'

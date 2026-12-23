@@ -50,7 +50,37 @@ function isValidUrl(val: string): boolean {
 }
 
 function isIsoDate(val: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(val.trim())
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(?:Z|([+-])(\d{2}):(\d{2}))?)?$/.exec(
+      val.trim(),
+    )
+  if (!m) return false
+
+  const year = Number(m[1])
+  const month = Number(m[2])
+  const day = Number(m[3])
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false
+
+  const d = new Date(0)
+  d.setUTCFullYear(year, month - 1, day)
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) {
+    return false
+  }
+
+  if (m[4] !== undefined) {
+    const hour = Number(m[4])
+    const minute = Number(m[5])
+    const second = m[6] !== undefined ? Number(m[6]) : 0
+    if (hour > 23 || minute > 59 || second > 59) return false
+  }
+
+  if (m[9] !== undefined) {
+    const tzHour = Number(m[9])
+    const tzMinute = Number(m[10])
+    if (tzHour > 23 || tzMinute > 59) return false
+  }
+
+  return true
 }
 
 const COPY: Record<
@@ -331,6 +361,7 @@ export function JsonLdSchemaTool() {
 
   // HowTo
   const [howToTitle, setHowToTitle] = useState('How to Validate JSON-LD Structured Data')
+  const [howToDescription, setHowToDescription] = useState('')
   const [totalTime, setTotalTime] = useState('PT5M')
   const [steps, setSteps] = useState<HowToStep[]>([
     { name: 'Choose a Schema Type', text: 'Select Article, FAQPage, Product, or another Schema.org template.' },
@@ -378,10 +409,18 @@ export function JsonLdSchemaTool() {
       }
     } else if (schemaType === 'Product') {
       if (!productName.trim()) warn.push('Missing product name')
-      if (!price.trim() || Number.isNaN(Number(price))) warn.push('Offer price should be numeric')
-      const rVal = Number(ratingValue)
-      if (ratingValue && (Number.isNaN(rVal) || rVal < 1 || rVal > 5)) {
+      if (!price.trim() || !Number.isFinite(Number(price))) warn.push('Offer price should be numeric')
+      const ratingStr = ratingValue.trim()
+      const reviewStr = reviewCount.trim()
+      const rVal = Number(ratingStr)
+      const rcVal = Number(reviewStr)
+      const ratingValid = ratingStr !== '' && Number.isFinite(rVal) && rVal >= 1 && rVal <= 5
+      const reviewValid = reviewStr !== '' && Number.isInteger(rcVal) && rcVal > 0
+      if (ratingStr && !ratingValid) {
         warn.push('ratingValue should be between 1 and 5')
+      }
+      if (reviewStr && !reviewValid) {
+        warn.push('reviewCount should be a positive integer')
       }
       obj = {
         '@context': 'https://schema.org',
@@ -398,12 +437,12 @@ export function JsonLdSchemaTool() {
           price: price.trim() || '0',
           availability,
         },
-        ...(ratingValue.trim() && reviewCount.trim()
+        ...(ratingValid && reviewValid
           ? {
               aggregateRating: {
                 '@type': 'AggregateRating',
-                ratingValue: Number(ratingValue),
-                reviewCount: Number(reviewCount),
+                ratingValue: rVal,
+                reviewCount: rcVal,
               },
             }
           : {}),
@@ -478,7 +517,7 @@ export function JsonLdSchemaTool() {
         '@context': 'https://schema.org',
         '@type': 'HowTo',
         name: howToTitle.trim(),
-        description: description.trim(),
+        ...(howToDescription.trim() ? { description: howToDescription.trim() } : {}),
         ...(totalTime.trim() ? { totalTime: totalTime.trim() } : {}),
         step: validSteps.map((s, idx) => ({
           '@type': 'HowToStep',
@@ -522,13 +561,16 @@ export function JsonLdSchemaTool() {
     city,
     country,
     howToTitle,
+    howToDescription,
     totalTime,
     steps,
   ])
 
   const formattedCode = useMemo(() => {
     const json = JSON.stringify(payload, null, minify ? 0 : 2)
-    return wrapScript ? `<script type="application/ld+json">\n${json}\n</script>` : json
+    if (!wrapScript) return json
+    const safeJson = json.replace(/</g, '\\u003c')
+    return `<script type="application/ld+json">\n${safeJson}\n</script>`
   }, [payload, minify, wrapScript])
 
   const handleDownload = () => {
@@ -906,6 +948,13 @@ export function JsonLdSchemaTool() {
                     <ToolInput value={totalTime} onChange={(e) => setTotalTime(e.target.value)} />
                   </ToolField>
                 </div>
+                <ToolField label={copy.description}>
+                  <ToolTextarea
+                    rows={2}
+                    value={howToDescription}
+                    onChange={(e) => setHowToDescription(e.target.value)}
+                  />
+                </ToolField>
                 <div className="flex items-center justify-between">
                   <span className="pt-label">{copy.steps}</span>
                   <ToolButton
@@ -974,7 +1023,7 @@ export function JsonLdSchemaTool() {
                 </div>
                 <div className="mt-1 text-sm font-bold text-[var(--pt-accent)]">{serpTitle}</div>
                 <p className="mt-1 line-clamp-2 text-xs text-[var(--pt-ink-muted)]">
-                  {description}
+                  {schemaType === 'HowTo' ? howToDescription : description}
                 </p>
                 {schemaType === 'Product' && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 pt-mono text-xs text-[var(--pt-ink)]">

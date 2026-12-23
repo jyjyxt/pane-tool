@@ -29,8 +29,13 @@ interface SemVer {
   build: string[]
 }
 
-const SEMVER_RE =
-  /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/
+const PRE_ID_SRC = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)'
+const PRE_RE = new RegExp(`^${PRE_ID_SRC}(?:\\.${PRE_ID_SRC})*$`)
+const BUILD_RE = /^[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*$/
+const NUMERIC_ID_RE = /^(?:0|[1-9]\d*)$/
+const SEMVER_RE = new RegExp(
+  `^v?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(${PRE_ID_SRC}(?:\\.${PRE_ID_SRC})*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$`,
+)
 
 function parseSemVer(input: string): SemVer | null {
   const trimmed = input.trim()
@@ -87,14 +92,15 @@ type Op = '=' | '>' | '>=' | '<' | '<='
 interface Comparator {
   op: Op
   ver: SemVer
+  syntheticPre?: boolean
 }
 
 function makeVer(major: number, minor: number, patch: number, prerelease: Array<string | number> = []): SemVer {
   return { raw: `${major}.${minor}.${patch}`, major, minor, patch, prerelease, build: [] }
 }
 
-function isWild(s: string | undefined): boolean {
-  return !s || s === '*' || s === 'x' || s === 'X'
+function isWild(s: string): boolean {
+  return s === '*' || s === 'x' || s === 'X'
 }
 
 function parsePartial(token: string): {
@@ -104,16 +110,25 @@ function parsePartial(token: string): {
   prerelease: Array<string | number>
 } | null {
   const cleaned = token.trim().replace(/^v/, '')
-  const [mainAndPre] = cleaned.split('+')
+  if (!cleaned) return null
+  const plusIdx = cleaned.indexOf('+')
+  const mainAndPre = plusIdx >= 0 ? cleaned.slice(0, plusIdx) : cleaned
+  if (plusIdx >= 0) {
+    const buildStr = cleaned.slice(plusIdx + 1)
+    if (!BUILD_RE.test(buildStr)) return null
+  }
   const dashIdx = mainAndPre.indexOf('-')
   const core = dashIdx >= 0 ? mainAndPre.slice(0, dashIdx) : mainAndPre
   const preStr = dashIdx >= 0 ? mainAndPre.slice(dashIdx + 1) : ''
+  if (dashIdx >= 0 && !PRE_RE.test(preStr)) return null
+  if (!core) return null
   const parts = core.split('.')
   if (parts.length === 0 || parts.length > 3) return null
 
-  const parsePart = (p: string | undefined): number | undefined | null => {
+  const parsePart = (p: string): number | undefined | null => {
+    if (!p) return null
     if (isWild(p)) return undefined
-    if (/^\d+$/.test(p!)) return Number(p)
+    if (NUMERIC_ID_RE.test(p)) return Number(p)
     return null
   }
 
@@ -121,11 +136,38 @@ function parsePartial(token: string): {
   const minor = parts.length >= 2 ? parsePart(parts[1]) : undefined
   const patch = parts.length >= 3 ? parsePart(parts[2]) : undefined
   if (major === null || minor === null || patch === null) return null
+  if (major === undefined && (minor !== undefined || patch !== undefined)) return null
+  if (minor === undefined && patch !== undefined) return null
 
   const prerelease = preStr
-    ? preStr.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p))
+    ? preStr.split('.').map((p) => (NUMERIC_ID_RE.test(p) ? Number(p) : p))
     : []
+  if (prerelease.length > 0 && (major === undefined || minor === undefined || patch === undefined)) {
+    return null
+  }
   return { major, minor, patch, prerelease }
+}
+
+function expandBarePartial(p: {
+  major?: number
+  minor?: number
+  patch?: number
+  prerelease: Array<string | number>
+}): Comparator[] {
+  if (p.major === undefined) return [{ op: '>=', ver: makeVer(0, 0, 0) }]
+  if (p.minor === undefined) {
+    return [
+      { op: '>=', ver: makeVer(p.major, 0, 0) },
+      { op: '<', ver: makeVer(p.major + 1, 0, 0, [0]), syntheticPre: true },
+    ]
+  }
+  if (p.patch === undefined) {
+    return [
+      { op: '>=', ver: makeVer(p.major, p.minor, 0) },
+      { op: '<', ver: makeVer(p.major, p.minor + 1, 0, [0]), syntheticPre: true },
+    ]
+  }
+  return [{ op: '=', ver: makeVer(p.major, p.minor, p.patch, p.prerelease) }]
 }
 
 function expandTokenToComparators(rawToken: string): Comparator[] | null {
@@ -153,7 +195,7 @@ function expandTokenToComparators(rawToken: string): Comparator[] | null {
     }
     return [
       { op: '>=', ver: lower },
-      { op: '<', ver: upper },
+      { op: '<', ver: upper, syntheticPre: true },
     ]
   }
 
@@ -168,7 +210,7 @@ function expandTokenToComparators(rawToken: string): Comparator[] | null {
         : makeVer(p.major, p.minor + 1, 0, [0])
     return [
       { op: '>=', ver: lower },
-      { op: '<', ver: upper },
+      { op: '<', ver: upper, syntheticPre: true },
     ]
   }
 
@@ -177,18 +219,34 @@ function expandTokenToComparators(rawToken: string): Comparator[] | null {
   if (opMatch) {
     const op = opMatch[1] as Op
     const p = parsePartial(opMatch[2])
-    if (!p || p.major === undefined) return null
-    if (op === '>' && p.minor === undefined) {
-      return [{ op: '>=', ver: makeVer(p.major + 1, 0, 0, [0]) }]
+    if (!p) return null
+    if (op === '=') {
+      return expandBarePartial(p)
     }
-    if (op === '>' && p.patch === undefined) {
-      return [{ op: '>=', ver: makeVer(p.major, p.minor! + 1, 0, [0]) }]
+    if (p.major === undefined) return null
+    if (op === '>') {
+      if (p.minor === undefined) {
+        return [{ op: '>=', ver: makeVer(p.major + 1, 0, 0, [0]), syntheticPre: true }]
+      }
+      if (p.patch === undefined) {
+        return [{ op: '>=', ver: makeVer(p.major, p.minor + 1, 0, [0]), syntheticPre: true }]
+      }
     }
-    if (op === '<=' && p.minor === undefined) {
-      return [{ op: '<', ver: makeVer(p.major + 1, 0, 0, [0]) }]
+    if (op === '<=') {
+      if (p.minor === undefined) {
+        return [{ op: '<', ver: makeVer(p.major + 1, 0, 0, [0]), syntheticPre: true }]
+      }
+      if (p.patch === undefined) {
+        return [{ op: '<', ver: makeVer(p.major, p.minor + 1, 0, [0]), syntheticPre: true }]
+      }
     }
-    if (op === '<=' && p.patch === undefined) {
-      return [{ op: '<', ver: makeVer(p.major, p.minor! + 1, 0, [0]) }]
+    if (op === '<') {
+      if (p.minor === undefined) {
+        return [{ op: '<', ver: makeVer(p.major, 0, 0, [0]), syntheticPre: true }]
+      }
+      if (p.patch === undefined) {
+        return [{ op: '<', ver: makeVer(p.major, p.minor, 0, [0]), syntheticPre: true }]
+      }
     }
     return [{ op, ver: makeVer(p.major, p.minor ?? 0, p.patch ?? 0, p.prerelease) }]
   }
@@ -196,20 +254,7 @@ function expandTokenToComparators(rawToken: string): Comparator[] | null {
   // Bare / X-range e.g. 1.2.x, 1.x, 1.2.3
   const p = parsePartial(token)
   if (!p) return null
-  if (p.major === undefined) return [{ op: '>=', ver: makeVer(0, 0, 0) }]
-  if (p.minor === undefined) {
-    return [
-      { op: '>=', ver: makeVer(p.major, 0, 0) },
-      { op: '<', ver: makeVer(p.major + 1, 0, 0, [0]) },
-    ]
-  }
-  if (p.patch === undefined) {
-    return [
-      { op: '>=', ver: makeVer(p.major, p.minor, 0) },
-      { op: '<', ver: makeVer(p.major, p.minor + 1, 0, [0]) },
-    ]
-  }
-  return [{ op: '=', ver: makeVer(p.major, p.minor, p.patch, p.prerelease) }]
+  return expandBarePartial(p)
 }
 
 function parseRange(rangeStr: string): { ok: true; sets: Comparator[][] } | { ok: false; error: string } {
@@ -268,9 +313,10 @@ function satisfiesSet(v: SemVer, comps: Comparator[], includePrerelease: boolean
     if (!testComparator(v, c)) return false
   }
   if (v.prerelease.length > 0 && !includePrerelease) {
-    // npm SemVer rule: prerelease matches only if a comparator in the set has a prerelease on the same [major, minor, patch]
+    // npm SemVer rule: prerelease matches only if a comparator in the set has an explicit prerelease on the same [major, minor, patch]
     const allowedTuple = comps.some(
       (c) =>
+        !c.syntheticPre &&
         c.ver.prerelease.length > 0 &&
         c.ver.major === v.major &&
         c.ver.minor === v.minor &&

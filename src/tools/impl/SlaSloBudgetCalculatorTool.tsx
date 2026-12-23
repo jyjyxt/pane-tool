@@ -51,12 +51,16 @@ function clampSla(pct: number): number {
 
 function formatDurationSeconds(totalSeconds: number): string {
   if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '0s'
-  if (totalSeconds < 1) return `${(totalSeconds * 1000).toFixed(0)}ms`
-  if (totalSeconds < 60) return `${totalSeconds.toFixed(1)}s`
-  const days = Math.floor(totalSeconds / 86400)
-  const hrs = Math.floor((totalSeconds % 86400) / 3600)
-  const mins = Math.floor((totalSeconds % 3600) / 60)
-  const secs = Math.round(totalSeconds % 60)
+  if (totalSeconds < 0.9995) {
+    const ms = Math.round(totalSeconds * 1000)
+    return ms > 0 ? `${ms}ms` : '<1ms'
+  }
+  if (totalSeconds < 59.95) return `${totalSeconds.toFixed(1)}s`
+  const rounded = Math.round(totalSeconds)
+  const days = Math.floor(rounded / 86400)
+  const hrs = Math.floor((rounded % 86400) / 3600)
+  const mins = Math.floor((rounded % 3600) / 60)
+  const secs = rounded % 60
   const parts: string[] = []
   if (days > 0) parts.push(`${days}d`)
   if (hrs > 0) parts.push(`${hrs}h`)
@@ -65,10 +69,15 @@ function formatDurationSeconds(totalSeconds: number): string {
   return parts.join(' ') || '0s'
 }
 
+function clampParallelReplicas(replicas: number): number {
+  if (!Number.isFinite(replicas)) return 2
+  return Math.max(2, Math.min(16, Math.round(replicas)))
+}
+
 function effectiveNodeAvailability(node: DependencyNode): number {
   const a = clampSla(node.slaPct) / 100
   if (node.topology === 'parallel') {
-    const r = Math.max(1, Math.min(16, Math.round(node.replicas || 2)))
+    const r = clampParallelReplicas(node.replicas)
     return 1 - (1 - a) ** r
   }
   return a
@@ -339,7 +348,8 @@ export function SlaSloBudgetCalculatorTool() {
     const windowSec = Math.max(1, windowDays) * 86_400
     if (budgetMode === 'time') {
       const allowedMin = (windowSec * unavailRatio) / 60
-      const consumedPct = allowedMin > 0 ? (downtimeUsedMin / allowedMin) * 100 : 100
+      const consumedPct =
+        allowedMin > 0 ? (downtimeUsedMin / allowedMin) * 100 : downtimeUsedMin > 0 ? 100 : 0
       const remainMin = allowedMin - downtimeUsedMin
       return {
         consumedPct,
@@ -348,14 +358,23 @@ export function SlaSloBudgetCalculatorTool() {
         remainLabel: remainMin >= 0 ? `${remainMin.toFixed(2)} min` : `-${Math.abs(remainMin).toFixed(2)} min`,
       }
     }
-    const allowedErr = Math.max(1, totalRequests * unavailRatio)
-    const consumedPct = (failedRequests / allowedErr) * 100
-    const remainErr = Math.round(allowedErr - failedRequests)
+    const allowedErr = totalRequests * unavailRatio
+    const consumedPct =
+      allowedErr > 0 ? (failedRequests / allowedErr) * 100 : failedRequests > 0 ? 100 : 0
+    const remainErr = allowedErr - failedRequests
+    const formatReq = (val: number) => {
+      if (val === 0) return '0'
+      if (allowedErr > 0 && allowedErr < 0.01) return val.toFixed(4)
+      if (allowedErr < 100 && !Number.isInteger(Number(allowedErr.toFixed(2)))) {
+        return val.toFixed(2)
+      }
+      return Math.round(val).toLocaleString()
+    }
     return {
       consumedPct,
       remainPct: 100 - consumedPct,
-      allowedLabel: `${Math.round(allowedErr).toLocaleString()} req`,
-      remainLabel: `${remainErr.toLocaleString()} req`,
+      allowedLabel: `${formatReq(allowedErr)} req`,
+      remainLabel: `${formatReq(remainErr)} req`,
     }
   }, [budgetMode, windowDays, unavailRatio, downtimeUsedMin, totalRequests, failedRequests])
 
@@ -680,9 +699,15 @@ export function SlaSloBudgetCalculatorTool() {
                 />
                 <ToolSelect
                   value={node.topology}
-                  onChange={(e) =>
-                    updateNode(node.id, { topology: e.target.value as TopologyKind })
-                  }
+                  onChange={(e) => {
+                    const nextTopology = e.target.value as TopologyKind
+                    updateNode(
+                      node.id,
+                      nextTopology === 'parallel'
+                        ? { topology: nextTopology, replicas: clampParallelReplicas(node.replicas) }
+                        : { topology: nextTopology },
+                    )
+                  }}
                   className="py-1.5 text-xs"
                 >
                   <option value="serial">{c.serialOpt}</option>
@@ -692,9 +717,11 @@ export function SlaSloBudgetCalculatorTool() {
                   <ToolInput
                     type="number"
                     min={2}
-                    max={10}
+                    max={16}
                     value={node.replicas}
-                    onChange={(e) => updateNode(node.id, { replicas: Number(e.target.value) })}
+                    onChange={(e) =>
+                      updateNode(node.id, { replicas: clampParallelReplicas(Number(e.target.value)) })
+                    }
                     className="py-1.5 text-xs pt-mono"
                     title="Replicas"
                   />

@@ -76,16 +76,6 @@ function buildSshConfig(hosts: SshHostEntry[], includeGlobalKeepAlive: boolean):
     '',
   ]
 
-  if (includeGlobalKeepAlive) {
-    blocks.push(
-      'Host *',
-      '  ServerAliveInterval 60',
-      '  ServerAliveCountMax 3',
-      '  AddKeysToAgent yes',
-      '',
-    )
-  }
-
   for (const h of hosts) {
     const alias = h.alias.trim() || 'my-server'
     blocks.push(`Host ${alias}`)
@@ -108,6 +98,16 @@ function buildSshConfig(hosts: SshHostEntry[], includeGlobalKeepAlive: boolean):
       blocks.push(`  StrictHostKeyChecking ${h.strictHostKey}`)
     }
     blocks.push('')
+  }
+
+  if (includeGlobalKeepAlive) {
+    blocks.push(
+      'Host *',
+      '  ServerAliveInterval 60',
+      '  ServerAliveCountMax 3',
+      '  AddKeysToAgent yes',
+      '',
+    )
   }
 
   return blocks.join('\n').trimEnd() + '\n'

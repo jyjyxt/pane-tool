@@ -331,7 +331,7 @@ function generateCaddyConfig(cfg: ConfigState): string {
     const pathPattern = route.path.trim().endsWith('*')
       ? route.path.trim()
       : `${route.path.trim().replace(/\/$/, '')}/*`
-    const upstreamAddr = route.upstream.trim().replace(/^https?:\/\//, '')
+    const upstreamAddr = route.upstream.trim().replace(/^http:\/\//i, '')
     if (route.stripPrefix) {
       lines.push(
         `    handle_path ${pathPattern} {`,
@@ -358,7 +358,7 @@ function generateCaddyConfig(cfg: ConfigState): string {
   } else if (cfg.mode === 'lb') {
     const backends = cfg.lbServers
       .split(/\r?\n/)
-      .map((s) => s.trim().replace(/^https?:\/\//, ''))
+      .map((s) => s.trim().replace(/^http:\/\//i, ''))
       .filter(Boolean)
     lines.push(
       `    reverse_proxy ${(backends.length ? backends : ['127.0.0.1:8080']).join(' ')} {`,
@@ -367,7 +367,7 @@ function generateCaddyConfig(cfg: ConfigState): string {
       `    }`,
     )
   } else {
-    const target = (cfg.upstream.trim() || '127.0.0.1:3000').replace(/^https?:\/\//, '')
+    const target = (cfg.upstream.trim() || '127.0.0.1:3000').replace(/^http:\/\//i, '')
     lines.push(`    reverse_proxy ${target}`)
   }
 

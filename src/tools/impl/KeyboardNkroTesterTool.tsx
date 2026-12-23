@@ -111,7 +111,8 @@ const KEYBOARD_ROWS: KeyDef[][] = [
   ],
 ]
 
-const TOTAL_LAYOUT_KEYS = KEYBOARD_ROWS.reduce((s, r) => s + r.length, 0)
+const LAYOUT_KEY_CODES = new Set(KEYBOARD_ROWS.flatMap((r) => r.map((k) => k.code)))
+const TOTAL_LAYOUT_KEYS = LAYOUT_KEY_CODES.size
 
 interface KeyLogEntry {
   id: number
@@ -262,10 +263,23 @@ export function KeyboardNkroTesterTool() {
   const [chatterCodes, setChatterCodes] = useState<Set<string>>(() => new Set())
   const [peakNkro, setPeakNkro] = useState<number>(0)
   const [chatterCount, setChatterCount] = useState<number>(0)
-  const [chatterThresholdMs, setChatterThresholdMs] = useState<number>(45)
+  const [chatterThresholdInput, setChatterThresholdInput] = useState<string>('45')
   const [captureKeys, setCaptureKeys] = useState<boolean>(true)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false)
   const [logs, setLogs] = useState<KeyLogEntry[]>([])
+
+  const chatterThresholdMs = (() => {
+    const trimmed = chatterThresholdInput.trim()
+    if (trimmed === '') return 45
+    const n = Number(trimmed)
+    if (!Number.isFinite(n)) return 45
+    return Math.max(10, Math.min(150, n))
+  })()
+
+  const layoutTestedCount = Array.from(testedCodes).filter((code) =>
+    LAYOUT_KEY_CODES.has(code),
+  ).length
+  const extraTestedCount = testedCodes.size - layoutTestedCount
 
   const lastDownRef = useRef<Map<string, number>>(new Map())
   const pressedRef = useRef<Set<string>>(new Set())
@@ -362,7 +376,11 @@ export function KeyboardNkroTesterTool() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label={copy.statCurrentHeld} value={pressedCodes.size} />
         <StatTile label={copy.statPeakNkro} value={`${peakNkro}KRO`} />
-        <StatTile label={copy.statTested} value={`${testedCodes.size} / ${TOTAL_LAYOUT_KEYS}`} />
+        <StatTile
+          label={copy.statTested}
+          value={`${layoutTestedCount} / ${TOTAL_LAYOUT_KEYS}`}
+          sub={extraTestedCount > 0 ? `+${extraTestedCount}` : undefined}
+        />
         <StatTile label={copy.statChatter} value={chatterCount} />
       </div>
 
@@ -400,10 +418,9 @@ export function KeyboardNkroTesterTool() {
                   type="number"
                   min={10}
                   max={150}
-                  value={chatterThresholdMs}
-                  onChange={(e) =>
-                    setChatterThresholdMs(Math.max(10, Math.min(150, Number(e.target.value) || 45)))
-                  }
+                  value={chatterThresholdInput}
+                  onChange={(e) => setChatterThresholdInput(e.target.value)}
+                  onBlur={() => setChatterThresholdInput(String(chatterThresholdMs))}
                   className="w-24 pt-mono text-xs"
                 />
               </ToolField>

@@ -122,27 +122,26 @@ function convertCssSnippet(
   precision: number,
 ): { output: string; count: number } {
   let count = 0
-  if (mode === 'px-to-rem') {
-    const output = code.replace(/(-?\d*\.?\d+)px\b/gi, (match, numStr) => {
-      const val = Number.parseFloat(numStr)
-      if (!Number.isFinite(val) || Math.abs(val) < minPx) return match
+  const unitToken = mode === 'rem-to-px' ? 'rem' : 'px'
+  const tokenRe = new RegExp(
+    String.raw`\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\(\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^)]*)\s*\)|\/\/[^\n]*|(?<![a-zA-Z0-9_.#-])(-?(?:\d+(?:\.\d+)?|\.\d+))${unitToken}(?![a-zA-Z0-9_-])`,
+    'gi',
+  )
+
+  const output = code.replace(tokenRe, (match, numStr: string | undefined) => {
+    if (numStr === undefined) return match
+    const val = Number.parseFloat(numStr)
+    if (!Number.isFinite(val)) return match
+    if (mode === 'px-to-rem') {
+      if (Math.abs(val) < minPx) return match
       count++
       return `${formatNum(val / Math.max(1, rootPx), precision)}rem`
-    })
-    return { output, count }
-  }
-  if (mode === 'rem-to-px') {
-    const output = code.replace(/(-?\d*\.?\d+)rem\b/gi, (match, numStr) => {
-      const val = Number.parseFloat(numStr)
-      if (!Number.isFinite(val)) return match
+    }
+    if (mode === 'rem-to-px') {
       count++
       return `${formatNum(val * rootPx, precision)}px`
-    })
-    return { output, count }
-  }
-  const output = code.replace(/(-?\d*\.?\d+)px\b/gi, (match, numStr) => {
-    const val = Number.parseFloat(numStr)
-    if (!Number.isFinite(val) || Math.abs(val) < minPx) return match
+    }
+    if (Math.abs(val) < minPx) return match
     count++
     return `${formatNum((val / Math.max(1, vwPx)) * 100, precision)}vw`
   })
@@ -290,18 +289,35 @@ const COPY: Record<
   },
 }
 
+function parseClamped(raw: string, fallback: number, min: number, max: number): number {
+  const trimmed = raw.trim()
+  if (trimmed === '') return fallback
+  const n = Number(trimmed)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
+}
+
 export function CssUnitsPxRemTool() {
   const copy = useLocalizedCopy(COPY)
-  const [rootPx, setRootPx] = useState<number>(16)
-  const [parentPx, setParentPx] = useState<number>(16)
-  const [vwPx, setVwPx] = useState<number>(1440)
-  const [vhPx, setVhPx] = useState<number>(900)
+  const [rootPxInput, setRootPxInput] = useState<string>('16')
+  const [parentPxInput, setParentPxInput] = useState<string>('16')
+  const [vwPxInput, setVwPxInput] = useState<string>('1440')
+  const [vhPxInput, setVhPxInput] = useState<string>('900')
   const [precision, setPrecision] = useState<number>(4)
   const [basePx, setBasePx] = useState<number>(24)
+  const [activeUnitDraft, setActiveUnitDraft] = useState<{ unit: CssUnit; raw: string } | null>(
+    null,
+  )
 
   const [batchMode, setBatchMode] = useState<BatchMode>('px-to-rem')
-  const [minPx, setMinPx] = useState<number>(2)
+  const [minPxInput, setMinPxInput] = useState<string>('2')
   const [cssInput, setCssInput] = useState<string>('')
+
+  const rootPx = parseClamped(rootPxInput, 16, 1, 200)
+  const parentPx = parseClamped(parentPxInput, 16, 1, 200)
+  const vwPx = parseClamped(vwPxInput, 1440, 100, 7680)
+  const vhPx = parseClamped(vhPxInput, 900, 100, 4320)
+  const minPx = parseClamped(minPxInput, 0, 0, 32)
 
   const values = useMemo(
     () => fromPx(basePx, rootPx, parentPx, vwPx, vhPx),
@@ -314,7 +330,10 @@ export function CssUnitsPxRemTool() {
   )
 
   const handleUnitEdit = (unit: CssUnit, raw: string) => {
-    const parsed = Number.parseFloat(raw)
+    setActiveUnitDraft({ unit, raw })
+    const trimmed = raw.trim()
+    if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') return
+    const parsed = Number(trimmed)
     if (!Number.isFinite(parsed)) return
     setBasePx(toPx(parsed, unit, rootPx, parentPx, vwPx, vhPx))
   }
@@ -330,8 +349,9 @@ export function CssUnitsPxRemTool() {
                 type="number"
                 min={1}
                 max={200}
-                value={rootPx}
-                onChange={(e) => setRootPx(Math.max(1, Number(e.target.value) || 16))}
+                value={rootPxInput}
+                onChange={(e) => setRootPxInput(e.target.value)}
+                onBlur={() => setRootPxInput(String(rootPx))}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>
@@ -340,8 +360,9 @@ export function CssUnitsPxRemTool() {
                 type="number"
                 min={1}
                 max={200}
-                value={parentPx}
-                onChange={(e) => setParentPx(Math.max(1, Number(e.target.value) || 16))}
+                value={parentPxInput}
+                onChange={(e) => setParentPxInput(e.target.value)}
+                onBlur={() => setParentPxInput(String(parentPx))}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>
@@ -350,8 +371,9 @@ export function CssUnitsPxRemTool() {
                 type="number"
                 min={100}
                 max={7680}
-                value={vwPx}
-                onChange={(e) => setVwPx(Math.max(100, Number(e.target.value) || 1440))}
+                value={vwPxInput}
+                onChange={(e) => setVwPxInput(e.target.value)}
+                onBlur={() => setVwPxInput(String(vwPx))}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>
@@ -360,8 +382,9 @@ export function CssUnitsPxRemTool() {
                 type="number"
                 min={100}
                 max={4320}
-                value={vhPx}
-                onChange={(e) => setVhPx(Math.max(100, Number(e.target.value) || 900))}
+                value={vhPxInput}
+                onChange={(e) => setVhPxInput(e.target.value)}
+                onBlur={() => setVhPxInput(String(vhPx))}
                 className="w-full pt-mono text-xs"
               />
             </ToolField>
@@ -386,8 +409,8 @@ export function CssUnitsPxRemTool() {
                 size="sm"
                 variant={rootPx === r ? 'primary' : 'ghost'}
                 onClick={() => {
-                  setRootPx(r)
-                  setParentPx(r)
+                  setRootPxInput(String(r))
+                  setParentPxInput(String(r))
                 }}
               >
                 root {r}px
@@ -400,8 +423,8 @@ export function CssUnitsPxRemTool() {
                 size="sm"
                 variant={vwPx === vp.w && vhPx === vp.h ? 'secondary' : 'ghost'}
                 onClick={() => {
-                  setVwPx(vp.w)
-                  setVhPx(vp.h)
+                  setVwPxInput(String(vp.w))
+                  setVhPxInput(String(vp.h))
                 }}
               >
                 {vp.label}
@@ -418,6 +441,7 @@ export function CssUnitsPxRemTool() {
             {UNIT_META.map((u) => {
               const formatted = formatNum(values[u.id], precision)
               const withUnit = `${formatted}${u.suffix}`
+              const inputValue = activeUnitDraft?.unit === u.id ? activeUnitDraft.raw : formatted
               return (
                 <div
                   key={u.id}
@@ -429,10 +453,12 @@ export function CssUnitsPxRemTool() {
                   </div>
                   <div className="flex items-center gap-2">
                     <ToolInput
-                      type="number"
-                      step="any"
-                      value={formatted}
+                      type="text"
+                      inputMode="decimal"
+                      value={inputValue}
+                      onFocus={() => setActiveUnitDraft({ unit: u.id, raw: formatted })}
                       onChange={(e) => handleUnitEdit(u.id, e.target.value)}
+                      onBlur={() => setActiveUnitDraft(null)}
                       className="w-full pt-mono text-sm font-semibold"
                     />
                     <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
@@ -508,8 +534,9 @@ export function CssUnitsPxRemTool() {
                     type="number"
                     min={0}
                     max={32}
-                    value={minPx}
-                    onChange={(e) => setMinPx(Math.max(0, Number(e.target.value) || 0))}
+                    value={minPxInput}
+                    onChange={(e) => setMinPxInput(e.target.value)}
+                    onBlur={() => setMinPxInput(String(minPx))}
                     className="w-full pt-mono text-xs"
                   />
                 </ToolField>
@@ -559,7 +586,10 @@ export function CssUnitsPxRemTool() {
                   return (
                     <tr
                       key={px}
-                      onClick={() => setBasePx(px)}
+                      onClick={() => {
+                        setActiveUnitDraft(null)
+                        setBasePx(px)
+                      }}
                       className={`cursor-pointer transition-colors hover:bg-[var(--pt-surface-alt)] ${
                         Math.abs(basePx - px) < 0.01 ? 'bg-[var(--pt-accent-soft)] font-bold' : ''
                       }`}

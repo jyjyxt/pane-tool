@@ -161,29 +161,62 @@ interface AuditFinding {
   detail: string
 }
 
+const CSP_KEYWORDS = new Set([
+  "'self'",
+  "'none'",
+  "'unsafe-inline'",
+  "'unsafe-eval'",
+  "'strict-dynamic'",
+  "'unsafe-hashes'",
+  "'report-sample'",
+  "'wasm-unsafe-eval'",
+  "'unsafe-allow-redirects'",
+])
+
+const META_UNSUPPORTED_DIRECTIVES = new Set(['frame-ancestors', 'report-uri', 'sandbox'])
+
+function normalizeCspToken(tok: string): string {
+  const lower = tok.toLowerCase()
+  if (CSP_KEYWORDS.has(lower)) return lower
+  const hashOrNonce = tok.match(/^'(nonce|sha256|sha384|sha512)-([^']+)'$/i)
+  if (hashOrNonce) {
+    return `'${hashOrNonce[1].toLowerCase()}-${hashOrNonce[2]}'`
+  }
+  return tok
+}
+
+function escapeDoubleQuoted(val: string): string {
+  return val.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
 function parseCspString(raw: string): {
   directives: Record<DirectiveName, string[]>
   upgradeInsecure: boolean
+  reportOnly?: boolean
 } {
   const directives = Object.fromEntries(DIRECTIVES.map((d) => [d, [] as string[]])) as Record<
     DirectiveName,
     string[]
   >
   let upgradeInsecure = false
-  const cleaned = raw
-    .replace(/^Content-Security-Policy(-Report-Only)?\s*:\s*/i, '')
-    .trim()
+  const trimmed = raw.trim()
+  const headerMatch = trimmed.match(/^Content-Security-Policy(-Report-Only)?\s*:\s*/i)
+  const reportOnly = headerMatch ? Boolean(headerMatch[1]) : undefined
+  const cleaned = headerMatch ? trimmed.slice(headerMatch[0].length).trim() : trimmed
+  const seen = new Set<string>()
   for (const part of cleaned.split(';')) {
     const tokens = part.trim().split(/\s+/).filter(Boolean)
     if (!tokens.length) continue
     const name = tokens[0].toLowerCase()
+    if (seen.has(name)) continue
+    seen.add(name)
     if (name === 'upgrade-insecure-requests') {
       upgradeInsecure = true
     } else if ((DIRECTIVES as readonly string[]).includes(name)) {
-      directives[name as DirectiveName] = tokens.slice(1)
+      directives[name as DirectiveName] = tokens.slice(1).map(normalizeCspToken)
     }
   }
-  return { directives, upgradeInsecure }
+  return { directives, upgradeInsecure, reportOnly }
 }
 
 function buildCspValue(cfg: SecurityConfig): string {
@@ -238,7 +271,9 @@ function runAudit(cfg: SecurityConfig): { score: number; grade: string; findings
   const scriptSrc = cfg.directives['script-src'].length
     ? cfg.directives['script-src']
     : cfg.directives['default-src']
+  const scriptSrcLower = scriptSrc.map((t) => t.toLowerCase())
   const objectSrc = cfg.directives['object-src']
+  const objectSrcLower = objectSrc.map((t) => t.toLowerCase())
   const baseUri = cfg.directives['base-uri']
   const frameAncestors = cfg.directives['frame-ancestors']
 
@@ -249,28 +284,28 @@ function runAudit(cfg: SecurityConfig): { score: number; grade: string; findings
     findings.push({ severity: 'pass', code: 'default-src', detail: `Fallback locked to ${cfg.directives['default-src'].join(' ')}.` })
   }
 
-  if (scriptSrc.includes("'unsafe-eval'")) {
+  if (scriptSrcLower.includes("'unsafe-eval'")) {
     score -= 22
     findings.push({ severity: 'fail', code: 'script-src', detail: "'unsafe-eval' allows eval()/Function() code execution." })
   }
-  if (scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'strict-dynamic'")) {
+  if (scriptSrcLower.includes("'unsafe-inline'") && !scriptSrcLower.includes("'strict-dynamic'")) {
     score -= 20
     findings.push({ severity: 'fail', code: 'script-src', detail: "'unsafe-inline' weakens XSS script protection." })
   }
-  if (scriptSrc.includes('*')) {
+  if (scriptSrcLower.includes('*')) {
     score -= 20
     findings.push({ severity: 'fail', code: 'script-src', detail: 'Wildcard "*" permits loading scripts from any origin.' })
   }
   if (
-    scriptSrc.length > 0 &&
-    !scriptSrc.includes("'unsafe-inline'") &&
-    !scriptSrc.includes("'unsafe-eval'") &&
-    !scriptSrc.includes('*')
+    scriptSrcLower.length > 0 &&
+    !scriptSrcLower.includes("'unsafe-inline'") &&
+    !scriptSrcLower.includes("'unsafe-eval'") &&
+    !scriptSrcLower.includes('*')
   ) {
     findings.push({ severity: 'pass', code: 'script-src', detail: 'Strict script execution policy (no unsafe-inline / unsafe-eval / *).' })
   }
 
-  if (objectSrc.includes("'none'")) {
+  if (objectSrcLower.includes("'none'")) {
     findings.push({ severity: 'pass', code: 'object-src', detail: "Legacy plugins blocked via object-src 'none'." })
   } else {
     score -= 10
@@ -313,19 +348,24 @@ function formatExport(
   target: ExportTarget,
   headers: Array<{ name: string; value: string }>,
   cspValue: string,
+  reportOnly: boolean,
 ): string {
   if (target === 'http') {
     return headers.map((h) => `${h.name}: ${h.value}`).join('\n')
   }
   if (target === 'nginx') {
-    return headers.map((h) => `add_header ${h.name} "${h.value}" always;`).join('\n')
+    return headers
+      .map((h) => `add_header ${h.name} "${escapeDoubleQuoted(h.value)}" always;`)
+      .join('\n')
   }
   if (target === 'caddy') {
-    return `header {\n${headers.map((h) => `    ${h.name} "${h.value}"`).join('\n')}\n}`
+    return `header {\n${headers
+      .map((h) => `    ${h.name} "${escapeDoubleQuoted(h.value)}"`)
+      .join('\n')}\n}`
   }
   if (target === 'apache') {
     return `<IfModule mod_headers.c>\n${headers
-      .map((h) => `    Header always set ${h.name} "${h.value}"`)
+      .map((h) => `    Header always set ${h.name} "${escapeDoubleQuoted(h.value)}"`)
       .join('\n')}\n</IfModule>`
   }
   if (target === 'vercel') {
@@ -345,7 +385,30 @@ function formatExport(
   if (target === 'netlify') {
     return `/*\n${headers.map((h) => `  ${h.name}: ${h.value}`).join('\n')}`
   }
-  return `<meta http-equiv="Content-Security-Policy" content="${cspValue.replace(/"/g, '&quot;')}">`
+  if (reportOnly) {
+    return '<!-- Content-Security-Policy-Report-Only is not supported in HTML <meta> tags (W3C CSP3 §3.3). Deliver it via an HTTP response header instead, or disable Report-Only mode to emit an enforcing <meta> tag. -->'
+  }
+  const strippedDirectives: string[] = []
+  const metaParts: string[] = []
+  for (const rawPart of cspValue.split(';')) {
+    const part = rawPart.trim()
+    if (!part) continue
+    const name = part.split(/\s+/)[0]?.toLowerCase() ?? ''
+    if (META_UNSUPPORTED_DIRECTIVES.has(name)) {
+      strippedDirectives.push(name)
+    } else {
+      metaParts.push(part)
+    }
+  }
+  const metaCsp = metaParts.join('; ')
+  const omittedNote =
+    strippedDirectives.length > 0
+      ? `<!-- Omitted unsupported <meta> directive(s): ${strippedDirectives.join(', ')} (deliver via HTTP header instead) -->\n`
+      : ''
+  if (!metaCsp) {
+    return `${omittedNote}<!-- No <meta>-compatible CSP directives configured. -->`
+  }
+  return `${omittedNote}<meta http-equiv="Content-Security-Policy" content="${metaCsp.replace(/"/g, '&quot;')}">`
 }
 
 const COPY: Record<
@@ -481,8 +544,8 @@ export function CspSecurityHeadersTool() {
   const headersList = useMemo(() => buildHeadersList(config), [config])
   const audit = useMemo(() => runAudit(config), [config])
   const exported = useMemo(
-    () => formatExport(exportTarget, headersList, cspValue),
-    [exportTarget, headersList, cspValue],
+    () => formatExport(exportTarget, headersList, cspValue, config.reportOnly),
+    [exportTarget, headersList, cspValue, config.reportOnly],
   )
 
   const activeDirectiveCount = useMemo(
@@ -512,7 +575,7 @@ export function CspSecurityHeadersTool() {
   }
 
   const handleAddSource = () => {
-    const tokens = customSource.trim().split(/\s+/).filter(Boolean)
+    const tokens = customSource.trim().split(/\s+/).filter(Boolean).map(normalizeCspToken)
     if (!tokens.length) return
     setConfig((prev) => {
       const merged = Array.from(
@@ -533,6 +596,7 @@ export function CspSecurityHeadersTool() {
       ...prev,
       directives: parsed.directives,
       upgradeInsecure: parsed.upgradeInsecure,
+      ...(parsed.reportOnly !== undefined ? { reportOnly: parsed.reportOnly } : {}),
     }))
   }
 

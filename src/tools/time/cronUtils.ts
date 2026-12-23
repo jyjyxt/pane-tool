@@ -152,12 +152,23 @@ export function computeNextCronRuns(
   fromDate: Date = new Date(),
   count = 8,
 ): Date[] {
-  const runs: Date[] = []
-  const cursor = new Date(fromDate.getTime())
-  cursor.setSeconds(0, 0)
-  cursor.setMinutes(cursor.getMinutes() + 1)
+  const fromMs = fromDate.getTime()
+  if (!Number.isFinite(fromMs) || count <= 0) return []
 
-  for (let i = 0; i < 525600 && runs.length < count; i++) {
+  const runs: Date[] = []
+  const startMs = Math.floor(fromMs / 60_000) * 60_000 + 60_000
+  const endMs = new Date(
+    fromDate.getFullYear() + 1,
+    fromDate.getMonth(),
+    fromDate.getDate(),
+    fromDate.getHours(),
+    fromDate.getMinutes(),
+    fromDate.getSeconds(),
+    fromDate.getMilliseconds(),
+  ).getTime()
+
+  const cursor = new Date(startMs)
+  while (cursor.getTime() <= endMs && runs.length < count) {
     const domMatch = schedule.doms.has(cursor.getDate())
     const dowMatch = schedule.dows.has(cursor.getDay())
     const dayMatch = schedule.isDayOr ? domMatch || dowMatch : domMatch && dowMatch
@@ -169,7 +180,7 @@ export function computeNextCronRuns(
     ) {
       runs.push(new Date(cursor.getTime()))
     }
-    cursor.setMinutes(cursor.getMinutes() + 1)
+    cursor.setTime(cursor.getTime() + 60_000)
   }
   return runs
 }

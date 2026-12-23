@@ -73,8 +73,16 @@ function parseRedirectInput(
     let cols: string[]
     if (trimmed.includes('\t')) {
       cols = trimmed.split('\t').map((c) => c.trim()).filter(Boolean)
-    } else if (trimmed.includes(',') && !trimmed.includes(' ')) {
-      cols = trimmed.split(',').map((c) => c.trim()).filter(Boolean)
+    } else if (trimmed.includes(',')) {
+      const csvCols = trimmed
+        .split(',')
+        .map((c) => c.trim().replace(/^(['"])(.*)\1$/, '$2').trim())
+        .filter(Boolean)
+      if (csvCols.length >= 2 && csvCols.every((c) => !/\s/.test(c))) {
+        cols = csvCols
+      } else {
+        cols = trimmed.split(/\s+/).filter(Boolean)
+      }
     } else {
       cols = trimmed.split(/\s+/).filter(Boolean)
     }
@@ -206,10 +214,14 @@ function generateConfig(
       const querySuffix = opts.preserveQuery ? '$is_args$args' : ''
       if (r.isWildcard) {
         const prefix = escapeRegex(r.source.replace(/\*$/, ''))
-        const tgt = r.target.replace(':splat', '$1').replace('*', '$1')
-        const flag = r.status === 301 ? 'permanent' : 'redirect'
-        const tail = opts.preserveQuery ? '' : '?'
-        out.push(`rewrite ^${prefix}(.*)$ ${tgt}${tail} ${flag};`)
+        const tgt = r.target.replace(/:splat|\*/g, '$1')
+        if (r.status === 307 || r.status === 308) {
+          out.push(`location ~ ^${prefix}(.*)$ { return ${r.status} ${tgt}${querySuffix}; }`)
+        } else {
+          const flag = r.status === 301 ? 'permanent' : 'redirect'
+          const tail = opts.preserveQuery ? '' : '?'
+          out.push(`rewrite ^${prefix}(.*)$ ${tgt}${tail} ${flag};`)
+        }
       } else {
         out.push(`location = ${r.source} { return ${r.status} ${r.target}${querySuffix}; }`)
       }
@@ -221,9 +233,9 @@ function generateConfig(
     const redirects = rules
       .filter((r) => r.status !== 410)
       .map((r) => {
-        const source = r.isWildcard ? r.source.replace(/\/\*$/, '/:path*') : r.source
+        const source = r.isWildcard ? r.source.replace(/\*/g, ':path*') : r.source
         const destination = r.isWildcard
-          ? r.target.replace(':splat', ':path*').replace('*', ':path*')
+          ? r.target.replace(/:splat|\*/g, ':path*')
           : r.target
         if (r.status === 301 || r.status === 308) {
           return { source, destination, permanent: true }
@@ -254,25 +266,42 @@ function generateConfig(
   }
 
   // Caddyfile
-  const out: string[] = [`${cleanDomain} {`]
+  const mainHost = opts.canonicalHost === 'www' ? `www.${cleanDomain}` : cleanDomain
+  const out: string[] = [`${mainHost} {`]
   if (opts.canonicalHost === 'non-www') {
     out.unshift(`www.${cleanDomain} {\n  redir https://${cleanDomain}{uri} permanent\n}\n`)
   } else if (opts.canonicalHost === 'www') {
     out.unshift(`${cleanDomain} {\n  redir https://www.${cleanDomain}{uri} permanent\n}\n`)
+  }
+  const hasRedirectRules = rules.some((r) => r.status !== 410)
+  if (opts.preserveQuery && hasRedirectRules) {
+    out.push('  @has_query expression {query} != ""')
   }
   for (const r of rules) {
     if (r.status === 410) {
       out.push(`  respond ${r.source} 410`)
       continue
     }
-    const queryAppend = opts.preserveQuery && !r.target.includes('?') ? '' : ''
+    const querySep = r.target.includes('?') ? '&' : '?'
     if (r.isWildcard) {
       const prefix = r.source.replace(/\*$/, '')
-      const tgt = r.target.replace(':splat', '{http.regexp.splat.1}').replace('*', '{http.regexp.splat.1}')
+      const tgt = r.target.replace(/:splat|\*/g, '{http.regexp.splat.1}')
       out.push(`  @redir_${r.line} path_regexp splat ^${escapeRegex(prefix)}(.*)$`)
-      out.push(`  redir @redir_${r.line} ${tgt}${queryAppend} ${r.status}`)
+      if (opts.preserveQuery) {
+        out.push(`  handle @redir_${r.line} {`)
+        out.push(`    redir @has_query ${tgt}${querySep}{query} ${r.status}`)
+        out.push(`    redir * ${tgt} ${r.status}`)
+        out.push('  }')
+      } else {
+        out.push(`  redir @redir_${r.line} ${tgt} ${r.status}`)
+      }
+    } else if (opts.preserveQuery) {
+      out.push(`  handle ${r.source} {`)
+      out.push(`    redir @has_query ${r.target}${querySep}{query} ${r.status}`)
+      out.push(`    redir * ${r.target} ${r.status}`)
+      out.push('  }')
     } else {
-      out.push(`  redir ${r.source} ${r.target}${queryAppend} ${r.status}`)
+      out.push(`  redir ${r.source} ${r.target} ${r.status}`)
     }
   }
   out.push('}')

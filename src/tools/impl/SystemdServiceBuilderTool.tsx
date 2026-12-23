@@ -278,7 +278,11 @@ function buildServiceFile(cfg: ServiceConfig): string {
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'))
   for (const env of envLines) {
-    lines.push(`Environment="${env.replaceAll('"', '\\"')}"`)
+    const escapedEnv = env
+      .replaceAll('\\', '\\\\')
+      .replaceAll('"', '\\"')
+      .replaceAll('%', '%%')
+    lines.push(`Environment="${escapedEnv}"`)
   }
 
   if (cfg.memoryMax.trim()) lines.push(`MemoryMax=${cfg.memoryMax.trim()}`)
@@ -357,7 +361,9 @@ function evaluateAudit(cfg: ServiceConfig): { score: number; warnings: string[] 
   if (cfg.memoryMax.trim() || cfg.cpuQuota.trim()) score += 5
   else warnings.push('No MemoryMax or CPUQuota limit set — runaway memory could trigger OOM.')
 
-  if (cfg.execStart.trim() && !cfg.execStart.trim().startsWith('/')) {
+  if (!cfg.execStart.trim()) {
+    warnings.push('ExecStart is required — systemd rejects a .service unit without ExecStart=.')
+  } else if (!cfg.execStart.trim().startsWith('/')) {
     warnings.push('ExecStart should use an absolute executable path (starting with /).')
   }
   if (cfg.type === 'oneshot' && cfg.restart !== 'no') {
@@ -405,6 +411,7 @@ interface CopyBundle {
   restartSecLabel: string
   envFileLabel: string
   envVarsLabel: string
+  syslogIdentifierLabel: string
   limitsTitle: string
   limitsEyebrow: string
   hardeningTitle: string
@@ -457,6 +464,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     restartSecLabel: 'RestartSec',
     envFileLabel: 'EnvironmentFile (Optional)',
     envVarsLabel: 'Inline Environment (KEY=VALUE per line)',
+    syslogIdentifierLabel: 'SyslogIdentifier (journald)',
     limitsTitle: 'Resource Limits (cgroups v2)',
     limitsEyebrow: 'PROTECT HOST MEMORY, CPU & OPEN FILE DESCRIPTORS',
     hardeningTitle: 'Security Sandbox & Hardening',
@@ -507,6 +515,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     restartSecLabel: '重启等待秒数 (RestartSec)',
     envFileLabel: '环境变量文件 (EnvironmentFile)',
     envVarsLabel: '内联环境变量（每行一个 KEY=VALUE）',
+    syslogIdentifierLabel: '日志标识 (SyslogIdentifier)',
     limitsTitle: '资源配额限制 (cgroups v2)',
     limitsEyebrow: '限制内存上限、CPU 配额与最大文件句柄数',
     hardeningTitle: '安全沙箱与权限收敛加固',
@@ -557,6 +566,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     restartSecLabel: '再起動待機 (秒)',
     envFileLabel: '環境変数ファイル',
     envVarsLabel: 'インライン環境変数 (1行1件 KEY=VALUE)',
+    syslogIdentifierLabel: 'SyslogIdentifier (journald)',
     limitsTitle: 'リソース制限 (cgroups v2)',
     limitsEyebrow: 'メモリ上限・CPU クォータ・ファイル記述子上限',
     hardeningTitle: 'セキュリティサンドボックス強化',
@@ -583,6 +593,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
 export function SystemdServiceBuilderTool() {
   const copy = useLocalizedCopy(COPY)
   const [cfg, setCfg] = useState<ServiceConfig>(() => ({ ...PRESETS.node }))
+  const [syslogEdited, setSyslogEdited] = useState(false)
 
   const update = <K extends keyof ServiceConfig>(key: K, value: ServiceConfig[K]) => {
     setCfg((prev) => ({ ...prev, [key]: value }))
@@ -632,7 +643,10 @@ export function SystemdServiceBuilderTool() {
               key={key}
               variant="secondary"
               size="sm"
-              onClick={() => setCfg({ ...PRESETS[key] })}
+              onClick={() => {
+                setCfg({ ...PRESETS[key] })
+                setSyslogEdited(false)
+              }}
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>{copy.presetNames[key]}</span>
@@ -662,7 +676,16 @@ export function SystemdServiceBuilderTool() {
               <ToolField label={copy.unitNameLabel}>
                 <ToolInput
                   value={cfg.unitName}
-                  onChange={(e) => update('unitName', e.target.value)}
+                  onChange={(e) => {
+                    const nextName = e.target.value
+                    setCfg((prev) => ({
+                      ...prev,
+                      unitName: nextName,
+                      syslogIdentifier: syslogEdited
+                        ? prev.syslogIdentifier
+                        : sanitizeUnitName(nextName),
+                    }))
+                  }}
                 />
               </ToolField>
               <ToolField label={copy.typeLabel}>
@@ -748,6 +771,17 @@ export function SystemdServiceBuilderTool() {
                   value={cfg.envVars}
                   onChange={(e) => update('envVars', e.target.value)}
                   className="pt-mono text-xs"
+                />
+              </ToolField>
+
+              <ToolField label={copy.syslogIdentifierLabel} className="sm:col-span-2">
+                <ToolInput
+                  value={cfg.syslogIdentifier}
+                  onChange={(e) => {
+                    setSyslogEdited(true)
+                    update('syslogIdentifier', e.target.value)
+                  }}
+                  placeholder={unitSlug}
                 />
               </ToolField>
             </div>

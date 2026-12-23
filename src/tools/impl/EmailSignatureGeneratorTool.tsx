@@ -1,5 +1,5 @@
 import { Check, Copy, Download, ImagePlus, Mail, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import {
   CodeOutput,
@@ -210,6 +210,7 @@ const COPY: Record<
     disclaimer: string
     copyRich: string
     copiedRich: string
+    copyRichError: string
     copyHtml: string
     downloadHtml: string
     pasteHint: string
@@ -241,6 +242,7 @@ const COPY: Record<
     disclaimer: 'Confidentiality Disclaimer (Optional)',
     copyRich: 'Copy Rich Signature (Gmail / Apple Mail)',
     copiedRich: 'Copied Rich HTML!',
+    copyRichError: 'Copy failed — clipboard permission denied or unavailable. Select the preview and press Ctrl/⌘+C.',
     copyHtml: 'Copy HTML Code',
     downloadHtml: 'Download .html',
     pasteHint: 'Click "Copy Rich Signature" and paste directly into Gmail, Outlook, or Apple Mail signature settings.',
@@ -271,6 +273,7 @@ const COPY: Record<
     disclaimer: '底部保密免责声明（留空不显示）',
     copyRich: '一键复制富文本签名（直接粘贴 Gmail/Outlook）',
     copiedRich: '已复制富文本！',
+    copyRichError: '复制失败：剪贴板不可用或无权限，请手动选中上方预览区域并按 Ctrl/⌘+C。',
     copyHtml: '复制 HTML 源码',
     downloadHtml: '下载 .html',
     pasteHint: '点击「一键复制富文本签名」，直接在 Gmail、Apple Mail、Outlook、QQ/网易邮箱签名设置框 Ctrl+V 粘贴即可生效。',
@@ -301,6 +304,7 @@ const COPY: Record<
     disclaimer: '機密保持フッター（任意）',
     copyRich: 'リッチ署名をコピー（Gmail / Outlook 貼付用）',
     copiedRich: 'コピーしました！',
+    copyRichError: 'コピーに失敗しました。クリップボード権限が拒否されたか利用不可のため、プレビューを選択して Ctrl/⌘+C してください。',
     copyHtml: 'HTML コードをコピー',
     downloadHtml: '.html を保存',
     pasteHint: '「リッチ署名をコピー」後、Gmail・Outlook・Apple Mail の署名設定欄へそのまま貼り付けできます。',
@@ -312,6 +316,16 @@ export function EmailSignatureGeneratorTool() {
   const [template, setTemplate] = useState<SigTemplate>('classic-split')
   const [data, setData] = useState<SignatureData>(DEFAULT_DATA)
   const [copiedRich, setCopiedRich] = useState(false)
+  const [copyRichError, setCopyRichError] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const html = useMemo(() => buildSignatureHtml(data, template), [data, template])
 
@@ -330,12 +344,21 @@ export function EmailSignatureGeneratorTool() {
       canvas.height = size
       const ctx = canvas.getContext('2d')
       if (ctx) {
-        const minSide = Math.min(img.naturalWidth, img.naturalHeight)
-        const sx = (img.naturalWidth - minSide) / 2
-        const sy = (img.naturalHeight - minSide) / 2
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size)
-        update('avatarDataUrl', canvas.toDataURL('image/jpeg', 0.85))
+        const w = img.naturalWidth || img.width
+        const h = img.naturalHeight || img.height
+        if (w > 0 && h > 0) {
+          const minSide = Math.min(w, h)
+          const sx = (w - minSide) / 2
+          const sy = (h - minSide) / 2
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size)
+        } else {
+          ctx.drawImage(img, 0, 0, size, size)
+        }
+        update('avatarDataUrl', canvas.toDataURL('image/png'))
       }
+      URL.revokeObjectURL(url)
+    }
+    img.onerror = () => {
       URL.revokeObjectURL(url)
     }
     img.src = url
@@ -343,8 +366,10 @@ export function EmailSignatureGeneratorTool() {
   }
 
   const copyRichHtml = async () => {
-    try {
-      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+    let copied = false
+
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      try {
         const htmlBlob = new Blob([html], { type: 'text/html' })
         const textBlob = new Blob(
           [`${data.fullName}\n${data.jobTitle} | ${data.company}\n${data.email} | ${data.phone}\n${data.website}`],
@@ -353,15 +378,56 @@ export function EmailSignatureGeneratorTool() {
         await navigator.clipboard.write([
           new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob }),
         ])
-      } else {
-        await navigator.clipboard.writeText(html)
+        copied = true
+      } catch {
+        copied = false
       }
+    }
+
+    if (!copied) {
+      try {
+        const container = document.createElement('div')
+        container.innerHTML = html
+        container.style.position = 'fixed'
+        container.style.left = '-9999px'
+        container.style.top = '0'
+        container.style.opacity = '0'
+        container.style.pointerEvents = 'none'
+        container.setAttribute('contenteditable', 'true')
+        document.body.appendChild(container)
+        try {
+          const selection = window.getSelection()
+          if (selection) {
+            const range = document.createRange()
+            range.selectNodeContents(container)
+            selection.removeAllRanges()
+            selection.addRange(range)
+            copied = document.execCommand('copy')
+            selection.removeAllRanges()
+          }
+        } finally {
+          document.body.removeChild(container)
+        }
+      } catch {
+        copied = false
+      }
+    }
+
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = null
+    }
+
+    if (copied) {
+      setCopyRichError(false)
       setCopiedRich(true)
-      window.setTimeout(() => setCopiedRich(false), 1800)
-    } catch {
-      await navigator.clipboard.writeText(html)
-      setCopiedRich(true)
-      window.setTimeout(() => setCopiedRich(false), 1800)
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedRich(false)
+        copyTimerRef.current = null
+      }, 1800)
+    } else {
+      setCopiedRich(false)
+      setCopyRichError(true)
     }
   }
 
@@ -504,6 +570,11 @@ export function EmailSignatureGeneratorTool() {
             </div>
           </div>
           <p className="mt-2.5 text-xs text-[var(--pt-ink-muted)]">{copy.pasteHint}</p>
+          {copyRichError && (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-[var(--pt-danger)]">
+              {copy.copyRichError}
+            </p>
+          )}
         </ToolPanel>
 
         <ToolPanel

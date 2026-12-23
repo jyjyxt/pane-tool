@@ -45,6 +45,29 @@ interface AuditItem {
   detail: string
 }
 
+function formatBindTxtRdata(value: string): string {
+  const encoder = new TextEncoder()
+  const chunks: string[] = []
+  let cur = ''
+  let curBytes = 0
+  for (const ch of value) {
+    const piece = ch === '\\' ? '\\\\' : ch === '"' ? '\\"' : ch
+    const pieceBytes = encoder.encode(ch).length
+    if (curBytes + pieceBytes > 255 && cur.length > 0) {
+      chunks.push(`"${cur}"`)
+      cur = piece
+      curBytes = pieceBytes
+    } else {
+      cur += piece
+      curBytes += pieceBytes
+    }
+  }
+  if (chunks.length === 0 || cur.length > 0) {
+    chunks.push(`"${cur}"`)
+  }
+  return chunks.join(' ')
+}
+
 function auditRecord(raw: string): {
   recordType: 'SPF' | 'DMARC' | 'DKIM' | 'UNKNOWN'
   grade: 'A' | 'B' | 'C' | 'D' | 'F'
@@ -82,10 +105,11 @@ function auditRecord(raw: string): {
         })
       } else if (/^[+\-~?]?(a|mx)(:|\/|$)/i.test(lower)) {
         lookups += 1
+        const isMx = /^[+\-~?]?mx(?::|\/|$)/i.test(lower)
         items.push({
           token: tok,
           kind: 'info',
-          detail: `Authorizes domain ${lower.includes('mx') ? 'MX' : 'A/AAAA'} hosts (+1 DNS lookup)`,
+          detail: `Authorizes domain ${isMx ? 'MX' : 'A/AAAA'} hosts (+1 DNS lookup)`,
         })
       } else if (/^[+\-~?]?exists:/i.test(lower)) {
         lookups += 1
@@ -132,8 +156,12 @@ function auditRecord(raw: string): {
             detail: 'DANGER: Pass all — completely disables SPF protection',
           })
         }
+      } else if (/^exp=/i.test(lower)) {
+        items.push({ token: tok, kind: 'info', detail: `Explanation modifier (${tok.slice(4)})` })
       } else {
-        items.push({ token: tok, kind: 'warn', detail: 'Unrecognized or custom modifier' })
+        score -= 20
+        warnings.push(`Unrecognized SPF token "${tok}" — may cause RFC 7208 PermError.`)
+        items.push({ token: tok, kind: 'warn', detail: 'Unrecognized token or syntax error' })
       }
     }
 
@@ -169,7 +197,9 @@ function auditRecord(raw: string): {
 
     for (const part of parts) {
       const eq = part.indexOf('=')
-      if (eq === -1) {
+      if (eq <= 0) {
+        score -= 20
+        warnings.push(`Malformed DMARC tag "${part}" (missing "=" separator).`)
         items.push({ token: part, kind: 'warn', detail: 'Malformed tag (missing =)' })
         continue
       }
@@ -204,29 +234,80 @@ function auditRecord(raw: string): {
       } else if (k === 'sp') {
         items.push({ token: part, kind: 'info', detail: `Subdomain policy: ${v}` })
       } else if (k === 'pct') {
-        const pctNum = Number(v)
-        items.push({
-          token: part,
-          kind: pctNum < 100 ? 'warn' : 'ok',
-          detail: `Apply policy to ${v}% of failing messages`,
-        })
+        const isValidPct = /^\d{1,3}$/.test(v) && Number(v) >= 0 && Number(v) <= 100
+        if (!isValidPct) {
+          score -= 20
+          warnings.push(`Invalid pct= value "${v}". Must be an integer between 0 and 100.`)
+          items.push({
+            token: part,
+            kind: 'danger',
+            detail: 'Invalid pct value (must be an integer 0–100)',
+          })
+        } else {
+          const pctNum = Number(v)
+          if (pctNum === 0) {
+            score -= 15
+            warnings.push('pct=0 disables policy enforcement on failing messages.')
+          } else if (pctNum < 100) {
+            warnings.push(`pct=${pctNum} applies policy to only ${pctNum}% of failing messages.`)
+          }
+          items.push({
+            token: part,
+            kind: pctNum < 100 ? 'warn' : 'ok',
+            detail: `Apply policy to ${pctNum}% of failing messages`,
+          })
+        }
       } else if (k === 'rua') {
         hasRua = true
         items.push({ token: part, kind: 'ok', detail: `Aggregate XML reports sent to ${v}` })
       } else if (k === 'ruf') {
         items.push({ token: part, kind: 'info', detail: `Forensic failure reports sent to ${v}` })
       } else if (k === 'adkim') {
-        items.push({
-          token: part,
-          kind: 'info',
-          detail: `DKIM alignment: ${v === 's' ? 'Strict (exact domain)' : 'Relaxed (subdomains allowed)'}`,
-        })
+        const mode = v.toLowerCase()
+        if (mode === 's') {
+          items.push({
+            token: part,
+            kind: 'info',
+            detail: 'DKIM alignment: Strict (exact domain)',
+          })
+        } else if (mode === 'r') {
+          items.push({
+            token: part,
+            kind: 'info',
+            detail: 'DKIM alignment: Relaxed (subdomains allowed)',
+          })
+        } else {
+          score -= 15
+          warnings.push(`Invalid adkim= value "${v}". Must be "r" (relaxed) or "s" (strict).`)
+          items.push({
+            token: part,
+            kind: 'danger',
+            detail: 'Invalid DKIM alignment mode (must be r or s)',
+          })
+        }
       } else if (k === 'aspf') {
-        items.push({
-          token: part,
-          kind: 'info',
-          detail: `SPF alignment: ${v === 's' ? 'Strict (exact domain)' : 'Relaxed (subdomains allowed)'}`,
-        })
+        const mode = v.toLowerCase()
+        if (mode === 's') {
+          items.push({
+            token: part,
+            kind: 'info',
+            detail: 'SPF alignment: Strict (exact domain)',
+          })
+        } else if (mode === 'r') {
+          items.push({
+            token: part,
+            kind: 'info',
+            detail: 'SPF alignment: Relaxed (subdomains allowed)',
+          })
+        } else {
+          score -= 15
+          warnings.push(`Invalid aspf= value "${v}". Must be "r" (relaxed) or "s" (strict).`)
+          items.push({
+            token: part,
+            kind: 'danger',
+            detail: 'Invalid SPF alignment mode (must be r or s)',
+          })
+        }
       } else if (k === 'fo') {
         items.push({ token: part, kind: 'info', detail: `Failure reporting option: ${v}` })
       } else if (k === 'ri') {
@@ -478,6 +559,7 @@ export function DnsSpfDmarcTool() {
 
     for (const raw of customIncludes.split(/[\s,]+/).filter(Boolean)) {
       const clean = raw.replace(/^include:/i, '')
+      if (!clean) continue
       if (!seenIncludes.has(clean)) {
         seenIncludes.add(clean)
         parts.push(`include:${clean}`)
@@ -486,16 +568,21 @@ export function DnsSpfDmarcTool() {
     }
 
     for (const ip of customIp4.split(/[\s,]+/).filter(Boolean)) {
-      parts.push(`ip4:${ip.replace(/^ip4:/i, '')}`)
+      const clean = ip.replace(/^ip4:/i, '')
+      if (!clean) continue
+      parts.push(`ip4:${clean}`)
     }
     for (const ip of customIp6.split(/[\s,]+/).filter(Boolean)) {
-      parts.push(`ip6:${ip.replace(/^ip6:/i, '')}`)
+      const clean = ip.replace(/^ip6:/i, '')
+      if (!clean) continue
+      parts.push(`ip6:${clean}`)
     }
 
     parts.push(allPolicy)
     const value = parts.join(' ')
-    const host = domain.trim() || '@'
-    const bindLine = `${host}. 3600 IN TXT "${value}"`
+    const normalizedDomain = domain.trim().replace(/\.+$/, '')
+    const bindOwner = normalizedDomain ? `${normalizedDomain}.` : '@'
+    const bindLine = `${bindOwner} 3600 IN TXT ${formatBindTxtRdata(value)}`
     return { value, lookups, bindLine }
   }, [domain, selectedProviders, customIncludes, customIp4, customIp6, allowMx, allowA, allPolicy])
 
@@ -517,9 +604,10 @@ export function DnsSpfDmarcTool() {
     if (rufList.length > 0) tags.push(`ruf=${rufList.join(',')}`)
 
     const value = tags.join('; ')
-    const cleanDomain = domain.trim() || 'example.com'
-    const host = `_dmarc.${cleanDomain}`
-    const bindLine = `${host}. 3600 IN TXT "${value}"`
+    const normalizedDomain = domain.trim().replace(/\.+$/, '')
+    const host = normalizedDomain ? `_dmarc.${normalizedDomain}` : '_dmarc'
+    const bindOwner = normalizedDomain ? `${host}.` : '_dmarc'
+    const bindLine = `${bindOwner} 3600 IN TXT ${formatBindTxtRdata(value)}`
     return { value, host, bindLine }
   }, [domain, dmarcP, dmarcSp, dmarcPct, dmarcRua, dmarcRuf, dmarcAdkim, dmarcAspf])
 
