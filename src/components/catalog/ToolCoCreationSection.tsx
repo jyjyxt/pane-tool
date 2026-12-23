@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import {
   Award,
   Bug,
@@ -23,6 +24,7 @@ import {
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import {
+  COFFEE_THANK_YOU_STATUS,
   getSafeContributorUrl,
   getToolCredits,
   resolveCreditContribution,
@@ -143,6 +145,9 @@ interface CoCreationCopy {
   titleWithCredits: (toolName: string) => string
   subtitleWithoutCredits: string
   subtitleWithCredits: string
+  rewardInlinePrefix: (minUsd: number, maxUsd: number) => string
+  rewardDetailsLink: string
+  rewardInlineSuffix: string
   creditsCount: (count: number) => string
   thanksPrefix: string
   firstSeatBadge: string
@@ -182,6 +187,10 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
       'Tell me any option you wish this tool had, a snag, or a bug. Once added, your name and homepage link go right into this tool’s credits.',
     subtitleWithCredits:
       'These improvements came from real users. Have an idea too? Drop a quick note below and join the credits.',
+    rewardInlinePrefix: (minUsd, maxUsd) =>
+      ` There’s also a small $${minUsd}–$${maxUsd} coffee thank-you for helpful feedback right now (`,
+    rewardDetailsLink: 'details',
+    rewardInlineSuffix: ').',
     creditsCount: (count) => `${count} ${count === 1 ? 'contributor' : 'contributors'}`,
     thanksPrefix: 'Thanks to',
     firstSeatBadge: '1st Co-Creator Spot',
@@ -238,6 +247,10 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
       '少了一个顺手选项、遇到小 Bug、或者哪里用着别扭，一句话告诉我；改好后会把你的名字和主页永久放进这里，成为本工具的首位共创者。',
     subtitleWithCredits:
       '下面这些改进都来自真实用户的建议。你也觉得哪里还能更好用？直接在下面说一句，一起上榜。',
+    rewardInlinePrefix: (minUsd, maxUsd) =>
+      `另外最近对有帮助的反馈也有 $${minUsd}–$${maxUsd} 美元的小额感谢（`,
+    rewardDetailsLink: '查看说明',
+    rewardInlineSuffix: '）。',
     creditsCount: (count) => `${count} 位共创者`,
     thanksPrefix: '感谢',
     firstSeatBadge: '首位共创席位',
@@ -291,6 +304,10 @@ const CO_CREATION_COPY: Record<LocaleId, CoCreationCopy> = {
       '欲しいオプションや気になる点があれば一言どうぞ。あなたの提案で改善できたら、お名前とリンクをこのツールの感謝リストに掲載します。',
     subtitleWithCredits:
       'ユーザーの声から生まれた改善です。気づいたことがあれば下から気軽に送ってください。',
+    rewardInlinePrefix: (minUsd, maxUsd) =>
+      `現在、役立ったフィードバックには $${minUsd}–$${maxUsd} ほどのささやかなお礼も用意しています（`,
+    rewardDetailsLink: '詳細',
+    rewardInlineSuffix: '）。',
     creditsCount: (count) => `${count} 名が参加`,
     thanksPrefix: 'Thanks:',
     firstSeatBadge: '最初の共創スポット',
@@ -674,6 +691,21 @@ export function ToolCoCreationSection({
       >
         <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
           {hasCredits ? copy.subtitleWithCredits : copy.subtitleWithoutCredits}
+          {COFFEE_THANK_YOU_STATUS.active && (
+            <>
+              {copy.rewardInlinePrefix(
+                COFFEE_THANK_YOU_STATUS.minUsd,
+                COFFEE_THANK_YOU_STATUS.maxUsd,
+              )}
+              <Link
+                to="/feedback"
+                className="underline decoration-[var(--pt-border)] underline-offset-2 transition-colors hover:text-[var(--pt-accent)] hover:decoration-[var(--pt-accent)]"
+              >
+                {copy.rewardDetailsLink}
+              </Link>
+              {copy.rewardInlineSuffix}
+            </>
+          )}
         </p>
 
         {/* Real credits wall OR inviting "1st Co-Creator Spot" preview */}
