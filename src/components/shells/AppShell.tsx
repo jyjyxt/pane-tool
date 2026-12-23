@@ -38,6 +38,7 @@ const LazyCommandPalette = lazy(async () => {
 })
 import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
+import { COFFEE_THANK_YOU_STATUS } from '#/tools/contributors'
 import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
 
 const WORKFLOWS_NAV_COPY: Record<
@@ -514,6 +515,11 @@ export function AppShell({
             >
               <Coffee className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
               <span className="flex-1 truncate">{messages.nav.feedback}</span>
+              {COFFEE_THANK_YOU_STATUS.active && (
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums text-[var(--pt-accent)] opacity-85">
+                  ${COFFEE_THANK_YOU_STATUS.poolUsd}
+                </span>
+              )}
             </Link>
 
             <Link

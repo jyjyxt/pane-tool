@@ -35,6 +35,9 @@ import {
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
+import {
+  COFFEE_THANK_YOU_STATUS,
+} from '#/tools/contributors'
 import { ToolIcon } from '#/tools/icons'
 import { isNewReleaseTool } from '#/tools/newReleases'
 import { hasDroppedFiles } from '#/tools/omni/dropFiles'
@@ -51,22 +54,37 @@ const CATALOG_CARD_DROP_COPY: Record<
     dropToOpen: string
     wishMissingTool: string
     wishPrefill: (query: string) => string
+    emptyFeedbackHint: string
+    emptyFeedbackHintWithCoffee: (minUsd: number, maxUsd: number) => string
+    emptyFeedbackLink: string
   }
 > = {
   en: {
     dropToOpen: 'Drop to open here',
     wishMissingTool: 'Wish for this tool →',
     wishPrefill: (q) => `Would love a tool for "${q}"`,
+    emptyFeedbackHint: 'Need something specific? Suggest it and get listed on',
+    emptyFeedbackHintWithCoffee: (minUsd, maxUsd) =>
+      `Need something specific? Helpful ideas get credited (plus a small $${minUsd}–$${maxUsd} coffee thank-you right now) on`,
+    emptyFeedbackLink: 'Feedback & Credits',
   },
   'zh-CN': {
     dropToOpen: '松手直接用此工具打开',
     wishMissingTool: '没找到？许愿加上这个工具 →',
     wishPrefill: (q) => `希望能新增一个「${q}」工具`,
+    emptyFeedbackHint: '缺某个顺手工具？可以直接提建议并进入',
+    emptyFeedbackHintWithCoffee: (minUsd, maxUsd) =>
+      `缺某个顺手工具？有帮助的建议会写入致谢名单，本期还有 $${minUsd}–$${maxUsd} 小额咖啡感谢，详见`,
+    emptyFeedbackLink: '反馈与致谢',
   },
   ja: {
     dropToOpen: 'ドロップしてすぐ開く',
     wishMissingTool: '見つからない？このツールをリクエスト →',
     wishPrefill: (q) => `「${q}」のツールを追加してほしい`,
+    emptyFeedbackHint: '欲しいツールがあれば提案できます：',
+    emptyFeedbackHintWithCoffee: (minUsd, maxUsd) =>
+      `欲しいツールがあればぜひ提案してください（現在 $${minUsd}–$${maxUsd} ほどのお礼も用意しています）：`,
+    emptyFeedbackLink: 'フィードバック・謝辞',
   },
 }
 
@@ -462,19 +480,52 @@ export function CatalogView({
                 {messages.common.resetFilter}
               </ToolButton>
               {searchQuery.trim() && (
-                <ToolButton
-                  variant="primary"
-                  size="sm"
-                  onClick={() =>
-                    focusHomeWishComposer(
-                      cardDropCopy.wishPrefill(searchQuery.trim()),
-                    )
-                  }
-                >
-                  {cardDropCopy.wishMissingTool}
-                </ToolButton>
+                selectedCategory === 'favorites' ? (
+                  <Link
+                    to="/feedback"
+                    search={{
+                      kind: 'idea',
+                      msg: cardDropCopy.wishPrefill(searchQuery.trim()),
+                    }}
+                    className="pt-btn-primary inline-flex cursor-pointer items-center justify-center gap-1.5 px-3 py-1.5 text-xs"
+                  >
+                    {cardDropCopy.wishMissingTool}
+                  </Link>
+                ) : (
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() =>
+                      focusHomeWishComposer(
+                        cardDropCopy.wishPrefill(searchQuery.trim()),
+                      )
+                    }
+                  >
+                    {cardDropCopy.wishMissingTool}
+                  </ToolButton>
+                )
               )}
             </div>
+            {searchQuery.trim() && (
+              <p className="mt-3 text-xs text-[var(--pt-ink-muted)]">
+                {COFFEE_THANK_YOU_STATUS.active
+                  ? cardDropCopy.emptyFeedbackHintWithCoffee(
+                      COFFEE_THANK_YOU_STATUS.minUsd,
+                      COFFEE_THANK_YOU_STATUS.maxUsd,
+                    )
+                  : cardDropCopy.emptyFeedbackHint}{' '}
+                <Link
+                  to="/feedback"
+                  search={{
+                    kind: 'idea',
+                    msg: cardDropCopy.wishPrefill(searchQuery.trim()),
+                  }}
+                  className="underline decoration-[var(--pt-border)] underline-offset-2 transition-colors hover:text-[var(--pt-accent)] hover:decoration-[var(--pt-accent)]"
+                >
+                  {cardDropCopy.emptyFeedbackLink}
+                </Link>
+              </p>
+            )}
           </div>
         ) : (
           <>

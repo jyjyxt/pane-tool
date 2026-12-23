@@ -548,7 +548,15 @@ const KIND_ICONS: Record<ContributionKind, typeof Bug> = {
   code: Code2,
 }
 
-export function FeedbackHubView() {
+export function FeedbackHubView({
+  initialKind,
+  initialTarget,
+  initialMessage,
+}: {
+  initialKind?: SubmittableKind
+  initialTarget?: string
+  initialMessage?: string
+} = {}) {
   const { locale, messages } = useI18n()
   const copy = useLocalizedCopy(FEEDBACK_HUB_COPY)
   const messageRef = useRef<HTMLTextAreaElement>(null)
@@ -556,9 +564,9 @@ export function FeedbackHubView() {
   const allCredits = useMemo(() => getAllToolCredits(), [])
   const status = COFFEE_THANK_YOU_STATUS
 
-  const [kind, setKind] = useState<SubmittableKind>('bug')
-  const [targetTool, setTargetTool] = useState('')
-  const [message, setMessage] = useState('')
+  const [kind, setKind] = useState<SubmittableKind>(initialKind ?? 'bug')
+  const [targetTool, setTargetTool] = useState(initialTarget ?? '')
+  const [message, setMessage] = useState(initialMessage ?? '')
   const [creditName, setCreditName] = useState('')
   const [creditUrl, setCreditUrl] = useState('')
   const [arcAddress, setArcAddress] = useState('')
@@ -575,6 +583,19 @@ export function FeedbackHubView() {
     setCreditName(saved.creditName)
     setCreditUrl(saved.creditUrl)
   }, [])
+
+  useEffect(() => {
+    if (initialKind) setKind(initialKind)
+    if (initialTarget) setTargetTool(initialTarget)
+    if (initialMessage) setMessage(initialMessage)
+    if (initialTarget || initialMessage) {
+      const section = document.getElementById(FORM_SECTION_ID)
+      section?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      window.setTimeout(() => {
+        messageRef.current?.focus()
+      }, 240)
+    }
+  }, [initialKind, initialTarget, initialMessage])
 
   const trimmedTarget = targetTool.trim()
   const trimmedMessage = message.trim()

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import {
   ArrowUpRight,
   Award,
@@ -22,6 +23,7 @@ import {
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import {
+  COFFEE_THANK_YOU_STATUS,
   getRecentToolCredits,
   getSafeContributorUrl,
   resolveCreditContribution,
@@ -60,6 +62,9 @@ interface HomeCoCreationCopy {
   wishEyebrow: string
   wishTitle: string
   wishSubtitle: string
+  rewardInlinePrefix: (minUsd: number, maxUsd: number) => string
+  rewardDetailsLink: string
+  rewardInlineSuffix: string
   founderBadge: string
   founderDesc: string
   founderName: string
@@ -94,6 +99,10 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
     wishTitle: 'Didn’t find the tool you need? Wish for one and I’ll build it',
     wishSubtitle:
       'Tell me any handy browser tool you wish existed. Once built, your name and homepage link go right at the top of that tool’s thank-you credits.',
+    rewardInlinePrefix: (minUsd, maxUsd) =>
+      ` There’s also a small $${minUsd}–$${maxUsd} coffee thank-you for helpful feedback right now (`,
+    rewardDetailsLink: 'details',
+    rewardInlineSuffix: ').',
     founderBadge: '#001 Initiator Spot',
     founderDesc: 'Your wished tool shipped locally — free & no signup',
     founderName: 'Your Name + Link',
@@ -130,6 +139,10 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
     wishTitle: '没找到想要的工具？许愿一个，我来做',
     wishSubtitle:
       '平时总得装软件、开付费会员或怕上传隐私的小需求，一句话告诉我；做完上线后，第一个把你的名字和主页放进这个工具的感谢名单。',
+    rewardInlinePrefix: (minUsd, maxUsd) =>
+      `另外最近对有帮助的反馈也有 $${minUsd}–$${maxUsd} 美元的小额感谢（`,
+    rewardDetailsLink: '查看说明',
+    rewardInlineSuffix: '）。',
     founderBadge: '001 号发起人席位',
     founderDesc: '你许愿的新工具上线后，这里会展示你的发起记录与署名',
     founderName: '你的名字 · 主页链接',
@@ -166,6 +179,10 @@ const HOME_CO_CREATION_COPY: Record<LocaleId, HomeCoCreationCopy> = {
     wishTitle: '探しているツールがありませんか？一言リクエストで制作します',
     wishSubtitle:
       'ブラウザだけで完結したら嬉しいツールがあれば一言どうぞ。完成したら、そのツールの感謝リスト先頭にあなたのお名前とリンクを掲載します。',
+    rewardInlinePrefix: (minUsd, maxUsd) =>
+      `現在、役立ったフィードバックには $${minUsd}–$${maxUsd} ほどのささやかなお礼も用意しています（`,
+    rewardDetailsLink: '詳細',
+    rewardInlineSuffix: '）。',
     founderBadge: '#001 発起人スポット',
     founderDesc: 'リクエストしたツールが完成したら、ここにクレジットを掲載',
     founderName: 'あなたの名前 + URL',
@@ -447,6 +464,21 @@ export function HomeCoCreationSection() {
         >
           <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
             {copy.wishSubtitle}
+            {COFFEE_THANK_YOU_STATUS.active && (
+              <>
+                {copy.rewardInlinePrefix(
+                  COFFEE_THANK_YOU_STATUS.minUsd,
+                  COFFEE_THANK_YOU_STATUS.maxUsd,
+                )}
+                <Link
+                  to="/feedback"
+                  className="underline decoration-[var(--pt-border)] underline-offset-2 transition-colors hover:text-[var(--pt-accent)] hover:decoration-[var(--pt-accent)]"
+                >
+                  {copy.rewardDetailsLink}
+                </Link>
+                {copy.rewardInlineSuffix}
+              </>
+            )}
           </p>
 
           <button
