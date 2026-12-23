@@ -92,6 +92,7 @@ const COPY: Record<
     downloadCsv: string
     downloadJson: string
     shellPreviewLabel: string
+    readErrorNote: (count: number) => string
   }
 > = {
   en: {
@@ -123,6 +124,8 @@ const COPY: Record<
     downloadCsv: 'Download CSV Report',
     downloadJson: 'Download JSON',
     shellPreviewLabel: 'Review-Only Shell Commands (Marked Duplicates)',
+    readErrorNote: (count) =>
+      `Skipped ${count} unreadable item${count === 1 ? '' : 's'} (e.g., dropped folders or restricted files). Use "Select Folder" to scan directories.`,
   },
   'zh-CN': {
     dropTitle: '选择本地文件或整个文件夹扫描',
@@ -153,6 +156,8 @@ const COPY: Record<
     downloadCsv: '导出 CSV 清单',
     downloadJson: '导出 JSON',
     shellPreviewLabel: '待清理副本命令行预览（请核对后再在本地执行）',
+    readErrorNote: (count) =>
+      `已跳过 ${count} 个无法读取的项目（如拖入的文件夹或无权限文件）。扫描目录请使用「选择整个文件夹」。`,
   },
   ja: {
     dropTitle: 'ローカルファイル・フォルダをスキャン',
@@ -183,6 +188,8 @@ const COPY: Record<
     downloadCsv: 'CSV 出力',
     downloadJson: 'JSON 出力',
     shellPreviewLabel: '重複削除コマンド例（内容を確認の上ご利用ください）',
+    readErrorNote: (count) =>
+      `読み取れない項目を ${count} 件スキップしました（ドロップされたフォルダや権限不足ファイル等）。フォルダ全体のスキャンは「フォルダを選択」をご利用ください。`,
   },
 }
 
@@ -202,12 +209,14 @@ export function DuplicateFileFinderTool() {
   const copy = useLocalizedCopy(COPY)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const folderInputRef = useRef<HTMLInputElement | null>(null)
+  const scanRunRef = useRef(0)
 
   const [totalScanned, setTotalScanned] = useState(0)
   const [groups, setGroups] = useState<DuplicateGroup[]>([])
   const [keepMap, setKeepMap] = useState<Record<string, string>>({})
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const [readErrors, setReadErrors] = useState(0)
   const [filter, setFilter] = useState('')
   const [dragging, setDragging] = useState(false)
 
@@ -232,61 +241,79 @@ export function DuplicateFileFinderTool() {
       const allFiles = Array.from(fileList)
       if (allFiles.length === 0) return
 
+      const runId = ++scanRunRef.current
       setScanning(true)
       setTotalScanned(allFiles.length)
       setGroups([])
       setKeepMap({})
+      setReadErrors(0)
 
-      // Pass 1: group by exact byte size
-      const bySize = new Map<number, File[]>()
-      for (const f of allFiles) {
-        const list = bySize.get(f.size) ?? []
-        list.push(f)
-        bySize.set(f.size, list)
-      }
-
-      const candidates: File[] = []
-      for (const list of bySize.values()) {
-        if (list.length > 1) candidates.push(...list)
-      }
-
-      setProgress({ done: 0, total: candidates.length })
-
-      // Pass 2: SHA-256 only candidates with colliding sizes
-      const byHash = new Map<string, ScannedFile[]>()
-      let done = 0
-      for (const file of candidates) {
-        const hash = await sha256Hex(file)
-        const relPath =
-          (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name
-        const entry: ScannedFile = {
-          id: `${done}-${relPath}`,
-          name: file.name,
-          path: relPath,
-          size: file.size,
-          lastModified: file.lastModified,
-          hash,
+      try {
+        // Pass 1: group by exact byte size
+        const bySize = new Map<number, File[]>()
+        for (const f of allFiles) {
+          const list = bySize.get(f.size) ?? []
+          list.push(f)
+          bySize.set(f.size, list)
         }
-        const list = byHash.get(hash) ?? []
-        list.push(entry)
-        byHash.set(hash, list)
-        done++
-        if (done % 10 === 0 || done === candidates.length) {
-          setProgress({ done, total: candidates.length })
+
+        const candidates: File[] = []
+        for (const list of bySize.values()) {
+          if (list.length > 1) candidates.push(...list)
+        }
+
+        setProgress({ done: 0, total: candidates.length })
+
+        // Pass 2: SHA-256 only candidates with colliding sizes
+        const byHash = new Map<string, ScannedFile[]>()
+        let done = 0
+        let failedCount = 0
+        for (const file of candidates) {
+          if (scanRunRef.current !== runId) return
+          try {
+            const hash = await sha256Hex(file)
+            if (scanRunRef.current !== runId) return
+            const relPath =
+              (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name
+            const entry: ScannedFile = {
+              id: `${done}-${relPath}`,
+              name: file.name,
+              path: relPath,
+              size: file.size,
+              lastModified: file.lastModified,
+              hash,
+            }
+            const list = byHash.get(hash) ?? []
+            list.push(entry)
+            byHash.set(hash, list)
+          } catch {
+            failedCount++
+          }
+          done++
+          if (done % 10 === 0 || done === candidates.length) {
+            if (scanRunRef.current !== runId) return
+            setProgress({ done, total: candidates.length })
+          }
+        }
+
+        if (scanRunRef.current !== runId) return
+
+        const dupGroups: DuplicateGroup[] = []
+        for (const [hash, list] of byHash.entries()) {
+          if (list.length > 1) {
+            dupGroups.push({ hash, size: list[0].size, files: list })
+          }
+        }
+        dupGroups.sort((a, b) => b.size * (b.files.length - 1) - a.size * (a.files.length - 1))
+
+        setReadErrors(failedCount)
+        setGroups(dupGroups)
+        applyKeepRule(dupGroups, 'shortest-path')
+      } finally {
+        if (scanRunRef.current === runId) {
+          setScanning(false)
         }
       }
-
-      const dupGroups: DuplicateGroup[] = []
-      for (const [hash, list] of byHash.entries()) {
-        if (list.length > 1) {
-          dupGroups.push({ hash, size: list[0].size, files: list })
-        }
-      }
-      dupGroups.sort((a, b) => b.size * (b.files.length - 1) - a.size * (a.files.length - 1))
-
-      setGroups(dupGroups)
-      applyKeepRule(dupGroups, 'shortest-path')
-      setScanning(false)
     },
     [applyKeepRule],
   )
@@ -334,7 +361,10 @@ export function DuplicateFileFinderTool() {
     if (duplicatePaths.length === 0) return ''
     const lines = [
       '# Review carefully before running in the parent directory of your scanned folder',
-      ...duplicatePaths.map((d) => `rm -i ${escapeShellPath(d.removePath)} # dup of ${d.keepPath}`),
+      ...duplicatePaths.map(
+        (d) =>
+          `rm -i -- ${escapeShellPath(d.removePath)} # dup of ${d.keepPath.replace(/[\r\n]+/g, ' ')}`,
+      ),
     ]
     return lines.join('\n')
   }, [duplicatePaths])
@@ -383,10 +413,14 @@ export function DuplicateFileFinderTool() {
               variant="ghost"
               size="sm"
               onClick={() => {
+                scanRunRef.current++
+                setScanning(false)
+                setProgress({ done: 0, total: 0 })
                 setTotalScanned(0)
                 setGroups([])
                 setKeepMap({})
                 setFilter('')
+                setReadErrors(0)
               }}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -462,6 +496,12 @@ export function DuplicateFileFinderTool() {
             <span className="pt-mono text-[var(--pt-accent)]">
               {progress.done} / {progress.total}
             </span>
+          </div>
+        )}
+
+        {!scanning && readErrors > 0 && (
+          <div className="mt-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+            {copy.readErrorNote(readErrors)}
           </div>
         )}
       </ToolPanel>

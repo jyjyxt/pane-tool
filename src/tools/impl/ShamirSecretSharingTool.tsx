@@ -90,6 +90,11 @@ interface ParsedShare {
 }
 
 function splitSecret(secretText: string, threshold: number, total: number): string[] {
+  const safeTotal = Math.max(2, Math.min(255, Math.floor(Number.isFinite(total) ? total : 2)))
+  const safeThreshold = Math.max(
+    2,
+    Math.min(safeTotal, Math.floor(Number.isFinite(threshold) ? threshold : 2)),
+  )
   const encoder = new TextEncoder()
   const raw = encoder.encode(secretText)
   // Append 2-byte CRC16 INSIDE the secret payload so information-theoretic secrecy is preserved
@@ -99,21 +104,26 @@ function splitSecret(secretText: string, threshold: number, total: number): stri
   payload[raw.length] = (crc >> 8) & 0xff
   payload[raw.length + 1] = crc & 0xff
 
-  const shareBuffers: Uint8Array[] = Array.from({ length: total }, () => new Uint8Array(payload.length))
-  const randomCoeffs = new Uint8Array(payload.length * (threshold - 1))
-  crypto.getRandomValues(randomCoeffs)
+  const shareBuffers: Uint8Array[] = Array.from(
+    { length: safeTotal },
+    () => new Uint8Array(payload.length),
+  )
+  const randomCoeffs = new Uint8Array(payload.length * (safeThreshold - 1))
+  for (let off = 0; off < randomCoeffs.length; off += 65536) {
+    crypto.getRandomValues(randomCoeffs.subarray(off, Math.min(off + 65536, randomCoeffs.length)))
+  }
 
   let rndCursor = 0
   for (let byteIdx = 0; byteIdx < payload.length; byteIdx++) {
-    const coeffs = new Uint8Array(threshold)
+    const coeffs = new Uint8Array(safeThreshold)
     coeffs[0] = payload[byteIdx]
-    for (let c = 1; c < threshold; c++) {
+    for (let c = 1; c < safeThreshold; c++) {
       coeffs[c] = randomCoeffs[rndCursor++]
     }
-    for (let s = 0; s < total; s++) {
-      const x = s + 1 // 1..total (never 0)
+    for (let s = 0; s < safeTotal; s++) {
+      const x = s + 1 // 1..safeTotal (never 0)
       let y = 0
-      for (let c = threshold - 1; c >= 0; c--) {
+      for (let c = safeThreshold - 1; c >= 0; c--) {
         y = gfMul(y, x) ^ coeffs[c]
       }
       shareBuffers[s][byteIdx] = y
@@ -122,7 +132,7 @@ function splitSecret(secretText: string, threshold: number, total: number): stri
 
   return shareBuffers.map((buf, idx) => {
     const xHex = String(idx + 1).padStart(2, '0')
-    return `sss1-${threshold}of${total}-${xHex}-${bytesToBase64Url(buf)}`
+    return `sss1-${safeThreshold}of${safeTotal}-${xHex}-${bytesToBase64Url(buf)}`
   })
 }
 
@@ -351,8 +361,11 @@ export function ShamirSecretSharingTool() {
   const [nonce, setNonce] = useState(0)
   const [combineInput, setCombineInput] = useState('')
 
-  const safeThreshold = Math.max(2, Math.min(threshold, total))
-  const safeTotal = Math.max(safeThreshold, Math.min(20, total))
+  const safeTotal = Math.max(2, Math.min(20, Math.floor(Number.isFinite(total) ? total : 2)))
+  const safeThreshold = Math.max(
+    2,
+    Math.min(safeTotal, Math.floor(Number.isFinite(threshold) ? threshold : 2)),
+  )
 
   const shares = useMemo(() => {
     void nonce
@@ -456,7 +469,11 @@ export function ShamirSecretSharingTool() {
                     max={safeTotal}
                     value={safeThreshold}
                     onChange={(e) => {
-                      const val = Math.max(2, Math.min(20, Number(e.target.value) || 2))
+                      const parsed = Number(e.target.value)
+                      const val = Math.max(
+                        2,
+                        Math.min(20, Math.floor(Number.isFinite(parsed) ? parsed : 2)),
+                      )
                       setThreshold(val)
                       if (val > total) setTotal(val)
                     }}
@@ -470,7 +487,11 @@ export function ShamirSecretSharingTool() {
                     max={20}
                     value={safeTotal}
                     onChange={(e) => {
-                      const val = Math.max(2, Math.min(20, Number(e.target.value) || 2))
+                      const parsed = Number(e.target.value)
+                      const val = Math.max(
+                        2,
+                        Math.min(20, Math.floor(Number.isFinite(parsed) ? parsed : 2)),
+                      )
                       setTotal(val)
                       if (threshold > val) setThreshold(val)
                     }}

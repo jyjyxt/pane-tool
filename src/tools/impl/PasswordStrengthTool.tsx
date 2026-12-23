@@ -233,7 +233,7 @@ export function PasswordStrengthTool() {
       warnings.push(copy.warnKeyboard)
       penaltyBits += 14
     }
-    if (/(.)\1{2,}/.test(password)) {
+    if (/(.)\1{2,}/u.test(password)) {
       warnings.push(copy.warnRepeat)
       penaltyBits += 10
     }

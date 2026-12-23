@@ -45,7 +45,7 @@ interface ProviderPreset {
   samplePayload: string
   formatSignedString: (ts: string, msgId: string, body: string) => string
   formatHeaderValue: (ts: string, sig: string) => string
-  extractSignature: (headerVal: string) => { sig: string; parsedTs?: string }
+  extractSignature: (headerVal: string) => { sigs: string[]; parsedTs?: string }
 }
 
 const PROVIDERS: Record<ProviderId, ProviderPreset> = {
@@ -64,8 +64,13 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     extractSignature: (h) => {
       const parts = h.split(',').map((s) => s.trim())
       const tPart = parts.find((p) => p.startsWith('t='))?.slice(2)
-      const v1Part = parts.find((p) => p.startsWith('v1='))?.slice(3) ?? h.trim()
-      return { sig: v1Part, parsedTs: tPart }
+      const v1Parts = parts
+        .filter((p) => p.startsWith('v1='))
+        .map((p) => p.slice(3).trim())
+        .filter(Boolean)
+      const sigs =
+        v1Parts.length > 0 ? v1Parts : tPart !== undefined ? [] : h.trim() ? [h.trim()] : []
+      return { sigs, parsedTs: tPart }
     },
   },
   github: {
@@ -80,7 +85,10 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     samplePayload: '{"action":"opened","number":42,"repository":{"full_name":"panetool/web"}}',
     formatSignedString: (_ts, _id, body) => body,
     formatHeaderValue: (_ts, sig) => `sha256=${sig}`,
-    extractSignature: (h) => ({ sig: h.trim().replace(/^sha256=/i, '') }),
+    extractSignature: (h) => {
+      const cleaned = h.trim().replace(/^sha256=/i, '')
+      return { sigs: cleaned ? [cleaned] : [] }
+    },
   },
   slack: {
     id: 'slack',
@@ -94,7 +102,10 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     samplePayload: 'token=xyzz0WbapA4vBCDEFasx0q6G&team_id=T1DC2JH3J&command=%2Fdeploy&text=prod',
     formatSignedString: (ts, _id, body) => `v0:${ts}:${body}`,
     formatHeaderValue: (_ts, sig) => `v0=${sig}`,
-    extractSignature: (h) => ({ sig: h.trim().replace(/^v0=/i, '') }),
+    extractSignature: (h) => {
+      const cleaned = h.trim().replace(/^v0=/i, '')
+      return { sigs: cleaned ? [cleaned] : [] }
+    },
   },
   shopify: {
     id: 'shopify',
@@ -108,7 +119,10 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     samplePayload: '{"id":820982911946154508,"email":"buyer@example.com","total_price":"149.00"}',
     formatSignedString: (_ts, _id, body) => body,
     formatHeaderValue: (_ts, sig) => sig,
-    extractSignature: (h) => ({ sig: h.trim() }),
+    extractSignature: (h) => {
+      const cleaned = h.trim()
+      return { sigs: cleaned ? [cleaned] : [] }
+    },
   },
   'standard-webhooks': {
     id: 'standard-webhooks',
@@ -123,8 +137,14 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     formatSignedString: (ts, msgId, body) => `${msgId}.${ts}.${body}`,
     formatHeaderValue: (_ts, sig) => `v1,${sig}`,
     extractSignature: (h) => {
-      const first = h.trim().split(/\s+/)[0] ?? ''
-      return { sig: first.replace(/^v1,/, '') }
+      const tokens = h.trim().split(/\s+/).filter(Boolean)
+      const v1Sigs = tokens
+        .filter((tok) => tok.startsWith('v1,'))
+        .map((tok) => tok.slice(3))
+        .filter(Boolean)
+      if (v1Sigs.length > 0) return { sigs: v1Sigs }
+      const hasVersionedToken = tokens.some((tok) => /^v\d+[a-z]?,/i.test(tok))
+      return { sigs: hasVersionedToken ? [] : tokens }
     },
   },
   linear: {
@@ -139,7 +159,10 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     samplePayload: '{"action":"create","type":"Issue","data":{"identifier":"ENG-104","title":"Ship webhook lab"}}',
     formatSignedString: (_ts, _id, body) => body,
     formatHeaderValue: (_ts, sig) => sig,
-    extractSignature: (h) => ({ sig: h.trim() }),
+    extractSignature: (h) => {
+      const cleaned = h.trim()
+      return { sigs: cleaned ? [cleaned] : [] }
+    },
   },
   custom: {
     id: 'custom',
@@ -153,7 +176,10 @@ const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     samplePayload: '{"event":"ping","ok":true}',
     formatSignedString: (_ts, _id, body) => body,
     formatHeaderValue: (_ts, sig) => sig,
-    extractSignature: (h) => ({ sig: h.trim() }),
+    extractSignature: (h) => {
+      const cleaned = h.trim()
+      return { sigs: cleaned ? [cleaned] : [] }
+    },
   },
 }
 
@@ -350,6 +376,17 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0 && a.length > 0
 }
 
+function matchesAnySignature(
+  digest: string,
+  sigs: string[],
+  encoding: 'hex' | 'base64',
+): boolean {
+  const expected = encoding === 'hex' ? digest.toLowerCase() : digest
+  return sigs.some((sig) =>
+    constantTimeEqual(expected, encoding === 'hex' ? sig.toLowerCase() : sig),
+  )
+}
+
 async function computeHmac(
   secret: string,
   message: string,
@@ -396,6 +433,10 @@ export function WebhookSignatureVerifierTool() {
     const current = Math.floor(Date.now() / 1000)
     setTimestamp(String(current))
     setNowSec(current)
+    const timer = window.setInterval(() => {
+      setNowSec(Math.floor(Date.now() / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
   }, [])
 
   const provider = PROVIDERS[providerId]
@@ -432,7 +473,7 @@ export function WebhookSignatureVerifierTool() {
         setComputedDigest(digest)
 
         // Helpful trap detector: check if minified JSON matches when raw fails
-        if (incomingHeader.trim() && !constantTimeEqual(digest.toLowerCase(), extracted.sig.toLowerCase())) {
+        if (incomingHeader.trim() && !matchesAnySignature(digest, extracted.sigs, activeEnc)) {
           try {
             const minified = JSON.stringify(JSON.parse(payload))
             if (minified !== payload) {
@@ -445,11 +486,7 @@ export function WebhookSignatureVerifierTool() {
                 providerId === 'standard-webhooks',
               )
               if (!cancelled) {
-                setMinifiedMatch(
-                  activeEnc === 'hex'
-                    ? constantTimeEqual(altDigest.toLowerCase(), extracted.sig.toLowerCase())
-                    : constantTimeEqual(altDigest, extracted.sig),
-                )
+                setMinifiedMatch(matchesAnySignature(altDigest, extracted.sigs, activeEnc))
               }
               return
             }
@@ -475,7 +512,7 @@ export function WebhookSignatureVerifierTool() {
     activeEnc,
     providerId,
     incomingHeader,
-    extracted.sig,
+    extracted.sigs,
     payload,
     provider,
     effectiveTs,
@@ -489,16 +526,14 @@ export function WebhookSignatureVerifierTool() {
 
   const verificationStatus: 'waiting' | 'valid' | 'invalid' = useMemo(() => {
     if (!incomingHeader.trim() || !computedDigest) return 'waiting'
-    const ok =
-      activeEnc === 'hex'
-        ? constantTimeEqual(computedDigest.toLowerCase(), extracted.sig.toLowerCase())
-        : constantTimeEqual(computedDigest, extracted.sig)
-    return ok ? 'valid' : 'invalid'
-  }, [incomingHeader, computedDigest, activeEnc, extracted.sig])
+    return matchesAnySignature(computedDigest, extracted.sigs, activeEnc) ? 'valid' : 'invalid'
+  }, [incomingHeader, computedDigest, activeEnc, extracted.sigs])
 
   const driftSec = useMemo(() => {
     if (!provider.usesTimestamp || nowSec === null) return null
-    const parsed = Number(effectiveTs)
+    const trimmedTs = effectiveTs.trim()
+    if (!trimmedTs) return null
+    const parsed = Number(trimmedTs)
     if (!Number.isFinite(parsed)) return null
     return Math.abs(nowSec - parsed)
   }, [provider.usesTimestamp, nowSec, effectiveTs])

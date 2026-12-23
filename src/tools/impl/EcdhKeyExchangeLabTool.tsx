@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Unlock,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
@@ -189,6 +189,7 @@ const COPY: Record<
     safetyNumberLabel: string
     safetyNumberHint: string
     hkdfSaltLabel: string
+    hkdfSaltInvalid: string
     hkdfInfoLabel: string
     aesSessionKey: string
     e2eeEyebrow: string
@@ -235,6 +236,7 @@ const COPY: Record<
     safetyNumberLabel: '60-Digit Safety Number (SHA-256 Peer Verification Fingerprint)',
     safetyNumberHint: 'Compare out-of-band (like Signal / WhatsApp) to rule out MITM attacks.',
     hkdfSaltLabel: 'HKDF Salt (Base64)',
+    hkdfSaltInvalid: 'Invalid Base64 in HKDF Salt — enter valid Base64 characters (or leave empty).',
     hkdfInfoLabel: 'HKDF Info / Context String',
     aesSessionKey: 'Derived AES-256-GCM Session Key (HKDF-SHA-256)',
     e2eeEyebrow: 'End-to-End Encrypted Channel',
@@ -280,6 +282,7 @@ const COPY: Record<
     safetyNumberLabel: '60 位安全码（SHA-256 双向防中间人指纹）',
     safetyNumberHint: '类 Signal / WhatsApp 安全核验码，离线核对即可确认未遭中间人劫持。',
     hkdfSaltLabel: 'HKDF 盐值 Salt（Base64）',
+    hkdfSaltInvalid: 'HKDF 盐值不是有效的 Base64 编码，请输入合法的 Base64 字符串（或留空）。',
     hkdfInfoLabel: 'HKDF 上下文 Info',
     aesSessionKey: 'HKDF-SHA-256 派生出的 AES-256-GCM 会话密钥',
     e2eeEyebrow: '端到端加密通信演示',
@@ -325,6 +328,7 @@ const COPY: Record<
     safetyNumberLabel: '60桁セーフティナンバー（SHA-256 MITM 検証フィンガープリント）',
     safetyNumberHint: 'Signal / WhatsApp 同様にオフライン照合することで中間者攻撃を検知できます。',
     hkdfSaltLabel: 'HKDF ソルト (Base64)',
+    hkdfSaltInvalid: 'HKDF ソルトの Base64 形式が不正です。有効な Base64 文字列を入力するか空欄にしてください。',
     hkdfInfoLabel: 'HKDF コンテキスト Info',
     aesSessionKey: 'HKDF-SHA-256 導出 AES-256-GCM セッション鍵',
     e2eeEyebrow: 'エンドツーエンド暗号化デモ',
@@ -354,7 +358,8 @@ const COPY: Record<
 export function EcdhKeyExchangeLabTool() {
   const copy = useLocalizedCopy(COPY)
   const [curve, setCurve] = useState<CurveOption>('P-256')
-  const [curveNotice, setCurveNotice] = useState<string | null>(null)
+  const [x25519FallbackNotice, setX25519FallbackNotice] = useState(false)
+  const skipNextCurveEffectRef = useRef(false)
   const [alice, setAlice] = useState<PartyState>({ publicJwk: '', privateJwk: '', keyPair: null })
   const [bob, setBob] = useState<PartyState>({ publicJwk: '', privateJwk: '', keyPair: null })
 
@@ -366,6 +371,7 @@ export function EcdhKeyExchangeLabTool() {
     crypto.getRandomValues(buf)
     return bytesToB64(buf)
   })
+  const [saltError, setSaltError] = useState<string | null>(null)
   const [hkdfInfo, setHkdfInfo] = useState('panetool-e2ee-v1')
   const [aesKeyHex, setAesKeyHex] = useState('')
 
@@ -388,27 +394,30 @@ export function EcdhKeyExchangeLabTool() {
 
   const initBoth = useCallback(
     async (requestedCurve: CurveOption) => {
-      setCurveNotice(null)
-      let activeCurve = requestedCurve
+      setX25519FallbackNotice(false)
       try {
-        const [a, b] = await Promise.all([makeParty(activeCurve), makeParty(activeCurve)])
+        const [a, b] = await Promise.all([makeParty(requestedCurve), makeParty(requestedCurve)])
         setAlice(a)
         setBob(b)
       } catch {
         if (requestedCurve === 'X25519') {
-          activeCurve = 'P-256'
+          skipNextCurveEffectRef.current = true
           setCurve('P-256')
-          setCurveNotice(copy.x25519Unsupported)
+          setX25519FallbackNotice(true)
           const [a, b] = await Promise.all([makeParty('P-256'), makeParty('P-256')])
           setAlice(a)
           setBob(b)
         }
       }
     },
-    [copy.x25519Unsupported, makeParty],
+    [makeParty],
   )
 
   useEffect(() => {
+    if (skipNextCurveEffectRef.current) {
+      skipNextCurveEffectRef.current = false
+      return
+    }
     void initBoth(curve)
   }, [curve, initBoth])
 
@@ -417,31 +426,71 @@ export function EcdhKeyExchangeLabTool() {
     let cancelled = false
     async function compute() {
       if (!alice.keyPair || !bob.keyPair || !alice.publicJwk || !bob.publicJwk) return
+
+      let secA: Uint8Array
+      let secB: Uint8Array
+      let fp: Uint8Array
       try {
         const [bobPubKey, alicePubKey] = await Promise.all([
           importEcdhPublicJwk(curve, bob.publicJwk),
           importEcdhPublicJwk(curve, alice.publicJwk),
         ])
-        const [secA, secB] = await Promise.all([
+        ;[secA, secB] = await Promise.all([
           deriveSharedSecret(curve, alice.keyPair.privateKey, bobPubKey),
           deriveSharedSecret(curve, bob.keyPair.privateKey, alicePubKey),
         ])
 
         const sortedPubs = [alice.publicJwk, bob.publicJwk].sort().join('|')
-        const fp = new Uint8Array(
+        fp = new Uint8Array(
           await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sortedPubs)),
         )
+      } catch {
+        if (!cancelled) {
+          setAliceSecretHex('')
+          setBobSecretHex('')
+          setSafetyNumber('')
+          setAesKeyHex('')
+          setSaltError(null)
+          setEnvelope(null)
+          setDecryptedText(null)
+          setDecryptError(copy.matchFail)
+        }
+        return
+      }
 
-        const saltBytes = b64ToBytes(saltB64)
+      if (cancelled) return
+      const secAHex = bytesToHex(secA)
+      const secBHex = bytesToHex(secB)
+      const safetyNum = formatSafetyNumber(fp)
+
+      let saltBytes: Uint8Array
+      try {
+        saltBytes = b64ToBytes(saltB64)
+      } catch {
+        if (!cancelled) {
+          setAliceSecretHex(secAHex)
+          setBobSecretHex(secBHex)
+          setSafetyNumber(safetyNum)
+          setAesKeyHex('')
+          setSaltError(copy.hkdfSaltInvalid)
+          setEnvelope(null)
+          setDecryptedText(null)
+          setDecryptError(copy.hkdfSaltInvalid)
+        }
+        return
+      }
+
+      try {
         const { key: aesKeyA, rawHex } = await hkdfDeriveAesKey(secA, saltBytes, hkdfInfo)
         const { key: aesKeyB } = await hkdfDeriveAesKey(secB, saltBytes, hkdfInfo)
 
         if (!plaintext) {
           if (!cancelled) {
-            setAliceSecretHex(bytesToHex(secA))
-            setBobSecretHex(bytesToHex(secB))
-            setSafetyNumber(formatSafetyNumber(fp))
+            setAliceSecretHex(secAHex)
+            setBobSecretHex(secBHex)
+            setSafetyNumber(safetyNum)
             setAesKeyHex(rawHex)
+            setSaltError(null)
             setEnvelope(null)
             setDecryptedText(null)
             setDecryptError(null)
@@ -490,20 +539,25 @@ export function EcdhKeyExchangeLabTool() {
         }
 
         if (!cancelled) {
-          setAliceSecretHex(bytesToHex(secA))
-          setBobSecretHex(bytesToHex(secB))
-          setSafetyNumber(formatSafetyNumber(fp))
+          setAliceSecretHex(secAHex)
+          setBobSecretHex(secBHex)
+          setSafetyNumber(safetyNum)
           setAesKeyHex(rawHex)
+          setSaltError(null)
           setEnvelope(env)
           setDecryptedText(bobPlain)
           setDecryptError(bobErr)
         }
       } catch {
         if (!cancelled) {
-          setAliceSecretHex('')
-          setBobSecretHex('')
+          setAliceSecretHex(secAHex)
+          setBobSecretHex(secBHex)
+          setSafetyNumber(safetyNum)
           setAesKeyHex('')
-          setDecryptError(copy.matchFail)
+          setSaltError(null)
+          setEnvelope(null)
+          setDecryptedText(null)
+          setDecryptError(copy.decryptFail)
         }
       }
     }
@@ -511,48 +565,76 @@ export function EcdhKeyExchangeLabTool() {
     return () => {
       cancelled = true
     }
-  }, [alice, bob, curve, saltB64, hkdfInfo, plaintext, aad, copy.decryptFail, copy.matchFail])
+  }, [
+    alice,
+    bob,
+    curve,
+    saltB64,
+    hkdfInfo,
+    plaintext,
+    aad,
+    copy.decryptFail,
+    copy.hkdfSaltInvalid,
+    copy.matchFail,
+  ])
 
   const secretsMatch = Boolean(aliceSecretHex && aliceSecretHex === bobSecretHex)
 
   const handleEncryptFresh = async () => {
     if (!alice.keyPair || !bob.keyPair || !aliceSecretHex) return
-    const bobPubKey = await importEcdhPublicJwk(curve, bob.publicJwk)
-    const alicePubKey = await importEcdhPublicJwk(curve, alice.publicJwk)
-    const secA = await deriveSharedSecret(curve, alice.keyPair.privateKey, bobPubKey)
-    const secB = await deriveSharedSecret(curve, bob.keyPair.privateKey, alicePubKey)
-    const saltBytes = b64ToBytes(saltB64)
-    const { key: aesKeyA } = await hkdfDeriveAesKey(secA, saltBytes, hkdfInfo)
-    const { key: aesKeyB } = await hkdfDeriveAesKey(secB, saltBytes, hkdfInfo)
-    const iv = new Uint8Array(12)
-    crypto.getRandomValues(iv)
-    const aadBytes = new TextEncoder().encode(aad)
-    const ctBuf = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: iv.slice().buffer, additionalData: aadBytes.slice().buffer },
-      aesKeyA,
-      new TextEncoder().encode(plaintext),
-    )
-    setEnvelope({
-      curve,
-      kdf: 'HKDF-SHA-256',
-      cipher: 'AES-256-GCM',
-      saltB64,
-      info: hkdfInfo,
-      ivB64: bytesToB64(iv),
-      aad,
-      ciphertextB64: bytesToB64(new Uint8Array(ctBuf)),
-    })
+    let saltBytes: Uint8Array
     try {
-      const dec = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: iv.slice().buffer, additionalData: aadBytes.slice().buffer },
-        aesKeyB,
-        ctBuf,
-      )
-      setDecryptedText(new TextDecoder().decode(dec))
-      setDecryptError(null)
+      saltBytes = b64ToBytes(saltB64)
     } catch {
+      setAesKeyHex('')
+      setSaltError(copy.hkdfSaltInvalid)
+      setEnvelope(null)
       setDecryptedText(null)
-      setDecryptError(copy.decryptFail)
+      setDecryptError(copy.hkdfSaltInvalid)
+      return
+    }
+    try {
+      const bobPubKey = await importEcdhPublicJwk(curve, bob.publicJwk)
+      const alicePubKey = await importEcdhPublicJwk(curve, alice.publicJwk)
+      const secA = await deriveSharedSecret(curve, alice.keyPair.privateKey, bobPubKey)
+      const secB = await deriveSharedSecret(curve, bob.keyPair.privateKey, alicePubKey)
+      const { key: aesKeyA } = await hkdfDeriveAesKey(secA, saltBytes, hkdfInfo)
+      const { key: aesKeyB } = await hkdfDeriveAesKey(secB, saltBytes, hkdfInfo)
+      const iv = new Uint8Array(12)
+      crypto.getRandomValues(iv)
+      const aadBytes = new TextEncoder().encode(aad)
+      const ctBuf = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv: iv.slice().buffer, additionalData: aadBytes.slice().buffer },
+        aesKeyA,
+        new TextEncoder().encode(plaintext),
+      )
+      setSaltError(null)
+      setEnvelope({
+        curve,
+        kdf: 'HKDF-SHA-256',
+        cipher: 'AES-256-GCM',
+        saltB64,
+        info: hkdfInfo,
+        ivB64: bytesToB64(iv),
+        aad,
+        ciphertextB64: bytesToB64(new Uint8Array(ctBuf)),
+      })
+      try {
+        const dec = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: iv.slice().buffer, additionalData: aadBytes.slice().buffer },
+          aesKeyB,
+          ctBuf,
+        )
+        setDecryptedText(new TextDecoder().decode(dec))
+        setDecryptError(null)
+      } catch {
+        setDecryptedText(null)
+        setDecryptError(copy.decryptFail)
+      }
+    } catch {
+      setEnvelope(null)
+      setDecryptedText(null)
+      setDecryptError(copy.matchFail)
     }
   }
 
@@ -690,10 +772,17 @@ const aesKey = await crypto.subtle.deriveKey(
           </ToolField>
         </div>
 
-        {curveNotice && (
+        {x25519FallbackNotice && (
           <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--pt-accent)]/40 bg-[var(--pt-accent)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
             <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-            <span>{curveNotice}</span>
+            <span>{copy.x25519Unsupported}</span>
+          </div>
+        )}
+
+        {saltError && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--pt-danger)]/45 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{saltError}</span>
           </div>
         )}
       </ToolPanel>

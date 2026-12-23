@@ -250,10 +250,16 @@ function utf8Decode(bytes: Uint8Array): string {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes)
 }
 
+const PRINTABLE_ASCII_RE = /^[\x20-\x7e]+$/
+
 function asciiEncode(str: string): Uint8Array {
   const out = new Uint8Array(str.length)
   for (let i = 0; i < str.length; i++) {
-    out[i] = str.charCodeAt(i) & 0x7f
+    const code = str.charCodeAt(i)
+    if (code < 0x20 || code > 0x7e) {
+      throw new Error('IA5String / ASCII field must contain only 7-bit printable ASCII characters')
+    }
+    out[i] = code
   }
   return out
 }
@@ -867,7 +873,10 @@ function parseSanInputList(raw: string): ParsedSanEntry[] {
     const v4 = parseIpv4(val)
     const v6 = v4 ? null : parseIpv6(val)
     const isIp = Boolean(v4 || v6)
-    const isEmail = val.includes('@') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)
+    const isEmail =
+      val.includes('@') &&
+      PRINTABLE_ASCII_RE.test(val) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)
 
     let resolvedType: 'DNS' | 'IP' | 'EMAIL'
     if (forcedType) {
@@ -1013,8 +1022,9 @@ function buildOpenSslArtifacts(
           .join(',')}"`
       : ''
 
+  const digestFlag = meta.hash === 'SHA-384' ? '-sha384' : '-sha256'
   const cli = [
-    `openssl req -new -newkey ${meta.opensslNewKey} -nodes \\`,
+    `openssl req -new -newkey ${meta.opensslNewKey} -nodes ${digestFlag} \\`,
     `  -keyout ${safeBase}.key \\`,
     `  -out ${safeBase}.csr \\`,
     `  -subj "${subjStr}"${addExtArg}`,
@@ -1157,8 +1167,8 @@ function extractCsrDerBytes(raw: string): Uint8Array {
   }
 
   const compactHex = trimmed.replace(/[\s:,-]/g, '')
-  if (/^(?:0x)?30[0-9a-fA-F]+$/.test(compactHex) && compactHex.replace(/^0x/, '').length % 2 === 0) {
-    return hexToBytes(compactHex.replace(/^0x/, ''))
+  if (/^(?:0x)?30[0-9a-fA-F]+$/i.test(compactHex) && compactHex.replace(/^0x/i, '').length % 2 === 0) {
+    return hexToBytes(compactHex.replace(/^0x/i, ''))
   }
 
   return base64ToBytes(trimmed)
@@ -1663,6 +1673,7 @@ interface CopyBundle {
   generatingBtn: string
   errorCnRequired: string
   errorCountryInvalid: string
+  errorEmailInvalid: string
   errorSanInvalid: string
   errorWebCrypto: string
   outputEyebrow: string
@@ -1795,6 +1806,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     generatingBtn: 'Generating Key Pair & Signing…',
     errorCnRequired: 'Common Name (CN) or at least one Subject DN field is required.',
     errorCountryInvalid: 'Country (C) must be a 2-letter ASCII ISO-3166 code (e.g., US, CN, JP).',
+    errorEmailInvalid: 'Email Address (emailAddress) must contain only 7-bit printable ASCII characters (RFC 5280 IA5String).',
     errorSanInvalid: 'Fix invalid SAN entries before signing the CSR.',
     errorWebCrypto: 'Web Crypto API unavailable or failed while generating keys.',
     outputEyebrow: 'SIGNED PKCS#10 ARTIFACTS',
@@ -1925,6 +1937,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     generatingBtn: '正在生成密钥并签名…',
     errorCnRequired: '请至少填写通用名称 (CN) 或一项主题 DN 字段。',
     errorCountryInvalid: '国家代码 (C) 必须为 2 位英文字母 ISO-3166 代码（如 CN、US、JP）。',
+    errorEmailInvalid: '邮箱地址 (emailAddress) 必须仅包含 7 位可打印 ASCII 字符（RFC 5280 IA5String 规范）。',
     errorSanInvalid: '请先修正格式错误的 SAN 条目后再生成 CSR。',
     errorWebCrypto: '当前环境不支持 Web Crypto API 或密钥生成失败。',
     outputEyebrow: '已签名的 PKCS#10 产物',
@@ -2055,6 +2068,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     generatingBtn: '鍵ペア生成・署名中…',
     errorCnRequired: 'コモンネーム (CN) または Subject DN を1項目以上入力してください。',
     errorCountryInvalid: '国コード (C) は2文字の英字 ISO-3166 コード（例: JP, US）を指定してください。',
+    errorEmailInvalid: 'メールアドレス (emailAddress) は 7 ビット印刷可能 ASCII 文字のみで入力してください（RFC 5280 IA5String）。',
     errorSanInvalid: '無効な SAN エントリを修正してから署名してください。',
     errorWebCrypto: 'Web Crypto API が利用できないか、鍵生成に失敗しました。',
     outputEyebrow: '署名済み PKCS#10 成果物',
@@ -2312,6 +2326,10 @@ export function CsrGeneratorInspectorTool() {
       setGenError(copy.errorCountryInvalid)
       return
     }
+    if (subject.email.trim() && !PRINTABLE_ASCII_RE.test(subject.email.trim())) {
+      setGenError(copy.errorEmailInvalid)
+      return
+    }
     if (effectiveSans.some((s) => !s.valid)) {
       setGenError(copy.errorSanInvalid)
       return
@@ -2407,9 +2425,12 @@ export function CsrGeneratorInspectorTool() {
     if (!file) return
     try {
       const buf = new Uint8Array(await file.arrayBuffer())
-      const asText = utf8Decode(buf)
-      if (asText.includes('-----BEGIN')) {
-        setInspectInput(asText.trim())
+      const asText = utf8Decode(buf).replace(/^\uFEFF/, '')
+      const trimmed = asText.trim()
+      const isPrintableAsciiText =
+        trimmed.length > 0 && /^[\t\n\r\x20-\x7e]+$/.test(trimmed)
+      if (trimmed.includes('-----BEGIN') || isPrintableAsciiText) {
+        setInspectInput(trimmed)
       } else {
         setInspectInput(formatPem(buf, 'CERTIFICATE REQUEST'))
       }

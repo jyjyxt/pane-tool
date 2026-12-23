@@ -449,6 +449,7 @@ export function SshKeyInspectorTool() {
   const [genAlg, setGenAlg] = useState<SshKeyAlg>('ecdsa-p256')
   const [genComment, setGenComment] = useState('dev@panetool.local')
   const [generating, setGenerating] = useState(false)
+  const [generatedPub, setGeneratedPub] = useState('')
   const [generatedPriv, setGeneratedPriv] = useState('')
 
   useEffect(() => {
@@ -481,6 +482,7 @@ export function SshKeyInspectorTool() {
     try {
       const { publicKeyLine, privatePem } = await generateSshKeypair(genAlg, genComment)
       setInputKey(publicKeyLine)
+      setGeneratedPub(publicKeyLine)
       setGeneratedPriv(privatePem)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -597,9 +599,9 @@ export function SshKeyInspectorTool() {
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="pt-label">{copy.generatedPubLabel}</span>
-                  <CopyButton value={inputKey} />
+                  <CopyButton value={generatedPub} />
                 </div>
-                <CodeOutput value={inputKey} />
+                <CodeOutput value={generatedPub} />
               </div>
               <div>
                 <div className="mb-1.5 flex items-center justify-between">

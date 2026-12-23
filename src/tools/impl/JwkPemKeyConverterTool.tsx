@@ -121,14 +121,30 @@ function stripPrivateJwkFields(jwk: ExtendedJwk): ExtendedJwk {
 
 function guessAlg(jwk: JsonWebKey): string {
   if (jwk.alg) return jwk.alg
-  if (jwk.kty === 'RSA') return 'RS256'
+  if (jwk.kty === 'RSA') return jwk.use === 'enc' ? 'RSA-OAEP-256' : 'RS256'
   if (jwk.kty === 'EC') {
+    if (jwk.use === 'enc') return 'ECDH-ES'
     if (jwk.crv === 'P-384') return 'ES384'
     if (jwk.crv === 'P-521') return 'ES512'
     return 'ES256'
   }
   if (jwk.kty === 'OKP') return 'EdDSA'
   return 'HS256'
+}
+
+function inferUseFromAlg(alg?: string): 'sig' | 'enc' {
+  if (!alg) return 'sig'
+  if (
+    alg === 'RSA1_5' ||
+    alg === 'dir' ||
+    alg.startsWith('RSA-OAEP') ||
+    alg.startsWith('ECDH-ES') ||
+    alg.startsWith('PBES2-') ||
+    /^A(128|192|256)(KW|GCMKW|GCM|CBC-HS)/.test(alg)
+  ) {
+    return 'enc'
+  }
+  return 'sig'
 }
 
 function describeKey(jwk: JsonWebKey): string {
@@ -154,11 +170,14 @@ function getImportCandidatesForJwk(jwk: JsonWebKey, isPrivate: boolean): Array<{
       ? 'SHA-512'
       : jwk.alg?.includes('384')
         ? 'SHA-384'
-        : 'SHA-256'
+        : jwk.alg === 'RSA-OAEP'
+          ? 'SHA-1'
+          : 'SHA-256'
     return [
       { alg: { name: 'RSASSA-PKCS1-v1_5', hash }, usages: isPrivate ? ['sign'] : ['verify'] },
       { alg: { name: 'RSA-PSS', hash }, usages: isPrivate ? ['sign'] : ['verify'] },
       { alg: { name: 'RSA-OAEP', hash }, usages: isPrivate ? ['decrypt'] : ['encrypt'] },
+      { alg: { name: 'RSA-OAEP', hash: 'SHA-1' }, usages: isPrivate ? ['decrypt'] : ['encrypt'] },
     ]
   }
   if (jwk.kty === 'EC') {
@@ -320,6 +339,8 @@ async function convertAnyKeyInput(
           const cleanPriv = { ...targetJwk }
           delete cleanPriv.key_ops
           delete cleanPriv.ext
+          delete cleanPriv.alg
+          delete cleanPriv.use
           importedPriv = await crypto.subtle.importKey('jwk', cleanPriv, cand.alg, true, cand.usages)
           break
         } catch {
@@ -340,6 +361,8 @@ async function convertAnyKeyInput(
         const cleanPub = { ...strippedPub }
         delete cleanPub.key_ops
         delete cleanPub.ext
+        delete cleanPub.alg
+        delete cleanPub.use
         importedPub = await crypto.subtle.importKey('jwk', cleanPub, cand.alg, true, cand.usages)
         break
       } catch {
@@ -357,7 +380,9 @@ async function convertAnyKeyInput(
 
   const decoratedPublicJwk: ExtendedJwk = { ...publicJwk }
   if (opts.includeUseAlg) {
-    if (!decoratedPublicJwk.use) decoratedPublicJwk.use = 'sig'
+    if (!decoratedPublicJwk.use) {
+      decoratedPublicJwk.use = inferUseFromAlg(decoratedPublicJwk.alg ?? suggestedAlg)
+    }
     if (!decoratedPublicJwk.alg) decoratedPublicJwk.alg = suggestedAlg
   }
   if (opts.includeKid && !decoratedPublicJwk.kid) {
@@ -368,7 +393,9 @@ async function convertAnyKeyInput(
   if (privateJwk) {
     decoratedPrivateJwk = { ...privateJwk }
     if (opts.includeUseAlg) {
-      if (!decoratedPrivateJwk.use) decoratedPrivateJwk.use = 'sig'
+      if (!decoratedPrivateJwk.use) {
+        decoratedPrivateJwk.use = inferUseFromAlg(decoratedPrivateJwk.alg ?? suggestedAlg)
+      }
       if (!decoratedPrivateJwk.alg) decoratedPrivateJwk.alg = suggestedAlg
     }
     if (opts.includeKid && !decoratedPrivateJwk.kid) {

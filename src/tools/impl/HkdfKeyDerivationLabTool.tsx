@@ -427,6 +427,7 @@ export function HkdfKeyDerivationLabTool() {
     if (pIkm.error || pSalt.error || pInfo.error) {
       setParseError(c.invalidInput)
       setResult(null)
+      setDerivedSubkeys({})
       return
     }
     setParseError(null)

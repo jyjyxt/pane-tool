@@ -1,5 +1,5 @@
 import { CheckCircle2, KeyRound, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -213,7 +213,7 @@ function bytesToBase64Url(bytes: Uint8Array): string {
 }
 
 function base64UrlToBytes(input: string): Uint8Array {
-  const normalized = input.replace(/-/g, '+').replace(/_/g, '/')
+  const normalized = input.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
   const padLen = (4 - (normalized.length % 4)) % 4
   const padded = normalized + '='.repeat(padLen)
   const binary = atob(padded)
@@ -430,7 +430,9 @@ export function JwtSignerTool() {
   const [secretIsBase64, setSecretIsBase64] = useState(false)
   const [privateKeyPem, setPrivateKeyPem] = useState('')
   const [publicKeyPem, setPublicKeyPem] = useState('')
+  const [keypairAlg, setKeypairAlg] = useState<'RS256' | 'ES256' | null>(null)
   const [generatingKey, setGeneratingKey] = useState(false)
+  const keygenRequestIdRef = useRef(0)
 
   const [signedToken, setSignedToken] = useState('')
   const [signError, setSignError] = useState<string | null>(null)
@@ -450,16 +452,30 @@ export function JwtSignerTool() {
 
   const handleAlgorithmChange = (nextAlg: JwtAlgorithm) => {
     setAlg(nextAlg)
+    if (isHmac(nextAlg)) {
+      keygenRequestIdRef.current += 1
+      setGeneratingKey(false)
+    } else if (keypairAlg !== nextAlg) {
+      keygenRequestIdRef.current += 1
+      setPrivateKeyPem('')
+      setPublicKeyPem('')
+      setKeypairAlg(null)
+    }
     try {
-      const parsed = JSON.parse(headerText) as Record<string, unknown>
-      parsed.alg = nextAlg
-      setHeaderText(JSON.stringify(parsed, null, 2))
+      const parsed: unknown = JSON.parse(headerText)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        ;(parsed as Record<string, unknown>).alg = nextAlg
+        setHeaderText(JSON.stringify(parsed, null, 2))
+      } else {
+        setHeaderText(JSON.stringify({ alg: nextAlg, typ: 'JWT' }, null, 2))
+      }
     } catch {
       setHeaderText(JSON.stringify({ alg: nextAlg, typ: 'JWT' }, null, 2))
     }
   }
 
   const handleGenerateKeypair = useCallback(async (targetAlg: 'RS256' | 'ES256') => {
+    const requestId = ++keygenRequestIdRef.current
     setGeneratingKey(true)
     try {
       const keyPair =
@@ -483,13 +499,17 @@ export function JwtSignerTool() {
         crypto.subtle.exportKey('pkcs8', keyPair.privateKey),
         crypto.subtle.exportKey('spki', keyPair.publicKey),
       ])
+      if (keygenRequestIdRef.current !== requestId) return
       const privPem = arrayBufferToPem(privBuf, 'PRIVATE KEY')
       const pubPem = arrayBufferToPem(pubBuf, 'PUBLIC KEY')
       setPrivateKeyPem(privPem)
       setPublicKeyPem(pubPem)
       setVerifyPublicPem(pubPem)
+      setKeypairAlg(targetAlg)
     } finally {
-      setGeneratingKey(false)
+      if (keygenRequestIdRef.current === requestId) {
+        setGeneratingKey(false)
+      }
     }
   }, [])
 
@@ -502,19 +522,22 @@ export function JwtSignerTool() {
 
   const updatePayloadClaim = (updater: (obj: Record<string, unknown>) => void) => {
     try {
-      const parsed = JSON.parse(payloadText) as Record<string, unknown>
-      updater(parsed)
-      setPayloadText(JSON.stringify(parsed, null, 2))
+      const trimmed = payloadText.trim()
+      const parsed: unknown = trimmed ? JSON.parse(trimmed) : {}
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+      const obj = parsed as Record<string, unknown>
+      updater(obj)
+      setPayloadText(JSON.stringify(obj, null, 2))
     } catch {
       // ignore if user is mid-edit
     }
   }
 
   useEffect(() => {
-    if (!isHmac(alg) && !privateKeyPem) {
+    if (!isHmac(alg) && keypairAlg !== alg) {
       void handleGenerateKeypair(alg as 'RS256' | 'ES256')
     }
-  }, [alg, privateKeyPem, handleGenerateKeypair])
+  }, [alg, keypairAlg, handleGenerateKeypair])
 
   useEffect(() => {
     let cancelled = false

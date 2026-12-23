@@ -18,6 +18,25 @@ type AlgoId = 'SHA-256' | 'SHA-384' | 'SHA-512'
 type TagKind = 'script' | 'stylesheet'
 type CrossOriginMode = 'anonymous' | 'use-credentials' | 'none'
 
+const SRI_ALGO_PRIORITY = {
+  sha256: 1,
+  sha384: 2,
+  sha512: 3,
+} as const
+
+type SriAlgoKey = keyof typeof SRI_ALGO_PRIORITY
+
+function parseSriToken(token: string): { algo: SriAlgoKey; digest: string } | null {
+  const qIdx = token.indexOf('?')
+  const hashExpr = qIdx === -1 ? token : token.slice(0, qIdx)
+  const match = /^(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})$/i.exec(hashExpr)
+  if (!match) return null
+  return {
+    algo: match[1].toLowerCase() as SriAlgoKey,
+    digest: match[2].replace(/-/g, '+').replace(/_/g, '/'),
+  }
+}
+
 interface ComputedSri {
   sha256: string
   sha384: string
@@ -248,15 +267,30 @@ export function SriHashGeneratorTool() {
   const verifyResult = useMemo<'empty' | 'match' | 'mismatch'>(() => {
     const raw = expectedIntegrity.trim()
     if (!raw || !activeSri) return 'empty'
-    const tokens = raw.split(/\s+/).filter(Boolean)
-    const known = new Set([activeSri.sha256, activeSri.sha384, activeSri.sha512])
-    return tokens.some((tok) => known.has(tok)) ? 'match' : 'mismatch'
+    const parsedTokens = raw
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(parseSriToken)
+      .filter((tok): tok is { algo: SriAlgoKey; digest: string } => tok !== null)
+    if (parsedTokens.length === 0) return 'mismatch'
+
+    let maxPriority = 0
+    for (const tok of parsedTokens) {
+      const priority = SRI_ALGO_PRIORITY[tok.algo]
+      if (priority > maxPriority) maxPriority = priority
+    }
+
+    const strongestTokens = parsedTokens.filter((tok) => SRI_ALGO_PRIORITY[tok.algo] === maxPriority)
+    return strongestTokens.some((tok) => `${tok.algo}-${tok.digest}` === activeSri[tok.algo])
+      ? 'match'
+      : 'mismatch'
   }, [expectedIntegrity, activeSri])
 
-  const handleFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return
+  const handleFiles = async (files: FileList | File[] | null) => {
+    const fileArray = files ? Array.from(files) : []
+    if (fileArray.length === 0) return
     const nextEntries: BatchFileEntry[] = []
-    for (const file of Array.from(files)) {
+    for (const file of fileArray) {
       const buf = await file.arrayBuffer()
       const sri = await computeAllSri(new Uint8Array(buf))
       nextEntries.push({
@@ -310,7 +344,11 @@ export function SriHashGeneratorTool() {
                 type="file"
                 multiple
                 className="hidden"
-                onChange={(e) => void handleFiles(e.target.files)}
+                onChange={(e) => {
+                  const selected = e.target.files ? Array.from(e.target.files) : []
+                  e.target.value = ''
+                  if (selected.length > 0) void handleFiles(selected)
+                }}
               />
               <ToolButton variant="primary" size="sm" onClick={() => fileRef.current?.click()}>
                 <Upload className="h-3.5 w-3.5" />
@@ -343,6 +381,7 @@ export function SriHashGeneratorTool() {
                   onClick={() => {
                     setBatchFiles([])
                     setActiveFileId(null)
+                    if (fileRef.current) fileRef.current.value = ''
                   }}
                 >
                   <Trash2 className="h-3.5 w-3.5" />

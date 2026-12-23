@@ -138,8 +138,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 function base64ToBytes(raw: string): Uint8Array {
   const normalized = raw
-    .trim()
-    .replace(/\s+/g, '+')
+    .replace(/\s+/g, '')
     .replace(/-/g, '+')
     .replace(/_/g, '/')
     .replace(/=+$/, '')
@@ -380,13 +379,13 @@ function decodeMigrationInput(rawInput: string): MigrationPayloadData {
     if (!dataParam) {
       throw new Error('Missing "data" parameter in otpauth-migration URI')
     }
-    base64Data = dataParam
+    base64Data = dataParam.replace(/ /g, '+')
   } else if (trimmed.toLowerCase().startsWith('otpauth://')) {
     throw new Error('OTPAUTH_SINGLE_URI')
   } else if (trimmed.includes('data=')) {
     const params = new URLSearchParams(trimmed.replace(/^\?/, ''))
     const dataParam = params.get('data')
-    if (dataParam) base64Data = dataParam
+    if (dataParam) base64Data = dataParam.replace(/ /g, '+')
   }
 
   const bytes = base64ToBytes(base64Data)
@@ -609,8 +608,10 @@ function downloadBlob(content: string, filename: string, mime: string): void {
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 function downloadDataUrl(dataUrl: string, filename: string): void {

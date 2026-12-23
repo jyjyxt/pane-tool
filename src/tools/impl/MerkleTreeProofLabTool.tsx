@@ -236,13 +236,25 @@ function bytesToHex(buf: ArrayBuffer | Uint8Array): string {
     .join('')
 }
 
+function normalizeHex(hex: string): string {
+  return hex.trim().replace(/^0x/i, '').toLowerCase()
+}
+
 function hexToBytes(hex: string): Uint8Array {
-  const clean = hex.trim().replace(/^0x/i, '')
+  const clean = normalizeHex(hex)
   const out = new Uint8Array(Math.floor(clean.length / 2))
   for (let i = 0; i < out.length; i++) {
     out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16) || 0
   }
   return out
+}
+
+function compareBytes(a: Uint8Array, b: Uint8Array): number {
+  const len = Math.min(a.length, b.length)
+  for (let i = 0; i < len; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i]
+  }
+  return a.length - b.length
 }
 
 function shortHash(hex: string): string {
@@ -277,14 +289,13 @@ async function hashPair(
   domainSep: boolean,
   sortedPairs: boolean,
 ): Promise<string> {
-  let a = leftHex
-  let b = rightHex
-  if (sortedPairs && a > b) {
-    a = rightHex
-    b = leftHex
+  let ab = hexToBytes(leftHex)
+  let bb = hexToBytes(rightHex)
+  if (sortedPairs && compareBytes(ab, bb) > 0) {
+    const tmp = ab
+    ab = bb
+    bb = tmp
   }
-  const ab = hexToBytes(a)
-  const bb = hexToBytes(b)
   const offset = domainSep ? 1 : 0
   const combined = new Uint8Array(offset + ab.length + bb.length)
   if (domainSep) combined[0] = 0x01
@@ -467,6 +478,9 @@ export function MerkleTreeProofLabTool() {
           parent: string
         }> = []
         for (const step of parsed) {
+          if (!step || typeof step.hash !== 'string') {
+            throw new Error('Each proof step must contain a hex "hash" string')
+          }
           const left = step.position === 'left' ? step.hash : cur
           const right = step.position === 'left' ? cur : step.hash
           cur = await hashPair(alg, left, right, domainSep, sortedPairs)
@@ -474,7 +488,7 @@ export function MerkleTreeProofLabTool() {
         }
         if (!cancelled) {
           setVerifyResult({
-            valid: cur.toLowerCase() === verifyRoot.trim().toLowerCase(),
+            valid: normalizeHex(cur) === normalizeHex(verifyRoot),
             computedRoot: cur,
             steps,
           })

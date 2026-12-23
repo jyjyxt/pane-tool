@@ -142,13 +142,25 @@ function parseAsn1(bytes: Uint8Array, start = 0, limit = bytes.length): Asn1Node
 
 function decodeOid(bytes: Uint8Array): string {
   if (bytes.length === 0) return ''
-  const parts: number[] = [Math.floor(bytes[0] / 40), bytes[0] % 40]
-  let val = 0
-  for (let i = 1; i < bytes.length; i++) {
-    val = val * 128 + (bytes[i] & 0x7f)
+  const parts: string[] = []
+  let val = 0n
+  let isFirst = true
+  for (let i = 0; i < bytes.length; i++) {
+    val = (val << 7n) | BigInt(bytes[i] & 0x7f)
     if ((bytes[i] & 0x80) === 0) {
-      parts.push(val)
-      val = 0
+      if (isFirst) {
+        if (val < 40n) {
+          parts.push('0', val.toString(10))
+        } else if (val < 80n) {
+          parts.push('1', (val - 40n).toString(10))
+        } else {
+          parts.push('2', (val - 80n).toString(10))
+        }
+        isFirst = false
+      } else {
+        parts.push(val.toString(10))
+      }
+      val = 0n
     }
   }
   return parts.join('.')
@@ -579,10 +591,19 @@ export function X509CertDecoderTool() {
   const handleFileChange = async (file?: File) => {
     if (!file) return
     const buf = new Uint8Array(await file.arrayBuffer())
-    const textPreview = new TextDecoder('utf-8', { fatal: false }).decode(buf.subarray(0, 64))
-    if (textPreview.includes('BEGIN CERTIFICATE')) {
+    const fullText = new TextDecoder('utf-8', { fatal: false }).decode(buf)
+    const hasPemArmor =
+      fullText.includes('-----BEGIN CERTIFICATE-----') &&
+      fullText.includes('-----END CERTIFICATE-----')
+    const stripped = fullText.replace(/^\uFEFF/, '').replace(/\s+/g, '')
+    const looksLikeBase64 =
+      buf[0] !== 0x30 &&
+      stripped.length > 0 &&
+      /^[A-Za-z0-9+/]+={0,2}$/.test(stripped)
+
+    if (hasPemArmor || looksLikeBase64) {
       setBinaryDer(null)
-      setPemInput(new TextDecoder().decode(buf))
+      setPemInput(fullText)
     } else {
       setBinaryDer(buf)
       setPemInput(`[Binary DER loaded: ${file.name} (${buf.length} bytes)]`)
@@ -639,7 +660,11 @@ export function X509CertDecoderTool() {
               type="file"
               accept=".pem,.crt,.cer,.der,.txt"
               className="hidden"
-              onChange={(e) => void handleFileChange(e.target.files?.[0])}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                void handleFileChange(file)
+              }}
             />
             <ToolButton size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
               <Upload className="h-3.5 w-3.5" />

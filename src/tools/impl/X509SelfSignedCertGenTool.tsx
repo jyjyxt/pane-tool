@@ -402,10 +402,16 @@ function utf8Encode(str: string): Uint8Array {
   return new TextEncoder().encode(str)
 }
 
+const PRINTABLE_ASCII_RE = /^[\x20-\x7e]+$/
+
 function asciiEncode(str: string): Uint8Array {
   const out = new Uint8Array(str.length)
   for (let i = 0; i < str.length; i++) {
-    out[i] = str.charCodeAt(i) & 0x7f
+    const code = str.charCodeAt(i)
+    if (code < 0x20 || code > 0x7e) {
+      throw new Error('IA5String / ASCII field must contain only 7-bit printable ASCII characters')
+    }
+    out[i] = code
   }
   return out
 }
@@ -477,14 +483,14 @@ function parseIpv6(ip: string): Uint8Array | null {
   const halves = raw.split('::')
   if (halves.length > 2) return null
 
-  const parseSegment = (seg: string): number[] | null => {
+  const parseSegment = (seg: string, allowIpv4: boolean): number[] | null => {
     if (!seg) return []
     const tokens = seg.split(':')
     const words: number[] = []
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i]
       if (tok.includes('.')) {
-        if (i !== tokens.length - 1) return null
+        if (!allowIpv4 || i !== tokens.length - 1) return null
         const v4 = parseIpv4(tok)
         if (!v4) return null
         words.push((v4[0] << 8) | v4[1], (v4[2] << 8) | v4[3])
@@ -496,9 +502,9 @@ function parseIpv6(ip: string): Uint8Array | null {
     return words
   }
 
-  const left = parseSegment(halves[0])
+  const left = parseSegment(halves[0], halves.length === 1)
   if (!left) return null
-  const right = halves.length === 2 ? parseSegment(halves[1]) : []
+  const right = halves.length === 2 ? parseSegment(halves[1], true) : []
   if (!right) return null
 
   let words: number[]
@@ -1123,7 +1129,8 @@ async function issueX509Certificate(params: IssueCertParams): Promise<{
   const akiBytes = params.issuerSkiBytes ?? skiBytes
 
   // 3. Build Validity Window
-  const clampedDays = Math.max(1, Math.min(36500, Math.round(params.validityDays || 365)))
+  const rawDays = Number.isFinite(params.validityDays) ? params.validityDays : 365
+  const clampedDays = Math.max(1, Math.min(36500, Math.round(rawDays)))
   const notBefore = new Date()
   notBefore.setUTCMilliseconds(0)
   const notAfter = new Date(notBefore.getTime() + clampedDays * 86_400_000)
@@ -1136,7 +1143,10 @@ async function issueX509Certificate(params: IssueCertParams): Promise<{
   extDerList.push(bc.extDer)
   extSummaries.push(bc.summary)
 
-  const ku = encodeKeyUsage(params.keyUsage)
+  const effectiveKeyUsage: KeyUsageFlags = params.isCa
+    ? params.keyUsage
+    : { ...params.keyUsage, keyCertSign: false }
+  const ku = encodeKeyUsage(effectiveKeyUsage)
   if (ku) {
     extDerList.push(ku.extDer)
     extSummaries.push(ku.summary)
@@ -1286,6 +1296,7 @@ interface ToolCopy {
   generatedIn: string
   errorPrefix: string
   cryptoUnavailable: string
+  emailInvalidAscii: string
   inspectEyebrow: string
   inspectTitle: string
   inspectBadgeVerified: string
@@ -1396,6 +1407,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     generatedIn: 'Generated in',
     errorPrefix: 'Generation failed:',
     cryptoUnavailable: 'WebCrypto API (crypto.subtle) is unavailable in this browser context.',
+    emailInvalidAscii: 'Email (emailAddress) must contain only printable 7-bit ASCII characters (RFC 5280 IA5String).',
     inspectEyebrow: 'RFC 5280 Cryptographic Inspection',
     inspectTitle: 'Fingerprints, Chain & Extensions',
     inspectBadgeVerified: 'Signature Verified',
@@ -1504,6 +1516,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     generatedIn: '签发耗时',
     errorPrefix: '生成失败：',
     cryptoUnavailable: '当前浏览器环境不支持 WebCrypto API (crypto.subtle)。',
+    emailInvalidAscii: '邮箱地址 (emailAddress) 必须仅包含 7 位可打印 ASCII 字符（RFC 5280 IA5String 规范）。',
     inspectEyebrow: 'RFC 5280 证书密码学检视',
     inspectTitle: '指纹、信任链与扩展摘要',
     inspectBadgeVerified: '本地验签通过',
@@ -1612,6 +1625,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     generatedIn: '生成時間',
     errorPrefix: '生成エラー:',
     cryptoUnavailable: 'このブラウザ環境では WebCrypto API (crypto.subtle) を利用できません。',
+    emailInvalidAscii: 'メールアドレス (emailAddress) は 7 ビット印刷可能 ASCII 文字のみで入力してください（RFC 5280 IA5String）。',
     inspectEyebrow: 'RFC 5280 暗号検証＆詳細',
     inspectTitle: 'フィンガープリント・チェーン・拡張一覧',
     inspectBadgeVerified: '署名検証済み',
@@ -1672,21 +1686,26 @@ function CheckChip({
   checked,
   onClick,
   label,
+  disabled = false,
 }: {
   checked: boolean
   onClick: () => void
   label: string
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-pressed={checked}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 pt-mono text-xs font-medium transition-colors',
-        checked
-          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
+        'inline-flex items-center gap-1.5 border px-2.5 py-1.5 pt-mono text-xs font-medium transition-colors',
+        disabled
+          ? 'cursor-not-allowed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] opacity-50'
+          : checked
+            ? 'cursor-pointer border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+            : 'cursor-pointer border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
       )}
     >
       <span
@@ -1747,6 +1766,7 @@ export function X509SelfSignedCertGenTool() {
   const [maskPrivateKeys, setMaskPrivateKeys] = useState(false)
 
   const didAutoGenerateRef = useRef(false)
+  const generationIdRef = useRef(0)
 
   const parsedSans = useMemo(() => parseSanInput(form.sanText), [form.sanText])
   const invalidSanCount = useMemo(
@@ -1757,11 +1777,26 @@ export function X509SelfSignedCertGenTool() {
     () => parsedSans.filter((s) => s.kind !== 'invalid'),
     [parsedSans],
   )
+  const isEmailNonAscii = useMemo(() => {
+    const trimmed = form.subject.email.trim()
+    return trimmed.length > 0 && !PRINTABLE_ASCII_RE.test(trimmed)
+  }, [form.subject.email])
+  const canAssertKeyCertSign = form.mode === 'single' && form.isCaSingle
 
   const handleGenerate = useCallback(
     async (targetForm: CertFormState) => {
+      const requestId = ++generationIdRef.current
+
       if (typeof window === 'undefined' || !globalThis.crypto?.subtle) {
         setErrorMsg(copy.cryptoUnavailable)
+        setIsGenerating(false)
+        return
+      }
+
+      const trimmedEmail = targetForm.subject.email.trim()
+      if (trimmedEmail && !PRINTABLE_ASCII_RE.test(trimmedEmail)) {
+        setErrorMsg(copy.emailInvalidAscii)
+        setIsGenerating(false)
         return
       }
 
@@ -1785,11 +1820,14 @@ export function X509SelfSignedCertGenTool() {
             validityDays: targetForm.validityDays,
             isCa: targetForm.isCaSingle,
             pathLen: targetForm.isCaSingle ? targetForm.singlePathLen : 'none',
-            keyUsage: targetForm.keyUsage,
+            keyUsage: targetForm.isCaSingle
+              ? targetForm.keyUsage
+              : { ...targetForm.keyUsage, keyCertSign: false },
             extKeyUsage: targetForm.extKeyUsage,
             sanEntries,
           })
 
+          if (requestId !== generationIdRef.current) return
           const elapsedMs = Math.max(1, Math.round(performance.now() - started))
           setBundle({
             mode: 'single',
@@ -1853,11 +1891,12 @@ export function X509SelfSignedCertGenTool() {
             validityDays: targetForm.validityDays,
             isCa: false,
             pathLen: 'none',
-            keyUsage: targetForm.keyUsage,
+            keyUsage: { ...targetForm.keyUsage, keyCertSign: false },
             extKeyUsage: targetForm.extKeyUsage,
             sanEntries,
           })
 
+          if (requestId !== generationIdRef.current) return
           const elapsedMs = Math.max(1, Math.round(performance.now() - started))
           setBundle({
             mode: 'ca-chain',
@@ -1872,12 +1911,15 @@ export function X509SelfSignedCertGenTool() {
           })
         }
       } catch (err) {
+        if (requestId !== generationIdRef.current) return
         setErrorMsg(err instanceof Error ? err.message : String(err))
       } finally {
-        setIsGenerating(false)
+        if (requestId === generationIdRef.current) {
+          setIsGenerating(false)
+        }
       }
     },
-    [copy.cryptoUnavailable],
+    [copy.cryptoUnavailable, copy.emailInvalidAscii],
   )
 
   // Client-only initial generation so SSR stays 100% pure and deterministic
@@ -1904,10 +1946,15 @@ export function X509SelfSignedCertGenTool() {
 
   const toggleKeyUsage = (key: keyof KeyUsageFlags) => {
     setActivePreset(null)
-    setForm((prev) => ({
-      ...prev,
-      keyUsage: { ...prev.keyUsage, [key]: !prev.keyUsage[key] },
-    }))
+    setForm((prev) => {
+      if (key === 'keyCertSign' && !(prev.mode === 'single' && prev.isCaSingle)) {
+        return prev
+      }
+      return {
+        ...prev,
+        keyUsage: { ...prev.keyUsage, [key]: !prev.keyUsage[key] },
+      }
+    })
   }
 
   const toggleExtKeyUsage = (key: keyof ExtKeyUsageFlags) => {
@@ -2090,7 +2137,11 @@ export function X509SelfSignedCertGenTool() {
               type="button"
               onClick={() => {
                 setActivePreset(null)
-                setForm((prev) => ({ ...prev, mode: 'ca-chain' }))
+                setForm((prev) => ({
+                  ...prev,
+                  mode: 'ca-chain',
+                  keyUsage: { ...prev.keyUsage, keyCertSign: false },
+                }))
               }}
               className={cn(
                 'flex cursor-pointer flex-col items-start gap-1 border p-3.5 text-left transition-colors',
@@ -2239,6 +2290,12 @@ export function X509SelfSignedCertGenTool() {
                       placeholder={copy.emailPlaceholder}
                       onChange={(e) => updateSubject('email', e.target.value)}
                     />
+                    {isEmailNonAscii && (
+                      <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--pt-danger)]">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{copy.emailInvalidAscii}</span>
+                      </div>
+                    )}
                   </ToolField>
                 </div>
 
@@ -2347,7 +2404,7 @@ export function X509SelfSignedCertGenTool() {
                             isCaSingle: next,
                             keyUsage: next
                               ? { ...prev.keyUsage, keyCertSign: true, cRLSign: true }
-                              : prev.keyUsage,
+                              : { ...prev.keyUsage, keyCertSign: false, cRLSign: false },
                           }))
                         }}
                         label={copy.isCaToggle}
@@ -2394,8 +2451,9 @@ export function X509SelfSignedCertGenTool() {
                       label="keyEncipherment"
                     />
                     <CheckChip
-                      checked={form.keyUsage.keyCertSign}
+                      checked={canAssertKeyCertSign && form.keyUsage.keyCertSign}
                       onClick={() => toggleKeyUsage('keyCertSign')}
+                      disabled={!canAssertKeyCertSign}
                       label="keyCertSign"
                     />
                     <CheckChip

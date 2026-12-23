@@ -17,6 +17,16 @@ import type { LocaleId } from '#/i18n/types'
 type KdfAlgo = 'pbkdf2-sha256' | 'pbkdf2-sha512' | 'scrypt'
 
 const SAMPLE_PASSWORD = 'Correct-Horse-Battery-Staple!42'
+const MAX_SCRYPT_MEMORY_BYTES = 128 * 1024 * 1024 // 128 MiB (supports OWASP ln=17, r=8, p=1)
+const MAX_SCRYPT_P = 16
+const MAX_PBKDF2_ITERATIONS = 10_000_000
+
+function parsePositiveInt(val: string | undefined): number | null {
+  if (!val || !/^\d+$/.test(val)) return null
+  const n = Number(val)
+  if (!Number.isSafeInteger(n) || n < 1) return null
+  return n
+}
 
 function bytesToBase64NoPad(bytes: Uint8Array): string {
   let bin = ''
@@ -289,6 +299,7 @@ const COPY: Record<
     matchOk: string
     matchFail: string
     inspectOnlyNote: string
+    unsupportedCostNote: string
     statAlgo: string
     statDuration: string
     statMemory: string
@@ -329,6 +340,7 @@ const COPY: Record<
     matchOk: 'MATCH — Password verified against stored hash (constant-time)',
     matchFail: 'MISMATCH — Password does not match this hash',
     inspectOnlyNote: 'Parameters decoded! Live verification is supported for PBKDF2-SHA256, PBKDF2-SHA512, and Scrypt PHC strings.',
+    unsupportedCostNote: 'Parameters decoded (inspect-only) — cost or memory parameters exceed browser verification safety limits (up to 128 MB for Scrypt).',
     statAlgo: 'Algorithm',
     statDuration: 'Compute Time',
     statMemory: 'Est. Work Memory',
@@ -368,6 +380,7 @@ const COPY: Record<
     matchOk: '校验通过 — 密码与该哈希完全匹配（恒定时间比对）',
     matchFail: '校验失败 — 明文密码与该哈希不匹配',
     inspectOnlyNote: '已识别并解析该哈希参数；在线校验当前支持 PBKDF2-SHA256、PBKDF2-SHA512 与 Scrypt 标准 PHC 串。',
+    unsupportedCostNote: '已解析该哈希参数（仅查看）— 成本或内存参数超出浏览器离线校验安全上限（Scrypt 上限 128 MB），无法直接校验。',
     statAlgo: '当前算法',
     statDuration: '本地计算耗时',
     statMemory: '估算内存消耗',
@@ -407,6 +420,7 @@ const COPY: Record<
     matchOk: '一致 — パスワードはハッシュと完全に一致しました（定数時間比較）',
     matchFail: '不一致 — パスワードがこのハッシュと一致しません',
     inspectOnlyNote: 'パラメータを解析しました。ライブ検証は PBKDF2-SHA256 / PBKDF2-SHA512 / Scrypt に対応しています。',
+    unsupportedCostNote: 'パラメータを解析しました（参照のみ）— コストまたはメモリ設定がブラウザ検証の安全上限（Scrypt は 128 MB）を超えています。',
     statAlgo: 'アルゴリズム',
     statDuration: '計算時間',
     statMemory: '推定作業メモリ',
@@ -440,7 +454,9 @@ export function BcryptArgon2HasherTool() {
   const [verifyPwd, setVerifyPwd] = useState<string>('')
   const [verifyHash, setVerifyHash] = useState<string>('')
   const [verifying, setVerifying] = useState<boolean>(false)
-  const [verifyResult, setVerifyResult] = useState<'match' | 'mismatch' | 'inspect-only' | null>(null)
+  const [verifyResult, setVerifyResult] = useState<
+    'match' | 'mismatch' | 'inspect-only' | 'unsupported-cost' | null
+  >(null)
 
   const parsedVerify = useMemo(() => parseHashString(verifyHash), [verifyHash])
 
@@ -523,23 +539,41 @@ export function BcryptArgon2HasherTool() {
       let actual: Uint8Array
 
       if (parsed.scheme === 'scrypt') {
-        const ln = Number.parseInt(parsed.params.ln, 10)
-        const r = Number.parseInt(parsed.params.r, 10)
-        const p = Number.parseInt(parsed.params.p, 10)
-        if (!Number.isFinite(ln) || ln > 16 || !Number.isFinite(r) || !Number.isFinite(p)) {
+        const ln = parsePositiveInt(parsed.params.ln)
+        const r = parsePositiveInt(parsed.params.r)
+        const p = parsePositiveInt(parsed.params.p)
+        if (ln === null || r === null || p === null || expected.length < 1) {
           setVerifyResult('mismatch')
+          return
+        }
+        const estMemBytes = ln > 30 ? Number.POSITIVE_INFINITY : 128 * r * 2 ** ln
+        const totalLaneBytes = p * 128 * r
+        if (
+          estMemBytes > MAX_SCRYPT_MEMORY_BYTES ||
+          totalLaneBytes > MAX_SCRYPT_MEMORY_BYTES ||
+          p > MAX_SCRYPT_P
+        ) {
+          setVerifyResult('unsupported-cost')
           return
         }
         actual = await deriveScrypt(verifyPwd, salt, 2 ** ln, r, p, expected.length)
       } else {
-        const iters = Number.parseInt(parsed.params.i, 10)
+        const iters = parsePositiveInt(parsed.params.i)
+        if (iters === null || expected.length < 1) {
+          setVerifyResult('mismatch')
+          return
+        }
+        if (iters > MAX_PBKDF2_ITERATIONS) {
+          setVerifyResult('unsupported-cost')
+          return
+        }
         const hashName = parsed.scheme === 'pbkdf2-sha512' ? 'SHA-512' : 'SHA-256'
         actual = await derivePbkdf2(verifyPwd, salt, iters, expected.length, hashName)
       }
 
       setVerifyResult(constantTimeEqual(actual, expected) ? 'match' : 'mismatch')
-    } catch {
-      setVerifyResult('mismatch')
+    } catch (err) {
+      setVerifyResult(err instanceof RangeError ? 'unsupported-cost' : 'mismatch')
     } finally {
       setVerifying(false)
     }
@@ -788,6 +822,12 @@ export function BcryptArgon2HasherTool() {
             {verifyResult === 'inspect-only' && (
               <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5 text-xs text-[var(--pt-ink-soft)]">
                 {copy.inspectOnlyNote}
+              </div>
+            )}
+
+            {verifyResult === 'unsupported-cost' && (
+              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5 text-xs text-[var(--pt-ink-soft)]">
+                {copy.unsupportedCostNote}
               </div>
             )}
 

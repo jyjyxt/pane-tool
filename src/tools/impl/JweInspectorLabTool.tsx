@@ -877,6 +877,7 @@ export function JweInspectorLabTool() {
                     setJweInput(e.target.value)
                     setDecryptOk(false)
                     setDecryptError(null)
+                    setDecryptedText('')
                   }}
                   placeholder="eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0.. ..."
                   className="pt-mono text-xs"
@@ -1209,6 +1210,9 @@ export function JweInspectorLabTool() {
                     variant="secondary"
                     onClick={() => {
                       setJweInput(generatedCompact)
+                      setDecryptOk(false)
+                      setDecryptError(null)
+                      setDecryptedText('')
                       setTab('inspect')
                     }}
                   >

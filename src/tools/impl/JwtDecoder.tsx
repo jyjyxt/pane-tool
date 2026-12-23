@@ -20,6 +20,8 @@ const JWT_DECODER_COPY: Record<
     placeholder: string
     segmentCountError: (count: number) => string
     decodeError: string
+    invalidObjectError: string
+    invalidTimestamp: string
     algUnknown: string
     expired: string
     validWindow: string
@@ -40,6 +42,8 @@ const JWT_DECODER_COPY: Record<
     segmentCountError: (count) =>
       `Expected 3 dot-separated segments (header.payload.signature), got ${count}.`,
     decodeError: 'Failed to decode JWT segments.',
+    invalidObjectError: 'JWT header and payload must be JSON objects.',
+    invalidTimestamp: 'out of range',
     algUnknown: 'unknown',
     expired: 'Expired',
     validWindow: 'Valid Window',
@@ -59,6 +63,8 @@ const JWT_DECODER_COPY: Record<
     segmentCountError: (count) =>
       `需要以点号分隔的 3 段结构（header.payload.signature），当前为 ${count} 段。`,
     decodeError: 'JWT 分段解码失败。',
+    invalidObjectError: 'JWT 头部和载荷必须为 JSON 对象。',
+    invalidTimestamp: '超出时间范围',
     algUnknown: '未知',
     expired: '已过期',
     validWindow: '在有效期内',
@@ -78,6 +84,8 @@ const JWT_DECODER_COPY: Record<
     segmentCountError: (count) =>
       `ドット区切りの 3 セグメント（header.payload.signature）が必要ですが、${count} 個検出されました。`,
     decodeError: 'JWT セグメントのデコードに失敗しました。',
+    invalidObjectError: 'JWT のヘッダーとペイロードは JSON オブジェクトである必要があります。',
+    invalidTimestamp: '範囲外',
     algUnknown: '不明',
     expired: '期限切れ',
     validWindow: '有効期限内',
@@ -100,6 +108,17 @@ function decodeBase64Url(str: string): string {
   return new TextDecoder().decode(bytes)
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function formatJwtTimestamp(seconds: number): string | null {
+  if (!Number.isFinite(seconds)) return null
+  const date = new Date(seconds * 1000)
+  if (!Number.isFinite(date.getTime())) return null
+  return date.toISOString()
+}
+
 export function JwtDecoder() {
   const copy = useLocalizedCopy(JWT_DECODER_COPY)
   const [token, setToken] = useState('')
@@ -118,12 +137,20 @@ export function JwtDecoder() {
       }
     }
     try {
-      const header = JSON.parse(decodeBase64Url(parts[0])) as Record<string, unknown>
-      const payload = JSON.parse(decodeBase64Url(parts[1])) as Record<string, unknown>
+      const headerRaw: unknown = JSON.parse(decodeBase64Url(parts[0]))
+      const payloadRaw: unknown = JSON.parse(decodeBase64Url(parts[1]))
+      if (!isPlainObject(headerRaw) || !isPlainObject(payloadRaw)) {
+        return {
+          error: copy.invalidObjectError,
+          header: null,
+          payload: null,
+          signature: '',
+        }
+      }
       return {
         error: null,
-        header,
-        payload,
+        header: headerRaw,
+        payload: payloadRaw,
         signature: parts[2],
       }
     } catch (err) {
@@ -140,7 +167,12 @@ export function JwtDecoder() {
     typeof parsed.payload?.exp === 'number' ? parsed.payload.exp : null
   const iatSeconds =
     typeof parsed.payload?.iat === 'number' ? parsed.payload.iat : null
-  const isExpired = expSeconds !== null ? expSeconds * 1000 < Date.now() : null
+  const isExpired =
+    expSeconds !== null && Number.isFinite(expSeconds)
+      ? expSeconds * 1000 < Date.now()
+      : null
+  const iatFormatted = iatSeconds !== null ? formatJwtTimestamp(iatSeconds) : null
+  const expFormatted = expSeconds !== null ? formatJwtTimestamp(expSeconds) : null
 
   return (
     <div className="space-y-4">
@@ -189,12 +221,12 @@ export function JwtDecoder() {
             )}
             {iatSeconds !== null && (
               <ToolBadge tone="neutral">
-                IAT: {new Date(iatSeconds * 1000).toISOString()}
+                IAT: {iatFormatted ?? `${iatSeconds} (${copy.invalidTimestamp})`}
               </ToolBadge>
             )}
             {expSeconds !== null && (
               <ToolBadge tone="neutral">
-                EXP: {new Date(expSeconds * 1000).toISOString()}
+                EXP: {expFormatted ?? `${expSeconds} (${copy.invalidTimestamp})`}
               </ToolBadge>
             )}
           </div>

@@ -112,7 +112,41 @@ function decodeBase32(raw: string): Uint8Array | null {
       bits -= 8
     }
   }
+  if (bytes.length === 0) return null
   return new Uint8Array(bytes)
+}
+
+type TotpAlgo = 'SHA-1' | 'SHA-256' | 'SHA-512'
+
+function parseOtpAuthUri(trimmed: string): {
+  secret: string
+  digits: number
+  period: number
+  algo: TotpAlgo
+} | null {
+  if (!trimmed.toLowerCase().startsWith('otpauth://')) return null
+  try {
+    const u = new URL(trimmed)
+    const sec = u.searchParams.get('secret') || ''
+    const d = Number(u.searchParams.get('digits'))
+    const rawPeriod = u.searchParams.get('period')
+    const p = rawPeriod !== null && rawPeriod.trim() !== '' ? Number(rawPeriod) : 30
+    const a = (u.searchParams.get('algorithm') || '').toUpperCase()
+    const mappedAlgo: TotpAlgo =
+      a === 'SHA256' || a === 'SHA-256'
+        ? 'SHA-256'
+        : a === 'SHA512' || a === 'SHA-512'
+          ? 'SHA-512'
+          : 'SHA-1'
+    return {
+      secret: sec,
+      digits: d === 8 ? 8 : 6,
+      period: Number.isFinite(p) && p >= 5 && p <= 300 ? Math.round(p) : 30,
+      algo: mappedAlgo,
+    }
+  } catch {
+    return null
+  }
 }
 
 function generateRandomBase32(len = 32): string {
@@ -157,7 +191,8 @@ export function TotpGeneratorTool() {
   const [rawInput, setRawInput] = useState('')
   const [digits, setDigits] = useState(6)
   const [period, setPeriod] = useState(30)
-  const [algo, setAlgo] = useState<'SHA-1' | 'SHA-256' | 'SHA-512'>('SHA-1')
+  const [periodInput, setPeriodInput] = useState('30')
+  const [algo, setAlgo] = useState<TotpAlgo>('SHA-1')
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000))
   const [codes, setCodes] = useState<{ prev: string; curr: string; next: string } | null>(null)
 
@@ -166,30 +201,36 @@ export function TotpGeneratorTool() {
     return () => window.clearInterval(id)
   }, [])
 
+  const syncRawUriParam = (key: 'digits' | 'period' | 'algorithm', value: string) => {
+    setRawInput((prev) => {
+      const trimmed = prev.trim()
+      if (!trimmed.toLowerCase().startsWith('otpauth://')) return prev
+      try {
+        const u = new URL(trimmed)
+        u.searchParams.set(key, value)
+        return u.toString()
+      } catch {
+        return prev
+      }
+    })
+  }
+
+  const handleRawInputChange = (nextValue: string) => {
+    setRawInput(nextValue)
+    const uri = parseOtpAuthUri(nextValue.trim())
+    if (uri) {
+      setDigits(uri.digits)
+      setPeriod(uri.period)
+      setPeriodInput(String(uri.period))
+      setAlgo(uri.algo)
+    }
+  }
+
   const parsed = useMemo(() => {
     const trimmed = rawInput.trim()
     if (trimmed.toLowerCase().startsWith('otpauth://')) {
-      try {
-        const u = new URL(trimmed)
-        const sec = u.searchParams.get('secret') || ''
-        const d = Number(u.searchParams.get('digits'))
-        const p = Number(u.searchParams.get('period'))
-        const a = (u.searchParams.get('algorithm') || '').toUpperCase()
-        const mappedAlgo =
-          a === 'SHA256' || a === 'SHA-256'
-            ? 'SHA-256'
-            : a === 'SHA512' || a === 'SHA-512'
-              ? 'SHA-512'
-              : 'SHA-1'
-        return {
-          secret: sec,
-          digits: d === 8 ? 8 : 6,
-          period: Number.isFinite(p) && p >= 5 && p <= 300 ? p : 30,
-          algo: mappedAlgo as 'SHA-1' | 'SHA-256' | 'SHA-512',
-        }
-      } catch {
-        return { secret: '', digits, period, algo }
-      }
+      const uri = parseOtpAuthUri(trimmed)
+      return { secret: uri ? uri.secret : '', digits, period, algo }
     }
     return { secret: trimmed, digits, period, algo }
   }, [rawInput, digits, period, algo])
@@ -224,9 +265,11 @@ export function TotpGeneratorTool() {
   const formatCode = (code: string) =>
     code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : `${code.slice(0, 4)} ${code.slice(4)}`
 
-  const otpUri = parsed.secret
-    ? `otpauth://totp/PaneTool:demo?secret=${parsed.secret.toUpperCase().replace(/\s+/g, '')}&issuer=PaneTool&algorithm=${parsed.algo.replace('-', '')}&digits=${parsed.digits}&period=${parsed.period}`
-    : ''
+  const normalizedSecret = parsed.secret.toUpperCase().replace(/[\s=-]+/g, '')
+  const otpUri =
+    secretBytes && secretBytes.length > 0 && normalizedSecret
+      ? `otpauth://totp/PaneTool:demo?secret=${normalizedSecret}&issuer=PaneTool&algorithm=${parsed.algo.replace('-', '')}&digits=${parsed.digits}&period=${parsed.period}`
+      : ''
 
   return (
     <div className="space-y-4">
@@ -264,7 +307,7 @@ export function TotpGeneratorTool() {
           <ToolField label={copy.secretLabel} hint={copy.secretHint}>
             <ToolInput
               value={rawInput}
-              onChange={(e) => setRawInput(e.target.value)}
+              onChange={(e) => handleRawInputChange(e.target.value)}
               className="pt-mono"
               placeholder={SAMPLE_SECRET}
             />
@@ -272,7 +315,14 @@ export function TotpGeneratorTool() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ToolField label={copy.digitsLabel}>
-              <ToolSelect value={digits} onChange={(e) => setDigits(Number(e.target.value))}>
+              <ToolSelect
+                value={digits}
+                onChange={(e) => {
+                  const nextDigits = Number(e.target.value) === 8 ? 8 : 6
+                  setDigits(nextDigits)
+                  syncRawUriParam('digits', String(nextDigits))
+                }}
+              >
                 <option value={6}>6</option>
                 <option value={8}>8</option>
               </ToolSelect>
@@ -283,15 +333,41 @@ export function TotpGeneratorTool() {
                 type="number"
                 min={5}
                 max={300}
-                value={period}
-                onChange={(e) => setPeriod(Math.max(5, Math.min(300, Number(e.target.value) || 30)))}
+                step={1}
+                value={periodInput}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setPeriodInput(val)
+                  const num = Number(val)
+                  if (val.trim() !== '' && Number.isFinite(num)) {
+                    const rounded = Math.round(num)
+                    if (rounded >= 5 && rounded <= 300) {
+                      setPeriod(rounded)
+                      syncRawUriParam('period', String(rounded))
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(periodInput)
+                  const committed =
+                    periodInput.trim() !== '' && Number.isFinite(num)
+                      ? Math.max(5, Math.min(300, Math.round(num)))
+                      : 30
+                  setPeriod(committed)
+                  setPeriodInput(String(committed))
+                  syncRawUriParam('period', String(committed))
+                }}
               />
             </ToolField>
 
             <ToolField label={copy.algoLabel}>
               <ToolSelect
                 value={algo}
-                onChange={(e) => setAlgo(e.target.value as 'SHA-1' | 'SHA-256' | 'SHA-512')}
+                onChange={(e) => {
+                  const nextAlgo = e.target.value as TotpAlgo
+                  setAlgo(nextAlgo)
+                  syncRawUriParam('algorithm', nextAlgo.replace('-', ''))
+                }}
               >
                 <option value="SHA-1">SHA-1 (Standard)</option>
                 <option value="SHA-256">SHA-256</option>
@@ -300,7 +376,7 @@ export function TotpGeneratorTool() {
             </ToolField>
           </div>
 
-          {!secretBytes && rawInput.trim() && (
+          {(!secretBytes || secretBytes.length === 0) && rawInput.trim() && (
             <p className="text-xs text-[var(--pt-danger)]">{copy.invalidSecret}</p>
           )}
         </div>

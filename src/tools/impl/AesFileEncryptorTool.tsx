@@ -380,6 +380,7 @@ export function AesFileEncryptorTool() {
     setFileName(name)
     setFileMime(mime)
     setFileBytes(bytes)
+    setLastResult(null)
     setErrorMsg(null)
     setStatusMsg(null)
     const detected = inspectEnvelope(bytes)

@@ -39,11 +39,14 @@ const BASE62_MAP: Record<string, bigint> = (() => {
 })()
 
 const KSUID_EPOCH = 1400000000 // 2014-05-13T16:53:20Z
+const MAX_DATE_MS = 8_640_000_000_000_000
+const MAX_ULID_MS = 2 ** 48 - 1
 
 interface SnowflakePreset {
   id: SnowflakePresetId
   label: string
   epochMs: number
+  signBits: number
   datacenterBits: number
   workerBits: number
   sequenceBits: number
@@ -54,6 +57,7 @@ const SNOWFLAKE_PRESETS: Record<SnowflakePresetId, SnowflakePreset> = {
     id: 'twitter',
     label: 'Twitter (2010-11-04 · 41/5/5/12)',
     epochMs: 1288834974657,
+    signBits: 1,
     datacenterBits: 5,
     workerBits: 5,
     sequenceBits: 12,
@@ -62,6 +66,7 @@ const SNOWFLAKE_PRESETS: Record<SnowflakePresetId, SnowflakePreset> = {
     id: 'discord',
     label: 'Discord (2015-01-01 · 42/5/5/12)',
     epochMs: 1420070400000,
+    signBits: 0,
     datacenterBits: 5,
     workerBits: 5,
     sequenceBits: 12,
@@ -70,6 +75,7 @@ const SNOWFLAKE_PRESETS: Record<SnowflakePresetId, SnowflakePreset> = {
     id: 'instagram',
     label: 'Instagram (2011-08-24 · 41/13/0/10)',
     epochMs: 1314220021721,
+    signBits: 0,
     datacenterBits: 13,
     workerBits: 0,
     sequenceBits: 10,
@@ -78,6 +84,7 @@ const SNOWFLAKE_PRESETS: Record<SnowflakePresetId, SnowflakePreset> = {
     id: 'custom',
     label: 'Custom Epoch (41/5/5/12)',
     epochMs: 1704067200000, // 2024-01-01T00:00:00Z
+    signBits: 1,
     datacenterBits: 5,
     workerBits: 5,
     sequenceBits: 12,
@@ -91,7 +98,8 @@ function randomBytes(len: number): Uint8Array {
 }
 
 function encodeUlidTime(ms: number): string {
-  let n = BigInt(Math.max(0, Math.floor(ms)))
+  const safeMs = Number.isFinite(ms) ? Math.min(MAX_ULID_MS, Math.max(0, Math.floor(ms))) : 0
+  let n = BigInt(safeMs)
   let str = ''
   for (let i = 0; i < 10; i++) {
     str = CROCKFORD[Number(n & 31n)] + str
@@ -167,7 +175,10 @@ function generateSnowflakeBatch(
   workerId: number,
   startSeq: number,
 ): string[] {
-  const delta = BigInt(Math.max(0, Math.floor(baseMs - epochMs)))
+  const safeBaseMs = Number.isFinite(baseMs) ? baseMs : Date.now()
+  const safeEpochMs = Number.isFinite(epochMs) ? epochMs : 0
+  const rawDelta = Math.floor(safeBaseMs - safeEpochMs)
+  const delta = BigInt(Number.isFinite(rawDelta) ? Math.max(0, rawDelta) : 0)
   const dcMask = (1n << BigInt(datacenterBits)) - 1n
   const wkMask = (1n << BigInt(workerBits)) - 1n
   const seqMask = (1n << BigInt(sequenceBits)) - 1n
@@ -176,13 +187,17 @@ function generateSnowflakeBatch(
   const wkShift = BigInt(sequenceBits)
   const tsShift = BigInt(datacenterBits + workerBits + sequenceBits)
 
+  const safeDc = BigInt(Number.isFinite(datacenterId) ? Math.max(0, Math.trunc(datacenterId)) : 0) & dcMask
+  const safeWk = BigInt(Number.isFinite(workerId) ? Math.max(0, Math.trunc(workerId)) : 0) & wkMask
+  const safeStartSeq = BigInt(Number.isFinite(startSeq) ? Math.max(0, Math.trunc(startSeq)) : 0)
+
   const out: string[] = []
   for (let i = 0; i < count; i++) {
-    const seq = BigInt(startSeq + i) & seqMask
+    const seq = (safeStartSeq + BigInt(i)) & seqMask
     const id =
       (delta << tsShift) |
-      ((BigInt(datacenterId) & dcMask) << dcShift) |
-      ((BigInt(workerId) & wkMask) << wkShift) |
+      (safeDc << dcShift) |
+      (safeWk << wkShift) |
       seq
     out.push(id.toString(10))
   }
@@ -305,17 +320,27 @@ function decodeSnowflake(raw: string, preset: SnowflakePreset, customEpochMs: nu
   const tsMs = epochMs + Number(tsDelta)
 
   const bin64 = num.toString(2).padStart(64, '0')
-  const tsLen = 64 - 1 - dcBits - wkBits - seqBits
-  const signBits = bin64.slice(0, 1)
-  const tsBits = bin64.slice(1, 1 + tsLen)
-  const dcBitStr = bin64.slice(1 + tsLen, 1 + tsLen + dcBits)
-  const wkBitStr = bin64.slice(1 + tsLen + dcBits, 1 + tsLen + dcBits + wkBits)
+  const signBitCount = preset.signBits
+  const tsLen = 64 - signBitCount - dcBits - wkBits - seqBits
+  const signBitStr = bin64.slice(0, signBitCount)
+  const tsBits = bin64.slice(signBitCount, signBitCount + tsLen)
+  const dcBitStr = bin64.slice(signBitCount + tsLen, signBitCount + tsLen + dcBits)
+  const wkBitStr = bin64.slice(signBitCount + tsLen + dcBits, signBitCount + tsLen + dcBits + wkBits)
   const seqBitStr = bin64.slice(64 - seqBits)
 
-  const segments: Array<{ label: string; bits: string; colorClass: string }> = [
-    { label: 'Sign (1b)', bits: signBits, colorClass: 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]' },
-    { label: `Timestamp (${tsLen}b)`, bits: tsBits, colorClass: 'bg-[var(--pt-accent)]/15 text-[var(--pt-accent)]' },
-  ]
+  const segments: Array<{ label: string; bits: string; colorClass: string }> = []
+  if (signBitCount > 0) {
+    segments.push({
+      label: `Sign (${signBitCount}b)`,
+      bits: signBitStr,
+      colorClass: 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
+    })
+  }
+  segments.push({
+    label: `Timestamp (${tsLen}b)`,
+    bits: tsBits,
+    colorClass: 'bg-[var(--pt-accent)]/15 text-[var(--pt-accent)]',
+  })
   if (dcBits > 0) {
     segments.push({
       label: `Datacenter / Shard (${dcBits}b)`,
@@ -336,12 +361,16 @@ function decodeSnowflake(raw: string, preset: SnowflakePreset, customEpochMs: nu
     colorClass: 'bg-amber-500/15 text-amber-500',
   })
 
+  const decodedDate = Number.isFinite(tsMs) ? new Date(tsMs) : null
+  const isoTime =
+    decodedDate && !Number.isNaN(decodedDate.getTime()) ? decodedDate.toISOString() : 'Invalid Date'
+
   return {
     raw,
     format: 'snowflake',
     valid: true,
     timestampMs: tsMs,
-    isoTime: Number.isFinite(tsMs) ? new Date(tsMs).toISOString() : 'Invalid Date',
+    isoTime,
     hex: num.toString(16).padStart(16, '0'),
     binary: bin64,
     snowflakeParts: {
@@ -361,7 +390,7 @@ function autoDecodeId(rawInput: string, sfPreset: SnowflakePreset, customEpochMs
   if (/^\d{10,20}$/.test(s)) {
     return decodeSnowflake(s, sfPreset, customEpochMs)
   }
-  if (s.length === 26 && /^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-zOIl]{26}$/.test(s)) {
+  if (s.length === 26 && /^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-zOoIiLl]{26}$/.test(s)) {
     return decodeUlid(s)
   }
   if (s.length === 27 && /^[0-9A-Za-z]{27}$/.test(s)) {
@@ -545,7 +574,7 @@ export function UlidKsuidSnowflakeTool() {
   const sfPreset = SNOWFLAKE_PRESETS[sfPresetId]
   const parsedCustomEpoch = useMemo(() => {
     const n = Number(customEpochMs)
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1704067200000
+    return Number.isFinite(n) && n >= 0 ? Math.min(MAX_DATE_MS, Math.floor(n)) : 1704067200000
   }, [customEpochMs])
 
   const resolveTimestampMs = (): number => {
@@ -553,14 +582,22 @@ export function UlidKsuidSnowflakeTool() {
     const trimmed = customTimeInput.trim()
     if (/^\d+$/.test(trimmed)) {
       const n = Number(trimmed)
-      return n < 1e12 ? n * 1000 : n
+      if (!Number.isFinite(n)) return Date.now()
+      const ms = n < 1e12 ? n * 1000 : n
+      return Math.min(MAX_DATE_MS, Math.max(0, Math.floor(ms)))
     }
     const parsed = Date.parse(trimmed)
     return Number.isFinite(parsed) ? parsed : Date.now()
   }
 
+  const sanitizeIntField = (raw: string, max: number): number => {
+    const n = Number(raw)
+    if (!Number.isFinite(n)) return 0
+    return Math.min(max, Math.max(0, Math.trunc(n)))
+  }
+
   const regenerate = () => {
-    const safeCount = Math.min(100, Math.max(1, count))
+    const safeCount = Math.min(100, Math.max(1, Math.trunc(count) || 1))
     const baseMs = resolveTimestampMs()
     if (format === 'ulid') {
       setGenerated(generateUlidBatch(safeCount, baseMs, monotonic))
@@ -732,7 +769,11 @@ export function UlidKsuidSnowflakeTool() {
                         min={0}
                         max={(1 << sfPreset.datacenterBits) - 1}
                         value={datacenterId}
-                        onChange={(e) => setDatacenterId(Math.max(0, Number(e.target.value) || 0))}
+                        onChange={(e) =>
+                          setDatacenterId(
+                            sanitizeIntField(e.target.value, (1 << sfPreset.datacenterBits) - 1),
+                          )
+                        }
                       />
                     </ToolField>
                     <ToolField label={copy.sfWorker}>
@@ -742,7 +783,14 @@ export function UlidKsuidSnowflakeTool() {
                         max={sfPreset.workerBits > 0 ? (1 << sfPreset.workerBits) - 1 : 0}
                         disabled={sfPreset.workerBits === 0}
                         value={workerId}
-                        onChange={(e) => setWorkerId(Math.max(0, Number(e.target.value) || 0))}
+                        onChange={(e) =>
+                          setWorkerId(
+                            sanitizeIntField(
+                              e.target.value,
+                              sfPreset.workerBits > 0 ? (1 << sfPreset.workerBits) - 1 : 0,
+                            ),
+                          )
+                        }
                       />
                     </ToolField>
                     <ToolField label={copy.sfSequence}>
@@ -751,7 +799,11 @@ export function UlidKsuidSnowflakeTool() {
                         min={0}
                         max={(1 << sfPreset.sequenceBits) - 1}
                         value={startSeq}
-                        onChange={(e) => setStartSeq(Math.max(0, Number(e.target.value) || 0))}
+                        onChange={(e) =>
+                          setStartSeq(
+                            sanitizeIntField(e.target.value, (1 << sfPreset.sequenceBits) - 1),
+                          )
+                        }
                       />
                     </ToolField>
                   </div>

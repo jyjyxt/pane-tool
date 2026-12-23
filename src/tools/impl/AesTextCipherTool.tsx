@@ -37,6 +37,7 @@ const COPY: Record<
     sizeStat: string
     errEmptyPass: string
     errEmptyInput: string
+    errEncryptFail: string
     errDecryptFail: string
     errBadFormat: string
   }
@@ -64,6 +65,7 @@ const COPY: Record<
     sizeStat: 'Output Length',
     errEmptyPass: 'Please enter a passphrase.',
     errEmptyInput: 'Please enter text to process.',
+    errEncryptFail: 'Encryption failed. Please check your input or browser Web Crypto support.',
     errDecryptFail: 'Decryption failed. Passphrase is incorrect or ciphertext was tampered with.',
     errBadFormat: 'Invalid payload format. Expected PT1:<iterations>:<salt>:<iv>:<ciphertext>.',
   },
@@ -90,6 +92,7 @@ const COPY: Record<
     sizeStat: '输出字符数',
     errEmptyPass: '请输入加密口令。',
     errEmptyInput: '请输入需要处理的内容。',
+    errEncryptFail: '加密失败，请检查输入参数或浏览器 Web Crypto API 支持情况。',
     errDecryptFail: '解密失败：口令错误或密文已被篡改。',
     errBadFormat: '密文格式无效，需为 PT1:<迭代数>:<salt>:<iv>:<密文> 格式。',
   },
@@ -116,6 +119,7 @@ const COPY: Record<
     sizeStat: '出力文字数',
     errEmptyPass: 'パスフレーズを入力してください。',
     errEmptyInput: '処理するテキストを入力してください。',
+    errEncryptFail: '暗号化に失敗しました。入力値またはブラウザの Web Crypto API 対応状況を確認してください。',
     errDecryptFail: '復号に失敗しました。パスフレーズが違うかデータが改ざんされています。',
     errBadFormat: 'ペイロード形式が不正です（PT1:<回数>:<salt>:<iv>:<cipher>）。',
   },
@@ -157,16 +161,29 @@ async function deriveAesKey(passphrase: string, salt: Uint8Array, iterations: nu
   )
 }
 
+const MIN_ITERATIONS = 10_000
+const MAX_ITERATIONS = 1_000_000
+const DEFAULT_ITERATIONS = 100_000
+
+function clampIterations(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_ITERATIONS
+  return Math.max(MIN_ITERATIONS, Math.min(MAX_ITERATIONS, Math.trunc(value)))
+}
+
 export function AesTextCipherTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [passphrase, setPassphrase] = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [iterations, setIterations] = useState(100000)
+  const [iterationsInput, setIterationsInput] = useState(String(DEFAULT_ITERATIONS))
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const iterations = clampIterations(
+    iterationsInput.trim() === '' ? DEFAULT_ITERATIONS : Number(iterationsInput),
+  )
 
   const handleRun = async () => {
     setError(null)
@@ -182,15 +199,19 @@ export function AesTextCipherTool() {
     setBusy(true)
     try {
       if (mode === 'encrypt') {
+        const clampedIterations = clampIterations(
+          iterationsInput.trim() === '' ? DEFAULT_ITERATIONS : Number(iterationsInput),
+        )
+        setIterationsInput(String(clampedIterations))
         const salt = crypto.getRandomValues(new Uint8Array(16))
         const iv = crypto.getRandomValues(new Uint8Array(12))
-        const key = await deriveAesKey(passphrase, salt, iterations)
+        const key = await deriveAesKey(passphrase, salt, clampedIterations)
         const encrypted = await crypto.subtle.encrypt(
           { name: 'AES-GCM', iv: iv as BufferSource },
           key,
           new TextEncoder().encode(input),
         )
-        const payload = `PT1:${iterations}:${bytesToBase64(salt)}:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(encrypted))}`
+        const payload = `PT1:${clampedIterations}:${bytesToBase64(salt)}:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(encrypted))}`
         setOutput(payload)
       } else {
         const parts = input.trim().split(':')
@@ -217,7 +238,7 @@ export function AesTextCipherTool() {
         setOutput(new TextDecoder().decode(decrypted))
       }
     } catch {
-      setError(copy.errDecryptFail)
+      setError(mode === 'encrypt' ? copy.errEncryptFail : copy.errDecryptFail)
       setOutput('')
     } finally {
       setBusy(false)
@@ -288,12 +309,13 @@ export function AesTextCipherTool() {
           <ToolField label={copy.iterationsLabel}>
             <ToolInput
               type="number"
-              min={10000}
-              max={1000000}
+              min={MIN_ITERATIONS}
+              max={MAX_ITERATIONS}
               step={10000}
-              value={iterations}
+              value={iterationsInput}
               disabled={mode === 'decrypt'}
-              onChange={(e) => setIterations(Math.max(10000, Number(e.target.value) || 100000))}
+              onChange={(e) => setIterationsInput(e.target.value)}
+              onBlur={() => setIterationsInput(String(iterations))}
             />
           </ToolField>
         </div>

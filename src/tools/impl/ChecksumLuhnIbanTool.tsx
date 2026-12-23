@@ -142,13 +142,18 @@ function validateIban(raw: string): {
   const checkDigits = normalized.slice(2, 4)
   const bban = normalized.slice(4)
   const info = IBAN_LENGTHS[countryCode]
+  const isNonIbanCountry = Boolean(info && info[0] === 0)
   const expectedLength = info && info[0] > 0 ? info[0] : null
   const countryName = info ? info[1] : 'Unknown'
-  const lengthOk = expectedLength ? normalized.length === expectedLength : true
-  const mod97 = ibanMod97(bban + countryCode + checkDigits)
-  const mod97Ok = mod97 === 1
+  const lengthOk = isNonIbanCountry
+    ? false
+    : expectedLength
+      ? normalized.length === expectedLength
+      : true
   const expectedNum = 98 - ibanMod97(`${bban}${countryCode}00`)
   const expectedCheckDigits = String(expectedNum).padStart(2, '0')
+  const mod97 = ibanMod97(bban + countryCode + checkDigits)
+  const mod97Ok = mod97 === 1 && checkDigits === expectedCheckDigits
   return {
     normalized,
     formatted: normalized.replace(/(.{4})/g, '$1 ').trim(),

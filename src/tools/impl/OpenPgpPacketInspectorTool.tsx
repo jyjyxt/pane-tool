@@ -346,13 +346,14 @@ async function parseOpenPgpInput(rawInput: string): Promise<ParsedArmorResult> {
   let crcFound: string | undefined
   let bytes: Uint8Array
 
-  const beginMatch = trimmed.match(/-----BEGIN (PGP [A-Z0-9 ]+)-----/)
-  const endMatch = trimmed.match(/-----END (PGP [A-Z0-9 ]+)-----/)
+  const normalizedInput = trimmed.replace(/\r\n/g, '\n')
+  const armorMatch = normalizedInput.match(
+    /(?:^|\n)[ \t]*-----BEGIN (PGP [A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/,
+  )
 
-  if (beginMatch && endMatch) {
-    armorType = beginMatch[1].trim()
-    const startIdx = beginMatch.index! + beginMatch[0].length
-    const inner = trimmed.slice(startIdx, endMatch.index!).replace(/\r\n/g, '\n')
+  if (armorMatch) {
+    armorType = armorMatch[1].trim()
+    const inner = armorMatch[2]
     const lines = inner.split('\n')
 
     let idx = 0
@@ -409,44 +410,87 @@ async function parseOpenPgpInput(rawInput: string): Promise<ParsedArmorResult> {
     }
     const isNew = (first & 0x40) !== 0
     let tag: number
-    let bodyLen = 0
+    let headerLen = 0
+    let body: Uint8Array
 
     if (isNew) {
       tag = first & 0x3f
       if (pos >= bytes.length) break
       const l1 = bytes[pos++]
       if (l1 < 192) {
-        bodyLen = l1
+        headerLen = pos - start
+        const bodyLen = l1
+        body = bytes.subarray(pos, Math.min(bytes.length, pos + bodyLen))
+        pos += body.length
       } else if (l1 < 224) {
         if (pos >= bytes.length) break
-        bodyLen = ((l1 - 192) << 8) + bytes[pos++] + 192
+        const bodyLen = ((l1 - 192) << 8) + bytes[pos++] + 192
+        headerLen = pos - start
+        body = bytes.subarray(pos, Math.min(bytes.length, pos + bodyLen))
+        pos += body.length
       } else if (l1 === 255) {
         if (pos + 4 > bytes.length) break
-        bodyLen = readU32(bytes, pos)
+        const bodyLen = readU32(bytes, pos)
         pos += 4
+        headerLen = pos - start
+        body = bytes.subarray(pos, Math.min(bytes.length, pos + bodyLen))
+        pos += body.length
       } else {
-        // Partial body length: treat remaining bytes as bounded for inspection
-        bodyLen = Math.min(bytes.length - pos, 1 << (l1 & 0x1f))
+        // RFC 4880 §4.2.2.4: Partial Body Length (224..254) followed by continuation
+        // partial chunks and a terminating fixed-length chunk
+        headerLen = pos - start
+        const chunks: Uint8Array[] = []
+        let lenByte = l1
+        while (true) {
+          if (lenByte >= 224 && lenByte <= 254) {
+            const chunkLen = 1 << (lenByte & 0x1f)
+            const chunk = bytes.subarray(pos, Math.min(bytes.length, pos + chunkLen))
+            chunks.push(chunk)
+            pos += chunk.length
+            if (pos >= bytes.length) break
+            lenByte = bytes[pos++]
+          } else {
+            let finalLen = 0
+            if (lenByte < 192) {
+              finalLen = lenByte
+            } else if (lenByte < 224) {
+              if (pos >= bytes.length) break
+              finalLen = ((lenByte - 192) << 8) + bytes[pos++] + 192
+            } else if (lenByte === 255) {
+              if (pos + 4 > bytes.length) break
+              finalLen = readU32(bytes, pos)
+              pos += 4
+            }
+            const finalChunk = bytes.subarray(pos, Math.min(bytes.length, pos + finalLen))
+            chunks.push(finalChunk)
+            pos += finalChunk.length
+            break
+          }
+        }
+        body = concatBytes(chunks)
       }
     } else {
       tag = (first >> 2) & 0x0f
       const lenType = first & 0x03
+      let bodyLen = 0
       if (lenType === 0) {
-        bodyLen = bytes[pos++] ?? 0
+        if (pos >= bytes.length) break
+        bodyLen = bytes[pos++]
       } else if (lenType === 1) {
-        bodyLen = ((bytes[pos] ?? 0) << 8) | (bytes[pos + 1] ?? 0)
+        if (pos + 2 > bytes.length) break
+        bodyLen = (bytes[pos] << 8) | bytes[pos + 1]
         pos += 2
       } else if (lenType === 2) {
+        if (pos + 4 > bytes.length) break
         bodyLen = readU32(bytes, pos)
         pos += 4
       } else {
         bodyLen = bytes.length - pos
       }
+      headerLen = pos - start
+      body = bytes.subarray(pos, Math.min(bytes.length, pos + bodyLen))
+      pos += body.length
     }
-
-    const headerLen = pos - start
-    const body = bytes.subarray(pos, Math.min(bytes.length, pos + bodyLen))
-    pos += body.length
 
     const fields: Array<{ label: string; value: string }> = []
     let fingerprint: string | undefined

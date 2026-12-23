@@ -1,5 +1,5 @@
 import { CheckCircle2, Download, KeyRound, Lock, ShieldCheck, Unlock, XCircle } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
@@ -286,17 +286,27 @@ export function RsaEcdsaKeygenTool() {
   const [verifyResult, setVerifyResult] = useState<'idle' | 'valid' | 'invalid'>('idle')
   const [decryptedText, setDecryptedText] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
+  const reqIdRef = useRef(0)
 
   const isEncryption = algorithm === 'RSA-OAEP'
+  const actionsDisabled = busy || !bundle || bundle.algorithm !== algorithm
+
+  useEffect(() => {
+    return () => {
+      reqIdRef.current += 1
+    }
+  }, [])
 
   const generateKeys = useCallback(
     async (alg: AlgorithmFamily, crv: EcCurve, bits: RsaBits, hash: HashAlg) => {
+      const reqId = ++reqIdRef.current
       setBusy(true)
       setError(null)
       setActionError(null)
       setSignatureOrCipher('')
       setVerifyResult('idle')
       setDecryptedText('')
+      setBundle((prev) => (prev && prev.algorithm === alg ? prev : null))
 
       try {
         const t0 = performance.now()
@@ -353,6 +363,8 @@ export function RsaEcdsaKeygenTool() {
         const fpDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', spki))
         const generatedMs = Math.max(1, Math.round(performance.now() - t0))
 
+        if (reqId !== reqIdRef.current) return
+
         setBundle({
           algorithm: alg,
           detail,
@@ -366,16 +378,20 @@ export function RsaEcdsaKeygenTool() {
           keyPair,
         })
       } catch (err) {
+        if (reqId !== reqIdRef.current) return
+        setBundle(null)
         if (alg === 'Ed25519') {
-          setError(c.ed25519Unsupported)
+          setError('ed25519_unsupported')
         } else {
           setError(err instanceof Error ? err.message : String(err))
         }
       } finally {
-        setBusy(false)
+        if (reqId === reqIdRef.current) {
+          setBusy(false)
+        }
       }
     },
-    [c.ed25519Unsupported],
+    [],
   )
 
   useEffect(() => {
@@ -384,13 +400,16 @@ export function RsaEcdsaKeygenTool() {
 
   const getSignParams = (): AlgorithmIdentifier | RsaPssParams | EcdsaParams => {
     if (algorithm === 'ECDSA') return { name: 'ECDSA', hash: hashAlg }
-    if (algorithm === 'RSA-PSS') return { name: 'RSA-PSS', saltLength: 32 }
+    if (algorithm === 'RSA-PSS') {
+      const saltLength = hashAlg === 'SHA-512' ? 64 : hashAlg === 'SHA-384' ? 48 : 32
+      return { name: 'RSA-PSS', saltLength }
+    }
     if (algorithm === 'Ed25519') return { name: 'Ed25519' }
     return { name: 'RSASSA-PKCS1-v1_5' }
   }
 
   const handleSign = async () => {
-    if (!bundle) return
+    if (busy || !bundle || bundle.algorithm !== algorithm) return
     setActionError(null)
     setVerifyResult('idle')
     try {
@@ -405,7 +424,7 @@ export function RsaEcdsaKeygenTool() {
   }
 
   const handleVerify = async () => {
-    if (!bundle) return
+    if (busy || !bundle || bundle.algorithm !== algorithm) return
     setActionError(null)
     try {
       const data = new TextEncoder().encode(message)
@@ -442,7 +461,7 @@ export function RsaEcdsaKeygenTool() {
   }
 
   const handleEncrypt = async () => {
-    if (!bundle) return
+    if (busy || !bundle || bundle.algorithm !== algorithm) return
     setActionError(null)
     setDecryptedText('')
     try {
@@ -459,7 +478,7 @@ export function RsaEcdsaKeygenTool() {
   }
 
   const handleDecrypt = async () => {
-    if (!bundle) return
+    if (busy || !bundle || bundle.algorithm !== algorithm) return
     setActionError(null)
     try {
       const bytes =
@@ -541,7 +560,7 @@ export function RsaEcdsaKeygenTool() {
 
         {error && (
           <div className="mt-3 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 p-3 text-xs text-[var(--pt-danger)]">
-            {error}
+            {error === 'ed25519_unsupported' ? c.ed25519Unsupported : error}
           </div>
         )}
 
@@ -697,14 +716,19 @@ export function RsaEcdsaKeygenTool() {
                 <div className="flex flex-wrap gap-2">
                   {isEncryption ? (
                     <>
-                      <ToolButton variant="primary" size="sm" onClick={() => void handleEncrypt()}>
+                      <ToolButton
+                        variant="primary"
+                        size="sm"
+                        disabled={actionsDisabled}
+                        onClick={() => void handleEncrypt()}
+                      >
                         <Lock className="h-3.5 w-3.5" />
                         {c.encryptBtn}
                       </ToolButton>
                       <ToolButton
                         variant="secondary"
                         size="sm"
-                        disabled={!signatureOrCipher.trim()}
+                        disabled={actionsDisabled || !signatureOrCipher.trim()}
                         onClick={() => void handleDecrypt()}
                       >
                         <Unlock className="h-3.5 w-3.5" />
@@ -713,14 +737,19 @@ export function RsaEcdsaKeygenTool() {
                     </>
                   ) : (
                     <>
-                      <ToolButton variant="primary" size="sm" onClick={() => void handleSign()}>
+                      <ToolButton
+                        variant="primary"
+                        size="sm"
+                        disabled={actionsDisabled}
+                        onClick={() => void handleSign()}
+                      >
                         <KeyRound className="h-3.5 w-3.5" />
                         {c.signBtn}
                       </ToolButton>
                       <ToolButton
                         variant="secondary"
                         size="sm"
-                        disabled={!signatureOrCipher.trim()}
+                        disabled={actionsDisabled || !signatureOrCipher.trim()}
                         onClick={() => void handleVerify()}
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
