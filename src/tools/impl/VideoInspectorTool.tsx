@@ -199,6 +199,7 @@ export function VideoInspectorTool() {
   const [showHeader, setShowHeader] = useState(true)
 
   const { video, handleFile, clear } = useLoadedVideo(() => {
+    sheetJob.cancel()
     sheetJob.clearResult()
     setProbe(null)
   })
@@ -255,12 +256,17 @@ export function VideoInspectorTool() {
         quality: 0.92,
       })
 
-      const ext = sheetFormat === 'image/png' ? 'png' : sheetFormat === 'image/webp' ? 'webp' : 'jpg'
+      const actualMime = (blob.type || sheetFormat).toLowerCase()
+      const ext = actualMime.includes('png')
+        ? 'png'
+        : actualMime.includes('webp')
+          ? 'webp'
+          : 'jpg'
       return {
         blob,
         url: URL.createObjectURL(blob),
         filename: buildOutputFilename(video.name, '-contact-sheet', ext),
-        mimeType: sheetFormat,
+        mimeType: actualMime,
         size: blob.size,
         engine,
         elapsedMs: Math.round(performance.now() - startedAt),
@@ -271,13 +277,18 @@ export function VideoInspectorTool() {
   return (
     <div className="space-y-5">
       <VideoDropzone
-        onFile={handleFile}
+        onFile={(file) => {
+          sheetJob.cancel()
+          sheetJob.clearResult()
+          void handleFile(file)
+        }}
         compact={Boolean(video)}
         currentVideo={video}
         onClear={() => {
+          sheetJob.cancel()
+          sheetJob.clearResult()
           clear()
           setProbe(null)
-          sheetJob.clearResult()
         }}
       />
 

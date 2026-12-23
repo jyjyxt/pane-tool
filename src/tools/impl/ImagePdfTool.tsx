@@ -166,18 +166,27 @@ export function ImagePdfTool() {
   // PDF -> Images state
   const [pdfScale, setPdfScale] = useState(2)
   const [imgFormat, setImgFormat] = useState<ImgOutFmt>('image/png')
-  const [pdfName, setPdfName] = useState<string>('')
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [pages, setPages] = useState<RenderedPage[]>([])
   const [renderStatus, setRenderStatus] = useState<string | null>(null)
   const [pdfError, setPdfError] = useState<string | null>(null)
   const pdfInputRef = useRef<HTMLInputElement>(null)
+  const queueRef = useRef<QueuedImg[]>([])
+  const pagesRef = useRef<RenderedPage[]>([])
+  const renderRunIdRef = useRef(0)
+  const copyRef = useRef(copy)
+
+  queueRef.current = queue
+  pagesRef.current = pages
+  copyRef.current = copy
+  const pdfName = pdfFile?.name ?? ''
 
   useEffect(() => {
     return () => {
-      queue.forEach((q) => revokeLoadedImage(q.image))
-      pages.forEach((p) => URL.revokeObjectURL(p.url))
+      renderRunIdRef.current += 1
+      queueRef.current.forEach((q) => revokeLoadedImage(q.image))
+      pagesRef.current.forEach((p) => URL.revokeObjectURL(p.url))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleImageFiles = useCallback(async (files: File[]) => {
@@ -250,57 +259,117 @@ export function ImagePdfTool() {
     }
   }
 
-  const processPdfFile = async (file: File) => {
+  useEffect(() => {
+    if (!pdfFile) return
+
+    const runId = ++renderRunIdRef.current
+    const activeFile = pdfFile
+    const activeScale = pdfScale
+    const activeFormat = imgFormat
+
     setPdfError(null)
-    setPdfName(file.name)
     setPages((prev) => {
       prev.forEach((p) => URL.revokeObjectURL(p.url))
       return []
     })
 
-    try {
-      const pdfjsLib = await import('pdfjs-dist')
-      const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-      pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
-
-      const data = new Uint8Array(await file.arrayBuffer())
-      const loadingTask = pdfjsLib.getDocument({ data })
-      const pdf = await loadingTask.promise
-      const total = pdf.numPages
-      const base = file.name.replace(/\.pdf$/i, '') || 'document'
-      const ext = FORMAT_META[imgFormat].ext
+    let cancelled = false
+    const renderPdf = async () => {
       const rendered: RenderedPage[] = []
+      let loadingTask: { destroy?: () => Promise<void> } | null = null
+      let pdf: { cleanup?: () => Promise<void>; destroy?: () => Promise<void> } | null = null
 
-      for (let p = 1; p <= total; p++) {
-        setRenderStatus(copy.renderingPdf(p, total))
-        const page = await pdf.getPage(p)
-        const viewport = page.getViewport({ scale: pdfScale })
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(viewport.width)
-        canvas.height = Math.round(viewport.height)
-        const ctx = canvas.getContext('2d')
-        if (!ctx) continue
-        ctx.fillStyle = '#ffffff'
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
-        await page.render({ canvas, canvasContext: ctx, viewport }).promise
-        const blob = await canvasToBlob(canvas, imgFormat, 0.92)
-        rendered.push({
-          pageNumber: p,
-          width: canvas.width,
-          height: canvas.height,
-          blob,
-          url: URL.createObjectURL(blob),
-          filename: `${base}_page_${String(p).padStart(2, '0')}.${ext}`,
+      try {
+        const pdfjsLib = await import('pdfjs-dist')
+        const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+        if (cancelled || renderRunIdRef.current !== runId) return
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
+
+        const data = new Uint8Array(await activeFile.arrayBuffer())
+        if (cancelled || renderRunIdRef.current !== runId) return
+
+        const task = pdfjsLib.getDocument({ data })
+        loadingTask = task
+        const doc = await task.promise
+        pdf = doc
+
+        if (cancelled || renderRunIdRef.current !== runId) return
+
+        const total = doc.numPages
+        const base = activeFile.name.replace(/\.pdf$/i, '') || 'document'
+
+        for (let p = 1; p <= total; p++) {
+          if (cancelled || renderRunIdRef.current !== runId) break
+          setRenderStatus(copyRef.current.renderingPdf(p, total))
+          const page = await doc.getPage(p)
+          if (cancelled || renderRunIdRef.current !== runId) break
+          const viewport = page.getViewport({ scale: activeScale })
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.max(1, Math.round(viewport.width))
+          canvas.height = Math.max(1, Math.round(viewport.height))
+          const ctx = canvas.getContext('2d')
+          if (!ctx) continue
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(0, 0, canvas.width, canvas.height)
+          await page.render({ canvas, canvasContext: ctx, viewport }).promise
+          if (cancelled || renderRunIdRef.current !== runId) break
+          const blob = await canvasToBlob(canvas, activeFormat, 0.92)
+          if (cancelled || renderRunIdRef.current !== runId) break
+          const actualFmt: ImgOutFmt =
+            blob.type === 'image/png' || blob.type === 'image/jpeg' || blob.type === 'image/webp'
+              ? blob.type
+              : activeFormat
+          const ext = FORMAT_META[actualFmt].ext
+          rendered.push({
+            pageNumber: p,
+            width: canvas.width,
+            height: canvas.height,
+            blob,
+            url: URL.createObjectURL(blob),
+            filename: `${base}_page_${String(p).padStart(2, '0')}.${ext}`,
+          })
+        }
+
+        if (cancelled || renderRunIdRef.current !== runId) {
+          rendered.forEach((r) => URL.revokeObjectURL(r.url))
+          return
+        }
+
+        setPages((prev) => {
+          prev.forEach((p) => URL.revokeObjectURL(p.url))
+          return rendered
         })
+      } catch {
+        rendered.forEach((r) => URL.revokeObjectURL(r.url))
+        if (!cancelled && renderRunIdRef.current === runId) {
+          setPdfError(copyRef.current.pdfError)
+        }
+      } finally {
+        try {
+          if (pdf?.destroy) {
+            await pdf.destroy()
+          } else {
+            await pdf?.cleanup?.()
+            await loadingTask?.destroy?.()
+          }
+        } catch {
+          // ignore cleanup errors
+        }
+        if (!cancelled && renderRunIdRef.current === runId) {
+          setRenderStatus(null)
+        }
       }
-
-      setPages(rendered)
-    } catch {
-      setPdfError(copy.pdfError)
-    } finally {
-      setRenderStatus(null)
     }
-  }
+
+    void renderPdf()
+
+    return () => {
+      cancelled = true
+      if (renderRunIdRef.current === runId) {
+        renderRunIdRef.current += 1
+      }
+    }
+  }, [pdfFile, pdfScale, imgFormat])
 
   const handleDownloadPdfZip = async () => {
     if (pages.length === 0) return
@@ -508,7 +577,7 @@ export function ImagePdfTool() {
               onDrop={(e) => {
                 e.preventDefault()
                 const f = e.dataTransfer.files?.[0]
-                if (f) void processPdfFile(f)
+                if (f) setPdfFile(f)
               }}
               className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-6 py-10 text-center"
               style={{ borderRadius: 'var(--pt-radius-card)' }}
@@ -531,7 +600,7 @@ export function ImagePdfTool() {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0]
-                  if (f) void processPdfFile(f)
+                  if (f) setPdfFile(f)
                   e.target.value = ''
                 }}
               />

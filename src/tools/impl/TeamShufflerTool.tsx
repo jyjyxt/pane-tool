@@ -140,7 +140,12 @@ export function TeamShufflerTool() {
   const generate = useCallback(
     (overrideMode?: Mode) => {
       const activeMode = overrideMode ?? mode
-      if (items.length === 0) return
+      if (items.length === 0) {
+        setTeams([])
+        setShuffled([])
+        setPairs([])
+        return
+      }
 
       if (activeMode === 'shuffle') {
         setShuffled(shuffleArray(items))
@@ -152,10 +157,12 @@ export function TeamShufflerTool() {
         setShuffled([])
       } else {
         const mixed = shuffleArray(items)
+        const safeTeamCount = Math.max(1, Math.floor(teamCount) || 2)
+        const safeTeamSize = Math.max(1, Math.floor(teamSize) || 2)
         const numGroups =
           activeMode === 'teams'
-            ? Math.max(1, Math.min(teamCount, mixed.length))
-            : Math.max(1, Math.ceil(mixed.length / Math.max(1, teamSize)))
+            ? Math.max(1, Math.min(safeTeamCount, mixed.length))
+            : Math.max(1, Math.ceil(mixed.length / safeTeamSize))
         const buckets: string[][] = Array.from({ length: numGroups }, () => [])
         mixed.forEach((member, idx) => {
           buckets[idx % numGroups].push(member)
@@ -176,7 +183,7 @@ export function TeamShufflerTool() {
     if (mode === 'secret-santa' && pairs.length > 0) {
       return pairs.map(([a, b]) => `${a} ${copy.givesTo} ${b}`).join('\n')
     }
-    if (teams.length > 0) {
+    if ((mode === 'teams' || mode === 'size') && teams.length > 0) {
       return teams
         .map((group, idx) => `${copy.teamPrefix(idx + 1)}: ${group.join(', ')}`)
         .join('\n')

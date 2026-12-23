@@ -1,5 +1,5 @@
 import { Download, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   StatTile,
   ToolButton,
@@ -13,10 +13,10 @@ import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
   canvasToBlob,
+  detectWebpSupport,
   downloadBlob,
   formatBytes,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import { upscaleImageCanvas } from '#/tools/image/pixelLabUtils'
@@ -27,6 +27,7 @@ type ExportFmt = 'image/png' | 'image/webp' | 'image/jpeg'
 
 interface UpscalerCopy {
   loadError: string
+  upscaleError: string
   controlsEyebrow: string
   controlsTitle: string
   factorLabel: string
@@ -50,6 +51,7 @@ interface UpscalerCopy {
 const COPY: Record<LocaleId, UpscalerCopy> = {
   en: {
     loadError: 'Unable to load image',
+    upscaleError: 'Failed to upscale or encode image',
     controlsEyebrow: 'Super-Resolution & Detail',
     controlsTitle: 'Image Upscaler & Enhancer',
     factorLabel: 'Scale Multiplier',
@@ -71,6 +73,7 @@ const COPY: Record<LocaleId, UpscalerCopy> = {
   },
   'zh-CN': {
     loadError: '无法读取图片',
+    upscaleError: '图片放大或编码导出失败',
     controlsEyebrow: '高清放大与清晰化',
     controlsTitle: '图片智能无损放大',
     factorLabel: '放大倍率',
@@ -92,6 +95,7 @@ const COPY: Record<LocaleId, UpscalerCopy> = {
   },
   ja: {
     loadError: '画像を読み込めませんでした',
+    upscaleError: '画像の拡大またはエンコードに失敗しました',
     controlsEyebrow: '高解像度化・鮮明化',
     controlsTitle: '画像アップスケーラー',
     factorLabel: '拡大倍率',
@@ -122,6 +126,7 @@ export function ImageUpscalerTool() {
   const [sharpness, setSharpness] = useState(70)
   const [denoise, setDenoise] = useState(35)
   const [format, setFormat] = useState<ExportFmt>('image/png')
+  const [webpSupported, setWebpSupported] = useState(true)
   const [splitPos, setSplitPos] = useState(50)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{
@@ -129,7 +134,24 @@ export function ImageUpscalerTool() {
     url: string
     width: number
     height: number
+    format: ExportFmt
+    factor: 2 | 3 | 4
   } | null>(null)
+  const runIdRef = useRef(0)
+
+  useEffect(() => {
+    let active = true
+    void detectWebpSupport().then((supported) => {
+      if (!active) return
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/png' : prev))
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -148,9 +170,12 @@ export function ImageUpscalerTool() {
       dn: number,
       fmt: ExportFmt,
     ) => {
+      const runId = ++runIdRef.current
       setBusy(true)
+      setError(null)
       // Yield to browser paint before heavy pixel pass
       await new Promise((r) => window.setTimeout(r, 16))
+      if (runId !== runIdRef.current) return
       try {
         const outCanvas = upscaleImageCanvas(img.element, {
           factor: f,
@@ -159,31 +184,52 @@ export function ImageUpscalerTool() {
           denoise: dn / 100,
         })
         const blob = await canvasToBlob(outCanvas, fmt, 0.94)
+        if (runId !== runIdRef.current) return
         const url = URL.createObjectURL(blob)
         setResult((prev) => {
           if (prev?.url) URL.revokeObjectURL(prev.url)
-          return { blob, url, width: outCanvas.width, height: outCanvas.height }
+          return {
+            blob,
+            url,
+            width: outCanvas.width,
+            height: outCanvas.height,
+            format: fmt,
+            factor: f,
+          }
         })
+      } catch (err) {
+        if (runId !== runIdRef.current) return
+        setError(
+          err instanceof Error && err.message ? err.message : copy.upscaleError,
+        )
       } finally {
-        setBusy(false)
+        if (runId === runIdRef.current) {
+          setBusy(false)
+        }
       }
     },
-    [],
+    [copy.upscaleError],
   )
 
   const handleFiles = useCallback(
     async (files: File[]) => {
+      let loaded: LoadedImage
       try {
         setError(null)
-        const loaded = await loadImageFromFile(files[0])
-        setImage((prev) => {
-          revokeLoadedImage(prev)
-          return loaded
-        })
-        await runUpscale(loaded, factor, engine, sharpness, denoise, format)
+        loaded = await loadImageFromFile(files[0])
       } catch {
         setError(copy.loadError)
+        return
       }
+      setImage((prev) => {
+        revokeLoadedImage(prev)
+        return loaded
+      })
+      setResult((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url)
+        return null
+      })
+      await runUpscale(loaded, factor, engine, sharpness, denoise, format)
     },
     [copy.loadError, factor, engine, sharpness, denoise, format, runUpscale],
   )
@@ -195,6 +241,9 @@ export function ImageUpscalerTool() {
         compact={Boolean(image)}
         currentImage={image}
         onClear={() => {
+          runIdRef.current += 1
+          setBusy(false)
+          setError(null)
           revokeLoadedImage(image)
           setImage(null)
           if (result?.url) URL.revokeObjectURL(result.url)
@@ -280,7 +329,9 @@ export function ImageUpscalerTool() {
                     onChange={(e) => setFormat(e.target.value as ExportFmt)}
                   >
                     <option value="image/png">PNG (.png — Lossless)</option>
-                    <option value="image/webp">WebP (.webp)</option>
+                    <option value="image/webp" disabled={!webpSupported}>
+                      WebP (.webp)
+                    </option>
                     <option value="image/jpeg">JPEG (.jpg)</option>
                   </ToolSelect>
                 </ToolField>
@@ -299,15 +350,13 @@ export function ImageUpscalerTool() {
                   <ToolButton
                     variant="primary"
                     className="w-full"
-                    onClick={() =>
+                    onClick={() => {
+                      const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
                       downloadBlob(
                         result.blob,
-                        replaceExtension(
-                          `${image.name.replace(/\.[^/.]+$/, '')}-${factor}x`,
-                          FORMAT_META[format].ext,
-                        ),
+                        `${baseName}-${result.factor}x.${FORMAT_META[result.format].ext}`,
                       )
-                    }
+                    }}
                   >
                     <Download className="h-4 w-4" />
                     <span>{copy.download}</span>

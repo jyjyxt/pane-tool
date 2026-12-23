@@ -569,7 +569,10 @@ const COPY: Record<LocaleId, ToolCopy> = {
 // Helpers: Parsing, Course Builder, Web Audio, Canvas Palette
 // ---------------------------------------------------------------------------
 
-function parseParticipants(raw: string): Participant[] {
+function parseParticipantsWithMeta(raw: string): {
+  participants: Participant[]
+  truncatedCount: number
+} {
   const lines = raw
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -595,7 +598,14 @@ function parseParticipants(raw: string): Participant[] {
       color: MARBLE_COLORS[out.length % MARBLE_COLORS.length],
     })
   }
-  return out
+  return {
+    participants: out,
+    truncatedCount: Math.max(0, lines.length - out.length),
+  }
+}
+
+function parseParticipants(raw: string): Participant[] {
+  return parseParticipantsWithMeta(raw).participants
 }
 
 function makeMarbleTag(name: string, copyIndex: number, totalCopies: number): string {
@@ -1082,6 +1092,7 @@ export function PinballMarblePickerTool() {
 
   const [course, setCourse] = useState<CourseId>('classic')
   const [winMode, setWinMode] = useState<WinMode>('first')
+  const [roundWinMode, setRoundWinMode] = useState<WinMode>('first')
   const [noRepeat, setNoRepeat] = useState(false)
   const [slowMoEnabled, setSlowMoEnabled] = useState(true)
   const [soundEnabled, setSoundEnabled] = useState(true)
@@ -1102,7 +1113,12 @@ export function PinballMarblePickerTool() {
     }
   }, [locale, preset, hasCustomInput])
 
-  const allParticipants = useMemo(() => parseParticipants(entriesText), [entriesText])
+  const parsedParticipants = useMemo(
+    () => parseParticipantsWithMeta(entriesText),
+    [entriesText],
+  )
+  const allParticipants = parsedParticipants.participants
+  const participantsTruncated = parsedParticipants.truncatedCount > 0
 
   const activeParticipants = useMemo(() => {
     if (!noRepeat) return allParticipants
@@ -1144,9 +1160,6 @@ export function PinballMarblePickerTool() {
   useEffect(() => {
     courseRef.current = course
   }, [course])
-  useEffect(() => {
-    winModeRef.current = winMode
-  }, [winMode])
   useEffect(() => {
     noRepeatRef.current = noRepeat
   }, [noRepeat])
@@ -1276,6 +1289,8 @@ export function PinballMarblePickerTool() {
     if (!soundRef.current) {
       soundRef.current = new MarbleSoundEngine()
     }
+    winModeRef.current = winMode
+    setRoundWinMode(winMode)
     geomRef.current = buildCourse(course)
     const { marbles } = buildMarbles(activeParticipants, true)
     marblesRef.current = marbles
@@ -1295,7 +1310,7 @@ export function PinballMarblePickerTool() {
     setElapsedMsUi(0)
 
     soundRef.current.playGateRelease(soundEnabledRef.current)
-  }, [activeParticipants, course])
+  }, [activeParticipants, course, winMode])
 
   // Fast-forward / instant finish remaining marbles cleanly
   const handleInstantFinish = useCallback(() => {
@@ -1399,6 +1414,12 @@ export function PinballMarblePickerTool() {
     },
     [activeParticipants, stageReadyArena],
   )
+
+  const handleWinModeChange = useCallback((nextMode: WinMode) => {
+    if (phaseRef.current === 'racing' || phaseRef.current === 'podium') return
+    setWinMode(nextMode)
+    winModeRef.current = nextMode
+  }, [])
 
   // -------------------------------------------------------------------------
   // Main 2D Physics & Canvas Render Loop
@@ -2376,12 +2397,15 @@ export function PinballMarblePickerTool() {
           ? copy.statusPodium
           : copy.statusFinished
 
+  const displayWinMode: WinMode =
+    roundWinner || finishEntries.length > 0 ? roundWinMode : winMode
+
   const podiumTop3 = useMemo(() => {
-    if (winMode === 'first') {
+    if (displayWinMode === 'first') {
       return finishEntries.slice(0, 3)
     }
     return [...finishEntries].reverse().slice(0, 3)
-  }, [finishEntries, winMode])
+  }, [finishEntries, displayWinMode])
 
   return (
     <div className="space-y-5">
@@ -2535,7 +2559,7 @@ export function PinballMarblePickerTool() {
                       <div className="flex items-center gap-1.5">
                         <Trophy className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                         <span className="pt-label">
-                          {winMode === 'first'
+                          {displayWinMode === 'first'
                             ? copy.winnerBannerFirst
                             : copy.winnerBannerLast}
                         </span>
@@ -2630,7 +2654,8 @@ export function PinballMarblePickerTool() {
                 <ToolField label={copy.modeLabel}>
                   <ToolSelect
                     value={winMode}
-                    onChange={(e) => setWinMode(e.target.value as WinMode)}
+                    disabled={isRunning}
+                    onChange={(e) => handleWinModeChange(e.target.value as WinMode)}
                   >
                     <option value="first">{copy.modeFirst}</option>
                     <option value="last">{copy.modeLast}</option>
@@ -2702,7 +2727,7 @@ export function PinballMarblePickerTool() {
                 />
               </ToolField>
 
-              {marbleAllocation.capped && (
+              {(marbleAllocation.capped || participantsTruncated) && (
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--pt-warning)]">
                   <Gauge className="h-3.5 w-3.5 shrink-0" />
                   <span>{copy.cappedNotice}</span>
@@ -2762,7 +2787,7 @@ export function PinballMarblePickerTool() {
                 <div className="pt-label mb-1.5 flex items-center gap-1.5">
                   <Flag className="h-3 w-3" />
                   <span>
-                    {winMode === 'first'
+                    {displayWinMode === 'first'
                       ? copy.podiumTitle
                       : copy.eliminatedFeedTitle}
                   </span>
@@ -2775,7 +2800,7 @@ export function PinballMarblePickerTool() {
                   <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
                     {finishEntries.map((entry, idx) => {
                       const isWinnerRow = roundWinner?.marbleId === entry.marbleId
-                      const isLastModeOut = winMode === 'last' && !isWinnerRow
+                      const isLastModeOut = displayWinMode === 'last' && !isWinnerRow
                       return (
                         <div
                           key={entry.marbleId}
@@ -2788,7 +2813,7 @@ export function PinballMarblePickerTool() {
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <span className="pt-mono w-10 shrink-0 text-xs font-bold text-[var(--pt-ink-muted)]">
-                              {winMode === 'first'
+                              {displayWinMode === 'first'
                                 ? `#${idx + 1}`
                                 : isWinnerRow
                                   ? copy.survivorTag

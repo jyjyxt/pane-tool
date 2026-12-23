@@ -190,34 +190,33 @@ export function ScoreboardTallyTool() {
 
   const adjustScore = useCallback(
     (teamId: string, delta: number) => {
-      setTeams((prev) => {
-        const target = prev.find((t) => t.id === teamId)
-        if (!target) return prev
-        const nextScore = target.score + delta
-        const reachedWin =
-          targetScore > 0 && target.score < targetScore && nextScore >= targetScore
+      const target = teams.find((t) => t.id === teamId)
+      if (!target) return
+      const nextScore = target.score + delta
+      const reachedWin =
+        targetScore > 0 && target.score < targetScore && nextScore >= targetScore
+      const logEntry: ScoreLogEntry = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        teamId,
+        teamName: target.name,
+        delta,
+        nextScore,
+        time: new Date().toTimeString().slice(0, 8),
+      }
 
+      setTeams((prev) =>
+        prev.map((t) => (t.id === teamId ? { ...t, score: t.score + delta } : t)),
+      )
+      setLogs((prevLogs) => [logEntry, ...prevLogs].slice(0, 40))
+
+      try {
         if (reachedWin) playWinFanfareSound(!soundEnabled)
         else playWheelTickSound(!soundEnabled, delta > 0 ? 0.75 : 0.25)
-
-        setLogs((prevLogs) =>
-          [
-            {
-              id: Date.now() + Math.floor(Math.random() * 1000),
-              teamId,
-              teamName: target.name,
-              delta,
-              nextScore,
-              time: new Date().toTimeString().slice(0, 8),
-            },
-            ...prevLogs,
-          ].slice(0, 40),
-        )
-
-        return prev.map((t) => (t.id === teamId ? { ...t, score: nextScore } : t))
-      })
+      } catch {
+        // ignore unavailable or restricted AudioContext
+      }
     },
-    [soundEnabled, targetScore],
+    [teams, soundEnabled, targetScore],
   )
 
   const displayedTeams = useMemo(() => {
@@ -290,7 +289,10 @@ export function ScoreboardTallyTool() {
   const maxScore = Math.max(...teams.map((t) => t.score))
   const leaders = teams.filter((t) => t.score === maxScore)
   const totalPoints = teams.reduce((sum, t) => sum + t.score, 0)
-  const winner = targetScore > 0 ? teams.find((t) => t.score >= targetScore) : undefined
+  const winner =
+    targetScore > 0
+      ? [...teams].filter((t) => t.score >= targetScore).sort((a, b) => b.score - a.score)[0]
+      : undefined
   const leaderLabel =
     teams.length === 0 ? '—' : leaders.length === 1 ? leaders[0].name : `${copy.tied} (${maxScore})`
 

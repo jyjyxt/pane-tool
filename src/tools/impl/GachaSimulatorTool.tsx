@@ -172,6 +172,32 @@ export function GachaSimulatorTool() {
     [tiers],
   )
 
+  const safePity = Math.max(
+    1,
+    Math.min(1000, Math.floor(Number.isFinite(pityLimit) ? pityLimit : 80) || 80),
+  )
+
+  const expectedRates = useMemo(() => {
+    if (tiers.length === 0 || totalWeight <= 0) {
+      return tiers.map(() => 0)
+    }
+    const cleanWeights = tiers.map((t) => (Number.isFinite(t.weight) && t.weight > 0 ? t.weight : 0))
+    if (!enablePity) {
+      return cleanWeights.map((w) => (w / totalWeight) * 100)
+    }
+    const w0 = cleanWeights[0]
+    const pBase = w0 / totalWeight
+    const expectedPullsPerCycle =
+      pBase > 1e-12 ? Math.max(1, (1 - (1 - pBase) ** safePity) / pBase) : safePity
+    const pTop = Math.min(1, Math.max(0, 1 / expectedPullsPerCycle))
+    const nonTopWeight = totalWeight - w0
+
+    return cleanWeights.map((w, idx) => {
+      if (idx === 0) return pTop * 100
+      return nonTopWeight > 0 ? (1 - pTop) * (w / nonTopWeight) * 100 : 0
+    })
+  }, [enablePity, safePity, tiers, totalWeight])
+
   const resetStats = useCallback(() => {
     setTotalPulls(0)
     setPityCount(0)
@@ -182,8 +208,7 @@ export function GachaSimulatorTool() {
   const simulate = useCallback(
     (pulls: number) => {
       if (tiers.length === 0 || totalWeight <= 0) return
-      const weights = tiers.map((t) => Math.max(0, t.weight))
-      const safePity = Math.max(1, Math.floor(pityLimit) || 80)
+      const weights = tiers.map((t) => (Number.isFinite(t.weight) && t.weight > 0 ? t.weight : 0))
 
       let currentPity = pityCount
       const delta: Record<number, number> = {}
@@ -230,7 +255,7 @@ export function GachaSimulatorTool() {
       })
       setLatest(recentBatch)
     },
-    [enablePity, pityCount, pityLimit, tiers, totalWeight],
+    [enablePity, pityCount, safePity, tiers, totalWeight],
   )
 
   const topHits = tiers[0] ? (countsById[tiers[0].id] ?? 0) : 0
@@ -375,7 +400,7 @@ export function GachaSimulatorTool() {
               <StatTile label={copy.topHits} value={topHits.toLocaleString()} />
               <StatTile
                 label={copy.pityCounter}
-                value={enablePity ? `${pityCount}/${pityLimit}` : '—'}
+                value={enablePity ? `${pityCount}/${safePity}` : '—'}
               />
             </div>
 
@@ -436,7 +461,7 @@ export function GachaSimulatorTool() {
             </thead>
             <tbody className="divide-y divide-[var(--pt-border-subtle)]">
               {tiers.map((tier, idx) => {
-                const expected = totalWeight > 0 ? (Math.max(0, tier.weight) / totalWeight) * 100 : 0
+                const expected = expectedRates[idx] ?? 0
                 const count = countsById[tier.id] ?? 0
                 const actual = totalPulls > 0 ? (count / totalPulls) * 100 : 0
                 return (

@@ -77,17 +77,26 @@ function parsePageRange(input: string, pageCount: number): ParsedRangeResult {
     }
   }
 
-  const tokens = raw.split(/[,，\s]+/).filter(Boolean)
+  const normalized = raw.replace(/\s*-\s*/g, '-')
+  const tokens = normalized.split(/[,，\s]+/).filter(Boolean)
   const out: number[] = []
   for (const token of tokens) {
     if (token.includes('-')) {
       const parts = token.split('-')
       if (parts.length !== 2) return { indices: [], error: token }
-      const start = parts[0] === '' ? 1 : Number.parseInt(parts[0], 10)
+      if (parts[0] === '' && parts[1] === '') return { indices: [], error: token }
+      const start =
+        parts[0] === ''
+          ? 1
+          : /^\d+$/.test(parts[0])
+            ? Number.parseInt(parts[0], 10)
+            : Number.NaN
       const end =
         parts[1] === '' || parts[1] === 'end' || parts[1] === 'last'
           ? pageCount
-          : Number.parseInt(parts[1], 10)
+          : /^\d+$/.test(parts[1])
+            ? Number.parseInt(parts[1], 10)
+            : Number.NaN
       if (
         !Number.isFinite(start) ||
         !Number.isFinite(end) ||
@@ -104,7 +113,12 @@ function parsePageRange(input: string, pageCount: number): ParsedRangeResult {
         for (let p = start; p >= end; p--) out.push(p - 1)
       }
     } else {
-      const p = token === 'end' || token === 'last' ? pageCount : Number.parseInt(token, 10)
+      const p =
+        token === 'end' || token === 'last'
+          ? pageCount
+          : /^\d+$/.test(token)
+            ? Number.parseInt(token, 10)
+            : Number.NaN
       if (!Number.isFinite(p) || p < 1 || p > pageCount) {
         return { indices: [], error: token }
       }

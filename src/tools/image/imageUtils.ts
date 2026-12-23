@@ -100,6 +100,7 @@ export function guessMimeFromName(name: string): string {
 }
 
 let cachedAvifSupport: boolean | null = null
+let cachedWebpSupport: boolean | null = null
 
 export async function detectAvifSupport(): Promise<boolean> {
   if (cachedAvifSupport !== null) return cachedAvifSupport
@@ -116,6 +117,23 @@ export async function detectAvifSupport(): Promise<boolean> {
     cachedAvifSupport = false
   }
   return cachedAvifSupport
+}
+
+export async function detectWebpSupport(): Promise<boolean> {
+  if (cachedWebpSupport !== null) return cachedWebpSupport
+  if (typeof document === 'undefined') return false
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2
+    canvas.height = 2
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.8),
+    )
+    cachedWebpSupport = Boolean(blob && blob.type === 'image/webp')
+  } catch {
+    cachedWebpSupport = false
+  }
+  return cachedWebpSupport
 }
 
 /**
@@ -285,6 +303,17 @@ export async function canvasToBlob(
   )
   if (!blob) {
     throw new Error(`Browser failed to encode format ${format}`)
+  }
+  const normalizeMime = (m: string) => {
+    const lower = m.toLowerCase().trim()
+    return lower === 'image/jpg' ? 'image/jpeg' : lower
+  }
+  const actualType = normalizeMime(blob.type)
+  const expectedType = normalizeMime(format)
+  if (actualType && actualType !== expectedType) {
+    throw new Error(
+      `Browser does not support encoding ${format} (fell back to ${blob.type})`,
+    )
   }
   return blob
 }
@@ -636,10 +665,16 @@ export async function inspectImageMetadata(
   if (view.byteLength >= 4 && view.getUint16(0, false) === 0xffd8) {
     report.format = 'JPEG'
     let offset = 2
-    while (offset + 4 <= view.byteLength) {
+    while (offset + 2 <= view.byteLength) {
       if (view.getUint8(offset) !== 0xff) break
-      const marker = view.getUint8(offset + 1)
-      offset += 2
+      // Skip ITU-T T.81 §B.1.1.2 0xFF fill bytes before marker
+      while (offset < view.byteLength && view.getUint8(offset) === 0xff) {
+        offset++
+      }
+      if (offset >= view.byteLength) break
+      const marker = view.getUint8(offset)
+      offset++
+      if (marker === 0x00) break
       if (marker === 0xd9 || marker === 0xda) {
         report.segments.push(marker === 0xda ? 'SOS (Image Data)' : 'EOI')
         break
@@ -654,34 +689,48 @@ export async function inspectImageMetadata(
         const headerStr = readAscii(view, offset + 2, Math.min(12, segLen - 2))
         report.segments.push(`APP${appNum}${headerStr ? ` (${headerStr})` : ''}`)
 
-        // APP1 Exif
-        if (marker === 0xe1 && readAscii(view, offset + 2, 6) === 'Exif') {
-          report.hasExif = true
-          const tiffStart = offset + 8
-          if (tiffStart + 8 <= view.byteLength) {
-            const byteOrder = view.getUint16(tiffStart, false)
-            const little = byteOrder === 0x4949
-            const firstIfdOffset = view.getUint32(tiffStart + 4, little)
-            const ifd0 = parseIfd(view, tiffStart, firstIfdOffset, little, IFD0_TAGS)
-            Object.assign(report.exif, ifd0.entries)
+        // APP1 Exif or XMP
+        if (marker === 0xe1) {
+          const app1Id = readAscii(view, offset + 2, Math.min(35, segLen - 2))
+          if (app1Id === 'Exif') {
+            report.hasExif = true
+            const tiffStart = offset + 8
+            if (tiffStart + 8 <= view.byteLength) {
+              const byteOrder = view.getUint16(tiffStart, false)
+              const little = byteOrder === 0x4949
+              const firstIfdOffset = view.getUint32(tiffStart + 4, little)
+              const ifd0 = parseIfd(view, tiffStart, firstIfdOffset, little, IFD0_TAGS)
+              Object.assign(report.exif, ifd0.entries)
 
-            if (ifd0.exifPtr) {
-              const sub = parseIfd(view, tiffStart, ifd0.exifPtr, little, EXIF_TAGS)
-              Object.assign(report.exif, sub.entries)
-            }
-            if (ifd0.gpsPtr) {
-              const gps = parseGpsIfd(view, tiffStart, ifd0.gpsPtr, little)
-              if (gps) {
-                report.hasGps = true
-                report.gps = gps
+              if (ifd0.exifPtr) {
+                const sub = parseIfd(view, tiffStart, ifd0.exifPtr, little, EXIF_TAGS)
+                Object.assign(report.exif, sub.entries)
+              }
+              if (ifd0.gpsPtr) {
+                const gps = parseGpsIfd(view, tiffStart, ifd0.gpsPtr, little)
+                if (gps) {
+                  report.hasGps = true
+                  report.gps = gps
+                }
               }
             }
+          } else if (
+            app1Id.startsWith('http://ns.adobe.com/xap/1.0/') ||
+            app1Id.startsWith('http://ns.adobe.com/xmp/extension/')
+          ) {
+            report.hasExif = true
           }
+        } else if (marker === 0xed && segLen > 2) {
+          // APP13 Photoshop / IPTC metadata
+          report.hasExif = true
         }
       } else if (marker === 0xfe) {
         const comment = readAscii(view, offset + 2, segLen - 2)
         report.segments.push('COM (Comment)')
-        if (comment) report.exif['JPEG Comment'] = comment
+        if (comment) {
+          report.exif['JPEG Comment'] = comment
+          report.hasExif = true
+        }
       }
 
       offset += segLen
@@ -772,36 +821,55 @@ export function stripJpegMetadataLossless(buffer: ArrayBuffer): Blob | null {
 
   const kept: Uint8Array[] = [bytes.slice(0, 2)]
   let offset = 2
+  let reachedImageData = false
 
   while (offset + 2 <= bytes.length) {
     if (bytes[offset] !== 0xff) {
-      kept.push(bytes.slice(offset))
-      break
+      return null
     }
-    const marker = bytes[offset + 1]
+    // Skip ITU-T T.81 §B.1.1.2 0xFF fill bytes preceding a marker
+    while (offset < bytes.length && bytes[offset] === 0xff) {
+      offset++
+    }
+    if (offset >= bytes.length) {
+      return null
+    }
+    const marker = bytes[offset]
+    offset++
+    if (marker === 0x00) {
+      return null
+    }
     if (marker === 0xda || marker === 0xd9) {
-      // SOS or EOI: keep rest of stream intact
-      kept.push(bytes.slice(offset))
+      // SOS or EOI: keep canonical marker prefix and rest of stream intact
+      kept.push(new Uint8Array([0xff, marker]), bytes.slice(offset))
+      reachedImageData = true
       break
     }
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      kept.push(bytes.slice(offset, offset + 2))
-      offset += 2
+      kept.push(new Uint8Array([0xff, marker]))
       continue
     }
-    if (offset + 4 > bytes.length) break
-    const segLen = view.getUint16(offset + 2, false)
-    const segEnd = offset + 2 + segLen
-    if (segLen < 2 || segEnd > bytes.length) break
+    if (offset + 2 > bytes.length) {
+      return null
+    }
+    const segLen = view.getUint16(offset, false)
+    const segEnd = offset + segLen
+    if (segLen < 2 || segEnd > bytes.length) {
+      return null
+    }
 
     // Strip APP1..APP13 (EXIF, XMP, ICC/IPTC/Photoshop) and COM (0xFE); keep APP0 (JFIF) & APP14 (Adobe)
     const shouldStrip =
       (marker >= 0xe1 && marker <= 0xed) || marker === 0xfe
 
     if (!shouldStrip) {
-      kept.push(bytes.slice(offset, segEnd))
+      kept.push(new Uint8Array([0xff, marker]), bytes.slice(offset, segEnd))
     }
     offset = segEnd
+  }
+
+  if (!reachedImageData) {
+    return null
   }
 
   return new Blob(kept as BlobPart[], { type: 'image/jpeg' })

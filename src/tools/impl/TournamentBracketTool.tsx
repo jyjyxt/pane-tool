@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/tools/image/imageUtils'
 
 type TournamentMode = 'single-elim' | 'round-robin'
 
@@ -232,12 +233,14 @@ function buildBracketSvg(title: string, rounds: MatchNode[][], champion: string 
 
       const aWin = Boolean(m.winner && m.winner === m.playerA)
       const bWin = Boolean(m.winner && m.winner === m.playerB)
+      const labelA = m.playerA ?? (m.isBye ? 'BYE' : 'TBD')
+      const labelB = m.playerB ?? (m.isBye ? 'BYE' : 'TBD')
 
       lines.push(
         `<rect x="${x}" y="${y}" width="${colW}" height="${cardH}" rx="8" fill="#1B1B1F" stroke="#35353B" stroke-width="1.2"/>`,
         `<line x1="${x}" y1="${yMid}" x2="${x + colW}" y2="${yMid}" stroke="#2A2A30" stroke-width="1"/>`,
-        `<text x="${x + 12}" y="${y + 19}" fill="${aWin ? '#F5326F' : '#EAEAEF'}" font-family="system-ui, sans-serif" font-size="12" font-weight="${aWin ? '700' : '500'}">${escapeXml(m.playerA ?? 'BYE')}</text>`,
-        `<text x="${x + 12}" y="${y + 47}" fill="${bWin ? '#F5326F' : '#EAEAEF'}" font-family="system-ui, sans-serif" font-size="12" font-weight="${bWin ? '700' : '500'}">${escapeXml(m.playerB ?? 'BYE')}</text>`,
+        `<text x="${x + 12}" y="${y + 19}" fill="${aWin ? '#F5326F' : '#EAEAEF'}" font-family="system-ui, sans-serif" font-size="12" font-weight="${aWin ? '700' : '500'}">${escapeXml(labelA)}</text>`,
+        `<text x="${x + 12}" y="${y + 47}" fill="${bWin ? '#F5326F' : '#EAEAEF'}" font-family="system-ui, sans-serif" font-size="12" font-weight="${bWin ? '700' : '500'}">${escapeXml(labelB)}</text>`,
       )
 
       if (rIdx > 0) {
@@ -498,7 +501,7 @@ export function TournamentBracketTool() {
 
   const stats = useMemo(() => {
     if (mode === 'single-elim') {
-      const playable = elim.rounds.flat().filter((m) => !m.isBye && (m.playerA || m.playerB))
+      const playable = elim.rounds.flat().filter((m) => !m.isBye)
       const done = playable.filter((m) => m.winner !== null).length
       return {
         matches: Math.max(0, players.length - 1),
@@ -521,8 +524,8 @@ export function TournamentBracketTool() {
       elim.rounds.forEach((matches, rIdx) => {
         lines.push(`## ${getRoundName(rIdx, elim.rounds.length, locale)}`)
         matches.forEach((m, i) => {
-          const a = m.playerA ?? 'BYE'
-          const b = m.playerB ?? 'BYE'
+          const a = m.playerA ?? (m.isBye ? 'BYE' : 'TBD')
+          const b = m.playerB ?? (m.isBye ? 'BYE' : 'TBD')
           const winStr = m.winner ? ` → **${m.winner}**` : ''
           lines.push(`- Match ${i + 1}: ${a} vs ${b}${winStr}`)
         })
@@ -562,19 +565,32 @@ export function TournamentBracketTool() {
   }
 
   const handlePickElim = (matchId: string, side: 'A' | 'B') => {
-    setElimPicks((prev) => ({ ...prev, [matchId]: side }))
+    setElimPicks((prev) => {
+      if (prev[matchId] === side) return prev
+      const next: Record<string, 'A' | 'B'> = { ...prev, [matchId]: side }
+      const match = /^R(\d+)-M(\d+)$/.exec(matchId)
+      if (match) {
+        let r = Number(match[1]) + 1
+        let idx = Math.floor(Number(match[2]) / 2)
+        while (r < elim.rounds.length) {
+          delete next[`R${r}-M${idx}`]
+          r += 1
+          idx = Math.floor(idx / 2)
+        }
+      }
+      return next
+    })
   }
 
   const handleDownloadSvg = () => {
     const svg = buildBracketSvg(title, elim.rounds, elim.champion)
     if (!svg) return
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${(title || 'bracket').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.svg`
-    a.click()
-    URL.revokeObjectURL(url)
+    const slug = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    downloadBlob(blob, `${slug || 'bracket'}.svg`)
   }
 
   return (

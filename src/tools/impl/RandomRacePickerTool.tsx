@@ -289,10 +289,16 @@ export function RandomRacePickerTool() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const racersRef = useRef<RacerState[]>([])
   const rafRef = useRef<number | null>(null)
+  const racingRef = useRef(false)
+  const soundOnRef = useRef(soundOn)
   const startTimeRef = useRef<number>(0)
   const lastFrameRef = useRef<number>(0)
   const lastTickRef = useRef<number>(0)
   const finishedCountRef = useRef<number>(0)
+
+  useEffect(() => {
+    soundOnRef.current = soundOn
+  }, [soundOn])
 
   const parsedNames = useMemo(() => {
     return rawList
@@ -318,13 +324,13 @@ export function RandomRacePickerTool() {
 
   // Keep idle lane preview synced with roster changes
   useEffect(() => {
-    if (racing) return
+    if (racingRef.current) return
     const next = buildInitialRacers(parsedNames)
     racersRef.current = next
     setRacers(next)
     setElapsedMs(0)
     setLeaderName('—')
-  }, [parsedNames, racing, buildInitialRacers])
+  }, [parsedNames, buildInitialRacers])
 
   const drawTrack = useCallback(
     (list: RacerState[], clockSec: number) => {
@@ -454,6 +460,7 @@ export function RandomRacePickerTool() {
     const fresh = buildInitialRacers(parsedNames)
     racersRef.current = fresh
     finishedCountRef.current = 0
+    racingRef.current = true
     setRacers(fresh)
     setElapsedMs(0)
     setRacing(true)
@@ -487,7 +494,7 @@ export function RandomRacePickerTool() {
           finishedCountRef.current += 1
           r.rank = finishedCountRef.current
           r.finishedAt = totalMs
-          if (r.rank === 1 && soundOn) {
+          if (r.rank === 1 && soundOnRef.current) {
             playWinFanfareSound()
           }
         }
@@ -497,7 +504,7 @@ export function RandomRacePickerTool() {
         }
       }
 
-      if (soundOn && ts - lastTickRef.current > 210 && finishedCountRef.current === 0) {
+      if (soundOnRef.current && ts - lastTickRef.current > 210 && finishedCountRef.current === 0) {
         lastTickRef.current = ts
         playWheelTickSound()
       }
@@ -509,6 +516,7 @@ export function RandomRacePickerTool() {
       if (finishedCountRef.current < list.length) {
         rafRef.current = requestAnimationFrame(step)
       } else {
+        racingRef.current = false
         setRacers([...list])
         setRacing(false)
         rafRef.current = null
@@ -523,6 +531,7 @@ export function RandomRacePickerTool() {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = null
     }
+    racingRef.current = false
     setRacing(false)
     const next = buildInitialRacers(parsedNames)
     racersRef.current = next

@@ -272,9 +272,11 @@ function buildShuffledBoard(
   for (const line of lines) {
     const isGrand = line.startsWith('!') || line.startsWith('！')
     const cleaned = isGrand ? line.slice(1).trim() : line
-    const match = cleaned.match(/^(.*?)\s*[*×xX]\s*(\d+)$/)
-    const label = (match ? match[1] : cleaned).trim()
-    const count = Math.min(gridSize, Math.max(1, match ? Number(match[2]) : 1))
+    if (!cleaned) continue
+    const match = cleaned.match(/^(.*?)(?:\s*[*×]\s*|\s+[xX]\s*)(\d+)$/)
+    const hasCount = Boolean(match && match[1].trim().length > 0)
+    const label = hasCount ? match![1].trim() : cleaned
+    const count = Math.min(gridSize, Math.max(1, hasCount ? Number(match![2]) : 1))
     const tier: PrizeTier = isGrand ? 'grand' : count <= 2 ? 'rare' : 'standard'
     for (let i = 0; i < count; i++) {
       if (pool.length < gridSize) pool.push({ label, tier })

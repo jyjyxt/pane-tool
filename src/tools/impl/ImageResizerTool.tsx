@@ -1,5 +1,5 @@
 import { Download, Link2, Unlink2 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   StatTile,
   ToolButton,
@@ -69,6 +69,9 @@ interface ResizerCopy {
   fitContain: string
   fitStretch: string
   paddingBackground: string
+  jpegMatteBackground: string
+  loadError: string
+  renderError: string
   exportFormat: string
   qualityLabel: (q: number) => string
   pixelArtToggle: string
@@ -106,6 +109,9 @@ const RESIZER_COPY: Record<LocaleId, ResizerCopy> = {
     fitContain: 'Contain (letterbox padding)',
     fitStretch: 'Stretch to exact size',
     paddingBackground: 'Padding Background',
+    jpegMatteBackground: 'JPEG Transparency Matte',
+    loadError: 'Failed to load image',
+    renderError: 'Failed to render resized image',
     exportFormat: 'Export Format',
     qualityLabel: (q) => `Quality (${q}%)`,
     pixelArtToggle: 'Nearest-neighbor (crisp pixel art)',
@@ -141,6 +147,9 @@ const RESIZER_COPY: Record<LocaleId, ResizerCopy> = {
     fitContain: '完整包含（留白补边）',
     fitStretch: '拉伸至目标尺寸',
     paddingBackground: '补边背景色',
+    jpegMatteBackground: 'JPEG 透明背景填充色',
+    loadError: '图片加载失败',
+    renderError: '调整尺寸渲染失败',
     exportFormat: '导出格式',
     qualityLabel: (q) => `质量 (${q}%)`,
     pixelArtToggle: '最近邻插值（清晰像素画）',
@@ -176,6 +185,9 @@ const RESIZER_COPY: Record<LocaleId, ResizerCopy> = {
     fitContain: '収める（余白で補完）',
     fitStretch: '指定サイズに引き伸ばし',
     paddingBackground: '余白の背景色',
+    jpegMatteBackground: 'JPEG 透過背景の塗りつぶし色',
+    loadError: '画像の読み込みに失敗しました',
+    renderError: 'リサイズ画像の生成に失敗しました',
     exportFormat: '出力形式',
     qualityLabel: (q) => `品質 (${q}%)`,
     pixelArtToggle: 'ニアレストネイバー（ドット絵を鮮明に）',
@@ -185,75 +197,134 @@ const RESIZER_COPY: Record<LocaleId, ResizerCopy> = {
   },
 }
 
+const MAX_DIM = 8192
+
+function clampDim(value: number): number {
+  return Math.max(1, Math.min(MAX_DIM, Math.round(Number.isFinite(value) && value > 0 ? value : 1)))
+}
+
+function clampProportional(w: number, h: number): { w: number; h: number } {
+  const safeW = Number.isFinite(w) && w > 0 ? w : 1
+  const safeH = Number.isFinite(h) && h > 0 ? h : 1
+  const maxSide = Math.max(safeW, safeH)
+  const scale = maxSide > MAX_DIM ? MAX_DIM / maxSide : 1
+  return {
+    w: Math.max(1, Math.min(MAX_DIM, Math.round(safeW * scale))),
+    h: Math.max(1, Math.min(MAX_DIM, Math.round(safeH * scale))),
+  }
+}
+
 export function ImageResizerTool({
   config,
 }: ToolEngineProps<ImageResizerEngineConfig> = {}) {
   const copy = useLocalizedCopy(RESIZER_COPY)
+  const copyRef = useRef(copy)
+  copyRef.current = copy
 
   const hasPresetSize =
     typeof config?.defaultWidth === 'number' || typeof config?.defaultHeight === 'number'
   const [batch, setBatch] = useState<LoadedImage[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const source = batch[activeIndex] ?? null
-  const [width, setWidth] = useState(config?.defaultWidth ?? 800)
-  const [height, setHeight] = useState(config?.defaultHeight ?? 600)
+  const [width, setWidth] = useState(() => clampDim(config?.defaultWidth ?? 800))
+  const [height, setHeight] = useState(() => clampDim(config?.defaultHeight ?? 600))
   const [lockRatio, setLockRatio] = useState(config?.lockRatio ?? !hasPresetSize)
   const [fitMode, setFitMode] = useState<FitMode>(config?.defaultFitMode ?? 'cover')
-  const [bgColor, setBgColor] = useState('#F2EAD8')
+  const [bgColor, setBgColor] = useState('#FFFFFF')
   const [pixelArt, setPixelArt] = useState(false)
   const [format, setFormat] = useState<ExportFmt>(config?.defaultFormat ?? 'image/png')
   const [quality, setQuality] = useState(config?.defaultQuality ?? 90)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [outBlob, setOutBlob] = useState<Blob | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [renderError, setRenderError] = useState<string | null>(null)
+
+  const batchRef = useRef<LoadedImage[]>([])
+  batchRef.current = batch
+  const previewUrlRef = useRef<string | null>(null)
+  previewUrlRef.current = previewUrl
 
   const handleFiles = useCallback(
     async (files: File[]) => {
       if (files.length === 0) return
       const loaded: LoadedImage[] = []
+      const errors: string[] = []
       for (const f of files) {
-        loaded.push(await loadImageFromFile(f))
-      }
-      setBatch((prev) => {
-        if (prev.length === 0) {
-          setActiveIndex(0)
-          if (!(config?.preservePresetOnUpload ?? hasPresetSize)) {
-            setWidth(loaded[0].width)
-            setHeight(loaded[0].height)
-          }
+        try {
+          loaded.push(await loadImageFromFile(f))
+        } catch (err) {
+          errors.push(
+            err instanceof Error ? err.message : copyRef.current.loadError,
+          )
         }
-        return [...prev, ...loaded]
-      })
+      }
+      if (loaded.length > 0) {
+        setBatch((prev) => {
+          if (prev.length === 0) {
+            setActiveIndex(0)
+            if (!(config?.preservePresetOnUpload ?? hasPresetSize)) {
+              const fitted = clampProportional(loaded[0].width, loaded[0].height)
+              setWidth(fitted.w)
+              setHeight(fitted.h)
+            }
+          }
+          return [...prev, ...loaded]
+        })
+      }
+      setLoadError(errors.length > 0 ? errors.join('; ') : null)
     },
     [config?.preservePresetOnUpload, hasPresetSize],
   )
 
   useEffect(() => {
     return () => {
-      batch.forEach((b) => revokeLoadedImage(b))
+      batchRef.current.forEach((b) => revokeLoadedImage(b))
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleWidthChange = (nextW: number) => {
-    const clamped = Math.max(1, Math.min(8192, Math.round(nextW || 1)))
-    setWidth(clamped)
-    if (lockRatio && source && source.width > 0) {
-      setHeight(Math.max(1, Math.round((clamped * source.height) / source.width)))
+    const clampedW = clampDim(nextW)
+    if (lockRatio && source && source.width > 0 && source.height > 0) {
+      const rawH = (clampedW * source.height) / source.width
+      if (rawH > MAX_DIM) {
+        const fitted = clampProportional(clampedW, rawH)
+        setWidth(fitted.w)
+        setHeight(fitted.h)
+        return
+      }
+      setWidth(clampedW)
+      setHeight(Math.max(1, Math.min(MAX_DIM, Math.round(rawH))))
+    } else {
+      setWidth(clampedW)
     }
   }
 
   const handleHeightChange = (nextH: number) => {
-    const clamped = Math.max(1, Math.min(8192, Math.round(nextH || 1)))
-    setHeight(clamped)
-    if (lockRatio && source && source.height > 0) {
-      setWidth(Math.max(1, Math.round((clamped * source.width) / source.height)))
+    const clampedH = clampDim(nextH)
+    if (lockRatio && source && source.width > 0 && source.height > 0) {
+      const rawW = (clampedH * source.width) / source.height
+      if (rawW > MAX_DIM) {
+        const fitted = clampProportional(rawW, clampedH)
+        setWidth(fitted.w)
+        setHeight(fitted.h)
+        return
+      }
+      setHeight(clampedH)
+      setWidth(Math.max(1, Math.min(MAX_DIM, Math.round(rawW))))
+    } else {
+      setHeight(clampedH)
     }
   }
 
   const applyScalePercent = (pct: number) => {
     if (!source) return
-    setWidth(Math.max(1, Math.round((source.width * pct) / 100)))
-    setHeight(Math.max(1, Math.round((source.height * pct) / 100)))
+    const fitted = clampProportional(
+      (source.width * pct) / 100,
+      (source.height * pct) / 100,
+    )
+    setWidth(fitted.w)
+    setHeight(fitted.h)
   }
 
   const renderOne = useCallback(
@@ -293,6 +364,7 @@ export function ImageResizerTool({
   useEffect(() => {
     if (!source) {
       setOutBlob(null)
+      setRenderError(null)
       setPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev)
         return null
@@ -302,14 +374,28 @@ export function ImageResizerTool({
 
     let cancelled = false
     const render = async () => {
-      const blob = await renderOne(source)
-      if (cancelled) return
-      const url = URL.createObjectURL(blob)
-      setOutBlob(blob)
-      setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
-        return url
-      })
+      try {
+        const blob = await renderOne(source)
+        if (cancelled) return
+        const url = URL.createObjectURL(blob)
+        setOutBlob(blob)
+        setPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev)
+          return url
+        })
+        setRenderError(null)
+      } catch (err) {
+        if (!cancelled) {
+          setOutBlob(null)
+          setPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev)
+            return null
+          })
+          setRenderError(
+            err instanceof Error ? err.message : copyRef.current.renderError,
+          )
+        }
+      }
     }
 
     const t = window.setTimeout(render, 60)
@@ -337,6 +423,8 @@ export function ImageResizerTool({
           batch.forEach((b) => revokeLoadedImage(b))
           setBatch([])
           setActiveIndex(0)
+          setLoadError(null)
+          setRenderError(null)
         }}
       />
 
@@ -356,6 +444,8 @@ export function ImageResizerTool({
           batch.forEach((b) => revokeLoadedImage(b))
           setBatch([])
           setActiveIndex(0)
+          setLoadError(null)
+          setRenderError(null)
         }}
         processItem={async (img) => {
           const blob = await renderOne(img)
@@ -365,6 +455,12 @@ export function ImageResizerTool({
         }}
         zipFilename={`resized-batch-${batch.length}.zip`}
       />
+
+      {(renderError || loadError) && (
+        <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5 pt-mono text-xs text-[var(--pt-danger)]">
+          {renderError || loadError}
+        </div>
+      )}
 
       {source && (
         <>
@@ -512,8 +608,14 @@ export function ImageResizerTool({
                   </ToolSelect>
                 </ToolField>
 
-                {fitMode === 'contain' && (
-                  <ToolField label={copy.paddingBackground}>
+                {(fitMode === 'contain' || format === 'image/jpeg') && (
+                  <ToolField
+                    label={
+                      fitMode === 'contain'
+                        ? copy.paddingBackground
+                        : copy.jpegMatteBackground
+                    }
+                  >
                     <div className="flex items-center gap-2">
                       <input
                         type="color"

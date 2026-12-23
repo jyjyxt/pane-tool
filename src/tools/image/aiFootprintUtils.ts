@@ -263,11 +263,10 @@ function summarizeC2paPayload(bytes: Uint8Array): string {
 async function inflateZlib(compressed: Uint8Array): Promise<string> {
   try {
     if (typeof DecompressionStream === 'undefined') return ''
-    const ds = new DecompressionStream('deflate')
-    const writer = ds.writable.getWriter()
-    await writer.write(new Uint8Array(compressed))
-    await writer.close()
-    const out = await new Response(ds.readable).arrayBuffer()
+    const stream = new Blob([new Uint8Array(compressed)])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate'))
+    const out = await new Response(stream).arrayBuffer()
     return new TextDecoder('utf-8').decode(out)
   } catch {
     return ''
@@ -471,8 +470,8 @@ function parseXmpXml(
     {
       key: 'IPTC DigitalSourceType',
       regex: /(?:iptcExt|plus):DigitalSourceType\s*=\s*["']([^"']+)["']|<(?:iptcExt|plus):DigitalSourceType[^>]*>([^<]+)</i,
-      defaultCategory: 'ai-tag',
-      defaultSeverity: 'high',
+      defaultCategory: 'xmp-iptc',
+      defaultSeverity: 'low',
     },
     {
       key: 'XMP CreatorTool',
@@ -600,6 +599,52 @@ function detectFormat(bytes: Uint8Array, file: File): {
   return { format: 'OTHER', mediaKind: 'image' }
 }
 
+function parseQuickTimeKeys(
+  bytes: Uint8Array,
+  payloadStart: number,
+  payloadEnd: number,
+): string[] {
+  if (payloadStart + 8 > payloadEnd) return []
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const entryCount = dv.getUint32(payloadStart + 4, false)
+  const keys: string[] = []
+  let pos = payloadStart + 8
+  const maxEntries = Math.min(entryCount, 4096)
+  for (let i = 0; i < maxEntries && pos + 8 <= payloadEnd; i++) {
+    const keySize = dv.getUint32(pos, false)
+    if (keySize < 8 || pos + keySize > payloadEnd) break
+    const keyVal = new TextDecoder('utf-8', { fatal: false })
+      .decode(bytes.subarray(pos + 8, pos + keySize))
+      .replace(/\0+/g, '')
+      .trim()
+    keys.push(keyVal)
+    pos += keySize
+  }
+  return keys
+}
+
+function decodeIlstItemValue(inner: Uint8Array): string {
+  if (inner.length >= 16 && readLatin1(inner, 4, 4) === 'data') {
+    const dv = new DataView(inner.buffer, inner.byteOffset, inner.byteLength)
+    const dataSize = dv.getUint32(0, false)
+    const dataEnd = dataSize >= 16 && dataSize <= inner.length ? dataSize : inner.length
+    const typeIndicator = dv.getUint32(8, false)
+    const payload = inner.subarray(16, dataEnd)
+    if (typeIndicator === 2) {
+      try {
+        return new TextDecoder('utf-16be').decode(payload).replace(/\0+/g, '').trim()
+      } catch {
+        // Fall through to UTF-8 decoding
+      }
+    }
+    return new TextDecoder('utf-8', { fatal: false })
+      .decode(payload)
+      .replace(/\0+/g, '')
+      .trim()
+  }
+  return extractReadableStrings(inner, 4096).trim()
+}
+
 function inspectIsoBmffBoxes(
   bytes: Uint8Array,
   start: number,
@@ -617,6 +662,8 @@ function inspectIsoBmffBoxes(
   onIcc: () => void,
   onMetaBytes: (n: number) => void,
   onGps: (coords: { lat: number; lng: number }) => void,
+  mdtaKeys?: string[],
+  inIlst = false,
 ): void {
   if (depth > 6) return
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -708,9 +755,41 @@ function inspectIsoBmffBoxes(
         onGps,
       )
     } else if (boxType === 'meta') {
-      // FullBox (4 bytes version/flags) before child boxes
-      const childStart = payloadStart + 4
+      // QuickTime .mov meta atoms omit the 4-byte ISO-BMFF FullBox version/flags header
+      const probeType =
+        payloadStart + 8 <= payloadEnd ? readLatin1(bytes, payloadStart + 4, 4) : ''
+      const probeSize =
+        payloadStart + 8 <= payloadEnd ? view.getUint32(payloadStart, false) : 0
+      const isQtNonFullBoxMeta =
+        (probeType === 'hdlr' || probeType === 'keys' || probeType === 'ilst') &&
+        probeSize >= 8 &&
+        payloadStart + probeSize <= payloadEnd
+      const childStart = isQtNonFullBoxMeta ? payloadStart : payloadStart + 4
       if (childStart < payloadEnd) {
+        // Pre-scan direct children for QuickTime mdta `keys` so `ilst` entries can resolve 1-based IDs
+        let localKeys: string[] | undefined
+        let scanOff = childStart
+        while (scanOff + 8 <= payloadEnd) {
+          let cSize = view.getUint32(scanOff, false)
+          const cType = readLatin1(bytes, scanOff + 4, 4)
+          let cHeader = 8
+          if (cSize === 1) {
+            if (scanOff + 16 > payloadEnd) break
+            cSize =
+              view.getUint32(scanOff + 8, false) * 2 ** 32 + view.getUint32(scanOff + 12, false)
+            cHeader = 16
+          } else if (cSize === 0) {
+            cSize = payloadEnd - scanOff
+          }
+          if (cSize < cHeader || scanOff + cSize > payloadEnd) break
+          if (cType === 'keys') {
+            const parsed = parseQuickTimeKeys(bytes, scanOff + cHeader, scanOff + cSize)
+            if (parsed.length > 0) localKeys = parsed
+            break
+          }
+          scanOff += cSize
+        }
+
         inspectIsoBmffBoxes(
           bytes,
           childStart,
@@ -722,9 +801,25 @@ function inspectIsoBmffBoxes(
           onIcc,
           onMetaBytes,
           onGps,
+          localKeys ?? mdtaKeys,
         )
       }
-    } else if (boxType === 'moov' || boxType === 'trak' || boxType === 'ilst' || boxType === 'iprp' || boxType === 'ipco') {
+    } else if (boxType === 'ilst') {
+      inspectIsoBmffBoxes(
+        bytes,
+        payloadStart,
+        payloadEnd,
+        boxPath,
+        depth + 1,
+        addFinding,
+        blocks,
+        onIcc,
+        onMetaBytes,
+        onGps,
+        mdtaKeys,
+        true,
+      )
+    } else if (boxType === 'moov' || boxType === 'trak' || boxType === 'iprp' || boxType === 'ipco') {
       inspectIsoBmffBoxes(
         bytes,
         payloadStart,
@@ -739,14 +834,7 @@ function inspectIsoBmffBoxes(
       )
     } else if (boxType in MP4_ATOM_LABELS) {
       onMetaBytes(size)
-      const inner = bytes.subarray(payloadStart, payloadEnd)
-      // Inside ilst, values are typically wrapped in a `data` box (8-byte header + 8-byte type/locale)
-      let val = ''
-      if (inner.length >= 16 && readLatin1(inner, 4, 4) === 'data') {
-        val = new TextDecoder('utf-8', { fatal: false }).decode(inner.subarray(16)).trim()
-      } else {
-        val = extractReadableStrings(inner, 4096).trim()
-      }
+      const val = decodeIlstItemValue(bytes.subarray(payloadStart, payloadEnd))
       if (val) {
         if (boxType === '\u00a9xyz') {
           const m = val.match(/([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/)
@@ -765,6 +853,34 @@ function inspectIsoBmffBoxes(
             truncateValue(val),
             boxPath,
           )
+        }
+      }
+    } else if (inIlst && mdtaKeys && mdtaKeys.length > 0) {
+      const keyIndex = view.getUint32(offset + 4, false)
+      if (keyIndex >= 1 && keyIndex <= mdtaKeys.length) {
+        const keyName = mdtaKeys[keyIndex - 1]
+        onMetaBytes(size)
+        const val = decodeIlstItemValue(bytes.subarray(payloadStart, payloadEnd))
+        if (val) {
+          const itemPath = parentPath ? `${parentPath} / ${keyName}` : keyName
+          if (/location|iso6709|gps/i.test(keyName)) {
+            const m = val.match(/([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/)
+            if (m) {
+              const lat = Number(m[1])
+              const lng = Number(m[2])
+              if (Number.isFinite(lat) && Number.isFinite(lng)) onGps({ lat, lng })
+            }
+            addFinding('gps', 'high', keyName, truncateValue(val), itemPath)
+          } else {
+            const aiHits = detectAiMatches(val)
+            addFinding(
+              aiHits.length > 0 ? 'ai-tag' : 'software',
+              aiHits.length > 0 ? 'high' : 'medium',
+              keyName,
+              truncateValue(val),
+              itemPath,
+            )
+          }
         }
       }
     } else if (boxType === 'keys' || boxType === 'mdta') {
@@ -839,9 +955,15 @@ export async function inspectFootprints(file: File): Promise<FootprintReport> {
 
   if (format === 'JPEG') {
     let offset = 2
-    while (offset + 4 <= bytes.length) {
+    while (offset + 2 <= bytes.length) {
       if (bytes[offset] !== 0xff) break
-      const marker = bytes[offset + 1]
+      let markerOffset = offset + 1
+      while (markerOffset < bytes.length && bytes[markerOffset] === 0xff) {
+        markerOffset++
+      }
+      if (markerOffset >= bytes.length) break
+      const marker = bytes[markerOffset]
+      if (marker === 0x00) break
       if (marker === 0xda || marker === 0xd9) {
         blocks.push({
           name: marker === 0xda ? 'SOS (Compressed Image Data)' : 'EOI',
@@ -851,14 +973,16 @@ export async function inspectFootprints(file: File): Promise<FootprintReport> {
         })
         break
       }
-      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-        offset += 2
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+        offset = markerOffset + 1
         continue
       }
-      const segLen = view.getUint16(offset + 2, false)
-      const segTotal = 2 + segLen
-      const segStart = offset + 4
-      const segEnd = Math.min(bytes.length, offset + segTotal)
+      const lenOffset = markerOffset + 1
+      if (lenOffset + 2 > bytes.length) break
+      const segLen = view.getUint16(lenOffset, false)
+      const segStart = lenOffset + 2
+      const segEnd = lenOffset + segLen
+      const segTotal = segEnd - offset
       if (segLen < 2 || segEnd > bytes.length) break
 
       const payload = bytes.subarray(segStart, segEnd)
@@ -1277,23 +1401,39 @@ export function stripJpegFootprintsLossless(
       kept.push(bytes.subarray(offset))
       break
     }
-    const marker = bytes[offset + 1]
-    if (marker === 0xda || marker === 0xd9) {
+    let markerOffset = offset + 1
+    while (markerOffset < bytes.length && bytes[markerOffset] === 0xff) {
+      markerOffset++
+    }
+    if (markerOffset >= bytes.length) {
       kept.push(bytes.subarray(offset))
       break
     }
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      kept.push(bytes.subarray(offset, offset + 2))
-      offset += 2
+    const marker = bytes[markerOffset]
+    if (marker === 0x00 || marker === 0xda || marker === 0xd9) {
+      kept.push(bytes.subarray(offset))
+      break
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      kept.push(bytes.subarray(offset, markerOffset + 1))
+      offset = markerOffset + 1
       continue
     }
-    if (offset + 4 > bytes.length) break
-    const segLen = view.getUint16(offset + 2, false)
-    const segEnd = offset + 2 + segLen
-    if (segLen < 2 || segEnd > bytes.length) break
+    const lenOffset = markerOffset + 1
+    if (lenOffset + 2 > bytes.length) {
+      kept.push(bytes.subarray(offset))
+      break
+    }
+    const segLen = view.getUint16(lenOffset, false)
+    const segStart = lenOffset + 2
+    const segEnd = lenOffset + segLen
+    if (segLen < 2 || segEnd > bytes.length) {
+      kept.push(bytes.subarray(offset))
+      break
+    }
 
     const isIcc =
-      marker === 0xe2 && readAscii(bytes.subarray(offset + 4, segEnd), 0, 11) === 'ICC_PROFILE'
+      marker === 0xe2 && readAscii(bytes.subarray(segStart, segEnd), 0, 11) === 'ICC_PROFILE'
 
     // Strip APP1..APP13 (EXIF, XMP, C2PA APP11 JUMBF, IPTC/Photoshop) & COM (0xFE)
     const shouldStrip =

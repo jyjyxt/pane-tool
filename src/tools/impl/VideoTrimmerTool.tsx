@@ -85,6 +85,7 @@ export function VideoTrimmerTool() {
   const copy = useLocalizedCopy(TRIMMER_COPY)
   const job = useVideoJob()
   const videoRef = useRef<HTMLVideoElement>(null)
+  const previewingSelectionRef = useRef(false)
 
   const [startSec, setStartSec] = useState(0)
   const [endSec, setEndSec] = useState(3)
@@ -102,6 +103,7 @@ export function VideoTrimmerTool() {
   }
 
   const { video, handleFile, clear } = useLoadedVideo((loaded) => {
+    previewingSelectionRef.current = false
     job.clearResult()
     const dur = loaded.duration > 0 ? loaded.duration : 10
     syncRange(0, dur)
@@ -112,7 +114,10 @@ export function VideoTrimmerTool() {
     const el = videoRef.current
     if (!el) return
     el.currentTime = startSec
-    void el.play()
+    previewingSelectionRef.current = true
+    void el.play().catch(() => {
+      previewingSelectionRef.current = false
+    })
   }
 
   const handleExport = () => {
@@ -140,6 +145,7 @@ export function VideoTrimmerTool() {
         compact={Boolean(video)}
         currentVideo={video}
         onClear={() => {
+          previewingSelectionRef.current = false
           clear()
           job.clearResult()
         }}
@@ -178,8 +184,9 @@ export function VideoTrimmerTool() {
                       onChange={(e) => setStartText(e.target.value)}
                       onBlur={() => {
                         const parsed = parseTimeInput(startText)
-                        if (parsed !== null && video.duration > 0) {
-                          const clamped = Math.max(0, Math.min(parsed, endSec - 0.1))
+                        if (parsed !== null) {
+                          const maxStart = Math.max(0, endSec - 0.1)
+                          const clamped = Math.max(0, Math.min(parsed, maxStart))
                           syncRange(clamped, endSec)
                         } else {
                           setStartText(formatTimestamp(startSec))
@@ -194,11 +201,14 @@ export function VideoTrimmerTool() {
                       onChange={(e) => setEndText(e.target.value)}
                       onBlur={() => {
                         const parsed = parseTimeInput(endText)
-                        if (parsed !== null && video.duration > 0) {
-                          const clamped = Math.max(
-                            startSec + 0.1,
-                            Math.min(parsed, video.duration),
-                          )
+                        if (parsed !== null) {
+                          const clamped =
+                            video.duration > 0
+                              ? Math.max(
+                                  Math.min(video.duration, startSec + 0.1),
+                                  Math.min(parsed, video.duration),
+                                )
+                              : Math.max(startSec + 0.1, parsed)
                           syncRange(startSec, clamped)
                         } else {
                           setEndText(formatTimestamp(endSec))
@@ -267,10 +277,30 @@ export function VideoTrimmerTool() {
                       src={video.url}
                       controls
                       playsInline
+                      onPause={() => {
+                        previewingSelectionRef.current = false
+                      }}
+                      onEnded={() => {
+                        previewingSelectionRef.current = false
+                      }}
+                      onSeeking={(e) => {
+                        const t = e.currentTarget.currentTime
+                        if (
+                          previewingSelectionRef.current &&
+                          (t < startSec - 0.1 || t >= endSec)
+                        ) {
+                          previewingSelectionRef.current = false
+                        }
+                      }}
                       onTimeUpdate={(e) => {
                         const t = e.currentTarget.currentTime
                         setCurrentTime(t)
-                        if (t >= endSec && !e.currentTarget.paused) {
+                        if (
+                          previewingSelectionRef.current &&
+                          t >= endSec &&
+                          !e.currentTarget.paused
+                        ) {
+                          previewingSelectionRef.current = false
                           e.currentTarget.pause()
                         }
                       }}
@@ -287,6 +317,7 @@ export function VideoTrimmerTool() {
                     currentTime={currentTime}
                     onChange={syncRange}
                     onSeek={(t) => {
+                      previewingSelectionRef.current = false
                       if (videoRef.current) videoRef.current.currentTime = t
                     }}
                   />

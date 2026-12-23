@@ -509,9 +509,11 @@ export function DiceRollerTool() {
                   type="number"
                   min={1}
                   max={50}
+                  step={1}
                   value={count}
                   onChange={(e) => {
-                    const next = Math.max(1, Math.min(50, Number(e.target.value) || 1))
+                    const raw = Math.trunc(Number(e.target.value))
+                    const next = Number.isFinite(raw) ? Math.max(1, Math.min(50, raw)) : 1
                     setCount(next)
                     syncExpressionFromBuilder(next, selectedSides, modifier, rollMode)
                   }}
@@ -522,9 +524,11 @@ export function DiceRollerTool() {
                   type="number"
                   min={-100}
                   max={100}
+                  step={1}
                   value={modifier}
                   onChange={(e) => {
-                    const next = Math.max(-100, Math.min(100, Number(e.target.value) || 0))
+                    const raw = Math.trunc(Number(e.target.value))
+                    const next = Number.isFinite(raw) ? Math.max(-100, Math.min(100, raw)) || 0 : 0
                     setModifier(next)
                     syncExpressionFromBuilder(count, selectedSides, next, rollMode)
                   }}

@@ -126,15 +126,16 @@ export function VideoConverterTool() {
 
   const handleConvert = () => {
     if (!video) return
+    const needsTranscode = forceTranscode || fps > 0
     void job.execute(({ engineMode, signal, onProgress }) =>
       runVideoJob(
         video.file,
         {
           format,
-          quality,
+          quality: needsTranscode ? quality : undefined,
           frameRate: fps > 0 ? fps : undefined,
           mute,
-          fastCopy: !forceTranscode,
+          fastCopy: !needsTranscode,
           forceTranscode,
           filenameSuffix: `-${format}`,
         },

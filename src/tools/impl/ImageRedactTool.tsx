@@ -15,7 +15,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -230,6 +229,7 @@ function drawRedactedCanvas(
       if (rw > 1 && rh > 1) {
         ctx.rect(rx, ry, rw, rh)
         ctx.clip()
+        ctx.clearRect(rx, ry, rw, rh)
         ctx.drawImage(layer, 0, 0)
       }
     } else if (op.shape === 'brush' && op.points && op.points.length > 0) {
@@ -257,6 +257,11 @@ function drawRedactedCanvas(
           }
           mCtx.stroke()
         }
+        // Erase original pixels under the stroke before compositing the redacted layer
+        ctx.globalCompositeOperation = 'destination-out'
+        ctx.drawImage(maskC, 0, 0)
+        ctx.globalCompositeOperation = 'source-over'
+
         mCtx.globalCompositeOperation = 'source-in'
         mCtx.drawImage(layer, 0, 0)
         ctx.drawImage(maskC, 0, 0)
@@ -286,13 +291,17 @@ export function ImageRedactTool() {
   const [brushSize, setBrushSize] = useState(44)
   const [solidColor, setSolidColor] = useState('#111827')
   const [format, setFormat] = useState<ExportFormat>('image/png')
-  const [ops, setOps] = useState<RedactOp[]>([])
-  const [redoStack, setRedoStack] = useState<RedactOp[]>([])
+  const [history, setHistory] = useState<{ ops: RedactOp[]; redoStack: RedactOp[] }>({
+    ops: [],
+    redoStack: [],
+  })
+  const { ops, redoStack } = history
   const [activeOp, setActiveOp] = useState<RedactOp | null>(null)
   const [showOriginal, setShowOriginal] = useState(false)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const isDrawingRef = useRef(false)
+  const activeOpRef = useRef<RedactOp | null>(null)
 
   useEffect(() => {
     return () => revokeLoadedImage(image)
@@ -307,8 +316,9 @@ export function ImageRedactTool() {
           revokeLoadedImage(prev)
           return loaded
         })
-        setOps([])
-        setRedoStack([])
+        isDrawingRef.current = false
+        activeOpRef.current = null
+        setHistory({ ops: [], redoStack: [] })
         setActiveOp(null)
       } catch {
         setError(copy.loadError)
@@ -339,86 +349,104 @@ export function ImageRedactTool() {
     e.currentTarget.setPointerCapture(e.pointerId)
     isDrawingRef.current = true
     const pt = getImageCoords(e)
-    if (shape === 'rect') {
-      setActiveOp({
-        shape: 'rect',
-        effect,
-        intensity,
-        color: solidColor,
-        x: pt.x,
-        y: pt.y,
-        w: 0,
-        h: 0,
-      })
-    } else {
-      setActiveOp({
-        shape: 'brush',
-        effect,
-        intensity,
-        color: solidColor,
-        brushSize,
-        points: [pt],
-      })
-    }
+    const nextOp: RedactOp =
+      shape === 'rect'
+        ? {
+            shape: 'rect',
+            effect,
+            intensity,
+            color: solidColor,
+            x: pt.x,
+            y: pt.y,
+            w: 0,
+            h: 0,
+          }
+        : {
+            shape: 'brush',
+            effect,
+            intensity,
+            color: solidColor,
+            brushSize,
+            points: [pt],
+          }
+    activeOpRef.current = nextOp
+    setActiveOp(nextOp)
   }
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawingRef.current) return
+    const prev = activeOpRef.current
+    if (!prev) return
     const pt = getImageCoords(e)
-    setActiveOp((prev) => {
-      if (!prev) return null
-      if (prev.shape === 'rect') {
-        return { ...prev, w: pt.x - (prev.x ?? 0), h: pt.y - (prev.y ?? 0) }
-      }
-      return { ...prev, points: [...(prev.points ?? []), pt] }
-    })
+    const nextOp: RedactOp =
+      prev.shape === 'rect'
+        ? { ...prev, w: pt.x - (prev.x ?? 0), h: pt.y - (prev.y ?? 0) }
+        : { ...prev, points: [...(prev.points ?? []), pt] }
+    activeOpRef.current = nextOp
+    setActiveOp(nextOp)
   }
 
   const onPointerUp = () => {
     if (!isDrawingRef.current) return
     isDrawingRef.current = false
-    setActiveOp((prev) => {
-      if (prev) {
-        const valid =
-          prev.shape === 'brush'
-            ? (prev.points?.length ?? 0) > 0
-            : Math.abs(prev.w ?? 0) > 2 && Math.abs(prev.h ?? 0) > 2
-        if (valid) {
-          setOps((old) => [...old, prev])
-          setRedoStack([])
-        }
+    const finished = activeOpRef.current
+    activeOpRef.current = null
+    setActiveOp(null)
+    if (finished) {
+      const valid =
+        finished.shape === 'brush'
+          ? (finished.points?.length ?? 0) > 0
+          : Math.abs(finished.w ?? 0) > 2 && Math.abs(finished.h ?? 0) > 2
+      if (valid) {
+        setHistory((prev) => ({
+          ops: [...prev.ops, finished],
+          redoStack: [],
+        }))
       }
-      return null
-    })
+    }
+  }
+
+  const onPointerCancel = () => {
+    if (!isDrawingRef.current) return
+    isDrawingRef.current = false
+    activeOpRef.current = null
+    setActiveOp(null)
   }
 
   const handleUndo = () => {
-    setOps((prev) => {
-      if (prev.length === 0) return prev
-      const last = prev[prev.length - 1]
-      setRedoStack((r) => [...r, last])
-      return prev.slice(0, -1)
+    setHistory((prev) => {
+      if (prev.ops.length === 0) return prev
+      const last = prev.ops[prev.ops.length - 1]
+      return {
+        ops: prev.ops.slice(0, -1),
+        redoStack: [...prev.redoStack, last],
+      }
     })
   }
 
   const handleRedo = () => {
-    setRedoStack((prev) => {
-      if (prev.length === 0) return prev
-      const last = prev[prev.length - 1]
-      setOps((o) => [...o, last])
-      return prev.slice(0, -1)
+    setHistory((prev) => {
+      if (prev.redoStack.length === 0) return prev
+      const last = prev.redoStack[prev.redoStack.length - 1]
+      return {
+        ops: [...prev.ops, last],
+        redoStack: prev.redoStack.slice(0, -1),
+      }
     })
   }
 
   const handleDownload = async () => {
     if (!image) return
-    const out = document.createElement('canvas')
-    drawRedactedCanvas(out, image, ops, null, false)
-    const blob = await canvasToBlob(out, format, 0.92)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-redacted`, FORMAT_META[format].ext),
-    )
+    try {
+      setError(null)
+      const out = document.createElement('canvas')
+      drawRedactedCanvas(out, image, ops, null, false)
+      const blob = await canvasToBlob(out, format, 0.92)
+      const base = image.name.replace(/\.[^/.]+$/, '') || 'image'
+      downloadBlob(blob, `${base}-redacted.${FORMAT_META[format].ext}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : copy.loadError)
+    }
   }
 
   return (
@@ -430,8 +458,10 @@ export function ImageRedactTool() {
         onClear={() => {
           revokeLoadedImage(image)
           setImage(null)
-          setOps([])
-          setRedoStack([])
+          isDrawingRef.current = false
+          activeOpRef.current = null
+          setActiveOp(null)
+          setHistory({ ops: [], redoStack: [] })
         }}
       />
 
@@ -568,8 +598,7 @@ export function ImageRedactTool() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setOps([])
-                    setRedoStack([])
+                    setHistory({ ops: [], redoStack: [] })
                   }}
                   disabled={ops.length === 0}
                 >
@@ -601,6 +630,7 @@ export function ImageRedactTool() {
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
+                onPointerCancel={onPointerCancel}
                 className="max-h-[620px] max-w-full cursor-crosshair touch-none shadow-sm"
               />
             </CheckerboardStage>

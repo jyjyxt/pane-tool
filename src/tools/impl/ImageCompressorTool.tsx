@@ -17,6 +17,7 @@ import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
   canvasToBlob,
+  detectWebpSupport,
   downloadBlob,
   formatBytes,
   loadImageFromFile,
@@ -47,6 +48,7 @@ interface CompressorCopy {
   formatWebp: string
   formatJpeg: string
   formatPng: string
+  unsupportedSuffix: string
   qualityLabel: (q: number) => string
   overriddenByTarget: string
   presetCompact: string
@@ -98,6 +100,7 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     formatWebp: 'WebP (Best size & alpha)',
     formatJpeg: 'JPEG (Photos, universal)',
     formatPng: 'PNG (Lossless, resize to shrink)',
+    unsupportedSuffix: ' — unsupported in browser',
     qualityLabel: (q) => `Quality: ${q}%`,
     overriddenByTarget: 'Overridden by target KB',
     presetCompact: 'Compact (55%)',
@@ -147,6 +150,7 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     formatWebp: 'WebP（体积最小且支持透明）',
     formatJpeg: 'JPEG（照片通用格式）',
     formatPng: 'PNG（无损，可通过限宽缩小体积）',
+    unsupportedSuffix: ' —— 当前浏览器不支持',
     qualityLabel: (q) => `压缩质量：${q}%`,
     overriddenByTarget: '已由目标 KB 覆盖',
     presetCompact: '紧凑 (55%)',
@@ -196,6 +200,7 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     formatWebp: 'WebP（最小サイズ・透過対応）',
     formatJpeg: 'JPEG（写真向け・汎用）',
     formatPng: 'PNG（可逆圧縮・リサイズで軽量化）',
+    unsupportedSuffix: ' — このブラウザでは非対応',
     qualityLabel: (q) => `品質: ${q}%`,
     overriddenByTarget: '目標 KB 設定により自動調整中',
     presetCompact: '軽量 (55%)',
@@ -236,11 +241,11 @@ interface CompressedResult {
 }
 
 function renderResizedCanvas(
-  img: HTMLImageElement,
+  img: LoadedImage,
   maxDim: number,
 ): HTMLCanvasElement {
-  let w = img.naturalWidth
-  let h = img.naturalHeight
+  let w = Math.max(1, Math.round(img.width || img.element.naturalWidth || 1))
+  let h = Math.max(1, Math.round(img.height || img.element.naturalHeight || 1))
   if (maxDim > 0 && (w > maxDim || h > maxDim)) {
     const scale = Math.min(maxDim / w, maxDim / h)
     w = Math.max(1, Math.round(w * scale))
@@ -252,7 +257,7 @@ function renderResizedCanvas(
   const ctx = canvas.getContext('2d')!
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(img, 0, 0, w, h)
+  ctx.drawImage(img.element, 0, 0, w, h)
   return canvas
 }
 
@@ -265,6 +270,7 @@ export function ImageCompressorTool() {
   const [activeIndex, setActiveIndex] = useState(0)
   const source = batch[activeIndex] ?? null
   const [format, setFormat] = useState<CompressFormat>('image/webp')
+  const [webpSupported, setWebpSupported] = useState(true)
   const [quality, setQuality] = useState(78)
   const [maxDimension, setMaxDimension] = useState(0)
   const [targetKb, setTargetKb] = useState('')
@@ -274,16 +280,42 @@ export function ImageCompressorTool() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const batchRef = useRef<LoadedImage[]>([])
+  batchRef.current = batch
+  const resultUrlRef = useRef<string | null>(null)
+  resultUrlRef.current = result?.url ?? null
+
+  useEffect(() => {
+    let active = true
+    detectWebpSupport().then((supported) => {
+      if (!active) return
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/jpeg' : prev))
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const parsedTargetKb = Number(targetKb)
+  const hasValidTargetKb =
+    format !== 'image/png' &&
+    targetKb.trim() !== '' &&
+    Number.isFinite(parsedTargetKb) &&
+    parsedTargetKb > 0
+
   const compressOne = useCallback(
     async (
       img: LoadedImage,
     ): Promise<{ blob: Blob; width: number; height: number; qualityUsed: number }> => {
-      const canvas = renderResizedCanvas(img.element, maxDimension)
-      const targetBytes = Number(targetKb) > 0 ? Number(targetKb) * 1024 : 0
+      const canvas = renderResizedCanvas(img, maxDimension)
+      const targetBytes = hasValidTargetKb ? parsedTargetKb * 1024 : 0
       let chosenQuality = quality / 100
       let blob: Blob
 
-      if (targetBytes > 0 && format !== 'image/png') {
+      if (hasValidTargetKb) {
         let lo = 0.05
         let hi = 0.98
         let bestBlob = await canvasToBlob(canvas, format, lo, matteColor)
@@ -311,13 +343,13 @@ export function ImageCompressorTool() {
         qualityUsed: Math.round(chosenQuality * 100),
       }
     },
-    [format, quality, maxDimension, targetKb, matteColor],
+    [format, quality, maxDimension, hasValidTargetKb, parsedTargetKb, matteColor],
   )
 
   const handleFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return
+    const loaded: LoadedImage[] = []
     try {
-      const loaded: LoadedImage[] = []
       for (const f of files) {
         loaded.push(await loadImageFromFile(f))
       }
@@ -327,15 +359,16 @@ export function ImageCompressorTool() {
       })
       setError(null)
     } catch (err) {
+      loaded.forEach((b) => revokeLoadedImage(b))
       setError(err instanceof Error ? err.message : copyRef.current.loadError)
     }
   }, [])
 
   useEffect(() => {
     return () => {
-      batch.forEach((b) => revokeLoadedImage(b))
+      batchRef.current.forEach((b) => revokeLoadedImage(b))
+      if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -493,7 +526,13 @@ export function ImageCompressorTool() {
                     ? `${result.qualityUsed}%`
                     : `${quality}%`
               }
-              sub={targetKb ? copy.targetCap(targetKb) : copy.manualSlider}
+              sub={
+                format === 'image/png'
+                  ? FORMAT_META[format].label
+                  : hasValidTargetKb
+                    ? copy.targetCap(String(parsedTargetKb))
+                    : copy.manualSlider
+              }
             />
           </div>
 
@@ -519,7 +558,10 @@ export function ImageCompressorTool() {
                     value={format}
                     onChange={(e) => setFormat(e.target.value as CompressFormat)}
                   >
-                    <option value="image/webp">{copy.formatWebp}</option>
+                    <option value="image/webp" disabled={!webpSupported}>
+                      {copy.formatWebp}
+                      {webpSupported ? '' : copy.unsupportedSuffix}
+                    </option>
                     <option value="image/jpeg">{copy.formatJpeg}</option>
                     <option value="image/png">{copy.formatPng}</option>
                   </ToolSelect>
@@ -528,14 +570,14 @@ export function ImageCompressorTool() {
                 {format !== 'image/png' && (
                   <ToolField
                     label={copy.qualityLabel(quality)}
-                    hint={targetKb ? copy.overriddenByTarget : undefined}
+                    hint={hasValidTargetKb ? copy.overriddenByTarget : undefined}
                   >
                     <input
                       type="range"
                       min={5}
                       max={100}
                       value={quality}
-                      disabled={Boolean(targetKb)}
+                      disabled={hasValidTargetKb}
                       onChange={(e) => setQuality(Number(e.target.value))}
                       className="w-full accent-[var(--pt-accent)]"
                     />

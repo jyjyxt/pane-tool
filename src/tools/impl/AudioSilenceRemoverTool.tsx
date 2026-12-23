@@ -253,12 +253,16 @@ export function AudioSilenceRemoverTool() {
   const srcNodeRef = useRef<AudioBufferSourceNode | null>(null)
 
   const stopPlayback = useCallback(() => {
-    try {
-      srcNodeRef.current?.stop()
-    } catch {
-      // ignore
+    const prev = srcNodeRef.current
+    if (prev) {
+      prev.onended = null
+      try {
+        prev.stop()
+      } catch {
+        // ignore
+      }
+      srcNodeRef.current = null
     }
-    srcNodeRef.current = null
     setPlayingMode('none')
   }, [])
 
@@ -319,8 +323,9 @@ export function AudioSilenceRemoverTool() {
       waveform.push(peak)
     }
 
-    // 20ms RMS windows
+    // ~20ms RMS windows
     const winSamples = Math.max(64, Math.floor(sr * 0.02))
+    const winSec = winSamples / sr
     const winCount = Math.ceil(len / winSamples)
     const isSilentWin = new Uint8Array(winCount)
     const thresholdLin = Math.pow(10, thresholdDb / 20)
@@ -339,8 +344,8 @@ export function AudioSilenceRemoverTool() {
     }
 
     // Extract silent runs longer than minSilenceSec
-    const minSilentWins = Math.max(1, Math.round(minSilenceSec / 0.02))
-    const padWins = Math.max(0, Math.round(paddingSec / 0.02))
+    const minSilentWins = Math.max(1, Math.round(minSilenceSec / winSec))
+    const padWins = Math.max(0, Math.round(paddingSec / winSec))
     const keepMask = new Uint8Array(winCount)
     keepMask.fill(1)
 
@@ -352,8 +357,8 @@ export function AudioSilenceRemoverTool() {
       } else if (!silent && runStart !== -1) {
         const runLen = w - runStart
         if (runLen >= minSilentWins) {
-          const cutFrom = Math.min(w, runStart + padWins)
-          const cutTo = Math.max(cutFrom, w - padWins)
+          const cutFrom = runStart === 0 ? 0 : Math.min(w, runStart + padWins)
+          const cutTo = w === winCount ? winCount : Math.max(cutFrom, w - padWins)
           for (let k = cutFrom; k < cutTo; k++) keepMask[k] = 0
         }
         runStart = -1
@@ -362,18 +367,24 @@ export function AudioSilenceRemoverTool() {
 
     // Build contiguous segments
     const segments: AudioSegment[] = []
-    let segStart = 0
-    let curKept = keepMask[0] === 1
-    for (let w = 1; w <= winCount; w++) {
-      const nextKept = w < winCount ? keepMask[w] === 1 : !curKept
-      if (nextKept !== curKept) {
-        segments.push({
-          startSec: segStart * 0.02,
-          endSec: Math.min(buffer.duration, w * 0.02),
-          kept: curKept,
-        })
-        segStart = w
-        curKept = nextKept
+    if (winCount > 0) {
+      let segStart = 0
+      let curKept = keepMask[0] === 1
+      for (let w = 1; w <= winCount; w++) {
+        const nextKept = w < winCount ? keepMask[w] === 1 : !curKept
+        if (nextKept !== curKept) {
+          const startSec = Math.min(buffer.duration, segStart * winSec)
+          const endSec = Math.min(buffer.duration, w * winSec)
+          if (endSec > startSec) {
+            segments.push({
+              startSec,
+              endSec,
+              kept: curKept,
+            })
+          }
+          segStart = w
+          curKept = nextKept
+        }
       }
     }
 
@@ -421,8 +432,10 @@ export function AudioSilenceRemoverTool() {
         const dstData = playBuf.getChannelData(ch)
         let writePos = 0
         for (const r of ranges) {
-          dstData.set(srcData.subarray(r.start, r.end), writePos)
-          writePos += r.end - r.start
+          const count = Math.max(0, r.end - r.start)
+          if (count === 0) continue
+          dstData.set(srcData.subarray(r.start, r.start + count), writePos)
+          writePos += count
         }
       }
     }
@@ -430,7 +443,12 @@ export function AudioSilenceRemoverTool() {
     const node = ctx.createBufferSource()
     node.buffer = playBuf
     node.connect(ctx.destination)
-    node.onended = () => setPlayingMode('none')
+    node.onended = () => {
+      if (srcNodeRef.current === node) {
+        srcNodeRef.current = null
+        setPlayingMode('none')
+      }
+    }
     node.start()
     srcNodeRef.current = node
     setPlayingMode(mode)

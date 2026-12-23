@@ -132,12 +132,17 @@ export function ImageQrReaderTool() {
         c.height = Math.max(1, Math.round(loaded.height * scale))
         const ctx = c.getContext('2d', { willReadFrequently: true })
         if (ctx) {
-          ctx.drawImage(loaded.element, 0, 0, c.width, c.height)
-          const imgData = ctx.getImageData(0, 0, c.width, c.height)
           const { default: jsQR } = await import('jsqr')
-          const qr = jsQR(imgData.data, imgData.width, imgData.height, {
-            inversionAttempts: 'attemptBoth',
-          })
+          const decodeWithMatte = (matte: string) => {
+            ctx.fillStyle = matte
+            ctx.fillRect(0, 0, c.width, c.height)
+            ctx.drawImage(loaded.element, 0, 0, c.width, c.height)
+            const imgData = ctx.getImageData(0, 0, c.width, c.height)
+            return jsQR(imgData.data, imgData.width, imgData.height, {
+              inversionAttempts: 'attemptBoth',
+            })
+          }
+          const qr = decodeWithMatte('#ffffff') ?? decodeWithMatte('#000000')
           if (qr) {
             const inv = 1 / scale
             const loc = qr.location

@@ -1,5 +1,5 @@
 import { Download, Stamp, Upload } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
   ToolField,
@@ -21,7 +21,7 @@ import {
   loadImageFromFile,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
-import type { LoadedImage } from '#/tools/image/imageUtils'
+import type { LoadedImage, OutputImageFormat } from '#/tools/image/imageUtils'
 
 type AnchorPos =
   | 'tl'
@@ -67,6 +67,7 @@ interface ImageWatermarkCopy {
   angleLabel: (angle: number) => string
   dropShadowLabel: string
   outputFormatAria: string
+  webpUnsupported: string
   outputEyebrow: string
   outputTitle: string
   previewAlt: string
@@ -104,6 +105,7 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     angleLabel: (angle) => `Angle: ${angle}°`,
     dropShadowLabel: 'Drop shadow',
     outputFormatAria: 'Output Format',
+    webpUnsupported: 'WebP (Unsupported)',
     outputEyebrow: 'Output',
     outputTitle: 'Watermarked Preview',
     previewAlt: 'Watermarked result',
@@ -139,6 +141,7 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     angleLabel: (angle) => `旋转角度：${angle}°`,
     dropShadowLabel: '投影效果',
     outputFormatAria: '输出格式',
+    webpUnsupported: 'WebP（不支持）',
     outputEyebrow: '输出结果',
     outputTitle: '水印效果预览',
     previewAlt: '水印合成预览',
@@ -174,10 +177,38 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     angleLabel: (angle) => `角度：${angle}°`,
     dropShadowLabel: 'ドロップシャドウ',
     outputFormatAria: '出力形式',
+    webpUnsupported: 'WebP（非対応）',
     outputEyebrow: '出力',
     outputTitle: '透かしプレビュー',
     previewAlt: '透かし合成プレビュー',
   },
+}
+
+let cachedWebpSupport: boolean | null = null
+
+async function detectWebpSupport(): Promise<boolean> {
+  if (cachedWebpSupport !== null) return cachedWebpSupport
+  if (typeof document === 'undefined') return false
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2
+    canvas.height = 2
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.8),
+    )
+    cachedWebpSupport = Boolean(blob && blob.type === 'image/webp')
+  } catch {
+    cachedWebpSupport = false
+  }
+  return cachedWebpSupport
+}
+
+function resolveBlobExt(blob: Blob, fallback: OutputImageFormat): string {
+  const mime = blob.type as OutputImageFormat
+  if (mime && mime in FORMAT_META) {
+    return FORMAT_META[mime].ext
+  }
+  return FORMAT_META[fallback].ext
 }
 
 export function ImageWatermarkTool() {
@@ -199,8 +230,30 @@ export function ImageWatermarkTool() {
   const [margin, setMargin] = useState(32)
   const [shadow, setShadow] = useState(true)
   const [format, setFormat] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png')
+  const [webpSupported, setWebpSupported] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [outBlob, setOutBlob] = useState<Blob | null>(null)
+
+  const batchRef = useRef<LoadedImage[]>(batch)
+  batchRef.current = batch
+  const logoRef = useRef<LoadedImage | null>(logo)
+  logoRef.current = logo
+  const previewUrlRef = useRef<string | null>(previewUrl)
+  previewUrlRef.current = previewUrl
+
+  useEffect(() => {
+    let active = true
+    detectWebpSupport().then((supported) => {
+      if (!active) return
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/png' : prev))
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const handleFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return
@@ -225,10 +278,10 @@ export function ImageWatermarkTool() {
 
   useEffect(() => {
     return () => {
-      batch.forEach((b) => revokeLoadedImage(b))
-      revokeLoadedImage(logo)
+      batchRef.current.forEach((b) => revokeLoadedImage(b))
+      revokeLoadedImage(logoRef.current)
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const renderWatermarked = useCallback(
@@ -282,27 +335,40 @@ export function ImageWatermarkTool() {
         if (mode === 'text' && text.trim()) {
           const scaledFont = Math.max(10, Math.round((fontSize * img.width) / 1000))
           ctx.font = `700 ${scaledFont}px ui-sans-serif, system-ui, -apple-system, sans-serif`
-          stampW = ctx.measureText(text).width
-          stampH = scaledFont
+          const metrics = ctx.measureText(text)
+          stampW = metrics.width
+          const measuredH =
+            (metrics.actualBoundingBoxAscent || 0) +
+            (metrics.actualBoundingBoxDescent || 0)
+          stampH = Math.max(scaledFont, measuredH)
         } else if (mode === 'logo' && logo) {
           stampW = Math.max(16, (img.width * logoScale) / 100)
           stampH = (stampW * logo.height) / Math.max(1, logo.width)
         }
 
+        const rad = (angle * Math.PI) / 180
+        const absCos = Math.abs(Math.cos(rad))
+        const absSin = Math.abs(Math.sin(rad))
+        const rotW = stampW * absCos + stampH * absSin
+        const rotH = stampW * absSin + stampH * absCos
+
         const m = Math.max(0, Math.round((margin * img.width) / 1000))
-        const col = anchor[1] ?? anchor[0]
         const row = anchor[0]
 
         let cx = img.width / 2
         let cy = img.height / 2
 
-        if (anchor === 'tl' || anchor === 'ml' || anchor === 'bl') cx = m + stampW / 2
-        if (anchor === 'tr' || anchor === 'mr' || anchor === 'br') cx = img.width - m - stampW / 2
-        if (row === 't') cy = m + stampH / 2
-        if (row === 'b') cy = img.height - m - stampH / 2
-        if (col === 'c' && row === 'c') {
-          cx = img.width / 2
-          cy = img.height / 2
+        if (anchor === 'tl' || anchor === 'ml' || anchor === 'bl') {
+          cx = Math.min(m + rotW / 2, img.width / 2)
+        }
+        if (anchor === 'tr' || anchor === 'mr' || anchor === 'br') {
+          cx = Math.max(img.width - m - rotW / 2, img.width / 2)
+        }
+        if (row === 't') {
+          cy = Math.min(m + rotH / 2, img.height / 2)
+        }
+        if (row === 'b') {
+          cy = Math.max(img.height - m - rotH / 2, img.height / 2)
         }
 
         drawStampAt(cx, cy, angle)
@@ -344,7 +410,7 @@ export function ImageWatermarkTool() {
 
   const handleDownload = () => {
     if (!source || !outBlob) return
-    const ext = FORMAT_META[format].ext
+    const ext = resolveBlobExt(outBlob, format)
     const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
     downloadBlob(outBlob, `${base}-watermarked.${ext}`)
   }
@@ -382,7 +448,7 @@ export function ImageWatermarkTool() {
         }}
         processItem={async (img) => {
           const blob = await renderWatermarked(img)
-          const ext = FORMAT_META[format].ext
+          const ext = resolveBlobExt(blob, format)
           const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
           return { name: `${base}-watermarked.${ext}`, blob }
         }}
@@ -395,7 +461,7 @@ export function ImageWatermarkTool() {
             <ImageRelayBar
               currentToolId="image-watermark"
               getOutputFiles={() => {
-                const ext = FORMAT_META[format].ext
+                const ext = resolveBlobExt(outBlob, format)
                 const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
                 return [
                   new File([outBlob], `${base}-watermarked.${ext}`, {
@@ -606,7 +672,9 @@ export function ImageWatermarkTool() {
                     }
                   >
                     <option value="image/png">PNG</option>
-                    <option value="image/webp">WebP</option>
+                    <option value="image/webp" disabled={!webpSupported}>
+                      {webpSupported ? 'WebP' : copy.webpUnsupported}
+                    </option>
                     <option value="image/jpeg">JPEG</option>
                   </ToolSelect>
                 </div>

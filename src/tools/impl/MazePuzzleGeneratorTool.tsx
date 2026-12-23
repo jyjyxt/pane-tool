@@ -1455,10 +1455,44 @@ export function MazePuzzleGeneratorTool() {
   const [mazeAlgo, setMazeAlgo] = useState<MazeAlgorithm>('dfs')
   const [mazeRows, setMazeRows] = useState<number>(16)
   const [mazeCols, setMazeCols] = useState<number>(16)
+  const [mazeRowsInput, setMazeRowsInput] = useState<string>('16')
+  const [mazeColsInput, setMazeColsInput] = useState<string>('16')
   const [mazeRings, setMazeRings] = useState<number>(7)
   const [mazeSeed, setMazeSeed] = useState<string>(DEFAULT_SEED)
   const [showMazeSolution, setShowMazeSolution] = useState<boolean>(false)
   const [mazeExportLayout, setMazeExportLayout] = useState<ExportLayout>('both')
+
+  const commitMazeRows = useCallback(() => {
+    const trimmed = mazeRowsInput.trim()
+    if (trimmed === '') {
+      setMazeRowsInput(String(mazeRows))
+      return
+    }
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed)) {
+      setMazeRowsInput(String(mazeRows))
+      return
+    }
+    const clamped = clampInt(parsed, 8, 36)
+    setMazeRows(clamped)
+    setMazeRowsInput(String(clamped))
+  }, [mazeRows, mazeRowsInput])
+
+  const commitMazeCols = useCallback(() => {
+    const trimmed = mazeColsInput.trim()
+    if (trimmed === '') {
+      setMazeColsInput(String(mazeCols))
+      return
+    }
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed)) {
+      setMazeColsInput(String(mazeCols))
+      return
+    }
+    const clamped = clampInt(parsed, 8, 36)
+    setMazeCols(clamped)
+    setMazeColsInput(String(clamped))
+  }, [mazeCols, mazeColsInput])
 
   const maze = useMemo(
     () => generateMaze(mazeShape, mazeAlgo, mazeSeed, mazeRows, mazeCols, mazeRings),
@@ -2057,8 +2091,21 @@ export function MazePuzzleGeneratorTool() {
                         type="number"
                         min={8}
                         max={36}
-                        value={mazeRows}
-                        onChange={(e) => setMazeRows(clampInt(Number(e.target.value), 8, 36))}
+                        value={mazeRowsInput}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setMazeRowsInput(raw)
+                          if (raw.trim() !== '') {
+                            const parsed = Number(raw)
+                            if (Number.isFinite(parsed) && parsed >= 8 && parsed <= 36) {
+                              setMazeRows(Math.round(parsed))
+                            }
+                          }
+                        }}
+                        onBlur={commitMazeRows}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitMazeRows()
+                        }}
                       />
                     </ToolField>
                     <ToolField label={copy.colsLabel}>
@@ -2066,8 +2113,21 @@ export function MazePuzzleGeneratorTool() {
                         type="number"
                         min={8}
                         max={36}
-                        value={mazeCols}
-                        onChange={(e) => setMazeCols(clampInt(Number(e.target.value), 8, 36))}
+                        value={mazeColsInput}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setMazeColsInput(raw)
+                          if (raw.trim() !== '') {
+                            const parsed = Number(raw)
+                            if (Number.isFinite(parsed) && parsed >= 8 && parsed <= 36) {
+                              setMazeCols(Math.round(parsed))
+                            }
+                          }
+                        }}
+                        onBlur={commitMazeCols}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitMazeCols()
+                        }}
                       />
                     </ToolField>
                   </div>

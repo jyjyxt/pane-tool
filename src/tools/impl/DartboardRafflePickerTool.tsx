@@ -411,9 +411,16 @@ export function DartboardRafflePickerTool() {
   const nextIdRef = useRef(1)
   const timersRef = useRef<number[]>([])
 
+  const clearPendingThrows = useCallback(() => {
+    timersRef.current.forEach((t) => window.clearTimeout(t))
+    timersRef.current = []
+    setIsThrowing(false)
+  }, [])
+
   useEffect(() => {
     return () => {
       timersRef.current.forEach((t) => window.clearTimeout(t))
+      timersRef.current = []
     }
   }, [])
 
@@ -532,6 +539,11 @@ export function DartboardRafflePickerTool() {
         const bullAngle = csprngFloat() * 360
         const pos = polarToCartesian(200, 200, bullR, bullAngle)
         const picked = pool[csprngInt(pool.length)]
+        let nextElim: Set<string> | undefined
+        if (eliminateOnHit) {
+          nextElim = new Set(elimSet)
+          nextElim.add(picked.id)
+        }
         return {
           hit: {
             id,
@@ -545,6 +557,7 @@ export function DartboardRafflePickerTool() {
             color: '#E63946',
             timestamp: nowStr,
           },
+          nextEliminated: nextElim,
         }
       }
 
@@ -708,6 +721,7 @@ export function DartboardRafflePickerTool() {
   }
 
   const applyPreset = (text: string) => {
+    clearPendingThrows()
     setMode('raffle')
     setRawEntries(text)
     setEliminatedIds(new Set())
@@ -715,6 +729,7 @@ export function DartboardRafflePickerTool() {
   }
 
   const handleResetAll = () => {
+    clearPendingThrows()
     setEliminatedIds(new Set())
     setBoardDarts([])
     setHistory([])
@@ -729,6 +744,7 @@ export function DartboardRafflePickerTool() {
           <ToolButton
             variant={mode === 'raffle' ? 'primary' : 'secondary'}
             onClick={() => {
+              clearPendingThrows()
               setMode('raffle')
               setBoardDarts([])
             }}
@@ -739,6 +755,7 @@ export function DartboardRafflePickerTool() {
           <ToolButton
             variant={mode === 'classic' ? 'primary' : 'secondary'}
             onClick={() => {
+              clearPendingThrows()
               setMode('classic')
               setBoardDarts([])
             }}
@@ -1179,6 +1196,7 @@ export function DartboardRafflePickerTool() {
                     rows={8}
                     value={rawEntries}
                     onChange={(e) => {
+                      clearPendingThrows()
                       setRawEntries(e.target.value)
                       setEliminatedIds(new Set())
                     }}

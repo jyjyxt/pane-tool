@@ -1,5 +1,5 @@
 import { Compass, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CopyButton,
   ToolBadge,
@@ -190,7 +190,6 @@ export function YesNoOracleTool() {
   const ask = useCallback(() => {
     if (divining) return
     setDivining(true)
-    playOracleChimeSound(muted)
 
     if (timerRef.current) window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
@@ -214,7 +213,19 @@ export function YesNoOracleTool() {
       setHistory((prev) => [result, ...prev.slice(0, 29)])
       setDivining(false)
     }, 260)
+
+    try {
+      playOracleChimeSound(muted)
+    } catch {
+      // Ignore Web Audio errors when AudioContext is unavailable or blocked
+    }
   }, [copy.eightBallPool, copy.omikujiPool, copy.yesNoPool, divining, mode, muted, question])
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current)
+    }
+  }, [])
 
   const toneBadge = (tone: Tone) => {
     if (tone === 'positive') return 'success' as const

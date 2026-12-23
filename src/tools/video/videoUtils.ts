@@ -26,10 +26,12 @@ export function formatDuration(seconds: number): string {
 
 export function formatTimestamp(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00.00'
-  const hrs = Math.floor(seconds / 3600)
-  const mins = Math.floor((seconds % 3600) / 60)
-  const secs = seconds % 60
-  const secStr = secs.toFixed(2).padStart(5, '0')
+  const totalCs = Math.round(seconds * 100)
+  const hrs = Math.floor(totalCs / 360000)
+  const mins = Math.floor((totalCs % 360000) / 6000)
+  const secs = Math.floor((totalCs % 6000) / 100)
+  const cs = totalCs % 100
+  const secStr = `${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`
   if (hrs > 0) {
     return `${hrs}:${String(mins).padStart(2, '0')}:${secStr}`
   }
@@ -43,15 +45,20 @@ export function parseTimeInput(raw: string): number | null {
     const val = Number(trimmed)
     return Number.isFinite(val) ? val : null
   }
-  const parts = trimmed.split(':').map((p) => Number(p))
+  const rawParts = trimmed.split(':')
+  if (rawParts.length !== 2 && rawParts.length !== 3) return null
+  const segments = rawParts.map((p) => p.trim())
+  const lastIdx = segments.length - 1
+  for (let i = 0; i < segments.length; i++) {
+    const pattern = i === lastIdx ? /^\d+(\.\d+)?$/ : /^\d+$/
+    if (!pattern.test(segments[i])) return null
+  }
+  const parts = segments.map((s) => Number(s))
   if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null
   if (parts.length === 2) {
     return parts[0] * 60 + parts[1]
   }
-  if (parts.length === 3) {
-    return parts[0] * 3600 + parts[1] * 60 + parts[2]
-  }
-  return null
+  return parts[0] * 3600 + parts[1] * 60 + parts[2]
 }
 
 export function formatBitrate(bps: number | null | undefined): string {
@@ -349,31 +356,54 @@ export async function createSampleVideoFile(): Promise<File> {
     }
   }
 
-  // Fallback path: MediaRecorder captureStream WebM
+  // Fallback path: MediaRecorder captureStream
   if (typeof MediaRecorder !== 'undefined' && typeof canvas.captureStream === 'function') {
     const stream = canvas.captureStream(fps)
-    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-      ? 'video/webm;codecs=vp9'
-      : 'video/webm'
-    const recorder = new MediaRecorder(stream, { mimeType })
-    const chunks: BlobPart[] = []
-    recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) chunks.push(e.data)
-    }
+    try {
+      const candidateMimeTypes = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+      ]
+      const chosenMimeType =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? candidateMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
+          : undefined
+      const recorder = chosenMimeType
+        ? new MediaRecorder(stream, { mimeType: chosenMimeType })
+        : new MediaRecorder(stream)
+      const chunks: BlobPart[] = []
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data)
+      }
 
-    const done = new Promise<Blob>((resolve, reject) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: 'video/webm' }))
-      recorder.onerror = () => reject(new Error('Sample recording failed'))
-    })
+      const done = new Promise<{ blob: Blob; mime: string }>((resolve, reject) => {
+        recorder.onstop = () => {
+          const rawMime = recorder.mimeType || chosenMimeType || 'video/webm'
+          const baseMime = rawMime.split(';')[0].trim() || 'video/webm'
+          resolve({ blob: new Blob(chunks, { type: baseMime }), mime: baseMime })
+        }
+        recorder.onerror = () => reject(new Error('Sample recording failed'))
+      })
 
-    recorder.start()
-    for (let i = 0; i < totalFrames; i++) {
-      drawFrame(i)
-      await new Promise((r) => window.setTimeout(r, 1000 / fps))
+      recorder.start()
+      for (let i = 0; i < totalFrames; i++) {
+        drawFrame(i)
+        await new Promise((r) => window.setTimeout(r, 1000 / fps))
+      }
+      if (recorder.state !== 'inactive') {
+        recorder.stop()
+      }
+      const { blob, mime } = await done
+      const ext = mime.toLowerCase().includes('mp4') ? 'mp4' : 'webm'
+      return new File([blob], `panetool-sample.${ext}`, { type: mime })
+    } finally {
+      for (const track of stream.getTracks()) {
+        track.stop()
+      }
     }
-    recorder.stop()
-    const blob = await done
-    return new File([blob], 'panetool-sample.webm', { type: 'video/webm' })
   }
 
   throw new Error('This browser cannot synthesize a sample video locally.')

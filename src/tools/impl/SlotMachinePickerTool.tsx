@@ -773,94 +773,110 @@ export function SlotMachinePickerTool() {
 
   const getAudioCtx = useCallback((): AudioContext | null => {
     if (!soundEnabled || typeof window === 'undefined') return null
-    const Ctor =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctor) return null
-    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
-      audioCtxRef.current = new Ctor()
+    try {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Ctor) return null
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new Ctor()
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume().catch(() => {})
+      }
+      return audioCtxRef.current
+    } catch {
+      return null
     }
-    if (audioCtxRef.current.state === 'suspended') {
-      void audioCtxRef.current.resume().catch(() => {})
-    }
-    return audioCtxRef.current
   }, [soundEnabled])
 
   const playTick = useCallback(
     (reelIdx: number) => {
-      const ctx = getAudioCtx()
-      if (!ctx) return
-      const nowMs = Date.now()
-      if (nowMs - lastTickAudioRef.current < 32) return
-      lastTickAudioRef.current = nowMs
+      try {
+        const ctx = getAudioCtx()
+        if (!ctx) return
+        const nowMs = Date.now()
+        if (nowMs - lastTickAudioRef.current < 32) return
+        lastTickAudioRef.current = nowMs
 
-      const now = ctx.currentTime
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(520 + reelIdx * 85, now)
-      osc.frequency.exponentialRampToValueAtTime(210, now + 0.025)
-      gain.gain.setValueAtTime(0.055, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(now)
-      osc.stop(now + 0.03)
+        const now = ctx.currentTime
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'triangle'
+        osc.frequency.setValueAtTime(520 + reelIdx * 85, now)
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.025)
+        gain.gain.setValueAtTime(0.055, now)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(now)
+        osc.stop(now + 0.03)
+      } catch {
+        // Ignore Web Audio errors
+      }
     },
     [getAudioCtx],
   )
 
   const playReelStop = useCallback(
     (reelIdx: number) => {
-      const ctx = getAudioCtx()
-      if (!ctx) return
-      const now = ctx.currentTime
+      try {
+        const ctx = getAudioCtx()
+        if (!ctx) return
+        const now = ctx.currentTime
 
-      const thump = ctx.createOscillator()
-      const thumpGain = ctx.createGain()
-      thump.type = 'sine'
-      thump.frequency.setValueAtTime(175 + reelIdx * 24, now)
-      thump.frequency.exponentialRampToValueAtTime(72, now + 0.08)
-      thumpGain.gain.setValueAtTime(0.14, now)
-      thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
-      thump.connect(thumpGain)
-      thumpGain.connect(ctx.destination)
-      thump.start(now)
-      thump.stop(now + 0.095)
+        const thump = ctx.createOscillator()
+        const thumpGain = ctx.createGain()
+        thump.type = 'sine'
+        thump.frequency.setValueAtTime(175 + reelIdx * 24, now)
+        thump.frequency.exponentialRampToValueAtTime(72, now + 0.08)
+        thumpGain.gain.setValueAtTime(0.14, now)
+        thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
+        thump.connect(thumpGain)
+        thumpGain.connect(ctx.destination)
+        thump.start(now)
+        thump.stop(now + 0.095)
 
-      const ping = ctx.createOscillator()
-      const pingGain = ctx.createGain()
-      ping.type = 'triangle'
-      ping.frequency.setValueAtTime(640 + reelIdx * 120, now)
-      pingGain.gain.setValueAtTime(0.07, now)
-      pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11)
-      ping.connect(pingGain)
-      pingGain.connect(ctx.destination)
-      ping.start(now)
-      ping.stop(now + 0.12)
+        const ping = ctx.createOscillator()
+        const pingGain = ctx.createGain()
+        ping.type = 'triangle'
+        ping.frequency.setValueAtTime(640 + reelIdx * 120, now)
+        pingGain.gain.setValueAtTime(0.07, now)
+        pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11)
+        ping.connect(pingGain)
+        pingGain.connect(ctx.destination)
+        ping.start(now)
+        ping.stop(now + 0.12)
+      } catch {
+        // Ignore Web Audio errors
+      }
     },
     [getAudioCtx],
   )
 
   const playJackpotFanfare = useCallback(() => {
-    const ctx = getAudioCtx()
-    if (!ctx) return
-    const now = ctx.currentTime
-    const notes = [523.25, 659.25, 783.99, 1046.5]
-    notes.forEach((freq, idx) => {
-      const start = now + idx * 0.075
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = idx === notes.length - 1 ? 'triangle' : 'sine'
-      osc.frequency.setValueAtTime(freq, start)
-      gain.gain.setValueAtTime(0.001, start)
-      gain.gain.linearRampToValueAtTime(0.11, start + 0.015)
-      gain.gain.exponentialRampToValueAtTime(0.001, start + (idx === notes.length - 1 ? 0.42 : 0.22))
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(start)
-      osc.stop(start + 0.44)
-    })
+    try {
+      const ctx = getAudioCtx()
+      if (!ctx) return
+      const now = ctx.currentTime
+      const notes = [523.25, 659.25, 783.99, 1046.5]
+      notes.forEach((freq, idx) => {
+        const start = now + idx * 0.075
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = idx === notes.length - 1 ? 'triangle' : 'sine'
+        osc.frequency.setValueAtTime(freq, start)
+        gain.gain.setValueAtTime(0.001, start)
+        gain.gain.linearRampToValueAtTime(0.11, start + 0.015)
+        gain.gain.exponentialRampToValueAtTime(0.001, start + (idx === notes.length - 1 ? 0.42 : 0.22))
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(start)
+        osc.stop(start + 0.44)
+      })
+    } catch {
+      // Ignore Web Audio errors
+    }
   }, [getAudioCtx])
 
   const reelDisplayLists = useMemo<[string[], string[], string[]]>(() => {
@@ -925,6 +941,10 @@ export function SlotMachinePickerTool() {
   }
 
   const updateComboReel = (reelIdx: 0 | 1 | 2, patch: Partial<ComboReelConfig>) => {
+    clearScheduledTimers()
+    setIsSpinning(false)
+    setReelSpinning([false, false, false])
+    setLeverPulled(false)
     setComboReels((prev) => {
       const next: [ComboReelConfig, ComboReelConfig, ComboReelConfig] = [
         { ...prev[0] },
@@ -1715,6 +1735,10 @@ export function SlotMachinePickerTool() {
                 rows={7}
                 value={raffleRaw}
                 onChange={(e) => {
+                  clearScheduledTimers()
+                  setIsSpinning(false)
+                  setReelSpinning([false, false, false])
+                  setLeverPulled(false)
                   setRaffleRaw(e.target.value)
                   setEliminatedIds([])
                 }}

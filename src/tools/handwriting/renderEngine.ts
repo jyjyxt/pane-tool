@@ -231,10 +231,10 @@ export function paginateDocument(
       totalW += item.width + (i < lineItems.length - 1 ? sp : 0)
     }
 
-    let startX = curBox.x + indentPx
-    const availW = curBox.w - indentPx
+    const effectiveIndentPx = align === 'left' ? indentPx : 0
+    let startX = curBox.x + effectiveIndentPx
     if (align === 'center') {
-      startX = curBox.x + indentPx + Math.max(0, (availW - totalW) / 2)
+      startX = curBox.x + Math.max(0, (curBox.w - totalW) / 2)
     } else if (align === 'right') {
       startX = curBox.x + curBox.w - totalW
     }
@@ -288,11 +288,9 @@ export function paginateDocument(
     const raw = block.text
     const align = block.align ?? params.align
     const indentCount =
-      block.indentChars !== undefined
-        ? block.indentChars
-        : raw.trim().length > 0 && align === 'left'
-          ? params.paragraphIndent
-          : 0
+      align === 'left' && raw.trim().length > 0
+        ? Math.max(0, block.indentChars ?? params.paragraphIndent)
+        : 0
 
     if (raw.trim().length === 0) {
       advanceLine()
@@ -489,10 +487,10 @@ function paginateCompositionGrid(
 
     const align = block.align ?? params.align
     const chars = Array.from(raw)
-    if (align === 'center' && chars.length < m.cols) {
-      col = Math.floor((m.cols - chars.length) / 2)
-    } else if (align === 'right' && chars.length < m.cols) {
-      col = Math.max(0, m.cols - chars.length)
+    if (align === 'center') {
+      col = chars.length < m.cols ? Math.floor((m.cols - chars.length) / 2) : 0
+    } else if (align === 'right') {
+      col = chars.length < m.cols ? Math.max(0, m.cols - chars.length) : 0
     } else {
       const indent =
         block.indentChars !== undefined ? block.indentChars : params.paragraphIndent

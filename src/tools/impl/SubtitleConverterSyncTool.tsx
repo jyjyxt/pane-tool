@@ -119,7 +119,7 @@ function detectFormat(input: string): DetectedFormat {
   if (!trimmed) return 'unknown'
   if (/^WEBVTT\b/i.test(trimmed)) return 'vtt'
   if (/^\[Script Info\]/im.test(trimmed) || /^Dialogue:\s*/im.test(trimmed)) return 'ass'
-  if (/^\[\d{2}:\d{2}(?:[.:]\d{2,3})?\]/m.test(trimmed)) return 'lrc'
+  if (/^\[\d+:\d{2}(?:[.:]\d{1,3})?\]/m.test(trimmed)) return 'lrc'
   if (/^\d{1,2}:\d{2}:\d{2}\.\d{3},\d{1,2}:\d{2}:\d{2}\.\d{3}/m.test(trimmed)) return 'sbv'
   if (/\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}/.test(trimmed)) {
     return trimmed.includes(',') ? 'srt' : 'vtt'
@@ -152,17 +152,17 @@ function parseSubtitles(input: string): { format: DetectedFormat; cues: Subtitle
 
   if (format === 'lrc') {
     const rawItems: Array<{ startMs: number; text: string }> = []
-    const tagRe = /\[(\d{2}:\d{2}(?:[.:]\d{2,3})?)\]/g
+    const tagRe = /\[(\d+):(\d{2})(?:[.:](\d{1,3}))?\]/g
     for (const line of normalized.split('\n')) {
       const matches = [...line.matchAll(tagRe)]
       if (matches.length === 0) continue
       const text = line.replace(tagRe, '').trim()
       if (!text) continue
       for (const m of matches) {
-        const ts = m[1].replace(':', ':')
-        const [minStr, secStr] = ts.split(':')
-        const secNorm = secStr.replace(':', '.')
-        const startMs = clampMs((Number(minStr) * 60 + Number(secNorm)) * 1000)
+        const min = Number(m[1]) || 0
+        const sec = Number(m[2]) || 0
+        const frac = m[3] ? Number(m[3].padEnd(3, '0')) : 0
+        const startMs = clampMs((min * 60 + sec) * 1000 + frac)
         rawItems.push({ startMs, text })
       }
     }
@@ -489,37 +489,54 @@ export function SubtitleConverterSyncTool() {
         endMs = startMs + minDurationMs
       }
       if (endMs <= startMs) endMs = startMs + 200
-      const baseText = inlineEdits[c.id] !== undefined ? inlineEdits[c.id] : c.text
+      const hasInlineEdit = inlineEdits[c.id] !== undefined
+      const baseText = hasInlineEdit ? inlineEdits[c.id] : c.text
       const text = cleanCueText(baseText, {
         stripTags,
         bilingualMode,
         collapseSpaces: true,
       })
-      if (!text) continue
+      if (!text && !hasInlineEdit) continue
       items.push({ id: c.id, startMs, endMs, text, style: c.style, hadOverlap: false })
     }
 
+    const minOverlapDur = enforceMinDur ? Math.max(100, minDurationMs) : 100
     for (let i = 1; i < items.length; i++) {
       if (items[i].startMs < items[i - 1].endMs) {
         items[i].hadOverlap = true
         if (fixOverlaps) {
-          items[i - 1].endMs = Math.max(items[i - 1].startMs + 100, items[i].startMs - 10)
+          const trimmedPrevEnd = items[i].startMs - 10
+          const minPrevEnd = Math.min(items[i - 1].endMs, items[i - 1].startMs + 100)
+          if (trimmedPrevEnd >= minPrevEnd) {
+            items[i - 1].endMs = trimmedPrevEnd
+          } else {
+            items[i - 1].endMs = minPrevEnd
+            items[i].startMs = items[i - 1].endMs + 10
+            if (items[i].endMs < items[i].startMs + minOverlapDur) {
+              items[i].endMs = items[i].startMs + minOverlapDur
+            }
+          }
         }
       }
     }
     return items
   }, [parsed.cues, fpsRatio, shiftMs, enforceMinDur, minDurationMs, inlineEdits, stripTags, bilingualMode, fixOverlaps])
 
+  const exportCues = useMemo(
+    () => processed.filter((c) => c.text.length > 0),
+    [processed],
+  )
+
   const output = useMemo(
-    () => serializeSubtitles(processed, targetFormat),
-    [processed, targetFormat],
+    () => serializeSubtitles(exportCues, targetFormat),
+    [exportCues, targetFormat],
   )
 
   const totalSpanLabel = useMemo(() => {
-    if (processed.length === 0) return '00:00:00'
-    const end = processed[processed.length - 1].endMs
+    if (exportCues.length === 0) return '00:00:00'
+    const end = exportCues[exportCues.length - 1].endMs
     return formatMsSrt(end, '.').slice(0, 8)
-  }, [processed])
+  }, [exportCues])
 
   const handleUpload = (file: File) => {
     const base = file.name.replace(/\.[^.]+$/, '') || 'subtitle'
@@ -556,7 +573,7 @@ export function SubtitleConverterSyncTool() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statCues} value={processed.length} />
+        <StatTile label={copy.statCues} value={exportCues.length} />
         <StatTile label={copy.statDuration} value={totalSpanLabel} />
         <StatTile
           label={copy.statOverlaps}
@@ -778,9 +795,10 @@ export function SubtitleConverterSyncTool() {
               <tbody>
                 {processed.slice(0, 200).map((cue, idx) => {
                   const durSec = ((cue.endMs - cue.startMs) / 1000).toFixed(2)
+                  const editorValue = inlineEdits[cue.id] !== undefined ? inlineEdits[cue.id] : cue.text
                   return (
                     <tr
-                      key={`${cue.id}-${idx}`}
+                      key={cue.id}
                       className="border-b border-[var(--pt-border-subtle)] align-top hover:bg-[var(--pt-surface-alt)]"
                     >
                       <td className="py-2 pr-2 pt-mono text-[var(--pt-ink-muted)]">{idx + 1}</td>
@@ -803,8 +821,8 @@ export function SubtitleConverterSyncTool() {
                       <td className="py-2 pr-3 pt-mono text-[var(--pt-ink-muted)]">{durSec}s</td>
                       <td className="py-1.5">
                         <textarea
-                          rows={Math.max(1, cue.text.split('\n').length)}
-                          value={inlineEdits[cue.id] !== undefined ? inlineEdits[cue.id] : cue.text}
+                          rows={Math.max(1, editorValue.split('\n').length)}
+                          value={editorValue}
                           onChange={(e) =>
                             setInlineEdits((prev) => ({ ...prev, [cue.id]: e.target.value }))
                           }

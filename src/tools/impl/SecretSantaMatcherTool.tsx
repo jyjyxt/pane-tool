@@ -8,7 +8,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -39,13 +39,38 @@ interface Pairing {
 
 const DEFAULT_NAMES = ['Alice', 'Bob', 'Charlie', 'Diana', 'Ethan', 'Fiona'].join('\n')
 
-function cryptoShuffle<T>(items: T[]): T[] {
+function createMulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function shuffleItems<T>(items: T[], rng?: () => number): T[] {
   const arr = [...items]
   if (arr.length <= 1) return arr
-  const rnd = new Uint32Array(arr.length)
-  crypto.getRandomValues(rnd)
+  if (rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1))
+      ;[arr[i], arr[j]] = [arr[j], arr[i]]
+    }
+    return arr
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const rnd = new Uint32Array(arr.length)
+    crypto.getRandomValues(rnd)
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = rnd[i] % (i + 1)
+      ;[arr[i], arr[j]] = [arr[j], arr[i]]
+    }
+    return arr
+  }
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = rnd[i] % (i + 1)
+    const j = Math.floor(Math.random() * (i + 1))
     ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
   return arr
@@ -87,6 +112,7 @@ function solveSecretSanta(
   names: string[],
   exclusions: ExclusionPair[],
   singleCycleOnly: boolean,
+  deterministic = false,
 ): { pairings: Pairing[]; error?: string } {
   if (names.length < 3) {
     return { pairings: [], error: 'Add at least 3 distinct participants.' }
@@ -100,39 +126,80 @@ function solveSecretSanta(
   }
 
   const allowed = (g: string, r: string) => g !== r && !blocked.has(`${g}\0${r}`)
+  const n = names.length
+  const adj: number[][] = names.map((g, i) => {
+    const list: number[] = []
+    for (let j = 0; j < n; j++) {
+      if (i !== j && allowed(g, names[j])) list.push(j)
+    }
+    return list
+  })
+  const inDeg = new Array<number>(n).fill(0)
+  for (let i = 0; i < n; i++) {
+    if (adj[i].length === 0) {
+      return {
+        pairings: [],
+        error:
+          'No valid matching satisfies all exclusion constraints. Try removing a rule or disabling single-cycle mode.',
+      }
+    }
+    for (const j of adj[i]) inDeg[j]++
+  }
+  if (inDeg.some((d) => d === 0)) {
+    return {
+      pairings: [],
+      error:
+        'No valid matching satisfies all exclusion constraints. Try removing a rule or disabling single-cycle mode.',
+    }
+  }
 
-  // Randomized backtracking search (with single-cycle or general derangement)
+  const rng = deterministic ? createMulberry32(0x5e5e7a17) : undefined
+  const canClose = names.map((g, i) => i !== 0 && allowed(g, names[0]))
+
+  // Randomized backtracking search (Hamiltonian cycle or general derangement)
   const MAX_RESTARTS = 200
   for (let attempt = 0; attempt < MAX_RESTARTS; attempt++) {
     if (singleCycleOnly) {
-      const order = cryptoShuffle(names)
-      let ok = true
-      for (let i = 0; i < order.length; i++) {
-        const g = order[i]
-        const r = order[(i + 1) % order.length]
-        if (!allowed(g, r)) {
-          ok = false
-          break
+      const shuffledAdj = adj.map((list) => shuffleItems(list, rng))
+      const used = new Array<boolean>(n).fill(false)
+      const path = new Array<number>(n)
+      used[0] = true
+      path[0] = 0
+      let steps = 0
+
+      const dfs = (depth: number, curr: number): boolean => {
+        if (++steps > 5000) return false
+        if (depth === n) return canClose[curr]
+        const neighbors = shuffledAdj[curr]
+        for (let k = 0; k < neighbors.length; k++) {
+          const next = neighbors[k]
+          if (used[next]) continue
+          used[next] = true
+          path[depth] = next
+          if (dfs(depth + 1, next)) return true
+          used[next] = false
         }
+        return false
       }
-      if (ok) {
+
+      if (dfs(1, 0)) {
         const map = new Map<string, string>()
-        for (let i = 0; i < order.length; i++) {
-          map.set(order[i], order[(i + 1) % order.length])
+        for (let i = 0; i < n; i++) {
+          map.set(names[path[i]], names[path[(i + 1) % n]])
         }
         return {
           pairings: names.map((g) => ({ giver: g, receiver: map.get(g)!, revealCode: '' })),
         }
       }
     } else {
-      const receivers = cryptoShuffle(names)
-      const used = new Array<boolean>(names.length).fill(false)
-      const assignment = new Array<string>(names.length)
+      const receivers = shuffleItems(names, rng)
+      const used = new Array<boolean>(n).fill(false)
+      const assignment = new Array<string>(n)
       let steps = 0
 
       const dfs = (idx: number): boolean => {
         if (++steps > 5000) return false
-        if (idx === names.length) return true
+        if (idx === n) return true
         const g = names[idx]
         for (let j = 0; j < receivers.length; j++) {
           if (used[j]) continue
@@ -321,6 +388,10 @@ export function SecretSantaMatcherTool() {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [slipInput, setSlipInput] = useState('')
 
+  useEffect(() => {
+    setDrawSeed((s) => (s === 0 ? 1 : s))
+  }, [])
+
   const names = useMemo(() => {
     const seen = new Set<string>()
     const out: string[] = []
@@ -334,28 +405,46 @@ export function SecretSantaMatcherTool() {
     return out
   }, [rawNames])
 
-  const result = useMemo(() => {
+  const effectiveA = names.includes(ruleA) ? ruleA : (names[0] ?? '')
+  const effectiveB = names.includes(ruleB) ? ruleB : (names[1] ?? names[0] ?? '')
+
+  const solved = useMemo(() => {
     void drawSeed
-    const solved = solveSecretSanta(names, exclusions, singleCycle)
-    return {
+    return solveSecretSanta(names, exclusions, singleCycle, drawSeed === 0)
+  }, [names, exclusions, singleCycle, drawSeed])
+
+  const result = useMemo(
+    () => ({
       error: solved.error,
       pairings: solved.pairings.map((p) => ({
         ...p,
         revealCode: encodeSlipToken(eventName, p.giver, p.receiver, budget),
       })),
-    }
-  }, [names, exclusions, singleCycle, drawSeed, eventName, budget])
+    }),
+    [solved, eventName, budget],
+  )
 
   const decodedSlip = useMemo(() => decodeSlipToken(slipInput), [slipInput])
 
   const handleAddExclusion = () => {
-    const a = ruleA || names[0] || ''
-    const b = ruleB || names[1] || ''
-    if (!a || !b || a === b) return
-    setExclusions((prev) => [
-      ...prev,
-      { id: `ex-${Date.now()}-${Math.random()}`, a, b, bidirectional: ruleMutual },
-    ])
+    if (!effectiveA || !effectiveB || effectiveA === effectiveB) return
+    setExclusions((prev) => {
+      const duplicate = prev.some(
+        (item) =>
+          (item.a === effectiveA && item.b === effectiveB && item.bidirectional === ruleMutual) ||
+          (ruleMutual && item.bidirectional && item.a === effectiveB && item.b === effectiveA),
+      )
+      if (duplicate) return prev
+      return [
+        ...prev,
+        {
+          id: `ex-${Date.now()}-${Math.random()}`,
+          a: effectiveA,
+          b: effectiveB,
+          bidirectional: ruleMutual,
+        },
+      ]
+    })
   }
 
   return (
@@ -429,7 +518,7 @@ export function SecretSantaMatcherTool() {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <ToolSelect
-                value={names.includes(ruleA) ? ruleA : (names[0] ?? '')}
+                value={effectiveA}
                 onChange={(e) => setRuleA(e.target.value)}
                 className="flex-1 text-xs"
               >
@@ -441,7 +530,7 @@ export function SecretSantaMatcherTool() {
               </ToolSelect>
               <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{ruleMutual ? '↮' : '↛'}</span>
               <ToolSelect
-                value={names.includes(ruleB) ? ruleB : (names[1] ?? names[0] ?? '')}
+                value={effectiveB}
                 onChange={(e) => setRuleB(e.target.value)}
                 className="flex-1 text-xs"
               >

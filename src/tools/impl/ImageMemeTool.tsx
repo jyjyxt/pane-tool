@@ -15,7 +15,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -177,6 +176,7 @@ export function ImageMemeTool() {
 
   const handleFiles = useCallback(
     async (files: File[]) => {
+      if (!files[0]) return
       try {
         setError(null)
         const loaded = await loadImageFromFile(files[0])
@@ -206,10 +206,11 @@ export function ImageMemeTool() {
     const topStr = fmtText(topText.trim())
     const botStr = fmtText(bottomText.trim())
 
-    ctx.font = `900 ${baseFontPx}px Impact, "Arial Black", "PingFang SC", "Hiragino Sans", sans-serif`
     const maxTextW = w * 0.92
 
     if (style === 'modern-top') {
+      const modernFont = `800 ${baseFontPx}px system-ui, -apple-system, "PingFang SC", sans-serif`
+      ctx.font = modernFont
       const topLines = topStr ? wrapTextLines(ctx, topStr, maxTextW) : []
       const headerH = topLines.length > 0 ? topLines.length * lineH + Math.round(baseFontPx * 0.9) : 0
       canvas.width = w
@@ -218,7 +219,7 @@ export function ImageMemeTool() {
       ctx.fillRect(0, 0, w, headerH)
       ctx.drawImage(image.element, 0, headerH, w, h)
 
-      ctx.font = `800 ${baseFontPx}px system-ui, -apple-system, "PingFang SC", sans-serif`
+      ctx.font = modernFont
       ctx.fillStyle = '#111827'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
@@ -234,13 +235,15 @@ export function ImageMemeTool() {
     ctx.drawImage(image.element, 0, 0, w, h)
 
     if (style === 'subtitle') {
-      const lines = (botStr || topStr) ? wrapTextLines(ctx, botStr || topStr, maxTextW) : []
+      const subtitleFont = `600 ${Math.round(baseFontPx * 0.78)}px system-ui, "PingFang SC", sans-serif`
+      ctx.font = subtitleFont
+      const lines = botStr ? wrapTextLines(ctx, botStr, maxTextW) : []
       if (lines.length > 0) {
         const padY = Math.round(baseFontPx * 0.35)
         const barH = lines.length * lineH + padY * 2
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'
         ctx.fillRect(0, h - barH, w, barH)
-        ctx.font = `600 ${Math.round(baseFontPx * 0.78)}px system-ui, "PingFang SC", sans-serif`
+        ctx.font = subtitleFont
         ctx.fillStyle = textColor
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -284,10 +287,8 @@ export function ImageMemeTool() {
   const handleDownload = async () => {
     if (!canvasRef.current || !image) return
     const blob = await canvasToBlob(canvasRef.current, format, 0.92)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-meme`, FORMAT_META[format].ext),
-    )
+    const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(blob, `${baseName}-meme.${FORMAT_META[format].ext}`)
   }
 
   return (

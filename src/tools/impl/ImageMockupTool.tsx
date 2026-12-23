@@ -15,7 +15,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -45,6 +44,7 @@ const GRADIENTS: readonly GradientPreset[] = [
 
 interface MockupCopy {
   loadError: string
+  copyError: string
   controlsEyebrow: string
   controlsTitle: string
   bgPresetLabel: string
@@ -72,6 +72,7 @@ interface MockupCopy {
 const COPY: Record<LocaleId, MockupCopy> = {
   en: {
     loadError: 'Unable to load screenshot',
+    copyError: 'Unable to copy image to clipboard. Try downloading instead.',
     controlsEyebrow: 'Backdrop & Frame',
     controlsTitle: 'Screenshot Beautifier',
     bgPresetLabel: 'Backdrop Gradient',
@@ -97,6 +98,7 @@ const COPY: Record<LocaleId, MockupCopy> = {
   },
   'zh-CN': {
     loadError: '无法加载截图',
+    copyError: '无法复制图片到剪贴板，请尝试直接导出下载。',
     controlsEyebrow: '背景与套壳',
     controlsTitle: '截图美化与设备边框',
     bgPresetLabel: '渐变背景预设',
@@ -122,6 +124,7 @@ const COPY: Record<LocaleId, MockupCopy> = {
   },
   ja: {
     loadError: '画像を読み込めませんでした',
+    copyError: 'クリップボードにコピーできませんでした。保存をお試しください。',
     controlsEyebrow: '背景とフレーム',
     controlsTitle: 'スクショ装飾＆モックアップ',
     bgPresetLabel: 'グラデーション背景',
@@ -249,13 +252,10 @@ export function ImageMockupTool() {
       const rad = (preset.angle * Math.PI) / 180
       const cx = canvasW / 2
       const cy = canvasH / 2
-      const len = Math.hypot(canvasW, canvasH) / 2
-      const grad = ctx.createLinearGradient(
-        cx - Math.cos(rad) * len,
-        cy - Math.sin(rad) * len,
-        cx + Math.cos(rad) * len,
-        cy + Math.sin(rad) * len,
-      )
+      const len = (Math.abs(canvasW * Math.sin(rad)) + Math.abs(canvasH * Math.cos(rad))) / 2
+      const dx = Math.sin(rad) * len
+      const dy = -Math.cos(rad) * len
+      const grad = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy)
       grad.addColorStop(0, preset.from)
       if (preset.via) grad.addColorStop(0.5, preset.via)
       grad.addColorStop(1, preset.to)
@@ -301,22 +301,35 @@ export function ImageMockupTool() {
       })
 
       if (frame === 'browser') {
-        const pillW = Math.min(cardW * 0.52, 420)
+        const trafficLightsEnd = startX + 2 * dotR * 3.1 + dotR + 8
+        const idealPillW = Math.min(cardW * 0.52, 420)
+        const centeredPillX = cardX + (cardW - idealPillW) / 2
+        const pillX = Math.max(centeredPillX, trafficLightsEnd)
+        const pillW = Math.max(0, Math.min(idealPillW, cardX + cardW - pillX - 10))
         const pillH = barH * 0.62
-        const pillX = cardX + (cardW - pillW) / 2
         const pillY = cardY + (barH - pillH) / 2
-        roundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2)
-        ctx.fillStyle = '#ffffff'
-        ctx.fill()
-        ctx.strokeStyle = 'rgba(0,0,0,0.08)'
-        ctx.lineWidth = 1
-        ctx.stroke()
+        if (pillW > 8) {
+          roundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2)
+          ctx.fillStyle = '#ffffff'
+          ctx.fill()
+          ctx.strokeStyle = 'rgba(0,0,0,0.08)'
+          ctx.lineWidth = 1
+          ctx.stroke()
 
-        ctx.fillStyle = '#6b7280'
-        ctx.font = `500 ${Math.max(11, Math.round(barH * 0.34))}px ui-monospace, SFMono-Regular, monospace`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(urlText || 'panetool.com', cardX + cardW / 2, dotY)
+          const padX = Math.min(10, pillW * 0.15)
+          const innerW = Math.max(0, pillW - padX * 2)
+          if (innerW > 4) {
+            ctx.save()
+            roundRect(ctx, pillX + padX, pillY, innerW, pillH, pillH / 2)
+            ctx.clip()
+            ctx.fillStyle = '#6b7280'
+            ctx.font = `500 ${Math.max(11, Math.round(barH * 0.34))}px ui-monospace, SFMono-Regular, monospace`
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillText(urlText || 'panetool.com', pillX + pillW / 2, dotY, innerW)
+            ctx.restore()
+          }
+        }
       }
 
       // Subtle divider
@@ -354,21 +367,24 @@ export function ImageMockupTool() {
   const handleDownload = async () => {
     if (!canvasRef.current || !image) return
     const blob = await canvasToBlob(canvasRef.current, format, 0.94)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-mockup`, FORMAT_META[format].ext),
-    )
+    const base = image.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(blob, `${base}-mockup.${FORMAT_META[format].ext}`)
   }
 
   const handleCopyPng = async () => {
-    if (!canvasRef.current || !navigator.clipboard?.write) return
+    if (!canvasRef.current) return
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+      setError(copy.copyError)
+      return
+    }
     try {
-      const blob = await canvasToBlob(canvasRef.current, 'image/png', 1)
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      setError(null)
+      const blobPromise = canvasToBlob(canvasRef.current, 'image/png', 1)
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      // Clipboard write unavailable in some insecure contexts
+      setError(copy.copyError)
     }
   }
 

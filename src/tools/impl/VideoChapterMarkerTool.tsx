@@ -75,11 +75,13 @@ function formatTimestamp(sec: number, forceHours = false): string {
 }
 
 function formatVttTime(sec: number): string {
-  const clamped = Math.max(0, sec)
-  const h = Math.floor(clamped / 3600)
-  const m = Math.floor((clamped % 3600) / 60)
-  const s = Math.floor(clamped % 60)
-  const ms = Math.round((clamped - Math.floor(clamped)) * 1000)
+  const safe = Number.isFinite(sec) && sec > 0 ? sec : 0
+  const totalMs = Math.round(safe * 1000)
+  const ms = totalMs % 1000
+  const totalSec = Math.floor(totalMs / 1000)
+  const h = Math.floor(totalSec / 3600)
+  const m = Math.floor((totalSec % 3600) / 60)
+  const s = totalSec % 60
   const pad = (n: number, w = 2) => String(n).padStart(w, '0')
   return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms, 3)}`
 }
@@ -87,7 +89,9 @@ function formatVttTime(sec: number): string {
 function parseTimeString(raw: string): number | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  const parts = trimmed.split(':').map((p) => Number(p))
+  const rawParts = trimmed.split(':')
+  if (rawParts.length > 3 || rawParts.some((p) => p.trim() === '')) return null
+  const parts = rawParts.map((p) => Number(p))
   if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null
   if (parts.length === 2) return parts[0] * 60 + parts[1]
   if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
@@ -387,6 +391,74 @@ const COPY: Record<
   },
 }
 
+function ChapterTimestampInput({
+  timeSec,
+  forceHours,
+  ariaLabel,
+  onCommit,
+}: {
+  timeSec: number
+  forceHours: boolean
+  ariaLabel: string
+  onCommit: (nextSec: number) => void
+}) {
+  const formatted = formatTimestamp(timeSec, forceHours)
+  const [draft, setDraft] = useState(formatted)
+  const [focused, setFocused] = useState(false)
+  const skipBlurCommitRef = useRef(false)
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(formatted)
+    }
+  }, [formatted, focused])
+
+  const commit = () => {
+    const parsed = parseTimeString(draft)
+    if (parsed !== null) {
+      onCommit(parsed)
+      setDraft(formatTimestamp(parsed, forceHours))
+    } else {
+      setDraft(formatted)
+    }
+  }
+
+  return (
+    <ToolInput
+      value={focused ? draft : formatted}
+      onFocus={() => {
+        skipBlurCommitRef.current = false
+        setFocused(true)
+        setDraft(formatted)
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        setFocused(false)
+        if (skipBlurCommitRef.current) {
+          skipBlurCommitRef.current = false
+          return
+        }
+        commit()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          skipBlurCommitRef.current = true
+          commit()
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          skipBlurCommitRef.current = true
+          setDraft(formatted)
+          e.currentTarget.blur()
+        }
+      }}
+      aria-label={ariaLabel}
+      className="pt-mono py-1.5 text-xs"
+    />
+  )
+}
+
 export function VideoChapterMarkerTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
@@ -550,14 +622,30 @@ export function VideoChapterMarkerTool() {
       if (!video || !video.videoWidth) return
       const wasPlaying = !video.paused
       video.pause()
-      await new Promise<void>((resolve) => {
-        const handleSeeked = () => {
-          video.removeEventListener('seeked', handleSeeked)
-          resolve()
-        }
-        video.addEventListener('seeked', handleSeeked, { once: true })
-        video.currentTime = Math.max(0, Math.min(totalDuration - 0.05, timeSec))
-      })
+      const maxTarget = Math.max(0, totalDuration - 0.05)
+      const target = Math.max(0, Math.min(maxTarget, timeSec))
+      const alreadyAtTarget = Math.abs(video.currentTime - target) < 0.01
+      if (!(alreadyAtTarget && video.readyState >= 2)) {
+        await new Promise<void>((resolve) => {
+          let done = false
+          const finish = () => {
+            if (done) return
+            done = true
+            window.clearTimeout(timer)
+            video.removeEventListener('seeked', finish)
+            video.removeEventListener('loadeddata', finish)
+            video.removeEventListener('error', finish)
+            resolve()
+          }
+          const timer = window.setTimeout(finish, 3000)
+          video.addEventListener('seeked', finish, { once: true })
+          if (alreadyAtTarget) {
+            video.addEventListener('loadeddata', finish, { once: true })
+          }
+          video.addEventListener('error', finish, { once: true })
+          video.currentTime = target
+        })
+      }
       const thumb = captureCurrentVideoFrame()
       if (thumb) {
         setChapters((prev) => prev.map((c) => (c.id === chapterId ? { ...c, thumbDataUrl: thumb } : c)))
@@ -1054,18 +1142,15 @@ export function VideoChapterMarkerTool() {
 
               {/* Timestamp */}
               <div className="flex flex-col gap-1">
-                <ToolInput
-                  value={formatTimestamp(seg.timeSec, totalDuration >= 3600)}
-                  onChange={(e) => {
-                    const parsed = parseTimeString(e.target.value)
-                    if (parsed !== null) {
-                      setChapters((prev) =>
-                        prev.map((c) => (c.id === seg.id ? { ...c, timeSec: parsed } : c)),
-                      )
-                    }
+                <ChapterTimestampInput
+                  timeSec={seg.timeSec}
+                  forceHours={totalDuration >= 3600}
+                  ariaLabel={copy.timeCol}
+                  onCommit={(parsed) => {
+                    setChapters((prev) =>
+                      prev.map((c) => (c.id === seg.id ? { ...c, timeSec: parsed } : c)),
+                    )
                   }}
-                  aria-label={copy.timeCol}
-                  className="pt-mono py-1.5 text-xs"
                 />
                 <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {formatDurationShort(seg.durationSec)}

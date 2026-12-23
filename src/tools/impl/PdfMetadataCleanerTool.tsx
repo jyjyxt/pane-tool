@@ -130,6 +130,7 @@ const COPY: Record<
     loading: string
     errLoad: string
     errSave: string
+    errEncryptedExport: string
     statPages: string
     statSize: string
     statVersion: string
@@ -187,6 +188,8 @@ const COPY: Record<
     loading: 'Inspecting PDF structure...',
     errLoad: 'Could not parse this PDF. It may be corrupted or password-locked.',
     errSave: 'Failed to rebuild the PDF. Please try another file.',
+    errEncryptedExport:
+      'This PDF is encrypted. Encrypted PDFs cannot be modified or re-saved without decrypting them first.',
     statPages: 'Pages',
     statSize: 'File Size',
     statVersion: 'Format',
@@ -243,6 +246,7 @@ const COPY: Record<
     loading: '正在解析 PDF 内部结构...',
     errLoad: '无法解析该 PDF，可能文件已损坏或受密码加密保护。',
     errSave: '重新封装 PDF 失败，请更换文件重试。',
+    errEncryptedExport: '该 PDF 已加密。加密文档无法直接修改或重新保存，请先解密后再清理元数据。',
     statPages: '总页数',
     statSize: '文件体积',
     statVersion: '文档版本',
@@ -299,6 +303,8 @@ const COPY: Record<
     loading: 'PDF 構造を解析中...',
     errLoad: 'PDF を読み込めませんでした。破損しているかパスワード保護されている可能性があります。',
     errSave: 'PDF の再構築に失敗しました。別のファイルをお試しください。',
+    errEncryptedExport:
+      'この PDF は暗号化されています。暗号化された PDF は復号するまで変更・再保存できません。',
     statPages: 'ページ数',
     statSize: 'ファイルサイズ',
     statVersion: '形式',
@@ -544,15 +550,24 @@ export function PdfMetadataCleanerTool() {
 
   const handleExport = async () => {
     if (!pdfBytes || !inspection) return
+    if (inspection.isEncrypted) {
+      setErrorMsg(copy.errEncryptedExport)
+      setStatusMsg(null)
+      return
+    }
     setExporting(true)
     setErrorMsg(null)
     setStatusMsg(null)
     try {
-      const { PDFDocument, PDFName } = await import('pdf-lib')
+      const { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream } = await import('pdf-lib')
       const doc = await PDFDocument.load(pdfBytes, {
         ignoreEncryption: true,
         updateMetadata: false,
       })
+      if (doc.isEncrypted) {
+        setErrorMsg(copy.errEncryptedExport)
+        return
+      }
 
       doc.setTitle(meta.title.trim())
       doc.setAuthor(meta.author.trim())
@@ -605,7 +620,52 @@ export function PdfMetadataCleanerTool() {
       }
 
       if (stripXmp) {
-        doc.catalog.delete(PDFName.of('Metadata'))
+        const metadataKey = PDFName.of('Metadata')
+        const typeKey = PDFName.of('Type')
+        const refsToDelete = new Set<ReturnType<typeof PDFRef.of>>()
+        const visited = new Set<unknown>()
+
+        const stripInlineMetadata = (node: unknown) => {
+          if (!node || visited.has(node)) return
+          visited.add(node)
+          if (node instanceof PDFDict) {
+            const metaVal = node.get(metadataKey)
+            if (metaVal instanceof PDFRef) refsToDelete.add(metaVal)
+            if (metaVal !== undefined) node.delete(metadataKey)
+            for (const [, val] of node.entries()) {
+              if (val instanceof PDFDict || val instanceof PDFArray) {
+                stripInlineMetadata(val)
+              }
+            }
+          } else if (node instanceof PDFArray) {
+            for (let i = 0; i < node.size(); i++) {
+              const item = node.get(i)
+              if (item instanceof PDFDict || item instanceof PDFArray) {
+                stripInlineMetadata(item)
+              }
+            }
+          }
+        }
+
+        stripInlineMetadata(doc.catalog)
+
+        for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
+          if (obj instanceof PDFDict) {
+            stripInlineMetadata(obj)
+          } else if (obj instanceof PDFArray) {
+            stripInlineMetadata(obj)
+          } else if (obj instanceof PDFStream) {
+            if (obj.dict.get(typeKey) === metadataKey) {
+              refsToDelete.add(ref)
+            } else {
+              stripInlineMetadata(obj.dict)
+            }
+          }
+        }
+
+        for (const ref of refsToDelete) {
+          doc.context.delete(ref)
+        }
       }
 
       const outBytes = await doc.save({ updateFieldAppearances: false })
@@ -834,11 +894,28 @@ export function PdfMetadataCleanerTool() {
                 />
                 <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">{copy.stripXmpHint}</p>
               </div>
-              <ToolButton onClick={() => void handleExport()} disabled={exporting}>
+              <ToolButton
+                onClick={() => void handleExport()}
+                disabled={exporting || inspection.isEncrypted}
+              >
                 <Download className="h-4 w-4" />
                 <span>{exporting ? copy.exportingBtn : copy.exportCleanBtn}</span>
               </ToolButton>
             </div>
+
+            {inspection.isEncrypted && (
+              <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[var(--pt-danger)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{copy.errEncryptedExport}</span>
+              </div>
+            )}
+
+            {errorMsg && !inspection.isEncrypted && (
+              <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[var(--pt-danger)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
             {statusMsg && (
               <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[var(--pt-success)]">

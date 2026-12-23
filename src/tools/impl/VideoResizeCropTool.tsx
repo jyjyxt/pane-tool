@@ -1,5 +1,5 @@
 import { Crop } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ToolBadge,
   ToolButton,
@@ -18,11 +18,37 @@ import {
 import { VideoOutputCard } from '#/tools/video/VideoOutputCard'
 import type { VideoContainerFormat, VideoCropRect } from '#/tools/video/types'
 import { useLoadedVideo } from '#/tools/video/useLoadedVideo'
-import { runVideoJob, useVideoJob } from '#/tools/video/videoPipeline'
+import { probeVideoFile, runVideoJob, useVideoJob } from '#/tools/video/videoPipeline'
 import { ensureEven } from '#/tools/video/videoUtils'
 
 type AspectPreset = 'original' | '16:9' | '9:16' | '1:1' | '4:3' | '4:5' | '21:9'
 type ResolutionPreset = 'original' | '2160' | '1080' | '720' | '480' | 'custom'
+
+const MIN_CUSTOM_DIM = 64
+const MAX_CUSTOM_WIDTH = 3840
+const MAX_CUSTOM_HEIGHT = 2160
+const DEFAULT_CUSTOM_WIDTH = 1280
+const DEFAULT_CUSTOM_HEIGHT = 720
+
+function floorEven(value: number): number {
+  return Math.max(2, Math.floor(value / 2) * 2)
+}
+
+function clampCustomDim(
+  raw: string,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  const safeFallback = Math.min(max, Math.max(min, Math.round(fallback / 2) * 2))
+  const trimmed = raw.trim()
+  if (!trimmed) return safeFallback
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed)) return safeFallback
+  const clamped = Math.min(max, Math.max(min, parsed))
+  const even = Math.round(clamped / 2) * 2
+  return Math.min(max, Math.max(min, even))
+}
 
 const ASPECT_RATIOS: Record<Exclude<AspectPreset, 'original'>, number> = {
   '16:9': 16 / 9,
@@ -50,6 +76,7 @@ interface ResizeCropCopy {
   previewEyebrow: string
   previewTitle: string
   cropSummary: (w: number, h: number) => string
+  cropUnavailableHint: string
 }
 
 const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
@@ -70,6 +97,8 @@ const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
     previewEyebrow: 'Crop Frame Preview',
     previewTitle: 'Highlighted Export Area',
     cropSummary: (w, h) => `Crop: ${w} × ${h} px`,
+    cropUnavailableHint:
+      'Aspect crop requires readable video dimensions (unavailable for this container).',
   },
   'zh-CN': {
     eyebrow: '画面裁切与缩放',
@@ -88,6 +117,8 @@ const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
     previewEyebrow: '裁切预览',
     previewTitle: '高亮区域为最终导出画面',
     cropSummary: (w, h) => `裁剪区域：${w} × ${h} px`,
+    cropUnavailableHint:
+      '画面比例裁剪需要读取视频分辨率（当前封装格式暂无法读取）。',
   },
   ja: {
     eyebrow: 'リサイズ・切り抜き',
@@ -106,6 +137,8 @@ const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
     previewEyebrow: 'クロッププレビュー',
     previewTitle: '枠内が書き出し範囲です',
     cropSummary: (w, h) => `クロップ: ${w} × ${h} px`,
+    cropUnavailableHint:
+      'アスペクト比クロップには動画解像度の読み取りが必要です（この形式では利用できません）。',
   },
 }
 
@@ -117,47 +150,117 @@ export function VideoResizeCropTool() {
   const [posX, setPosX] = useState(50)
   const [posY, setPosY] = useState(50)
   const [resPreset, setResPreset] = useState<ResolutionPreset>('original')
-  const [customWidth, setCustomWidth] = useState(1280)
-  const [customHeight, setCustomHeight] = useState(720)
+  const [customWidthText, setCustomWidthText] = useState(String(DEFAULT_CUSTOM_WIDTH))
+  const [customHeightText, setCustomHeightText] = useState(String(DEFAULT_CUSTOM_HEIGHT))
   const [format, setFormat] = useState<VideoContainerFormat>('mp4')
+  const [probedDims, setProbedDims] = useState<{ width: number; height: number } | null>(
+    null,
+  )
 
   const { video, handleFile, clear } = useLoadedVideo((loaded) => {
     job.clearResult()
+    setProbedDims(null)
     setAspect('original')
     setPosX(50)
     setPosY(50)
     if (loaded.width > 0 && loaded.height > 0) {
-      setCustomWidth(loaded.width)
-      setCustomHeight(loaded.height)
+      setCustomWidthText(
+        String(
+          clampCustomDim(
+            String(loaded.width),
+            MIN_CUSTOM_DIM,
+            MAX_CUSTOM_WIDTH,
+            DEFAULT_CUSTOM_WIDTH,
+          ),
+        ),
+      )
+      setCustomHeightText(
+        String(
+          clampCustomDim(
+            String(loaded.height),
+            MIN_CUSTOM_DIM,
+            MAX_CUSTOM_HEIGHT,
+            DEFAULT_CUSTOM_HEIGHT,
+          ),
+        ),
+      )
     }
   })
 
+  useEffect(() => {
+    if (!video || (video.width > 0 && video.height > 0)) {
+      setProbedDims(null)
+      return
+    }
+    let cancelled = false
+    void probeVideoFile(video.file, video)
+      .then((info) => {
+        if (cancelled) return
+        const track = info.videoTracks.find((t) => t.width > 0 && t.height > 0)
+        if (track) {
+          setProbedDims({ width: track.width, height: track.height })
+          setCustomWidthText(
+            String(
+              clampCustomDim(
+                String(track.width),
+                MIN_CUSTOM_DIM,
+                MAX_CUSTOM_WIDTH,
+                DEFAULT_CUSTOM_WIDTH,
+              ),
+            ),
+          )
+          setCustomHeightText(
+            String(
+              clampCustomDim(
+                String(track.height),
+                MIN_CUSTOM_DIM,
+                MAX_CUSTOM_HEIGHT,
+                DEFAULT_CUSTOM_HEIGHT,
+              ),
+            ),
+          )
+        }
+      })
+      .catch(() => {
+        // Container metadata could not be probed; crop remains unavailable
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [video])
+
+  const sourceWidth = video && video.width > 0 ? video.width : (probedDims?.width ?? 0)
+  const sourceHeight = video && video.height > 0 ? video.height : (probedDims?.height ?? 0)
+  const hasSourceDimensions = sourceWidth >= 2 && sourceHeight >= 2
+
   const cropRect = useMemo<VideoCropRect | null>(() => {
-    if (!video || video.width <= 0 || video.height <= 0 || aspect === 'original') {
+    if (!video || !hasSourceDimensions || aspect === 'original') {
       return null
     }
     const targetRatio = ASPECT_RATIOS[aspect]
-    const srcRatio = video.width / video.height
+    const srcRatio = sourceWidth / sourceHeight
+    const maxEvenW = floorEven(sourceWidth)
+    const maxEvenH = floorEven(sourceHeight)
 
     let cw: number
     let ch: number
     if (srcRatio > targetRatio) {
-      ch = video.height
-      cw = ensureEven(Math.min(video.width, ch * targetRatio))
+      ch = maxEvenH
+      cw = Math.min(maxEvenW, floorEven(ch * targetRatio))
     } else {
-      cw = video.width
-      ch = ensureEven(Math.min(video.height, cw / targetRatio))
+      cw = maxEvenW
+      ch = Math.min(maxEvenH, floorEven(cw / targetRatio))
     }
 
-    const maxLeft = Math.max(0, video.width - cw)
-    const maxTop = Math.max(0, video.height - ch)
+    const maxLeft = Math.max(0, sourceWidth - cw)
+    const maxTop = Math.max(0, sourceHeight - ch)
     return {
-      left: Math.round((maxLeft * posX) / 100),
-      top: Math.round((maxTop * posY) / 100),
+      left: Math.min(maxLeft, Math.max(0, Math.round((maxLeft * posX) / 100))),
+      top: Math.min(maxTop, Math.max(0, Math.round((maxTop * posY) / 100))),
       width: cw,
       height: ch,
     }
-  }, [video, aspect, posX, posY])
+  }, [video, hasSourceDimensions, sourceWidth, sourceHeight, aspect, posX, posY])
 
   const handleExport = () => {
     if (!video) return
@@ -165,15 +268,32 @@ export function VideoResizeCropTool() {
     let outHeight: number | undefined
 
     if (resPreset === 'custom') {
-      outWidth = ensureEven(customWidth)
-      outHeight = ensureEven(customHeight)
+      outWidth = clampCustomDim(
+        customWidthText,
+        MIN_CUSTOM_DIM,
+        MAX_CUSTOM_WIDTH,
+        sourceWidth > 0 ? sourceWidth : DEFAULT_CUSTOM_WIDTH,
+      )
+      outHeight = clampCustomDim(
+        customHeightText,
+        MIN_CUSTOM_DIM,
+        MAX_CUSTOM_HEIGHT,
+        sourceHeight > 0 ? sourceHeight : DEFAULT_CUSTOM_HEIGHT,
+      )
+      setCustomWidthText(String(outWidth))
+      setCustomHeightText(String(outHeight))
     } else if (resPreset !== 'original') {
       const targetH = Number(resPreset)
-      const baseW = cropRect?.width ?? (video.width || 1280)
-      const baseH = cropRect?.height ?? (video.height || 720)
-      const ratio = baseW / Math.max(1, baseH)
       outHeight = ensureEven(targetH)
-      outWidth = ensureEven(targetH * ratio)
+      if (cropRect) {
+        const ratio = cropRect.width / Math.max(1, cropRect.height)
+        outWidth = ensureEven(targetH * ratio)
+      } else if (hasSourceDimensions) {
+        const ratio = sourceWidth / Math.max(1, sourceHeight)
+        outWidth = ensureEven(targetH * ratio)
+      } else {
+        outWidth = undefined
+      }
     }
 
     void job.execute(({ engineMode, signal, onProgress }) =>
@@ -184,7 +304,7 @@ export function VideoResizeCropTool() {
           crop: cropRect ?? undefined,
           width: outWidth,
           height: outHeight,
-          fit: resPreset === 'custom' ? 'fill' : 'contain',
+          fit: resPreset === 'custom' ? 'fill' : outWidth && outHeight ? 'contain' : undefined,
           quality: 'high',
           forceTranscode: true,
           filenameSuffix: cropRect ? '-cropped' : '-resized',
@@ -201,6 +321,7 @@ export function VideoResizeCropTool() {
         compact={Boolean(video)}
         currentVideo={video}
         onClear={() => {
+          setProbedDims(null)
           clear()
           job.clearResult()
         }}
@@ -234,7 +355,8 @@ export function VideoResizeCropTool() {
 
                 <ToolField label={copy.aspectLabel}>
                   <ToolSelect
-                    value={aspect}
+                    value={hasSourceDimensions ? aspect : 'original'}
+                    disabled={!hasSourceDimensions}
                     onChange={(e) => setAspect(e.target.value as AspectPreset)}
                   >
                     <option value="original">{copy.aspectOriginal}</option>
@@ -245,6 +367,11 @@ export function VideoResizeCropTool() {
                     <option value="4:5">4:5 (Social Portrait)</option>
                     <option value="21:9">21:9 (Cinematic)</option>
                   </ToolSelect>
+                  {!hasSourceDimensions && (
+                    <p className="mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
+                      {copy.cropUnavailableHint}
+                    </p>
+                  )}
                 </ToolField>
 
                 {cropRect && (
@@ -308,8 +435,17 @@ export function VideoResizeCropTool() {
                         min="64"
                         max="3840"
                         step="2"
-                        value={customWidth}
-                        onChange={(e) => setCustomWidth(Number(e.target.value) || 640)}
+                        value={customWidthText}
+                        onChange={(e) => setCustomWidthText(e.target.value)}
+                        onBlur={() => {
+                          const next = clampCustomDim(
+                            customWidthText,
+                            MIN_CUSTOM_DIM,
+                            MAX_CUSTOM_WIDTH,
+                            sourceWidth > 0 ? sourceWidth : DEFAULT_CUSTOM_WIDTH,
+                          )
+                          setCustomWidthText(String(next))
+                        }}
                       />
                     </ToolField>
                     <ToolField label={copy.heightLabel}>
@@ -318,8 +454,17 @@ export function VideoResizeCropTool() {
                         min="64"
                         max="2160"
                         step="2"
-                        value={customHeight}
-                        onChange={(e) => setCustomHeight(Number(e.target.value) || 360)}
+                        value={customHeightText}
+                        onChange={(e) => setCustomHeightText(e.target.value)}
+                        onBlur={() => {
+                          const next = clampCustomDim(
+                            customHeightText,
+                            MIN_CUSTOM_DIM,
+                            MAX_CUSTOM_HEIGHT,
+                            sourceHeight > 0 ? sourceHeight : DEFAULT_CUSTOM_HEIGHT,
+                          )
+                          setCustomHeightText(String(next))
+                        }}
                       />
                     </ToolField>
                   </div>
@@ -359,14 +504,14 @@ export function VideoResizeCropTool() {
                       playsInline
                       className="block max-h-[360px] max-w-full"
                     />
-                    {cropRect && video.width > 0 && video.height > 0 && (
+                    {cropRect && sourceWidth > 0 && sourceHeight > 0 && (
                       <div
                         className="pointer-events-none absolute border-2 border-[var(--pt-accent)] shadow-[0_0_0_9999px_rgba(0,0,0,0.52)]"
                         style={{
-                          left: `${(cropRect.left / video.width) * 100}%`,
-                          top: `${(cropRect.top / video.height) * 100}%`,
-                          width: `${(cropRect.width / video.width) * 100}%`,
-                          height: `${(cropRect.height / video.height) * 100}%`,
+                          left: `${(cropRect.left / sourceWidth) * 100}%`,
+                          top: `${(cropRect.top / sourceHeight) * 100}%`,
+                          width: `${(cropRect.width / sourceWidth) * 100}%`,
+                          height: `${(cropRect.height / sourceHeight) * 100}%`,
                         }}
                       />
                     )}

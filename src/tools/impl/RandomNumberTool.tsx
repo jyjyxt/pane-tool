@@ -63,6 +63,8 @@ const COPY: Record<
     statMin: string
     statMax: string
     uniqueCapWarning: (maxPossible: number) => string
+    noIntegerInRange: (lo: number, hi: number) => string
+    invalidRangeWarning: string
     emptyPrompt: string
   }
 > = {
@@ -102,6 +104,9 @@ const COPY: Record<
     statMin: 'Minimum',
     statMax: 'Maximum',
     uniqueCapWarning: (n) => `Range only contains ${n} unique integers — capped to ${n}.`,
+    noIntegerInRange: (lo, hi) => `No integers exist within [${lo}, ${hi}].`,
+    invalidRangeWarning:
+      'Range must use finite numbers within safe integer bounds (±9,007,199,254,740,991).',
     emptyPrompt: 'Configure your range and press Generate Numbers.',
   },
   'zh-CN': {
@@ -140,6 +145,8 @@ const COPY: Record<
     statMin: '最小值',
     statMax: '最大值',
     uniqueCapWarning: (n) => `当前区间仅有 ${n} 个不重复整数，已自动限制为 ${n} 个。`,
+    noIntegerInRange: (lo, hi) => `区间 [${lo}, ${hi}] 内不包含任何整数。`,
+    invalidRangeWarning: '请输入有限数值，且整数范围需在安全整数范围内（±9,007,199,254,740,991）。',
     emptyPrompt: '设置区间与分布后点击「生成随机数」。',
   },
   ja: {
@@ -178,6 +185,9 @@ const COPY: Record<
     statMin: '最小',
     statMax: '最大',
     uniqueCapWarning: (n) => `範囲内のユニーク整数は最大 ${n} 個のため自動調整しました。`,
+    noIntegerInRange: (lo, hi) => `範囲 [${lo}, ${hi}] 内に整数が存在しません。`,
+    invalidRangeWarning:
+      '有効な有限数（整数モードでは安全な整数範囲 ±9,007,199,254,740,991 以内）を入力してください。',
     emptyPrompt: '範囲を設定して「乱数を生成」を押してください。',
   },
 }
@@ -198,68 +208,102 @@ export function RandomNumberTool() {
   const [warning, setWarning] = useState<string | null>(null)
   const [results, setResults] = useState<number[]>([])
 
+  const safeDecimals = Math.max(
+    1,
+    Math.min(8, Math.floor(Number.isFinite(decimals) ? decimals : 2) || 2),
+  )
+
   const generate = useCallback(() => {
-    const qty = Math.max(1, Math.min(5000, Math.floor(count) || 1))
-    const lo = Math.min(minVal, maxVal)
-    const hi = Math.max(minVal, maxVal)
-    const dec = Math.max(1, Math.min(8, Math.floor(decimals) || 2))
-    const factor = 10 ** dec
+    const qty = Math.max(1, Math.min(5000, Math.floor(Number.isFinite(count) ? count : 1) || 1))
+    const factor = 10 ** safeDecimals
     setWarning(null)
 
     let out: number[] = []
 
-    if (distribution === 'uniform' && kind === 'integer') {
-      const intLo = Math.ceil(lo)
-      const intHi = Math.floor(hi)
-      const span = Math.max(1, intHi - intLo + 1)
+    if (distribution === 'uniform') {
+      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+        setWarning(copy.invalidRangeWarning)
+        setResults([])
+        return
+      }
+      const lo = Math.min(minVal, maxVal)
+      const hi = Math.max(minVal, maxVal)
 
-      if (!allowDuplicates) {
-        const target = Math.min(qty, span)
-        if (qty > span) {
-          setWarning(copy.uniqueCapWarning(span))
+      if (kind === 'integer') {
+        if (lo < Number.MIN_SAFE_INTEGER || hi > Number.MAX_SAFE_INTEGER) {
+          setWarning(copy.invalidRangeWarning)
+          setResults([])
+          return
         }
-        // Floyd's algorithm for unbiased unique sampling without allocating giant arrays
-        const chosen = new Set<number>()
-        for (let j = intHi - target + 1; j <= intHi; j++) {
-          const t = randomInt(intLo, j)
-          if (chosen.has(t)) chosen.add(j)
-          else chosen.add(t)
+        const intLo = Math.ceil(lo) || 0
+        const intHi = Math.floor(hi) || 0
+        if (intLo > intHi) {
+          setWarning(copy.noIntegerInRange(lo, hi))
+          setResults([])
+          return
         }
-        out = Array.from(chosen)
-        // Shuffle Floyd output so order is uniform
-        for (let i = out.length - 1; i > 0; i--) {
-          const j = randomInt(0, i)
-          const tmp = out[i]
-          out[i] = out[j]
-          out[j] = tmp
+        const span = intHi - intLo + 1
+
+        if (!allowDuplicates) {
+          const target = Math.min(qty, span)
+          if (qty > span) {
+            setWarning(copy.uniqueCapWarning(span))
+          }
+          // Floyd's algorithm for unbiased unique sampling without allocating giant arrays
+          const chosen = new Set<number>()
+          const start = intHi - target + 1
+          for (let k = 0; k < target; k++) {
+            const j = start + k
+            const t = randomInt(intLo, j)
+            if (chosen.has(t)) chosen.add(j)
+            else chosen.add(t)
+          }
+          out = Array.from(chosen)
+          // Shuffle Floyd output so order is uniform
+          for (let i = out.length - 1; i > 0; i--) {
+            const j = randomInt(0, i)
+            const tmp = out[i]
+            out[i] = out[j]
+            out[j] = tmp
+          }
+        } else {
+          for (let i = 0; i < qty; i++) {
+            out.push(randomInt(intLo, intHi))
+          }
         }
       } else {
-        for (let i = 0; i < qty; i++) {
-          out.push(randomInt(intLo, intHi))
+        if (!Number.isFinite(hi - lo)) {
+          setWarning(copy.invalidRangeWarning)
+          setResults([])
+          return
         }
-      }
-    } else if (distribution === 'uniform' && kind === 'decimal') {
-      const seen = new Set<number>()
-      let attempts = 0
-      while (out.length < qty && attempts < qty * 20) {
-        attempts++
-        const raw = lo + randomFloat() * (hi - lo)
-        const rounded = Math.round(raw * factor) / factor
-        if (!allowDuplicates) {
-          if (seen.has(rounded)) continue
-          seen.add(rounded)
+        const seen = new Set<number>()
+        let attempts = 0
+        while (out.length < qty && attempts < qty * 20) {
+          attempts++
+          const raw = lo + randomFloat() * (hi - lo)
+          const rounded = Math.round(raw * factor) / factor || 0
+          if (!allowDuplicates) {
+            if (seen.has(rounded)) continue
+            seen.add(rounded)
+          }
+          out.push(rounded)
         }
-        out.push(rounded)
       }
     } else {
       // Gaussian
+      if (!Number.isFinite(mean) || !Number.isFinite(stdDev)) {
+        setWarning(copy.invalidRangeWarning)
+        setResults([])
+        return
+      }
       const sd = Math.max(0.0001, Math.abs(stdDev) || 1)
       const seen = new Set<number>()
       let attempts = 0
       while (out.length < qty && attempts < qty * 20) {
         attempts++
         const g = randomGaussian(mean, sd)
-        const val = kind === 'integer' ? Math.round(g) : Math.round(g * factor) / factor
+        const val = kind === 'integer' ? Math.round(g) || 0 : Math.round(g * factor) / factor || 0
         if (!allowDuplicates) {
           if (seen.has(val)) continue
           seen.add(val)
@@ -272,11 +316,11 @@ export function RandomNumberTool() {
     else if (sortOrder === 'desc') out.sort((a, b) => b - a)
 
     setResults(out)
-  }, [allowDuplicates, copy, count, decimals, distribution, kind, maxVal, mean, minVal, sortOrder, stdDev])
+  }, [allowDuplicates, copy, count, distribution, kind, maxVal, mean, minVal, safeDecimals, sortOrder, stdDev])
 
   const formattedValues = useMemo(
-    () => results.map((n) => (kind === 'decimal' ? n.toFixed(decimals) : String(n))),
-    [decimals, kind, results],
+    () => results.map((n) => (kind === 'decimal' ? n.toFixed(safeDecimals) : String(n))),
+    [kind, results, safeDecimals],
   )
 
   const copyPayload = useMemo(() => {
@@ -296,11 +340,11 @@ export function RandomNumberTool() {
     }
     return {
       count: results.length,
-      mean: (sum / results.length).toFixed(kind === 'decimal' ? decimals : 2),
-      min: kind === 'decimal' ? min.toFixed(decimals) : String(min),
-      max: kind === 'decimal' ? max.toFixed(decimals) : String(max),
+      mean: (sum / results.length).toFixed(kind === 'decimal' ? safeDecimals : 2),
+      min: kind === 'decimal' ? min.toFixed(safeDecimals) : String(min),
+      max: kind === 'decimal' ? max.toFixed(safeDecimals) : String(max),
     }
-  }, [decimals, kind, results])
+  }, [kind, results, safeDecimals])
 
   const histogram = useMemo(() => {
     if (results.length < 5) return []

@@ -268,7 +268,7 @@ export function VideoTeleprompterTool() {
         el.scrollTop = scrollPosRef.current
         const pct = maxScroll > 0 ? Math.min(100, Math.round((scrollPosRef.current / maxScroll) * 100)) : 100
         setProgress(pct)
-        if (scrollPosRef.current >= maxScroll && maxScroll > 0) {
+        if (scrollPosRef.current >= maxScroll) {
           setIsPlaying(false)
           return
         }
@@ -289,11 +289,13 @@ export function VideoTeleprompterTool() {
   // Keyboard shortcuts (ignored when typing inside textarea/input)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || target?.isContentEditable) return
       if (e.code === 'Space') {
         e.preventDefault()
-        togglePlay()
+        if (!e.repeat) togglePlay()
       } else if (e.code === 'ArrowUp') {
         e.preventDefault()
         setSpeed((s) => Math.min(240, s + 8))
@@ -301,11 +303,11 @@ export function VideoTeleprompterTool() {
         e.preventDefault()
         setSpeed((s) => Math.max(10, s - 8))
       } else if (e.key === 'r' || e.key === 'R') {
-        handleRestart()
+        if (!e.repeat) handleRestart()
       } else if (e.key === 'm' || e.key === 'M') {
-        setMirrorX((v) => !v)
+        if (!e.repeat) setMirrorX((v) => !v)
       } else if (e.key === 'f' || e.key === 'F') {
-        void toggleFullscreen()
+        if (!e.repeat) void toggleFullscreen()
       }
     }
     window.addEventListener('keydown', onKeyDown)

@@ -178,6 +178,7 @@ const COPY: Record<
     statTopSeat: string
     statLastAngle: string
     allEliminated: string
+    needTwoSeats: string
   }
 > = {
   en: {
@@ -221,6 +222,7 @@ const COPY: Record<
     statTopSeat: 'Most Picked',
     statLastAngle: 'Last Bearing',
     allEliminated: 'All seats picked! Click Restore All Seats to start a new round.',
+    needTwoSeats: 'Add at least 2 seats to spin the bottle.',
   },
   'zh-CN': {
     stageEyebrow: 'CSPRNG 物理惯性圆桌',
@@ -263,6 +265,7 @@ const COPY: Record<
     statTopSeat: '最高频命中',
     statLastAngle: '上次停靠角度',
     allEliminated: '全部席位均已抽完！点击“恢复全部席位”开启新一轮。',
+    needTwoSeats: '请至少输入 2 个席位后再开始旋转。',
   },
   ja: {
     stageEyebrow: 'CSPRNG 慣性スピンテーブル',
@@ -305,6 +308,7 @@ const COPY: Record<
     statTopSeat: '最多当選',
     statLastAngle: '停止角度',
     allEliminated: 'すべての席が選ばれました！「全員を復活」で再開できます。',
+    needTwoSeats: 'スピンを開始するには2つ以上の席を入力してください。',
   },
 }
 
@@ -327,6 +331,7 @@ export function SpinTheBottlePickerTool() {
   const [history, setHistory] = useState<SpinRecord[]>([])
 
   const animRef = useRef<number | null>(null)
+  const spinTokenRef = useRef(0)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const currentAngleRef = useRef(0)
 
@@ -386,8 +391,18 @@ export function SpinTheBottlePickerTool() {
     [soundEnabled],
   )
 
+  const cancelSpin = useCallback(() => {
+    spinTokenRef.current += 1
+    if (animRef.current !== null) {
+      cancelAnimationFrame(animRef.current)
+      animRef.current = null
+    }
+    setIsSpinning(false)
+  }, [])
+
   useEffect(() => {
     return () => {
+      spinTokenRef.current += 1
       if (animRef.current !== null) cancelAnimationFrame(animRef.current)
       if (audioCtxRef.current) {
         void audioCtxRef.current.close()
@@ -397,6 +412,7 @@ export function SpinTheBottlePickerTool() {
   }, [])
 
   const applyPreset = (nextPreset: DeckPreset) => {
+    cancelSpin()
     setPreset(nextPreset)
     setSeatsInput(PRESET_SEATS[nextPreset][locale])
     setPromptsInput(PRESET_PROMPTS[nextPreset][locale])
@@ -416,7 +432,9 @@ export function SpinTheBottlePickerTool() {
   )
 
   const launchSpin = useCallback(() => {
-    if (isSpinning || activeArcs.length === 0) return
+    if (isSpinning || seats.length < 2 || activeArcs.length === 0) return
+
+    const spinToken = ++spinTokenRef.current
 
     // CSPRNG weighted selection among active seats
     const totalActiveWeight = activeArcs.reduce((sum, a) => sum + a.weight, 0)
@@ -446,6 +464,8 @@ export function SpinTheBottlePickerTool() {
     let lastTickBucket = Math.floor(startAngle / (360 / Math.max(4, seats.length)))
 
     const step = (now: number) => {
+      if (spinTokenRef.current !== spinToken) return
+
       const t = Math.min(1, (now - startTs) / durationMs)
       // Quintic ease-out for tactile inertia deceleration
       const eased = 1 - (1 - t) ** 5
@@ -476,7 +496,7 @@ export function SpinTheBottlePickerTool() {
 
         const record: SpinRecord = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          round: history.length + 1,
+          round: 0,
           pickedLabel: targetArc.label,
           oppositeLabel:
             pairMode && oppositeArc && oppositeArc.id !== targetArc.id
@@ -488,7 +508,7 @@ export function SpinTheBottlePickerTool() {
         }
 
         setLastResult(record)
-        setHistory((prev) => [record, ...prev])
+        setHistory((prev) => [{ ...record, round: prev.length + 1 }, ...prev])
         if (noRepeat) {
           setEliminatedIds((prev) => [...prev, targetArc.id])
         }
@@ -500,7 +520,6 @@ export function SpinTheBottlePickerTool() {
     activeArcs,
     drawPrompt,
     findSeatAtAngle,
-    history.length,
     isSpinning,
     noRepeat,
     pairMode,
@@ -552,6 +571,7 @@ export function SpinTheBottlePickerTool() {
   }
 
   const handleShuffleSeats = () => {
+    cancelSpin()
     const lines = seatsInput
       .split(/\r?\n/)
       .map((l: string) => l.trim())
@@ -610,7 +630,11 @@ export function SpinTheBottlePickerTool() {
             <div className="relative w-full max-w-[440px] select-none">
               <svg
                 viewBox="0 0 420 420"
-                className="h-auto w-full cursor-pointer"
+                className={
+                  seats.length >= 2 && activeArcs.length > 0 && !isSpinning
+                    ? 'h-auto w-full cursor-pointer'
+                    : 'h-auto w-full cursor-default'
+                }
                 onClick={launchSpin}
                 role="img"
                 aria-label={copy.stageTitle}
@@ -788,7 +812,11 @@ export function SpinTheBottlePickerTool() {
               </svg>
             </div>
 
-            {activeArcs.length === 0 ? (
+            {seats.length < 2 ? (
+              <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2.5 text-center text-xs text-[var(--pt-ink-muted)]">
+                {copy.needTwoSeats}
+              </div>
+            ) : activeArcs.length === 0 ? (
               <div className="rounded-xl border border-[var(--pt-accent)]/40 bg-[var(--pt-accent)]/10 px-4 py-2.5 text-center text-xs text-[var(--pt-ink)]">
                 {copy.allEliminated}
               </div>
@@ -889,6 +917,7 @@ export function SpinTheBottlePickerTool() {
                 rows={6}
                 value={seatsInput}
                 onChange={(e) => {
+                  cancelSpin()
                   setSeatsInput(e.target.value)
                   setEliminatedIds([])
                 }}

@@ -14,12 +14,175 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
-import { renderImageToAscii } from '#/tools/image/pixelLabUtils'
+import { renderImageToAscii, rgbTupleToHex } from '#/tools/image/pixelLabUtils'
 import type { AsciiCharsetMode } from '#/tools/image/pixelLabUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+
+const ALPHA_TRANSPARENT_CUTOFF = 16
+
+function applyContrast(v: number, factor: number): number {
+  return Math.max(0, Math.min(255, (v - 128) * factor + 128))
+}
+
+function renderTransparentAwareAscii(
+  source: HTMLImageElement,
+  options: {
+    columns: number
+    mode: AsciiCharsetMode
+    invert: boolean
+    contrast: number
+    threshold: number
+  },
+): { text: string; coloredRows: Array<Array<{ ch: string; color: string }>> } {
+  const srcW = source.naturalWidth || source.width || 1
+  const srcH = source.naturalHeight || source.height || 1
+  const cols = Math.max(20, Math.min(200, Math.round(options.columns)))
+  const aspect = srcH / Math.max(1, srcW)
+  const contrastFactor = Number.isFinite(options.contrast) ? options.contrast / 100 : 1
+
+  const isBraille = options.mode === 'braille'
+  const rows = isBraille
+    ? Math.max(8, Math.round(cols * aspect * 0.5))
+    : Math.max(10, Math.round(cols * aspect * 0.5))
+  const sampleW = isBraille ? cols * 2 : cols
+  const sampleH = isBraille ? rows * 4 : rows
+
+  const c = document.createElement('canvas')
+  c.width = sampleW
+  c.height = sampleH
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return { text: '', coloredRows: [] }
+  ctx.drawImage(source, 0, 0, sampleW, sampleH)
+  const { data } = ctx.getImageData(0, 0, sampleW, sampleH)
+
+  let hasTransparency = false
+  let opaqueCount = 0
+  let opaqueLumSum = 0
+  let minOpaqueLum = 255
+  let maxOpaqueLum = 0
+
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3]
+    if (a < 250) hasTransparency = true
+    if (a >= ALPHA_TRANSPARENT_CUTOFF) {
+      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+      opaqueCount++
+      opaqueLumSum += lum
+      if (lum < minOpaqueLum) minOpaqueLum = lum
+      if (lum > maxOpaqueLum) maxOpaqueLum = lum
+    }
+  }
+
+  // Opaque images use the shared renderer directly with identical behavior
+  if (!hasTransparency) {
+    return renderImageToAscii(source, options)
+  }
+
+  const avgOpaqueLum = opaqueCount > 0 ? opaqueLumSum / opaqueCount : 128
+  // Keep monochrome dark-on-transparent logos visible in dark mode and light-on-transparent visible in light mode
+  const invertOpaque =
+    opaqueCount > 0 &&
+    ((options.invert && avgOpaqueLum < 56 && maxOpaqueLum < 96) ||
+      (!options.invert && avgOpaqueLum > 200 && minOpaqueLum > 160))
+  const matte = options.invert ? 0 : 255
+  const matteHex = options.invert ? '#0b1016' : '#faf6ec'
+
+  const sampleVisiblePixel = (idx: number) => {
+    const a = data[idx + 3]
+    const af = a / 255
+    const er = invertOpaque ? 255 - data[idx] : data[idx]
+    const eg = invertOpaque ? 255 - data[idx + 1] : data[idx + 1]
+    const eb = invertOpaque ? 255 - data[idx + 2] : data[idx + 2]
+    const pr = applyContrast(er * af + matte * (1 - af), contrastFactor)
+    const pg = applyContrast(eg * af + matte * (1 - af), contrastFactor)
+    const pb = applyContrast(eb * af + matte * (1 - af), contrastFactor)
+    return { pr, pg, pb, lum: 0.299 * pr + 0.587 * pg + 0.114 * pb }
+  }
+
+  if (options.mode === 'braille') {
+    const thr = options.threshold
+    const bitMap = [
+      [0x01, 0x08],
+      [0x02, 0x10],
+      [0x04, 0x20],
+      [0x40, 0x80],
+    ]
+    const lines: string[] = []
+    const coloredRows: Array<Array<{ ch: string; color: string }>> = []
+
+    for (let r = 0; r < rows; r++) {
+      let line = ''
+      const rowCells: Array<{ ch: string; color: string }> = []
+      for (let col = 0; col < cols; col++) {
+        let bits = 0
+        let sr = 0
+        let sg = 0
+        let sb = 0
+        let visibleCount = 0
+        for (let dy = 0; dy < 4; dy++) {
+          for (let dx = 0; dx < 2; dx++) {
+            const idx = ((r * 4 + dy) * sampleW + (col * 2 + dx)) * 4
+            if (data[idx + 3] < ALPHA_TRANSPARENT_CUTOFF) continue
+            const { pr, pg, pb, lum } = sampleVisiblePixel(idx)
+            const active = options.invert ? lum >= thr : lum < thr
+            if (active) bits |= bitMap[dy][dx]
+            sr += pr
+            sg += pg
+            sb += pb
+            visibleCount++
+          }
+        }
+        const ch = String.fromCharCode(0x2800 + bits)
+        line += ch
+        rowCells.push({
+          ch,
+          color:
+            visibleCount > 0
+              ? rgbTupleToHex(sr / visibleCount, sg / visibleCount, sb / visibleCount)
+              : matteHex,
+        })
+      }
+      lines.push(line)
+      coloredRows.push(rowCells)
+    }
+
+    return { text: lines.join('\n'), coloredRows }
+  }
+
+  const ramps: Record<Exclude<AsciiCharsetMode, 'braille'>, string> = {
+    standard: '@%#*+=-:. ',
+    dense: '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'. ',
+    blocks: '█▓▒░ ',
+  }
+  const ramp = ramps[options.mode]
+  const lines: string[] = []
+  const coloredRows: Array<Array<{ ch: string; color: string }>> = []
+
+  for (let y = 0; y < rows; y++) {
+    let line = ''
+    const rowCells: Array<{ ch: string; color: string }> = []
+    for (let x = 0; x < cols; x++) {
+      const idx = (y * cols + x) * 4
+      if (data[idx + 3] < ALPHA_TRANSPARENT_CUTOFF) {
+        line += ' '
+        rowCells.push({ ch: ' ', color: matteHex })
+        continue
+      }
+      const { pr, pg, pb, lum } = sampleVisiblePixel(idx)
+      const norm = options.invert ? 1 - lum / 255 : lum / 255
+      const charIdx = Math.min(ramp.length - 1, Math.max(0, Math.floor(norm * ramp.length)))
+      const ch = ramp[charIdx]
+      line += ch
+      rowCells.push({ ch, color: rgbTupleToHex(pr, pg, pb) })
+    }
+    lines.push(line)
+    coloredRows.push(rowCells)
+  }
+
+  return { text: lines.join('\n'), coloredRows }
+}
 
 interface AsciiCopy {
   loadError: string
@@ -130,7 +293,7 @@ export function ImageAsciiTool() {
 
   const art = useMemo(() => {
     if (!image) return null
-    return renderImageToAscii(image.element, {
+    return renderTransparentAwareAscii(image.element, {
       columns,
       mode,
       invert,
@@ -173,7 +336,8 @@ export function ImageAsciiTool() {
       }
     }
     const blob = await canvasToBlob(c, 'image/png', 1)
-    downloadBlob(blob, replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-ascii`, 'png'))
+    const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(blob, `${baseName}-ascii.png`)
   }
 
   return (
@@ -272,7 +436,7 @@ export function ImageAsciiTool() {
                   onClick={() =>
                     downloadBlob(
                       new Blob([art.text], { type: 'text/plain;charset=utf-8' }),
-                      `${image.name.replace(/\.[^/.]+$/, '')}-ascii.txt`,
+                      `${image.name.replace(/\.[^/.]+$/, '') || 'image'}-ascii.txt`,
                     )
                   }
                 >

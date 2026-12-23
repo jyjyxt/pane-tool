@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { exportTextFile } from '#/tools/random/randomEngine'
 
 interface PrizeItem {
   id: string
@@ -39,6 +40,9 @@ interface CapsuleBody {
   rarity: 'common' | 'rare' | 'epic'
   x: number
   y: number
+  homeX: number
+  homeY: number
+  homeAngle: number
   radius: number
   angle: number
   picked: boolean
@@ -59,6 +63,7 @@ type ClawPhase =
   | 'ascending'
   | 'returning'
   | 'dropping'
+  | 'recentering'
 
 interface ClawState {
   phase: ClawPhase
@@ -94,6 +99,7 @@ const CHUTE_X = 76
 const CHUTE_W = 104
 const PLAY_LEFT = 148
 const PLAY_RIGHT = 626
+const PLAY_CENTER_X = Math.round((PLAY_LEFT + PLAY_RIGHT) / 2)
 
 const COPY: Record<
   LocaleId,
@@ -357,7 +363,8 @@ function layoutCapsules(prizes: PrizeItem[]): CapsuleBody[] {
     const jitterX = (cryptoRandomFloat() - 0.5) * 16
     const offsetRow = row % 2 === 1 ? stepX * 0.38 : 0
     const x = Math.min(PLAY_RIGHT - 28, Math.max(PLAY_LEFT + 28, PLAY_LEFT + 24 + col * stepX + offsetRow + jitterX))
-    const y = FLOOR_Y - 24 - row * 40 - (cryptoRandomFloat() * 6)
+    const y = Math.max(185, FLOOR_Y - 24 - row * 40 - cryptoRandomFloat() * 6)
+    const angle = (cryptoRandomFloat() - 0.5) * 0.9
     capsules.push({
       id: `cap-${i}-${prize.id}`,
       prizeIndex,
@@ -365,9 +372,12 @@ function layoutCapsules(prizes: PrizeItem[]): CapsuleBody[] {
       color: prize.color,
       rarity: prize.rarity,
       x,
-      y: Math.max(185, y),
+      y,
+      homeX: x,
+      homeY: y,
+      homeAngle: angle,
       radius: 23,
-      angle: (cryptoRandomFloat() - 0.5) * 0.9,
+      angle,
       picked: false,
     })
   }
@@ -476,19 +486,25 @@ export function ClawMachinePickerTool() {
     if (prizes.length === 0) return null
     const sum = prizes.reduce((acc, p) => acc + p.weight, 0)
     let r = cryptoRandomFloat() * sum
-    let chosenIdx = 0
+    let chosenIdx = prizes.length - 1
     for (let i = 0; i < prizes.length; i++) {
       r -= prizes[i].weight
-      if (r <= 0) {
+      if (r < 0) {
         chosenIdx = i
         break
       }
     }
+    const chosenPrize = prizes[chosenIdx]
     const matching = available.filter((c) => c.prizeIndex === chosenIdx)
     if (matching.length > 0) {
       return matching[Math.floor(cryptoRandomFloat() * matching.length)]
     }
-    return available[Math.floor(cryptoRandomFloat() * available.length)]
+    const fallback = available[Math.floor(cryptoRandomFloat() * available.length)]
+    fallback.prizeIndex = chosenIdx
+    fallback.label = chosenPrize.label
+    fallback.color = chosenPrize.color
+    fallback.rarity = chosenPrize.rarity
+    return fallback
   }, [])
 
   const startGrab = useCallback(
@@ -500,11 +516,17 @@ export function ClawMachinePickerTool() {
         capsulesRef.current = layoutCapsules(activePrizesRef.current)
       }
 
+      if (!autoAim) {
+        claw.x = Math.min(PLAY_RIGHT - 20, Math.max(PLAY_LEFT + 20, claw.x))
+      }
+
       const target = pickWeightedCapsule(autoAim ? undefined : claw.x)
       if (!target) return
 
       claw.grabbedId = target.id
-      claw.targetX = autoAim ? target.x : claw.x
+      claw.targetX = autoAim
+        ? target.x
+        : Math.min(PLAY_RIGHT - 20, Math.max(PLAY_LEFT + 20, claw.x))
       claw.targetY = Math.min(FLOOR_Y - 26, target.y - 6)
       claw.phase = autoAim ? 'aiming' : 'descending'
       claw.phaseTimer = 0
@@ -532,8 +554,12 @@ export function ClawMachinePickerTool() {
     setLatestWinner(null)
     clawRef.current.phase = 'idle'
     clawRef.current.grabbedId = null
+    clawRef.current.x = PLAY_CENTER_X
+    clawRef.current.targetX = PLAY_CENTER_X
     clawRef.current.y = RAIL_Y + 42
     clawRef.current.jawAngle = 0.48
+    clawRef.current.sway = 0
+    clawRef.current.swayVel = 0
     setPhaseUi('idle')
     capsulesRef.current = layoutCapsules(allPrizes)
   }, [allPrizes])
@@ -653,7 +679,6 @@ export function ClawMachinePickerTool() {
         }
         if (claw.phaseTimer >= 0.48) {
           if (grabbed) {
-            grabbed.picked = true
             const prize = activePrizesRef.current[grabbed.prizeIndex]
             const entry: HistoryEntry = {
               round: Date.now(),
@@ -668,16 +693,38 @@ export function ClawMachinePickerTool() {
             setLatestWinner(entry)
             setHistory((prev) => [{ ...entry, round: prev.length + 1 }, ...prev])
             if (removeWinnerRef.current && prize) {
+              grabbed.picked = true
               setRemovedIds((prev) => {
                 const next = new Set(prev)
                 next.add(prize.id)
                 return next
               })
+            } else {
+              // Respawn capsule back in bin so non-removal mode never depletes odds
+              grabbed.x = grabbed.homeX
+              grabbed.y = grabbed.homeY
+              grabbed.angle = grabbed.homeAngle
+              grabbed.picked = false
             }
           }
           claw.grabbedId = null
+          claw.targetX = PLAY_CENTER_X
+          claw.phase = 'recentering'
+          setPhaseUi('recentering')
+        }
+      } else if (claw.phase === 'recentering') {
+        const dx = claw.targetX - claw.x
+        const speed = 320 * dt
+        claw.jawAngle = Math.max(0.48, claw.jawAngle - dt * 1.2)
+        if (Math.abs(dx) <= speed) {
+          claw.x = claw.targetX
+          claw.jawAngle = 0.48
           claw.phase = 'idle'
           setPhaseUi('idle')
+        } else {
+          const dir = Math.sign(dx)
+          claw.x += dir * speed
+          claw.swayVel -= dir * 0.35 * dt
         }
       }
 
@@ -912,19 +959,13 @@ export function ClawMachinePickerTool() {
       'Round,Prize,Tier,Timestamp',
       ...history.map((h) => `${h.round},"${h.label.replaceAll('"', '""')}",${h.rarity},${h.timestamp}`),
     ]
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'claw-machine-winners.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    exportTextFile('claw-machine-winners.csv', `\uFEFF${lines.join('\n')}`, 'text/csv;charset=utf-8')
   }
 
   const statusText =
     phaseUi === 'idle'
       ? t.statusIdle
-      : phaseUi === 'aiming'
+      : phaseUi === 'aiming' || phaseUi === 'recentering'
         ? t.statusMoving
         : phaseUi === 'descending' || phaseUi === 'grabbing'
           ? t.statusGrabbing

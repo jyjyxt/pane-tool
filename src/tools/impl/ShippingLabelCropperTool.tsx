@@ -37,6 +37,7 @@ import {
   buildThermalLabelsPdf,
   generateSampleShippingLabelPdf,
   getPresetCropBox,
+  resolveAutoRotation,
 } from '#/tools/pdf/shippingLabelEngine'
 
 function downloadPdf(bytes: Uint8Array, filename: string) {
@@ -422,17 +423,22 @@ export function ShippingLabelCropperTool() {
   }
 
   const updateCustomEdge = (edge: keyof NormalizedCropBox, pct: number) => {
-    const v = Math.max(0, Math.min(100, pct)) / 100
+    if (!Number.isFinite(pct)) return
+    const minVal = edge === 'right' || edge === 'bottom' ? 0.05 : 0
+    const maxVal = edge === 'left' || edge === 'top' ? 0.95 : 1
+    const v = Math.max(minVal, Math.min(maxVal, pct / 100))
     setPreset('custom')
     setCustomBox((prev) => {
       const next = { ...prev, [edge]: v }
-      if (next.right <= next.left + 0.05) {
-        if (edge === 'left') next.right = Math.min(1, next.left + 0.05)
-        else next.left = Math.max(0, next.right - 0.05)
+      if (edge === 'left' && next.right < next.left + 0.05) {
+        next.right = Math.min(1, next.left + 0.05)
+      } else if (edge === 'right' && next.right < next.left + 0.05) {
+        next.left = Math.max(0, next.right - 0.05)
       }
-      if (next.bottom <= next.top + 0.05) {
-        if (edge === 'top') next.bottom = Math.min(1, next.top + 0.05)
-        else next.top = Math.max(0, next.bottom - 0.05)
+      if (edge === 'top' && next.bottom < next.top + 0.05) {
+        next.bottom = Math.min(1, next.top + 0.05)
+      } else if (edge === 'bottom' && next.bottom < next.top + 0.05) {
+        next.top = Math.max(0, next.bottom - 0.05)
       }
       return next
     })
@@ -579,20 +585,20 @@ export function ShippingLabelCropperTool() {
                       </div>
                       {(
                         [
-                          ['left', c.edgeLeft],
-                          ['right', c.edgeRight],
-                          ['top', c.edgeTop],
-                          ['bottom', c.edgeBottom],
+                          ['left', c.edgeLeft, 0, 95],
+                          ['right', c.edgeRight, 5, 100],
+                          ['top', c.edgeTop, 0, 95],
+                          ['bottom', c.edgeBottom, 5, 100],
                         ] as const
-                      ).map(([edge, label]) => (
+                      ).map(([edge, label, minPct, maxPct]) => (
                         <div key={edge} className="flex items-center gap-2 text-xs">
                           <span className="w-16 shrink-0 font-medium text-[var(--pt-ink)]">
                             {label}
                           </span>
                           <input
                             type="range"
-                            min={0}
-                            max={100}
+                            min={minPct}
+                            max={maxPct}
                             step={1}
                             value={Math.round(customBox[edge] * 100)}
                             onChange={(e) => updateCustomEdge(edge, Number(e.target.value))}
@@ -744,12 +750,11 @@ export function ShippingLabelCropperTool() {
                   <ToolBadge tone="neutral">
                     <RotateCw className="h-3 w-3" />
                     {rotation === 'auto'
-                      ? activeCropBox.right - activeCropBox.left >
-                        (activeCropBox.bottom - activeCropBox.top) *
-                          (activePage.heightPt / activePage.widthPt) *
-                          1.06
-                        ? 'Auto 90°'
-                        : 'Auto 0°'
+                      ? `Auto ${resolveAutoRotation(
+                          (activeCropBox.right - activeCropBox.left) * activePage.widthPt,
+                          (activeCropBox.bottom - activeCropBox.top) * activePage.heightPt,
+                          THERMAL_PAPERS[paper],
+                        )}°`
                       : `${rotation}°`}
                   </ToolBadge>
                 }

@@ -66,7 +66,7 @@ function buildZipArchive(files: Array<{ name: string; data: Uint8Array }>): Blob
     const lv = new DataView(local.buffer)
     lv.setUint32(0, 0x04034b50, true)
     lv.setUint16(4, 20, true)
-    lv.setUint16(6, 0, true)
+    lv.setUint16(6, 0x0800, true) // UTF-8 filename flag
     lv.setUint16(8, 0, true) // store
     lv.setUint16(10, 0, true)
     lv.setUint16(12, 0, true)
@@ -84,7 +84,7 @@ function buildZipArchive(files: Array<{ name: string; data: Uint8Array }>): Blob
     cv.setUint32(0, 0x02014b50, true)
     cv.setUint16(4, 20, true)
     cv.setUint16(6, 20, true)
-    cv.setUint16(8, 0, true)
+    cv.setUint16(8, 0x0800, true) // UTF-8 filename flag
     cv.setUint16(10, 0, true)
     cv.setUint16(12, 0, true)
     cv.setUint16(14, 0, true)
@@ -129,6 +129,7 @@ function parseRangeToSet(expr: string, maxPages: number): Set<number> {
   const tokens = expr
     .trim()
     .toLowerCase()
+    .replace(/\s*-\s*/g, '-')
     .split(/[,，\s]+/)
     .filter(Boolean)
   for (const tok of tokens) {
@@ -139,16 +140,24 @@ function parseRangeToSet(expr: string, maxPages: number): Set<number> {
     } else if (tok === 'even') {
       for (let p = 2; p <= maxPages; p += 2) out.add(p)
     } else if (tok.includes('-')) {
-      const [aStr, bStr] = tok.split('-')
-      const a = aStr === '' ? 1 : Number.parseInt(aStr, 10)
-      const b = bStr === '' || bStr === 'end' ? maxPages : Number.parseInt(bStr, 10)
+      const parts = tok.split('-')
+      if (parts.length !== 2) continue
+      const [aStr, bStr] = parts
+      if (aStr === '' && bStr === '') continue
+      const a = aStr === '' ? 1 : /^\d+$/.test(aStr) ? Number.parseInt(aStr, 10) : Number.NaN
+      const b =
+        bStr === '' || bStr === 'end'
+          ? maxPages
+          : /^\d+$/.test(bStr)
+            ? Number.parseInt(bStr, 10)
+            : Number.NaN
       if (Number.isFinite(a) && Number.isFinite(b)) {
         const lo = Math.max(1, Math.min(a, b))
         const hi = Math.min(maxPages, Math.max(a, b))
         for (let p = lo; p <= hi; p++) out.add(p)
       }
     } else {
-      const n = tok === 'end' ? maxPages : Number.parseInt(tok, 10)
+      const n = tok === 'end' ? maxPages : /^\d+$/.test(tok) ? Number.parseInt(tok, 10) : Number.NaN
       if (Number.isFinite(n) && n >= 1 && n <= maxPages) out.add(n)
     }
   }
@@ -485,7 +494,7 @@ export function PdfSplitterTool() {
       }))
     }
 
-    const step = Math.max(1, everyN)
+    const step = Number.isFinite(everyN) ? Math.max(1, Math.floor(everyN)) : 1
     const groups: Array<{ label: string; pages: number[] }> = []
     for (let start = 1; start <= totalPages; start += step) {
       const end = Math.min(totalPages, start + step - 1)
@@ -668,8 +677,12 @@ export function PdfSplitterTool() {
                   type="number"
                   min={1}
                   max={Math.max(1, totalPages)}
+                  step={1}
                   value={everyN}
-                  onChange={(e) => setEveryN(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value)
+                    setEveryN(Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1)
+                  }}
                   className="w-full pt-mono text-xs"
                 />
               </ToolField>

@@ -324,14 +324,19 @@ export function upscaleImageCanvas(
     denoise: number // 0..1
   },
 ): HTMLCanvasElement {
-  const srcW =
-    source instanceof HTMLImageElement ? source.naturalWidth || source.width : source.width
-  const srcH =
-    source instanceof HTMLImageElement ? source.naturalHeight || source.height : source.height
+  const srcW = Math.max(
+    1,
+    source instanceof HTMLImageElement ? source.naturalWidth || source.width : source.width,
+  )
+  const srcH = Math.max(
+    1,
+    source instanceof HTMLImageElement ? source.naturalHeight || source.height : source.height,
+  )
 
-  // Guard maximum output canvas size (~4096px) to keep browser responsive
-  const targetW = Math.min(4096, Math.round(srcW * options.factor))
-  const targetH = Math.min(4096, Math.round(srcH * options.factor))
+  // Guard maximum output canvas size (~4096px) while preserving exact aspect ratio
+  const maxScale = Math.min(options.factor, 4096 / srcW, 4096 / srcH)
+  const targetW = Math.max(1, Math.round(srcW * maxScale))
+  const targetH = Math.max(1, Math.round(srcH * maxScale))
 
   const srcCanvas = document.createElement('canvas')
   srcCanvas.width = srcW
@@ -344,7 +349,7 @@ export function upscaleImageCanvas(
   let result: ImageData
   if (options.engine === 'pixel-epx') {
     let cur = scale2xEpx(imgData)
-    if (options.factor === 4) {
+    if (options.factor === 4 && maxScale > 2) {
       cur = scale2xEpx(cur)
     }
     if (cur.width !== targetW || cur.height !== targetH) {
@@ -405,10 +410,11 @@ export function upscaleImageCanvas(
       imgData = new ImageData(smoothed, width, height)
     }
 
-    if (options.engine === 'detail-sr' && options.factor === 4) {
-      // Progressive 2x -> CAS -> 2x -> CAS gives cleaner edges than single-shot 4x
-      const midW = Math.min(2048, Math.round((srcW + targetW) / 2))
-      const midH = Math.min(2048, Math.round((srcH + targetH) / 2))
+    if (options.engine === 'detail-sr' && options.factor === 4 && maxScale > 2) {
+      // Progressive 2-stage upscale -> CAS -> final upscale -> CAS preserves aspect ratio and avoids downscaling
+      const midScale = Math.sqrt(maxScale)
+      const midW = Math.max(1, Math.round(srcW * midScale))
+      const midH = Math.max(1, Math.round(srcH * midScale))
       const mid = applyContrastAdaptiveSharpen(
         lanczosResize(imgData, midW, midH),
         options.sharpness * 0.65,
@@ -500,6 +506,10 @@ const BAYER_8 = [
   [63, 31, 55, 23, 61, 29, 53, 21],
 ]
 
+function applyContrastChannel(v: number, factor: number): number {
+  return Math.max(0, Math.min(255, (v - 128) * factor + 128))
+}
+
 export function renderPixelDither(
   source: HTMLImageElement | HTMLCanvasElement,
   options: {
@@ -524,13 +534,17 @@ export function renderPixelDither(
   small.height = gridH
   const sCtx = small.getContext('2d', { willReadFrequently: true })
   if (!sCtx) throw new Error('Canvas 2D context unavailable')
-  sCtx.filter = `contrast(${options.contrast}%)`
   sCtx.drawImage(source, 0, 0, gridW, gridH)
-  sCtx.filter = 'none'
 
   const img = sCtx.getImageData(0, 0, gridW, gridH)
+  const contrastFactor = Number.isFinite(options.contrast) ? options.contrast / 100 : 1
   const buf = new Float32Array(img.data.length)
-  for (let i = 0; i < img.data.length; i++) buf[i] = img.data[i]
+  for (let i = 0; i < img.data.length; i += 4) {
+    buf[i] = applyContrastChannel(img.data[i], contrastFactor)
+    buf[i + 1] = applyContrastChannel(img.data[i + 1], contrastFactor)
+    buf[i + 2] = applyContrastChannel(img.data[i + 2], contrastFactor)
+    buf[i + 3] = img.data[i + 3]
+  }
 
   const pal = options.paletteHex.map(hexToRgbTuple)
   const nearest = (r: number, g: number, b: number): RgbTuple => {
@@ -642,6 +656,7 @@ export function renderImageToAscii(
 
   const cols = Math.max(20, Math.min(200, Math.round(options.columns)))
   const aspect = srcH / Math.max(1, srcW)
+  const contrastFactor = Number.isFinite(options.contrast) ? options.contrast / 100 : 1
 
   if (options.mode === 'braille') {
     // Each Braille char is 2x4 subpixels
@@ -653,7 +668,6 @@ export function renderImageToAscii(
     c.height = pxH
     const ctx = c.getContext('2d', { willReadFrequently: true })
     if (!ctx) return { text: '', coloredRows: [] }
-    ctx.filter = `contrast(${options.contrast}%)`
     ctx.drawImage(source, 0, 0, pxW, pxH)
     const { data } = ctx.getImageData(0, 0, pxW, pxH)
     const thr = options.threshold ?? 128
@@ -683,12 +697,15 @@ export function renderImageToAscii(
         for (let dy = 0; dy < 4; dy++) {
           for (let dx = 0; dx < 2; dx++) {
             const idx = ((r * 4 + dy) * pxW + (col * 2 + dx)) * 4
-            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]
+            const pr = applyContrastChannel(data[idx], contrastFactor)
+            const pg = applyContrastChannel(data[idx + 1], contrastFactor)
+            const pb = applyContrastChannel(data[idx + 2], contrastFactor)
+            const lum = 0.299 * pr + 0.587 * pg + 0.114 * pb
             const active = options.invert ? lum >= thr : lum < thr
             if (active) bits |= bitMap[dy][dx]
-            sr += data[idx]
-            sg += data[idx + 1]
-            sb += data[idx + 2]
+            sr += pr
+            sg += pg
+            sb += pb
             count++
           }
         }
@@ -720,7 +737,6 @@ export function renderImageToAscii(
   c.height = rows
   const ctx = c.getContext('2d', { willReadFrequently: true })
   if (!ctx) return { text: '', coloredRows: [] }
-  ctx.filter = `contrast(${options.contrast}%)`
   ctx.drawImage(source, 0, 0, cols, rows)
   const { data } = ctx.getImageData(0, 0, cols, rows)
 
@@ -732,14 +748,17 @@ export function renderImageToAscii(
     const rowCells: Array<{ ch: string; color: string }> = []
     for (let x = 0; x < cols; x++) {
       const idx = (y * cols + x) * 4
-      const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255
+      const pr = applyContrastChannel(data[idx], contrastFactor)
+      const pg = applyContrastChannel(data[idx + 1], contrastFactor)
+      const pb = applyContrastChannel(data[idx + 2], contrastFactor)
+      const lum = (0.299 * pr + 0.587 * pg + 0.114 * pb) / 255
       const norm = options.invert ? 1 - lum : lum
-      const charIdx = Math.min(ramp.length - 1, Math.max(0, Math.floor(norm * (ramp.length - 1))))
+      const charIdx = Math.min(ramp.length - 1, Math.max(0, Math.floor(norm * ramp.length)))
       const ch = ramp[charIdx]
       line += ch
       rowCells.push({
         ch,
-        color: rgbTupleToHex(data[idx], data[idx + 1], data[idx + 2]),
+        color: rgbTupleToHex(pr, pg, pb),
       })
     }
     lines.push(line)

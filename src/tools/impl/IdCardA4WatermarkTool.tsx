@@ -1,7 +1,7 @@
 import { Download, FileDown, ImagePlus, Printer, RotateCw, ShieldAlert, Trash2 } from 'lucide-react'
 import { PDFDocument } from 'pdf-lib'
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, Dispatch, SetStateAction } from 'react'
 import {
   ToolBadge,
   ToolButton,
@@ -13,6 +13,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/tools/image/imageUtils'
 
 type CardFormat = 'id-card' | 'passport' | 'driver-license'
 type LayoutMode = 'vertical' | 'horizontal'
@@ -128,6 +129,7 @@ const COPY: Record<
     emptyFrontHint: string
     emptyBackHint: string
     realScaleBadge: string
+    uploadError: string
   }
 > = {
   en: {
@@ -169,6 +171,7 @@ const COPY: Record<
     emptyFrontHint: 'Front side (85.6 × 54 mm)',
     emptyBackHint: 'Back side (optional)',
     realScaleBadge: '1:1 A4 @ 300 DPI',
+    uploadError: 'Failed to decode image file. Please select a valid PNG, JPEG, or WebP photo.',
   },
   'zh-CN': {
     privacyNote: '100% 浏览器纯本地内存绘制，证件照片绝不上传任何服务器，关闭页面即刻销毁。',
@@ -208,6 +211,7 @@ const COPY: Record<
     emptyFrontHint: '正面区域（点击左侧导入）',
     emptyBackHint: '反面区域（可选导入）',
     realScaleBadge: 'A4 1:1 · 300 DPI',
+    uploadError: '无法解析所选图片文件，请选择有效的 PNG、JPEG 或 WebP 证件照片。',
   },
   ja: {
     privacyNote:
@@ -248,6 +252,7 @@ const COPY: Record<
     emptyFrontHint: '表面プレースホルダー',
     emptyBackHint: '裏面プレースホルダー（任意）',
     realScaleBadge: 'A4 実寸 · 300 DPI',
+    uploadError: '画像を読み込めませんでした。有効な PNG / JPEG / WebP ファイルを選択してください。',
   },
 }
 
@@ -288,22 +293,57 @@ function drawCoverImage(
   const { img, rotation } = entry
   const rotRad = (rotation * Math.PI) / 180
   const swapped = rotation % 180 !== 0
-  const srcW = swapped ? img.naturalHeight : img.naturalWidth
-  const srcH = swapped ? img.naturalWidth : img.naturalHeight
-  const scale = Math.max(w / srcW, h / srcH)
-  const drawW = img.naturalWidth * scale
-  const drawH = img.naturalHeight * scale
+  const natW = img.naturalWidth || img.width
+  const natH = img.naturalHeight || img.height
+  if (natW <= 0 || natH <= 0 || w <= 0 || h <= 0) return
 
-  ctx.save()
-  if (filter === 'grayscale') {
-    ctx.filter = 'grayscale(100%) contrast(1.06)'
-  } else if (filter === 'bw-scan') {
-    ctx.filter = 'grayscale(100%) contrast(1.38) brightness(1.08)'
+  const srcW = swapped ? natH : natW
+  const srcH = swapped ? natW : natH
+
+  if (filter === 'original') {
+    const scale = Math.max(w / srcW, h / srcH)
+    const drawW = natW * scale
+    const drawH = natH * scale
+    ctx.save()
+    ctx.translate(x + w / 2, y + h / 2)
+    ctx.rotate(rotRad)
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH)
+    ctx.restore()
+    return
   }
-  ctx.translate(x + w / 2, y + h / 2)
-  ctx.rotate(rotRad)
-  ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH)
-  ctx.restore()
+
+  const offW = Math.max(1, Math.round(w))
+  const offH = Math.max(1, Math.round(h))
+  const off = document.createElement('canvas')
+  off.width = offW
+  off.height = offH
+  const offCtx = off.getContext('2d', { willReadFrequently: true })
+  if (!offCtx) return
+
+  const scale = Math.max(offW / srcW, offH / srcH)
+  const drawW = natW * scale
+  const drawH = natH * scale
+  offCtx.translate(offW / 2, offH / 2)
+  offCtx.rotate(rotRad)
+  offCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH)
+
+  const imgData = offCtx.getImageData(0, 0, offW, offH)
+  const data = imgData.data
+  const contrast = filter === 'bw-scan' ? 1.38 : 1.06
+  const brightness = filter === 'bw-scan' ? 1.08 : 1.0
+
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+    let val = (gray - 128) * contrast + 128
+    val = Math.min(255, Math.max(0, val)) * brightness
+    const clamped = Math.min(255, Math.max(0, Math.round(val)))
+    data[i] = clamped
+    data[i + 1] = clamped
+    data[i + 2] = clamped
+  }
+
+  offCtx.putImageData(imgData, 0, 0)
+  ctx.drawImage(off, x, y, w, h)
 }
 
 function drawTiledWatermark(
@@ -357,6 +397,7 @@ export function IdCardA4WatermarkTool() {
 
   const [front, setFront] = useState<UploadedImage | null>(null)
   const [back, setBack] = useState<UploadedImage | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [cardFormat, setCardFormat] = useState<CardFormat>('id-card')
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('vertical')
   const [colorFilter, setColorFilter] = useState<ColorFilter>('original')
@@ -372,32 +413,61 @@ export function IdCardA4WatermarkTool() {
   const [wmScope, setWmScope] = useState<'cards' | 'page'>('cards')
   const [exportingPdf, setExportingPdf] = useState(false)
 
+  const frontRef = useRef<UploadedImage | null>(null)
+  const backRef = useRef<UploadedImage | null>(null)
+  const mountedRef = useRef(true)
+  frontRef.current = front
+  backRef.current = back
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (frontRef.current) URL.revokeObjectURL(frontRef.current.url)
+      if (backRef.current) URL.revokeObjectURL(backRef.current.url)
+    }
+  }, [])
+
   const loadUpload = (
     e: ChangeEvent<HTMLInputElement>,
-    setter: (val: UploadedImage | null) => void,
-    prev: UploadedImage | null,
+    setter: Dispatch<SetStateAction<UploadedImage | null>>,
   ) => {
     const file = e.target.files?.[0]
     if (!file) return
+    setUploadError(null)
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => {
-      if (prev) URL.revokeObjectURL(prev.url)
-      setter({ url, img, name: file.name, rotation: 0 })
+      if (!mountedRef.current) {
+        URL.revokeObjectURL(url)
+        return
+      }
+      setter((current) => {
+        if (current) URL.revokeObjectURL(current.url)
+        return { url, img, name: file.name, rotation: 0 }
+      })
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      if (mountedRef.current) {
+        setUploadError(copy.uploadError)
+      }
     }
     img.src = url
     e.target.value = ''
   }
 
-  const clearUpload = (
-    prev: UploadedImage | null,
-    setter: (val: UploadedImage | null) => void,
-  ) => {
-    if (prev) URL.revokeObjectURL(prev.url)
-    setter(null)
+  const clearUpload = (setter: Dispatch<SetStateAction<UploadedImage | null>>) => {
+    setUploadError(null)
+    setter((current) => {
+      if (current) URL.revokeObjectURL(current.url)
+      return null
+    })
   }
 
-  const renderToCanvas = (canvas: HTMLCanvasElement, dpi: number) => {
+  const hasAnyUpload = Boolean(front || back)
+
+  const renderToCanvas = (canvas: HTMLCanvasElement, dpi: number, isExport = false) => {
     const W = Math.round(mmToPx(A4_MM_W, dpi))
     const H = Math.round(mmToPx(A4_MM_H, dpi))
     canvas.width = W
@@ -484,8 +554,8 @@ export function IdCardA4WatermarkTool() {
           )
         }
         ctx.restore()
-      } else {
-        // Placeholder card box (only in preview DPI, or clean outline)
+      } else if (!isExport) {
+        // Placeholder card box (preview only)
         ctx.save()
         drawRoundedRectPath(ctx, slot.x, slot.y, slot.w, slot.h, radius)
         ctx.fillStyle = '#f8fafc'
@@ -534,20 +604,20 @@ export function IdCardA4WatermarkTool() {
 
   const buildHighResCanvas = (): HTMLCanvasElement => {
     const offscreen = document.createElement('canvas')
-    renderToCanvas(offscreen, DPI_EXPORT)
+    renderToCanvas(offscreen, DPI_EXPORT, true)
     return offscreen
   }
 
   const handleDownloadPng = () => {
+    if (!hasAnyUpload) return
     const canvas = buildHighResCanvas()
-    const url = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `panetool-id-a4-300dpi.png`
-    a.click()
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, 'panetool-id-a4-300dpi.png')
+    }, 'image/png')
   }
 
   const handleDownloadPdf = async () => {
+    if (!hasAnyUpload) return
     setExportingPdf(true)
     try {
       const canvas = buildHighResCanvas()
@@ -565,18 +635,14 @@ export function IdCardA4WatermarkTool() {
       page.drawImage(pngImage, { x: 0, y: 0, width: 595.28, height: 841.89 })
       const pdfBytes = await pdfDoc.save()
       const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `panetool-id-a4.pdf`
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, 'panetool-id-a4.pdf')
     } finally {
       setExportingPdf(false)
     }
   }
 
   const handlePrint = () => {
+    if (!hasAnyUpload) return
     const canvas = buildHighResCanvas()
     const dataUrl = canvas.toDataURL('image/png')
     const win = window.open('', '_blank')
@@ -598,6 +664,11 @@ export function IdCardA4WatermarkTool() {
         {/* Left: Controls */}
         <div className="flex flex-col gap-5">
           <ToolPanel title={copy.uploadsTitle}>
+            {uploadError && (
+              <div className="mb-3 border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                {uploadError}
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Front */}
               <div className="space-y-2 border border-[var(--pt-border)] p-3">
@@ -618,7 +689,7 @@ export function IdCardA4WatermarkTool() {
                       <ToolButton
                         variant="ghost"
                         size="sm"
-                        onClick={() => clearUpload(front, setFront)}
+                        onClick={() => clearUpload(setFront)}
                         title={copy.clear}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -635,7 +706,7 @@ export function IdCardA4WatermarkTool() {
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => loadUpload(e, setFront, front)}
+                    onChange={(e) => loadUpload(e, setFront)}
                   />
                 </label>
               </div>
@@ -659,7 +730,7 @@ export function IdCardA4WatermarkTool() {
                       <ToolButton
                         variant="ghost"
                         size="sm"
-                        onClick={() => clearUpload(back, setBack)}
+                        onClick={() => clearUpload(setBack)}
                         title={copy.clear}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -676,7 +747,7 @@ export function IdCardA4WatermarkTool() {
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => loadUpload(e, setBack, back)}
+                    onChange={(e) => loadUpload(e, setBack)}
                   />
                 </label>
               </div>
@@ -840,11 +911,21 @@ export function IdCardA4WatermarkTool() {
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <ToolBadge tone="accent">{copy.realScaleBadge}</ToolBadge>
-              <ToolButton variant="ghost" size="sm" onClick={handlePrint}>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={handlePrint}
+                disabled={!hasAnyUpload}
+              >
                 <Printer className="h-3.5 w-3.5" />
                 <span>{copy.printA4}</span>
               </ToolButton>
-              <ToolButton variant="secondary" size="sm" onClick={handleDownloadPng}>
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={handleDownloadPng}
+                disabled={!hasAnyUpload}
+              >
                 <Download className="h-3.5 w-3.5" />
                 <span>{copy.exportPng}</span>
               </ToolButton>
@@ -852,7 +933,7 @@ export function IdCardA4WatermarkTool() {
                 variant="primary"
                 size="sm"
                 onClick={handleDownloadPdf}
-                disabled={exportingPdf}
+                disabled={exportingPdf || !hasAnyUpload}
               >
                 <FileDown className="h-3.5 w-3.5" />
                 <span>{copy.exportPdf}</span>

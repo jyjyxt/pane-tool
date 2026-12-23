@@ -1794,14 +1794,32 @@ export function PdfSignatureTool() {
       }
 
       const box = page.getCropBox()
-      const pageW = box.width
-      const pageH = box.height
-      const centerX = box.x + pl.cx * pageW
-      const centerY = box.y + (1 - pl.cy) * pageH
+      const pageRot = ((page.getRotation().angle % 360) + 360) % 360
+      const isSwapped = pageRot === 90 || pageRot === 270
+      const visW = isSwapped ? box.height : box.width
 
-      const drawW = pl.w * pageW
+      let relX: number
+      let relY: number
+      if (pageRot === 90) {
+        relX = pl.cy * box.width
+        relY = pl.cx * box.height
+      } else if (pageRot === 180) {
+        relX = (1 - pl.cx) * box.width
+        relY = pl.cy * box.height
+      } else if (pageRot === 270) {
+        relX = (1 - pl.cy) * box.width
+        relY = (1 - pl.cx) * box.height
+      } else {
+        relX = pl.cx * box.width
+        relY = (1 - pl.cy) * box.height
+      }
+
+      const centerX = box.x + relX
+      const centerY = box.y + relY
+
+      const drawW = pl.w * visW
       const drawH = drawW / Math.max(0.05, pl.aspectRatio)
-      const thetaDeg = -pl.rotation
+      const thetaDeg = (((-pl.rotation + pageRot) % 360) + 360) % 360
       const theta = (thetaDeg * Math.PI) / 180
 
       const dx = (drawW / 2) * Math.cos(theta) - (drawH / 2) * Math.sin(theta)

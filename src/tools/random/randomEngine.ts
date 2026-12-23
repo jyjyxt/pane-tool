@@ -148,29 +148,31 @@ export interface DiceExpressionResult {
   allDice: DiceRollDie[]
 }
 
-const TOKEN_RE = /([+-]?)\s*(?:(\d*)d(\d+)(?:(kh|kl)(\d+))?|(\d+))/gi
+const FIRST_TERM_RE = /([+-]?)\s*(?:(\d*)d(\d+)(?:(kh|kl)(\d+))?|(\d+))/iy
+const NEXT_TERM_RE = /\s*([+-])\s*(?:(\d*)d(\d+)(?:(kh|kl)(\d+))?|(\d+))/iy
 
 export function rollDiceExpression(rawExpression: string): DiceExpressionResult | { error: string } {
-  const cleaned = rawExpression.trim().replace(/\s+/g, '')
-  if (!cleaned) {
+  const trimmed = rawExpression.trim()
+  if (!trimmed) {
     return { error: 'Empty dice expression' }
-  }
-
-  // Validate that the entire string consists of valid signed terms
-  const stripped = cleaned.replace(TOKEN_RE, '')
-  if (stripped.length > 0) {
-    return { error: `Invalid syntax near "${stripped}"` }
   }
 
   const terms: DiceTermResult[] = []
   const allDice: DiceRollDie[] = []
   let total = 0
-
-  TOKEN_RE.lastIndex = 0
-  let match: RegExpExecArray | null
   let totalDiceCount = 0
+  let pos = 0
 
-  while ((match = TOKEN_RE.exec(cleaned)) !== null) {
+  while (pos < trimmed.length) {
+    const re = terms.length === 0 ? FIRST_TERM_RE : NEXT_TERM_RE
+    re.lastIndex = pos
+    const match = re.exec(trimmed)
+    if (!match) {
+      const near = trimmed.slice(pos).trim().slice(0, 20)
+      return { error: `Invalid syntax near "${near}"` }
+    }
+    pos = re.lastIndex
+
     const sign: 1 | -1 = match[1] === '-' ? -1 : 1
     const rawCount = match[2]
     const rawSides = match[3]
@@ -252,7 +254,7 @@ export function rollDiceExpression(rawExpression: string): DiceExpressionResult 
   }
 
   return {
-    expression: cleaned,
+    expression: trimmed.replace(/\s+/g, ''),
     terms,
     total,
     allDice,

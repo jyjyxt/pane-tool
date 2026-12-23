@@ -347,6 +347,65 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;')
 }
 
+function scanAlphaBounds(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  pad = 24,
+) {
+  const pixels = ctx.getImageData(0, 0, width, height).data
+  let minX = width
+  let minY = height
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] > 8) {
+        if (x < minX) minX = x
+        if (y < minY) minY = y
+        if (x > maxX) maxX = x
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  if (maxX >= minX && maxY >= minY) {
+    const x = Math.max(0, minX - pad)
+    const y = Math.max(0, minY - pad)
+    const boxW = Math.max(1, Math.min(width - x, maxX - minX + 1 + pad * 2))
+    const boxH = Math.max(1, Math.min(height - y, maxY - minY + 1 + pad * 2))
+    return { x, y, width: boxW, height: boxH }
+  }
+  return { x: 0, y: 0, width, height }
+}
+
+function computeTypedBounds(
+  text: string,
+  font: TypedFontOption,
+  fontSize: number,
+  slant: number,
+  pad = 24,
+) {
+  const trimmed = text.trim()
+  if (!trimmed || typeof document === 'undefined') {
+    return { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H }
+  }
+  const tmp = document.createElement('canvas')
+  tmp.width = CANVAS_W
+  tmp.height = CANVAS_H
+  const tctx = tmp.getContext('2d')
+  if (!tctx) {
+    return { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H }
+  }
+  tctx.fillStyle = '#000000'
+  tctx.font = `${font.italic ? 'italic ' : ''}${fontSize}px ${font.family}`
+  tctx.textAlign = 'center'
+  tctx.textBaseline = 'middle'
+  tctx.translate(CANVAS_W / 2, CANVAS_H / 2)
+  tctx.transform(1, 0, -Math.tan((slant * Math.PI) / 180), 1, 0, 0)
+  tctx.fillText(trimmed, 0, 0)
+  return scanAlphaBounds(tctx, CANVAS_W, CANVAS_H, pad)
+}
+
 function buildTypedSvg(
   text: string,
   font: TypedFontOption,
@@ -354,15 +413,21 @@ function buildTypedSvg(
   slant: number,
   color: string,
   bg: BgPreset,
+  trim: boolean,
 ): string {
   const bgFill = getBgFill(bg)
   const w = CANVAS_W
   const h = CANVAS_H
+  const box = trim
+    ? computeTypedBounds(text, font, fontSize, slant, 24)
+    : { x: 0, y: 0, width: w, height: h }
   const fontStyle = font.italic ? 'italic' : 'normal'
+  const tx = w / 2 - box.x
+  const ty = h / 2 - box.y
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}" viewBox="0 0 ${box.width} ${box.height}">`,
     bgFill ? `  <rect width="100%" height="100%" fill="${bgFill}"/>` : '',
-    `  <text x="${w / 2}" y="${h / 2 + fontSize * 0.28}" text-anchor="middle" fill="${color}" font-size="${fontSize}" font-style="${fontStyle}" font-family="${escapeXml(font.family)}" transform="skewX(${-slant})" transform-origin="${w / 2} ${h / 2}">${escapeXml(text)}</text>`,
+    `  <text x="${w / 2}" y="${h / 2 + fontSize * 0.28}" text-anchor="middle" fill="${color}" font-size="${fontSize}" font-style="${fontStyle}" font-family="${escapeXml(font.family)}" transform="translate(${tx} ${ty}) skewX(${-slant}) translate(${-w / 2} ${-h / 2})">${escapeXml(text)}</text>`,
     '</svg>',
   ]
     .filter(Boolean)
@@ -375,8 +440,11 @@ export function SignaturePadTool() {
   const activeStrokeRef = useRef<Stroke | null>(null)
 
   const [mode, setMode] = useState<PadMode>('draw')
-  const [strokes, setStrokes] = useState<Stroke[]>([])
-  const [redoStack, setRedoStack] = useState<Stroke[]>([])
+  const [history, setHistory] = useState<{ strokes: Stroke[]; redoStack: Stroke[] }>({
+    strokes: [],
+    redoStack: [],
+  })
+  const { strokes, redoStack } = history
   const [inkColor, setInkColor] = useState('#111827')
   const [strokeWidth, setStrokeWidth] = useState(4.5)
   const [taperStrength, setTaperStrength] = useState(0.85)
@@ -402,11 +470,17 @@ export function SignaturePadTool() {
   )
 
   const exportBox = useMemo(() => {
-    if (mode === 'draw' && trimExport && strokes.length > 0) {
+    if (!trimExport) {
+      return { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H }
+    }
+    if (mode === 'draw' && strokes.length > 0) {
       return computeStrokesBounds(strokes, 20)
     }
+    if (mode === 'type' && typedText.trim().length > 0) {
+      return computeTypedBounds(typedText, selectedFont, typedSize, typedSlant, 24)
+    }
     return { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H }
-  }, [mode, trimExport, strokes])
+  }, [mode, trimExport, strokes, typedText, selectedFont, typedSize, typedSlant])
 
   const redrawCanvas = useCallback(
     (extraStroke?: Stroke | null) => {
@@ -498,31 +572,36 @@ export function SignaturePadTool() {
     const finished = activeStrokeRef.current
     if (!finished) return
     activeStrokeRef.current = null
-    setStrokes((prev) => [...prev, finished])
-    setRedoStack([])
+    setHistory((prev) => ({
+      strokes: [...prev.strokes, finished],
+      redoStack: [],
+    }))
   }
 
   const handleUndo = () => {
-    setStrokes((prev) => {
-      if (prev.length === 0) return prev
-      const popped = prev[prev.length - 1]
-      setRedoStack((r) => [popped, ...r])
-      return prev.slice(0, -1)
+    setHistory((prev) => {
+      if (prev.strokes.length === 0) return prev
+      const popped = prev.strokes[prev.strokes.length - 1]
+      return {
+        strokes: prev.strokes.slice(0, -1),
+        redoStack: [popped, ...prev.redoStack],
+      }
     })
   }
 
   const handleRedo = () => {
-    setRedoStack((prev) => {
-      if (prev.length === 0) return prev
-      const [restored, ...rest] = prev
-      setStrokes((s) => [...s, restored])
-      return rest
+    setHistory((prev) => {
+      if (prev.redoStack.length === 0) return prev
+      const [restored, ...rest] = prev.redoStack
+      return {
+        strokes: [...prev.strokes, restored],
+        redoStack: rest,
+      }
     })
   }
 
   const handleClear = () => {
-    setStrokes([])
-    setRedoStack([])
+    setHistory({ strokes: [], redoStack: [] })
     setTypedText('')
     setNotice(null)
   }
@@ -559,44 +638,18 @@ export function SignaturePadTool() {
     tctx.transform(1, 0, -Math.tan((typedSlant * Math.PI) / 180), 1, 0, 0)
     tctx.fillText(typedText.trim(), 0, 0)
 
-    let sx = 0
-    let sy = 0
-    let sw = CANVAS_W
-    let sh = CANVAS_H
+    const box = trimExport
+      ? scanAlphaBounds(tctx, CANVAS_W, CANVAS_H, 24)
+      : { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H }
 
-    if (trimExport) {
-      const pixels = tctx.getImageData(0, 0, CANVAS_W, CANVAS_H).data
-      let minX = CANVAS_W
-      let minY = CANVAS_H
-      let maxX = 0
-      let maxY = 0
-      for (let y = 0; y < CANVAS_H; y++) {
-        for (let x = 0; x < CANVAS_W; x++) {
-          if (pixels[(y * CANVAS_W + x) * 4 + 3] > 8) {
-            if (x < minX) minX = x
-            if (y < minY) minY = y
-            if (x > maxX) maxX = x
-            if (y > maxY) maxY = y
-          }
-        }
-      }
-      if (maxX >= minX && maxY >= minY) {
-        const pad = 24
-        sx = Math.max(0, minX - pad)
-        sy = Math.max(0, minY - pad)
-        sw = Math.min(CANVAS_W - sx, maxX - minX + pad * 2)
-        sh = Math.min(CANVAS_H - sy, maxY - minY + pad * 2)
-      }
-    }
-
-    out.width = sw
-    out.height = sh
+    out.width = box.width
+    out.height = box.height
     const ctx = out.getContext('2d')!
     if (bgFill) {
       ctx.fillStyle = bgFill
-      ctx.fillRect(0, 0, sw, sh)
+      ctx.fillRect(0, 0, box.width, box.height)
     }
-    ctx.drawImage(tmp, sx, sy, sw, sh, 0, 0, sw, sh)
+    ctx.drawImage(tmp, box.x, box.y, box.width, box.height, 0, 0, box.width, box.height)
     return out
   }
 
@@ -617,14 +670,33 @@ export function SignaturePadTool() {
       return
     }
     const canvas = renderExportCanvas()
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!blob) return
+    const blobPromise = new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob)
+        else reject(new Error('Failed to encode PNG'))
+      }, 'image/png')
+    })
+
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.clipboard?.write &&
+      typeof ClipboardItem !== 'undefined'
+    ) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 1800)
+        return
+      } catch {
+        // Fall through to download fallback
+      }
+    }
+
     try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
+      const blob = await blobPromise
       downloadBlob(blob, 'panetool-signature.png')
+    } catch {
+      // Ignore encoding failure
     }
   }
 
@@ -636,7 +708,7 @@ export function SignaturePadTool() {
     const svg =
       mode === 'draw'
         ? buildDrawSvg(strokes, bgPreset, trimExport)
-        : buildTypedSvg(typedText.trim(), selectedFont, typedSize, typedSlant, inkColor, bgPreset)
+        : buildTypedSvg(typedText.trim(), selectedFont, typedSize, typedSlant, inkColor, bgPreset, trimExport)
     downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'panetool-signature.svg')
   }
 

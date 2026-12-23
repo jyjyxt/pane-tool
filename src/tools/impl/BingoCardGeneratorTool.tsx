@@ -159,29 +159,35 @@ const PRESET_LISTS: Record<string, { title: Record<LocaleId, string>; items: str
   },
 }
 
-function shuffle<T>(arr: T[]): T[] {
+function createSeededRng(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function shuffle<T>(arr: T[], rng: () => number): T[] {
   const out = [...arr]
   for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(rng() * (i + 1))
     ;[out[i], out[j]] = [out[j], out[i]]
   }
   return out
 }
 
-function generateClassic75Card(freeCenter: boolean, freeLabel: string): string[] {
+function generateClassic75Card(rng: () => number): string[] {
   // B: 1-15, I: 16-30, N: 31-45, G: 46-60, O: 61-75 (row-major 5x5)
   const cols = [0, 1, 2, 3, 4].map((c) => {
     const pool = Array.from({ length: 15 }, (_, i) => String(c * 15 + i + 1))
-    return shuffle(pool).slice(0, 5)
+    return shuffle(pool, rng).slice(0, 5)
   })
   const cells: string[] = []
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
-      if (freeCenter && r === 2 && c === 2) {
-        cells.push(freeLabel)
-      } else {
-        cells.push(cols[c][r])
-      }
+      cells.push(cols[c][r])
     }
   }
   return cells
@@ -190,28 +196,36 @@ function generateClassic75Card(freeCenter: boolean, freeLabel: string): string[]
 function generateCustomCard(
   items: string[],
   size: GridSize,
-  freeCenter: boolean,
-  freeLabel: string,
+  rng: () => number,
 ): string[] {
   const total = size * size
   const centerIdx = size % 2 === 1 ? Math.floor(total / 2) : -1
-  const need = freeCenter && centerIdx >= 0 ? total - 1 : total
+  const source =
+    items.length > 0 ? items : Array.from({ length: total }, (_, i) => `#${i + 1}`)
 
-  let pool = shuffle(items)
-  while (pool.length < need) {
-    pool = [...pool, ...shuffle(items.length > 0 ? items : Array.from({ length: total }, (_, i) => `#${i + 1}`))]
+  let pool = shuffle(source, rng)
+  while (pool.length < total) {
+    pool = [...pool, ...shuffle(source, rng)]
   }
 
-  const cells: string[] = []
+  const cells: string[] = Array(total).fill('')
   let ptr = 0
   for (let i = 0; i < total; i++) {
-    if (freeCenter && i === centerIdx) {
-      cells.push(freeLabel)
-    } else {
-      cells.push(pool[ptr++])
-    }
+    if (i === centerIdx) continue
+    cells[i] = pool[ptr++]
+  }
+  if (centerIdx >= 0) {
+    cells[centerIdx] = pool[ptr]
   }
   return cells
+}
+
+function splitGraphemes(text: string): string[] {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    return Array.from(segmenter.segment(text), (s) => s.segment)
+  }
+  return Array.from(text)
 }
 
 function countBingoLines(marked: Set<number>, size: GridSize): number {
@@ -299,14 +313,14 @@ function renderCardToPng(
 
     // Word wrap
     ctx.fillStyle = '#18181b'
-    const isShort = text.length <= 4
+    const isShort = splitGraphemes(text).length <= 4
     const fontSize = isShort ? Math.round(cellW * 0.28) : size === 5 ? 18 : size === 4 ? 22 : 26
     ctx.font = `${isShort ? '800' : '600'} ${fontSize}px system-ui, -apple-system, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
 
     const maxW = cellW - 20
-    const words = text.includes(' ') ? text.split(' ') : text.split('')
+    const words = text.includes(' ') ? text.split(' ') : splitGraphemes(text)
     const lines: string[] = []
     let current = ''
     const joiner = text.includes(' ') ? ' ' : ''
@@ -322,8 +336,9 @@ function renderCardToPng(
     if (current) lines.push(current)
 
     const lh = fontSize * 1.28
-    const blockH = lines.length * lh
-    lines.slice(0, 4).forEach((ln, li) => {
+    const visible = lines.slice(0, 4)
+    const blockH = visible.length * lh
+    visible.forEach((ln, li) => {
       ctx.fillText(ln, x + cellW / 2, y + cellH / 2 - blockH / 2 + lh * li + lh / 2)
     })
   })
@@ -465,14 +480,24 @@ export function BingoCardGeneratorTool() {
     [poolText],
   )
 
+  const centerIdx =
+    effectiveSize % 2 === 1 && freeCenter ? Math.floor((effectiveSize * effectiveSize) / 2) : -1
+
   const cards = useMemo(() => {
-    void seed
-    return Array.from({ length: Math.min(20, Math.max(1, cardCount)) }, () =>
-      mode === 'classic75'
-        ? generateClassic75Card(freeCenter, freeLabel)
-        : generateCustomCard(parsedItems, effectiveSize, freeCenter, freeLabel),
-    )
-  }, [seed, cardCount, mode, parsedItems, effectiveSize, freeCenter, freeLabel])
+    const safeCount = Math.min(20, Math.max(1, Math.floor(cardCount)))
+    return Array.from({ length: safeCount }, (_, cardIdx) => {
+      const cardSeed = (Math.imul(seed, 2654435761) ^ Math.imul(cardIdx + 1, 2246822519)) >>> 0
+      const rng = createSeededRng(cardSeed)
+      return mode === 'classic75'
+        ? generateClassic75Card(rng)
+        : generateCustomCard(parsedItems, effectiveSize, rng)
+    })
+  }, [seed, cardCount, mode, parsedItems, effectiveSize])
+
+  const getDisplayCells = (cells: string[]): string[] => {
+    if (centerIdx < 0) return cells
+    return cells.map((cell, idx) => (idx === centerIdx ? freeLabel : cell))
+  }
 
   const applyPreset = (key: keyof typeof PRESET_LISTS) => {
     const p = PRESET_LISTS[key]
@@ -495,7 +520,7 @@ export function BingoCardGeneratorTool() {
   const handleDownloadCard = (cardIdx: number) => {
     const dataUrl = renderCardToPng(
       cardTitle,
-      cards[cardIdx],
+      getDisplayCells(cards[cardIdx]),
       effectiveSize,
       theme,
       cardIdx + 1,
@@ -575,7 +600,21 @@ export function BingoCardGeneratorTool() {
                   min={1}
                   max={20}
                   value={cardCount}
-                  onChange={(e) => setCardCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+                  onChange={(e) => {
+                    const nextCount = Math.min(
+                      20,
+                      Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                    )
+                    setCardCount(nextCount)
+                    setStamps((prev) => {
+                      const pruned: Record<number, number[]> = {}
+                      for (const [k, v] of Object.entries(prev)) {
+                        const idx = Number(k)
+                        if (idx >= 0 && idx < nextCount) pruned[idx] = v
+                      }
+                      return pruned
+                    })
+                  }}
                 />
               </ToolField>
 
@@ -617,7 +656,10 @@ export function BingoCardGeneratorTool() {
                 rows={9}
                 disabled={mode === 'classic75'}
                 value={poolText}
-                onChange={(e) => setPoolText(e.target.value)}
+                onChange={(e) => {
+                  setPoolText(e.target.value)
+                  setStamps({})
+                }}
                 className="text-xs leading-relaxed"
               />
             </ToolField>
@@ -637,8 +679,8 @@ export function BingoCardGeneratorTool() {
         <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.playHint}</p>
 
         <div className="grid gap-4 md:grid-cols-2">
-          {cards.map((cells, cardIdx) => {
-            const centerIdx = effectiveSize % 2 === 1 && freeCenter ? Math.floor((effectiveSize * effectiveSize) / 2) : -1
+          {cards.map((rawCells, cardIdx) => {
+            const cells = getDisplayCells(rawCells)
             const marked = new Set<number>(stamps[cardIdx] ?? [])
             if (centerIdx >= 0) marked.add(centerIdx)
             const bingos = countBingoLines(marked, effectiveSize)

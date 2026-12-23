@@ -56,12 +56,12 @@ function encodeWav16(
     normalize: boolean
     invertKeep: boolean
   },
-): Blob {
+): Blob | null {
   const sr = buffer.sampleRate
   const chCount = buffer.numberOfChannels
   const totalFrames = buffer.length
   const sIdx = Math.max(0, Math.min(totalFrames, Math.floor(startSec * sr)))
-  const eIdx = Math.max(sIdx + 1, Math.min(totalFrames, Math.floor(endSec * sr)))
+  const eIdx = Math.max(sIdx, Math.min(totalFrames, Math.floor(endSec * sr)))
 
   // Build output frame list (either keep selection, or cut selection out)
   let outFrames: number
@@ -76,9 +76,7 @@ function encodeWav16(
   }
 
   if (outFrames <= 0) {
-    segments.length = 0
-    segments.push([0, Math.min(totalFrames, sr)])
-    outFrames = segments[0][1]
+    return null
   }
 
   const channels: Float32Array[] = Array.from({ length: chCount }, () => new Float32Array(outFrames))
@@ -217,6 +215,7 @@ const COPY: Record<
     modeCut: string
     doneMsg: (dur: string, size: string) => string
     errDecode: string
+    errEmptyOutput: string
     emptyTitle: string
     emptyHint: string
   }
@@ -251,6 +250,7 @@ const COPY: Record<
     modeCut: 'Remove Selected Middle',
     doneMsg: (dur, size) => `Exported ${dur} lossless WAV (${size}) locally.`,
     errDecode: 'Could not decode audio track from this file. Try MP3, WAV, M4A, OGG, or MP4.',
+    errEmptyOutput: 'Nothing left to export. Narrow the selection or disable "Cut Middle Out" so the output length is greater than 0.',
     emptyTitle: 'No audio loaded yet',
     emptyHint: 'Upload any local audio/video file or click "Generate 8s Demo Synth" to test the waveform trimmer.',
   },
@@ -284,6 +284,7 @@ const COPY: Record<
     modeCut: '删去中间选区',
     doneMsg: (dur, size) => `已本地导出 ${dur} 无损 WAV（${size}），开始自动下载。`,
     errDecode: '无法解码该文件的音轨，请尝试 MP3、WAV、M4A、OGG 或带音轨的 MP4。',
+    errEmptyOutput: '当前导出时长为 0，无法导出。请缩小选区范围或关闭「反向剪除」模式。',
     emptyTitle: '尚未加载音频文件',
     emptyHint: '拖入本地音频/视频文件，或点击「生成 8 秒演示音频」立即体验波形剪辑。',
   },
@@ -317,6 +318,7 @@ const COPY: Record<
     modeCut: '選択範囲を削除',
     doneMsg: (dur, size) => `${dur} の WAV ファイル（${size}）をローカル保存しました。`,
     errDecode: '音声トラックをデコードできませんでした。MP3 / WAV / M4A / OGG / MP4 をお試しください。',
+    errEmptyOutput: '出力する音声が残っていません。選択範囲を狭めるか「中抜きモード」をオフにしてください。',
     emptyTitle: '音声が読み込まれていません',
     emptyHint: 'ローカル音声を選択するか、「8秒デモ音源を生成」でお試しください。',
   },
@@ -357,6 +359,18 @@ export function AudioWaveformTrimmerTool() {
     const sel = Math.max(0, endSec - startSec)
     return invertKeep ? Math.max(0, duration - sel) : sel
   }, [audioBuffer, duration, endSec, startSec, invertKeep])
+
+  const hasEmptyOutput = useMemo(() => {
+    if (!audioBuffer) return true
+    const sr = audioBuffer.sampleRate
+    const totalFrames = audioBuffer.length
+    const sIdx = Math.max(0, Math.min(totalFrames, Math.floor(startSec * sr)))
+    const eIdx = Math.max(sIdx, Math.min(totalFrames, Math.floor(endSec * sr)))
+    if (invertKeep) {
+      return sIdx <= 0 && eIdx >= totalFrames
+    }
+    return eIdx <= sIdx
+  }, [audioBuffer, startSec, endSec, invertKeep])
 
   const getAudioCtx = () => {
     if (!audioCtxRef.current) {
@@ -646,6 +660,12 @@ export function AudioWaveformTrimmerTool() {
 
   const handleExport = () => {
     if (!audioBuffer) return
+    setErrorMsg(null)
+    setStatusMsg(null)
+    if (hasEmptyOutput || outputDuration <= 0) {
+      setErrorMsg(copy.errEmptyOutput)
+      return
+    }
     const blob = encodeWav16(audioBuffer, startSec, endSec, {
       fadeInSec,
       fadeOutSec,
@@ -653,10 +673,16 @@ export function AudioWaveformTrimmerTool() {
       normalize,
       invertKeep,
     })
+    if (!blob) {
+      setErrorMsg(copy.errEmptyOutput)
+      return
+    }
     const base = fileName.replace(/\.[^.]+$/, '') || 'audio'
     downloadBlob(blob, `${base}-trimmed.wav`)
     setStatusMsg(copy.doneMsg(formatTime(outputDuration), formatBytes(blob.size)))
   }
+
+  const activeErrorMsg = errorMsg || (audioBuffer && hasEmptyOutput ? copy.errEmptyOutput : null)
 
   return (
     <div className="space-y-4">
@@ -714,9 +740,9 @@ export function AudioWaveformTrimmerTool() {
         </div>
       </ToolPanel>
 
-      {errorMsg && (
+      {activeErrorMsg && (
         <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-danger)]">
-          {errorMsg}
+          {activeErrorMsg}
         </div>
       )}
 
@@ -781,7 +807,7 @@ export function AudioWaveformTrimmerTool() {
             title={copy.controlsTitle}
             eyebrow={copy.controlsEyebrow}
             actions={
-              <ToolButton variant="primary" onClick={handleExport}>
+              <ToolButton variant="primary" disabled={hasEmptyOutput} onClick={handleExport}>
                 <Download className="h-3.5 w-3.5" />
                 <span>{copy.exportBtn}</span>
               </ToolButton>
@@ -854,7 +880,12 @@ export function AudioWaveformTrimmerTool() {
             </div>
 
             <div className="mt-4 flex justify-end">
-              <ToolButton variant="secondary" size="sm" onClick={handleExport}>
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                disabled={hasEmptyOutput}
+                onClick={handleExport}
+              >
                 <Scissors className="h-3.5 w-3.5" />
                 <span>{copy.exportBtn}</span>
               </ToolButton>

@@ -406,6 +406,144 @@ export function decodeRecipeFromQuery(raw: string | null | undefined): ImageReci
   }
 }
 
+type ColorMatrix3x3 = readonly [
+  number, number, number,
+  number, number, number,
+  number, number, number,
+]
+
+let cachedCanvasFilterSupport: boolean | null = null
+
+function supportsCanvasFilter(): boolean {
+  if (cachedCanvasFilterSupport !== null) return cachedCanvasFilterSupport
+  if (typeof document === 'undefined') return false
+  try {
+    const c = document.createElement('canvas')
+    c.width = 1
+    c.height = 1
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    if (!ctx || !('filter' in ctx)) {
+      cachedCanvasFilterSupport = false
+      return false
+    }
+    ctx.filter = 'brightness(50%)'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, 1, 1)
+    const px = ctx.getImageData(0, 0, 1, 1).data
+    cachedCanvasFilterSupport = px[0] > 0 && px[0] < 200
+  } catch {
+    cachedCanvasFilterSupport = false
+  }
+  return cachedCanvasFilterSupport
+}
+
+function clampByte(v: number): number {
+  return v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v)
+}
+
+function applyColorMatrix(data: Uint8ClampedArray, m: ColorMatrix3x3): void {
+  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = m
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i]
+    const g = data[i + 1]
+    const b = data[i + 2]
+    data[i] = clampByte(r * m0 + g * m1 + b * m2)
+    data[i + 1] = clampByte(r * m3 + g * m4 + b * m5)
+    data[i + 2] = clampByte(r * m6 + g * m7 + b * m8)
+  }
+}
+
+function applyContrastPixels(data: Uint8ClampedArray, factor: number): void {
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = clampByte((data[i] - 127.5) * factor + 127.5)
+    data[i + 1] = clampByte((data[i + 1] - 127.5) * factor + 127.5)
+    data[i + 2] = clampByte((data[i + 2] - 127.5) * factor + 127.5)
+  }
+}
+
+function buildSaturateMatrix(s: number): ColorMatrix3x3 {
+  return [
+    0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
+    0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s,
+    0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s,
+  ]
+}
+
+function buildSepiaMatrix(amount: number): ColorMatrix3x3 {
+  const inv = 1 - amount
+  return [
+    0.393 + 0.607 * inv, 0.769 - 0.769 * inv, 0.189 - 0.189 * inv,
+    0.349 - 0.349 * inv, 0.686 + 0.314 * inv, 0.168 - 0.168 * inv,
+    0.272 - 0.272 * inv, 0.534 - 0.534 * inv, 0.131 + 0.869 * inv,
+  ]
+}
+
+function buildHueRotateMatrix(deg: number): ColorMatrix3x3 {
+  const rad = (deg * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  return [
+    0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928,
+    0.213 - cos * 0.213 + sin * 0.143, 0.715 + cos * 0.285 + sin * 0.140, 0.072 - cos * 0.072 - sin * 0.283,
+    0.213 - cos * 0.213 - sin * 0.787, 0.715 - cos * 0.715 + sin * 0.715, 0.072 + cos * 0.928 + sin * 0.072,
+  ]
+}
+
+const GRAYSCALE_MATRIX: ColorMatrix3x3 = [
+  0.2126, 0.7152, 0.0722,
+  0.2126, 0.7152, 0.0722,
+  0.2126, 0.7152, 0.0722,
+]
+
+function applyRecipeFilterToContext(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  filter: ImageRecipe['filter'],
+): void {
+  if (!filter.enabled) return
+  const imageData = ctx.getImageData(0, 0, width, height)
+  const { data } = imageData
+
+  if (filter.brightness !== 100) {
+    const b = filter.brightness / 100
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = clampByte(data[i] * b)
+      data[i + 1] = clampByte(data[i + 1] * b)
+      data[i + 2] = clampByte(data[i + 2] * b)
+    }
+  }
+
+  if (filter.contrast !== 100) {
+    applyContrastPixels(data, filter.contrast / 100)
+  }
+
+  switch (filter.preset) {
+    case 'grayscale':
+      applyColorMatrix(data, GRAYSCALE_MATRIX)
+      break
+    case 'vivid':
+      applyColorMatrix(data, buildSaturateMatrix(1.28))
+      break
+    case 'warm':
+      applyColorMatrix(data, buildSepiaMatrix(0.24))
+      applyColorMatrix(data, buildSaturateMatrix(1.18))
+      break
+    case 'cool':
+      applyColorMatrix(data, buildHueRotateMatrix(14))
+      applyColorMatrix(data, buildSaturateMatrix(1.1))
+      break
+    case 'high-contrast':
+      applyContrastPixels(data, 1.25)
+      applyColorMatrix(data, buildSaturateMatrix(1.1))
+      break
+    default:
+      break
+  }
+
+  ctx.putImageData(imageData, 0, 0)
+}
+
 function buildCanvasFilterString(filter: ImageRecipe['filter']): string {
   if (!filter.enabled) return 'none'
   const parts: string[] = []
@@ -486,9 +624,32 @@ export async function runImageRecipe(
     ctx.fillRect(0, 0, targetW, targetH)
   }
 
-  ctx.filter = buildCanvasFilterString(recipe.filter)
-  ctx.drawImage(image.element, sx, sy, sw, sh, 0, 0, targetW, targetH)
-  ctx.filter = 'none'
+  const filterStr = buildCanvasFilterString(recipe.filter)
+  if (filterStr === 'none') {
+    ctx.drawImage(image.element, sx, sy, sw, sh, 0, 0, targetW, targetH)
+  } else if (supportsCanvasFilter()) {
+    ctx.filter = filterStr
+    ctx.drawImage(image.element, sx, sy, sw, sh, 0, 0, targetW, targetH)
+    ctx.filter = 'none'
+  } else if (recipe.export.format === 'image/jpeg') {
+    // Filter image pixels on a separate canvas so the JPEG matte behind transparent areas stays unfiltered
+    const filteredCanvas = document.createElement('canvas')
+    filteredCanvas.width = targetW
+    filteredCanvas.height = targetH
+    const fCtx = filteredCanvas.getContext('2d', { willReadFrequently: true })
+    if (fCtx) {
+      fCtx.imageSmoothingEnabled = true
+      fCtx.imageSmoothingQuality = 'high'
+      fCtx.drawImage(image.element, sx, sy, sw, sh, 0, 0, targetW, targetH)
+      applyRecipeFilterToContext(fCtx, targetW, targetH, recipe.filter)
+      ctx.drawImage(filteredCanvas, 0, 0)
+    } else {
+      ctx.drawImage(image.element, sx, sy, sw, sh, 0, 0, targetW, targetH)
+    }
+  } else {
+    ctx.drawImage(image.element, sx, sy, sw, sh, 0, 0, targetW, targetH)
+    applyRecipeFilterToContext(ctx, targetW, targetH, recipe.filter)
+  }
 
   // Optional text watermark
   if (recipe.watermark.enabled && recipe.watermark.text.trim()) {

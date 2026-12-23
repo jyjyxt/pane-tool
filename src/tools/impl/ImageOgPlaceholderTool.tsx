@@ -14,6 +14,7 @@ import { CheckerboardStage } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
   canvasToBlob,
+  detectWebpSupport,
   downloadBlob,
 } from '#/tools/image/imageUtils'
 import { svgToDataUri } from '#/tools/image/svgUtils'
@@ -65,6 +66,8 @@ interface OgCopy {
   downloadSvg: string
   copyDataUri: string
   previewTitle: (w: number, h: number) => string
+  unsupportedSuffix: string
+  exportError: string
 }
 
 const COPY: Record<LocaleId, OgCopy> = {
@@ -90,6 +93,8 @@ const COPY: Record<LocaleId, OgCopy> = {
     downloadSvg: 'Download SVG',
     copyDataUri: 'Copy SVG Data URI',
     previewTitle: (w, h) => `Live Preview (${w} × ${h} px)`,
+    unsupportedSuffix: ' (Unsupported)',
+    exportError: 'Export failed in this browser. Try PNG or JPEG format.',
   },
   'zh-CN': {
     tabOg: '社媒 OG 封面卡片生成',
@@ -113,6 +118,8 @@ const COPY: Record<LocaleId, OgCopy> = {
     downloadSvg: '下载 SVG',
     copyDataUri: '复制 SVG Data URI',
     previewTitle: (w, h) => `实时预览（${w} × ${h} px）`,
+    unsupportedSuffix: '（当前浏览器不支持）',
+    exportError: '当前浏览器不支持导出该格式，请改用 PNG 或 JPEG 格式。',
   },
   ja: {
     tabOg: 'OGP・SNSカード生成',
@@ -136,6 +143,8 @@ const COPY: Record<LocaleId, OgCopy> = {
     downloadSvg: 'SVGを保存',
     copyDataUri: 'Data URI をコピー',
     previewTitle: (w, h) => `プレビュー（${w} × ${h} px）`,
+    unsupportedSuffix: '（非対応）',
+    exportError: 'このブラウザでは書き出しに失敗しました。PNG または JPEG をお試しください。',
   },
 }
 
@@ -169,6 +178,8 @@ export function ImageOgPlaceholderTool() {
   const [footer, setFooter] = useState('panetool.com')
   const [emoji, setEmoji] = useState('🎨')
   const [format, setFormat] = useState<ExportFmt>('image/png')
+  const [webpSupported, setWebpSupported] = useState(true)
+  const [exportError, setExportError] = useState<string | null>(null)
   const ogCanvasRef = useRef<HTMLCanvasElement>(null)
 
   // Placeholder state
@@ -181,6 +192,22 @@ export function ImageOgPlaceholderTool() {
   const phCanvasRef = useRef<HTMLCanvasElement>(null)
 
   const [ogW, ogH] = ogSize.split('x').map(Number)
+  const clampedPhW = Number.isFinite(phW) ? Math.round(Math.max(16, Math.min(4096, phW))) : 800
+  const clampedPhH = Number.isFinite(phH) ? Math.round(Math.max(16, Math.min(4096, phH))) : 450
+
+  useEffect(() => {
+    let active = true
+    detectWebpSupport().then((supported) => {
+      if (!active) return
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/png' : prev))
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Render OG Card
   useEffect(() => {
@@ -269,8 +296,8 @@ export function ImageOgPlaceholderTool() {
   }, [tab, ogW, ogH, themeId, badge, title, subtitle, footer, emoji])
 
   const placeholderSvg = useMemo(() => {
-    const w = Math.max(16, Math.min(4096, phW))
-    const h = Math.max(16, Math.min(4096, phH))
+    const w = clampedPhW
+    const h = clampedPhH
     const label = (phLabel.trim() || `${w} × ${h}`)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -280,15 +307,15 @@ export function ImageOgPlaceholderTool() {
       ? `<line x1="0" y1="0" x2="${w}" y2="${h}" stroke="${phText}" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="8 6"/><line x1="${w}" y1="0" x2="0" y2="${h}" stroke="${phText}" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="8 6"/><rect x="1" y="1" width="${w - 2}" height="${h - 2}" fill="none" stroke="${phText}" stroke-opacity="0.28" stroke-width="2"/>`
       : ''
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${phBg}"/>${gridSvg}<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${phText}" font-family="ui-monospace, SFMono-Regular, monospace" font-weight="700" font-size="${fontSize}">${label}</text></svg>`
-  }, [phW, phH, phBg, phText, phLabel, phGrid])
+  }, [clampedPhW, clampedPhH, phBg, phText, phLabel, phGrid])
 
   const placeholderDataUri = useMemo(() => svgToDataUri(placeholderSvg), [placeholderSvg])
 
   useEffect(() => {
     const canvas = phCanvasRef.current
     if (!canvas || tab !== 'placeholder') return
-    const w = Math.max(16, Math.min(4096, phW))
-    const h = Math.max(16, Math.min(4096, phH))
+    const w = clampedPhW
+    const h = clampedPhH
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
@@ -318,7 +345,7 @@ export function ImageOgPlaceholderTool() {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(label, w / 2, h / 2)
-  }, [tab, phW, phH, phBg, phText, phLabel, phGrid])
+  }, [tab, clampedPhW, clampedPhH, phBg, phText, phLabel, phGrid])
 
   return (
     <div className="space-y-4">
@@ -326,7 +353,10 @@ export function ImageOgPlaceholderTool() {
         <ToolButton
           variant={tab === 'og' ? 'primary' : 'secondary'}
           size="sm"
-          onClick={() => setTab('og')}
+          onClick={() => {
+            setExportError(null)
+            setTab('og')
+          }}
         >
           <LayoutTemplate className="h-3.5 w-3.5" />
           <span>{copy.tabOg}</span>
@@ -334,7 +364,10 @@ export function ImageOgPlaceholderTool() {
         <ToolButton
           variant={tab === 'placeholder' ? 'primary' : 'secondary'}
           size="sm"
-          onClick={() => setTab('placeholder')}
+          onClick={() => {
+            setExportError(null)
+            setTab('placeholder')
+          }}
         >
           <ImageIcon className="h-3.5 w-3.5" />
           <span>{copy.tabPlaceholder}</span>
@@ -396,21 +429,37 @@ export function ImageOgPlaceholderTool() {
               <ToolField label={copy.formatLabel}>
                 <ToolSelect
                   value={format}
-                  onChange={(e) => setFormat(e.target.value as ExportFmt)}
+                  onChange={(e) => {
+                    setExportError(null)
+                    setFormat(e.target.value as ExportFmt)
+                  }}
                 >
                   <option value="image/png">PNG (.png)</option>
-                  <option value="image/webp">WebP (.webp)</option>
+                  <option value="image/webp" disabled={!webpSupported}>
+                    WebP (.webp){webpSupported ? '' : copy.unsupportedSuffix}
+                  </option>
                   <option value="image/jpeg">JPEG (.jpg)</option>
                 </ToolSelect>
               </ToolField>
+
+              {exportError && (
+                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                  {exportError}
+                </div>
+              )}
 
               <ToolButton
                 variant="primary"
                 className="w-full"
                 onClick={async () => {
                   if (!ogCanvasRef.current) return
-                  const blob = await canvasToBlob(ogCanvasRef.current, format, 0.94)
-                  downloadBlob(blob, `og-card-${ogSize}.${FORMAT_META[format].ext}`)
+                  setExportError(null)
+                  try {
+                    const blob = await canvasToBlob(ogCanvasRef.current, format, 0.94)
+                    downloadBlob(blob, `og-card-${ogSize}.${FORMAT_META[format].ext}`)
+                  } catch (err) {
+                    setExportError(err instanceof Error ? err.message : copy.exportError)
+                  }
                 }}
               >
                 <Download className="h-4 w-4" />
@@ -435,8 +484,10 @@ export function ImageOgPlaceholderTool() {
                     type="number"
                     min={16}
                     max={4096}
+                    step={1}
                     value={phW}
                     onChange={(e) => setPhW(Number(e.target.value) || 800)}
+                    onBlur={() => setPhW(clampedPhW)}
                   />
                 </ToolField>
                 <ToolField label={copy.phHeight}>
@@ -444,8 +495,10 @@ export function ImageOgPlaceholderTool() {
                     type="number"
                     min={16}
                     max={4096}
+                    step={1}
                     value={phH}
                     onChange={(e) => setPhH(Number(e.target.value) || 450)}
+                    onBlur={() => setPhH(clampedPhH)}
                   />
                 </ToolField>
               </div>
@@ -473,7 +526,7 @@ export function ImageOgPlaceholderTool() {
                 <ToolInput
                   value={phLabel}
                   onChange={(e) => setPhLabel(e.target.value)}
-                  placeholder={`${phW} × ${phH}`}
+                  placeholder={`${clampedPhW} × ${clampedPhH}`}
                 />
               </ToolField>
 
@@ -487,14 +540,25 @@ export function ImageOgPlaceholderTool() {
                 <span>{copy.phShowGrid}</span>
               </label>
 
+              {exportError && (
+                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                  {exportError}
+                </div>
+              )}
+
               <div className="space-y-2 pt-1">
                 <ToolButton
                   variant="primary"
                   className="w-full"
                   onClick={async () => {
                     if (!phCanvasRef.current) return
-                    const blob = await canvasToBlob(phCanvasRef.current, 'image/png', 1)
-                    downloadBlob(blob, `placeholder-${phW}x${phH}.png`)
+                    setExportError(null)
+                    try {
+                      const blob = await canvasToBlob(phCanvasRef.current, 'image/png', 1)
+                      downloadBlob(blob, `placeholder-${clampedPhW}x${clampedPhH}.png`)
+                    } catch (err) {
+                      setExportError(err instanceof Error ? err.message : copy.exportError)
+                    }
                   }}
                 >
                   <Download className="h-4 w-4" />
@@ -508,7 +572,7 @@ export function ImageOgPlaceholderTool() {
                     onClick={() =>
                       downloadBlob(
                         new Blob([placeholderSvg], { type: 'image/svg+xml' }),
-                        `placeholder-${phW}x${phH}.svg`,
+                        `placeholder-${clampedPhW}x${clampedPhH}.svg`,
                       )
                     }
                   >
@@ -521,7 +585,7 @@ export function ImageOgPlaceholderTool() {
             </div>
           </ToolPanel>
 
-          <ToolPanel title={copy.previewTitle(phW, phH)}>
+          <ToolPanel title={copy.previewTitle(clampedPhW, clampedPhH)}>
             <CheckerboardStage className="min-h-[300px]">
               <canvas ref={phCanvasRef} className="max-h-[500px] max-w-full shadow-sm" />
             </CheckerboardStage>

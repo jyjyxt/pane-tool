@@ -80,6 +80,14 @@ const SAMPLE_SVGS: Array<{ name: string; svg: string }> = [
 ]
 
 function parseSvgDimensions(svgText: string): { width: number; height: number } {
+  const parsePxLength = (raw: string | null): number => {
+    if (!raw) return NaN
+    const match = raw.match(/^\s*((?:\d+(?:\.\d+)?|\.\d+))\s*(?:px)?\s*$/i)
+    if (!match) return NaN
+    const val = parseFloat(match[1])
+    return Number.isFinite(val) && val > 0 ? val : NaN
+  }
+
   const regexFallback = () => {
     const vbMatch = svgText.match(/viewBox\s*=\s*["']([^"']+)["']/i)
     if (vbMatch) {
@@ -87,16 +95,27 @@ function parseSvgDimensions(svgText: string): { width: number; height: number } 
         .trim()
         .split(/[\s,]+/)
         .map(Number)
-      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
-        return { width: Math.round(parts[2]), height: Math.round(parts[3]) }
+      if (
+        parts.length === 4 &&
+        Number.isFinite(parts[2]) &&
+        parts[2] > 0 &&
+        Number.isFinite(parts[3]) &&
+        parts[3] > 0
+      ) {
+        return {
+          width: Math.max(1, Math.round(parts[2])),
+          height: Math.max(1, Math.round(parts[3])),
+        }
       }
     }
-    const wMatch = svgText.match(/\bwidth\s*=\s*["']([0-9.]+)(?:px)?["']/i)
-    const hMatch = svgText.match(/\bheight\s*=\s*["']([0-9.]+)(?:px)?["']/i)
+    const wMatch = svgText.match(/\bwidth\s*=\s*["']\s*((?:\d+(?:\.\d+)?|\.\d+))\s*(?:px)?\s*["']/i)
+    const hMatch = svgText.match(/\bheight\s*=\s*["']\s*((?:\d+(?:\.\d+)?|\.\d+))\s*(?:px)?\s*["']/i)
     if (wMatch && hMatch) {
       const w = parseFloat(wMatch[1])
       const h = parseFloat(hMatch[1])
-      if (w > 0 && h > 0) return { width: Math.round(w), height: Math.round(h) }
+      if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+        return { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }
+      }
     }
     return { width: 128, height: 128 }
   }
@@ -111,20 +130,11 @@ function parseSvgDimensions(svgText: string): { width: number; height: number } 
     const svg = doc.querySelector('svg')
     if (!svg) return regexFallback()
 
-    const rawW = svg.getAttribute('width')
-    const rawH = svg.getAttribute('height')
-    const numW = rawW ? parseFloat(rawW.replace(/[^0-9.]/g, '')) : NaN
-    const numH = rawH ? parseFloat(rawH.replace(/[^0-9.]/g, '')) : NaN
+    const numW = parsePxLength(svg.getAttribute('width'))
+    const numH = parsePxLength(svg.getAttribute('height'))
 
-    if (
-      Number.isFinite(numW) &&
-      numW > 0 &&
-      Number.isFinite(numH) &&
-      numH > 0 &&
-      !rawW?.includes('%') &&
-      !rawH?.includes('%')
-    ) {
-      return { width: Math.round(numW), height: Math.round(numH) }
+    if (Number.isFinite(numW) && Number.isFinite(numH)) {
+      return { width: Math.max(1, Math.round(numW)), height: Math.max(1, Math.round(numH)) }
     }
 
     const vb = svg.getAttribute('viewBox')
@@ -133,8 +143,17 @@ function parseSvgDimensions(svgText: string): { width: number; height: number } 
         .trim()
         .split(/[\s,]+/)
         .map(Number)
-      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
-        return { width: Math.round(parts[2]), height: Math.round(parts[3]) }
+      if (
+        parts.length === 4 &&
+        Number.isFinite(parts[2]) &&
+        parts[2] > 0 &&
+        Number.isFinite(parts[3]) &&
+        parts[3] > 0
+      ) {
+        return {
+          width: Math.max(1, Math.round(parts[2])),
+          height: Math.max(1, Math.round(parts[3])),
+        }
       }
     }
   } catch {
@@ -234,7 +253,7 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 function stripExt(name: string): string {
-  return name.replace(/\.svg$/i, '').replace(/[^a-zA-Z0-9._-\u4e00-\u9fff\u3040-\u30ff]/g, '_') || 'icon'
+  return name.replace(/\.svg$/i, '').replace(/[^a-zA-Z0-9._\u4e00-\u9fff\u3040-\u30ff-]/g, '_') || 'icon'
 }
 
 const COPY: Record<
@@ -520,7 +539,8 @@ export function SvgToPngBatchTool() {
   )
 
   const targetCount = useMemo(() => {
-    const extraValid = Number.isFinite(parseInt(customWidth, 10)) && parseInt(customWidth, 10) >= 8
+    const extraW = parseInt(customWidth, 10)
+    const extraValid = Number.isFinite(extraW) && extraW >= 8 && extraW <= 8192
     const base = mode === 'multipliers' ? selectedMultipliers.length : selectedSizes.length
     return base + (extraValid ? 1 : 0)
   }, [mode, selectedMultipliers, selectedSizes, customWidth])
@@ -655,8 +675,15 @@ export function SvgToPngBatchTool() {
           >
             <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
             <div className="text-xs font-medium text-[var(--pt-ink)]">{copy.dropHint}</div>
-            <ToolButton variant="secondary" size="sm" onClick={(e) => e.stopPropagation()}>
-              <span onClick={() => fileInputRef.current?.click()}>{copy.selectFiles}</span>
+            <ToolButton
+              variant="secondary"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation()
+                fileInputRef.current?.click()
+              }}
+            >
+              {copy.selectFiles}
             </ToolButton>
             <input
               ref={fileInputRef}

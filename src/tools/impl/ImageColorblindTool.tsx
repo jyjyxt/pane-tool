@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   StatTile,
   ToolButton,
@@ -13,7 +13,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import {
@@ -109,15 +108,27 @@ export function ImageColorblindTool() {
   const [viewMode, setViewMode] = useState<'grid' | 'single'>('grid')
   const [selectedType, setSelectedType] = useState<ColorBlindType>('deuteranopia')
   const [previews, setPreviews] = useState<Partial<Record<ColorBlindType, string>>>({})
+  const imageRef = useRef<LoadedImage | null>(null)
+  const previewsRef = useRef<Partial<Record<ColorBlindType, string>>>({})
+  const mountedRef = useRef(true)
 
   useEffect(() => {
+    imageRef.current = image
+  }, [image])
+
+  useEffect(() => {
+    previewsRef.current = previews
+  }, [previews])
+
+  useEffect(() => {
+    mountedRef.current = true
     return () => {
-      revokeLoadedImage(image)
-      Object.values(previews).forEach((u) => {
+      mountedRef.current = false
+      revokeLoadedImage(imageRef.current)
+      Object.values(previewsRef.current).forEach((u) => {
         if (u) URL.revokeObjectURL(u)
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleFiles = useCallback(
@@ -125,6 +136,10 @@ export function ImageColorblindTool() {
       try {
         setError(null)
         const loaded = await loadImageFromFile(files[0])
+        if (!mountedRef.current) {
+          revokeLoadedImage(loaded)
+          return
+        }
         setImage((prev) => {
           revokeLoadedImage(prev)
           return loaded
@@ -143,7 +158,12 @@ export function ImageColorblindTool() {
 
   useEffect(() => {
     if (!image) {
-      setPreviews({})
+      setPreviews((prev) => {
+        Object.values(prev).forEach((u) => {
+          if (u) URL.revokeObjectURL(u)
+        })
+        return {}
+      })
       return
     }
     let cancelled = false
@@ -152,8 +172,19 @@ export function ImageColorblindTool() {
       for (const t of SIM_TYPES) {
         const c = simulateColorBlindCanvas(image.element, t, 900)
         const blob = await canvasToBlob(c, 'image/png', 1)
-        if (cancelled) return
+        if (cancelled) {
+          Object.values(next).forEach((u) => {
+            if (u) URL.revokeObjectURL(u)
+          })
+          return
+        }
         next[t] = URL.createObjectURL(blob)
+      }
+      if (cancelled) {
+        Object.values(next).forEach((u) => {
+          if (u) URL.revokeObjectURL(u)
+        })
+        return
       }
       setPreviews((prev) => {
         Object.values(prev).forEach((u) => {
@@ -185,14 +216,14 @@ export function ImageColorblindTool() {
 
   const labelFor = (t: ColorBlindType) => copy[t]
 
+  const buildDownloadName = (name: string, suffix: string) =>
+    `${name.replace(/\.[^/.]+$/, '') || 'image'}-${suffix}.png`
+
   const handleDownloadSelected = async () => {
     if (!image) return
     const c = simulateColorBlindCanvas(image.element, selectedType, 2400)
     const blob = await canvasToBlob(c, 'image/png', 1)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-${selectedType}`, 'png'),
-    )
+    downloadBlob(blob, buildDownloadName(image.name, selectedType))
   }
 
   return (
@@ -202,8 +233,10 @@ export function ImageColorblindTool() {
         compact={Boolean(image)}
         currentImage={image}
         onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
+          setImage((prev) => {
+            revokeLoadedImage(prev)
+            return null
+          })
         }}
       />
 
@@ -259,10 +292,7 @@ export function ImageColorblindTool() {
                         onClick={async () => {
                           const c = simulateColorBlindCanvas(image.element, t, 2400)
                           const blob = await canvasToBlob(c, 'image/png', 1)
-                          downloadBlob(
-                            blob,
-                            replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-${t}`, 'png'),
-                          )
+                          downloadBlob(blob, buildDownloadName(image.name, t))
                         }}
                       >
                         <Download className="h-3.5 w-3.5" />

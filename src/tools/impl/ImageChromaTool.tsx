@@ -13,7 +13,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import {
@@ -136,6 +135,7 @@ export function ImageChromaTool() {
 
   const handleFiles = useCallback(
     async (files: File[]) => {
+      if (!files[0]) return
       try {
         setError(null)
         const loaded = await loadImageFromFile(files[0])
@@ -178,6 +178,11 @@ export function ImageChromaTool() {
     canvas.height = image.height
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+
+    if (contiguous && seeds.length === 0) {
+      ctx.putImageData(srcData, 0, 0)
+      return
+    }
 
     const processed = applyChromaKey(srcData, {
       targetColor: hexToRgbTuple(targetHex),
@@ -225,10 +230,8 @@ export function ImageChromaTool() {
   const handleDownload = async () => {
     if (!canvasRef.current || !image) return
     const blob = await canvasToBlob(canvasRef.current, 'image/png', 1)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-cutout`, 'png'),
-    )
+    const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(blob, `${baseName}-cutout.png`)
   }
 
   return (

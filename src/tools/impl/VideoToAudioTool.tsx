@@ -87,7 +87,9 @@ export function VideoToAudioTool() {
   const [currentTime, setCurrentTime] = useState(0)
 
   const { video, handleFile, clear } = useLoadedVideo((loaded) => {
+    job.cancel()
     job.clearResult()
+    setUseTrim(false)
     setStartSec(0)
     setEndSec(loaded.duration > 0 ? loaded.duration : 10)
     setCurrentTime(0)
@@ -102,7 +104,7 @@ export function VideoToAudioTool() {
           audioOnly: true,
           audioFormat,
           audioBitrate: audioFormat === 'wav' ? undefined : bitrateKbps * 1000,
-          trim: useTrim ? { start: startSec, end: endSec } : undefined,
+          trim: useTrim && video.duration > 0 ? { start: startSec, end: endSec } : undefined,
           filenameSuffix: '-audio',
         },
         { engineMode, signal, onProgress },
@@ -113,12 +115,18 @@ export function VideoToAudioTool() {
   return (
     <div className="space-y-5">
       <VideoDropzone
-        onFile={handleFile}
+        onFile={(file) => {
+          job.cancel()
+          job.clearResult()
+          void handleFile(file)
+        }}
         compact={Boolean(video)}
         currentVideo={video}
         onClear={() => {
-          clear()
+          job.cancel()
           job.clearResult()
+          clear()
+          setUseTrim(false)
         }}
       />
 

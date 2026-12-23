@@ -158,13 +158,13 @@ export function ImageCropperTool() {
       revokeLoadedImage(prev)
       return loaded
     })
-    const insetX = Math.round(loaded.width * 0.1)
-    const insetY = Math.round(loaded.height * 0.1)
+    const insetX = loaded.width >= 20 ? Math.round(loaded.width * 0.1) : 0
+    const insetY = loaded.height >= 20 ? Math.round(loaded.height * 0.1) : 0
     setCrop({
       x: insetX,
       y: insetY,
-      w: Math.max(16, loaded.width - insetX * 2),
-      h: Math.max(16, loaded.height - insetY * 2),
+      w: Math.max(1, loaded.width - insetX * 2),
+      h: Math.max(1, loaded.height - insetY * 2),
     })
     setAspect('free')
   }, [])
@@ -178,19 +178,21 @@ export function ImageCropperTool() {
     if (!source) return
     const ratio = ASPECT_MAP[next]
     if (!ratio) return
-    const maxW = source.width
-    const maxH = source.height
-    let w = Math.round(maxW * 0.8)
+    const maxW = Math.max(1, source.width)
+    const maxH = Math.max(1, source.height)
+    const fillW = maxW < 20 || maxH < 20 ? maxW : maxW * 0.8
+    const fillH = maxW < 20 || maxH < 20 ? maxH : maxH * 0.85
+    let w = Math.round(fillW)
     let h = Math.round(w / ratio)
-    if (h > maxH * 0.85) {
-      h = Math.round(maxH * 0.85)
+    if (h > fillH) {
+      h = Math.round(fillH)
       w = Math.round(h * ratio)
     }
-    w = Math.max(16, Math.min(maxW, w))
-    h = Math.max(16, Math.min(maxH, h))
+    w = Math.min(maxW, Math.max(1, w))
+    h = Math.min(maxH, Math.max(1, h))
     setCrop({
-      x: Math.round((maxW - w) / 2),
-      y: Math.round((maxH - h) / 2),
+      x: Math.max(0, Math.min(maxW - w, Math.round((maxW - w) / 2))),
+      y: Math.max(0, Math.min(maxH - h, Math.round((maxH - h) / 2))),
       w,
       h,
     })
@@ -220,37 +222,51 @@ export function ImageCropperTool() {
       const dx = (e.clientX - drag.startX) * drag.scaleX
       const dy = (e.clientY - drag.startY) * drag.scaleY
       const ratio = ASPECT_MAP[aspect]
-      const minSize = 20
       let { x, y, w, h } = drag.init
 
       if (drag.kind === 'move') {
-        x = Math.max(0, Math.min(source.width - w, Math.round(x + dx)))
-        y = Math.max(0, Math.min(source.height - h, Math.round(y + dy)))
+        x = Math.max(0, Math.min(Math.max(0, source.width - w), Math.round(x + dx)))
+        y = Math.max(0, Math.min(Math.max(0, source.height - h), Math.round(y + dy)))
       } else {
-        if (drag.kind.includes('e')) {
-          w = Math.max(minSize, Math.min(source.width - x, Math.round(drag.init.w + dx)))
-        }
-        if (drag.kind.includes('s')) {
-          h = Math.max(minSize, Math.min(source.height - y, Math.round(drag.init.h + dy)))
-        }
-        if (drag.kind.includes('w')) {
-          const nextX = Math.max(0, Math.min(drag.init.x + drag.init.w - minSize, Math.round(drag.init.x + dx)))
-          w = drag.init.x + drag.init.w - nextX
-          x = nextX
-        }
-        if (drag.kind.includes('n')) {
-          const nextY = Math.max(0, Math.min(drag.init.y + drag.init.h - minSize, Math.round(drag.init.y + dy)))
-          h = drag.init.y + drag.init.h - nextY
-          y = nextY
-        }
+        const isWest = drag.kind.includes('w')
+        const isNorth = drag.kind.includes('n')
+        const anchorX = isWest ? drag.init.x + drag.init.w : drag.init.x
+        const anchorY = isNorth ? drag.init.y + drag.init.h : drag.init.y
+        const availW = Math.max(1, isWest ? anchorX : source.width - anchorX)
+        const availH = Math.max(1, isNorth ? anchorY : source.height - anchorY)
+        const rawW = isWest ? drag.init.w - dx : drag.init.w + dx
+        const rawH = isNorth ? drag.init.h - dy : drag.init.h + dy
+        const baseMin = Math.min(
+          20,
+          Math.max(1, Math.floor(Math.min(source.width, source.height) / 2)),
+        )
 
         if (ratio) {
-          h = Math.max(minSize, Math.round(w / ratio))
-          if (y + h > source.height) {
-            h = source.height - y
-            w = Math.max(minSize, Math.round(h * ratio))
+          const maxW = Math.min(availW, availH * ratio)
+          const minW = Math.min(
+            maxW,
+            Math.max(1, Math.min(baseMin, availW), Math.min(baseMin, availH) * ratio),
+          )
+          const targetW =
+            Math.abs(dx) >= Math.abs(dy) * ratio ? rawW : rawH * ratio
+          const clampedW = Math.max(minW, Math.min(maxW, targetW))
+          w = Math.max(1, Math.min(availW, Math.round(clampedW)))
+          const roundedH = Math.round(w / ratio)
+          if (roundedH > availH) {
+            h = availH
+            w = Math.max(1, Math.min(availW, Math.floor(h * ratio)))
+          } else {
+            h = Math.max(1, Math.min(availH, roundedH))
           }
+        } else {
+          const minW = Math.min(baseMin, availW)
+          const minH = Math.min(baseMin, availH)
+          w = Math.max(minW, Math.min(availW, Math.round(rawW)))
+          h = Math.max(minH, Math.min(availH, Math.round(rawH)))
         }
+
+        x = isWest ? anchorX - w : anchorX
+        y = isNorth ? anchorY - h : anchorY
       }
 
       setCrop({ x, y, w, h })
@@ -517,7 +533,10 @@ export function ImageCropperTool() {
                 checked={circleMask}
                 onChange={(v) => {
                   setCircleMask(v)
-                  if (v) applyAspectPreset('1:1')
+                  if (v) {
+                    applyAspectPreset('1:1')
+                    if (format === 'image/jpeg') setFormat('image/png')
+                  }
                 }}
                 label={copy.circleMaskToggle}
               />

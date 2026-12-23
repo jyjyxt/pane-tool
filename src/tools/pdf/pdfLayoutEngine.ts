@@ -204,6 +204,67 @@ function joinWrappedLines(lines: readonly string[]): string {
 interface OpTextStyle {
   isWhite: boolean
   isInvisibleMode: boolean
+  x: number
+  y: number
+  normText: string
+}
+
+function mulAffineMatrix(m1: readonly number[], m2: readonly number[]): number[] {
+  return [
+    m1[0] * m2[0] + m1[2] * m2[1],
+    m1[1] * m2[0] + m1[3] * m2[1],
+    m1[0] * m2[2] + m1[2] * m2[3],
+    m1[1] * m2[2] + m1[3] * m2[3],
+    m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+    m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+  ]
+}
+
+function readMatrix6(args: unknown[]): number[] | null {
+  if (args.length >= 6) {
+    const vals = [
+      Number(args[0]),
+      Number(args[1]),
+      Number(args[2]),
+      Number(args[3]),
+      Number(args[4]),
+      Number(args[5]),
+    ]
+    return vals.every(Number.isFinite) ? vals : null
+  }
+  const first = args[0]
+  if (first && typeof first === 'object' && '0' in first && '5' in first) {
+    const arr = first as Record<number, unknown>
+    const vals = [
+      Number(arr[0]),
+      Number(arr[1]),
+      Number(arr[2]),
+      Number(arr[3]),
+      Number(arr[4]),
+      Number(arr[5]),
+    ]
+    return vals.every(Number.isFinite) ? vals : null
+  }
+  return null
+}
+
+function extractOpGlyphText(arg: unknown): string {
+  if (typeof arg === 'string') return arg
+  if (!Array.isArray(arg)) return ''
+  let out = ''
+  for (const glyph of arg) {
+    if (typeof glyph === 'string') {
+      out += glyph
+    } else if (
+      glyph &&
+      typeof glyph === 'object' &&
+      'unicode' in glyph &&
+      typeof (glyph as { unicode?: unknown }).unicode === 'string'
+    ) {
+      out += (glyph as { unicode: string }).unicode
+    }
+  }
+  return out
 }
 
 function extractOpTextStyles(
@@ -212,11 +273,20 @@ function extractOpTextStyles(
 ): OpTextStyle[] {
   const styles: OpTextStyle[] = []
   interface GState {
+    ctm: number[]
     isWhite: boolean
     textRenderMode: number
+    leading: number
   }
   const stack: GState[] = []
-  let state: GState = { isWhite: false, textRenderMode: 0 }
+  let state: GState = {
+    ctm: [1, 0, 0, 1, 0, 0],
+    isWhite: false,
+    textRenderMode: 0,
+    leading: 0,
+  }
+  let textMatrix: number[] = [1, 0, 0, 1, 0, 0]
+  let textLineMatrix: number[] = [1, 0, 0, 1, 0, 0]
 
   const isNearWhiteRgb = (r: number, g: number, b: number) => {
     const scale = r > 1 || g > 1 || b > 1 ? 255 : 1
@@ -234,9 +304,53 @@ function extractOpTextStyles(
     const fn = ops.fnArray[i]
     const args = ops.argsArray[i] || []
     if (fn === OPS.save) {
-      stack.push({ ...state })
+      stack.push({ ...state, ctm: [...state.ctm] })
     } else if (fn === OPS.restore) {
-      state = stack.pop() ?? { isWhite: false, textRenderMode: 0 }
+      state = stack.pop() ?? {
+        ctm: [1, 0, 0, 1, 0, 0],
+        isWhite: false,
+        textRenderMode: 0,
+        leading: 0,
+      }
+    } else if (fn === OPS.transform) {
+      const m = readMatrix6(args)
+      if (m) state.ctm = mulAffineMatrix(state.ctm, m)
+    } else if (fn === OPS.paintFormXObjectBegin) {
+      stack.push({ ...state, ctm: [...state.ctm] })
+      const m = readMatrix6(args)
+      if (m) state.ctm = mulAffineMatrix(state.ctm, m)
+    } else if (fn === OPS.paintFormXObjectEnd) {
+      state = stack.pop() ?? {
+        ctm: [1, 0, 0, 1, 0, 0],
+        isWhite: false,
+        textRenderMode: 0,
+        leading: 0,
+      }
+    } else if (fn === OPS.beginText) {
+      textMatrix = [1, 0, 0, 1, 0, 0]
+      textLineMatrix = [1, 0, 0, 1, 0, 0]
+    } else if (fn === OPS.setTextMatrix) {
+      const m = readMatrix6(args)
+      if (m) {
+        textMatrix = [...m]
+        textLineMatrix = [...m]
+      }
+    } else if (fn === OPS.moveText) {
+      const tx = Number(args[0]) || 0
+      const ty = Number(args[1]) || 0
+      textLineMatrix = mulAffineMatrix(textLineMatrix, [1, 0, 0, 1, tx, ty])
+      textMatrix = [...textLineMatrix]
+    } else if (fn === OPS.setLeading) {
+      state.leading = Number(args[0]) || 0
+    } else if (fn === OPS.setLeadingMoveText) {
+      const tx = Number(args[0]) || 0
+      const ty = Number(args[1]) || 0
+      state.leading = -ty
+      textLineMatrix = mulAffineMatrix(textLineMatrix, [1, 0, 0, 1, tx, ty])
+      textMatrix = [...textLineMatrix]
+    } else if (fn === OPS.nextLine) {
+      textLineMatrix = mulAffineMatrix(textLineMatrix, [1, 0, 0, 1, 0, -state.leading])
+      textMatrix = [...textLineMatrix]
     } else if (fn === OPS.setFillRGBColor) {
       if (args.length >= 3) {
         state.isWhite = isNearWhiteRgb(Number(args[0]), Number(args[1]), Number(args[2]))
@@ -263,13 +377,96 @@ function extractOpTextStyles(
       fn === OPS.nextLineShowText ||
       fn === OPS.nextLineSetSpacingShowText
     ) {
+      if (fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) {
+        textLineMatrix = mulAffineMatrix(textLineMatrix, [1, 0, 0, 1, 0, -state.leading])
+        textMatrix = [...textLineMatrix]
+      }
+      const textArg = fn === OPS.nextLineSetSpacingShowText ? args[2] : args[0]
+      const normText = extractOpGlyphText(textArg).replace(/\s+/g, '')
+      if (!normText) continue
+      const combined = mulAffineMatrix(state.ctm, textMatrix)
       styles.push({
         isWhite: state.isWhite,
         isInvisibleMode: state.textRenderMode === 3,
+        x: combined[4],
+        y: combined[5],
+        normText,
       })
     }
   }
   return styles
+}
+
+function matchOpTextStyle(
+  opStyles: readonly OpTextStyle[],
+  cursor: { index: number },
+  str: string,
+  rawX: number,
+  rawY: number,
+  fontSize: number,
+): { isWhite: boolean; isInvisibleMode: boolean } {
+  if (opStyles.length === 0) return { isWhite: false, isInvisibleMode: false }
+  const itemNorm = str.replace(/\s+/g, '')
+  const posTol = Math.max(4, fontSize * 0.75)
+
+  const findOpIndex = (pred: (o: OpTextStyle) => boolean): number => {
+    for (let i = cursor.index; i < opStyles.length; i++) {
+      if (pred(opStyles[i])) return i
+    }
+    for (let i = 0; i < cursor.index; i++) {
+      if (pred(opStyles[i])) return i
+    }
+    return -1
+  }
+
+  let idx = findOpIndex(
+    (o) =>
+      Math.hypot(o.x - rawX, o.y - rawY) <= posTol &&
+      (itemNorm.startsWith(o.normText) ||
+        o.normText.startsWith(itemNorm) ||
+        itemNorm.includes(o.normText) ||
+        o.normText.includes(itemNorm)),
+  )
+
+  if (idx === -1) {
+    idx = findOpIndex(
+      (o) =>
+        (Math.abs(o.y - rawY) <= posTol || Math.abs(o.x - rawX) <= posTol) &&
+        (o.normText.includes(itemNorm) || itemNorm.includes(o.normText)),
+    )
+  }
+
+  if (idx === -1) {
+    idx = findOpIndex((o) => Math.hypot(o.x - rawX, o.y - rawY) <= posTol)
+  }
+
+  if (idx === -1) return { isWhite: false, isInvisibleMode: false }
+
+  const matched: OpTextStyle[] = [opStyles[idx]]
+  let endIdx = idx
+  if (itemNorm.startsWith(opStyles[idx].normText) && opStyles[idx].normText.length < itemNorm.length) {
+    let acc = opStyles[idx].normText
+    while (endIdx + 1 < opStyles.length && acc.length < itemNorm.length) {
+      const next = opStyles[endIdx + 1]
+      if (itemNorm.startsWith(acc + next.normText)) {
+        acc += next.normText
+        matched.push(next)
+        endIdx++
+      } else {
+        break
+      }
+    }
+  }
+
+  const matchedLen = matched.reduce((sum, o) => sum + o.normText.length, 0)
+  if (endIdx >= cursor.index) {
+    cursor.index = matchedLen <= itemNorm.length ? endIdx + 1 : endIdx
+  }
+
+  return {
+    isWhite: matched.every((o) => o.isWhite),
+    isInvisibleMode: matched.every((o) => o.isInvisibleMode),
+  }
 }
 
 function buildLineFromSpans(group: RawSpan[]): TextLine | null {
@@ -979,7 +1176,7 @@ export async function parsePdfWithRules(
       const visibleSpans: RawSpan[] = []
       const hiddenFindings: HiddenTextFinding[] = []
       let rawCharCount = 0
-      let textOpIndex = 0
+      const opCursor = { index: 0 }
       let hiddenIdx = 0
 
       for (const rawItem of textContent.items) {
@@ -991,15 +1188,43 @@ export async function parsePdfWithRules(
         rawCharCount += str.trim().length
 
         const tx = rawItem.transform as number[]
-        const scaleX = Math.hypot(tx[0] ?? 0, tx[1] ?? 0)
-        const scaleY = Math.hypot(tx[2] ?? 0, tx[3] ?? 0)
-        const fontSize = Math.max(scaleY, scaleX, Math.abs(rawItem.height || 0))
-        const x = tx[4] ?? 0
-        const y = tx[5] ?? 0
-        const width = Math.max(rawItem.width || 0, fontSize * str.length * 0.45)
-        const height = Math.max(rawItem.height || 0, fontSize)
-        const right = x + width
-        const top = y + height
+        const rawScaleX = Math.hypot(tx[0] ?? 0, tx[1] ?? 0)
+        const rawScaleY = Math.hypot(tx[2] ?? 0, tx[3] ?? 0)
+        const rawFontSize = Math.max(rawScaleY, rawScaleX, Math.abs(rawItem.height || 0))
+        const rawX = tx[4] ?? 0
+        const rawY = tx[5] ?? 0
+        const rawWidth =
+          typeof rawItem.width === 'number' && Number.isFinite(rawItem.width) && rawItem.width > 0
+            ? rawItem.width
+            : rawFontSize * str.length * 0.45
+        const rawHeight = Math.max(Math.abs(rawItem.height || 0), rawFontSize)
+
+        // Transform text geometry through viewport.transform so rotated pages (/Rotate 90/180/270)
+        // and non-zero CropBox/MediaBox origins map accurately into upright visual page coordinates.
+        const vtx = pdfjsLib.Util.transform(viewport.transform, tx)
+        const vScaleX = Math.hypot(vtx[0] ?? 0, vtx[1] ?? 0)
+        const vScaleY = Math.hypot(vtx[2] ?? 0, vtx[3] ?? 0)
+        const fontSize = Math.max(vScaleY, vScaleX, rawFontSize)
+
+        const ax = rawScaleX > 1e-6 ? (vtx[0] ?? 0) * (rawWidth / rawScaleX) : rawWidth
+        const ay = rawScaleX > 1e-6 ? (vtx[1] ?? 0) * (rawWidth / rawScaleX) : 0
+        const bx = rawScaleY > 1e-6 ? (vtx[2] ?? 0) * (rawHeight / rawScaleY) : 0
+        const by = rawScaleY > 1e-6 ? (vtx[3] ?? 0) * (rawHeight / rawScaleY) : -rawHeight
+
+        const ox = vtx[4] ?? 0
+        const oy = vtx[5] ?? 0
+        const minVpX = Math.min(ox, ox + ax, ox + bx, ox + ax + bx)
+        const maxVpX = Math.max(ox, ox + ax, ox + bx, ox + ax + bx)
+        const minVpY = Math.min(oy, oy + ay, oy + by, oy + ay + by)
+        const maxVpY = Math.max(oy, oy + ay, oy + by, oy + ay + by)
+
+        // Convert viewport Y-down [0..viewport.height] back into upright visual PDF Y-up coordinates
+        const x = minVpX
+        const right = maxVpX
+        const y = viewport.height - maxVpY
+        const top = viewport.height - minVpY
+        const width = Math.max(0, right - x)
+        const height = Math.max(0, top - y)
 
         const fontName = rawItem.fontName || ''
         const fontFamily = stylesMap[fontName]?.fontFamily || ''
@@ -1007,10 +1232,9 @@ export async function parsePdfWithRules(
         const isBold = /bold|black|heavy|demi|semibold/i.test(combinedFont)
         const isMono = /mono|courier|consolas|menlo|fira|jetbrains|code/i.test(combinedFont)
 
-        const opStyle = opStyles[Math.min(textOpIndex, Math.max(0, opStyles.length - 1))]
-        textOpIndex++
-        const isWhiteText = Boolean(opStyle?.isWhite)
-        const isInvisibleRender = Boolean(opStyle?.isInvisibleMode)
+        const opStyle = matchOpTextStyle(opStyles, opCursor, str, rawX, rawY, rawFontSize)
+        const isWhiteText = opStyle.isWhite
+        const isInvisibleRender = opStyle.isInvisibleMode
 
         const reasons: HiddenReason[] = []
         if (fontSize < 1.8) reasons.push('tiny_font')

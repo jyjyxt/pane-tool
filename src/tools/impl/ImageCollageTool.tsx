@@ -204,12 +204,13 @@ export function ImageCollageTool() {
   const [outputDims, setOutputDims] = useState({ w: 0, h: 0 })
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const itemsRef = useRef<CollageItem[]>(items)
+  itemsRef.current = items
 
   useEffect(() => {
     return () => {
-      items.forEach((it) => revokeLoadedImage(it.image))
+      itemsRef.current.forEach((it) => revokeLoadedImage(it.image))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleFiles = useCallback(async (files: File[]) => {
@@ -258,7 +259,7 @@ export function ImageCollageTool() {
         canvasW = Math.max(1, curX - gap + padding)
         canvasH = targetH + padding * 2
       } else {
-        const cols = Math.max(1, Math.min(6, columns))
+        const cols = Math.max(1, Math.min(6, Math.round(Number.isFinite(columns) ? columns : 2)))
         const rows = Math.ceil(items.length / cols)
         const cellW = 600
         const ratioMap = { '1:1': 1, '4:3': 3 / 4, '16:9': 9 / 16, '3:4': 4 / 3 }
@@ -386,8 +387,11 @@ export function ImageCollageTool() {
                         type="number"
                         min={1}
                         max={6}
+                        step={1}
                         value={columns}
-                        onChange={(e) => setColumns(Math.max(1, Math.min(6, Number(e.target.value) || 2)))}
+                        onChange={(e) =>
+                          setColumns(Math.max(1, Math.min(6, Math.round(Number(e.target.value) || 2))))
+                        }
                       />
                     </ToolField>
                     <ToolField label={copy.cellAspectLabel}>

@@ -257,6 +257,12 @@ export function WebcamRecorderTool() {
 
   const [clips, setClips] = useState<RecordedClip[]>([])
   const [photos, setPhotos] = useState<CapturedPhoto[]>([])
+  const clipsRef = useRef<RecordedClip[]>([])
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    clipsRef.current = clips
+  }, [clips])
 
   const stopAudioMeter = useCallback(() => {
     if (rafRef.current !== null) {
@@ -280,7 +286,11 @@ export function WebcamRecorderTool() {
       timerRef.current = null
     }
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop()
+      try {
+        recorderRef.current.stop()
+      } catch {
+        // ignore
+      }
     }
     recorderRef.current = null
     stopAudioMeter()
@@ -298,8 +308,13 @@ export function WebcamRecorderTool() {
   }, [stopAudioMeter])
 
   useEffect(() => {
+    isMountedRef.current = true
     return () => {
+      isMountedRef.current = false
       stopCamera()
+      for (const clip of clipsRef.current) {
+        URL.revokeObjectURL(clip.url)
+      }
     }
   }, [stopCamera])
 
@@ -310,6 +325,9 @@ export function WebcamRecorderTool() {
       try {
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
         const ctx = new AudioCtx()
+        if (ctx.state === 'suspended') {
+          void ctx.resume().catch(() => {})
+        }
         const source = ctx.createMediaStreamSource(stream)
         const analyser = ctx.createAnalyser()
         analyser.fftSize = 256
@@ -397,7 +415,9 @@ export function WebcamRecorderTool() {
 
   const beginMediaRecorder = useCallback(() => {
     const stream = streamRef.current
-    if (!stream || typeof MediaRecorder === 'undefined') {
+    if (!stream || !stream.active || typeof MediaRecorder === 'undefined') {
+      setCountdownLeft(0)
+      setRecordState('idle')
       setErrorMsg(copy.unsupportedError)
       return
     }
@@ -406,9 +426,24 @@ export function WebcamRecorderTool() {
     elapsedRef.current = 0
     setElapsedSec(0)
 
-    const recorder = mimeType
-      ? new MediaRecorder(stream, { mimeType })
-      : new MediaRecorder(stream)
+    let recorder: MediaRecorder
+    try {
+      if (mimeType) {
+        try {
+          recorder = new MediaRecorder(stream, { mimeType })
+        } catch {
+          recorder = new MediaRecorder(stream)
+        }
+      } else {
+        recorder = new MediaRecorder(stream)
+      }
+    } catch {
+      recorderRef.current = null
+      setCountdownLeft(0)
+      setRecordState('idle')
+      setErrorMsg(copy.unsupportedError)
+      return
+    }
 
     recorder.ondataavailable = (ev) => {
       if (ev.data && ev.data.size > 0) {
@@ -416,13 +451,31 @@ export function WebcamRecorderTool() {
       }
     }
 
+    recorder.onerror = () => {
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+      recorderRef.current = null
+      if (!isMountedRef.current) return
+      setCountdownLeft(0)
+      setRecordState('idle')
+      setErrorMsg(copy.unsupportedError)
+    }
+
     recorder.onstop = () => {
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current)
         timerRef.current = null
       }
+      recorderRef.current = null
+      if (!isMountedRef.current) {
+        chunksRef.current = []
+        return
+      }
       const finalMime = recorder.mimeType || mimeType || 'video/webm'
       const blob = new Blob(chunksRef.current, { type: finalMime })
+      chunksRef.current = []
       if (blob.size > 0) {
         const url = URL.createObjectURL(blob)
         setClips((prev) => [
@@ -441,7 +494,15 @@ export function WebcamRecorderTool() {
     }
 
     recorderRef.current = recorder
-    recorder.start(500)
+    try {
+      recorder.start(500)
+    } catch {
+      recorderRef.current = null
+      setCountdownLeft(0)
+      setRecordState('idle')
+      setErrorMsg(copy.unsupportedError)
+      return
+    }
     setRecordState('recording')
 
     timerRef.current = window.setInterval(() => {
@@ -451,7 +512,7 @@ export function WebcamRecorderTool() {
   }, [copy.unsupportedError])
 
   const handleStartRecord = () => {
-    if (!cameraActive) return
+    if (!cameraActive || recordState !== 'idle') return
     if (countdownSec === 0) {
       beginMediaRecorder()
       return
@@ -498,12 +559,30 @@ export function WebcamRecorderTool() {
     if (countdownTimerRef.current !== null) {
       window.clearInterval(countdownTimerRef.current)
       countdownTimerRef.current = null
+    }
+    if (recordState === 'countdown') {
       setCountdownLeft(0)
       setRecordState('idle')
       return
     }
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop()
+      try {
+        recorderRef.current.stop()
+      } catch {
+        if (timerRef.current !== null) {
+          window.clearInterval(timerRef.current)
+          timerRef.current = null
+        }
+        recorderRef.current = null
+        setRecordState('idle')
+      }
+    } else {
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+      setCountdownLeft(0)
+      setRecordState('idle')
     }
   }
 
@@ -532,6 +611,8 @@ export function WebcamRecorderTool() {
       ...prev,
     ])
   }
+
+  const isRecordingBusy = recordState !== 'idle'
 
   const statusBadge =
     recordState === 'recording'
@@ -675,8 +756,9 @@ export function WebcamRecorderTool() {
             <ToolField label={copy.resolution}>
               <ToolSelect
                 value={resolution}
-                disabled={recordState === 'recording' || recordState === 'paused'}
+                disabled={isRecordingBusy}
                 onChange={(e) => {
+                  if (isRecordingBusy) return
                   const next = e.target.value as ResolutionId
                   setResolution(next)
                   if (cameraActive) void enableCamera(next, includeAudio, selectedVideoId, selectedAudioId)
@@ -695,7 +777,11 @@ export function WebcamRecorderTool() {
             <ToolField label={copy.countdown}>
               <ToolSelect
                 value={String(countdownSec)}
-                onChange={(e) => setCountdownSec(Number(e.target.value) as 0 | 3 | 5)}
+                disabled={isRecordingBusy}
+                onChange={(e) => {
+                  if (isRecordingBusy) return
+                  setCountdownSec(Number(e.target.value) as 0 | 3 | 5)
+                }}
               >
                 <option value="0">{copy.countdownOff}</option>
                 <option value="3">3s</option>
@@ -707,8 +793,9 @@ export function WebcamRecorderTool() {
               <ToolField label={copy.cameraDevice}>
                 <ToolSelect
                   value={selectedVideoId}
-                  disabled={recordState === 'recording' || recordState === 'paused'}
+                  disabled={isRecordingBusy}
                   onChange={(e) => {
+                    if (isRecordingBusy) return
                     const next = e.target.value
                     setSelectedVideoId(next)
                     if (cameraActive) void enableCamera(resolution, includeAudio, next, selectedAudioId)
@@ -728,8 +815,9 @@ export function WebcamRecorderTool() {
               <ToolField label={copy.micDevice}>
                 <ToolSelect
                   value={selectedAudioId}
-                  disabled={recordState === 'recording' || recordState === 'paused'}
+                  disabled={isRecordingBusy}
                   onChange={(e) => {
+                    if (isRecordingBusy) return
                     const next = e.target.value
                     setSelectedAudioId(next)
                     if (cameraActive) void enableCamera(resolution, includeAudio, selectedVideoId, next)
@@ -746,16 +834,22 @@ export function WebcamRecorderTool() {
             )}
 
             <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
-              <ToolToggle
-                checked={includeAudio}
-                onChange={(checked) => {
-                  setIncludeAudio(checked)
-                  if (cameraActive && recordState === 'idle') {
-                    void enableCamera(resolution, checked, selectedVideoId, selectedAudioId)
-                  }
-                }}
-                label={copy.includeAudio}
-              />
+              <div
+                className={isRecordingBusy ? 'pointer-events-none opacity-50' : undefined}
+                aria-disabled={isRecordingBusy}
+              >
+                <ToolToggle
+                  checked={includeAudio}
+                  onChange={(checked) => {
+                    if (isRecordingBusy) return
+                    setIncludeAudio(checked)
+                    if (cameraActive) {
+                      void enableCamera(resolution, checked, selectedVideoId, selectedAudioId)
+                    }
+                  }}
+                  label={copy.includeAudio}
+                />
+              </div>
               <ToolToggle
                 checked={mirror}
                 onChange={setMirror}

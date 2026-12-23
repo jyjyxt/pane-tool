@@ -335,6 +335,8 @@ export function PdfLookScannedTool() {
   const [pageCount, setPageCount] = useState<number>(0)
   const [activePage, setActivePage] = useState<number>(1)
   const [options, setOptions] = useState<ScanEffectOptions>(getDefaultScanOptions)
+  const optionsRef = useRef(options)
+  optionsRef.current = options
   const [splitCompare, setSplitCompare] = useState<boolean>(true)
   const [splitPct, setSplitPct] = useState<number>(52)
 
@@ -388,6 +390,7 @@ export function PdfLookScannedTool() {
   useEffect(() => {
     if (!pdfBytes) return
     let cancelled = false
+    rawPageCanvasRef.current = null
     setIsRenderingPage(true)
     setError(null)
 
@@ -406,8 +409,12 @@ export function PdfLookScannedTool() {
           oCtx.drawImage(rendered.canvas, 0, 0)
         }
 
-        // Paint scanned canvas immediately
-        const scanned = applyScannerEffectToCanvas(rendered.canvas, options, activePage - 1)
+        // Paint scanned canvas immediately with latest options
+        const scanned = applyScannerEffectToCanvas(
+          rendered.canvas,
+          optionsRef.current,
+          activePage - 1,
+        )
         const prevEl = previewCanvasRef.current
         if (prevEl) {
           prevEl.width = scanned.width
@@ -633,7 +640,10 @@ export function PdfLookScannedTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
-                  onClick={() => setOptions(getDefaultScanOptions())}
+                  onClick={() => {
+                    setOptions(getDefaultScanOptions())
+                    setLastOutputBytes(null)
+                  }}
                 >
                   {c.resetBtn}
                 </ToolButton>

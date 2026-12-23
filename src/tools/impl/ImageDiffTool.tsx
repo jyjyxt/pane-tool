@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   StatTile,
   ToolButton,
@@ -20,6 +20,7 @@ import type { LoadedImage } from '#/tools/image/imageUtils'
 type DiffViewMode = 'split' | 'diff' | 'onion' | 'side'
 
 interface DiffCopy {
+  loadError: string
   imageALabel: string
   imageBLabel: string
   modeSplit: string
@@ -42,6 +43,7 @@ interface DiffCopy {
 
 const COPY: Record<LocaleId, DiffCopy> = {
   en: {
+    loadError: 'Unable to load image',
     imageALabel: 'Image A (Before / Baseline)',
     imageBLabel: 'Image B (After / Candidate)',
     modeSplit: 'Split Slider',
@@ -62,6 +64,7 @@ const COPY: Record<LocaleId, DiffCopy> = {
     loadBothHint: 'Load both Image A and Image B above to inspect pixel differences.',
   },
   'zh-CN': {
+    loadError: '无法读取图片',
     imageALabel: '图片 A（原图 / 基准图）',
     imageBLabel: '图片 B（修改后 / 对比图）',
     modeSplit: '卷帘滑块对比',
@@ -82,6 +85,7 @@ const COPY: Record<LocaleId, DiffCopy> = {
     loadBothHint: '请分别上传图片 A 与图片 B，即可开启卷帘对比与像素级差异分析。',
   },
   ja: {
+    loadError: '画像を読み込めませんでした',
     imageALabel: '画像 A（比較元 / Before）',
     imageBLabel: '画像 B（比較先 / After）',
     modeSplit: 'スプリット比較',
@@ -103,10 +107,14 @@ const COPY: Record<LocaleId, DiffCopy> = {
   },
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
 export function ImageDiffTool() {
   const copy = useLocalizedCopy(COPY)
   const [imgA, setImgA] = useState<LoadedImage | null>(null)
   const [imgB, setImgB] = useState<LoadedImage | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DiffViewMode>('split')
   const [splitPos, setSplitPos] = useState(50)
   const [opacity, setOpacity] = useState(50)
@@ -114,29 +122,116 @@ export function ImageDiffTool() {
   const [stats, setStats] = useState({ similarity: 100, changedPx: 0, totalPx: 0 })
 
   const diffCanvasRef = useRef<HTMLCanvasElement>(null)
+  const imgARef = useRef<LoadedImage | null>(null)
+  const imgBRef = useRef<LoadedImage | null>(null)
+  const panelARef = useRef<HTMLDivElement>(null)
+  const panelBRef = useRef<HTMLDivElement>(null)
+  imgARef.current = imgA
+  imgBRef.current = imgB
 
   useEffect(() => {
     return () => {
-      revokeLoadedImage(imgA)
-      revokeLoadedImage(imgB)
+      revokeLoadedImage(imgARef.current)
+      revokeLoadedImage(imgBRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const onFilesA = useCallback(async (files: File[]) => {
-    const loaded = await loadImageFromFile(files[0])
-    setImgA((prev) => {
-      revokeLoadedImage(prev)
-      return loaded
-    })
-  }, [])
+  const onFilesA = useCallback(
+    async (files: File[]) => {
+      const file = files[0]
+      if (!file) return
+      try {
+        setError(null)
+        const loaded = await loadImageFromFile(file)
+        setImgA((prev) => {
+          revokeLoadedImage(prev)
+          return loaded
+        })
+      } catch {
+        setError(copy.loadError)
+      }
+    },
+    [copy.loadError],
+  )
 
-  const onFilesB = useCallback(async (files: File[]) => {
-    const loaded = await loadImageFromFile(files[0])
-    setImgB((prev) => {
-      revokeLoadedImage(prev)
-      return loaded
-    })
+  const onFilesB = useCallback(
+    async (files: File[]) => {
+      const file = files[0]
+      if (!file) return
+      try {
+        setError(null)
+        const loaded = await loadImageFromFile(file)
+        setImgB((prev) => {
+          revokeLoadedImage(prev)
+          return loaded
+        })
+      } catch {
+        setError(copy.loadError)
+      }
+    },
+    [copy.loadError],
+  )
+
+  const onFilesARef = useRef(onFilesA)
+  const onFilesBRef = useRef(onFilesB)
+  onFilesARef.current = onFilesA
+  onFilesBRef.current = onFilesB
+
+  // Intercept window paste in capture phase (registered before child ImageDropzone effects)
+  // so pasting an image routes to a single slot instead of overwriting both Image A and Image B.
+  useIsomorphicLayoutEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const pasted: File[] = []
+      const items = e.clipboardData?.items
+      if (items) {
+        for (const item of Array.from(items)) {
+          if (item.type.startsWith('image/')) {
+            const f = item.getAsFile()
+            if (f) pasted.push(f)
+          }
+        }
+      }
+      if (pasted.length === 0 && e.clipboardData?.files) {
+        for (const f of Array.from(e.clipboardData.files)) {
+          if (f.type.startsWith('image/')) {
+            pasted.push(f)
+          }
+        }
+      }
+      if (pasted.length === 0) return
+
+      e.preventDefault()
+      e.stopImmediatePropagation()
+
+      if (pasted.length >= 2 && !imgARef.current && !imgBRef.current) {
+        void onFilesARef.current([pasted[0]])
+        void onFilesBRef.current([pasted[1]])
+        return
+      }
+
+      const activeEl = document.activeElement
+      const focusInA = Boolean(activeEl && panelARef.current?.contains(activeEl))
+      const focusInB = Boolean(activeEl && panelBRef.current?.contains(activeEl))
+
+      if (!imgARef.current && !imgBRef.current) {
+        if (focusInB) {
+          void onFilesBRef.current([pasted[0]])
+        } else {
+          void onFilesARef.current([pasted[0]])
+        }
+      } else if (!imgARef.current) {
+        void onFilesARef.current([pasted[0]])
+      } else if (!imgBRef.current) {
+        void onFilesBRef.current([pasted[0]])
+      } else if (focusInA) {
+        void onFilesARef.current([pasted[0]])
+      } else {
+        void onFilesBRef.current([pasted[0]])
+      }
+    }
+
+    window.addEventListener('paste', handlePaste, { capture: true })
+    return () => window.removeEventListener('paste', handlePaste, { capture: true })
   }, [])
 
   useEffect(() => {
@@ -206,30 +301,42 @@ export function ImageDiffTool() {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
-        <ToolPanel title={copy.imageALabel}>
-          <ImageDropzone
-            onFiles={onFilesA}
-            compact={Boolean(imgA)}
-            currentImage={imgA}
-            onClear={() => {
-              revokeLoadedImage(imgA)
-              setImgA(null)
-            }}
-          />
-        </ToolPanel>
-        <ToolPanel title={copy.imageBLabel}>
-          <ImageDropzone
-            onFiles={onFilesB}
-            sampleVariant="emblem"
-            compact={Boolean(imgB)}
-            currentImage={imgB}
-            onClear={() => {
-              revokeLoadedImage(imgB)
-              setImgB(null)
-            }}
-          />
-        </ToolPanel>
+        <div ref={panelARef}>
+          <ToolPanel title={copy.imageALabel}>
+            <ImageDropzone
+              onFiles={onFilesA}
+              compact={Boolean(imgA)}
+              currentImage={imgA}
+              onClear={() => {
+                revokeLoadedImage(imgA)
+                setImgA(null)
+                setError(null)
+              }}
+            />
+          </ToolPanel>
+        </div>
+        <div ref={panelBRef}>
+          <ToolPanel title={copy.imageBLabel}>
+            <ImageDropzone
+              onFiles={onFilesB}
+              sampleVariant="emblem"
+              compact={Boolean(imgB)}
+              currentImage={imgB}
+              onClear={() => {
+                revokeLoadedImage(imgB)
+                setImgB(null)
+                setError(null)
+              }}
+            />
+          </ToolPanel>
+        </div>
       </div>
+
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+          {error}
+        </div>
+      )}
 
       {imgA && imgB ? (
         <>

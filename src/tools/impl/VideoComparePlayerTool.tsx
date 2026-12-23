@@ -367,6 +367,19 @@ export function VideoComparePlayerTool() {
   const fileBInputRef = useRef<HTMLInputElement | null>(null)
   const isDraggingCurtainRef = useRef(false)
   const lastMetricTsRef = useRef(0)
+  const urlARef = useRef<string | null>(null)
+  urlARef.current = urlA
+  const urlBRef = useRef<string | null>(null)
+  urlBRef.current = urlB
+  const currentTimeRef = useRef(currentTime)
+  currentTimeRef.current = currentTime
+  const demoTimeRef = useRef(currentTime)
+  const playbackRateRef = useRef(playbackRate)
+  playbackRateRef.current = playbackRate
+  const loopRef = useRef(loop)
+  loopRef.current = loop
+  const offsetMsRef = useRef(offsetMs)
+  offsetMsRef.current = offsetMs
 
   const hasBothVideos = demoMode || (Boolean(urlA) && Boolean(urlB))
   const maxDuration = useMemo(() => {
@@ -374,13 +387,13 @@ export function VideoComparePlayerTool() {
     return Math.max(metaA.duration || 0, metaB.duration || 0, 0.1)
   }, [demoMode, metaA.duration, metaB.duration])
 
-  // Revoke object URLs on unmount
+  // Revoke object URLs on unmount only
   useEffect(() => {
     return () => {
-      if (urlA) URL.revokeObjectURL(urlA)
-      if (urlB) URL.revokeObjectURL(urlB)
+      if (urlARef.current) URL.revokeObjectURL(urlARef.current)
+      if (urlBRef.current) URL.revokeObjectURL(urlBRef.current)
     }
-  }, [urlA, urlB])
+  }, [])
 
   const handleLoadFile = (slot: 'a' | 'b', file: File | null) => {
     if (!file) return
@@ -401,6 +414,7 @@ export function VideoComparePlayerTool() {
   const handleEnableDemo = () => {
     setIsPlaying(false)
     setDemoMode(true)
+    demoTimeRef.current = 1.2
     setCurrentTime(1.2)
     setOffsetMs(0)
     setMetaA({
@@ -431,31 +445,43 @@ export function VideoComparePlayerTool() {
       vb.playbackRate = playbackRate
       vb.muted = audioSource !== 'b'
     }
-  }, [playbackRate, audioSource])
+  }, [playbackRate, audioSource, demoMode, urlA, urlB])
 
   const seekBoth = useCallback(
     (nextTime: number) => {
       const clamped = Math.max(0, Math.min(maxDuration, nextTime))
+      demoTimeRef.current = clamped
       setCurrentTime(clamped)
       if (!demoMode) {
         const va = videoARef.current
         const vb = videoBRef.current
         if (va && va.readyState >= 1) {
-          va.currentTime = Math.min(va.duration || clamped, clamped)
+          const maxA = Number.isFinite(va.duration) && va.duration > 0 ? va.duration : clamped
+          va.currentTime = Math.min(maxA, clamped)
         }
         if (vb && vb.readyState >= 1) {
           const bTime = Math.max(0, clamped + offsetMs / 1000)
-          vb.currentTime = Math.min(vb.duration || bTime, bTime)
+          const maxB = Number.isFinite(vb.duration) && vb.duration > 0 ? vb.duration : bTime
+          vb.currentTime = Math.min(maxB, bTime)
         }
       }
     },
     [demoMode, maxDuration, offsetMs],
   )
 
+  const seekBothRef = useRef(seekBoth)
+  seekBothRef.current = seekBoth
+
   const togglePlay = useCallback(() => {
     if (!hasBothVideos) return
     if (demoMode) {
-      setIsPlaying((prev) => !prev)
+      setIsPlaying((prev) => {
+        if (!prev && demoTimeRef.current >= 10) {
+          demoTimeRef.current = 0
+          setCurrentTime(0)
+        }
+        return !prev
+      })
       return
     }
     const va = videoARef.current
@@ -466,15 +492,20 @@ export function VideoComparePlayerTool() {
       vb.pause()
       setIsPlaying(false)
     } else {
+      va.playbackRate = playbackRate
+      va.muted = audioSource !== 'a'
+      vb.playbackRate = playbackRate
+      vb.muted = audioSource !== 'b'
       const bTarget = Math.max(0, va.currentTime + offsetMs / 1000)
       if (Math.abs(vb.currentTime - bTarget) > 0.04) {
-        vb.currentTime = Math.min(vb.duration || bTarget, bTarget)
+        const maxB = Number.isFinite(vb.duration) && vb.duration > 0 ? vb.duration : bTarget
+        vb.currentTime = Math.min(maxB, bTarget)
       }
       void va.play().catch(() => {})
       void vb.play().catch(() => {})
       setIsPlaying(true)
     }
-  }, [hasBothVideos, demoMode, isPlaying, offsetMs])
+  }, [hasBothVideos, demoMode, isPlaying, offsetMs, playbackRate, audioSource])
 
   const stepFrame = useCallback(
     (delta: number) => {
@@ -662,59 +693,80 @@ export function VideoComparePlayerTool() {
     [demoMode, hasBothVideos, offsetMs, viewMode, splitPct, diffGain],
   )
 
+  const renderComparisonRef = useRef(renderComparison)
+  renderComparisonRef.current = renderComparison
+
+  // Immediately re-seek Video B when offsetMs changes (both paused and playing)
+  useEffect(() => {
+    if (demoMode) return
+    const vb = videoBRef.current
+    if (!vb || vb.readyState < 1) return
+    const va = videoARef.current
+    const baseTime = va && va.readyState >= 1 ? va.currentTime : currentTimeRef.current
+    const bTarget = Math.max(0, baseTime + offsetMs / 1000)
+    const maxB = Number.isFinite(vb.duration) && vb.duration > 0 ? vb.duration : bTarget
+    vb.currentTime = Math.min(maxB, bTarget)
+  }, [demoMode, offsetMs])
+
   // Animation loop while playing
   useEffect(() => {
-    if (!isPlaying) {
-      renderComparison(currentTime, true)
-      return
-    }
+    if (!isPlaying) return
     let rafId = 0
     let lastTs = performance.now()
-    let demoT = currentTime
+    demoTimeRef.current = currentTimeRef.current
 
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTs) / 1000) * playbackRate
+      const dt = Math.max(0, Math.min(0.1, (now - lastTs) / 1000)) * playbackRateRef.current
       lastTs = now
       if (demoMode) {
-        demoT += dt
+        let demoT = demoTimeRef.current + dt
         if (demoT >= 10) {
-          if (loop) demoT %= 10
-          else {
-            demoT = 10
+          if (loopRef.current) {
+            demoT %= 10
+          } else {
+            demoTimeRef.current = 10
+            setCurrentTime(10)
+            renderComparisonRef.current(10, true)
             setIsPlaying(false)
+            return
           }
         }
+        demoTimeRef.current = demoT
         setCurrentTime(demoT)
-        renderComparison(demoT)
+        renderComparisonRef.current(demoT)
       } else {
         const va = videoARef.current
         const vb = videoBRef.current
         if (va) {
           setCurrentTime(va.currentTime)
           if (vb && !vb.paused) {
-            const expectedB = Math.max(0, va.currentTime + offsetMs / 1000)
-            if (Math.abs(vb.currentTime - expectedB) > 0.12 && expectedB < (vb.duration || 1e9)) {
+            const expectedB = Math.max(0, va.currentTime + offsetMsRef.current / 1000)
+            const maxB = Number.isFinite(vb.duration) && vb.duration > 0 ? vb.duration : 1e9
+            if (Math.abs(vb.currentTime - expectedB) > 0.12 && expectedB < maxB) {
               vb.currentTime = expectedB
             }
           }
           if (va.ended) {
-            if (loop) {
-              seekBoth(0)
+            if (loopRef.current) {
+              seekBothRef.current(0)
               void va.play().catch(() => {})
               void vb?.play().catch(() => {})
             } else {
+              vb?.pause()
+              renderComparisonRef.current(va.currentTime, true)
               setIsPlaying(false)
+              return
             }
           }
         }
-        renderComparison(va?.currentTime ?? 0)
+        renderComparisonRef.current(va?.currentTime ?? 0)
       }
       rafId = requestAnimationFrame(tick)
     }
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [isPlaying, demoMode, playbackRate, loop, offsetMs, renderComparison, currentTime, seekBoth])
+  }, [isPlaying, demoMode])
 
   // Re-render when sliders / settings change while paused
   useEffect(() => {
@@ -753,11 +805,14 @@ export function VideoComparePlayerTool() {
         <video
           ref={videoARef}
           src={urlA}
+          muted={audioSource !== 'a'}
           playsInline
           preload="auto"
           className="hidden"
           onLoadedMetadata={(e) => {
             const v = e.currentTarget
+            v.playbackRate = playbackRate
+            v.muted = audioSource !== 'a'
             setMetaA((prev) => ({
               ...prev,
               width: v.videoWidth,
@@ -773,17 +828,26 @@ export function VideoComparePlayerTool() {
         <video
           ref={videoBRef}
           src={urlB}
+          muted={audioSource !== 'b'}
           playsInline
           preload="auto"
           className="hidden"
           onLoadedMetadata={(e) => {
             const v = e.currentTarget
+            v.playbackRate = playbackRate
+            v.muted = audioSource !== 'b'
             setMetaB((prev) => ({
               ...prev,
               width: v.videoWidth,
               height: v.videoHeight,
               duration: v.duration,
             }))
+            if (offsetMs !== 0) {
+              const baseTime = videoARef.current?.readyState ? videoARef.current.currentTime : currentTimeRef.current
+              const bTarget = Math.max(0, baseTime + offsetMs / 1000)
+              const maxB = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : bTarget
+              v.currentTime = Math.min(maxB, bTarget)
+            }
             window.setTimeout(() => renderComparison(videoARef.current?.currentTime ?? 0, true), 80)
           }}
           onSeeked={() => renderComparison(videoARef.current?.currentTime ?? 0, true)}

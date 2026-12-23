@@ -24,19 +24,28 @@ function parsePageIndices(expr: string, total: number): number[] {
   if (raw === 'odd') return Array.from({ length: total }, (_, i) => i).filter((i) => i % 2 === 0)
   if (raw === 'even') return Array.from({ length: total }, (_, i) => i).filter((i) => i % 2 === 1)
 
+  const normalized = raw.replace(/\s*-\s*/g, '-')
   const out = new Set<number>()
-  for (const tok of raw.split(/[,，\s]+/).filter(Boolean)) {
+  for (const tok of normalized.split(/[,，\s]+/).filter(Boolean)) {
     if (tok.includes('-')) {
-      const [aStr, bStr] = tok.split('-')
-      const a = aStr === '' ? 1 : Number.parseInt(aStr, 10)
-      const b = bStr === '' || bStr === 'end' ? total : Number.parseInt(bStr, 10)
+      const parts = tok.split('-')
+      if (parts.length !== 2) continue
+      const [aStr, bStr] = parts
+      if (aStr === '' && bStr === '') continue
+      const a = aStr === '' ? 1 : /^\d+$/.test(aStr) ? Number.parseInt(aStr, 10) : Number.NaN
+      const b =
+        bStr === '' || bStr === 'end'
+          ? total
+          : /^\d+$/.test(bStr)
+            ? Number.parseInt(bStr, 10)
+            : Number.NaN
       if (Number.isFinite(a) && Number.isFinite(b)) {
         const lo = Math.max(1, Math.min(a, b))
         const hi = Math.min(total, Math.max(a, b))
         for (let p = lo; p <= hi; p++) out.add(p - 1)
       }
     } else {
-      const p = tok === 'end' ? total : Number.parseInt(tok, 10)
+      const p = tok === 'end' ? total : /^\d+$/.test(tok) ? Number.parseInt(tok, 10) : Number.NaN
       if (Number.isFinite(p) && p >= 1 && p <= total) out.add(p - 1)
     }
   }
@@ -445,7 +454,7 @@ export function PdfWatermarkTool() {
     setStatusMsg(null)
     setErrorMsg(null)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument, degrees } = await import('pdf-lib')
       const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
       const pages = doc.getPages()
       const stampCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>()
@@ -454,14 +463,18 @@ export function PdfWatermarkTool() {
         const page = pages[idx]
         if (!page) continue
         const { width, height } = page.getSize()
-        const key = `${Math.round(width)}x${Math.round(height)}`
+        const rot = (((Math.round(page.getRotation().angle / 90) * 90) % 360) + 360) % 360
+        const isSwapped = rot === 90 || rot === 270
+        const dispW = isSwapped ? height : width
+        const dispH = isSwapped ? width : height
+        const key = `${Math.round(dispW)}x${Math.round(dispH)}`
         let embedded = stampCache.get(key)
         if (!embedded) {
-          // Render crisp 2x DPI transparent PNG overlay
-          const scale = Math.min(2.2, 1400 / Math.max(width, height))
+          // Render crisp 2x DPI transparent PNG overlay matching the displayed orientation
+          const scale = Math.min(2.2, 1400 / Math.max(1, dispW, dispH))
           const ov = document.createElement('canvas')
-          ov.width = Math.max(1, Math.round(width * scale))
-          ov.height = Math.max(1, Math.round(height * scale))
+          ov.width = Math.max(1, Math.round(dispW * scale))
+          ov.height = Math.max(1, Math.round(dispH * scale))
           const ctx = ov.getContext('2d')!
           drawWatermarkOverlay(ctx, ov.width, ov.height, {
             kind,
@@ -480,7 +493,33 @@ export function PdfWatermarkTool() {
           embedded = await doc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()))
           stampCache.set(key, embedded)
         }
-        page.drawImage(embedded, { x: 0, y: 0, width, height })
+        if (rot === 90) {
+          page.drawImage(embedded, {
+            x: width,
+            y: 0,
+            width: dispW,
+            height: dispH,
+            rotate: degrees(90),
+          })
+        } else if (rot === 180) {
+          page.drawImage(embedded, {
+            x: width,
+            y: height,
+            width: dispW,
+            height: dispH,
+            rotate: degrees(180),
+          })
+        } else if (rot === 270) {
+          page.drawImage(embedded, {
+            x: 0,
+            y: height,
+            width: dispW,
+            height: dispH,
+            rotate: degrees(270),
+          })
+        } else {
+          page.drawImage(embedded, { x: 0, y: 0, width: dispW, height: dispH })
+        }
       }
 
       const outBytes = await doc.save()

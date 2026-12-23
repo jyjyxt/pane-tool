@@ -16,7 +16,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -147,73 +146,117 @@ export function ImageBgRemoverTool() {
   const [error, setError] = useState<string | null>(null)
 
   const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const runIdRef = useRef(0)
+  const imageRef = useRef<LoadedImage | null>(null)
+  const cutoutUrlRef = useRef<string | null>(null)
+  const compositeUrlRef = useRef<string | null>(null)
+
+  imageRef.current = image
+  cutoutUrlRef.current = cutoutUrl
+  compositeUrlRef.current = compositeUrl
 
   useEffect(() => {
     return () => {
-      revokeLoadedImage(image)
-      if (cutoutUrl) URL.revokeObjectURL(cutoutUrl)
-      if (compositeUrl) URL.revokeObjectURL(compositeUrl)
+      runIdRef.current += 1
+      revokeLoadedImage(imageRef.current)
+      if (cutoutUrlRef.current) URL.revokeObjectURL(cutoutUrlRef.current)
+      if (compositeUrlRef.current) URL.revokeObjectURL(compositeUrlRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleFiles = useCallback(
     async (files: File[]) => {
+      if (!files[0]) return
+      const loadRunId = ++runIdRef.current
+      setBusy(false)
+      setProgressText(null)
       try {
         setError(null)
         const loaded = await loadImageFromFile(files[0])
+        if (runIdRef.current !== loadRunId) {
+          revokeLoadedImage(loaded)
+          return
+        }
         setImage((prev) => {
           revokeLoadedImage(prev)
           return loaded
         })
         setCutoutImg(null)
-        if (cutoutUrl) {
-          URL.revokeObjectURL(cutoutUrl)
-          setCutoutUrl(null)
-        }
-        if (compositeUrl) {
-          URL.revokeObjectURL(compositeUrl)
-          setCompositeUrl(null)
-        }
+        compositeCanvasRef.current = null
+        setCutoutUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev)
+          return null
+        })
+        setCompositeUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev)
+          return null
+        })
       } catch {
-        setError(copy.loadError)
+        if (runIdRef.current === loadRunId) {
+          setError(copy.loadError)
+        }
       }
     },
-    [copy.loadError, cutoutUrl, compositeUrl],
+    [copy.loadError],
   )
 
   const handleRunAi = async () => {
     if (!image) return
+    const thisRunId = ++runIdRef.current
+    const targetFile = image.file
     setBusy(true)
     setError(null)
     setProgressText(copy.runningStatus('init', 5))
 
     try {
       const { removeBackground } = await import('@imgly/background-removal')
-      const resultBlob = await removeBackground(image.file, {
+      if (runIdRef.current !== thisRunId) return
+
+      const resultBlob = await removeBackground(targetFile, {
         model,
         progress: (key: string, current: number, total: number) => {
+          if (runIdRef.current !== thisRunId) return
           const pct = total > 0 ? Math.min(99, Math.round((current / total) * 100)) : 50
           setProgressText(copy.runningStatus(key.split(':').pop() || 'model', pct))
         },
         output: { format: 'image/png', quality: 1 },
       })
 
+      if (runIdRef.current !== thisRunId) return
+
       const url = URL.createObjectURL(resultBlob)
-      const el = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image()
-        img.onload = () => resolve(img)
-        img.onerror = reject
-        img.src = url
+      let el: HTMLImageElement
+      try {
+        el = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image()
+          img.onload = () => resolve(img)
+          img.onerror = reject
+          img.src = url
+        })
+      } catch (err) {
+        URL.revokeObjectURL(url)
+        throw err
+      }
+
+      if (runIdRef.current !== thisRunId) {
+        URL.revokeObjectURL(url)
+        return
+      }
+
+      setCutoutUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return url
       })
-      if (cutoutUrl) URL.revokeObjectURL(cutoutUrl)
-      setCutoutUrl(url)
       setCutoutImg(el)
     } catch {
-      setError(copy.aiFailed)
+      if (runIdRef.current === thisRunId) {
+        setError(copy.aiFailed)
+      }
     } finally {
-      setBusy(false)
-      setProgressText(null)
+      if (runIdRef.current === thisRunId) {
+        setBusy(false)
+        setProgressText(null)
+      }
     }
   }
 
@@ -225,14 +268,17 @@ export function ImageBgRemoverTool() {
     const ctx = c.getContext('2d')
     if (!ctx) return
 
-    if (bgMode === 'solid' || format === 'image/jpeg') {
-      ctx.fillStyle = bgMode === 'solid' ? solidColor : '#ffffff'
+    if (bgMode === 'solid') {
+      ctx.fillStyle = solidColor
       ctx.fillRect(0, 0, c.width, c.height)
     } else if (bgMode === 'gradient') {
       const grad = ctx.createLinearGradient(0, 0, c.width, c.height)
       grad.addColorStop(0, gradFrom)
       grad.addColorStop(1, gradTo)
       ctx.fillStyle = grad
+      ctx.fillRect(0, 0, c.width, c.height)
+    } else if (format === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff'
       ctx.fillRect(0, 0, c.width, c.height)
     }
     ctx.drawImage(cutoutImg, 0, 0, c.width, c.height)
@@ -252,13 +298,15 @@ export function ImageBgRemoverTool() {
     }
   }, [cutoutImg, image, bgMode, solidColor, gradFrom, gradTo, format])
 
+  const buildOutputFilename = (sourceName: string, outFormat: ExportFmt) => {
+    const base = sourceName.replace(/\.[^/.]+$/, '') || 'image'
+    return `${base}-nobg.${FORMAT_META[outFormat].ext}`
+  }
+
   const handleDownload = async () => {
     if (!compositeCanvasRef.current || !image) return
     const blob = await canvasToBlob(compositeCanvasRef.current, format, 0.94)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-nobg`, FORMAT_META[format].ext),
-    )
+    downloadBlob(blob, buildOutputFilename(image.name, format))
   }
 
   return (
@@ -268,10 +316,24 @@ export function ImageBgRemoverTool() {
         compact={Boolean(image)}
         currentImage={image}
         onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
+          runIdRef.current += 1
+          setBusy(false)
+          setProgressText(null)
+          setError(null)
+          setImage((prev) => {
+            revokeLoadedImage(prev)
+            return null
+          })
           setCutoutImg(null)
-          setCompositeUrl(null)
+          compositeCanvasRef.current = null
+          setCutoutUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev)
+            return null
+          })
+          setCompositeUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev)
+            return null
+          })
         }}
       />
 
@@ -288,10 +350,7 @@ export function ImageBgRemoverTool() {
           getOutputFiles={async () => {
             if (!compositeCanvasRef.current) return null
             const blob = await canvasToBlob(compositeCanvasRef.current, format, 0.94)
-            const outName = replaceExtension(
-              `${image.name.replace(/\.[^/.]+$/, '')}-nobg`,
-              FORMAT_META[format].ext,
-            )
+            const outName = buildOutputFilename(image.name, format)
             return [new File([blob], outName, { type: blob.type || format })]
           }}
         />

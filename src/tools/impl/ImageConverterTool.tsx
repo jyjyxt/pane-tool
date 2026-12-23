@@ -17,6 +17,7 @@ import {
   FORMAT_META,
   canvasToBlob,
   detectAvifSupport,
+  detectWebpSupport,
   downloadBlob,
   formatBytes,
   loadImageFromFile,
@@ -51,6 +52,7 @@ interface ConverterCopy {
   clear: string
   targetFormatLabel: string
   formatWebp: string
+  unsupportedSuffix: string
   formatPng: string
   formatJpeg: string
   formatAvif: (supported: boolean) => string
@@ -85,6 +87,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     clear: 'Clear',
     targetFormatLabel: 'Target Format',
     formatWebp: 'WebP (.webp)',
+    unsupportedSuffix: ' — unsupported in browser',
     formatPng: 'PNG (.png)',
     formatJpeg: 'JPEG (.jpg)',
     formatAvif: (supported) =>
@@ -118,6 +121,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     clear: '清空',
     targetFormatLabel: '目标格式',
     formatWebp: 'WebP (.webp)',
+    unsupportedSuffix: ' —— 当前浏览器不支持',
     formatPng: 'PNG (.png)',
     formatJpeg: 'JPEG (.jpg)',
     formatAvif: (supported) =>
@@ -151,6 +155,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     clear: 'クリア',
     targetFormatLabel: '変換後の形式',
     formatWebp: 'WebP (.webp)',
+    unsupportedSuffix: ' — このブラウザでは非対応',
     formatPng: 'PNG (.png)',
     formatJpeg: 'JPEG (.jpg)',
     formatAvif: (supported) =>
@@ -188,11 +193,41 @@ export function ImageConverterTool({
   const [quality, setQuality] = useState(config?.defaultQuality ?? 88)
   const [scale, setScale] = useState(config?.defaultScale ?? 1)
   const [matteColor, setMatteColor] = useState('#FFFFFF')
+  const [webpSupported, setWebpSupported] = useState(true)
   const [avifSupported, setAvifSupported] = useState(false)
   const [converting, setConverting] = useState(false)
 
+  const itemsRef = useRef<QueueItem[]>([])
+  itemsRef.current = items
+  const runIdRef = useRef(0)
+
   useEffect(() => {
-    detectAvifSupport().then(setAvifSupported)
+    let active = true
+    Promise.all([detectWebpSupport(), detectAvifSupport()]).then(
+      ([webp, avif]) => {
+        if (!active) return
+        setWebpSupported(webp)
+        setAvifSupported(avif)
+        setTargetFormat((prev) => {
+          if (prev === 'image/webp' && !webp) return 'image/png'
+          if (prev === 'image/avif' && !avif) return webp ? 'image/webp' : 'image/png'
+          return prev
+        })
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      runIdRef.current += 1
+      for (const item of itemsRef.current) {
+        revokeLoadedImage(item.image)
+        if (item.convertedUrl) URL.revokeObjectURL(item.convertedUrl)
+      }
+    }
   }, [])
 
   const handleFiles = useCallback(async (files: File[]) => {
@@ -216,108 +251,91 @@ export function ImageConverterTool({
     }
   }, [])
 
-  const convertAll = useCallback(async () => {
-    if (items.length === 0) return
-    setConverting(true)
-    const next: QueueItem[] = []
-    for (const item of items) {
-      if (item.convertedUrl) URL.revokeObjectURL(item.convertedUrl)
-      try {
-        const w = Math.max(1, Math.round(item.image.width * scale))
-        const h = Math.max(1, Math.round(item.image.height * scale))
-        const canvas = document.createElement('canvas')
-        canvas.width = w
-        canvas.height = h
-        const ctx = canvas.getContext('2d')!
-        ctx.imageSmoothingEnabled = true
-        ctx.imageSmoothingQuality = 'high'
-        ctx.drawImage(item.image.element, 0, 0, w, h)
-        const blob = await canvasToBlob(
-          canvas,
-          targetFormat,
-          quality / 100,
-          matteColor,
-        )
-        const url = URL.createObjectURL(blob)
-        next.push({
-          ...item,
-          convertedBlob: blob,
-          convertedUrl: url,
-          error: null,
-        })
-      } catch (err) {
-        next.push({
-          ...item,
-          convertedBlob: null,
-          convertedUrl: null,
-          error:
-            err instanceof Error ? err.message : copyRef.current.conversionError,
-        })
+  const runConversion = useCallback(
+    async (snapshot: QueueItem[]) => {
+      const runId = ++runIdRef.current
+      if (snapshot.length === 0) {
+        setConverting(false)
+        return
       }
-    }
-    setItems(next)
-    setConverting(false)
-  }, [items, targetFormat, quality, scale, matteColor])
+      setConverting(true)
+      try {
+        const updated = await Promise.all(
+          snapshot.map(async (item) => {
+            try {
+              const w = Math.max(1, Math.round(item.image.width * scale))
+              const h = Math.max(1, Math.round(item.image.height * scale))
+              const canvas = document.createElement('canvas')
+              canvas.width = w
+              canvas.height = h
+              const ctx = canvas.getContext('2d')!
+              ctx.imageSmoothingEnabled = true
+              ctx.imageSmoothingQuality = 'high'
+              ctx.drawImage(item.image.element, 0, 0, w, h)
+              const blob = await canvasToBlob(
+                canvas,
+                targetFormat,
+                quality / 100,
+                matteColor,
+              )
+              return { id: item.id, blob, error: null as string | null }
+            } catch (err) {
+              return {
+                id: item.id,
+                blob: null as Blob | null,
+                error:
+                  err instanceof Error
+                    ? err.message
+                    : copyRef.current.conversionError,
+              }
+            }
+          }),
+        )
+        if (runIdRef.current !== runId) return
+        const updatedMap = new Map(updated.map((u) => [u.id, u]))
+        setItems((prev) =>
+          prev.map((item) => {
+            const match = updatedMap.get(item.id)
+            if (!match) return item
+            if (item.convertedUrl) URL.revokeObjectURL(item.convertedUrl)
+            return {
+              ...item,
+              convertedBlob: match.blob,
+              convertedUrl: match.blob ? URL.createObjectURL(match.blob) : null,
+              error: match.error,
+            }
+          }),
+        )
+      } finally {
+        if (runIdRef.current === runId) {
+          setConverting(false)
+        }
+      }
+    },
+    [targetFormat, quality, scale, matteColor],
+  )
+
+  const convertAll = useCallback(() => {
+    void runConversion(itemsRef.current)
+  }, [runConversion])
 
   // Auto-convert whenever target settings or queue length changes
   const queueSignature = items.map((i) => i.id).join('|')
   useEffect(() => {
-    if (items.length === 0) return
-    let cancelled = false
-    const run = async () => {
-      setConverting(true)
-      const updated = await Promise.all(
-        items.map(async (item) => {
-          try {
-            const w = Math.max(1, Math.round(item.image.width * scale))
-            const h = Math.max(1, Math.round(item.image.height * scale))
-            const canvas = document.createElement('canvas')
-            canvas.width = w
-            canvas.height = h
-            const ctx = canvas.getContext('2d')!
-            ctx.imageSmoothingEnabled = true
-            ctx.imageSmoothingQuality = 'high'
-            ctx.drawImage(item.image.element, 0, 0, w, h)
-            const blob = await canvasToBlob(
-              canvas,
-              targetFormat,
-              quality / 100,
-              matteColor,
-            )
-            return { id: item.id, blob, error: null as string | null }
-          } catch (err) {
-            return {
-              id: item.id,
-              blob: null as Blob | null,
-              error:
-                err instanceof Error ? err.message : copyRef.current.conversionError,
-            }
-          }
-        }),
-      )
-      if (cancelled) return
-      setItems((prev) =>
-        prev.map((item) => {
-          const match = updated.find((u) => u.id === item.id)
-          if (!match) return item
-          if (item.convertedUrl) URL.revokeObjectURL(item.convertedUrl)
-          return {
-            ...item,
-            convertedBlob: match.blob,
-            convertedUrl: match.blob ? URL.createObjectURL(match.blob) : null,
-            error: match.error,
-          }
-        }),
-      )
+    if (itemsRef.current.length === 0) {
+      runIdRef.current += 1
       setConverting(false)
+      return
     }
-    const t = window.setTimeout(run, 60)
+    const snapshot = itemsRef.current
+    const t = window.setTimeout(() => {
+      void runConversion(snapshot)
+    }, 60)
     return () => {
-      cancelled = true
       window.clearTimeout(t)
+      runIdRef.current += 1
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queueSignature, targetFormat, quality, scale, matteColor])
+  }, [queueSignature, runConversion])
 
   const removeItem = (id: string) => {
     setItems((prev) => {
@@ -331,7 +349,9 @@ export function ImageConverterTool({
   }
 
   const clearAll = () => {
-    for (const item of items) {
+    runIdRef.current += 1
+    setConverting(false)
+    for (const item of itemsRef.current) {
       revokeLoadedImage(item.image)
       if (item.convertedUrl) URL.revokeObjectURL(item.convertedUrl)
     }
@@ -459,7 +479,10 @@ export function ImageConverterTool({
               value={targetFormat}
               onChange={(e) => setTargetFormat(e.target.value as OutputImageFormat)}
             >
-              <option value="image/webp">{copy.formatWebp}</option>
+              <option value="image/webp" disabled={!webpSupported}>
+                {copy.formatWebp}
+                {webpSupported ? '' : copy.unsupportedSuffix}
+              </option>
               <option value="image/png">{copy.formatPng}</option>
               <option value="image/jpeg">{copy.formatJpeg}</option>
               <option value="image/avif" disabled={!avifSupported}>

@@ -1,5 +1,5 @@
 import { Download, MapPin, ShieldCheck } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   StatTile,
@@ -14,6 +14,7 @@ import { ImageDropzone } from '#/tools/image/ImageDropzone'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   canvasToBlob,
+  detectWebpSupport,
   downloadBlob,
   formatBytes,
   inspectImageMetadata,
@@ -32,6 +33,14 @@ function gcd(a: number, b: number): number {
     x = t
   }
   return x || 1
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
 }
 
 type StripMethodId = 'lossless-jpeg' | 'reencode-webp' | 'reencode-png'
@@ -278,11 +287,13 @@ export function ImageMetadataTool() {
     })
   }, [])
 
+  const batchRef = useRef<LoadedImage[]>(batch)
+  batchRef.current = batch
+
   useEffect(() => {
     return () => {
-      batch.forEach((b) => revokeLoadedImage(b))
+      batchRef.current.forEach((b) => revokeLoadedImage(b))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -325,11 +336,20 @@ export function ImageMetadataTool() {
       canvas.height = img.height
       const ctx = canvas.getContext('2d')!
       ctx.drawImage(img.element, 0, 0)
-      const fmt = img.type === 'image/webp' ? 'image/webp' : 'image/png'
-      const blob = await canvasToBlob(canvas, fmt, 0.95)
+      const wantsWebp = img.type === 'image/webp' && (await detectWebpSupport())
+      let blob: Blob
+      if (wantsWebp) {
+        try {
+          blob = await canvasToBlob(canvas, 'image/webp', 0.95)
+        } catch {
+          blob = await canvasToBlob(canvas, 'image/png', 0.95)
+        }
+      } else {
+        blob = await canvasToBlob(canvas, 'image/png', 0.95)
+      }
       return {
         blob,
-        method: fmt === 'image/webp' ? 'reencode-webp' : 'reencode-png',
+        method: blob.type === 'image/webp' ? 'reencode-webp' : 'reencode-png',
         savedBytes: Math.max(0, img.size - blob.size),
       }
     },
@@ -368,7 +388,7 @@ export function ImageMetadataTool() {
   const embedValue = useMemo(() => {
     if (!dataUri || !source) return ''
     if (embedTab === 'html') {
-      return `<img src="${dataUri}" width="${source.width}" height="${source.height}" alt="${source.name}" />`
+      return `<img src="${dataUri}" width="${source.width}" height="${source.height}" alt="${escapeHtmlAttr(source.name)}" />`
     }
     if (embedTab === 'css') {
       return `background-image: url("${dataUri}");`

@@ -20,6 +20,7 @@ import {
 } from '#/tools/random/randomSound'
 
 interface WeightedItem {
+  id: number
   label: string
   weight: number
 }
@@ -138,20 +139,20 @@ function parseWeighted(text: string): WeightedItem[] {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-    .map((line) => {
+    .map((line, id) => {
       const m = /^(.*?)[:：]\s*(\d+(?:\.\d+)?)$/.exec(line)
       if (m && m[1].trim()) {
         const w = Number.parseFloat(m[2])
-        return { label: m[1].trim(), weight: Number.isFinite(w) && w > 0 ? w : 1 }
+        return { id, label: m[1].trim(), weight: Number.isFinite(w) && w > 0 ? w : 1 }
       }
-      return { label: line, weight: 1 }
+      return { id, label: line, weight: 1 }
     })
 }
 
 export function RandomPickerTool() {
   const copy = useLocalizedCopy(COPY)
   const [rawText, setRawText] = useState(copy.defaultList)
-  const [eliminatedSet, setEliminatedSet] = useState<Set<string>>(() => new Set())
+  const [eliminatedIds, setEliminatedIds] = useState<Set<number>>(() => new Set())
   const [drawCount, setDrawCount] = useState(1)
   const [allowDuplicates, setAllowDuplicates] = useState(false)
   const [removeAfterDraw, setRemoveAfterDraw] = useState(true)
@@ -160,14 +161,15 @@ export function RandomPickerTool() {
   const [previewLabel, setPreviewLabel] = useState<string | null>(null)
   const [winners, setWinners] = useState<string[]>([])
   const [rounds, setRounds] = useState<Array<{ id: number; time: string; items: string[] }>>([])
+  const [totalDrawnCount, setTotalDrawnCount] = useState(0)
 
   const timerRef = useRef<number | null>(null)
   const roundIdRef = useRef(1)
 
   const allItems = useMemo(() => parseWeighted(rawText), [rawText])
   const availableItems = useMemo(
-    () => allItems.filter((item) => !eliminatedSet.has(item.label)),
-    [allItems, eliminatedSet],
+    () => allItems.filter((item) => !eliminatedIds.has(item.id)),
+    [allItems, eliminatedIds],
   )
 
   const runDraw = useCallback(() => {
@@ -177,17 +179,20 @@ export function RandomPickerTool() {
       : Math.min(Math.max(1, drawCount), availableItems.length)
 
     // Precompute true CSPRNG winners
-    const pool = [...availableItems]
-    const picked: string[] = []
+    let pool = [...availableItems]
+    const picked: WeightedItem[] = []
     for (let i = 0; i < targetCount; i++) {
       if (pool.length === 0) break
       const idx = weightedPickIndex(pool.map((p) => p.weight))
       if (idx < 0) break
-      picked.push(pool[idx].label)
+      const chosen = pool[idx]
+      picked.push(chosen)
       if (!allowDuplicates) {
-        pool.splice(idx, 1)
+        pool = pool.filter((item) => item.label !== chosen.label)
       }
     }
+    const pickedLabels = picked.map((p) => p.label)
+    const pickedIds = picked.map((p) => p.id)
 
     setRolling(true)
     setWinners([])
@@ -198,27 +203,36 @@ export function RandomPickerTool() {
       step++
       const flashIdx = step % availableItems.length
       setPreviewLabel(availableItems[flashIdx].label)
-      playWheelTickSound(muted, 1 - step / totalSteps)
+      try {
+        playWheelTickSound(muted, 1 - step / totalSteps)
+      } catch {
+        // Ignore Web Audio errors when AudioContext is unavailable
+      }
 
       if (step < totalSteps) {
         timerRef.current = window.setTimeout(animate, 45 + step * 12)
       } else {
         setRolling(false)
         setPreviewLabel(null)
-        setWinners(picked)
-        playWinFanfareSound(muted)
+        setWinners(pickedLabels)
+        try {
+          playWinFanfareSound(muted)
+        } catch {
+          // Ignore Web Audio errors when AudioContext is unavailable
+        }
         setRounds((prev) => [
           {
             id: roundIdRef.current++,
             time: new Date().toTimeString().slice(0, 8),
-            items: picked,
+            items: pickedLabels,
           },
           ...prev.slice(0, 39),
         ])
-        if (removeAfterDraw && !allowDuplicates) {
-          setEliminatedSet((prev) => {
+        setTotalDrawnCount((prev) => prev + pickedLabels.length)
+        if (removeAfterDraw) {
+          setEliminatedIds((prev) => {
             const next = new Set(prev)
-            for (const p of picked) next.add(p)
+            for (const id of pickedIds) next.add(id)
             return next
           })
         }
@@ -235,11 +249,6 @@ export function RandomPickerTool() {
     }
   }, [])
 
-  const totalDrawnCount = useMemo(
-    () => rounds.reduce((acc, r) => acc + r.items.length, 0),
-    [rounds],
-  )
-
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -247,11 +256,11 @@ export function RandomPickerTool() {
           eyebrow={copy.inputEyebrow}
           title={copy.inputTitle}
           actions={
-            eliminatedSet.size > 0 && (
+            eliminatedIds.size > 0 && (
               <ToolButton
                 variant="ghost"
                 size="sm"
-                onClick={() => setEliminatedSet(new Set())}
+                onClick={() => setEliminatedIds(new Set())}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{copy.restorePool}</span>
@@ -265,7 +274,14 @@ export function RandomPickerTool() {
                 rows={8}
                 value={rawText}
                 onChange={(e) => {
+                  if (timerRef.current) {
+                    window.clearTimeout(timerRef.current)
+                    timerRef.current = null
+                  }
+                  setRolling(false)
+                  setPreviewLabel(null)
                   setRawText(e.target.value)
+                  setEliminatedIds(new Set())
                 }}
                 className="pt-mono text-xs"
               />
@@ -286,12 +302,18 @@ export function RandomPickerTool() {
             <div className="space-y-2">
               <ToolToggle
                 checked={removeAfterDraw}
-                onChange={setRemoveAfterDraw}
+                onChange={(next) => {
+                  setRemoveAfterDraw(next)
+                  if (next) setAllowDuplicates(false)
+                }}
                 label={copy.removeAfterDraw}
               />
               <ToolToggle
                 checked={allowDuplicates}
-                onChange={setAllowDuplicates}
+                onChange={(next) => {
+                  setAllowDuplicates(next)
+                  if (next) setRemoveAfterDraw(false)
+                }}
                 label={copy.allowDuplicates}
               />
             </div>
@@ -352,7 +374,7 @@ export function RandomPickerTool() {
             {availableItems.length === 0 && allItems.length > 0 && (
               <ToolButton
                 variant="secondary"
-                onClick={() => setEliminatedSet(new Set())}
+                onClick={() => setEliminatedIds(new Set())}
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{copy.restorePool}</span>
@@ -376,7 +398,14 @@ export function RandomPickerTool() {
         title={copy.historyTitle}
         actions={
           rounds.length > 0 && (
-            <ToolButton variant="ghost" size="sm" onClick={() => setRounds([])}>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setRounds([])
+                setTotalDrawnCount(0)
+              }}
+            >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{copy.clearHistory}</span>
             </ToolButton>

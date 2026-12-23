@@ -179,7 +179,7 @@ export function VideoToFramesTool() {
         startSec + (clipDuration * i) / (n - 1),
       )
     }
-    const safeFps = Math.max(0.2, Math.min(30, fps))
+    const safeFps = Number.isFinite(fps) ? Math.max(0.2, Math.min(30, fps)) : 1
     const total = Math.min(120, Math.max(1, Math.floor(clipDuration * safeFps) + 1))
     return Array.from({ length: total }, (_, i) =>
       Math.min(endSec, startSec + i / safeFps),
@@ -189,14 +189,19 @@ export function VideoToFramesTool() {
   const runExtraction = (timestamps: number[]) => {
     if (!video || timestamps.length === 0) return
     void job.execute(async ({ engineMode, signal, onProgress }) => {
-      const effectiveFps =
-        mode === 'fps'
-          ? fps
-          : Math.max(0.2, timestamps.length / Math.max(0.1, endSec - startSec))
+      const isSingleFrame = timestamps.length === 1
+      const safeFps = Number.isFinite(fps) ? Math.max(0.2, Math.min(30, fps)) : 1
+      const effectiveStartSec = isSingleFrame ? Math.max(0, timestamps[0]) : startSec
+      const effectiveEndSec = isSingleFrame ? effectiveStartSec + 0.1 : endSec
+      const effectiveFps = isSingleFrame
+        ? 1
+        : mode === 'fps'
+          ? safeFps
+          : (timestamps.length - 1) / Math.max(0.1, endSec - startSec)
       const out = await extractVideoFrames(video, {
         timestamps,
-        startSec,
-        endSec,
+        startSec: effectiveStartSec,
+        endSec: effectiveEndSec,
         fps: effectiveFps,
         maxWidth: maxWidth > 0 ? maxWidth : undefined,
         format,
@@ -286,7 +291,10 @@ export function VideoToFramesTool() {
                       max="30"
                       step="0.2"
                       value={fps}
-                      onChange={(e) => setFps(Number(e.target.value) || 1)}
+                      onChange={(e) => {
+                        const raw = e.target.value.trim() === '' ? 1 : Number(e.target.value)
+                        setFps(Number.isFinite(raw) ? Math.min(30, Math.max(0.2, raw)) : 1)
+                      }}
                     />
                   </ToolField>
                 )}
@@ -356,7 +364,11 @@ export function VideoToFramesTool() {
                       variant="secondary"
                       size="sm"
                       disabled={job.running}
-                      onClick={() => runExtraction([currentTime])}
+                      onClick={() =>
+                        runExtraction([
+                          Math.max(0, videoRef.current?.currentTime ?? currentTime),
+                        ])
+                      }
                     >
                       <Camera className="h-3.5 w-3.5" />
                       <span>{copy.snapCurrentBtn}</span>

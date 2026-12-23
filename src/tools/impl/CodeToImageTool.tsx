@@ -579,6 +579,9 @@ function tokenizeLine(line: string, lang: LanguageId): Token[] {
   return tokens
 }
 
+const MAX_HIGHLIGHT_LINE = 1_000_000
+const MAX_HIGHLIGHT_RANGE = 500
+
 function parseHighlightLines(spec: string): Set<number> {
   const result = new Set<number>()
   for (const part of spec.split(',')) {
@@ -588,11 +591,19 @@ function parseHighlightLines(spec: string): Set<number> {
     if (range) {
       const a = Number(range[1])
       const b = Number(range[2])
-      const start = Math.min(a, b)
-      const end = Math.min(Math.max(a, b), start + 500)
-      for (let n = start; n <= end; n++) result.add(n)
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) continue
+      const start = Math.max(1, Math.min(a, b))
+      if (start > MAX_HIGHLIGHT_LINE) continue
+      const end = Math.min(Math.max(a, b), start + MAX_HIGHLIGHT_RANGE, MAX_HIGHLIGHT_LINE)
+      const count = end - start
+      for (let i = 0; i <= count && i <= MAX_HIGHLIGHT_RANGE; i++) {
+        result.add(start + i)
+      }
     } else if (/^\d+$/.test(trimmed)) {
-      result.add(Number(trimmed))
+      const n = Number(trimmed)
+      if (Number.isSafeInteger(n) && n >= 1 && n <= MAX_HIGHLIGHT_LINE) {
+        result.add(n)
+      }
     }
   }
   return result
@@ -1074,9 +1085,13 @@ export function CodeToImageTool() {
       return
     }
     try {
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-      if (!blob) throw new Error('no blob')
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      const blobPromise = new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob)
+          else reject(new Error('no blob'))
+        }, 'image/png')
+      })
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
       setCopyStatus('copied')
       window.setTimeout(() => setCopyStatus('idle'), 1800)
     } catch {

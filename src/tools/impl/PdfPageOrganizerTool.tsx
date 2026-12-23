@@ -14,7 +14,7 @@ import {
   Undo2,
   Upload,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   StatTile,
   ToolBadge,
@@ -204,6 +204,13 @@ export function PdfPageOrganizerTool() {
   const copy = useLocalizedCopy(COPY)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const uidCounter = useRef(1)
+  const loadTokenRef = useRef(0)
+
+  useEffect(() => {
+    return () => {
+      loadTokenRef.current += 1
+    }
+  }, [])
 
   const [fileName, setFileName] = useState('')
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null)
@@ -228,15 +235,25 @@ export function PdfPageOrganizerTool() {
   }
 
   const loadPdf = async (name: string, bytes: Uint8Array) => {
+    const token = ++loadTokenRef.current
     setErrorMsg(null)
     setStatusMsg(null)
     setBusy(true)
+
+    let count = 0
     try {
       const { PDFDocument } = await import('pdf-lib')
-      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
-      const count = doc.getPageCount()
+      const doc = await PDFDocument.load(bytes)
+      if (token !== loadTokenRef.current) return
+      if (doc.isEncrypted) {
+        setErrorMsg(copy.errPdf)
+        setRenderingThumbs(false)
+        return
+      }
+      count = doc.getPageCount()
       if (count <= 0) {
         setErrorMsg(copy.errPdf)
+        setRenderingThumbs(false)
         return
       }
 
@@ -258,61 +275,86 @@ export function PdfPageOrganizerTool() {
       setPdfBytes(bytes)
       setInitialPages(baseItems)
       setPages(baseItems)
-      setBusy(false)
-
-      // Render thumbnails asynchronously via pdfjs-dist (up to first 80 pages cleanly)
-      setRenderingThumbs(true)
-      try {
-        const pdfjsLib = await import('pdfjs-dist')
-        const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-        pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
-
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes) })
-        const pdf = await loadingTask.promise
-        const maxPreview = Math.min(count, 80)
-        const thumbMap = new Map<number, string>()
-
-        for (let i = 1; i <= maxPreview; i++) {
-          const pg = await pdf.getPage(i)
-          const vp0 = pg.getViewport({ scale: 1 })
-          const scale = Math.min(0.65, 220 / Math.max(1, vp0.width))
-          const vp = pg.getViewport({ scale })
-          const canvas = document.createElement('canvas')
-          canvas.width = Math.max(1, Math.round(vp.width))
-          canvas.height = Math.max(1, Math.round(vp.height))
-          const ctx = canvas.getContext('2d')
-          if (ctx) {
-            ctx.fillStyle = '#ffffff'
-            ctx.fillRect(0, 0, canvas.width, canvas.height)
-            await pg.render({ canvas, canvasContext: ctx, viewport: vp }).promise
-            thumbMap.set(i - 1, canvas.toDataURL('image/jpeg', 0.8))
-          }
-          if (i % 4 === 0 || i === maxPreview) {
-            setPages((prev) =>
-              prev.map((item) =>
-                thumbMap.has(item.sourceIndex)
-                  ? { ...item, thumbUrl: thumbMap.get(item.sourceIndex) ?? item.thumbUrl }
-                  : item,
-              ),
-            )
-            setInitialPages((prev) =>
-              prev.map((item) =>
-                thumbMap.has(item.sourceIndex)
-                  ? { ...item, thumbUrl: thumbMap.get(item.sourceIndex) ?? item.thumbUrl }
-                  : item,
-              ),
-            )
-          }
-        }
-        await loadingTask.destroy()
-      } catch {
-        // Keep vector fallback cards if pdfjs worker fails
-      } finally {
+    } catch {
+      if (token === loadTokenRef.current) {
+        setErrorMsg(copy.errPdf)
         setRenderingThumbs(false)
       }
+      return
+    } finally {
+      if (token === loadTokenRef.current) {
+        setBusy(false)
+      }
+    }
+
+    if (token !== loadTokenRef.current) return
+
+    // Render thumbnails asynchronously via pdfjs-dist (up to first 80 pages cleanly)
+    setRenderingThumbs(true)
+    let destroyTask: (() => Promise<void>) | null = null
+    try {
+      const pdfjsLib = await import('pdfjs-dist')
+      const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
+      if (token !== loadTokenRef.current) return
+
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes) })
+      destroyTask = () => loadingTask.destroy()
+      const pdf = await loadingTask.promise
+      if (token !== loadTokenRef.current) return
+      const maxPreview = Math.min(count, 80)
+      const thumbMap = new Map<number, string>()
+
+      for (let i = 1; i <= maxPreview; i++) {
+        if (token !== loadTokenRef.current) break
+        const pg = await pdf.getPage(i)
+        if (token !== loadTokenRef.current) break
+        const vp0 = pg.getViewport({ scale: 1 })
+        const scale = Math.min(0.65, 220 / Math.max(1, vp0.width))
+        const vp = pg.getViewport({ scale })
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(vp.width))
+        canvas.height = Math.max(1, Math.round(vp.height))
+        const ctx = canvas.getContext('2d')
+        if (ctx) {
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(0, 0, canvas.width, canvas.height)
+          await pg.render({ canvas, canvasContext: ctx, viewport: vp }).promise
+          if (token !== loadTokenRef.current) break
+          thumbMap.set(i - 1, canvas.toDataURL('image/jpeg', 0.8))
+        }
+        if (i % 4 === 0 || i === maxPreview) {
+          if (token !== loadTokenRef.current) break
+          const snapshot = new Map(thumbMap)
+          setPages((prev) =>
+            token !== loadTokenRef.current
+              ? prev
+              : prev.map((item) =>
+                  snapshot.has(item.sourceIndex)
+                    ? { ...item, thumbUrl: snapshot.get(item.sourceIndex) ?? item.thumbUrl }
+                    : item,
+                ),
+          )
+          setInitialPages((prev) =>
+            token !== loadTokenRef.current
+              ? prev
+              : prev.map((item) =>
+                  snapshot.has(item.sourceIndex)
+                    ? { ...item, thumbUrl: snapshot.get(item.sourceIndex) ?? item.thumbUrl }
+                    : item,
+                ),
+          )
+        }
+      }
     } catch {
-      setErrorMsg(copy.errPdf)
-      setBusy(false)
+      // Keep vector fallback cards if pdfjs worker fails
+    } finally {
+      if (destroyTask) {
+        await destroyTask().catch(() => {})
+      }
+      if (token === loadTokenRef.current) {
+        setRenderingThumbs(false)
+      }
     }
   }
 
@@ -456,7 +498,11 @@ export function PdfPageOrganizerTool() {
     setStatusMsg(null)
     try {
       const { PDFDocument, degrees } = await import('pdf-lib')
-      const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
+      const srcDoc = await PDFDocument.load(pdfBytes)
+      if (srcDoc.isEncrypted) {
+        setErrorMsg(copy.errPdf)
+        return
+      }
       const outDoc = await PDFDocument.create()
 
       const indices = pages.map((p) => p.sourceIndex)

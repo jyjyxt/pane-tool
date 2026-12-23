@@ -188,6 +188,14 @@ function CardVisual({ card, highlight }: { card: PlayingCard; highlight?: boolea
   )
 }
 
+function safePlayCardDealSound(muted: boolean): void {
+  try {
+    playCardDealSound(muted)
+  } catch {
+    // ignore unavailable or restricted AudioContext
+  }
+}
+
 export function CardDrawerTool() {
   const copy = useLocalizedCopy(COPY)
   const [deckCount, setDeckCount] = useState(1)
@@ -199,10 +207,10 @@ export function CardDrawerTool() {
 
   const rebuildShoe = useCallback(
     (nextDecks: number, nextJokers: boolean) => {
-      playCardDealSound(muted)
       setShoe(createShuffledShoe(nextDecks, nextJokers))
       setHand([])
       setDiscarded([])
+      safePlayCardDealSound(muted)
     },
     [muted],
   )
@@ -213,10 +221,10 @@ export function CardDrawerTool() {
       const take = Math.min(count, shoe.length)
       const drawn = shoe.slice(0, take)
       const rest = shoe.slice(take)
-      playCardDealSound(muted)
       setShoe(rest)
       setHand(drawn)
       setDiscarded((prev) => [...drawn, ...prev])
+      safePlayCardDealSound(muted)
     },
     [muted, shoe],
   )

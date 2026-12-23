@@ -5,7 +5,8 @@ import {
   Stamp,
   Upload,
 } from 'lucide-react'
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
+import type { PDFFont } from 'pdf-lib'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   StatTile,
@@ -44,6 +45,7 @@ const COPY: Record<
     choosePdf: string
     loadDemoPdf: string
     loadError: string
+    stampError: string
     statFile: string
     statPages: string
     statStamped: string
@@ -86,6 +88,7 @@ const COPY: Record<
     choosePdf: 'Select PDF File',
     loadDemoPdf: 'Generate 4-Page Sample PDF',
     loadError: 'Could not read this PDF. Make sure it is a valid unencrypted PDF file.',
+    stampError: 'Could not stamp this PDF. Check the template text and page settings and try again.',
     statFile: 'Loaded PDF',
     statPages: 'Total Pages',
     statStamped: 'Pages to Stamp',
@@ -127,6 +130,7 @@ const COPY: Record<
     choosePdf: '选择 PDF 文件',
     loadDemoPdf: '生成 4 页测试 PDF',
     loadError: '无法解析该 PDF，请确认文件未损坏且未设置打开密码。',
+    stampError: '写入页码失败，请检查模板内容或页面参数后重试。',
     statFile: '当前文档',
     statPages: '总页数',
     statStamped: '加印页数',
@@ -168,6 +172,7 @@ const COPY: Record<
     choosePdf: 'PDF ファイルを選択',
     loadDemoPdf: '4ページデモ PDF を作成',
     loadError: 'PDF を読み込めませんでした。暗号化されていない有効な PDF かご確認ください。',
+    stampError: 'PDF への印字処理に失敗しました。テンプレート文字や設定をご確認のうえ再試行してください。',
     statFile: '読込ファイル',
     statPages: '総ページ数',
     statStamped: '印字対象ページ',
@@ -237,12 +242,90 @@ function formatStampText(template: string, n: number, total: number): string {
     .replaceAll('{total}', String(total))
 }
 
+function normalizeHexColor(hex: string, fallback = '#334155'): string {
+  let clean = hex.trim().replace(/^#/, '')
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    clean = clean.replace(/(.)/g, '$1$1')
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return fallback
+  }
+  return `#${clean}`
+}
+
 function hexToRgbTuple(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '')
-  const r = Number.parseInt(clean.slice(0, 2), 16) || 0
-  const g = Number.parseInt(clean.slice(2, 4), 16) || 0
-  const b = Number.parseInt(clean.slice(4, 6), 16) || 0
+  const clean = normalizeHexColor(hex).slice(1)
+  const r = Number.parseInt(clean.slice(0, 2), 16)
+  const g = Number.parseInt(clean.slice(2, 4), 16)
+  const b = Number.parseInt(clean.slice(4, 6), 16)
   return [r / 255, g / 255, b / 255]
+}
+
+function canEncodeWithPdfFont(font: PDFFont, text: string, size: number): boolean {
+  try {
+    font.widthOfTextAtSize(text, size)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function renderUnicodeStampToPng(
+  text: string,
+  fontSizePt: number,
+  fontChoice: FontChoice,
+  colorHex: string,
+): Promise<{ pngBytes: Uint8Array; widthPt: number; heightPt: number }> {
+  const scale = 4
+  const fontPx = fontSizePt * scale
+  const fontFamily =
+    fontChoice === 'Courier'
+      ? 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+      : fontChoice === 'TimesRoman'
+        ? 'Georgia, "Times New Roman", "Songti SC", "Yu Mincho", serif'
+        : 'system-ui, -apple-system, "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif'
+  const fontSpec = `500 ${fontPx}px ${fontFamily}`
+
+  const measureCanvas = document.createElement('canvas')
+  const mCtx = measureCanvas.getContext('2d')
+  if (!mCtx) throw new Error('Canvas 2D context unavailable')
+  mCtx.font = fontSpec
+  const metrics = mCtx.measureText(text)
+
+  const ascent =
+    Number.isFinite(metrics.actualBoundingBoxAscent) && metrics.actualBoundingBoxAscent > 0
+      ? metrics.actualBoundingBoxAscent
+      : fontPx * 0.85
+  const descent =
+    Number.isFinite(metrics.actualBoundingBoxDescent) && metrics.actualBoundingBoxDescent > 0
+      ? metrics.actualBoundingBoxDescent
+      : fontPx * 0.25
+  const padX = Math.ceil(scale * 2)
+  const padY = Math.ceil(scale * 2)
+  const canvasW = Math.max(1, Math.ceil(metrics.width) + padX * 2)
+  const canvasH = Math.max(1, Math.ceil(Math.max(ascent + descent, fontPx * 1.15)) + padY * 2)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = canvasW
+  canvas.height = canvasH
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D context unavailable')
+
+  ctx.font = fontSpec
+  ctx.fillStyle = normalizeHexColor(colorHex)
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'left'
+  const baselineY = padY + Math.max(ascent, (canvasH - padY * 2) * 0.78)
+  ctx.fillText(text, padX, baselineY)
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!blob) throw new Error('Failed to encode Unicode stamp image')
+  const ab = await blob.arrayBuffer()
+  return {
+    pngBytes: new Uint8Array(ab),
+    widthPt: canvasW / scale,
+    heightPt: canvasH / scale,
+  }
 }
 
 export function PdfPageNumbererTool() {
@@ -306,12 +389,17 @@ export function PdfPageNumbererTool() {
   }, [loadBytes])
 
   const stampedPagesCount = useMemo(
-    () => Math.max(0, pageCount - Math.max(1, startPage) + 1),
+    () => Math.max(0, pageCount - Math.max(1, Math.floor(startPage)) + 1),
     [pageCount, startPage],
   )
 
   const previewSample = useMemo(
-    () => formatStampText(template, startNum, Math.max(1, stampedPagesCount || 4)),
+    () =>
+      formatStampText(
+        template,
+        Math.max(0, Math.floor(startNum)),
+        Math.max(1, stampedPagesCount || 4),
+      ),
     [template, startNum, stampedPagesCount],
   )
 
@@ -320,7 +408,14 @@ export function PdfPageNumbererTool() {
     setBusy(true)
     setError('')
     try {
-      const doc = await PDFDocument.load(pdfBytes)
+      let doc: PDFDocument
+      try {
+        doc = await PDFDocument.load(pdfBytes)
+      } catch {
+        setError(t.loadError)
+        return
+      }
+
       const stdFont =
         fontChoice === 'TimesRoman'
           ? StandardFonts.TimesRoman
@@ -328,41 +423,87 @@ export function PdfPageNumbererTool() {
             ? StandardFonts.Courier
             : StandardFonts.Helvetica
       const font = await doc.embedFont(stdFont)
-      const [r, g, b] = hexToRgbTuple(colorHex)
+      const normalizedHex = normalizeHexColor(colorHex)
+      const [r, g, b] = hexToRgbTuple(normalizedHex)
+      const safeFontSize = Number.isFinite(fontSize) ? Math.min(72, Math.max(6, fontSize)) : 10
+      const safeMargin = Number.isFinite(margin) ? Math.min(200, Math.max(0, margin)) : 28
+      const safeStartPage = Number.isFinite(startPage) ? Math.max(1, Math.floor(startPage)) : 1
+      const safeStartNum = Number.isFinite(startNum) ? Math.max(0, Math.floor(startNum)) : 1
+      const safeOpacity = Number.isFinite(opacity) ? Math.min(1, Math.max(0.05, opacity)) : 0.85
+
       const pages = doc.getPages()
-      const firstIdx = Math.max(0, startPage - 1)
+      const firstIdx = Math.max(0, safeStartPage - 1)
       const totalNumbered = Math.max(1, pages.length - firstIdx)
 
       for (let i = firstIdx; i < pages.length; i++) {
         const page = pages[i]
         const { width, height } = page.getSize()
-        const num = startNum + (i - firstIdx)
+        const rawAngle = ((Math.round(page.getRotation().angle) % 360) + 360) % 360
+        const rot = rawAngle === 90 || rawAngle === 180 || rawAngle === 270 ? rawAngle : 0
+        const visW = rot === 90 || rot === 270 ? height : width
+        const visH = rot === 90 || rot === 270 ? width : height
+        const toPagePoint = (vx: number, vy: number) => {
+          if (rot === 90) return { x: width - vy, y: vx }
+          if (rot === 180) return { x: width - vx, y: height - vy }
+          if (rot === 270) return { x: vy, y: height - vx }
+          return { x: vx, y: vy }
+        }
+
+        const num = safeStartNum + (i - firstIdx)
         const text = formatStampText(template, num, totalNumbered)
-        const textWidth = font.widthOfTextAtSize(text, fontSize)
-
         const isTop = position.startsWith('top')
-        const y = isTop ? height - margin - fontSize : margin
-        let x = margin
-        if (position.endsWith('center')) x = (width - textWidth) / 2
-        else if (position.endsWith('right')) x = width - margin - textWidth
+        let stampHeight = safeFontSize
+        let vy = isTop ? visH - safeMargin - safeFontSize : safeMargin
 
-        page.drawText(text, {
-          x,
-          y,
-          size: fontSize,
-          font,
-          color: rgb(r, g, b),
-          opacity,
-        })
+        if (text.length > 0) {
+          if (canEncodeWithPdfFont(font, text, safeFontSize)) {
+            const textWidth = font.widthOfTextAtSize(text, safeFontSize)
+            let vx = safeMargin
+            if (position.endsWith('center')) vx = (visW - textWidth) / 2
+            else if (position.endsWith('right')) vx = visW - safeMargin - textWidth
+            const pt = toPagePoint(vx, vy)
+            page.drawText(text, {
+              x: pt.x,
+              y: pt.y,
+              size: safeFontSize,
+              font,
+              color: rgb(r, g, b),
+              opacity: safeOpacity,
+              rotate: degrees(rot),
+            })
+          } else {
+            const rendered = await renderUnicodeStampToPng(
+              text,
+              safeFontSize,
+              fontChoice,
+              normalizedHex,
+            )
+            const pngImg = await doc.embedPng(rendered.pngBytes)
+            stampHeight = rendered.heightPt
+            vy = isTop ? visH - safeMargin - rendered.heightPt : safeMargin
+            let vx = safeMargin
+            if (position.endsWith('center')) vx = (visW - rendered.widthPt) / 2
+            else if (position.endsWith('right')) vx = visW - safeMargin - rendered.widthPt
+            const pt = toPagePoint(vx, vy)
+            page.drawImage(pngImg, {
+              x: pt.x,
+              y: pt.y,
+              width: rendered.widthPt,
+              height: rendered.heightPt,
+              opacity: safeOpacity,
+              rotate: degrees(rot),
+            })
+          }
+        }
 
         if (drawRule) {
-          const ruleY = isTop ? y - 6 : y + fontSize + 5
+          const ruleY = isTop ? vy - 6 : vy + stampHeight + 5
           page.drawLine({
-            start: { x: margin, y: ruleY },
-            end: { x: width - margin, y: ruleY },
+            start: toPagePoint(safeMargin, ruleY),
+            end: toPagePoint(visW - safeMargin, ruleY),
             thickness: 0.6,
             color: rgb(r, g, b),
-            opacity: opacity * 0.45,
+            opacity: safeOpacity * 0.45,
           })
         }
       }
@@ -374,10 +515,12 @@ export function PdfPageNumbererTool() {
       const base = fileName.replace(/\.pdf$/i, '') || 'document'
       a.href = url
       a.download = `${base}-numbered.pdf`
+      document.body.appendChild(a)
       a.click()
-      URL.revokeObjectURL(url)
+      a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500)
     } catch {
-      setError(t.loadError)
+      setError(t.stampError)
     } finally {
       setBusy(false)
     }
@@ -525,19 +668,29 @@ export function PdfPageNumbererTool() {
                 <ToolInput
                   type="number"
                   min={6}
-                  max={36}
+                  max={72}
                   value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value) || 10)}
+                  onChange={(e) => {
+                    const raw = Number(e.target.value)
+                    setFontSize(Number.isFinite(raw) ? Math.min(72, Math.max(6, raw)) : 10)
+                  }}
                   className="pt-mono"
                 />
               </ToolField>
               <ToolField label={t.marginLabel}>
                 <ToolInput
                   type="number"
-                  min={10}
-                  max={100}
+                  min={0}
+                  max={200}
                   value={margin}
-                  onChange={(e) => setMargin(Number(e.target.value) || 28)}
+                  onChange={(e) => {
+                    const raw = Number(e.target.value)
+                    setMargin(
+                      e.target.value !== '' && Number.isFinite(raw)
+                        ? Math.min(200, Math.max(0, raw))
+                        : 28,
+                    )
+                  }}
                   className="pt-mono"
                 />
               </ToolField>
@@ -546,8 +699,12 @@ export function PdfPageNumbererTool() {
                   type="number"
                   min={1}
                   max={Math.max(1, pageCount || 999)}
+                  step={1}
                   value={startPage}
-                  onChange={(e) => setStartPage(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => {
+                    const raw = Number(e.target.value)
+                    setStartPage(Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : 1)
+                  }}
                   className="pt-mono"
                 />
               </ToolField>
@@ -555,8 +712,12 @@ export function PdfPageNumbererTool() {
                 <ToolInput
                   type="number"
                   min={0}
+                  step={1}
                   value={startNum}
-                  onChange={(e) => setStartNum(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => {
+                    const raw = Number(e.target.value)
+                    setStartNum(Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0)
+                  }}
                   className="pt-mono"
                 />
               </ToolField>
@@ -567,7 +728,7 @@ export function PdfPageNumbererTool() {
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={colorHex}
+                    value={normalizeHexColor(colorHex)}
                     onChange={(e) => setColorHex(e.target.value)}
                     className="h-9 w-12 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
                   />

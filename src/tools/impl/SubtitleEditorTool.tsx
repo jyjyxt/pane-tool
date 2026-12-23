@@ -38,7 +38,8 @@ function pad(n: number, len = 2): string {
 }
 
 function formatTimecode(ms: number, separator: ',' | '.' = ','): string {
-  const clamped = Math.max(0, Math.round(ms))
+  const safe = Number.isFinite(ms) ? ms : 0
+  const clamped = Math.max(0, Math.round(safe))
   const hours = Math.floor(clamped / 3_600_000)
   const mins = Math.floor((clamped % 3_600_000) / 60_000)
   const secs = Math.floor((clamped % 60_000) / 1000)
@@ -51,21 +52,26 @@ function parseTimecode(raw: string): number | null {
   if (!s) return null
   // Pure seconds like "12.5"
   if (/^\d+(?:\.\d+)?$/.test(s)) {
-    return Math.round(Number.parseFloat(s) * 1000)
+    const ms = Math.round(Number.parseFloat(s) * 1000)
+    return Number.isFinite(ms) ? Math.max(0, ms) : null
   }
   const parts = s.split(':')
   if (parts.length === 2) {
+    if (!/^\d+$/.test(parts[0]) || !/^\d+(?:\.\d+)?$/.test(parts[1])) return null
     const m = Number.parseInt(parts[0], 10)
     const sec = Number.parseFloat(parts[1])
     if (!Number.isFinite(m) || !Number.isFinite(sec)) return null
-    return Math.max(0, Math.round((m * 60 + sec) * 1000))
+    const ms = Math.round((m * 60 + sec) * 1000)
+    return Number.isFinite(ms) ? Math.max(0, ms) : null
   }
   if (parts.length === 3) {
+    if (!/^\d+$/.test(parts[0]) || !/^\d+$/.test(parts[1]) || !/^\d+(?:\.\d+)?$/.test(parts[2])) return null
     const h = Number.parseInt(parts[0], 10)
     const m = Number.parseInt(parts[1], 10)
     const sec = Number.parseFloat(parts[2])
     if (!Number.isFinite(h) || !Number.isFinite(m) || !Number.isFinite(sec)) return null
-    return Math.max(0, Math.round((h * 3600 + m * 60 + sec) * 1000))
+    const ms = Math.round((h * 3600 + m * 60 + sec) * 1000)
+    return Number.isFinite(ms) ? Math.max(0, ms) : null
   }
   return null
 }
@@ -110,7 +116,8 @@ function parseSrtOrVtt(source: string): SubtitleCue[] {
 }
 
 function serializeSrt(cues: SubtitleCue[]): string {
-  return cues
+  return [...cues]
+    .sort((a, b) => a.startMs - b.startMs)
     .map(
       (c, i) =>
         `${i + 1}\n${formatTimecode(c.startMs, ',')} --> ${formatTimecode(c.endMs, ',')}\n${c.text}`,
@@ -119,7 +126,8 @@ function serializeSrt(cues: SubtitleCue[]): string {
 }
 
 function serializeVtt(cues: SubtitleCue[]): string {
-  const body = cues
+  const body = [...cues]
+    .sort((a, b) => a.startMs - b.startMs)
     .map(
       (c, i) =>
         `${i + 1}\n${formatTimecode(c.startMs, '.')} --> ${formatTimecode(c.endMs, '.')}\n${c.text}`,
@@ -356,8 +364,9 @@ export function SubtitleEditorTool() {
   }, [videoUrl])
 
   const maxTimelineMs = useMemo(() => {
-    const lastEnd = cues.reduce((max, c) => Math.max(max, c.endMs), 0)
-    return Math.max(16_000, videoDurationMs, lastEnd + 1000)
+    const lastEnd = cues.reduce((max, c) => Math.max(max, Number.isFinite(c.endMs) ? c.endMs : 0), 0)
+    const safeVideoDur = Number.isFinite(videoDurationMs) && videoDurationMs > 0 ? videoDurationMs : 0
+    return Math.max(16_000, safeVideoDur, lastEnd + 1000)
   }, [cues, videoDurationMs])
 
   // Virtual timer when no video is loaded
@@ -381,10 +390,15 @@ export function SubtitleEditorTool() {
   }, [videoUrl, isPlaying, maxTimelineMs])
 
   const seekTo = (ms: number) => {
-    const clamped = Math.max(0, Math.min(maxTimelineMs, ms))
+    if (!Number.isFinite(ms)) return
+    const safeMax = Number.isFinite(maxTimelineMs) && maxTimelineMs > 0 ? maxTimelineMs : 16_000
+    const clamped = Math.max(0, Math.min(safeMax, ms))
     setCurrentTimeMs(clamped)
     if (videoRef.current) {
-      videoRef.current.currentTime = clamped / 1000
+      const targetSec = clamped / 1000
+      if (Number.isFinite(targetSec)) {
+        videoRef.current.currentTime = targetSec
+      }
     }
   }
 
@@ -407,8 +421,16 @@ export function SubtitleEditorTool() {
     const nextUrl = URL.createObjectURL(file)
     setVideoUrl(nextUrl)
     setVideoName(file.name)
+    setVideoDurationMs(0)
     setIsPlaying(false)
     setCurrentTimeMs(0)
+  }
+
+  const syncVideoDuration = (videoEl: HTMLVideoElement) => {
+    const d = videoEl.duration
+    if (Number.isFinite(d) && d > 0) {
+      setVideoDurationMs(Math.round(d * 1000))
+    }
   }
 
   const handleImportSub = async (file: File) => {
@@ -446,7 +468,7 @@ export function SubtitleEditorTool() {
       }
     })
 
-    const spanMs = cues.length > 0 ? cues[cues.length - 1].endMs : 0
+    const spanMs = cues.reduce((max, c) => Math.max(max, c.endMs), 0)
     return {
       avgCps: cues.length > 0 ? totalCps / cues.length : 0,
       spanMs,
@@ -455,6 +477,14 @@ export function SubtitleEditorTool() {
     }
   }, [cues, copy.overlapWarn, copy.fastCpsWarn, copy.shortDurWarn])
 
+  const cueIndexById = useMemo(() => {
+    const map = new Map<string, number>()
+    cues.forEach((c, i) => map.set(c.id, i))
+    return map
+  }, [cues])
+
+  const isFiltered = Boolean(searchQuery.trim())
+
   const filteredCues = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return cues
@@ -462,7 +492,12 @@ export function SubtitleEditorTool() {
   }, [cues, searchQuery])
 
   const updateCue = (id: string, patch: Partial<SubtitleCue>) => {
-    setCues((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)))
+    setCues((prev) => {
+      const next = prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
+      return patch.startMs !== undefined
+        ? next.sort((a, b) => a.startMs - b.startMs)
+        : next
+    })
   }
 
   const addCueAtPlayhead = () => {
@@ -543,11 +578,16 @@ export function SubtitleEditorTool() {
     const delta = Number.parseInt(shiftMs, 10)
     if (!Number.isFinite(delta) || delta === 0) return
     setCues((prev) =>
-      prev.map((c) => ({
-        ...c,
-        startMs: Math.max(0, c.startMs + delta),
-        endMs: Math.max(200, c.endMs + delta),
-      })),
+      prev
+        .map((c) => {
+          const nextStart = Math.max(0, c.startMs + delta)
+          return {
+            ...c,
+            startMs: nextStart,
+            endMs: Math.max(nextStart + 200, c.endMs + delta),
+          }
+        })
+        .sort((a, b) => a.startMs - b.startMs),
     )
   }
 
@@ -672,10 +712,12 @@ export function SubtitleEditorTool() {
               <video
                 ref={videoRef}
                 src={videoUrl}
-                onTimeUpdate={(e) => setCurrentTimeMs(e.currentTarget.currentTime * 1000)}
-                onLoadedMetadata={(e) =>
-                  setVideoDurationMs(Math.round(e.currentTarget.duration * 1000))
-                }
+                onTimeUpdate={(e) => {
+                  const t = e.currentTarget.currentTime
+                  if (Number.isFinite(t)) setCurrentTimeMs(Math.max(0, t * 1000))
+                }}
+                onLoadedMetadata={(e) => syncVideoDuration(e.currentTarget)}
+                onDurationChange={(e) => syncVideoDuration(e.currentTarget)}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 className="mx-auto max-h-[340px] w-full bg-black object-contain"
@@ -797,6 +839,7 @@ export function SubtitleEditorTool() {
           {/* Cue Cards */}
           <div className="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
             {filteredCues.map((cue, idx) => {
+              const realIdx = cueIndexById.get(cue.id) ?? idx
               const isActive = currentTimeMs >= cue.startMs && currentTimeMs <= cue.endMs
               const durSec = Math.max(0.05, (cue.endMs - cue.startMs) / 1000)
               const cps = cue.text.replace(/\s+/g, '').length / durSec
@@ -818,7 +861,7 @@ export function SubtitleEditorTool() {
                         onClick={() => seekTo(cue.startMs)}
                         className="cursor-pointer rounded bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-xs font-bold text-[var(--pt-accent)] ring-1 ring-[var(--pt-border)] hover:ring-[var(--pt-accent)]"
                       >
-                        #{idx + 1}
+                        #{realIdx + 1}
                       </button>
                       <ToolBadge tone="neutral">{durSec.toFixed(2)}s</ToolBadge>
                       <ToolBadge tone={cps > 22 ? 'danger' : 'accent2'}>
@@ -862,7 +905,7 @@ export function SubtitleEditorTool() {
                       <ToolButton
                         size="sm"
                         variant="ghost"
-                        disabled={idx >= cues.length - 1}
+                        disabled={isFiltered || realIdx >= cues.length - 1}
                         onClick={() => mergeWithNext(cue.id)}
                       >
                         <Merge className="h-3.5 w-3.5" />
@@ -886,13 +929,16 @@ export function SubtitleEditorTool() {
                           defaultValue={formatTimecode(cue.startMs, ',')}
                           key={`${cue.id}-s-${cue.startMs}`}
                           onBlur={(e) => {
-                            const parsed = parseTimecode(e.target.value)
-                            if (parsed !== null) {
-                              updateCue(cue.id, {
-                                startMs: parsed,
-                                endMs: Math.max(parsed + 200, cue.endMs),
-                              })
+                            const parsed = parseTimecode(e.currentTarget.value)
+                            if (parsed === null) {
+                              e.currentTarget.value = formatTimecode(cue.startMs, ',')
+                              return
                             }
+                            e.currentTarget.value = formatTimecode(parsed, ',')
+                            updateCue(cue.id, {
+                              startMs: parsed,
+                              endMs: Math.max(parsed + 200, cue.endMs),
+                            })
                           }}
                           className="w-full pt-mono text-xs"
                         />
@@ -902,12 +948,16 @@ export function SubtitleEditorTool() {
                           defaultValue={formatTimecode(cue.endMs, ',')}
                           key={`${cue.id}-e-${cue.endMs}`}
                           onBlur={(e) => {
-                            const parsed = parseTimecode(e.target.value)
-                            if (parsed !== null) {
-                              updateCue(cue.id, {
-                                endMs: Math.max(cue.startMs + 200, parsed),
-                              })
+                            const parsed = parseTimecode(e.currentTarget.value)
+                            if (parsed === null) {
+                              e.currentTarget.value = formatTimecode(cue.endMs, ',')
+                              return
                             }
+                            const nextEnd = Math.max(cue.startMs + 200, parsed)
+                            e.currentTarget.value = formatTimecode(nextEnd, ',')
+                            updateCue(cue.id, {
+                              endMs: nextEnd,
+                            })
                           }}
                           className="w-full pt-mono text-xs"
                         />

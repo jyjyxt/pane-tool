@@ -395,42 +395,117 @@ function analyzeAudioBuffer(fileName: string, buffer: AudioBuffer): AudioAnalysi
 
 function detectPitchAutocorr(buf: Float32Array, sampleRate: number, a4Freq: number): PitchReading | null {
   const size = buf.length
+  if (size < 64 || sampleRate <= 0 || a4Freq <= 0) return null
+
+  let mean = 0
+  for (let i = 0; i < size; i++) mean += buf[i]
+  mean /= size
+
   let rms = 0
-  for (let i = 0; i < size; i++) rms += buf[i] * buf[i]
+  for (let i = 0; i < size; i++) {
+    const v = buf[i] - mean
+    rms += v * v
+  }
   rms = Math.sqrt(rms / size)
   if (rms < 0.012) return null
 
-  const minLag = Math.floor(sampleRate / 1100)
-  const maxLag = Math.min(Math.floor(size / 2), Math.floor(sampleRate / 65))
-  let bestLag = -1
-  let bestCorr = 0
+  const minLag = Math.max(2, Math.floor(sampleRate / 1100))
+  const maxLag = Math.min(Math.floor(size / 2) - 1, Math.floor(sampleRate / 65))
+  if (maxLag <= minLag + 1) return null
 
-  for (let lag = minLag; lag <= maxLag; lag++) {
+  const corrs = new Float32Array(maxLag + 2)
+  let crossedZero = false
+  let globalMax = 0
+
+  for (let lag = 1; lag <= maxLag + 1; lag++) {
     let num = 0
     let denA = 0
     let denB = 0
     for (let i = 0; i < size - lag; i++) {
-      const a = buf[i]
-      const b = buf[i + lag]
+      const a = buf[i] - mean
+      const b = buf[i + lag] - mean
       num += a * b
       denA += a * a
       denB += b * b
     }
-    const corr = num / (Math.sqrt(denA * denB) || 1)
-    if (corr > bestCorr) {
-      bestCorr = corr
-      bestLag = lag
+    const denom = Math.sqrt(denA * denB)
+    const corr = denom > 0 ? num / denom : 0
+    corrs[lag] = corr
+    if (!crossedZero && corr <= 0) {
+      crossedZero = true
+    }
+    if (crossedZero && lag >= minLag && lag <= maxLag && corr > globalMax) {
+      globalMax = corr
     }
   }
 
-  if (bestCorr < 0.72 || bestLag <= 0) return null
-  const frequency = sampleRate / bestLag
+  if (globalMax < 0.72) return null
+
+  // Pick the first local peak (after initial zero crossing) >= 85% of global max
+  // to avoid locking onto subharmonics (2T, 3T, ...)
+  const threshold = globalMax * 0.85
+  let bestLag = -1
+  let seenZero = false
+  let inPositive = false
+  let peakLag = -1
+  let peakVal = -Infinity
+
+  for (let lag = 1; lag <= maxLag; lag++) {
+    const c = corrs[lag]
+    if (!seenZero) {
+      if (c <= 0) seenZero = true
+      continue
+    }
+    if (c > 0) {
+      if (!inPositive) {
+        inPositive = true
+        peakLag = lag
+        peakVal = c
+      } else if (c > peakVal) {
+        peakVal = c
+        peakLag = lag
+      }
+    } else if (inPositive) {
+      if (peakLag >= minLag && peakVal >= threshold) {
+        bestLag = peakLag
+        break
+      }
+      inPositive = false
+      peakLag = -1
+      peakVal = -Infinity
+    }
+  }
+  if (bestLag === -1 && inPositive && peakLag >= minLag && peakVal >= threshold) {
+    bestLag = peakLag
+  }
+
+  if (bestLag <= 0) return null
+
+  // 3-point parabolic interpolation for sub-sample lag accuracy
+  let refinedLag = bestLag
+  if (bestLag > 1 && bestLag <= maxLag) {
+    const y0 = corrs[bestLag - 1]
+    const y1 = corrs[bestLag]
+    const y2 = corrs[bestLag + 1]
+    const denom = 2 * (y0 - 2 * y1 + y2)
+    if (denom < -1e-12) {
+      const shift = Math.max(-0.5, Math.min(0.5, (y0 - y2) / denom))
+      refinedLag = bestLag + shift
+    }
+  }
+
+  const frequency = sampleRate / refinedLag
   const midiFloat = 69 + 12 * Math.log2(frequency / a4Freq)
   const midi = Math.round(midiFloat)
-  const cents = Math.round((midiFloat - midi) * 100)
+  const cents = Math.round((midiFloat - midi) * 100) || 0
   const noteName = NOTE_NAMES[((midi % 12) + 12) % 12]
   const octave = Math.floor(midi / 12) - 1
   return { frequency, noteName, octave, cents, midi }
+}
+
+function clampBpm(value: number): number {
+  if (!Number.isFinite(value)) return 120
+  return Math.max(20, Math.min(360, value))
 }
 
 export function AudioBpmKeyDetectorTool() {
@@ -449,12 +524,21 @@ export function AudioBpmKeyDetectorTool() {
 
   // Tap tempo state
   const [bpm, setBpm] = useState(120)
+  const [bpmInput, setBpmInput] = useState('120')
   const [tapTimes, setTapTimes] = useState<number[]>([])
+
+  const commitBpm = useCallback((next: number) => {
+    const clamped = clampBpm(next)
+    setBpm(clamped)
+    setBpmInput(String(clamped))
+  }, [])
 
   // Tuner state
   const [micActive, setMicActive] = useState(false)
   const [micError, setMicError] = useState('')
   const [a4Ref, setA4Ref] = useState(440)
+  const a4FreqRef = useRef(a4Ref)
+  a4FreqRef.current = a4Ref
   const [pitch, setPitch] = useState<PitchReading | null>(null)
   const micStreamRef = useRef<MediaStream | null>(null)
   const micCtxRef = useRef<AudioContext | null>(null)
@@ -485,7 +569,7 @@ export function AudioBpmKeyDetectorTool() {
         audioBufferRef.current = decoded
         const res = analyzeAudioBuffer(file.name, decoded)
         setAnalysis(res)
-        setBpm(Math.round(res.primaryBpm))
+        commitBpm(Math.round(res.primaryBpm))
         await ctx.close()
       } catch {
         setFileError(t.decodeError)
@@ -493,7 +577,7 @@ export function AudioBpmKeyDetectorTool() {
         setAnalyzing(false)
       }
     },
-    [stopPlayback, t.decodeError],
+    [commitBpm, stopPlayback, t.decodeError],
   )
 
   const togglePlayback = useCallback(() => {
@@ -531,12 +615,12 @@ export function AudioBpmKeyDetectorTool() {
         }
         const avgMs = intervals.reduce((a, b) => a + b, 0) / intervals.length
         if (avgMs > 120 && avgMs < 2000) {
-          setBpm(Math.round((60000 / avgMs) * 10) / 10)
+          commitBpm(Math.round((60000 / avgMs) * 10) / 10)
         }
       }
       return next
     })
-  }, [])
+  }, [commitBpm])
 
   useEffect(() => {
     if (tab !== 'tap') return
@@ -584,7 +668,7 @@ export function AudioBpmKeyDetectorTool() {
       const buffer = new Float32Array(analyser.fftSize)
       const loop = () => {
         analyser.getFloatTimeDomainData(buffer)
-        const reading = detectPitchAutocorr(buffer, ctx.sampleRate, a4Ref)
+        const reading = detectPitchAutocorr(buffer, ctx.sampleRate, a4FreqRef.current)
         setPitch(reading)
         micRafRef.current = requestAnimationFrame(loop)
       }
@@ -593,7 +677,7 @@ export function AudioBpmKeyDetectorTool() {
       setMicError(t.micError)
       stopMic()
     }
-  }, [a4Ref, stopMic, t.micError])
+  }, [stopMic, t.micError])
 
   useEffect(() => {
     return () => {
@@ -622,8 +706,9 @@ export function AudioBpmKeyDetectorTool() {
     window.setTimeout(() => void ctx.close(), 1250)
   }
 
+  const safeBpm = clampBpm(bpm)
+
   const delayRows = useMemo(() => {
-    const safeBpm = Math.max(20, Math.min(360, bpm || 120))
     const quarterMs = 60000 / safeBpm
     const divisions = [
       { name: '1/1', mult: 4 },
@@ -646,7 +731,7 @@ export function AudioBpmKeyDetectorTool() {
         hz: hz.toFixed(2),
       }
     })
-  }, [bpm])
+  }, [safeBpm])
 
   const analysisReport = useMemo(() => {
     if (!analysis) return ''
@@ -772,7 +857,7 @@ export function AudioBpmKeyDetectorTool() {
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setBpm(Math.round(analysis.primaryBpm))
+                        commitBpm(Math.round(analysis.primaryBpm))
                         setTab('tap')
                       }}
                     >
@@ -821,7 +906,7 @@ export function AudioBpmKeyDetectorTool() {
           <ToolPanel eyebrow={t.eyebrowTap} title={t.titleTap}>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <StatTile label={t.manualBpm} value={`${bpm} BPM`} />
+                <StatTile label={t.manualBpm} value={`${safeBpm} BPM`} />
                 <StatTile label={t.tapsCount} value={tapTimes.length} />
               </div>
 
@@ -843,15 +928,31 @@ export function AudioBpmKeyDetectorTool() {
                     min={20}
                     max={360}
                     step={0.5}
-                    value={bpm}
-                    onChange={(e) => setBpm(Number(e.target.value) || 120)}
+                    value={bpmInput}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setBpmInput(raw)
+                      if (raw.trim() === '') return
+                      const parsed = Number(raw)
+                      if (Number.isFinite(parsed) && parsed > 0) {
+                        setBpm(clampBpm(parsed))
+                      }
+                    }}
+                    onBlur={() => {
+                      const parsed = Number(bpmInput)
+                      if (bpmInput.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
+                        setBpmInput(String(safeBpm))
+                      } else {
+                        commitBpm(parsed)
+                      }
+                    }}
                   />
                 </ToolField>
                 <ToolButton
                   variant="ghost"
                   onClick={() => {
                     setTapTimes([])
-                    setBpm(120)
+                    commitBpm(120)
                   }}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -861,7 +962,7 @@ export function AudioBpmKeyDetectorTool() {
             </div>
           </ToolPanel>
 
-          <ToolPanel eyebrow={`${bpm} BPM`} title={t.delayTableTitle}>
+          <ToolPanel eyebrow={`${safeBpm} BPM`} title={t.delayTableTitle}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>

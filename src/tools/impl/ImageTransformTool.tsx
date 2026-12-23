@@ -184,6 +184,11 @@ export function ImageTransformTool() {
     setTransparentBg(true)
   }
 
+  const rotateBy = (delta: number) => {
+    const effectiveDelta = flipH !== flipV ? -delta : delta
+    setAngle((a) => ((a + effectiveDelta + 540) % 360) - 180)
+  }
+
   useEffect(() => {
     if (!source) {
       setOutBlob(null)
@@ -226,9 +231,15 @@ export function ImageTransformTool() {
       ictx.imageSmoothingEnabled = true
       ictx.imageSmoothingQuality = 'high'
       ictx.translate(rotW / 2, rotH / 2)
-      ictx.rotate(rad)
       ictx.scale(flipH ? -1 : 1, flipV ? -1 : 1)
-      ictx.drawImage(source.element, -source.width / 2, -source.height / 2)
+      ictx.rotate(rad)
+      ictx.drawImage(
+        source.element,
+        -source.width / 2,
+        -source.height / 2,
+        source.width,
+        source.height,
+      )
 
       ctx.save()
       if (radiusPct > 0) {
@@ -294,7 +305,7 @@ export function ImageTransformTool() {
                 <ToolButton
                   variant="secondary"
                   size="sm"
-                  onClick={() => setAngle((a) => ((a - 90 + 540) % 360) - 180)}
+                  onClick={() => rotateBy(-90)}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{copy.rotateLeft90}</span>
@@ -302,7 +313,7 @@ export function ImageTransformTool() {
                 <ToolButton
                   variant="secondary"
                   size="sm"
-                  onClick={() => setAngle((a) => ((a + 90 + 540) % 360) - 180)}
+                  onClick={() => rotateBy(90)}
                 >
                   <RotateCw className="h-3.5 w-3.5" />
                   <span>{copy.rotateRight90}</span>

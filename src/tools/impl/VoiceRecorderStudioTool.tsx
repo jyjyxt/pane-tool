@@ -44,10 +44,11 @@ interface RecordedTake {
 type VizMode = 'spectrum' | 'waveform'
 
 function formatClock(sec: number): string {
-  const safe = Math.max(0, sec)
-  const m = Math.floor(safe / 60)
-  const s = safe - m * 60
-  return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`
+  const safe = Number.isFinite(sec) ? Math.max(0, sec) : 0
+  const totalTenths = Math.round(safe * 10)
+  const m = Math.floor(totalTenths / 600)
+  const s = ((totalTenths % 600) / 10).toFixed(1)
+  return `${String(m).padStart(2, '0')}:${s.padStart(4, '0')}`
 }
 
 function formatBytes(bytes: number): string {
@@ -399,8 +400,22 @@ export function VoiceRecorderStudioTool() {
       setErrorMsg(copy.permissionErr)
       return
     }
+    let ctx: AudioContext | null = null
+    let stream: MediaStream | null = null
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!AudioCtx) {
+        setErrorMsg(copy.permissionErr)
+        return
+      }
+      // Create and initiate resume synchronously in the user gesture turn (required on Safari/iOS)
+      ctx = new AudioCtx()
+      const initialResume =
+        ctx.state === 'suspended' ? ctx.resume().catch(() => undefined) : Promise.resolve()
+
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: selectedDeviceId ? { exact: selectedDeviceId } : undefined,
           noiseSuppression,
@@ -409,8 +424,11 @@ export function VoiceRecorderStudioTool() {
         },
       })
       await refreshDevices()
+      await initialResume
+      if (ctx.state === 'suspended') {
+        await ctx.resume()
+      }
 
-      const ctx = new AudioContext()
       sampleRateRef.current = ctx.sampleRate
       const source = ctx.createMediaStreamSource(stream)
       const analyser = ctx.createAnalyser()
@@ -450,6 +468,10 @@ export function VoiceRecorderStudioTool() {
       setRecState('recording')
       rafRef.current = requestAnimationFrame(drawVisualizer)
     } catch {
+      stream?.getTracks().forEach((t) => t.stop())
+      if (ctx && ctx.state !== 'closed') {
+        void ctx.close()
+      }
       setErrorMsg(copy.permissionErr)
     }
   }

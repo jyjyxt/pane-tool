@@ -127,6 +127,17 @@ function qualityToCrf(quality: VideoQualityPreset = 'medium', isWebm = false): n
   return isWebm ? vp9Map[quality] : h264Map[quality]
 }
 
+function qualityToVp8BitrateKbps(quality: VideoQualityPreset = 'medium'): number {
+  const map: Record<VideoQualityPreset, number> = {
+    'very-high': 8000,
+    high: 4000,
+    medium: 2000,
+    low: 1000,
+    'very-low': 500,
+  }
+  return map[quality]
+}
+
 /**
  * FFmpeg's `atempo` filter only supports [0.5, 2.0] per stage,
  * so speeds outside that range are chained cleanly (e.g. 4x -> atempo=2,atempo=2).
@@ -167,6 +178,7 @@ function buildFfmpegArgs(
   inputName: string,
   outputName: string,
   spec: VideoJobSpec,
+  webmCodec: 'libvpx-vp9' | 'libvpx' = 'libvpx-vp9',
 ): string[] {
   const args: string[] = []
 
@@ -265,7 +277,6 @@ function buildFfmpegArgs(
     Boolean(spec.forceTranscode) ||
     videoFilters.length > 0 ||
     Boolean(spec.videoBitrate) ||
-    Boolean(spec.quality) ||
     !spec.fastCopy
 
   const targetFormat: VideoContainerFormat = spec.format ?? 'mp4'
@@ -284,11 +295,27 @@ function buildFfmpegArgs(
     }
 
     if (isWebm) {
-      args.push('-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '4')
+      args.push(
+        '-c:v',
+        webmCodec,
+        '-deadline',
+        'realtime',
+        '-cpu-used',
+        '4',
+        '-pix_fmt',
+        'yuv420p',
+      )
       if (spec.videoBitrate) {
         args.push('-b:v', `${Math.max(150, Math.round(spec.videoBitrate / 1000))}k`)
-      } else {
+      } else if (webmCodec === 'libvpx-vp9') {
         args.push('-crf', String(qualityToCrf(spec.quality, true)), '-b:v', '0')
+      } else {
+        args.push(
+          '-crf',
+          String(qualityToCrf(spec.quality, true)),
+          '-b:v',
+          `${qualityToVp8BitrateKbps(spec.quality)}k`,
+        )
       }
     } else {
       args.push('-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p')
@@ -379,17 +406,30 @@ export async function runWithFfmpeg(
       const fileBytes = new Uint8Array(await file.arrayBuffer())
       await ffmpeg.writeFile(inputName, fileBytes)
 
-      const args = buildFfmpegArgs(inputName, outputName, spec)
+      let effectiveSpec = spec
+      const args = buildFfmpegArgs(inputName, outputName, effectiveSpec)
       let exitCode = await ffmpeg.exec(args)
 
       // If fast stream copy failed (e.g. incompatible codec in container), retry with transcode
-      if (exitCode !== 0 && spec.fastCopy && !spec.forceTranscode) {
-        const retryArgs = buildFfmpegArgs(inputName, outputName, {
+      if (exitCode !== 0 && spec.fastCopy && !spec.forceTranscode && !options?.signal?.aborted) {
+        effectiveSpec = {
           ...spec,
           fastCopy: false,
           forceTranscode: true,
-        })
+        }
+        const retryArgs = buildFfmpegArgs(inputName, outputName, effectiveSpec)
         exitCode = await ffmpeg.exec(retryArgs)
+      }
+
+      // If VP9 encoding failed (e.g. unavailable in core build), fall back to VP8 with explicit bitrate cap
+      if (exitCode !== 0 && !isAudioOnly && targetFormat === 'webm' && !options?.signal?.aborted) {
+        const vp8Args = buildFfmpegArgs(
+          inputName,
+          outputName,
+          { ...effectiveSpec, fastCopy: false, forceTranscode: true },
+          'libvpx',
+        )
+        exitCode = await ffmpeg.exec(vp8Args)
       }
 
       if (exitCode !== 0) {
@@ -464,24 +504,40 @@ export async function extractFramesWithFfmpeg(
       await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
       await ffmpeg.createDir(outDir)
 
-      const vfParts = [`fps=${options.fps}`]
+      const isSingleFrame = options.maxFrames <= 1
+      const safeStartSec = Math.max(
+        0,
+        Number.isFinite(options.startSec) ? options.startSec : 0,
+      )
+      const safeFps =
+        Number.isFinite(options.fps) && options.fps > 0
+          ? Math.max(0.00001, options.fps)
+          : 1
+      const vfParts: string[] = []
+      if (!isSingleFrame) {
+        vfParts.push(`fps=${safeFps.toFixed(6).replace(/\.?0+$/, '')}`)
+      }
       if (options.maxWidth) {
         vfParts.push(`scale='min(${ensureEven(options.maxWidth)},iw)':-2`)
       }
 
       const args = [
         '-ss',
-        Math.max(0, options.startSec).toFixed(3),
+        safeStartSec.toFixed(3),
         '-i',
         inputName,
-        '-t',
-        Math.max(0.1, options.endSec - options.startSec).toFixed(3),
-        '-vf',
-        vfParts.join(','),
-        '-frames:v',
-        String(options.maxFrames),
-        `${outDir}/frame_%04d.${ext}`,
       ]
+      if (!isSingleFrame) {
+        args.push('-t', Math.max(0.1, options.endSec - safeStartSec).toFixed(3))
+      }
+      if (vfParts.length > 0) {
+        args.push('-vf', vfParts.join(','))
+      }
+      args.push(
+        '-frames:v',
+        String(Math.max(1, Math.round(options.maxFrames))),
+        `${outDir}/frame_%04d.${ext}`,
+      )
 
       options.onProgress?.({
         progress: 0.25,
@@ -506,7 +562,7 @@ export async function extractFramesWithFfmpeg(
         const data = await ffmpeg.readFile(`${outDir}/${entry.name}`)
         const blob = new Blob([toArrayBufferCopy(data)], { type: options.format })
         const url = URL.createObjectURL(blob)
-        const timestamp = options.startSec + i / Math.max(0.1, options.fps)
+        const timestamp = isSingleFrame ? safeStartSec : safeStartSec + i / safeFps
         results.push({
           index: i + 1,
           timestamp,
@@ -575,16 +631,22 @@ export async function createGifWithFfmpeg(
         detail: options.fallbackReason,
       })
 
-      const filter = `fps=${options.fps},scale=${ensureEven(options.width)}:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=${options.maxColors}[p];[s1][p]paletteuse=dither=bayer`
+      const MAX_GIF_FRAMES = 240
+      const safeFps = Math.max(1, Number.isFinite(options.fps) ? options.fps : 12)
+      const requestedDuration = Math.max(0.1, options.endSec - options.startSec)
+      const clipDuration = Math.min(requestedDuration, MAX_GIF_FRAMES / safeFps)
+      const filter = `fps=${safeFps},scale=${ensureEven(options.width)}:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=${options.maxColors}[p];[s1][p]paletteuse=dither=bayer`
       const args = [
         '-ss',
         Math.max(0, options.startSec).toFixed(3),
         '-i',
         inputName,
         '-t',
-        Math.max(0.1, options.endSec - options.startSec).toFixed(3),
+        clipDuration.toFixed(3),
         '-vf',
         filter,
+        '-frames:v',
+        String(MAX_GIF_FRAMES),
         '-loop',
         options.loop ? '0' : '-1',
         outputName,

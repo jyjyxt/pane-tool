@@ -178,32 +178,57 @@ async function extractCanvasesWithVideoElement(
     signal?: AbortSignal
   },
 ): Promise<Array<{ canvas: HTMLCanvasElement; timestamp: number }>> {
+  if (options?.signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
+
   const video = document.createElement('video')
   video.muted = true
   video.playsInline = true
   video.preload = 'auto'
-  video.src = videoUrl
-
-  await new Promise<void>((resolve, reject) => {
-    const onLoaded = () => {
-      cleanup()
-      resolve()
-    }
-    const onErr = () => {
-      cleanup()
-      reject(new Error('Browser <video> could not decode this file'))
-    }
-    const cleanup = () => {
-      video.removeEventListener('loadeddata', onLoaded)
-      video.removeEventListener('error', onErr)
-    }
-    video.addEventListener('loadeddata', onLoaded, { once: true })
-    video.addEventListener('error', onErr, { once: true })
-  })
 
   try {
-    const natW = video.videoWidth || 640
-    const natH = video.videoHeight || 360
+    await new Promise<void>((resolve, reject) => {
+      if (options?.signal?.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'))
+        return
+      }
+
+      const onLoaded = () => {
+        cleanup()
+        resolve()
+      }
+      const onErr = () => {
+        cleanup()
+        reject(new Error('Browser <video> could not decode this file'))
+      }
+      const onAbort = () => {
+        cleanup()
+        reject(new DOMException('Aborted', 'AbortError'))
+      }
+      const timer = window.setTimeout(() => {
+        cleanup()
+        reject(new Error('Timed out waiting for browser <video> to decode this file'))
+      }, 5000)
+
+      const cleanup = () => {
+        window.clearTimeout(timer)
+        video.removeEventListener('loadeddata', onLoaded)
+        video.removeEventListener('error', onErr)
+        options?.signal?.removeEventListener('abort', onAbort)
+      }
+
+      video.addEventListener('loadeddata', onLoaded, { once: true })
+      video.addEventListener('error', onErr, { once: true })
+      options?.signal?.addEventListener('abort', onAbort, { once: true })
+      video.src = videoUrl
+    })
+
+    const natW = video.videoWidth
+    const natH = video.videoHeight
+    if (!Number.isFinite(natW) || !Number.isFinite(natH) || natW <= 0 || natH <= 0) {
+      throw new Error('Browser <video> decoded no video frames')
+    }
     const scale =
       options?.maxWidth && natW > options.maxWidth ? options.maxWidth / natW : 1
     const targetW = Math.max(2, Math.round(natW * scale))
@@ -216,6 +241,9 @@ async function extractCanvasesWithVideoElement(
       }
       const ts = timestamps[i]
       await seekVideoElement(video, ts)
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
       const canvas = document.createElement('canvas')
       canvas.width = targetW
       canvas.height = targetH
@@ -268,7 +296,7 @@ export async function captureVideoCanvases(
       return { canvases, engine: 'webcodecs' }
     }
   } catch (err) {
-    if (isAbortError(err)) throw err
+    if (isAbortError(err) || options?.signal?.aborted) throw err
     // Fall through to native <video> seeking
   }
 
@@ -310,19 +338,32 @@ export async function extractVideoFrames(
   const base = loaded.name.replace(/\.[^/.]+$/, '') || 'video'
   const ext = FRAME_FORMAT_META[options.format].ext
 
-  if (engineMode === 'ffmpeg') {
+  const runFfmpegFrameExtraction = async () => {
+    if (options.timestamps.length === 0) {
+      return { frames: [] as ExtractedFrame[], engine: 'ffmpeg' as const }
+    }
     const { extractFramesWithFfmpeg } = await loadFfmpegDriver()
+    const isSingleTimestamp = options.timestamps.length === 1
+    const rawSingleTs = isSingleTimestamp ? options.timestamps[0] : options.startSec
+    const singleTs = Number.isFinite(rawSingleTs) ? Math.max(0, rawSingleTs) : 0
+    const startSec = isSingleTimestamp ? singleTs : options.startSec
+    const endSec = isSingleTimestamp ? singleTs + 0.5 : options.endSec
+    const fps = isSingleTimestamp ? Math.max(2, options.fps) : options.fps
     const frames = await extractFramesWithFfmpeg(loaded.file, {
-      startSec: options.startSec,
-      endSec: options.endSec,
-      fps: options.fps,
+      startSec,
+      endSec,
+      fps,
       maxFrames: options.timestamps.length,
       maxWidth: options.maxWidth,
       format: options.format,
       onProgress: options.onProgress,
       signal: options.signal,
     })
-    return { frames, engine: 'ffmpeg' }
+    return { frames, engine: 'ffmpeg' as const }
+  }
+
+  if (engineMode === 'ffmpeg') {
+    return runFfmpegFrameExtraction()
   }
 
   try {
@@ -363,21 +404,10 @@ export async function extractVideoFrames(
 
     return { frames, engine }
   } catch (err) {
-    if (isAbortError(err) || engineMode === 'webcodecs') {
+    if (isAbortError(err) || options.signal?.aborted || engineMode === 'webcodecs') {
       throw err
     }
-    const { extractFramesWithFfmpeg } = await loadFfmpegDriver()
-    const frames = await extractFramesWithFfmpeg(loaded.file, {
-      startSec: options.startSec,
-      endSec: options.endSec,
-      fps: options.fps,
-      maxFrames: options.timestamps.length,
-      maxWidth: options.maxWidth,
-      format: options.format,
-      onProgress: options.onProgress,
-      signal: options.signal,
-    })
-    return { frames, engine: 'ffmpeg' }
+    return runFfmpegFrameExtraction()
   }
 }
 
@@ -436,6 +466,9 @@ export async function createGifFromVideo(
     const frames: ImageData[] = []
 
     for (let i = 0; i < canvases.length; i++) {
+      if (options.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
       const ctx = canvases[i].canvas.getContext('2d')
       if (ctx) {
         frames.push(ctx.getImageData(0, 0, gifW, gifH))
@@ -474,7 +507,7 @@ export async function createGifFromVideo(
       elapsedMs: Math.round(performance.now() - startedAt),
     }
   } catch (err) {
-    if (isAbortError(err) || engineMode === 'webcodecs') {
+    if (isAbortError(err) || options.signal?.aborted || engineMode === 'webcodecs') {
       throw err
     }
     const { createGifWithFfmpeg } = await loadFfmpegDriver()
@@ -514,6 +547,9 @@ export function useVideoJob<T extends object = VideoJobResult>(
   const resultUrlRef = useRef<string | null>(null)
 
   const clearResult = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setRunning(false)
     if (resultUrlRef.current) {
       URL.revokeObjectURL(resultUrlRef.current)
       resultUrlRef.current = null
@@ -573,7 +609,7 @@ export function useVideoJob<T extends object = VideoJobResult>(
         setResult(next)
         return next
       } catch (err) {
-        if (!isAbortError(err)) {
+        if (!controller.signal.aborted && !isAbortError(err)) {
           setError(err instanceof Error ? err.message : String(err))
         }
         return null

@@ -249,6 +249,33 @@ export function SpinWheelTool() {
   const rafRef = useRef<number | null>(null)
   const rotationRef = useRef(0)
   const nextIdRef = useRef(1)
+  const mutedRef = useRef(muted)
+  const autoRemoveRef = useRef(autoRemove)
+
+  useEffect(() => {
+    mutedRef.current = muted
+  }, [muted])
+
+  useEffect(() => {
+    autoRemoveRef.current = autoRemove
+  }, [autoRemove])
+
+  const toggleMuted = useCallback(() => {
+    const next = !mutedRef.current
+    mutedRef.current = next
+    setMuted(next)
+  }, [])
+
+  const handleAutoRemoveChange = useCallback((next: boolean) => {
+    autoRemoveRef.current = next
+    setAutoRemove(next)
+  }, [])
+
+  const updateEntries = useCallback((nextRaw: string) => {
+    setRawEntries(nextRaw)
+    setWinner(null)
+    setWinnerIdx(null)
+  }, [])
 
   const parsedEntries = useMemo(() => parseLines(rawEntries), [rawEntries])
 
@@ -276,6 +303,7 @@ export function SpinWheelTool() {
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
+      if (indexToRemove < 0 || indexToRemove >= lines.length) return prev
       lines.splice(indexToRemove, 1)
       return lines.join('\n')
     })
@@ -324,7 +352,7 @@ export function SpinWheelTool() {
       )
       if (hoveredIdx !== -1 && hoveredIdx !== lastSliceUnderPointer) {
         lastSliceUnderPointer = hoveredIdx
-        playWheelTickSound(muted, 1 - progress)
+        playWheelTickSound(mutedRef.current, 1 - progress)
       }
 
       if (progress < 1) {
@@ -333,7 +361,7 @@ export function SpinWheelTool() {
         setSpinning(false)
         setWinner(slice.label)
         setWinnerIdx(targetIdx)
-        playWinFanfareSound(muted)
+        playWinFanfareSound(mutedRef.current)
         setHistory((prev) => [
           {
             id: nextIdRef.current++,
@@ -342,7 +370,7 @@ export function SpinWheelTool() {
           },
           ...prev.slice(0, 49),
         ])
-        if (autoRemove) {
+        if (autoRemoveRef.current) {
           removeEntryByIndex(targetIdx)
           setWinnerIdx(null)
         }
@@ -351,7 +379,7 @@ export function SpinWheelTool() {
 
     if (rafRef.current) cancelAnimationFrame(rafRef.current)
     rafRef.current = requestAnimationFrame(tick)
-  }, [autoRemove, muted, removeEntryByIndex, slices, spinning])
+  }, [removeEntryByIndex, slices, spinning])
 
   useEffect(() => {
     return () => {
@@ -388,7 +416,7 @@ export function SpinWheelTool() {
                 )}
                 <span>{isFullscreen ? copy.exitFullscreen : copy.fullscreen}</span>
               </ToolButton>
-              <ToolButton variant="ghost" size="sm" onClick={() => setMuted((m) => !m)}>
+              <ToolButton variant="ghost" size="sm" onClick={toggleMuted}>
                 {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                 <span>{muted ? copy.soundOff : copy.soundOn}</span>
               </ToolButton>
@@ -400,9 +428,17 @@ export function SpinWheelTool() {
             className={cn(
               'flex flex-col items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-5',
               isFullscreen && 'h-screen w-screen bg-[var(--pt-surface)] p-8',
-              isPseudoFullscreen && 'fixed inset-0 z-50',
+              isPseudoFullscreen ? 'fixed inset-0 z-50' : isFullscreen && 'relative',
             )}
           >
+            {isFullscreen && (
+              <div className="absolute top-4 right-4 z-20">
+                <ToolButton variant="secondary" size="sm" onClick={toggleFullscreen}>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
+              </div>
+            )}
             {/* Pointer + SVG Wheel */}
             <div className="relative flex w-full max-w-[360px] flex-col items-center">
               {/* Top pointer triangle */}
@@ -551,12 +587,14 @@ export function SpinWheelTool() {
             <ToolButton
               variant="ghost"
               size="sm"
+              disabled={spinning}
               onClick={() => {
+                if (spinning) return
                 const lines = rawEntries
                   .split('\n')
                   .map((l) => l.trim())
                   .filter(Boolean)
-                setRawEntries(shuffleArray(lines).join('\n'))
+                updateEntries(shuffleArray(lines).join('\n'))
               }}
             >
               <Shuffle className="h-3.5 w-3.5" />
@@ -569,14 +607,18 @@ export function SpinWheelTool() {
               <ToolTextarea
                 rows={9}
                 value={rawEntries}
-                onChange={(e) => setRawEntries(e.target.value)}
+                disabled={spinning}
+                onChange={(e) => {
+                  if (spinning) return
+                  updateEntries(e.target.value)
+                }}
                 className="pt-mono text-xs"
               />
             </ToolField>
 
             <ToolToggle
               checked={autoRemove}
-              onChange={setAutoRemove}
+              onChange={handleAutoRemoveChange}
               label={copy.removeAutoLabel}
             />
 
@@ -585,21 +627,33 @@ export function SpinWheelTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
-                  onClick={() => setRawEntries(copy.presetLunchItems)}
+                  disabled={spinning}
+                  onClick={() => {
+                    if (spinning) return
+                    updateEntries(copy.presetLunchItems)
+                  }}
                 >
                   {copy.presetLunch}
                 </ToolButton>
                 <ToolButton
                   variant="ghost"
                   size="sm"
-                  onClick={() => setRawEntries(copy.presetTeamItems)}
+                  disabled={spinning}
+                  onClick={() => {
+                    if (spinning) return
+                    updateEntries(copy.presetTeamItems)
+                  }}
                 >
                   {copy.presetTeam}
                 </ToolButton>
                 <ToolButton
                   variant="ghost"
                   size="sm"
-                  onClick={() => setRawEntries(copy.presetYesNoItems)}
+                  disabled={spinning}
+                  onClick={() => {
+                    if (spinning) return
+                    updateEntries(copy.presetYesNoItems)
+                  }}
                 >
                   {copy.presetYesNo}
                 </ToolButton>

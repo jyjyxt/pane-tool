@@ -666,7 +666,19 @@ export function AudioSpeedPitchEqTool() {
   // Restart buffer when reverse or mono toggles while playing
   useEffect(() => {
     if (!isPlaying || !audioBuffer) return
-    void startPlayback(startOffsetSourceSecRef.current)
+    let currentPos = startOffsetSourceSecRef.current
+    if (audioCtxRef.current && audioBuffer.duration > 0) {
+      const rate = sourceNodeRef.current?.playbackRate.value ?? speedRef.current
+      const elapsedSource =
+        Math.max(0, audioCtxRef.current.currentTime - startedAtCtxTimeRef.current) * rate
+      const rawPos = startOffsetSourceSecRef.current + elapsedSource
+      currentPos = loopRef.current
+        ? rawPos % audioBuffer.duration
+        : Math.min(Math.max(0, audioBuffer.duration - 0.01), rawPos)
+    }
+    startOffsetSourceSecRef.current = currentPos
+    setPlayheadSec(currentPos)
+    void startPlayback(currentPos)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reverse, mono])
 
@@ -875,6 +887,7 @@ export function AudioSpeedPitchEqTool() {
       setReverbMix(0.45)
       setReverbSize(3.0)
       setReverse(false)
+      setMono(false)
     } else if (preset === 'nightcore') {
       setSpeed(1.26)
       setEqGains([2, 1.5, 0, 0, 1, 2, 2.5, 3, 2, 1.5])
@@ -882,6 +895,7 @@ export function AudioSpeedPitchEqTool() {
       setReverbMix(0.1)
       setReverbSize(1.2)
       setReverse(false)
+      setMono(false)
     } else if (preset === 'podcast') {
       setSpeed(1)
       setEqGains([...EQ_PRESETS.podcast])
@@ -896,6 +910,7 @@ export function AudioSpeedPitchEqTool() {
       setReverbMix(0.28)
       setReverbSize(2.0)
       setReverse(false)
+      setMono(false)
     } else if (preset === 'reverseDream') {
       setSpeed(0.88)
       setEqGains([1, 0, -1, 0, 1, 2, 2, 1, 0, -1])
@@ -903,6 +918,7 @@ export function AudioSpeedPitchEqTool() {
       setReverbMix(0.55)
       setReverbSize(3.4)
       setReverse(true)
+      setMono(false)
     }
   }
 

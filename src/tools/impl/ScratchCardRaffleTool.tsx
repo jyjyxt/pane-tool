@@ -606,6 +606,11 @@ export function ScratchCardRaffleTool() {
   const [brushRadius, setBrushRadius] = useState<number>(22)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true)
   const [revealOrder, setRevealOrder] = useState<ScratchCardItem[]>([])
+  const deckRef = useRef<ScratchCardItem[]>(deck)
+
+  useEffect(() => {
+    deckRef.current = deck
+  }, [deck])
 
   // Sync initial default preset language smoothly if untouched
   const activeLocale: LocaleId =
@@ -613,14 +618,18 @@ export function ScratchCardRaffleTool() {
   useEffect(() => {
     if (revealOrder.length === 0 && boardEpoch === 1 && presetLocaleSeed !== activeLocale) {
       const next = PRESET_DATA[activeLocale].giveaway
+      const nextDeck = buildDeck(next)
+      deckRef.current = nextDeck
       setTiers(next)
-      setDeck(buildDeck(next))
+      setDeck(nextDeck)
       setPresetLocaleSeed(activeLocale)
     }
   }, [activeLocale, boardEpoch, presetLocaleSeed, revealOrder.length])
 
   const reshuffleWithTiers = useCallback((nextTiers: PrizeTier[]) => {
-    setDeck(buildDeck(nextTiers))
+    const nextDeck = buildDeck(nextTiers)
+    deckRef.current = nextDeck
+    setDeck(nextDeck)
     setRevealOrder([])
     setBoardEpoch((e) => e + 1)
   }, [])
@@ -633,19 +642,24 @@ export function ScratchCardRaffleTool() {
 
   const handleRevealCard = useCallback(
     (cardIndex: number) => {
-      setDeck((prev) => {
-        const target = prev.find((c) => c.cardIndex === cardIndex)
-        if (!target || target.revealed) return prev
-        const nowStr = new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        })
-        if (soundEnabled) playRevealChime(target.tone)
-        const updatedItem: ScratchCardItem = { ...target, revealed: true, revealedAt: nowStr }
-        setRevealOrder((log) => [...log, updatedItem])
-        return prev.map((c) => (c.cardIndex === cardIndex ? updatedItem : c))
+      const target = deckRef.current.find((c) => c.cardIndex === cardIndex)
+      if (!target || target.revealed) return
+      const nowStr = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
       })
+      const updatedItem: ScratchCardItem = { ...target, revealed: true, revealedAt: nowStr }
+      deckRef.current = deckRef.current.map((c) =>
+        c.cardIndex === cardIndex ? updatedItem : c,
+      )
+      if (soundEnabled) playRevealChime(target.tone)
+      setDeck((prev) =>
+        prev.map((c) => (c.cardIndex === cardIndex && !c.revealed ? updatedItem : c)),
+      )
+      setRevealOrder((log) =>
+        log.some((entry) => entry.cardIndex === cardIndex) ? log : [...log, updatedItem],
+      )
     },
     [soundEnabled],
   )
@@ -656,13 +670,20 @@ export function ScratchCardRaffleTool() {
       minute: '2-digit',
       second: '2-digit',
     })
-    const newlyRevealed = deck
+    const newlyRevealed = deckRef.current
       .filter((c) => !c.revealed)
       .map((c) => ({ ...c, revealed: true, revealedAt: nowStr }))
     if (newlyRevealed.length === 0) return
+    deckRef.current = deckRef.current.map((c) =>
+      c.revealed ? c : { ...c, revealed: true, revealedAt: nowStr },
+    )
     if (soundEnabled) playRevealChime('rare')
     setDeck((prev) => prev.map((c) => (c.revealed ? c : { ...c, revealed: true, revealedAt: nowStr })))
-    setRevealOrder((log) => [...log, ...newlyRevealed])
+    setRevealOrder((log) => {
+      const seen = new Set(log.map((item) => item.cardIndex))
+      const additions = newlyRevealed.filter((item) => !seen.has(item.cardIndex))
+      return additions.length > 0 ? [...log, ...additions] : log
+    })
   }
 
   const updateTier = (id: string, patch: Partial<PrizeTier>) => {

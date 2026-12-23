@@ -33,9 +33,9 @@ import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
   canvasToBlob,
+  detectWebpSupport,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -137,6 +137,7 @@ const COPY: Record<
     privacyLocal: string
     exifNote: string
     loadError: string
+    exportError: string
     noAutoFoundHint: string
   }
 > = {
@@ -192,6 +193,7 @@ const COPY: Record<
     privacyLocal: '100% Local',
     exifNote: 'EXIF & GPS Stripped',
     loadError: 'Unable to load this photo.',
+    exportError: 'Unable to export photo in the selected format. Please try JPEG or PNG.',
     noAutoFoundHint: 'No frontal face auto-detected — switch to "Add Face Box" to drag boxes over any face.',
   },
   'zh-CN': {
@@ -246,6 +248,7 @@ const COPY: Record<
     privacyLocal: '100% 本地',
     exifNote: '自动抹除 EXIF/GPS',
     loadError: '无法读取该照片。',
+    exportError: '当前浏览器不支持导出所选格式，请改选 JPEG 或 PNG。',
     noAutoFoundHint: '未自动检出正脸，可切换「手动补框」直接拖拽框选任意人脸。',
   },
   ja: {
@@ -300,6 +303,7 @@ const COPY: Record<
     privacyLocal: '100% ローカル',
     exifNote: 'EXIF・GPS 自動削除',
     loadError: '写真を読み込めませんでした。',
+    exportError: '選択した形式での書き出しに失敗しました。JPEG または PNG をお試しください。',
     noAutoFoundHint: '正面顔が自動検出されませんでした。「顔枠を手動追加」で直接ドラッグ指定できます。',
   },
 }
@@ -314,10 +318,13 @@ function detectFacesHeuristic(
   origW: number,
   origH: number,
 ): Array<{ x: number; y: number; w: number; h: number }> {
+  if (origW <= 0 || origH <= 0) return []
   const maxDim = 260
   const scale = Math.min(1, maxDim / Math.max(origW, origH))
   const w = Math.max(32, Math.round(origW * scale))
   const h = Math.max(32, Math.round(origH * scale))
+  const scaleX = w / origW
+  const scaleY = h / origH
 
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -412,7 +419,9 @@ function detectFacesHeuristic(
       if (area < minArea) continue
       const bw = maxX - minX + 1
       const bh = maxY - minY + 1
-      const aspect = bh / bw
+      const realBw = bw / scaleX
+      const realBh = bh / scaleY
+      const aspect = realBh / realBw
       const fillRatio = area / (bw * bh)
 
       // Typical head/face proportions (allow slightly elongated head+neck, crop upper head)
@@ -421,7 +430,7 @@ function detectFacesHeuristic(
       if (fillRatio < 0.36) continue
 
       // If blob includes neck/chest (tall aspect > 1.45), focus box on upper head portion
-      const headH = aspect > 1.45 ? Math.round(bw * 1.25) : bh
+      const headH = aspect > 1.45 ? Math.min(bh, Math.round(realBw * 1.25 * scaleY)) : bh
 
       // Verify internal luminance variance (faces have darker eye/brow features vs flat beige wall)
       let sum = 0
@@ -442,11 +451,16 @@ function detectFacesHeuristic(
       const stdDev = Math.sqrt(Math.max(0, sumSq / cnt - mean * mean))
       if (stdDev < 10) continue
 
+      const mappedX = Math.max(0, Math.min(origW, Math.round(minX / scaleX)))
+      const mappedY = Math.max(0, Math.min(origH, Math.round(minY / scaleY)))
+      const mappedW = Math.max(1, Math.min(origW - mappedX, Math.round(bw / scaleX)))
+      const mappedH = Math.max(1, Math.min(origH - mappedY, Math.round(headH / scaleY)))
+
       candidates.push({
-        x: Math.round(minX / scale),
-        y: Math.round(minY / scale),
-        w: Math.round(bw / scale),
-        h: Math.round(headH / scale),
+        x: mappedX,
+        y: mappedY,
+        w: mappedW,
+        h: mappedH,
         score: area * stdDev,
       })
     }
@@ -552,6 +566,7 @@ export function AutoBlurFacesTool() {
   const [showGuides, setShowGuides] = useState<boolean>(true)
   const [comparing, setComparing] = useState<boolean>(false)
   const [format, setFormat] = useState<ExportFormat>('image/jpeg')
+  const [webpSupported, setWebpSupported] = useState<boolean>(true)
 
   const [busy, setBusy] = useState<boolean>(false)
   const [engineUsed, setEngineUsed] = useState<'native' | 'heuristic' | null>(null)
@@ -563,13 +578,24 @@ export function AutoBlurFacesTool() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const drawStartRef = useRef<{ x: number; y: number } | null>(null)
+  const detectionGenerationRef = useRef<number>(0)
+
+  useEffect(() => {
+    void detectWebpSupport().then((supported) => {
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/jpeg' : prev))
+      }
+    })
+  }, [])
 
   useEffect(() => {
     return () => revokeLoadedImage(image)
   }, [image])
 
   const runFaceDetection = useCallback(
-    async (loaded: LoadedImage) => {
+    async (loaded: LoadedImage, expectedGen?: number) => {
+      const gen = expectedGen ?? ++detectionGenerationRef.current
       setBusy(true)
       setInfoNotice(null)
       let found: Array<{ x: number; y: number; w: number; h: number }> = []
@@ -584,6 +610,7 @@ export function AutoBlurFacesTool() {
           ).FaceDetector
           const detector = new DetectorCtor({ fastMode: false, maxDetectedFaces: 24 })
           const raw = await detector.detect(loaded.element)
+          if (detectionGenerationRef.current !== gen) return
           if (raw.length > 0) {
             used = 'native'
             found = raw.map((f) => ({
@@ -598,10 +625,14 @@ export function AutoBlurFacesTool() {
         }
       }
 
+      if (detectionGenerationRef.current !== gen) return
+
       if (found.length === 0) {
         used = 'heuristic'
         found = detectFacesHeuristic(loaded.element, loaded.width, loaded.height)
       }
+
+      if (detectionGenerationRef.current !== gen) return
 
       setEngineUsed(used)
       if (found.length === 0) {
@@ -629,18 +660,27 @@ export function AutoBlurFacesTool() {
 
   const loadFiles = useCallback(
     async (files: File[]) => {
+      const gen = ++detectionGenerationRef.current
       try {
         setError(null)
         setInfoNotice(null)
+        setComparing(false)
         const loaded = await loadImageFromFile(files[0])
+        if (detectionGenerationRef.current !== gen) {
+          revokeLoadedImage(loaded)
+          return
+        }
         setImage((prev) => {
           revokeLoadedImage(prev)
           return loaded
         })
         setFaces([])
-        await runFaceDetection(loaded)
+        await runFaceDetection(loaded, gen)
       } catch {
-        setError(t.loadError)
+        if (detectionGenerationRef.current === gen) {
+          setError(t.loadError)
+          setBusy(false)
+        }
       }
     },
     [runFaceDetection, t.loadError],
@@ -655,11 +695,16 @@ export function AutoBlurFacesTool() {
     (box: FaceBox, imgW: number, imgH: number) => {
       const dx = (box.w * expandPct) / 100
       const dy = (box.h * expandPct) / 100
-      const x = Math.max(0, box.x - dx)
-      const y = Math.max(0, box.y - dy)
-      const w = Math.min(imgW - x, box.w + dx * 2)
-      const h = Math.min(imgH - y, box.h + dy * 2)
-      return { x, y, w, h }
+      const x0 = Math.max(0, box.x - dx)
+      const y0 = Math.max(0, box.y - dy)
+      const x1 = Math.min(imgW, box.x + box.w + dx)
+      const y1 = Math.min(imgH, box.y + box.h + dy)
+      return {
+        x: x0,
+        y: y0,
+        w: Math.max(0, x1 - x0),
+        h: Math.max(0, y1 - y0),
+      }
     },
     [expandPct],
   )
@@ -672,7 +717,8 @@ export function AutoBlurFacesTool() {
       ctx.clearRect(0, 0, w, h)
       ctx.drawImage(image.element, 0, 0, w, h)
 
-      if (!comparing) {
+      const showOriginal = includeGuides && comparing
+      if (!showOriginal) {
         const srcCanvas = document.createElement('canvas')
         srcCanvas.width = w
         srcCanvas.height = h
@@ -741,7 +787,7 @@ export function AutoBlurFacesTool() {
         })
       }
 
-      if (includeGuides && showGuides && !comparing) {
+      if (includeGuides && showGuides && !showOriginal) {
         faces.forEach((face, idx) => {
           const r = getExpandedRect(face, w, h)
           ctx.save()
@@ -803,9 +849,10 @@ export function AutoBlurFacesTool() {
     const canvas = canvasRef.current
     if (!canvas || !image) return null
     const rect = canvas.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return null
     return {
-      x: ((e.clientX - rect.left) * image.width) / rect.width,
-      y: ((e.clientY - rect.top) * image.height) / rect.height,
+      x: Math.min(image.width, Math.max(0, ((e.clientX - rect.left) * image.width) / rect.width)),
+      y: Math.min(image.height, Math.max(0, ((e.clientY - rect.top) * image.height) / rect.height)),
     }
   }
 
@@ -873,18 +920,21 @@ export function AutoBlurFacesTool() {
 
   const handleExport = async () => {
     if (!image) return
-    const outCanvas = document.createElement('canvas')
-    outCanvas.width = image.width
-    outCanvas.height = image.height
-    const ctx = outCanvas.getContext('2d')
-    if (!ctx) return
-    renderToCanvas(ctx, false)
-    const blob = await canvasToBlob(outCanvas, format, 0.94)
-    const ext = FORMAT_META[format].ext
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-faces-blurred`, ext),
-    )
+    setError(null)
+    try {
+      const outCanvas = document.createElement('canvas')
+      outCanvas.width = image.width
+      outCanvas.height = image.height
+      const ctx = outCanvas.getContext('2d')
+      if (!ctx) return
+      renderToCanvas(ctx, false)
+      const blob = await canvasToBlob(outCanvas, format, 0.94)
+      const ext = FORMAT_META[format].ext
+      const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
+      downloadBlob(blob, `${baseName}-faces-blurred.${ext}`)
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t.exportError)
+    }
   }
 
   const censoredCount = faces.filter((f) => f.enabled).length
@@ -900,11 +950,14 @@ export function AutoBlurFacesTool() {
             compact={Boolean(image)}
             currentImage={image}
             onClear={() => {
+              detectionGenerationRef.current += 1
               revokeLoadedImage(image)
               setImage(null)
               setFaces([])
               setEngineUsed(null)
               setInfoNotice(null)
+              setBusy(false)
+              setComparing(false)
             }}
           />
         </div>
@@ -1095,7 +1148,7 @@ export function AutoBlurFacesTool() {
                     >
                       <option value="image/jpeg">JPEG (94%)</option>
                       <option value="image/png">PNG (Lossless)</option>
-                      <option value="image/webp">WebP (94%)</option>
+                      {webpSupported && <option value="image/webp">WebP (94%)</option>}
                     </ToolSelect>
                   </ToolField>
                   <ToolButton variant="primary" onClick={handleExport} className="w-full">
@@ -1135,6 +1188,8 @@ export function AutoBlurFacesTool() {
                       onPointerDown={() => setComparing(true)}
                       onPointerUp={() => setComparing(false)}
                       onPointerLeave={() => setComparing(false)}
+                      onPointerCancel={() => setComparing(false)}
+                      onBlur={() => setComparing(false)}
                     >
                       <Eye className="h-3.5 w-3.5" />
                       {t.holdCompare}
@@ -1239,16 +1294,23 @@ export function AutoBlurFacesTool() {
                           {effect === 'emoji' && (
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                const wasUniform = !cycleEmoji
+                                if (wasUniform) {
+                                  setCycleEmoji(true)
+                                }
                                 setFaces((prev) =>
                                   prev.map((f) => {
-                                    if (f.id !== face.id) return f
-                                    const nextIdx =
-                                      (EMOJI_PRESETS.indexOf(f.emoji) + 1) % EMOJI_PRESETS.length
+                                    const baseEmoji = wasUniform ? activeEmoji : f.emoji
+                                    if (f.id !== face.id) {
+                                      return wasUniform ? { ...f, emoji: activeEmoji } : f
+                                    }
+                                    const curIdx = EMOJI_PRESETS.indexOf(baseEmoji)
+                                    const nextIdx = (curIdx + 1) % EMOJI_PRESETS.length
                                     return { ...f, emoji: EMOJI_PRESETS[nextIdx] }
                                   }),
                                 )
-                              }
+                              }}
                               className="inline-flex h-7 w-8 cursor-pointer items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-sm"
                               title={t.emojiLabel}
                             >

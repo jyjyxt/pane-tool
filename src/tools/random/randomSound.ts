@@ -7,13 +7,28 @@ let sharedCtx: AudioContext | null = null
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  if (!sharedCtx) {
-    sharedCtx = new AudioContext()
+  try {
+    if (sharedCtx && sharedCtx.state === 'closed') {
+      sharedCtx = null
+    }
+    if (!sharedCtx) {
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext
+      if (!AudioCtor) return null
+      sharedCtx = new AudioCtor()
+    }
+    if (sharedCtx.state !== 'running') {
+      const resumeResult = sharedCtx.resume()
+      if (resumeResult && typeof resumeResult.catch === 'function') {
+        void resumeResult.catch(() => {})
+      }
+    }
+    return sharedCtx
+  } catch {
+    return null
   }
-  if (sharedCtx.state === 'suspended') {
-    void sharedCtx.resume().catch(() => {})
-  }
-  return sharedCtx
 }
 
 function scheduleTone(
@@ -25,23 +40,27 @@ function scheduleTone(
   gainPeak: number,
   freqEnd?: number,
 ) {
-  const start = ctx.currentTime + offset
-  const osc = ctx.createOscillator()
-  const gain = ctx.createGain()
-  osc.type = type
-  osc.frequency.setValueAtTime(freq, start)
-  if (freqEnd !== undefined) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), start + duration)
+  try {
+    const start = ctx.currentTime + offset
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(freq, start)
+    if (freqEnd !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), start + duration)
+    }
+
+    gain.gain.setValueAtTime(0.0001, start)
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainPeak), start + 0.008)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(start)
+    osc.stop(start + duration + 0.02)
+  } catch {
+    // Gracefully no-op if Web Audio node scheduling fails
   }
-
-  gain.gain.setValueAtTime(0.0001, start)
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainPeak), start + 0.008)
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-
-  osc.connect(gain)
-  gain.connect(ctx.destination)
-  osc.start(start)
-  osc.stop(start + duration + 0.02)
 }
 
 function scheduleNoiseClick(
@@ -51,29 +70,33 @@ function scheduleNoiseClick(
   filterFreq: number,
   gainPeak: number,
 ) {
-  const length = Math.max(1, Math.floor(ctx.sampleRate * duration))
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let i = 0; i < length; i++) {
-    const env = 1 - i / length
-    data[i] = (Math.random() * 2 - 1) * env * env
+  try {
+    const length = Math.max(1, Math.floor(ctx.sampleRate * duration))
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < length; i++) {
+      const env = 1 - i / length
+      data[i] = (Math.random() * 2 - 1) * env * env
+    }
+
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = filterFreq
+    filter.Q.value = 2.4
+
+    const gain = ctx.createGain()
+    gain.gain.value = gainPeak
+
+    src.connect(filter)
+    filter.connect(gain)
+    gain.connect(ctx.destination)
+    src.start(ctx.currentTime + offset)
+  } catch {
+    // Gracefully no-op if Web Audio node scheduling fails
   }
-
-  const src = ctx.createBufferSource()
-  src.buffer = buffer
-
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'bandpass'
-  filter.frequency.value = filterFreq
-  filter.Q.value = 2.4
-
-  const gain = ctx.createGain()
-  gain.gain.value = gainPeak
-
-  src.connect(filter)
-  filter.connect(gain)
-  gain.connect(ctx.destination)
-  src.start(ctx.currentTime + offset)
 }
 
 export function playDiceRollSound(muted = false): void {

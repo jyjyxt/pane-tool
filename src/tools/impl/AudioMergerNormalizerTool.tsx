@@ -62,19 +62,38 @@ function linearToDb(lin: number): number {
 }
 
 /**
- * Computes approximate ITU-R BS.1770 integrated loudness (LUFS) via K-weighting
- * (high-shelf +4 dB at 1681 Hz + high-pass at 38 Hz) and relative gating (-10 LU).
+ * Computes ITU-R BS.1770-4 integrated loudness (LUFS) via two-stage K-weighting
+ * (Stage 1 high-shelf +4 dB at 1681.97 Hz + Stage 2 RLB high-pass at 38.14 Hz)
+ * and absolute (-70 LUFS) + relative (-10 LU) gating.
  */
 function measureBufferLoudness(buffer: AudioBuffer): { lufs: number; peakDb: number } {
   const chCount = buffer.numberOfChannels
   const sr = buffer.sampleRate
   const len = buffer.length
-  if (len === 0) return { lufs: -70, peakDb: -120 }
+  if (len === 0 || sr <= 0) return { lufs: -70, peakDb: -120 }
 
   let peak = 0
-  // Lightweight biquad high-pass (~38 Hz) + gentle high-shelf (~1.68 kHz) K-weighting approximation
-  const hpCut = 2 * Math.PI * 38 / sr
-  const hpAlpha = 1 / (1 + hpCut)
+  // Stage 1: ITU-R BS.1770-4 high-shelf pre-filter (bilinear transform for any sample rate)
+  const f0Shelf = Math.min(sr * 0.49, 1681.974450955533)
+  const gShelf = 3.999843853973347
+  const qShelf = 0.7071752369554196
+  const kShelf = Math.tan((Math.PI * f0Shelf) / sr)
+  const vh = 10 ** (gShelf / 20)
+  const vb = vh ** 0.4996667741545416
+  const a0Shelf = 1 + kShelf / qShelf + kShelf * kShelf
+  const s1b0 = (vh + (vb * kShelf) / qShelf + kShelf * kShelf) / a0Shelf
+  const s1b1 = (2 * (kShelf * kShelf - vh)) / a0Shelf
+  const s1b2 = (vh - (vb * kShelf) / qShelf + kShelf * kShelf) / a0Shelf
+  const s1a1 = (2 * (kShelf * kShelf - 1)) / a0Shelf
+  const s1a2 = (1 - kShelf / qShelf + kShelf * kShelf) / a0Shelf
+
+  // Stage 2: ITU-R BS.1770-4 RLB high-pass filter
+  const f0Hp = Math.min(sr * 0.49, 38.13547087602444)
+  const qHp = 0.5003270373238773
+  const kHp = Math.tan((Math.PI * f0Hp) / sr)
+  const a0Hp = 1 + kHp / qHp + kHp * kHp
+  const s2a1 = (2 * (kHp * kHp - 1)) / a0Hp
+  const s2a2 = (1 - kHp / qHp + kHp * kHp) / a0Hp
 
   const blockSize = Math.max(1, Math.floor(sr * 0.4))
   const hopSize = Math.max(1, Math.floor(sr * 0.1))
@@ -84,17 +103,33 @@ function measureBufferLoudness(buffer: AudioBuffer): { lufs: number; peakDb: num
   for (let ch = 0; ch < chCount; ch++) {
     const src = buffer.getChannelData(ch)
     const filtered = new Float32Array(len)
-    let prevX = 0
-    let prevY = 0
+    let s1x1 = 0
+    let s1x2 = 0
+    let s1y1 = 0
+    let s1y2 = 0
+    let s2x1 = 0
+    let s2x2 = 0
+    let s2y1 = 0
+    let s2y2 = 0
     for (let i = 0; i < len; i++) {
-      const x = src[i]
+      const raw = src[i]
+      const x = Number.isFinite(raw) ? raw : 0
       const abs = Math.abs(x)
       if (abs > peak) peak = abs
-      const hp = hpAlpha * (prevY + x - prevX)
-      prevX = x
-      prevY = hp
-      // Approximate +4 dB high-frequency presence weighting using first-order pre-emphasis
-      filtered[i] = hp + 0.28 * (hp - prevX * 0.15)
+
+      const y1 = s1b0 * x + s1b1 * s1x1 + s1b2 * s1x2 - s1a1 * s1y1 - s1a2 * s1y2
+      s1x2 = s1x1
+      s1x1 = x
+      s1y2 = s1y1
+      s1y1 = y1
+
+      const y2 = y1 - 2 * s2x1 + s2x2 - s2a1 * s2y1 - s2a2 * s2y2
+      s2x2 = s2x1
+      s2x1 = y1
+      s2y2 = s2y1
+      s2y1 = y2
+
+      filtered[i] = y2
     }
 
     const chWeight = ch < 3 ? 1 : 1.41
@@ -310,18 +345,26 @@ function renderMergedAudio(
 
   const gainLin = dbToLinear(appliedGainDb)
   const ceiling = dbToLinear(-1.0) // -1.0 dBTP limiter ceiling
+  const kneeStart = dbToLinear(-2.0) // start soft knee 1 dB below ceiling
+  const kneeHeadroom = ceiling - kneeStart
 
   for (let ch = 0; ch < chCount; ch++) {
     const dst = outChannels[ch]
     for (let i = 0; i < totalFrames; i++) {
       let s = dst[i] * gainLin
-      if (opts.truePeakLimiter && Math.abs(s) > ceiling) {
-        // Soft-knee tanh limiting above -1 dBFS ceiling to prevent harsh digital clipping
-        const sign = s < 0 ? -1 : 1
-        const excess = (Math.abs(s) - ceiling) / (1 - ceiling + 0.25)
-        s = sign * (ceiling + (1 - ceiling) * Math.tanh(excess))
+      if (!Number.isFinite(s)) s = 0
+      if (opts.truePeakLimiter) {
+        const absS = Math.abs(s)
+        if (absS > kneeStart) {
+          // Soft-knee tanh limiting starting at -2.0 dBFS and asymptoting strictly to -1.0 dBFS ceiling
+          const sign = s < 0 ? -1 : 1
+          const excess = (absS - kneeStart) / kneeHeadroom
+          s = sign * (kneeStart + kneeHeadroom * Math.tanh(excess))
+        }
+        dst[i] = Math.max(-ceiling, Math.min(ceiling, s))
+      } else {
+        dst[i] = Math.max(-1, Math.min(1, s))
       }
-      dst[i] = Math.max(-1, Math.min(1, s))
     }
   }
 

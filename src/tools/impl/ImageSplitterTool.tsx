@@ -1,5 +1,5 @@
 import { Download, Grid3X3, Package } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
   ToolField,
@@ -32,6 +32,69 @@ interface SplitTile {
   blob: Blob
   url: string
   filename: string
+}
+
+interface SplitResult {
+  cols: number
+  rows: number
+  tiles: SplitTile[]
+}
+
+function clampGridCount(value: number): number {
+  if (!Number.isFinite(value)) return 1
+  return Math.max(1, Math.min(12, Math.round(value)))
+}
+
+function clampTileSize(value: number, fallback = 256): number {
+  if (!Number.isFinite(value)) return fallback
+  return Math.max(16, Math.min(4096, Math.round(value)))
+}
+
+function parseTileSizeInput(raw: string, fallback = 256): number {
+  const trimmed = raw.trim()
+  if (trimmed === '') return fallback
+  return clampTileSize(Number(trimmed), fallback)
+}
+
+function computeSplitStops(
+  width: number,
+  height: number,
+  mode: SplitMode,
+  rows: number,
+  cols: number,
+  tileW: number,
+  tileH: number,
+): { xStops: number[]; yStops: number[] } {
+  const safeW = Math.max(1, Math.round(width))
+  const safeH = Math.max(1, Math.round(height))
+  const xStops: number[] = []
+  const yStops: number[] = []
+
+  if (mode === 'grid') {
+    const safeC = clampGridCount(cols)
+    const safeR = clampGridCount(rows)
+    for (let c = 0; c <= safeC; c++) {
+      xStops.push(Math.round((safeW * c) / safeC))
+    }
+    for (let r = 0; r <= safeR; r++) {
+      yStops.push(Math.round((safeH * r) / safeR))
+    }
+  } else {
+    const stepX = clampTileSize(tileW)
+    const stepY = clampTileSize(tileH)
+    for (let x = 0; x < safeW; x += stepX) {
+      xStops.push(x)
+      if (xStops.length >= 16) break
+    }
+    xStops.push(safeW)
+    for (let y = 0; y < safeH; y += stepY) {
+      yStops.push(y)
+      if (yStops.length >= 16) break
+    }
+    yStops.push(safeH)
+  }
+
+  return { xStops, yStops }
 }
 
 interface SplitterCopy {
@@ -125,31 +188,48 @@ export function ImageSplitterTool() {
   const [mode, setMode] = useState<SplitMode>('grid')
   const [rows, setRows] = useState(3)
   const [cols, setCols] = useState(3)
-  const [tileW, setTileW] = useState(256)
-  const [tileH, setTileH] = useState(256)
+  const [tileWInput, setTileWInput] = useState('256')
+  const [tileHInput, setTileHInput] = useState('256')
   const [format, setFormat] = useState<ExportFormat>('image/png')
-  const [tiles, setTiles] = useState<SplitTile[]>([])
+  const [result, setResult] = useState<SplitResult>({ cols: 0, rows: 0, tiles: [] })
   const [busy, setBusy] = useState(false)
+
+  const tileW = parseTileSizeInput(tileWInput)
+  const tileH = parseTileSizeInput(tileHInput)
+  const tiles = result.tiles
+
+  const imageRef = useRef<LoadedImage | null>(image)
+  const tilesRef = useRef<SplitTile[]>(tiles)
+  imageRef.current = image
+  tilesRef.current = tiles
 
   useEffect(() => {
     return () => {
-      revokeLoadedImage(image)
-      tiles.forEach((t) => URL.revokeObjectURL(t.url))
+      revokeLoadedImage(imageRef.current)
+      tilesRef.current.forEach((t) => URL.revokeObjectURL(t.url))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const effectiveCols = image
-    ? mode === 'grid'
-      ? Math.max(1, Math.min(12, cols))
-      : Math.max(1, Math.min(16, Math.ceil(image.width / Math.max(16, tileW))))
-    : cols
+  const previewStops = image
+    ? computeSplitStops(image.width, image.height, mode, rows, cols, tileW, tileH)
+    : null
 
-  const effectiveRows = image
-    ? mode === 'grid'
-      ? Math.max(1, Math.min(12, rows))
-      : Math.max(1, Math.min(16, Math.ceil(image.height / Math.max(16, tileH))))
-    : rows
+  const effectiveCols = previewStops ? Math.max(1, previewStops.xStops.length - 1) : clampGridCount(cols)
+  const effectiveRows = previewStops ? Math.max(1, previewStops.yStops.length - 1) : clampGridCount(rows)
+
+  const previewColTracks = previewStops
+    ? previewStops.xStops
+        .slice(0, -1)
+        .map((start, i) => `minmax(0, ${Math.max(1, previewStops.xStops[i + 1] - start)}fr)`)
+        .join(' ')
+    : `repeat(${effectiveCols}, minmax(0, 1fr))`
+
+  const previewRowTracks = previewStops
+    ? previewStops.yStops
+        .slice(0, -1)
+        .map((start, i) => `minmax(0, ${Math.max(1, previewStops.yStops[i + 1] - start)}fr)`)
+        .join(' ')
+    : `repeat(${effectiveRows}, minmax(0, 1fr))`
 
   const runSplit = useCallback(
     async (
@@ -167,32 +247,15 @@ export function ImageSplitterTool() {
         const ext = FORMAT_META[fmt].ext
         const nextTiles: SplitTile[] = []
 
-        const xStops: number[] = []
-        const yStops: number[] = []
-
-        if (m === 'grid') {
-          const safeC = Math.max(1, Math.min(12, cCount))
-          const safeR = Math.max(1, Math.min(12, rCount))
-          for (let c = 0; c <= safeC; c++) {
-            xStops.push(Math.round((targetImg.width * c) / safeC))
-          }
-          for (let r = 0; r <= safeR; r++) {
-            yStops.push(Math.round((targetImg.height * r) / safeR))
-          }
-        } else {
-          const stepX = Math.max(16, tw)
-          const stepY = Math.max(16, th)
-          for (let x = 0; x < targetImg.width; x += stepX) {
-            xStops.push(x)
-            if (xStops.length >= 16) break
-          }
-          xStops.push(targetImg.width)
-          for (let y = 0; y < targetImg.height; y += stepY) {
-            yStops.push(y)
-            if (yStops.length >= 16) break
-          }
-          yStops.push(targetImg.height)
-        }
+        const { xStops, yStops } = computeSplitStops(
+          targetImg.width,
+          targetImg.height,
+          m,
+          rCount,
+          cCount,
+          tw,
+          th,
+        )
 
         for (let r = 0; r < yStops.length - 1; r++) {
           for (let c = 0; c < xStops.length - 1; c++) {
@@ -220,9 +283,11 @@ export function ImageSplitterTool() {
           }
         }
 
-        setTiles((prev) => {
-          prev.forEach((t) => URL.revokeObjectURL(t.url))
-          return nextTiles
+        const outCols = Math.max(1, xStops.length - 1)
+        const outRows = Math.max(1, yStops.length - 1)
+        setResult((prev) => {
+          prev.tiles.forEach((t) => URL.revokeObjectURL(t.url))
+          return { cols: outCols, rows: outRows, tiles: nextTiles }
         })
       } finally {
         setBusy(false)
@@ -252,7 +317,7 @@ export function ImageSplitterTool() {
     if (tiles.length === 0 || !image) return
     const zip = await createStoreZip(tiles.map((t) => ({ name: t.filename, blob: t.blob })))
     const baseName = image.name.replace(/\.[^/.]+$/, '') || 'split'
-    downloadBlob(zip, `${baseName}-grid-${effectiveCols}x${effectiveRows}.zip`)
+    downloadBlob(zip, `${baseName}-grid-${result.cols}x${result.rows}.zip`)
   }
 
   const applyPreset = (r: number, c: number) => {
@@ -274,7 +339,7 @@ export function ImageSplitterTool() {
           revokeLoadedImage(image)
           setImage(null)
           tiles.forEach((t) => URL.revokeObjectURL(t.url))
-          setTiles([])
+          setResult({ cols: 0, rows: 0, tiles: [] })
         }}
       />
 
@@ -332,8 +397,9 @@ export function ImageSplitterTool() {
                         type="number"
                         min={1}
                         max={12}
+                        step={1}
                         value={cols}
-                        onChange={(e) => setCols(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
+                        onChange={(e) => setCols(clampGridCount(Number(e.target.value) || 1))}
                       />
                     </ToolField>
                     <ToolField label={copy.rowsLabel}>
@@ -341,8 +407,9 @@ export function ImageSplitterTool() {
                         type="number"
                         min={1}
                         max={12}
+                        step={1}
                         value={rows}
-                        onChange={(e) => setRows(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
+                        onChange={(e) => setRows(clampGridCount(Number(e.target.value) || 1))}
                       />
                     </ToolField>
                   </div>
@@ -353,8 +420,10 @@ export function ImageSplitterTool() {
                         type="number"
                         min={16}
                         max={4096}
-                        value={tileW}
-                        onChange={(e) => setTileW(Math.max(16, Number(e.target.value) || 256))}
+                        step={1}
+                        value={tileWInput}
+                        onChange={(e) => setTileWInput(e.target.value)}
+                        onBlur={() => setTileWInput(String(parseTileSizeInput(tileWInput)))}
                       />
                     </ToolField>
                     <ToolField label={copy.tileHeightLabel}>
@@ -362,8 +431,10 @@ export function ImageSplitterTool() {
                         type="number"
                         min={16}
                         max={4096}
-                        value={tileH}
-                        onChange={(e) => setTileH(Math.max(16, Number(e.target.value) || 256))}
+                        step={1}
+                        value={tileHInput}
+                        onChange={(e) => setTileHInput(e.target.value)}
+                        onBlur={() => setTileHInput(String(parseTileSizeInput(tileHInput)))}
                       />
                     </ToolField>
                   </div>
@@ -417,14 +488,14 @@ export function ImageSplitterTool() {
                   <div
                     className="pointer-events-none absolute inset-0 grid"
                     style={{
-                      gridTemplateColumns: `repeat(${effectiveCols}, minmax(0, 1fr))`,
-                      gridTemplateRows: `repeat(${effectiveRows}, minmax(0, 1fr))`,
+                      gridTemplateColumns: previewColTracks,
+                      gridTemplateRows: previewRowTracks,
                     }}
                   >
                     {Array.from({ length: effectiveCols * effectiveRows }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-center border border-dashed border-white/85 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.45)]"
+                        className="flex items-center justify-center overflow-hidden border border-dashed border-white/85 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.45)]"
                       >
                         <span className="rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                           {idx + 1}
@@ -442,7 +513,7 @@ export function ImageSplitterTool() {
               <div
                 className="grid gap-2.5"
                 style={{
-                  gridTemplateColumns: `repeat(${Math.min(6, effectiveCols)}, minmax(0, 1fr))`,
+                  gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, result.cols))}, minmax(0, 1fr))`,
                 }}
               >
                 {tiles.map((t) => (

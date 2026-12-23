@@ -415,6 +415,7 @@ export function AudioSpectrumVisualizerTool() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null)
+  const [recordedExt, setRecordedExt] = useState<'webm' | 'mp4'>('webm')
   const [peakPct, setPeakPct] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -440,10 +441,17 @@ export function AudioSpectrumVisualizerTool() {
   const gainNodeRef = useRef<GainNode | null>(null)
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
+  const canvasStreamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const rafRef = useRef<number | null>(null)
   const audioInputRef = useRef<HTMLInputElement | null>(null)
   const coverInputRef = useRef<HTMLInputElement | null>(null)
+  const audioUrlRef = useRef<string | null>(null)
+  audioUrlRef.current = audioUrl
+  const coverUrlRef = useRef<string | null>(null)
+  coverUrlRef.current = coverUrl
+  const recordedUrlRef = useRef<string | null>(null)
+  recordedUrlRef.current = recordedUrl
 
   const settingsRef = useRef({
     vizStyle,
@@ -485,14 +493,26 @@ export function AudioSpectrumVisualizerTool() {
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
-      if (audioUrl) URL.revokeObjectURL(audioUrl)
-      if (coverUrl) URL.revokeObjectURL(coverUrl)
-      if (recordedUrl) URL.revokeObjectURL(recordedUrl)
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.ondataavailable = null
+        recorderRef.current.onstop = null
+        try {
+          recorderRef.current.stop()
+        } catch {
+          // ignore
+        }
+      }
+      canvasStreamRef.current?.getTracks().forEach((tr) => tr.stop())
+      canvasStreamRef.current = null
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current)
+      if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current)
+      if (recordedUrlRef.current) URL.revokeObjectURL(recordedUrlRef.current)
       if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
         void audioCtxRef.current.close()
       }
+      audioCtxRef.current = null
     }
-  }, [audioUrl, coverUrl, recordedUrl])
+  }, [])
 
   const ensureAudioGraph = useCallback(() => {
     const audioEl = audioElRef.current
@@ -814,6 +834,21 @@ export function AudioSpectrumVisualizerTool() {
   const loadAudioBlob = useCallback(
     (blob: Blob, name: string, subtitle?: string) => {
       setErrorMsg(null)
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.ondataavailable = null
+        recorderRef.current.onstop = null
+        try {
+          recorderRef.current.stop()
+        } catch {
+          // ignore
+        }
+      }
+      recorderRef.current = null
+      canvasStreamRef.current?.getTracks().forEach((tr) => tr.stop())
+      canvasStreamRef.current = null
+      chunksRef.current = []
+      setIsRecording(false)
+
       if (audioElRef.current) {
         audioElRef.current.pause()
       }
@@ -858,6 +893,9 @@ export function AudioSpectrumVisualizerTool() {
         return url
       })
     }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+    }
     img.src = url
   }
 
@@ -867,9 +905,13 @@ export function AudioSpectrumVisualizerTool() {
     setErrorMsg(null)
     ensureAudioGraph()
     if (el.paused) {
-      await el.play()
-      setIsPlaying(true)
-      startLoop()
+      try {
+        await el.play()
+        setIsPlaying(true)
+        startLoop()
+      } catch {
+        setIsPlaying(false)
+      }
     } else {
       el.pause()
       setIsPlaying(false)
@@ -879,7 +921,11 @@ export function AudioSpectrumVisualizerTool() {
 
   const handleStopRecording = useCallback(() => {
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop()
+      try {
+        recorderRef.current.stop()
+      } catch {
+        // ignore
+      }
     }
     setIsRecording(false)
   }, [])
@@ -897,47 +943,85 @@ export function AudioSpectrumVisualizerTool() {
     const dest = destNodeRef.current
     if (!dest) return
 
-    const canvasStream = canvas.captureStream(30)
-    const tracks = [...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]
-    const combined = new MediaStream(tracks)
+    let canvasStream: MediaStream | null = null
+    try {
+      canvasStream = canvas.captureStream(30)
+      canvasStreamRef.current = canvasStream
+      const tracks = [...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]
+      const combined = new MediaStream(tracks)
 
-    const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || ''
+      const mimeCandidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4',
+      ]
+      const mimeType =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || ''
+          : ''
 
-    chunksRef.current = []
-    const recorder = new MediaRecorder(combined, mimeType ? { mimeType } : undefined)
-    recorder.ondataavailable = (ev) => {
-      if (ev.data.size > 0) chunksRef.current.push(ev.data)
-    }
-    recorder.onstop = () => {
-      const blob = new Blob(chunksRef.current, { type: mimeType || 'video/webm' })
-      const url = URL.createObjectURL(blob)
+      chunksRef.current = []
+      const recorder = new MediaRecorder(combined, mimeType ? { mimeType } : undefined)
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data)
+      }
+      recorder.onstop = () => {
+        canvasStream?.getTracks().forEach((tr) => tr.stop())
+        if (canvasStreamRef.current === canvasStream) {
+          canvasStreamRef.current = null
+        }
+        const actualMime =
+          recorder.mimeType || mimeType || chunksRef.current[0]?.type || 'video/webm'
+        const isMp4 = actualMime.toLowerCase().includes('mp4')
+        const blob = new Blob(chunksRef.current, { type: actualMime })
+        const url = URL.createObjectURL(blob)
+        setRecordedExt(isMp4 ? 'mp4' : 'webm')
+        setRecordedUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev)
+          return url
+        })
+        setIsRecording(false)
+      }
+
+      recorderRef.current = recorder
       setRecordedUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev)
-        return url
+        return null
       })
+
+      if (el.paused) {
+        await el.play()
+        setIsPlaying(true)
+        startLoop()
+      }
+      recorder.start(200)
+      setIsRecording(true)
+    } catch {
+      canvasStream?.getTracks().forEach((tr) => tr.stop())
+      if (canvasStreamRef.current === canvasStream) {
+        canvasStreamRef.current = null
+      }
+      recorderRef.current = null
       setIsRecording(false)
+      setErrorMsg(c.recordUnsupported)
     }
-
-    recorderRef.current = recorder
-    setRecordedUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev)
-      return null
-    })
-
-    if (el.paused) {
-      await el.play()
-      setIsPlaying(true)
-      startLoop()
-    }
-    recorder.start(200)
-    setIsRecording(true)
   }
 
   const handleSnapshotPng = () => {
     const canvas = canvasRef.current
     if (!canvas) return
-    drawFrame()
+    const analyser = analyserRef.current
+    if (isPlaying && analyser) {
+      const freq = new Uint8Array(analyser.frequencyBinCount)
+      const time = new Uint8Array(analyser.fftSize)
+      analyser.getByteFrequencyData(freq)
+      analyser.getByteTimeDomainData(time)
+      drawFrame(freq, time)
+    } else {
+      drawFrame()
+    }
     const link = document.createElement('a')
     link.download = `${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.png`
     link.href = canvas.toDataURL('image/png')
@@ -1033,7 +1117,7 @@ export function AudioSpectrumVisualizerTool() {
               {recordedUrl && (
                 <a
                   href={recordedUrl}
-                  download={`${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.webm`}
+                  download={`${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.${recordedExt}`}
                   className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1137,7 +1221,10 @@ export function AudioSpectrumVisualizerTool() {
                   size="sm"
                   onClick={() => {
                     coverImgRef.current = null
-                    setCoverUrl(null)
+                    setCoverUrl((prev) => {
+                      if (prev) URL.revokeObjectURL(prev)
+                      return null
+                    })
                   }}
                 >
                   {c.clearCover}

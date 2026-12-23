@@ -1232,6 +1232,7 @@ function TimestampInput({
   const formatted = valueMs !== null ? formatLrcTimestamp(valueMs) : ''
   const [draft, setDraft] = useState(formatted)
   const [focused, setFocused] = useState(false)
+  const skipBlurCommitRef = useRef(false)
 
   useEffect(() => {
     if (!focused) {
@@ -1259,20 +1260,28 @@ function TimestampInput({
       type="text"
       value={focused ? draft : formatted}
       onFocus={() => {
+        skipBlurCommitRef.current = false
         setFocused(true)
         setDraft(formatted)
       }}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         setFocused(false)
+        if (skipBlurCommitRef.current) {
+          skipBlurCommitRef.current = false
+          return
+        }
         commit()
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()
+          skipBlurCommitRef.current = true
           commit()
           e.currentTarget.blur()
         } else if (e.key === 'Escape') {
+          e.preventDefault()
+          skipBlurCommitRef.current = true
           setDraft(formatted)
           e.currentTarget.blur()
         }
@@ -1810,10 +1819,30 @@ export function LrcLyricsSyncEditorTool() {
   }, [nextId, rawDraft])
 
   const applyRawLyricsPreserve = useCallback(() => {
-    const rawLines = rawDraft
+    const splitLines = rawDraft
+      .replace(/^\uFEFF/, '')
       .replace(/\r\n?/g, '\n')
       .split('\n')
-      .map((l) => stripLrcTags(l))
+
+    const metaHeaderRegex = /^\[[a-zA-Z]{2,8}:[^\]]*\]$/
+    const rawLines: string[] = []
+    let sawHeader = false
+    let inHeaderBlock = true
+
+    for (const line of splitLines) {
+      const trimmed = line.trim()
+      if (metaHeaderRegex.test(trimmed)) {
+        sawHeader = true
+        continue
+      }
+      if (inHeaderBlock && sawHeader && trimmed === '') {
+        inHeaderBlock = false
+        continue
+      }
+      inHeaderBlock = false
+      rawLines.push(stripLrcTags(line))
+    }
+
     setLines((prev) =>
       rawLines.map((text, idx) => ({
         id: prev[idx]?.id ?? nextId(),

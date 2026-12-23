@@ -114,22 +114,30 @@ function extractPalette(img: HTMLImageElement, k: number): Swatch[] {
   }
 
   const total = pixels.length
-  return centroids
-    .map((c, idx) => {
-      const r = Math.round(c[0])
-      const g = Math.round(c[1])
-      const b = Math.round(c[2])
-      return {
-        hex: rgbToHex(r, g, b),
+  const merged = new Map<string, Swatch>()
+  for (let idx = 0; idx < centroids.length; idx++) {
+    const pct = (counts[idx] / total) * 100
+    if (pct <= 0) continue
+    const r = Math.max(0, Math.min(255, Math.round(centroids[idx][0])))
+    const g = Math.max(0, Math.min(255, Math.round(centroids[idx][1])))
+    const b = Math.max(0, Math.min(255, Math.round(centroids[idx][2])))
+    const hex = rgbToHex(r, g, b)
+    const existing = merged.get(hex)
+    if (existing) {
+      existing.pct += pct
+    } else {
+      merged.set(hex, {
+        hex,
         r,
         g,
         b,
         hsl: rgbToHslStr(r, g, b),
-        pct: (counts[idx] / total) * 100,
-      }
-    })
-    .filter((s) => s.pct > 0)
-    .sort((a, b) => b.pct - a.pct)
+        pct,
+      })
+    }
+  }
+
+  return Array.from(merged.values()).sort((a, b) => b.pct - a.pct)
 }
 
 interface ImagePaletteCopy {

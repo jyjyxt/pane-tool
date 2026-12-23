@@ -150,9 +150,9 @@ const ID_PRESETS: readonly IdPreset[] = [
     labelEn: 'Japan Resume / Rirekisho (30×40 mm)',
     labelZh: '日本履历书 / 就职证件照（30×40 mm）',
     labelJa: '履歴書・就活証明写真（30×40 mm）',
-    specNoteEn: 'White or soft blue background · Fits L-size (8 copies) or 4×6" (9 copies)',
-    specNoteZh: '纯白或淡蓝底 · 日本 L 判排 8 张 / 4×6 六寸排 9 张',
-    specNoteJa: '白または水色背景・L判に 8 面 / 4×6 シートに 9 面配置',
+    specNoteEn: 'White or soft blue background · Fits L-size (8 copies) or 4×6" (10 copies)',
+    specNoteZh: '纯白或淡蓝底 · 日本 L 判排 8 张 / 4×6 六寸排 10 张',
+    specNoteJa: '白または水色背景・L判に 8 面 / 4×6 シートに 10 面配置',
   },
   {
     id: 'ca-pass',
@@ -201,9 +201,9 @@ const ID_PRESETS: readonly IdPreset[] = [
     labelEn: 'China Passport / Small 2-Inch (33×48 mm)',
     labelZh: '小二寸 / 中国护照与签证（33×48 mm）',
     labelJa: '中国パスポート・ビザ（33×48 mm）',
-    specNoteEn: 'Pure white background · 8 copies per 4×6" sheet',
-    specNoteZh: '纯白底 · 4×6 六寸相纸自动排 8 张（4×2）',
-    specNoteJa: '白背景・4×6 シートに 8 面（4×2）配置',
+    specNoteEn: 'Pure white background · 9 copies per 4×6" sheet',
+    specNoteZh: '纯白底 · 4×6 六寸相纸自动排 9 张（3×3）',
+    specNoteJa: '白背景・4×6 シートに 9 面（3×3）配置',
   },
   {
     id: 'cn-2in',
@@ -454,6 +454,57 @@ function computeOptimalSheetGrid(
   }
 }
 
+/**
+ * Patches (or inserts after SOI 0xFFD8) a JFIF APP0 header so JPEG viewers,
+ * print kiosks, and OS print dialogs recognize exact 300 DPI physical sizing.
+ */
+async function setJpegDpi(blob: Blob, dpi = 300): Promise<Blob> {
+  const buffer = await blob.arrayBuffer()
+  const bytes = new Uint8Array(buffer)
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    return blob
+  }
+  const clampedDpi = Math.max(1, Math.min(65535, Math.round(dpi)))
+  const dpiHi = (clampedDpi >> 8) & 0xff
+  const dpiLo = clampedDpi & 0xff
+
+  if (
+    bytes.length >= 18 &&
+    bytes[2] === 0xff &&
+    bytes[3] === 0xe0 &&
+    bytes[6] === 0x4a &&
+    bytes[7] === 0x46 &&
+    bytes[8] === 0x49 &&
+    bytes[9] === 0x46 &&
+    bytes[10] === 0x00
+  ) {
+    const patched = new Uint8Array(bytes)
+    patched[13] = 1
+    patched[14] = dpiHi
+    patched[15] = dpiLo
+    patched[16] = dpiHi
+    patched[17] = dpiLo
+    return new Blob([patched], { type: 'image/jpeg' })
+  }
+
+  const jfifApp0 = new Uint8Array([
+    0xff, 0xe0, // APP0 marker
+    0x00, 0x10, // length = 16
+    0x4a, 0x46, 0x49, 0x46, 0x00, // "JFIF\0"
+    0x01, 0x01, // version 1.01
+    0x01, // density units = pixels per inch
+    dpiHi, dpiLo, // Xdensity
+    dpiHi, dpiLo, // Ydensity
+    0x00, 0x00, // thumbnail 0x0
+  ])
+  const merged = new Uint8Array(bytes.length + jfifApp0.length)
+  merged[0] = 0xff
+  merged[1] = 0xd8
+  merged.set(jfifApp0, 2)
+  merged.set(bytes.subarray(2), 2 + jfifApp0.length)
+  return new Blob([merged], { type: 'image/jpeg' })
+}
+
 export function ImageIdPhotoTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
@@ -474,14 +525,30 @@ export function ImageIdPhotoTool() {
 
   const singleCanvasRef = useRef<HTMLCanvasElement>(null)
   const sheetCanvasRef = useRef<HTMLCanvasElement>(null)
+  const cutoutJobIdRef = useRef(0)
+  const cutoutUrlRef = useRef<string | null>(null)
 
   const preset = ID_PRESETS.find((p) => p.id === presetId) ?? ID_PRESETS[0]
   const sheetFormat =
     SHEET_FORMATS.find((s) => s.id === sheetFormatId) ?? SHEET_FORMATS[0]
 
+  const revokeCutoutUrl = useCallback(() => {
+    if (cutoutUrlRef.current) {
+      URL.revokeObjectURL(cutoutUrlRef.current)
+      cutoutUrlRef.current = null
+    }
+  }, [])
+
   useEffect(() => {
     return () => revokeLoadedImage(image)
   }, [image])
+
+  useEffect(() => {
+    return () => {
+      cutoutJobIdRef.current += 1
+      revokeCutoutUrl()
+    }
+  }, [revokeCutoutUrl])
 
   const selectPreset = useCallback((nextId: string) => {
     const found = ID_PRESETS.find((p) => p.id === nextId)
@@ -493,9 +560,19 @@ export function ImageIdPhotoTool() {
 
   const handleFiles = useCallback(
     async (files: File[]) => {
+      const file = files[0]
+      if (!file) return
+      cutoutJobIdRef.current += 1
+      const jobId = cutoutJobIdRef.current
+      setAiPct(null)
       try {
         setError(null)
-        const loaded = await loadImageFromFile(files[0])
+        const loaded = await loadImageFromFile(file)
+        if (cutoutJobIdRef.current !== jobId) {
+          revokeLoadedImage(loaded)
+          return
+        }
+        revokeCutoutUrl()
         setImage((prev) => {
           revokeLoadedImage(prev)
           return loaded
@@ -506,10 +583,12 @@ export function ImageIdPhotoTool() {
         setOffsetX(0)
         setOffsetY(0)
       } catch {
-        setError(copy.loadError)
+        if (cutoutJobIdRef.current === jobId) {
+          setError(copy.loadError)
+        }
       }
     },
-    [copy.loadError],
+    [copy.loadError, revokeCutoutUrl],
   )
 
   const renderSinglePhoto = useCallback(
@@ -720,35 +799,60 @@ export function ImageIdPhotoTool() {
 
   const handleAiCutout = async () => {
     if (!image) return
+    cutoutJobIdRef.current += 1
+    const jobId = cutoutJobIdRef.current
+    const targetFile = image.file
     setError(null)
     setAiPct(5)
     try {
       const { removeBackground } = await import('@imgly/background-removal')
-      const blob = await removeBackground(image.file, {
+      if (cutoutJobIdRef.current !== jobId) return
+      const blob = await removeBackground(targetFile, {
         model: 'isnet_quint8',
         progress: (_k: string, cur: number, tot: number) => {
+          if (cutoutJobIdRef.current !== jobId) return
           if (tot > 0) setAiPct(Math.min(99, Math.round((cur / tot) * 100)))
         },
         output: { format: 'image/png', quality: 1 },
       })
+      if (cutoutJobIdRef.current !== jobId) return
       const url = URL.createObjectURL(blob)
-      const el = await new Promise<HTMLImageElement>((res, rej) => {
-        const i = new Image()
-        i.onload = () => res(i)
-        i.onerror = rej
-        i.src = url
-      })
+      let el: HTMLImageElement
+      try {
+        el = await new Promise<HTMLImageElement>((res, rej) => {
+          const i = new Image()
+          i.onload = () => res(i)
+          i.onerror = rej
+          i.src = url
+        })
+      } catch (err) {
+        URL.revokeObjectURL(url)
+        throw err
+      }
+      if (cutoutJobIdRef.current !== jobId) {
+        URL.revokeObjectURL(url)
+        return
+      }
+      revokeCutoutUrl()
+      cutoutUrlRef.current = url
       setCutoutEl(el)
       setUseCutout(true)
     } catch {
-      setError(copy.aiFailed)
+      if (cutoutJobIdRef.current === jobId) {
+        setError(copy.aiFailed)
+      }
     } finally {
-      setAiPct(null)
+      if (cutoutJobIdRef.current === jobId) {
+        setAiPct(null)
+      }
     }
   }
 
   const handleFastChroma = () => {
     if (!image) return
+    cutoutJobIdRef.current += 1
+    setAiPct(null)
+    setError(null)
     const c = document.createElement('canvas')
     c.width = image.width
     c.height = image.height
@@ -769,6 +873,7 @@ export function ImageIdPhotoTool() {
       mode: 'transparent',
     })
     ctx.putImageData(keyed, 0, 0)
+    revokeCutoutUrl()
     setCutoutEl(c)
     setUseCutout(true)
   }
@@ -777,13 +882,15 @@ export function ImageIdPhotoTool() {
     if (!image) return
     const clean = document.createElement('canvas')
     renderSinglePhoto(clean, false)
-    const blob = await canvasToBlob(clean, 'image/jpeg', 0.96)
+    const rawBlob = await canvasToBlob(clean, 'image/jpeg', 0.96)
+    const blob = await setJpegDpi(rawBlob, 300)
     downloadBlob(blob, `id-photo-${preset.id}-${preset.pxW}x${preset.pxH}-300dpi.jpg`)
   }
 
   const handleDownloadSheet = async () => {
     if (!sheetCanvasRef.current) return
-    const blob = await canvasToBlob(sheetCanvasRef.current, 'image/jpeg', 0.96)
+    const rawBlob = await canvasToBlob(sheetCanvasRef.current, 'image/jpeg', 0.96)
+    const blob = await setJpegDpi(rawBlob, 300)
     const paperSlug = sheetFormat.id === '4x6' ? '4x6in' : 'jp-Lsize'
     downloadBlob(blob, `passport-sheet-${paperSlug}-${preset.id}-print-100pct.jpg`)
   }
@@ -845,9 +952,14 @@ export function ImageIdPhotoTool() {
         compact={Boolean(image)}
         currentImage={image}
         onClear={() => {
+          cutoutJobIdRef.current += 1
+          revokeCutoutUrl()
           revokeLoadedImage(image)
           setImage(null)
           setCutoutEl(null)
+          setUseCutout(false)
+          setAiPct(null)
+          setError(null)
         }}
       />
 

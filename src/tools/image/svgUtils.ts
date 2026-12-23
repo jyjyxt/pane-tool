@@ -28,14 +28,116 @@ const STRIP_TAGS = new Set([
   'rdf:rdf',
 ])
 
+const SHAPE_TAGS = new Set([
+  'path',
+  'circle',
+  'rect',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+])
+
+const PATH_ARG_COUNTS: Record<string, number> = {
+  m: 2,
+  l: 2,
+  h: 1,
+  v: 1,
+  c: 6,
+  s: 4,
+  q: 4,
+  t: 2,
+  a: 7,
+  z: 0,
+}
+
+const PIXEL_LENGTH_RE = /^\s*(\d+(?:\.\d+)?|\.\d+)(?:px)?\s*$/i
+
+function formatRoundedNum(raw: string, factor: number): string {
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return raw
+  const rounded = Math.round(num * factor) / factor
+  return String(rounded === 0 ? 0 : rounded)
+}
+
+function roundSvgPathData(d: string, decimals: number): string {
+  const factor = 10 ** Math.max(0, Math.min(6, decimals))
+  const numRe = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y
+  const len = d.length
+  let i = 0
+  let cmd = ''
+  let argIndex = 0
+  let out = ''
+
+  while (i < len) {
+    while (i < len && (d[i] === ' ' || d[i] === '\t' || d[i] === '\n' || d[i] === '\r' || d[i] === ',')) {
+      i++
+    }
+    if (i >= len) break
+
+    const ch = d[i]
+    if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) {
+      const lower = ch.toLowerCase()
+      if (!(lower in PATH_ARG_COUNTS)) return d
+      cmd = ch
+      argIndex = 0
+      out += cmd
+      i++
+      continue
+    }
+
+    if (!cmd) return d
+    const lowerCmd = cmd.toLowerCase()
+    const argCount = PATH_ARG_COUNTS[lowerCmd]
+    if (!argCount) return d
+
+    const posInTuple = argIndex % argCount
+    if (lowerCmd === 'a' && (posInTuple === 3 || posInTuple === 4)) {
+      if (ch !== '0' && ch !== '1') return d
+      if (argIndex > 0) out += ' '
+      out += ch
+      i++
+      argIndex++
+      continue
+    }
+
+    numRe.lastIndex = i
+    const m = numRe.exec(d)
+    if (!m) return d
+    const formatted = formatRoundedNum(m[0], factor)
+    if (argIndex > 0) out += ' '
+    out += formatted
+    i = numRe.lastIndex
+    argIndex++
+  }
+
+  return out
+}
+
 function roundNumbersInText(text: string, decimals: number): string {
   const factor = 10 ** Math.max(0, Math.min(6, decimals))
-  return text.replace(/-?\d*\.\d+(?:e[+-]?\d+)?/gi, (match) => {
-    const num = Number(match)
-    if (!Number.isFinite(num)) return match
-    const rounded = Math.round(num * factor) / factor
-    return String(rounded)
-  })
+  const rx = /-?(?:\d+\.\d+|\.\d+)(?:e[+-]?\d+)?/gi
+  let out = ''
+  let lastEnd = 0
+  let m: RegExpExecArray | null
+
+  while ((m = rx.exec(text)) !== null) {
+    const gap = text.slice(lastEnd, m.index)
+    out += gap
+    const formatted = formatRoundedNum(m[0], factor)
+    if (gap === '' && out.length > 0 && /[\d.]/.test(out[out.length - 1]) && /^[\d.]/.test(formatted)) {
+      out += ' '
+    }
+    out += formatted
+    lastEnd = m.index + m[0].length
+  }
+
+  out += text.slice(lastEnd)
+  return out
+}
+
+function normalizePaint(val: string | null): string | null {
+  return val === null ? null : val.trim().toLowerCase()
 }
 
 export function optimizeSvgMarkup(
@@ -65,11 +167,17 @@ export function optimizeSvgMarkup(
   // Ensure viewBox exists before possibly removing width/height
   let viewBox = svgEl.getAttribute('viewBox')
   if (!viewBox) {
-    const w = parseFloat(svgEl.getAttribute('width') || '')
-    const h = parseFloat(svgEl.getAttribute('height') || '')
-    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
-      viewBox = `0 0 ${w} ${h}`
-      svgEl.setAttribute('viewBox', viewBox)
+    const rawW = svgEl.getAttribute('width') || ''
+    const rawH = svgEl.getAttribute('height') || ''
+    const mw = rawW.match(PIXEL_LENGTH_RE)
+    const mh = rawH.match(PIXEL_LENGTH_RE)
+    if (mw && mh) {
+      const w = parseFloat(mw[1])
+      const h = parseFloat(mh[1])
+      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+        viewBox = `0 0 ${w} ${h}`
+        svgEl.setAttribute('viewBox', viewBox)
+      }
     }
   }
 
@@ -83,7 +191,11 @@ export function optimizeSvgMarkup(
     svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
   }
 
-  const walk = (node: Node) => {
+  const walk = (
+    node: Node,
+    inheritedFill: string | null,
+    inheritedStroke: string | null,
+  ) => {
     const children = Array.from(node.childNodes)
     for (const child of children) {
       if (child.nodeType === Node.COMMENT_NODE) {
@@ -129,9 +241,10 @@ export function optimizeSvgMarkup(
             el.removeAttribute(name)
             continue
           }
-          if (
-            options.roundDecimals >= 0 &&
-            (lower === 'd' ||
+          if (options.roundDecimals >= 0) {
+            if (lower === 'd') {
+              el.setAttribute(name, roundSvgPathData(attr.value, options.roundDecimals))
+            } else if (
               lower === 'points' ||
               lower === 'viewbox' ||
               lower === 'transform' ||
@@ -148,38 +261,57 @@ export function optimizeSvgMarkup(
               lower === 'ry' ||
               lower === 'width' ||
               lower === 'height' ||
-              lower === 'stroke-width')
-          ) {
-            el.setAttribute(name, roundNumbersInText(attr.value, options.roundDecimals))
+              lower === 'stroke-width'
+            ) {
+              el.setAttribute(name, roundNumbersInText(attr.value, options.roundDecimals))
+            }
           }
         }
 
-        // Optional color overrides on drawable elements
-        const isShape = [
-          'path',
-          'circle',
-          'rect',
-          'ellipse',
-          'polygon',
-          'polyline',
-          'line',
-        ].includes(tag)
-        if (isShape) {
+        // Optional color overrides respecting inherited fill/stroke on <svg> and <g>
+        const ownFill = el.getAttribute('fill')
+        const ownStroke = el.getAttribute('stroke')
+        const isContainer = tag === 'g' || tag === 'svg'
+        const isShape = SHAPE_TAGS.has(tag)
+
+        let nextFill = ownFill !== null ? ownFill : inheritedFill
+        let nextStroke = ownStroke !== null ? ownStroke : inheritedStroke
+
+        if (isContainer) {
+          if (options.overrideFill && ownFill !== null && normalizePaint(ownFill) !== 'none') {
+            el.setAttribute('fill', options.overrideFill)
+            nextFill = options.overrideFill
+          }
+          if (
+            options.overrideStroke &&
+            ownStroke !== null &&
+            normalizePaint(ownStroke) !== 'none'
+          ) {
+            el.setAttribute('stroke', options.overrideStroke)
+            nextStroke = options.overrideStroke
+          }
+        } else if (isShape) {
           if (options.overrideFill) {
-            const curFill = el.getAttribute('fill')
-            if (curFill !== 'none') {
-              el.setAttribute('fill', options.overrideFill)
+            const effectiveFill = ownFill !== null ? ownFill : inheritedFill
+            if (normalizePaint(effectiveFill) !== 'none') {
+              if (ownFill !== null || inheritedFill !== options.overrideFill) {
+                el.setAttribute('fill', options.overrideFill)
+              }
+              nextFill = options.overrideFill
             }
           }
           if (options.overrideStroke) {
-            const curStroke = el.getAttribute('stroke')
-            if (curStroke && curStroke !== 'none') {
-              el.setAttribute('stroke', options.overrideStroke)
+            const effectiveStroke = ownStroke !== null ? ownStroke : inheritedStroke
+            if (effectiveStroke !== null && normalizePaint(effectiveStroke) !== 'none') {
+              if (ownStroke !== null || inheritedStroke !== options.overrideStroke) {
+                el.setAttribute('stroke', options.overrideStroke)
+              }
+              nextStroke = options.overrideStroke
             }
           }
         }
 
-        walk(el)
+        walk(el, nextFill, nextStroke)
 
         if (
           options.removeEmptyGroups &&
@@ -213,7 +345,18 @@ export function optimizeSvgMarkup(
     viewBox = roundedVb
   }
 
-  walk(svgEl)
+  let rootFill = svgEl.getAttribute('fill')
+  let rootStroke = svgEl.getAttribute('stroke')
+  if (options.overrideFill && rootFill !== null && normalizePaint(rootFill) !== 'none') {
+    svgEl.setAttribute('fill', options.overrideFill)
+    rootFill = options.overrideFill
+  }
+  if (options.overrideStroke && rootStroke !== null && normalizePaint(rootStroke) !== 'none') {
+    svgEl.setAttribute('stroke', options.overrideStroke)
+    rootStroke = options.overrideStroke
+  }
+
+  walk(svgEl, rootFill, rootStroke)
 
   let serialized = new XMLSerializer().serializeToString(svgEl)
   if (options.minifyWhitespace) {
@@ -248,40 +391,167 @@ export function svgToDataUri(svg: string): string {
     .replace(/%3D/g, '=')
     .replace(/%3A/g, ':')
     .replace(/%2F/g, '/')
-    .replace(/%22/g, "'")
+    .replace(/'/g, '%27')
   return `data:image/svg+xml,${encoded}`
 }
 
+const JS_RESERVED_WORDS = new Set([
+  'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default',
+  'delete', 'do', 'else', 'enum', 'export', 'extends', 'false', 'finally', 'for',
+  'function', 'if', 'import', 'in', 'instanceof', 'new', 'null', 'return', 'super',
+  'switch', 'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with',
+  'yield', 'let', 'static', 'implements', 'interface', 'package', 'private',
+  'protected', 'public',
+])
+
+function sanitizeJsxComponentName(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_$]/g, '')
+  if (!cleaned) return 'SvgIcon'
+  if (/^[0-9]/.test(cleaned)) return `Icon${cleaned}`
+  if (JS_RESERVED_WORDS.has(cleaned)) return `${cleaned}Icon`
+  return cleaned
+}
+
+function formatJsxAttrValue(val: string): string {
+  if (!val.includes('"') && !val.includes('\n') && !val.includes('\r')) {
+    return `"${val}"`
+  }
+  if (!val.includes("'") && !val.includes('\n') && !val.includes('\r')) {
+    return `'${val}'`
+  }
+  return `{${JSON.stringify(val)}}`
+}
+
+function cssStyleToJsxObject(styleText: string): string | null {
+  const entries: string[] = []
+  let cur = ''
+  let quote: string | null = null
+  const parts: string[] = []
+
+  for (let i = 0; i < styleText.length; i++) {
+    const ch = styleText[i]
+    if (quote) {
+      cur += ch
+      if (ch === quote && styleText[i - 1] !== '\\') quote = null
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+      cur += ch
+    } else if (ch === ';') {
+      parts.push(cur)
+      cur = ''
+    } else {
+      cur += ch
+    }
+  }
+  if (cur.trim()) parts.push(cur)
+
+  for (const part of parts) {
+    const colonIdx = part.indexOf(':')
+    if (colonIdx <= 0) continue
+    const rawProp = part.slice(0, colonIdx).trim()
+    const rawVal = part.slice(colonIdx + 1).trim()
+    if (!rawProp || !rawVal) continue
+
+    let key: string
+    if (rawProp.startsWith('--')) {
+      key = JSON.stringify(rawProp)
+    } else {
+      key = rawProp
+        .toLowerCase()
+        .replace(/^-ms-/, 'ms-')
+        .replace(/-([a-z0-9])/g, (_, ch: string) => ch.toUpperCase())
+      if (!/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key)) {
+        key = JSON.stringify(rawProp)
+      }
+    }
+    entries.push(`${key}: ${JSON.stringify(rawVal)}`)
+  }
+
+  return entries.length > 0 ? `style={{ ${entries.join(', ')} }}` : null
+}
+
+function convertSvgAttrToJsx(rawName: string, val: string): string | null {
+  const lower = rawName.toLowerCase()
+  if (lower === 'style') {
+    return cssStyleToJsxObject(val)
+  }
+  if (rawName.includes(':')) {
+    if (
+      lower === 'xmlns:xlink' ||
+      lower.startsWith('xml:') ||
+      lower.startsWith('xlink:')
+    ) {
+      const [prefix, local] = lower.split(':', 2)
+      const camelLocal = local.replace(/-([a-z0-9])/g, (_, ch: string) => ch.toUpperCase())
+      const jsxName = `${prefix}${camelLocal[0]?.toUpperCase() ?? ''}${camelLocal.slice(1)}`
+      return `${jsxName}=${formatJsxAttrValue(val)}`
+    }
+    return null
+  }
+  if (lower === 'class') return `className=${formatJsxAttrValue(val)}`
+  if (lower === 'for') return `htmlFor=${formatJsxAttrValue(val)}`
+  if (lower === 'tabindex') return `tabIndex=${formatJsxAttrValue(val)}`
+  if (lower === 'readonly') return `readOnly=${formatJsxAttrValue(val)}`
+  if (lower.startsWith('data-') || lower.startsWith('aria-')) {
+    return `${rawName}=${formatJsxAttrValue(val)}`
+  }
+  if (rawName.includes('-')) {
+    const jsxName = rawName.replace(/-([a-zA-Z0-9])/g, (_, ch: string) => ch.toUpperCase())
+    return `${jsxName}=${formatJsxAttrValue(val)}`
+  }
+  return `${rawName}=${formatJsxAttrValue(val)}`
+}
+
 export function svgToReactJsx(svg: string, componentName = 'SvgIcon'): string {
-  const attrMap: Record<string, string> = {
-    class: 'className',
-    'stroke-width': 'strokeWidth',
-    'stroke-linecap': 'strokeLinecap',
-    'stroke-linejoin': 'strokeLinejoin',
-    'stroke-dasharray': 'strokeDasharray',
-    'stroke-dashoffset': 'strokeDashoffset',
-    'stroke-opacity': 'strokeOpacity',
-    'fill-rule': 'fillRule',
-    'clip-rule': 'clipRule',
-    'fill-opacity': 'fillOpacity',
-    'stop-color': 'stopColor',
-    'stop-opacity': 'stopOpacity',
-    'font-size': 'fontSize',
-    'font-family': 'fontFamily',
-    'font-weight': 'fontWeight',
-    'text-anchor': 'textAnchor',
-    'dominant-baseline': 'dominantBaseline',
-    'xlink:href': 'xlinkHref',
-  }
+  const safeName = sanitizeJsxComponentName(componentName)
 
-  let body = svg.trim()
-  for (const [k, v] of Object.entries(attrMap)) {
-    const rx = new RegExp(`\\b${k}=`, 'g')
-    body = body.replace(rx, `${v}=`)
-  }
-  body = body.replace(/<svg\b/, '<svg {...props}')
+  let body = svg
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    .replace(/^(?:\s*<!--(?:(?!-->)[\s\S])*-->\s*)+/, '')
+    .replace(/(?:\s*<!--(?:(?!-->)[\s\S])*-->\s*)+$/, '')
+    .trim()
 
-  return `import type { SVGProps } from 'react'\n\nexport function ${componentName}(props: SVGProps<SVGSVGElement>) {\n  return (\n    ${body}\n  )\n}\n`
+  // Strip unsupported colon-namespaced elements (e.g. <rdf:RDF>, <sodipodi:namedview>)
+  body = body
+    .replace(/<[a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+\b[^>]*\/>/g, '')
+    .replace(/<([a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+)\b[^>]*>[\s\S]*?<\/\1>/g, '')
+
+  // Single-pass transform: convert XML comments to JSX comments and transform tag attributes
+  let rootSvgPatched = false
+  body = body.replace(
+    /<!--([\s\S]*?)-->|<([a-zA-Z][a-zA-Z0-9-]*)((?:\s+(?:[^>"'/]|"[^"]*"|'[^']*')*)?)\s*(\/?)>/g,
+    (
+      _full,
+      commentContent: string | undefined,
+      tagName: string | undefined,
+      rawAttrs: string | undefined,
+      selfClose: string | undefined,
+    ) => {
+      if (commentContent !== undefined) {
+        const safe = commentContent.replace(/\*\//g, '* /').trim()
+        return `{/* ${safe} */}`
+      }
+      if (!tagName) return _full
+      const attrsOut: string[] = []
+      if (rawAttrs) {
+        const attrRe = /([a-zA-Z_][a-zA-Z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+        let m: RegExpExecArray | null
+        while ((m = attrRe.exec(rawAttrs)) !== null) {
+          const converted = convertSvgAttrToJsx(m[1], m[2] ?? m[3] ?? '')
+          if (converted) attrsOut.push(converted)
+        }
+      }
+      if (!rootSvgPatched && tagName.toLowerCase() === 'svg') {
+        rootSvgPatched = true
+        attrsOut.push('{...props}')
+      }
+      const attrStr = attrsOut.length > 0 ? ` ${attrsOut.join(' ')}` : ''
+      return `<${tagName}${attrStr}${selfClose ? ' />' : '>'}`
+    },
+  )
+
+  return `import type { SVGProps } from 'react'\n\nexport function ${safeName}(props: SVGProps<SVGSVGElement>) {\n  return (\n    ${body}\n  )\n}\n`
 }
 
 export interface TraceToSvgOptions {
@@ -320,14 +590,21 @@ export function traceCanvasToSvg(
   source: HTMLImageElement | HTMLCanvasElement,
   options: TraceToSvgOptions,
 ): TraceToSvgResult {
-  const srcW =
-    source instanceof HTMLImageElement ? source.naturalWidth || source.width : source.width
-  const srcH =
-    source instanceof HTMLImageElement ? source.naturalHeight || source.height : source.height
+  const srcW = Math.max(
+    1,
+    source instanceof HTMLImageElement ? source.naturalWidth || source.width : source.width,
+  )
+  const srcH = Math.max(
+    1,
+    source instanceof HTMLImageElement ? source.naturalHeight || source.height : source.height,
+  )
 
   const scale = Math.min(1, options.maxDimension / Math.max(1, srcW, srcH))
-  const w = Math.max(8, Math.round(srcW * scale))
-  const h = Math.max(8, Math.round(srcH * scale))
+  const w = Math.max(1, Math.round(srcW * scale))
+  const h = Math.max(1, Math.round(srcH * scale))
+  const aspectDistorted =
+    Math.abs(w * srcH - h * srcW) > 0.01 * Math.max(w * srcH, h * srcW)
+  const parAttr = aspectDistorted ? ' preserveAspectRatio="none"' : ''
 
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -362,9 +639,9 @@ export function traceCanvasToSvg(
     }
     if (samples.length === 0) {
       return {
-        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"></svg>`,
-        width: w,
-        height: h,
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${srcW}" height="${srcH}"${parAttr}></svg>`,
+        width: srcW,
+        height: srcH,
         pathCount: 0,
         palette: [],
       }
@@ -614,7 +891,7 @@ export function traceCanvasToSvg(
     }
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${srcW}" height="${srcH}">${paths.join('')}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${srcW}" height="${srcH}"${parAttr}>${paths.join('')}</svg>`
 
   return {
     svg,

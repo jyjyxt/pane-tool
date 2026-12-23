@@ -6,7 +6,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -270,7 +270,7 @@ function parsePoolLines(raw: string): CapsuleSpec[] {
     }
 
     let count = 1
-    const countMatch = rest.match(/^(.*?)\s*[*×x]\s*(\d+)\s*$/)
+    const countMatch = rest.match(/^(.*?)(?:\s*[*×]\s*|\s+x\s*)(\d+)\s*$/)
     if (countMatch && countMatch[1].trim()) {
       rest = countMatch[1].trim()
       count = Math.max(1, Math.min(500, Number(countMatch[2])))
@@ -301,6 +301,24 @@ export function CapsuleGachaponPickerTool() {
   const [history, setHistory] = useState<PullRecord[]>([])
   const nextIdRef = useRef(1)
   const audioCtxRef = useRef<AudioContext | null>(null)
+  const dispenseTimerRef = useRef<number | null>(null)
+
+  const cancelDispense = useCallback(() => {
+    if (dispenseTimerRef.current !== null) {
+      window.clearTimeout(dispenseTimerRef.current)
+      dispenseTimerRef.current = null
+    }
+    setIsDispensing(false)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (dispenseTimerRef.current !== null) {
+        window.clearTimeout(dispenseTimerRef.current)
+        dispenseTimerRef.current = null
+      }
+    }
+  }, [])
 
   const specs = useMemo(() => parsePoolLines(rawInput), [rawInput])
 
@@ -408,7 +426,8 @@ export function CapsuleGachaponPickerTool() {
     setCrankAngle((a) => a + 360)
     playSound('ratchet')
 
-    window.setTimeout(() => {
+    dispenseTimerRef.current = window.setTimeout(() => {
+      dispenseTimerRef.current = null
       const localConsumed = { ...consumedMap }
       const drawn: PullRecord[] = []
       const nowStr = new Date().toLocaleTimeString([], {
@@ -457,19 +476,22 @@ export function CapsuleGachaponPickerTool() {
       if (mode === 'finite') {
         setConsumedMap(localConsumed)
       }
+      const reversedDrawn = [...drawn].reverse()
       setLatestBatch(drawn)
-      setHistory((prev) => [...drawn.reverse(), ...prev])
+      setHistory((prev) => [...reversedDrawn, ...prev])
       setIsDispensing(false)
       playSound(drawn.some((d) => d.rarity === 'SSR') ? 'ssr' : 'drop')
     }, 520)
   }
 
   const handleRefill = () => {
+    cancelDispense()
     setConsumedMap({})
     setLatestBatch([])
   }
 
   const applyPreset = (sample: string, targetMode: PoolMode) => {
+    cancelDispense()
     setMode(targetMode)
     setRawInput(sample)
     setConsumedMap({})
@@ -782,6 +804,7 @@ export function CapsuleGachaponPickerTool() {
                 <ToolSelect
                   value={mode}
                   onChange={(e) => {
+                    cancelDispense()
                     setMode(e.target.value as PoolMode)
                     setConsumedMap({})
                   }}
@@ -827,6 +850,7 @@ export function CapsuleGachaponPickerTool() {
                   rows={8}
                   value={rawInput}
                   onChange={(e) => {
+                    cancelDispense()
                     setRawInput(e.target.value)
                     setConsumedMap({})
                   }}

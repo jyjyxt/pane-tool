@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Download, Film, Package, Sparkles, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   StatTile,
   ToolButton,
@@ -175,6 +175,63 @@ const COPY: Record<LocaleId, GifCopy> = {
   },
 }
 
+async function createSampleAnimatedGifFile(): Promise<File> {
+  const w = 240
+  const h = 180
+  const frameCount = 6
+  const frames: Array<{ source: HTMLCanvasElement; delayMs: number }> = []
+  for (let f = 0; f < frameCount; f++) {
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    const ctx = c.getContext('2d')
+    if (ctx) {
+      const phase = (f / frameCount) * Math.PI * 2
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.7)
+      sky.addColorStop(0, '#1D354F')
+      sky.addColorStop(1, '#E8D5B7')
+      ctx.fillStyle = sky
+      ctx.fillRect(0, 0, w, h)
+
+      ctx.fillStyle = '#C4452D'
+      ctx.beginPath()
+      ctx.arc(w * 0.7, h * 0.34 + Math.sin(phase) * 8, 26, 0, Math.PI * 2)
+      ctx.fill()
+
+      ctx.fillStyle = '#243C54'
+      ctx.beginPath()
+      ctx.moveTo(0, h * 0.72)
+      ctx.lineTo(w * 0.48, h * 0.36)
+      ctx.lineTo(w, h * 0.72)
+      ctx.lineTo(w, h)
+      ctx.lineTo(0, h)
+      ctx.closePath()
+      ctx.fill()
+
+      ctx.fillStyle = '#1E4663'
+      ctx.beginPath()
+      ctx.moveTo(0, h)
+      for (let x = 0; x <= w; x += 8) {
+        const y = h * 0.76 + Math.sin(x * 0.06 + phase) * 7
+        ctx.lineTo(x, y)
+      }
+      ctx.lineTo(w, h)
+      ctx.closePath()
+      ctx.fill()
+    }
+    frames.push({ source: c, delayMs: 140 })
+  }
+  const blob = await encodeAnimatedGif({
+    frames,
+    width: w,
+    height: h,
+    maxColors: 64,
+    repeat: 0,
+    fit: 'contain',
+  })
+  return new File([blob], 'panetool-sample.gif', { type: 'image/gif' })
+}
+
 export function ImageGifStudioTool() {
   const copy = useLocalizedCopy(COPY)
   const [tab, setTab] = useState<StudioTab>('make')
@@ -203,13 +260,28 @@ export function ImageGifStudioTool() {
   const [optUrl, setOptUrl] = useState<string | null>(null)
   const [optPct, setOptPct] = useState<number | null>(null)
 
+  const inputsRef = useRef<GifFrameInput[]>([])
+  const madeUrlRef = useRef<string | null>(null)
+  const optUrlRef = useRef<string | null>(null)
+  inputsRef.current = inputs
+  madeUrlRef.current = madeUrl
+  optUrlRef.current = optUrl
+
+  const clearMadeGif = useCallback(() => {
+    if (madeUrlRef.current) {
+      URL.revokeObjectURL(madeUrlRef.current)
+      madeUrlRef.current = null
+    }
+    setMadeUrl(null)
+    setMadeBlob(null)
+  }, [])
+
   useEffect(() => {
     return () => {
-      inputs.forEach((i) => revokeLoadedImage(i.image))
-      if (madeUrl) URL.revokeObjectURL(madeUrl)
-      if (optUrl) URL.revokeObjectURL(optUrl)
+      inputsRef.current.forEach((i) => revokeLoadedImage(i.image))
+      if (madeUrlRef.current) URL.revokeObjectURL(madeUrlRef.current)
+      if (optUrlRef.current) URL.revokeObjectURL(optUrlRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleMakeFiles = useCallback(async (files: File[]) => {
@@ -249,9 +321,11 @@ export function ImageGifStudioTool() {
         fit,
         onProgress: (r) => setEncodingPct(Math.max(1, Math.round(r * 100))),
       })
-      if (madeUrl) URL.revokeObjectURL(madeUrl)
+      if (madeUrlRef.current) URL.revokeObjectURL(madeUrlRef.current)
+      const nextUrl = URL.createObjectURL(blob)
+      madeUrlRef.current = nextUrl
       setMadeBlob(blob)
-      setMadeUrl(URL.createObjectURL(blob))
+      setMadeUrl(nextUrl)
     } finally {
       setEncodingPct(null)
     }
@@ -263,21 +337,27 @@ export function ImageGifStudioTool() {
       if (!file) return
       setSplitError(null)
       setOptBlob(null)
-      if (optUrl) {
-        URL.revokeObjectURL(optUrl)
+      if (optUrlRef.current) {
+        URL.revokeObjectURL(optUrlRef.current)
+        optUrlRef.current = null
         setOptUrl(null)
       }
       try {
-        const res = await decodeGifFrames(file)
-        setGifFile(file)
+        const targetFile =
+          file.name === 'panetool-ukiyoe-sample.png' && file.type === 'image/png'
+            ? await createSampleAnimatedGifFile()
+            : file
+        const res = await decodeGifFrames(targetFile)
+        setGifFile(targetFile)
         setDecoded(res)
         setOptWidth(Math.min(res.width, 640))
       } catch {
         setSplitError(copy.decodeErr)
+        setGifFile(null)
         setDecoded(null)
       }
     },
-    [copy.decodeErr, optUrl],
+    [copy.decodeErr],
   )
 
   const handleDownloadFramesZip = async () => {
@@ -317,9 +397,11 @@ export function ImageGifStudioTool() {
         fit: 'contain',
         onProgress: (r) => setOptPct(Math.max(1, Math.round(r * 100))),
       })
-      if (optUrl) URL.revokeObjectURL(optUrl)
+      if (optUrlRef.current) URL.revokeObjectURL(optUrlRef.current)
+      const nextOptUrl = URL.createObjectURL(blob)
+      optUrlRef.current = nextOptUrl
       setOptBlob(blob)
-      setOptUrl(URL.createObjectURL(blob))
+      setOptUrl(nextOptUrl)
     } finally {
       setOptPct(null)
     }
@@ -475,13 +557,14 @@ export function ImageGifStudioTool() {
                           variant="ghost"
                           size="sm"
                           className="!px-1"
-                          onClick={() =>
-                            setInputs((prev) => {
-                              const found = prev.find((i) => i.id === item.id)
-                              if (found) revokeLoadedImage(found.image)
-                              return prev.filter((i) => i.id !== item.id)
-                            })
-                          }
+                          onClick={() => {
+                            revokeLoadedImage(item.image)
+                            const next = inputs.filter((i) => i.id !== item.id)
+                            setInputs(next)
+                            if (next.length === 0) {
+                              clearMadeGif()
+                            }
+                          }}
                         >
                           <Trash2 className="h-3 w-3" />
                         </ToolButton>
@@ -507,7 +590,7 @@ export function ImageGifStudioTool() {
                       onClick={() => {
                         inputs.forEach((i) => revokeLoadedImage(i.image))
                         setInputs([])
-                        setMadeBlob(null)
+                        clearMadeGif()
                       }}
                     >
                       {copy.clearAll}

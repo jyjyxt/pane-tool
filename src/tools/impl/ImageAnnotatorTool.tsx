@@ -15,7 +15,6 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -35,6 +34,27 @@ interface AnnotationItem {
   stepNum?: number
   text?: string
   fontSize?: number
+}
+
+interface HistoryState {
+  items: AnnotationItem[]
+  redoStack: AnnotationItem[]
+}
+
+function isCommittableAnnotation(item: AnnotationItem): boolean {
+  if (item.tool === 'pen' || item.tool === 'highlight') {
+    return Boolean(item.points && item.points.length > 0)
+  }
+  const dx = item.x2 - item.x1
+  const dy = item.y2 - item.y1
+  const dist = Math.hypot(dx, dy)
+  if (item.tool === 'ellipse') {
+    return Math.abs(dx) > 2 && Math.abs(dy) > 2 && dist > 4
+  }
+  if (item.tool === 'arrow' || item.tool === 'rect') {
+    return dist > 4
+  }
+  return true
 }
 
 interface AnnotatorCopy {
@@ -176,12 +196,14 @@ function drawAnnotation(ctx: CanvasRenderingContext2D, item: AnnotationItem) {
     const dy = item.y2 - item.y1
     const len = Math.hypot(dx, dy)
     if (len > 4) {
-      const headLen = Math.max(14, item.strokeWidth * 3.8)
+      const headLen = Math.min(len * 0.85, Math.max(14, item.strokeWidth * 3.8))
       const angle = Math.atan2(dy, dx)
-      ctx.beginPath()
-      ctx.moveTo(item.x1, item.y1)
-      ctx.lineTo(item.x2 - Math.cos(angle) * headLen * 0.65, item.y2 - Math.sin(angle) * headLen * 0.65)
-      ctx.stroke()
+      if (len > headLen * 0.65) {
+        ctx.beginPath()
+        ctx.moveTo(item.x1, item.y1)
+        ctx.lineTo(item.x2 - Math.cos(angle) * headLen * 0.65, item.y2 - Math.sin(angle) * headLen * 0.65)
+        ctx.stroke()
+      }
 
       ctx.beginPath()
       ctx.moveTo(item.x2, item.y2)
@@ -197,16 +219,25 @@ function drawAnnotation(ctx: CanvasRenderingContext2D, item: AnnotationItem) {
       ctx.fill()
     }
   } else if ((item.tool === 'pen' || item.tool === 'highlight') && item.points && item.points.length > 0) {
+    const strokeW = item.tool === 'highlight' ? item.strokeWidth * 3.5 : item.strokeWidth
     if (item.tool === 'highlight') {
       ctx.globalAlpha = 0.35
-      ctx.lineWidth = item.strokeWidth * 3.5
+      ctx.lineWidth = strokeW
     }
-    ctx.beginPath()
-    ctx.moveTo(item.points[0].x, item.points[0].y)
-    for (let i = 1; i < item.points.length; i++) {
-      ctx.lineTo(item.points[i].x, item.points[i].y)
+    const first = item.points[0]
+    const hasMovement = item.points.some((p) => p.x !== first.x || p.y !== first.y)
+    if (!hasMovement) {
+      ctx.beginPath()
+      ctx.arc(first.x, first.y, strokeW / 2, 0, Math.PI * 2)
+      ctx.fill()
+    } else {
+      ctx.beginPath()
+      ctx.moveTo(first.x, first.y)
+      for (let i = 1; i < item.points.length; i++) {
+        ctx.lineTo(item.points[i].x, item.points[i].y)
+      }
+      ctx.stroke()
     }
-    ctx.stroke()
   } else if (item.tool === 'step') {
     const r = (item.fontSize ?? 32) * 0.65
     ctx.beginPath()
@@ -244,12 +275,13 @@ export function ImageAnnotatorTool() {
   const [fontSize, setFontSize] = useState(30)
   const [labelText, setLabelText] = useState('Note')
   const [format, setFormat] = useState<ExportFormat>('image/png')
-  const [items, setItems] = useState<AnnotationItem[]>([])
-  const [redoStack, setRedoStack] = useState<AnnotationItem[]>([])
+  const [history, setHistory] = useState<HistoryState>({ items: [], redoStack: [] })
+  const { items, redoStack } = history
   const [draft, setDraft] = useState<AnnotationItem | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef(false)
+  const draftRef = useRef<AnnotationItem | null>(null)
 
   useEffect(() => {
     return () => revokeLoadedImage(image)
@@ -264,8 +296,9 @@ export function ImageAnnotatorTool() {
           revokeLoadedImage(prev)
           return loaded
         })
-        setItems([])
-        setRedoStack([])
+        drawingRef.current = false
+        draftRef.current = null
+        setHistory({ items: [], redoStack: [] })
         setDraft(null)
       } catch {
         setError(copy.loadError)
@@ -297,26 +330,28 @@ export function ImageAnnotatorTool() {
     }
   }
 
-  const nextStepNumber = () => items.filter((i) => i.tool === 'step').length + 1
-
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!image) return
     const pt = getCoords(e)
 
     if (tool === 'step') {
-      const next: AnnotationItem = {
-        tool: 'step',
-        color,
-        strokeWidth,
-        fontSize,
-        x1: pt.x,
-        y1: pt.y,
-        x2: pt.x,
-        y2: pt.y,
-        stepNum: nextStepNumber(),
-      }
-      setItems((prev) => [...prev, next])
-      setRedoStack([])
+      setHistory((prev) => ({
+        items: [
+          ...prev.items,
+          {
+            tool: 'step',
+            color,
+            strokeWidth,
+            fontSize,
+            x1: pt.x,
+            y1: pt.y,
+            x2: pt.x,
+            y2: pt.y,
+            stepNum: prev.items.filter((i) => i.tool === 'step').length + 1,
+          },
+        ],
+        redoStack: [],
+      }))
       return
     }
 
@@ -334,14 +369,16 @@ export function ImageAnnotatorTool() {
         y2: pt.y,
         text: trimmed,
       }
-      setItems((prev) => [...prev, next])
-      setRedoStack([])
+      setHistory((prev) => ({
+        items: [...prev.items, next],
+        redoStack: [],
+      }))
       return
     }
 
     e.currentTarget.setPointerCapture(e.pointerId)
     drawingRef.current = true
-    setDraft({
+    const initialDraft: AnnotationItem = {
       tool,
       color,
       strokeWidth,
@@ -350,40 +387,49 @@ export function ImageAnnotatorTool() {
       x2: pt.x,
       y2: pt.y,
       points: tool === 'pen' || tool === 'highlight' ? [pt] : undefined,
-    })
+    }
+    draftRef.current = initialDraft
+    setDraft(initialDraft)
   }
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return
+    if (!drawingRef.current || !draftRef.current) return
     const pt = getCoords(e)
-    setDraft((prev) => {
-      if (!prev) return null
-      if (prev.tool === 'pen' || prev.tool === 'highlight') {
-        return { ...prev, points: [...(prev.points ?? []), pt] }
-      }
-      return { ...prev, x2: pt.x, y2: pt.y }
-    })
+    const prev = draftRef.current
+    const updated: AnnotationItem =
+      prev.tool === 'pen' || prev.tool === 'highlight'
+        ? { ...prev, points: [...(prev.points ?? []), pt] }
+        : { ...prev, x2: pt.x, y2: pt.y }
+    draftRef.current = updated
+    setDraft(updated)
   }
 
   const onPointerUp = () => {
     if (!drawingRef.current) return
     drawingRef.current = false
-    setDraft((prev) => {
-      if (prev) {
-        setItems((old) => [...old, prev])
-        setRedoStack([])
-      }
-      return null
-    })
+    const finished = draftRef.current
+    draftRef.current = null
+    setDraft(null)
+    if (finished && isCommittableAnnotation(finished)) {
+      setHistory((prev) => ({
+        items: [...prev.items, finished],
+        redoStack: [],
+      }))
+    }
+  }
+
+  const onPointerCancel = () => {
+    if (!drawingRef.current) return
+    drawingRef.current = false
+    draftRef.current = null
+    setDraft(null)
   }
 
   const handleDownload = async () => {
     if (!canvasRef.current || !image) return
     const blob = await canvasToBlob(canvasRef.current, format, 0.92)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-annotated`, FORMAT_META[format].ext),
-    )
+    const base = image.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(blob, `${base}-annotated.${FORMAT_META[format].ext}`)
   }
 
   return (
@@ -395,8 +441,10 @@ export function ImageAnnotatorTool() {
         onClear={() => {
           revokeLoadedImage(image)
           setImage(null)
-          setItems([])
-          setRedoStack([])
+          drawingRef.current = false
+          draftRef.current = null
+          setDraft(null)
+          setHistory({ items: [], redoStack: [] })
         }}
       />
 
@@ -507,10 +555,13 @@ export function ImageAnnotatorTool() {
                   size="sm"
                   disabled={items.length === 0}
                   onClick={() => {
-                    setItems((prev) => {
-                      if (prev.length === 0) return prev
-                      setRedoStack((r) => [...r, prev[prev.length - 1]])
-                      return prev.slice(0, -1)
+                    setHistory((prev) => {
+                      if (prev.items.length === 0) return prev
+                      const last = prev.items[prev.items.length - 1]
+                      return {
+                        items: prev.items.slice(0, -1),
+                        redoStack: [...prev.redoStack, last],
+                      }
                     })
                   }}
                 >
@@ -522,10 +573,13 @@ export function ImageAnnotatorTool() {
                   size="sm"
                   disabled={redoStack.length === 0}
                   onClick={() => {
-                    setRedoStack((prev) => {
-                      if (prev.length === 0) return prev
-                      setItems((o) => [...o, prev[prev.length - 1]])
-                      return prev.slice(0, -1)
+                    setHistory((prev) => {
+                      if (prev.redoStack.length === 0) return prev
+                      const restored = prev.redoStack[prev.redoStack.length - 1]
+                      return {
+                        items: [...prev.items, restored],
+                        redoStack: prev.redoStack.slice(0, -1),
+                      }
                     })
                   }}
                 >
@@ -537,8 +591,7 @@ export function ImageAnnotatorTool() {
                   size="sm"
                   disabled={items.length === 0}
                   onClick={() => {
-                    setItems([])
-                    setRedoStack([])
+                    setHistory({ items: [], redoStack: [] })
                   }}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -568,6 +621,7 @@ export function ImageAnnotatorTool() {
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
+                onPointerCancel={onPointerCancel}
                 className="max-h-[620px] max-w-full cursor-crosshair touch-none shadow-sm"
               />
             </CheckerboardStage>

@@ -34,9 +34,9 @@ import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
   canvasToBlob,
+  detectWebpSupport,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
@@ -131,6 +131,7 @@ const COPY: Record<
     privacyLocal: string
     loadError: string
     scanError: string
+    exportError: string
     categoryLabels: Record<SensitiveCategory, string>
   }
 > = {
@@ -193,6 +194,7 @@ const COPY: Record<
     privacyLocal: '100% Local',
     loadError: 'Unable to read this image file.',
     scanError: 'OCR engine could not initialize. Check network for first-time language pack caching.',
+    exportError: 'Unable to export image in the selected format. Please try PNG or JPEG.',
     categoryLabels: {
       phone: 'Phone',
       email: 'Email',
@@ -264,6 +266,7 @@ const COPY: Record<
     privacyLocal: '纯本地零上传',
     loadError: '无法读取该图片文件。',
     scanError: 'OCR 引擎初始化失败，请确认首次加载语言包时网络畅通。',
+    exportError: '当前浏览器不支持导出所选格式，请改选 PNG 或 JPEG。',
     categoryLabels: {
       phone: '手机/电话',
       email: '邮箱',
@@ -335,6 +338,7 @@ const COPY: Record<
     privacyLocal: '100% ローカル',
     loadError: '画像を読み込めませんでした。',
     scanError: 'OCR エンジンの初期化に失敗しました。初回言語データの通信環境をご確認ください。',
+    exportError: '選択した形式での書き出しに失敗しました。PNG または JPEG をお試しください。',
     categoryLabels: {
       phone: '電話',
       email: 'メール',
@@ -349,10 +353,10 @@ const COPY: Record<
   },
 }
 
-const PHONE_RE = /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}|1[3-9]\d[\s-]?\d{4}[\s-]?\d{4})/
+const PHONE_RE = /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}|1[3-9]\d[\s-]?\d{4}[\s-]?\d{4})/g
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
 const IP_RE = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/
-const CARD_RE = /(?:\d[\s-]?){13,19}/
+const CARD_RE = /(?:\d[\s-]?){13,19}/g
 const ID_ORDER_RE = /\b(?:\d{17}[\dXx]|\d{3}-\d{2}-\d{4}|(?:ORD|SF|YT|ZT|JD|TK|INV)[-#]?[A-Z0-9]{6,})\b/i
 
 function classifyText(
@@ -368,12 +372,12 @@ function classifyText(
   if (EMAIL_RE.test(clean)) return 'email'
   if (IP_RE.test(clean)) return 'ip'
   if (ID_ORDER_RE.test(clean)) return 'id'
-  if (CARD_RE.test(clean.replace(/[^\d\s-]/g, ''))) {
-    const digitsOnly = clean.replace(/\D/g, '')
+  for (const match of clean.matchAll(CARD_RE)) {
+    const digitsOnly = match[0].replace(/\D/g, '')
     if (digitsOnly.length >= 13 && digitsOnly.length <= 19) return 'card'
   }
-  if (PHONE_RE.test(clean)) {
-    const digitsOnly = clean.replace(/\D/g, '')
+  for (const match of clean.matchAll(PHONE_RE)) {
+    const digitsOnly = match[0].replace(/\D/g, '')
     if (digitsOnly.length >= 10 && digitsOnly.length <= 15) return 'phone'
   }
   return 'text'
@@ -525,6 +529,7 @@ export function AutoRedactImageTool() {
   const [addWatermark, setAddWatermark] = useState<boolean>(false)
   const [watermarkText, setWatermarkText] = useState<string>('CONFIDENTIAL')
   const [format, setFormat] = useState<ExportFormat>('image/png')
+  const [webpSupported, setWebpSupported] = useState<boolean>(true)
 
   const [rules, setRules] = useState({
     phone: true,
@@ -545,6 +550,16 @@ export function AutoRedactImageTool() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const drawStartRef = useRef<{ x: number; y: number } | null>(null)
+  const imageGenerationRef = useRef<number>(0)
+
+  useEffect(() => {
+    void detectWebpSupport().then((supported) => {
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/png' : prev))
+      }
+    })
+  }, [])
 
   useEffect(() => {
     return () => revokeLoadedImage(image)
@@ -589,16 +604,26 @@ export function AutoRedactImageTool() {
 
   const loadFiles = useCallback(
     async (files: File[]) => {
+      const gen = ++imageGenerationRef.current
       try {
         setError(null)
+        setBusy(false)
+        setStatus(null)
+        setComparing(false)
         const loaded = await loadImageFromFile(files[0])
+        if (imageGenerationRef.current !== gen) {
+          revokeLoadedImage(loaded)
+          return
+        }
         setImage((prev) => {
           revokeLoadedImage(prev)
           return loaded
         })
         setBoxes([])
       } catch {
-        setError(t.loadError)
+        if (imageGenerationRef.current === gen) {
+          setError(t.loadError)
+        }
       }
     },
     [t.loadError],
@@ -611,6 +636,7 @@ export function AutoRedactImageTool() {
 
   const runAutoScan = async () => {
     if (!image) return
+    const scanGen = imageGenerationRef.current
     setBusy(true)
     setError(null)
     setStatus(t.scanning('init', 5))
@@ -624,7 +650,7 @@ export function AutoRedactImageTool() {
       tempCanvas.width = image.width
       tempCanvas.height = image.height
       const tCtx = tempCanvas.getContext('2d')!
-      tCtx.drawImage(image.element, 0, 0)
+      tCtx.drawImage(image.element, 0, 0, image.width, image.height)
 
       let qrDetected = false
       if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
@@ -636,6 +662,7 @@ export function AutoRedactImageTool() {
           ).BarcodeDetector
           const detector = new DetectorCtor()
           const hits = await detector.detect(tempCanvas)
+          if (imageGenerationRef.current !== scanGen) return
           for (const hit of hits) {
             let x = 0
             let y = 0
@@ -677,6 +704,7 @@ export function AutoRedactImageTool() {
       if (!qrDetected) {
         try {
           const { default: jsQR } = await import('jsqr')
+          if (imageGenerationRef.current !== scanGen) return
           const imgData = tCtx.getImageData(0, 0, image.width, image.height)
           const qr = jsQR(imgData.data, imgData.width, imgData.height)
           if (qr?.location) {
@@ -707,17 +735,23 @@ export function AutoRedactImageTool() {
         }
       }
 
+      if (imageGenerationRef.current !== scanGen) return
+
       // 2. Local Tesseract.js OCR with full line & word bounding boxes
       const { createWorker } = await import('tesseract.js')
+      if (imageGenerationRef.current !== scanGen) return
       const worker = await createWorker(lang, undefined, {
         logger: (m: { status: string; progress: number }) => {
+          if (imageGenerationRef.current !== scanGen) return
           const pct = Math.round((m.progress ?? 0) * 100)
           setStatus(t.scanning(m.status || 'recognizing', pct))
         },
       })
 
       try {
-        const res = await worker.recognize(image.file, {}, { blocks: true, text: true })
+        if (imageGenerationRef.current !== scanGen) return
+        const res = await worker.recognize(tempCanvas, {}, { blocks: true, text: true })
+        if (imageGenerationRef.current !== scanGen) return
         const blocks = res.data.blocks ?? []
         for (const block of blocks) {
           for (const para of block.paragraphs ?? []) {
@@ -820,12 +854,17 @@ export function AutoRedactImageTool() {
       }
 
       // Preserve any existing manual boxes
+      if (imageGenerationRef.current !== scanGen) return
       setBoxes((prev) => [...prev.filter((b) => b.source === 'manual'), ...detected])
     } catch {
-      setError(t.scanError)
+      if (imageGenerationRef.current === scanGen) {
+        setError(t.scanError)
+      }
     } finally {
-      setBusy(false)
-      setStatus(null)
+      if (imageGenerationRef.current === scanGen) {
+        setBusy(false)
+        setStatus(null)
+      }
     }
   }
 
@@ -838,7 +877,8 @@ export function AutoRedactImageTool() {
       ctx.clearRect(0, 0, w, h)
       ctx.drawImage(image.element, 0, 0, w, h)
 
-      if (!comparing) {
+      const showOriginal = includeGuides && comparing
+      if (!showOriginal) {
         // Offscreen clean snapshot for sampling background / blur / mosaic
         const srcCanvas = document.createElement('canvas')
         srcCanvas.width = w
@@ -848,10 +888,14 @@ export function AutoRedactImageTool() {
 
         const activeBoxes = boxes.filter((b) => b.redacted)
         for (const box of activeBoxes) {
-          const bx = Math.max(0, Math.round(box.x - padding))
-          const by = Math.max(0, Math.round(box.y - padding))
-          const bw = Math.min(w - bx, Math.round(box.w + padding * 2))
-          const bh = Math.min(h - by, Math.round(box.h + padding * 2))
+          const x0 = Math.max(0, Math.round(box.x - padding))
+          const y0 = Math.max(0, Math.round(box.y - padding))
+          const x1 = Math.min(w, Math.round(box.x + box.w + padding))
+          const y1 = Math.min(h, Math.round(box.y + box.h + padding))
+          const bx = x0
+          const by = y0
+          const bw = x1 - x0
+          const bh = y1 - y0
           if (bw <= 0 || bh <= 0) continue
 
           if (style === 'hide-text') {
@@ -917,8 +961,12 @@ export function AutoRedactImageTool() {
       }
 
       // Interactive detection guides (never exported!)
-      if (includeGuides && showGuides && !comparing) {
+      if (includeGuides && showGuides && !showOriginal) {
         for (const box of boxes) {
+          const x0 = Math.max(0, Math.round(box.x - padding))
+          const y0 = Math.max(0, Math.round(box.y - padding))
+          const x1 = Math.min(w, Math.round(box.x + box.w + padding))
+          const y1 = Math.min(h, Math.round(box.y + box.h + padding))
           ctx.save()
           ctx.lineWidth = Math.max(1.5, Math.min(w, h) / 480)
           if (box.redacted) {
@@ -928,7 +976,7 @@ export function AutoRedactImageTool() {
             ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)'
             ctx.setLineDash([5, 4])
           }
-          ctx.strokeRect(box.x - padding, box.y - padding, box.w + padding * 2, box.h + padding * 2)
+          ctx.strokeRect(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0))
           ctx.restore()
         }
         if (draftRect) {
@@ -971,11 +1019,12 @@ export function AutoRedactImageTool() {
     const canvas = canvasRef.current
     if (!canvas || !image) return null
     const rect = canvas.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return null
     const scaleX = image.width / rect.width
     const scaleY = image.height / rect.height
     return {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY,
+      x: Math.min(image.width, Math.max(0, (e.clientX - rect.left) * scaleX)),
+      y: Math.min(image.height, Math.max(0, (e.clientY - rect.top) * scaleY)),
     }
   }
 
@@ -1048,18 +1097,21 @@ export function AutoRedactImageTool() {
 
   const handleExport = async () => {
     if (!image) return
-    const outCanvas = document.createElement('canvas')
-    outCanvas.width = image.width
-    outCanvas.height = image.height
-    const ctx = outCanvas.getContext('2d')
-    if (!ctx) return
-    renderToCanvas(ctx, false)
-    const blob = await canvasToBlob(outCanvas, format, 0.94)
-    const ext = FORMAT_META[format].ext
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-redacted`, ext),
-    )
+    setError(null)
+    try {
+      const outCanvas = document.createElement('canvas')
+      outCanvas.width = image.width
+      outCanvas.height = image.height
+      const ctx = outCanvas.getContext('2d')
+      if (!ctx) return
+      renderToCanvas(ctx, false)
+      const blob = await canvasToBlob(outCanvas, format, 0.94)
+      const ext = FORMAT_META[format].ext
+      const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
+      downloadBlob(blob, `${baseName}-redacted.${ext}`)
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t.exportError)
+    }
   }
 
   const redactedCount = boxes.filter((b) => b.redacted).length
@@ -1076,9 +1128,13 @@ export function AutoRedactImageTool() {
             compact={Boolean(image)}
             currentImage={image}
             onClear={() => {
+              imageGenerationRef.current += 1
               revokeLoadedImage(image)
               setImage(null)
               setBoxes([])
+              setBusy(false)
+              setStatus(null)
+              setComparing(false)
             }}
           />
         </div>
@@ -1271,7 +1327,7 @@ export function AutoRedactImageTool() {
                     >
                       <option value="image/png">PNG (Lossless)</option>
                       <option value="image/jpeg">JPEG (94%)</option>
-                      <option value="image/webp">WebP (94%)</option>
+                      {webpSupported && <option value="image/webp">WebP (94%)</option>}
                     </ToolSelect>
                   </ToolField>
                   <ToolButton variant="primary" onClick={handleExport} className="w-full">
@@ -1311,6 +1367,8 @@ export function AutoRedactImageTool() {
                       onPointerDown={() => setComparing(true)}
                       onPointerUp={() => setComparing(false)}
                       onPointerLeave={() => setComparing(false)}
+                      onPointerCancel={() => setComparing(false)}
+                      onBlur={() => setComparing(false)}
                     >
                       <Eye className="h-3.5 w-3.5" />
                       {t.holdCompare}

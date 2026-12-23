@@ -300,6 +300,78 @@ const COPY: Record<
   },
 }
 
+function ClampedNumberInput({
+  value,
+  min,
+  max,
+  step,
+  fallback,
+  onCommit,
+  className,
+}: {
+  value: number
+  min: number
+  max: number
+  step?: number
+  fallback?: number
+  onCommit: (next: number) => void
+  className?: string
+}) {
+  const [draft, setDraft] = useState(String(value))
+  const [isFocused, setIsFocused] = useState(false)
+
+  useEffect(() => {
+    if (!isFocused) {
+      setDraft(String(value))
+    }
+  }, [value, isFocused])
+
+  const commit = (raw: string) => {
+    const trimmed = raw.trim()
+    const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+    const base = Number.isFinite(parsed) ? parsed : (fallback ?? value)
+    const clamped = Math.max(min, Math.min(max, base))
+    onCommit(clamped)
+    setDraft(String(clamped))
+  }
+
+  return (
+    <ToolInput
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={isFocused ? draft : String(value)}
+      onFocus={() => {
+        setDraft(String(value))
+        setIsFocused(true)
+      }}
+      onChange={(e) => {
+        const raw = e.target.value
+        setDraft(raw)
+        const trimmed = raw.trim()
+        if (trimmed !== '') {
+          const parsed = Number(trimmed)
+          if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
+            onCommit(parsed)
+          }
+        }
+      }}
+      onBlur={(e) => {
+        setIsFocused(false)
+        commit(e.target.value)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          commit(e.currentTarget.value)
+          e.currentTarget.blur()
+        }
+      }}
+      className={className}
+    />
+  )
+}
+
 export function AudioToneGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<Mode>('tone')
@@ -335,6 +407,7 @@ export function AudioToneGeneratorTool() {
   const rafRef = useRef<number | null>(null)
   const sweepTimerRef = useRef<number | null>(null)
   const sweepStartedAtRef = useRef<number>(0)
+  const stopTimersRef = useRef<Set<number>>(new Set())
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   const stopAudio = useCallback(() => {
@@ -346,31 +419,51 @@ export function AudioToneGeneratorTool() {
       window.clearTimeout(sweepTimerRef.current)
       sweepTimerRef.current = null
     }
+
+    // Capture old node references and clear live refs synchronously so a rapid
+    // restart within 55ms cannot have its new nodes killed by this cleanup timer.
+    const oldOscL = oscLRef.current
+    const oldOscR = oscRRef.current
+    const oldGainL = gainLRef.current
+    const oldGainR = gainRRef.current
+    const oldMaster = masterRef.current
+    const oldAnalyser = analyserRef.current
+
+    oscLRef.current = null
+    oscRRef.current = null
+    gainLRef.current = null
+    gainRRef.current = null
+    masterRef.current = null
+    analyserRef.current = null
+
     const ctx = ctxRef.current
-    if (masterRef.current && ctx) {
+    if (oldMaster && ctx) {
       try {
-        masterRef.current.gain.cancelScheduledValues(ctx.currentTime)
-        masterRef.current.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.015)
+        oldMaster.gain.cancelScheduledValues(ctx.currentTime)
+        oldMaster.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.015)
       } catch {
         // ignore
       }
     }
-    setTimeout(() => {
-      try {
-        oscLRef.current?.stop()
-        oscRRef.current?.stop()
-        oscLRef.current?.disconnect()
-        oscRRef.current?.disconnect()
-      } catch {
-        // ignore
-      }
-      oscLRef.current = null
-      oscRRef.current = null
-      gainLRef.current = null
-      gainRRef.current = null
-      masterRef.current = null
-      analyserRef.current = null
-    }, 55)
+
+    if (oldOscL || oldOscR || oldMaster || oldAnalyser) {
+      const tid = window.setTimeout(() => {
+        stopTimersRef.current.delete(tid)
+        try {
+          oldOscL?.stop()
+          oldOscR?.stop()
+          oldOscL?.disconnect()
+          oldOscR?.disconnect()
+          oldGainL?.disconnect()
+          oldGainR?.disconnect()
+          oldMaster?.disconnect()
+          oldAnalyser?.disconnect()
+        } catch {
+          // ignore
+        }
+      }, 55)
+      stopTimersRef.current.add(tid)
+    }
     setIsPlaying(false)
   }, [])
 
@@ -378,6 +471,10 @@ export function AudioToneGeneratorTool() {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
       if (sweepTimerRef.current !== null) window.clearTimeout(sweepTimerRef.current)
+      for (const tid of stopTimersRef.current) {
+        window.clearTimeout(tid)
+      }
+      stopTimersRef.current.clear()
       try {
         oscLRef.current?.stop()
         oscRRef.current?.stop()
@@ -729,16 +826,12 @@ export function AudioToneGeneratorTool() {
               hint={freqToNearestNote(frequency)}
               actions={
                 <div className="flex items-center gap-1.5">
-                  <ToolInput
-                    type="number"
+                  <ClampedNumberInput
                     min={20}
                     max={20000}
                     step={1}
                     value={frequency}
-                    onChange={(e) => {
-                      const v = Number(e.target.value)
-                      if (Number.isFinite(v)) setFrequency(Math.max(20, Math.min(20000, v)))
-                    }}
+                    onCommit={setFrequency}
                     className="w-28 py-1 text-right pt-mono text-xs"
                   />
                   <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">Hz</span>
@@ -780,30 +873,30 @@ export function AudioToneGeneratorTool() {
         {mode === 'sweep' && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ToolField label={copy.sweepStart}>
-              <ToolInput
-                type="number"
+              <ClampedNumberInput
                 min={20}
                 max={20000}
                 value={sweepStart}
-                onChange={(e) => setSweepStart(Math.max(20, Math.min(20000, Number(e.target.value) || 20)))}
+                fallback={20}
+                onCommit={setSweepStart}
               />
             </ToolField>
             <ToolField label={copy.sweepEnd}>
-              <ToolInput
-                type="number"
+              <ClampedNumberInput
                 min={20}
                 max={20000}
                 value={sweepEnd}
-                onChange={(e) => setSweepEnd(Math.max(20, Math.min(20000, Number(e.target.value) || 2000)))}
+                fallback={2000}
+                onCommit={setSweepEnd}
               />
             </ToolField>
             <ToolField label={copy.sweepDuration}>
-              <ToolInput
-                type="number"
+              <ClampedNumberInput
                 min={1}
                 max={60}
                 value={sweepDuration}
-                onChange={(e) => setSweepDuration(Math.max(1, Math.min(60, Number(e.target.value) || 8)))}
+                fallback={8}
+                onCommit={setSweepDuration}
               />
             </ToolField>
             <ToolField label={copy.sweepCurve}>
@@ -823,22 +916,22 @@ export function AudioToneGeneratorTool() {
             <p className="text-xs text-[var(--pt-ink-soft)]">{copy.binauralHint}</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <ToolField label={copy.binauralBase}>
-                <ToolInput
-                  type="number"
+                <ClampedNumberInput
                   min={80}
                   max={800}
                   value={binauralBase}
-                  onChange={(e) => setBinauralBase(Math.max(80, Math.min(800, Number(e.target.value) || 220)))}
+                  fallback={220}
+                  onCommit={setBinauralBase}
                 />
               </ToolField>
               <ToolField label={copy.binauralBeat}>
-                <ToolInput
-                  type="number"
+                <ClampedNumberInput
                   min={0.5}
                   max={50}
                   step={0.5}
                   value={binauralBeat}
-                  onChange={(e) => setBinauralBeat(Math.max(0.5, Math.min(50, Number(e.target.value) || 10)))}
+                  fallback={10}
+                  onCommit={setBinauralBeat}
                 />
               </ToolField>
             </div>
@@ -901,12 +994,12 @@ export function AudioToneGeneratorTool() {
           </ToolField>
           {mode !== 'sweep' && (
             <ToolField label={copy.exportDurLabel}>
-              <ToolInput
-                type="number"
+              <ClampedNumberInput
                 min={1}
                 max={60}
                 value={exportSec}
-                onChange={(e) => setExportSec(Math.max(1, Math.min(60, Number(e.target.value) || 5)))}
+                fallback={5}
+                onCommit={setExportSec}
               />
             </ToolField>
           )}

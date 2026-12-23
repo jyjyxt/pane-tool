@@ -13,15 +13,138 @@ import {
   canvasToBlob,
   downloadBlob,
   loadImageFromFile,
-  replaceExtension,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import {
   DITHER_PALETTES,
+  hexToRgbTuple,
   renderPixelDither,
 } from '#/tools/image/pixelLabUtils'
-import type { DitherAlgorithm } from '#/tools/image/pixelLabUtils'
+import type { DitherAlgorithm, RgbTuple } from '#/tools/image/pixelLabUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+
+function clampChannel(v: number): number {
+  return Math.max(0, Math.min(255, v))
+}
+
+function renderClampedErrorDiffusion(
+  source: HTMLImageElement | HTMLCanvasElement,
+  options: {
+    pixelSize: number
+    algorithm: 'floyd-steinberg' | 'atkinson'
+    paletteHex: string[]
+    strength: number
+    contrast: number
+  },
+): HTMLCanvasElement {
+  const srcW =
+    source instanceof HTMLImageElement ? source.naturalWidth || source.width : source.width
+  const srcH =
+    source instanceof HTMLImageElement ? source.naturalHeight || source.height : source.height
+
+  const ps = Math.max(1, Math.round(options.pixelSize))
+  const gridW = Math.max(4, Math.round(srcW / ps))
+  const gridH = Math.max(4, Math.round(srcH / ps))
+
+  const small = document.createElement('canvas')
+  small.width = gridW
+  small.height = gridH
+  const sCtx = small.getContext('2d', { willReadFrequently: true })
+  if (!sCtx) throw new Error('Canvas 2D context unavailable')
+  sCtx.drawImage(source, 0, 0, gridW, gridH)
+
+  const img = sCtx.getImageData(0, 0, gridW, gridH)
+  const contrastFactor = Number.isFinite(options.contrast) ? options.contrast / 100 : 1
+  const buf = new Float32Array(img.data.length)
+  for (let i = 0; i < img.data.length; i += 4) {
+    buf[i] = clampChannel((img.data[i] - 128) * contrastFactor + 128)
+    buf[i + 1] = clampChannel((img.data[i + 1] - 128) * contrastFactor + 128)
+    buf[i + 2] = clampChannel((img.data[i + 2] - 128) * contrastFactor + 128)
+    buf[i + 3] = img.data[i + 3]
+  }
+
+  const pal: RgbTuple[] = options.paletteHex.map(hexToRgbTuple)
+  const nearest = (r: number, g: number, b: number): RgbTuple => {
+    let best = pal[0]
+    let bestD = Infinity
+    for (const c of pal) {
+      const dr = r - c.r
+      const dg = g - c.g
+      const db = b - c.b
+      const d = dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114
+      if (d < bestD) {
+        bestD = d
+        best = c
+      }
+    }
+    return best
+  }
+
+  const spreadError = (
+    x: number,
+    y: number,
+    er: number,
+    eg: number,
+    eb: number,
+    w: number,
+  ) => {
+    if (x < 0 || x >= gridW || y < 0 || y >= gridH) return
+    const idx = (y * gridW + x) * 4
+    buf[idx] += er * w
+    buf[idx + 1] += eg * w
+    buf[idx + 2] += eb * w
+  }
+
+  // Cap error-diffusion strength at 100% (1.0) so feedback gain cannot diverge
+  const strength = Number.isFinite(options.strength)
+    ? Math.max(0, Math.min(1, options.strength))
+    : 1
+
+  for (let y = 0; y < gridH; y++) {
+    for (let x = 0; x < gridW; x++) {
+      const idx = (y * gridW + x) * 4
+      const r = clampChannel(buf[idx])
+      const g = clampChannel(buf[idx + 1])
+      const b = clampChannel(buf[idx + 2])
+
+      const chosen = nearest(r, g, b)
+      img.data[idx] = chosen.r
+      img.data[idx + 1] = chosen.g
+      img.data[idx + 2] = chosen.b
+
+      const er = (r - chosen.r) * strength
+      const eg = (g - chosen.g) * strength
+      const eb = (b - chosen.b) * strength
+
+      if (options.algorithm === 'floyd-steinberg') {
+        spreadError(x + 1, y, er, eg, eb, 7 / 16)
+        spreadError(x - 1, y + 1, er, eg, eb, 3 / 16)
+        spreadError(x, y + 1, er, eg, eb, 5 / 16)
+        spreadError(x + 1, y + 1, er, eg, eb, 1 / 16)
+      } else {
+        const f = 1 / 8
+        spreadError(x + 1, y, er, eg, eb, f)
+        spreadError(x + 2, y, er, eg, eb, f)
+        spreadError(x - 1, y + 1, er, eg, eb, f)
+        spreadError(x, y + 1, er, eg, eb, f)
+        spreadError(x + 1, y + 1, er, eg, eb, f)
+        spreadError(x, y + 2, er, eg, eb, f)
+      }
+    }
+  }
+
+  sCtx.putImageData(img, 0, 0)
+
+  const out = document.createElement('canvas')
+  out.width = gridW * ps
+  out.height = gridH * ps
+  const oCtx = out.getContext('2d')
+  if (oCtx) {
+    oCtx.imageSmoothingEnabled = false
+    oCtx.drawImage(small, 0, 0, out.width, out.height)
+  }
+  return out
+}
 
 interface DitherCopy {
   loadError: string
@@ -130,15 +253,28 @@ export function ImagePixelDitherTool() {
     [copy.loadError],
   )
 
+  const isErrorDiffusion =
+    algorithm === 'floyd-steinberg' || algorithm === 'atkinson'
+  const effectiveStrength = isErrorDiffusion ? Math.min(strength, 100) : strength
+
   useEffect(() => {
     if (!image || !canvasRef.current) return
-    const rendered = renderPixelDither(image.element, {
-      pixelSize,
-      algorithm,
-      paletteHex: activePalette.colors,
-      strength: strength / 100,
-      contrast,
-    })
+    const rendered =
+      algorithm === 'floyd-steinberg' || algorithm === 'atkinson'
+        ? renderClampedErrorDiffusion(image.element, {
+            pixelSize,
+            algorithm,
+            paletteHex: activePalette.colors,
+            strength: effectiveStrength / 100,
+            contrast,
+          })
+        : renderPixelDither(image.element, {
+            pixelSize,
+            algorithm,
+            paletteHex: activePalette.colors,
+            strength: effectiveStrength / 100,
+            contrast,
+          })
     canvasRef.current.width = rendered.width
     canvasRef.current.height = rendered.height
     const ctx = canvasRef.current.getContext('2d')
@@ -147,15 +283,13 @@ export function ImagePixelDitherTool() {
       ctx.drawImage(rendered, 0, 0)
     }
     setDims({ w: rendered.width, h: rendered.height })
-  }, [image, pixelSize, algorithm, activePalette, strength, contrast])
+  }, [image, pixelSize, algorithm, activePalette, effectiveStrength, contrast])
 
   const handleDownload = async () => {
     if (!canvasRef.current || !image) return
     const blob = await canvasToBlob(canvasRef.current, 'image/png', 1)
-    downloadBlob(
-      blob,
-      replaceExtension(`${image.name.replace(/\.[^/.]+$/, '')}-dither-${paletteId}`, 'png'),
-    )
+    const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
+    downloadBlob(blob, `${baseName}-dither-${paletteId}.png`)
   }
 
   return (
@@ -206,7 +340,16 @@ export function ImagePixelDitherTool() {
               <ToolField label={copy.algoLabel}>
                 <ToolSelect
                   value={algorithm}
-                  onChange={(e) => setAlgorithm(e.target.value as DitherAlgorithm)}
+                  onChange={(e) => {
+                    const nextAlgo = e.target.value as DitherAlgorithm
+                    setAlgorithm(nextAlgo)
+                    if (
+                      (nextAlgo === 'floyd-steinberg' || nextAlgo === 'atkinson') &&
+                      strength > 100
+                    ) {
+                      setStrength(100)
+                    }
+                  }}
                 >
                   <option value="floyd-steinberg">{copy.algoFloyd}</option>
                   <option value="atkinson">{copy.algoAtkinson}</option>
@@ -228,12 +371,12 @@ export function ImagePixelDitherTool() {
               </ToolField>
 
               {algorithm !== 'none' && (
-                <ToolField label={copy.strengthLabel(strength)}>
+                <ToolField label={copy.strengthLabel(effectiveStrength)}>
                   <input
                     type="range"
                     min={20}
-                    max={150}
-                    value={strength}
+                    max={isErrorDiffusion ? 100 : 150}
+                    value={effectiveStrength}
                     onChange={(e) => setStrength(Number(e.target.value))}
                     className="w-full accent-[var(--pt-accent)]"
                   />

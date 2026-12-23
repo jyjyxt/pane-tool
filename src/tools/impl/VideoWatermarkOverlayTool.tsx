@@ -82,8 +82,12 @@ function formatTimecode(sec: number, fps: number, mode: TimecodeMode): string {
   const mins = Math.floor((safe % 3600) / 60)
   const secs = Math.floor(safe % 60)
   if (mode === 'ms') {
-    const ms = Math.floor((safe - Math.floor(safe)) * 1000)
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`
+    const totalMs = Math.floor(safe * 1000)
+    const ms = totalMs % 1000
+    const totalSec = Math.floor(totalMs / 1000)
+    const totalMins = Math.floor(totalSec / 60)
+    const s = totalSec % 60
+    return `${String(totalMins).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`
   }
   const frames = Math.floor((safe - Math.floor(safe)) * fps)
   return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(frames).padStart(2, '0')}`
@@ -186,16 +190,19 @@ function drawSyntheticScene(
   })
 }
 
-function getSupportedRecorderMime(): string {
-  if (typeof MediaRecorder === 'undefined') return 'video/webm'
+function getSupportedRecorderMime(): string | undefined {
+  if (typeof MediaRecorder === 'undefined') return undefined
+  if (typeof MediaRecorder.isTypeSupported !== 'function') return undefined
   const candidates = [
     'video/webm;codecs=vp9,opus',
     'video/webm;codecs=vp8,opus',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
+    'video/mp4;codecs=h264,aac',
+    'video/mp4',
   ]
-  return candidates.find((c) => MediaRecorder.isTypeSupported(c)) ?? 'video/webm'
+  return candidates.find((c) => MediaRecorder.isTypeSupported(c))
 }
 
 const COPY: Record<
@@ -499,6 +506,7 @@ export function VideoWatermarkOverlayTool() {
   const [recording, setRecording] = useState(false)
   const [recordElapsed, setRecordElapsed] = useState(0)
   const [exportUrl, setExportUrl] = useState<string | null>(null)
+  const [exportMime, setExportMime] = useState<string>('video/webm')
   const [exportSize, setExportSize] = useState(0)
   const [recordError, setRecordError] = useState<string | null>(null)
 
@@ -513,18 +521,38 @@ export function VideoWatermarkOverlayTool() {
   const recordedChunksRef = useRef<Blob[]>([])
   const audioCtxRef = useRef<AudioContext | null>(null)
   const audioSourceRef = useRef<MediaElementAudioSourceNode | null>(null)
+  const audioSourceElRef = useRef<HTMLVideoElement | null>(null)
   const audioDestRef = useRef<MediaStreamAudioDestinationNode | null>(null)
   const recordStartRef = useRef<number>(0)
   const stopOnEndRef = useRef<boolean>(false)
 
-  // Clean up object URLs on unmount
+  // Revoke previous videoUrl when changed or on unmount
   useEffect(() => {
     return () => {
       if (videoUrl) URL.revokeObjectURL(videoUrl)
-      if (exportUrl) URL.revokeObjectURL(exportUrl)
-      audioCtxRef.current?.close().catch(() => undefined)
     }
-  }, [videoUrl, exportUrl])
+  }, [videoUrl])
+
+  // Revoke previous exportUrl when changed or on unmount
+  useEffect(() => {
+    return () => {
+      if (exportUrl) URL.revokeObjectURL(exportUrl)
+    }
+  }, [exportUrl])
+
+  // Close AudioContext and stop active recorder only on unmount
+  useEffect(() => {
+    return () => {
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.stop()
+      }
+      audioCtxRef.current?.close().catch(() => undefined)
+      audioCtxRef.current = null
+      audioSourceRef.current = null
+      audioSourceElRef.current = null
+      audioDestRef.current = null
+    }
+  }, [])
 
   const drawFrame = useCallback(
     (timeSec: number, isRecordingFrame: boolean) => {
@@ -741,25 +769,31 @@ export function VideoWatermarkOverlayTool() {
     setRecording(false)
   }, [])
 
+  // Reset RAF clock only when playback state or source changes
+  useEffect(() => {
+    lastRafRef.current = null
+  }, [playing, useDemo])
+
   // Main render loop
   useEffect(() => {
     let rafId = 0
     const tick = (now: number) => {
       if (lastRafRef.current === null) lastRafRef.current = now
-      const dt = Math.min(0.1, (now - lastRafRef.current) / 1000)
+      const dt = Math.min(0.1, Math.max(0, (now - lastRafRef.current) / 1000))
       lastRafRef.current = now
 
-      let t = currentTime
+      let t = 0
       if (useDemo) {
         if (playing) {
           demoTimeRef.current += dt
-          if (demoTimeRef.current >= meta.duration) {
+          const duration = meta.duration > 0 ? meta.duration : 12
+          if (demoTimeRef.current >= duration) {
             if (stopOnEndRef.current && recording) {
-              demoTimeRef.current = meta.duration
+              demoTimeRef.current = duration
               stopRecording()
               setPlaying(false)
             } else {
-              demoTimeRef.current = demoTimeRef.current % meta.duration
+              demoTimeRef.current = demoTimeRef.current % duration
             }
           }
           setCurrentTime(demoTimeRef.current)
@@ -783,12 +817,10 @@ export function VideoWatermarkOverlayTool() {
     rafId = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(rafId)
-      lastRafRef.current = null
     }
-  }, [useDemo, playing, meta.duration, drawFrame, recording, currentTime, stopRecording])
+  }, [useDemo, playing, meta.duration, drawFrame, recording, stopRecording])
 
   const handleLoadVideoFile = (file: File) => {
-    if (videoUrl) URL.revokeObjectURL(videoUrl)
     const nextUrl = URL.createObjectURL(file)
     setVideoUrl(nextUrl)
     setUseDemo(false)
@@ -870,15 +902,14 @@ export function VideoWatermarkOverlayTool() {
 
   const startRecording = async (fromStart: boolean) => {
     setRecordError(null)
-    if (typeof MediaRecorder === 'undefined') {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') {
       setRecordError(c.recorderUnsupported)
       return
     }
-    const canvas = canvasRef.current
-    if (!canvas) return
 
     if (exportUrl) {
-      URL.revokeObjectURL(exportUrl)
       setExportUrl(null)
       setExportSize(0)
     }
@@ -890,66 +921,96 @@ export function VideoWatermarkOverlayTool() {
       stopOnEndRef.current = false
     }
 
-    const canvasStream = canvas.captureStream(fps)
-    const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()]
+    let canvasStream: MediaStream | null = null
+    try {
+      canvasStream = canvas.captureStream(fps)
+      const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()]
 
-    // Attach local video audio track when available and unmuted
-    if (!useDemo && videoRef.current && !muted) {
-      try {
-        if (!audioCtxRef.current) {
-          audioCtxRef.current = new AudioContext()
+      // Attach local video audio track when available and unmuted
+      if (!useDemo && videoRef.current && !muted) {
+        try {
+          if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+            audioCtxRef.current = new AudioContext()
+            audioSourceRef.current = null
+            audioSourceElRef.current = null
+            audioDestRef.current = null
+          }
+          const ctx = audioCtxRef.current
+          if (ctx.state === 'suspended') {
+            await ctx.resume()
+          }
+          if (!audioSourceRef.current || audioSourceElRef.current !== videoRef.current) {
+            audioSourceRef.current?.disconnect()
+            audioSourceRef.current = ctx.createMediaElementSource(videoRef.current)
+            audioSourceElRef.current = videoRef.current
+            if (!audioDestRef.current) {
+              audioDestRef.current = ctx.createMediaStreamDestination()
+            }
+            audioSourceRef.current.connect(ctx.destination)
+            audioSourceRef.current.connect(audioDestRef.current)
+          }
+          if (audioDestRef.current) {
+            tracks.push(...audioDestRef.current.stream.getAudioTracks())
+          }
+        } catch {
+          // Fallback to video-only if audio graph cannot attach
         }
-        const ctx = audioCtxRef.current
-        if (ctx.state === 'suspended') {
-          await ctx.resume()
-        }
-        if (!audioSourceRef.current) {
-          audioSourceRef.current = ctx.createMediaElementSource(videoRef.current)
-          audioDestRef.current = ctx.createMediaStreamDestination()
-          audioSourceRef.current.connect(ctx.destination)
-          audioSourceRef.current.connect(audioDestRef.current)
-        }
-        if (audioDestRef.current) {
-          tracks.push(...audioDestRef.current.stream.getAudioTracks())
-        }
-      } catch {
-        // Fallback to video-only if audio graph cannot attach
       }
-    }
 
-    const combinedStream = new MediaStream(tracks)
-    const mimeType = getSupportedRecorderMime()
-    recordedChunksRef.current = []
+      const combinedStream = new MediaStream(tracks)
+      const mimeType = getSupportedRecorderMime()
+      recordedChunksRef.current = []
 
-    const recorder = new MediaRecorder(combinedStream, {
-      mimeType,
-      videoBitsPerSecond: 5_000_000,
-    })
+      const recorderOptions: MediaRecorderOptions = {
+        videoBitsPerSecond: 5_000_000,
+      }
+      if (mimeType) {
+        recorderOptions.mimeType = mimeType
+      }
+      const recorder = new MediaRecorder(combinedStream, recorderOptions)
+      const capturedStream = canvasStream
 
-    recorder.ondataavailable = (ev) => {
-      if (ev.data.size > 0) recordedChunksRef.current.push(ev.data)
-    }
-    recorder.onstop = () => {
-      const blob = new Blob(recordedChunksRef.current, { type: mimeType })
-      const url = URL.createObjectURL(blob)
-      setExportUrl(url)
-      setExportSize(blob.size)
-      setRecording(false)
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) recordedChunksRef.current.push(ev.data)
+      }
+      recorder.onerror = () => {
+        capturedStream.getTracks().forEach((t) => t.stop())
+        recorderRef.current = null
+        stopOnEndRef.current = false
+        setRecording(false)
+        setRecordError(c.recorderUnsupported)
+      }
+      recorder.onstop = () => {
+        capturedStream.getTracks().forEach((t) => t.stop())
+        const actualMime = recorder.mimeType || mimeType || 'video/webm'
+        const blob = new Blob(recordedChunksRef.current, { type: actualMime })
+        const url = URL.createObjectURL(blob)
+        setExportMime(actualMime)
+        setExportUrl(url)
+        setExportSize(blob.size)
+        setRecording(false)
+        stopOnEndRef.current = false
+      }
+
+      recorderRef.current = recorder
+      recordStartRef.current = performance.now()
+      setRecordElapsed(0)
+      setRecording(true)
+      recorder.start(250)
+
+      // Ensure playback is running while recording
+      if (useDemo) {
+        setPlaying(true)
+      } else if (videoRef.current) {
+        videoRef.current.play().catch(() => undefined)
+        setPlaying(true)
+      }
+    } catch (err) {
+      canvasStream?.getTracks().forEach((t) => t.stop())
+      recorderRef.current = null
       stopOnEndRef.current = false
-    }
-
-    recorderRef.current = recorder
-    recordStartRef.current = performance.now()
-    setRecordElapsed(0)
-    setRecording(true)
-    recorder.start(250)
-
-    // Ensure playback is running while recording
-    if (useDemo) {
-      setPlaying(true)
-    } else if (videoRef.current) {
-      videoRef.current.play().catch(() => undefined)
-      setPlaying(true)
+      setRecording(false)
+      setRecordError(err instanceof Error && err.message ? err.message : c.recorderUnsupported)
     }
   }
 
@@ -1031,6 +1092,11 @@ export function VideoWatermarkOverlayTool() {
                   size="sm"
                   variant={useDemo ? 'secondary' : 'ghost'}
                   onClick={() => {
+                    if (videoRef.current) {
+                      videoRef.current.pause()
+                      videoRef.current.currentTime = 0
+                    }
+                    setVideoUrl(null)
                     setUseDemo(true)
                     setMeta({
                       name: 'demo-footage.canvas',
@@ -1167,7 +1233,7 @@ export function VideoWatermarkOverlayTool() {
                 {exportUrl && (
                   <a
                     href={exportUrl}
-                    download={`watermarked-${Date.now()}.webm`}
+                    download={`watermarked-${Date.now()}.${exportMime.includes('mp4') ? 'mp4' : 'webm'}`}
                     className="pt-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                   >
                     <Download className="h-3.5 w-3.5" />

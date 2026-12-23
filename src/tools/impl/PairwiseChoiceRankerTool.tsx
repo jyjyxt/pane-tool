@@ -2918,7 +2918,13 @@ export function PairwiseChoiceRankerTool() {
                     variant="secondary"
                     size="sm"
                     disabled={session.history.length === 0}
-                    onClick={() => setPhase('results')}
+                    onClick={() => {
+                      clearTimers()
+                      setIsCoinFlipping(false)
+                      setCoinPreviewSide(null)
+                      setLastFlashSide(null)
+                      setPhase('results')
+                    }}
                   >
                     <Trophy className="h-3.5 w-3.5" />
                     <span>{copy.btnViewResults}</span>

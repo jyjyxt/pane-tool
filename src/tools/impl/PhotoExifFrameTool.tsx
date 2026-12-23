@@ -321,6 +321,121 @@ const COPY: Record<
   },
 }
 
+function supportsCanvasFilter(ctx: CanvasRenderingContext2D): boolean {
+  if (!('filter' in ctx) || typeof ctx.filter !== 'string') return false
+  const prev = ctx.filter
+  try {
+    ctx.filter = 'blur(1px)'
+    const supported = ctx.filter !== 'none' && ctx.filter.includes('blur')
+    ctx.filter = prev
+    return supported
+  } catch {
+    return false
+  }
+}
+
+function drawFrostedFallbackBackground(
+  ctx: CanvasRenderingContext2D,
+  source: HTMLImageElement | HTMLCanvasElement,
+  outW: number,
+  outH: number,
+) {
+  const bw = Math.max(24, Math.min(96, Math.round(outW / 18)))
+  const bh = Math.max(24, Math.min(96, Math.round(outH / 18)))
+  const off = document.createElement('canvas')
+  off.width = bw
+  off.height = bh
+  const octx = off.getContext('2d')
+  if (!octx) {
+    ctx.drawImage(source, -40, -40, outW + 80, outH + 80)
+    return
+  }
+
+  octx.imageSmoothingEnabled = true
+  octx.imageSmoothingQuality = 'high'
+  octx.drawImage(source, 0, 0, bw, bh)
+
+  try {
+    const imgData = octx.getImageData(0, 0, bw, bh)
+    const data = imgData.data
+    const tmp = new Uint8ClampedArray(data.length)
+    const radius = 3
+
+    for (let pass = 0; pass < 3; pass++) {
+      // Horizontal box blur
+      for (let y = 0; y < bh; y++) {
+        const rowOff = y * bw
+        for (let x = 0; x < bw; x++) {
+          let r = 0
+          let g = 0
+          let b = 0
+          let a = 0
+          let count = 0
+          for (let dx = -radius; dx <= radius; dx++) {
+            const xx = Math.min(bw - 1, Math.max(0, x + dx))
+            const idx = (rowOff + xx) * 4
+            r += data[idx]
+            g += data[idx + 1]
+            b += data[idx + 2]
+            a += data[idx + 3]
+            count++
+          }
+          const outIdx = (rowOff + x) * 4
+          tmp[outIdx] = r / count
+          tmp[outIdx + 1] = g / count
+          tmp[outIdx + 2] = b / count
+          tmp[outIdx + 3] = a / count
+        }
+      }
+      // Vertical box blur
+      for (let y = 0; y < bh; y++) {
+        for (let x = 0; x < bw; x++) {
+          let r = 0
+          let g = 0
+          let b = 0
+          let a = 0
+          let count = 0
+          for (let dy = -radius; dy <= radius; dy++) {
+            const yy = Math.min(bh - 1, Math.max(0, y + dy))
+            const idx = (yy * bw + x) * 4
+            r += tmp[idx]
+            g += tmp[idx + 1]
+            b += tmp[idx + 2]
+            a += tmp[idx + 3]
+            count++
+          }
+          const outIdx = (y * bw + x) * 4
+          data[outIdx] = r / count
+          data[outIdx + 1] = g / count
+          data[outIdx + 2] = b / count
+          data[outIdx + 3] = a / count
+        }
+      }
+    }
+
+    // Approximate saturate(1.25) brightness(0.85)
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i]
+      const g = data[i + 1]
+      const b = data[i + 2]
+      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+      data[i] = Math.max(0, Math.min(255, (luma + (r - luma) * 1.25) * 0.85))
+      data[i + 1] = Math.max(0, Math.min(255, (luma + (g - luma) * 1.25) * 0.85))
+      data[i + 2] = Math.max(0, Math.min(255, (luma + (b - luma) * 1.25) * 0.85))
+    }
+
+    octx.putImageData(imgData, 0, 0)
+  } catch {
+    // Fallback gracefully to downscale/upscale smoothing alone
+  }
+
+  ctx.save()
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(off, -40, -40, outW + 80, outH + 80)
+  ctx.restore()
+}
+
 function renderFramedPhoto(
   canvas: HTMLCanvasElement,
   source: HTMLImageElement | HTMLCanvasElement,
@@ -381,10 +496,14 @@ function renderFramedPhoto(
 
   // 1. Frame background
   if (style === 'frosted-blur') {
-    ctx.save()
-    ctx.filter = 'blur(36px) saturate(1.25) brightness(0.85)'
-    ctx.drawImage(source, -40, -40, outW + 80, outH + 80)
-    ctx.restore()
+    if (supportsCanvasFilter(ctx)) {
+      ctx.save()
+      ctx.filter = 'blur(36px) saturate(1.25) brightness(0.85)'
+      ctx.drawImage(source, -40, -40, outW + 80, outH + 80)
+      ctx.restore()
+    } else {
+      drawFrostedFallbackBackground(ctx, source, outW, outH)
+    }
     ctx.fillStyle = opts.dark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.35)'
     ctx.fillRect(0, 0, outW, outH)
   } else if (style === 'film-35mm') {
@@ -410,20 +529,29 @@ function renderFramedPhoto(
 
   // 2. Draw photo
   ctx.save()
-  if (opts.showShadow || style === 'frosted-blur') {
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'
-    ctx.shadowBlur = Math.round(baseUnit * 0.045)
-    ctx.shadowOffsetY = Math.round(baseUnit * 0.015)
-  }
   if (style === 'frosted-blur') {
     const r = Math.round(baseUnit * 0.022)
+    // Paint an opaque rounded silhouette with shadow BEFORE clipping so the exterior drop shadow is not clipped away
+    ctx.save()
+    ctx.shadowColor = opts.showShadow ? 'rgba(0, 0, 0, 0.38)' : 'rgba(0, 0, 0, 0.28)'
+    ctx.shadowBlur = Math.round(baseUnit * (opts.showShadow ? 0.055 : 0.045))
+    ctx.shadowOffsetY = Math.round(baseUnit * (opts.showShadow ? 0.02 : 0.015))
+    ctx.fillStyle = opts.dark ? '#111317' : '#ffffff'
     ctx.beginPath()
     ctx.roundRect(padL, padT, imgW, imgH, r)
-    ctx.save()
+    ctx.fill()
+    ctx.restore()
+
+    ctx.beginPath()
+    ctx.roundRect(padL, padT, imgW, imgH, r)
     ctx.clip()
     ctx.drawImage(source, padL, padT, imgW, imgH)
-    ctx.restore()
   } else {
+    if (opts.showShadow) {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'
+      ctx.shadowBlur = Math.round(baseUnit * 0.045)
+      ctx.shadowOffsetY = Math.round(baseUnit * 0.015)
+    }
     ctx.drawImage(source, padL, padT, imgW, imgH)
   }
   ctx.restore()
@@ -491,14 +619,21 @@ function renderFramedPhoto(
   } else if (style === 'museum-mat') {
     const midX = outW / 2
     const cy = padT + imgH + padB * 0.48
+    const captionText = exif.caption.trim()
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = fg
     ctx.font = `600 ${Math.round(titleSize * 0.92)}px Georgia, "Songti SC", serif`
-    ctx.fillText(exif.model.toUpperCase(), midX, cy - subSize * 0.55)
+    ctx.fillText(captionText || exif.model.toUpperCase(), midX, cy - subSize * 0.55)
     ctx.fillStyle = muted
     ctx.font = `400 ${subSize}px ui-monospace, SFMono-Regular, Menlo, monospace`
-    const meta = [specLine, opts.showDate ? exif.dateText : ''].filter(Boolean).join('   |   ')
+    const meta = [
+      captionText ? exif.model.toUpperCase() : '',
+      specLine,
+      opts.showDate ? exif.dateText : '',
+    ]
+      .filter(Boolean)
+      .join('   |   ')
     ctx.fillText(meta, midX, cy + subSize * 0.85)
   } else if (style === 'film-35mm') {
     // Film edge markings in warm amber

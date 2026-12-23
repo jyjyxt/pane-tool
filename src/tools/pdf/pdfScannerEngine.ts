@@ -153,6 +153,125 @@ function clampByte(v: number): number {
   return v < 0 ? 0 : v > 255 ? 255 : v
 }
 
+let cachedCanvasFilterSupport: boolean | null = null
+
+function supportsCanvasFilter(): boolean {
+  if (cachedCanvasFilterSupport !== null) return cachedCanvasFilterSupport
+  if (typeof document === 'undefined') {
+    cachedCanvasFilterSupport = false
+    return false
+  }
+  try {
+    const c = document.createElement('canvas')
+    c.width = 5
+    c.height = 5
+    const testCtx = c.getContext('2d', { willReadFrequently: true })
+    if (!testCtx || typeof testCtx.filter !== 'string') {
+      cachedCanvasFilterSupport = false
+      return false
+    }
+    testCtx.fillStyle = '#000000'
+    testCtx.fillRect(0, 0, 5, 5)
+    testCtx.filter = 'blur(1px)'
+    if (!testCtx.filter.includes('blur')) {
+      cachedCanvasFilterSupport = false
+      return false
+    }
+    testCtx.fillStyle = '#ffffff'
+    testCtx.fillRect(2, 0, 1, 5)
+    const neighbor = testCtx.getImageData(1, 2, 1, 1).data[0]
+    cachedCanvasFilterSupport = neighbor > 0
+    return cachedCanvasFilterSupport
+  } catch {
+    cachedCanvasFilterSupport = false
+    return false
+  }
+}
+
+function erfApprox(x: number): number {
+  const sign = x < 0 ? -1 : 1
+  const a = Math.abs(x)
+  const t = 1 / (1 + 0.3275911 * a)
+  const y =
+    1 -
+    (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
+      t) *
+      Math.exp(-a * a)
+  return sign * y
+}
+
+function applyGaussianBlurToImageData(img: ImageData, sigma: number): void {
+  const w = img.width
+  const h = img.height
+  if (w <= 0 || h <= 0 || !Number.isFinite(sigma) || sigma <= 0.04) return
+
+  const safeSigma = Math.max(0.05, Math.min(20, sigma))
+  const radius = Math.min(16, Math.max(1, Math.ceil(safeSigma * 2.5)))
+  const size = radius * 2 + 1
+  const kernel = new Float32Array(size)
+  const invDenom = 1 / (safeSigma * Math.SQRT2)
+  let sum = 0
+  for (let i = -radius; i <= radius; i++) {
+    const c1 = 0.5 * (1 + erfApprox((i + 0.5) * invDenom))
+    const c0 = 0.5 * (1 + erfApprox((i - 0.5) * invDenom))
+    const weight = Math.max(0, c1 - c0)
+    kernel[i + radius] = weight
+    sum += weight
+  }
+  if (sum > 0) {
+    for (let i = 0; i < size; i++) kernel[i] /= sum
+  } else {
+    kernel[radius] = 1
+  }
+  if (kernel[radius] >= 0.9995) return
+
+  const src = img.data
+  const tmp = new Float32Array(w * h * 3)
+
+  for (let y = 0; y < h; y++) {
+    const rowSrc = y * w * 4
+    const rowTmp = y * w * 3
+    for (let x = 0; x < w; x++) {
+      let r = 0
+      let g = 0
+      let b = 0
+      for (let k = -radius; k <= radius; k++) {
+        const sx = x + k < 0 ? 0 : x + k >= w ? w - 1 : x + k
+        const si = rowSrc + sx * 4
+        const kw = kernel[k + radius]
+        r += src[si] * kw
+        g += src[si + 1] * kw
+        b += src[si + 2] * kw
+      }
+      const ti = rowTmp + x * 3
+      tmp[ti] = r
+      tmp[ti + 1] = g
+      tmp[ti + 2] = b
+    }
+  }
+
+  for (let y = 0; y < h; y++) {
+    const rowSrc = y * w * 4
+    for (let x = 0; x < w; x++) {
+      let r = 0
+      let g = 0
+      let b = 0
+      for (let k = -radius; k <= radius; k++) {
+        const sy = y + k < 0 ? 0 : y + k >= h ? h - 1 : y + k
+        const ti = (sy * w + x) * 3
+        const kw = kernel[k + radius]
+        r += tmp[ti] * kw
+        g += tmp[ti + 1] * kw
+        b += tmp[ti + 2] * kw
+      }
+      const si = rowSrc + x * 4
+      src[si] = clampByte(Math.round(r))
+      src[si + 1] = clampByte(Math.round(g))
+      src[si + 2] = clampByte(Math.round(b))
+    }
+  }
+}
+
 /**
  * Applies realistic flatbed scanner / office copier degradation to a rendered PDF page canvas.
  * Deterministic per (seed, pageIndex) so previews match final export identically.
@@ -205,11 +324,25 @@ export function applyScannerEffectToCanvas(
   ctx.fillRect(-w / 2, -h / 2, w, h)
   ctx.shadowColor = 'transparent'
 
-  if (options.blurPx > 0.04) {
-    ctx.filter = `blur(${(options.blurPx * scaleFactor).toFixed(2)}px)`
+  const blurSigma = options.blurPx * scaleFactor
+  if (options.blurPx > 0.04 && blurSigma > 0.04 && w > 0 && h > 0) {
+    if (supportsCanvasFilter()) {
+      ctx.filter = `blur(${blurSigma.toFixed(2)}px)`
+      ctx.drawImage(sourceCanvas, -w / 2, -h / 2, w, h)
+      ctx.filter = 'none'
+    } else {
+      const srcCtx = sourceCanvas.getContext('2d')!
+      const blurredImg = srcCtx.getImageData(0, 0, w, h)
+      applyGaussianBlurToImageData(blurredImg, blurSigma)
+      const blurredCanvas = document.createElement('canvas')
+      blurredCanvas.width = w
+      blurredCanvas.height = h
+      blurredCanvas.getContext('2d')!.putImageData(blurredImg, 0, 0)
+      ctx.drawImage(blurredCanvas, -w / 2, -h / 2, w, h)
+    }
+  } else {
+    ctx.drawImage(sourceCanvas, -w / 2, -h / 2, w, h)
   }
-  ctx.drawImage(sourceCanvas, -w / 2, -h / 2, w, h)
-  ctx.filter = 'none'
   ctx.restore()
 
   // 3. Subtle horizontal paper fold crease (like mailed/folded forms)

@@ -1,5 +1,5 @@
 import { Download, ScanText } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CopyButton,
   StatTile,
@@ -120,15 +120,48 @@ export function ImageOcrTool() {
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const runIdRef = useRef(0)
+  const workerRef = useRef<{ terminate: () => Promise<unknown> } | null>(null)
+  const cancelRunRef = useRef<(() => void) | null>(null)
+
+  const cancelActiveOcr = useCallback((resetUi: boolean) => {
+    runIdRef.current += 1
+    cancelRunRef.current?.()
+    cancelRunRef.current = null
+    const activeWorker = workerRef.current
+    workerRef.current = null
+    if (activeWorker) {
+      void activeWorker.terminate().catch(() => {})
+    }
+    if (resetUi) {
+      setBusy(false)
+      setStatus(null)
+    }
+  }, [])
+
   useEffect(() => {
     return () => revokeLoadedImage(image)
   }, [image])
 
+  useEffect(() => {
+    return () => {
+      cancelActiveOcr(false)
+    }
+  }, [cancelActiveOcr])
+
   const handleFiles = useCallback(
     async (files: File[]) => {
+      const file = files[0]
+      if (!file) return
+      cancelActiveOcr(true)
+      const loadId = runIdRef.current
       try {
         setError(null)
-        const loaded = await loadImageFromFile(files[0])
+        const loaded = await loadImageFromFile(file)
+        if (runIdRef.current !== loadId) {
+          revokeLoadedImage(loaded)
+          return
+        }
         setImage((prev) => {
           revokeLoadedImage(prev)
           return loaded
@@ -136,38 +169,117 @@ export function ImageOcrTool() {
         setText('')
         setConfidence(null)
       } catch {
-        setError(copy.loadError)
+        if (runIdRef.current === loadId) {
+          setError(copy.loadError)
+        }
       }
     },
-    [copy.loadError],
+    [cancelActiveOcr, copy.loadError],
   )
 
   const runOcr = async () => {
     if (!image) return
+    const targetImage = image
+    cancelActiveOcr(false)
+    const thisRunId = runIdRef.current
     setBusy(true)
     setError(null)
     setStatus(copy.statusText('init', 5))
 
+    let createdWorker: { terminate: () => Promise<unknown> } | null = null
     try {
+      const w = Math.max(1, targetImage.element.naturalWidth || targetImage.width)
+      const h = Math.max(1, targetImage.element.naturalHeight || targetImage.height)
+      const ocrCanvas = document.createElement('canvas')
+      ocrCanvas.width = w
+      ocrCanvas.height = h
+      const ocrCtx = ocrCanvas.getContext('2d')
+      if (!ocrCtx) throw new Error('Canvas 2D context unavailable')
+      ocrCtx.fillStyle = '#ffffff'
+      ocrCtx.fillRect(0, 0, w, h)
+      ocrCtx.drawImage(targetImage.element, 0, 0, w, h)
+
       const { createWorker } = await import('tesseract.js')
-      const worker = await createWorker(lang, undefined, {
+      if (runIdRef.current !== thisRunId) return
+
+      let rejectWorkerError: ((err: unknown) => void) | null = null
+      const workerErrorPromise = new Promise<never>((_, reject) => {
+        rejectWorkerError = reject
+      })
+      // Avoid unhandled rejection if errorHandler fires after createWorker has settled
+      workerErrorPromise.catch(() => {})
+
+      let resolveCancelled: (() => void) | null = null
+      const cancelledPromise = new Promise<null>((resolve) => {
+        resolveCancelled = () => resolve(null)
+      })
+      cancelRunRef.current = resolveCancelled
+
+      const workerPromise = createWorker(lang, undefined, {
         logger: (m: { status: string; progress: number }) => {
+          if (runIdRef.current !== thisRunId) return
           const pct = Math.round((m.progress ?? 0) * 100)
           setStatus(copy.statusText(m.status || 'recognizing', pct))
         },
+        errorHandler: (err: unknown) => {
+          rejectWorkerError?.(err)
+        },
       })
+
+      let workerRaceEnded = false
+      // Ensure a late-resolving worker is terminated if cancelled or failed early
+      workerPromise
+        .then((lateWorker) => {
+          if (
+            (workerRaceEnded || runIdRef.current !== thisRunId) &&
+            lateWorker !== createdWorker
+          ) {
+            void lateWorker.terminate().catch(() => {})
+          }
+        })
+        .catch(() => {})
+
+      let worker: Awaited<typeof workerPromise> | null = null
       try {
-        const res = await worker.recognize(image.file)
-        setText(res.data.text.trim())
-        setConfidence(res.data.confidence)
+        worker = await Promise.race([
+          workerPromise,
+          workerErrorPromise,
+          cancelledPromise,
+        ])
       } finally {
-        await worker.terminate()
+        workerRaceEnded = true
+        if (cancelRunRef.current === resolveCancelled) {
+          cancelRunRef.current = null
+        }
       }
+
+      if (!worker || runIdRef.current !== thisRunId) {
+        if (worker) void worker.terminate().catch(() => {})
+        return
+      }
+
+      createdWorker = worker
+      workerRef.current = worker
+
+      const res = await worker.recognize(ocrCanvas)
+      if (runIdRef.current !== thisRunId) return
+      setText(res.data.text.trim())
+      setConfidence(res.data.confidence)
     } catch {
-      setError(copy.ocrFailed)
+      if (runIdRef.current === thisRunId) {
+        setError(copy.ocrFailed)
+      }
     } finally {
-      setBusy(false)
-      setStatus(null)
+      if (createdWorker) {
+        if (workerRef.current === createdWorker) {
+          workerRef.current = null
+        }
+        await createdWorker.terminate().catch(() => {})
+      }
+      if (runIdRef.current === thisRunId) {
+        setBusy(false)
+        setStatus(null)
+      }
     }
   }
 
@@ -180,10 +292,12 @@ export function ImageOcrTool() {
         compact={Boolean(image)}
         currentImage={image}
         onClear={() => {
+          cancelActiveOcr(true)
           revokeLoadedImage(image)
           setImage(null)
           setText('')
           setConfidence(null)
+          setError(null)
         }}
       />
 

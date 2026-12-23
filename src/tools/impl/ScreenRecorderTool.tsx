@@ -104,6 +104,7 @@ interface Copy {
   errCancelled: string
   errGeneric: string
   micFallbackNotice: string
+  audioMixFallbackNotice: string
 }
 
 const COPY: Record<LocaleId, Copy> = {
@@ -152,6 +153,7 @@ const COPY: Record<LocaleId, Copy> = {
     errCancelled: 'Screen selection was cancelled or permission was denied.',
     errGeneric: 'Could not start recording. Check browser screen/microphone permissions and try again.',
     micFallbackNotice: 'Microphone permission was declined — continuing with screen capture only.',
+    audioMixFallbackNotice: 'Web Audio mixer could not start — continuing with system audio only.',
   },
   'zh-CN': {
     eyebrow: '本地屏幕录制',
@@ -198,6 +200,7 @@ const COPY: Record<LocaleId, Copy> = {
     errCancelled: '已取消选择录制画面，或屏幕录制权限被拒绝。',
     errGeneric: '无法启动录制，请检查浏览器录屏或麦克风权限后重试。',
     micFallbackNotice: '麦克风权限未授权，已自动回退为仅录制屏幕画面。',
+    audioMixFallbackNotice: '浏览器混音引擎未能启动，已自动回退为仅录制系统/标签页声音。',
   },
   ja: {
     eyebrow: 'ローカル画面録画',
@@ -244,6 +247,7 @@ const COPY: Record<LocaleId, Copy> = {
     errCancelled: '画面の選択がキャンセルされたか、権限が拒否されました。',
     errGeneric: '録画を開始できませんでした。ブラウザの画面収録・マイク権限をご確認ください。',
     micFallbackNotice: 'マイク権限が拒否されたため、画面キャプチャのみで続行しました。',
+    audioMixFallbackNotice: 'Web Audio ミキサーを起動できなかったため、システム音声のみで続行しました。',
   },
 }
 
@@ -283,6 +287,7 @@ export function ScreenRecorderTool() {
   const [delaySeconds, setDelaySeconds] = useState<number>(0)
 
   const [recState, setRecState] = useState<RecordingState>('idle')
+  const [isStarting, setIsStarting] = useState(false)
   const [countdown, setCountdown] = useState<number>(0)
   const [elapsedMs, setElapsedMs] = useState<number>(0)
   const [activeMime, setActiveMime] = useState<string>('—')
@@ -300,6 +305,8 @@ export function ScreenRecorderTool() {
   const accumulatedMsRef = useRef<number>(0)
   const timerRef = useRef<number | null>(null)
   const clipsRef = useRef<RecordedClip[]>([])
+  const isStartingRef = useRef(false)
+  const isMountedRef = useRef(true)
 
   useEffect(() => {
     clipsRef.current = clips
@@ -344,7 +351,9 @@ export function ScreenRecorderTool() {
   }
 
   useEffect(() => {
+    isMountedRef.current = true
     return () => {
+      isMountedRef.current = false
       if (recorderRef.current && recorderRef.current.state !== 'inactive') {
         try {
           recorderRef.current.stop()
@@ -374,9 +383,28 @@ export function ScreenRecorderTool() {
   }, [captureSystemAudio, captureMicAudio, copy])
 
   const startCapture = async () => {
-    if (!isSupported || recState !== 'idle' || countdown > 0) return
+    if (!isSupported || recState !== 'idle' || countdown > 0 || isStartingRef.current) return
+    isStartingRef.current = true
+    setIsStarting(true)
     setErrorMsg('')
     setNoticeMsg('')
+
+    // Create and resume AudioContext synchronously inside the click handler while
+    // transient user activation is active, so mixing system + mic audio works in Safari/Chrome.
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (captureSystemAudio && captureMicAudio && AudioCtx) {
+      try {
+        const preCtx = new AudioCtx()
+        audioCtxRef.current = preCtx
+        if (preCtx.state === 'suspended') {
+          void preCtx.resume().catch(() => {})
+        }
+      } catch {
+        // Fallback handled when assembling audio tracks
+      }
+    }
 
     try {
       const displayStream = await navigator.mediaDevices.getDisplayMedia({
@@ -385,6 +413,11 @@ export function ScreenRecorderTool() {
         },
         audio: captureSystemAudio,
       })
+      if (!isMountedRef.current) {
+        displayStream.getTracks().forEach((t) => t.stop())
+        stopTracks()
+        return
+      }
       displayStreamRef.current = displayStream
 
       let micStream: MediaStream | null = null
@@ -398,8 +431,17 @@ export function ScreenRecorderTool() {
             },
             video: false,
           })
+          if (!isMountedRef.current) {
+            micStream.getTracks().forEach((t) => t.stop())
+            stopTracks()
+            return
+          }
           micStreamRef.current = micStream
         } catch {
+          if (!isMountedRef.current) {
+            stopTracks()
+            return
+          }
           setNoticeMsg(copy.micFallbackNotice)
         }
       }
@@ -407,8 +449,16 @@ export function ScreenRecorderTool() {
       // Optional countdown after screen permission is granted
       if (delaySeconds > 0) {
         for (let i = delaySeconds; i > 0; i--) {
+          if (!isMountedRef.current) {
+            stopTracks()
+            return
+          }
           setCountdown(i)
           await new Promise((resolve) => window.setTimeout(resolve, 1000))
+          if (!isMountedRef.current) {
+            stopTracks()
+            return
+          }
           if (!displayStream.active) {
             setCountdown(0)
             stopTracks()
@@ -418,25 +468,68 @@ export function ScreenRecorderTool() {
         setCountdown(0)
       }
 
+      if (!displayStream.active) {
+        stopTracks()
+        return
+      }
+
       // Build final MediaStream, mixing system + mic audio via Web Audio API when both exist
       const tracks: MediaStreamTrack[] = [...displayStream.getVideoTracks()]
       const sysAudioTracks = displayStream.getAudioTracks()
       const micAudioTracks = micStream?.getAudioTracks() ?? []
 
       if (sysAudioTracks.length > 0 && micAudioTracks.length > 0) {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-        const ctx = new AudioCtx()
-        audioCtxRef.current = ctx
-        const destination = ctx.createMediaStreamDestination()
-        const sysSource = ctx.createMediaStreamSource(new MediaStream(sysAudioTracks))
-        const micSource = ctx.createMediaStreamSource(new MediaStream(micAudioTracks))
-        sysSource.connect(destination)
-        micSource.connect(destination)
-        tracks.push(...destination.stream.getAudioTracks())
-      } else if (sysAudioTracks.length > 0) {
-        tracks.push(...sysAudioTracks)
-      } else if (micAudioTracks.length > 0) {
-        tracks.push(...micAudioTracks)
+        let mixedOk = false
+        try {
+          const ctx = audioCtxRef.current ?? (AudioCtx ? new AudioCtx() : null)
+          if (ctx) {
+            audioCtxRef.current = ctx
+            if (ctx.state === 'suspended') {
+              await Promise.race([
+                ctx.resume(),
+                new Promise<void>((resolve) => window.setTimeout(resolve, 500)),
+              ])
+            }
+            if (!isMountedRef.current) {
+              stopTracks()
+              return
+            }
+            if (ctx.state === 'running') {
+              const destination = ctx.createMediaStreamDestination()
+              const sysSource = ctx.createMediaStreamSource(new MediaStream(sysAudioTracks))
+              const micSource = ctx.createMediaStreamSource(new MediaStream(micAudioTracks))
+              sysSource.connect(destination)
+              micSource.connect(destination)
+              tracks.push(...destination.stream.getAudioTracks())
+              mixedOk = true
+            }
+          }
+        } catch {
+          // Fall through to fallback below
+        }
+        if (!mixedOk) {
+          if (audioCtxRef.current) {
+            void audioCtxRef.current.close().catch(() => {})
+            audioCtxRef.current = null
+          }
+          tracks.push(...sysAudioTracks)
+          setNoticeMsg(copy.audioMixFallbackNotice)
+        }
+      } else {
+        if (audioCtxRef.current) {
+          void audioCtxRef.current.close().catch(() => {})
+          audioCtxRef.current = null
+        }
+        if (sysAudioTracks.length > 0) {
+          tracks.push(...sysAudioTracks)
+        } else if (micAudioTracks.length > 0) {
+          tracks.push(...micAudioTracks)
+        }
+      }
+
+      if (!isMountedRef.current || !displayStream.active) {
+        stopTracks()
+        return
       }
 
       const combinedStream = new MediaStream(tracks)
@@ -469,6 +562,11 @@ export function ScreenRecorderTool() {
           (startedAtRef.current > 0 ? Date.now() - startedAtRef.current : 0)
         const blob = new Blob(chunksRef.current, { type: mimeUsed })
         chunksRef.current = []
+        stopTracks()
+        recorderRef.current = null
+        startedAtRef.current = 0
+        accumulatedMsRef.current = 0
+        if (!isMountedRef.current) return
         if (blob.size > 0) {
           const url = URL.createObjectURL(blob)
           const clip: RecordedClip = {
@@ -483,10 +581,6 @@ export function ScreenRecorderTool() {
           }
           setClips((prev) => [clip, ...prev])
         }
-        stopTracks()
-        recorderRef.current = null
-        startedAtRef.current = 0
-        accumulatedMsRef.current = 0
         setElapsedMs(0)
         setRecState('idle')
       }
@@ -514,13 +608,20 @@ export function ScreenRecorderTool() {
       }, 250)
     } catch (err) {
       stopTracks()
-      setCountdown(0)
-      setRecState('idle')
-      const domErr = err as DOMException | undefined
-      if (domErr?.name === 'NotAllowedError' || domErr?.name === 'AbortError') {
-        setErrorMsg(copy.errCancelled)
-      } else {
-        setErrorMsg(copy.errGeneric)
+      if (isMountedRef.current) {
+        setCountdown(0)
+        setRecState('idle')
+        const domErr = err as DOMException | undefined
+        if (domErr?.name === 'NotAllowedError' || domErr?.name === 'AbortError') {
+          setErrorMsg(copy.errCancelled)
+        } else {
+          setErrorMsg(copy.errGeneric)
+        }
+      }
+    } finally {
+      isStartingRef.current = false
+      if (isMountedRef.current) {
+        setIsStarting(false)
       }
     }
   }
@@ -572,7 +673,7 @@ export function ScreenRecorderTool() {
     setClips([])
   }
 
-  const isBusy = recState !== 'idle' || countdown > 0
+  const isBusy = recState !== 'idle' || countdown > 0 || isStarting
 
   return (
     <div className="space-y-4">
@@ -633,7 +734,7 @@ export function ScreenRecorderTool() {
                 <ToolButton
                   variant="primary"
                   onClick={startCapture}
-                  disabled={!isSupported || countdown > 0}
+                  disabled={!isSupported || isBusy}
                 >
                   <Circle className="h-3.5 w-3.5 fill-current" />
                   <span>{countdown > 0 ? `${copy.statusCountdown} ${countdown}s` : copy.startRecording}</span>

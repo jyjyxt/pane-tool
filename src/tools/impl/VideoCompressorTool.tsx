@@ -290,6 +290,7 @@ export function VideoCompressorTool() {
   const [format, setFormat] = useState<VideoContainerFormat>('mp4')
   const [preset, setPreset] = useState<VideoQualityPreset>('low')
   const [targetMb, setTargetMb] = useState('9.4')
+  const [customHardCapMb, setCustomHardCapMb] = useState<number | null>(null)
   const [maxHeight, setMaxHeight] = useState(720)
   const [fps, setFps] = useState(30)
   const [mute, setMute] = useState(false)
@@ -302,6 +303,7 @@ export function VideoCompressorTool() {
   const applyPlatformPreset = (p: PlatformTargetPreset) => {
     setActivePresetId(p.id)
     setTargetMb(String(p.safeTargetMb))
+    setCustomHardCapMb(null)
     setMaxHeight(p.suggestedMaxHeight)
     setFps(p.suggestedFps)
     job.clearResult()
@@ -310,6 +312,7 @@ export function VideoCompressorTool() {
   const clearTargetPreset = () => {
     setActivePresetId(null)
     setTargetMb('')
+    setCustomHardCapMb(null)
     setMaxHeight(0)
     setFps(0)
   }
@@ -342,19 +345,29 @@ export function VideoCompressorTool() {
 
   const hardCapMb = useMemo(() => {
     if (activePlatformPreset) return activePlatformPreset.capMb
+    if (customHardCapMb !== null) return customHardCapMb
     const mb = Number(targetMb)
     return Number.isFinite(mb) && mb > 0 ? mb : null
-  }, [activePlatformPreset, targetMb])
+  }, [activePlatformPreset, customHardCapMb, targetMb])
 
   const executeCompression = (override?: {
     videoBitrate?: number
+    audioBitrate?: number
+    quality?: VideoQualityPreset
     maxHeight?: number
     fps?: number
   }) => {
     if (!video) return
     const nextHeight = override?.maxHeight ?? maxHeight
     const nextFps = override?.fps ?? fps
-    const nextBitrate = override?.videoBitrate ?? computedVideoBitrate
+    const nextBitrate =
+      override && 'videoBitrate' in override
+        ? override.videoBitrate
+        : computedVideoBitrate
+    const nextAudioBitrate = mute
+      ? undefined
+      : (override?.audioBitrate ?? effectiveAudioBitrate)
+    const nextQuality = override?.quality ?? preset
     const shouldScale = nextHeight > 0 && (video.height === 0 || video.height > nextHeight)
     const suffix = activePlatformPreset ? `-${activePlatformPreset.capMb}mb` : '-compressed'
 
@@ -363,9 +376,9 @@ export function VideoCompressorTool() {
         video.file,
         {
           format,
-          quality: preset,
+          quality: nextQuality,
           videoBitrate: nextBitrate,
-          audioBitrate: mute ? undefined : effectiveAudioBitrate,
+          audioBitrate: nextAudioBitrate,
           height: shouldScale ? nextHeight : undefined,
           frameRate: nextFps > 0 ? nextFps : undefined,
           mute,
@@ -379,7 +392,50 @@ export function VideoCompressorTool() {
 
   const handleTightenRetry = () => {
     if (!video || !hardCapMb) return
-    const currentTarget = Number(targetMb) || hardCapMb
+    const audioBps = mute ? 0 : 64_000
+
+    if (!Number.isFinite(video.duration) || video.duration <= 0) {
+      const nextPresetMap: Record<VideoQualityPreset, VideoQualityPreset> = {
+        'very-high': 'high',
+        high: 'medium',
+        medium: 'low',
+        low: 'very-low',
+        'very-low': 'very-low',
+      }
+      const nextPreset = nextPresetMap[preset]
+      const alreadyMinQuality = preset === 'very-low'
+      const nextHeight =
+        maxHeight === 0 || maxHeight > 480
+          ? 480
+          : alreadyMinQuality && maxHeight > 360
+            ? 360
+            : maxHeight
+      const nextFps =
+        fps === 0 || fps > 24
+          ? 24
+          : alreadyMinQuality && fps > 15
+            ? 15
+            : fps
+      setPreset(nextPreset)
+      setMaxHeight(nextHeight)
+      setFps(nextFps)
+      executeCompression({
+        videoBitrate: undefined,
+        audioBitrate: mute ? undefined : audioBps,
+        quality: nextPreset,
+        maxHeight: nextHeight,
+        fps: nextFps,
+      })
+      return
+    }
+
+    if (!activePlatformPreset && customHardCapMb === null) {
+      setCustomHardCapMb(hardCapMb)
+    }
+
+    const parsedTarget = Number(targetMb)
+    const currentTarget =
+      Number.isFinite(parsedTarget) && parsedTarget > 0 ? parsedTarget : hardCapMb
     const tighterMb = Math.max(0.5, Number((currentTarget * 0.82).toFixed(2)))
     const nextHeight = maxHeight === 0 || maxHeight > 480 ? 480 : maxHeight
     const nextFps = fps === 0 || fps > 24 ? 24 : fps
@@ -387,11 +443,11 @@ export function VideoCompressorTool() {
     setMaxHeight(nextHeight)
     setFps(nextFps)
 
-    const totalBps = (tighterMb * 1024 * 1024 * 8) / Math.max(1, video.duration)
-    const audioBps = mute ? 0 : 64_000
+    const totalBps = (tighterMb * 1024 * 1024 * 8) / video.duration
     const nextBitrate = Math.max(150_000, Math.round(totalBps * 0.88 - audioBps))
     executeCompression({
       videoBitrate: nextBitrate,
+      audioBitrate: mute ? undefined : audioBps,
       maxHeight: nextHeight,
       fps: nextFps,
     })
@@ -596,7 +652,12 @@ export function VideoCompressorTool() {
                       value={targetMb}
                       onChange={(e) => {
                         setActivePresetId(null)
-                        setTargetMb(e.target.value)
+                        const val = e.target.value
+                        setTargetMb(val)
+                        const parsed = Number(val)
+                        setCustomHardCapMb(
+                          Number.isFinite(parsed) && parsed > 0 ? parsed : null,
+                        )
                       }}
                     />
                     {targetMb && (
@@ -606,6 +667,7 @@ export function VideoCompressorTool() {
                         onClick={() => {
                           setActivePresetId(null)
                           setTargetMb('')
+                          setCustomHardCapMb(null)
                         }}
                       >
                         {copy.clear}

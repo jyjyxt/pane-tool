@@ -175,6 +175,7 @@ export function CoinFlipTool() {
 
     if (timerRef.current) window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
       setSide(result)
       setHasFlipped(true)
       setFlipping(false)
@@ -191,6 +192,11 @@ export function CoinFlipTool() {
 
   const flipBatch = useCallback(
     (times: number) => {
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      setFlipping(false)
       playCoinFlipSound(muted)
       let addHeads = 0
       let addTails = 0
@@ -205,7 +211,7 @@ export function CoinFlipTool() {
         if (res === 'heads') addHeads++
         else addTails++
         last = res
-        if (batchRecent.length < 60) batchRecent.unshift(res)
+        if (i >= times - 60) batchRecent.unshift(res)
         if (runSide === res) {
           runLen++
         } else {
@@ -394,6 +400,7 @@ export function CoinFlipTool() {
                     key={n}
                     variant="secondary"
                     size="sm"
+                    disabled={flipping}
                     onClick={() => flipBatch(n)}
                   >
                     {copy.flipN(n)}
@@ -416,6 +423,11 @@ export function CoinFlipTool() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  if (timerRef.current) {
+                    window.clearTimeout(timerRef.current)
+                    timerRef.current = null
+                  }
+                  setFlipping(false)
                   setHeadsTotal(0)
                   setTailsTotal(0)
                   setBestStreak(0)

@@ -996,15 +996,24 @@ export function HandwritingSimulatorTool() {
 
   const handleCopyCurrent = useCallback(async () => {
     if (exporting || !pages[safePageIndex]) return
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      setStatusMessage('Clipboard image copy is not supported in this browser.')
+      return
+    }
     setExporting(true)
     try {
-      const blob = await renderFullPageBlob(safePageIndex, 'png')
-      if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-        trackToolOutput('copy', 'handwriting-simulator')
-        setCopiedOk(true)
-        window.setTimeout(() => setCopiedOk(false), 1800)
-      }
+      const blobPromise = renderFullPageBlob(safePageIndex, 'png')
+      void blobPromise.catch(() => {})
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+      trackToolOutput('copy', 'handwriting-simulator')
+      setCopiedOk(true)
+      window.setTimeout(() => setCopiedOk(false), 1800)
+    } catch (err) {
+      setStatusMessage(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Failed to copy image to clipboard.',
+      )
     } finally {
       setExporting(false)
     }
@@ -1437,6 +1446,7 @@ export function HandwritingSimulatorTool() {
                         <button
                           type="button"
                           data-region-handle="delete"
+                          onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => {
                             e.stopPropagation()
                             setRegions((prev) =>

@@ -1,5 +1,5 @@
 import { Download, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   ToolBadge,
@@ -174,6 +174,23 @@ const IMAGE_FAVICON_COPY: Record<LocaleId, ImageFaviconCopy> = {
   },
 }
 
+const graphemeSegmenter: Intl.Segmenter | null =
+  typeof Intl !== 'undefined' && 'Segmenter' in Intl
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null
+
+function splitGraphemes(text: string): string[] {
+  if (!text) return []
+  if (graphemeSegmenter) {
+    return Array.from(graphemeSegmenter.segment(text), (s) => s.segment)
+  }
+  return Array.from(text)
+}
+
+function truncateGraphemes(text: string, max: number): string {
+  return splitGraphemes(text).slice(0, max).join('')
+}
+
 function renderIconCanvas(
   size: number,
   opts: {
@@ -227,12 +244,14 @@ function renderIconCanvas(
           ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
           : 'ui-sans-serif, system-ui, -apple-system, sans-serif'
     const text = opts.glyph.trim() || 'P'
-    const fontScale = text.length > 1 ? 0.54 : 0.72
+    const graphemes = splitGraphemes(text)
+    const display = graphemes.slice(0, 3).join('')
+    const fontScale = Math.min(graphemes.length, 3) > 1 ? 0.54 : 0.72
     ctx.fillStyle = opts.fg
     ctx.font = `700 ${Math.round(inner * fontScale)}px ${family}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(text.slice(0, 3), size / 2, size / 2 + size * 0.03)
+    ctx.fillText(display, size / 2, size / 2 + size * 0.03)
   }
 
   return canvas
@@ -250,6 +269,7 @@ export function ImageFaviconTool() {
   const [fontStyle, setFontStyle] = useState<'serif' | 'sans' | 'mono'>('serif')
   const [previews, setPreviews] = useState<Record<number, string>>({})
   const [icoBlob, setIcoBlob] = useState<Blob | null>(null)
+  const composingRef = useRef(false)
 
   const handleFiles = useCallback(async (files: File[]) => {
     const file = files[0]
@@ -361,8 +381,19 @@ export function ImageFaviconTool() {
                 <ToolField label={copy.glyphLabel}>
                   <ToolInput
                     value={glyph}
-                    maxLength={4}
-                    onChange={(e) => setGlyph(e.target.value)}
+                    onCompositionStart={() => {
+                      composingRef.current = true
+                    }}
+                    onCompositionEnd={(e) => {
+                      composingRef.current = false
+                      setGlyph(truncateGraphemes(e.currentTarget.value, 3))
+                    }}
+                    onChange={(e) => {
+                      const next = e.target.value
+                      setGlyph(
+                        composingRef.current ? next : truncateGraphemes(next, 3),
+                      )
+                    }}
                     placeholder={copy.glyphPlaceholder}
                   />
                 </ToolField>

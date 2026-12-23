@@ -112,6 +112,26 @@ export function getPresetCropBox(
 }
 
 /**
+ * Determines whether auto-rotation should rotate a visual crop box 90° clockwise
+ * to match the target thermal paper orientation. Square paper never auto-rotates.
+ */
+export function resolveAutoRotation(
+  cropW: number,
+  cropH: number,
+  paper: ThermalPaperSpec,
+): 0 | 90 {
+  if (!(cropW > 0 && cropH > 0)) return 0
+  if (Math.abs(paper.heightPt - paper.widthPt) < 1) return 0
+  const targetIsPortrait = paper.heightPt > paper.widthPt
+  const targetIsLandscape = paper.widthPt > paper.heightPt
+  const cropIsLandscape = cropW > cropH * 1.06
+  const cropIsPortrait = cropH > cropW * 1.06
+  if (targetIsPortrait && cropIsLandscape) return 90
+  if (targetIsLandscape && cropIsPortrait) return 90
+  return 0
+}
+
+/**
  * Inspects rendered page pixels to detect the primary shipping label bounding box.
  * If a full-page PDF has a label in one half and a separate low-density packing slip
  * or instructions separated by a clear whitespace gutter, prefers the denser barcode/label region.
@@ -323,24 +343,102 @@ export async function buildThermalLabelsPdf(
     }
 
     const srcPage = srcDoc.getPage(item.pageIndex)
-    const { width: pw, height: ph } = srcPage.getSize()
+
+    // Valid blank PDF pages may omit /Contents (ISO 32000-1 Table 30) or have an empty array;
+    // pdf-lib throws MissingPageContentsEmbeddingError when embedding such pages.
+    const pageContents = srcPage.node.normalizedEntries().Contents
+    if (!pageContents || pageContents.size() === 0) {
+      outDoc.addPage([paper.widthPt, paper.heightPt])
+      exportedCount++
+      continue
+    }
+
+    // Intersect CropBox with MediaBox (matching PDF.js viewport geometry)
+    const mediaBox = srcPage.getMediaBox()
+    const cropBox = srcPage.getCropBox()
+    const mX0 = Math.min(mediaBox.x, mediaBox.x + mediaBox.width)
+    const mY0 = Math.min(mediaBox.y, mediaBox.y + mediaBox.height)
+    const mX1 = Math.max(mediaBox.x, mediaBox.x + mediaBox.width)
+    const mY1 = Math.max(mediaBox.y, mediaBox.y + mediaBox.height)
+    const cX0 = Math.min(cropBox.x, cropBox.x + cropBox.width)
+    const cY0 = Math.min(cropBox.y, cropBox.y + cropBox.height)
+    const cX1 = Math.max(cropBox.x, cropBox.x + cropBox.width)
+    const cY1 = Math.max(cropBox.y, cropBox.y + cropBox.height)
+
+    const iX0 = Math.max(mX0, cX0)
+    const iY0 = Math.max(mY0, cY0)
+    const iX1 = Math.min(mX1, cX1)
+    const iY1 = Math.min(mY1, cY1)
+    const hasValidIntersection = iX1 > iX0 && iY1 > iY0
+    const boxX = hasValidIntersection ? iX0 : mX0
+    const boxY = hasValidIntersection ? iY0 : mY0
+    const boxW = (hasValidIntersection ? iX1 : mX1) - boxX
+    const boxH = (hasValidIntersection ? iY1 : mY1) - boxY
+
+    if (!(boxW > 0 && boxH > 0)) {
+      outDoc.addPage([paper.widthPt, paper.heightPt])
+      exportedCount++
+      continue
+    }
+
+    // PDF /Rotate is specified clockwise in multiples of 90°
+    const rawPageAngle = srcPage.getRotation().angle || 0
+    const pageRotCw = (((Math.round(rawPageAngle / 90) * 90) % 360) + 360) % 360
 
     const rawBox = getPresetCropBox(options.preset, item.autoCropBox, options.customBox)
     const pad = options.preset === 'auto-ink' ? options.trimExtraPaddingPct / 100 : 0
 
-    const normLeft = Math.max(0, rawBox.left - pad)
-    const normRight = Math.min(1, rawBox.right + pad)
-    const normTop = Math.max(0, rawBox.top - pad)
-    const normBottom = Math.min(1, rawBox.bottom + pad)
+    let normLeft = Math.max(0, Math.min(1, rawBox.left - pad))
+    let normRight = Math.max(0, Math.min(1, rawBox.right + pad))
+    if (normRight - normLeft < 0.01) {
+      normLeft = Math.min(normLeft, 0.99)
+      normRight = Math.min(1, normLeft + 0.01)
+    }
+    let normTop = Math.max(0, Math.min(1, rawBox.top - pad))
+    let normBottom = Math.max(0, Math.min(1, rawBox.bottom + pad))
+    if (normBottom - normTop < 0.01) {
+      normTop = Math.min(normTop, 0.99)
+      normBottom = Math.min(1, normTop + 0.01)
+    }
 
-    // Convert normalized top-left coords to PDF bottom-left point coords
-    const clipLeft = normLeft * pw
-    const clipRight = Math.max(clipLeft + 10, normRight * pw)
-    const clipTop = (1 - normTop) * ph
-    const clipBottom = Math.min(clipTop - 10, (1 - normBottom) * ph)
+    // Map normalized visual top-left coordinates inversely through /Rotate into raw PDF coordinates
+    let clipLeft: number
+    let clipRight: number
+    let clipBottom: number
+    let clipTop: number
+    if (pageRotCw === 90) {
+      clipLeft = boxX + normTop * boxW
+      clipRight = boxX + normBottom * boxW
+      clipBottom = boxY + normLeft * boxH
+      clipTop = boxY + normRight * boxH
+    } else if (pageRotCw === 180) {
+      clipLeft = boxX + (1 - normRight) * boxW
+      clipRight = boxX + (1 - normLeft) * boxW
+      clipBottom = boxY + normTop * boxH
+      clipTop = boxY + normBottom * boxH
+    } else if (pageRotCw === 270) {
+      clipLeft = boxX + (1 - normBottom) * boxW
+      clipRight = boxX + (1 - normTop) * boxW
+      clipBottom = boxY + (1 - normRight) * boxH
+      clipTop = boxY + (1 - normLeft) * boxH
+    } else {
+      clipLeft = boxX + normLeft * boxW
+      clipRight = boxX + normRight * boxW
+      clipBottom = boxY + (1 - normBottom) * boxH
+      clipTop = boxY + (1 - normTop) * boxH
+    }
 
-    const cropW = clipRight - clipLeft
-    const cropH = clipTop - clipBottom
+    const rawCropW = clipRight - clipLeft
+    const rawCropH = clipTop - clipBottom
+    if (!(rawCropW > 0 && rawCropH > 0)) {
+      outDoc.addPage([paper.widthPt, paper.heightPt])
+      exportedCount++
+      continue
+    }
+
+    const pageSwapped = pageRotCw === 90 || pageRotCw === 270
+    const visualCropW = pageSwapped ? rawCropH : rawCropW
+    const visualCropH = pageSwapped ? rawCropW : rawCropH
 
     const embedded = await outDoc.embedPage(srcPage, {
       left: clipLeft,
@@ -349,25 +447,24 @@ export async function buildThermalLabelsPdf(
       top: clipTop,
     })
 
-    // Determine rotation angle
-    let rotDeg = 0
-    if (options.rotation === 'auto') {
-      const targetIsPortrait = paper.heightPt > paper.widthPt
-      const cropIsLandscape = cropW > cropH * 1.06
-      const cropIsPortrait = cropH > cropW * 1.06
-      if (targetIsPortrait && cropIsLandscape) rotDeg = 90
-      else if (!targetIsPortrait && cropIsPortrait) rotDeg = 90
-    } else {
-      rotDeg = Number(options.rotation)
-    }
+    // Determine user-requested clockwise rotation and compose with source page /Rotate (CW).
+    // pdf-lib's drawPage({ rotate: degrees(a) }) rotates counter-clockwise in Y-up PDF coordinates,
+    // so convert totalCwDeg to pdfCcwDeg = (360 - totalCwDeg) % 360.
+    const rawUserRotCw =
+      options.rotation === 'auto'
+        ? resolveAutoRotation(visualCropW, visualCropH, paper)
+        : Number(options.rotation) || 0
+    const userRotCw = (((Math.round(rawUserRotCw / 90) * 90) % 360) + 360) % 360
+    const totalCwDeg = (pageRotCw + userRotCw) % 360
+    const pdfCcwDeg = (360 - totalCwDeg) % 360
 
-    const isSwapped = rotDeg === 90 || rotDeg === 270
-    const effW = isSwapped ? cropH : cropW
-    const effH = isSwapped ? cropW : cropH
+    const isSwapped = pdfCcwDeg === 90 || pdfCcwDeg === 270
+    const effW = isSwapped ? rawCropH : rawCropW
+    const effH = isSwapped ? rawCropW : rawCropH
 
     const scale = Math.min(usableW / effW, usableH / effH)
-    const drawW = cropW * scale
-    const drawH = cropH * scale
+    const drawW = rawCropW * scale
+    const drawH = rawCropH * scale
     const finalW = effW * scale
     const finalH = effH * scale
 
@@ -378,13 +475,13 @@ export async function buildThermalLabelsPdf(
     // Compute bottom-left draw origin so rotated rectangle lands centered at (cx, cy)
     let x = cx - finalW / 2
     let y = cy - finalH / 2
-    if (rotDeg === 90) {
+    if (pdfCcwDeg === 90) {
       x = cx + finalW / 2
       y = cy - finalH / 2
-    } else if (rotDeg === 180) {
+    } else if (pdfCcwDeg === 180) {
       x = cx + finalW / 2
       y = cy + finalH / 2
-    } else if (rotDeg === 270) {
+    } else if (pdfCcwDeg === 270) {
       x = cx - finalW / 2
       y = cy + finalH / 2
     }
@@ -394,7 +491,7 @@ export async function buildThermalLabelsPdf(
       y,
       width: drawW,
       height: drawH,
-      rotate: degrees(rotDeg),
+      rotate: degrees(pdfCcwDeg),
     })
     exportedCount++
   }

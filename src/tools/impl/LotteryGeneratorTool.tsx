@@ -1,4 +1,4 @@
-import { Sparkles, Ticket } from 'lucide-react'
+import { AlertTriangle, Sparkles, Ticket } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import {
   CopyButton,
@@ -106,6 +106,8 @@ const COPY: Record<
     ticketPrefix: (n: number) => string
     emptyPrompt: string
     disclaimer: string
+    emptyPoolError: string
+    shortPoolWarning: (available: number, requested: number) => string
   }
 > = {
   en: {
@@ -126,6 +128,9 @@ const COPY: Record<
     ticketPrefix: (n) => `Line ${String(n).padStart(2, '0')}`,
     emptyPrompt: 'Pick a preset or customize your rules, then press Generate Tickets.',
     disclaimer: 'Generated locally with Web Crypto CSPRNG for entertainment and quick-pick convenience.',
+    emptyPoolError: 'All main pool numbers are excluded. Remove some exclusions or increase the main pool size.',
+    shortPoolWarning: (available, requested) =>
+      `Only ${available} main number(s) available after exclusions (requested ${requested}); generated tickets pick ${available}.`,
   },
   'zh-CN': {
     rulesEyebrow: '玩法规则设置',
@@ -145,6 +150,9 @@ const COPY: Record<
     ticketPrefix: (n) => `第 ${String(n).padStart(2, '0')} 注`,
     emptyPrompt: '选择预设玩法或自定义规则，点击「立即机选」生成真随机号码。',
     disclaimer: '纯本地密码学真随机生成，仅供娱乐与机选参考，请理性购彩。',
+    emptyPoolError: '前区所有备选号码均已被排除，请减少排除号码或增大前区最大号。',
+    shortPoolWarning: (available, requested) =>
+      `排除后前区仅剩 ${available} 个可用号码（少于设定的 ${requested} 个），已按 ${available} 个生成。`,
   },
   ja: {
     rulesEyebrow: 'ルール設定',
@@ -164,6 +172,9 @@ const COPY: Record<
     ticketPrefix: (n) => `#${String(n).padStart(2, '0')}`,
     emptyPrompt: 'プリセットを選ぶかルールを設定して「番号を生成」を押してください。',
     disclaimer: 'Web Crypto CSPRNG によるローカル生成です。娯楽・参考用としてご利用ください。',
+    emptyPoolError: 'メイン番号がすべて除外されています。除外設定を減らすか最大番号を増やしてください。',
+    shortPoolWarning: (available, requested) =>
+      `除外後のメイン候補が ${available} 個のみのため（指定 ${requested} 個）、${available} 個で生成しました。`,
   },
 }
 
@@ -177,6 +188,9 @@ export function LotteryGeneratorTool() {
   const [ticketCount, setTicketCount] = useState(5)
   const [excludeRaw, setExcludeRaw] = useState('')
   const [tickets, setTickets] = useState<GeneratedTicket[]>([])
+  const [poolNotice, setPoolNotice] = useState<{ tone: 'error' | 'warning'; message: string } | null>(
+    null,
+  )
 
   const applyPreset = (preset: LotteryPreset) => {
     setActivePreset(preset.id)
@@ -184,6 +198,7 @@ export function LotteryGeneratorTool() {
     setMainPick(preset.mainPick)
     setBonusMax(preset.bonusMax)
     setBonusPick(preset.bonusPick)
+    setPoolNotice(null)
   }
 
   const generate = useCallback(() => {
@@ -200,7 +215,23 @@ export function LotteryGeneratorTool() {
       if (!excluded.has(i)) mainPool.push(i)
     }
 
-    const safeMainPick = Math.max(1, Math.min(mainPool.length, Math.floor(mainPick) || 1))
+    if (mainPool.length === 0) {
+      setTickets([])
+      setPoolNotice({ tone: 'error', message: copy.emptyPoolError })
+      return
+    }
+
+    const requestedMainPick = Math.max(1, Math.floor(mainPick) || 1)
+    const safeMainPick = Math.min(mainPool.length, requestedMainPick)
+    if (mainPool.length < requestedMainPick) {
+      setPoolNotice({
+        tone: 'warning',
+        message: copy.shortPoolWarning(mainPool.length, requestedMainPick),
+      })
+    } else {
+      setPoolNotice(null)
+    }
+
     const safeBonusMax = Math.max(0, Math.min(100, Math.floor(bonusMax) || 0))
     const bonusPool: number[] = []
     for (let i = 1; i <= safeBonusMax; i++) bonusPool.push(i)
@@ -220,7 +251,7 @@ export function LotteryGeneratorTool() {
       generated.push({ main, bonus })
     }
     setTickets(generated)
-  }, [bonusMax, bonusPick, excludeRaw, mainMax, mainPick, ticketCount])
+  }, [bonusMax, bonusPick, copy, excludeRaw, mainMax, mainPick, ticketCount])
 
   const copyPayload = useMemo(
     () =>
@@ -339,6 +370,26 @@ export function LotteryGeneratorTool() {
             <Sparkles className="h-4 w-4" />
             <span>{copy.generateBtn}</span>
           </ToolButton>
+
+          {poolNotice && (
+            <div
+              role="alert"
+              className={cn(
+                'flex items-start gap-2 rounded-[var(--pt-radius-input)] border bg-[var(--pt-surface-alt)] p-3 text-xs leading-relaxed',
+                poolNotice.tone === 'error'
+                  ? 'border-[var(--pt-danger)] text-[var(--pt-danger)]'
+                  : 'border-[var(--pt-accent)] text-[var(--pt-ink)]',
+              )}
+            >
+              <AlertTriangle
+                className={cn(
+                  'mt-0.5 h-4 w-4 shrink-0',
+                  poolNotice.tone === 'error' ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-accent)]',
+                )}
+              />
+              <span>{poolNotice.message}</span>
+            </div>
+          )}
 
           <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
             {copy.disclaimer}

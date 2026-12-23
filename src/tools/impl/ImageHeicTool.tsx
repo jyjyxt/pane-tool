@@ -25,7 +25,16 @@ interface HeicQueueItem {
   status: 'converting' | 'done' | 'error'
   outBlob: Blob | null
   outUrl: string | null
+  outFormat: TargetFmt | null
   error: string | null
+}
+
+function resolveOutputFormat(blob: Blob, fallback: TargetFmt): TargetFmt {
+  const mime = blob.type.toLowerCase()
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'image/jpeg'
+  if (mime === 'image/png') return 'image/png'
+  if (mime === 'image/webp') return 'image/webp'
+  return fallback
 }
 
 interface HeicCopy {
@@ -107,21 +116,22 @@ export function ImageHeicTool() {
   const [items, setItems] = useState<HeicQueueItem[]>([])
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const itemsRef = useRef<HeicQueueItem[]>([])
+  itemsRef.current = items
 
   useEffect(() => {
     return () => {
-      items.forEach((it) => {
+      itemsRef.current.forEach((it) => {
         if (it.outUrl) URL.revokeObjectURL(it.outUrl)
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const convertSingle = async (
     file: File,
     targetFmt: TargetFmt,
     q: number,
-  ): Promise<{ blob: Blob; url: string }> => {
+  ): Promise<{ blob: Blob; url: string; outFormat: TargetFmt }> => {
     const { heicTo, isHeic } = await import('heic-to')
     const looksHeic =
       /\.(heic|heif)$/i.test(file.name) ||
@@ -135,7 +145,11 @@ export function ImageHeicTool() {
         type: targetFmt,
         quality: targetFmt === 'image/png' ? undefined : q / 100,
       })
-      return { blob, url: URL.createObjectURL(blob) }
+      return {
+        blob,
+        url: URL.createObjectURL(blob),
+        outFormat: resolveOutputFormat(blob, targetFmt),
+      }
     }
 
     // Graceful fallback: if user drops standard PNG/JPG, still convert via canvas
@@ -158,7 +172,11 @@ export function ImageHeicTool() {
           q / 100,
         ),
       )
-      return { blob, url: URL.createObjectURL(blob) }
+      return {
+        blob,
+        url: URL.createObjectURL(blob),
+        outFormat: resolveOutputFormat(blob, targetFmt),
+      }
     } finally {
       URL.revokeObjectURL(url)
     }
@@ -168,22 +186,27 @@ export function ImageHeicTool() {
     const files = Array.from(fileList)
     if (files.length === 0) return
 
+    const targetFmt = format
+    const targetQ = quality
     const newEntries: HeicQueueItem[] = files.map((file) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       file,
       status: 'converting',
       outBlob: null,
       outUrl: null,
+      outFormat: null,
       error: null,
     }))
     setItems((prev) => [...prev, ...newEntries])
 
     for (const entry of newEntries) {
       try {
-        const { blob, url } = await convertSingle(entry.file, format, quality)
+        const { blob, url, outFormat } = await convertSingle(entry.file, targetFmt, targetQ)
         setItems((prev) =>
           prev.map((it) =>
-            it.id === entry.id ? { ...it, status: 'done', outBlob: blob, outUrl: url } : it,
+            it.id === entry.id
+              ? { ...it, status: 'done', outBlob: blob, outUrl: url, outFormat }
+              : it,
           ),
         )
       } catch {
@@ -197,17 +220,19 @@ export function ImageHeicTool() {
   }
 
   const reconvertAll = async () => {
+    const targetFmt = format
+    const targetQ = quality
     for (const it of items) {
       setItems((prev) =>
         prev.map((row) => (row.id === it.id ? { ...row, status: 'converting', error: null } : row)),
       )
       try {
-        const { blob, url } = await convertSingle(it.file, format, quality)
+        const { blob, url, outFormat } = await convertSingle(it.file, targetFmt, targetQ)
         setItems((prev) =>
           prev.map((row) => {
             if (row.id !== it.id) return row
             if (row.outUrl) URL.revokeObjectURL(row.outUrl)
-            return { ...row, status: 'done', outBlob: blob, outUrl: url }
+            return { ...row, status: 'done', outBlob: blob, outUrl: url, outFormat }
           }),
         )
       } catch {
@@ -221,13 +246,13 @@ export function ImageHeicTool() {
   }
 
   const doneItems = items.filter((i) => i.status === 'done' && i.outBlob)
-  const ext = FORMAT_META[format].ext
+  const getItemExt = (it: HeicQueueItem) => FORMAT_META[it.outFormat ?? format].ext
 
   const handleDownloadZip = async () => {
     if (doneItems.length === 0) return
     const zip = await createStoreZip(
       doneItems.map((it) => ({
-        name: replaceExtension(it.file.name, ext),
+        name: replaceExtension(it.file.name, getItemExt(it)),
         blob: it.outBlob!,
       })),
     )
@@ -339,52 +364,57 @@ export function ImageHeicTool() {
       {items.length > 0 && (
         <ToolPanel eyebrow={copy.queueEyebrow} title={copy.queueTitle(items.length)}>
           <div className="space-y-2">
-            {items.map((it) => (
-              <div
-                key={it.id}
-                className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  {it.outUrl ? (
-                    <img
-                      src={it.outUrl}
-                      alt={it.file.name}
-                      className="h-11 w-11 shrink-0 border border-[var(--pt-border)] object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
-                      <FileImage className="h-5 w-5 text-[var(--pt-ink-muted)]" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="truncate pt-mono text-xs font-bold">{it.file.name}</div>
-                    <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                      {formatBytes(it.file.size)}
-                      {it.outBlob ? ` → ${formatBytes(it.outBlob.size)}` : ''}
+            {items.map((it) => {
+              const itemExt = getItemExt(it)
+              return (
+                <div
+                  key={it.id}
+                  className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {it.outUrl ? (
+                      <img
+                        src={it.outUrl}
+                        alt={it.file.name}
+                        className="h-11 w-11 shrink-0 border border-[var(--pt-border)] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
+                        <FileImage className="h-5 w-5 text-[var(--pt-ink-muted)]" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="truncate pt-mono text-xs font-bold">{it.file.name}</div>
+                      <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                        {formatBytes(it.file.size)}
+                        {it.outBlob ? ` → ${formatBytes(it.outBlob.size)}` : ''}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  {it.status === 'converting' && <ToolBadge>{copy.converting}</ToolBadge>}
-                  {it.status === 'error' && (
-                    <span className="text-xs text-red-600">{it.error}</span>
-                  )}
-                  {it.status === 'done' && it.outBlob && (
-                    <ToolButton
-                      variant="primary"
-                      size="sm"
-                      onClick={() => downloadBlob(it.outBlob!, replaceExtension(it.file.name, ext))}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>
-                        {copy.saveBtn} .{ext}
-                      </span>
-                    </ToolButton>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {it.status === 'converting' && <ToolBadge>{copy.converting}</ToolBadge>}
+                    {it.status === 'error' && (
+                      <span className="text-xs text-red-600">{it.error}</span>
+                    )}
+                    {it.status === 'done' && it.outBlob && (
+                      <ToolButton
+                        variant="primary"
+                        size="sm"
+                        onClick={() =>
+                          downloadBlob(it.outBlob!, replaceExtension(it.file.name, itemExt))
+                        }
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>
+                          {copy.saveBtn} .{itemExt}
+                        </span>
+                      </ToolButton>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </ToolPanel>
       )}

@@ -17,7 +17,7 @@ import {
   loadImageFromFile,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
-import type { LoadedImage } from '#/tools/image/imageUtils'
+import type { LoadedImage, OutputImageFormat } from '#/tools/image/imageUtils'
 
 interface FilterState {
   brightness: number
@@ -72,7 +72,7 @@ const PRESETS: Array<{ id: PresetId; values: Partial<FilterState> }> = [
   },
   {
     id: 'coolMatte',
-    values: { hue: 190, saturate: 75, contrast: 95, brightness: 104 },
+    values: { hue: -170, saturate: 75, contrast: 95, brightness: 104 },
   },
   {
     id: 'negative',
@@ -107,6 +107,7 @@ interface ImageFiltersCopy {
   outputFormat: string
   formatPng: string
   formatWebp: string
+  formatWebpUnsupported: string
   formatJpeg: string
   previewEyebrow: string
   previewOriginalTitle: string
@@ -148,6 +149,7 @@ const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
     outputFormat: 'Output Format',
     formatPng: 'PNG (Lossless)',
     formatWebp: 'WebP (92%)',
+    formatWebpUnsupported: 'WebP (92%) — unsupported in browser',
     formatJpeg: 'JPEG (92%)',
     previewEyebrow: 'Canvas Preview',
     previewOriginalTitle: 'Original Image',
@@ -187,6 +189,7 @@ const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
     outputFormat: '输出格式',
     formatPng: 'PNG（无损）',
     formatWebp: 'WebP（92%）',
+    formatWebpUnsupported: 'WebP（92%）—— 当前浏览器不支持',
     formatJpeg: 'JPEG（92%）',
     previewEyebrow: '画布预览',
     previewOriginalTitle: '原始图片',
@@ -226,6 +229,7 @@ const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
     outputFormat: '出力形式',
     formatPng: 'PNG（可逆圧縮）',
     formatWebp: 'WebP（92%）',
+    formatWebpUnsupported: 'WebP（92%）— このブラウザでは非対応',
     formatJpeg: 'JPEG（92%）',
     previewEyebrow: 'キャンバスプレビュー',
     previewOriginalTitle: '元画像',
@@ -252,14 +256,364 @@ function buildCssFilter(f: FilterState): string {
   ].join(' ')
 }
 
+let cachedCanvasFilterSupport: boolean | null = null
+
+function supportsCanvasFilter(): boolean {
+  if (cachedCanvasFilterSupport !== null) return cachedCanvasFilterSupport
+  if (typeof document === 'undefined') return false
+  try {
+    const c = document.createElement('canvas')
+    c.width = 1
+    c.height = 1
+    const ctx = c.getContext('2d')
+    if (!ctx || !('filter' in ctx)) {
+      cachedCanvasFilterSupport = false
+      return false
+    }
+    ctx.filter = 'invert(100%)'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, 1, 1)
+    const pixel = ctx.getImageData(0, 0, 1, 1).data
+    cachedCanvasFilterSupport = pixel[0] < 128
+  } catch {
+    cachedCanvasFilterSupport = false
+  }
+  return cachedCanvasFilterSupport
+}
+
+let cachedWebpSupport: boolean | null = null
+
+async function detectWebpSupport(): Promise<boolean> {
+  if (cachedWebpSupport !== null) return cachedWebpSupport
+  if (typeof document === 'undefined') return false
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2
+    canvas.height = 2
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.8),
+    )
+    cachedWebpSupport = Boolean(blob && blob.type === 'image/webp')
+  } catch {
+    cachedWebpSupport = false
+  }
+  return cachedWebpSupport
+}
+
+function resolveBlobExt(blob: Blob, fallback: OutputImageFormat): string {
+  const mime = blob.type as OutputImageFormat
+  if (mime && mime in FORMAT_META) {
+    return FORMAT_META[mime].ext
+  }
+  return FORMAT_META[fallback].ext
+}
+
+function clamp255(v: number): number {
+  return v < 0 ? 0 : v > 255 ? 255 : v
+}
+
+function boxesForGauss(sigma: number, n: number): number[] {
+  const wIdeal = Math.sqrt((12 * sigma * sigma) / n + 1)
+  let wl = Math.floor(wIdeal)
+  if (wl % 2 === 0) wl--
+  const wu = wl + 2
+  const mIdeal =
+    (12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4)
+  const m = Math.round(mIdeal)
+  const radii: number[] = []
+  for (let i = 0; i < n; i++) {
+    const size = i < m ? wl : wu
+    radii.push(Math.max(0, (size - 1) / 2))
+  }
+  return radii
+}
+
+function boxBlurH(
+  src: Uint8ClampedArray,
+  dst: Uint8ClampedArray,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const iarr = 1 / (2 * r + 1)
+  for (let y = 0; y < h; y++) {
+    const row = y * w
+    const first = row * 4
+    let rs = src[first] * (r + 1)
+    let gs = src[first + 1] * (r + 1)
+    let bs = src[first + 2] * (r + 1)
+    let as = src[first + 3] * (r + 1)
+    for (let k = 1; k <= r; k++) {
+      const idx = (row + Math.min(k, w - 1)) * 4
+      rs += src[idx]
+      gs += src[idx + 1]
+      bs += src[idx + 2]
+      as += src[idx + 3]
+    }
+    for (let x = 0; x < w; x++) {
+      const out = (row + x) * 4
+      dst[out] = Math.round(rs * iarr)
+      dst[out + 1] = Math.round(gs * iarr)
+      dst[out + 2] = Math.round(bs * iarr)
+      dst[out + 3] = Math.round(as * iarr)
+      const addIdx = (row + Math.min(x + r + 1, w - 1)) * 4
+      const subIdx = (row + Math.max(x - r, 0)) * 4
+      rs += src[addIdx] - src[subIdx]
+      gs += src[addIdx + 1] - src[subIdx + 1]
+      bs += src[addIdx + 2] - src[subIdx + 2]
+      as += src[addIdx + 3] - src[subIdx + 3]
+    }
+  }
+}
+
+function boxBlurV(
+  src: Uint8ClampedArray,
+  dst: Uint8ClampedArray,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const iarr = 1 / (2 * r + 1)
+  for (let x = 0; x < w; x++) {
+    const first = x * 4
+    let rs = src[first] * (r + 1)
+    let gs = src[first + 1] * (r + 1)
+    let bs = src[first + 2] * (r + 1)
+    let as = src[first + 3] * (r + 1)
+    for (let k = 1; k <= r; k++) {
+      const idx = (Math.min(k, h - 1) * w + x) * 4
+      rs += src[idx]
+      gs += src[idx + 1]
+      bs += src[idx + 2]
+      as += src[idx + 3]
+    }
+    for (let y = 0; y < h; y++) {
+      const out = (y * w + x) * 4
+      dst[out] = Math.round(rs * iarr)
+      dst[out + 1] = Math.round(gs * iarr)
+      dst[out + 2] = Math.round(bs * iarr)
+      dst[out + 3] = Math.round(as * iarr)
+      const addIdx = (Math.min(y + r + 1, h - 1) * w + x) * 4
+      const subIdx = (Math.max(y - r, 0) * w + x) * 4
+      rs += src[addIdx] - src[subIdx]
+      gs += src[addIdx + 1] - src[subIdx + 1]
+      bs += src[addIdx + 2] - src[subIdx + 2]
+      as += src[addIdx + 3] - src[subIdx + 3]
+    }
+  }
+}
+
+function applyPixelFilters(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  f: FilterState,
+): void {
+  const doBrightness = f.brightness !== 100
+  const doContrast = f.contrast !== 100
+  const doSaturate = f.saturate !== 100
+  const doHue = f.hue !== 0
+  const doGray = f.grayscale !== 0
+  const doSepia = f.sepia !== 0
+  const doInvert = f.invert !== 0
+  const doBlur = f.blur > 0
+
+  if (
+    !doBrightness &&
+    !doContrast &&
+    !doSaturate &&
+    !doHue &&
+    !doGray &&
+    !doSepia &&
+    !doInvert &&
+    !doBlur
+  ) {
+    return
+  }
+
+  const imgData = ctx.getImageData(0, 0, width, height)
+  const data = imgData.data
+
+  if (
+    doBrightness ||
+    doContrast ||
+    doSaturate ||
+    doHue ||
+    doGray ||
+    doSepia ||
+    doInvert
+  ) {
+    const bright = f.brightness / 100
+    const cont = f.contrast / 100
+    const contOffset = 127.5 * (1 - cont)
+
+    const sat = f.saturate / 100
+    const s00 = 0.213 + 0.787 * sat
+    const s01 = 0.715 - 0.715 * sat
+    const s02 = 0.072 - 0.072 * sat
+    const s10 = 0.213 - 0.213 * sat
+    const s11 = 0.715 + 0.285 * sat
+    const s12 = 0.072 - 0.072 * sat
+    const s20 = 0.213 - 0.213 * sat
+    const s21 = 0.715 - 0.715 * sat
+    const s22 = 0.072 + 0.928 * sat
+
+    const hueRad = (f.hue * Math.PI) / 180
+    const cosH = Math.cos(hueRad)
+    const sinH = Math.sin(hueRad)
+    const h00 = 0.213 + cosH * 0.787 - sinH * 0.213
+    const h01 = 0.715 - cosH * 0.715 - sinH * 0.715
+    const h02 = 0.072 - cosH * 0.072 + sinH * 0.928
+    const h10 = 0.213 - cosH * 0.213 + sinH * 0.143
+    const h11 = 0.715 + cosH * 0.285 + sinH * 0.14
+    const h12 = 0.072 - cosH * 0.072 - sinH * 0.283
+    const h20 = 0.213 - cosH * 0.213 - sinH * 0.787
+    const h21 = 0.715 - cosH * 0.715 + sinH * 0.715
+    const h22 = 0.072 + cosH * 0.928 + sinH * 0.072
+
+    const gk = 1 - Math.max(0, Math.min(1, f.grayscale / 100))
+    const g00 = 0.2126 + 0.7874 * gk
+    const g01 = 0.7152 - 0.7152 * gk
+    const g02 = 0.0722 - 0.0722 * gk
+    const g10 = 0.2126 - 0.2126 * gk
+    const g11 = 0.7152 + 0.2848 * gk
+    const g12 = 0.0722 - 0.0722 * gk
+    const g20 = 0.2126 - 0.2126 * gk
+    const g21 = 0.7152 - 0.7152 * gk
+    const g22 = 0.0722 + 0.9278 * gk
+
+    const sk = 1 - Math.max(0, Math.min(1, f.sepia / 100))
+    const p00 = 0.393 + 0.607 * sk
+    const p01 = 0.769 - 0.769 * sk
+    const p02 = 0.189 - 0.189 * sk
+    const p10 = 0.349 - 0.349 * sk
+    const p11 = 0.686 + 0.314 * sk
+    const p12 = 0.168 - 0.168 * sk
+    const p20 = 0.272 - 0.272 * sk
+    const p21 = 0.534 - 0.534 * sk
+    const p22 = 0.131 + 0.869 * sk
+
+    const inv = Math.max(0, Math.min(1, f.invert / 100))
+    const invMul = 1 - 2 * inv
+    const invAdd = 255 * inv
+
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i]
+      let g = data[i + 1]
+      let b = data[i + 2]
+
+      if (doBrightness) {
+        r = clamp255(r * bright)
+        g = clamp255(g * bright)
+        b = clamp255(b * bright)
+      }
+      if (doContrast) {
+        r = clamp255(r * cont + contOffset)
+        g = clamp255(g * cont + contOffset)
+        b = clamp255(b * cont + contOffset)
+      }
+      if (doSaturate) {
+        const nr = r * s00 + g * s01 + b * s02
+        const ng = r * s10 + g * s11 + b * s12
+        const nb = r * s20 + g * s21 + b * s22
+        r = clamp255(nr)
+        g = clamp255(ng)
+        b = clamp255(nb)
+      }
+      if (doHue) {
+        const nr = r * h00 + g * h01 + b * h02
+        const ng = r * h10 + g * h11 + b * h12
+        const nb = r * h20 + g * h21 + b * h22
+        r = clamp255(nr)
+        g = clamp255(ng)
+        b = clamp255(nb)
+      }
+      if (doGray) {
+        const nr = r * g00 + g * g01 + b * g02
+        const ng = r * g10 + g * g11 + b * g12
+        const nb = r * g20 + g * g21 + b * g22
+        r = clamp255(nr)
+        g = clamp255(ng)
+        b = clamp255(nb)
+      }
+      if (doSepia) {
+        const nr = r * p00 + g * p01 + b * p02
+        const ng = r * p10 + g * p11 + b * p12
+        const nb = r * p20 + g * p21 + b * p22
+        r = clamp255(nr)
+        g = clamp255(ng)
+        b = clamp255(nb)
+      }
+      if (doInvert) {
+        r = clamp255(r * invMul + invAdd)
+        g = clamp255(g * invMul + invAdd)
+        b = clamp255(b * invMul + invAdd)
+      }
+
+      data[i] = Math.round(r)
+      data[i + 1] = Math.round(g)
+      data[i + 2] = Math.round(b)
+    }
+  }
+
+  if (doBlur && width > 0 && height > 0) {
+    // Premultiply alpha before blur to avoid dark fringes on transparent edges
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3]
+      if (a < 255) {
+        const factor = a / 255
+        data[i] = Math.round(data[i] * factor)
+        data[i + 1] = Math.round(data[i + 1] * factor)
+        data[i + 2] = Math.round(data[i + 2] * factor)
+      }
+    }
+
+    const tmp = new Uint8ClampedArray(data.length)
+    const radii = boxesForGauss(f.blur, 3)
+    for (const r of radii) {
+      if (r <= 0) continue
+      boxBlurH(data, tmp, width, height, r)
+      boxBlurV(tmp, data, width, height, r)
+    }
+
+    // Unpremultiply alpha after blur
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3]
+      if (a > 0 && a < 255) {
+        const invA = 255 / a
+        data[i] = clamp255(Math.round(data[i] * invA))
+        data[i + 1] = clamp255(Math.round(data[i + 1] * invA))
+        data[i + 2] = clamp255(Math.round(data[i + 2] * invA))
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0)
+}
+
 export function ImageFiltersTool() {
   const copy = useLocalizedCopy(IMAGE_FILTERS_COPY)
   const [source, setSource] = useState<LoadedImage | null>(null)
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
   const [showOriginal, setShowOriginal] = useState(false)
   const [format, setFormat] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png')
+  const [webpSupported, setWebpSupported] = useState(false)
   const [outBlob, setOutBlob] = useState<Blob | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    detectWebpSupport().then((supported) => {
+      if (!active) return
+      setWebpSupported(supported)
+      if (!supported) {
+        setFormat((prev) => (prev === 'image/webp' ? 'image/png' : prev))
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const handleFiles = useCallback(async (files: File[]) => {
     const file = files[0]
@@ -291,9 +645,14 @@ export function ImageFiltersTool() {
       canvas.width = source.width
       canvas.height = source.height
       const ctx = canvas.getContext('2d')!
-      ctx.filter = buildCssFilter(filters)
-      ctx.drawImage(source.element, 0, 0, source.width, source.height)
-      ctx.filter = 'none'
+      if (supportsCanvasFilter()) {
+        ctx.filter = buildCssFilter(filters)
+        ctx.drawImage(source.element, 0, 0, source.width, source.height)
+        ctx.filter = 'none'
+      } else {
+        ctx.drawImage(source.element, 0, 0, source.width, source.height)
+        applyPixelFilters(ctx, source.width, source.height, filters)
+      }
 
       if (filters.vignette > 0) {
         const cx = source.width / 2
@@ -329,7 +688,7 @@ export function ImageFiltersTool() {
 
   const handleDownload = () => {
     if (!source || !outBlob) return
-    const ext = FORMAT_META[format].ext
+    const ext = resolveBlobExt(outBlob, format)
     const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
     downloadBlob(outBlob, `${base}-filtered.${ext}`)
   }
@@ -412,7 +771,9 @@ export function ImageFiltersTool() {
                   }
                 >
                   <option value="image/png">{copy.formatPng}</option>
-                  <option value="image/webp">{copy.formatWebp}</option>
+                  <option value="image/webp" disabled={!webpSupported}>
+                    {webpSupported ? copy.formatWebp : copy.formatWebpUnsupported}
+                  </option>
                   <option value="image/jpeg">{copy.formatJpeg}</option>
                 </ToolSelect>
               </ToolField>

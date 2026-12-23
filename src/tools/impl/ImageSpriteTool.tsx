@@ -57,6 +57,7 @@ interface SpriteCopy {
   stopAnim: string
   exportZip: (n: number) => string
   animPreviewTitle: string
+  sliceLoadError: string
 }
 
 const COPY: Record<LocaleId, SpriteCopy> = {
@@ -86,6 +87,7 @@ const COPY: Record<LocaleId, SpriteCopy> = {
     stopAnim: 'Pause',
     exportZip: (n) => `Export ${n} Frames (ZIP)`,
     animPreviewTitle: 'Live Sprite Animation Preview',
+    sliceLoadError: 'Failed to decode image file. Please drop a valid image.',
   },
   'zh-CN': {
     tabPack: '多图打包雪碧图 + CSS',
@@ -113,6 +115,7 @@ const COPY: Record<LocaleId, SpriteCopy> = {
     stopAnim: '暂停',
     exportZip: (n) => `打包导出 ${n} 帧 PNG (ZIP)`,
     animPreviewTitle: '序列帧动画实时预览',
+    sliceLoadError: '无法解析该图片文件，请拖入有效的图片格式。',
   },
   ja: {
     tabPack: 'スプライト結合＋CSS生成',
@@ -140,7 +143,13 @@ const COPY: Record<LocaleId, SpriteCopy> = {
     stopAnim: '停止',
     exportZip: (n) => `${n} コマをZIP保存`,
     animPreviewTitle: 'アニメーションプレビュー',
+    sliceLoadError: '画像を読み込めませんでした。有効な画像ファイルをドロップしてください。',
   },
+}
+
+function clampInt(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, Math.floor(value)))
 }
 
 function sanitizeSlug(name: string): string {
@@ -167,6 +176,7 @@ export function ImageSpriteTool() {
 
   // Slice mode
   const [sheetImg, setSheetImg] = useState<LoadedImage | null>(null)
+  const [sliceError, setSliceError] = useState<string | null>(null)
   const [sliceCols, setSliceCols] = useState(4)
   const [sliceRows, setSliceRows] = useState(2)
   const [fps, setFps] = useState(8)
@@ -204,6 +214,20 @@ export function ImageSpriteTool() {
       return { width: 0, height: 0, entries: [] as Array<{ name: string; x: number; y: number; w: number; h: number; img: LoadedImage }> }
     }
     const entries: Array<{ name: string; x: number; y: number; w: number; h: number; img: LoadedImage }> = []
+    const usedNames = new Set<string>()
+    const getUniqueName = (base: string): string => {
+      if (!usedNames.has(base)) {
+        usedNames.add(base)
+        return base
+      }
+      let suffix = 2
+      while (usedNames.has(`${base}-${suffix}`)) {
+        suffix++
+      }
+      const unique = `${base}-${suffix}`
+      usedNames.add(unique)
+      return unique
+    }
     let width = 0
     let height = 0
 
@@ -211,7 +235,7 @@ export function ImageSpriteTool() {
       let x = padding
       const maxH = Math.max(...sprites.map((s) => s.image.height))
       for (const s of sprites) {
-        entries.push({ name: s.name, x, y: padding, w: s.image.width, h: s.image.height, img: s.image })
+        entries.push({ name: getUniqueName(s.name), x, y: padding, w: s.image.width, h: s.image.height, img: s.image })
         x += s.image.width + padding
       }
       width = x
@@ -220,13 +244,13 @@ export function ImageSpriteTool() {
       let y = padding
       const maxW = Math.max(...sprites.map((s) => s.image.width))
       for (const s of sprites) {
-        entries.push({ name: s.name, x: padding, y, w: s.image.width, h: s.image.height, img: s.image })
+        entries.push({ name: getUniqueName(s.name), x: padding, y, w: s.image.width, h: s.image.height, img: s.image })
         y += s.image.height + padding
       }
       width = maxW + padding * 2
       height = y
     } else {
-      const cols = Math.max(1, Math.min(16, gridCols))
+      const cols = clampInt(gridCols, 1, 16, 4)
       const cellW = Math.max(...sprites.map((s) => s.image.width))
       const cellH = Math.max(...sprites.map((s) => s.image.height))
       const rows = Math.ceil(sprites.length / cols)
@@ -234,7 +258,7 @@ export function ImageSpriteTool() {
         const c = i % cols
         const r = Math.floor(i / cols)
         entries.push({
-          name: s.name,
+          name: getUniqueName(s.name),
           x: padding + c * (cellW + padding),
           y: padding + r * (cellH + padding),
           w: s.image.width,
@@ -250,6 +274,7 @@ export function ImageSpriteTool() {
   }, [sprites, layout, gridCols, padding])
 
   useEffect(() => {
+    if (tab !== 'pack') return
     const canvas = packCanvasRef.current
     if (!canvas || packLayoutResult.entries.length === 0) return
     canvas.width = packLayoutResult.width
@@ -260,7 +285,7 @@ export function ImageSpriteTool() {
     for (const e of packLayoutResult.entries) {
       ctx.drawImage(e.img.element, e.x, e.y, e.w, e.h)
     }
-  }, [packLayoutResult])
+  }, [packLayoutResult, tab])
 
   const generatedCss = useMemo(() => {
     if (packLayoutResult.entries.length === 0) return ''
@@ -274,13 +299,9 @@ export function ImageSpriteTool() {
       `}`,
       '',
     ]
-    const seen = new Map<string, number>()
     for (const e of packLayoutResult.entries) {
-      const n = (seen.get(e.name) ?? 0) + 1
-      seen.set(e.name, n)
-      const cls = n > 1 ? `${e.name}-${n}` : e.name
       lines.push(
-        `.${pfx}-${cls} { width: ${e.w}px; height: ${e.h}px; background-position: -${e.x}px -${e.y}px; }`,
+        `.${pfx}-${e.name} { width: ${e.w}px; height: ${e.h}px; background-position: -${e.x}px -${e.y}px; }`,
       )
     }
     return lines.join('\n')
@@ -289,10 +310,9 @@ export function ImageSpriteTool() {
   const generatedJson = useMemo(() => {
     if (packLayoutResult.entries.length === 0) return ''
     const frames: Record<string, { x: number; y: number; w: number; h: number }> = {}
-    packLayoutResult.entries.forEach((e, idx) => {
-      const key = frames[e.name] ? `${e.name}_${idx + 1}` : e.name
-      frames[key] = { x: e.x, y: e.y, w: e.w, h: e.h }
-    })
+    for (const e of packLayoutResult.entries) {
+      frames[e.name] = { x: e.x, y: e.y, w: e.w, h: e.h }
+    }
     return JSON.stringify(
       {
         meta: { image: 'sprite.png', width: packLayoutResult.width, height: packLayoutResult.height },
@@ -304,7 +324,9 @@ export function ImageSpriteTool() {
   }, [packLayoutResult])
 
   // Slice animation loop
-  const totalSliceFrames = Math.max(1, sliceCols * sliceRows)
+  const safeSliceCols = clampInt(sliceCols, 1, 24, 1)
+  const safeSliceRows = clampInt(sliceRows, 1, 24, 1)
+  const totalSliceFrames = safeSliceCols * safeSliceRows
   useEffect(() => {
     if (tab !== 'slice' || !sheetImg || !playing) return
     const timer = window.setInterval(() => {
@@ -314,10 +336,11 @@ export function ImageSpriteTool() {
   }, [tab, sheetImg, playing, fps, totalSliceFrames])
 
   useEffect(() => {
+    if (tab !== 'slice') return
     const canvas = animCanvasRef.current
     if (!canvas || !sheetImg) return
-    const cols = Math.max(1, sliceCols)
-    const rows = Math.max(1, sliceRows)
+    const cols = safeSliceCols
+    const rows = safeSliceRows
     const fw = Math.max(1, Math.floor(sheetImg.width / cols))
     const fh = Math.max(1, Math.floor(sheetImg.height / rows))
     const idx = frameIdx % (cols * rows)
@@ -330,12 +353,12 @@ export function ImageSpriteTool() {
     ctx.clearRect(0, 0, fw, fh)
     ctx.imageSmoothingEnabled = false
     ctx.drawImage(sheetImg.element, col * fw, row * fh, fw, fh, 0, 0, fw, fh)
-  }, [sheetImg, sliceCols, sliceRows, frameIdx])
+  }, [sheetImg, safeSliceCols, safeSliceRows, frameIdx, tab])
 
   const handleExportSliceZip = async () => {
     if (!sheetImg) return
-    const cols = Math.max(1, sliceCols)
-    const rows = Math.max(1, sliceRows)
+    const cols = safeSliceCols
+    const rows = safeSliceRows
     const fw = Math.max(1, Math.floor(sheetImg.width / cols))
     const fh = Math.max(1, Math.floor(sheetImg.height / rows))
     const entries: Array<{ name: string; blob: Blob }> = []
@@ -407,8 +430,9 @@ export function ImageSpriteTool() {
                           type="number"
                           min={1}
                           max={16}
+                          step={1}
                           value={gridCols}
-                          onChange={(e) => setGridCols(Math.max(1, Number(e.target.value) || 4))}
+                          onChange={(e) => setGridCols(clampInt(Number(e.target.value) || 4, 1, 16, 4))}
                         />
                       </ToolField>
                     )}
@@ -486,22 +510,35 @@ export function ImageSpriteTool() {
         <div className="space-y-4">
           <ImageDropzone
             onFiles={async (files) => {
-              const loaded = await loadImageFromFile(files[0])
-              setSheetImg((prev) => {
-                revokeLoadedImage(prev)
-                return loaded
-              })
-              setFrameIdx(0)
+              if (!files[0]) return
+              setSliceError(null)
+              try {
+                const loaded = await loadImageFromFile(files[0])
+                setSheetImg((prev) => {
+                  revokeLoadedImage(prev)
+                  return loaded
+                })
+                setFrameIdx(0)
+              } catch (err) {
+                setSliceError(err instanceof Error ? err.message : copy.sliceLoadError)
+              }
             }}
             compact={Boolean(sheetImg)}
             currentImage={sheetImg}
             title={copy.sliceDropTitle}
             subtitle={copy.sliceDropSub}
             onClear={() => {
+              setSliceError(null)
               revokeLoadedImage(sheetImg)
               setSheetImg(null)
             }}
           />
+
+          {sliceError && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {sliceError}
+            </div>
+          )}
 
           {sheetImg && (
             <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
@@ -513,8 +550,9 @@ export function ImageSpriteTool() {
                         type="number"
                         min={1}
                         max={24}
+                        step={1}
                         value={sliceCols}
-                        onChange={(e) => setSliceCols(Math.max(1, Number(e.target.value) || 1))}
+                        onChange={(e) => setSliceCols(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
                       />
                     </ToolField>
                     <ToolField label={copy.sliceRows}>
@@ -522,8 +560,9 @@ export function ImageSpriteTool() {
                         type="number"
                         min={1}
                         max={24}
+                        step={1}
                         value={sliceRows}
-                        onChange={(e) => setSliceRows(Math.max(1, Number(e.target.value) || 1))}
+                        onChange={(e) => setSliceRows(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
                       />
                     </ToolField>
                   </div>

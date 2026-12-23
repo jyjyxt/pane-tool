@@ -214,7 +214,8 @@ function parseLotLines(raw: string): LotEntry[] {
     const match = trimmed.match(/^(.*?)\s*[*×:]\s*(\d+(?:\.\d+)?)$/)
     if (match && match[1].trim()) {
       label = match[1].trim()
-      weight = Math.max(0.01, Number(match[2]))
+      const parsed = Number(match[2])
+      weight = Number.isFinite(parsed) ? Math.min(10000, Math.max(0.01, parsed)) : 1
     }
     out.push({ id: `lot-${idx}-${label}`, label, weight })
   })
@@ -223,7 +224,7 @@ function parseLotLines(raw: string): LotEntry[] {
 
 function pickWeightedIndex<T extends { weight: number }>(items: T[]): number {
   const total = items.reduce((acc, item) => acc + item.weight, 0)
-  if (total <= 0) return csprngInt(items.length)
+  if (!Number.isFinite(total) || total <= 0) return csprngInt(items.length)
   let target = csprngFloat() * total
   for (let i = 0; i < items.length; i++) {
     target -= items[i].weight
@@ -438,6 +439,25 @@ export function FortuneStickPickerTool() {
   const [latestResults, setLatestResults] = useState<DrawRecord[]>([])
   const [history, setHistory] = useState<DrawRecord[]>([])
   const [stickPopped, setStickPopped] = useState(false)
+  const rafIdRef = useRef<number | null>(null)
+
+  const cancelPendingShake = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current)
+      rafIdRef.current = null
+    }
+    setShaking(false)
+    setShakeFrame(0)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
+      }
+    }
+  }, [])
 
   // Keep default preset aligned when user hasn't edited entries yet
   const userEditedRef = useRef(false)
@@ -473,14 +493,14 @@ export function FortuneStickPickerTool() {
 
     const start = performance.now()
     const duration = 760
-    let rafId = 0
 
     const animate = (now: number) => {
       const progress = (now - start) / duration
       if (progress < 1) {
         setShakeFrame(Math.sin(progress * Math.PI * 12) * (1 - progress * 0.35))
-        rafId = requestAnimationFrame(animate)
+        rafIdRef.current = requestAnimationFrame(animate)
       } else {
+        rafIdRef.current = null
         setShakeFrame(0)
         setShaking(false)
         setStickPopped(true)
@@ -494,7 +514,7 @@ export function FortuneStickPickerTool() {
 
         if (mode === 'custom') {
           const working = [...availableEntries]
-          const count = Math.min(drawCount, working.length)
+          const count = noRepeat ? Math.min(drawCount, working.length) : drawCount
           const newlyDrawnIds: string[] = []
           for (let i = 0; i < count; i++) {
             const pickIdx = pickWeightedIndex(working)
@@ -540,8 +560,7 @@ export function FortuneStickPickerTool() {
       }
     }
 
-    rafId = requestAnimationFrame(animate)
-    return () => cancelAnimationFrame(rafId)
+    rafIdRef.current = requestAnimationFrame(animate)
   }, [shaking, mode, availableEntries, muted, drawCount, noRepeat, localeGuess])
 
   const markdownHistory = useMemo(() => {
@@ -605,7 +624,10 @@ export function FortuneStickPickerTool() {
               <ToolButton
                 size="sm"
                 variant={mode === 'custom' ? 'primary' : 'ghost'}
-                onClick={() => setMode('custom')}
+                onClick={() => {
+                  cancelPendingShake()
+                  setMode('custom')
+                }}
               >
                 <Shuffle className="h-3.5 w-3.5" />
                 <span>{c.modeCustom}</span>
@@ -613,7 +635,10 @@ export function FortuneStickPickerTool() {
               <ToolButton
                 size="sm"
                 variant={mode === 'fortune' ? 'primary' : 'ghost'}
-                onClick={() => setMode('fortune')}
+                onClick={() => {
+                  cancelPendingShake()
+                  setMode('fortune')
+                }}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{c.modeFortune}</span>
@@ -798,7 +823,13 @@ export function FortuneStickPickerTool() {
               </ToolSelect>
 
               {mode === 'custom' && noRepeat && drawnIds.length > 0 && (
-                <ToolButton variant="secondary" onClick={() => setDrawnIds([])}>
+                <ToolButton
+                  variant="secondary"
+                  onClick={() => {
+                    cancelPendingShake()
+                    setDrawnIds([])
+                  }}
+                >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{c.resetPool}</span>
                 </ToolButton>
@@ -860,6 +891,7 @@ export function FortuneStickPickerTool() {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
+                    cancelPendingShake()
                     userEditedRef.current = true
                     setRawEntries(CUSTOM_PRESETS[localeGuess].standup)
                     setDrawnIds([])
@@ -871,6 +903,7 @@ export function FortuneStickPickerTool() {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
+                    cancelPendingShake()
                     userEditedRef.current = true
                     setRawEntries(CUSTOM_PRESETS[localeGuess].lunch)
                     setDrawnIds([])
@@ -882,6 +915,7 @@ export function FortuneStickPickerTool() {
                   size="sm"
                   variant="ghost"
                   onClick={() => {
+                    cancelPendingShake()
                     userEditedRef.current = true
                     setRawEntries(CUSTOM_PRESETS[localeGuess].prizes)
                     setDrawnIds([])
@@ -896,6 +930,7 @@ export function FortuneStickPickerTool() {
                   rows={8}
                   value={rawEntries}
                   onChange={(e) => {
+                    cancelPendingShake()
                     userEditedRef.current = true
                     setRawEntries(e.target.value)
                     setDrawnIds([])

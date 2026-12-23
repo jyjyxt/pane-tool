@@ -60,12 +60,22 @@ function parseNames(raw: string): string[] {
   return out
 }
 
+function clampInt(raw: string, min: number, max: number): number {
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return min
+  return Math.max(min, Math.min(max, Math.floor(n)))
+}
+
 function parsePairs(raw: string): PairRule[] {
   const rules: PairRule[] = []
   for (const line of raw.split('\n')) {
     const trimmed = line.trim()
     if (!trimmed) continue
-    const parts = trimmed.split(/\s*(?:&|\+|,|,|，|\/|-|×|vs)\s*/i).filter(Boolean)
+    const explicitParts = trimmed
+      .split(/\s*(?:&|\+|,|，|\/|×|\bvs\b\.?)\s*/i)
+      .filter(Boolean)
+    const parts =
+      explicitParts.length >= 2 ? explicitParts : trimmed.split(/\s+-\s+/).filter(Boolean)
     if (parts.length >= 2) {
       rules.push({ a: parts[0].trim(), b: parts[1].trim() })
     }
@@ -97,6 +107,7 @@ function scoreArrangement(
   mode: LayoutMode,
   cols: number,
   seatsPerTable: number,
+  rosterNames?: Set<string>,
 ): { violations: number; apartBroken: number; togetherBroken: number } {
   const pos = new Map<string, number>()
   seats.forEach((name, idx) => {
@@ -116,7 +127,11 @@ function scoreArrangement(
   for (const r of togetherRules) {
     const ia = pos.get(r.a)
     const ib = pos.get(r.b)
-    if (ia !== undefined && ib !== undefined && !areAdjacent(ia, ib, mode, cols, seatsPerTable)) {
+    if (ia !== undefined && ib !== undefined) {
+      if (!areAdjacent(ia, ib, mode, cols, seatsPerTable)) {
+        togetherBroken += 1
+      }
+    } else if (rosterNames && rosterNames.has(r.a) && rosterNames.has(r.b)) {
       togetherBroken += 1
     }
   }
@@ -147,24 +162,26 @@ function solveSeating(
   cols: number,
   seatsPerTable: number,
 ): { seats: Array<string | null>; violations: number; attempts: number } {
+  const safeTotal = Math.max(1, Math.floor(totalSeats))
+  const rosterSet = new Set(names)
   const lockedNames = new Set(Object.values(lockedMap))
   const freeNames = names.filter((n) => !lockedNames.has(n))
   const freeSlotIndices: number[] = []
-  for (let i = 0; i < totalSeats; i++) {
+  for (let i = 0; i < safeTotal; i++) {
     if (!(i in lockedMap)) freeSlotIndices.push(i)
   }
 
-  let bestSeats: Array<string | null> = Array(totalSeats).fill(null)
+  let bestSeats: Array<string | null> = Array(safeTotal).fill(null)
   let bestScore = Number.POSITIVE_INFINITY
   const maxAttempts = apartRules.length + togetherRules.length > 0 ? 450 : 1
   let attempts = 0
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     attempts = attempt
-    const candidate: Array<string | null> = Array(totalSeats).fill(null)
+    const candidate: Array<string | null> = Array(safeTotal).fill(null)
     for (const [slotStr, person] of Object.entries(lockedMap)) {
       const slot = Number(slotStr)
-      if (slot >= 0 && slot < totalSeats) candidate[slot] = person
+      if (slot >= 0 && slot < safeTotal) candidate[slot] = person
     }
     const shuffled = fisherYates(freeNames)
     freeSlotIndices.forEach((slotIdx, i) => {
@@ -178,6 +195,7 @@ function solveSeating(
       mode,
       cols,
       seatsPerTable,
+      rosterSet,
     )
     if (violations < bestScore) {
       bestScore = violations
@@ -226,6 +244,7 @@ const COPY: Record<
     rulesConflict: (n: number) => string
     lockSeatTitle: string
     unlockSeatTitle: string
+    unseatedWarning: (count: number, list: string) => string
   }
 > = {
   en: {
@@ -263,6 +282,8 @@ const COPY: Record<
     rulesConflict: (n) => `${n} Conflict(s)`,
     lockSeatTitle: 'Pin seat for next shuffle',
     unlockSeatTitle: 'Unpin seat',
+    unseatedWarning: (count, list) =>
+      `Not enough seats: ${count} participant(s) unseated (${list}). Increase rows/columns or tables.`,
   },
   'zh-CN': {
     setupTitle: '名单、布局与排座约束',
@@ -299,6 +320,8 @@ const COPY: Record<
     rulesConflict: (n) => `${n} 条冲突`,
     lockSeatTitle: '锁定此座位（下次随机不移动）',
     unlockSeatTitle: '取消锁定',
+    unseatedWarning: (count, list) =>
+      `座位不足：有 ${count} 位参与者未分配座位（${list}），请增加排数/列数或圆桌数量。`,
   },
   ja: {
     setupTitle: 'メンバー・レイアウト・制約ルール',
@@ -335,6 +358,8 @@ const COPY: Record<
     rulesConflict: (n) => `${n} 件の競合`,
     lockSeatTitle: 'この席を固定',
     unlockSeatTitle: '固定を解除',
+    unseatedWarning: (count, list) =>
+      `座席不足：${count} 名が未配置です（${list}）。行数・列数またはテーブル数を増やしてください。`,
   },
 }
 
@@ -356,7 +381,14 @@ export function SeatingChartGeneratorTool() {
   const apartRules = useMemo(() => parsePairs(apartText), [apartText])
   const togetherRules = useMemo(() => parsePairs(togetherText), [togetherText])
 
-  const totalSeats = layout === 'classroom' ? rows * cols : tableCount * seatsPerTable
+  const safeRows = Math.max(1, Math.floor(rows))
+  const safeCols = Math.max(1, Math.floor(cols))
+  const safeTableCount = Math.max(1, Math.floor(tableCount))
+  const safeSeatsPerTable = Math.max(2, Math.floor(seatsPerTable))
+  const totalSeats = Math.max(
+    1,
+    layout === 'classroom' ? safeRows * safeCols : safeTableCount * safeSeatsPerTable,
+  )
 
   const [seats, setSeats] = useState<Array<string | null>>(() => {
     const initial = parseNames(DEMO_NAMES_EN)
@@ -370,9 +402,45 @@ export function SeatingChartGeneratorTool() {
     return resized
   }, [seats, totalSeats])
 
+  const activeLockedMap = useMemo(() => {
+    const valid: Record<number, string> = {}
+    for (const [k, v] of Object.entries(lockedMap)) {
+      const idx = Number(k)
+      if (
+        Number.isInteger(idx) &&
+        idx >= 0 &&
+        idx < totalSeats &&
+        activeSeats[idx] !== null &&
+        activeSeats[idx] === v
+      ) {
+        valid[idx] = v
+      }
+    }
+    return valid
+  }, [lockedMap, totalSeats, activeSeats])
+
+  const activeSelectedIdx =
+    selectedIdx !== null && selectedIdx >= 0 && selectedIdx < totalSeats ? selectedIdx : null
+
+  const rosterSet = useMemo(() => new Set(names), [names])
+
+  const unseatedNames = useMemo(() => {
+    const seated = new Set(activeSeats.filter((s): s is string => Boolean(s)))
+    return names.filter((n) => !seated.has(n))
+  }, [activeSeats, names])
+
   const evaluation = useMemo(
-    () => scoreArrangement(activeSeats, apartRules, togetherRules, layout, cols, seatsPerTable),
-    [activeSeats, apartRules, togetherRules, layout, cols, seatsPerTable],
+    () =>
+      scoreArrangement(
+        activeSeats,
+        apartRules,
+        togetherRules,
+        layout,
+        safeCols,
+        safeSeatsPerTable,
+        rosterSet,
+      ),
+    [activeSeats, apartRules, togetherRules, layout, safeCols, safeSeatsPerTable, rosterSet],
   )
 
   const runShuffle = (
@@ -384,7 +452,7 @@ export function SeatingChartGeneratorTool() {
     const useNames = overrideNames ?? names
     const useApart = overrideApart ?? apartRules
     const useTogether = overrideTogether ?? togetherRules
-    const useLocks = overrideLocks ?? lockedMap
+    const useLocks = overrideLocks ?? activeLockedMap
 
     // Clean locks that point to removed people or out-of-bounds slots
     const nameSet = new Set(useNames)
@@ -404,36 +472,36 @@ export function SeatingChartGeneratorTool() {
       useApart,
       useTogether,
       layout,
-      cols,
-      seatsPerTable,
+      safeCols,
+      safeSeatsPerTable,
     )
     setSeats(result.seats)
     setSelectedIdx(null)
   }
 
   const handleSeatClick = (idx: number) => {
-    if (selectedIdx === null) {
+    if (activeSelectedIdx === null) {
       setSelectedIdx(idx)
       return
     }
-    if (selectedIdx === idx) {
+    if (activeSelectedIdx === idx) {
       setSelectedIdx(null)
       return
     }
     setSeats(() => {
       const next = [...activeSeats]
-      ;[next[selectedIdx], next[idx]] = [next[idx], next[selectedIdx]]
+      ;[next[activeSelectedIdx], next[idx]] = [next[idx], next[activeSelectedIdx]]
       return next
     })
-    setLockedMap((prev) => {
-      const next = { ...prev }
-      const aVal = activeSeats[selectedIdx]
+    setLockedMap(() => {
+      const next = { ...activeLockedMap }
+      const aVal = activeSeats[activeSelectedIdx]
       const bVal = activeSeats[idx]
-      const aLocked = selectedIdx in next
+      const aLocked = activeSelectedIdx in next
       const bLocked = idx in next
-      delete next[selectedIdx]
+      delete next[activeSelectedIdx]
       delete next[idx]
-      if (aLocked && bVal) next[selectedIdx] = bVal
+      if (aLocked && bVal) next[activeSelectedIdx] = bVal
       if (bLocked && aVal) next[idx] = aVal
       return next
     })
@@ -442,8 +510,8 @@ export function SeatingChartGeneratorTool() {
 
   const toggleLock = (idx: number, person: string | null) => {
     if (!person) return
-    setLockedMap((prev) => {
-      const next = { ...prev }
+    setLockedMap(() => {
+      const next = { ...activeLockedMap }
       if (idx in next) {
         delete next[idx]
       } else {
@@ -476,43 +544,47 @@ export function SeatingChartGeneratorTool() {
 
   const markdownTable = useMemo(() => {
     if (layout === 'classroom') {
-      const header = `| Row | ${Array.from({ length: cols }, (_, c) => `Col ${c + 1}`).join(' | ')} |`
-      const sep = `| --- | ${Array.from({ length: cols }, () => '---').join(' | ')} |`
-      const body = Array.from({ length: rows }, (_, r) => {
-        const cells = Array.from({ length: cols }, (_, c) => activeSeats[r * cols + c] || '—')
+      const header = `| Row | ${Array.from({ length: safeCols }, (_, c) => `Col ${c + 1}`).join(' | ')} |`
+      const sep = `| --- | ${Array.from({ length: safeCols }, () => '---').join(' | ')} |`
+      const body = Array.from({ length: safeRows }, (_, r) => {
+        const cells = Array.from({ length: safeCols }, (_, c) => activeSeats[r * safeCols + c] || '—')
         return `| R${r + 1} | ${cells.join(' | ')} |`
       })
       return [header, sep, ...body].join('\n')
     }
     const lines = ['| Table | Seats |', '| --- | --- |']
-    for (let t = 0; t < tableCount; t++) {
+    for (let t = 0; t < safeTableCount; t++) {
       const members = activeSeats
-        .slice(t * seatsPerTable, (t + 1) * seatsPerTable)
+        .slice(t * safeSeatsPerTable, (t + 1) * safeSeatsPerTable)
         .filter(Boolean)
         .join(', ')
       lines.push(`| Table ${t + 1} | ${members || '—'} |`)
     }
     return lines.join('\n')
-  }, [activeSeats, layout, rows, cols, tableCount, seatsPerTable])
+  }, [activeSeats, layout, safeRows, safeCols, safeTableCount, safeSeatsPerTable])
 
   const exportCsv = () => {
     const lines: string[] = []
     if (layout === 'classroom') {
       lines.push('Row,Column,SeatIndex,Participant,Locked')
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const idx = r * cols + c
+      for (let r = 0; r < safeRows; r++) {
+        for (let c = 0; c < safeCols; c++) {
+          const idx = r * safeCols + c
           const p = activeSeats[idx] || ''
-          lines.push(`${r + 1},${c + 1},${idx + 1},"${p.replace(/"/g, '""')}",${idx in lockedMap ? 'Yes' : 'No'}`)
+          lines.push(
+            `${r + 1},${c + 1},${idx + 1},"${p.replace(/"/g, '""')}",${idx in activeLockedMap ? 'Yes' : 'No'}`,
+          )
         }
       }
     } else {
       lines.push('Table,Seat,Participant,Locked')
-      for (let t = 0; t < tableCount; t++) {
-        for (let s = 0; s < seatsPerTable; s++) {
-          const idx = t * seatsPerTable + s
+      for (let t = 0; t < safeTableCount; t++) {
+        for (let s = 0; s < safeSeatsPerTable; s++) {
+          const idx = t * safeSeatsPerTable + s
           const p = activeSeats[idx] || ''
-          lines.push(`${t + 1},${s + 1},"${p.replace(/"/g, '""')}",${idx in lockedMap ? 'Yes' : 'No'}`)
+          lines.push(
+            `${t + 1},${s + 1},"${p.replace(/"/g, '""')}",${idx in activeLockedMap ? 'Yes' : 'No'}`,
+          )
         }
       }
     }
@@ -532,7 +604,7 @@ export function SeatingChartGeneratorTool() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label={copy.statPeople} value={names.length} />
         <StatTile label={copy.statSeats} value={totalSeats} />
-        <StatTile label={copy.statLocked} value={Object.keys(lockedMap).length} />
+        <StatTile label={copy.statLocked} value={Object.keys(activeLockedMap).length} />
         <StatTile
           label={copy.statRules}
           value={
@@ -590,7 +662,7 @@ export function SeatingChartGeneratorTool() {
                       min={1}
                       max={12}
                       value={rows}
-                      onChange={(e) => setRows(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
+                      onChange={(e) => setRows(clampInt(e.target.value, 1, 12))}
                     />
                   </ToolField>
                   <ToolField label={copy.colsLabel}>
@@ -599,7 +671,7 @@ export function SeatingChartGeneratorTool() {
                       min={1}
                       max={12}
                       value={cols}
-                      onChange={(e) => setCols(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
+                      onChange={(e) => setCols(clampInt(e.target.value, 1, 12))}
                     />
                   </ToolField>
                 </>
@@ -611,7 +683,7 @@ export function SeatingChartGeneratorTool() {
                       min={1}
                       max={20}
                       value={tableCount}
-                      onChange={(e) => setTableCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+                      onChange={(e) => setTableCount(clampInt(e.target.value, 1, 20))}
                     />
                   </ToolField>
                   <ToolField label={copy.seatsPerTableLabel}>
@@ -620,7 +692,7 @@ export function SeatingChartGeneratorTool() {
                       min={2}
                       max={12}
                       value={seatsPerTable}
-                      onChange={(e) => setSeatsPerTable(Math.max(2, Math.min(12, Number(e.target.value) || 2)))}
+                      onChange={(e) => setSeatsPerTable(clampInt(e.target.value, 2, 12))}
                     />
                   </ToolField>
                 </>
@@ -632,7 +704,7 @@ export function SeatingChartGeneratorTool() {
                   size="sm"
                   className="w-full"
                   onClick={() => setLockedMap({})}
-                  disabled={Object.keys(lockedMap).length === 0}
+                  disabled={Object.keys(activeLockedMap).length === 0}
                 >
                   <Unlock className="h-3.5 w-3.5" />
                   <span>{copy.clearLocksBtn}</span>
@@ -684,6 +756,12 @@ export function SeatingChartGeneratorTool() {
           </ToolBadge>
         </div>
 
+        {names.length > totalSeats && unseatedNames.length > 0 && (
+          <div className="mb-3 rounded-lg border border-[var(--pt-danger)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+            {copy.unseatedWarning(unseatedNames.length, unseatedNames.join(', '))}
+          </div>
+        )}
+
         {layout === 'classroom' ? (
           <div className="space-y-3">
             <div className="mx-auto max-w-md rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-dark)] py-2 text-center pt-mono text-xs font-bold tracking-widest text-[var(--pt-surface-dark-ink,#f5f5f7)]">
@@ -691,11 +769,11 @@ export function SeatingChartGeneratorTool() {
             </div>
             <div
               className="grid gap-2.5"
-              style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+              style={{ gridTemplateColumns: `repeat(${safeCols}, minmax(0, 1fr))` }}
             >
               {activeSeats.map((person, idx) => {
-                const isSelected = selectedIdx === idx
-                const isLocked = idx in lockedMap
+                const isSelected = activeSelectedIdx === idx
+                const isLocked = idx in activeLockedMap
                 return (
                   <div
                     key={idx}
@@ -710,7 +788,7 @@ export function SeatingChartGeneratorTool() {
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
-                        R{Math.floor(idx / cols) + 1}·C{(idx % cols) + 1}
+                        R{Math.floor(idx / safeCols) + 1}·C{(idx % safeCols) + 1}
                       </span>
                       {person && (
                         <button
@@ -740,9 +818,9 @@ export function SeatingChartGeneratorTool() {
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: tableCount }, (_, t) => {
-              const startIdx = t * seatsPerTable
-              const members = activeSeats.slice(startIdx, startIdx + seatsPerTable)
+            {Array.from({ length: safeTableCount }, (_, t) => {
+              const startIdx = t * safeSeatsPerTable
+              const members = activeSeats.slice(startIdx, startIdx + safeSeatsPerTable)
               return (
                 <div
                   key={t}
@@ -754,14 +832,14 @@ export function SeatingChartGeneratorTool() {
                       <span>{copy.tableTitle(t + 1)}</span>
                     </div>
                     <ToolBadge tone="neutral">
-                      {members.filter(Boolean).length}/{seatsPerTable}
+                      {members.filter(Boolean).length}/{safeSeatsPerTable}
                     </ToolBadge>
                   </div>
                   <div className="space-y-1.5">
                     {members.map((person, s) => {
                       const idx = startIdx + s
-                      const isSelected = selectedIdx === idx
-                      const isLocked = idx in lockedMap
+                      const isSelected = activeSelectedIdx === idx
+                      const isLocked = idx in activeLockedMap
                       return (
                         <div
                           key={idx}
