@@ -325,9 +325,9 @@ export const HOOKBIN_SEO: PageSeoMeta = {
 }
 
 export const FEEDBACK_SEO: PageSeoMeta = {
-  title: `Feedback & Thank-You Wall — Help Improve ${SITE_NAME}`,
+  title: `Feedback & Credits — Help Improve ${SITE_NAME}`,
   description:
-    'Report a bug, suggest an improvement, or share a tool idea for PaneTool. Every genuine contributor gets listed on our permanent thank-you wall, plus a small $30 coffee thank-you pool.',
+    'Report a bug or suggest a feature for PaneTool. Valid contributors are listed on our credits wall, with a small $30 USDC pool on Arc.',
   canonicalPath: '/feedback',
   jsonLd: {
     '@context': 'https://schema.org',
