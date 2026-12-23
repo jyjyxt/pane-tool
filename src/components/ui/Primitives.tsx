@@ -4,7 +4,7 @@ import { useI18n } from '#/i18n/I18nProvider'
 import { trackToolOutput } from '#/lib/analytics'
 import type {
   ButtonHTMLAttributes,
-  InputHTMLAttributes,
+  ComponentProps,
   ReactNode,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
@@ -174,7 +174,7 @@ export function ToolField({
 export function ToolInput({
   className,
   ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
+}: ComponentProps<'input'>) {
   return <input className={cn('pt-input px-3 py-2', className)} {...props} />
 }
 

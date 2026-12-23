@@ -104,10 +104,14 @@ const AIRPANE_COPY: Record<
     codeLabel: string
     codePlaceholder: string
     joinBtn: string
+    joinConnecting: string
+    cancelJoinBtn: string
+    clearCodeAria: string
     connectedWith: string
     reconnectingBanner: string
     reconnectingHint: string
     retryNowBtn: string
+    enterNewCodeBtn: string
     sasLabel: string
     disconnect: string
     autoRouteToggle: string
@@ -175,6 +179,7 @@ const AIRPANE_COPY: Record<
     errorHints: {
       expired: string
       alreadyPaired: string
+      hostNoResponse: string
       natFailed: string
       invalidCode: string
       unreachable: string
@@ -225,10 +230,14 @@ const AIRPANE_COPY: Record<
     codeLabel: '6-Character Pairing Code',
     codePlaceholder: 'e.g. K7M-2P9',
     joinBtn: 'Connect Peer-to-Peer',
+    joinConnecting: 'Connecting…',
+    cancelJoinBtn: 'Cancel',
+    clearCodeAria: 'Clear pairing code',
     connectedWith: 'Paired P2P with',
     reconnectingBanner: 'Reconnecting P2P automatically (no QR needed)…',
     reconnectingHint: 'Unfinished transfers will resume automatically once back online.',
     retryNowBtn: 'Retry Now',
+    enterNewCodeBtn: 'Enter New Code',
     sasLabel: 'DTLS Seal',
     disconnect: 'Disconnect',
     autoRouteToggle: 'Auto-open incoming scanner tools on this device',
@@ -324,6 +333,8 @@ const AIRPANE_COPY: Record<
     errorHints: {
       expired: 'Pairing room not found or expired. Click "New Code" to generate a fresh code.',
       alreadyPaired: 'This room is already paired with another device. Generate a new code.',
+      hostNoResponse:
+        'Host device did not respond (it may have closed or switched to a new code). Click "New Code" on the host device and try again.',
       natFailed:
         'Direct P2P handshake failed (strict NAT / corporate firewall blocked direct UDP, and AirPane never relays your files through a server). Connect both devices to the same Wi-Fi, turn on a phone hotspot, or temporarily pause VPN/proxy and try again.',
       invalidCode: 'Invalid pairing code. Enter the 6-character code shown on the host device.',
@@ -430,10 +441,14 @@ const AIRPANE_COPY: Record<
     codeLabel: '6 位配对码',
     codePlaceholder: '例如 K7M-2P9',
     joinBtn: '建立点对点直连',
+    joinConnecting: '正在建立直连…',
+    cancelJoinBtn: '取消',
+    clearCodeAria: '清空配对码',
     connectedWith: '已点对点直连',
     reconnectingBanner: '正在免扫码自动重连…',
     reconnectingHint: '未传完的文件将在连回后自动从断点继续传输，无需重新选择。',
     retryNowBtn: '立即重试',
+    enterNewCodeBtn: '输入新配对码',
     sasLabel: 'DTLS 安全指纹',
     disconnect: '断开虫洞',
     autoRouteToggle: '收到手机扫描件时自动跳转至指定工具',
@@ -527,6 +542,8 @@ const AIRPANE_COPY: Record<
     errorHints: {
       expired: '配对码不存在或已过期，请点击「换一个码」重新生成。',
       alreadyPaired: '该配对码已被另一台设备占用，请重新生成配对码。',
+      hostNoResponse:
+        '发起端未响应（电脑页面可能已关闭、息屏或已更换新配对码）。请点击电脑端「换一个码」后重试。',
       natFailed:
         '跨网 P2P 打洞失败（当前网络的防火墙或对称 NAT 拦截了 UDP 直连，且 AirPane 坚持不把文件经服务器中转）。请将两台设备连到同一 Wi-Fi、开启手机热点，或暂时关闭 VPN/代理后重试。',
       invalidCode: '配对码格式无效，请输入完整的 6 位配对码。',
@@ -633,10 +650,14 @@ const AIRPANE_COPY: Record<
     codeLabel: '6 桁ペアリングコード',
     codePlaceholder: '例: K7M-2P9',
     joinBtn: 'P2P 接続を開始',
+    joinConnecting: '接続中…',
+    cancelJoinBtn: 'キャンセル',
+    clearCodeAria: 'コードをクリア',
     connectedWith: 'P2P 直結中:',
     reconnectingBanner: 'QR 再スキャン不要で自動再接続中…',
     reconnectingHint: '接続復帰後、未完了ファイルは前回の続きから自動再開されます。',
     retryNowBtn: '今すぐ再試行',
+    enterNewCodeBtn: '新しいコードを入力',
     sasLabel: 'DTLS 指紋',
     disconnect: '切断',
     autoRouteToggle: '受信スキャンを指定ツールで自動的に開く',
@@ -730,6 +751,8 @@ const AIRPANE_COPY: Record<
     errorHints: {
       expired: 'ペアリングコードが見つからないか期限切れです。「コード再発行」をお試しください。',
       alreadyPaired: 'このコードは既に別の端末と接続済みです。新しいコードを発行してください。',
+      hostNoResponse:
+        'ホスト端末から応答がありません（ページが閉じられたかコードが更新された可能性があります）。ホスト側で「コード再発行」してやり直してください。',
       natFailed:
         'P2P 接続に失敗しました（厳格な NAT や企業ファイアウォールが UDP 直結を遮断しており、AirPane はファイルをサーバー経由で中継しません）。同一 Wi-Fi に接続するか、テザリング利用・VPN 一時オフでお試しください。',
       invalidCode: 'ペアリングコードが無効です。6 桁のコードを入力してください。',
@@ -826,6 +849,25 @@ function extractSingleHttpUrl(raw: string): string | null {
   }
 }
 
+function extractJoinCode(raw: string): string {
+  const match = raw.match(/[?&]join=([A-Za-z0-9-]+)/i)
+  const source = match ? match[1] : raw
+  return source.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+}
+
+function stripJoinParamFromUrl(): void {
+  if (typeof window === 'undefined') return
+  try {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('join')) return
+    url.searchParams.delete('join')
+    const next = `${url.pathname}${url.search}${url.hash}`
+    window.history.replaceState(window.history.state, '', next)
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
 export type AirPaneDeckMode = 'files' | 'sign' | 'scan'
 
 const DECK_MODE_COPY: Record<
@@ -872,6 +914,7 @@ export function AirPaneView({
     connState,
     connError,
     roomId,
+    sessionRole,
     peerInfo,
     sasCode,
     networkPath,
@@ -888,6 +931,7 @@ export function AirPaneView({
     showToast,
     startHost,
     joinRoom,
+    cancelConnecting,
     retryReconnect,
     disconnect,
     sendFiles,
@@ -902,6 +946,8 @@ export function AirPaneView({
   } = useAirPane()
 
   const isDeckVisible = isConnected || isReconnecting
+  const hostRoomId = sessionRole === 'host' ? roomId : null
+  const isGuestConnecting = sessionRole === 'guest' && connState === 'connecting'
 
   const [joinInput, setJoinInput] = useState(initialJoinCode ? formatRoomCode(initialJoinCode) : '')
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
@@ -915,6 +961,7 @@ export function AirPaneView({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
+  const joinInputRef = useRef<HTMLInputElement>(null)
   const autoJoinedCodeRef = useRef<string | null>(null)
   const autoTypedCodeRef = useRef<string | null>(null)
   const suppressAutoHostRef = useRef(false)
@@ -935,7 +982,7 @@ export function AirPaneView({
 
   // Auto-open QR pairing room on desktop so user can scan immediately with zero extra clicks
   useEffect(() => {
-    if (initialJoinCode || roomId || connState !== 'idle' || suppressAutoHostRef.current) return
+    if (initialJoinCode || hostRoomId || connState !== 'idle' || suppressAutoHostRef.current) return
     const isMobileUa =
       typeof navigator !== 'undefined' &&
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
@@ -947,7 +994,18 @@ export function AirPaneView({
     return () => {
       window.clearTimeout(timer)
     }
-  }, [initialJoinCode, roomId, connState, startHost])
+  }, [initialJoinCode, hostRoomId, connState, startHost])
+
+  // Clear stale ?join= URL parameter and input once connected, and reset auto-type guard on failure/reset
+  useEffect(() => {
+    if (isConnected) {
+      stripJoinParamFromUrl()
+      setJoinInput('')
+      autoTypedCodeRef.current = null
+    } else if (connState === 'error' || connState === 'disconnected' || connState === 'idle') {
+      autoTypedCodeRef.current = null
+    }
+  }, [isConnected, connState])
 
   // Auto-beam staged relay files the moment P2P connects!
   useEffect(() => {
@@ -1004,12 +1062,12 @@ export function AirPaneView({
     return () => window.removeEventListener('paste', onPaste)
   }, [isConnected, sendFiles, sendText, showToast, copy])
 
-  // Generate QR code when roomId is ready (carries selected mode so phone jumps right in!)
+  // Generate QR code when host roomId is ready (carries selected mode so phone jumps right in!)
   const joinUrl = useMemo(() => {
-    if (!roomId || typeof window === 'undefined') return ''
+    if (!hostRoomId || typeof window === 'undefined') return ''
     const modeQuery = deckMode !== 'files' ? `&mode=${deckMode}` : ''
-    return `${window.location.origin}/airpane?join=${roomId}${modeQuery}`
-  }, [roomId, deckMode])
+    return `${window.location.origin}/airpane?join=${hostRoomId}${modeQuery}`
+  }, [hostRoomId, deckMode])
 
   useEffect(() => {
     if (!joinUrl) {
@@ -1073,26 +1131,53 @@ export function AirPaneView({
   }
 
   const handleJoinCodeChange = (raw: string) => {
-    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+    const clean = extractJoinCode(raw)
     const formatted = clean.length > 3 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean
     setJoinInput(formatted)
-    if (clean.length === 6 && autoTypedCodeRef.current !== clean && connState !== 'connecting') {
+    const alreadyConnectingThisCode = isGuestConnecting && roomId === clean
+    if (clean.length === 6 && autoTypedCodeRef.current !== clean && !alreadyConnectingThisCode) {
       autoTypedCodeRef.current = clean
+      stripJoinParamFromUrl()
       void joinRoom(clean)
     } else if (clean.length < 6) {
       autoTypedCodeRef.current = null
     }
   }
 
+  const handleClearJoinInput = () => {
+    setJoinInput('')
+    autoTypedCodeRef.current = null
+    if (isGuestConnecting) {
+      cancelConnecting()
+    }
+    joinInputRef.current?.focus()
+  }
+
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!joinInput.trim()) return
-    void joinRoom(joinInput)
+    const clean = extractJoinCode(joinInput)
+    if (clean.length < 4) return
+    autoTypedCodeRef.current = clean
+    stripJoinParamFromUrl()
+    void joinRoom(clean)
   }
 
   const handleDisconnect = () => {
     suppressAutoHostRef.current = true
+    stripJoinParamFromUrl()
+    autoTypedCodeRef.current = null
     disconnect()
+  }
+
+  const handleSwitchToNewCode = () => {
+    suppressAutoHostRef.current = true
+    stripJoinParamFromUrl()
+    autoTypedCodeRef.current = null
+    setJoinInput('')
+    disconnect()
+    window.setTimeout(() => {
+      joinInputRef.current?.focus()
+    }, 40)
   }
 
   const handleCopy = async (value: string, key: string) => {
@@ -1180,6 +1265,9 @@ export function AirPaneView({
     }
     if (lower.includes('already paired')) {
       return copy.errorHints.alreadyPaired
+    }
+    if (lower.includes('did not respond') || lower.includes('not responding')) {
+      return copy.errorHints.hostNoResponse
     }
     if (lower.includes('nat') || lower.includes('p2p connection failed')) {
       return copy.errorHints.natFailed
@@ -1339,7 +1427,7 @@ export function AirPaneView({
             eyebrow={copy.hostEyebrow}
             title={copy.hostTitle}
             actions={
-              roomId ? (
+              hostRoomId ? (
                 <ToolButton variant="ghost" size="sm" onClick={handleStartHost}>
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>{copy.regenerateBtn}</span>
@@ -1351,7 +1439,7 @@ export function AirPaneView({
               {copy.hostHint}
             </p>
 
-            {!roomId ? (
+            {!hostRoomId ? (
               <ToolButton
                 variant="primary"
                 onClick={handleStartHost}
@@ -1369,7 +1457,7 @@ export function AirPaneView({
                   >
                     <img
                       src={qrDataUrl}
-                      alt={`AirPane pairing QR code ${formatRoomCode(roomId)}`}
+                      alt={`AirPane pairing QR code ${formatRoomCode(hostRoomId)}`}
                       className="h-40 w-40"
                     />
                   </div>
@@ -1379,7 +1467,7 @@ export function AirPaneView({
                   <div>
                     <div className="pt-label">{copy.codeLabel}</div>
                     <div className="mt-1 pt-mono text-3xl font-bold tracking-[0.18em] text-[var(--pt-accent)]">
-                      {formatRoomCode(roomId)}
+                      {formatRoomCode(hostRoomId)}
                     </div>
                   </div>
 
@@ -1439,23 +1527,68 @@ export function AirPaneView({
             </p>
             <form onSubmit={handleJoin} className="space-y-4">
               <ToolField label={copy.codeLabel}>
-                <ToolInput
-                  value={joinInput}
-                  onChange={(e) => handleJoinCodeChange(e.target.value)}
-                  placeholder={copy.codePlaceholder}
-                  maxLength={9}
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="pt-mono text-lg font-bold tracking-[0.16em] uppercase"
-                />
+                <div className="relative">
+                  <ToolInput
+                    ref={joinInputRef}
+                    value={joinInput}
+                    onChange={(e) => handleJoinCodeChange(e.target.value)}
+                    placeholder={copy.codePlaceholder}
+                    maxLength={120}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="characters"
+                    enterKeyHint="go"
+                    spellCheck={false}
+                    className="pr-10 pt-mono text-lg font-bold tracking-[0.16em] uppercase"
+                  />
+                  {joinInput && (
+                    <button
+                      type="button"
+                      onClick={handleClearJoinInput}
+                      aria-label={copy.clearCodeAria}
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </ToolField>
+
+              {isGuestConnecting && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--pt-accent)]" />
+                    <span>
+                      {copy.connectingPeer}
+                      {roomId ? ` (${formatRoomCode(roomId)})` : ''}
+                    </span>
+                  </span>
+                  <ToolButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={cancelConnecting}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>{copy.cancelJoinBtn}</span>
+                  </ToolButton>
+                </div>
+              )}
+
               <ToolButton
                 type="submit"
                 variant="primary"
-                disabled={joinInput.replace(/[^A-Z0-9]/g, '').length < 4 || connState === 'connecting'}
+                disabled={
+                  extractJoinCode(joinInput).length < 4 ||
+                  (isGuestConnecting && Boolean(roomId && extractJoinCode(joinInput) === roomId))
+                }
               >
                 <ArrowRight className="h-4 w-4" />
-                <span>{copy.joinBtn}</span>
+                <span>
+                  {isGuestConnecting && roomId && extractJoinCode(joinInput) === roomId
+                    ? copy.joinConnecting
+                    : copy.joinBtn}
+                </span>
               </ToolButton>
             </form>
           </ToolPanel>
@@ -1528,10 +1661,16 @@ export function AirPaneView({
 
             <div className="flex flex-wrap items-center gap-3">
               {isReconnecting ? (
-                <ToolButton variant="primary" size="sm" onClick={retryReconnect}>
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>{copy.retryNowBtn}</span>
-                </ToolButton>
+                <>
+                  <ToolButton variant="primary" size="sm" onClick={retryReconnect}>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>{copy.retryNowBtn}</span>
+                  </ToolButton>
+                  <ToolButton variant="secondary" size="sm" onClick={handleSwitchToNewCode}>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                    <span>{copy.enterNewCodeBtn}</span>
+                  </ToolButton>
+                </>
               ) : (
                 <ToolToggle
                   checked={autoRouteIncoming}

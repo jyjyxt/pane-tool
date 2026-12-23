@@ -24,6 +24,7 @@ interface RoomRow {
   room_id: string
   host_token: string
   guest_token: string | null
+  guest_client_id: string | null
   host_name: string
   host_platform: string
   guest_name: string | null
@@ -44,7 +45,7 @@ interface SignalRow {
 }
 
 const ROOM_TTL_MS = 15 * 60 * 1000
-const RECONNECT_COALESCE_MS = 1500
+const RECONNECT_COALESCE_MS = 3000
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
 const MAX_ROOMS = 500
 const MAX_QUEUE_LEN = 128
@@ -102,6 +103,7 @@ function getSignalDb(): DatabaseSync {
       room_id TEXT PRIMARY KEY,
       host_token TEXT NOT NULL,
       guest_token TEXT,
+      guest_client_id TEXT,
       host_name TEXT NOT NULL,
       host_platform TEXT NOT NULL,
       guest_name TEXT,
@@ -136,6 +138,7 @@ function getSignalDb(): DatabaseSync {
     'ALTER TABLE airpane_rooms ADD COLUMN epoch INTEGER NOT NULL DEFAULT 1',
     'ALTER TABLE airpane_rooms ADD COLUMN last_reconnect_at INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE airpane_signals ADD COLUMN epoch INTEGER NOT NULL DEFAULT 1',
+    'ALTER TABLE airpane_rooms ADD COLUMN guest_client_id TEXT',
   ]
   for (const sql of migrations) {
     try {
@@ -212,6 +215,12 @@ function generateToken(): string {
 function normalizeRoomId(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+}
+
+function normalizeClientId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const cleaned = raw.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64)
+  return cleaned.length >= 8 ? cleaned : null
 }
 
 function normalizePeerInfo(rawName: unknown, rawPlatform: unknown): PeerInfo {
@@ -396,36 +405,111 @@ export const Route = createFileRoute('/api/airpane/signal')({
           if (!room) {
             return jsonResponse({ error: 'Pairing code not found or expired' }, 404)
           }
-          if (room.guest_token) {
-            return jsonResponse({ error: 'Room already paired with another device' }, 409)
-          }
 
           const guestToken = generateToken()
           const guestInfo = normalizePeerInfo(body.deviceName, body.platform)
+          const clientId = normalizeClientId(body.clientId)
+          const previousToken =
+            typeof body.previousToken === 'string' ? body.previousToken.trim() : ''
           const expiresAt = now + ROOM_TTL_MS
-          const updateRes = db
-            .prepare(
-              `UPDATE airpane_rooms
-               SET guest_token = ?, guest_name = ?, guest_platform = ?, expires_at = ?
-               WHERE room_id = ? AND guest_token IS NULL AND expires_at > ?`,
-            )
-            .run(guestToken, guestInfo.name, guestInfo.platform, expiresAt, room.room_id, now)
 
-          if (Number(updateRes.changes) === 0) {
-            const recheck = getActiveRoom(db, roomId, now)
-            if (!recheck) {
-              return jsonResponse({ error: 'Pairing code not found or expired' }, 404)
+          if (!room.guest_token) {
+            const updateRes = db
+              .prepare(
+                `UPDATE airpane_rooms
+                 SET guest_token = ?, guest_client_id = ?, guest_name = ?, guest_platform = ?, expires_at = ?
+                 WHERE room_id = ? AND guest_token IS NULL AND expires_at > ?`,
+              )
+              .run(
+                guestToken,
+                clientId,
+                guestInfo.name,
+                guestInfo.platform,
+                expiresAt,
+                room.room_id,
+                now,
+              )
+
+            if (Number(updateRes.changes) === 1) {
+              return jsonResponse({
+                roomId: room.room_id,
+                role: 'guest',
+                token: guestToken,
+                epoch: Math.max(1, Number(room.epoch ?? 1)),
+                peerInfo: toPeerInfo(room.host_name, room.host_platform),
+                expiresAt,
+                rejoined: false,
+              })
             }
+          }
+
+          // Re-fetch latest room state in case of concurrent join or re-entry
+          const latest = getActiveRoom(db, roomId, now)
+          if (!latest) {
+            return jsonResponse({ error: 'Pairing code not found or expired' }, 404)
+          }
+
+          const isSameToken = Boolean(
+            previousToken && latest.guest_token && previousToken === latest.guest_token,
+          )
+          const isSameClient = Boolean(
+            clientId && latest.guest_client_id && clientId === latest.guest_client_id,
+          )
+          const isIdleOrDisconnected =
+            Number(latest.host_connected) === 0 && Number(latest.guest_connected) === 0
+
+          if (!isSameToken && !isSameClient && !isIdleOrDisconnected) {
             return jsonResponse({ error: 'Room already paired with another device' }, 409)
           }
 
+          // Allow the same mobile device (or a fresh peer when no active tunnel exists) to re-pair seamlessly.
+          // Bump epoch, clear stale signals, rotate guest token so any stale tab is invalidated, and nudge host.
+          const nextEpoch = Math.max(1, Number(latest.epoch ?? 1)) + 1
+          const resolvedClientId = clientId ?? latest.guest_client_id ?? null
+
+          db.prepare('DELETE FROM airpane_signals WHERE room_id = ?').run(latest.room_id)
+          const rejoinRes = db
+            .prepare(
+              `UPDATE airpane_rooms
+               SET guest_token = ?, guest_client_id = ?, guest_name = ?, guest_platform = ?,
+                   host_connected = 0, guest_connected = 0,
+                   epoch = ?, last_reconnect_at = ?, expires_at = ?
+               WHERE room_id = ? AND expires_at > ?`,
+            )
+            .run(
+              guestToken,
+              resolvedClientId,
+              guestInfo.name,
+              guestInfo.platform,
+              nextEpoch,
+              now,
+              expiresAt,
+              latest.room_id,
+              now,
+            )
+
+          if (Number(rejoinRes.changes) === 0) {
+            return jsonResponse({ error: 'Pairing code not found or expired' }, 404)
+          }
+
+          db.prepare(
+            `INSERT INTO airpane_signals (room_id, target_role, epoch, kind, payload_json, created_at)
+             VALUES (?, 'host', ?, 'reconnect', ?, ?)`,
+          ).run(
+            latest.room_id,
+            nextEpoch,
+            JSON.stringify({ epoch: nextEpoch, initiator: 'guest' }),
+            now,
+          )
+
           return jsonResponse({
-            roomId: room.room_id,
+            roomId: latest.room_id,
             role: 'guest',
             token: guestToken,
-            epoch: Math.max(1, Number(room.epoch ?? 1)),
-            peerInfo: toPeerInfo(room.host_name, room.host_platform),
+            epoch: nextEpoch,
+            peerInfo: toPeerInfo(latest.host_name, latest.host_platform),
             expiresAt,
+            rejoined: true,
           })
         }
 

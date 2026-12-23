@@ -40,6 +40,9 @@ import {
 import { stageFileRelay, stageTextRelay } from '#/tools/omni/payloadRelay'
 
 const SESSION_STORAGE_KEY = 'panetool:airpane:session:v1'
+const GUEST_SESSION_STORAGE_KEY = 'panetool:airpane:guest-session:v1'
+const CLIENT_ID_STORAGE_KEY = 'panetool:airpane:client-id:v1'
+const TAB_SYNC_CHANNEL_NAME = 'panetool:airpane:tabs:v1'
 
 interface QueuedSendTask {
   id: string
@@ -57,11 +60,22 @@ function createTaskId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-function readPersistedSession(): AirPanePersistedSession | null {
-  if (typeof window === 'undefined') return null
+function getOrCreateClientId(): string | undefined {
+  if (typeof window === 'undefined') return undefined
   try {
-    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
-    if (!raw) return null
+    const existing = window.localStorage.getItem(CLIENT_ID_STORAGE_KEY)?.trim()
+    if (existing && existing.length >= 8) return existing
+    const created = `pt_${createTaskId().replace(/[^A-Za-z0-9_-]/g, '')}`
+    window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, created)
+    return created
+  } catch {
+    return undefined
+  }
+}
+
+function parsePersistedSession(raw: string | null): AirPanePersistedSession | null {
+  if (!raw) return null
+  try {
     const parsed = JSON.parse(raw) as Partial<AirPanePersistedSession>
     if (
       typeof parsed.roomId !== 'string' ||
@@ -72,7 +86,6 @@ function readPersistedSession(): AirPanePersistedSession | null {
       return null
     }
     if (parsed.expiresAt <= Date.now()) {
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
       return null
     }
     return {
@@ -81,19 +94,71 @@ function readPersistedSession(): AirPanePersistedSession | null {
       role: parsed.role,
       peerInfo: parsed.peerInfo ?? null,
       expiresAt: parsed.expiresAt,
+      everConnected: typeof parsed.everConnected === 'boolean' ? parsed.everConnected : true,
     }
   } catch {
     return null
   }
 }
 
-function writePersistedSession(session: AirPanePersistedSession | null): void {
+function readPersistedSession(): AirPanePersistedSession | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
+    const parsed = parsePersistedSession(raw)
+    if (!parsed && raw) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function readPersistedGuestSession(): AirPanePersistedSession | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(GUEST_SESSION_STORAGE_KEY)
+    const parsed = parsePersistedSession(raw)
+    if (!parsed || parsed.role !== 'guest') {
+      if (raw) window.localStorage.removeItem(GUEST_SESSION_STORAGE_KEY)
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function lookupSavedGuestToken(cleanRoomId: string): string | undefined {
+  const tabSession = readPersistedSession()
+  if (tabSession && tabSession.role === 'guest' && tabSession.roomId === cleanRoomId) {
+    return tabSession.token
+  }
+  const guestSession = readPersistedGuestSession()
+  if (guestSession && guestSession.roomId === cleanRoomId) {
+    return guestSession.token
+  }
+  return undefined
+}
+
+function writePersistedSession(
+  session: AirPanePersistedSession | null,
+  options?: { clearGuest?: boolean },
+): void {
   if (typeof window === 'undefined') return
   try {
     if (!session) {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      if (options?.clearGuest) {
+        window.localStorage.removeItem(GUEST_SESSION_STORAGE_KEY)
+      }
     } else {
-      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+      const serialized = JSON.stringify(session)
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized)
+      if (session.role === 'guest') {
+        window.localStorage.setItem(GUEST_SESSION_STORAGE_KEY, serialized)
+      }
     }
   } catch {
     // Ignore storage restriction in private windows
@@ -105,6 +170,7 @@ export interface AirPaneContextValue {
   connState: AirPaneConnectionState
   connError: string | null
   roomId: string | null
+  sessionRole: 'host' | 'guest' | null
   peerInfo: AirPanePeerInfo | null
   sasCode: string | null
   networkPath: AirPaneNetworkPath | null
@@ -123,6 +189,7 @@ export interface AirPaneContextValue {
   showToast: (message: string) => void
   startHost: () => Promise<void>
   joinRoom: (rawCode: string) => Promise<void>
+  cancelConnecting: () => void
   retryReconnect: () => void
   disconnect: () => void
   sendFiles: (
@@ -155,6 +222,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [connState, setConnState] = useState<AirPaneConnectionState>('idle')
   const [connError, setConnError] = useState<string | null>(null)
   const [roomId, setRoomId] = useState<string | null>(null)
+  const [sessionRole, setSessionRole] = useState<'host' | 'guest' | null>(null)
   const [peerInfo, setPeerInfo] = useState<AirPanePeerInfo | null>(null)
   const [sasCode, setSasCode] = useState<string | null>(null)
   const [networkPath, setNetworkPath] = useState<AirPaneNetworkPath | null>(null)
@@ -170,6 +238,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
   const sessionRef = useRef<AirPaneSession | null>(null)
   const sessionSeqRef = useRef(0)
+  const tabIdRef = useRef<string>(createTaskId())
+  const roomIdRef = useRef<string | null>(null)
+  roomIdRef.current = roomId
+  const sessionRoleRef = useRef<'host' | 'guest' | null>(null)
+  sessionRoleRef.current = sessionRole
   const autoRouteRef = useRef(autoRouteIncoming)
   autoRouteRef.current = autoRouteIncoming
   const isOnAirPaneRef = useRef(pathname === '/airpane')
@@ -225,6 +298,51 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('visibilitychange', onWake)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('focus', onWake)
+    }
+  }, [])
+
+  // Coordinate same-origin tabs on the same device: if a newly opened mobile tab joins
+  // the same room as an older background tab, yield immediately so the host sees dc.onclose
+  // right away and handshakes with the new tab without waiting for ICE timeout.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return
+    let channel: BroadcastChannel | null = null
+    try {
+      channel = new BroadcastChannel(TAB_SYNC_CHANNEL_NAME)
+      channel.onmessage = (event: MessageEvent) => {
+        const data = event.data as
+          | { type?: string; roomId?: string; fromTabId?: string }
+          | null
+        if (!data || data.fromTabId === tabIdRef.current) return
+        if (
+          data.type === 'guest-takeover' &&
+          data.roomId &&
+          sessionRoleRef.current === 'guest' &&
+          roomIdRef.current === data.roomId
+        ) {
+          sessionSeqRef.current++
+          sendQueueRef.current = []
+          sessionRef.current?.close()
+          sessionRef.current = null
+          writePersistedSession(null, { clearGuest: false })
+          setConnState('idle')
+          setConnError(null)
+          setRoomId(null)
+          setSessionRole(null)
+          setPeerInfo(null)
+          setSasCode(null)
+          setNetworkPath(null)
+        }
+      }
+    } catch {
+      return
+    }
+    return () => {
+      try {
+        channel?.close()
+      } catch {
+        // ignore
+      }
     }
   }, [])
 
@@ -457,6 +575,13 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         } else if (state === 'reconnecting') {
           setConnError(null)
           setNetworkPath(null)
+        } else if (state === 'idle' || state === 'disconnected') {
+          setConnError(null)
+          setRoomId(null)
+          setSessionRole(null)
+          setPeerInfo(null)
+          setSasCode(null)
+          setNetworkPath(null)
         }
       },
       onRoomReady: (id) => {
@@ -477,7 +602,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       },
       onSessionChange: (persisted) => {
         if (sessionSeqRef.current !== seq) return
-        writePersistedSession(persisted)
+        writePersistedSession(persisted, {
+          clearGuest: persisted === null && sessionRoleRef.current === 'guest',
+        })
       },
       onPartialsChanged: () => {
         void refreshPartials()
@@ -485,7 +612,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       onPeerDisconnected: () => {
         if (sessionSeqRef.current !== seq) return
         sendQueueRef.current = []
+        writePersistedSession(null, { clearGuest: true })
         setRoomId(null)
+        setSessionRole(null)
         setPeerInfo(null)
         setSasCode(null)
         setNetworkPath(null)
@@ -565,25 +694,72 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     upsertTransfer,
   ])
 
-  // Auto-restore paired session after page refresh (unless user navigated with a new ?join= code)
+  // Auto-restore paired session after page refresh or mobile cold re-entry.
+  // If the URL carries ?join=CODE, skip restore here and let AirPaneView's joinRoom(CODE)
+  // handle it cleanly (reusing any saved token/clientId without racing).
   useEffect(() => {
     if (restoredOnceRef.current || typeof window === 'undefined') return
     restoredOnceRef.current = true
-    const saved = readPersistedSession()
-    if (!saved) return
     const urlParams = new URLSearchParams(window.location.search)
     const joinParam = urlParams.get('join')?.toUpperCase().replace(/[^A-Z0-9]/g, '')
-    if (joinParam && joinParam !== saved.roomId) {
+    if (joinParam && joinParam.length >= 4) {
       return
     }
-    void createSession().then(({ session, seq }) => {
-      if (sessionSeqRef.current !== seq) return
-      void session.restoreSession(saved)
-    })
+
+    const tabSaved = readPersistedSession()
+    if (tabSaved && tabSaved.everConnected !== false) {
+      setSessionRole(tabSaved.role)
+      void createSession().then(({ session, seq }) => {
+        if (sessionSeqRef.current !== seq) return
+        void session.restoreSession(tabSaved, {
+          maxAttempts: 3,
+          handshakeTimeoutMs: 12_000,
+          silentFallback: true,
+        })
+      })
+      return
+    }
+
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    const guestSaved = readPersistedGuestSession()
+    if (isMobileUa && guestSaved && guestSaved.everConnected === true) {
+      setSessionRole('guest')
+      void createSession().then(({ session, seq }) => {
+        if (sessionSeqRef.current !== seq) return
+        void session.restoreSession(guestSaved, {
+          maxAttempts: 2,
+          handshakeTimeoutMs: 7_000,
+          silentFallback: true,
+        })
+      })
+    }
   }, [createSession])
 
+  const broadcastGuestTakeover = useCallback((cleanRoomId: string) => {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return
+    try {
+      const ch = new BroadcastChannel(TAB_SYNC_CHANNEL_NAME)
+      ch.postMessage({
+        type: 'guest-takeover',
+        roomId: cleanRoomId,
+        fromTabId: tabIdRef.current,
+      })
+      ch.close()
+    } catch {
+      // Ignore BroadcastChannel failures in restricted contexts
+    }
+  }, [])
+
   const startHost = useCallback(async () => {
-    writePersistedSession(null)
+    if (sessionRoleRef.current === 'host' && sessionRef.current) {
+      // Cleanly destroy the previous host room on the server so old codes expire immediately
+      sessionSeqRef.current++
+      sessionRef.current.disconnectByUser()
+      sessionRef.current = null
+    }
+    writePersistedSession(null, { clearGuest: false })
+    setRoomId(null)
+    setSessionRole('host')
     const { session, seq } = await createSession()
     if (sessionSeqRef.current !== seq) return
     await session.createHostRoom()
@@ -591,13 +767,39 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
   const joinRoom = useCallback(
     async (rawCode: string) => {
-      writePersistedSession(null)
+      const cleanCode = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
+      const previousToken = cleanCode.length >= 4 ? lookupSavedGuestToken(cleanCode) : undefined
+      const clientId = getOrCreateClientId()
+
+      if (cleanCode.length >= 4) {
+        broadcastGuestTakeover(cleanCode)
+      }
+
+      // Clear only current tab session; keep local guest cache until new join updates or disconnects
+      writePersistedSession(null, { clearGuest: false })
+      setRoomId(null)
+      setSessionRole('guest')
       const { session, seq } = await createSession()
       if (sessionSeqRef.current !== seq) return
-      await session.joinGuestRoom(rawCode)
+      await session.joinGuestRoom(rawCode, { clientId, previousToken })
     },
-    [createSession],
+    [broadcastGuestTakeover, createSession],
   )
+
+  const cancelConnecting = useCallback(() => {
+    sessionSeqRef.current++
+    sendQueueRef.current = []
+    sessionRef.current?.close()
+    sessionRef.current = null
+    writePersistedSession(null, { clearGuest: false })
+    setConnState('idle')
+    setConnError(null)
+    setRoomId(null)
+    setSessionRole(null)
+    setPeerInfo(null)
+    setSasCode(null)
+    setNetworkPath(null)
+  }, [])
 
   const retryReconnect = useCallback(() => {
     sessionRef.current?.nudgeReconnect()
@@ -606,12 +808,13 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const disconnect = useCallback(() => {
     sessionSeqRef.current++
     sendQueueRef.current = []
-    writePersistedSession(null)
+    writePersistedSession(null, { clearGuest: true })
     sessionRef.current?.disconnectByUser()
     sessionRef.current = null
     setConnState('idle')
     setConnError(null)
     setRoomId(null)
+    setSessionRole(null)
     setPeerInfo(null)
     setSasCode(null)
     setNetworkPath(null)
@@ -755,6 +958,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       connState,
       connError,
       roomId,
+      sessionRole,
       peerInfo,
       sasCode,
       networkPath,
@@ -773,6 +977,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       showToast,
       startHost,
       joinRoom,
+      cancelConnecting,
       retryReconnect,
       disconnect,
       sendFiles,
@@ -793,6 +998,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       connState,
       connError,
       roomId,
+      sessionRole,
       peerInfo,
       sasCode,
       networkPath,
@@ -808,6 +1014,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       showToast,
       startHost,
       joinRoom,
+      cancelConnecting,
       retryReconnect,
       disconnect,
       sendFiles,

@@ -84,6 +84,18 @@ export interface AirPanePersistedSession {
   role: 'host' | 'guest'
   peerInfo: AirPanePeerInfo | null
   expiresAt: number
+  everConnected?: boolean
+}
+
+export interface AirPaneJoinOptions {
+  clientId?: string
+  previousToken?: string
+}
+
+export interface AirPaneRestoreOptions {
+  maxAttempts?: number
+  handshakeTimeoutMs?: number
+  silentFallback?: boolean
 }
 
 export interface AirPaneSendTaskInput {
@@ -159,6 +171,9 @@ const RTC_ICE_SERVERS: RTCIceServer[] = [
 ]
 
 const POLL_INTERVAL_MS = 650
+const HOST_RETRY_POLL_INTERVAL_MS = 1500
+const OFFER_WAIT_TIMEOUT_MS = 12_000
+const CONNECT_HANDSHAKE_TIMEOUT_MS = 22_000
 
 function isPrivateOrLocalAddress(raw: string): boolean {
   const addr = raw.trim().toLowerCase()
@@ -224,6 +239,7 @@ export class AirPaneSession {
   private pollTimer: ReturnType<typeof setTimeout> | null = null
   private pollActive = false
   private pollSince = 0
+  private pollIntervalMs = POLL_INTERVAL_MS
   private offerStarted = false
   private remoteDescSet = false
   private signalingPaused = false
@@ -231,8 +247,13 @@ export class AirPaneSession {
   private userDisconnected = false
   private reconnecting = false
   private reconnectAttempts = 0
+  private maxReconnectAttempts: number | null = null
+  private reconnectHandshakeTimeoutMs = RECONNECT_HANDSHAKE_TIMEOUT_MS
+  private silentFailOnRestore = false
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectTimeoutTimer: ReturnType<typeof setTimeout> | null = null
+  private offerWaitTimer: ReturnType<typeof setTimeout> | null = null
+  private connectTimeoutTimer: ReturnType<typeof setTimeout> | null = null
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null
   private disconnectGraceTimer: ReturnType<typeof setTimeout> | null = null
   private pendingRemoteIce: RTCIceCandidateInit[] = []
@@ -268,10 +289,14 @@ export class AirPaneSession {
       this.userDisconnected ||
       !this.roomId ||
       !this.token ||
-      !this.role ||
-      !this.everConnected
+      !this.role
     ) {
       this.callbacks.onSessionChange(null)
+      return
+    }
+    // Persist guest token immediately after join so refreshes / tab re-opens can re-enter the same room.
+    // For host, only persist once connected so normal page refreshes still open a fresh QR cleanly.
+    if (this.role === 'host' && !this.everConnected) {
       return
     }
     this.callbacks.onSessionChange({
@@ -280,7 +305,40 @@ export class AirPaneSession {
       role: this.role,
       peerInfo: this.peerInfo,
       expiresAt: this.expiresAt,
+      everConnected: this.everConnected,
     })
+  }
+
+  private clearInitialHandshakeTimers(): void {
+    if (this.offerWaitTimer !== null) {
+      clearTimeout(this.offerWaitTimer)
+      this.offerWaitTimer = null
+    }
+    if (this.connectTimeoutTimer !== null) {
+      clearTimeout(this.connectTimeoutTimer)
+      this.connectTimeoutTimer = null
+    }
+  }
+
+  private armInitialGuestHandshakeTimers(): void {
+    this.clearInitialHandshakeTimers()
+    this.offerWaitTimer = setTimeout(() => {
+      this.offerWaitTimer = null
+      if (this.closed || this.isConnected || this.everConnected || this.remoteDescSet) return
+      this.stopPolling()
+      this.teardownTransport()
+      this.clearInitialHandshakeTimers()
+      this.callbacks.onStateChange('error', 'Host device did not respond')
+    }, OFFER_WAIT_TIMEOUT_MS)
+
+    this.connectTimeoutTimer = setTimeout(() => {
+      this.connectTimeoutTimer = null
+      if (this.closed || this.isConnected || this.everConnected) return
+      this.stopPolling()
+      this.teardownTransport()
+      this.clearInitialHandshakeTimers()
+      this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+    }, CONNECT_HANDSHAKE_TIMEOUT_MS)
   }
 
   public async createHostRoom(): Promise<void> {
@@ -288,6 +346,9 @@ export class AirPaneSession {
     this.userDisconnected = false
     this.signalingPaused = false
     this.everConnected = false
+    this.pollIntervalMs = POLL_INTERVAL_MS
+    this.maxReconnectAttempts = null
+    this.silentFailOnRestore = false
     this.callbacks.onStateChange('creating')
     try {
       const res = await fetch('/api/airpane/signal', {
@@ -327,11 +388,17 @@ export class AirPaneSession {
     }
   }
 
-  public async joinGuestRoom(rawRoomId: string): Promise<void> {
+  public async joinGuestRoom(
+    rawRoomId: string,
+    options?: AirPaneJoinOptions,
+  ): Promise<void> {
     this.closed = false
     this.userDisconnected = false
     this.signalingPaused = false
     this.everConnected = false
+    this.pollIntervalMs = POLL_INTERVAL_MS
+    this.maxReconnectAttempts = null
+    this.silentFailOnRestore = false
     const cleanId = rawRoomId.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (cleanId.length < 4) {
       this.callbacks.onStateChange('error', 'Invalid pairing code')
@@ -347,6 +414,8 @@ export class AirPaneSession {
           roomId: cleanId,
           deviceName: this.localInfo.name,
           platform: this.localInfo.platform,
+          clientId: options?.clientId,
+          previousToken: options?.previousToken,
         }),
       })
       if (this.closed) return
@@ -369,6 +438,7 @@ export class AirPaneSession {
       this.role = 'guest'
       this.epoch = Math.max(1, Number(data.epoch ?? 1))
       this.expiresAt = data.expiresAt ?? Date.now() + 900_000
+      this.emitSessionSnapshot()
       this.callbacks.onRoomReady(data.roomId, this.expiresAt)
       if (data.peerInfo) {
         this.peerInfo = data.peerInfo
@@ -376,8 +446,10 @@ export class AirPaneSession {
       }
       this.setupPeerConnection()
       this.startPolling()
+      this.armInitialGuestHandshakeTimers()
     } catch (err) {
       if (this.closed) return
+      this.clearInitialHandshakeTimers()
       this.callbacks.onStateChange('error', err instanceof Error ? err.message : String(err))
     }
   }
@@ -386,7 +458,10 @@ export class AirPaneSession {
    * Restore a previously paired room (e.g. after accidental page refresh or mobile wake)
    * and negotiate a fresh WebRTC tunnel without scanning a QR code again.
    */
-  public async restoreSession(saved: AirPanePersistedSession): Promise<void> {
+  public async restoreSession(
+    saved: AirPanePersistedSession,
+    options?: AirPaneRestoreOptions,
+  ): Promise<void> {
     this.closed = false
     this.userDisconnected = false
     this.roomId = saved.roomId
@@ -396,6 +471,11 @@ export class AirPaneSession {
     this.expiresAt = saved.expiresAt
     this.everConnected = true
     this.epoch = 1
+    this.pollIntervalMs = POLL_INTERVAL_MS
+    this.maxReconnectAttempts = options?.maxAttempts ?? null
+    this.reconnectHandshakeTimeoutMs =
+      options?.handshakeTimeoutMs ?? RECONNECT_HANDSHAKE_TIMEOUT_MS
+    this.silentFailOnRestore = Boolean(options?.silentFallback)
 
     this.callbacks.onRoomReady(saved.roomId, saved.expiresAt)
     if (saved.peerInfo) {
@@ -535,19 +615,29 @@ export class AirPaneSession {
   }
 
   private finishUnrecoverableDisconnect(): void {
+    const returnIdle = this.silentFailOnRestore
     this.reconnecting = false
+    this.silentFailOnRestore = false
+    this.maxReconnectAttempts = null
     this.clearReconnectTimers()
+    this.clearInitialHandshakeTimers()
     this.stopPolling()
     this.stopKeepalive()
     this.teardownTransport()
     this.abortInFlightTransfers()
     this.everConnected = false
     this.callbacks.onSessionChange?.(null)
-    this.callbacks.onStateChange('disconnected')
+    this.callbacks.onStateChange(returnIdle ? 'idle' : 'disconnected')
   }
 
   private scheduleReconnect(delayMs?: number): void {
-    if (this.closed || this.userDisconnected || !this.canAutoReconnect) {
+    if (
+      this.closed ||
+      this.userDisconnected ||
+      !this.canAutoReconnect ||
+      (this.maxReconnectAttempts !== null &&
+        this.reconnectAttempts >= this.maxReconnectAttempts)
+    ) {
       this.finishUnrecoverableDisconnect()
       return
     }
@@ -571,12 +661,20 @@ export class AirPaneSession {
       this.reconnecting = false
       return
     }
+    if (
+      this.maxReconnectAttempts !== null &&
+      this.reconnectAttempts >= this.maxReconnectAttempts
+    ) {
+      this.finishUnrecoverableDisconnect()
+      return
+    }
     this.reconnecting = true
     this.reconnectAttempts++
     this.callbacks.onStateChange('reconnecting')
     this.teardownTransport()
     this.stopPolling()
     this.signalingPaused = false
+    this.pollIntervalMs = POLL_INTERVAL_MS
 
     try {
       const res = await fetch('/api/airpane/signal', {
@@ -632,7 +730,7 @@ export class AirPaneSession {
         if (!this.closed && !this.userDisconnected && !this.isConnected) {
           this.scheduleReconnect(1500)
         }
-      }, RECONNECT_HANDSHAKE_TIMEOUT_MS)
+      }, this.reconnectHandshakeTimeoutMs)
     } catch {
       if (!this.closed && !this.userDisconnected) {
         this.scheduleReconnect()
@@ -679,8 +777,7 @@ export class AirPaneSession {
         if (this.everConnected && !this.userDisconnected) {
           this.handleUnexpectedDrop()
         } else {
-          this.stopPolling()
-          this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+          this.handleInitialHandshakeFailure()
         }
       } else if (st === 'closed') {
         this.clearDisconnectGraceTimer()
@@ -716,8 +813,7 @@ export class AirPaneSession {
         if (this.everConnected && !this.userDisconnected) {
           this.handleUnexpectedDrop()
         } else {
-          this.stopPolling()
-          this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+          this.handleInitialHandshakeFailure()
         }
       }
     }
@@ -735,6 +831,24 @@ export class AirPaneSession {
     return pc
   }
 
+  private handleInitialHandshakeFailure(): void {
+    this.clearInitialHandshakeTimers()
+    if (this.role === 'host' && !this.closed && !this.userDisconnected) {
+      // Keep the host room listening gently so if the mobile peer retries the same code,
+      // the host immediately adopts the bumped epoch and renegotiates without needing a new QR.
+      this.teardownTransport()
+      this.pollIntervalMs = HOST_RETRY_POLL_INTERVAL_MS
+      if (!this.pollActive) {
+        this.startPolling()
+      }
+      this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+      return
+    }
+    this.stopPolling()
+    this.teardownTransport()
+    this.callbacks.onStateChange('error', 'P2P connection failed (network/NAT blocked)')
+  }
+
   private attachDataChannel(dc: RTCDataChannel, gen: number): void {
     this.dc = dc
     dc.binaryType = 'arraybuffer'
@@ -744,11 +858,16 @@ export class AirPaneSession {
       if (this.transportGen !== gen || this.closed) return
       this.clearDisconnectGraceTimer()
       this.clearReconnectTimers()
+      this.clearInitialHandshakeTimers()
       this.stopPolling()
       this.signalingPaused = true
       this.everConnected = true
       this.reconnecting = false
       this.reconnectAttempts = 0
+      this.maxReconnectAttempts = null
+      this.reconnectHandshakeTimeoutMs = RECONNECT_HANDSHAKE_TIMEOUT_MS
+      this.silentFailOnRestore = false
+      this.pollIntervalMs = POLL_INTERVAL_MS
       this.startKeepalive()
       this.emitSessionSnapshot()
       this.callbacks.onStateChange('connected')
@@ -959,8 +1078,12 @@ export class AirPaneSession {
 
         // If the remote peer bumped the room epoch for reconnect, adopt the new epoch immediately
         if (typeof data.epoch === 'number' && data.epoch > this.epoch) {
+          this.pollIntervalMs = POLL_INTERVAL_MS
           this.adoptRemoteEpoch(data.epoch)
           if (this.role === 'host' && data.peerJoined) {
+            if (!this.reconnecting) {
+              this.callbacks.onStateChange('connecting')
+            }
             await this.startHostOfferForCurrentEpoch()
           }
         }
@@ -987,7 +1110,7 @@ export class AirPaneSession {
       } catch {
         // Transient network hiccup during poll; retry on next scheduled tick
       } finally {
-        scheduleNext(POLL_INTERVAL_MS)
+        scheduleNext(this.pollIntervalMs)
       }
     }
 
@@ -1085,6 +1208,10 @@ export class AirPaneSession {
     const pc = this.setupPeerConnection()
     if (kind === 'offer' && this.role === 'guest') {
       if (this.remoteDescSet) return
+      if (this.offerWaitTimer !== null) {
+        clearTimeout(this.offerWaitTimer)
+        this.offerWaitTimer = null
+      }
       const offer = payload as RTCSessionDescriptionInit
       await pc.setRemoteDescription(new RTCSessionDescription(offer))
       if (this.closed || this.epoch !== expectedEpoch) return
@@ -1967,10 +2094,18 @@ export class AirPaneSession {
           token: this.token,
         }),
       })
-      const data = await readJsonSafe<{ ok?: boolean; expiresAt?: number }>(res)
+      const data = await readJsonSafe<{ ok?: boolean; epoch?: number; expiresAt?: number }>(res)
       if (typeof data?.expiresAt === 'number') {
         this.expiresAt = data.expiresAt
         this.emitSessionSnapshot()
+      }
+      if (
+        typeof data?.epoch === 'number' &&
+        data.epoch > this.epoch &&
+        !this.closed &&
+        !this.userDisconnected
+      ) {
+        this.handleUnexpectedDrop()
       }
     } catch {
       // Ignore transient keepalive hiccups
@@ -2013,6 +2148,7 @@ export class AirPaneSession {
     this.closed = true
     this.reconnecting = false
     this.clearReconnectTimers()
+    this.clearInitialHandshakeTimers()
     this.stopKeepalive()
     this.stopPolling()
     this.abortInFlightTransfers()
