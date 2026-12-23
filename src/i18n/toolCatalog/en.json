@@ -332,7 +332,7 @@
   "image-collage": {
     "name": "Image Stitcher & Collage Maker",
     "shortName": "Stitch & Collage",
-    "description": "Stitch multiple images into seamless vertical/horizontal long strips or custom 2×2 and 3×3 grid collages locally."
+    "description": "Merge images into vertical/horizontal long screenshots with overlap auto-trim, Bento templates, masonry grids, or movie subtitle strips locally."
   },
   "image-splitter": {
     "name": "Image Grid Splitter & Slicer",
