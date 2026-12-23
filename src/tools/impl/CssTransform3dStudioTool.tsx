@@ -196,13 +196,32 @@ export function CssTransform3dStudioTool() {
   }, [state, transformString])
 
   const tailwindClasses = useMemo(() => {
-    const compact = transformString.replaceAll(', ', ',').replaceAll(' ', '_')
-    return `[transform:${compact}] [transform-style:preserve-3d] ${state.hideBackface ? '[backface-visibility:hidden]' : ''}`.trim()
-  }, [transformString, state.hideBackface])
+    const classes: string[] = []
+    if (transformString === 'none') {
+      classes.push('[transform:none]')
+    } else {
+      const compact = `perspective(${state.perspective}px) ${transformString}`
+        .replaceAll(', ', ',')
+        .replaceAll(' ', '_')
+      classes.push(`[transform:${compact}]`)
+    }
+    if (state.originX !== 50 || state.originY !== 50) {
+      classes.push(`[transform-origin:${state.originX}%_${state.originY}%]`)
+    }
+    classes.push('[transform-style:preserve-3d]')
+    if (state.hideBackface) {
+      classes.push('[backface-visibility:hidden]')
+    }
+    return classes.join(' ')
+  }, [transformString, state.perspective, state.originX, state.originY, state.hideBackface])
 
   const hoverCss = useMemo(() => {
-    return `.tilt-card {\n  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);\n  transform-style: preserve-3d;\n}\n.tilt-card:hover {\n  transform: perspective(${state.perspective}px) ${transformString};\n}`
-  }, [state.perspective, transformString])
+    const hoverTransform =
+      transformString === 'none'
+        ? 'none'
+        : `perspective(${state.perspective}px) ${transformString}`
+    return `.tilt-card {\n  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);\n  transform-origin: ${state.originX}% ${state.originY}%;\n  transform-style: preserve-3d;\n}\n.tilt-card:hover {\n  transform: ${hoverTransform};\n}`
+  }, [state.perspective, state.originX, state.originY, transformString])
 
   return (
     <div className="space-y-4">
@@ -250,10 +269,22 @@ export function CssTransform3dStudioTool() {
                   rotateX: Math.max(-180, Math.min(180, Math.round(dragRef.current.rx - dy * 0.5))),
                 }))
               }}
-              onPointerUp={() => {
+              onPointerUp={(e) => {
+                dragRef.current.active = false
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId)
+                }
+              }}
+              onPointerCancel={(e) => {
+                dragRef.current.active = false
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId)
+                }
+              }}
+              onLostPointerCapture={() => {
                 dragRef.current.active = false
               }}
-              className="relative flex h-80 cursor-grab items-center justify-center overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none active:cursor-grabbing"
+              className="relative flex h-80 cursor-grab touch-none items-center justify-center overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none active:cursor-grabbing"
               style={{
                 perspective: `${state.perspective}px`,
                 backgroundImage:

@@ -708,6 +708,7 @@ const COPY: Record<
 const WHEEL_SIZE = 300
 const WHEEL_RADIUS = 134
 const WHEEL_CENTER = WHEEL_SIZE / 2
+const MONO_SAT_SCALES = [1, 0.62, 1.08, 0.35] as const
 
 export function ColorWheelTool() {
   const t = useLocalizedCopy(COPY)
@@ -728,7 +729,8 @@ export function ColorWheelTool() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const wheelBoxRef = useRef<HTMLDivElement | null>(null)
-  const draggingRef = useRef<{ index: number; hueOffset: number } | null>(null)
+  const draggingRef = useRef<{ index: number; hueOffset: number; satScale: number } | null>(null)
+  const hexInputFocusedRef = useRef<boolean>(false)
 
   // Build active palette swatches based on harmony rule
   const swatches = useMemo<PaletteSwatch[]>(() => {
@@ -736,9 +738,9 @@ export function ColorWheelTool() {
     if (harmony === 'monochromatic') {
       const steps: Array<{ s: number; v: number; role: string; primary?: boolean }> = [
         { s: sat, v: val, role: 'Base', primary: true },
-        { s: clamp(sat * 0.62, 0.08, 1), v: clamp(val + (1 - val) * 0.55, 0.25, 0.99), role: 'Tint' },
-        { s: clamp(sat * 1.08, 0.15, 1), v: clamp(val * 0.68, 0.12, 0.95), role: 'Shade' },
-        { s: clamp(sat * 0.35, 0.05, 0.9), v: clamp(val * 0.38 + 0.12, 0.14, 0.85), role: 'Deep' },
+        { s: clamp(sat * MONO_SAT_SCALES[1], 0.08, 1), v: clamp(val + (1 - val) * 0.55, 0.25, 0.99), role: 'Tint' },
+        { s: clamp(sat * MONO_SAT_SCALES[2], 0.15, 1), v: clamp(val * 0.68, 0.12, 0.95), role: 'Shade' },
+        { s: clamp(sat * MONO_SAT_SCALES[3], 0.05, 0.9), v: clamp(val * 0.38 + 0.12, 0.14, 0.85), role: 'Deep' },
       ]
       steps.forEach((st, idx) => {
         out.push(
@@ -788,7 +790,9 @@ export function ColorWheelTool() {
 
   // Keep HEX draft synced when wheel / sliders change
   useEffect(() => {
-    setHexDraft(primarySwatch.hex)
+    if (!hexInputFocusedRef.current) {
+      setHexDraft(primarySwatch.hex)
+    }
   }, [primarySwatch.hex])
 
   // Draw the smooth HiDPI HSV color wheel canvas
@@ -840,18 +844,20 @@ export function ColorWheelTool() {
   }, [val, wheelMode, visionMode])
 
   const updateFromPointer = useCallback(
-    (clientX: number, clientY: number, hueOffset: number) => {
+    (clientX: number, clientY: number, hueOffset: number, satScale = 1) => {
       const el = wheelBoxRef.current
       if (!el) return
       const rect = el.getBoundingClientRect()
+      const scaleRadius = (WHEEL_RADIUS / WHEEL_SIZE) * rect.width
+      if (scaleRadius <= 0) return
       const cx = rect.left + rect.width / 2
       const cy = rect.top + rect.height / 2
       const dx = clientX - cx
       const dy = clientY - cy
-      const scaleRadius = (WHEEL_RADIUS / WHEEL_SIZE) * rect.width
       const dist = Math.hypot(dx, dy)
       const angle = normalizeHue((Math.atan2(dy, dx) * 180) / Math.PI + 90)
-      const nextSat = clamp(dist / scaleRadius, 0, 1)
+      const safeScale = satScale > 0 ? satScale : 1
+      const nextSat = clamp(dist / scaleRadius / safeScale, 0, 1)
       setWheelHue(normalizeHue(angle - hueOffset))
       setSat(nextSat)
     },
@@ -863,14 +869,20 @@ export function ColorWheelTool() {
     const handleAttr = target.closest('[data-handle-index]')?.getAttribute('data-handle-index')
     const handleIdx = handleAttr !== null && handleAttr !== undefined ? Number(handleAttr) : 0
     const sw = swatches[handleIdx] ?? swatches[0]
-    draggingRef.current = { index: handleIdx, hueOffset: sw.hueOffset }
+    const satScale = harmony === 'monochromatic' ? (MONO_SAT_SCALES[handleIdx] ?? 1) : 1
+    draggingRef.current = { index: handleIdx, hueOffset: sw.hueOffset, satScale }
     e.currentTarget.setPointerCapture(e.pointerId)
-    updateFromPointer(e.clientX, e.clientY, sw.hueOffset)
+    updateFromPointer(e.clientX, e.clientY, sw.hueOffset, satScale)
   }
 
   const handleWheelPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return
-    updateFromPointer(e.clientX, e.clientY, draggingRef.current.hueOffset)
+    updateFromPointer(
+      e.clientX,
+      e.clientY,
+      draggingRef.current.hueOffset,
+      draggingRef.current.satScale,
+    )
   }
 
   const handleWheelPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -1039,8 +1051,10 @@ export function ColorWheelTool() {
     const a = document.createElement('a')
     a.href = url
     a.download = `color-wheel-${harmony}-${primarySwatch.hex.slice(1).toLowerCase()}.svg`
+    document.body.appendChild(a)
     a.click()
-    URL.revokeObjectURL(url)
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const handleDownloadPng = () => {
@@ -1204,10 +1218,36 @@ export function ColorWheelTool() {
                   </label>
                   <ToolInput
                     value={hexDraft}
+                    onFocus={() => {
+                      hexInputFocusedRef.current = true
+                    }}
                     onChange={(e) => {
                       const next = e.target.value.toUpperCase()
                       setHexDraft(next)
-                      if (parseHex(next)) applyHexColor(next)
+                      if (/^#?[0-9A-F]{6}$/.test(next.trim())) {
+                        applyHexColor(next)
+                      }
+                    }}
+                    onBlur={() => {
+                      hexInputFocusedRef.current = false
+                      const parsed = parseHex(hexDraft)
+                      if (parsed) {
+                        applyHexColor(hexDraft)
+                        setHexDraft(rgbToHex(parsed))
+                      } else {
+                        setHexDraft(primarySwatch.hex)
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const parsed = parseHex(hexDraft)
+                        if (parsed) {
+                          applyHexColor(hexDraft)
+                          setHexDraft(rgbToHex(parsed))
+                        } else {
+                          setHexDraft(primarySwatch.hex)
+                        }
+                      }
                     }}
                     maxLength={7}
                     className="pt-mono w-full uppercase"

@@ -172,6 +172,7 @@ interface StackedSegmentGeometry {
   rowLabel: string
   value: number
   pct: number | null
+  pctContext: 'row' | 'series'
   centerX: number
   centerY: number
   insideLabel: string | null
@@ -254,6 +255,7 @@ interface RadarVertexGeometry {
   color: string
   value: number
   pct: number | null
+  pctContext: 'row' | 'series'
   valueLabelText: string
 }
 
@@ -1140,20 +1142,54 @@ function parseNumericCell(raw: string | undefined): number {
   return Number.isFinite(n) ? n : 0
 }
 
+function formatExponential(value: number, maxDecimals: number): string {
+  const expStr = value.toExponential(maxDecimals)
+  const [mantissa, exponent] = expStr.split('e')
+  if (!exponent) return expStr
+  const trimmedMantissa = mantissa.includes('.')
+    ? mantissa.replace(/\.?0+$/, '')
+    : mantissa
+  return `${trimmedMantissa}e${exponent}`
+}
+
+function isFormattedZero(numStr: string): boolean {
+  return /^0(?:\.0+)?(?:[eE][+-]?\d+)?[kMBT]?$/.test(numStr)
+}
+
+function formatSmallDecimal(absVal: number, maxSigDigits = 3): string {
+  if (absVal === 0) return '0'
+  if (absVal < 1e-6) return formatExponential(absVal, Math.max(1, maxSigDigits - 1))
+  const exp = Math.floor(Math.log10(absVal))
+  const decimals = Math.min(8, Math.max(2, -exp + maxSigDigits - 1))
+  return trimDecimals(absVal, decimals)
+}
+
 function formatNumberCompact(value: number): string {
   if (!Number.isFinite(value)) return '0'
   const abs = Math.abs(value)
   if (abs === 0) return '0'
-  if (abs >= 1_000_000_000) return `${trimDecimals(value / 1_000_000_000, 2)}B`
-  if (abs >= 1_000_000) return `${trimDecimals(value / 1_000_000, 2)}M`
-  if (abs >= 100_000) return `${trimDecimals(value / 1_000, 1)}k`
-  return trimDecimals(value, abs < 10 ? 2 : 1)
+  let formatted: string
+  if (abs >= 1e15) formatted = formatExponential(abs, 2)
+  else if (abs >= 1_000_000_000_000) formatted = `${trimDecimals(abs / 1_000_000_000_000, 2)}T`
+  else if (abs >= 1_000_000_000) formatted = `${trimDecimals(abs / 1_000_000_000, 2)}B`
+  else if (abs >= 1_000_000) formatted = `${trimDecimals(abs / 1_000_000, 2)}M`
+  else if (abs >= 100_000) formatted = `${trimDecimals(abs / 1_000, 1)}k`
+  else if (abs < 0.1) formatted = formatSmallDecimal(abs, 3)
+  else formatted = trimDecimals(abs, abs < 10 ? 2 : 1)
+  if (isFormattedZero(formatted)) return '0'
+  return value < 0 ? `-${formatted}` : formatted
 }
 
 function trimDecimals(value: number, maxDecimals: number): string {
-  const fixed = value.toFixed(maxDecimals)
-  if (!fixed.includes('.')) return fixed
-  return fixed.replace(/\.?0+$/, '') || '0'
+  if (!Number.isFinite(value)) return '0'
+  const clampedDecimals = Math.min(20, Math.max(0, Math.trunc(maxDecimals)))
+  const fixed = value.toFixed(clampedDecimals)
+  if (fixed.includes('e') || fixed.includes('E')) {
+    return formatExponential(value, clampedDecimals)
+  }
+  if (!fixed.includes('.')) return fixed === '-0' ? '0' : fixed
+  const trimmed = fixed.replace(/\.?0+$/, '')
+  return trimmed === '' || trimmed === '-0' ? '0' : trimmed
 }
 
 function formatValueWithUnits(
@@ -1162,13 +1198,23 @@ function formatValueWithUnits(
   suffix: string,
   compact = false,
 ): string {
-  const sign = value < 0 ? '-' : ''
+  if (!Number.isFinite(value)) return `${prefix}0${suffix}`
   const absVal = Math.abs(value)
-  const numStr = compact
-    ? formatNumberCompact(absVal)
-    : Number.isInteger(absVal)
-      ? absVal.toLocaleString('en-US')
-      : trimDecimals(absVal, absVal < 10 ? 2 : 1)
+  let numStr: string
+  if (compact) {
+    numStr = formatNumberCompact(absVal)
+  } else if (absVal === 0) {
+    numStr = '0'
+  } else if (absVal >= 1e15) {
+    numStr = formatExponential(absVal, 3)
+  } else if (absVal < 0.1) {
+    numStr = formatSmallDecimal(absVal, 3)
+  } else if (Number.isInteger(absVal)) {
+    numStr = absVal.toLocaleString('en-US')
+  } else {
+    numStr = trimDecimals(absVal, absVal < 10 ? 2 : 1)
+  }
+  const sign = value < 0 && !isFormattedZero(numStr) ? '-' : ''
   return `${sign}${prefix}${numStr}${suffix}`
 }
 
@@ -1190,6 +1236,67 @@ function fmt(n: number): string {
   return Number.isFinite(n) ? Number(n.toFixed(2)).toString() : '0'
 }
 
+function addFinite(a: number, b: number): number {
+  const sum = a + b
+  if (Number.isFinite(sum)) return sum
+  if (Number.isNaN(sum)) return 0
+  return sum > 0 ? Number.MAX_VALUE : -Number.MAX_VALUE
+}
+
+function interpolateScale(scaleMin: number, scaleMax: number, frac: number): number {
+  const range = scaleMax - scaleMin
+  if (Number.isFinite(range)) {
+    const val = scaleMin + frac * range
+    if (Number.isFinite(val)) return val
+  }
+  const val = scaleMin * (1 - frac) + scaleMax * frac
+  return Number.isFinite(val) ? val : 0
+}
+
+function normalizeInScale(value: number, scaleMin: number, scaleMax: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(scaleMin) || !Number.isFinite(scaleMax)) {
+    return 0
+  }
+  let min = scaleMin
+  let max = scaleMax
+  let v = value
+  let range = max - min
+  if (!Number.isFinite(range)) {
+    const factor = 4
+    min /= factor
+    max /= factor
+    v /= factor
+    range = max - min
+  }
+  if (!Number.isFinite(range) || range === 0) return 0
+  const diff = v - min
+  if (!Number.isFinite(diff)) {
+    const factor = 4
+    const ratio = (v / factor - min / factor) / (range / factor)
+    return Number.isFinite(ratio) ? ratio : 0
+  }
+  const ratio = diff / range
+  return Number.isFinite(ratio) ? ratio : 0
+}
+
+function computeSafeSharePct(value: number, values: number[]): number | null {
+  const absVal = Math.abs(value)
+  if (!Number.isFinite(absVal)) return null
+  let maxAbs = absVal
+  for (const v of values) {
+    const av = Math.abs(v)
+    if (Number.isFinite(av) && av > maxAbs) maxAbs = av
+  }
+  if (maxAbs === 0) return null
+  let scaledSum = 0
+  for (const v of values) {
+    const av = Math.abs(v)
+    if (Number.isFinite(av)) scaledSum += av / maxAbs
+  }
+  if (!Number.isFinite(scaledSum) || scaledSum <= 0) return null
+  return ((absVal / maxAbs) / scaledSum) * 100
+}
+
 function computeNiceScale(
   rawMin: number,
   rawMax: number,
@@ -1198,6 +1305,12 @@ function computeNiceScale(
 ): { min: number; max: number; ticks: number[] } {
   let min = Number.isFinite(rawMin) ? rawMin : 0
   let max = Number.isFinite(rawMax) ? rawMax : 10
+
+  if (min > max) {
+    const tmp = min
+    min = max
+    max = tmp
+  }
 
   if (anchorZero) {
     if (min > 0) min = 0
@@ -1208,15 +1321,60 @@ function computeNiceScale(
     if (min === 0) {
       return { min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] }
     }
-    const pad = Math.abs(min) * 0.25 || 1
-    min = min > 0 && anchorZero ? 0 : min - pad
-    max = max < 0 && anchorZero ? 0 : max + pad
+    const pad = Math.abs(min) * 0.25
+    if (Number.isFinite(pad) && pad > 0) {
+      const paddedMin = min > 0 && anchorZero ? 0 : min - pad
+      const paddedMax = max < 0 && anchorZero ? 0 : max + pad
+      min = Number.isFinite(paddedMin) ? paddedMin : -Number.MAX_VALUE
+      max = Number.isFinite(paddedMax) ? paddedMax : Number.MAX_VALUE
+    } else {
+      min = min > 0 && anchorZero ? 0 : min < 0 ? min * 2 : 0
+      max = max < 0 && anchorZero ? 0 : max > 0 ? max * 2 : 0
+      if (min === max) {
+        min -= 1
+        max += 1
+      }
+    }
   }
 
-  const range = max - min
+  const maxAbs = Math.max(Math.abs(min), Math.abs(max))
+  let scaleFactor = 1
+  if (maxAbs > 1e150) {
+    scaleFactor = 1e-200
+  } else if (maxAbs > 0 && maxAbs < 1e-290) {
+    scaleFactor = 1e300
+  }
+
+  const sMin = min * scaleFactor
+  const sMax = max * scaleFactor
+  const range = sMax - sMin
   const roughStep = range / Math.max(2, targetTicks)
+
+  const buildFallbackScale = (fMin: number, fMax: number) => {
+    const count = Math.max(2, targetTicks)
+    const eps = Math.max(Math.abs(fMin), Math.abs(fMax)) * 1e-12
+    const ticks: number[] = []
+    for (let i = 0; i <= count; i++) {
+      const val = interpolateScale(fMin, fMax, i / count)
+      const clean = Math.abs(val) < eps ? 0 : val
+      if (Number.isFinite(clean) && (ticks.length === 0 || ticks[ticks.length - 1] !== clean)) {
+        ticks.push(clean)
+      }
+    }
+    if (ticks.length < 2) {
+      return { min: fMin, max: fMax, ticks: [fMin, fMax] }
+    }
+    return { min: fMin, max: fMax, ticks }
+  }
+
+  if (!Number.isFinite(range) || range <= 0 || !Number.isFinite(roughStep) || roughStep <= 0) {
+    const fMin = Number.isFinite(min) ? min : 0
+    const fMax = Number.isFinite(max) && max > fMin ? max : fMin + 10
+    return buildFallbackScale(fMin, fMax)
+  }
+
   const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)))
-  const residual = roughStep / magnitude
+  const residual = magnitude > 0 && Number.isFinite(magnitude) ? roughStep / magnitude : 1
   let niceMultiplier = 1
   if (residual <= 1) niceMultiplier = 1
   else if (residual <= 2) niceMultiplier = 2
@@ -1225,17 +1383,42 @@ function computeNiceScale(
   else niceMultiplier = 10
 
   const step = niceMultiplier * magnitude
-  const niceMin = Math.floor(min / step) * step
-  const niceMax = Math.ceil(max / step) * step
-
-  const ticks: number[] = []
-  const count = Math.min(12, Math.round((niceMax - niceMin) / step))
-  for (let i = 0; i <= count; i++) {
-    const val = niceMin + i * step
-    ticks.push(Math.abs(val) < step * 1e-9 ? 0 : Number(val.toPrecision(10)))
+  if (!Number.isFinite(step) || step <= 0) {
+    return buildFallbackScale(min, max)
   }
 
-  return { min: niceMin, max: niceMax, ticks }
+  const sNiceMin = Math.floor(sMin / step) * step
+  const sNiceMax = Math.ceil(sMax / step) * step
+  const sCount = Math.min(12, Math.max(1, Math.round((sNiceMax - sNiceMin) / step)))
+
+  const unscale = (v: number): number => (scaleFactor === 1 ? v : v / scaleFactor)
+  const rawNiceMin = unscale(sNiceMin)
+  const rawNiceMax = unscale(sNiceMax)
+
+  if (!Number.isFinite(rawNiceMin) || !Number.isFinite(rawNiceMax) || rawNiceMax <= rawNiceMin) {
+    const fMin = Number.isFinite(rawNiceMin) ? rawNiceMin : min
+    const fMax = Number.isFinite(rawNiceMax) ? rawNiceMax : max
+    if (!Number.isFinite(fMin) || !Number.isFinite(fMax) || fMax <= fMin) {
+      return { min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] }
+    }
+    return buildFallbackScale(fMin, fMax)
+  }
+
+  const ticks: number[] = []
+  for (let i = 0; i <= sCount; i++) {
+    const sVal = sNiceMin + i * step
+    const sClean = Math.abs(sVal) < step * 1e-9 ? 0 : Number(sVal.toPrecision(10))
+    const val = unscale(sClean)
+    if (Number.isFinite(val) && (ticks.length === 0 || ticks[ticks.length - 1] !== val)) {
+      ticks.push(val)
+    }
+  }
+
+  if (ticks.length < 2) {
+    return { min: rawNiceMin, max: rawNiceMax, ticks: [rawNiceMin, rawNiceMax] }
+  }
+
+  return { min: rawNiceMin, max: rawNiceMax, ticks }
 }
 
 function buildMonotoneCubicPath(points: Array<{ x: number; y: number }>): string {
@@ -1551,10 +1734,7 @@ function computeChartScene(
     (sName, idx) => sName.trim() || `${copy.seriesPrefix} ${idx + 1}`,
   )
 
-  const rowAbsTotals = matrix.map((r) => r.reduce((acc, v) => acc + Math.abs(v), 0))
-  const seriesAbsTotals = table.series.map((_, sIdx) =>
-    matrix.reduce((acc, r) => acc + Math.abs(r[sIdx]), 0),
-  )
+  const seriesColumns = table.series.map((_, sIdx) => matrix.map((r) => r[sIdx]))
 
   const computePct = (
     value: number,
@@ -1562,15 +1742,13 @@ function computeChartScene(
     seriesIdx: number,
   ): { pct: number | null; pctContext: 'row' | 'series' } => {
     if (seriesCount > 1) {
-      const denom = rowAbsTotals[rowIdx]
       return {
-        pct: denom > 0 ? (Math.abs(value) / denom) * 100 : null,
+        pct: computeSafeSharePct(value, matrix[rowIdx]),
         pctContext: 'row',
       }
     }
-    const denom = seriesAbsTotals[seriesIdx]
     return {
-      pct: denom > 0 ? (Math.abs(value) / denom) * 100 : null,
+      pct: computeSafeSharePct(value, seriesColumns[seriesIdx]),
       pctContext: 'series',
     }
   }
@@ -1580,9 +1758,12 @@ function computeChartScene(
     const rawValues = matrix.map((r) => r[safePieSeriesIdx] ?? 0)
     const hasNegatives = rawValues.some((v) => v < 0)
     const cleanValues = rawValues.map((v) => Math.max(0, v))
-    const total = cleanValues.reduce((acc, v) => acc + v, 0)
+    const maxPieVal = Math.max(0, ...cleanValues)
+    const scaledPieTotal =
+      maxPieVal > 0 ? cleanValues.reduce((acc, v) => acc + v / maxPieVal, 0) : 0
+    const total = cleanValues.reduce((acc, v) => addFinite(acc, v), 0)
 
-    if (total <= 0) {
+    if (maxPieVal <= 0 || scaledPieTotal <= 0) {
       return {
         width,
         height,
@@ -1620,7 +1801,7 @@ function computeChartScene(
 
     cleanValues.forEach((val, rowIdx) => {
       if (val <= 0) return
-      const fraction = val / total
+      const fraction = (val / maxPieVal) / scaledPieTotal
       const sweep = fraction * Math.PI * 2
       const startAngle = angle
       const endAngle = angle + sweep
@@ -1729,7 +1910,6 @@ function computeChartScene(
     const rawMin = Math.min(0, ...allVals)
     const rawMax = Math.max(0, ...allVals)
     const scale = computeNiceScale(rawMin, rawMax, 4, true)
-    const range = scale.max - scale.min || 1
 
     const availTop = topCursor + 24
     const availBottom = height - bottomPadding - 22
@@ -1755,7 +1935,7 @@ function computeChartScene(
         pts.push(`${fmt(cx + Math.cos(ang) * rDist)},${fmt(cy + Math.sin(ang) * rDist)}`)
       }
       ringPolygons.push(pts.join(' '))
-      const ringVal = scale.min + frac * range
+      const ringVal = interpolateScale(scale.min, scale.max, frac)
       ringLabels.push({
         x: cx + 6,
         y: cy - rDist + 4,
@@ -1788,11 +1968,11 @@ function computeChartScene(
       const color = colors[sIdx % colors.length]
       const vertices: RadarVertexGeometry[] = rowLabels.map((rLabel, rIdx) => {
         const val = matrix[rIdx][sIdx]
-        const norm = Math.max(0, Math.min(1, (val - scale.min) / range))
+        const norm = Math.max(0, Math.min(1, normalizeInScale(val, scale.min, scale.max)))
         const ang = getAngle(rIdx)
         const x = cx + Math.cos(ang) * radius * norm
         const y = cy + Math.sin(ang) * radius * norm
-        const { pct } = computePct(val, rIdx, sIdx)
+        const { pct, pctContext } = computePct(val, rIdx, sIdx)
         return {
           id: `radar-${sIdx}-${rIdx}`,
           x,
@@ -1804,6 +1984,7 @@ function computeChartScene(
           color,
           value: val,
           pct,
+          pctContext,
           valueLabelText: formatValueWithUnits(val, config.unitPrefix, config.unitSuffix, true),
         }
       })
@@ -1851,7 +2032,6 @@ function computeChartScene(
   if (config.chartType === 'horizontal-bar') {
     const allVals = matrix.flat()
     const scale = computeNiceScale(Math.min(...allVals), Math.max(...allVals), 5, true)
-    const range = scale.max - scale.min || 1
 
     const maxLabelLen = Math.min(18, Math.max(4, ...rowLabels.map((l) => l.length)))
     const leftMargin = Math.max(76, maxLabelLen * 7.8 + 26) + (yAxisLabel ? 22 : 0)
@@ -1866,7 +2046,7 @@ function computeChartScene(
       h: Math.max(120, plotBottom - plotTop),
     }
 
-    const toX = (v: number) => plot.x + ((v - scale.min) / range) * plot.w
+    const toX = (v: number) => plot.x + normalizeInScale(v, scale.min, scale.max) * plot.w
     const zeroX = toX(0)
     const ticks: TickItem[] = scale.ticks.map((v) => ({
       value: v,
@@ -1959,8 +2139,8 @@ function computeChartScene(
       let negSum = 0
       for (let s = 0; s < seriesCount; s++) {
         const v = matrix[r][s]
-        if (v >= 0) posSum += v
-        else negSum += v
+        if (v >= 0) posSum = addFinite(posSum, v)
+        else negSum = addFinite(negSum, v)
       }
       if (posSum > domainMax) domainMax = posSum
       if (negSum < domainMin) domainMin = negSum
@@ -1972,7 +2152,6 @@ function computeChartScene(
   }
 
   const scale = computeNiceScale(domainMin, domainMax, 5, true)
-  const range = scale.max - scale.min || 1
 
   const tickStrings = scale.ticks.map((v) =>
     formatValueWithUnits(v, config.unitPrefix, config.unitSuffix, true),
@@ -1990,7 +2169,7 @@ function computeChartScene(
     h: Math.max(120, plotBottom - plotTop),
   }
 
-  const toY = (v: number) => plot.y + plot.h - ((v - scale.min) / range) * plot.h
+  const toY = (v: number) => plot.y + plot.h - normalizeInScale(v, scale.min, scale.max) * plot.h
   const zeroY = toY(0)
   const ticks: TickItem[] = scale.ticks.map((v, i) => ({
     value: v,
@@ -2102,7 +2281,7 @@ function computeChartScene(
         if (val === 0) return
         const isPos = val > 0
         const base = isPos ? posAcc : negAcc
-        const next = base + val
+        const next = addFinite(base, val)
         if (isPos) {
           posAcc = next
           hasPos = true
@@ -2115,7 +2294,7 @@ function computeChartScene(
         const y2 = toY(next)
         const y = Math.min(y1, y2)
         const h = Math.max(1.5, Math.abs(y2 - y1))
-        const { pct } = computePct(val, rIdx, sIdx)
+        const { pct, pctContext } = computePct(val, rIdx, sIdx)
 
         segments.push({
           id: `sbar-${rIdx}-${sIdx}`,
@@ -2130,6 +2309,7 @@ function computeChartScene(
           rowLabel: rLabel,
           value: val,
           pct,
+          pctContext,
           centerX,
           centerY: y + h / 2,
           insideLabel:
@@ -2373,7 +2553,7 @@ function serializeChartSceneToSvg(scene: ChartScene): string {
     const { plot, ticks, zeroY, categories } = body
     for (const tick of ticks) {
       if (scene.showGridlines) {
-        const isZero = Math.abs(tick.value) < 1e-9
+        const isZero = tick.value === 0
         parts.push(
           `<line x1="${fmt(plot.x)}" y1="${fmt(tick.pos)}" x2="${fmt(plot.x + plot.w)}" y2="${fmt(tick.pos)}" stroke="${isZero ? surface.zeroLineColor : surface.gridColor}" stroke-width="${isZero ? '1.2' : '1'}" ${isZero ? '' : 'stroke-dasharray="3 3"'}/>`,
         )
@@ -2460,7 +2640,7 @@ function serializeChartSceneToSvg(scene: ChartScene): string {
     const { plot, ticks, zeroX, categories, bars } = body
     for (const tick of ticks) {
       if (scene.showGridlines) {
-        const isZero = Math.abs(tick.value) < 1e-9
+        const isZero = tick.value === 0
         parts.push(
           `<line x1="${fmt(tick.pos)}" y1="${fmt(plot.y)}" x2="${fmt(tick.pos)}" y2="${fmt(plot.y + plot.h)}" stroke="${isZero ? surface.zeroLineColor : surface.gridColor}" stroke-width="${isZero ? '1.2' : '1'}" ${isZero ? '' : 'stroke-dasharray="3 3"'}/>`,
         )
@@ -2721,21 +2901,28 @@ export function ChartMakerQuickTool() {
       }
     }
 
-    let total = 0
+    let rawTotal = 0
     let minEntry = entries[0]
     let maxEntry = entries[0]
     for (const item of entries) {
-      total += item.value
+      rawTotal += item.value
       if (item.value < minEntry.value) minEntry = item
       if (item.value > maxEntry.value) maxEntry = item
     }
+
+    const average = Number.isFinite(rawTotal)
+      ? rawTotal / entries.length
+      : entries.reduce((acc, item) => acc + item.value / entries.length, 0)
+    const total = Number.isFinite(rawTotal)
+      ? rawTotal
+      : addFinite(0, average * entries.length)
 
     const formatLoc = (entry: { rowLabel: string; seriesName: string }) =>
       seriesIndices.length > 1 ? `${entry.rowLabel} · ${entry.seriesName}` : entry.rowLabel
 
     return {
       total,
-      average: total / entries.length,
+      average: Number.isFinite(average) ? average : 0,
       min: minEntry.value,
       max: maxEntry.value,
       minSub: formatLoc(minEntry),
@@ -3786,7 +3973,7 @@ function ChartSvgCanvas({
         body.kind === 'line') && (
         <g>
           {body.ticks.map((tick, idx) => {
-            const isZero = Math.abs(tick.value) < 1e-9
+            const isZero = tick.value === 0
             return (
               <g key={idx}>
                 {scene.showGridlines && (
@@ -3932,7 +4119,7 @@ function ChartSvgCanvas({
                         rowLabel: seg.rowLabel,
                         value: seg.value,
                         pct: seg.pct,
-                        pctContext: 'row',
+                        pctContext: seg.pctContext,
                       })
                     }
                   >
@@ -4051,7 +4238,7 @@ function ChartSvgCanvas({
       {body.kind === 'horizontal-bar' && (
         <g>
           {body.ticks.map((tick, idx) => {
-            const isZero = Math.abs(tick.value) < 1e-9
+            const isZero = tick.value === 0
             return (
               <g key={idx}>
                 {scene.showGridlines && (
@@ -4355,7 +4542,7 @@ function ChartSvgCanvas({
                         rowLabel: v.rowLabel,
                         value: v.value,
                         pct: v.pct,
-                        pctContext: 'row',
+                        pctContext: v.pctContext,
                       })
                     }
                   >

@@ -192,6 +192,15 @@ function contrastRatio(lum1: number, lum2: number): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+const MAX_PALETTE_COLORS = 8
+
+function normalizeSearchText(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
 function classifyHue(hex: string): Exclude<HueFamily, 'all'> {
   const [r, g, b] = hexToRgb(hex)
   const [h, s, l] = rgbToHsl(r, g, b)
@@ -216,6 +225,7 @@ const COPY: Record<
     inspectorTitle: string
     addToPalette: string
     inPalette: string
+    paletteFull: string
     contrastOnWhite: string
     contrastOnBlack: string
     paletteTitle: string
@@ -244,6 +254,7 @@ const COPY: Record<
     inspectorTitle: 'Selected Swatch Details',
     addToPalette: 'Add to Palette',
     inPalette: 'Saved in Palette',
+    paletteFull: 'Palette Full (8/8)',
     contrastOnWhite: 'On White',
     contrastOnBlack: 'On Black',
     paletteTitle: 'Custom Palette Export',
@@ -271,6 +282,7 @@ const COPY: Record<
     inspectorTitle: '色卡参数详情',
     addToPalette: '加入配色板',
     inPalette: '已在配色板',
+    paletteFull: '配色板已满 (8/8)',
     contrastOnWhite: '白底对比度',
     contrastOnBlack: '黑底对比度',
     paletteTitle: '自定义配色板导出 (CSS 变量)',
@@ -298,6 +310,7 @@ const COPY: Record<
     inspectorTitle: '選択色の詳細データ',
     addToPalette: 'パレットに追加',
     inPalette: '追加済み',
+    paletteFull: 'パレット上限 (8/8)',
     contrastOnWhite: '白背景コントラスト',
     contrastOnBlack: '黒背景コントラスト',
     paletteTitle: 'パレット書き出し (CSS 変数)',
@@ -318,16 +331,28 @@ export function TraditionalColorDictTool() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeSearchText(query.trim())
+    const qCompact = q.replace(/\s+/g, '')
     return COLORS.filter((c) => {
       if (tradition !== 'all' && c.tradition !== tradition) return false
       if (hue !== 'all' && classifyHue(c.hex) !== hue) return false
       if (!q) return true
+      const readingNorm = normalizeSearchText(c.reading)
+      const readingCompact = readingNorm.replace(/\s+/g, '')
+      const readingV = c.reading
+        .normalize('NFD')
+        .replace(/u\u0308/gi, 'v')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+      const readingVCompact = readingV.replace(/\s+/g, '')
       return (
-        c.name.toLowerCase().includes(q) ||
-        c.reading.toLowerCase().includes(q) ||
-        c.en.toLowerCase().includes(q) ||
-        c.hex.toLowerCase().includes(q)
+        normalizeSearchText(c.name).includes(q) ||
+        readingNorm.includes(q) ||
+        readingCompact.includes(qCompact) ||
+        readingV.includes(q) ||
+        readingVCompact.includes(qCompact) ||
+        normalizeSearchText(c.en).includes(q) ||
+        c.hex.toLowerCase().includes(qCompact)
       )
     })
   }, [tradition, hue, query])
@@ -377,9 +402,16 @@ export function TraditionalColorDictTool() {
     }
   }
 
+  const isInPalette = paletteIds.includes(selected.id)
+  const isPaletteFull = paletteIds.length >= MAX_PALETTE_COLORS
+
   const togglePalette = (id: string) => {
     setPaletteIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 8 ? [...prev, id] : prev,
+      prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : prev.length < MAX_PALETTE_COLORS
+          ? [...prev, id]
+          : prev,
     )
   }
 
@@ -488,15 +520,19 @@ export function TraditionalColorDictTool() {
             title={copy.inspectorTitle}
             actions={
               <ToolButton
-                variant={paletteIds.includes(selected.id) ? 'secondary' : 'primary'}
+                variant={isInPalette ? 'secondary' : 'primary'}
                 size="sm"
+                disabled={!isInPalette && isPaletteFull}
+                title={!isInPalette && isPaletteFull ? copy.paletteFull : undefined}
                 onClick={() => togglePalette(selected.id)}
               >
-                {paletteIds.includes(selected.id) ? (
+                {isInPalette ? (
                   <>
                     <Check className="h-3.5 w-3.5" />
                     <span>{copy.inPalette}</span>
                   </>
+                ) : isPaletteFull ? (
+                  <span>{copy.paletteFull}</span>
                 ) : (
                   <>
                     <Plus className="h-3.5 w-3.5" />
@@ -573,15 +609,20 @@ export function TraditionalColorDictTool() {
           <ToolPanel
             title={copy.paletteTitle}
             actions={
-              paletteColors.length > 0 ? (
-                <div className="flex items-center gap-1.5">
-                  <CopyButton value={paletteCss} />
-                  <ToolButton variant="ghost" size="sm" onClick={() => setPaletteIds([])}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>{copy.clearPalette}</span>
-                  </ToolButton>
-                </div>
-              ) : undefined
+              <div className="flex items-center gap-1.5">
+                <ToolBadge tone={isPaletteFull ? 'accent' : 'neutral'}>
+                  {paletteColors.length} / {MAX_PALETTE_COLORS}
+                </ToolBadge>
+                {paletteColors.length > 0 && (
+                  <>
+                    <CopyButton value={paletteCss} />
+                    <ToolButton variant="ghost" size="sm" onClick={() => setPaletteIds([])}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{copy.clearPalette}</span>
+                    </ToolButton>
+                  </>
+                )}
+              </div>
             }
           >
             {paletteColors.length === 0 ? (

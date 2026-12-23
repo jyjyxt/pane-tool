@@ -81,6 +81,14 @@ function randomHex(): string {
   return `#${n.toString(16).padStart(6, '0')}`
 }
 
+function normalizeCanvasColor(raw: string): string {
+  const trimmed = raw.trim()
+  if (/^(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed)) {
+    return `#${trimmed}`
+  }
+  return trimmed
+}
+
 export function CssGradientTool() {
   const copy = useLocalizedCopy(COPY)
   const [type, setType] = useState<GradientType>('linear')
@@ -124,7 +132,7 @@ export function CssGradientTool() {
 
     let grad: CanvasGradient
     if (type === 'radial') {
-      grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) / 2)
+      grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w / 2, h / 2))
     } else if (type === 'conic' && typeof ctx.createConicGradient === 'function') {
       grad = ctx.createConicGradient(((angle - 90) * Math.PI) / 180, w / 2, h / 2)
     } else {
@@ -136,7 +144,13 @@ export function CssGradientTool() {
     }
 
     for (const s of sortedStops) {
-      grad.addColorStop(Math.max(0, Math.min(1, s.pos / 100)), s.color)
+      const offset = Number.isFinite(s.pos) ? Math.max(0, Math.min(1, s.pos / 100)) : 0
+      const color = normalizeCanvasColor(s.color)
+      try {
+        grad.addColorStop(offset, color || '#000000')
+      } catch {
+        grad.addColorStop(offset, '#000000')
+      }
     }
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, w, h)

@@ -59,12 +59,14 @@ function sampleBezier(x1: number, y1: number, x2: number, y2: number, t: number)
   return { x, y }
 }
 
-const SVG_SIZE = 320
+const SVG_W = 320
+const SVG_H = 400
 const PAD_X = 44
-const PAD_TOP = 64
-const PAD_BOTTOM = 64
-const PLOT_W = SVG_SIZE - PAD_X * 2
-const PLOT_H = SVG_SIZE - PAD_TOP - PAD_BOTTOM
+const PAD_TOP = 125
+const PAD_BOTTOM = 125
+const PLOT_W = SVG_W - PAD_X * 2
+const PLOT_H = SVG_H - PAD_TOP - PAD_BOTTOM
+const HANDLE_VIEWBOX_MARGIN = 34
 
 function toSvgX(nx: number): number {
   return PAD_X + nx * PLOT_W
@@ -74,11 +76,20 @@ function toSvgY(ny: number): number {
   return PAD_TOP + (1 - ny) * PLOT_H
 }
 
-function fromSvgPoint(clientX: number, clientY: number, rect: DOMRect): { x: number; y: number } {
-  const sx = ((clientX - rect.left) / rect.width) * SVG_SIZE
-  const sy = ((clientY - rect.top) / rect.height) * SVG_SIZE
+function fromSvgPoint(
+  clientX: number,
+  clientY: number,
+  rect: DOMRect,
+  vbTop: number,
+  vbHeight: number,
+  minY: number,
+  maxY: number,
+): { x: number; y: number } {
+  if (rect.width <= 0 || rect.height <= 0) return { x: 0.5, y: 0.5 }
+  const sx = ((clientX - rect.left) / rect.width) * SVG_W
+  const sy = vbTop + ((clientY - rect.top) / rect.height) * vbHeight
   const nx = clamp((sx - PAD_X) / PLOT_W, 0, 1)
-  const ny = clamp(1 - (sy - PAD_TOP) / PLOT_H, -0.6, 1.6)
+  const ny = clamp(1 - (sy - PAD_TOP) / PLOT_H, minY, maxY)
   return { x: round2(nx), y: round2(ny) }
 }
 
@@ -187,6 +198,12 @@ export function CssCubicBezierTool() {
   const [toggled, setToggled] = useState(false)
   const [dragging, setDragging] = useState<null | 'p1' | 'p2'>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const dragSessionRef = useRef<{
+    vbTop: number
+    vbBottom: number
+    minY: number
+    maxY: number
+  } | null>(null)
 
   const [x1, y1, x2, y2] = points
   const cssFn = `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`
@@ -232,23 +249,6 @@ export function CssCubicBezierTool() {
     ].join('\n')
   }, [cssFn, durationMs, x1, y1, x2, y2])
 
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragging || !svgRef.current) return
-    const rect = svgRef.current.getBoundingClientRect()
-    const pt = fromSvgPoint(e.clientX, e.clientY, rect)
-    setPoints((prev) =>
-      dragging === 'p1' ? [pt.x, pt.y, prev[2], prev[3]] : [prev[0], prev[1], pt.x, pt.y],
-    )
-  }
-
-  const updateIndex = (idx: 0 | 1 | 2 | 3, raw: string) => {
-    const n = Number(raw)
-    if (!Number.isFinite(n)) return
-    const next: BezierTuple = [...points]
-    next[idx] = idx === 0 || idx === 2 ? clamp(round2(n), 0, 1) : clamp(round2(n), -1.5, 2.5)
-    setPoints(next)
-  }
-
   const p0x = toSvgX(0)
   const p0y = toSvgY(0)
   const p1x = toSvgX(x1)
@@ -259,8 +259,43 @@ export function CssCubicBezierTool() {
   const p3y = toSvgY(1)
 
   const cp = comparePreset.points
-  const comparePath = `M ${p0x} ${p0y} C ${toSvgX(cp[0])} ${toSvgY(cp[1])}, ${toSvgX(cp[2])} ${toSvgY(cp[3])}, ${p3x} ${p3y}`
+  const cp1y = toSvgY(cp[1])
+  const cp2y = toSvgY(cp[3])
+  const computedTop = Math.min(0, p1y - HANDLE_VIEWBOX_MARGIN, p2y - HANDLE_VIEWBOX_MARGIN, cp1y - 16, cp2y - 16)
+  const computedBottom = Math.max(SVG_H, p1y + HANDLE_VIEWBOX_MARGIN, p2y + HANDLE_VIEWBOX_MARGIN, cp1y + 16, cp2y + 16)
+  const vbTop = dragSessionRef.current ? dragSessionRef.current.vbTop : computedTop
+  const vbBottom = dragSessionRef.current ? dragSessionRef.current.vbBottom : computedBottom
+  const vbHeight = vbBottom - vbTop
+
+  const comparePath = `M ${p0x} ${p0y} C ${toSvgX(cp[0])} ${cp1y}, ${toSvgX(cp[2])} ${cp2y}, ${p3x} ${p3y}`
   const activePath = `M ${p0x} ${p0y} C ${p1x} ${p1y}, ${p2x} ${p2y}, ${p3x} ${p3y}`
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragging || !svgRef.current) return
+    const rect = svgRef.current.getBoundingClientRect()
+    const session = dragSessionRef.current
+    const activeTop = session ? session.vbTop : vbTop
+    const activeHeight = (session ? session.vbBottom : vbBottom) - activeTop
+    const minY = session ? session.minY : -0.6
+    const maxY = session ? session.maxY : 1.6
+    const pt = fromSvgPoint(e.clientX, e.clientY, rect, activeTop, activeHeight, minY, maxY)
+    setPoints((prev) =>
+      dragging === 'p1' ? [pt.x, pt.y, prev[2], prev[3]] : [prev[0], prev[1], pt.x, pt.y],
+    )
+  }
+
+  const endDrag = () => {
+    dragSessionRef.current = null
+    setDragging(null)
+  }
+
+  const updateIndex = (idx: 0 | 1 | 2 | 3, raw: string) => {
+    const n = Number(raw)
+    if (!Number.isFinite(n)) return
+    const next: BezierTuple = [...points]
+    next[idx] = idx === 0 || idx === 2 ? clamp(round2(n), 0, 1) : clamp(round2(n), -1.5, 2.5)
+    setPoints(next)
+  }
 
   return (
     <div className="space-y-4">
@@ -285,10 +320,10 @@ export function CssCubicBezierTool() {
           <div className="flex flex-col items-center">
             <svg
               ref={svgRef}
-              viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
+              viewBox={`0 ${vbTop} ${SVG_W} ${vbHeight}`}
               onPointerMove={handlePointerMove}
-              onPointerUp={() => setDragging(null)}
-              onPointerCancel={() => setDragging(null)}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
               className="w-full max-w-[340px] touch-none select-none rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
             >
               {/* Unit Square Grid */}
@@ -371,6 +406,12 @@ export function CssCubicBezierTool() {
                 className="cursor-grab active:cursor-grabbing"
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId)
+                  dragSessionRef.current = {
+                    vbTop,
+                    vbBottom,
+                    minY: Math.max(-1.5, Math.min(-0.6, y1)),
+                    maxY: Math.min(2.5, Math.max(1.6, y1)),
+                  }
                   setDragging('p1')
                 }}
               />
@@ -386,14 +427,20 @@ export function CssCubicBezierTool() {
                 className="cursor-grab active:cursor-grabbing"
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId)
+                  dragSessionRef.current = {
+                    vbTop,
+                    vbBottom,
+                    minY: Math.max(-1.5, Math.min(-0.6, y2)),
+                    maxY: Math.min(2.5, Math.max(1.6, y2)),
+                  }
                   setDragging('p2')
                 }}
               />
 
-              <text x={PAD_X} y={SVG_SIZE - 14} fontSize="10" fill="var(--pt-ink-muted)">
+              <text x={PAD_X} y={vbBottom - 8} fontSize="10" fill="var(--pt-ink-muted)">
                 TIME (0 → 1)
               </text>
-              <text x={PAD_X} y={24} fontSize="10" fill="var(--pt-ink-muted)">
+              <text x={PAD_X} y={vbTop + 16} fontSize="10" fill="var(--pt-ink-muted)">
                 PROGRESS (OVERSHOOT ZONE)
               </text>
             </svg>

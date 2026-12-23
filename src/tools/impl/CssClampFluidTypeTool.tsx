@@ -33,6 +33,14 @@ function round2(v: number): number {
   return Math.round(v * 100) / 100
 }
 
+function parseClampedRootPx(raw: string): number {
+  const trimmed = raw.trim()
+  if (!trimmed) return 16
+  const n = Number(trimmed)
+  if (!Number.isFinite(n)) return 16
+  return Math.min(32, Math.max(8, n))
+}
+
 function computeClamp(
   minSizePx: number,
   maxSizePx: number,
@@ -43,7 +51,7 @@ function computeClamp(
 ): ClampSpec {
   const safeMinVw = Math.max(100, minVw)
   const safeMaxVw = Math.max(safeMinVw + 1, maxVw)
-  const safeRoot = Math.max(8, rootPx)
+  const safeRoot = Math.min(32, Math.max(8, Number.isFinite(rootPx) ? rootPx : 16))
 
   const slope = (maxSizePx - minSizePx) / (safeMaxVw - safeMinVw)
   const interceptPx = minSizePx - slope * safeMinVw
@@ -192,10 +200,12 @@ export function CssClampFluidTypeTool() {
   const [maxSize, setMaxSize] = useState(44)
   const [minVw, setMinVw] = useState(375)
   const [maxVw, setMaxVw] = useState(1440)
-  const [rootPx, setRootPx] = useState(16)
+  const [rootPxInput, setRootPxInput] = useState('16')
   const [unit, setUnit] = useState<OutputUnit>('rem')
   const [simVw, setSimVw] = useState(768)
   const [includeScale, setIncludeScale] = useState(true)
+
+  const rootPx = parseClampedRootPx(rootPxInput)
 
   const spec = useMemo(
     () => computeClamp(minSize, maxSize, minVw, maxVw, rootPx, unit),
@@ -272,7 +282,7 @@ export function CssClampFluidTypeTool() {
               setMaxSize(44)
               setMinVw(375)
               setMaxVw(1440)
-              setRootPx(16)
+              setRootPxInput('16')
               setUnit('rem')
             }}
           >
@@ -315,8 +325,9 @@ export function CssClampFluidTypeTool() {
               type="number"
               min={8}
               max={32}
-              value={rootPx}
-              onChange={(e) => setRootPx(Math.max(8, Number(e.target.value) || 16))}
+              value={rootPxInput}
+              onChange={(e) => setRootPxInput(e.target.value)}
+              onBlur={() => setRootPxInput(String(parseClampedRootPx(rootPxInput)))}
             />
           </ToolField>
           <ToolField label={copy.unitLabel}>

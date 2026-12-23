@@ -385,6 +385,34 @@ const COPY: Record<LocaleId, CopyBundle> = {
   },
 }
 
+const CSS_RESERVED_ANIMATION_NAMES = new Set([
+  'none',
+  'auto',
+  'default',
+  'initial',
+  'inherit',
+  'unset',
+  'revert',
+  'revert-layer',
+  'infinite',
+  'normal',
+  'reverse',
+  'alternate',
+  'alternate-reverse',
+  'forwards',
+  'backwards',
+  'both',
+  'running',
+  'paused',
+  'linear',
+  'ease',
+  'ease-in',
+  'ease-out',
+  'ease-in-out',
+  'step-start',
+  'step-end',
+])
+
 function hydrateStops(raw: Omit<KeyframeStop, 'id'>[]): KeyframeStop[] {
   return raw.map((s, idx) => ({ ...s, id: `stop-${idx}-${s.pct}` }))
 }
@@ -437,7 +465,11 @@ export function CssAnimationStudioTool() {
       .toLowerCase()
       .replace(/[^a-z0-9-_]+/g, '-')
       .replace(/^-+|-+$/g, '')
-    return cleaned || 'custom-motion'
+    if (!cleaned) return 'custom-motion'
+    if (/^[0-9]/.test(cleaned) || CSS_RESERVED_ANIMATION_NAMES.has(cleaned)) {
+      return `anim-${cleaned}`
+    }
+    return cleaned
   }, [animName])
 
   const applyPreset = (key: PresetKey) => {

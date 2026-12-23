@@ -237,7 +237,8 @@ function generatePageGeometry(opts: {
     }
   } else if (template === 'music-staff') {
     const count = Math.max(6, Math.min(14, stavesPerPage))
-    const lineGap = Math.max(1.4, Math.min(2.6, innerH / (count * 9.5)))
+    const minLineGap = Math.min(0.6, innerH / (count * 6))
+    const lineGap = Math.max(minLineGap, Math.min(2.6, innerH / (count * 9.5)))
     const staffH = lineGap * 4
     const totalGap = Math.max(0, innerH - count * staffH)
     const staffSpacing = count > 1 ? totalGap / (count - 1) : 0
@@ -559,6 +560,15 @@ const DEFAULT_SPACING: Record<PaperTemplate, number> = {
   mizige: 16,
 }
 
+const SPACING_RANGE: Record<Exclude<PaperTemplate, 'music-staff'>, { min: number; max: number }> = {
+  'dot-grid': { min: 3, max: 16 },
+  'graph-grid': { min: 3, max: 16 },
+  lined: { min: 5, max: 16 },
+  cornell: { min: 5, max: 12 },
+  isometric: { min: 4, max: 16 },
+  mizige: { min: 10, max: 26 },
+}
+
 export function PrintableGridPaperPdfTool() {
   const copy = useLocalizedCopy(COPY)
   const [template, setTemplate] = useState<PaperTemplate>('dot-grid')
@@ -615,7 +625,12 @@ export function PrintableGridPaperPdfTool() {
 
   const handleTemplateChange = (next: PaperTemplate) => {
     setTemplate(next)
-    setSpacingMm(DEFAULT_SPACING[next])
+    if (next === 'music-staff') {
+      setSpacingMm(DEFAULT_SPACING[next])
+    } else {
+      const range = SPACING_RANGE[next]
+      setSpacingMm(Math.max(range.min, Math.min(range.max, DEFAULT_SPACING[next])))
+    }
   }
 
   const handleDownloadPdf = async () => {
@@ -781,8 +796,8 @@ export function PrintableGridPaperPdfTool() {
               <ToolField label={copy.spacingLabel} hint={`${spacingMm} mm`}>
                 <input
                   type="range"
-                  min={template === 'mizige' ? 10 : template === 'lined' || template === 'cornell' ? 5 : 3}
-                  max={template === 'mizige' ? 26 : 16}
+                  min={SPACING_RANGE[template].min}
+                  max={SPACING_RANGE[template].max}
                   step={0.5}
                   value={spacingMm}
                   onChange={(e) => setSpacingMm(Number(e.target.value))}

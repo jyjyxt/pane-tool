@@ -48,7 +48,9 @@ function buildWavePath(
 
   if (shape === 'arc') {
     const midY = Math.round(
-      flipY ? height - amplitude * 0.85 : Math.max(10, yBase - amplitude * 0.9),
+      flipY
+        ? Math.min(height - 10, yBase + amplitude * 0.9)
+        : Math.max(10, yBase - amplitude * 0.9),
     )
     const edgeY = Math.round(flipY ? height * 0.25 : height * 0.78)
     return `M 0 ${edgeY} Q ${width / 2} ${midY} ${width} ${edgeY} L ${width} ${closeY} L 0 ${closeY} Z`
@@ -190,6 +192,7 @@ export function SvgWaveDividerTool() {
   const [segments, setSegments] = useState(6)
   const [amplitude, setAmplitude] = useState(46)
   const [height, setHeight] = useState(220)
+  const [heightInput, setHeightInput] = useState('220')
   const [seed, setSeed] = useState(42)
   const [colorFrom, setColorFrom] = useState('#F5326F')
   const [colorTo, setColorTo] = useState('#8457EA')
@@ -247,6 +250,16 @@ export function SvgWaveDividerTool() {
       .replace(/fill-opacity=/g, 'fillOpacity=')
       .replace(/xmlns="[^"]+" /, '')
   }, [exportTab, svgMarkup, height])
+
+  const commitHeight = () => {
+    const parsed = Number(heightInput)
+    const next =
+      heightInput.trim() === '' || !Number.isFinite(parsed)
+        ? height
+        : Math.min(480, Math.max(80, Math.round(parsed)))
+    setHeight(next)
+    setHeightInput(String(next))
+  }
 
   const handleDownload = () => {
     const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' })
@@ -380,8 +393,19 @@ export function SvgWaveDividerTool() {
               type="number"
               min={80}
               max={480}
-              value={height}
-              onChange={(e) => setHeight(Math.min(480, Math.max(80, Number(e.target.value) || 220)))}
+              value={heightInput}
+              onChange={(e) => {
+                const raw = e.target.value
+                setHeightInput(raw)
+                const parsed = Number(raw)
+                if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 80 && parsed <= 480) {
+                  setHeight(Math.round(parsed))
+                }
+              }}
+              onBlur={commitHeight}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitHeight()
+              }}
             />
           </ToolField>
 

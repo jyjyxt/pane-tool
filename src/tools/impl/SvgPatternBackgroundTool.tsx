@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/tools/image/imageUtils'
 
 type PatternId =
   | 'dots'
@@ -50,6 +51,7 @@ function buildPatternSvg(
   fg: string,
   opacity: number,
   rotate: number,
+  canvasSize?: { width: number; height: number },
 ): { svg: string; width: number; height: number } {
   const s = Math.max(8, size)
   const sw = strokeWidth
@@ -76,8 +78,8 @@ function buildPatternSvg(
     inner = `<path d="M ${c - arm} ${c} H ${c + arm} M ${c} ${c - arm} V ${c + arm}" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round"/>`
   } else if (id === 'hex') {
     w = Math.round(s * 1.5)
-    h = Math.round(s * 0.866 * 2)
     const r = s * 0.5
+    h = Math.round(r * Math.sqrt(3))
     const dy = h / 2
     inner = `<path d="M 0 ${dy} L ${r * 0.5} 0 H ${r * 1.5} L ${r * 2} ${dy} L ${r * 1.5} ${h} H ${r * 0.5} Z M ${r * 2} ${dy} H ${w}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`
   } else if (id === 'isometric') {
@@ -92,19 +94,42 @@ function buildPatternSvg(
     inner = `<path d="M 0 ${mid} Q ${s * 0.25} ${mid - h * 0.35} ${s * 0.5} ${mid} T ${s} ${mid}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`
   } else if (id === 'seigaiha') {
     h = Math.round(s * 0.5)
-    const r1 = s * 0.5
-    const r2 = s * 0.34
-    const r3 = s * 0.18
-    inner = [
-      `<circle cx="${s / 2}" cy="${h}" r="${r1}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`,
-      `<circle cx="${s / 2}" cy="${h}" r="${r2}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`,
-      `<circle cx="${s / 2}" cy="${h}" r="${r3}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`,
-      `<circle cx="0" cy="0" r="${r1}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`,
-      `<circle cx="${s}" cy="0" r="${r1}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`,
-    ].join('')
+    w = h * 2
+    const R = h
+    const fmt = (n: number) => Number(n.toFixed(2))
+    const rings = [1, 0.68, 0.36]
+    const arcParts: string[] = []
+    const addFanArc = (cx: number, cy: number, rho: number) => {
+      const r = rho * R
+      const k = rho * rho + 0.25
+      const disc = 16 * k * k - 20 * (k * k - rho * rho)
+      const dx = ((4 * k + Math.sqrt(Math.max(0, disc))) / 10) * R
+      const dy = (k - 2 * (dx / R)) * R
+      arcParts.push(
+        `M ${fmt(cx - dx)} ${fmt(cy + dy)} A ${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(cx + dx)} ${fmt(cy + dy)}`,
+      )
+    }
+    const fans: Array<[number, number, number[]]> = [
+      [R, 0.5 * R, rings],
+      [0, R, rings],
+      [w, R, rings],
+      [R, 1.5 * R, rings],
+      [0, 2 * R, [1]],
+      [w, 2 * R, [1]],
+    ]
+    for (const [cx, cy, rhos] of fans) {
+      for (const rho of rhos) addFanArc(cx, cy, rho)
+    }
+    inner = `<path d="${arcParts.join(' ')}" fill="none" stroke="${fg}" stroke-opacity="${op}" stroke-width="${sw}"/>`
   }
 
-  const tileSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><pattern id="pt-pat" width="${w}" height="${h}" patternUnits="userSpaceOnUse"${rotAttr}>${inner}</pattern></defs><rect width="100%" height="100%" fill="url(#pt-pat)"/></svg>`
+  const rootAttrs = canvasSize
+    ? `width="${canvasSize.width}" height="${canvasSize.height}" viewBox="0 0 ${canvasSize.width} ${canvasSize.height}"`
+    : rotate !== 0
+      ? 'width="100%" height="100%"'
+      : `width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"`
+
+  const tileSvg = `<svg xmlns="http://www.w3.org/2000/svg" ${rootAttrs}><defs><pattern id="pt-pat" width="${w}" height="${h}" patternUnits="userSpaceOnUse"${rotAttr}>${inner}</pattern></defs><rect width="100%" height="100%" fill="url(#pt-pat)"/></svg>`
   return { svg: tileSvg, width: w, height: h }
 }
 
@@ -236,8 +261,10 @@ export function SvgPatternBackgroundTool() {
 
   const cssSnippet = useMemo(
     () =>
-      `background-color: ${bgColor};\nbackground-image: url("${dataUri}");\nbackground-repeat: repeat;`,
-    [bgColor, dataUri],
+      rotate === 0
+        ? `background-color: ${bgColor};\nbackground-image: url("${dataUri}");\nbackground-repeat: repeat;`
+        : `background-color: ${bgColor};\nbackground-image: url("${dataUri}");\nbackground-repeat: no-repeat;\nbackground-size: 100% 100%;`,
+    [bgColor, dataUri, rotate],
   )
 
   const handleRandomize = () => {
@@ -246,7 +273,7 @@ export function SvgPatternBackgroundTool() {
     setPatternId(p.id)
     setBgColor(c.bg)
     setFgColor(c.fg)
-    setSize(20 + Math.floor(Math.random() * 40))
+    setSize(20 + Math.floor(Math.random() * 20) * 2)
     setStrokeWidth(Number((1 + Math.random() * 2).toFixed(1)))
     setOpacity(Number((0.18 + Math.random() * 0.45).toFixed(2)))
     setRotate([0, 0, 15, 30, 45][Math.floor(Math.random() * 5)])
@@ -257,13 +284,10 @@ export function SvgPatternBackgroundTool() {
       '<rect width="100%" height="100%" fill="url(#pt-pat)"/>',
       `<rect width="100%" height="100%" fill="${bgColor}"/><rect width="100%" height="100%" fill="url(#pt-pat)"/>`,
     )
-    const blob = new Blob([standalone], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `panetool-pattern-${patternId}.svg`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([standalone], { type: 'image/svg+xml;charset=utf-8' }),
+      `panetool-pattern-${patternId}.svg`,
+    )
   }
 
   const handleDownloadPng = () => {
@@ -275,20 +299,18 @@ export function SvgPatternBackgroundTool() {
     ctx.fillStyle = bgColor
     ctx.fillRect(0, 0, canvas.width, canvas.height)
 
+    const exportSvg = buildPatternSvg(patternId, size, strokeWidth, fgColor, opacity, rotate, {
+      width: canvas.width,
+      height: canvas.height,
+    }).svg
     const img = new Image()
     img.onload = () => {
-      const pat = ctx.createPattern(img, 'repeat')
-      if (pat) {
-        ctx.fillStyle = pat
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
-      }
-      const pngUrl = canvas.toDataURL('image/png')
-      const a = document.createElement('a')
-      a.href = pngUrl
-      a.download = `panetool-pattern-${patternId}-1200x800.png`
-      a.click()
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob((blob) => {
+        if (blob) downloadBlob(blob, `panetool-pattern-${patternId}-1200x800.png`)
+      }, 'image/png')
     }
-    img.src = dataUri
+    img.src = encodeSvgDataUri(exportSvg)
   }
 
   return (
@@ -323,7 +345,8 @@ export function SvgPatternBackgroundTool() {
           style={{
             backgroundColor: bgColor,
             backgroundImage: `url("${dataUri}")`,
-            backgroundRepeat: 'repeat',
+            backgroundRepeat: rotate === 0 ? 'repeat' : 'no-repeat',
+            ...(rotate !== 0 ? { backgroundSize: '100% 100%' } : {}),
           }}
           className="h-56 w-full rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] sm:h-64"
         />

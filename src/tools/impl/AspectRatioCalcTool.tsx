@@ -37,10 +37,27 @@ const PRESETS: readonly RatioPreset[] = [
 ]
 
 const STANDARD_WIDTHS = [360, 480, 640, 768, 1080, 1280, 1440, 1920, 2560, 3840]
+const MAX_DIMENSION = 1_000_000_000
+
+function clampDimension(value: number): number {
+  if (Number.isNaN(value) || value <= 0) return 1
+  if (!Number.isFinite(value) || value >= MAX_DIMENSION) return MAX_DIMENSION
+  return Math.max(1, Math.round(value))
+}
 
 function gcd(a: number, b: number): number {
   let x = Math.abs(Math.round(a))
   let y = Math.abs(Math.round(b))
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    x === 0 ||
+    y === 0 ||
+    !Number.isSafeInteger(x) ||
+    !Number.isSafeInteger(y)
+  ) {
+    return 1
+  }
   while (y !== 0) {
     const t = y
     y = x % y
@@ -164,28 +181,30 @@ export function AspectRatioCalcTool() {
   const [lockedRatio, setLockedRatio] = useState(1920 / 1080)
 
   const handleWidthChange = (nextW: number) => {
-    const safeW = Math.max(1, Math.round(nextW) || 1)
+    const safeW = clampDimension(nextW)
     setWidth(safeW)
     if (locked) {
-      setHeight(Math.max(1, Math.round(safeW / lockedRatio)))
+      const safeRatio = Number.isFinite(lockedRatio) && lockedRatio > 0 ? lockedRatio : 1
+      setHeight(clampDimension(safeW / safeRatio))
     } else {
-      setLockedRatio(safeW / Math.max(1, height))
+      setLockedRatio(safeW / clampDimension(height))
     }
   }
 
   const handleHeightChange = (nextH: number) => {
-    const safeH = Math.max(1, Math.round(nextH) || 1)
+    const safeH = clampDimension(nextH)
     setHeight(safeH)
     if (locked) {
-      setWidth(Math.max(1, Math.round(safeH * lockedRatio)))
+      const safeRatio = Number.isFinite(lockedRatio) && lockedRatio > 0 ? lockedRatio : 1
+      setWidth(clampDimension(safeH * safeRatio))
     } else {
-      setLockedRatio(Math.max(1, width) / safeH)
+      setLockedRatio(clampDimension(width) / safeH)
     }
   }
 
   const toggleLock = () => {
     if (!locked) {
-      setLockedRatio(Math.max(1, width) / Math.max(1, height))
+      setLockedRatio(clampDimension(width) / clampDimension(height))
     }
     setLocked((l) => !l)
   }
@@ -197,14 +216,16 @@ export function AspectRatioCalcTool() {
   }
 
   const swapDimensions = () => {
-    setWidth(height)
-    setHeight(width)
-    setLockedRatio(height / Math.max(1, width))
+    const safeW = clampDimension(width)
+    const safeH = clampDimension(height)
+    setWidth(safeH)
+    setHeight(safeW)
+    setLockedRatio(safeH / safeW)
   }
 
   const metrics = useMemo(() => {
-    const w = Math.max(1, Math.round(width))
-    const h = Math.max(1, Math.round(height))
+    const w = clampDimension(width)
+    const h = clampDimension(height)
     const divisor = gcd(w, h)
     const rw = w / divisor
     const rh = h / divisor
@@ -228,17 +249,17 @@ export function AspectRatioCalcTool() {
   }, [width, height, copy])
 
   const ladder = useMemo(() => {
-    const ratio = Math.max(1, width) / Math.max(1, height)
+    const ratio = clampDimension(width) / clampDimension(height)
     return STANDARD_WIDTHS.map((w) => {
       const exactH = w / ratio
-      const roundedH = Math.round(exactH)
+      const roundedH = Math.max(1, Math.round(exactH))
       const isExact = Math.abs(exactH - roundedH) < 0.005
       return { w, h: roundedH, isExact }
     })
   }, [width, height])
 
   const previewBox = useMemo(() => {
-    const ratio = Math.max(1, width) / Math.max(1, height)
+    const ratio = clampDimension(width) / clampDimension(height)
     const maxW = 280
     const maxH = 200
     if (ratio >= maxW / maxH) {
@@ -366,8 +387,13 @@ export function AspectRatioCalcTool() {
                     <tr
                       key={row.w}
                       onClick={() => {
-                        setWidth(row.w)
-                        setHeight(row.h)
+                        const safeW = clampDimension(row.w)
+                        const safeH = clampDimension(row.h)
+                        setWidth(safeW)
+                        setHeight(safeH)
+                        if (!locked) {
+                          setLockedRatio(safeW / safeH)
+                        }
                       }}
                       className="cursor-pointer border-b border-[var(--pt-border)]/50 hover:bg-[var(--pt-surface-alt)]"
                     >

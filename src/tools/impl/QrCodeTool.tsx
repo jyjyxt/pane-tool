@@ -167,13 +167,15 @@ export function QrCodeTool() {
 
   const downloadSvg = () => {
     if (!svgMarkup) return
-    const blob = new Blob([svgMarkup], { type: 'image/svg+xml' })
+    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = 'panetool-qrcode.svg'
+    document.body.appendChild(a)
     a.click()
-    URL.revokeObjectURL(url)
+    document.body.removeChild(a)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (

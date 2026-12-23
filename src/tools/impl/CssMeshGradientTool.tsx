@@ -191,7 +191,8 @@ function buildCssCode(base: string, nodes: MeshNode[]): string {
 
 function buildMeshSvg(base: string, nodes: MeshNode[], w: number, h: number, grain: number): string {
   const blurStd = Math.round(Math.min(w, h) * 0.14)
-  const circles = nodes
+  const circles = [...nodes]
+    .reverse()
     .map((n) => {
       const cx = Math.round((n.x / 100) * w)
       const cy = Math.round((n.y / 100) * h)
@@ -327,11 +328,14 @@ export function CssMeshGradientTool() {
     ctx.fillStyle = baseColor
     ctx.fillRect(0, 0, exportSize.w, exportSize.h)
 
-    const diag = Math.hypot(exportSize.w, exportSize.h)
-    for (const n of nodes) {
+    for (const n of [...nodes].reverse()) {
       const cx = (n.x / 100) * exportSize.w
       const cy = (n.y / 100) * exportSize.h
-      const r = (n.radius / 100) * diag * 0.56
+      const farthestCorner = Math.hypot(
+        Math.max(cx, exportSize.w - cx),
+        Math.max(cy, exportSize.h - cy),
+      )
+      const r = Math.max(1, (n.radius / 100) * farthestCorner)
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
       grad.addColorStop(0, n.color)
       grad.addColorStop(1, `${n.color}00`)

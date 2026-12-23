@@ -219,7 +219,7 @@ export function CssBorderRadiusBlobTool() {
 
   const [radius, setRadius] = useState<RadiusState>({
     top: 38,
-    bottom: 63,
+    bottom: 37,
     left: 41,
     right: 44,
     fullControl: false,
@@ -323,7 +323,7 @@ export function CssBorderRadiusBlobTool() {
         bly: 100 - left,
       }))
     } else {
-      setSeed(Math.floor(Math.random() * 9999) + 1)
+      setSeed(Math.floor(Math.random() * 500) + 1)
     }
   }
 

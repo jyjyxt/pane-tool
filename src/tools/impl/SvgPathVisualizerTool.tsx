@@ -45,51 +45,110 @@ const PARAM_COUNTS: Record<string, number> = {
 }
 
 function parsePathData(d: string): PathCommand[] {
-  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)
-  if (!tokens) return []
-
   const commands: PathCommand[] = []
-  let i = 0
+  const len = d.length
+  let pos = 0
   let currentCmd = ''
+  const numRe = /[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/y
 
-  while (i < tokens.length) {
-    const tok = tokens[i]
-    if (/^[a-zA-Z]$/.test(tok)) {
-      currentCmd = tok
-      i++
-      const upper = currentCmd.toUpperCase()
+  const skipSep = () => {
+    while (pos < len && (d[pos] === ',' || /\s/.test(d[pos]))) pos++
+  }
+
+  const readNumber = (): number | null => {
+    skipSep()
+    if (pos >= len) return null
+    numRe.lastIndex = pos
+    const match = numRe.exec(d)
+    if (!match) return null
+    const val = Number.parseFloat(match[0])
+    if (!Number.isFinite(val)) return null
+    pos = numRe.lastIndex
+    return val
+  }
+
+  const readFlag = (): number | null => {
+    skipSep()
+    if (pos >= len) return null
+    const ch = d[pos]
+    if (ch === '0' || ch === '1') {
+      pos++
+      return ch === '1' ? 1 : 0
+    }
+    return null
+  }
+
+  const readArgsFor = (cmd: string): number[] | null => {
+    const upper = cmd.toUpperCase()
+    if (upper === 'A') {
+      const rx = readNumber()
+      const ry = readNumber()
+      const rot = readNumber()
+      const largeArc = readFlag()
+      const sweep = readFlag()
+      const x = readNumber()
+      const y = readNumber()
+      if (
+        rx === null ||
+        ry === null ||
+        rot === null ||
+        largeArc === null ||
+        sweep === null ||
+        x === null ||
+        y === null
+      ) {
+        return null
+      }
+      return [rx, ry, rot, largeArc, sweep, x, y]
+    }
+    const need = PARAM_COUNTS[upper]
+    if (!need) return null
+    const args: number[] = []
+    for (let k = 0; k < need; k++) {
+      const n = readNumber()
+      if (n === null) return null
+      args.push(n)
+    }
+    return args
+  }
+
+  while (pos < len) {
+    skipSep()
+    if (pos >= len) break
+    const beforePos = pos
+    const ch = d[pos]
+    if (/^[a-zA-Z]$/.test(ch)) {
+      pos++
+      const upper = ch.toUpperCase()
+      if (!(upper in PARAM_COUNTS)) {
+        currentCmd = ''
+        continue
+      }
       if (upper === 'Z') {
-        commands.push({ cmd: currentCmd, args: [] })
+        commands.push({ cmd: ch, args: [] })
+        currentCmd = ''
         continue
       }
-      const need = PARAM_COUNTS[upper]
-      if (need === undefined) continue
-      const args: number[] = []
-      while (args.length < need && i < tokens.length && !/^[a-zA-Z]$/.test(tokens[i])) {
-        args.push(Number.parseFloat(tokens[i++]))
-      }
-      if (args.length === need) {
+      currentCmd = ch
+      const args = readArgsFor(currentCmd)
+      if (args) {
         commands.push({ cmd: currentCmd, args })
+        // Subsequent implicit commands: M->L, m->l
+        if (currentCmd === 'M') currentCmd = 'L'
+        else if (currentCmd === 'm') currentCmd = 'l'
+      } else {
+        currentCmd = ''
       }
-      // Subsequent implicit commands: M->L, m->l
-      if (currentCmd === 'M') currentCmd = 'L'
-      else if (currentCmd === 'm') currentCmd = 'l'
     } else if (currentCmd) {
-      const upper = currentCmd.toUpperCase()
-      const need = PARAM_COUNTS[upper]
-      if (!need) {
-        i++
-        continue
-      }
-      const args: number[] = []
-      while (args.length < need && i < tokens.length && !/^[a-zA-Z]$/.test(tokens[i])) {
-        args.push(Number.parseFloat(tokens[i++]))
-      }
-      if (args.length === need) {
+      const args = readArgsFor(currentCmd)
+      if (args) {
         commands.push({ cmd: currentCmd, args })
+      } else {
+        currentCmd = ''
+        if (pos === beforePos) pos++
       }
     } else {
-      i++
+      pos++
     }
   }
   return commands
@@ -176,72 +235,118 @@ function toAbsoluteCommands(raw: PathCommand[]): AbsCommand[] {
   return out
 }
 
-function fmt(n: number, dec: number): string {
+function roundNum(n: number, dec: number): number {
   const v = Number(n.toFixed(dec))
-  return Object.is(v, -0) ? '0' : String(v)
+  return Object.is(v, -0) ? 0 : v
 }
 
-function serializeCommands(cmds: AbsCommand[], relative: boolean, decimals: number): string {
+function fmt(n: number, dec: number): string {
+  return String(roundNum(n, dec))
+}
+
+interface SerializedCommand {
+  displayCmd: string
+  displayArgs: string[]
+  token: string
+}
+
+function buildSerializedCommands(
+  cmds: AbsCommand[],
+  relative: boolean,
+  decimals: number,
+): SerializedCommand[] {
   let cx = 0
   let cy = 0
   let sx = 0
   let sy = 0
 
-  return cmds
-    .map((c) => {
-      if (c.cmd === 'Z') {
-        cx = sx
-        cy = sy
-        return relative ? 'z' : 'Z'
-      }
-      if (!relative) {
-        cx = c.endX
-        cy = c.endY
-        if (c.cmd === 'M') {
-          sx = cx
-          sy = cy
-        }
-        return `${c.cmd} ${c.args.map((v) => fmt(v, decimals)).join(' ')}`
-      }
-
-      const lc = c.cmd.toLowerCase()
-      let relArgs: number[] = []
-      if (c.cmd === 'M' || c.cmd === 'L' || c.cmd === 'T') {
-        relArgs = [c.args[0] - cx, c.args[1] - cy]
-      } else if (c.cmd === 'H') {
-        relArgs = [c.args[0] - cx]
-      } else if (c.cmd === 'V') {
-        relArgs = [c.args[0] - cy]
-      } else if (c.cmd === 'C') {
-        relArgs = [
-          c.args[0] - cx,
-          c.args[1] - cy,
-          c.args[2] - cx,
-          c.args[3] - cy,
-          c.args[4] - cx,
-          c.args[5] - cy,
-        ]
-      } else if (c.cmd === 'S' || c.cmd === 'Q') {
-        relArgs = [c.args[0] - cx, c.args[1] - cy, c.args[2] - cx, c.args[3] - cy]
-      } else if (c.cmd === 'A') {
-        relArgs = [
-          c.args[0],
-          c.args[1],
-          c.args[2],
-          c.args[3],
-          c.args[4],
-          c.args[5] - cx,
-          c.args[6] - cy,
-        ]
-      }
+  return cmds.map((c) => {
+    if (c.cmd === 'Z') {
+      cx = sx
+      cy = sy
+      const label = relative ? 'z' : 'Z'
+      return { displayCmd: label, displayArgs: [], token: label }
+    }
+    if (!relative) {
       cx = c.endX
       cy = c.endY
       if (c.cmd === 'M') {
         sx = cx
         sy = cy
       }
-      return `${lc} ${relArgs.map((v) => fmt(v, decimals)).join(' ')}`
-    })
+      const displayArgs = c.args.map((v) => fmt(v, decimals))
+      return {
+        displayCmd: c.cmd,
+        displayArgs,
+        token: `${c.cmd} ${displayArgs.join(' ')}`,
+      }
+    }
+
+    const lc = c.cmd.toLowerCase()
+    let relArgs: number[] = []
+    if (c.cmd === 'M' || c.cmd === 'L' || c.cmd === 'T') {
+      const dx = roundNum(c.args[0] - cx, decimals)
+      const dy = roundNum(c.args[1] - cy, decimals)
+      relArgs = [dx, dy]
+      cx = roundNum(cx + dx, decimals)
+      cy = roundNum(cy + dy, decimals)
+    } else if (c.cmd === 'H') {
+      const dx = roundNum(c.args[0] - cx, decimals)
+      relArgs = [dx]
+      cx = roundNum(cx + dx, decimals)
+    } else if (c.cmd === 'V') {
+      const dy = roundNum(c.args[0] - cy, decimals)
+      relArgs = [dy]
+      cy = roundNum(cy + dy, decimals)
+    } else if (c.cmd === 'C') {
+      const dx1 = roundNum(c.args[0] - cx, decimals)
+      const dy1 = roundNum(c.args[1] - cy, decimals)
+      const dx2 = roundNum(c.args[2] - cx, decimals)
+      const dy2 = roundNum(c.args[3] - cy, decimals)
+      const dx = roundNum(c.args[4] - cx, decimals)
+      const dy = roundNum(c.args[5] - cy, decimals)
+      relArgs = [dx1, dy1, dx2, dy2, dx, dy]
+      cx = roundNum(cx + dx, decimals)
+      cy = roundNum(cy + dy, decimals)
+    } else if (c.cmd === 'S' || c.cmd === 'Q') {
+      const dx1 = roundNum(c.args[0] - cx, decimals)
+      const dy1 = roundNum(c.args[1] - cy, decimals)
+      const dx = roundNum(c.args[2] - cx, decimals)
+      const dy = roundNum(c.args[3] - cy, decimals)
+      relArgs = [dx1, dy1, dx, dy]
+      cx = roundNum(cx + dx, decimals)
+      cy = roundNum(cy + dy, decimals)
+    } else if (c.cmd === 'A') {
+      const dx = roundNum(c.args[5] - cx, decimals)
+      const dy = roundNum(c.args[6] - cy, decimals)
+      relArgs = [
+        roundNum(c.args[0], decimals),
+        roundNum(c.args[1], decimals),
+        roundNum(c.args[2], decimals),
+        c.args[3],
+        c.args[4],
+        dx,
+        dy,
+      ]
+      cx = roundNum(cx + dx, decimals)
+      cy = roundNum(cy + dy, decimals)
+    }
+    if (c.cmd === 'M') {
+      sx = cx
+      sy = cy
+    }
+    const displayArgs = relArgs.map((v) => fmt(v, decimals))
+    return {
+      displayCmd: lc,
+      displayArgs,
+      token: `${lc} ${displayArgs.join(' ')}`,
+    }
+  })
+}
+
+function serializeCommands(cmds: AbsCommand[], relative: boolean, decimals: number): string {
+  return buildSerializedCommands(cmds, relative, decimals)
+    .map((item) => item.token)
     .join(' ')
 }
 
@@ -279,7 +384,7 @@ function transformAbsCommands(
       args = [
         Math.abs(args[0] * sx),
         Math.abs(args[1] * sy),
-        args[2],
+        flipped ? (args[2] === 0 ? 0 : -args[2]) : args[2],
         args[3],
         flipped ? (args[4] ? 0 : 1) : args[4],
         mapX(args[5]),
@@ -303,6 +408,104 @@ function transformAbsCommands(
   })
 }
 
+function pushArcBounds(
+  x1: number,
+  y1: number,
+  rxIn: number,
+  ryIn: number,
+  phiDeg: number,
+  largeArcFlag: number,
+  sweepFlag: number,
+  x2: number,
+  y2: number,
+  push: (x: number, y: number) => void,
+) {
+  push(x1, y1)
+  push(x2, y2)
+  if (
+    !Number.isFinite(x1) ||
+    !Number.isFinite(y1) ||
+    !Number.isFinite(x2) ||
+    !Number.isFinite(y2) ||
+    !Number.isFinite(phiDeg) ||
+    (x1 === x2 && y1 === y2)
+  ) {
+    return
+  }
+
+  let rx = Math.abs(rxIn)
+  let ry = Math.abs(ryIn)
+  if (!Number.isFinite(rx) || !Number.isFinite(ry) || rx === 0 || ry === 0) return
+
+  const phi = (phiDeg * Math.PI) / 180
+  const cosPhi = Math.cos(phi)
+  const sinPhi = Math.sin(phi)
+  const dx2 = (x1 - x2) / 2
+  const dy2 = (y1 - y2) / 2
+  const x1p = cosPhi * dx2 + sinPhi * dy2
+  const y1p = -sinPhi * dx2 + cosPhi * dy2
+
+  const lambda = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+  if (lambda > 1) {
+    const scale = Math.sqrt(lambda)
+    rx *= scale
+    ry *= scale
+  }
+
+  const rx2 = rx * rx
+  const ry2 = ry * ry
+  const x1p2 = x1p * x1p
+  const y1p2 = y1p * y1p
+  const den = rx2 * y1p2 + ry2 * x1p2
+  if (den === 0) return
+
+  const num = Math.max(0, rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2)
+  const sign = Boolean(largeArcFlag) === Boolean(sweepFlag) ? -1 : 1
+  const coef = sign * Math.sqrt(num / den)
+  const cxp = coef * ((rx * y1p) / ry)
+  const cyp = coef * (-(ry * x1p) / rx)
+
+  const cx = cosPhi * cxp - sinPhi * cyp + (x1 + x2) / 2
+  const cy = sinPhi * cxp + cosPhi * cyp + (y1 + y2) / 2
+
+  const vecAngle = (ux: number, uy: number, vx: number, vy: number) => {
+    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy)
+    if (len === 0) return 0
+    const ratio = Math.max(-1, Math.min(1, (ux * vx + uy * vy) / len))
+    const ang = Math.acos(ratio)
+    return ux * vy - uy * vx < 0 ? -ang : ang
+  }
+
+  const ux = (x1p - cxp) / rx
+  const uy = (y1p - cyp) / ry
+  const vx = (-x1p - cxp) / rx
+  const vy = (-y1p - cyp) / ry
+  const theta1 = vecAngle(1, 0, ux, uy)
+  let dTheta = vecAngle(ux, uy, vx, vy)
+  if (!sweepFlag && dTheta > 0) dTheta -= Math.PI * 2
+  if (sweepFlag && dTheta < 0) dTheta += Math.PI * 2
+
+  const twoPi = Math.PI * 2
+  const inSweep = (a: number) => {
+    if (dTheta >= 0) {
+      const delta = (((a - theta1) % twoPi) + twoPi) % twoPi
+      return delta <= dTheta + 1e-9
+    }
+    const delta = (((theta1 - a) % twoPi) + twoPi) % twoPi
+    return delta <= -dTheta + 1e-9
+  }
+
+  const tx = Math.atan2(-ry * sinPhi, rx * cosPhi)
+  const ty = Math.atan2(ry * cosPhi, rx * sinPhi)
+  for (const a of [tx, tx + Math.PI, ty, ty + Math.PI]) {
+    if (inSweep(a)) {
+      const px = cx + rx * cosPhi * Math.cos(a) - ry * sinPhi * Math.sin(a)
+      const py = cy + rx * sinPhi * Math.cos(a) + ry * cosPhi * Math.sin(a)
+      push(px, py)
+    }
+  }
+}
+
 function computeBounds(cmds: AbsCommand[]) {
   let minX = Infinity
   let minY = Infinity
@@ -316,7 +519,22 @@ function computeBounds(cmds: AbsCommand[]) {
     maxY = Math.max(maxY, y)
   }
   for (const c of cmds) {
-    if (c.cmd !== 'Z') push(c.endX, c.endY)
+    if (c.cmd === 'A') {
+      pushArcBounds(
+        c.startX,
+        c.startY,
+        c.args[0],
+        c.args[1],
+        c.args[2],
+        c.args[3],
+        c.args[4],
+        c.endX,
+        c.endY,
+        push,
+      )
+    } else if (c.cmd !== 'Z') {
+      push(c.endX, c.endY)
+    }
     for (const pt of c.controls) push(pt.x, pt.y)
   }
   if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 100, maxY: 100, w: 100, h: 100 }
@@ -506,9 +724,13 @@ export function SvgPathVisualizerTool() {
   }, [parsedAbs, scale, tx, ty, flipX, flipY])
 
   const bounds = useMemo(() => computeBounds(transformed), [transformed])
-  const outD = useMemo(
-    () => serializeCommands(transformed, asRelative, decimals),
+  const serializedRows = useMemo(
+    () => buildSerializedCommands(transformed, asRelative, decimals),
     [transformed, asRelative, decimals],
+  )
+  const outD = useMemo(
+    () => serializedRows.map((item) => item.token).join(' '),
+    [serializedRows],
   )
 
   const viewBox = useMemo(() => {
@@ -782,30 +1004,33 @@ export function SvgPathVisualizerTool() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono">
-                {transformed.map((c) => (
-                  <tr
-                    key={c.index}
-                    onMouseEnter={() => setActiveIdx(c.index)}
-                    onMouseLeave={() => setActiveIdx(null)}
-                    onClick={() => setActiveIdx(activeIdx === c.index ? null : c.index)}
-                    className={`cursor-pointer transition-colors hover:bg-[var(--pt-surface-alt)] ${
-                      activeIdx === c.index ? 'bg-[var(--pt-accent-soft)]' : ''
-                    }`}
-                  >
-                    <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">{c.index + 1}</td>
-                    <td className="py-1.5 pr-2">
-                      <ToolBadge tone={c.cmd === 'C' || c.cmd === 'Q' ? 'accent2' : 'accent'}>
-                        {asRelative ? c.cmd.toLowerCase() : c.cmd}
-                      </ToolBadge>
-                    </td>
-                    <td className="py-1.5 pr-2 text-[var(--pt-ink-soft)]">
-                      {c.args.length > 0 ? c.args.map((v) => fmt(v, decimals)).join(', ') : '—'}
-                    </td>
-                    <td className="py-1.5 text-right text-[var(--pt-ink)]">
-                      ({fmt(c.endX, decimals)}, {fmt(c.endY, decimals)})
-                    </td>
-                  </tr>
-                ))}
+                {transformed.map((c, idx) => {
+                  const row = serializedRows[idx]
+                  return (
+                    <tr
+                      key={c.index}
+                      onMouseEnter={() => setActiveIdx(c.index)}
+                      onMouseLeave={() => setActiveIdx(null)}
+                      onClick={() => setActiveIdx(activeIdx === c.index ? null : c.index)}
+                      className={`cursor-pointer transition-colors hover:bg-[var(--pt-surface-alt)] ${
+                        activeIdx === c.index ? 'bg-[var(--pt-accent-soft)]' : ''
+                      }`}
+                    >
+                      <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">{c.index + 1}</td>
+                      <td className="py-1.5 pr-2">
+                        <ToolBadge tone={c.cmd === 'C' || c.cmd === 'Q' ? 'accent2' : 'accent'}>
+                          {row ? row.displayCmd : asRelative ? c.cmd.toLowerCase() : c.cmd}
+                        </ToolBadge>
+                      </td>
+                      <td className="py-1.5 pr-2 text-[var(--pt-ink-soft)]">
+                        {row && row.displayArgs.length > 0 ? row.displayArgs.join(', ') : '—'}
+                      </td>
+                      <td className="py-1.5 text-right text-[var(--pt-ink)]">
+                        ({fmt(c.endX, decimals)}, {fmt(c.endY, decimals)})
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

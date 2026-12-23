@@ -173,7 +173,10 @@ export function CssBoxShadowTool() {
   }, [layers])
 
   const cssCode = `box-shadow: ${shadowValue};`
-  const tailwindCode = `shadow-[${shadowValue.replace(/,\n\s*/g, ',').replace(/\s+/g, '_')}]`
+  const tailwindCode =
+    shadowValue === 'none'
+      ? 'shadow-none'
+      : `shadow-[${shadowValue.replace(/,\n\s*/g, ',').replace(/\s+/g, '_')}]`
 
   const updateLayer = (id: number, patch: Partial<ShadowLayer>) => {
     setLayers((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)))

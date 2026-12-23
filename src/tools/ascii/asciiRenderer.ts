@@ -332,13 +332,30 @@ function renderAnsiShadow(bitmap: boolean[][]): string[] {
 function renderClassicSlant(line: string, letterSpacing: number): string[] {
   const chars = Array.from(line.toUpperCase())
   const height = 5
+  const targetGap = Number.isFinite(letterSpacing) ? Math.max(0, Math.floor(letterSpacing) - 1) : 0
   let acc = Array.from({ length: height }, () => '')
+  let prevWasSpace = false
 
   for (const ch of chars) {
     const raw = SLANT_FONT_5[ch] ?? SLANT_FONT_5[' ']
     const glyph = normalizeGlyphRows(raw)
+    const isSpaceGlyph = ch === ' ' || glyph.every((row) => row.trim().length === 0)
     if (acc[0].length === 0) {
       acc = [...glyph]
+      prevWasSpace = isSpaceGlyph
+      continue
+    }
+
+    if (isSpaceGlyph) {
+      acc = acc.map((prevRow, r) => prevRow + glyph[r])
+      prevWasSpace = true
+      continue
+    }
+
+    if (prevWasSpace) {
+      const gap = ' '.repeat(targetGap)
+      acc = acc.map((prevRow, r) => prevRow + gap + glyph[r])
+      prevWasSpace = false
       continue
     }
 
@@ -350,12 +367,11 @@ function renderClassicSlant(line: string, letterSpacing: number): string[] {
       minGap = Math.min(minGap, rightSpaces + leftSpaces)
     }
     if (!Number.isFinite(minGap)) minGap = 0
-    const targetGap = Math.max(0, letterSpacing - 1)
     const overlap = Math.max(0, Math.min(minGap - targetGap, glyph[0].length - 1))
 
     acc = acc.map((prevRow, r) => {
       if (overlap === 0) {
-        return prevRow + ' '.repeat(Math.max(0, letterSpacing - 1)) + glyph[r]
+        return prevRow + ' '.repeat(targetGap) + glyph[r]
       }
       const leftPart = prevRow.slice(0, Math.max(0, prevRow.length - overlap))
       const overlapPrev = prevRow.slice(Math.max(0, prevRow.length - overlap))
@@ -368,6 +384,7 @@ function renderClassicSlant(line: string, letterSpacing: number): string[] {
       }
       return leftPart + merged + glyph[r].slice(overlap)
     })
+    prevWasSpace = false
   }
 
   return trimRightLines(acc)

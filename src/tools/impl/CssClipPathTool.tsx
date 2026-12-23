@@ -498,6 +498,7 @@ export function CssClipPathTool() {
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     const reader = new FileReader()
     reader.onload = () => {
@@ -506,6 +507,13 @@ export function CssClipPathTool() {
       }
     }
     reader.readAsDataURL(file)
+  }
+
+  const clearCustomImage = () => {
+    setCustomImageUrl(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
   }
 
   const activeBg = STAGE_BACKGROUNDS.find((b) => b.id === bgId) ?? STAGE_BACKGROUNDS[0]
@@ -554,7 +562,7 @@ export function CssClipPathTool() {
                 <span>{copy.uploadImg}</span>
               </ToolButton>
               {customImageUrl && (
-                <ToolButton variant="ghost" size="sm" onClick={() => setCustomImageUrl(null)}>
+                <ToolButton variant="ghost" size="sm" onClick={clearCustomImage}>
                   {copy.clearImg}
                 </ToolButton>
               )}
@@ -660,7 +668,7 @@ export function CssClipPathTool() {
                     key={b.id}
                     type="button"
                     onClick={() => {
-                      setCustomImageUrl(null)
+                      clearCustomImage()
                       setBgId(b.id)
                     }}
                     className={`h-6 w-6 cursor-pointer border ${

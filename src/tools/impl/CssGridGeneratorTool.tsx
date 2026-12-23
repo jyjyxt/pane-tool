@@ -376,18 +376,26 @@ export function CssGridGeneratorTool() {
   const coveredCells = cellOwnerMap.size
   const coveragePct = totalCells > 0 ? Math.round((coveredCells / totalCells) * 100) : 0
 
+  const normCols = useMemo(() => cols.map((c) => c.trim() || '1fr'), [cols])
+  const normRows = useMemo(() => rows.map((r) => r.trim() || '100px'), [rows])
+
   const generated = useMemo(() => {
     const safeNames = areas.map((a, idx) => sanitizeAreaName(a.name, `area-${idx + 1}`))
-    // Ensure unique names
-    const used = new Map<string, number>()
+    // Ensure unique names without colliding with existing suffixed names
+    const allocated = new Set<string>()
     const uniqueNames = safeNames.map((n) => {
-      const count = used.get(n) ?? 0
-      used.set(n, count + 1)
-      return count === 0 ? n : `${n}-${count + 1}`
+      let candidate = n
+      let suffix = 2
+      while (allocated.has(candidate)) {
+        candidate = `${n}-${suffix}`
+        suffix += 1
+      }
+      allocated.add(candidate)
+      return candidate
     })
 
-    const matrix: string[][] = Array.from({ length: rows.length }, () =>
-      Array.from({ length: cols.length }, () => '.'),
+    const matrix: string[][] = Array.from({ length: normRows.length }, () =>
+      Array.from({ length: normCols.length }, () => '.'),
     )
     areas.forEach((a, idx) => {
       const name = uniqueNames[idx]
@@ -405,7 +413,7 @@ export function CssGridGeneratorTool() {
         ? `  grid-template-areas:\n${matrix.map((row) => `    "${row.join(' ')}"`).join('\n')};\n`
         : ''
 
-    const cssContainer = `.grid-layout {\n  display: grid;\n  grid-template-columns: ${cols.join(' ')};\n  grid-template-rows: ${rows.join(' ')};\n${gapDecl}\n${templateAreasBlock}}`
+    const cssContainer = `.grid-layout {\n  display: grid;\n  grid-template-columns: ${normCols.join(' ')};\n  grid-template-rows: ${normRows.join(' ')};\n${gapDecl}\n${templateAreasBlock}}`
     const cssChildren = areas
       .map((a, idx) => {
         const name = uniqueNames[idx]
@@ -415,11 +423,12 @@ export function CssGridGeneratorTool() {
     const pureCss = cssChildren ? `${cssContainer}\n\n${cssChildren}` : cssContainer
 
     // Tailwind snippet
-    const uniformCols = cols.every((c) => c === '1fr')
+    const encodeTwTrack = (track: string) => track.replace(/\s+/g, '_')
+    const uniformCols = normCols.every((c) => c === '1fr')
     const twCols = uniformCols
-      ? `grid-cols-${cols.length}`
-      : `grid-cols-[${cols.join('_')}]`
-    const twRows = `grid-rows-[${rows.join('_')}]`
+      ? `grid-cols-${normCols.length}`
+      : `grid-cols-[${normCols.map(encodeTwTrack).join('_')}]`
+    const twRows = `grid-rows-[${normRows.map(encodeTwTrack).join('_')}]`
     const twGap =
       rowGap === colGap
         ? `gap-[${rowGap}px]`
@@ -451,7 +460,7 @@ export function CssGridGeneratorTool() {
     const fullHtml = `<div class="grid-layout">\n${htmlItems || '  <div>Item</div>'}\n</div>\n\n<style>\n${pureCss}\n</style>`
 
     return { pureCss, tailwindHtml, fullHtml }
-  }, [areas, cols, rows, colGap, rowGap])
+  }, [areas, normCols, normRows, colGap, rowGap])
 
   const activeCode =
     codeTab === 'css'
@@ -640,8 +649,8 @@ export function CssGridGeneratorTool() {
           <div
             className="grid min-h-[260px] min-w-[420px]"
             style={{
-              gridTemplateColumns: cols.map((c) => c.trim() || '1fr').join(' '),
-              gridTemplateRows: rows.map((r) => r.trim() || '100px').join(' '),
+              gridTemplateColumns: normCols.join(' '),
+              gridTemplateRows: normRows.join(' '),
               columnGap: `${colGap}px`,
               rowGap: `${rowGap}px`,
             }}

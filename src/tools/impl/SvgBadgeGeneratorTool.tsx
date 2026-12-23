@@ -102,6 +102,27 @@ function contrastTextColor(hex: string): string {
   return luminance > 0.68 ? '#111827' : '#ffffff'
 }
 
+function toPickerHex(value: string, fallback: string): string {
+  const trimmed = value.trim()
+  const hex = trimmed.startsWith('#') ? trimmed.slice(1) : trimmed
+  if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+    return `#${hex.toLowerCase()}`
+  }
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`.toLowerCase()
+  }
+  return fallback
+}
+
+function hashBadgeKey(input: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
+}
+
 function buildBadgeSvg(cfg: BadgeConfig): { svg: string; width: number; height: number } {
   const isFTB = cfg.style === 'for-the-badge'
   const height = isFTB ? 28 : 20
@@ -124,15 +145,21 @@ function buildBadgeSvg(cfg: BadgeConfig): { svg: string; width: number; height: 
   const fontWeight = isFTB ? '700' : '500'
   const letterSpacing = isFTB ? '0.8' : '0'
 
+  const uid = hashBadgeKey(
+    `${cfg.style}|${cfg.icon}|${cfg.label}|${cfg.message}|${cfg.labelColor}|${cfg.color}|${totalW}x${height}`,
+  )
+  const gradId = `s-${uid}`
+  const clipId = `r-${uid}`
+
   const gradDef =
     cfg.style === 'plastic'
-      ? `<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".1" stop-color="#aaa" stop-opacity=".1"/><stop offset=".9" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>`
+      ? `<linearGradient id="${gradId}" x2="0" y2="100%"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".1" stop-color="#aaa" stop-opacity=".1"/><stop offset=".9" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>`
       : cfg.style === 'flat'
-        ? `<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>`
+        ? `<linearGradient id="${gradId}" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>`
         : ''
 
   const overlayRect = gradDef
-    ? `<rect width="${totalW}" height="${height}" fill="url(#s)"/>`
+    ? `<rect width="${totalW}" height="${height}" fill="url(#${gradId})"/>`
     : ''
 
   const titleText = `${cfg.label}: ${cfg.message}`.trim()
@@ -143,8 +170,8 @@ function buildBadgeSvg(cfg: BadgeConfig): { svg: string; width: number; height: 
     `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${height}" role="img" aria-label="${escapeXml(titleText)}">`,
     `<title>${escapeXml(titleText)}</title>`,
     gradDef ? `<defs>${gradDef}</defs>` : '',
-    `<clipPath id="r"><rect width="${totalW}" height="${height}" rx="${radius}" fill="#fff"/></clipPath>`,
-    `<g clip-path="url(#r)">`,
+    `<clipPath id="${clipId}"><rect width="${totalW}" height="${height}" rx="${radius}" fill="#fff"/></clipPath>`,
+    `<g clip-path="url(#${clipId})">`,
     leftW > 0 ? `<rect width="${leftW}" height="${height}" fill="${escapeXml(cfg.labelColor)}"/>` : '',
     `<rect x="${leftW}" width="${rightW}" height="${height}" fill="${escapeXml(cfg.color)}"/>`,
     overlayRect,
@@ -502,7 +529,7 @@ export function SvgBadgeGeneratorTool() {
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={labelColor.length === 4 ? '#555555' : labelColor}
+                    value={toPickerHex(labelColor, '#555555')}
                     onChange={(e) => setLabelColor(e.target.value)}
                     className="h-9 w-11 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0.5"
                   />
@@ -517,7 +544,7 @@ export function SvgBadgeGeneratorTool() {
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={color.length === 4 ? '#44cc11' : color}
+                    value={toPickerHex(color, '#44cc11')}
                     onChange={(e) => setColor(e.target.value)}
                     className="h-9 w-11 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0.5"
                   />

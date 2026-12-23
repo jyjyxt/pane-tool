@@ -254,8 +254,11 @@ export function CssGlassmorphismTool() {
   }, [rgb, state, borderRgb])
 
   const cssCode = useMemo(() => {
-    const lines = [
-      '.glass-card {',
+    const lines = ['.glass-card {']
+    if (state.noiseGrain) {
+      lines.push('  position: relative;', '  overflow: hidden;')
+    }
+    lines.push(
       `  background: ${glassStyle.background};`,
       `  backdrop-filter: ${glassStyle.backdropFilter};`,
       `  -webkit-backdrop-filter: ${glassStyle.WebkitBackdropFilter};`,
@@ -263,13 +266,31 @@ export function CssGlassmorphismTool() {
       `  border-radius: ${glassStyle.borderRadius};`,
       `  box-shadow: ${glassStyle.boxShadow};`,
       '}',
-    ]
+    )
+    if (state.noiseGrain) {
+      lines.push(
+        '',
+        '.glass-card::before {',
+        "  content: '';",
+        '  position: absolute;',
+        '  inset: 0;',
+        '  pointer-events: none;',
+        '  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 0.75px, transparent 0.75px);',
+        '  background-size: 4px 4px;',
+        '  opacity: 0.2;',
+        '  mix-blend-mode: overlay;',
+        '}',
+      )
+    }
     return lines.join('\n')
-  }, [glassStyle])
+  }, [glassStyle, state.noiseGrain])
 
   const tailwindCode = useMemo(() => {
     const opacityPct = Math.round(state.opacity * 100)
     const borderPct = Math.round(state.borderOpacity * 100)
+    const shadowValue = state.specularRim
+      ? `0_12px_36px_rgba(0,0,0,${state.shadowOpacity.toFixed(2)}),inset_0_1px_0_rgba(255,255,255,0.42)`
+      : `0_12px_36px_rgba(0,0,0,${state.shadowOpacity.toFixed(2)})`
     const parts = [
       `bg-[${state.tintColor}]/[${opacityPct}%]`,
       `backdrop-blur-[${state.blur}px]`,
@@ -277,8 +298,22 @@ export function CssGlassmorphismTool() {
       state.borderWidth === 1 ? 'border' : `border-[${state.borderWidth}px]`,
       `border-white/[${borderPct}%]`,
       `rounded-[${state.radius}px]`,
-      `shadow-[0_12px_36px_rgba(0,0,0,${state.shadowOpacity.toFixed(2)})]`,
+      `shadow-[${shadowValue}]`,
     ]
+    if (state.noiseGrain) {
+      parts.push(
+        'relative',
+        'overflow-hidden',
+        "before:content-['']",
+        'before:pointer-events-none',
+        'before:absolute',
+        'before:inset-0',
+        'before:opacity-20',
+        'before:mix-blend-overlay',
+        'before:bg-[radial-gradient(rgba(255,255,255,0.6)_0.75px,transparent_0.75px)]',
+        'before:[background-size:4px_4px]',
+      )
+    }
     return parts.join(' ')
   }, [state])
 

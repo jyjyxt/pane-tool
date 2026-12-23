@@ -1,5 +1,5 @@
 import { Download, Eye, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
@@ -317,18 +317,20 @@ const CHART_VALUES = [78, 54, 92, 63, 44, 85, 70, 58]
 export function ColorblindSafePaletteTool() {
   const copy = useLocalizedCopy(COPY)
   const [presetId, setPresetId] = useState<string>('okabe-ito')
-  const [colors, setColors] = useState<string[]>(PRESETS[0].colors.slice(0, 6))
+  const nextSwatchIdRef = useRef<number>(PRESETS[0].colors.length)
+  const [swatches, setSwatches] = useState<Array<{ id: number; hex: string }>>(() =>
+    PRESETS[0].colors.slice(0, 6).map((hex, i) => ({ id: i, hex })),
+  )
+  const colors = useMemo(() => swatches.map((s) => s.hex), [swatches])
   const [vision, setVision] = useState<VisionMode>('deuteranopia')
   const [seqSteps, setSeqSteps] = useState<number>(6)
   const [exportFmt, setExportFmt] = useState<ExportFormat>('css')
 
   const applyPreset = (p: PalettePreset, stepsOverride?: number) => {
     setPresetId(p.id)
-    if (p.kind === 'categorical') {
-      setColors([...p.colors])
-    } else {
-      setColors(resampleStops(p.colors, stepsOverride ?? seqSteps))
-    }
+    const nextColors =
+      p.kind === 'categorical' ? [...p.colors] : resampleStops(p.colors, stepsOverride ?? seqSteps)
+    setSwatches(nextColors.map((hex) => ({ id: nextSwatchIdRef.current++, hex })))
   }
 
   const simulatedColors = useMemo(
@@ -442,7 +444,7 @@ export function ColorblindSafePaletteTool() {
                 variant="ghost"
                 onClick={() => {
                   setPresetId('custom')
-                  setColors((prev) => [...prev, '#0072B2'])
+                  setSwatches((prev) => [...prev, { id: nextSwatchIdRef.current++, hex: '#0072B2' }])
                 }}
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -453,30 +455,32 @@ export function ColorblindSafePaletteTool() {
         >
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {colors.map((hex, i) => (
+              {swatches.map((swatch) => (
                 <div
-                  key={`${i}-${hex}`}
+                  key={swatch.id}
                   className="flex items-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2"
                 >
                   <input
                     type="color"
-                    value={hex}
+                    value={swatch.hex}
                     onChange={(e) => {
                       const val = e.target.value.toUpperCase()
                       setPresetId('custom')
-                      setColors((prev) => prev.map((c, idx) => (idx === i ? val : c)))
+                      setSwatches((prev) =>
+                        prev.map((item) => (item.id === swatch.id ? { ...item, hex: val } : item)),
+                      )
                     }}
                     className="h-7 w-7 shrink-0 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0"
                   />
                   <span className="min-w-0 flex-1 truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]">
-                    {hex}
+                    {swatch.hex}
                   </span>
-                  {colors.length > 2 && (
+                  {swatches.length > 2 && (
                     <button
                       type="button"
                       onClick={() => {
                         setPresetId('custom')
-                        setColors((prev) => prev.filter((_, idx) => idx !== i))
+                        setSwatches((prev) => prev.filter((item) => item.id !== swatch.id))
                       }}
                       className="cursor-pointer text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
                     >

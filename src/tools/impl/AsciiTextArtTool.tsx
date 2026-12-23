@@ -622,10 +622,14 @@ export function AsciiTextArtTool() {
     setMounted(true)
   }, [])
 
+  // Reset animation frame only when switching animation mode (not when pausing)
+  useEffect(() => {
+    setAnimTick(0)
+  }, [animation])
+
   // Lightweight animation loop only when an active animation is playing
   useEffect(() => {
     if (animation === 'static' || !animPlaying) {
-      setAnimTick(0)
       return
     }
     const intervalMs = animation === 'glitch' ? 95 : 80

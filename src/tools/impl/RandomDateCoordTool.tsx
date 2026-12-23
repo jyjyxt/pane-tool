@@ -40,12 +40,15 @@ interface CoordPoint {
 
 function toDms(value: number, isLat: boolean): string {
   const hemi = isLat ? (value >= 0 ? 'N' : 'S') : value >= 0 ? 'E' : 'W'
-  const abs = Math.abs(value)
-  const deg = Math.floor(abs)
-  const minFloat = (abs - deg) * 60
-  const min = Math.floor(minFloat)
-  const sec = ((minFloat - min) * 60).toFixed(1)
+  const totalTenths = Math.round(Math.abs(value) * 36000)
+  const deg = Math.floor(totalTenths / 36000)
+  const min = Math.floor((totalTenths % 36000) / 600)
+  const sec = ((totalTenths % 600) / 10).toFixed(1)
   return `${deg}°${min}'${sec}"${hemi}`
+}
+
+function escapeCsvField(value: string): string {
+  return `"${value.replaceAll('"', '""')}"`
 }
 
 const COPY: Record<
@@ -226,11 +229,14 @@ export function RandomDateCoordTool() {
   const [coords, setCoords] = useState<CoordPoint[]>([])
 
   const generateDates = useCallback(() => {
-    const startMs = Date.parse(`${startDate}T00:00:00Z`)
-    const endMs = Date.parse(`${endDate}T23:59:59Z`)
-    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return
-    const lo = Math.min(startMs, endMs)
-    const hi = Math.max(startMs, endMs)
+    const startDayMs = Date.parse(`${startDate}T00:00:00Z`)
+    const endDayMs = Date.parse(`${endDate}T00:00:00Z`)
+    if (!Number.isFinite(startDayMs) || !Number.isFinite(endDayMs)) return
+    const [minDate, maxDate] =
+      startDayMs <= endDayMs ? [startDate, endDate] : [endDate, startDate]
+    const lo = Date.parse(`${minDate}T00:00:00Z`)
+    const hi = Date.parse(`${maxDate}T23:59:59.999Z`)
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return
     const qty = Math.max(1, Math.min(200, Math.floor(dateCount) || 1))
 
     const out: Date[] = []
@@ -502,13 +508,13 @@ export function RandomDateCoordTool() {
                     if (tab === 'dates') {
                       exportTextFile(
                         'random-dates.csv',
-                        `index,date\n${formattedDates.map((d, i) => `${i + 1},"${d}"`).join('\n')}`,
+                        `index,date\n${formattedDates.map((d, i) => `${i + 1},${escapeCsvField(d)}`).join('\n')}`,
                         'text/csv;charset=utf-8',
                       )
                     } else {
                       exportTextFile(
                         'random-coordinates.csv',
-                        `index,latitude,longitude,dms\n${formattedCoords.map((c, i) => `${i + 1},${c.lat},${c.lng},"${c.dms}"`).join('\n')}`,
+                        `index,latitude,longitude,dms\n${formattedCoords.map((c, i) => `${i + 1},${c.lat},${c.lng},${escapeCsvField(c.dms)}`).join('\n')}`,
                         'text/csv;charset=utf-8',
                       )
                     }

@@ -277,13 +277,13 @@ export function computeGradientT(
 export function formatAsCodeComment(lines: string[], lang: CommentLangId): string {
   switch (lang) {
     case 'js-block':
-      return ['/*', ...lines.map((l) => ` * ${l}`), ' */'].join('\n')
+      return ['/*', ...lines.map((l) => ` * ${l.replace(/\*\//g, '*\\/')}`), ' */'].join('\n')
     case 'js-line':
       return lines.map((l) => `// ${l}`).join('\n')
     case 'hash':
       return lines.map((l) => `# ${l}`).join('\n')
     case 'html':
-      return ['<!--', ...lines, '-->'].join('\n')
+      return ['<!--', ...lines.map((l) => l.replace(/--(!?)>/g, '--$1 >')), '-->'].join('\n')
     case 'sql':
       return lines.map((l) => `-- ${l}`).join('\n')
     default:
@@ -305,6 +305,22 @@ export function formatAsAnsiSnippet(options: {
   const maxCols = Math.max(1, ...lines.map((l) => getLineCellWidth(l)))
 
   const esc = shell === 'bash' ? '\\033' : '\\x1b'
+  const escapeGrapheme = (g: string): string => {
+    if (shell === 'bash') {
+      return g
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "'\\''")
+        .replace(/%/g, '%%')
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n')
+    }
+    return g
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"')
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+  }
+
   const encodedLines = lines.map((line, r) => {
     const graphemes = splitGraphemes(line)
     let out = ''
@@ -314,7 +330,7 @@ export function formatAsAnsiSnippet(options: {
     for (const g of graphemes) {
       const w = getCharCellWidth(g)
       if (g.trim() === '') {
-        out += g
+        out += escapeGrapheme(g)
       } else {
         const t = computeGradientT(r, rows, col, maxCols, direction)
         const [cr, cg, cb] = sampleGradientRgb(stops, t)
@@ -327,7 +343,7 @@ export function formatAsAnsiSnippet(options: {
           out += `${esc}[38;2;${key}m`
           lastColorKey = key
         }
-        out += g
+        out += escapeGrapheme(g)
       }
       col += Math.max(1, w)
     }
@@ -336,23 +352,17 @@ export function formatAsAnsiSnippet(options: {
   })
 
   if (shell === 'bash') {
-    const body = encodedLines
-      .map((l) => l.replace(/\\/g, '\\\\').replace(/\\\\033/g, '\\033').replace(/'/g, "'\\''").replace(/%/g, '%%'))
-      .join('\\n')
+    const body = encodedLines.join('\\n')
     return `printf '${body}\\n'`
   }
 
   if (shell === 'node') {
-    const jsLines = encodedLines.map(
-      (l) => `  "${l.replace(/\\/g, '\\\\').replace(/\\\\x1b/g, '\\x1b').replace(/"/g, '\\"')}"`,
-    )
+    const jsLines = encodedLines.map((l) => `  "${l}"`)
     return `console.log([\n${jsLines.join(',\n')}\n].join("\\n"));`
   }
 
   // Python
-  const pyLines = encodedLines.map(
-    (l) => `    "${l.replace(/\\/g, '\\\\').replace(/\\\\x1b/g, '\\x1b').replace(/"/g, '\\"')}"`,
-  )
+  const pyLines = encodedLines.map((l) => `    "${l}"`)
   return `print("\\n".join([\n${pyLines.join(',\n')}\n]))`
 }
 

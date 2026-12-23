@@ -117,16 +117,24 @@ function generateValue(type: FieldType): string | number | boolean {
 
 function escapeCsvCell(val: string | number | boolean): string {
   const str = String(val)
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replaceAll('"', '""')}"`
   }
   return str
+}
+
+function escapeSqlIdentifier(name: string): string {
+  return `"${name.replaceAll('"', '""')}"`
 }
 
 function escapeSqlValue(val: string | number | boolean): string {
   if (typeof val === 'number') return String(val)
   if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE'
   return `'${val.replaceAll("'", "''")}'`
+}
+
+function escapeMarkdownCell(val: string | number | boolean): string {
+  return String(val).replaceAll('|', '\\|').replace(/\r?\n/g, ' ')
 }
 
 const DEFAULT_SCHEMA: SchemaField[] = [
@@ -252,12 +260,31 @@ export function MockDataGeneratorTool() {
 
   const generate = useCallback(() => {
     const qty = Math.max(1, Math.min(500, Math.floor(rowCount) || 10))
-    const validFields = fields.filter((f) => f.name.trim())
+    const rawValidFields = fields.filter((f) => f.name.trim())
+    if (rawValidFields.length === 0) {
+      setRows([])
+      return
+    }
+    const allBaseNames = new Set(rawValidFields.map((f) => f.name.trim()))
+    const usedNames = new Set<string>()
+    const validFields = rawValidFields.map((field) => {
+      const base = field.name.trim()
+      let uniqueName = base
+      if (usedNames.has(uniqueName)) {
+        let suffix = 2
+        while (usedNames.has(`${base}_${suffix}`) || allBaseNames.has(`${base}_${suffix}`)) {
+          suffix++
+        }
+        uniqueName = `${base}_${suffix}`
+      }
+      usedNames.add(uniqueName)
+      return { name: uniqueName, type: field.type }
+    })
     const built: Array<Record<string, string | number | boolean>> = []
     for (let i = 0; i < qty; i++) {
       const record: Record<string, string | number | boolean> = {}
       for (const field of validFields) {
-        record[field.name.trim()] = generateValue(field.type)
+        record[field.name] = generateValue(field.type)
       }
       built.push(record)
     }
@@ -267,6 +294,7 @@ export function MockDataGeneratorTool() {
   const formattedOutput = useMemo(() => {
     if (rows.length === 0) return ''
     const cols = Object.keys(rows[0])
+    if (cols.length === 0) return ''
     if (format === 'json') {
       return JSON.stringify(rows, null, 2)
     }
@@ -277,7 +305,7 @@ export function MockDataGeneratorTool() {
     }
     if (format === 'sql') {
       const safeTable = tableName.replace(/[^a-zA-Z0-9_]/g, '') || 'mock_data'
-      const colList = cols.join(', ')
+      const colList = cols.map(escapeSqlIdentifier).join(', ')
       return rows
         .map(
           (r) =>
@@ -286,10 +314,10 @@ export function MockDataGeneratorTool() {
         .join('\n')
     }
     // Markdown table
-    const header = `| ${cols.join(' | ')} |`
+    const header = `| ${cols.map(escapeMarkdownCell).join(' | ')} |`
     const divider = `| ${cols.map(() => '---').join(' | ')} |`
     const body = rows
-      .map((r) => `| ${cols.map((c) => String(r[c]).replaceAll('|', '\\|')).join(' | ')} |`)
+      .map((r) => `| ${cols.map((c) => escapeMarkdownCell(r[c])).join(' | ')} |`)
       .join('\n')
     return `${header}\n${divider}\n${body}`
   }, [format, rows, tableName])
@@ -311,10 +339,17 @@ export function MockDataGeneratorTool() {
             variant="ghost"
             size="sm"
             onClick={() =>
-              setFields((prev) => [
-                ...prev,
-                { id: nextIdRef.current++, name: `field_${prev.length + 1}`, type: 'fullName' },
-              ])
+              setFields((prev) => {
+                const existing = new Set(prev.map((f) => f.name.trim()))
+                let idx = prev.length + 1
+                while (existing.has(`field_${idx}`)) {
+                  idx++
+                }
+                return [
+                  ...prev,
+                  { id: nextIdRef.current++, name: `field_${idx}`, type: 'fullName' },
+                ]
+              })
             }
           >
             <Plus className="h-3.5 w-3.5" />

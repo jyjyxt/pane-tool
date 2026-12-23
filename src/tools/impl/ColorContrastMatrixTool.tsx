@@ -135,6 +135,19 @@ function wcagGrade(ratio: number): 'AAA' | 'AA' | 'AA-L' | 'FAIL' {
   return 'FAIL'
 }
 
+function normalizePair(
+  pair: { fgIdx: number; bgIdx: number },
+  length: number,
+): { fgIdx: number; bgIdx: number } {
+  if (length <= 1) return { fgIdx: 0, bgIdx: 0 }
+  const fgIdx = Math.max(0, Math.min(pair.fgIdx, length - 1))
+  let bgIdx = Math.max(0, Math.min(pair.bgIdx, length - 1))
+  if (fgIdx === bgIdx) {
+    bgIdx = fgIdx === 0 ? 1 : 0
+  }
+  return { fgIdx, bgIdx }
+}
+
 function parsePaletteText(raw: string): Swatch[] {
   const lines = raw.split(/\r?\n/)
   const out: Swatch[] = []
@@ -275,6 +288,7 @@ export function ColorContrastMatrixTool() {
   const [swatches, setSwatches] = useState<Swatch[]>(() =>
     PALETTE_PRESETS[0].swatches.map((s, idx) => ({ id: `init-${idx}`, ...s })),
   )
+  const [hexDrafts, setHexDrafts] = useState<Record<string, string>>({})
   const [bulkText, setBulkText] = useState('')
   const [metricMode, setMetricMode] = useState<MetricMode>('both')
   const [filterLevel, setFilterLevel] = useState<FilterLevel>('all')
@@ -348,8 +362,37 @@ export function ColorContrastMatrixTool() {
     return JSON.stringify(pairs, null, 2)
   }, [swatches, matrix, filterLevel])
 
-  const fgSwatch = swatches[Math.min(selectedPair.fgIdx, swatches.length - 1)]
-  const bgSwatch = swatches[Math.min(selectedPair.bgIdx, swatches.length - 1)]
+  const activePair = normalizePair(selectedPair, swatches.length)
+  const fgSwatch = swatches[activePair.fgIdx]
+  const bgSwatch = swatches[activePair.bgIdx]
+
+  const removeSwatch = (idx: number) => {
+    if (swatches.length <= 2) return
+    const nextLen = swatches.length - 1
+    const removedId = swatches[idx]?.id
+    setSwatches((prev) => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx)))
+    if (removedId) {
+      setHexDrafts((prev) => {
+        if (!(removedId in prev)) return prev
+        const next = { ...prev }
+        delete next[removedId]
+        return next
+      })
+    }
+    setSelectedPair((prev) => {
+      const remap = (i: number) => (i > idx ? i - 1 : Math.min(i, nextLen - 1))
+      let fgIdx = remap(prev.fgIdx)
+      let bgIdx = remap(prev.bgIdx)
+      if (fgIdx === bgIdx && nextLen >= 2) {
+        if (prev.fgIdx === idx) {
+          fgIdx = bgIdx === 0 ? 1 : 0
+        } else {
+          bgIdx = fgIdx === 0 ? 1 : 0
+        }
+      }
+      return normalizePair({ fgIdx, bgIdx }, nextLen)
+    })
+  }
   const inspectedCell =
     fgSwatch && bgSwatch
       ? {
@@ -391,6 +434,7 @@ export function ColorContrastMatrixTool() {
                 size="sm"
                 onClick={() => {
                   setSwatches(p.swatches.map((s, i) => ({ id: `${p.id}-${i}`, ...s })))
+                  setHexDrafts({})
                   setSelectedPair({ fgIdx: Math.min(3, p.swatches.length - 1), bgIdx: 0 })
                 }}
               >
@@ -430,6 +474,12 @@ export function ColorContrastMatrixTool() {
                     setSwatches((prev) =>
                       prev.map((item, i) => (i === idx ? { ...item, hex: nextHex } : item)),
                     )
+                    setHexDrafts((prev) => {
+                      if (!(sw.id in prev)) return prev
+                      const next = { ...prev }
+                      delete next[sw.id]
+                      return next
+                    })
                   }}
                   className="h-7 w-7 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0"
                 />
@@ -443,14 +493,24 @@ export function ColorContrastMatrixTool() {
                   className="min-w-0 flex-1 !py-1 text-xs"
                 />
                 <ToolInput
-                  value={sw.hex}
+                  value={hexDrafts[sw.id] ?? sw.hex}
                   onChange={(e) => {
-                    const normalized = normalizeHex(e.target.value)
+                    const raw = e.target.value
+                    setHexDrafts((prev) => ({ ...prev, [sw.id]: raw }))
+                    const normalized = normalizeHex(raw)
                     if (normalized) {
                       setSwatches((prev) =>
                         prev.map((item, i) => (i === idx ? { ...item, hex: normalized } : item)),
                       )
                     }
+                  }}
+                  onBlur={() => {
+                    setHexDrafts((prev) => {
+                      if (!(sw.id in prev)) return prev
+                      const next = { ...prev }
+                      delete next[sw.id]
+                      return next
+                    })
                   }}
                   className="w-24 !py-1 pt-mono text-xs uppercase"
                 />
@@ -458,7 +518,7 @@ export function ColorContrastMatrixTool() {
                   variant="ghost"
                   size="sm"
                   disabled={swatches.length <= 2}
-                  onClick={() => setSwatches((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() => removeSwatch(idx)}
                   className="!px-1.5"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -485,6 +545,7 @@ export function ColorContrastMatrixTool() {
                 const parsed = parsePaletteText(bulkText)
                 if (parsed.length >= 2) {
                   setSwatches(parsed)
+                  setHexDrafts({})
                   setSelectedPair({ fgIdx: 1, bgIdx: 0 })
                 }
               }}
@@ -566,7 +627,7 @@ export function ColorContrastMatrixTool() {
                     const cell = matrix[rIdx][cIdx]
                     const isSelf = rIdx === cIdx
                     const passes = !isSelf && cellPassesFilter(cell.ratio)
-                    const isSelected = selectedPair.fgIdx === rIdx && selectedPair.bgIdx === cIdx
+                    const isSelected = activePair.fgIdx === rIdx && activePair.bgIdx === cIdx
 
                     if (isSelf) {
                       return (
