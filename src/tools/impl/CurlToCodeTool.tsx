@@ -376,12 +376,22 @@ function tryParseJson(text: string | null): unknown | null {
   }
 }
 
+function encodeBase64Utf8(text: string): string {
+  const bytes = new TextEncoder().encode(text)
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+  }
+  return btoa(binary)
+}
+
 function generateFetch(req: ParsedCurl): string {
   const lines: string[] = []
   const headers: Record<string, string> = {}
   for (const [k, v] of req.headers) headers[k] = v
   if (req.basicAuth) {
-    headers.Authorization = `Basic ${btoa(`${req.basicAuth.user}:${req.basicAuth.pass}`)}`
+    headers.Authorization = `Basic ${encodeBase64Utf8(`${req.basicAuth.user}:${req.basicAuth.pass}`)}`
   }
 
   if (req.formFields.length > 0) {
@@ -631,7 +641,7 @@ function generateRawHttp(req: ParsedCurl): string {
   ]
   for (const [k, v] of req.headers) lines.push(`${k}: ${v}`)
   if (req.basicAuth) {
-    lines.push(`Authorization: Basic ${btoa(`${req.basicAuth.user}:${req.basicAuth.pass}`)}`)
+    lines.push(`Authorization: Basic ${encodeBase64Utf8(`${req.basicAuth.user}:${req.basicAuth.pass}`)}`)
   }
   if (req.body !== null) {
     lines.push('', req.body)

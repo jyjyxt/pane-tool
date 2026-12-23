@@ -125,3 +125,46 @@ export function isTypingTarget(target: EventTarget | null): boolean {
     target.isContentEditable
   )
 }
+
+export interface YmdParts {
+  y: number
+  m: number
+  d: number
+}
+
+function addMonthsClampedUtc(start: YmdParts, monthsToAdd: number): number {
+  const zeroBasedMonth = start.m - 1 + monthsToAdd
+  const targetYear = start.y + Math.floor(zeroBasedMonth / 12)
+  const targetMonth = ((zeroBasedMonth % 12) + 12) % 12
+  const maxDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
+  return Date.UTC(targetYear, targetMonth, Math.min(start.d, maxDay))
+}
+
+/**
+ * Exact non-negative calendar difference (years, months, days) between two
+ * calendar dates (order-independent). Uses clamped month addition in UTC so
+ * month-end transitions like 2026-01-31 -> 2026-03-01 yield 0y 1m 1d (never
+ * negative days) and DST transitions cannot skew the day count.
+ */
+export function diffCalendarYmd(
+  a: YmdParts,
+  b: YmdParts,
+): { years: number; months: number; days: number } {
+  const aMs = Date.UTC(a.y, a.m - 1, a.d)
+  const bMs = Date.UTC(b.y, b.m - 1, b.d)
+  const start = aMs <= bMs ? a : b
+  const end = aMs <= bMs ? b : a
+  const endMs = Math.max(aMs, bMs)
+
+  let totalMonths = (end.y - start.y) * 12 + (end.m - start.m)
+  let anchorMs = addMonthsClampedUtc(start, totalMonths)
+  if (anchorMs > endMs) {
+    totalMonths -= 1
+    anchorMs = addMonthsClampedUtc(start, totalMonths)
+  }
+
+  const days = Math.max(0, Math.round((endMs - anchorMs) / 86_400_000))
+  const years = Math.floor(totalMonths / 12)
+  const months = totalMonths % 12
+  return { years, months, days }
+}

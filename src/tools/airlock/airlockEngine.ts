@@ -142,15 +142,27 @@ function collectRegexSpans(
   priority: number,
   spans: RawSpan[],
   options?: {
-    groupIndex?: number
+    groupIndex?: number | readonly number[]
     validate?: (value: string, fullMatch: RegExpExecArray) => boolean
   },
 ): void {
   const re = new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : `${regex.flags}g`)
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
-    const groupIdx = options?.groupIndex ?? 0
-    const value = m[groupIdx]
+    let groupIdx = 0
+    let value: string | undefined
+    if (Array.isArray(options?.groupIndex)) {
+      for (const idx of options.groupIndex) {
+        if (m[idx] !== undefined && m[idx] !== '') {
+          groupIdx = idx
+          value = m[idx]
+          break
+        }
+      }
+    } else {
+      groupIdx = (options?.groupIndex as number | undefined) ?? 0
+      value = m[groupIdx]
+    }
     if (!value) {
       if (m[0].length === 0) re.lastIndex++
       continue
@@ -158,7 +170,7 @@ function collectRegexSpans(
     if (options?.validate && !options.validate(value, m)) {
       continue
     }
-    const offsetInMatch = groupIdx === 0 ? 0 : m[0].indexOf(value)
+    const offsetInMatch = groupIdx === 0 ? 0 : m[0].lastIndexOf(value)
     if (offsetInMatch < 0) continue
     const start = m.index + offsetInMatch
     const end = start + value.length
@@ -242,10 +254,10 @@ export function sanitizeText(
       98,
       rawSpans,
     )
-    // OpenAI / Anthropic / GitHub / Slack / AWS / Google / Stripe / HuggingFace / Groq / Replicate
+    // OpenAI / Anthropic / GitHub / GitLab / Slack / AWS / Google / Stripe / HuggingFace / Groq / npm / Supabase
     collectRegexSpans(
       input,
-      /\b(?:sk-(?:proj-|ant-api\d*-|live-|test-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{16,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|rk_(?:live|test)_[A-Za-z0-9]{20,}|pk_(?:live|test)_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{24,}|gsk_[A-Za-z0-9]{24,}|sq0[a-z]{3}-[A-Za-z0-9_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})\b/g,
+      /\b(?:sk-(?:proj-|ant-api\d*-|live-|test-)?[A-Za-z0-9_-]{20,}|sk_(?:live|test)_[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,}|glpat-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|rk_(?:live|test)_[A-Za-z0-9]{20,}|pk_(?:live|test)_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{24,}|gsk_[A-Za-z0-9]{24,}|npm_[A-Za-z0-9]{20,}|sbp_[a-f0-9]{40}|sq0[a-z]{3}-[A-Za-z0-9_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})\b/g,
       'secrets',
       95,
       rawSpans,
@@ -259,18 +271,25 @@ export function sanitizeText(
       rawSpans,
       { groupIndex: 1 },
     )
-    // .env / config assignments like API_KEY=..., SECRET_KEY="...", password: "..."
+    // .env / JSON / YAML / config assignments like:
+    // DB_PASSWORD=..., POSTGRES_PASSWORD=..., JWT_SECRET=..., AWS_SECRET_ACCESS_KEY=...,
+    // {"password": "..."}, apiKey: "...", 'client_secret' => '...'
     collectRegexSpans(
       input,
-      /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|db[_-]?pass(?:word)?|password|passwd|webhook[_-]?secret|signing[_-]?secret|openai[_-]?api[_-]?key|anthropic[_-]?api[_-]?key)\b\s*[:=]\s*["']?([^\s"'`,;]{8,})["']?/gi,
+      /(?<![A-Za-z0-9_.-])["'`]?[A-Za-z0-9_.-]{0,64}(?:api[_.-]?key|api[_.-]?secret|secret[_.-]?access[_.-]?key|access[_.-]?key(?:[_.-]?id)?|secret[_.-]?key|private[_.-]?key|signing[_.-]?key|encryption[_.-]?key|master[_.-]?key|auth[_.-]?key|service[_.-]?(?:role[_.-]?)?key|app[_.-]?key|client[_.-]?key|license[_.-]?key|webhook[_.-]?key|secret|token|password|passwd|passphrase|passcode|(?:db|database|pg|postgres|mysql|mongo|redis|smtp|mail|ftp|ssh|auth|user|admin|root|proxy)[_.-]?(?:pass|pwd)|(?<![A-Za-z0-9])(?:pass|pwd))["'`]?\s*(?::|(?<![=!<>])=(?!=)|=>)\s*(?:"([^"\r\n]{6,})"|'([^'\r\n]{6,})'|`([^`\r\n]{6,})`|([^\s"'`,;}\])]{6,}))/gi,
       'secrets',
       88,
       rawSpans,
       {
-        groupIndex: 1,
+        groupIndex: [1, 2, 3, 4],
         validate: (val) =>
           !/^\[(SECRET|JWT|CONN_URL|EMAIL|PHONE|ID_NUM|CARD|IP|CUSTOM)_\d+\]$/.test(val) &&
-          !/^(true|false|null|undefined|example|changeme|your_?key|placeholder)$/i.test(val),
+          !/^(?:true|false|null|undefined|none|empty|string|number|boolean|object|symbol|bigint|unknown|never|void|any|example|changeme|your[_-]?(?:key|secret|token|password)|placeholder|replace[_-]?me|xxx+|todo)$/i.test(
+            val,
+          ) &&
+          !/^(?:\$\{[A-Za-z0-9_.:-]+\}?|\$[A-Z_][A-Z0-9_]*|process\.env\.[A-Za-z0-9_]+|import\.meta\.env\.[A-Za-z0-9_]+|<[^>\s]+>)$/.test(
+            val,
+          ),
       },
     )
     // URL query sensitive params (?token=..., &api_key=..., &sig=...)

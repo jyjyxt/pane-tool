@@ -10,7 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { pad2 } from '#/tools/time/timeFormat'
+import { diffCalendarYmd, pad2 } from '#/tools/time/timeFormat'
 
 const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']
 const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']
@@ -36,7 +36,14 @@ function getWesternZodiac(month: number, day: number): { en: string; zh: string;
 function parseYmd(str: string): { y: number; m: number; d: number } | null {
   const m = str.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (!m) return null
-  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) }
+  const y = Number(m[1])
+  const mo = Number(m[2])
+  const d = Number(m[3])
+  const dt = new Date(Date.UTC(y, mo - 1, d))
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+    return null
+  }
+  return { y, m: mo, d }
 }
 
 function formatUtcYmd(ms: number): string {
@@ -163,18 +170,7 @@ export function AgeMilestoneTool() {
     if (targetMs < birthMs) return null
 
     // Exact Y / M / D
-    let years = t.y - b.y
-    let months = t.m - b.m
-    let days = t.d - b.d
-    if (days < 0) {
-      months -= 1
-      const prevMonthLastDay = new Date(Date.UTC(t.y, t.m - 1, 0)).getUTCDate()
-      days += prevMonthLastDay
-    }
-    if (months < 0) {
-      years -= 1
-      months += 12
-    }
+    const { years, months, days } = diffCalendarYmd(b, t)
 
     const totalDays = Math.floor((targetMs - birthMs) / DAY_MS)
     const nominalAge = t.y - b.y + 1

@@ -28,6 +28,7 @@ import {
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import { drawBlurredRegion } from '#/tools/image/canvasBlur'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
@@ -889,13 +890,7 @@ export function AutoRedactImageTool() {
             ctx.drawImage(tiny, 0, 0, sw, sh, bx, by, bw, bh)
             ctx.restore()
           } else if (style === 'blur') {
-            ctx.save()
-            ctx.beginPath()
-            ctx.rect(bx, by, bw, bh)
-            ctx.clip()
-            ctx.filter = `blur(${Math.max(4, intensity)}px)`
-            ctx.drawImage(srcCanvas, 0, 0)
-            ctx.restore()
+            drawBlurredRegion(ctx, srcCanvas, w, h, { x: bx, y: by, w: bw, h: bh }, Math.max(4, intensity))
           }
         }
 

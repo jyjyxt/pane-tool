@@ -9,6 +9,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { renderBlurredCanvas } from '#/tools/image/canvasBlur'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -167,10 +168,7 @@ function renderEffectLayer(
   }
 
   if (effect === 'blur') {
-    ctx.filter = `blur(${Math.max(2, intensity)}px)`
-    ctx.drawImage(baseImg, 0, 0, w, h)
-    ctx.filter = 'none'
-    return c
+    return renderBlurredCanvas(baseImg, w, h, Math.max(2, intensity))
   }
 
   // Pixelate mosaic

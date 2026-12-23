@@ -8,6 +8,11 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
+import {
+  computeNextCronRuns,
+  parseCronExpression,
+  resolveWeekdayIndex,
+} from '#/tools/time/cronUtils'
 
 type CronFieldKind = 'minute' | 'hour' | 'day' | 'month' | 'weekday'
 
@@ -32,7 +37,7 @@ const CRON_COPY: Record<
     errorInvalidSyntax: string
     fieldLabels: Record<CronFieldKind, string>
     describeField: (kind: CronFieldKind, raw: string) => string
-    formatSummary: (parts: Record<CronFieldKind, string>) => string
+    formatSummary: (parts: Record<CronFieldKind, string> & { isDayOr: boolean }) => string
     scheduleEyebrow: string
     scheduleTitle: string
     expressionLabel: string
@@ -60,8 +65,8 @@ const CRON_COPY: Record<
       minute: 'Minute (0–59)',
       hour: 'Hour (0–23)',
       day: 'Day of Month (1–31)',
-      month: 'Month (1–12)',
-      weekday: 'Day of Week (0–6)',
+      month: 'Month (1–12 / JAN–DEC)',
+      weekday: 'Day of Week (0–7 / SUN–SAT)',
     },
     describeField: (kind, raw) => {
       const units: Record<CronFieldKind, string> = {
@@ -75,13 +80,16 @@ const CRON_COPY: Record<
       const unit = units[kind]
       if (raw === '*') return `every ${unit}`
       if (raw.startsWith('*/')) return `every ${raw.slice(2)} ${unit}s`
-      if (kind === 'weekday' && /^\d+$/.test(raw) && dowNames[Number(raw)]) {
-        return dowNames[Number(raw)]
+      if (kind === 'weekday') {
+        const dowIdx = resolveWeekdayIndex(raw)
+        if (dowIdx !== null) return dowNames[dowIdx]
       }
       return `${unit} ${raw}`
     },
-    formatSummary: ({ minute, hour, day, month, weekday }) =>
-      `Runs at ${minute}, ${hour}, on ${day} of ${month} (${weekday}).`,
+    formatSummary: ({ minute, hour, day, month, weekday, isDayOr }) =>
+      isDayOr
+        ? `Runs at ${minute}, ${hour}, in ${month}, on ${day} or ${weekday}.`
+        : `Runs at ${minute}, ${hour}, on ${day} of ${month} (${weekday}).`,
     scheduleEyebrow: '5-Field Schedule',
     scheduleTitle: 'Cron Expression',
     expressionLabel: 'Expression (min hour dom mon dow)',
@@ -107,8 +115,8 @@ const CRON_COPY: Record<
       minute: '分钟 (0–59)',
       hour: '小时 (0–23)',
       day: '日期 (1–31)',
-      month: '月份 (1–12)',
-      weekday: '星期 (0–6)',
+      month: '月份 (1–12 / JAN–DEC)',
+      weekday: '星期 (0–7 / SUN–SAT)',
     },
     describeField: (kind, raw) => {
       const dowNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -131,8 +139,9 @@ const CRON_COPY: Record<
           weekday: `每 ${step} 天（按周）`,
         }[kind]
       }
-      if (kind === 'weekday' && /^\d+$/.test(raw) && dowNames[Number(raw)]) {
-        return dowNames[Number(raw)]
+      if (kind === 'weekday') {
+        const dowIdx = resolveWeekdayIndex(raw)
+        if (dowIdx !== null) return dowNames[dowIdx]
       }
       return {
         minute: `第 ${raw} 分`,
@@ -142,8 +151,10 @@ const CRON_COPY: Record<
         weekday: `星期 ${raw}`,
       }[kind]
     },
-    formatSummary: ({ minute, hour, day, month, weekday }) =>
-      `执行规则：${month}、${day}（${weekday}），${hour} ${minute}。`,
+    formatSummary: ({ minute, hour, day, month, weekday, isDayOr }) =>
+      isDayOr
+        ? `执行规则：${month}，${day} 或 ${weekday}，${hour} ${minute}。`
+        : `执行规则：${month}、${day}（${weekday}），${hour} ${minute}。`,
     scheduleEyebrow: '5 字段调度',
     scheduleTitle: 'Cron 表达式',
     expressionLabel: '表达式（分 时 日 月 周）',
@@ -170,8 +181,8 @@ const CRON_COPY: Record<
       minute: '分 (0–59)',
       hour: '時 (0–23)',
       day: '日 (1–31)',
-      month: '月 (1–12)',
-      weekday: '曜日 (0–6)',
+      month: '月 (1–12 / JAN–DEC)',
+      weekday: '曜日 (0–7 / SUN–SAT)',
     },
     describeField: (kind, raw) => {
       const dowNames = ['日', '月', '火', '水', '木', '金', '土']
@@ -194,8 +205,9 @@ const CRON_COPY: Record<
           weekday: `${step}日ごと（曜日）`,
         }[kind]
       }
-      if (kind === 'weekday' && /^\d+$/.test(raw) && dowNames[Number(raw)]) {
-        return `${dowNames[Number(raw)]}曜日`
+      if (kind === 'weekday') {
+        const dowIdx = resolveWeekdayIndex(raw)
+        if (dowIdx !== null) return `${dowNames[dowIdx]}曜日`
       }
       return {
         minute: `${raw}分`,
@@ -205,8 +217,10 @@ const CRON_COPY: Record<
         weekday: `曜日 ${raw}`,
       }[kind]
     },
-    formatSummary: ({ minute, hour, day, month, weekday }) =>
-      `実行スケジュール：${month}・${day}（${weekday}）、${hour}・${minute} に実行。`,
+    formatSummary: ({ minute, hour, day, month, weekday, isDayOr }) =>
+      isDayOr
+        ? `実行スケジュール：${month}の${day}または${weekday}、${hour}・${minute} に実行。`
+        : `実行スケジュール：${month}・${day}（${weekday}）、${hour}・${minute} に実行。`,
     scheduleEyebrow: '5フィールドスケジュール',
     scheduleTitle: 'Cron 式',
     expressionLabel: 'Cron 式（分 時 日 月 曜日）',
@@ -217,39 +231,6 @@ const CRON_COPY: Record<
     noMatchingRuns: '今後12か月以内に一致する実行予定が見つかりませんでした。',
     sampleBtn: 'サンプル',
   },
-}
-
-function parseField(field: string, min: number, max: number): Set<number> | null {
-  const out = new Set<number>()
-  for (const rawPart of field.split(',')) {
-    const part = rawPart.trim()
-    if (!part) return null
-    const [rangeStr, stepStr] = part.split('/')
-    const step = stepStr ? Number(stepStr) : 1
-    if (!Number.isInteger(step) || step <= 0) return null
-
-    let start = min
-    let end = max
-    if (rangeStr !== '*') {
-      if (rangeStr.includes('-')) {
-        const [a, b] = rangeStr.split('-').map(Number)
-        if (!Number.isInteger(a) || !Number.isInteger(b) || a < min || b > max || a > b) {
-          return null
-        }
-        start = a
-        end = b
-      } else {
-        const val = Number(rangeStr)
-        if (!Number.isInteger(val) || val < min || val > max) return null
-        start = val
-        end = stepStr ? max : val
-      }
-    }
-    for (let v = start; v <= end; v += step) {
-      out.add(v)
-    }
-  }
-  return out.size > 0 ? out : null
 }
 
 export function CronExplainer() {
@@ -268,8 +249,8 @@ export function CronExplainer() {
         fields: [] as Array<{ id: CronFieldKind; label: string; raw: string; desc: string }>,
       }
     }
-    const parts = trimmed.split(/\s+/)
-    if (parts.length !== 5) {
+    const parsed = parseCronExpression(trimmed)
+    if (parsed === 'field_count') {
       return {
         empty: false,
         error: copy.errorFieldCount,
@@ -278,14 +259,7 @@ export function CronExplainer() {
         fields: [] as Array<{ id: CronFieldKind; label: string; raw: string; desc: string }>,
       }
     }
-    const [mStr, hStr, domStr, monStr, dowStr] = parts
-    const mins = parseField(mStr, 0, 59)
-    const hours = parseField(hStr, 0, 23)
-    const doms = parseField(domStr, 1, 31)
-    const mons = parseField(monStr, 1, 12)
-    const dows = parseField(dowStr, 0, 6)
-
-    if (!mins || !hours || !doms || !mons || !dows) {
+    if (parsed === 'syntax') {
       return {
         empty: false,
         error: copy.errorInvalidSyntax,
@@ -295,24 +269,9 @@ export function CronExplainer() {
       }
     }
 
-    const runs: Date[] = []
-    const cursor = new Date()
-    cursor.setSeconds(0, 0)
-    cursor.setMinutes(cursor.getMinutes() + 1)
-
-    // Scan up to 1 year (525,600 mins) to find next 8 matching runs
-    for (let i = 0; i < 525600 && runs.length < 8; i++) {
-      if (
-        mons.has(cursor.getMonth() + 1) &&
-        doms.has(cursor.getDate()) &&
-        dows.has(cursor.getDay()) &&
-        hours.has(cursor.getHours()) &&
-        mins.has(cursor.getMinutes())
-      ) {
-        runs.push(new Date(cursor.getTime()))
-      }
-      cursor.setMinutes(cursor.getMinutes() + 1)
-    }
+    const [mStr, hStr, domStr, monStr, dowStr] = parsed.parts
+    const isDayOr = parsed.isDayOr
+    const runs = computeNextCronRuns(parsed, new Date(), 8)
 
     const minuteDesc = copy.describeField('minute', mStr)
     const hourDesc = copy.describeField('hour', hStr)
@@ -334,6 +293,7 @@ export function CronExplainer() {
       day: dayDesc,
       month: monthDesc,
       weekday: weekdayDesc,
+      isDayOr,
     })
 
     return { empty: false, error: null, summary, runs, fields }

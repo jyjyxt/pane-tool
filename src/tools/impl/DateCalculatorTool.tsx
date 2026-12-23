@@ -13,7 +13,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { pad2, safeLoadStorage, safeSaveStorage } from '#/tools/time/timeFormat'
+import { diffCalendarYmd, pad2, safeLoadStorage, safeSaveStorage } from '#/tools/time/timeFormat'
 
 interface MilestoneEvent {
   id: string
@@ -39,26 +39,10 @@ function parseYmd(str: string): Date | null {
 }
 
 function calendarDiff(a: Date, b: Date): { years: number; months: number; days: number } {
-  let start = a
-  let end = b
-  if (start > end) {
-    start = b
-    end = a
-  }
-  let years = end.getFullYear() - start.getFullYear()
-  let months = end.getMonth() - start.getMonth()
-  let days = end.getDate() - start.getDate()
-
-  if (days < 0) {
-    const prevMonthLastDay = new Date(end.getFullYear(), end.getMonth(), 0).getDate()
-    days += prevMonthLastDay
-    months -= 1
-  }
-  if (months < 0) {
-    months += 12
-    years -= 1
-  }
-  return { years, months, days }
+  return diffCalendarYmd(
+    { y: a.getFullYear(), m: a.getMonth() + 1, d: a.getDate() },
+    { y: b.getFullYear(), m: b.getMonth() + 1, d: b.getDate() },
+  )
 }
 
 function countWeekdays(start: Date, end: Date, inclusive: boolean): { workdays: number; weekends: number } {

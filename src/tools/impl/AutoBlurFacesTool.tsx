@@ -28,6 +28,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { drawBlurredRegion } from '#/tools/image/canvasBlur'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   FORMAT_META,
@@ -711,12 +712,7 @@ export function AutoBlurFacesTool() {
             ctx.drawImage(tiny, 0, 0, sw, sh, r.x, r.y, r.w, r.h)
             ctx.restore()
           } else if (effect === 'blur') {
-            ctx.save()
-            clipShape()
-            ctx.clip()
-            ctx.filter = `blur(${Math.max(4, intensity)}px)`
-            ctx.drawImage(srcCanvas, 0, 0)
-            ctx.restore()
+            drawBlurredRegion(ctx, srcCanvas, w, h, r, Math.max(4, intensity), clipShape)
           } else if (effect === 'solid') {
             ctx.save()
             clipShape()

@@ -6,6 +6,7 @@ import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import { ImageDropzone } from '#/tools/image/ImageDropzone'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
+import { drawBlurredRegion } from '#/tools/image/canvasBlur'
 import {
   downloadBlob,
   formatBytes,
@@ -167,13 +168,7 @@ function renderRedactedCanvas(
       ctx.restore()
     } else {
       const blurPx = Math.max(4, Math.round((Math.min(canvas.width, canvas.height) / 140) * (r.strength / 6)))
-      ctx.save()
-      ctx.beginPath()
-      ctx.rect(rx, ry, rw, rh)
-      ctx.clip()
-      ctx.filter = `blur(${blurPx}px)`
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-      ctx.restore()
+      drawBlurredRegion(ctx, img, canvas.width, canvas.height, { x: rx, y: ry, w: rw, h: rh }, blurPx)
     }
   }
 
