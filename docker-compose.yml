@@ -1,0 +1,31 @@
+services:
+  panetool:
+    image: ghcr.io/jyjyxt/pane-tool:latest
+    # Uncomment to build locally instead of pulling the prebuilt image:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    container_name: panetool
+    restart: unless-stopped
+    ports:
+      - "5541:5541"
+    environment:
+      # Keeps self-hosted instances 100% telemetry-free (no GTM/GA scripts).
+      SELF_HOSTED: "true"
+      # Unified directory for AirPane signaling, BurnDrop, HookBin & local SQLite state.
+      PANETOOL_DATA_DIR: "/data"
+      # Optional: set to "true" in fully air-gapped LANs to skip Google Fonts requests.
+      # PANETOOL_OFFLINE_FONTS: "true"
+      # Optional: public origin when exposed behind a reverse proxy (Caddy/Nginx/Traefik).
+      # PUBLIC_SITE_URL: "https://tools.example.com"
+    volumes:
+      - panetool-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5541/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  panetool-data:

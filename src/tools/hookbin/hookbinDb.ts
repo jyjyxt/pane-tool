@@ -50,6 +50,9 @@ function resolveHookBinDbPath(): string {
   if (process.env.PANETOOL_HOOKBIN_DB_PATH?.trim()) {
     return path.resolve(process.env.PANETOOL_HOOKBIN_DB_PATH.trim())
   }
+  if (process.env.PANETOOL_DATA_DIR?.trim()) {
+    return path.join(path.resolve(process.env.PANETOOL_DATA_DIR.trim()), 'panetool-hookbin.sqlite')
+  }
   const cwd = process.cwd()
   for (const rel of ['../shared', '../../shared']) {
     const candidate = path.resolve(cwd, rel)

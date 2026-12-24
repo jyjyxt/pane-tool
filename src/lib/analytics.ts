@@ -33,6 +33,27 @@ declare global {
 
 let analyticsScriptsLoaded = false
 
+const OFFICIAL_ANALYTICS_HOSTS = new Set(['panetool.com', 'www.panetool.com'])
+
+/**
+ * Analytics only runs on the official hosted domain (`panetool.com`) or when a
+ * custom `VITE_GA_MEASUREMENT_ID` is explicitly configured, and is strictly
+ * disabled whenever `SELF_HOSTED=true` / `PANETOOL_DISABLE_ANALYTICS=true`.
+ */
+export function isAnalyticsAllowed(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false
+  }
+  if (document.documentElement.getAttribute('data-pt-no-analytics') === 'true') {
+    return false
+  }
+  const host = window.location.hostname.toLowerCase()
+  if (OFFICIAL_ANALYTICS_HOSTS.has(host)) {
+    return true
+  }
+  return Boolean(GA_MEASUREMENT_ID)
+}
+
 /**
  * Injects external GTM / GA scripts non-blockingly after initial paint so they
  * never compete with FCP/LCP/hydration. Any early events pushed to `dataLayer`
@@ -40,6 +61,7 @@ let analyticsScriptsLoaded = false
  */
 export function loadAnalyticsScripts(): void {
   if (analyticsScriptsLoaded || typeof document === 'undefined') return
+  if (!isAnalyticsAllowed()) return
   analyticsScriptsLoaded = true
 
   const inject = (src: string, attr: string) => {
@@ -51,7 +73,10 @@ export function loadAnalyticsScripts(): void {
     document.head.appendChild(script)
   }
 
-  inject(GTM_SCRIPT_SRC, 'data-pt-gtm')
+  const host = window.location.hostname.toLowerCase()
+  if (OFFICIAL_ANALYTICS_HOSTS.has(host)) {
+    inject(GTM_SCRIPT_SRC, 'data-pt-gtm')
+  }
   if (GA_DIRECT_SCRIPT_SRC) {
     inject(GA_DIRECT_SCRIPT_SRC, 'data-pt-ga')
   }
@@ -89,7 +114,7 @@ function resolveToolIdFromPath(pagePath: string): string {
  * such as ?theme= / ?lang= so each tool path aggregates cleanly).
  */
 export function trackPageView(pathname: string, pageTitle: string) {
-  if (typeof window === 'undefined') {
+  if (!isAnalyticsAllowed()) {
     return
   }
 
@@ -125,7 +150,7 @@ export function trackPageView(pathname: string, pageTitle: string) {
  * never any user input, output content, or filenames.
  */
 export function trackToolOutput(action: ToolOutputAction, toolId?: string) {
-  if (typeof window === 'undefined') {
+  if (!isAnalyticsAllowed()) {
     return
   }
 

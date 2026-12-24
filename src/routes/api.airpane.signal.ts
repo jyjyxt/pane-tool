@@ -77,6 +77,9 @@ function resolveSignalDbPath(): string {
   if (process.env.AIRPANE_SIGNAL_DB_PATH?.trim()) {
     return path.resolve(process.env.AIRPANE_SIGNAL_DB_PATH.trim())
   }
+  if (process.env.PANETOOL_DATA_DIR?.trim()) {
+    return path.join(path.resolve(process.env.PANETOOL_DATA_DIR.trim()), 'airpane-signal.sqlite')
+  }
 
   // In production PM2 cluster layout (/home/web/panetool/current -> releases/<id>),
   // store the ephemeral SQLite WAL file in the shared directory so all cluster workers

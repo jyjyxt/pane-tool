@@ -177,6 +177,43 @@
 
 ---
 
+## 🐳 10 秒单容器自部署（Docker / NAS / 公司内网）
+
+只需一个轻量 Docker 容器，即可把 **330+ 本地工具 + 私有 AirPane 局域网互传 + 私有 BurnDrop 阅后即焚/取件码 + 私有 HookBin 内网 Webhook 调试 + AI 隐私气闸舱 + 图片批处理流水线** 整套装进你的 NAS、Homelab 或公司内网——**无需 Postgres / Redis 等外部数据库，默认零追踪统计**。
+
+同时支持 **`linux/amd64`** 与 **`linux/arm64`**（群晖 / 飞牛 / 极空间 / 树莓派 / 1Panel / 通用 Linux 服务器）。
+
+```bash
+docker run -d \
+  --name panetool \
+  --restart unless-stopped \
+  -p 5541:5541 \
+  -v panetool-data:/data \
+  ghcr.io/jyjyxt/pane-tool:latest
+```
+
+或使用仓库自带的 [docker-compose.yml](docker-compose.yml)：
+
+```bash
+docker compose up -d
+```
+
+启动后访问 **`http://localhost:5541`**（内置健康检查接口 `/healthz`）。
+
+### 自部署环境变量说明
+
+| 环境变量 | Docker 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `PORT` / `HOST` | `5541` / `0.0.0.0` | 监听端口与地址 |
+| `SELF_HOSTED` | `true` | 开启自部署模式：SSR 与前端彻底移除所有第三方 GTM/GA 统计脚本 |
+| `PANETOOL_DATA_DIR` | `/data` | 统一挂载卷目录，集中存放 AirPane 信令、BurnDrop、HookBin 等 SQLite 状态 |
+| `PANETOOL_OFFLINE_FONTS` | `false` | 纯离线/断网内网可设为 `true`，跳过 Google Fonts 字体外链请求 |
+| `PUBLIC_SITE_URL` | *（自动）* | 通过 Caddy / Nginx / Traefik 反代暴露公网或内网域名时可选配置 |
+
+> **局域网 HTTPS 提示：** 浏览器在非 `localhost` 的纯 `http://192.168.x.x` 地址下会限制 Web Crypto（AES 加密/BurnDrop）、剪贴板写入与摄像头扫码。建议在 NAS 或内网通过反代（Caddy / Nginx Proxy Manager / Traefik / Tailscale）套一层 HTTPS 以获得完整体验。
+
+---
+
 ## 💬 交流与反馈
 
 如果遇到 Bug、有新工具想法，或想分享你的使用配方，欢迎扫码或点击加入 Telegram 群组：

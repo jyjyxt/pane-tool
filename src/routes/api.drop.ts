@@ -45,6 +45,9 @@ function resolveDropDbPath(): string {
   if (process.env.PANETOOL_DROP_DB_PATH?.trim()) {
     return path.resolve(process.env.PANETOOL_DROP_DB_PATH.trim())
   }
+  if (process.env.PANETOOL_DATA_DIR?.trim()) {
+    return path.join(path.resolve(process.env.PANETOOL_DATA_DIR.trim()), 'panetool-drop.sqlite')
+  }
   const cwd = process.cwd()
   for (const rel of ['../shared', '../../shared']) {
     const candidate = path.resolve(cwd, rel)

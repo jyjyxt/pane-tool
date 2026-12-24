@@ -172,9 +172,9 @@ export const AIRLOCK_SEO: PageSeoMeta = {
 }
 
 export const AIRPANE_SEO: PageSeoMeta = {
-  title: `AirPane P2P File & Folder Transfer · Same-Wi-Fi Radar & Cross-Network Bridge | ${SITE_NAME}`,
+  title: `AirPane P2P File & Folder Transfer — LAN Radar | ${SITE_NAME}`,
   description:
-    'Zero-install LocalSend & PairDrop alternative: auto-discover devices on the same Wi-Fi, drop files or folders onto an avatar to beam P2P, stream directly to disk, download ZIP bundles, or route phone scans straight into Desktop OCR & AI Cutout.',
+    'Zero-install LocalSend & PairDrop alternative: auto-discover Wi-Fi devices, drop files or folders to beam P2P straight to disk, or scan from phone.',
   canonicalPath: '/airpane',
   jsonLd: {
     '@context': 'https://schema.org',

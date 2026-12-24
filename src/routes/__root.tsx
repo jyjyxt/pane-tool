@@ -18,10 +18,29 @@ import { THEME_INIT_SCRIPT, ThemeProvider } from '#/themes/ThemeProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
 import appCss from '../styles.css?url'
 
+function parseTruthyEnv(value: string | undefined): boolean {
+  if (!value) return false
+  const normalized = value.trim().toLowerCase()
+  return normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on'
+}
+
+function readRuntimeDeploymentFlags() {
+  const env = typeof process !== 'undefined' ? process.env : undefined
+  const selfHosted = parseTruthyEnv(env?.SELF_HOSTED)
+  const disableAnalytics = selfHosted || parseTruthyEnv(env?.PANETOOL_DISABLE_ANALYTICS)
+  const offlineFonts = parseTruthyEnv(env?.PANETOOL_OFFLINE_FONTS)
+  return {
+    selfHosted,
+    analyticsEnabled: !disableAnalytics,
+    offlineFonts,
+  }
+}
+
 export const Route = createRootRoute({
   staleTime: Infinity,
   loader: async () => ({
     overview: await catalogRepository.getOverview(),
+    runtimeFlags: readRuntimeDeploymentFlags(),
   }),
   head: () => ({
     meta: [
@@ -128,27 +147,43 @@ function RootNotFound() {
 function RootDocument({ children }: { children: React.ReactNode }) {
   const rootMatch = useMatch({ from: '__root__', shouldThrow: false })
   const overview = rootMatch?.loaderData?.overview
+  const runtimeFlags = rootMatch?.loaderData?.runtimeFlags
+  const analyticsEnabled = runtimeFlags?.analyticsEnabled ?? true
+  const offlineFonts = runtimeFlags?.offlineFonts ?? false
 
   return (
-    <html lang="en" data-theme="nudge" data-color-mode="light" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="nudge"
+      data-color-mode="light"
+      data-pt-no-analytics={analyticsEnabled ? undefined : 'true'}
+      data-pt-offline-fonts={offlineFonts ? 'true' : undefined}
+      suppressHydrationWarning
+    >
       <head>
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F4F1" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0B0C" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: GTM_INIT_SCRIPT }} />
+        {analyticsEnabled ? (
+          <script dangerouslySetInnerHTML={{ __html: GTM_INIT_SCRIPT }} />
+        ) : null}
       </head>
       <body>
-        <noscript>
-          <iframe
-            src={GTM_NOSCRIPT_SRC}
-            height="0"
-            width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
-            title="Google Tag Manager"
-          />
-        </noscript>
-        <AnalyticsTracker />
+        {analyticsEnabled ? (
+          <>
+            <noscript>
+              <iframe
+                src={GTM_NOSCRIPT_SRC}
+                height="0"
+                width="0"
+                style={{ display: 'none', visibility: 'hidden' }}
+                title="Google Tag Manager"
+              />
+            </noscript>
+            <AnalyticsTracker />
+          </>
+        ) : null}
         <I18nProvider>
           <ThemeProvider>
             <ToolboxProvider>

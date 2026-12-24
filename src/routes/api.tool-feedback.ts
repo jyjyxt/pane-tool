@@ -122,6 +122,12 @@ export function resolveFeedbackDbPath(): string {
   if (process.env.FEEDBACK_DB_PATH?.trim()) {
     return path.resolve(process.env.FEEDBACK_DB_PATH.trim())
   }
+  if (process.env.PANETOOL_DATA_DIR?.trim()) {
+    return path.join(
+      path.resolve(process.env.PANETOOL_DATA_DIR.trim()),
+      'panetool-feedback.sqlite',
+    )
+  }
 
   // Match AirPane's PM2 production layout (/home/web/panetool/current -> ../shared)
   // so feedback persists across zero-downtime deploys and cluster workers.

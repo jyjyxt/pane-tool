@@ -177,6 +177,43 @@ All tools run locally in your browser — including **hardware-accelerated WebCo
 
 ---
 
+## 🐳 Self-Host in 10 Seconds (Single Docker Container)
+
+Run the entire PaneTool workbench — **330+ local tools**, **private AirPane P2P signaling**, **private BurnDrop secrets & pickup codes**, **private HookBin webhook catcher**, **AI Privacy Airlock**, and **batch pipelines** — inside one lightweight container with **zero external databases** (no Postgres, no Redis) and **zero telemetry**.
+
+Supports both **`linux/amd64`** and **`linux/arm64`** (NAS, Raspberry Pi, Apple Silicon, x86 servers).
+
+```bash
+docker run -d \
+  --name panetool \
+  --restart unless-stopped \
+  -p 5541:5541 \
+  -v panetool-data:/data \
+  ghcr.io/jyjyxt/pane-tool:latest
+```
+
+Or deploy with [docker-compose.yml](docker-compose.yml):
+
+```bash
+docker compose up -d
+```
+
+Then open **`http://localhost:5541`** (health check at `/healthz`).
+
+### Self-Hosted Highlights & Environment Variables
+
+| Variable | Default (Docker) | Purpose |
+| :--- | :--- | :--- |
+| `PORT` / `HOST` | `5541` / `0.0.0.0` | HTTP server bind port and address |
+| `SELF_HOSTED` | `true` | Disables all third-party analytics/GTM scripts in SSR & client HTML |
+| `PANETOOL_DATA_DIR` | `/data` | Single volume for AirPane signaling, BurnDrop, HookBin & SQLite state |
+| `PANETOOL_OFFLINE_FONTS` | `false` | Set `true` in air-gapped LANs to skip Google Fonts requests completely |
+| `PUBLIC_SITE_URL` | *(auto)* | Optional public origin when served behind Caddy / Nginx / Traefik |
+
+> **LAN HTTPS tip:** Browsers restrict Web Crypto (`crypto.subtle`), clipboard write, and camera QR scanning on plain `http://192.168.x.x` origins (while `http://localhost` works fine). Put PaneTool behind your reverse proxy with HTTPS (Caddy / Nginx Proxy Manager / Traefik / Tailscale) for full LAN functionality.
+
+---
+
 ## 💬 Community & Feedback
 
 Have a tool idea, found a bug, or want to share your favorite workflow? Join our Telegram group:

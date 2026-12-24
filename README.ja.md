@@ -177,6 +177,43 @@
 
 ---
 
+## 🐳 10 秒でセルフホスト（単一 Docker コンテナ）
+
+**330 以上のローカルツール**、**プライベート AirPane P2P 転送**、**BurnDrop 使い捨てシークレット／受取コード**、**HookBin Webhook デバッガ**、**AI プライバシーエアロック**、**画像レシピパイプライン** を、**外部 DB 不要（Postgres/Redis なし）・テレメトリ完全オフ** の単一軽量コンテナで自宅サーバーや社内ネットワークに展開できます。
+
+**`linux/amd64`** および **`linux/arm64`**（NAS / Raspberry Pi / Apple Silicon / Linux サーバー）両対応です。
+
+```bash
+docker run -d \
+  --name panetool \
+  --restart unless-stopped \
+  -p 5541:5541 \
+  -v panetool-data:/data \
+  ghcr.io/jyjyxt/pane-tool:latest
+```
+
+または [docker-compose.yml](docker-compose.yml) を使用します：
+
+```bash
+docker compose up -d
+```
+
+起動後 **`http://localhost:5541`** を開いてください（ヘルスチェック：`/healthz`）。
+
+### セルフホスト用環境変数
+
+| 変数名 | Docker デフォルト | 説明 |
+| :--- | :--- | :--- |
+| `PORT` / `HOST` | `5541` / `0.0.0.0` | HTTP サーバーの待受ポートとアドレス |
+| `SELF_HOSTED` | `true` | セルフホストモード：SSR・クライアント双方から GTM/GA 計測スクリプトを完全無効化 |
+| `PANETOOL_DATA_DIR` | `/data` | AirPane シグナリング・BurnDrop・HookBin 等の SQLite 保存ディレクトリ |
+| `PANETOOL_OFFLINE_FONTS` | `false` | 完全オフライン LAN では `true` にすると Google Fonts への外部リクエストを抑止 |
+| `PUBLIC_SITE_URL` | *（自動）* | Caddy / Nginx / Traefik 等のリバースプロキシ経由で公開する場合の任意オリジン |
+
+> **LAN 内 HTTPS について：** `http://localhost` では全機能が動作しますが、`http://192.168.x.x` のような非 HTTPS 環境ではブラウザ仕様により Web Crypto（AES / BurnDrop）・クリップボード書き込み・カメラ QR 読取が制限されます。リバースプロキシや Tailscale 経由での HTTPS 運用をおすすめします。
+
+---
+
 ## 💬 コミュニティ・フィードバック
 
 バグ報告、新しいツールのリクエスト、おすすめの使い方などは Telegram グループへお気軽にご参加ください：

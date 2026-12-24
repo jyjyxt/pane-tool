@@ -55,6 +55,12 @@ function ensureStylesheetLoaded(attr: string, href: string) {
 }
 
 function ensureThemeFontsLoaded(themeId: ThemeId, locale: LocaleId) {
+  if (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-pt-offline-fonts') === 'true'
+  ) {
+    return
+  }
   ensureStylesheetLoaded(`data-pt-theme-font-${themeId}`, THEME_FONT_URLS[themeId])
   if (locale === 'ja') {
     ensureStylesheetLoaded('data-pt-locale-font-ja-sans', JAPANESE_SANS_FONT_URL)
