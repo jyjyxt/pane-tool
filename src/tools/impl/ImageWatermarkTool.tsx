@@ -430,7 +430,7 @@ export function ImageWatermarkTool() {
   const source = batch[activeIndex] ?? null
 
   const [mode, setMode] = useState<'text' | 'logo'>('text')
-  const [text, setText] = useState('© PaneTool Studio')
+  const [text, setText] = useState('')
   const [fontStyle, setFontStyle] = useState<FontStyleId>('sans')
   const [fontWeight, setFontWeight] = useState<'700' | '400'>('700')
   const [logo, setLogo] = useState<LoadedImage | null>(null)

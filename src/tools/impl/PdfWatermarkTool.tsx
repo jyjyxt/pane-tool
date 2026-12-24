@@ -336,7 +336,7 @@ export function PdfWatermarkTool() {
   const [pageBaseCanvas, setPageBaseCanvas] = useState<HTMLCanvasElement | null>(null)
 
   const [kind, setKind] = useState<WatermarkKind>('text')
-  const [text, setText] = useState('CONFIDENTIAL · 仅供内部审阅')
+  const [text, setText] = useState('')
   const [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null)
   const [logoName, setLogoName] = useState('')
   const [layout, setLayout] = useState<WatermarkLayout>('tile')
@@ -643,6 +643,7 @@ export function PdfWatermarkTool() {
                 <ToolField label={copy.textLabel}>
                   <ToolInput
                     value={text}
+                    placeholder="CONFIDENTIAL"
                     onChange={(e) => setText(e.target.value)}
                     className="w-full text-xs"
                   />

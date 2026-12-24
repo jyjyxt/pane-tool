@@ -447,7 +447,7 @@ export function SshKeyInspectorTool() {
   const [error, setError] = useState<string | null>(null)
 
   const [genAlg, setGenAlg] = useState<SshKeyAlg>('ecdsa-p256')
-  const [genComment, setGenComment] = useState('dev@panetool.local')
+  const [genComment, setGenComment] = useState('')
   const [generating, setGenerating] = useState(false)
   const [generatedPub, setGeneratedPub] = useState('')
   const [generatedPriv, setGeneratedPriv] = useState('')

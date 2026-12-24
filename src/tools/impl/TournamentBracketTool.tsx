@@ -434,7 +434,7 @@ const COPY: Record<
 
 export function TournamentBracketTool() {
   const copy = useLocalizedCopy(COPY)
-  const [title, setTitle] = useState('PaneTool Open Cup')
+  const [title, setTitle] = useState('')
   const [mode, setMode] = useState<TournamentMode>('single-elim')
   const [doubleLeg, setDoubleLeg] = useState(false)
   const [rawParticipants, setRawParticipants] = useState(DEFAULT_PARTICIPANTS)

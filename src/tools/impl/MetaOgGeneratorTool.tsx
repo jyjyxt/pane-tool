@@ -105,13 +105,11 @@ function escAttr(v: string): string {
 
 export function MetaOgGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
-  const [title, setTitle] = useState('PaneTool — 100% Local Browser Utility Workbench')
-  const [description, setDescription] = useState(
-    'Privacy-first online tools for images, videos, crypto, data, and text. Runs locally in your browser with zero uploads and no login.',
-  )
-  const [url, setUrl] = useState('https://panetool.com/')
-  const [siteName, setSiteName] = useState('PaneTool')
-  const [ogImage, setOgImage] = useState('https://panetool.com/og-image.png')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [url, setUrl] = useState('')
+  const [siteName, setSiteName] = useState('')
+  const [ogImage, setOgImage] = useState('')
   const [ogType, setOgType] = useState('website')
   const [twitterCard, setTwitterCard] = useState('summary_large_image')
   const [twitterHandle, setTwitterHandle] = useState('')
@@ -177,10 +175,18 @@ export function MetaOgGeneratorTool() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <ToolField label={copy.pageTitle} hint={copy.charsCount(title.length, '50–60')}>
-              <ToolInput value={title} onChange={(e) => setTitle(e.target.value)} />
+              <ToolInput
+                value={title}
+                placeholder="My Page Title"
+                onChange={(e) => setTitle(e.target.value)}
+              />
             </ToolField>
             <ToolField label={copy.siteName}>
-              <ToolInput value={siteName} onChange={(e) => setSiteName(e.target.value)} />
+              <ToolInput
+                value={siteName}
+                placeholder="Example Site"
+                onChange={(e) => setSiteName(e.target.value)}
+              />
             </ToolField>
           </div>
 
@@ -191,6 +197,7 @@ export function MetaOgGeneratorTool() {
             <ToolTextarea
               rows={3}
               value={description}
+              placeholder="Concise summary shown in search results and social link cards..."
               onChange={(e) => setDescription(e.target.value)}
             />
           </ToolField>
@@ -199,6 +206,7 @@ export function MetaOgGeneratorTool() {
             <ToolField label={copy.canonicalUrl}>
               <ToolInput
                 value={url}
+                placeholder="https://example.com/"
                 onChange={(e) => setUrl(e.target.value)}
                 className="pt-mono text-xs"
               />
@@ -206,6 +214,7 @@ export function MetaOgGeneratorTool() {
             <ToolField label={copy.ogImage}>
               <ToolInput
                 value={ogImage}
+                placeholder="https://example.com/og-image.png"
                 onChange={(e) => setOgImage(e.target.value)}
                 className="pt-mono text-xs"
               />

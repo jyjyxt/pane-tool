@@ -84,7 +84,7 @@ export const DEFAULT_IMAGE_RECIPE: ImageRecipe = {
   },
   watermark: {
     enabled: false,
-    text: '@PaneTool',
+    text: '',
     position: 'bottom-right',
     tiled: false,
     density: 50,
@@ -127,7 +127,7 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
       filter: { enabled: false, preset: 'none', brightness: 100, contrast: 100 },
       watermark: {
         enabled: false,
-        text: '@PaneTool',
+        text: '',
         position: 'bottom-right',
         tiled: false,
         density: 50,
@@ -169,7 +169,7 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
       filter: { enabled: true, preset: 'vivid', brightness: 102, contrast: 104 },
       watermark: {
         enabled: true,
-        text: '@MyChannel',
+        text: '',
         position: 'bottom-right',
         tiled: false,
         density: 50,
@@ -211,7 +211,7 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
       filter: { enabled: true, preset: 'vivid', brightness: 103, contrast: 105 },
       watermark: {
         enabled: false,
-        text: 'SAMPLE',
+        text: '',
         position: 'center',
         tiled: true,
         density: 50,

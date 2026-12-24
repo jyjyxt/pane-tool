@@ -172,11 +172,11 @@ export function ImageOgPlaceholderTool() {
   // OG Card state
   const [ogSize, setOgSize] = useState<'1200x630' | '1200x675' | '1080x1080' | '1280x720'>('1200x630')
   const [themeId, setThemeId] = useState<OgThemeId>('ukiyoe')
-  const [badge, setBadge] = useState('LOCAL-FIRST TOOLBOX')
-  const [title, setTitle] = useState('Build Fast, Private Browser Utilities')
-  const [subtitle, setSubtitle] = useState('Zero uploads, instant Canvas & WebAssembly pipelines, ready in milliseconds.')
-  const [footer, setFooter] = useState('panetool.com')
-  const [emoji, setEmoji] = useState('🎨')
+  const [badge, setBadge] = useState('')
+  const [title, setTitle] = useState('')
+  const [subtitle, setSubtitle] = useState('')
+  const [footer, setFooter] = useState('')
+  const [emoji, setEmoji] = useState('')
   const [format, setFormat] = useState<ExportFmt>('image/png')
   const [webpSupported, setWebpSupported] = useState(true)
   const [exportError, setExportError] = useState<string | null>(null)
@@ -407,23 +407,43 @@ export function ImageOgPlaceholderTool() {
 
               <div className="grid grid-cols-[1fr_76px] gap-2">
                 <ToolField label={copy.badgeLabel}>
-                  <ToolInput value={badge} onChange={(e) => setBadge(e.target.value)} />
+                  <ToolInput
+                    value={badge}
+                    placeholder="ANNOUNCEMENT"
+                    onChange={(e) => setBadge(e.target.value)}
+                  />
                 </ToolField>
                 <ToolField label={copy.emojiLabel}>
-                  <ToolInput value={emoji} onChange={(e) => setEmoji(e.target.value)} />
+                  <ToolInput
+                    value={emoji}
+                    placeholder="✨"
+                    onChange={(e) => setEmoji(e.target.value)}
+                  />
                 </ToolField>
               </div>
 
               <ToolField label={copy.titleLabel}>
-                <ToolInput value={title} onChange={(e) => setTitle(e.target.value)} />
+                <ToolInput
+                  value={title}
+                  placeholder="Your Headline Here"
+                  onChange={(e) => setTitle(e.target.value)}
+                />
               </ToolField>
 
               <ToolField label={copy.subtitleLabel}>
-                <ToolInput value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+                <ToolInput
+                  value={subtitle}
+                  placeholder="Short description or tagline..."
+                  onChange={(e) => setSubtitle(e.target.value)}
+                />
               </ToolField>
 
               <ToolField label={copy.footerLabel}>
-                <ToolInput value={footer} onChange={(e) => setFooter(e.target.value)} />
+                <ToolInput
+                  value={footer}
+                  placeholder="example.com"
+                  onChange={(e) => setFooter(e.target.value)}
+                />
               </ToolField>
 
               <ToolField label={copy.formatLabel}>

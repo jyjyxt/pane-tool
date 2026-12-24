@@ -124,7 +124,7 @@ const QR_COPY: Record<
 
 export function QrCodeTool() {
   const copy = useLocalizedCopy(QR_COPY)
-  const [content, setContent] = useState('https://panetool.com')
+  const [content, setContent] = useState('')
   const [fg, setFg] = useState('#1D354F')
   const [bg, setBg] = useState('#F2EAD8')
   const [level, setLevel] = useState<'L' | 'M' | 'Q' | 'H'>('M')

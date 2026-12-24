@@ -305,68 +305,55 @@ export function JsonLdSchemaTool() {
 
   // Article fields
   const [articleSubtype, setArticleSubtype] = useState<'Article' | 'BlogPosting' | 'NewsArticle'>('BlogPosting')
-  const [headline, setHeadline] = useState('How Local-First Browser Tools Protect User Privacy')
-  const [description, setDescription] = useState(
-    'A practical guide to processing images, PDFs, and structured data 100% locally using Web APIs and WebAssembly.',
-  )
-  const [url, setUrl] = useState('https://panetool.com/guides/local-first-privacy')
-  const [imageUrl, setImageUrl] = useState('https://panetool.com/og-cover.png')
-  const [authorName, setAuthorName] = useState('PaneTool Editorial')
-  const [publisherName, setPublisherName] = useState('PaneTool')
+  const [headline, setHeadline] = useState('')
+  const [description, setDescription] = useState('')
+  const [url, setUrl] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
+  const [authorName, setAuthorName] = useState('')
+  const [publisherName, setPublisherName] = useState('')
   const [datePublished, setDatePublished] = useState('2026-12-01')
   const [dateModified, setDateModified] = useState('2026-12-10')
 
   // FAQ
   const [faqs, setFaqs] = useState<FaqItem[]>([
-    {
-      question: 'Are my files uploaded to a server?',
-      answer: 'No. Every tool runs entirely in your local browser memory with zero file uploads.',
-    },
-    {
-      question: 'Does PaneTool work offline after loading?',
-      answer: 'Yes. Pure JavaScript and Web API tools continue working without network access.',
-    },
+    { question: '', answer: '' },
   ])
 
   // Product
-  const [productName, setProductName] = useState('PaneTool Pro Mechanical Desk Mat')
-  const [brand, setBrand] = useState('PaneTool Studio')
-  const [sku, setSku] = useState('PT-MAT-01')
-  const [price, setPrice] = useState('39.00')
+  const [productName, setProductName] = useState('')
+  const [brand, setBrand] = useState('')
+  const [sku, setSku] = useState('')
+  const [price, setPrice] = useState('')
   const [currency, setCurrency] = useState('USD')
   const [availability, setAvailability] = useState('https://schema.org/InStock')
-  const [ratingValue, setRatingValue] = useState('4.8')
-  const [reviewCount, setReviewCount] = useState('128')
+  const [ratingValue, setRatingValue] = useState('')
+  const [reviewCount, setReviewCount] = useState('')
 
   // SoftwareApplication
-  const [appName, setAppName] = useState('PaneTool')
+  const [appName, setAppName] = useState('')
   const [appCategory, setAppCategory] = useState('DeveloperApplication')
   const [operatingSystem, setOperatingSystem] = useState('Web, macOS, Windows, Linux')
 
   // BreadcrumbList
   const [crumbs, setCrumbs] = useState<CrumbItem[]>([
-    { name: 'Home', url: 'https://panetool.com/' },
-    { name: 'Web & Network', url: 'https://panetool.com/category/web' },
-    { name: 'JSON-LD Schema Generator', url: 'https://panetool.com/tools/jsonld-schema-generator' },
+    { name: 'Home', url: 'https://example.com/' },
   ])
 
   // Organization
-  const [orgName, setOrgName] = useState('PaneTool')
-  const [logoUrl, setLogoUrl] = useState('https://panetool.com/logo.png')
-  const [sameAs, setSameAs] = useState('https://github.com/panetool\nhttps://x.com/panetool')
-  const [telephone, setTelephone] = useState('+1-415-555-0199')
-  const [streetAddress, setStreetAddress] = useState('548 Market St')
-  const [city, setCity] = useState('San Francisco')
+  const [orgName, setOrgName] = useState('')
+  const [logoUrl, setLogoUrl] = useState('')
+  const [sameAs, setSameAs] = useState('')
+  const [telephone, setTelephone] = useState('')
+  const [streetAddress, setStreetAddress] = useState('')
+  const [city, setCity] = useState('')
   const [country, setCountry] = useState('US')
 
   // HowTo
-  const [howToTitle, setHowToTitle] = useState('How to Validate JSON-LD Structured Data')
+  const [howToTitle, setHowToTitle] = useState('')
   const [howToDescription, setHowToDescription] = useState('')
   const [totalTime, setTotalTime] = useState('PT5M')
   const [steps, setSteps] = useState<HowToStep[]>([
-    { name: 'Choose a Schema Type', text: 'Select Article, FAQPage, Product, or another Schema.org template.' },
-    { name: 'Fill Required Fields', text: 'Provide canonical URLs, ISO dates, and concise descriptions.' },
-    { name: 'Embed in <head>', text: 'Copy the generated script tag into your HTML document head.' },
+    { name: '', text: '' },
   ])
 
   const { payload, warnings } = useMemo(() => {

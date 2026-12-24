@@ -33,20 +33,19 @@ interface SignatureData {
 }
 
 const DEFAULT_DATA: SignatureData = {
-  fullName: 'Lin Mei',
-  jobTitle: 'Staff Product Designer',
-  company: 'PaneTool Studio',
-  email: 'mei.lin@example.com',
-  phone: '+86 138 0013 8000',
-  website: 'https://panetool.com',
-  address: 'Shanghai · Tokyo',
-  github: 'https://github.com/panetool',
-  linkedin: 'https://linkedin.com/in/panetool',
-  xHandle: 'https://x.com/panetool',
+  fullName: '',
+  jobTitle: '',
+  company: '',
+  email: '',
+  phone: '',
+  website: '',
+  address: '',
+  github: '',
+  linkedin: '',
+  xHandle: '',
   avatarDataUrl: '',
   accentColor: '#2563eb',
-  disclaimer:
-    'This email and any attachments are confidential and intended solely for the recipient.',
+  disclaimer: '',
 }
 
 function escapeHtml(str: string): string {
@@ -59,7 +58,7 @@ function escapeHtml(str: string): string {
 
 function getInitials(name: string): string {
   const trimmed = name.trim()
-  if (!trimmed) return 'PT'
+  if (!trimmed) return 'YN'
   const parts = trimmed.split(/\s+/)
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
   return trimmed.slice(0, 2).toUpperCase()
@@ -483,38 +482,78 @@ export function EmailSignatureGeneratorTool() {
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <ToolField label={copy.fullName}>
-                <ToolInput value={data.fullName} onChange={(e) => update('fullName', e.target.value)} />
+                <ToolInput
+                  value={data.fullName}
+                  placeholder="Alex Chen"
+                  onChange={(e) => update('fullName', e.target.value)}
+                />
               </ToolField>
               <ToolField label={copy.jobTitle}>
-                <ToolInput value={data.jobTitle} onChange={(e) => update('jobTitle', e.target.value)} />
+                <ToolInput
+                  value={data.jobTitle}
+                  placeholder="Product Designer"
+                  onChange={(e) => update('jobTitle', e.target.value)}
+                />
               </ToolField>
               <ToolField label={copy.company}>
-                <ToolInput value={data.company} onChange={(e) => update('company', e.target.value)} />
+                <ToolInput
+                  value={data.company}
+                  placeholder="Acme Studio"
+                  onChange={(e) => update('company', e.target.value)}
+                />
               </ToolField>
               <ToolField label={copy.email}>
-                <ToolInput value={data.email} onChange={(e) => update('email', e.target.value)} />
+                <ToolInput
+                  value={data.email}
+                  placeholder="alex@example.com"
+                  onChange={(e) => update('email', e.target.value)}
+                />
               </ToolField>
               <ToolField label={copy.phone}>
-                <ToolInput value={data.phone} onChange={(e) => update('phone', e.target.value)} />
+                <ToolInput
+                  value={data.phone}
+                  placeholder="+1 415 555 0199"
+                  onChange={(e) => update('phone', e.target.value)}
+                />
               </ToolField>
               <ToolField label={copy.website}>
-                <ToolInput value={data.website} onChange={(e) => update('website', e.target.value)} />
+                <ToolInput
+                  value={data.website}
+                  placeholder="https://example.com"
+                  onChange={(e) => update('website', e.target.value)}
+                />
               </ToolField>
             </div>
 
             <ToolField label={copy.address}>
-              <ToolInput value={data.address} onChange={(e) => update('address', e.target.value)} />
+              <ToolInput
+                value={data.address}
+                placeholder="City, Country"
+                onChange={(e) => update('address', e.target.value)}
+              />
             </ToolField>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <ToolField label="GitHub">
-                <ToolInput value={data.github} onChange={(e) => update('github', e.target.value)} />
+                <ToolInput
+                  value={data.github}
+                  placeholder="https://github.com/username"
+                  onChange={(e) => update('github', e.target.value)}
+                />
               </ToolField>
               <ToolField label="LinkedIn">
-                <ToolInput value={data.linkedin} onChange={(e) => update('linkedin', e.target.value)} />
+                <ToolInput
+                  value={data.linkedin}
+                  placeholder="https://linkedin.com/in/username"
+                  onChange={(e) => update('linkedin', e.target.value)}
+                />
               </ToolField>
               <ToolField label="X / Twitter">
-                <ToolInput value={data.xHandle} onChange={(e) => update('xHandle', e.target.value)} />
+                <ToolInput
+                  value={data.xHandle}
+                  placeholder="https://x.com/username"
+                  onChange={(e) => update('xHandle', e.target.value)}
+                />
               </ToolField>
             </div>
 

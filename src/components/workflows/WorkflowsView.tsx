@@ -91,6 +91,7 @@ const WORKFLOW_COPY: Record<
     brightness: (v: number) => string
     contrast: (v: number) => string
     watermarkText: string
+    watermarkTextPlaceholder: string
     watermarkTileToggle: string
     watermarkDensity: (pct: number) => string
     watermarkAngle: (deg: number) => string
@@ -160,6 +161,7 @@ const WORKFLOW_COPY: Record<
     brightness: (v) => `Brightness: ${v}%`,
     contrast: (v) => `Contrast: ${v}%`,
     watermarkText: 'Watermark Text',
+    watermarkTextPlaceholder: '© Your Name or DRAFT',
     watermarkTileToggle: 'Repeat / Tile across image',
     watermarkDensity: (pct) => `Repeat Density: ${pct}%`,
     watermarkAngle: (deg) => `Text Angle: ${deg}°`,
@@ -229,6 +231,7 @@ const WORKFLOW_COPY: Record<
     brightness: (v) => `亮度：${v}%`,
     contrast: (v) => `对比度：${v}%`,
     watermarkText: '水印文字',
+    watermarkTextPlaceholder: '输入水印文字，例如 © 你的昵称 / 仅供预览',
     watermarkTileToggle: '全图平铺重复水印',
     watermarkDensity: (pct) => `重复密度：${pct}%`,
     watermarkAngle: (deg) => `文字角度：${deg}°`,
@@ -298,6 +301,7 @@ const WORKFLOW_COPY: Record<
     brightness: (v) => `明るさ: ${v}%`,
     contrast: (v) => `コントラスト: ${v}%`,
     watermarkText: '透かしテキスト',
+    watermarkTextPlaceholder: '© ブランド名 / SAMPLE など',
     watermarkTileToggle: '画像全体にタイル繰り返し',
     watermarkDensity: (pct) => `繰り返し密度: ${pct}%`,
     watermarkAngle: (deg) => `文字角度: ${deg}°`,
@@ -925,6 +929,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                   <ToolField label={copy.watermarkText}>
                     <ToolInput
                       value={recipe.watermark.text}
+                      placeholder={copy.watermarkTextPlaceholder}
                       onChange={(e) =>
                         setRecipe((prev) => ({
                           ...prev,

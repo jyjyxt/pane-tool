@@ -590,8 +590,8 @@ export function AsciiTextArtTool() {
   const copy = useLocalizedCopy(COPY)
   const [mounted, setMounted] = useState(false)
 
-  const [text, setText] = useState('PANETOOL')
-  const [subtitle, setSubtitle] = useState('v2.0.0 · 100% LOCAL · READY')
+  const [text, setText] = useState('')
+  const [subtitle, setSubtitle] = useState('')
   const [style, setStyle] = useState<AsciiStyleId>('ansi-shadow')
   const [fontSource, setFontSource] = useState<FontSourceId>('auto')
   const [size, setSize] = useState<SizePreset>('normal')

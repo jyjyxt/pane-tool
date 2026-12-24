@@ -273,7 +273,7 @@ export function ImageAnnotatorTool() {
   const [color, setColor] = useState('#ef4444')
   const [strokeWidth, setStrokeWidth] = useState(5)
   const [fontSize, setFontSize] = useState(30)
-  const [labelText, setLabelText] = useState('Note')
+  const [labelText, setLabelText] = useState('')
   const [format, setFormat] = useState<ExportFormat>('image/png')
   const [history, setHistory] = useState<HistoryState>({ items: [], redoStack: [] })
   const { items, redoStack } = history

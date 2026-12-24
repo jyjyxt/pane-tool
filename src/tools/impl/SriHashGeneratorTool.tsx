@@ -222,7 +222,7 @@ export function SriHashGeneratorTool() {
   const [batchFiles, setBatchFiles] = useState<BatchFileEntry[]>([])
   const [activeFileId, setActiveFileId] = useState<string | null>(null)
 
-  const [resourceUrl, setResourceUrl] = useState('https://cdn.example.com/lib/panetool-demo.min.js')
+  const [resourceUrl, setResourceUrl] = useState('')
   const [tagKind, setTagKind] = useState<TagKind>('script')
   const [algo, setAlgo] = useState<AlgoId | 'BOTH'>('SHA-384')
   const [crossOrigin, setCrossOrigin] = useState<CrossOriginMode>('anonymous')

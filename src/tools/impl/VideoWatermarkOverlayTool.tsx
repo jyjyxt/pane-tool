@@ -468,7 +468,7 @@ export function VideoWatermarkOverlayTool() {
 
   // Text watermark state
   const [textEnabled, setTextEnabled] = useState(true)
-  const [watermarkText, setWatermarkText] = useState('DRAFT · CLIENT REVIEW ONLY')
+  const [watermarkText, setWatermarkText] = useState('')
   const [tiled, setTiled] = useState(false)
   const [tileSpacing, setTileSpacing] = useState(260)
   const [fontSize, setFontSize] = useState(34)
@@ -492,9 +492,9 @@ export function VideoWatermarkOverlayTool() {
   const [tcPos, setTcPos] = useState<AnchorPosition>('top-left')
 
   // Lower-third state
-  const [ltEnabled, setLtEnabled] = useState(true)
-  const [ltName, setLtName] = useState('Alex Rivera')
-  const [ltRole, setLtRole] = useState('Principal Product Designer · Cut v03')
+  const [ltEnabled, setLtEnabled] = useState(false)
+  const [ltName, setLtName] = useState('')
+  const [ltRole, setLtRole] = useState('')
   const [ltAccent, setLtAccent] = useState('#f5326f')
   const [ltRight, setLtRight] = useState(false)
 

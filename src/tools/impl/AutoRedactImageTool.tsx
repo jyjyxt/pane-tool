@@ -525,9 +525,9 @@ export function AutoRedactImageTool() {
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('toggle')
   const [showGuides, setShowGuides] = useState<boolean>(true)
   const [comparing, setComparing] = useState<boolean>(false)
-  const [customWords, setCustomWords] = useState<string>('Alex Rivera, Acme Corp')
+  const [customWords, setCustomWords] = useState<string>('')
   const [addWatermark, setAddWatermark] = useState<boolean>(false)
-  const [watermarkText, setWatermarkText] = useState<string>('CONFIDENTIAL')
+  const [watermarkText, setWatermarkText] = useState<string>('')
   const [format, setFormat] = useState<ExportFormat>('image/png')
   const [webpSupported, setWebpSupported] = useState<boolean>(true)
 

@@ -176,7 +176,7 @@ export function ImageMockupTool() {
   const [useSolid, setUseSolid] = useState(false)
   const [solidColor, setSolidColor] = useState('#1e293b')
   const [frame, setFrame] = useState<FrameStyle>('macos-dark')
-  const [urlText, setUrlText] = useState('panetool.com')
+  const [urlText, setUrlText] = useState('')
   const [aspect, setAspect] = useState<AspectMode>('auto')
   const [padding, setPadding] = useState(72)
   const [radius, setRadius] = useState(14)

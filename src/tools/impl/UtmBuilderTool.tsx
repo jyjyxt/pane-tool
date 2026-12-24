@@ -124,12 +124,12 @@ function parseHttpUrl(input: string): URL | null {
 
 export function UtmBuilderTool() {
   const copy = useLocalizedCopy(COPY)
-  const [baseUrl, setBaseUrl] = useState('https://panetool.com/tools/image-compressor')
-  const [source, setSource] = useState('newsletter')
-  const [medium, setMedium] = useState('email')
-  const [campaign, setCampaign] = useState('spring_launch')
+  const [baseUrl, setBaseUrl] = useState('')
+  const [source, setSource] = useState('')
+  const [medium, setMedium] = useState('')
+  const [campaign, setCampaign] = useState('')
   const [term, setTerm] = useState('')
-  const [content, setContent] = useState('hero_cta')
+  const [content, setContent] = useState('')
   const [forceLower, setForceLower] = useState(true)
   const [replaceSpaces, setReplaceSpaces] = useState(true)
   const [importUrl, setImportUrl] = useState('')
@@ -231,13 +231,25 @@ export function UtmBuilderTool() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ToolField label={copy.source}>
-              <ToolInput value={source} onChange={(e) => setSource(e.target.value)} />
+              <ToolInput
+                value={source}
+                placeholder="newsletter"
+                onChange={(e) => setSource(e.target.value)}
+              />
             </ToolField>
             <ToolField label={copy.medium}>
-              <ToolInput value={medium} onChange={(e) => setMedium(e.target.value)} />
+              <ToolInput
+                value={medium}
+                placeholder="email"
+                onChange={(e) => setMedium(e.target.value)}
+              />
             </ToolField>
             <ToolField label={copy.campaign}>
-              <ToolInput value={campaign} onChange={(e) => setCampaign(e.target.value)} />
+              <ToolInput
+                value={campaign}
+                placeholder="spring_launch"
+                onChange={(e) => setCampaign(e.target.value)}
+              />
             </ToolField>
           </div>
 

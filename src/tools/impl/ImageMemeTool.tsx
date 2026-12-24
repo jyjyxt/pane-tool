@@ -159,8 +159,8 @@ export function ImageMemeTool() {
   const [image, setImage] = useState<LoadedImage | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [style, setStyle] = useState<MemeStyle>('classic')
-  const [topText, setTopText] = useState('WHEN IT WORKS LOCALLY')
-  const [bottomText, setBottomText] = useState('ZERO UPLOADS REQUIRED')
+  const [topText, setTopText] = useState('')
+  const [bottomText, setBottomText] = useState('')
   const [fontScale, setFontScale] = useState(100)
   const [strokeWidth, setStrokeWidth] = useState(6)
   const [textColor, setTextColor] = useState('#ffffff')
@@ -330,6 +330,7 @@ export function ImageMemeTool() {
                 <ToolField label={copy.topTextLabel}>
                   <ToolInput
                     value={topText}
+                    placeholder={copy.topTextLabel}
                     onChange={(e) => setTopText(e.target.value)}
                   />
                 </ToolField>
@@ -339,6 +340,7 @@ export function ImageMemeTool() {
                 <ToolField label={copy.bottomTextLabel}>
                   <ToolInput
                     value={bottomText}
+                    placeholder={copy.bottomTextLabel}
                     onChange={(e) => setBottomText(e.target.value)}
                   />
                 </ToolField>

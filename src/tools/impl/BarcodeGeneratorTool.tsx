@@ -217,7 +217,7 @@ const FORMAT_SAMPLES: Record<BarcodeFormat, string> = {
 export function BarcodeGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
   const [format, setFormat] = useState<BarcodeFormat>('CODE128')
-  const [value, setValue] = useState(FORMAT_SAMPLES.CODE128)
+  const [value, setValue] = useState('')
   const [barWidth, setBarWidth] = useState(2)
   const [barHeight, setBarHeight] = useState(90)
   const [fgColor, setFgColor] = useState('#111827')
@@ -226,10 +226,10 @@ export function BarcodeGeneratorTool() {
 
   const handleFormatChange = (next: BarcodeFormat) => {
     setFormat(next)
-    setValue(FORMAT_SAMPLES[next])
   }
 
   const encoded = useMemo(() => {
+    if (!value.trim()) return null
     if (format === 'CODE128') return encodeCode128B(value)
     if (format === 'EAN13') return encodeEan13(value)
     if (format === 'UPCA') return encodeUpcA(value)
@@ -237,7 +237,7 @@ export function BarcodeGeneratorTool() {
   }, [format, value])
 
   const svgMarkup = useMemo(() => {
-    if ('error' in encoded) return ''
+    if (!encoded || 'error' in encoded) return ''
     const quiet = 10
     const totalModules = encoded.bits.length + quiet * 2
     const svgW = totalModules * barWidth
@@ -346,6 +346,7 @@ export function BarcodeGeneratorTool() {
           <ToolField label={copy.valueLabel} className="md:col-span-2">
             <ToolInput
               value={value}
+              placeholder={FORMAT_SAMPLES[format]}
               onChange={(e) => setValue(e.target.value)}
               className="pt-mono"
             />
@@ -408,7 +409,11 @@ export function BarcodeGeneratorTool() {
           className="mt-5 flex min-h-[160px] items-center justify-center overflow-x-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-6"
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
-          {'error' in encoded ? (
+          {!encoded ? (
+            <p className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+              {FORMAT_SAMPLES[format]}
+            </p>
+          ) : 'error' in encoded ? (
             <p className="pt-mono text-xs text-[var(--pt-danger)]">{encoded.error}</p>
           ) : (
             <div
