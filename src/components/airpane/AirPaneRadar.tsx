@@ -1,4 +1,6 @@
 import {
+  Bell,
+  BellOff,
   Check,
   Dices,
   Eye,
@@ -36,6 +38,9 @@ const RADAR_COPY: Record<
     discoverableOff: string
     soundOn: string
     soundOff: string
+    notifyOn: string
+    notifyOff: string
+    notifyDenied: string
     radarEyebrow: string
     radarTitle: string
     radarCount: (n: number) => string
@@ -45,6 +50,8 @@ const RADAR_COPY: Record<
     radarHiddenHint: string
     peerInstantBadge: string
     peerInviteBadge: string
+    peerHotspotBadge: string
+    peerPairedBadge: string
     peerTrustedBadge: string
     peerConnecting: string
     peerClickHint: string
@@ -73,17 +80,22 @@ const RADAR_COPY: Record<
     discoverableOff: 'Hidden on Wi-Fi',
     soundOn: 'Sound On',
     soundOff: 'Muted',
-    radarEyebrow: 'PairDrop-Style Auto-Discovery · Same Wi-Fi',
+    notifyOn: 'Desktop Alerts On',
+    notifyOff: 'Enable Desktop Alerts',
+    notifyDenied: 'Browser notifications blocked in site settings',
+    radarEyebrow: 'PairDrop-Style Auto-Discovery · Same Wi-Fi / Hotspot',
     radarTitle: 'Nearby Devices (Zero-QR Instant Connect)',
     radarCount: (n) => `${n} nearby`,
-    radarScanning: 'Scanning same Wi-Fi network…',
+    radarScanning: 'Scanning same Wi-Fi, hotspot & paired devices…',
     radarScanningSub:
-      'Open panetool.com/airpane on your phone or another PC on the same Wi-Fi — it will appear here automatically. Click a device or drop files/folders directly onto its avatar!',
+      'Open panetool.com/airpane on your phone or another PC on the same Wi-Fi or mobile hotspot — it will appear here automatically. Click a device or drop files/folders directly onto its avatar!',
     radarSlowHint:
-      'Not showing up? On mobile hotspots (IPv4/IPv6 split), VPNs, or iCloud Private Relay, use the QR code or 6-character code below — it still transfers directly over local LAN.',
+      'Still not showing up? Carrier CGNAT, VPNs, or iCloud Private Relay can separate public IPs on a hotspot. Pair once with the QR/code below — both devices will remember each other and auto-appear here next time!',
     radarHiddenHint: 'Wi-Fi discovery is paused. Enable "Visible on Wi-Fi" to find nearby devices.',
     peerInstantBadge: '1-TAP',
     peerInviteBadge: 'RING',
+    peerHotspotBadge: 'HOTSPOT',
+    peerPairedBadge: 'PAIRED',
     peerTrustedBadge: 'TRUSTED',
     peerConnecting: 'Connecting…',
     peerClickHint: 'Click to pair · Or drop files right here',
@@ -112,17 +124,22 @@ const RADAR_COPY: Record<
     discoverableOff: '已隐身',
     soundOn: '提示音开',
     soundOff: '已静音',
-    radarEyebrow: '同 Wi-Fi 自动发现 · 免扫码直连',
+    notifyOn: '系统通知开',
+    notifyOff: '开启系统通知',
+    notifyDenied: '浏览器已禁止此站点通知权限，请在地址栏设置中开启',
+    radarEyebrow: '同 Wi-Fi / 手机热点自动发现 · 免扫码直连',
     radarTitle: '附近设备雷达（点头像秒连 / 拖文件直达）',
     radarCount: (n) => `发现 ${n} 台`,
-    radarScanning: '正在扫描同一 Wi-Fi 下的在线设备…',
+    radarScanning: '正在扫描同 Wi-Fi、手机热点及已配对设备…',
     radarScanningSub:
-      '在同一 Wi-Fi 的手机或另一台电脑上打开 panetool.com/airpane，设备会自动出现在这里——点一下即可秒连，或直接把文件/文件夹拖到对方头像上松手即传！',
+      '在同一 Wi-Fi 或手机热点下的另一台设备打开 panetool.com/airpane，会自动出现在这里——点一下即可直连，或直接把文件/文件夹拖到对方头像上松手即传！',
     radarSlowHint:
-      '一直没搜到？手机热点可能存在 IPv4/IPv6 双栈分流，或一端开启了代理 / iCloud 专用代理——直接用下方二维码或 6 位配对码即可连接，传文件仍走热点局域网直连。',
+      '仍未搜到？部分运营商热点 CGNAT 出口不同，或开启了代理 / iCloud 专用代理。先用下方二维码或 6 位码连一次，之后两台设备会自动记住彼此，下次切热点也能直接显示并秒连！',
     radarHiddenHint: '同网可见已关闭。重新开启「同网可见」即可自动发现同一 Wi-Fi 下的设备。',
     peerInstantBadge: '秒连',
     peerInviteBadge: '呼叫',
+    peerHotspotBadge: '热点直连',
+    peerPairedBadge: '已配对',
     peerTrustedBadge: '已信任',
     peerConnecting: '正在建连…',
     peerClickHint: '点击秒连 · 或直接拖文件到此卡片',
@@ -150,17 +167,22 @@ const RADAR_COPY: Record<
     discoverableOff: '非表示',
     soundOn: '通知音 ON',
     soundOff: 'ミュート',
-    radarEyebrow: '同一 Wi-Fi 自動検出 · QR 不要',
+    notifyOn: 'デスクトップ通知 ON',
+    notifyOff: 'デスクトップ通知を有効化',
+    notifyDenied: 'ブラウザのサイト設定で通知がブロックされています',
+    radarEyebrow: '同一 Wi-Fi / テザリング自動検出 · QR 不要',
     radarTitle: '近くのデバイス（ワンタップ接続 / 直接ドロップ）',
     radarCount: (n) => `${n} 台検出`,
-    radarScanning: '同じ Wi-Fi 上のデバイスをスキャン中…',
+    radarScanning: '同一 Wi-Fi・テザリング・ペア済端末をスキャン中…',
     radarScanningSub:
-      '同じ Wi-Fi のスマホや別 PC で panetool.com/airpane を開くとここに自動表示されます。タップで即接続、またはファイル／フォルダを直接ドロップして送信！',
+      '同じ Wi-Fi やスマホのテザリング上の別端末で panetool.com/airpane を開くと自動表示されます。タップで即接続、ファイル／フォルダの直接ドロップにも対応！',
     radarSlowHint:
-      '見つからない場合：テザリングの IPv4/IPv6 混在や VPN・iCloud プライベートリレー利用時は自動検出できないことがあります。下の QR コード／6桁コードで接続しても LAN 直接転送されます。',
+      '見つからない場合：キャリア CGNAT や VPN・iCloud プライベートリレーで公開 IP が分かれることがあります。下の QR／6桁コードで一度接続すると端末同士が記憶し、次回からは自動表示されます。',
     radarHiddenHint: 'Wi-Fi 検出は一時停止中です。「Wi-Fi 検出 ON」で近くの端末を表示します。',
     peerInstantBadge: '即接続',
     peerInviteBadge: '呼出',
+    peerHotspotBadge: 'テザリング',
+    peerPairedBadge: 'ペア済',
     peerTrustedBadge: '信頼済',
     peerConnecting: '接続中…',
     peerClickHint: 'クリックで接続 · ファイル直接ドロップ対応',
@@ -192,6 +214,9 @@ export function AirPaneIdentityBar() {
     setDiscoverable,
     soundEnabled,
     setSoundEnabled,
+    desktopNotifyEnabled,
+    desktopNotifyPermission,
+    toggleDesktopNotify,
   } = useAirPane()
 
   const [editing, setEditing] = useState(false)
@@ -297,6 +322,39 @@ export function AirPaneIdentityBar() {
       >
         {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
       </button>
+
+      {desktopNotifyPermission !== 'unsupported' && (
+        <button
+          type="button"
+          onClick={() => void toggleDesktopNotify()}
+          aria-label={
+            desktopNotifyPermission === 'denied'
+              ? copy.notifyDenied
+              : desktopNotifyEnabled
+                ? copy.notifyOn
+                : copy.notifyOff
+          }
+          title={
+            desktopNotifyPermission === 'denied'
+              ? copy.notifyDenied
+              : desktopNotifyEnabled
+                ? copy.notifyOn
+                : copy.notifyOff
+          }
+          className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 pt-mono text-xs transition-colors ${
+            desktopNotifyEnabled
+              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-accent)]'
+              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]'
+          }`}
+          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+        >
+          {desktopNotifyEnabled ? (
+            <Bell className="h-3.5 w-3.5" />
+          ) : (
+            <BellOff className="h-3.5 w-3.5" />
+          )}
+        </button>
+      )}
     </div>
   )
 }
@@ -481,6 +539,12 @@ export function AirPaneNearbyRadar() {
                       </span>
                       {isTrusted && (
                         <ToolBadge tone="success">{copy.peerTrustedBadge}</ToolBadge>
+                      )}
+                      {peer.matchKind === 'paired' && (
+                        <ToolBadge tone="accent">{copy.peerPairedBadge}</ToolBadge>
+                      )}
+                      {peer.matchKind === 'hotspot' && (
+                        <ToolBadge tone="neutral">{copy.peerHotspotBadge}</ToolBadge>
                       )}
                       <ToolBadge tone={peer.roomId ? 'accent' : 'neutral'}>
                         {isInviting

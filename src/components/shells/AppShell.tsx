@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { AirPaneNotifications } from '#/components/airpane/AirPaneNotifications'
 import { BrandCrest, SidebarStampCluster } from '#/components/ui/BrandOrnaments'
 import { OmniGlobalBootstrap } from '#/components/ui/OmniGlobalBootstrap'
 import { AssetShelfDrawer } from '#/components/workbench/AssetShelfDrawer'
@@ -771,6 +772,8 @@ export function AppShell({
           </button>
         </div>
       )}
+
+      <AirPaneNotifications />
 
       <AssetShelfDrawer />
 

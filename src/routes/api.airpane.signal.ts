@@ -170,6 +170,17 @@ function getSignalDb(): DatabaseSync {
 
     CREATE INDEX IF NOT EXISTS idx_airpane_presence_net
       ON airpane_presence (network_hash, last_seen);
+
+    CREATE TABLE IF NOT EXISTS airpane_presence_keys (
+      peer_id TEXT NOT NULL,
+      match_key TEXT NOT NULL,
+      key_kind TEXT NOT NULL,
+      last_seen INTEGER NOT NULL,
+      PRIMARY KEY (peer_id, match_key)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_airpane_presence_keys_lookup
+      ON airpane_presence_keys (match_key, last_seen);
   `)
 
   // Safe schema migration for existing SQLite files from older releases
@@ -429,34 +440,66 @@ function normalizeClientNetworkKey(raw: string): string {
   return `raw:${ip}`
 }
 
+function hashDailyScopedKey(scope: string, rawKey: string, now: number): string {
+  const dayKey = new Date(now).toISOString().slice(0, 10)
+  return createHash('sha256')
+    .update(`airpane-${scope}-v1:${dayKey}:${rawKey}`)
+    .digest('hex')
+    .slice(0, 24)
+}
+
+function normalizePublicNetworkKey(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.length > 64) return null
+  const key = normalizeClientNetworkKey(trimmed)
+  // Strictly allow only canonical public IPv4 or public IPv6 /64 keys (never private/loopback/raw)
+  if (!key.startsWith('v4:') && !key.startsWith('v6:')) return null
+  // Also reject CGNAT 100.64.0.0/10 and multicast/reserved IPv4 ranges
+  if (key.startsWith('v4:')) {
+    const octets = parseIpv4Octets(key.slice(3))
+    if (!octets) return null
+    const [a, b] = octets
+    if (a === 0 || (a === 100 && b >= 64 && b <= 127) || a >= 224) return null
+  }
+  return key
+}
+
+function normalizePairToken(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const cleaned = raw.trim().toLowerCase()
+  if (!/^[a-z0-9_-]{16,64}$/.test(cleaned)) return null
+  return cleaned
+}
+
 function extractClientNetworkHash(request: Request, now: number): string {
   const cfIp = request.headers.get('cf-connecting-ip')?.trim()
   const realIp = request.headers.get('x-real-ip')?.trim()
   const fwdIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   const networkKey = normalizeClientNetworkKey(cfIp || realIp || fwdIp || 'local-loopback')
   // Daily rotating hash so raw client IPs are never persisted on disk
-  const dayKey = new Date(now).toISOString().slice(0, 10)
-  return createHash('sha256')
-    .update(`airpane-lan-v1:${dayKey}:${networkKey}`)
-    .digest('hex')
-    .slice(0, 24)
+  return hashDailyScopedKey('lan', networkKey, now)
 }
 
 function purgeExpiredPresence(db: DatabaseSync, now: number): void {
   const cutoff = now - PRESENCE_TTL_MS
   db.prepare('DELETE FROM airpane_presence WHERE last_seen <= ?').run(cutoff)
+  db.prepare('DELETE FROM airpane_presence_keys WHERE last_seen <= ?').run(cutoff)
   const countRow = db
     .prepare('SELECT COUNT(*) AS cnt FROM airpane_presence')
     .get() as { cnt: number | bigint } | undefined
   const total = Number(countRow?.cnt ?? 0)
   if (total > MAX_PRESENCE_PEERS) {
     const excess = total - MAX_PRESENCE_PEERS
-    db.prepare(
-      `DELETE FROM airpane_presence
-       WHERE peer_id IN (
-         SELECT peer_id FROM airpane_presence ORDER BY last_seen ASC LIMIT ?
-       )`,
-    ).run(excess)
+    const stalePeers = db
+      .prepare('SELECT peer_id FROM airpane_presence ORDER BY last_seen ASC LIMIT ?')
+      .all(excess) as Array<{ peer_id: string }>
+    const delPresence = db.prepare('DELETE FROM airpane_presence WHERE peer_id = ?')
+    const delKeys = db.prepare('DELETE FROM airpane_presence_keys WHERE peer_id = ?')
+    for (const row of stalePeers) {
+      delPresence.run(row.peer_id)
+      delKeys.run(row.peer_id)
+    }
   }
 }
 
@@ -919,6 +962,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
 
           if (!discoverable) {
             db.prepare('DELETE FROM airpane_presence WHERE peer_id = ?').run(peerId)
+            db.prepare('DELETE FROM airpane_presence_keys WHERE peer_id = ?').run(peerId)
             return jsonResponse({ ok: true, peers: [], invite: null })
           }
 
@@ -972,33 +1016,102 @@ export const Route = createFileRoute('/api/airpane/signal')({
             now,
           )
 
+          // Build multi-key discovery set:
+          // 1. primary HTTP network hash (server-verified)
+          // 2. alt STUN-discovered public IPv4 / IPv6 /64 hashes (bridges hotspot dual-stack splits & HTTP proxies)
+          // 3. pair tokens from previously DTLS-paired devices (works across any CGNAT / hotspot / VPN)
+          const keyEntries = new Map<string, 'primary' | 'alt' | 'pair'>()
+          keyEntries.set(`net:${networkHash}`, 'primary')
+
+          if (Array.isArray(body.altIps)) {
+            let addedAlt = 0
+            for (const rawIp of body.altIps) {
+              if (addedAlt >= 4) break
+              const pubKey = normalizePublicNetworkKey(rawIp)
+              if (!pubKey) continue
+              const matchKey = `net:${hashDailyScopedKey('lan', pubKey, now)}`
+              if (!keyEntries.has(matchKey)) {
+                keyEntries.set(matchKey, 'alt')
+                addedAlt++
+              }
+            }
+          }
+
+          if (Array.isArray(body.pairTokens)) {
+            let addedPair = 0
+            for (const rawTok of body.pairTokens) {
+              if (addedPair >= 20) break
+              const tok = normalizePairToken(rawTok)
+              if (!tok) continue
+              const matchKey = `pair:${hashDailyScopedKey('pair', tok, now)}`
+              if (!keyEntries.has(matchKey)) {
+                keyEntries.set(matchKey, 'pair')
+                addedPair++
+              }
+            }
+          }
+
+          db.prepare('DELETE FROM airpane_presence_keys WHERE peer_id = ?').run(peerId)
+          const insertKeyStmt = db.prepare(
+            `INSERT OR REPLACE INTO airpane_presence_keys (peer_id, match_key, key_kind, last_seen)
+             VALUES (?, ?, ?, ?)`,
+          )
+          for (const [matchKey, keyKind] of keyEntries.entries()) {
+            insertKeyStmt.run(peerId, matchKey, keyKind, now)
+          }
+
           const cutoff = now - PRESENCE_TTL_MS
           const peerRows = db
             .prepare(
-              `SELECT peer_id, display_name, device_model, platform, room_id, last_seen
-               FROM airpane_presence
-               WHERE network_hash = ? AND peer_id != ? AND last_seen > ?
-               ORDER BY last_seen DESC
+              `SELECT p.peer_id, p.display_name, p.device_model, p.platform, p.room_id, p.last_seen,
+                      MAX(CASE
+                        WHEN k_other.key_kind = 'pair' AND k_self.key_kind = 'pair' THEN 3
+                        WHEN k_other.key_kind = 'primary' AND k_self.key_kind = 'primary' THEN 2
+                        ELSE 1
+                      END) AS match_trust
+               FROM airpane_presence_keys k_self
+               JOIN airpane_presence_keys k_other
+                 ON k_other.match_key = k_self.match_key
+                AND k_other.peer_id != k_self.peer_id
+                AND k_other.last_seen > ?
+               JOIN airpane_presence p
+                 ON p.peer_id = k_other.peer_id
+                AND p.last_seen > ?
+               WHERE k_self.peer_id = ?
+               GROUP BY p.peer_id
+               ORDER BY match_trust DESC, p.last_seen DESC
                LIMIT 32`,
             )
-            .all(networkHash, peerId, cutoff) as unknown as Array<{
+            .all(cutoff, cutoff, peerId) as unknown as Array<{
             peer_id: string
             display_name: string
             device_model: string
             platform: string
             room_id: string | null
             last_seen: number
+            match_trust: number
           }>
 
-          const peers = peerRows.map((row) => ({
-            peerId: row.peer_id,
-            name: row.display_name,
-            deviceModel: row.device_model,
-            platform: row.platform === 'mobile' ? 'mobile' : 'desktop',
-            roomId:
-              row.room_id && getActiveRoom(db, row.room_id, now) ? row.room_id : null,
-            lastSeen: Number(row.last_seen),
-          }))
+          const peers = peerRows.map((row) => {
+            const trust = Number(row.match_trust ?? 1)
+            const matchKind: 'lan' | 'hotspot' | 'paired' =
+              trust >= 3 ? 'paired' : trust === 2 ? 'lan' : 'hotspot'
+            // Only expose an open host roomId for server-verified primary-IP matches or mutually paired devices;
+            // STUN alt-IP matches use the safe Ring/Invite confirmation flow so target always accepts explicitly.
+            const exposedRoomId =
+              trust >= 2 && row.room_id && getActiveRoom(db, row.room_id, now)
+                ? row.room_id
+                : null
+            return {
+              peerId: row.peer_id,
+              name: row.display_name,
+              deviceModel: row.device_model,
+              platform: row.platform === 'mobile' ? 'mobile' : 'desktop',
+              roomId: exposedRoomId,
+              matchKind,
+              lastSeen: Number(row.last_seen),
+            }
+          })
 
           const invite =
             keepInvite && existing?.invite_room_id
@@ -1029,23 +1142,55 @@ export const Route = createFileRoute('/api/airpane/signal')({
           const networkHash = extractClientNetworkHash(request, now)
           const fromName = normalizeTextField(body.fromName, 'Nearby Device', 40)
           const fromPlatform = body.fromPlatform === 'mobile' ? 'mobile' : 'desktop'
+          const cutoff = now - PRESENCE_TTL_MS
 
-          const res = db
+          // Authorize invite if peers share the same HTTP network_hash OR any active discovery key (STUN alt IP / paired token)
+          const sharedKeyRow = db
             .prepare(
-              `UPDATE airpane_presence
-               SET invite_room_id = ?, invite_from_peer_id = ?, invite_from_name = ?, invite_from_platform = ?, invite_at = ?
-               WHERE peer_id = ? AND network_hash = ? AND last_seen > ?`,
+              `SELECT 1 AS ok
+               FROM airpane_presence_keys k_self
+               JOIN airpane_presence_keys k_target
+                 ON k_target.match_key = k_self.match_key
+               WHERE k_self.peer_id = ?
+                 AND k_target.peer_id = ?
+                 AND k_self.last_seen > ?
+                 AND k_target.last_seen > ?
+               LIMIT 1`,
             )
-            .run(
-              activeRoom.room_id,
-              peerId,
-              fromName,
-              fromPlatform,
-              now,
-              targetPeerId,
-              networkHash,
-              now - PRESENCE_TTL_MS,
-            )
+            .get(peerId, targetPeerId, cutoff, cutoff) as { ok?: number } | undefined
+
+          const res = sharedKeyRow
+            ? db
+                .prepare(
+                  `UPDATE airpane_presence
+                   SET invite_room_id = ?, invite_from_peer_id = ?, invite_from_name = ?, invite_from_platform = ?, invite_at = ?
+                   WHERE peer_id = ? AND last_seen > ?`,
+                )
+                .run(
+                  activeRoom.room_id,
+                  peerId,
+                  fromName,
+                  fromPlatform,
+                  now,
+                  targetPeerId,
+                  cutoff,
+                )
+            : db
+                .prepare(
+                  `UPDATE airpane_presence
+                   SET invite_room_id = ?, invite_from_peer_id = ?, invite_from_name = ?, invite_from_platform = ?, invite_at = ?
+                   WHERE peer_id = ? AND network_hash = ? AND last_seen > ?`,
+                )
+                .run(
+                  activeRoom.room_id,
+                  peerId,
+                  fromName,
+                  fromPlatform,
+                  now,
+                  targetPeerId,
+                  networkHash,
+                  cutoff,
+                )
 
           if (Number(res.changes) === 0) {
             return jsonResponse({ error: 'Nearby device offline' }, 404)
@@ -1069,6 +1214,7 @@ export const Route = createFileRoute('/api/airpane/signal')({
           const peerId = normalizePeerId(body.peerId)
           if (peerId) {
             db.prepare('DELETE FROM airpane_presence WHERE peer_id = ?').run(peerId)
+            db.prepare('DELETE FROM airpane_presence_keys WHERE peer_id = ?').run(peerId)
           }
           return jsonResponse({ ok: true })
         }

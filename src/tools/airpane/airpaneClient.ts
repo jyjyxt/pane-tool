@@ -150,6 +150,7 @@ export interface AirPaneCallbacks {
   onRemoteCommand: (action: AirPaneRemoteCommand) => void
   onSignatureEvent?: (event: AirPaneSignatureEvent) => void
   onBarcodeScan?: (scan: AirPaneBarcodeScan) => void
+  onPairRemember?: (pairKey: string) => void
   onSessionChange?: (session: AirPanePersistedSession | null) => void
   onPartialsChanged?: () => void
   onPeerDisconnected?: () => void
@@ -1902,6 +1903,10 @@ export class AirPaneSession {
       this.callbacks.onSignatureEvent?.(msg.event)
     } else if (msg.type === 'barcode-scan') {
       this.callbacks.onBarcodeScan?.(msg.scan)
+    } else if (msg.type === 'pair-remember') {
+      if (typeof msg.pairKey === 'string' && msg.pairKey.trim().length >= 16) {
+        this.callbacks.onPairRemember?.(msg.pairKey.trim().slice(0, 64))
+      }
     }
   }
 
@@ -2092,6 +2097,11 @@ export class AirPaneSession {
   public sendBarcodeScan(scan: AirPaneBarcodeScan): boolean {
     if (!this.isConnected) return false
     return this.sendControl({ type: 'barcode-scan', scan })
+  }
+
+  public sendPairRemember(pairKey: string): boolean {
+    if (!this.isConnected || pairKey.trim().length < 16) return false
+    return this.sendControl({ type: 'pair-remember', pairKey: pairKey.trim().slice(0, 64) })
   }
 
   /**

@@ -1,6 +1,7 @@
-type ChimeKind = 'connect' | 'offer' | 'complete'
+type ChimeKind = 'connect' | 'offer' | 'complete' | 'text'
 
 let sharedAudioCtx: AudioContext | null = null
+let unlockInstalled = false
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -33,6 +34,41 @@ export function unlockAirPaneAudio(): void {
   }
 }
 
+/**
+ * Install a passive one-time document gesture hook so desktop hosts (which auto-open QR
+ * without requiring a button click) still unlock Web Audio as soon as the user clicks or types.
+ */
+export function installAirPaneAudioUnlock(): () => void {
+  if (typeof window === 'undefined' || unlockInstalled) return () => {}
+  unlockInstalled = true
+  const onGesture = () => {
+    unlockAirPaneAudio()
+    if (sharedAudioCtx && (sharedAudioCtx.state as string) === 'running') {
+      window.removeEventListener('pointerdown', onGesture, true)
+      window.removeEventListener('keydown', onGesture, true)
+      unlockInstalled = false
+    }
+  }
+  window.addEventListener('pointerdown', onGesture, true)
+  window.addEventListener('keydown', onGesture, true)
+  return () => {
+    window.removeEventListener('pointerdown', onGesture, true)
+    window.removeEventListener('keydown', onGesture, true)
+    unlockInstalled = false
+  }
+}
+
+export function triggerAirPaneHaptic(pattern: number | number[] = [35, 30, 55]): void {
+  if (typeof navigator === 'undefined') return
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern)
+    }
+  } catch {
+    // Ignore vibration restrictions on Safari/desktop
+  }
+}
+
 export function playAirPaneChime(kind: ChimeKind, enabled: boolean): void {
   if (!enabled) return
   const ctx = getAudioContext()
@@ -46,18 +82,24 @@ export function playAirPaneChime(kind: ChimeKind, enabled: boolean): void {
     const notes: Array<{ freq: number; delay: number; dur: number; gain: number }> =
       kind === 'connect'
         ? [
-            { freq: 523.25, delay: 0, dur: 0.11, gain: 0.06 },
-            { freq: 659.25, delay: 0.08, dur: 0.16, gain: 0.06 },
+            { freq: 523.25, delay: 0, dur: 0.12, gain: 0.12 },
+            { freq: 659.25, delay: 0.08, dur: 0.18, gain: 0.13 },
           ]
         : kind === 'offer'
           ? [
-              { freq: 587.33, delay: 0, dur: 0.1, gain: 0.06 },
-              { freq: 783.99, delay: 0.1, dur: 0.14, gain: 0.07 },
+              { freq: 587.33, delay: 0, dur: 0.11, gain: 0.14 },
+              { freq: 783.99, delay: 0.1, dur: 0.16, gain: 0.15 },
             ]
-          : [
-              { freq: 659.25, delay: 0, dur: 0.09, gain: 0.05 },
-              { freq: 880, delay: 0.07, dur: 0.18, gain: 0.06 },
-            ]
+          : kind === 'text'
+            ? [
+                { freq: 659.25, delay: 0, dur: 0.09, gain: 0.13 },
+                { freq: 987.77, delay: 0.08, dur: 0.16, gain: 0.14 },
+              ]
+            : [
+                { freq: 659.25, delay: 0, dur: 0.09, gain: 0.13 },
+                { freq: 880, delay: 0.07, dur: 0.11, gain: 0.14 },
+                { freq: 1046.5, delay: 0.14, dur: 0.2, gain: 0.14 },
+              ]
 
     for (const note of notes) {
       const osc = ctx.createOscillator()

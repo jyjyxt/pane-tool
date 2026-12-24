@@ -12,6 +12,7 @@ export interface AirPaneNearbyPeer {
   deviceModel: string
   platform: AirPanePlatform
   roomId: string | null
+  matchKind?: 'lan' | 'hotspot' | 'paired'
   lastSeen: number
 }
 
@@ -162,6 +163,10 @@ export type AirPaneControlMessage =
   | {
       type: 'barcode-scan'
       scan: AirPaneBarcodeScan
+    }
+  | {
+      type: 'pair-remember'
+      pairKey: string
     }
 
 export interface BinaryChunkHeader {
@@ -480,4 +485,208 @@ export async function computeFileFingerprint(
   }
 
   return `v1-${size}-${fnv1aFallbackHex(combined)}`
+}
+
+export function generatePairKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+  }
+  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`.slice(
+    0,
+    32,
+  )
+}
+
+/**
+ * Derive a one-way token from a locally persisted pairKey so the raw key never leaves the browser.
+ */
+export async function computePairToken(pairKey: string): Promise<string> {
+  const input = textEncoder.encode(`airpane-pair-token-v1:${pairKey}`)
+  if (typeof crypto !== 'undefined' && crypto.subtle?.digest) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', input)
+      return Array.from(new Uint8Array(digest).slice(0, 16))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
+    } catch {
+      // Fallback below
+    }
+  }
+  return fnv1aFallbackHex(input)
+}
+
+function isPublicCandidateIp(raw: string): boolean {
+  const ip = raw.trim().replace(/^\[|\]$/g, '').split('%')[0].toLowerCase()
+  if (!ip || ip.endsWith('.local')) return false
+
+  // IPv4 check
+  const v4Parts = ip.split('.')
+  if (v4Parts.length === 4) {
+    const nums = v4Parts.map((p) => (/^\d{1,3}$/.test(p) ? Number(p) : -1))
+    if (nums.some((n) => n < 0 || n > 255)) return false
+    const [a, b] = nums
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) || // CGNAT 100.64.0.0/10
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    ) {
+      return false
+    }
+    return true
+  }
+
+  // Public global IPv6 check (2000::/3 covers global unicast 2xxx: and 3xxx:)
+  if (ip.includes(':')) {
+    if (
+      ip === '::' ||
+      ip === '::1' ||
+      ip.startsWith('fe80:') ||
+      ip.startsWith('fc') ||
+      ip.startsWith('fd') ||
+      ip.startsWith('ff') ||
+      ip.startsWith('::ffff:')
+    ) {
+      return false
+    }
+    return /^[23][0-9a-f]{0,3}:/i.test(ip)
+  }
+
+  return false
+}
+
+function extractIpFromIceCandidate(candidate: RTCIceCandidate): { ip: string; type: string } | null {
+  const raw = candidate.candidate || ''
+  // Standard SDP candidate format:
+  // candidate:<foundation> <component> <protocol> <priority> <ip> <port> typ <type> ...
+  const parts = raw.trim().split(/\s+/)
+  const typIdx = parts.indexOf('typ')
+  const candType =
+    (candidate as RTCIceCandidate & { type?: string | null }).type ||
+    (typIdx !== -1 && parts[typIdx + 1] ? parts[typIdx + 1] : '')
+  const address =
+    (candidate as RTCIceCandidate & { address?: string | null }).address ||
+    (parts.length >= 6 ? parts[4] : '')
+  if (!address) return null
+  return { ip: address.trim(), type: candType.toLowerCase() }
+}
+
+const NEARBY_STUN_PROBE_SERVERS: RTCIceServer[] = [
+  // IPv4 STUN servers first so dual-stack/IPv6-preferring phones still uncover their carrier IPv4
+  { urls: ['stun:stun.miwifi.com:3478', 'stun:stun.qq.com:3478'] },
+  // Dual-stack STUN servers so IPv4-preferring laptops can also uncover any shared IPv6 /64
+  { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
+]
+
+/**
+ * Lightweight local-only WebRTC STUN probe to discover public IPv4 & IPv6 addresses
+ * so devices on the same mobile hotspot (which often split IPv4 vs IPv6 across HTTPS)
+ * can still auto-discover each other on the Nearby Radar.
+ */
+export function probeLocalPublicIps(options?: {
+  timeoutMs?: number
+  onUpdate?: (ips: string[]) => void
+  signal?: AbortSignal
+}): Promise<string[]> {
+  if (typeof window === 'undefined' || typeof RTCPeerConnection === 'undefined') {
+    return Promise.resolve([])
+  }
+  const timeoutMs = options?.timeoutMs ?? 2600
+  const found = new Set<string>()
+  let settled = false
+  let pc: RTCPeerConnection | null = null
+  let timer: ReturnType<typeof setTimeout> | null = null
+
+  return new Promise<string[]>((resolve) => {
+    const cleanup = () => {
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+      }
+      if (options?.signal) {
+        options.signal.removeEventListener('abort', finish)
+      }
+      if (pc) {
+        try {
+          pc.onicecandidate = null
+          pc.onicegatheringstatechange = null
+          pc.close()
+        } catch {
+          // ignore
+        }
+        pc = null
+      }
+    }
+
+    const finish = () => {
+      if (settled) return
+      settled = true
+      cleanup()
+      resolve(Array.from(found).slice(0, 4))
+    }
+
+    if (options?.signal?.aborted) {
+      finish()
+      return
+    }
+    options?.signal?.addEventListener('abort', finish, { once: true })
+
+    try {
+      pc = new RTCPeerConnection({ iceServers: NEARBY_STUN_PROBE_SERVERS })
+      pc.createDataChannel('airpane-probe')
+
+      pc.onicecandidate = (event) => {
+        if (settled) return
+        if (!event.candidate) {
+          finish()
+          return
+        }
+        const parsed = extractIpFromIceCandidate(event.candidate)
+        if (!parsed) return
+        // Collect public reflexive IPs (srflx/prflx) and global IPv6 host addresses
+        const allowHostIpv6 = parsed.type === 'host' && parsed.ip.includes(':')
+        if (
+          (parsed.type === 'srflx' || parsed.type === 'prflx' || allowHostIpv6) &&
+          isPublicCandidateIp(parsed.ip)
+        ) {
+          const prevSize = found.size
+          found.add(parsed.ip)
+          if (found.size > prevSize) {
+            options?.onUpdate?.(Array.from(found).slice(0, 4))
+          }
+          // Stop early once we have both a public IPv4 and a public IPv6
+          const hasV4 = Array.from(found).some((ip) => ip.includes('.'))
+          const hasV6 = Array.from(found).some((ip) => ip.includes(':'))
+          if (hasV4 && hasV6) {
+            finish()
+          }
+        }
+      }
+
+      pc.onicegatheringstatechange = () => {
+        if (pc?.iceGatheringState === 'complete') {
+          finish()
+        }
+      }
+
+      timer = setTimeout(finish, timeoutMs)
+
+      void pc
+        .createOffer()
+        .then((offer) => pc?.setLocalDescription(offer))
+        .catch(() => {
+          finish()
+        })
+    } catch {
+      finish()
+    }
+  })
 }

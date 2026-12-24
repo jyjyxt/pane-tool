@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   Activity,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   Camera,
@@ -938,6 +939,8 @@ const PRO_CONTROLS_COPY: Record<
     openInPdfMd: string
     openInPdfMerge: string
     openInCompress: string
+    jumpToInbox: (count: number) => string
+    newArrivalTag: string
     quickLaneLabel: string
     quickLanes: Record<TargetRouteId, string>
   }
@@ -961,6 +964,8 @@ const PRO_CONTROLS_COPY: Record<
     openInPdfMd: 'PDF → MD',
     openInPdfMerge: 'Merge PDF',
     openInCompress: 'Compress',
+    jumpToInbox: (n) => `Inbox (${n})`,
+    newArrivalTag: 'NEW',
     quickLaneLabel: '1-Tap Instant Pipeline on Peer',
     quickLanes: {
       '': 'Inbox',
@@ -991,6 +996,8 @@ const PRO_CONTROLS_COPY: Record<
     openInPdfMd: 'PDF 转 MD',
     openInPdfMerge: '合并 PDF',
     openInCompress: '压缩图片',
+    jumpToInbox: (n) => `接收箱 (${n})`,
+    newArrivalTag: '新收到',
     quickLaneLabel: '100x 捷径：直达对方工具流水线',
     quickLanes: {
       '': '接收箱',
@@ -1021,6 +1028,8 @@ const PRO_CONTROLS_COPY: Record<
     openInPdfMd: 'PDF→MD',
     openInPdfMerge: 'PDF 結合',
     openInCompress: '画像圧縮',
+    jumpToInbox: (n) => `受信箱 (${n})`,
+    newArrivalTag: '新着',
     quickLaneLabel: 'ワンタップ直行パイプライン',
     quickLanes: {
       '': '受信箱',
@@ -1142,6 +1151,20 @@ export function AirPaneView({
   const [textIntent, setTextIntent] = useState<AirPaneTextIntent>('none')
   const [stagedFiles, setStagedFiles] = useState<File[]>([])
   const [dropActive, setDropActive] = useState(false)
+  const [highlightTick, setHighlightTick] = useState(0)
+
+  const totalReceivedCount = receivedFiles.length + receivedTexts.length
+  const latestReceivedAt = Math.max(
+    receivedFiles[0]?.receivedAt ?? 0,
+    receivedTexts[0]?.receivedAt ?? 0,
+  )
+
+  useEffect(() => {
+    if (!latestReceivedAt) return
+    setHighlightTick(Date.now())
+    const timer = window.setTimeout(() => setHighlightTick(Date.now()), 12_500)
+    return () => window.clearTimeout(timer)
+  }, [latestReceivedAt])
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
@@ -1883,6 +1906,21 @@ export function AirPaneView({
                         {remoteToast}
                       </span>
                     )}
+                    {totalReceivedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document
+                            .getElementById('airpane-inbox')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.72rem] font-bold text-[var(--pt-success)] transition-opacity hover:opacity-85"
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        <ArrowDown className="h-3 w-3" />
+                        <span>{proCopy.jumpToInbox(totalReceivedCount)}</span>
+                      </button>
+                    )}
                   </>
                 )}
               </div>
@@ -2422,9 +2460,14 @@ export function AirPaneView({
           )}
 
           {/* Received Inbox */}
+          <div id="airpane-inbox" className="scroll-mt-6">
           <ToolPanel
             eyebrow={copy.inboxEyebrow}
-            title={copy.inboxTitle}
+            title={
+              totalReceivedCount > 0
+                ? `${copy.inboxTitle} (${totalReceivedCount})`
+                : copy.inboxTitle
+            }
             actions={
               receivedFiles.length >= 2 ||
               receivedFiles.some((item) => Boolean(item.relativePath)) ? (
@@ -2467,10 +2510,16 @@ export function AirPaneView({
                     item.file.type === 'application/pdf' || /\.pdf$/i.test(item.file.name)
                   const isTextFile = !isImg && !isPdf && isTextLikeFile(item.file)
                   const thumb = thumbMap[item.id]
+                  const isFresh =
+                    highlightTick > 0 && highlightTick - item.receivedAt < 12_000
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                      className={`flex flex-wrap items-center justify-between gap-3 border p-3 transition-colors ${
+                        isFresh
+                          ? 'border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                      }`}
                       style={{ borderRadius: 'var(--pt-radius-input)' }}
                     >
                       <div className="flex min-w-0 items-center gap-3">
@@ -2495,6 +2544,9 @@ export function AirPaneView({
                         )}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {isFresh && (
+                              <ToolBadge tone="success">{proCopy.newArrivalTag}</ToolBadge>
+                            )}
                             {item.fromScanner && (
                               <ToolBadge tone="accent">{copy.fromScannerTag}</ToolBadge>
                             )}
@@ -2617,12 +2669,23 @@ export function AirPaneView({
 
                 {receivedTexts.map((item) => {
                   const linkHref = extractSingleHttpUrl(item.text)
+                  const isFresh =
+                    highlightTick > 0 && highlightTick - item.receivedAt < 12_000
                   return (
                   <div
                     key={item.id}
-                    className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                    className={`space-y-2 border p-3 transition-colors ${
+                      isFresh
+                        ? 'border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                    }`}
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
+                    {isFresh && (
+                      <div className="flex items-center gap-1.5">
+                        <ToolBadge tone="success">{proCopy.newArrivalTag}</ToolBadge>
+                      </div>
+                    )}
                     <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all pt-mono text-xs text-[var(--pt-ink)]">
                       {item.text}
                     </pre>
@@ -2680,6 +2743,7 @@ export function AirPaneView({
               </div>
             )}
           </ToolPanel>
+          </div>
         </div>
       )}
 

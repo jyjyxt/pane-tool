@@ -23,10 +23,13 @@ import type {
 import {
   AIRPANE_CHUNK_BYTES,
   computeFileFingerprint,
+  computePairToken,
   detectDeviceIdentity,
   detectDeviceModel,
+  generatePairKey,
   generateRandomDeviceAlias,
   getOrCreateDeviceAlias,
+  probeLocalPublicIps,
   saveDeviceAlias,
   type AirPaneBarcodeScan,
   type AirPaneNearbyInvite,
@@ -37,7 +40,12 @@ import {
   type AirPaneSignatureStroke,
   type AirPaneTextIntent,
 } from '#/tools/airpane/airpaneProtocol'
-import { playAirPaneChime, unlockAirPaneAudio } from '#/tools/airpane/airpaneSound'
+import {
+  installAirPaneAudioUnlock,
+  playAirPaneChime,
+  triggerAirPaneHaptic,
+  unlockAirPaneAudio,
+} from '#/tools/airpane/airpaneSound'
 import {
   clearAllPartials,
   deletePartial,
@@ -53,10 +61,35 @@ const CLIENT_ID_STORAGE_KEY = 'panetool:airpane:client-id:v1'
 const TAB_PEER_ID_STORAGE_KEY = 'panetool:airpane:tab-peer-id:v1'
 const PREFS_STORAGE_KEY = 'panetool:airpane:prefs:v1'
 const TRUSTED_PEERS_STORAGE_KEY = 'panetool:airpane:trusted-peers:v1'
+const PAIRED_KEYS_STORAGE_KEY = 'panetool:airpane:paired-keys:v1'
 const TAB_SYNC_CHANNEL_NAME = 'panetool:airpane:tabs:v1'
 const NEARBY_HEARTBEAT_MS = 3200
+const STUN_REPROBE_INTERVAL_MS = 24_000
+const ALERT_AUTO_DISMISS_MS = 9_000
 
 export type AirPaneFileInput = File | { file: File; relativePath?: string }
+
+export interface AirPaneIncomingAlert {
+  id: string
+  kind: 'offer' | 'file' | 'text' | 'barcode'
+  peerName?: string
+  name?: string
+  relativePath?: string
+  size?: number
+  text?: string
+  file?: File
+  savedToDisk?: boolean
+  offerId?: string
+  createdAt: number
+}
+
+export type DesktopNotifyPermission = 'default' | 'granted' | 'denied' | 'unsupported'
+
+interface StoredPairedKey {
+  pairKey: string
+  peerName?: string
+  updatedAt: number
+}
 
 interface AirPaneStoredPrefs {
   discoverable: boolean
@@ -64,6 +97,7 @@ interface AirPaneStoredPrefs {
   autoSaveFiles: boolean
   autoCopyText: boolean
   soundEnabled: boolean
+  desktopNotify: boolean
 }
 
 const DEFAULT_PREFS: AirPaneStoredPrefs = {
@@ -72,6 +106,7 @@ const DEFAULT_PREFS: AirPaneStoredPrefs = {
   autoSaveFiles: false,
   autoCopyText: false,
   soundEnabled: true,
+  desktopNotify: false,
 }
 
 function readStoredPrefs(): AirPaneStoredPrefs {
@@ -87,10 +122,61 @@ function readStoredPrefs(): AirPaneStoredPrefs {
       autoSaveFiles: typeof parsed.autoSaveFiles === 'boolean' ? parsed.autoSaveFiles : false,
       autoCopyText: typeof parsed.autoCopyText === 'boolean' ? parsed.autoCopyText : false,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      desktopNotify: typeof parsed.desktopNotify === 'boolean' ? parsed.desktopNotify : false,
     }
   } catch {
     return DEFAULT_PREFS
   }
+}
+
+function readPairedKeys(): StoredPairedKey[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(PAIRED_KEYS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter(
+        (item): item is StoredPairedKey =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as StoredPairedKey).pairKey === 'string' &&
+          (item as StoredPairedKey).pairKey.length >= 16,
+      )
+      .slice(0, 20)
+  } catch {
+    return []
+  }
+}
+
+function upsertPairedKey(pairKey: string, peerName?: string): StoredPairedKey[] {
+  const cleanKey = pairKey.trim().slice(0, 64)
+  if (cleanKey.length < 16) return readPairedKeys()
+  const existing = readPairedKeys()
+  const cleanName = peerName?.trim().slice(0, 48) || undefined
+  const filtered = existing.filter((item) => item.pairKey !== cleanKey)
+  const next: StoredPairedKey[] = [
+    { pairKey: cleanKey, peerName: cleanName, updatedAt: Date.now() },
+    ...filtered,
+  ].slice(0, 20)
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(PAIRED_KEYS_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // Ignore storage restriction
+    }
+  }
+  return next
+}
+
+function readNotificationPermission(): DesktopNotifyPermission {
+  if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
+    return 'unsupported'
+  }
+  const perm = window.Notification.permission
+  if (perm === 'granted' || perm === 'denied' || perm === 'default') return perm
+  return 'default'
 }
 
 function writeStoredPrefs(prefs: AirPaneStoredPrefs): void {
@@ -314,6 +400,12 @@ export interface AirPaneContextValue {
   setAutoCopyText: (enabled: boolean) => void
   soundEnabled: boolean
   setSoundEnabled: (enabled: boolean) => void
+  desktopNotifyEnabled: boolean
+  desktopNotifyPermission: DesktopNotifyPermission
+  toggleDesktopNotify: () => Promise<void>
+  incomingAlerts: AirPaneIncomingAlert[]
+  dismissAlert: (id: string) => void
+  dismissAllAlerts: () => void
   directSaveDirName: string | null
   canPickDirectSaveDir: boolean
   pickDirectSaveDir: () => Promise<boolean>
@@ -387,6 +479,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [scannedBarcodes, setScannedBarcodes] = useState<AirPaneBarcodeScan[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [remoteToast, setRemoteToast] = useState<string | null>(null)
+  const [incomingAlerts, setIncomingAlerts] = useState<AirPaneIncomingAlert[]>([])
+  const [desktopNotifyPermission, setDesktopNotifyPermission] =
+    useState<DesktopNotifyPermission>('unsupported')
 
   const sessionRef = useRef<AirPaneSession | null>(null)
   const sessionSeqRef = useRef(0)
@@ -404,6 +499,13 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   prefsRef.current = prefs
   const trustedDevicesRef = useRef<string[]>(trustedDevices)
   trustedDevicesRef.current = trustedDevices
+  const nearbyPeersRef = useRef<AirPaneNearbyPeer[]>(nearbyPeers)
+  nearbyPeersRef.current = nearbyPeers
+  const stunAltIpsRef = useRef<string[]>([])
+  const pairTokensRef = useRef<string[]>([])
+  const alertTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const originalTitleRef = useRef<string | null>(null)
+  const hiddenArrivalCountRef = useRef(0)
   const directSaveDirRef = useRef<FileSystemDirectoryHandle | null>(null)
   const autoRouteRef = useRef(autoRouteIncoming)
   autoRouteRef.current = autoRouteIncoming
@@ -452,6 +554,138 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     },
     [updatePref],
   )
+
+  const toggleDesktopNotify = useCallback(async () => {
+    unlockAirPaneAudio()
+    const currentPerm = readNotificationPermission()
+    setDesktopNotifyPermission(currentPerm)
+    if (currentPerm === 'unsupported') return
+
+    if (prefsRef.current.desktopNotify && currentPerm === 'granted') {
+      updatePref('desktopNotify', false)
+      return
+    }
+
+    if (currentPerm === 'granted') {
+      updatePref('desktopNotify', true)
+      return
+    }
+
+    if (currentPerm === 'denied') {
+      updatePref('desktopNotify', false)
+      return
+    }
+
+    try {
+      const result = await window.Notification.requestPermission()
+      const nextPerm: DesktopNotifyPermission =
+        result === 'granted' || result === 'denied' ? result : 'default'
+      setDesktopNotifyPermission(nextPerm)
+      updatePref('desktopNotify', nextPerm === 'granted')
+    } catch {
+      // Ignore permission prompt failures
+    }
+  }, [updatePref])
+
+  const dismissAlert = useCallback((id: string) => {
+    const timer = alertTimersRef.current.get(id)
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      alertTimersRef.current.delete(id)
+    }
+    setIncomingAlerts((prev) => prev.filter((item) => item.id !== id))
+  }, [])
+
+  const dismissAllAlerts = useCallback(() => {
+    for (const timer of alertTimersRef.current.values()) {
+      clearTimeout(timer)
+    }
+    alertTimersRef.current.clear()
+    setIncomingAlerts([])
+  }, [])
+
+  const restoreTabTitle = useCallback(() => {
+    hiddenArrivalCountRef.current = 0
+    if (typeof document !== 'undefined' && originalTitleRef.current !== null) {
+      document.title = originalTitleRef.current
+      originalTitleRef.current = null
+    }
+  }, [])
+
+  const notifyBackgroundArrival = useCallback(
+    (title: string, body: string) => {
+      if (typeof document === 'undefined') return
+      const isBackground = document.hidden || !document.hasFocus()
+      if (!isBackground) return
+
+      if (originalTitleRef.current === null) {
+        originalTitleRef.current = document.title
+      }
+      hiddenArrivalCountRef.current += 1
+      document.title = `🔔 (${hiddenArrivalCountRef.current}) ${title} · ${originalTitleRef.current}`
+
+      if (
+        prefsRef.current.desktopNotify &&
+        typeof window !== 'undefined' &&
+        typeof window.Notification !== 'undefined' &&
+        window.Notification.permission === 'granted'
+      ) {
+        try {
+          const n = new window.Notification(title, {
+            body,
+            tag: 'panetool-airpane-arrival',
+          })
+          n.onclick = () => {
+            try {
+              window.focus()
+            } catch {
+              // ignore
+            }
+            n.close()
+            if (!isOnAirPaneRef.current) {
+              void navigate({ to: '/airpane' })
+            }
+          }
+        } catch {
+          // Ignore Notification errors on restricted platforms
+        }
+      }
+    },
+    [navigate],
+  )
+
+  const pushIncomingAlert = useCallback(
+    (alert: AirPaneIncomingAlert, autoDismissMs?: number) => {
+      const existingTimer = alertTimersRef.current.get(alert.id)
+      if (existingTimer !== undefined) {
+        clearTimeout(existingTimer)
+        alertTimersRef.current.delete(alert.id)
+      }
+      setIncomingAlerts((prev) => [alert, ...prev.filter((item) => item.id !== alert.id)].slice(0, 5))
+      if (autoDismissMs && autoDismissMs > 0) {
+        const timer = setTimeout(() => {
+          alertTimersRef.current.delete(alert.id)
+          setIncomingAlerts((prev) => prev.filter((item) => item.id !== alert.id))
+        }, autoDismissMs)
+        alertTimersRef.current.set(alert.id, timer)
+      }
+    },
+    [],
+  )
+
+  const refreshPairTokens = useCallback(async () => {
+    const keys = readPairedKeys()
+    if (keys.length === 0) {
+      pairTokensRef.current = []
+      return
+    }
+    try {
+      const tokens = await Promise.all(keys.map((item) => computePairToken(item.pairKey)))
+      pairTokensRef.current = tokens.filter(Boolean).slice(0, 20)
+    } catch {
+      // ignore
+    }
+  }, [])
 
   const setLocalAlias = useCallback((rawAlias: string) => {
     const saved = saveDeviceAlias(rawAlias)
@@ -536,15 +770,27 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setLocalInfo(detectDeviceIdentity())
     setPrefs(readStoredPrefs())
     setTrustedDevices(readTrustedDevices())
+    setDesktopNotifyPermission(readNotificationPermission())
     setCanPickDirectSaveDir(
       typeof window !== 'undefined' &&
         typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker ===
           'function',
     )
+    const uninstallAudioUnlock = installAirPaneAudioUnlock()
+    void refreshPairTokens()
     void purgeExpiredPartials().then(() => refreshPartials())
-  }, [refreshPartials])
+    return () => {
+      uninstallAudioUnlock()
+      for (const timer of alertTimersRef.current.values()) {
+        clearTimeout(timer)
+      }
+      alertTimersRef.current.clear()
+      restoreTabTitle()
+    }
+  }, [refreshPartials, refreshPairTokens, restoreTabTitle])
 
-  // PairDrop-style Same-Wi-Fi Nearby Discovery Heartbeat (runs ONLY while viewing /airpane & not yet connected)
+  // PairDrop-style Nearby Discovery Heartbeat (HTTP IP + STUN dual-stack IPv4/IPv6 + Paired Tokens)
+  // Runs ONLY while viewing /airpane & not yet connected
   useEffect(() => {
     if (typeof window === 'undefined') return
     const active = pathname === '/airpane' && connState !== 'connected'
@@ -566,7 +812,10 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }
 
     let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
+    let beatTimer: ReturnType<typeof setTimeout> | null = null
+    let quickBeatTimer: ReturnType<typeof setTimeout> | null = null
+    let reprobeTimer: ReturnType<typeof setInterval> | null = null
+    let probeAbort: AbortController | null = null
 
     const beat = async () => {
       if (cancelled) return
@@ -587,6 +836,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
             platform: info.platform,
             roomId: hostCode,
             discoverable: prefsRef.current.discoverable,
+            altIps: stunAltIpsRef.current,
+            pairTokens: pairTokensRef.current,
           }),
         })
         if (cancelled) return
@@ -604,26 +855,107 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           if (nextInvite && nextInvite.invitedAt !== lastInviteAtRef.current) {
             lastInviteAtRef.current = nextInvite.invitedAt
             playAirPaneChime('offer', prefsRef.current.soundEnabled)
+            triggerAirPaneHaptic([40, 30, 60])
+            notifyBackgroundArrival(
+              'AirPane',
+              `${nextInvite.fromName} wants to connect`,
+            )
           }
         }
       } catch {
         // Transient network hiccup; retry on next beat
       } finally {
         if (!cancelled) {
-          timer = setTimeout(() => {
+          if (beatTimer !== null) clearTimeout(beatTimer)
+          beatTimer = setTimeout(() => {
             void beat()
           }, NEARBY_HEARTBEAT_MS)
         }
       }
     }
 
-    void beat()
+    const triggerQuickBeat = () => {
+      if (cancelled || quickBeatTimer !== null) return
+      quickBeatTimer = setTimeout(() => {
+        quickBeatTimer = null
+        if (!cancelled) void beat()
+      }, 160)
+    }
+
+    const runStunProbe = () => {
+      if (cancelled || !prefsRef.current.discoverable) return
+      probeAbort?.abort()
+      const controller = new AbortController()
+      probeAbort = controller
+      void probeLocalPublicIps({
+        timeoutMs: 2800,
+        signal: controller.signal,
+        onUpdate: (ips) => {
+          if (cancelled) return
+          const prev = stunAltIpsRef.current
+          const changed =
+            ips.length !== prev.length || ips.some((ip) => !prev.includes(ip))
+          if (changed) {
+            stunAltIpsRef.current = ips
+            triggerQuickBeat()
+          }
+        },
+      }).then((ips) => {
+        if (cancelled) return
+        if (ips.length > 0) {
+          const prev = stunAltIpsRef.current
+          const changed =
+            ips.length !== prev.length || ips.some((ip) => !prev.includes(ip))
+          if (changed) {
+            stunAltIpsRef.current = ips
+            triggerQuickBeat()
+          }
+        }
+      })
+    }
+
+    const handleNetworkOrWake = () => {
+      if (cancelled) return
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      runStunProbe()
+      triggerQuickBeat()
+    }
+
+    void refreshPairTokens().then(() => {
+      if (!cancelled) {
+        void beat()
+        runStunProbe()
+      }
+    })
+
+    reprobeTimer = setInterval(() => {
+      if (!cancelled && prefsRef.current.discoverable && nearbyPeersRef.current.length === 0) {
+        runStunProbe()
+      }
+    }, STUN_REPROBE_INTERVAL_MS)
+
+    window.addEventListener('online', handleNetworkOrWake)
+    window.addEventListener('visibilitychange', handleNetworkOrWake)
 
     return () => {
       cancelled = true
-      if (timer !== null) clearTimeout(timer)
+      probeAbort?.abort()
+      if (beatTimer !== null) clearTimeout(beatTimer)
+      if (quickBeatTimer !== null) clearTimeout(quickBeatTimer)
+      if (reprobeTimer !== null) clearInterval(reprobeTimer)
+      window.removeEventListener('online', handleNetworkOrWake)
+      window.removeEventListener('visibilitychange', handleNetworkOrWake)
     }
-  }, [pathname, connState, roomId, sessionRole, localInfo, prefs.discoverable])
+  }, [
+    pathname,
+    connState,
+    roomId,
+    sessionRole,
+    localInfo,
+    prefs.discoverable,
+    notifyBackgroundArrival,
+    refreshPairTokens,
+  ])
 
   // Clear unread indicator when user views /airpane
   useEffect(() => {
@@ -643,6 +975,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onWake = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      restoreTabTitle()
       sessionRef.current?.nudgeReconnect()
     }
     const onOnline = () => {
@@ -656,7 +989,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('online', onOnline)
       window.removeEventListener('focus', onWake)
     }
-  }, [])
+  }, [restoreTabTitle])
 
   // Coordinate same-origin tabs on the same device: if a newly opened mobile tab joins
   // the same room as an older background tab, yield immediately so the host sees dc.onclose
@@ -949,6 +1282,18 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           setInvitingPeerId(null)
           setIncomingInvite(null)
           playAirPaneChime('connect', prefsRef.current.soundEnabled)
+          // Host mints or reuses a shared pairKey over the DTLS-encrypted channel so both devices
+          // remember each other and always auto-appear on Nearby Radar (even across hotspots/CGNAT/VPNs).
+          if (sessionRoleRef.current === 'host') {
+            const peerName = peerInfoRef.current?.name
+            const existing = peerName
+              ? readPairedKeys().find((item) => item.peerName && item.peerName === peerName)
+              : undefined
+            const pairKey = existing?.pairKey || generatePairKey()
+            upsertPairedKey(pairKey, peerName)
+            void refreshPairTokens()
+            session.sendPairRemember(pairKey)
+          }
           // Automatically resume any interrupted or queued file transfers as soon as P2P is back!
           autoResumeInterruptedTasks()
         } else if (state === 'reconnecting') {
@@ -963,6 +1308,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           setNetworkPath(null)
           setInvitingPeerId(null)
           setPendingOffers([])
+          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
         }
       },
       onRoomReady: (id) => {
@@ -1005,6 +1351,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         setSasCode(null)
         setNetworkPath(null)
         setPendingOffers([])
+          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
       },
       shouldAutoAcceptFile: (offer) => {
         if (prefsRef.current.autoAcceptFiles) return true
@@ -1019,6 +1366,18 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           prev.some((item) => item.id === offer.id) ? prev : [...prev, offer],
         )
         playAirPaneChime('offer', prefsRef.current.soundEnabled)
+        triggerAirPaneHaptic([40, 30, 60])
+        pushIncomingAlert({
+          id: `offer:${offer.id}`,
+          kind: 'offer',
+          offerId: offer.id,
+          peerName: peerInfoRef.current?.name,
+          name: offer.name,
+          relativePath: offer.relativePath,
+          size: offer.size,
+          createdAt: Date.now(),
+        })
+        notifyBackgroundArrival('AirPane', offer.relativePath || offer.name)
         if (!isOnAirPaneRef.current) {
           setUnreadCount((n) => n + 1)
           setRemoteToast(`AirPane · Incoming: ${offer.name}`)
@@ -1027,12 +1386,14 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       onIncomingOfferResolved: (id) => {
         if (sessionSeqRef.current !== seq) return
         setPendingOffers((prev) => prev.filter((item) => item.id !== id))
+        dismissAlert(`offer:${id}`)
       },
       getDirectSaveDirectory: () => directSaveDirRef.current,
       onTextReceived: (item) => {
         if (sessionSeqRef.current !== seq) return
         setReceivedTexts((prev) => [item, ...prev].slice(0, 40))
-        playAirPaneChime('complete', prefsRef.current.soundEnabled)
+        playAirPaneChime('text', prefsRef.current.soundEnabled)
+        triggerAirPaneHaptic([30, 25, 45])
         if (
           prefsRef.current.autoCopyText &&
           typeof document !== 'undefined' &&
@@ -1044,16 +1405,32 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         }
         const willAutoRoute =
           autoRouteRef.current && (item.intent === 'magnifier' || item.intent === 'airlock')
+        const preview = item.text.trim().slice(0, 60)
         if (willAutoRoute) {
           if (item.intent === 'magnifier') {
             routeTextToTarget(item.text, 'text-magnifier')
           } else if (item.intent === 'airlock') {
             routeTextToTarget(item.text, 'airlock')
           }
-        } else if (!isOnAirPaneRef.current) {
-          setUnreadCount((n) => n + 1)
-          const preview = item.text.trim().slice(0, 28)
-          setRemoteToast(`AirPane · ${preview}${item.text.trim().length > 28 ? '…' : ''}`)
+        } else {
+          pushIncomingAlert(
+            {
+              id: `text:${item.id}`,
+              kind: 'text',
+              peerName: peerInfoRef.current?.name,
+              text: item.text,
+              createdAt: Date.now(),
+            },
+            ALERT_AUTO_DISMISS_MS,
+          )
+          notifyBackgroundArrival(
+            'AirPane',
+            `${preview}${item.text.trim().length > 60 ? '…' : ''}`,
+          )
+          if (!isOnAirPaneRef.current) {
+            setUnreadCount((n) => n + 1)
+            setRemoteToast(`AirPane · ${preview.slice(0, 28)}${item.text.trim().length > 28 ? '…' : ''}`)
+          }
         }
       },
       onFileProgress: (progress) => {
@@ -1064,12 +1441,28 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         if (sessionSeqRef.current !== seq) return
         setReceivedFiles((prev) => [item, ...prev].slice(0, 80))
         playAirPaneChime('complete', prefsRef.current.soundEnabled)
+        triggerAirPaneHaptic([45, 30, 70])
         if (autoRouteRef.current && item.targetToolId) {
           routeFileToTarget(item.file, item.targetToolId)
         } else {
           if (prefsRef.current.autoSaveFiles && !item.savedToDisk) {
             triggerBrowserDownload(item.file)
           }
+          pushIncomingAlert(
+            {
+              id: `file:${item.id}`,
+              kind: 'file',
+              peerName: peerInfoRef.current?.name,
+              name: item.file.name,
+              relativePath: item.relativePath,
+              size: item.file.size,
+              file: item.file,
+              savedToDisk: item.savedToDisk,
+              createdAt: Date.now(),
+            },
+            ALERT_AUTO_DISMISS_MS,
+          )
+          notifyBackgroundArrival('AirPane', item.relativePath || item.file.name)
           if (!isOnAirPaneRef.current) {
             setUnreadCount((n) => n + 1)
             setRemoteToast(`AirPane · ${item.file.name}`)
@@ -1095,11 +1488,29 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       onBarcodeScan: (scan: AirPaneBarcodeScan) => {
         if (sessionSeqRef.current !== seq) return
         recordBarcodeScan(scan, false)
+        playAirPaneChime('text', prefsRef.current.soundEnabled)
+        triggerAirPaneHaptic([25, 20, 40])
+        pushIncomingAlert(
+          {
+            id: `scan:${scan.id}`,
+            kind: 'barcode',
+            peerName: peerInfoRef.current?.name,
+            text: scan.value,
+            createdAt: Date.now(),
+          },
+          7_000,
+        )
+        notifyBackgroundArrival('AirPane Scan', scan.value.slice(0, 60))
         if (!isOnAirPaneRef.current) {
           setUnreadCount((n) => n + 1)
           const preview = scan.value.slice(0, 28)
           setRemoteToast(`Scan · ${preview}${scan.value.length > 28 ? '…' : ''}`)
         }
+      },
+      onPairRemember: (pairKey: string) => {
+        if (sessionSeqRef.current !== seq) return
+        upsertPairedKey(pairKey, peerInfoRef.current?.name)
+        void refreshPairTokens()
       },
     })
 
@@ -1112,8 +1523,12 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   }, [
     applySignatureEvent,
     autoResumeInterruptedTasks,
+    dismissAlert,
     navigate,
+    notifyBackgroundArrival,
+    pushIncomingAlert,
     recordBarcodeScan,
+    refreshPairTokens,
     refreshPartials,
     routeFileToTarget,
     routeTextToTarget,
@@ -1364,6 +1779,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setNetworkPath(null)
     setInvitingPeerId(null)
     setPendingOffers([])
+          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
   }, [])
 
   const retryReconnect = useCallback(() => {
@@ -1386,6 +1802,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setNetworkPath(null)
     setInvitingPeerId(null)
     setPendingOffers([])
+          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
     setUnreadCount(0)
   }, [])
 
@@ -1580,6 +1997,12 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       setAutoCopyText,
       soundEnabled: prefs.soundEnabled,
       setSoundEnabled,
+      desktopNotifyEnabled: prefs.desktopNotify && desktopNotifyPermission === 'granted',
+      desktopNotifyPermission,
+      toggleDesktopNotify,
+      incomingAlerts,
+      dismissAlert,
+      dismissAllAlerts,
       directSaveDirName,
       canPickDirectSaveDir,
       pickDirectSaveDir,
@@ -1647,6 +2070,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       setAutoSaveFiles,
       setAutoCopyText,
       setSoundEnabled,
+      desktopNotifyPermission,
+      toggleDesktopNotify,
+      incomingAlerts,
+      dismissAlert,
+      dismissAllAlerts,
       directSaveDirName,
       canPickDirectSaveDir,
       pickDirectSaveDir,
