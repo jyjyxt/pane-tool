@@ -77,7 +77,11 @@ import {
 } from '#/tools/airpane/airpaneProtocol'
 import { formatBytes } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
-import { extractDroppedFilesWithPaths, isTextLikeFile } from '#/tools/omni/dropFiles'
+import {
+  extractDroppedFilesWithPaths,
+  hasDroppedFiles,
+  isTextLikeFile,
+} from '#/tools/omni/dropFiles'
 import { useRelayedFiles, useRelayedText } from '#/tools/omni/payloadRelay'
 
 type TargetRouteId =
@@ -1038,7 +1042,8 @@ const DECK_MODE_COPY: Record<
     sendPanelTitle: string
     sendPanelEyebrow: string
     routeOnPeerInline: string
-    textCardTitle: string
+    dropStripHint: string
+    dropOverlayPrompt: (name: string) => string
     textShortcutShort: string
   }
 > = {
@@ -1058,11 +1063,12 @@ const DECK_MODE_COPY: Record<
     remote: 'Remote Control',
     prefsBtn: 'Preferences',
     statsInline: (files, bytes) => `${files} sent · ${bytes}`,
-    sendPanelEyebrow: 'Send Files & Folders',
-    sendPanelTitle: 'Drop, Pick, Snap or Paste (Cmd/Ctrl+V)',
-    routeOnPeerInline: 'Open on peer as',
-    textCardTitle: 'Send Text, Links, or Code',
-    textShortcutShort: 'Cmd/Ctrl+Enter to send · Cmd/Ctrl+V anywhere pastes files',
+    sendPanelEyebrow: 'Send to Peer',
+    sendPanelTitle: 'Files, Folders, or Text',
+    routeOnPeerInline: 'Open files on peer',
+    dropStripHint: 'Drop files/folders anywhere in this box, or press Cmd/Ctrl+V',
+    dropOverlayPrompt: (name) => `Drop to send straight to ${name}`,
+    textShortcutShort: 'Cmd/Ctrl+Enter to send',
   },
   'zh-CN': {
     shortSubtitle: '同 Wi-Fi 免扫码直连 · 跨网扫码端到端互传 · 文件 0 字节经过服务器',
@@ -1079,11 +1085,12 @@ const DECK_MODE_COPY: Record<
     remote: '遥控电脑',
     prefsBtn: '偏好',
     statsInline: (files, bytes) => `${files} 个文件 · ${bytes}`,
-    sendPanelEyebrow: '发送区 · 文件与文件夹',
-    sendPanelTitle: '拖入文件 / 文件夹，或直接 Cmd/Ctrl+V 粘贴',
-    routeOnPeerInline: '对方收到后',
-    textCardTitle: '发送文字、链接或代码',
-    textShortcutShort: '按 Cmd/Ctrl+Enter 立即发送 · 页面任意位置 Cmd/Ctrl+V 粘贴文件秒传',
+    sendPanelEyebrow: '发送给对方',
+    sendPanelTitle: '文件、文件夹或文字',
+    routeOnPeerInline: '文件送入',
+    dropStripHint: '拖放文件或文件夹到卡片任意位置，或随时按 Cmd/Ctrl+V 秒传',
+    dropOverlayPrompt: (name) => `松手立即发给 ${name}`,
+    textShortcutShort: 'Cmd/Ctrl+Enter 发送',
   },
   ja: {
     shortSubtitle: '同一 Wi-Fi QR 不要 · 別回線 P2P 直結 · サーバー保存 0 バイト',
@@ -1100,11 +1107,12 @@ const DECK_MODE_COPY: Record<
     remote: 'リモコン',
     prefsBtn: '設定',
     statsInline: (files, bytes) => `${files} 件 · ${bytes}`,
-    sendPanelEyebrow: 'ファイル・フォルダ送信',
-    sendPanelTitle: 'ドロップ・選択・撮影・Cmd/Ctrl+V で即送信',
-    routeOnPeerInline: '相手側での起動先',
-    textCardTitle: 'テキスト・URL・コードを送信',
-    textShortcutShort: 'Cmd/Ctrl+Enter で送信 · 画面どこでも Cmd/Ctrl+V でファイル送信',
+    sendPanelEyebrow: '相手端末へ送信',
+    sendPanelTitle: 'ファイル・フォルダ・テキスト',
+    routeOnPeerInline: '受信後の起動先',
+    dropStripHint: 'このカードへドロップ、または Cmd/Ctrl+V で即送信',
+    dropOverlayPrompt: (name) => `ドロップして ${name} へ送信`,
+    textShortcutShort: 'Cmd/Ctrl+Enter で送信',
   },
 }
 
@@ -2845,59 +2853,99 @@ export function AirPaneView({
               {/* Primary Workspace: Send Left · Live Transfers & Inbox Right */}
               {deckMode === 'files' && (
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-start">
-                  {/* LEFT COLUMN: Unified Composer (Files + Text) */}
-                  <div className="space-y-4">
+                  {/* LEFT COLUMN: Single Unified Omni-Composer (Files + Folders + Camera + Text) */}
+                  <div
+                    data-pt-dropzone="airpane"
+                    onDragOver={(e) => {
+                      if (!hasDroppedFiles(e.dataTransfer)) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'copy'
+                      if (!dropActive) setDropActive(true)
+                    }}
+                    onDragLeave={(e) => {
+                      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                      setDropActive(false)
+                    }}
+                    onDrop={(e) => {
+                      if (!hasDroppedFiles(e.dataTransfer)) return
+                      e.preventDefault()
+                      setDropActive(false)
+                      void extractDroppedFilesWithPaths(e.dataTransfer).then((entries) => {
+                        if (entries.length > 0) void handleBeamFiles(entries, false)
+                      })
+                    }}
+                    className="relative"
+                  >
+                    {dropActive && (
+                      <div
+                        className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]/95 px-6 text-center backdrop-blur-[1px]"
+                        style={{ borderRadius: 'var(--pt-radius-card)' }}
+                      >
+                        <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+                        <div className="pt-mono text-sm font-bold text-[var(--pt-accent)]">
+                          {modeCopy.dropOverlayPrompt(peerInfo?.name ?? 'Peer')}
+                        </div>
+                      </div>
+                    )}
+
                     <ToolPanel
                       eyebrow={modeCopy.sendPanelEyebrow}
                       title={modeCopy.sendPanelTitle}
+                      actions={
+                        <div className="flex items-center gap-1.5">
+                          <span className="hidden pt-mono text-[0.72rem] text-[var(--pt-ink-muted)] sm:inline">
+                            {modeCopy.routeOnPeerInline}
+                          </span>
+                          <ToolSelect
+                            value={targetTool}
+                            onChange={(e) => setTargetTool(e.target.value as TargetRouteId)}
+                            aria-label={copy.targetToolLabel}
+                            className="h-8 max-w-[180px] py-1 text-xs"
+                          >
+                            {TARGET_KEYS.map((key) => (
+                              <option key={key || 'inbox'} value={key}>
+                                {copy.targetOptions[key]}
+                              </option>
+                            ))}
+                          </ToolSelect>
+                        </div>
+                      }
                     >
-                      <div className="space-y-3.5">
-                        {/* Large Inviting Dropzone */}
+                      <div className="space-y-4">
+                        {/* Compact File / Folder / Camera Drop Strip */}
                         <div
-                          data-pt-dropzone="airpane"
-                          onDragOver={(e) => {
-                            e.preventDefault()
-                            setDropActive(true)
-                          }}
-                          onDragLeave={() => setDropActive(false)}
-                          onDrop={(e) => {
-                            e.preventDefault()
-                            setDropActive(false)
-                            void extractDroppedFilesWithPaths(e.dataTransfer).then((entries) => {
-                              if (entries.length > 0) void handleBeamFiles(entries, false)
-                            })
-                          }}
-                          className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed px-5 py-7 text-center transition-colors ${
-                            dropActive
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
-                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-                          }`}
-                          style={{ borderRadius: 'var(--pt-radius-card)' }}
+                          className="flex flex-col items-center justify-between gap-3 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3.5 sm:flex-row"
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
-                          <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
-                          <p className="max-w-md text-xs text-[var(--pt-ink-soft)]">
-                            {copy.dropHint}
-                          </p>
-                          <div className="flex flex-wrap justify-center gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5 text-center sm:text-left">
+                            <Upload className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+                            <span className="text-xs leading-snug text-[var(--pt-ink-soft)]">
+                              {modeCopy.dropStripHint}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 flex-wrap justify-center gap-1.5">
                             <ToolButton
                               variant="primary"
+                              size="sm"
                               onClick={() => fileInputRef.current?.click()}
                             >
-                              <Paperclip className="h-4 w-4" />
+                              <Paperclip className="h-3.5 w-3.5" />
                               <span>{copy.pickFilesBtn}</span>
                             </ToolButton>
                             <ToolButton
                               variant="secondary"
+                              size="sm"
                               onClick={() => folderInputRef.current?.click()}
                             >
-                              <FolderOpen className="h-4 w-4" />
+                              <FolderOpen className="h-3.5 w-3.5" />
                               <span>{proCopy.pickFolderBtn}</span>
                             </ToolButton>
                             <ToolButton
                               variant="secondary"
+                              size="sm"
                               onClick={() => cameraInputRef.current?.click()}
                             >
-                              <Camera className="h-4 w-4" />
+                              <Camera className="h-3.5 w-3.5" />
                               <span>{copy.cameraScanBtn}</span>
                             </ToolButton>
                           </div>
@@ -2946,65 +2994,53 @@ export function AirPaneView({
                           />
                         </div>
 
-                        {/* Compact Inline Target Pipeline Selector (replaces 7 noisy pill buttons) */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                          <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                            {modeCopy.routeOnPeerInline}
-                          </span>
-                          <ToolSelect
-                            value={targetTool}
-                            onChange={(e) => setTargetTool(e.target.value as TargetRouteId)}
-                            aria-label={copy.targetToolLabel}
-                            className="max-w-xs"
-                          >
-                            {TARGET_KEYS.map((key) => (
-                              <option key={key || 'inbox'} value={key}>
-                                {copy.targetOptions[key]}
-                              </option>
-                            ))}
-                          </ToolSelect>
+                        {/* Unified Text / Link / Code Composer right inside the same card */}
+                        <div className="space-y-2.5">
+                          <ToolTextarea
+                            rows={4}
+                            value={textDraft}
+                            onChange={(e) => setTextDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (
+                                (e.metaKey || e.ctrlKey) &&
+                                e.key === 'Enter' &&
+                                textDraft.trim()
+                              ) {
+                                e.preventDefault()
+                                handleBeamText()
+                              }
+                            }}
+                            placeholder={copy.textPlaceholder}
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <ToolSelect
+                              value={textIntent}
+                              onChange={(e) =>
+                                setTextIntent(e.target.value as AirPaneTextIntent)
+                              }
+                              aria-label={copy.textIntentLabel}
+                              className="h-8 max-w-[230px] py-1 text-xs"
+                            >
+                              <option value="none">{copy.intentNone}</option>
+                              <option value="magnifier">{copy.intentMagnifier}</option>
+                              <option value="airlock">{copy.intentAirlock}</option>
+                            </ToolSelect>
+                            <div className="flex items-center gap-2.5">
+                              <span className="hidden pt-mono text-[0.72rem] text-[var(--pt-ink-muted)] sm:inline">
+                                {modeCopy.textShortcutShort}
+                              </span>
+                              <ToolButton
+                                variant="primary"
+                                size="sm"
+                                disabled={!textDraft.trim()}
+                                onClick={handleBeamText}
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                <span>{copy.sendTextBtn}</span>
+                              </ToolButton>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </ToolPanel>
-
-                    {/* Compact Instant Text / Link Beam */}
-                    <ToolPanel eyebrow={copy.textEyebrow} title={modeCopy.textCardTitle}>
-                      <div className="space-y-3">
-                        <ToolTextarea
-                          rows={3}
-                          value={textDraft}
-                          onChange={(e) => setTextDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && textDraft.trim()) {
-                              e.preventDefault()
-                              handleBeamText()
-                            }
-                          }}
-                          placeholder={copy.textPlaceholder}
-                        />
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <ToolSelect
-                            value={textIntent}
-                            onChange={(e) => setTextIntent(e.target.value as AirPaneTextIntent)}
-                            aria-label={copy.textIntentLabel}
-                            className="max-w-[230px]"
-                          >
-                            <option value="none">{copy.intentNone}</option>
-                            <option value="magnifier">{copy.intentMagnifier}</option>
-                            <option value="airlock">{copy.intentAirlock}</option>
-                          </ToolSelect>
-                          <ToolButton
-                            variant="primary"
-                            disabled={!textDraft.trim()}
-                            onClick={handleBeamText}
-                          >
-                            <Send className="h-3.5 w-3.5" />
-                            <span>{copy.sendTextBtn}</span>
-                          </ToolButton>
-                        </div>
-                        <p className="text-[0.72rem] text-[var(--pt-ink-muted)]">
-                          {modeCopy.textShortcutShort}
-                        </p>
                       </div>
                     </ToolPanel>
                   </div>
