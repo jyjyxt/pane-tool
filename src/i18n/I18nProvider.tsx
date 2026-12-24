@@ -73,12 +73,37 @@ export function isLocaleId(value: string | null | undefined): value is LocaleId 
 
 function normalizeLocale(value: string | null | undefined): LocaleId | null {
   if (!value) return null
-  if (isLocaleId(value)) return value
-  const lower = value.toLowerCase()
-  if (lower === 'zh' || lower === 'zh-hans' || lower === 'zh-cn') return 'zh-CN'
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (isLocaleId(trimmed)) return trimmed
+  const lower = trimmed.toLowerCase().replace(/_/g, '-')
+  if (
+    lower === 'zh' ||
+    lower === 'zh-cn' ||
+    lower === 'zh-sg' ||
+    lower === 'zh-hans' ||
+    lower.startsWith('zh-hans-')
+  ) {
+    return 'zh-CN'
+  }
   if (lower === 'ja' || lower.startsWith('ja-')) return 'ja'
-  if (lower.startsWith('en-')) return 'en'
+  if (lower === 'en' || lower.startsWith('en-')) return 'en'
   return null
+}
+
+function detectBrowserLocale(): LocaleId {
+  if (typeof navigator === 'undefined') return DEFAULT_LOCALE
+  const candidates =
+    Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : navigator.language
+        ? [navigator.language]
+        : []
+  for (const tag of candidates) {
+    const matched = normalizeLocale(tag)
+    if (matched) return matched
+  }
+  return DEFAULT_LOCALE
 }
 
 function readInitialLocale(): LocaleId {
@@ -100,7 +125,15 @@ function readInitialLocale(): LocaleId {
   } catch {
     // ignore storage errors
   }
-  return DEFAULT_LOCALE
+  // First visit (no URL param and no persisted locale): detect browser language once
+  // across the 3 supported locales (en / zh-CN / ja), falling back to en, and persist it.
+  const detected = detectBrowserLocale()
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, detected)
+  } catch {
+    // ignore storage errors
+  }
+  return detected
 }
 
 interface I18nContextValue {
