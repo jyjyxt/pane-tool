@@ -941,33 +941,25 @@ export function AutoBlurFacesTool() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <ImageDropzone
-            onFiles={loadFiles}
-            title={t.dropTitle}
-            subtitle={t.dropSub}
-            compact={Boolean(image)}
-            currentImage={image}
-            onClear={() => {
-              detectionGenerationRef.current += 1
-              revokeLoadedImage(image)
-              setImage(null)
-              setFaces([])
-              setEngineUsed(null)
-              setInfoNotice(null)
-              setBusy(false)
-              setComparing(false)
-            }}
-          />
-        </div>
-        {!image && (
-          <ToolButton variant="secondary" onClick={handleLoadDemo}>
-            <Sparkles className="h-3.5 w-3.5" />
-            {t.demoBtn}
-          </ToolButton>
-        )}
-      </div>
+      {image && (
+        <ImageDropzone
+          onFiles={loadFiles}
+          title={t.dropTitle}
+          subtitle={t.dropSub}
+          compact
+          currentImage={image}
+          onClear={() => {
+            detectionGenerationRef.current += 1
+            revokeLoadedImage(image)
+            setImage(null)
+            setFaces([])
+            setEngineUsed(null)
+            setInfoNotice(null)
+            setBusy(false)
+            setComparing(false)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
@@ -976,42 +968,43 @@ export function AutoBlurFacesTool() {
       )}
 
       {image && (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label={t.statDetected} value={faces.length} />
-            <StatTile label={t.statCensored} value={censoredCount} />
-            <StatTile
-              label={t.statEngine}
-              value={
-                engineUsed === 'native'
-                  ? t.engineNative
-                  : engineUsed === 'heuristic'
-                    ? t.engineHeuristic
-                    : t.enginePending
-              }
-            />
-            <StatTile label={t.statPrivacy} value={t.privacyLocal} sub={t.exifNote} />
-          </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile label={t.statDetected} value={faces.length} />
+          <StatTile label={t.statCensored} value={censoredCount} />
+          <StatTile
+            label={t.statEngine}
+            value={
+              engineUsed === 'native'
+                ? t.engineNative
+                : engineUsed === 'heuristic'
+                  ? t.engineHeuristic
+                  : t.enginePending
+            }
+          />
+          <StatTile label={t.statPrivacy} value={t.privacyLocal} sub={t.exifNote} />
+        </div>
+      )}
 
-          <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
-            {/* Left Controls */}
-            <ToolPanel
-              eyebrow={t.controlsEyebrow}
-              title={t.controlsTitle}
-              actions={
-                <ToolBadge tone="success">
-                  <ShieldCheck className="h-3 w-3" />
-                  EXIF OFF
-                </ToolBadge>
-              }
-            >
-              <div className="space-y-4">
-                <ToolButton
-                  variant="primary"
-                  onClick={() => runFaceDetection(image)}
-                  disabled={busy}
-                  className="w-full"
-                >
+      <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
+        {/* Left Controls */}
+        <div className={image ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel
+            eyebrow={t.controlsEyebrow}
+            title={t.controlsTitle}
+            actions={
+              <ToolBadge tone="success">
+                <ShieldCheck className="h-3 w-3" />
+                EXIF OFF
+              </ToolBadge>
+            }
+          >
+            <div className="space-y-4">
+              <ToolButton
+                variant="primary"
+                onClick={() => image && runFaceDetection(image)}
+                disabled={!image || busy}
+                className="w-full"
+              >
                   {busy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -1151,52 +1144,67 @@ export function AutoBlurFacesTool() {
                       {webpSupported && <option value="image/webp">WebP (94%)</option>}
                     </ToolSelect>
                   </ToolField>
-                  <ToolButton variant="primary" onClick={handleExport} className="w-full">
+                  <ToolButton
+                    variant="primary"
+                    onClick={handleExport}
+                    disabled={!image}
+                    className="w-full"
+                  >
                     <Download className="h-4 w-4" />
                     {t.downloadBtn}
                   </ToolButton>
                 </div>
               </div>
             </ToolPanel>
+        </div>
 
-            {/* Right Interactive Canvas & Per-Face List */}
-            <div className="space-y-4">
-              <ToolPanel
-                eyebrow={t.previewEyebrow}
-                title={t.previewTitle}
-                actions={
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <ToolButton
-                      size="sm"
-                      variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
-                      onClick={() => setInteractionMode('toggle')}
-                    >
-                      <MousePointerClick className="h-3.5 w-3.5" />
-                      {t.modeToggle}
-                    </ToolButton>
-                    <ToolButton
-                      size="sm"
-                      variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
-                      onClick={() => setInteractionMode('draw')}
-                    >
-                      <PenTool className="h-3.5 w-3.5" />
-                      {t.modeDraw}
-                    </ToolButton>
-                    <ToolButton
-                      size="sm"
-                      variant="ghost"
-                      onPointerDown={() => setComparing(true)}
-                      onPointerUp={() => setComparing(false)}
-                      onPointerLeave={() => setComparing(false)}
-                      onPointerCancel={() => setComparing(false)}
-                      onBlur={() => setComparing(false)}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      {t.holdCompare}
-                    </ToolButton>
-                  </div>
-                }
-              >
+        {/* Right Interactive Canvas & Per-Face List */}
+        <div className={`space-y-4 ${image ? '' : 'order-1 lg:order-2'}`}>
+          <ToolPanel
+            eyebrow={t.previewEyebrow}
+            title={t.previewTitle}
+            actions={
+              image ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
+                    onClick={() => setInteractionMode('toggle')}
+                  >
+                    <MousePointerClick className="h-3.5 w-3.5" />
+                    {t.modeToggle}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
+                    onClick={() => setInteractionMode('draw')}
+                  >
+                    <PenTool className="h-3.5 w-3.5" />
+                    {t.modeDraw}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant="ghost"
+                    onPointerDown={() => setComparing(true)}
+                    onPointerUp={() => setComparing(false)}
+                    onPointerLeave={() => setComparing(false)}
+                    onPointerCancel={() => setComparing(false)}
+                    onBlur={() => setComparing(false)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    {t.holdCompare}
+                  </ToolButton>
+                </div>
+              ) : (
+                <ToolButton variant="secondary" size="sm" onClick={handleLoadDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {t.demoBtn}
+                </ToolButton>
+              )
+            }
+          >
+            {image ? (
+              <>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <ToolButton
@@ -1248,93 +1256,100 @@ export function AutoBlurFacesTool() {
                 <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {interactionMode === 'toggle' ? t.canvasHintToggle : t.canvasHintDraw}
                 </p>
-              </ToolPanel>
+              </>
+            ) : (
+              <ImageDropzone
+                onFiles={loadFiles}
+                title={t.dropTitle}
+                subtitle={t.dropSub}
+              />
+            )}
+          </ToolPanel>
 
-              {/* Per-face controls */}
-              <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
-                {faces.length === 0 ? (
-                  <p className="text-xs text-[var(--pt-ink-muted)]">{t.noFacesYet}</p>
-                ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {faces.map((face, idx) => (
-                      <div
-                        key={face.id}
-                        className={cn(
-                          'flex items-center justify-between gap-2 border px-2.5 py-2 text-xs',
-                          face.enabled
-                            ? 'border-[var(--pt-success)] bg-[var(--pt-success)]/10'
-                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
-                        )}
+          {image && (
+            <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
+              {faces.length === 0 ? (
+                <p className="text-xs text-[var(--pt-ink-muted)]">{t.noFacesYet}</p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {faces.map((face, idx) => (
+                    <div
+                      key={face.id}
+                      className={cn(
+                        'flex items-center justify-between gap-2 border px-2.5 py-2 text-xs',
+                        face.enabled
+                          ? 'border-[var(--pt-success)] bg-[var(--pt-success)]/10'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFaces((prev) =>
+                            prev.map((f) =>
+                              f.id === face.id ? { ...f, enabled: !f.enabled } : f,
+                            ),
+                          )
+                        }
+                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
                       >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFaces((prev) =>
-                              prev.map((f) =>
-                                f.id === face.id ? { ...f, enabled: !f.enabled } : f,
-                              ),
-                            )
-                          }
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                        >
-                          {face.enabled ? (
-                            <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-success)]" />
-                          ) : (
-                            <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
-                          )}
-                          <span className="font-semibold text-[var(--pt-ink)]">
-                            {t.faceLabel(idx + 1)}
-                          </span>
-                          <ToolBadge tone={face.source === 'auto' ? 'accent2' : 'neutral'}>
-                            {face.source === 'auto' ? t.autoLabel : t.manualLabel}
-                          </ToolBadge>
-                        </button>
+                        {face.enabled ? (
+                          <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-success)]" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                        )}
+                        <span className="font-semibold text-[var(--pt-ink)]">
+                          {t.faceLabel(idx + 1)}
+                        </span>
+                        <ToolBadge tone={face.source === 'auto' ? 'accent2' : 'neutral'}>
+                          {face.source === 'auto' ? t.autoLabel : t.manualLabel}
+                        </ToolBadge>
+                      </button>
 
-                        <div className="flex items-center gap-1.5">
-                          {effect === 'emoji' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const wasUniform = !cycleEmoji
-                                if (wasUniform) {
-                                  setCycleEmoji(true)
-                                }
-                                setFaces((prev) =>
-                                  prev.map((f) => {
-                                    const baseEmoji = wasUniform ? activeEmoji : f.emoji
-                                    if (f.id !== face.id) {
-                                      return wasUniform ? { ...f, emoji: activeEmoji } : f
-                                    }
-                                    const curIdx = EMOJI_PRESETS.indexOf(baseEmoji)
-                                    const nextIdx = (curIdx + 1) % EMOJI_PRESETS.length
-                                    return { ...f, emoji: EMOJI_PRESETS[nextIdx] }
-                                  }),
-                                )
-                              }}
-                              className="inline-flex h-7 w-8 cursor-pointer items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-sm"
-                              title={t.emojiLabel}
-                            >
-                              {cycleEmoji ? face.emoji : <Smile className="h-3.5 w-3.5" />}
-                            </button>
-                          )}
+                      <div className="flex items-center gap-1.5">
+                        {effect === 'emoji' && (
                           <button
                             type="button"
-                            onClick={() => setFaces((prev) => prev.filter((f) => f.id !== face.id))}
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
-                            aria-label="Remove"
+                            onClick={() => {
+                              const wasUniform = !cycleEmoji
+                              if (wasUniform) {
+                                setCycleEmoji(true)
+                              }
+                              setFaces((prev) =>
+                                prev.map((f) => {
+                                  const baseEmoji = wasUniform ? activeEmoji : f.emoji
+                                  if (f.id !== face.id) {
+                                    return wasUniform ? { ...f, emoji: activeEmoji } : f
+                                  }
+                                  const curIdx = EMOJI_PRESETS.indexOf(baseEmoji)
+                                  const nextIdx = (curIdx + 1) % EMOJI_PRESETS.length
+                                  return { ...f, emoji: EMOJI_PRESETS[nextIdx] }
+                                }),
+                              )
+                            }}
+                            className="inline-flex h-7 w-8 cursor-pointer items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-sm"
+                            title={t.emojiLabel}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            {cycleEmoji ? face.emoji : <Smile className="h-3.5 w-3.5" />}
                           </button>
-                        </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setFaces((prev) => prev.filter((f) => f.id !== face.id))}
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                          aria-label="Remove"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </ToolPanel>
-            </div>
-          </div>
-        </>
-      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ToolPanel>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  ArrowUpRight,
   Check,
   Download,
   GitBranch,
@@ -9,7 +10,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
   StatTile,
@@ -19,6 +20,7 @@ import {
   ToolInput,
   ToolPanel,
   ToolSelect,
+  ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -29,11 +31,13 @@ import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
+  detectWebpSupport,
   downloadBlob,
   formatBytes,
   loadImageFromFile,
   revokeLoadedImage,
   type LoadedImage,
+  type OutputImageFormat,
 } from '#/tools/image/imageUtils'
 import {
   BUILTIN_RECIPE_PRESETS,
@@ -87,15 +91,22 @@ const WORKFLOW_COPY: Record<
     brightness: (v: number) => string
     contrast: (v: number) => string
     watermarkText: string
+    watermarkTileToggle: string
+    watermarkDensity: (pct: number) => string
+    watermarkAngle: (deg: number) => string
     watermarkPos: string
     posBottomRight: string
     posBottomLeft: string
+    posTopRight: string
+    posTopLeft: string
     posCenter: string
-    posTile: string
     watermarkOpacity: (pct: number) => string
     watermarkSize: (px: number) => string
     watermarkColor: string
+    watermarkStudioHint: string
+    watermarkStudioLink: string
     outputFormat: string
+    webpUnsupported: string
     quality: (q: number) => string
     filenameSuffix: string
     stripExifNote: string
@@ -149,15 +160,22 @@ const WORKFLOW_COPY: Record<
     brightness: (v) => `Brightness: ${v}%`,
     contrast: (v) => `Contrast: ${v}%`,
     watermarkText: 'Watermark Text',
+    watermarkTileToggle: 'Repeat / Tile across image',
+    watermarkDensity: (pct) => `Repeat Density: ${pct}%`,
+    watermarkAngle: (deg) => `Text Angle: ${deg}°`,
     watermarkPos: 'Placement',
     posBottomRight: 'Bottom Right',
     posBottomLeft: 'Bottom Left',
+    posTopRight: 'Top Right',
+    posTopLeft: 'Top Left',
     posCenter: 'Center',
-    posTile: 'Diagonal Tile',
     watermarkOpacity: (pct) => `Opacity: ${pct}%`,
     watermarkSize: (px) => `Font Size: ${px}px`,
     watermarkColor: 'Text Color',
+    watermarkStudioHint: 'Need logo stamps, custom fonts, outlines, or blend modes?',
+    watermarkStudioLink: 'Open Image Watermark Studio',
     outputFormat: 'Output Format',
+    webpUnsupported: 'WebP (Unsupported)',
     quality: (q) => `Quality: ${q}%`,
     filenameSuffix: 'Filename Suffix',
     stripExifNote: 'Canvas re-encoding automatically removes camera EXIF & GPS metadata.',
@@ -211,15 +229,22 @@ const WORKFLOW_COPY: Record<
     brightness: (v) => `亮度：${v}%`,
     contrast: (v) => `对比度：${v}%`,
     watermarkText: '水印文字',
+    watermarkTileToggle: '全图平铺重复水印',
+    watermarkDensity: (pct) => `重复密度：${pct}%`,
+    watermarkAngle: (deg) => `文字角度：${deg}°`,
     watermarkPos: '位置',
     posBottomRight: '右下角',
     posBottomLeft: '左下角',
+    posTopRight: '右上角',
+    posTopLeft: '左上角',
     posCenter: '正中',
-    posTile: '全图斜向平铺',
     watermarkOpacity: (pct) => `透明度：${pct}%`,
     watermarkSize: (px) => `字号：${px}px`,
     watermarkColor: '文字颜色',
+    watermarkStudioHint: '需要 Logo 水印、多字体、描边、底框或混合模式？',
+    watermarkStudioLink: '打开图片水印工坊',
     outputFormat: '输出格式',
+    webpUnsupported: 'WebP（不支持）',
     quality: (q) => `压缩质量：${q}%`,
     filenameSuffix: '输出文件名后缀',
     stripExifNote: 'Canvas 重绘会自动清空拍摄设备、GPS 定位等 EXIF 隐私信息。',
@@ -273,15 +298,22 @@ const WORKFLOW_COPY: Record<
     brightness: (v) => `明るさ: ${v}%`,
     contrast: (v) => `コントラスト: ${v}%`,
     watermarkText: '透かしテキスト',
+    watermarkTileToggle: '画像全体にタイル繰り返し',
+    watermarkDensity: (pct) => `繰り返し密度: ${pct}%`,
+    watermarkAngle: (deg) => `文字角度: ${deg}°`,
     watermarkPos: '配置',
     posBottomRight: '右下',
     posBottomLeft: '左下',
+    posTopRight: '右上',
+    posTopLeft: '左上',
     posCenter: '中央',
-    posTile: '斜めタイル',
     watermarkOpacity: (pct) => `不透明度: ${pct}%`,
     watermarkSize: (px) => `文字サイズ: ${px}px`,
     watermarkColor: '文字色',
+    watermarkStudioHint: 'ロゴ透かし・複数フォント・縁取り・描画モードが必要ですか？',
+    watermarkStudioLink: '画像透かしスタジオを開く',
     outputFormat: '出力形式',
+    webpUnsupported: 'WebP（非対応）',
     quality: (q) => `画質: ${q}%`,
     filenameSuffix: 'ファイル名末尾',
     stripExifNote: 'Canvas再描画により EXIF や GPS 位置情報は自動で削除されます。',
@@ -335,6 +367,12 @@ function StepToggleHeader({
   )
 }
 
+const WORKFLOW_ANGLE_PRESETS = [-45, -24, 0, 45] as const
+
+function safeHexForColorInput(hex: string, fallback: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : fallback
+}
+
 export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: string }) {
   const { locale, messages } = useI18n()
   const copy = useLocalizedCopy(WORKFLOW_COPY)
@@ -344,10 +382,17 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
     const decoded = decodeRecipeFromQuery(initialRecipeParam)
     return decoded ?? DEFAULT_IMAGE_RECIPE
   })
+  const [maxWidthDraft, setMaxWidthDraft] = useState(() =>
+    String(recipe.resize.maxWidth),
+  )
+  const [maxHeightDraft, setMaxHeightDraft] = useState(() =>
+    String(recipe.resize.maxHeight),
+  )
   const [loadedFromLink, setLoadedFromLink] = useState<boolean>(() =>
     Boolean(decodeRecipeFromQuery(initialRecipeParam)),
   )
   const [copiedLink, setCopiedLink] = useState(false)
+  const [webpSupported, setWebpSupported] = useState(true)
 
   const [batch, setBatch] = useState<LoadedImage[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
@@ -362,23 +407,55 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
   } | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const batchRef = useRef<LoadedImage[]>(batch)
+  batchRef.current = batch
+  const previewUrlRef = useRef<string | null>(null)
+  const previewRunIdRef = useRef(0)
+
+  const applyRecipeState = useCallback((next: ImageRecipe) => {
+    setRecipe(next)
+    setMaxWidthDraft(String(next.resize.maxWidth))
+    setMaxHeightDraft(String(next.resize.maxHeight))
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    detectWebpSupport().then((supported) => {
+      if (!active) return
+      setWebpSupported(supported)
+      if (!supported) {
+        setRecipe((prev) =>
+          prev.export.format === 'image/webp'
+            ? { ...prev, export: { ...prev.export, format: 'image/jpeg' } }
+            : prev,
+        )
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   // Hydrate recipe from client URL search param if navigated directly
   useEffect(() => {
     if (typeof window === 'undefined') return
     const param = new URLSearchParams(window.location.search).get('recipe')
     const decoded = decodeRecipeFromQuery(param)
     if (decoded) {
-      setRecipe(decoded)
+      applyRecipeState(decoded)
       setLoadedFromLink(true)
     }
-  }, [initialRecipeParam])
+  }, [initialRecipeParam, applyRecipeState])
 
   // Clean up object URLs on unmount
   useEffect(() => {
     return () => {
-      batch.forEach((b) => revokeLoadedImage(b))
+      batchRef.current.forEach((b) => revokeLoadedImage(b))
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+        previewUrlRef.current = null
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleFiles = useCallback(async (files: File[]) => {
@@ -391,41 +468,56 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
       }
     }
     if (loaded.length > 0) {
-      setBatch((prev) => {
-        const next = [...prev, ...loaded]
-        if (prev.length === 0) setActiveIndex(0)
-        return next
-      })
+      const wasEmpty = batchRef.current.length === 0
+      setBatch((prev) => [...prev, ...loaded])
+      if (wasEmpty) setActiveIndex(0)
     }
+  }, [])
+
+  const handleRemoveBatchItem = useCallback((idx: number) => {
+    const current = batchRef.current
+    const removed = current[idx]
+    if (!removed) return
+    revokeLoadedImage(removed)
+    const nextLength = current.length - 1
+    setBatch((prev) => prev.filter((_, i) => i !== idx))
+    setActiveIndex((cur) => Math.max(0, Math.min(cur, Math.max(0, nextLength - 1))))
+  }, [])
+
+  const handleClearBatch = useCallback(() => {
+    batchRef.current.forEach((b) => revokeLoadedImage(b))
+    setBatch([])
+    setActiveIndex(0)
   }, [])
 
   // Live preview of active image with current recipe
   useEffect(() => {
+    const runId = ++previewRunIdRef.current
     if (!source) {
-      setPreview((prev) => {
-        if (prev?.url) URL.revokeObjectURL(prev.url)
-        return null
-      })
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+        previewUrlRef.current = null
+      }
+      setPreview(null)
+      setBusy(false)
       return
     }
-    let cancelled = false
     const timer = window.setTimeout(async () => {
       setBusy(true)
       try {
         const res = await runImageRecipe(source, recipe)
-        if (cancelled) return
+        if (previewRunIdRef.current !== runId) return
         const url = URL.createObjectURL(res.blob)
-        setPreview((prev) => {
-          if (prev?.url) URL.revokeObjectURL(prev.url)
-          return { ...res, url }
-        })
+        const oldUrl = previewUrlRef.current
+        previewUrlRef.current = url
+        setPreview({ ...res, url })
+        if (oldUrl) URL.revokeObjectURL(oldUrl)
       } finally {
-        if (!cancelled) setBusy(false)
+        if (previewRunIdRef.current === runId) setBusy(false)
       }
     }, 90)
 
     return () => {
-      cancelled = true
       window.clearTimeout(timer)
     }
   }, [source, recipe])
@@ -517,7 +609,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
               variant="ghost"
               size="sm"
               onClick={() => {
-                setRecipe(DEFAULT_IMAGE_RECIPE)
+                applyRecipeState(DEFAULT_IMAGE_RECIPE)
                 setLoadedFromLink(false)
               }}
             >
@@ -549,7 +641,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                 key={preset.id}
                 type="button"
                 onClick={() => {
-                  setRecipe(preset.recipe)
+                  applyRecipeState(preset.recipe)
                   setLoadedFromLink(false)
                 }}
                 className={cn(
@@ -593,30 +685,15 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
         currentImage={source}
         title={copy.dropTitle(shortcuts.paste)}
         subtitle={copy.dropSubtitle}
-        onClear={() => {
-          batch.forEach((b) => revokeLoadedImage(b))
-          setBatch([])
-          setActiveIndex(0)
-        }}
+        onClear={handleClearBatch}
       />
 
       <BatchQueueBar
         items={batch}
         activeIndex={activeIndex}
         onSelect={setActiveIndex}
-        onRemove={(idx) => {
-          setBatch((prev) => {
-            revokeLoadedImage(prev[idx])
-            const next = prev.filter((_, i) => i !== idx)
-            setActiveIndex((cur) => Math.max(0, Math.min(cur, next.length - 1)))
-            return next
-          })
-        }}
-        onClearAll={() => {
-          batch.forEach((b) => revokeLoadedImage(b))
-          setBatch([])
-          setActiveIndex(0)
-        }}
+        onRemove={handleRemoveBatchItem}
+        onClearAll={handleClearBatch}
         processItem={processBatchItem}
         zipFilename={`recipe-batch-${batch.length}.zip`}
       />
@@ -681,16 +758,29 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                         type="number"
                         min={64}
                         max={8192}
-                        value={recipe.resize.maxWidth}
-                        onChange={(e) =>
+                        value={maxWidthDraft}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setMaxWidthDraft(raw)
+                          const n = Number(raw)
+                          if (Number.isFinite(n) && n >= 64 && n <= 8192) {
+                            setRecipe((prev) => ({
+                              ...prev,
+                              resize: { ...prev.resize, maxWidth: Math.round(n) },
+                            }))
+                          }
+                        }}
+                        onBlur={() => {
+                          const n = Number(maxWidthDraft)
+                          const clamped = Number.isFinite(n)
+                            ? Math.max(64, Math.min(8192, Math.round(n)))
+                            : recipe.resize.maxWidth
+                          setMaxWidthDraft(String(clamped))
                           setRecipe((prev) => ({
                             ...prev,
-                            resize: {
-                              ...prev.resize,
-                              maxWidth: Math.max(64, Number(e.target.value) || 64),
-                            },
+                            resize: { ...prev.resize, maxWidth: clamped },
                           }))
-                        }
+                        }}
                       />
                     </ToolField>
                     <ToolField label={copy.maxHeight}>
@@ -698,16 +788,29 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                         type="number"
                         min={64}
                         max={8192}
-                        value={recipe.resize.maxHeight}
-                        onChange={(e) =>
+                        value={maxHeightDraft}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setMaxHeightDraft(raw)
+                          const n = Number(raw)
+                          if (Number.isFinite(n) && n >= 64 && n <= 8192) {
+                            setRecipe((prev) => ({
+                              ...prev,
+                              resize: { ...prev.resize, maxHeight: Math.round(n) },
+                            }))
+                          }
+                        }}
+                        onBlur={() => {
+                          const n = Number(maxHeightDraft)
+                          const clamped = Number.isFinite(n)
+                            ? Math.max(64, Math.min(8192, Math.round(n)))
+                            : recipe.resize.maxHeight
+                          setMaxHeightDraft(String(clamped))
                           setRecipe((prev) => ({
                             ...prev,
-                            resize: {
-                              ...prev.resize,
-                              maxHeight: Math.max(64, Number(e.target.value) || 64),
-                            },
+                            resize: { ...prev.resize, maxHeight: clamped },
                           }))
-                        }
+                        }}
                       />
                     </ToolField>
                   </div>
@@ -818,7 +921,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                 }
               />
               {recipe.watermark.enabled && (
-                <div className="space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                <div className="space-y-3 border-t border-[var(--pt-border-subtle)] pt-2.5">
                   <ToolField label={copy.watermarkText}>
                     <ToolInput
                       value={recipe.watermark.text}
@@ -830,31 +933,84 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                       }
                     />
                   </ToolField>
+
+                  <ToolToggle
+                    checked={recipe.watermark.tiled}
+                    onChange={(nextTiled) =>
+                      setRecipe((prev) => ({
+                        ...prev,
+                        watermark: {
+                          ...prev.watermark,
+                          tiled: nextTiled,
+                          angle:
+                            nextTiled && prev.watermark.angle === 0
+                              ? -24
+                              : !nextTiled && prev.watermark.angle === -24
+                                ? 0
+                                : prev.watermark.angle,
+                        },
+                      }))
+                    }
+                    label={copy.watermarkTileToggle}
+                  />
+
                   <div className="grid grid-cols-2 gap-2">
-                    <ToolField label={copy.watermarkPos}>
-                      <ToolSelect
-                        value={recipe.watermark.position}
-                        onChange={(e) =>
-                          setRecipe((prev) => ({
-                            ...prev,
-                            watermark: {
-                              ...prev.watermark,
-                              position: e.target.value as RecipeWatermarkPos,
-                            },
-                          }))
-                        }
+                    {recipe.watermark.tiled ? (
+                      <ToolField
+                        label={copy.watermarkDensity(recipe.watermark.density)}
                       >
-                        <option value="bottom-right">{copy.posBottomRight}</option>
-                        <option value="bottom-left">{copy.posBottomLeft}</option>
-                        <option value="center">{copy.posCenter}</option>
-                        <option value="tile">{copy.posTile}</option>
-                      </ToolSelect>
-                    </ToolField>
+                        <input
+                          type="range"
+                          min={10}
+                          max={100}
+                          value={recipe.watermark.density}
+                          aria-label={copy.watermarkDensity(
+                            recipe.watermark.density,
+                          )}
+                          onChange={(e) =>
+                            setRecipe((prev) => ({
+                              ...prev,
+                              watermark: {
+                                ...prev.watermark,
+                                density: Number(e.target.value),
+                              },
+                            }))
+                          }
+                          className="mt-2.5 w-full accent-[var(--pt-accent)]"
+                        />
+                      </ToolField>
+                    ) : (
+                      <ToolField label={copy.watermarkPos}>
+                        <ToolSelect
+                          value={recipe.watermark.position}
+                          onChange={(e) =>
+                            setRecipe((prev) => ({
+                              ...prev,
+                              watermark: {
+                                ...prev.watermark,
+                                position: e.target.value as RecipeWatermarkPos,
+                              },
+                            }))
+                          }
+                        >
+                          <option value="bottom-right">{copy.posBottomRight}</option>
+                          <option value="bottom-left">{copy.posBottomLeft}</option>
+                          <option value="top-right">{copy.posTopRight}</option>
+                          <option value="top-left">{copy.posTopLeft}</option>
+                          <option value="center">{copy.posCenter}</option>
+                        </ToolSelect>
+                      </ToolField>
+                    )}
+
                     <ToolField label={copy.watermarkColor}>
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
-                          value={recipe.watermark.color}
+                          value={safeHexForColorInput(
+                            recipe.watermark.color,
+                            '#ffffff',
+                          )}
+                          aria-label={copy.watermarkColor}
                           onChange={(e) =>
                             setRecipe((prev) => ({
                               ...prev,
@@ -864,7 +1020,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                               },
                             }))
                           }
-                          className="h-9 w-10 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                          className="h-9 w-10 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                         />
                         <ToolInput
                           value={recipe.watermark.color}
@@ -881,6 +1037,47 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                       </div>
                     </ToolField>
                   </div>
+
+                  <div className="space-y-1.5">
+                    <ToolField label={copy.watermarkAngle(recipe.watermark.angle)}>
+                      <input
+                        type="range"
+                        min={-90}
+                        max={90}
+                        value={recipe.watermark.angle}
+                        aria-label={copy.watermarkAngle(recipe.watermark.angle)}
+                        onChange={(e) =>
+                          setRecipe((prev) => ({
+                            ...prev,
+                            watermark: {
+                              ...prev.watermark,
+                              angle: Number(e.target.value),
+                            },
+                          }))
+                        }
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                    <div className="flex gap-1">
+                      {WORKFLOW_ANGLE_PRESETS.map((deg) => (
+                        <button
+                          key={deg}
+                          type="button"
+                          data-active={recipe.watermark.angle === deg}
+                          onClick={() =>
+                            setRecipe((prev) => ({
+                              ...prev,
+                              watermark: { ...prev.watermark, angle: deg },
+                            }))
+                          }
+                          className="pt-tab flex-1 cursor-pointer px-1.5 py-0.5 pt-mono text-[11px]"
+                        >
+                          {deg}°
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-3">
                     <ToolField
                       label={copy.watermarkOpacity(
@@ -923,6 +1120,18 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                       />
                     </ToolField>
                   </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2 text-[11px] text-[var(--pt-ink-muted)]">
+                    <span>{copy.watermarkStudioHint}</span>
+                    <Link
+                      to="/tools/$toolId"
+                      params={{ toolId: 'image-watermark' }}
+                      className="inline-flex items-center gap-0.5 font-semibold text-[var(--pt-accent)] hover:underline"
+                    >
+                      <span>{copy.watermarkStudioLink}</span>
+                      <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
@@ -949,7 +1158,9 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                       }))
                     }
                   >
-                    <option value="image/webp">WebP</option>
+                    <option value="image/webp" disabled={!webpSupported}>
+                      {webpSupported ? 'WebP' : copy.webpUnsupported}
+                    </option>
                     <option value="image/jpeg">JPEG</option>
                     <option value="image/png">PNG (Lossless)</option>
                   </ToolSelect>
@@ -1006,7 +1217,11 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
                 <StatTile
                   label={copy.statOutput}
                   value={formatBytes(preview.blob.size)}
-                  sub={FORMAT_META[recipe.export.format].label}
+                  sub={
+                    (preview.blob.type as OutputImageFormat) in FORMAT_META
+                      ? FORMAT_META[preview.blob.type as OutputImageFormat].label
+                      : FORMAT_META[recipe.export.format].label
+                  }
                 />
                 <StatTile
                   label={copy.statDelta}

@@ -37,7 +37,7 @@ export function ToolPanel({
     <section
       className={cn(
         dark ? 'pt-panel-dark' : 'pt-panel',
-        'p-4 sm:p-5',
+        'min-w-0 p-4 sm:p-5',
         className,
       )}
     >
@@ -48,7 +48,7 @@ export function ToolPanel({
             dark ? 'border-b border-white/25' : 'pt-panel-header',
           )}
         >
-          <div>
+          <div className="min-w-0">
             {eyebrow && (
               <div
                 className={cn(
@@ -65,7 +65,9 @@ export function ToolPanel({
               </Heading>
             )}
           </div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          )}
         </div>
       )}
       {children}

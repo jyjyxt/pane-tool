@@ -337,17 +337,19 @@ export function ImageCropperTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(source)}
-        currentImage={source}
-        onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
-          })
-        }}
-      />
+      {source && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={source}
+          onClear={() => {
+            setSource((prev) => {
+              revokeLoadedImage(prev)
+              return null
+            })
+          }}
+        />
+      )}
 
       {source && outBlob && (
         <ImageRelayBar
@@ -365,12 +367,12 @@ export function ImageCropperTool() {
         />
       )}
 
-      {source && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
-          <ToolPanel
-            eyebrow={copy.frameEyebrow}
-            title={copy.frameTitle}
-            actions={
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
+        <ToolPanel
+          eyebrow={copy.frameEyebrow}
+          title={copy.frameTitle}
+          actions={
+            source && (
               <ToolButton
                 variant="ghost"
                 size="sm"
@@ -382,24 +384,26 @@ export function ImageCropperTool() {
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{copy.fullImage}</span>
               </ToolButton>
-            }
-          >
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {(['free', '1:1', '4:3', '16:9', '3:2', '9:16'] as AspectPreset[]).map(
-                (p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    data-active={aspect === p}
-                    onClick={() => applyAspectPreset(p)}
-                    className="pt-tab cursor-pointer px-2.5 py-1 text-xs uppercase"
-                  >
-                    {p === 'free' ? copy.aspectFree : p}
-                  </button>
-                ),
-              )}
-            </div>
+            )
+          }
+        >
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {(['free', '1:1', '4:3', '16:9', '3:2', '9:16'] as AspectPreset[]).map(
+              (p) => (
+                <button
+                  key={p}
+                  type="button"
+                  data-active={aspect === p}
+                  onClick={() => applyAspectPreset(p)}
+                  className="pt-tab cursor-pointer px-2.5 py-1 text-xs uppercase"
+                >
+                  {p === 'free' ? copy.aspectFree : p}
+                </button>
+              ),
+            )}
+          </div>
 
+          {source ? (
             <CheckerboardStage className="min-h-[340px]">
               <div
                 ref={stageRef}
@@ -452,110 +456,122 @@ export function ImageCropperTool() {
                 </div>
               </div>
             </CheckerboardStage>
-          </ToolPanel>
+          ) : (
+            <ImageDropzone onFiles={handleFiles} />
+          )}
+        </ToolPanel>
 
-          <ToolPanel
-            eyebrow={copy.selectionEyebrow}
-            title={copy.selectionTitle}
-            actions={
-              <ToolButton
-                variant="primary"
-                size="sm"
-                onClick={handleDownload}
-                disabled={!outBlob}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{copy.save}</span>
-              </ToolButton>
-            }
-          >
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-2.5">
-                <ToolField label={copy.xLabel}>
-                  <ToolInput
-                    type="number"
-                    min={0}
-                    max={Math.max(0, source.width - crop.w)}
-                    value={crop.x}
-                    onChange={(e) =>
-                      setCrop((c) => ({
-                        ...c,
-                        x: Math.max(0, Math.min(source.width - c.w, Number(e.target.value) || 0)),
-                      }))
-                    }
-                  />
-                </ToolField>
-                <ToolField label={copy.yLabel}>
-                  <ToolInput
-                    type="number"
-                    min={0}
-                    max={Math.max(0, source.height - crop.h)}
-                    value={crop.y}
-                    onChange={(e) =>
-                      setCrop((c) => ({
-                        ...c,
-                        y: Math.max(0, Math.min(source.height - c.h, Number(e.target.value) || 0)),
-                      }))
-                    }
-                  />
-                </ToolField>
-                <ToolField label={copy.widthLabel}>
-                  <ToolInput
-                    type="number"
-                    min={1}
-                    max={source.width - crop.x}
-                    value={crop.w}
-                    onChange={(e) =>
-                      setCrop((c) => ({
-                        ...c,
-                        w: Math.max(1, Math.min(source.width - c.x, Number(e.target.value) || 1)),
-                      }))
-                    }
-                  />
-                </ToolField>
-                <ToolField label={copy.heightLabel}>
-                  <ToolInput
-                    type="number"
-                    min={1}
-                    max={source.height - crop.y}
-                    value={crop.h}
-                    onChange={(e) =>
-                      setCrop((c) => ({
-                        ...c,
-                        h: Math.max(1, Math.min(source.height - c.y, Number(e.target.value) || 1)),
-                      }))
-                    }
-                  />
-                </ToolField>
-              </div>
-
-              <ToolToggle
-                checked={circleMask}
-                onChange={(v) => {
-                  setCircleMask(v)
-                  if (v) {
-                    applyAspectPreset('1:1')
-                    if (format === 'image/jpeg') setFormat('image/png')
-                  }
-                }}
-                label={copy.circleMaskToggle}
-              />
-
-              <ToolField label={copy.outputFormatLabel}>
-                <ToolSelect
-                  value={format}
+        <ToolPanel
+          eyebrow={copy.selectionEyebrow}
+          title={copy.selectionTitle}
+          actions={
+            <ToolButton
+              variant="primary"
+              size="sm"
+              onClick={handleDownload}
+              disabled={!source || !outBlob}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{copy.save}</span>
+            </ToolButton>
+          }
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <ToolField label={copy.xLabel}>
+                <ToolInput
+                  type="number"
+                  min={0}
+                  max={source ? Math.max(0, source.width - crop.w) : 0}
+                  disabled={!source}
+                  value={crop.x}
                   onChange={(e) =>
-                    setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
+                    source &&
+                    setCrop((c) => ({
+                      ...c,
+                      x: Math.max(0, Math.min(source.width - c.w, Number(e.target.value) || 0)),
+                    }))
                   }
-                >
-                  <option value="image/png">{copy.formatPng}</option>
-                  <option value="image/webp">{copy.formatWebp}</option>
-                  <option value="image/jpeg" disabled={circleMask}>
-                    {copy.formatJpeg(circleMask)}
-                  </option>
-                </ToolSelect>
+                />
               </ToolField>
+              <ToolField label={copy.yLabel}>
+                <ToolInput
+                  type="number"
+                  min={0}
+                  max={source ? Math.max(0, source.height - crop.h) : 0}
+                  disabled={!source}
+                  value={crop.y}
+                  onChange={(e) =>
+                    source &&
+                    setCrop((c) => ({
+                      ...c,
+                      y: Math.max(0, Math.min(source.height - c.h, Number(e.target.value) || 0)),
+                    }))
+                  }
+                />
+              </ToolField>
+              <ToolField label={copy.widthLabel}>
+                <ToolInput
+                  type="number"
+                  min={1}
+                  max={source ? source.width - crop.x : 1}
+                  disabled={!source}
+                  value={crop.w}
+                  onChange={(e) =>
+                    source &&
+                    setCrop((c) => ({
+                      ...c,
+                      w: Math.max(1, Math.min(source.width - c.x, Number(e.target.value) || 1)),
+                    }))
+                  }
+                />
+              </ToolField>
+              <ToolField label={copy.heightLabel}>
+                <ToolInput
+                  type="number"
+                  min={1}
+                  max={source ? source.height - crop.y : 1}
+                  disabled={!source}
+                  value={crop.h}
+                  onChange={(e) =>
+                    source &&
+                    setCrop((c) => ({
+                      ...c,
+                      h: Math.max(1, Math.min(source.height - c.y, Number(e.target.value) || 1)),
+                    }))
+                  }
+                />
+              </ToolField>
+            </div>
 
+            <ToolToggle
+              checked={circleMask}
+              onChange={(v) => {
+                setCircleMask(v)
+                if (v) {
+                  applyAspectPreset('1:1')
+                  if (format === 'image/jpeg') setFormat('image/png')
+                }
+              }}
+              label={copy.circleMaskToggle}
+            />
+
+            <ToolField label={copy.outputFormatLabel}>
+              <ToolSelect
+                value={format}
+                onChange={(e) =>
+                  setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
+                }
+              >
+                <option value="image/png">{copy.formatPng}</option>
+                <option value="image/webp">{copy.formatWebp}</option>
+                <option value="image/jpeg" disabled={circleMask}>
+                  {copy.formatJpeg(circleMask)}
+                </option>
+              </ToolSelect>
+            </ToolField>
+
+            {source && (
               <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
                 <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span className="inline-flex items-center gap-1">
@@ -574,10 +590,10 @@ export function ImageCropperTool() {
                   )}
                 </CheckerboardStage>
               </div>
-            </div>
-          </ToolPanel>
-        </div>
-      )}
+            )}
+          </div>
+        </ToolPanel>
+      </div>
     </div>
   )
 }

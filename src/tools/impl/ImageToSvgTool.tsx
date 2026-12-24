@@ -232,17 +232,19 @@ export function ImageToSvgTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        sampleVariant="emblem"
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
-          setTraced(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          sampleVariant="emblem"
+          compact
+          currentImage={image}
+          onClear={() => {
+            revokeLoadedImage(image)
+            setImage(null)
+            setTraced(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -250,18 +252,17 @@ export function ImageToSvgTool() {
         </div>
       )}
 
-      {image && (
-        <>
-          {traced && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <StatTile label={copy.statPaths} value={String(traced.pathCount)} />
-              <StatTile label={copy.statSvgSize} value={formatBytes(traced.bytes)} />
-              <StatTile label={copy.statColors} value={String(traced.palette.length)} />
-            </div>
-          )}
+      {image && traced && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile label={copy.statPaths} value={String(traced.pathCount)} />
+          <StatTile label={copy.statSvgSize} value={formatBytes(traced.bytes)} />
+          <StatTile label={copy.statColors} value={String(traced.palette.length)} />
+        </div>
+      )}
 
-          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
               <div className="space-y-3.5">
                 <ToolField label={copy.presetLabel}>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -363,7 +364,9 @@ export function ImageToSvgTool() {
                 <ToolButton
                   variant="secondary"
                   className="w-full"
+                  disabled={!image}
                   onClick={() =>
+                    image &&
                     runTrace(image, {
                       mode,
                       colors,
@@ -379,7 +382,7 @@ export function ImageToSvgTool() {
                   <span>{copy.traceBtn}</span>
                 </ToolButton>
 
-                {traced && (
+                {image && traced && (
                   <div className="flex gap-2">
                     <CopyButton value={traced.svg} />
                     <ToolButton
@@ -399,37 +402,44 @@ export function ImageToSvgTool() {
                 )}
               </div>
             </ToolPanel>
+        </div>
 
-            <ToolPanel title={copy.previewTitle}>
-              <CheckerboardStage className="min-h-[340px]">
-                {traced && (
-                  <img
-                    src={traced.dataUri}
-                    alt="Traced SVG"
-                    className="max-h-[540px] max-w-full object-contain"
-                  />
-                )}
-              </CheckerboardStage>
-              {traced && traced.palette.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  {traced.palette.map((hex) => (
-                    <span
-                      key={hex}
-                      className="inline-flex items-center gap-1 border border-[var(--pt-border)] px-2 py-0.5 pt-mono text-xs"
-                    >
+        <div className={image ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel title={copy.previewTitle}>
+            {image ? (
+              <>
+                <CheckerboardStage className="min-h-[340px]">
+                  {traced && (
+                    <img
+                      src={traced.dataUri}
+                      alt="Traced SVG"
+                      className="max-h-[540px] max-w-full object-contain"
+                    />
+                  )}
+                </CheckerboardStage>
+                {traced && traced.palette.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    {traced.palette.map((hex) => (
                       <span
-                        className="h-3 w-3 border border-black/15"
-                        style={{ backgroundColor: hex }}
-                      />
-                      {hex}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </ToolPanel>
-          </div>
-        </>
-      )}
+                        key={hex}
+                        className="inline-flex items-center gap-1 border border-[var(--pt-border)] px-2 py-0.5 pt-mono text-xs"
+                      >
+                        <span
+                          className="h-3 w-3 border border-black/15"
+                          style={{ backgroundColor: hex }}
+                        />
+                        {hex}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} sampleVariant="emblem" />
+            )}
+          </ToolPanel>
+        </div>
+      </div>
     </div>
   )
 }

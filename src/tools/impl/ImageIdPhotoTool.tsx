@@ -947,21 +947,23 @@ export function ImageIdPhotoTool() {
         </div>
       </ToolPanel>
 
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          cutoutJobIdRef.current += 1
-          revokeCutoutUrl()
-          revokeLoadedImage(image)
-          setImage(null)
-          setCutoutEl(null)
-          setUseCutout(false)
-          setAiPct(null)
-          setError(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            cutoutJobIdRef.current += 1
+            revokeCutoutUrl()
+            revokeLoadedImage(image)
+            setImage(null)
+            setCutoutEl(null)
+            setUseCutout(false)
+            setAiPct(null)
+            setError(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -969,8 +971,8 @@ export function ImageIdPhotoTool() {
         </div>
       )}
 
-      {image && (
-        <div className="grid gap-4 lg:grid-cols-[336px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[336px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-3.5">
               <ToolField label={copy.presetLabel}>
@@ -1049,7 +1051,7 @@ export function ImageIdPhotoTool() {
                   variant="secondary"
                   size="sm"
                   className="w-full"
-                  disabled={aiPct !== null}
+                  disabled={!image || aiPct !== null}
                   onClick={handleAiCutout}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -1059,6 +1061,7 @@ export function ImageIdPhotoTool() {
                   variant="ghost"
                   size="sm"
                   className="w-full"
+                  disabled={!image}
                   onClick={handleFastChroma}
                 >
                   {copy.fastChromaBtn}
@@ -1120,79 +1123,97 @@ export function ImageIdPhotoTool() {
               </label>
 
               <div className="space-y-2 pt-1">
-                <ToolButton variant="primary" className="w-full" onClick={handleDownloadSheet}>
+                <ToolButton
+                  variant="primary"
+                  className="w-full"
+                  onClick={handleDownloadSheet}
+                  disabled={!image}
+                >
                   <Grid3X3 className="h-4 w-4" />
                   <span>{copy.downloadSheet(paperShort, sheetCount || previewGridCount)}</span>
                 </ToolButton>
-                <ToolButton variant="secondary" className="w-full" onClick={handleDownloadSingle}>
+                <ToolButton
+                  variant="secondary"
+                  className="w-full"
+                  onClick={handleDownloadSingle}
+                  disabled={!image}
+                >
                   <Download className="h-4 w-4" />
                   <span>{copy.downloadSingle}</span>
                 </ToolButton>
               </div>
             </div>
           </ToolPanel>
+        </div>
 
-          <div className="space-y-4">
-            <ToolPanel title={copy.previewSingleTitle(preset.pxW, preset.pxH)}>
-              <CheckerboardStage className="min-h-[260px]">
-                <canvas
-                  ref={singleCanvasRef}
-                  className="max-h-[340px] max-w-full border border-[var(--pt-border)] shadow-sm"
-                />
-              </CheckerboardStage>
-            </ToolPanel>
-
-            <ToolPanel
-              title={copy.previewSheetTitle(
-                sheetCount || previewGridCount,
-                sheetFormat.pxW,
-                sheetFormat.pxH,
-              )}
-              actions={
-                <ToolBadge tone="neutral">
-                  <Scissors className="h-3 w-3" />
-                  {preset.mmW}×{preset.mmH} mm × {sheetCount || previewGridCount}
-                </ToolBadge>
-              }
-            >
-              <div className="space-y-3">
-                <CheckerboardStage className="min-h-[220px]">
+        <div className={`space-y-4 ${image ? '' : 'order-1 lg:order-2'}`}>
+          {image ? (
+            <>
+              <ToolPanel title={copy.previewSingleTitle(preset.pxW, preset.pxH)}>
+                <CheckerboardStage className="min-h-[260px]">
                   <canvas
-                    ref={sheetCanvasRef}
-                    className="max-h-[340px] max-w-full border border-[var(--pt-border)] bg-white shadow-sm"
+                    ref={singleCanvasRef}
+                    className="max-h-[340px] max-w-full border border-[var(--pt-border)] shadow-sm"
                   />
                 </CheckerboardStage>
+              </ToolPanel>
 
-                {/* Prominent 100% Actual Size / Do Not Scale Print Kiosk Callout */}
-                <div
-                  className="border-2 border-amber-500/70 bg-amber-500/10 p-3.5 text-xs"
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
-                >
-                  <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <div className="space-y-1.5">
-                      <div className="font-bold text-[var(--pt-ink)]">
-                        {copy.printAlertTitle}
+              <ToolPanel
+                title={copy.previewSheetTitle(
+                  sheetCount || previewGridCount,
+                  sheetFormat.pxW,
+                  sheetFormat.pxH,
+                )}
+                actions={
+                  <ToolBadge tone="neutral">
+                    <Scissors className="h-3 w-3" />
+                    {preset.mmW}×{preset.mmH} mm × {sheetCount || previewGridCount}
+                  </ToolBadge>
+                }
+              >
+                <div className="space-y-3">
+                  <CheckerboardStage className="min-h-[220px]">
+                    <canvas
+                      ref={sheetCanvasRef}
+                      className="max-h-[340px] max-w-full border border-[var(--pt-border)] bg-white shadow-sm"
+                    />
+                  </CheckerboardStage>
+
+                  {/* Prominent 100% Actual Size / Do Not Scale Print Kiosk Callout */}
+                  <div
+                    className="border-2 border-amber-500/70 bg-amber-500/10 p-3.5 text-xs"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <div className="space-y-1.5">
+                        <div className="font-bold text-[var(--pt-ink)]">
+                          {copy.printAlertTitle}
+                        </div>
+                        <p className="leading-relaxed text-[var(--pt-ink-muted)]">
+                          {copy.printAlertBody}
+                        </p>
+                        <ul className="space-y-1 pt-0.5 text-[var(--pt-ink)]">
+                          {copy.printChecklist.map((item) => (
+                            <li key={item} className="flex items-start gap-1.5">
+                              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      <p className="leading-relaxed text-[var(--pt-ink-muted)]">
-                        {copy.printAlertBody}
-                      </p>
-                      <ul className="space-y-1 pt-0.5 text-[var(--pt-ink)]">
-                        {copy.printChecklist.map((item) => (
-                          <li key={item} className="flex items-start gap-1.5">
-                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
                     </div>
                   </div>
                 </div>
-              </div>
+              </ToolPanel>
+            </>
+          ) : (
+            <ToolPanel title={copy.previewSingleTitle(preset.pxW, preset.pxH)}>
+              <ImageDropzone onFiles={handleFiles} />
             </ToolPanel>
-          </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

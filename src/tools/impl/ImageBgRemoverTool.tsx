@@ -311,31 +311,33 @@ export function ImageBgRemoverTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          runIdRef.current += 1
-          setBusy(false)
-          setProgressText(null)
-          setError(null)
-          setImage((prev) => {
-            revokeLoadedImage(prev)
-            return null
-          })
-          setCutoutImg(null)
-          compositeCanvasRef.current = null
-          setCutoutUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev)
-            return null
-          })
-          setCompositeUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev)
-            return null
-          })
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            runIdRef.current += 1
+            setBusy(false)
+            setProgressText(null)
+            setError(null)
+            setImage((prev) => {
+              revokeLoadedImage(prev)
+              return null
+            })
+            setCutoutImg(null)
+            compositeCanvasRef.current = null
+            setCutoutUrl((prev) => {
+              if (prev) URL.revokeObjectURL(prev)
+              return null
+            })
+            setCompositeUrl((prev) => {
+              if (prev) URL.revokeObjectURL(prev)
+              return null
+            })
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -356,8 +358,8 @@ export function ImageBgRemoverTool() {
         />
       )}
 
-      {image && (
-        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-3.5">
               <ToolField label={copy.modelLabel}>
@@ -374,7 +376,7 @@ export function ImageBgRemoverTool() {
               <ToolButton
                 variant="primary"
                 className="w-full"
-                disabled={busy}
+                disabled={!image || busy}
                 onClick={handleRunAi}
               >
                 <Sparkles className="h-4 w-4" />
@@ -385,139 +387,148 @@ export function ImageBgRemoverTool() {
                 {copy.privacyNote}
               </p>
 
-              {cutoutImg && (
-                <div className="space-y-3 border-t border-[var(--pt-border)] pt-3">
-                  <ToolField label={copy.bgModeLabel}>
-                    <ToolSelect
-                      value={bgMode}
-                      onChange={(e) => setBgMode(e.target.value as BgFillMode)}
-                    >
-                      <option value="transparent">{copy.bgTransparent}</option>
-                      <option value="solid">{copy.bgSolid}</option>
-                      <option value="gradient">{copy.bgGradient}</option>
-                    </ToolSelect>
-                  </ToolField>
+              <div className="space-y-3 border-t border-[var(--pt-border)] pt-3">
+                <ToolField label={copy.bgModeLabel}>
+                  <ToolSelect
+                    value={bgMode}
+                    onChange={(e) => setBgMode(e.target.value as BgFillMode)}
+                  >
+                    <option value="transparent">{copy.bgTransparent}</option>
+                    <option value="solid">{copy.bgSolid}</option>
+                    <option value="gradient">{copy.bgGradient}</option>
+                  </ToolSelect>
+                </ToolField>
 
-                  {bgMode === 'solid' && (
-                    <ToolField label={copy.bgColorLabel}>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={solidColor}
-                          onChange={(e) => setSolidColor(e.target.value)}
-                          className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                {bgMode === 'solid' && (
+                  <ToolField label={copy.bgColorLabel}>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={solidColor}
+                        onChange={(e) => setSolidColor(e.target.value)}
+                        className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      />
+                      {['#ffffff', '#e63946', '#2563eb', '#111827'].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setSolidColor(c)}
+                          className="h-7 w-7 cursor-pointer border border-[var(--pt-border)]"
+                          style={{ backgroundColor: c }}
+                          aria-label={c}
                         />
-                        {['#ffffff', '#e63946', '#2563eb', '#111827'].map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setSolidColor(c)}
-                            className="h-7 w-7 cursor-pointer border border-[var(--pt-border)]"
-                            style={{ backgroundColor: c }}
-                            aria-label={c}
-                          />
-                        ))}
-                      </div>
-                    </ToolField>
-                  )}
-
-                  {bgMode === 'gradient' && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <ToolField label={copy.bgGradFrom}>
-                        <input
-                          type="color"
-                          value={gradFrom}
-                          onChange={(e) => setGradFrom(e.target.value)}
-                          className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                        />
-                      </ToolField>
-                      <ToolField label={copy.bgGradTo}>
-                        <input
-                          type="color"
-                          value={gradTo}
-                          onChange={(e) => setGradTo(e.target.value)}
-                          className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                        />
-                      </ToolField>
+                      ))}
                     </div>
-                  )}
-
-                  <ToolField label={copy.formatLabel}>
-                    <ToolSelect
-                      value={format}
-                      onChange={(e) => setFormat(e.target.value as ExportFmt)}
-                    >
-                      <option value="image/png">PNG (.png — Alpha)</option>
-                      <option value="image/webp">WebP (.webp — Alpha)</option>
-                      <option value="image/jpeg">JPEG (.jpg — Opaque)</option>
-                    </ToolSelect>
                   </ToolField>
+                )}
 
-                  <ToolButton variant="primary" className="w-full" onClick={handleDownload}>
-                    <Download className="h-4 w-4" />
-                    <span>{copy.download}</span>
-                  </ToolButton>
-                </div>
-              )}
+                {bgMode === 'gradient' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <ToolField label={copy.bgGradFrom}>
+                      <input
+                        type="color"
+                        value={gradFrom}
+                        onChange={(e) => setGradFrom(e.target.value)}
+                        className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      />
+                    </ToolField>
+                    <ToolField label={copy.bgGradTo}>
+                      <input
+                        type="color"
+                        value={gradTo}
+                        onChange={(e) => setGradTo(e.target.value)}
+                        className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      />
+                    </ToolField>
+                  </div>
+                )}
+
+                <ToolField label={copy.formatLabel}>
+                  <ToolSelect
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value as ExportFmt)}
+                  >
+                    <option value="image/png">PNG (.png — Alpha)</option>
+                    <option value="image/webp">WebP (.webp — Alpha)</option>
+                    <option value="image/jpeg">JPEG (.jpg — Opaque)</option>
+                  </ToolSelect>
+                </ToolField>
+
+                <ToolButton
+                  variant="primary"
+                  className="w-full"
+                  onClick={handleDownload}
+                  disabled={!cutoutImg}
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{copy.download}</span>
+                </ToolButton>
+              </div>
             </div>
           </ToolPanel>
+        </div>
 
+        <div className={image ? '' : 'order-1 lg:order-2'}>
           <ToolPanel
             eyebrow={copy.stageEyebrow}
             title={copy.stageTitle}
             actions={progressText && <ToolBadge>{progressText}</ToolBadge>}
           >
-            {compositeUrl ? (
-              <div className="space-y-3">
-                <ToolField label={copy.splitLabel(splitPos)}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={splitPos}
-                    onChange={(e) => setSplitPos(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-                <CheckerboardStage className="min-h-[340px]">
-                  <div className="relative inline-block max-w-full overflow-hidden">
-                    <img
-                      src={compositeUrl}
-                      alt="Cutout"
-                      className="block max-h-[560px] max-w-full"
+            {image ? (
+              compositeUrl ? (
+                <div className="space-y-3">
+                  <ToolField label={copy.splitLabel(splitPos)}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={splitPos}
+                      onChange={(e) => setSplitPos(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
                     />
-                    <div
-                      className="pointer-events-none absolute inset-0 overflow-hidden"
-                      style={{ clipPath: `inset(0 ${100 - splitPos}% 0 0)` }}
-                    >
+                  </ToolField>
+                  <CheckerboardStage className="min-h-[340px]">
+                    <div className="relative inline-block max-w-full overflow-hidden">
                       <img
-                        src={image.url}
-                        alt="Original"
-                        className="h-full w-full object-fill"
+                        src={compositeUrl}
+                        alt="Cutout"
+                        className="block max-h-[560px] max-w-full"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0 overflow-hidden"
+                        style={{ clipPath: `inset(0 ${100 - splitPos}% 0 0)` }}
+                      >
+                        <img
+                          src={image.url}
+                          alt="Original"
+                          className="h-full w-full object-fill"
+                        />
+                      </div>
+                      <div
+                        className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--pt-accent)] shadow"
+                        style={{ left: `${splitPos}%` }}
                       />
                     </div>
-                    <div
-                      className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--pt-accent)] shadow"
-                      style={{ left: `${splitPos}%` }}
+                  </CheckerboardStage>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs text-[var(--pt-ink-muted)]">{copy.readyHint}</p>
+                  <CheckerboardStage className="min-h-[320px]">
+                    <img
+                      src={image.url}
+                      alt={image.name}
+                      className="max-h-[540px] max-w-full"
                     />
-                  </div>
-                </CheckerboardStage>
-              </div>
+                  </CheckerboardStage>
+                </div>
+              )
             ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.readyHint}</p>
-                <CheckerboardStage className="min-h-[320px]">
-                  <img
-                    src={image.url}
-                    alt={image.name}
-                    className="max-h-[540px] max-w-full"
-                  />
-                </CheckerboardStage>
-              </div>
+              <ImageDropzone onFiles={handleFiles} />
             )}
           </ToolPanel>
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -236,18 +236,20 @@ export function ImageChromaTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        sampleVariant="emblem"
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
-          sourceDataRef.current = null
-          setSeeds([])
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          sampleVariant="emblem"
+          compact
+          currentImage={image}
+          onClear={() => {
+            revokeLoadedImage(image)
+            setImage(null)
+            sourceDataRef.current = null
+            setSeeds([])
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -255,8 +257,8 @@ export function ImageChromaTool() {
         </div>
       )}
 
-      {image && (
-        <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-3.5">
               <ToolField label={copy.actionLabel}>
@@ -332,7 +334,12 @@ export function ImageChromaTool() {
               </ToolField>
 
               <div className="flex flex-wrap gap-2">
-                <ToolButton variant="secondary" size="sm" onClick={handleAutoCorners}>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAutoCorners}
+                  disabled={!image}
+                >
                   <Pipette className="h-3.5 w-3.5" />
                   <span>{copy.autoCorners}</span>
                 </ToolButton>
@@ -340,40 +347,55 @@ export function ImageChromaTool() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setSeeds([])}
-                  disabled={seeds.length === 0}
+                  disabled={!image || seeds.length === 0}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{copy.clearSeeds}</span>
                 </ToolButton>
               </div>
 
-              <ToolButton variant="primary" className="w-full" onClick={handleDownload}>
+              <ToolButton
+                variant="primary"
+                className="w-full"
+                onClick={handleDownload}
+                disabled={!image}
+              >
                 <Download className="h-4 w-4" />
                 <span>{copy.download}</span>
               </ToolButton>
             </div>
           </ToolPanel>
+        </div>
 
+        <div className={image ? '' : 'order-1 lg:order-2'}>
           <ToolPanel
             eyebrow={copy.stageEyebrow}
             title={copy.stageTitle}
             actions={
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.seedsLabel(seeds.length)}
-              </span>
+              image && (
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {copy.seedsLabel(seeds.length)}
+                </span>
+              )
             }
           >
-            <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
-            <CheckerboardStage className="min-h-[340px]">
-              <canvas
-                ref={canvasRef}
-                onClick={handleCanvasClick}
-                className="max-h-[600px] max-w-full cursor-crosshair shadow-sm"
-              />
-            </CheckerboardStage>
+            {image ? (
+              <>
+                <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
+                <CheckerboardStage className="min-h-[340px]">
+                  <canvas
+                    ref={canvasRef}
+                    onClick={handleCanvasClick}
+                    className="max-h-[600px] max-w-full cursor-crosshair shadow-sm"
+                  />
+                </CheckerboardStage>
+              </>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} sampleVariant="emblem" />
+            )}
           </ToolPanel>
         </div>
-      )}
+      </div>
     </div>
   )
 }

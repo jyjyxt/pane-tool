@@ -294,15 +294,17 @@ export function ImagePixelDitherTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            revokeLoadedImage(image)
+            setImage(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -310,8 +312,8 @@ export function ImagePixelDitherTool() {
         </div>
       )}
 
-      {image && (
-        <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-3.5">
               <ToolField label={copy.paletteLabel}>
@@ -394,24 +396,37 @@ export function ImagePixelDitherTool() {
                 />
               </ToolField>
 
-              <ToolButton variant="primary" className="w-full" onClick={handleDownload}>
+              <ToolButton
+                variant="primary"
+                className="w-full"
+                onClick={handleDownload}
+                disabled={!image}
+              >
                 <Download className="h-4 w-4" />
                 <span>{copy.download}</span>
               </ToolButton>
             </div>
           </ToolPanel>
+        </div>
 
-          <ToolPanel title={copy.previewTitle(dims.w, dims.h)}>
-            <CheckerboardStage className="min-h-[340px]">
-              <canvas
-                ref={canvasRef}
-                className="max-h-[600px] max-w-full shadow-sm"
-                style={{ imageRendering: 'pixelated' }}
-              />
-            </CheckerboardStage>
+        <div className={image ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel
+            title={image ? copy.previewTitle(dims.w, dims.h) : copy.controlsTitle}
+          >
+            {image ? (
+              <CheckerboardStage className="min-h-[340px]">
+                <canvas
+                  ref={canvasRef}
+                  className="max-h-[600px] max-w-full shadow-sm"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </CheckerboardStage>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
           </ToolPanel>
         </div>
-      )}
+      </div>
     </div>
   )
 }

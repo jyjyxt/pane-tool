@@ -425,17 +425,19 @@ export function ImageCompressorTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        multiple
-        onFiles={handleFiles}
-        compact={Boolean(source)}
-        currentImage={source}
-        onClear={() => {
-          batch.forEach((b) => revokeLoadedImage(b))
-          setBatch([])
-          setActiveIndex(0)
-        }}
-      />
+      {source && (
+        <ImageDropzone
+          multiple
+          onFiles={handleFiles}
+          compact
+          currentImage={source}
+          onClear={() => {
+            batch.forEach((b) => revokeLoadedImage(b))
+            setBatch([])
+            setActiveIndex(0)
+          }}
+        />
+      )}
 
       <BatchQueueBar
         items={batch}
@@ -535,23 +537,26 @@ export function ImageCompressorTool() {
               }
             />
           </div>
+        </>
+      )}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
-            <ToolPanel
-              eyebrow={copy.compressionEyebrow}
-              title={copy.encoderSettingsTitle}
-              actions={
-                <ToolButton
-                  variant="primary"
-                  size="sm"
-                  onClick={handleDownload}
-                  disabled={!result || busy}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.download}</span>
-                </ToolButton>
-              }
-            >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
+        <div className={source ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel
+            eyebrow={copy.compressionEyebrow}
+            title={copy.encoderSettingsTitle}
+            actions={
+              <ToolButton
+                variant="primary"
+                size="sm"
+                onClick={handleDownload}
+                disabled={!source || !result || busy}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.download}</span>
+              </ToolButton>
+            }
+          >
               <div className="space-y-4">
                 <ToolField label={copy.outputFormat}>
                   <ToolSelect
@@ -634,7 +639,11 @@ export function ImageCompressorTool() {
                     value={String(maxDimension)}
                     onChange={(e) => setMaxDimension(Number(e.target.value))}
                   >
-                    <option value="0">{copy.dimOriginal(source.width, source.height)}</option>
+                    <option value="0">
+                      {source
+                        ? copy.dimOriginal(source.width, source.height)
+                        : copy.originalBadge}
+                    </option>
                     <option value="2560">{copy.dim2560}</option>
                     <option value="1920">{copy.dim1920}</option>
                     <option value="1280">{copy.dim1280}</option>
@@ -660,21 +669,26 @@ export function ImageCompressorTool() {
                   </ToolField>
                 )}
 
-                <div className="flex items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-3 text-xs text-[var(--pt-ink-muted)]">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                  <span>
-                    {copy.filenameLabel(
-                      replaceExtension(source.name, FORMAT_META[format].ext),
-                    )}
-                  </span>
-                </div>
+                {source && (
+                  <div className="flex items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-3 text-xs text-[var(--pt-ink-muted)]">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                    <span>
+                      {copy.filenameLabel(
+                        replaceExtension(source.name, FORMAT_META[format].ext),
+                      )}
+                    </span>
+                  </div>
+                )}
               </div>
             </ToolPanel>
+        </div>
 
-            <ToolPanel
-              eyebrow={copy.liveCompareEyebrow}
-              title={copy.liveCompareTitle}
-              actions={
+        <div className={source ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel
+            eyebrow={copy.liveCompareEyebrow}
+            title={copy.liveCompareTitle}
+            actions={
+              source && (
                 <div className="flex items-center gap-2">
                   <ToolBadge tone={savingsBytes >= 0 ? 'success' : 'neutral'}>
                     {busy
@@ -684,8 +698,10 @@ export function ImageCompressorTool() {
                         : copy.noReduction}
                   </ToolBadge>
                 </div>
-              }
-            >
+              )
+            }
+          >
+            {source ? (
               <div className="space-y-3">
                 <CheckerboardStage className="min-h-[320px]">
                   <div className="relative inline-block max-h-[440px] max-w-full overflow-hidden select-none">
@@ -733,10 +749,12 @@ export function ImageCompressorTool() {
                   />
                 </div>
               </div>
-            </ToolPanel>
-          </div>
-        </>
-      )}
+            ) : (
+              <ImageDropzone multiple onFiles={handleFiles} />
+            )}
+          </ToolPanel>
+        </div>
+      </div>
     </div>
   )
 }

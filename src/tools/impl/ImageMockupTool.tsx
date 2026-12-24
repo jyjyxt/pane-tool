@@ -390,15 +390,17 @@ export function ImageMockupTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            revokeLoadedImage(image)
+            setImage(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -406,8 +408,8 @@ export function ImageMockupTool() {
         </div>
       )}
 
-      {image && (
-        <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-3.5">
               <ToolField label={copy.bgPresetLabel}>
@@ -535,28 +537,44 @@ export function ImageMockupTool() {
               </ToolField>
 
               <div className="flex gap-2">
-                <ToolButton variant="secondary" size="sm" onClick={handleCopyPng}>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleCopyPng}
+                  disabled={!image}
+                >
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   <span>{copied ? copy.copied : copy.copyImage}</span>
                 </ToolButton>
-                <ToolButton variant="primary" className="flex-1" onClick={handleDownload}>
+                <ToolButton
+                  variant="primary"
+                  className="flex-1"
+                  onClick={handleDownload}
+                  disabled={!image}
+                >
                   <Download className="h-4 w-4" />
                   <span>{copy.download}</span>
                 </ToolButton>
               </div>
             </div>
           </ToolPanel>
+        </div>
 
+        <div className={image ? '' : 'order-1 lg:order-2'}>
           <ToolPanel
             eyebrow={copy.previewEyebrow}
-            title={copy.previewTitle(dims.w, dims.h)}
+            title={image ? copy.previewTitle(dims.w, dims.h) : copy.previewEyebrow}
           >
-            <CheckerboardStage className="min-h-[340px]">
-              <canvas ref={canvasRef} className="max-h-[620px] max-w-full shadow-md" />
-            </CheckerboardStage>
+            {image ? (
+              <CheckerboardStage className="min-h-[340px]">
+                <canvas ref={canvasRef} className="max-h-[620px] max-w-full shadow-md" />
+              </CheckerboardStage>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
           </ToolPanel>
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -620,12 +620,12 @@ export function AppShell({
 
       {/* Full-Screen Main Canvas */}
       <div
-        className={`pt-main-canvas flex min-h-screen w-full flex-col ${
+        className={`pt-main-canvas flex min-h-screen w-full min-w-0 flex-col ${
           isEmbeddedSidePanel ? '' : 'lg:pl-[252px]'
         }`}
       >
         <main
-          className={`w-full flex-1 ${
+          className={`w-full min-w-0 flex-1 ${
             isEmbeddedSidePanel
               ? 'px-3 py-3'
               : splitOpen
@@ -634,8 +634,12 @@ export function AppShell({
           }`}
         >
           {splitOpen && !pathname.startsWith('/tools/') ? (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
-              <div className="min-w-0" data-pt-primary-stage="true">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
+              <div
+                className="min-w-0"
+                data-pt-primary-stage="true"
+                data-pt-split-pane="true"
+              >
                 {children}
               </div>
               <SplitPaneStage />

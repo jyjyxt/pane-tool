@@ -256,8 +256,11 @@ export function ToolWorkspace({
   const defaultRightToolId = visibleRelatedTools[0]?.id ?? 'text-diff'
 
   return (
-    <div className={splitOpen ? 'grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start' : 'space-y-5'}>
-      <div className="min-w-0 space-y-5">
+    <div className={splitOpen ? 'grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start' : 'space-y-5'}>
+      <div
+        data-pt-split-pane={splitOpen ? 'true' : undefined}
+        className="min-w-0 space-y-5"
+      >
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
 

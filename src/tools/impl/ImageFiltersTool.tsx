@@ -695,20 +695,22 @@ export function ImageFiltersTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(source)}
-        currentImage={source}
-        onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
-          })
-        }}
-      />
-
       {source && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={source}
+          onClear={() => {
+            setSource((prev) => {
+              revokeLoadedImage(prev)
+              return null
+            })
+          }}
+        />
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+        <div className={source ? '' : 'order-2 lg:order-1'}>
           <ToolPanel
             eyebrow={copy.controlsEyebrow}
             title={copy.controlsTitle}
@@ -779,42 +781,50 @@ export function ImageFiltersTool() {
               </ToolField>
             </div>
           </ToolPanel>
+        </div>
 
+        <div className={source ? '' : 'order-1 lg:order-2'}>
           <ToolPanel
             eyebrow={copy.previewEyebrow}
             title={showOriginal ? copy.previewOriginalTitle : copy.previewFilteredTitle}
             actions={
-              <div className="flex items-center gap-2">
-                <ToolButton
-                  variant={showOriginal ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={() => setShowOriginal((v) => !v)}
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{showOriginal ? copy.viewingOriginal : copy.compareOriginal}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="primary"
-                  size="sm"
-                  onClick={handleDownload}
-                  disabled={!outBlob}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{outBlob ? copy.saveWithSize(formatBytes(outBlob.size)) : copy.save}</span>
-                </ToolButton>
-              </div>
+              source && (
+                <div className="flex items-center gap-2">
+                  <ToolButton
+                    variant={showOriginal ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setShowOriginal((v) => !v)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{showOriginal ? copy.viewingOriginal : copy.compareOriginal}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    onClick={handleDownload}
+                    disabled={!outBlob}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{outBlob ? copy.saveWithSize(formatBytes(outBlob.size)) : copy.save}</span>
+                  </ToolButton>
+                </div>
+              )
             }
           >
-            <CheckerboardStage className="min-h-[380px]">
-              <img
-                src={showOriginal ? source.url : (previewUrl ?? source.url)}
-                alt={showOriginal ? copy.originalPreviewAlt : copy.filteredPreviewAlt}
-                className="max-h-[500px] max-w-full object-contain"
-              />
-            </CheckerboardStage>
+            {source ? (
+              <CheckerboardStage className="min-h-[380px]">
+                <img
+                  src={showOriginal ? source.url : (previewUrl ?? source.url)}
+                  alt={showOriginal ? copy.originalPreviewAlt : copy.filteredPreviewAlt}
+                  className="max-h-[500px] max-w-full object-contain"
+                />
+              </CheckerboardStage>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
           </ToolPanel>
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -15,7 +15,12 @@ export type RecipeFilterPreset =
   | 'warm'
   | 'cool'
   | 'high-contrast'
-export type RecipeWatermarkPos = 'bottom-right' | 'bottom-left' | 'center' | 'tile'
+export type RecipeWatermarkPos =
+  | 'bottom-right'
+  | 'bottom-left'
+  | 'top-right'
+  | 'top-left'
+  | 'center'
 
 export interface ImageRecipe {
   name: string
@@ -35,6 +40,9 @@ export interface ImageRecipe {
     enabled: boolean
     text: string
     position: RecipeWatermarkPos
+    tiled: boolean
+    density: number
+    angle: number
     opacity: number
     size: number
     color: string
@@ -78,6 +86,9 @@ export const DEFAULT_IMAGE_RECIPE: ImageRecipe = {
     enabled: false,
     text: '@PaneTool',
     position: 'bottom-right',
+    tiled: false,
+    density: 50,
+    angle: 0,
     opacity: 0.45,
     size: 28,
     color: '#ffffff',
@@ -118,6 +129,9 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
         enabled: false,
         text: '@PaneTool',
         position: 'bottom-right',
+        tiled: false,
+        density: 50,
+        angle: 0,
         opacity: 0.45,
         size: 28,
         color: '#ffffff',
@@ -157,6 +171,9 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
         enabled: true,
         text: '@MyChannel',
         position: 'bottom-right',
+        tiled: false,
+        density: 50,
+        angle: 0,
         opacity: 0.6,
         size: 32,
         color: '#ffffff',
@@ -195,7 +212,10 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
       watermark: {
         enabled: false,
         text: 'SAMPLE',
-        position: 'tile',
+        position: 'center',
+        tiled: true,
+        density: 50,
+        angle: -24,
         opacity: 0.25,
         size: 30,
         color: '#ffffff',
@@ -235,6 +255,9 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
         enabled: false,
         text: '',
         position: 'bottom-right',
+        tiled: false,
+        density: 50,
+        angle: 0,
         opacity: 0.4,
         size: 28,
         color: '#ffffff',
@@ -298,10 +321,12 @@ export function encodeRecipeToQuery(recipe: ImageRecipe): string {
       ? [
           1,
           recipe.watermark.text.slice(0, 80),
-          recipe.watermark.position,
+          recipe.watermark.tiled ? 'tile' : recipe.watermark.position,
           recipe.watermark.opacity,
           recipe.watermark.size,
           recipe.watermark.color,
+          recipe.watermark.density,
+          recipe.watermark.angle,
         ]
       : [0],
     e: [
@@ -330,8 +355,9 @@ const VALID_FILTERS = new Set<RecipeFilterPreset>([
 const VALID_POSITIONS = new Set<RecipeWatermarkPos>([
   'bottom-right',
   'bottom-left',
+  'top-right',
+  'top-left',
   'center',
-  'tile',
 ])
 
 export function decodeRecipeFromQuery(raw: string | null | undefined): ImageRecipe | null {
@@ -353,6 +379,7 @@ export function decodeRecipeFromQuery(raw: string | null | undefined): ImageReci
       ? (f[1] as RecipeFilterPreset)
       : 'none'
 
+    const isTiled = w[2] === 'tile'
     const wmPos = VALID_POSITIONS.has(w[2] as RecipeWatermarkPos)
       ? (w[2] as RecipeWatermarkPos)
       : 'bottom-right'
@@ -381,6 +408,9 @@ export function decodeRecipeFromQuery(raw: string | null | undefined): ImageReci
             ? w[1].slice(0, 80)
             : DEFAULT_IMAGE_RECIPE.watermark.text,
         position: wmPos,
+        tiled: isTiled,
+        density: clampNum(w[6], 10, 100, 50),
+        angle: clampNum(w[7], -90, 90, isTiled ? -24 : 0),
         opacity: clampNum(w[3], 0.05, 1, 0.5),
         size: clampNum(w[4], 12, 160, 28),
         color:
@@ -614,13 +644,16 @@ export async function runImageRecipe(
   const canvas = document.createElement('canvas')
   canvas.width = targetW
   canvas.height = targetH
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D context unavailable')
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
 
   // Fill background matte when exporting opaque format
   if (recipe.export.format === 'image/jpeg') {
-    ctx.fillStyle = recipe.export.matteColor || '#ffffff'
+    ctx.fillStyle = /^#[0-9a-fA-F]{3,8}$/.test(recipe.export.matteColor.trim())
+      ? recipe.export.matteColor.trim()
+      : '#ffffff'
     ctx.fillRect(0, 0, targetW, targetH)
   }
 
@@ -654,43 +687,103 @@ export async function runImageRecipe(
   // Optional text watermark
   if (recipe.watermark.enabled && recipe.watermark.text.trim()) {
     const text = recipe.watermark.text.trim()
-    const scaleRatio = Math.max(0.5, Math.min(2.5, targetW / 1080))
+    const normDim = Math.hypot(targetW, targetH) / Math.SQRT2
+    const scaleRatio = Math.max(0.45, Math.min(3.5, normDim / 1000))
     const fontSize = Math.max(12, Math.round(recipe.watermark.size * scaleRatio))
+    const angleDeg = clampNum(recipe.watermark.angle, -90, 90, 0)
+    const angleRad = (angleDeg * Math.PI) / 180
+    const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(recipe.watermark.color.trim())
+      ? recipe.watermark.color.trim()
+      : '#ffffff'
+
     ctx.save()
-    ctx.globalAlpha = recipe.watermark.opacity
+    ctx.globalAlpha = clampNum(recipe.watermark.opacity, 0.05, 1, 0.45)
     ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`
-    ctx.fillStyle = recipe.watermark.color || '#ffffff'
+    ctx.fillStyle = safeColor
     ctx.shadowColor = 'rgba(0,0,0,0.45)'
     ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.25))
     ctx.shadowOffsetX = 1
     ctx.shadowOffsetY = 1
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
 
-    const pad = Math.max(16, Math.round(fontSize * 0.8))
-    if (recipe.watermark.position === 'tile') {
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      const stepX = Math.max(fontSize * text.length * 0.85, 200)
-      const stepY = Math.max(fontSize * 4.5, 140)
-      ctx.translate(targetW / 2, targetH / 2)
-      ctx.rotate((-24 * Math.PI) / 180)
+    const metrics = ctx.measureText(text)
+    const textW = Math.max(fontSize, metrics.width)
+    const textH = Math.max(
+      fontSize,
+      (metrics.actualBoundingBoxAscent || 0) +
+        (metrics.actualBoundingBoxDescent || 0),
+    )
+
+    if (recipe.watermark.tiled) {
+      const density = clampNum(recipe.watermark.density, 10, 100, 50)
+      const sparsity = (100 - density) / 90 // 0 (densest) .. 1 (sparsest)
+      const baseStepX = Math.max(textW * 1.2, normDim * 0.1)
+      const baseStepY = Math.max(textH * 1.7, normDim * 0.08)
+      let stepX = Math.max(
+        28,
+        Math.round(baseStepX + Math.max(textW * 2.2, normDim * 0.36) * sparsity),
+      )
+      let stepY = Math.max(
+        24,
+        Math.round(baseStepY + Math.max(textH * 3.2, normDim * 0.28) * sparsity),
+      )
+
       const diag = Math.hypot(targetW, targetH)
-      for (let y = -diag / 2; y <= diag / 2; y += stepY) {
-        for (let x = -diag / 2; x <= diag / 2; x += stepX) {
-          ctx.fillText(text, x, y)
-        }
+      const span = diag + Math.max(stepX, stepY) * 2
+      const estTotal = (Math.ceil(span / stepX) + 1) * (Math.ceil(span / stepY) + 1)
+      if (estTotal > 2500) {
+        const factor = Math.sqrt(estTotal / 2500)
+        stepX = Math.ceil(stepX * factor)
+        stepY = Math.ceil(stepY * factor)
       }
-    } else if (recipe.watermark.position === 'center') {
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(text, targetW / 2, targetH / 2)
-    } else if (recipe.watermark.position === 'bottom-left') {
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'bottom'
-      ctx.fillText(text, pad, targetH - pad)
+
+      ctx.translate(targetW / 2, targetH / 2)
+      ctx.rotate(angleRad)
+      const halfDiag = diag / 2
+      let rowIdx = 0
+      for (let y = -halfDiag - stepY; y <= halfDiag + stepY; y += stepY) {
+        const stagger = rowIdx % 2 === 1 ? stepX / 2 : 0
+        for (let x = -halfDiag - stepX; x <= halfDiag + stepX; x += stepX) {
+          ctx.fillText(text, x + stagger, y)
+        }
+        rowIdx += 1
+      }
     } else {
-      ctx.textAlign = 'right'
-      ctx.textBaseline = 'bottom'
-      ctx.fillText(text, targetW - pad, targetH - pad)
+      const absCos = Math.abs(Math.cos(angleRad))
+      const absSin = Math.abs(Math.sin(angleRad))
+      const rotW = textW * absCos + textH * absSin
+      const rotH = textW * absSin + textH * absCos
+      const pad = Math.max(16, Math.round(fontSize * 0.8))
+
+      let cx = targetW / 2
+      let cy = targetH / 2
+      if (
+        recipe.watermark.position === 'bottom-left' ||
+        recipe.watermark.position === 'top-left'
+      ) {
+        cx = Math.min(pad + rotW / 2, targetW / 2)
+      } else if (
+        recipe.watermark.position === 'bottom-right' ||
+        recipe.watermark.position === 'top-right'
+      ) {
+        cx = Math.max(targetW - pad - rotW / 2, targetW / 2)
+      }
+      if (
+        recipe.watermark.position === 'top-left' ||
+        recipe.watermark.position === 'top-right'
+      ) {
+        cy = Math.min(pad + rotH / 2, targetH / 2)
+      } else if (
+        recipe.watermark.position === 'bottom-left' ||
+        recipe.watermark.position === 'bottom-right'
+      ) {
+        cy = Math.max(targetH - pad - rotH / 2, targetH / 2)
+      }
+
+      ctx.translate(cx, cy)
+      ctx.rotate(angleRad)
+      ctx.fillText(text, 0, 0)
     }
     ctx.restore()
   }
@@ -702,8 +795,12 @@ export async function runImageRecipe(
     recipe.export.matteColor,
   )
 
-  const ext = FORMAT_META[recipe.export.format].ext
-  const base = image.name.replace(/\.[^/.]+$/, '') || 'image'
+  const actualMime = blob.type as OutputImageFormat
+  const ext =
+    actualMime && actualMime in FORMAT_META
+      ? FORMAT_META[actualMime].ext
+      : FORMAT_META[recipe.export.format].ext
+  const base = image.name.replace(/\.[^.]+$/, '') || 'image'
   const suffix = recipe.export.suffix.trim()
   return {
     blob,

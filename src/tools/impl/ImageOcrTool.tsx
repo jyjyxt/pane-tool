@@ -287,19 +287,21 @@ export function ImageOcrTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          cancelActiveOcr(true)
-          revokeLoadedImage(image)
-          setImage(null)
-          setText('')
-          setConfidence(null)
-          setError(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            cancelActiveOcr(true)
+            revokeLoadedImage(image)
+            setImage(null)
+            setText('')
+            setConfidence(null)
+            setError(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -307,47 +309,47 @@ export function ImageOcrTool() {
         </div>
       )}
 
-      {image && (
-        <>
-          {confidence !== null && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <StatTile label={copy.statConfidence} value={`${confidence.toFixed(1)}%`} />
-              <StatTile label={copy.statChars} value={String(text.length)} />
-              <StatTile label={copy.statLines} value={String(lineCount)} />
-            </div>
-          )}
+      {image && confidence !== null && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile label={copy.statConfidence} value={`${confidence.toFixed(1)}%`} />
+          <StatTile label={copy.statChars} value={String(text.length)} />
+          <StatTile label={copy.statLines} value={String(lineCount)} />
+        </div>
+      )}
 
-          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-              <div className="space-y-3.5">
-                <ToolField label={copy.langLabel}>
-                  <ToolSelect
-                    value={lang}
-                    disabled={busy}
-                    onChange={(e) => setLang(e.target.value as OcrLang)}
-                  >
-                    <option value="chi_sim+eng">{copy.langZhEng}</option>
-                    <option value="eng">{copy.langEng}</option>
-                    <option value="chi_sim">{copy.langZh}</option>
-                    <option value="jpn+eng">{copy.langJaEng}</option>
-                    <option value="jpn">{copy.langJa}</option>
-                  </ToolSelect>
-                </ToolField>
-
-                <ToolButton
-                  variant="primary"
-                  className="w-full"
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+            <div className="space-y-3.5">
+              <ToolField label={copy.langLabel}>
+                <ToolSelect
+                  value={lang}
                   disabled={busy}
-                  onClick={runOcr}
+                  onChange={(e) => setLang(e.target.value as OcrLang)}
                 >
-                  <ScanText className="h-4 w-4" />
-                  <span>{status ?? copy.recognizeBtn}</span>
-                </ToolButton>
+                  <option value="chi_sim+eng">{copy.langZhEng}</option>
+                  <option value="eng">{copy.langEng}</option>
+                  <option value="chi_sim">{copy.langZh}</option>
+                  <option value="jpn+eng">{copy.langJaEng}</option>
+                  <option value="jpn">{copy.langJa}</option>
+                </ToolSelect>
+              </ToolField>
 
-                <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
-                  {copy.privacyNote}
-                </p>
+              <ToolButton
+                variant="primary"
+                className="w-full"
+                disabled={!image || busy}
+                onClick={runOcr}
+              >
+                <ScanText className="h-4 w-4" />
+                <span>{status ?? copy.recognizeBtn}</span>
+              </ToolButton>
 
+              <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
+                {copy.privacyNote}
+              </p>
+
+              {image && (
                 <CheckerboardStage className="min-h-[160px]">
                   <img
                     src={image.url}
@@ -355,12 +357,16 @@ export function ImageOcrTool() {
                     className="max-h-[260px] max-w-full object-contain"
                   />
                 </CheckerboardStage>
-              </div>
-            </ToolPanel>
+              )}
+            </div>
+          </ToolPanel>
+        </div>
 
-            <ToolPanel
-              title={copy.resultTitle}
-              actions={
+        <div className={image ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel
+            title={copy.resultTitle}
+            actions={
+              image && (
                 <div className="flex items-center gap-2">
                   {status && <ToolBadge>{status}</ToolBadge>}
                   <CopyButton value={text} />
@@ -379,8 +385,10 @@ export function ImageOcrTool() {
                     <span>{copy.downloadTxt}</span>
                   </ToolButton>
                 </div>
-              }
-            >
+              )
+            }
+          >
+            {image ? (
               <ToolTextarea
                 rows={16}
                 value={text}
@@ -388,10 +396,12 @@ export function ImageOcrTool() {
                 placeholder={copy.placeholderResult}
                 className="pt-mono text-xs leading-relaxed"
               />
-            </ToolPanel>
-          </div>
-        </>
-      )}
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
+          </ToolPanel>
+        </div>
+      </div>
     </div>
   )
 }

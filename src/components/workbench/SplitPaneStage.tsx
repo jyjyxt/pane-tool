@@ -208,7 +208,8 @@ export function SplitPaneStage({
   return (
     <section
       aria-label={copy.title}
-      className="flex min-w-0 flex-col gap-3 border-t border-[var(--pt-border)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-5"
+      data-pt-split-pane="true"
+      className="flex min-w-0 flex-col gap-3 border-t border-[var(--pt-border)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4"
     >
       {/* Split Pane Top Control Bar */}
       <div

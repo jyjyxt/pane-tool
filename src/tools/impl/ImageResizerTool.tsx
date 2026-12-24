@@ -414,19 +414,21 @@ export function ImageResizerTool({
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        multiple
-        onFiles={handleFiles}
-        compact={Boolean(source)}
-        currentImage={source}
-        onClear={() => {
-          batch.forEach((b) => revokeLoadedImage(b))
-          setBatch([])
-          setActiveIndex(0)
-          setLoadError(null)
-          setRenderError(null)
-        }}
-      />
+      {source && (
+        <ImageDropzone
+          multiple
+          onFiles={handleFiles}
+          compact
+          currentImage={source}
+          onClear={() => {
+            batch.forEach((b) => revokeLoadedImage(b))
+            setBatch([])
+            setActiveIndex(0)
+            setLoadError(null)
+            setRenderError(null)
+          }}
+        />
+      )}
 
       <BatchQueueBar
         items={batch}
@@ -501,23 +503,26 @@ export function ImageResizerTool({
               sub={FORMAT_META[format].label}
             />
           </div>
+        </>
+      )}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-            <ToolPanel
-              eyebrow={copy.dimensionsEyebrow}
-              title={copy.resizeControlsTitle}
-              actions={
-                <ToolButton
-                  variant="primary"
-                  size="sm"
-                  onClick={handleDownload}
-                  disabled={!outBlob}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.download}</span>
-                </ToolButton>
-              }
-            >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+        <div className={source ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel
+            eyebrow={copy.dimensionsEyebrow}
+            title={copy.resizeControlsTitle}
+            actions={
+              <ToolButton
+                variant="primary"
+                size="sm"
+                onClick={handleDownload}
+                disabled={!source || !outBlob}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.download}</span>
+              </ToolButton>
+            }
+          >
               <div className="space-y-4">
                 <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
                   <ToolField label={copy.widthLabel}>
@@ -663,11 +668,14 @@ export function ImageResizerTool({
                 />
               </div>
             </ToolPanel>
+        </div>
 
-            <ToolPanel
-              eyebrow={copy.outputEyebrow}
-              title={copy.previewTitle(width, height)}
-            >
+        <div className={source ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel
+            eyebrow={copy.outputEyebrow}
+            title={copy.previewTitle(width, height)}
+          >
+            {source ? (
               <CheckerboardStage className="min-h-[340px]">
                 {previewUrl && (
                   <img
@@ -680,10 +688,12 @@ export function ImageResizerTool({
                   />
                 )}
               </CheckerboardStage>
-            </ToolPanel>
-          </div>
-        </>
-      )}
+            ) : (
+              <ImageDropzone multiple onFiles={handleFiles} />
+            )}
+          </ToolPanel>
+        </div>
+      </div>
     </div>
   )
 }

@@ -331,17 +331,19 @@ export function ImageSplitterTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
-          tiles.forEach((t) => URL.revokeObjectURL(t.url))
-          setResult({ cols: 0, rows: 0, tiles: [] })
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            revokeLoadedImage(image)
+            setImage(null)
+            tiles.forEach((t) => URL.revokeObjectURL(t.url))
+            setResult({ cols: 0, rows: 0, tiles: [] })
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -349,10 +351,9 @@ export function ImageSplitterTool() {
         </div>
       )}
 
-      {image && (
-        <>
-          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
               <div className="space-y-3.5">
                 <ToolField label={copy.presetsLabel}>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -454,8 +455,11 @@ export function ImageSplitterTool() {
                 <ToolButton
                   variant="secondary"
                   className="w-full"
-                  disabled={busy}
-                  onClick={() => void runSplit(image, mode, rows, cols, tileW, tileH, format)}
+                  disabled={!image || busy}
+                  onClick={() =>
+                    image &&
+                    void runSplit(image, mode, rows, cols, tileW, tileH, format)
+                  }
                 >
                   <Grid3X3 className="h-4 w-4" />
                   <span>{copy.splitNow}</span>
@@ -464,7 +468,7 @@ export function ImageSplitterTool() {
                 <ToolButton
                   variant="primary"
                   className="w-full"
-                  disabled={tiles.length === 0 || busy}
+                  disabled={!image || tiles.length === 0 || busy}
                   onClick={handleDownloadZip}
                 >
                   <Package className="h-4 w-4" />
@@ -472,11 +476,22 @@ export function ImageSplitterTool() {
                 </ToolButton>
               </div>
             </ToolPanel>
+        </div>
 
-            <ToolPanel
-              eyebrow={copy.previewEyebrow}
-              title={copy.previewTitle(effectiveCols, effectiveRows, effectiveCols * effectiveRows)}
-            >
+        <div className={image ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel
+            eyebrow={copy.previewEyebrow}
+            title={
+              image
+                ? copy.previewTitle(
+                    effectiveCols,
+                    effectiveRows,
+                    effectiveCols * effectiveRows,
+                  )
+                : copy.previewEyebrow
+            }
+          >
+            {image ? (
               <CheckerboardStage className="min-h-[300px]">
                 <div className="relative inline-block max-w-full">
                   <img
@@ -505,47 +520,49 @@ export function ImageSplitterTool() {
                   </div>
                 </div>
               </CheckerboardStage>
-            </ToolPanel>
-          </div>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
+          </ToolPanel>
+        </div>
+      </div>
 
-          {tiles.length > 0 && (
-            <ToolPanel eyebrow={copy.tilesEyebrow} title={copy.tilesTitle(tiles.length)}>
+      {image && tiles.length > 0 && (
+        <ToolPanel eyebrow={copy.tilesEyebrow} title={copy.tilesTitle(tiles.length)}>
+          <div
+            className="grid gap-2.5"
+            style={{
+              gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, result.cols))}, minmax(0, 1fr))`,
+            }}
+          >
+            {tiles.map((t) => (
               <div
-                className="grid gap-2.5"
-                style={{
-                  gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, result.cols))}, minmax(0, 1fr))`,
-                }}
+                key={t.filename}
+                className="flex flex-col gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                {tiles.map((t) => (
-                  <div
-                    key={t.filename}
-                    className="flex flex-col gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2"
-                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                <img
+                  src={t.url}
+                  alt={t.filename}
+                  className="aspect-square w-full border border-[var(--pt-border)] object-contain bg-[var(--pt-surface-alt)]"
+                />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                    R{t.row}C{t.col} · {formatBytes(t.blob.size)}
+                  </span>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    className="!px-1.5 !py-1"
+                    onClick={() => downloadBlob(t.blob, t.filename)}
                   >
-                    <img
-                      src={t.url}
-                      alt={t.filename}
-                      className="aspect-square w-full border border-[var(--pt-border)] object-contain bg-[var(--pt-surface-alt)]"
-                    />
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                        R{t.row}C{t.col} · {formatBytes(t.blob.size)}
-                      </span>
-                      <ToolButton
-                        variant="ghost"
-                        size="sm"
-                        className="!px-1.5 !py-1"
-                        onClick={() => downloadBlob(t.blob, t.filename)}
-                      >
-                        <Download className="h-3 w-3" />
-                      </ToolButton>
-                    </div>
-                  </div>
-                ))}
+                    <Download className="h-3 w-3" />
+                  </ToolButton>
+                </div>
               </div>
-            </ToolPanel>
-          )}
-        </>
+            ))}
+          </div>
+        </ToolPanel>
       )}
     </div>
   )

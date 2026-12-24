@@ -342,15 +342,17 @@ export function ImageAsciiTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          revokeLoadedImage(image)
-          setImage(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            revokeLoadedImage(image)
+            setImage(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -358,8 +360,8 @@ export function ImageAsciiTool() {
         </div>
       )}
 
-      {image && art && (
-        <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-3.5">
               <ToolField label={copy.modeLabel}>
@@ -433,7 +435,10 @@ export function ImageAsciiTool() {
                 <ToolButton
                   variant="secondary"
                   className="w-full"
+                  disabled={!image || !art}
                   onClick={() =>
+                    image &&
+                    art &&
                     downloadBlob(
                       new Blob([art.text], { type: 'text/plain;charset=utf-8' }),
                       `${image.name.replace(/\.[^/.]+$/, '') || 'image'}-ascii.txt`,
@@ -443,47 +448,58 @@ export function ImageAsciiTool() {
                   <Download className="h-4 w-4" />
                   <span>{copy.downloadTxt}</span>
                 </ToolButton>
-                <ToolButton variant="primary" className="w-full" onClick={handleExportPng}>
+                <ToolButton
+                  variant="primary"
+                  className="w-full"
+                  onClick={handleExportPng}
+                  disabled={!image || !art}
+                >
                   <Download className="h-4 w-4" />
                   <span>{copy.downloadPng}</span>
                 </ToolButton>
               </div>
             </div>
           </ToolPanel>
+        </div>
 
+        <div className={image ? '' : 'order-1 lg:order-2'}>
           <ToolPanel
             title={copy.outputTitle}
-            actions={<CopyButton value={art.text} />}
+            actions={image && art ? <CopyButton value={art.text} /> : undefined}
           >
-            <div
-              className="max-h-[600px] overflow-auto border border-[var(--pt-border)] p-4"
-              style={{
-                backgroundColor: invert ? '#0b1016' : '#faf6ec',
-                color: invert ? '#5eead4' : '#18181b',
-                borderRadius: 'var(--pt-radius-input)',
-              }}
-            >
-              {!colored ? (
-                <pre className="pt-mono text-[0.75rem] leading-[1.1] tracking-tight sm:text-[0.75rem]">
-                  {art.text}
-                </pre>
-              ) : (
-                <pre className="pt-mono text-[0.75rem] leading-[1.1] tracking-tight sm:text-[0.75rem]">
-                  {art.coloredRows.map((row, ri) => (
-                    <div key={ri}>
-                      {row.map((cell, ci) => (
-                        <span key={ci} style={{ color: cell.color }}>
-                          {cell.ch}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </pre>
-              )}
-            </div>
+            {image && art ? (
+              <div
+                className="max-h-[600px] overflow-auto border border-[var(--pt-border)] p-4"
+                style={{
+                  backgroundColor: invert ? '#0b1016' : '#faf6ec',
+                  color: invert ? '#5eead4' : '#18181b',
+                  borderRadius: 'var(--pt-radius-input)',
+                }}
+              >
+                {!colored ? (
+                  <pre className="pt-mono text-[0.75rem] leading-[1.1] tracking-tight sm:text-[0.75rem]">
+                    {art.text}
+                  </pre>
+                ) : (
+                  <pre className="pt-mono text-[0.75rem] leading-[1.1] tracking-tight sm:text-[0.75rem]">
+                    {art.coloredRows.map((row, ri) => (
+                      <div key={ri}>
+                        {row.map((cell, ci) => (
+                          <span key={ci} style={{ color: cell.color }}>
+                            {cell.ch}
+                          </span>
+                        ))}
+                      </div>
+                    ))}
+                  </pre>
+                )}
+              </div>
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
           </ToolPanel>
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -1119,32 +1119,24 @@ export function AutoRedactImageTool() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <ImageDropzone
-            onFiles={loadFiles}
-            title={t.dropTitle}
-            subtitle={t.dropSub}
-            compact={Boolean(image)}
-            currentImage={image}
-            onClear={() => {
-              imageGenerationRef.current += 1
-              revokeLoadedImage(image)
-              setImage(null)
-              setBoxes([])
-              setBusy(false)
-              setStatus(null)
-              setComparing(false)
-            }}
-          />
-        </div>
-        {!image && (
-          <ToolButton variant="secondary" onClick={handleLoadDemo}>
-            <Sparkles className="h-3.5 w-3.5" />
-            {t.demoBtn}
-          </ToolButton>
-        )}
-      </div>
+      {image && (
+        <ImageDropzone
+          onFiles={loadFiles}
+          title={t.dropTitle}
+          subtitle={t.dropSub}
+          compact
+          currentImage={image}
+          onClear={() => {
+            imageGenerationRef.current += 1
+            revokeLoadedImage(image)
+            setImage(null)
+            setBoxes([])
+            setBusy(false)
+            setStatus(null)
+            setComparing(false)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
@@ -1153,47 +1145,48 @@ export function AutoRedactImageTool() {
       )}
 
       {image && (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label={t.statDetected} value={boxes.length} />
-            <StatTile label={t.statRedacted} value={redactedCount} />
-            <StatTile label={t.statQrFound} value={qrCount} />
-            <StatTile label={t.statPrivacy} value={t.privacyLocal} sub={t.exifStrippedBadge} />
-          </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile label={t.statDetected} value={boxes.length} />
+          <StatTile label={t.statRedacted} value={redactedCount} />
+          <StatTile label={t.statQrFound} value={qrCount} />
+          <StatTile label={t.statPrivacy} value={t.privacyLocal} sub={t.exifStrippedBadge} />
+        </div>
+      )}
 
-          <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
-            {/* Left Controls */}
-            <ToolPanel
-              eyebrow={t.controlsEyebrow}
-              title={t.controlsTitle}
-              actions={
-                <ToolBadge tone="success">
-                  <ShieldCheck className="h-3 w-3" />
-                  EXIF OFF
-                </ToolBadge>
-              }
-            >
-              <div className="space-y-4">
-                <ToolField label={t.langLabel}>
-                  <ToolSelect
-                    value={lang}
-                    onChange={(e) => setLang(e.target.value as OcrLang)}
-                    disabled={busy}
-                  >
-                    <option value="chi_sim+eng">{t.langZhEng}</option>
-                    <option value="eng">{t.langEng}</option>
-                    <option value="jpn+eng">{t.langJaEng}</option>
-                    <option value="chi_sim">{t.langZh}</option>
-                    <option value="jpn">{t.langJa}</option>
-                  </ToolSelect>
-                </ToolField>
-
-                <ToolButton
-                  variant="primary"
-                  onClick={runAutoScan}
+      <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
+        {/* Left Controls */}
+        <div className={image ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel
+            eyebrow={t.controlsEyebrow}
+            title={t.controlsTitle}
+            actions={
+              <ToolBadge tone="success">
+                <ShieldCheck className="h-3 w-3" />
+                EXIF OFF
+              </ToolBadge>
+            }
+          >
+            <div className="space-y-4">
+              <ToolField label={t.langLabel}>
+                <ToolSelect
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value as OcrLang)}
                   disabled={busy}
-                  className="w-full"
                 >
+                  <option value="chi_sim+eng">{t.langZhEng}</option>
+                  <option value="eng">{t.langEng}</option>
+                  <option value="jpn+eng">{t.langJaEng}</option>
+                  <option value="chi_sim">{t.langZh}</option>
+                  <option value="jpn">{t.langJa}</option>
+                </ToolSelect>
+              </ToolField>
+
+              <ToolButton
+                variant="primary"
+                onClick={runAutoScan}
+                disabled={!image || busy}
+                className="w-full"
+              >
                   {busy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -1330,52 +1323,67 @@ export function AutoRedactImageTool() {
                       {webpSupported && <option value="image/webp">WebP (94%)</option>}
                     </ToolSelect>
                   </ToolField>
-                  <ToolButton variant="primary" onClick={handleExport} className="w-full">
+                  <ToolButton
+                    variant="primary"
+                    onClick={handleExport}
+                    disabled={!image}
+                    className="w-full"
+                  >
                     <Download className="h-4 w-4" />
                     {t.downloadBtn}
                   </ToolButton>
                 </div>
               </div>
             </ToolPanel>
+        </div>
 
-            {/* Right Preview & Entity List */}
-            <div className="space-y-4">
-              <ToolPanel
-                eyebrow={t.previewEyebrow}
-                title={t.previewTitle}
-                actions={
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <ToolButton
-                      size="sm"
-                      variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
-                      onClick={() => setInteractionMode('toggle')}
-                    >
-                      <MousePointerClick className="h-3.5 w-3.5" />
-                      {t.modeToggle}
-                    </ToolButton>
-                    <ToolButton
-                      size="sm"
-                      variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
-                      onClick={() => setInteractionMode('draw')}
-                    >
-                      <PenTool className="h-3.5 w-3.5" />
-                      {t.modeDraw}
-                    </ToolButton>
-                    <ToolButton
-                      size="sm"
-                      variant="ghost"
-                      onPointerDown={() => setComparing(true)}
-                      onPointerUp={() => setComparing(false)}
-                      onPointerLeave={() => setComparing(false)}
-                      onPointerCancel={() => setComparing(false)}
-                      onBlur={() => setComparing(false)}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      {t.holdCompare}
-                    </ToolButton>
-                  </div>
-                }
-              >
+        {/* Right Preview & Entity List */}
+        <div className={`space-y-4 ${image ? '' : 'order-1 lg:order-2'}`}>
+          <ToolPanel
+            eyebrow={t.previewEyebrow}
+            title={t.previewTitle}
+            actions={
+              image ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
+                    onClick={() => setInteractionMode('toggle')}
+                  >
+                    <MousePointerClick className="h-3.5 w-3.5" />
+                    {t.modeToggle}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
+                    onClick={() => setInteractionMode('draw')}
+                  >
+                    <PenTool className="h-3.5 w-3.5" />
+                    {t.modeDraw}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant="ghost"
+                    onPointerDown={() => setComparing(true)}
+                    onPointerUp={() => setComparing(false)}
+                    onPointerLeave={() => setComparing(false)}
+                    onPointerCancel={() => setComparing(false)}
+                    onBlur={() => setComparing(false)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    {t.holdCompare}
+                  </ToolButton>
+                </div>
+              ) : (
+                <ToolButton variant="secondary" size="sm" onClick={handleLoadDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {t.demoBtn}
+                </ToolButton>
+              )
+            }
+          >
+            {image ? (
+              <>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <ToolButton
@@ -1445,63 +1453,70 @@ export function AutoRedactImageTool() {
                 <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {interactionMode === 'toggle' ? t.canvasHintToggle : t.canvasHintDraw}
                 </p>
-              </ToolPanel>
+              </>
+            ) : (
+              <ImageDropzone
+                onFiles={loadFiles}
+                title={t.dropTitle}
+                subtitle={t.dropSub}
+              />
+            )}
+          </ToolPanel>
 
-              {/* Detected Boxes List */}
-              <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
-                {boxes.length === 0 ? (
-                  <p className="text-xs text-[var(--pt-ink-muted)]">{t.noDetectionsYet}</p>
-                ) : (
-                  <div className="grid max-h-[280px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                    {boxes.map((box) => (
-                      <button
-                        key={box.id}
-                        type="button"
-                        onClick={() =>
-                          setBoxes((prev) =>
-                            prev.map((item) =>
-                              item.id === box.id ? { ...item, redacted: !item.redacted } : item,
-                            ),
-                          )
-                        }
-                        className={cn(
-                          'flex cursor-pointer items-center justify-between gap-2 border px-2.5 py-2 text-left text-xs transition-colors',
-                          box.redacted
-                            ? 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 text-[var(--pt-ink)]'
-                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+          {image && (
+            <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
+              {boxes.length === 0 ? (
+                <p className="text-xs text-[var(--pt-ink-muted)]">{t.noDetectionsYet}</p>
+              ) : (
+                <div className="grid max-h-[280px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {boxes.map((box) => (
+                    <button
+                      key={box.id}
+                      type="button"
+                      onClick={() =>
+                        setBoxes((prev) =>
+                          prev.map((item) =>
+                            item.id === box.id ? { ...item, redacted: !item.redacted } : item,
+                          ),
+                        )
+                      }
+                      className={cn(
+                        'flex cursor-pointer items-center justify-between gap-2 border px-2.5 py-2 text-left text-xs transition-colors',
+                        box.redacted
+                          ? 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {box.redacted ? (
+                          <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-danger)]" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
                         )}
+                        <span className="pt-mono truncate">{box.text}</span>
+                      </div>
+                      <ToolBadge
+                        tone={
+                          box.category === 'text'
+                            ? 'neutral'
+                            : box.redacted
+                              ? 'danger'
+                              : 'accent2'
+                        }
+                        className="shrink-0"
                       >
-                        <div className="flex min-w-0 items-center gap-2">
-                          {box.redacted ? (
-                            <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-danger)]" />
-                          ) : (
-                            <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
-                          )}
-                          <span className="pt-mono truncate">{box.text}</span>
-                        </div>
-                        <ToolBadge
-                          tone={
-                            box.category === 'text'
-                              ? 'neutral'
-                              : box.redacted
-                                ? 'danger'
-                                : 'accent2'
-                          }
-                          className="shrink-0"
-                        >
-                          {box.source === 'qr' && <QrCode className="h-2.5 w-2.5" />}
-                          {box.redacted && box.source !== 'qr' && <EyeOff className="h-2.5 w-2.5" />}
-                          {t.categoryLabels[box.category]}
-                        </ToolBadge>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </ToolPanel>
-            </div>
-          </div>
-        </>
-      )}
+                        {box.source === 'qr' && <QrCode className="h-2.5 w-2.5" />}
+                        {box.redacted && box.source !== 'qr' && <EyeOff className="h-2.5 w-2.5" />}
+                        {t.categoryLabels[box.category]}
+                      </ToolBadge>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </ToolPanel>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

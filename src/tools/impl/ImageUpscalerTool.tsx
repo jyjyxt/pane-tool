@@ -236,20 +236,22 @@ export function ImageUpscalerTool() {
 
   return (
     <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          runIdRef.current += 1
-          setBusy(false)
-          setError(null)
-          revokeLoadedImage(image)
-          setImage(null)
-          if (result?.url) URL.revokeObjectURL(result.url)
-          setResult(null)
-        }}
-      />
+      {image && (
+        <ImageDropzone
+          onFiles={handleFiles}
+          compact
+          currentImage={image}
+          onClear={() => {
+            runIdRef.current += 1
+            setBusy(false)
+            setError(null)
+            revokeLoadedImage(image)
+            setImage(null)
+            if (result?.url) URL.revokeObjectURL(result.url)
+            setResult(null)
+          }}
+        />
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -258,18 +260,19 @@ export function ImageUpscalerTool() {
       )}
 
       {image && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StatTile label={copy.statInput} value={`${image.width} × ${image.height} px`} />
-            <StatTile
-              label={copy.statOutput}
-              value={result ? `${result.width} × ${result.height} px` : '—'}
-            />
-            <StatTile label={copy.statSize} value={result ? formatBytes(result.blob.size) : '—'} />
-          </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile label={copy.statInput} value={`${image.width} × ${image.height} px`} />
+          <StatTile
+            label={copy.statOutput}
+            value={result ? `${result.width} × ${result.height} px` : '—'}
+          />
+          <StatTile label={copy.statSize} value={result ? formatBytes(result.blob.size) : '—'} />
+        </div>
+      )}
 
-          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+        <div className={image ? '' : 'order-2 lg:order-1'}>
+          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
               <div className="space-y-3.5">
                 <ToolField label={copy.factorLabel}>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -339,14 +342,17 @@ export function ImageUpscalerTool() {
                 <ToolButton
                   variant="secondary"
                   className="w-full"
-                  disabled={busy}
-                  onClick={() => void runUpscale(image, factor, engine, sharpness, denoise, format)}
+                  disabled={!image || busy}
+                  onClick={() =>
+                    image &&
+                    void runUpscale(image, factor, engine, sharpness, denoise, format)
+                  }
                 >
                   <Sparkles className="h-4 w-4" />
                   <span>{busy ? copy.processing : copy.upscaleBtn}</span>
                 </ToolButton>
 
-                {result && (
+                {image && result && (
                   <ToolButton
                     variant="primary"
                     className="w-full"
@@ -364,9 +370,12 @@ export function ImageUpscalerTool() {
                 )}
               </div>
             </ToolPanel>
+        </div>
 
-            <ToolPanel title={copy.stageTitle}>
-              {result && (
+        <div className={image ? '' : 'order-1 lg:order-2'}>
+          <ToolPanel title={copy.stageTitle}>
+            {image ? (
+              result && (
                 <div className="space-y-3">
                   <ToolField label={copy.splitLabel(splitPos)}>
                     <input
@@ -403,11 +412,13 @@ export function ImageUpscalerTool() {
                     </div>
                   </CheckerboardStage>
                 </div>
-              )}
-            </ToolPanel>
-          </div>
-        </>
-      )}
+              )
+            ) : (
+              <ImageDropzone onFiles={handleFiles} />
+            )}
+          </ToolPanel>
+        </div>
+      </div>
     </div>
   )
 }
