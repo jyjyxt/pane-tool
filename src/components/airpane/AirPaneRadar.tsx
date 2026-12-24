@@ -90,12 +90,12 @@ const RADAR_COPY: Record<
     notifyOn: 'Desktop Alerts On',
     notifyOff: 'Enable Desktop Alerts',
     notifyDenied: 'Browser notifications blocked in site settings',
-    radarEyebrow: 'PairDrop-Style Auto-Discovery · Same Wi-Fi / Hotspot',
-    radarTitle: 'Nearby Devices (Zero-QR Instant Connect)',
+    radarEyebrow: 'Same Wi-Fi · Hotspot · Paired',
+    radarTitle: 'Nearby Devices',
     radarCount: (n) => `${n} nearby`,
     radarScanning: 'Scanning same Wi-Fi, hotspot & paired devices…',
     radarScanningSub:
-      'Open panetool.com/airpane on your phone or another PC on the same Wi-Fi or mobile hotspot — it will appear here automatically. Click a device or drop files/folders directly onto its avatar!',
+      'Open panetool.com/airpane on another device to connect in 1 tap, or drag files directly onto its card.',
     radarSlowHint:
       'Still not showing up? Carrier CGNAT, VPNs, or iCloud Private Relay can separate public IPs on a hotspot. Pair once with the QR/code below — both devices will remember each other and auto-appear here next time!',
     radarErrorHint:
@@ -142,12 +142,12 @@ const RADAR_COPY: Record<
     notifyOn: '系统通知开',
     notifyOff: '开启系统通知',
     notifyDenied: '浏览器已禁止此站点通知权限，请在地址栏设置中开启',
-    radarEyebrow: '同 Wi-Fi / 手机热点自动发现 · 免扫码直连',
-    radarTitle: '附近设备雷达（点头像秒连 / 拖文件直达）',
+    radarEyebrow: '同 Wi-Fi · 热点 · 已配对',
+    radarTitle: '附近设备',
     radarCount: (n) => `发现 ${n} 台`,
     radarScanning: '正在扫描同 Wi-Fi、手机热点及已配对设备…',
     radarScanningSub:
-      '在同一 Wi-Fi 或手机热点下的另一台设备打开 panetool.com/airpane，会自动出现在这里——点一下即可直连，或直接把文件/文件夹拖到对方头像上松手即传！',
+      '另一台设备打开本页后会自动出现在这里，点击秒连，或把文件直接拖到对方卡片上即传。',
     radarSlowHint:
       '仍未搜到？部分运营商热点 CGNAT 出口不同，或开启了代理 / iCloud 专用代理。先用下方二维码或 6 位码连一次，之后两台设备会自动记住彼此，下次切热点也能直接显示并秒连！',
     radarErrorHint:
@@ -193,12 +193,12 @@ const RADAR_COPY: Record<
     notifyOn: 'デスクトップ通知 ON',
     notifyOff: 'デスクトップ通知を有効化',
     notifyDenied: 'ブラウザのサイト設定で通知がブロックされています',
-    radarEyebrow: '同一 Wi-Fi / テザリング自動検出 · QR 不要',
-    radarTitle: '近くのデバイス（ワンタップ接続 / 直接ドロップ）',
+    radarEyebrow: '同一 Wi-Fi · テザリング · ペア済',
+    radarTitle: '近くのデバイス',
     radarCount: (n) => `${n} 台検出`,
     radarScanning: '同一 Wi-Fi・テザリング・ペア済端末をスキャン中…',
     radarScanningSub:
-      '同じ Wi-Fi やスマホのテザリング上の別端末で panetool.com/airpane を開くと自動表示されます。タップで即接続、ファイル／フォルダの直接ドロップにも対応！',
+      '別端末で本ページを開くと自動表示されます。タップで接続、カードへ直接ドロップ送信も可能です。',
     radarSlowHint:
       '見つからない場合：キャリア CGNAT や VPN・iCloud プライベートリレーで公開 IP が分かれることがあります。下の QR／6桁コードで一度接続すると端末同士が記憶し、次回からは自動表示されます。',
     radarErrorHint:
@@ -532,28 +532,32 @@ export function AirPaneNearbyRadar({
           </div>
         ) : nearbyPeers.length === 0 ? (
           <div
-            className="flex flex-col items-center justify-center gap-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-5 text-center"
+            className="space-y-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3.5"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
-            <div className="relative flex h-10 w-10 items-center justify-center">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pt-accent)] opacity-25" />
-              <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-accent)]">
-                <Radio className="h-4 w-4" />
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pt-accent)] opacity-25" />
+                <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-accent)]">
+                  <Radio className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                  {copy.radarScanning}
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                  {copy.radarScanningSub}
+                </p>
+              </div>
             </div>
-            <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-              {copy.radarScanning}
-            </div>
-            <p className="max-w-2xl text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-              {copy.radarScanningSub}
-            </p>
             {nearbyError && (
-              <p className="max-w-2xl text-[0.72rem] font-semibold leading-relaxed text-[var(--pt-accent)]">
+              <p className="border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] font-semibold leading-relaxed text-[var(--pt-accent)]">
                 {copy.radarErrorHint}
               </p>
             )}
             {showSlowScanHint && (
-              <p className="max-w-2xl border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] leading-relaxed text-[var(--pt-ink-muted)]">
+              <p className="border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.radarSlowHint}
               </p>
             )}

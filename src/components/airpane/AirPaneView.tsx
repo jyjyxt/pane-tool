@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import {
   Activity,
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   Camera,
@@ -13,6 +12,7 @@ import {
   Folder,
   FolderDown,
   FolderOpen,
+  Gamepad2,
   Globe,
   HardDrive,
   Link2,
@@ -28,6 +28,7 @@ import {
   Send,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Timer,
@@ -52,10 +53,8 @@ import {
 } from '#/components/airpane/AirPaneRadar'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolInput,
   ToolPanel,
   ToolSelect,
@@ -1018,33 +1017,94 @@ function stripJoinParamFromUrl(): void {
 }
 
 export type AirPaneDeckMode = 'files' | 'sign' | 'scan'
+type AirPaneWorkspaceTab = AirPaneDeckMode | 'remote'
 
 const DECK_MODE_COPY: Record<
   LocaleId,
   {
+    shortSubtitle: string
+    pairEyebrow: string
+    pairTitle: string
+    pairHostSub: string
+    pairGuestSub: string
+    pairFooter: string
+    copyCodeTitle: string
     files: string
     sign: string
     scan: string
-    qrModeHint: string
+    remote: string
+    prefsBtn: string
+    statsInline: (files: number, bytes: string) => string
+    sendPanelTitle: string
+    sendPanelEyebrow: string
+    routeOnPeerInline: string
+    textCardTitle: string
+    textShortcutShort: string
   }
 > = {
   en: {
-    files: 'Files & Clipboard',
-    sign: 'Live Signature Pad',
-    scan: 'Barcode / QR Scanner',
-    qrModeHint: 'Phone opens directly into selected mode after scanning QR.',
+    shortSubtitle:
+      'Same-Wi-Fi zero-QR radar · Cross-network direct P2P · 0 bytes touch any server.',
+    pairEyebrow: 'Cross-Network · Different Wi-Fi or 4G/5G',
+    pairTitle: 'Pair with QR or 6-Character Code',
+    pairHostSub: 'Scan with your phone camera or share the link',
+    pairGuestSub: 'Have a code on another device? Type or paste it here',
+    pairFooter:
+      'Only tiny handshake signals use the server — files always transfer directly P2P across Wi-Fi & 4G/5G.',
+    copyCodeTitle: 'Click to copy pairing code',
+    files: 'Files & Text',
+    sign: 'Signature Pad',
+    scan: 'Barcode Scanner',
+    remote: 'Remote Control',
+    prefsBtn: 'Preferences',
+    statsInline: (files, bytes) => `${files} sent · ${bytes}`,
+    sendPanelEyebrow: 'Send Files & Folders',
+    sendPanelTitle: 'Drop, Pick, Snap or Paste (Cmd/Ctrl+V)',
+    routeOnPeerInline: 'Open on peer as',
+    textCardTitle: 'Send Text, Links, or Code',
+    textShortcutShort: 'Cmd/Ctrl+Enter to send · Cmd/Ctrl+V anywhere pastes files',
   },
   'zh-CN': {
-    files: '文件与剪贴板',
+    shortSubtitle: '同 Wi-Fi 免扫码直连 · 跨网扫码端到端互传 · 文件 0 字节经过服务器',
+    pairEyebrow: '跨网配对 · 不同 Wi-Fi / 4G·5G 均可用',
+    pairTitle: '扫码或输入 6 位码连接',
+    pairHostSub: '手机相机扫码，或复制链接发给另一台设备',
+    pairGuestSub: '已有配对码？直接输入 6 位码或粘贴链接即可直连',
+    pairFooter:
+      '支持不同 Wi-Fi / 4G·5G 跨网直传：服务器仅转发极小握手信号，文件全程点对点 0 中转。',
+    copyCodeTitle: '点击复制 6 位配对码',
+    files: '文件与文字',
     sign: '手写签名板',
     scan: '无线扫码枪',
-    qrModeHint: '选定模式后手机扫码将自动直达对应外设（支持签字/连续扫码）。',
+    remote: '遥控电脑',
+    prefsBtn: '偏好',
+    statsInline: (files, bytes) => `${files} 个文件 · ${bytes}`,
+    sendPanelEyebrow: '发送区 · 文件与文件夹',
+    sendPanelTitle: '拖入文件 / 文件夹，或直接 Cmd/Ctrl+V 粘贴',
+    routeOnPeerInline: '对方收到后',
+    textCardTitle: '发送文字、链接或代码',
+    textShortcutShort: '按 Cmd/Ctrl+Enter 立即发送 · 页面任意位置 Cmd/Ctrl+V 粘贴文件秒传',
   },
   ja: {
-    files: 'ファイル・クリップボード',
-    sign: '手書き署名パッド',
-    scan: 'バーコード / QR スキャナー',
-    qrModeHint: '選択中のモードでスマホ QR 読み取り直後に自動で開きます。',
+    shortSubtitle: '同一 Wi-Fi QR 不要 · 別回線 P2P 直結 · サーバー保存 0 バイト',
+    pairEyebrow: '別回線ペアリング · 別 Wi-Fi / 4G・5G 対応',
+    pairTitle: 'QR スキャンまたは 6 桁コードで接続',
+    pairHostSub: 'スマホカメラでスキャン、またはリンクを共有',
+    pairGuestSub: '相手端末の 6 桁コードを入力または貼り付け',
+    pairFooter:
+      'サーバー経由は小さな接続信号のみ。ファイル本体は常に端末間 P2P で直接転送されます。',
+    copyCodeTitle: 'クリックしてコードをコピー',
+    files: 'ファイル・文字',
+    sign: '手書き署名',
+    scan: 'バーコード読取',
+    remote: 'リモコン',
+    prefsBtn: '設定',
+    statsInline: (files, bytes) => `${files} 件 · ${bytes}`,
+    sendPanelEyebrow: 'ファイル・フォルダ送信',
+    sendPanelTitle: 'ドロップ・選択・撮影・Cmd/Ctrl+V で即送信',
+    routeOnPeerInline: '相手側での起動先',
+    textCardTitle: 'テキスト・URL・コードを送信',
+    textShortcutShort: 'Cmd/Ctrl+Enter で送信 · 画面どこでも Cmd/Ctrl+V でファイル送信',
   },
 }
 
@@ -1217,7 +1277,8 @@ export function AirPaneView({
   const copy = useLocalizedCopy(AIRPANE_COPY)
   const modeCopy = useLocalizedCopy(DECK_MODE_COPY)
   const proCopy = useLocalizedCopy(PRO_CONTROLS_COPY)
-  const [deckMode, setDeckMode] = useState<AirPaneDeckMode>(initialMode ?? 'files')
+  const [deckMode, setDeckMode] = useState<AirPaneWorkspaceTab>(initialMode ?? 'files')
+  const [prefsOpen, setPrefsOpen] = useState(false)
   const {
     localInfo,
     connState,
@@ -1400,10 +1461,10 @@ export function AirPaneView({
     return () => window.removeEventListener('paste', onPaste)
   }, [isConnected, sendFiles, sendText, showToast, copy])
 
-  // Generate QR code when host roomId is ready (carries selected mode so phone jumps right in!)
+  // Generate QR code when host roomId is ready (carries selected peripheral mode if active)
   const joinUrl = useMemo(() => {
     if (!hostRoomId || typeof window === 'undefined') return ''
-    const modeQuery = deckMode !== 'files' ? `&mode=${deckMode}` : ''
+    const modeQuery = deckMode === 'sign' || deckMode === 'scan' ? `&mode=${deckMode}` : ''
     return `${window.location.origin}/airpane?join=${hostRoomId}${modeQuery}`
   }, [hostRoomId, deckMode])
 
@@ -1649,11 +1710,498 @@ export function AirPaneView({
     return connError
   }, [connError, copy.errorHints])
 
+  const activePrefsCount = useMemo(() => {
+    let n = 0
+    if (autoAcceptFiles || isCurrentPeerTrusted) n++
+    if (!directSaveDirName && autoSaveFiles) n++
+    if (autoCopyText) n++
+    if (autoRouteIncoming) n++
+    return n
+  }, [
+    autoAcceptFiles,
+    isCurrentPeerTrusted,
+    directSaveDirName,
+    autoSaveFiles,
+    autoCopyText,
+    autoRouteIncoming,
+  ])
+
+  const renderTransfersPanel = () => {
+    if (transfers.length === 0 && orphanPartials.length === 0) return null
+    return (
+      <ToolPanel
+        eyebrow={copy.transfersEyebrow}
+        title={copy.transfersTitle}
+        actions={
+          orphanPartials.length > 0 ? (
+            <ToolButton variant="ghost" size="sm" onClick={() => void clearPartialCache()}>
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{copy.clearCacheBtn}</span>
+            </ToolButton>
+          ) : undefined
+        }
+      >
+        <div className="space-y-2">
+          {transfers.map((tr) => {
+            const pct =
+              tr.size > 0
+                ? Math.min(100, Math.round((tr.transferredBytes / tr.size) * 100))
+                : tr.done
+                  ? 100
+                  : 0
+            const resumedPct =
+              tr.resumedFromBytes && tr.size > 0
+                ? Math.min(99, Math.max(1, Math.round((tr.resumedFromBytes / tr.size) * 100)))
+                : 0
+            const isActive =
+              tr.status === 'transferring' ||
+              tr.status === 'negotiating' ||
+              tr.status === 'queued'
+            const canPause = isActive
+            const canResume =
+              tr.direction === 'send' &&
+              (tr.status === 'paused' || tr.status === 'interrupted')
+            const canCancel =
+              tr.status !== 'completed' &&
+              tr.status !== 'cancelled' &&
+              tr.status !== 'declined' &&
+              tr.status !== 'failed'
+
+            const statusTone =
+              tr.status === 'completed'
+                ? 'success'
+                : tr.status === 'failed' ||
+                    tr.status === 'cancelled' ||
+                    tr.status === 'declined'
+                  ? 'danger'
+                  : tr.status === 'interrupted' ||
+                      tr.status === 'paused' ||
+                      tr.status === 'awaiting-accept'
+                    ? 'accent'
+                    : 'neutral'
+            const etaLabel =
+              tr.status === 'transferring'
+                ? formatEta(tr.size - tr.transferredBytes, tr.speedBps)
+                : ''
+
+            return (
+              <div
+                key={tr.id}
+                className="space-y-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <ToolBadge tone={tr.direction === 'send' ? 'accent' : 'success'}>
+                      {tr.direction === 'send' ? copy.directionSend : copy.directionReceive}
+                    </ToolBadge>
+                    {tr.relativePath && (
+                      <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                    )}
+                    <span className="truncate font-semibold text-[var(--pt-ink)]">
+                      {tr.relativePath || tr.name}
+                    </span>
+                    <ToolBadge tone={statusTone}>{copy.transferStatusLabels[tr.status]}</ToolBadge>
+                    {tr.savedToDisk && (
+                      <ToolBadge tone="success">{proCopy.directDiskTag}</ToolBadge>
+                    )}
+                    {resumedPct > 0 && (
+                      <ToolBadge tone="neutral">{copy.resumedBadge(resumedPct)}</ToolBadge>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="tabular-nums text-[var(--pt-ink-muted)]">
+                      {formatBytes(tr.transferredBytes)} / {formatBytes(tr.size)} ({pct}%)
+                      {tr.status === 'transferring' && tr.speedBps && tr.speedBps > 0
+                        ? ` · ${formatBytes(tr.speedBps)}/s${etaLabel ? ` · ${etaLabel}` : ''}`
+                        : ''}
+                    </span>
+                    {(canPause || canResume || canCancel) && (
+                      <div className="flex items-center gap-1">
+                        {canPause && (
+                          <ToolButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => pauseTransfer(tr.id)}
+                            title={copy.pauseBtn}
+                          >
+                            <Pause className="h-3 w-3" />
+                            <span className="hidden sm:inline">{copy.pauseBtn}</span>
+                          </ToolButton>
+                        )}
+                        {canResume && (
+                          <ToolButton
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => resumeTransfer(tr.id)}
+                            title={copy.resumeBtn}
+                          >
+                            <Play className="h-3 w-3" />
+                            <span>{copy.resumeBtn}</span>
+                          </ToolButton>
+                        )}
+                        {canCancel && (
+                          <ToolButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => cancelTransfer(tr.id)}
+                            title={copy.cancelBtn}
+                          >
+                            <X className="h-3 w-3" />
+                          </ToolButton>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden bg-[var(--pt-border-subtle)]">
+                  <div
+                    className={`h-full transition-all ${
+                      tr.status === 'completed'
+                        ? 'bg-[var(--pt-success)]'
+                        : tr.status === 'failed' || tr.status === 'cancelled'
+                          ? 'bg-[var(--pt-danger)]'
+                          : tr.status === 'interrupted'
+                            ? 'animate-pulse bg-[var(--pt-accent)]'
+                            : 'bg-[var(--pt-accent)]'
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            )
+          })}
+
+          {orphanPartials.length > 0 && (
+            <div className="space-y-1.5 pt-2">
+              <div className="flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                <span>
+                  {copy.cachedPartialsTitle} — {copy.cachedPartialsHint}
+                </span>
+              </div>
+              {orphanPartials.map((partial) => {
+                const pct =
+                  partial.size > 0
+                    ? Math.min(99, Math.round((partial.receivedBytes / partial.size) * 100))
+                    : 0
+                return (
+                  <div
+                    key={partial.fileKey}
+                    className="flex flex-wrap items-center justify-between gap-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <ToolBadge tone="neutral">{copy.cachedPctLabel(pct)}</ToolBadge>
+                      <span className="truncate text-[var(--pt-ink)]">{partial.name}</span>
+                      <span className="shrink-0 text-xs text-[var(--pt-ink-muted)]">
+                        {formatBytes(partial.receivedBytes)} / {formatBytes(partial.size)}
+                      </span>
+                    </div>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void clearPartialCache(partial.fileKey)}
+                      title={copy.clearCacheBtn}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </ToolButton>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </ToolPanel>
+    )
+  }
+
+  const renderInboxPanel = () => (
+    <div id="airpane-inbox" className="scroll-mt-6">
+      <ToolPanel
+        eyebrow={copy.inboxEyebrow}
+        title={
+          totalReceivedCount > 0 ? `${copy.inboxTitle} (${totalReceivedCount})` : copy.inboxTitle
+        }
+        actions={
+          receivedFiles.length >= 2 ||
+          receivedFiles.some((item) => Boolean(item.relativePath)) ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ToolButton
+                variant="primary"
+                size="sm"
+                disabled={zippingInbox}
+                onClick={() => void handleDownloadZipReceived()}
+              >
+                <Package className="h-3.5 w-3.5" />
+                <span>
+                  {zippingInbox ? proCopy.zippingBtn : proCopy.downloadZipBtn(receivedFiles.length)}
+                </span>
+              </ToolButton>
+              {receivedFiles.length >= 2 && (
+                <ToolButton variant="secondary" size="sm" onClick={handleDownloadAllReceived}>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{copy.downloadAllFiles(receivedFiles.length)}</span>
+                </ToolButton>
+              )}
+            </div>
+          ) : undefined
+        }
+      >
+        {receivedFiles.length === 0 && receivedTexts.length === 0 ? (
+          <div
+            className="border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-8 text-center text-xs text-[var(--pt-ink-muted)]"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            {copy.inboxEmpty}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {receivedFiles.map((item) => {
+              const isImg = item.file.type.startsWith('image/')
+              const isPdf =
+                item.file.type === 'application/pdf' || /\.pdf$/i.test(item.file.name)
+              const isTextFile = !isImg && !isPdf && isTextLikeFile(item.file)
+              const thumb = thumbMap[item.id]
+              const isFresh = highlightTick > 0 && highlightTick - item.receivedAt < 12_000
+              return (
+                <div
+                  key={item.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 border p-3 transition-colors ${
+                    isFresh
+                      ? 'border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                  }`}
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={item.file.name}
+                        className="h-12 w-12 shrink-0 border border-[var(--pt-border)] object-cover"
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      />
+                    ) : (
+                      <div
+                        className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]"
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {item.relativePath ? (
+                          <Folder className="h-5 w-5" />
+                        ) : (
+                          <FileText className="h-5 w-5" />
+                        )}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isFresh && <ToolBadge tone="success">{proCopy.newArrivalTag}</ToolBadge>}
+                        {item.fromScanner && (
+                          <ToolBadge tone="accent">{copy.fromScannerTag}</ToolBadge>
+                        )}
+                        {item.savedToDisk && (
+                          <ToolBadge tone="success">{proCopy.savedToDiskBadge}</ToolBadge>
+                        )}
+                        <span className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                          {item.relativePath || item.file.name}
+                        </span>
+                      </div>
+                      <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                        {formatBytes(item.file.size)} · {item.file.type || 'binary'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!item.savedToDisk && (
+                      <ToolButton
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleDownloadReceived(item.file)}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>{copy.downloadFile}</span>
+                      </ToolButton>
+                    )}
+                    {isImg && (
+                      <>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'image-ocr')}
+                        >
+                          <span>{copy.openInOcr}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'image-bg-remover')}
+                        >
+                          <span>{copy.openInCutout}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'image-compressor')}
+                        >
+                          <span>{proCopy.openInCompress}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'airlock')}
+                        >
+                          <Shield className="h-3 w-3" />
+                          <span>{copy.openInAirlock}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'workflows')}
+                        >
+                          <span>{copy.openInRecipes}</span>
+                        </ToolButton>
+                      </>
+                    )}
+                    {isPdf && (
+                      <>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'pdf-signature')}
+                        >
+                          <span>{proCopy.openInPdfSign}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'pdf-to-markdown')}
+                        >
+                          <span>{proCopy.openInPdfMd}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => routeFileToTarget(item.file, 'pdf-merger')}
+                        >
+                          <span>{proCopy.openInPdfMerge}</span>
+                        </ToolButton>
+                      </>
+                    )}
+                    {isTextFile && (
+                      <>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            void item.file.text().then((t) => routeTextToTarget(t, 'airlock'))
+                          }}
+                        >
+                          <Shield className="h-3 w-3" />
+                          <span>{copy.openInAirlock}</span>
+                        </ToolButton>
+                        <ToolButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            void item.file.text().then((t) => routeTextToTarget(t, 'omni'))
+                          }}
+                        >
+                          <span>{copy.openInOmni}</span>
+                        </ToolButton>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+
+            {receivedTexts.map((item) => {
+              const linkHref = extractSingleHttpUrl(item.text)
+              const isFresh = highlightTick > 0 && highlightTick - item.receivedAt < 12_000
+              return (
+                <div
+                  key={item.id}
+                  className={`space-y-2 border p-3 transition-colors ${
+                    isFresh
+                      ? 'border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                  }`}
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  {isFresh && (
+                    <div className="flex items-center gap-1.5">
+                      <ToolBadge tone="success">{proCopy.newArrivalTag}</ToolBadge>
+                    </div>
+                  )}
+                  <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all pt-mono text-xs text-[var(--pt-ink)]">
+                    {item.text}
+                  </pre>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ToolButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleCopy(item.text, item.id)}
+                    >
+                      {copiedKey === item.id ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copiedKey === item.id ? copy.copied : copy.copyText}</span>
+                    </ToolButton>
+                    {linkHref && (
+                      <a
+                        href={linkHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pt-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>{copy.openLink}</span>
+                      </a>
+                    )}
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => routeTextToTarget(item.text, 'omni')}
+                    >
+                      <span>{copy.openInOmni}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => routeTextToTarget(item.text, 'airlock')}
+                    >
+                      <Shield className="h-3 w-3" />
+                      <span>{copy.openInAirlock}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => routeTextToTarget(item.text, 'text-magnifier')}
+                    >
+                      <Maximize2 className="h-3 w-3" />
+                      <span>{copy.openInMagnifier}</span>
+                    </ToolButton>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </ToolPanel>
+    </div>
+  )
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+    <div className="space-y-5">
+      {/* Theme-styled Top Rule */}
+      <div className="pt-top-rule" />
+
+      {/* Compact Header: Top Nav + Identity on one clean row, crisp Title + 1-line subtitle */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 pt-mono text-xs font-semibold tracking-wider text-[var(--pt-ink-muted)] uppercase transition-colors hover:text-[var(--pt-accent)]"
@@ -1661,68 +2209,17 @@ export function AirPaneView({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{copy.backCatalog}</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <ToolBadge tone="accent">
-              <Radio className="h-3 w-3" />
-              <span>{copy.eyebrow}</span>
-            </ToolBadge>
-            <ToolBadge tone="success">{copy.badgeP2P}</ToolBadge>
-            <ToolBadge tone="neutral">{copy.badgeDtls}</ToolBadge>
+          <AirPaneIdentityBar />
+        </div>
+
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="pt-display text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
+              AirPane
+            </h1>
+            <span className="text-sm text-[var(--pt-ink-soft)]">{modeCopy.shortSubtitle}</span>
           </div>
-          <h1 className="pt-display text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
-            {copy.title}
-          </h1>
-          <p className="max-w-3xl text-sm leading-relaxed text-[var(--pt-ink-soft)]">
-            {copy.subtitle}
-          </p>
         </div>
-
-        <AirPaneIdentityBar />
-      </div>
-
-      {/* KPI Strip */}
-      <div className="grid grid-cols-3 gap-3">
-        <StatTile label={copy.statStatus} value={copy.statusLabels[connState]} />
-        <StatTile label={copy.statFiles} value={completedFilesCount} />
-        <StatTile label={copy.statBytes} value={formatBytes(totalTransferredBytes)} />
-      </div>
-
-      {/* Mode Switcher: Files / Live Signature Pad / Wireless Barcode Scanner */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          <ToolButton
-            variant={deckMode === 'files' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setDeckMode('files')}
-          >
-            <Radio className="h-3.5 w-3.5" />
-            <span>{modeCopy.files}</span>
-          </ToolButton>
-          <ToolButton
-            variant={deckMode === 'sign' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setDeckMode('sign')}
-          >
-            <PenTool className="h-3.5 w-3.5" />
-            <span>{modeCopy.sign}</span>
-          </ToolButton>
-          <ToolButton
-            variant={deckMode === 'scan' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setDeckMode('scan')}
-          >
-            <ScanLine className="h-3.5 w-3.5" />
-            <span>
-              {modeCopy.scan}
-              {scannedBarcodes.length > 0 ? ` (${scannedBarcodes.length})` : ''}
-            </span>
-          </ToolButton>
-        </div>
-        {!isDeckVisible && (
-          <span className="text-xs text-[var(--pt-ink-muted)]">
-            {modeCopy.qrModeHint}
-          </span>
-        )}
       </div>
 
       {/* Staged Relay Banner (visible even before pairing!) */}
@@ -1767,30 +2264,15 @@ export function AirPaneView({
       {/* Top-Priority Incoming Pairing Request Banner — ALWAYS visible, never hidden by reconnecting state */}
       <AirPaneIncomingInviteBanner />
 
-      {/* Stage 1: PairDrop-Style Nearby Radar + Cross-Network QR/Code Pairing */}
+      {/* Stage 1: Clean 2-Zone Pairing (Primary Nearby Radar + Unified Cross-Network QR/Code Card) */}
       {!isDeckVisible && (
         <div className="space-y-4">
           <AirPaneNearbyRadar hideInviteBanner />
 
-          <div
-            className="flex items-start gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3 text-xs leading-relaxed text-[var(--pt-ink-soft)]"
-            style={{ borderRadius: 'var(--pt-radius-card)' }}
-          >
-            <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-            <div className="space-y-0.5">
-              <div className="pt-mono font-bold text-[var(--pt-ink)]">
-                {copy.crossNetworkNoticeTitle}
-              </div>
-              <div>{copy.crossNetworkNoticeBody}</div>
-            </div>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-          {/* Host Card */}
-          <div className={localInfo.platform === 'mobile' ? 'order-2 lg:order-1' : 'order-1'}>
+          {/* Unified Cross-Network Pairing Panel (QR + 6-Char Code side-by-side in one cohesive card) */}
           <ToolPanel
-            eyebrow={copy.hostEyebrow}
-            title={copy.hostTitle}
+            eyebrow={modeCopy.pairEyebrow}
+            title={modeCopy.pairTitle}
             actions={
               hostRoomId ? (
                 <ToolButton variant="ghost" size="sm" onClick={handleStartHost}>
@@ -1800,165 +2282,234 @@ export function AirPaneView({
               ) : undefined
             }
           >
-            <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-              {copy.hostHint}
-            </p>
-
-            {!hostRoomId ? (
-              <ToolButton
-                variant="primary"
-                onClick={handleStartHost}
-                disabled={connState === 'creating'}
-              >
-                <Radio className="h-4 w-4" />
-                <span>{copy.startHostBtn}</span>
-              </ToolButton>
-            ) : (
-              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                {qrDataUrl && (
-                  <div
-                    className="shrink-0 border-2 border-[var(--pt-border)] bg-white p-2.5 shadow-sm"
-                    style={{ borderRadius: 'var(--pt-radius-input)' }}
-                  >
-                    <img
-                      src={qrDataUrl}
-                      alt={`AirPane pairing QR code ${formatRoomCode(hostRoomId)}`}
-                      className="h-40 w-40"
-                    />
-                  </div>
-                )}
-
-                <div className="min-w-0 flex-1 space-y-3 text-center sm:text-left">
-                  <div>
-                    <div className="pt-label">{copy.codeLabel}</div>
-                    <div className="mt-1 pt-mono text-3xl font-bold tracking-[0.18em] text-[var(--pt-accent)]">
-                      {formatRoomCode(hostRoomId)}
-                    </div>
-                  </div>
-
-                  <div className="inline-flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    <span
-                      className={`inline-block h-2 w-2 rounded-full ${
-                        connState === 'error'
-                          ? 'bg-[var(--pt-danger)]'
-                          : 'animate-pulse bg-[var(--pt-accent)]'
-                      }`}
-                    />
-                    <span className={connState === 'error' ? 'text-[var(--pt-danger)]' : undefined}>
-                      {connState === 'error'
-                        ? copy.statusLabels.error
-                        : connState === 'connecting'
-                          ? copy.connectingPeer
-                          : copy.waitingPeer}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-                    <ToolButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void handleCopy(joinUrl, 'join-url')}
-                    >
-                      {copiedKey === 'join-url' ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : (
-                        <Link2 className="h-3.5 w-3.5" />
-                      )}
-                      <span>{copiedKey === 'join-url' ? copy.copied : copy.copyJoinLink}</span>
-                    </ToolButton>
-                    {joinUrl && (
-                      <a
-                        href={joinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="pt-btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>{copy.openSelfTest}</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-          </ToolPanel>
-          </div>
-
-          {/* Guest Join Card */}
-          <div className={localInfo.platform === 'mobile' ? 'order-1 lg:order-2' : 'order-2'}>
-          <ToolPanel eyebrow={copy.joinEyebrow} title={copy.joinTitle}>
-            <p className="mb-4 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-              {copy.joinHint}
-            </p>
-            <form onSubmit={handleJoin} className="space-y-4">
-              <ToolField label={copy.codeLabel}>
-                <div className="relative">
-                  <ToolInput
-                    ref={joinInputRef}
-                    value={joinInput}
-                    onChange={(e) => handleJoinCodeChange(e.target.value)}
-                    placeholder={copy.codePlaceholder}
-                    maxLength={120}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="characters"
-                    enterKeyHint="go"
-                    spellCheck={false}
-                    className="pr-10 pt-mono text-lg font-bold tracking-[0.16em] uppercase"
-                  />
-                  {joinInput && (
-                    <button
-                      type="button"
-                      onClick={handleClearJoinInput}
-                      aria-label={copy.clearCodeAria}
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              </ToolField>
-
-              {isGuestConnecting && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--pt-accent)]" />
-                    <span>
-                      {copy.connectingPeer}
-                      {roomId ? ` (${formatRoomCode(roomId)})` : ''}
-                    </span>
-                  </span>
-                  <ToolButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={cancelConnecting}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    <span>{copy.cancelJoinBtn}</span>
-                  </ToolButton>
-                </div>
-              )}
-
-              <ToolButton
-                type="submit"
-                variant="primary"
-                disabled={
-                  extractJoinCode(joinInput).length < 4 ||
-                  (isGuestConnecting && Boolean(roomId && extractJoinCode(joinInput) === roomId))
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
+              {/* Host QR Side */}
+              <div
+                className={
+                  localInfo.platform === 'mobile'
+                    ? 'order-2 border-t border-[var(--pt-border-subtle)] pt-5 lg:order-1 lg:border-t-0 lg:pt-0'
+                    : 'order-1'
                 }
               >
-                <ArrowRight className="h-4 w-4" />
-                <span>
-                  {isGuestConnecting && roomId && extractJoinCode(joinInput) === roomId
-                    ? copy.joinConnecting
-                    : copy.joinBtn}
-                </span>
-              </ToolButton>
-            </form>
+                {!hostRoomId ? (
+                  <div className="space-y-3">
+                    <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                      {modeCopy.pairHostSub}
+                    </p>
+                    <ToolButton
+                      variant="primary"
+                      onClick={handleStartHost}
+                      disabled={connState === 'creating'}
+                    >
+                      <Radio className="h-4 w-4" />
+                      <span>{copy.startHostBtn}</span>
+                    </ToolButton>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+                    {qrDataUrl && (
+                      <div
+                        className="shrink-0 border-2 border-[var(--pt-border)] bg-white p-2 shadow-sm"
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        <img
+                          src={qrDataUrl}
+                          alt={`AirPane pairing QR code ${formatRoomCode(hostRoomId)}`}
+                          className="h-36 w-36"
+                        />
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
+                      <div>
+                        <div className="text-xs text-[var(--pt-ink-muted)]">
+                          {modeCopy.pairHostSub}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopy(formatRoomCode(hostRoomId), 'room-code')}
+                          title={modeCopy.copyCodeTitle}
+                          className="mt-1 inline-flex cursor-pointer items-center gap-2 pt-mono text-3xl font-bold tracking-[0.18em] text-[var(--pt-accent)] transition-opacity hover:opacity-80"
+                        >
+                          <span>{formatRoomCode(hostRoomId)}</span>
+                          {copiedKey === 'room-code' ? (
+                            <Check className="h-4 w-4 text-[var(--pt-success)]" />
+                          ) : (
+                            <Copy className="h-4 w-4 opacity-50" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="inline-flex items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                        <span
+                          className={`inline-block h-2 w-2 rounded-full ${
+                            connState === 'error'
+                              ? 'bg-[var(--pt-danger)]'
+                              : 'animate-pulse bg-[var(--pt-accent)]'
+                          }`}
+                        />
+                        <span
+                          className={
+                            connState === 'error' ? 'text-[var(--pt-danger)]' : undefined
+                          }
+                        >
+                          {connState === 'error'
+                            ? copy.statusLabels.error
+                            : connState === 'connecting'
+                              ? copy.connectingPeer
+                              : copy.waitingPeer}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void handleCopy(joinUrl, 'join-url')}
+                        >
+                          {copiedKey === 'join-url' ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Link2 className="h-3.5 w-3.5" />
+                          )}
+                          <span>{copiedKey === 'join-url' ? copy.copied : copy.copyJoinLink}</span>
+                        </ToolButton>
+                        {joinUrl && (
+                          <a
+                            href={joinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pt-btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            <span>{copy.openSelfTest}</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Guest 6-Char Code Input Side */}
+              <div
+                className={
+                  localInfo.platform === 'mobile'
+                    ? 'order-1 lg:order-2 lg:border-l lg:border-[var(--pt-border-subtle)] lg:pl-6'
+                    : 'order-2 border-t border-[var(--pt-border-subtle)] pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6'
+                }
+              >
+                <form onSubmit={handleJoin} className="space-y-3">
+                  <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                    {modeCopy.pairGuestSub}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative min-w-[200px] flex-1">
+                      <ToolInput
+                        ref={joinInputRef}
+                        value={joinInput}
+                        onChange={(e) => handleJoinCodeChange(e.target.value)}
+                        placeholder={copy.codePlaceholder}
+                        maxLength={120}
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="characters"
+                        enterKeyHint="go"
+                        spellCheck={false}
+                        aria-label={copy.codeLabel}
+                        className="pr-10 pt-mono text-lg font-bold tracking-[0.16em] uppercase"
+                      />
+                      {joinInput && (
+                        <button
+                          type="button"
+                          onClick={handleClearJoinInput}
+                          aria-label={copy.clearCodeAria}
+                          className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                    <ToolButton
+                      type="submit"
+                      variant="primary"
+                      disabled={
+                        extractJoinCode(joinInput).length < 4 ||
+                        (isGuestConnecting &&
+                          Boolean(roomId && extractJoinCode(joinInput) === roomId))
+                      }
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                      <span>
+                        {isGuestConnecting && roomId && extractJoinCode(joinInput) === roomId
+                          ? copy.joinConnecting
+                          : copy.joinBtn}
+                      </span>
+                    </ToolButton>
+                  </div>
+
+                  {isGuestConnecting && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--pt-accent)]" />
+                        <span>
+                          {copy.connectingPeer}
+                          {roomId ? ` (${formatRoomCode(roomId)})` : ''}
+                        </span>
+                      </span>
+                      <ToolButton
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={cancelConnecting}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>{copy.cancelJoinBtn}</span>
+                      </ToolButton>
+                    </div>
+                  )}
+                </form>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-3">
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
+                <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                <span>{modeCopy.pairFooter}</span>
+              </span>
+
+              {/* Quiet peripheral pre-selector (opens phone QR directly into Sign / Scan mode) */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ToolButton
+                  variant={deckMode === 'files' || deckMode === 'remote' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setDeckMode('files')}
+                >
+                  <Radio className="h-3 w-3" />
+                  <span>{modeCopy.files}</span>
+                </ToolButton>
+                <ToolButton
+                  variant={deckMode === 'sign' ? 'primary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setDeckMode('sign')}
+                >
+                  <PenTool className="h-3 w-3" />
+                  <span>{modeCopy.sign}</span>
+                </ToolButton>
+                <ToolButton
+                  variant={deckMode === 'scan' ? 'primary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setDeckMode('scan')}
+                >
+                  <ScanLine className="h-3 w-3" />
+                  <span>
+                    {modeCopy.scan}
+                    {scannedBarcodes.length > 0 ? ` (${scannedBarcodes.length})` : ''}
+                  </span>
+                </ToolButton>
+              </div>
+            </div>
           </ToolPanel>
-          </div>
-          </div>
 
           {deckMode === 'sign' && <AirPaneSignaturePad />}
           {deckMode === 'scan' && <AirPaneBarcodeScanner />}
@@ -1967,11 +2518,8 @@ export function AirPaneView({
 
       {/* Stage 2: Connected / Auto-Reconnecting Live P2P Deck */}
       {isDeckVisible && (
-        <div className="space-y-5">
-          {/* PairDrop-Style Incoming File Request Gate */}
-          {isConnected && <AirPaneIncomingOffersCard />}
-
-          {/* Active Connection / Auto-Reconnect Bar */}
+        <div className="space-y-4">
+          {/* Sleek Single-Row Connection / Auto-Reconnect Strip */}
           <div
             className={`space-y-3 border-2 bg-[var(--pt-surface-elevated)] px-4 py-3 ${
               isReconnecting ? 'border-[var(--pt-accent)]' : 'border-[var(--pt-success)]'
@@ -1979,9 +2527,9 @@ export function AirPaneView({
             style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-block h-2.5 w-2.5 rounded-full ${
+                  className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
                     isReconnecting
                       ? 'animate-pulse bg-[var(--pt-accent)]'
                       : 'bg-[var(--pt-success)]'
@@ -1999,40 +2547,8 @@ export function AirPaneView({
                 ) : (
                   <>
                     <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                      {copy.connectedWith} {peerInfo?.name ?? 'Peer'}
+                      {peerInfo?.name ?? 'Peer'}
                     </span>
-                    {peerInfo?.name && (
-                      isCurrentPeerTrusted ? (
-                        <button
-                          type="button"
-                          onClick={() => untrustDevice(peerInfo.name)}
-                          title={proCopy.untrustPeerTitle}
-                          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.7rem] font-bold text-[var(--pt-success)] transition-opacity hover:opacity-80"
-                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                        >
-                          <Star className="h-3 w-3 fill-current" />
-                          <span>{proCopy.trustedBadge}</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={trustCurrentPeer}
-                          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.7rem] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
-                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                        >
-                          <Star className="h-3 w-3" />
-                          <span>{proCopy.trustPeerBtn}</span>
-                        </button>
-                      )
-                    )}
-                    {sasCode && (
-                      <ToolBadge tone="success">
-                        <ShieldCheck className="h-3 w-3" />
-                        <span>
-                          {copy.sasLabel}: {sasCode}
-                        </span>
-                      </ToolBadge>
-                    )}
                     {networkPath && networkPath !== 'unknown' && (
                       <ToolBadge tone={networkPath === 'lan' ? 'success' : 'accent'}>
                         {networkPath === 'lan' ? (
@@ -2043,25 +2559,21 @@ export function AirPaneView({
                         <span>{copy.networkPathLabels[networkPath]}</span>
                       </ToolBadge>
                     )}
-                    {remoteToast && (
-                      <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
-                        {remoteToast}
+                    {sasCode && (
+                      <ToolBadge tone="neutral">
+                        <ShieldCheck className="h-3 w-3" />
+                        <span>{sasCode}</span>
+                      </ToolBadge>
+                    )}
+                    {completedFilesCount > 0 && (
+                      <span className="hidden pt-mono text-xs text-[var(--pt-ink-muted)] sm:inline">
+                        · {modeCopy.statsInline(completedFilesCount, formatBytes(totalTransferredBytes))}
                       </span>
                     )}
-                    {totalReceivedCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document
-                            .getElementById('airpane-inbox')
-                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.72rem] font-bold text-[var(--pt-success)] transition-opacity hover:opacity-85"
-                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                      >
-                        <ArrowDown className="h-3 w-3" />
-                        <span>{proCopy.jumpToInbox(totalReceivedCount)}</span>
-                      </button>
+                    {remoteToast && (
+                      <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
+                        · {remoteToast}
+                      </span>
                     )}
                   </>
                 )}
@@ -2080,34 +2592,47 @@ export function AirPaneView({
                     </ToolButton>
                   </>
                 ) : (
-                  canPickDirectSaveDir && (
-                    directSaveDirName ? (
-                      <div
-                        className="inline-flex items-center gap-1.5 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-success)]"
-                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                      >
-                        <HardDrive className="h-3.5 w-3.5" />
-                        <span>{proCopy.directSaveActive(directSaveDirName)}</span>
-                        <button
-                          type="button"
-                          onClick={clearDirectSaveDir}
-                          aria-label={proCopy.directSaveClearAria}
-                          className="cursor-pointer pl-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                  <>
+                    {canPickDirectSaveDir &&
+                      (directSaveDirName ? (
+                        <div
+                          className="inline-flex items-center gap-1.5 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-success)]"
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ) : (
-                      <ToolButton
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void pickDirectSaveDir()}
-                      >
-                        <FolderDown className="h-3.5 w-3.5" />
-                        <span>{proCopy.directSaveBtn}</span>
-                      </ToolButton>
-                    )
-                  )
+                          <HardDrive className="h-3.5 w-3.5" />
+                          <span>{proCopy.directSaveActive(directSaveDirName)}</span>
+                          <button
+                            type="button"
+                            onClick={clearDirectSaveDir}
+                            aria-label={proCopy.directSaveClearAria}
+                            className="cursor-pointer pl-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void pickDirectSaveDir()}
+                        >
+                          <FolderDown className="h-3.5 w-3.5" />
+                          <span>{proCopy.directSaveBtn}</span>
+                        </ToolButton>
+                      ))}
+
+                    <ToolButton
+                      variant={prefsOpen ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => setPrefsOpen((v) => !v)}
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      <span>
+                        {modeCopy.prefsBtn}
+                        {activePrefsCount > 0 ? ` (${activePrefsCount})` : ''}
+                      </span>
+                    </ToolButton>
+                  </>
                 )}
                 <ToolButton variant="secondary" size="sm" onClick={handleDisconnect}>
                   <Unplug className="h-3.5 w-3.5" />
@@ -2116,8 +2641,32 @@ export function AirPaneView({
               </div>
             </div>
 
-            {!isReconnecting && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--pt-border-subtle)] pt-2.5">
+            {/* Collapsible Preferences Tray (keeps all 5 automation controls 1-click accessible without cluttering the bar) */}
+            {!isReconnecting && prefsOpen && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
+                {peerInfo?.name &&
+                  (isCurrentPeerTrusted ? (
+                    <button
+                      type="button"
+                      onClick={() => untrustDevice(peerInfo.name)}
+                      title={proCopy.untrustPeerTitle}
+                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs font-bold text-[var(--pt-success)] transition-opacity hover:opacity-80"
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      <Star className="h-3.5 w-3.5 fill-current" />
+                      <span>{proCopy.trustedBadge}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={trustCurrentPeer}
+                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      <Star className="h-3.5 w-3.5" />
+                      <span>{proCopy.trustPeerBtn}</span>
+                    </button>
+                  ))}
                 <ToolToggle
                   checked={autoAcceptFiles || isCurrentPeerTrusted}
                   onChange={(next) => {
@@ -2150,746 +2699,333 @@ export function AirPaneView({
           </div>
 
           {/* While reconnecting to an old device, keep Nearby Radar visible so the user can immediately connect to a device on the new network without being blocked */}
-          {isReconnecting && <AirPaneNearbyRadar hideInviteBanner />}
-
-          {/* Peripheral Modes (Signature Pad / Wireless Barcode Scanner) */}
-          {isConnected && deckMode === 'sign' && <AirPaneSignaturePad />}
-          {isConnected && deckMode === 'scan' && <AirPaneBarcodeScanner />}
-
-          {/* Main P2P Action Grid */}
-          {isConnected && deckMode === 'files' && (
-          <div className="grid gap-5 xl:grid-cols-2">
-            {/* Module 1: Wireless Scanner & File/Folder Beam */}
-            <ToolPanel eyebrow={copy.scannerEyebrow} title={copy.scannerTitle}>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <div className="pt-label">{proCopy.quickLaneLabel}</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {TARGET_KEYS.map((key) => {
-                      const active = targetTool === key
-                      return (
-                        <button
-                          key={key || 'inbox'}
-                          type="button"
-                          onClick={() => setTargetTool(key)}
-                          className={`cursor-pointer border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
-                            active
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]'
-                          }`}
-                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                        >
-                          {proCopy.quickLanes[key]}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Dropzone + Camera Capture + File & Folder Pickers */}
-                <div
-                  data-pt-dropzone="airpane"
-                  onDragOver={(e) => {
-                    e.preventDefault()
-                    setDropActive(true)
-                  }}
-                  onDragLeave={() => setDropActive(false)}
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    setDropActive(false)
-                    void extractDroppedFilesWithPaths(e.dataTransfer).then((entries) => {
-                      if (entries.length > 0) void handleBeamFiles(entries, false)
-                    })
-                  }}
-                  className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed p-6 text-center transition-colors ${
-                    dropActive
-                      ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
-                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-                  }`}
-                  style={{ borderRadius: 'var(--pt-radius-card)' }}
-                >
-                  <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
-                  <p className="max-w-sm text-xs text-[var(--pt-ink-soft)]">{copy.dropHint}</p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <ToolButton
-                      variant="primary"
-                      onClick={() => cameraInputRef.current?.click()}
-                    >
-                      <Camera className="h-4 w-4" />
-                      <span>{copy.cameraScanBtn}</span>
-                    </ToolButton>
-                    <ToolButton
-                      variant="secondary"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <Paperclip className="h-4 w-4" />
-                      <span>{copy.pickFilesBtn}</span>
-                    </ToolButton>
-                    <ToolButton
-                      variant="secondary"
-                      onClick={() => folderInputRef.current?.click()}
-                    >
-                      <FolderOpen className="h-4 w-4" />
-                      <span>{proCopy.pickFolderBtn}</span>
-                    </ToolButton>
-                  </div>
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="hidden"
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files ?? [])
-                      if (files.length > 0) void handleBeamFiles(files, true)
-                      e.target.value = ''
-                    }}
-                  />
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files ?? [])
-                      if (files.length > 0) void handleBeamFiles(files, false)
-                      e.target.value = ''
-                    }}
-                  />
-                  <input
-                    ref={folderInputRef}
-                    type="file"
-                    multiple
-                    {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
-                    className="hidden"
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files ?? [])
-                      if (files.length > 0) {
-                        const entries = files.map((file) => ({
-                          file,
-                          relativePath:
-                            (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
-                            file.name,
-                        }))
-                        void handleBeamFiles(entries, false)
-                      }
-                      e.target.value = ''
-                    }}
-                  />
-                </div>
-              </div>
-            </ToolPanel>
-
-            {/* Module 2: Instant Text Beam + Companion Remote */}
-            <div className="space-y-5">
-              <ToolPanel eyebrow={copy.textEyebrow} title={copy.textTitle}>
-                <div className="space-y-3">
-                  <ToolTextarea
-                    rows={3}
-                    value={textDraft}
-                    onChange={(e) => setTextDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && textDraft.trim()) {
-                        e.preventDefault()
-                        handleBeamText()
-                      }
-                    }}
-                    placeholder={copy.textPlaceholder}
-                  />
-                  <p className="text-xs text-[var(--pt-ink-muted)]">
-                    {copy.pasteShortcutHint}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <ToolSelect
-                      value={textIntent}
-                      onChange={(e) => setTextIntent(e.target.value as AirPaneTextIntent)}
-                      aria-label={copy.textIntentLabel}
-                      className="max-w-xs"
-                    >
-                      <option value="none">{copy.intentNone}</option>
-                      <option value="magnifier">{copy.intentMagnifier}</option>
-                      <option value="airlock">{copy.intentAirlock}</option>
-                    </ToolSelect>
-                    <ToolButton
-                      variant="primary"
-                      disabled={!textDraft.trim()}
-                      onClick={handleBeamText}
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      <span>{copy.sendTextBtn}</span>
-                    </ToolButton>
-                  </div>
-                </div>
-              </ToolPanel>
-
-              <ToolPanel eyebrow={copy.remoteEyebrow} title={copy.remoteTitle}>
-                <p className="mb-3 text-xs text-[var(--pt-ink-soft)]">{copy.remoteHint}</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoteAction(
-                        { command: 'open-tool', toolId: 'text-magnifier' },
-                        copy.remoteMagnifier,
-                      )
-                    }
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" />
-                    <span>{copy.remoteMagnifier}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoteAction(
-                        { command: 'open-tool', toolId: 'pomodoro-timer' },
-                        copy.remotePomodoro,
-                      )
-                    }
-                  >
-                    <Timer className="h-3.5 w-3.5" />
-                    <span>{copy.remotePomodoro}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoteAction(
-                        { command: 'open-tool', toolId: 'stopwatch' },
-                        copy.remoteStopwatch,
-                      )
-                    }
-                  >
-                    <Timer className="h-3.5 w-3.5" />
-                    <span>{copy.remoteStopwatch}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoteAction(
-                        { command: 'open-tool', toolId: 'dice-roller' },
-                        copy.remoteDice,
-                      )
-                    }
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>{copy.remoteDice}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoteAction(
-                        { command: 'open-tool', toolId: 'spin-wheel' },
-                        copy.remoteWheel,
-                      )
-                    }
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>{copy.remoteWheel}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoteAction(
-                        { command: 'ping', sentAt: Date.now() },
-                        copy.remotePing,
-                      )
-                    }
-                  >
-                    <Activity className="h-3.5 w-3.5" />
-                    <span>{copy.remotePing}</span>
-                  </ToolButton>
-                </div>
-              </ToolPanel>
+          {isReconnecting && (
+            <div className="space-y-4">
+              <AirPaneNearbyRadar hideInviteBanner />
+              {renderTransfersPanel()}
+              {(receivedFiles.length > 0 || receivedTexts.length > 0) && renderInboxPanel()}
             </div>
-          </div>
           )}
 
-          {/* Live Transfer Bars & Saved Resume Checkpoints */}
-          {(transfers.length > 0 || orphanPartials.length > 0) && (
-            <ToolPanel
-              eyebrow={copy.transfersEyebrow}
-              title={copy.transfersTitle}
-              actions={
-                orphanPartials.length > 0 ? (
-                  <ToolButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void clearPartialCache()}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>{copy.clearCacheBtn}</span>
-                  </ToolButton>
-                ) : undefined
-              }
-            >
-              <div className="space-y-2">
-                {transfers.map((tr) => {
-                  const pct =
-                    tr.size > 0
-                      ? Math.min(100, Math.round((tr.transferredBytes / tr.size) * 100))
-                      : tr.done
-                        ? 100
-                        : 0
-                  const resumedPct =
-                    tr.resumedFromBytes && tr.size > 0
-                      ? Math.min(99, Math.max(1, Math.round((tr.resumedFromBytes / tr.size) * 100)))
-                      : 0
-                  const isActive =
-                    tr.status === 'transferring' ||
-                    tr.status === 'negotiating' ||
-                    tr.status === 'queued'
-                  const canPause = isActive
-                  const canResume =
-                    tr.direction === 'send' &&
-                    (tr.status === 'paused' || tr.status === 'interrupted')
-                  const canCancel =
-                    tr.status !== 'completed' &&
-                    tr.status !== 'cancelled' &&
-                    tr.status !== 'declined' &&
-                    tr.status !== 'failed'
-
-                  const statusTone =
-                    tr.status === 'completed'
-                      ? 'success'
-                      : tr.status === 'failed' ||
-                          tr.status === 'cancelled' ||
-                          tr.status === 'declined'
-                        ? 'danger'
-                        : tr.status === 'interrupted' ||
-                            tr.status === 'paused' ||
-                            tr.status === 'awaiting-accept'
-                          ? 'accent'
-                          : 'neutral'
-                  const etaLabel =
-                    tr.status === 'transferring'
-                      ? formatEta(tr.size - tr.transferredBytes, tr.speedBps)
-                      : ''
-
-                  return (
-                    <div
-                      key={tr.id}
-                      className="space-y-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
-                      style={{ borderRadius: 'var(--pt-radius-input)' }}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <ToolBadge tone={tr.direction === 'send' ? 'accent' : 'success'}>
-                            {tr.direction === 'send' ? copy.directionSend : copy.directionReceive}
-                          </ToolBadge>
-                          {tr.relativePath && (
-                            <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                          )}
-                          <span className="truncate font-semibold text-[var(--pt-ink)]">
-                            {tr.relativePath || tr.name}
-                          </span>
-                          <ToolBadge tone={statusTone}>
-                            {copy.transferStatusLabels[tr.status]}
-                          </ToolBadge>
-                          {tr.savedToDisk && (
-                            <ToolBadge tone="success">{proCopy.directDiskTag}</ToolBadge>
-                          )}
-                          {resumedPct > 0 && (
-                            <ToolBadge tone="neutral">
-                              {copy.resumedBadge(resumedPct)}
-                            </ToolBadge>
-                          )}
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="tabular-nums text-[var(--pt-ink-muted)]">
-                            {formatBytes(tr.transferredBytes)} / {formatBytes(tr.size)} ({pct}%)
-                            {tr.status === 'transferring' && tr.speedBps && tr.speedBps > 0
-                              ? ` · ${formatBytes(tr.speedBps)}/s${etaLabel ? ` · ${etaLabel}` : ''}`
-                              : ''}
-                          </span>
-                          {(canPause || canResume || canCancel) && (
-                            <div className="flex items-center gap-1">
-                              {canPause && (
-                                <ToolButton
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => pauseTransfer(tr.id)}
-                                  title={copy.pauseBtn}
-                                >
-                                  <Pause className="h-3 w-3" />
-                                  <span className="hidden sm:inline">{copy.pauseBtn}</span>
-                                </ToolButton>
-                              )}
-                              {canResume && (
-                                <ToolButton
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => resumeTransfer(tr.id)}
-                                  title={copy.resumeBtn}
-                                >
-                                  <Play className="h-3 w-3" />
-                                  <span>{copy.resumeBtn}</span>
-                                </ToolButton>
-                              )}
-                              {canCancel && (
-                                <ToolButton
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => cancelTransfer(tr.id)}
-                                  title={copy.cancelBtn}
-                                >
-                                  <X className="h-3 w-3" />
-                                </ToolButton>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden bg-[var(--pt-border-subtle)]">
-                        <div
-                          className={`h-full transition-all ${
-                            tr.status === 'completed'
-                              ? 'bg-[var(--pt-success)]'
-                              : tr.status === 'failed' || tr.status === 'cancelled'
-                                ? 'bg-[var(--pt-danger)]'
-                                : tr.status === 'interrupted'
-                                  ? 'animate-pulse bg-[var(--pt-accent)]'
-                                  : 'bg-[var(--pt-accent)]'
-                          }`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-
-                {orphanPartials.length > 0 && (
-                  <div className="space-y-1.5 pt-2">
-                    <div className="flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                      <span>
-                        {copy.cachedPartialsTitle} — {copy.cachedPartialsHint}
-                      </span>
-                    </div>
-                    {orphanPartials.map((partial) => {
-                      const pct =
-                        partial.size > 0
-                          ? Math.min(99, Math.round((partial.receivedBytes / partial.size) * 100))
-                          : 0
-                      return (
-                        <div
-                          key={partial.fileKey}
-                          className="flex flex-wrap items-center justify-between gap-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs"
-                          style={{ borderRadius: 'var(--pt-radius-input)' }}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <ToolBadge tone="neutral">{copy.cachedPctLabel(pct)}</ToolBadge>
-                            <span className="truncate text-[var(--pt-ink)]">{partial.name}</span>
-                            <span className="shrink-0 text-xs text-[var(--pt-ink-muted)]">
-                              {formatBytes(partial.receivedBytes)} / {formatBytes(partial.size)}
-                            </span>
-                          </div>
-                          <ToolButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void clearPartialCache(partial.fileKey)}
-                            title={copy.clearCacheBtn}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </ToolButton>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
+          {/* Connected Workspace Tabs: Files & Text | Signature Pad | Barcode Scanner | Remote Pad */}
+          {isConnected && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton
+                  variant={deckMode === 'files' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setDeckMode('files')}
+                >
+                  <Radio className="h-3.5 w-3.5" />
+                  <span>
+                    {modeCopy.files}
+                    {deckMode !== 'files' && totalReceivedCount > 0
+                      ? ` (${totalReceivedCount})`
+                      : ''}
+                  </span>
+                </ToolButton>
+                <ToolButton
+                  variant={deckMode === 'sign' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setDeckMode('sign')}
+                >
+                  <PenTool className="h-3.5 w-3.5" />
+                  <span>{modeCopy.sign}</span>
+                </ToolButton>
+                <ToolButton
+                  variant={deckMode === 'scan' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setDeckMode('scan')}
+                >
+                  <ScanLine className="h-3.5 w-3.5" />
+                  <span>
+                    {modeCopy.scan}
+                    {scannedBarcodes.length > 0 ? ` (${scannedBarcodes.length})` : ''}
+                  </span>
+                </ToolButton>
+                <ToolButton
+                  variant={deckMode === 'remote' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setDeckMode('remote')}
+                >
+                  <Gamepad2 className="h-3.5 w-3.5" />
+                  <span>{modeCopy.remote}</span>
+                </ToolButton>
               </div>
-            </ToolPanel>
-          )}
 
-          {/* Received Inbox (shown when connected, or while reconnecting if any files/texts were already received) */}
-          {(isConnected || receivedFiles.length > 0 || receivedTexts.length > 0) && (
-          <div id="airpane-inbox" className="scroll-mt-6">
-          <ToolPanel
-            eyebrow={copy.inboxEyebrow}
-            title={
-              totalReceivedCount > 0
-                ? `${copy.inboxTitle} (${totalReceivedCount})`
-                : copy.inboxTitle
-            }
-            actions={
-              receivedFiles.length >= 2 ||
-              receivedFiles.some((item) => Boolean(item.relativePath)) ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ToolButton
-                    variant="primary"
-                    size="sm"
-                    disabled={zippingInbox}
-                    onClick={() => void handleDownloadZipReceived()}
-                  >
-                    <Package className="h-3.5 w-3.5" />
-                    <span>
-                      {zippingInbox
-                        ? proCopy.zippingBtn
-                        : proCopy.downloadZipBtn(receivedFiles.length)}
-                    </span>
-                  </ToolButton>
-                  {receivedFiles.length >= 2 && (
-                    <ToolButton variant="secondary" size="sm" onClick={handleDownloadAllReceived}>
-                      <Download className="h-3.5 w-3.5" />
-                      <span>{copy.downloadAllFiles(receivedFiles.length)}</span>
+              {/* Peripheral & Remote Modes */}
+              {deckMode === 'sign' && <AirPaneSignaturePad />}
+              {deckMode === 'scan' && <AirPaneBarcodeScanner />}
+              {deckMode === 'remote' && (
+                <ToolPanel eyebrow={copy.remoteEyebrow} title={copy.remoteTitle}>
+                  <p className="mb-3 text-xs text-[var(--pt-ink-soft)]">{copy.remoteHint}</p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoteAction(
+                          { command: 'open-tool', toolId: 'text-magnifier' },
+                          copy.remoteMagnifier,
+                        )
+                      }
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span>{copy.remoteMagnifier}</span>
                     </ToolButton>
-                  )}
-                </div>
-              ) : undefined
-            }
-          >
-            {receivedFiles.length === 0 && receivedTexts.length === 0 ? (
-              <div
-                className="border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-7 text-center text-xs text-[var(--pt-ink-muted)]"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                {copy.inboxEmpty}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {receivedFiles.map((item) => {
-                  const isImg = item.file.type.startsWith('image/')
-                  const isPdf =
-                    item.file.type === 'application/pdf' || /\.pdf$/i.test(item.file.name)
-                  const isTextFile = !isImg && !isPdf && isTextLikeFile(item.file)
-                  const thumb = thumbMap[item.id]
-                  const isFresh =
-                    highlightTick > 0 && highlightTick - item.receivedAt < 12_000
-                  return (
-                    <div
-                      key={item.id}
-                      className={`flex flex-wrap items-center justify-between gap-3 border p-3 transition-colors ${
-                        isFresh
-                          ? 'border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-                      }`}
-                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoteAction(
+                          { command: 'open-tool', toolId: 'pomodoro-timer' },
+                          copy.remotePomodoro,
+                        )
+                      }
                     >
-                      <div className="flex min-w-0 items-center gap-3">
-                        {thumb ? (
-                          <img
-                            src={thumb}
-                            alt={item.file.name}
-                            className="h-12 w-12 shrink-0 border border-[var(--pt-border)] object-cover"
-                            style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      <Timer className="h-3.5 w-3.5" />
+                      <span>{copy.remotePomodoro}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoteAction(
+                          { command: 'open-tool', toolId: 'stopwatch' },
+                          copy.remoteStopwatch,
+                        )
+                      }
+                    >
+                      <Timer className="h-3.5 w-3.5" />
+                      <span>{copy.remoteStopwatch}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoteAction(
+                          { command: 'open-tool', toolId: 'dice-roller' },
+                          copy.remoteDice,
+                        )
+                      }
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{copy.remoteDice}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoteAction(
+                          { command: 'open-tool', toolId: 'spin-wheel' },
+                          copy.remoteWheel,
+                        )
+                      }
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{copy.remoteWheel}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        handleRemoteAction(
+                          { command: 'ping', sentAt: Date.now() },
+                          copy.remotePing,
+                        )
+                      }
+                    >
+                      <Activity className="h-3.5 w-3.5" />
+                      <span>{copy.remotePing}</span>
+                    </ToolButton>
+                  </div>
+                </ToolPanel>
+              )}
+
+              {/* Primary Workspace: Send Left · Live Transfers & Inbox Right */}
+              {deckMode === 'files' && (
+                <div className="grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-start">
+                  {/* LEFT COLUMN: Unified Composer (Files + Text) */}
+                  <div className="space-y-4">
+                    <ToolPanel
+                      eyebrow={modeCopy.sendPanelEyebrow}
+                      title={modeCopy.sendPanelTitle}
+                    >
+                      <div className="space-y-3.5">
+                        {/* Large Inviting Dropzone */}
+                        <div
+                          data-pt-dropzone="airpane"
+                          onDragOver={(e) => {
+                            e.preventDefault()
+                            setDropActive(true)
+                          }}
+                          onDragLeave={() => setDropActive(false)}
+                          onDrop={(e) => {
+                            e.preventDefault()
+                            setDropActive(false)
+                            void extractDroppedFilesWithPaths(e.dataTransfer).then((entries) => {
+                              if (entries.length > 0) void handleBeamFiles(entries, false)
+                            })
+                          }}
+                          className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed px-5 py-7 text-center transition-colors ${
+                            dropActive
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-card)' }}
+                        >
+                          <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
+                          <p className="max-w-md text-xs text-[var(--pt-ink-soft)]">
+                            {copy.dropHint}
+                          </p>
+                          <div className="flex flex-wrap justify-center gap-2">
+                            <ToolButton
+                              variant="primary"
+                              onClick={() => fileInputRef.current?.click()}
+                            >
+                              <Paperclip className="h-4 w-4" />
+                              <span>{copy.pickFilesBtn}</span>
+                            </ToolButton>
+                            <ToolButton
+                              variant="secondary"
+                              onClick={() => folderInputRef.current?.click()}
+                            >
+                              <FolderOpen className="h-4 w-4" />
+                              <span>{proCopy.pickFolderBtn}</span>
+                            </ToolButton>
+                            <ToolButton
+                              variant="secondary"
+                              onClick={() => cameraInputRef.current?.click()}
+                            >
+                              <Camera className="h-4 w-4" />
+                              <span>{copy.cameraScanBtn}</span>
+                            </ToolButton>
+                          </div>
+                          <input
+                            ref={cameraInputRef}
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files ?? [])
+                              if (files.length > 0) void handleBeamFiles(files, true)
+                              e.target.value = ''
+                            }}
                           />
-                        ) : (
-                          <div
-                            className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]"
-                            style={{ borderRadius: 'var(--pt-radius-input)' }}
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            className="hidden"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files ?? [])
+                              if (files.length > 0) void handleBeamFiles(files, false)
+                              e.target.value = ''
+                            }}
+                          />
+                          <input
+                            ref={folderInputRef}
+                            type="file"
+                            multiple
+                            {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+                            className="hidden"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files ?? [])
+                              if (files.length > 0) {
+                                const entries = files.map((file) => ({
+                                  file,
+                                  relativePath:
+                                    (file as File & { webkitRelativePath?: string })
+                                      .webkitRelativePath || file.name,
+                                }))
+                                void handleBeamFiles(entries, false)
+                              }
+                              e.target.value = ''
+                            }}
+                          />
+                        </div>
+
+                        {/* Compact Inline Target Pipeline Selector (replaces 7 noisy pill buttons) */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                          <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                            {modeCopy.routeOnPeerInline}
+                          </span>
+                          <ToolSelect
+                            value={targetTool}
+                            onChange={(e) => setTargetTool(e.target.value as TargetRouteId)}
+                            aria-label={copy.targetToolLabel}
+                            className="max-w-xs"
                           >
-                            {item.relativePath ? (
-                              <Folder className="h-5 w-5" />
-                            ) : (
-                              <FileText className="h-5 w-5" />
-                            )}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {isFresh && (
-                              <ToolBadge tone="success">{proCopy.newArrivalTag}</ToolBadge>
-                            )}
-                            {item.fromScanner && (
-                              <ToolBadge tone="accent">{copy.fromScannerTag}</ToolBadge>
-                            )}
-                            {item.savedToDisk && (
-                              <ToolBadge tone="success">{proCopy.savedToDiskBadge}</ToolBadge>
-                            )}
-                            <span className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                              {item.relativePath || item.file.name}
-                            </span>
-                          </div>
-                          <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                            {formatBytes(item.file.size)} · {item.file.type || 'binary'}
-                          </div>
+                            {TARGET_KEYS.map((key) => (
+                              <option key={key || 'inbox'} value={key}>
+                                {copy.targetOptions[key]}
+                              </option>
+                            ))}
+                          </ToolSelect>
                         </div>
                       </div>
+                    </ToolPanel>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {!item.savedToDisk && (
+                    {/* Compact Instant Text / Link Beam */}
+                    <ToolPanel eyebrow={copy.textEyebrow} title={modeCopy.textCardTitle}>
+                      <div className="space-y-3">
+                        <ToolTextarea
+                          rows={3}
+                          value={textDraft}
+                          onChange={(e) => setTextDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && textDraft.trim()) {
+                              e.preventDefault()
+                              handleBeamText()
+                            }
+                          }}
+                          placeholder={copy.textPlaceholder}
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <ToolSelect
+                            value={textIntent}
+                            onChange={(e) => setTextIntent(e.target.value as AirPaneTextIntent)}
+                            aria-label={copy.textIntentLabel}
+                            className="max-w-[230px]"
+                          >
+                            <option value="none">{copy.intentNone}</option>
+                            <option value="magnifier">{copy.intentMagnifier}</option>
+                            <option value="airlock">{copy.intentAirlock}</option>
+                          </ToolSelect>
                           <ToolButton
                             variant="primary"
-                            size="sm"
-                            onClick={() => handleDownloadReceived(item.file)}
+                            disabled={!textDraft.trim()}
+                            onClick={handleBeamText}
                           >
-                            <Download className="h-3.5 w-3.5" />
-                            <span>{copy.downloadFile}</span>
+                            <Send className="h-3.5 w-3.5" />
+                            <span>{copy.sendTextBtn}</span>
                           </ToolButton>
-                        )}
-                        {isImg && (
-                          <>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'image-ocr')}
-                            >
-                              <span>{copy.openInOcr}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'image-bg-remover')}
-                            >
-                              <span>{copy.openInCutout}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'image-compressor')}
-                            >
-                              <span>{proCopy.openInCompress}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'airlock')}
-                            >
-                              <Shield className="h-3 w-3" />
-                              <span>{copy.openInAirlock}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'workflows')}
-                            >
-                              <span>{copy.openInRecipes}</span>
-                            </ToolButton>
-                          </>
-                        )}
-                        {isPdf && (
-                          <>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'pdf-signature')}
-                            >
-                              <span>{proCopy.openInPdfSign}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'pdf-to-markdown')}
-                            >
-                              <span>{proCopy.openInPdfMd}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => routeFileToTarget(item.file, 'pdf-merger')}
-                            >
-                              <span>{proCopy.openInPdfMerge}</span>
-                            </ToolButton>
-                          </>
-                        )}
-                        {isTextFile && (
-                          <>
-                            <ToolButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => {
-                                void item.file.text().then((t) => routeTextToTarget(t, 'airlock'))
-                              }}
-                            >
-                              <Shield className="h-3 w-3" />
-                              <span>{copy.openInAirlock}</span>
-                            </ToolButton>
-                            <ToolButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                void item.file.text().then((t) => routeTextToTarget(t, 'omni'))
-                              }}
-                            >
-                              <span>{copy.openInOmni}</span>
-                            </ToolButton>
-                          </>
-                        )}
+                        </div>
+                        <p className="text-[0.72rem] text-[var(--pt-ink-muted)]">
+                          {modeCopy.textShortcutShort}
+                        </p>
                       </div>
-                    </div>
-                  )
-                })}
-
-                {receivedTexts.map((item) => {
-                  const linkHref = extractSingleHttpUrl(item.text)
-                  const isFresh =
-                    highlightTick > 0 && highlightTick - item.receivedAt < 12_000
-                  return (
-                  <div
-                    key={item.id}
-                    className={`space-y-2 border p-3 transition-colors ${
-                      isFresh
-                        ? 'border-2 border-[var(--pt-success)] bg-[var(--pt-surface-elevated)]'
-                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-                    }`}
-                    style={{ borderRadius: 'var(--pt-radius-input)' }}
-                  >
-                    {isFresh && (
-                      <div className="flex items-center gap-1.5">
-                        <ToolBadge tone="success">{proCopy.newArrivalTag}</ToolBadge>
-                      </div>
-                    )}
-                    <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all pt-mono text-xs text-[var(--pt-ink)]">
-                      {item.text}
-                    </pre>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <ToolButton
-                        variant="primary"
-                        size="sm"
-                        onClick={() => void handleCopy(item.text, item.id)}
-                      >
-                        {copiedKey === item.id ? (
-                          <Check className="h-3.5 w-3.5" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        <span>{copiedKey === item.id ? copy.copied : copy.copyText}</span>
-                      </ToolButton>
-                      {linkHref && (
-                        <a
-                          href={linkHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="pt-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          <span>{copy.openLink}</span>
-                        </a>
-                      )}
-                      <ToolButton
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => routeTextToTarget(item.text, 'omni')}
-                      >
-                        <span>{copy.openInOmni}</span>
-                      </ToolButton>
-                      <ToolButton
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => routeTextToTarget(item.text, 'airlock')}
-                      >
-                        <Shield className="h-3 w-3" />
-                        <span>{copy.openInAirlock}</span>
-                      </ToolButton>
-                      <ToolButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => routeTextToTarget(item.text, 'text-magnifier')}
-                      >
-                        <Maximize2 className="h-3 w-3" />
-                        <span>{copy.openInMagnifier}</span>
-                      </ToolButton>
-                    </div>
+                    </ToolPanel>
                   </div>
-                  )
-                })}
-              </div>
-            )}
-          </ToolPanel>
-          </div>
+
+                  {/* RIGHT COLUMN: Live Incoming Offers, Active Transfers & Inbox (right at eye level!) */}
+                  <div className="space-y-4">
+                    <AirPaneIncomingOffersCard />
+                    {renderTransfersPanel()}
+                    {renderInboxPanel()}
+                  </div>
+                </div>
+              )}
+
+              {/* When user is in Sign/Scan/Remote tab, still surface any incoming offers or active transfers cleanly */}
+              {deckMode !== 'files' && (
+                <div className="space-y-4">
+                  <AirPaneIncomingOffersCard />
+                  {renderTransfersPanel()}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
