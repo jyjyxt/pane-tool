@@ -236,6 +236,7 @@ export function SettingsView({
                 <button
                   key={loc.id}
                   type="button"
+                  lang={loc.id}
                   onClick={() => setLocale(loc.id)}
                   aria-pressed={active}
                   className={cn(
@@ -244,7 +245,10 @@ export function SettingsView({
                       ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                       : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
                   )}
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  style={{
+                    borderRadius: 'var(--pt-radius-input)',
+                    fontFamily: 'var(--pt-cjk-sans)',
+                  }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -435,14 +439,14 @@ export function SettingsView({
                           style={{
                             color: swatch.ink,
                             fontFamily: isNudge
-                              ? "'Plus Jakarta Sans', 'Inter', sans-serif"
+                              ? "'Plus Jakarta Sans', 'Inter', var(--pt-cjk-sans)"
                               : isEink
-                                ? "'Shantell Sans', 'Noto Sans', sans-serif"
+                                ? "'Shantell Sans', 'Noto Sans', var(--pt-cjk-sans)"
                                 : isAnsi
-                                  ? "'JetBrains Mono', monospace"
+                                  ? "'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono)"
                                   : isDoujin
-                                    ? "'Oswald', 'Noto Sans SC', sans-serif"
-                                    : "'Playfair Display', 'Noto Serif SC', Georgia, serif",
+                                    ? "'Oswald', var(--pt-cjk-sans)"
+                                    : "'Playfair Display', var(--pt-cjk-serif)",
                             letterSpacing:
                               isNudge || isEink
                                 ? '-0.02em'

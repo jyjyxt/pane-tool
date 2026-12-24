@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useI18n } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import {
   COLOR_MODE_STORAGE_KEY,
   DEFAULT_COLOR_MODE,
@@ -37,15 +39,29 @@ const THEME_FONT_URLS: Record<ThemeId, string> = {
     'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700;800&family=Shantell+Sans:wght@500;600;700;800&display=swap',
 }
 
-function ensureThemeFontsLoaded(themeId: ThemeId) {
+const JAPANESE_SANS_FONT_URL =
+  'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap'
+const JAPANESE_SERIF_FONT_URL =
+  'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;600;700&display=swap'
+
+function ensureStylesheetLoaded(attr: string, href: string) {
   if (typeof document === 'undefined') return
-  const attr = `data-pt-theme-font-${themeId}`
   if (document.querySelector(`link[${attr}="true"]`)) return
   const link = document.createElement('link')
   link.rel = 'stylesheet'
-  link.href = THEME_FONT_URLS[themeId]
+  link.href = href
   link.setAttribute(attr, 'true')
   document.head.appendChild(link)
+}
+
+function ensureThemeFontsLoaded(themeId: ThemeId, locale: LocaleId) {
+  ensureStylesheetLoaded(`data-pt-theme-font-${themeId}`, THEME_FONT_URLS[themeId])
+  if (locale === 'ja') {
+    ensureStylesheetLoaded('data-pt-locale-font-ja-sans', JAPANESE_SANS_FONT_URL)
+    if (themeId === 'ukiyoe') {
+      ensureStylesheetLoaded('data-pt-locale-font-ja-serif', JAPANESE_SERIF_FONT_URL)
+    }
+  }
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
@@ -120,6 +136,7 @@ function applyColorModeToDocument(resolved: ResolvedColorMode) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const { locale } = useI18n()
   const [themeId, setThemeIdState] = useState<ThemeId>(DEFAULT_THEME_ID)
   const [colorMode, setColorModeState] = useState<ColorMode>(DEFAULT_COLOR_MODE)
   const [systemColorMode, setSystemColorMode] = useState<ResolvedColorMode>('light')
@@ -165,14 +182,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       cancelIdleCallback?: (id: number) => void
     }
     if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(() => ensureThemeFontsLoaded(themeId), {
+      const idleId = win.requestIdleCallback(() => ensureThemeFontsLoaded(themeId, locale), {
         timeout: 1200,
       })
       return () => win.cancelIdleCallback?.(idleId)
     }
-    const timer = window.setTimeout(() => ensureThemeFontsLoaded(themeId), 100)
+    const timer = window.setTimeout(() => ensureThemeFontsLoaded(themeId, locale), 100)
     return () => window.clearTimeout(timer)
-  }, [themeId, hydrated])
+  }, [themeId, locale, hydrated])
 
   const setThemeId = useCallback((next: ThemeId) => {
     setThemeIdState(next)
@@ -284,4 +301,4 @@ export function useTheme(): ThemeContextValue {
  * Inline head script string to apply stored theme, color mode, and lang before
  * React hydrates, preventing any flash of wrong theme or light/dark mode on SSR reload.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var p=new URLSearchParams(location.search);var tk='${THEME_STORAGE_KEY}';var qt=p.get('theme');var tv=(qt==='ukiyoe'||qt==='doujin'||qt==='ansi-bbs'||qt==='nudge'||qt==='eink')?qt:localStorage.getItem(tk);if(tv==='ukiyoe'||tv==='doujin'||tv==='ansi-bbs'||tv==='nudge'||tv==='eink'){document.documentElement.setAttribute('data-theme',tv);if(qt)localStorage.setItem(tk,tv);}else{document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');}var mk='${COLOR_MODE_STORAGE_KEY}';var qm=p.get('mode');var mv=(qm==='light'||qm==='dark'||qm==='system')?qm:(localStorage.getItem(mk)||'${DEFAULT_COLOR_MODE}');if(qm&&(qm==='light'||qm==='dark'||qm==='system')){localStorage.setItem(mk,qm);}var sys=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var rm=mv==='system'?sys:(mv==='dark'?'dark':'light');document.documentElement.setAttribute('data-color-mode',rm);var lk='panetool:locale:v1';var ql=p.get('lang');var lv=(ql==='en'||ql==='zh-CN'||ql==='ja')?ql:localStorage.getItem(lk);if(lv==='en'||lv==='zh-CN'||lv==='ja'){document.documentElement.lang=lv;if(ql)localStorage.setItem(lk,lv);}}catch(e){document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');document.documentElement.setAttribute('data-color-mode','light');}})();`
+export const THEME_INIT_SCRIPT = `(function(){try{var p=new URLSearchParams(location.search);var tk='${THEME_STORAGE_KEY}';var qt=p.get('theme');var tv=(qt==='ukiyoe'||qt==='doujin'||qt==='ansi-bbs'||qt==='nudge'||qt==='eink')?qt:localStorage.getItem(tk);if(tv==='ukiyoe'||tv==='doujin'||tv==='ansi-bbs'||tv==='nudge'||tv==='eink'){document.documentElement.setAttribute('data-theme',tv);if(qt)localStorage.setItem(tk,tv);}else{document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');}var mk='${COLOR_MODE_STORAGE_KEY}';var qm=p.get('mode');var mv=(qm==='light'||qm==='dark'||qm==='system')?qm:(localStorage.getItem(mk)||'${DEFAULT_COLOR_MODE}');if(qm&&(qm==='light'||qm==='dark'||qm==='system')){localStorage.setItem(mk,qm);}var sys=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var rm=mv==='system'?sys:(mv==='dark'?'dark':'light');document.documentElement.setAttribute('data-color-mode',rm);var lk='panetool:locale:v1';var nl=function(v){if(!v)return null;if(v==='en'||v==='zh-CN'||v==='ja')return v;var l=v.toLowerCase();if(l==='zh'||l==='zh-hans'||l==='zh-cn')return'zh-CN';if(l==='ja'||l.indexOf('ja-')===0)return'ja';if(l.indexOf('en-')===0)return'en';return null;};var ql=nl(p.get('lang'));var lv=ql||nl(localStorage.getItem(lk));if(lv){document.documentElement.lang=lv;if(ql)localStorage.setItem(lk,lv);}}catch(e){document.documentElement.setAttribute('data-theme','${DEFAULT_THEME_ID}');document.documentElement.setAttribute('data-color-mode','light');}})();`

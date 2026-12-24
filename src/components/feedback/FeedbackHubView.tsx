@@ -40,6 +40,7 @@ import {
   getContributorUrlHost,
   getSafeContributorUrl,
   resolveCreditContribution,
+  resolveCreditName,
   resolveCreditToolLabel,
   type ContributionKind,
 } from '#/tools/contributors'
@@ -1172,6 +1173,7 @@ export function FeedbackHubView({
                 const KindIcon = KIND_ICONS[credit.kind]
                 const toolLabel = resolveCreditToolLabel(toolId, credit, locale)
                 const contributionText = resolveCreditContribution(credit, locale)
+                const displayName = resolveCreditName(credit, locale)
 
                 return (
                   <article
@@ -1190,7 +1192,7 @@ export function FeedbackHubView({
                               rel="noopener noreferrer"
                               className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-[var(--pt-ink)] transition-colors hover:text-[var(--pt-accent)]"
                             >
-                              <span className="truncate">{credit.name}</span>
+                              <span className="truncate">{displayName}</span>
                               {hostLabel && (
                                 <span className="shrink-0 pt-mono text-xs font-normal text-[var(--pt-ink-muted)]">
                                   · {hostLabel}
@@ -1200,7 +1202,7 @@ export function FeedbackHubView({
                             </a>
                           ) : (
                             <span className="truncate font-semibold text-[var(--pt-ink)]">
-                              {credit.name}
+                              {displayName}
                             </span>
                           )}
                         </div>

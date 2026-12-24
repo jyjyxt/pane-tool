@@ -30,6 +30,7 @@ import {
   getSafeContributorUrl,
   getToolCredits,
   resolveCreditContribution,
+  resolveCreditName,
   type ContributionKind,
   type ToolContributorCredit,
 } from '#/tools/contributors'
@@ -427,6 +428,7 @@ function CreditRow({
   const safeUrl = getSafeContributorUrl(credit.url)
   const hostLabel = getContributorUrlHost(credit.url)
   const description = resolveCreditContribution(credit, locale)
+  const displayName = resolveCreditName(credit, locale)
 
   return (
     <li
@@ -455,7 +457,7 @@ function CreditRow({
             rel="noopener noreferrer"
             className="inline-flex min-w-0 items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
           >
-            <span className="truncate">{credit.name}</span>
+            <span className="truncate">{displayName}</span>
             {hostLabel && (
               <span className="shrink-0 pt-mono text-[0.7rem] font-normal text-[var(--pt-ink-muted)]">
                 · {hostLabel}
@@ -464,7 +466,7 @@ function CreditRow({
             <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
           </a>
         ) : (
-          <span className="font-semibold text-[var(--pt-ink)]">{credit.name}</span>
+          <span className="font-semibold text-[var(--pt-ink)]">{displayName}</span>
         )}
         <span className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
           {credit.date}

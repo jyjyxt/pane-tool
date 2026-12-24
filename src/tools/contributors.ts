@@ -7,8 +7,8 @@ export type RewardPayoutStatus = 'pending' | 'sent'
 export interface ToolContributorCredit {
   /** Stable unique ID within this tool's credit list */
   id: string
-  /** Public display name or handle (e.g. "@阿哲" or "Mika") */
-  name: string
+  /** Public display name or handle (e.g. "@阿哲" or localized anonymous label) */
+  name: string | Partial<Record<LocaleId, string>>
   /** Optional public profile / homepage link (https:// or http:// only) */
   url?: string
   /** Type of contribution that led to a real improvement */
@@ -152,6 +152,31 @@ export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]>
   // 2026-12-23 · 造梦橱窗 (https://zm94.com/) 反馈 Windows 设备下仍显示 macOS 快捷键
   // （⌘↵、⌘K、⌘\、⌘.），建议 Windows 显示 Ctrl + Enter 等、macOS 再显示 ⌘ + Enter 等。
   'site-feedback': [
+    // 2026-12-24 · 匿名用户反馈日语界面出现「中华字体现象」（汉字以简体中文字形显示），
+    // 建议检查并修复字体设置，促成全站按语言分离 CJK 字体栈并按需加载日语字体。
+    {
+      id: '2026-12-anonymous-ja-fonts',
+      name: {
+        'zh-CN': '匿名贡献者',
+        en: 'Anonymous contributor',
+        ja: '匿名コントリビューター',
+      },
+      kind: 'bug',
+      date: '2026-12-24',
+      // 奖励暂未发放（待后续统一结算发放后改为 'sent' 并补充 coffeeUsd）
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': '全站字体 · 日语显示',
+        en: 'Site-wide Typography · Japanese',
+        ja: 'サイト共通フォント・日本語表示',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈日语界面出现「中华字体现象」导致汉字字形不自然，促成了按语言分离 CJK 字体栈、全主题移除日语下的中文字体优先顺序并按需加载 Noto Sans JP / Noto Serif JP',
+        en: 'Reported the "Chinese font phenomenon" (unnatural glyph shapes in Japanese UI), prompting locale-aware CJK font stacks across all themes and on-demand Noto Sans JP / Noto Serif JP loading',
+        ja: '日本語表示で「中華フォント現象」により字形が不自然になる問題を報告し、全テーマでの言語別 CJK フォント分離および Noto Sans JP / Noto Serif JP のオンデマンド読み込み対応につながりました',
+      },
+    },
     {
       id: '2026-12-zm94-os-shortcuts',
       name: '造梦橱窗',
@@ -204,6 +229,22 @@ export function getAllToolCredits(): readonly RecentToolCreditItem[] {
 
 export function getRecentToolCredits(limit = 6): readonly RecentToolCreditItem[] {
   return getAllToolCredits().slice(0, Math.max(0, limit))
+}
+
+export function resolveCreditName(
+  credit: ToolContributorCredit,
+  locale: LocaleId,
+): string {
+  if (typeof credit.name === 'string') {
+    return credit.name
+  }
+  return (
+    credit.name[locale] ??
+    credit.name['zh-CN'] ??
+    credit.name.en ??
+    credit.name.ja ??
+    ''
+  )
 }
 
 export function resolveCreditContribution(

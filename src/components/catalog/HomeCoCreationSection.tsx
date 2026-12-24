@@ -29,6 +29,7 @@ import {
   getRecentToolCredits,
   getSafeContributorUrl,
   resolveCreditContribution,
+  resolveCreditName,
   resolveCreditToolLabel,
 } from '#/tools/contributors'
 
@@ -394,6 +395,7 @@ export function HomeCoCreationSection() {
               {recentCredits.map(({ toolId, href, credit }) => {
                 const toolLabel = resolveCreditToolLabel(toolId, credit, locale)
                 const desc = resolveCreditContribution(credit, locale)
+                const displayName = resolveCreditName(credit, locale)
                 const safeUrl = getSafeContributorUrl(credit.url)
                 const hostLabel = getContributorUrlHost(credit.url)
 
@@ -433,7 +435,7 @@ export function HomeCoCreationSection() {
                           rel="noopener noreferrer"
                           className="inline-flex min-w-0 items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
                         >
-                          <span className="truncate">{credit.name}</span>
+                          <span className="truncate">{displayName}</span>
                           {hostLabel && (
                             <span className="shrink-0 pt-mono text-[0.7rem] font-normal text-[var(--pt-ink-muted)]">
                               · {hostLabel}
@@ -443,7 +445,7 @@ export function HomeCoCreationSection() {
                         </a>
                       ) : (
                         <span className="font-semibold text-[var(--pt-ink)]">
-                          {credit.name}
+                          {displayName}
                         </span>
                       )}
                     </div>

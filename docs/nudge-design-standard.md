@@ -87,6 +87,6 @@
 
 ## 4. Typography & Motion
 
-- **Display & UI**: `'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif` (`text-transform: none`, `letter-spacing: -0.025em`, weights `600–800`).
-- **Monospace / Readouts**: `'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace` with `tabular-nums`.
+- **Display & UI**: `'Plus Jakarta Sans', 'Inter', var(--pt-cjk-sans)` (`text-transform: none`, `letter-spacing: -0.025em`, weights `600–800`; locale-aware CJK fallbacks via `:lang(ja)` / `:lang(zh)`).
+- **Monospace / Readouts**: `'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono)` with `tabular-nums`.
 - **Spring Curve**: `cubic-bezier(0.34, 1.56, 0.64, 1)` (`220ms`) for tactile clicks, pill hovers, and toggle switches; `150ms ease` for color/border transitions; respects `prefers-reduced-motion: reduce`.

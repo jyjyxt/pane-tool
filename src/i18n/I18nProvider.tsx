@@ -76,7 +76,7 @@ function normalizeLocale(value: string | null | undefined): LocaleId | null {
   if (isLocaleId(value)) return value
   const lower = value.toLowerCase()
   if (lower === 'zh' || lower === 'zh-hans' || lower === 'zh-cn') return 'zh-CN'
-  if (lower === 'ja-jp') return 'ja'
+  if (lower === 'ja' || lower.startsWith('ja-')) return 'ja'
   if (lower.startsWith('en-')) return 'en'
   return null
 }

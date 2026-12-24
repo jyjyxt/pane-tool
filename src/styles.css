@@ -19,6 +19,12 @@
   --text-base--line-height: 1.6;
 }
 
+@theme inline {
+  --font-sans: var(--pt-font-sans);
+  --font-serif: var(--pt-cjk-serif);
+  --font-mono: var(--pt-font-mono);
+}
+
 * {
   box-sizing: border-box;
 }

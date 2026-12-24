@@ -5,6 +5,31 @@
    Dark mode is orthogonal via [data-color-mode='dark'] for every theme.
    ============================================================================ */
 
+/* Locale-aware CJK font fallbacks:
+   - Default (en / neutral): defer to OS system fonts without forcing SC/JP order.
+   - :lang(ja): strictly Japanese font stacks (zero SC fonts) to prevent the
+     "Chinese font phenomenon" (中華フォント現象).
+   - :lang(zh): Simplified Chinese font stacks. */
+:root {
+  --pt-cjk-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --pt-cjk-serif: Georgia, 'Times New Roman', serif;
+  --pt-cjk-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root:lang(ja),
+:lang(ja) {
+  --pt-cjk-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'BIZ UDPGothic', 'Yu Gothic UI', 'Meiryo', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-cjk-serif: 'Hiragino Mincho ProN', 'Noto Serif JP', 'Yu Mincho', 'BIZ UDPMincho', Georgia, serif;
+  --pt-cjk-mono: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'BIZ UDGothic', 'Yu Gothic UI', 'Meiryo', ui-monospace, monospace;
+}
+
+:root:lang(zh),
+:lang(zh) {
+  --pt-cjk-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pt-cjk-serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', Georgia, serif;
+  --pt-cjk-mono: 'PingFang SC', 'Microsoft YaHei', ui-monospace, monospace;
+}
+
 :root,
 [data-theme='ukiyoe'] {
   color-scheme: light;
@@ -67,10 +92,10 @@
   --pt-border-width: 1px;
 
   /* Typography */
-  --pt-font-display: 'Playfair Display', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'STSong', Georgia, serif;
-  --pt-font-body: 'Playfair Display', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'STSong', Georgia, serif;
-  --pt-font-sans: 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pt-font-display: 'Playfair Display', var(--pt-cjk-serif);
+  --pt-font-body: 'Playfair Display', var(--pt-cjk-serif);
+  --pt-font-sans: 'Inter', var(--pt-cjk-sans);
+  --pt-font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
   --pt-display-transform: none;
   --pt-display-tracking: -0.02em;
   --pt-label-tracking: 0.14em;
@@ -196,10 +221,10 @@
   --pt-border-width: 1.5px;
 
   /* Typography */
-  --pt-font-display: 'Oswald', 'Impact', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', sans-serif;
-  --pt-font-body: 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-sans: 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Yu Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --pt-font-display: 'Oswald', 'Impact', var(--pt-cjk-sans);
+  --pt-font-body: 'Inter', var(--pt-cjk-sans);
+  --pt-font-sans: 'Inter', var(--pt-cjk-sans);
+  --pt-font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
   --pt-display-transform: uppercase;
   --pt-display-tracking: 0.015em;
   --pt-label-tracking: 0.08em;
@@ -323,10 +348,10 @@
   --pt-radius-pill: 0px;
   --pt-border-width: 1px;
 
-  --pt-font-display: 'JetBrains Mono', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', monospace;
-  --pt-font-body: 'JetBrains Mono', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', monospace;
-  --pt-font-sans: 'JetBrains Mono', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', monospace;
-  --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pt-font-display: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
+  --pt-font-body: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
+  --pt-font-sans: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
+  --pt-font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
   --pt-display-transform: uppercase;
   --pt-display-tracking: 0.06em;
   --pt-label-tracking: 0.14em;
@@ -460,10 +485,10 @@
   --pt-border-width: 1px;
 
   /* Typography */
-  --pt-font-display: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
-  --pt-font-body: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
-  --pt-font-sans: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pt-font-display: 'Plus Jakarta Sans', 'Inter', var(--pt-cjk-sans);
+  --pt-font-body: 'Plus Jakarta Sans', 'Inter', var(--pt-cjk-sans);
+  --pt-font-sans: 'Plus Jakarta Sans', 'Inter', var(--pt-cjk-sans);
+  --pt-font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
   --pt-display-transform: none;
   --pt-display-tracking: -0.025em;
   --pt-label-tracking: 0.11em;
@@ -616,10 +641,10 @@
   --pt-border-width: 1.5px;
 
   /* Typography (Hand-Sketched Display & Numerals + Crisp Noto Sans CJK/Body + JetBrains Mono) */
-  --pt-font-display: 'Shantell Sans', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
-  --pt-font-body: 'Noto Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif;
-  --pt-font-sans: 'Noto Sans', 'Inter', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
-  --pt-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pt-font-display: 'Shantell Sans', var(--pt-cjk-sans);
+  --pt-font-body: 'Noto Sans', 'Inter', var(--pt-cjk-sans);
+  --pt-font-sans: 'Noto Sans', 'Inter', var(--pt-cjk-sans);
+  --pt-font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--pt-cjk-mono);
   --pt-display-transform: none;
   --pt-display-tracking: -0.015em;
   --pt-label-tracking: 0.08em;
