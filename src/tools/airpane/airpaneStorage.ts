@@ -1,6 +1,7 @@
 export interface StoredPartialTransfer {
   fileKey: string
   name: string
+  relativePath?: string
   mime: string
   size: number
   chunkSize: number

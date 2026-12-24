@@ -1,5 +1,19 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Moon, Search, Settings, SlidersHorizontal, Star, Sun, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Flame,
+  GitBranch,
+  Lock,
+  Moon,
+  Radio,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Star,
+  Sun,
+  Webhook,
+  X,
+} from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n } from '#/i18n/I18nProvider'
@@ -10,6 +24,10 @@ import {
   DEFAULT_SEARCH_LIMIT,
   catalogRepository,
 } from '#/tools/catalog/repository'
+import {
+  searchStandaloneModules,
+  type StandaloneModuleSearchEntry,
+} from '#/tools/catalog/standaloneModules'
 import { ToolIcon } from '#/tools/icons'
 import {
   sniffFiles,
@@ -25,11 +43,20 @@ import {
   type ToolPresetRecord,
 } from '#/tools/workbench/draftPresetStore'
 
+const MODULE_ICONS: Record<StandaloneModuleSearchEntry['id'], typeof Radio> = {
+  airpane: Radio,
+  workflows: GitBranch,
+  airlock: Lock,
+  drop: Flame,
+  hookbin: Webhook,
+}
+
 export function CommandPalette() {
   const {
     commandOpen,
     setCommandOpen,
     isFavorite,
+    isModuleVisible,
     hiddenToolIds,
     hiddenCategoryIds,
     activePack,
@@ -70,6 +97,13 @@ export function CommandPalette() {
     () => (pastedFiles.length > 0 ? sniffFiles(pastedFiles, locale) : null),
     [pastedFiles, locale],
   )
+
+  const matchingModules = useMemo(
+    () => searchStandaloneModules(query, locale, isModuleVisible),
+    [query, locale, isModuleVisible],
+  )
+
+  const totalNavigableCount = matchingModules.length + results.length
 
   useEffect(() => {
     if (commandOpen) {
@@ -118,6 +152,11 @@ export function CommandPalette() {
   const openTool = (toolId: string) => {
     setCommandOpen(false)
     navigate({ to: '/tools/$toolId', params: { toolId } })
+  }
+
+  const openModule = (entry: StandaloneModuleSearchEntry) => {
+    setCommandOpen(false)
+    navigate({ to: entry.to })
   }
 
   const openPreset = (preset: ToolPresetRecord) => {
@@ -181,7 +220,7 @@ export function CommandPalette() {
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
-                setSelectedIdx((i) => Math.min(i + 1, Math.max(0, results.length - 1)))
+                setSelectedIdx((i) => Math.min(i + 1, Math.max(0, totalNavigableCount - 1)))
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault()
                 setSelectedIdx((i) => Math.max(0, i - 1))
@@ -192,14 +231,20 @@ export function CommandPalette() {
                 if (instantFiles && instantFiles.actions.length > 0) {
                   e.preventDefault()
                   handleOmniAction(instantFiles.actions[0])
-                } else if (instantText && results.length === 0) {
+                } else if (instantText && totalNavigableCount === 0) {
                   e.preventDefault()
                   void navigator.clipboard.writeText(instantText.primaryCopyValue).then(() => {
                     setCommandOpen(false)
                   })
-                } else if (results[selectedIdx]) {
+                } else if (selectedIdx < matchingModules.length && matchingModules[selectedIdx]) {
                   e.preventDefault()
-                  openTool(results[selectedIdx].id)
+                  openModule(matchingModules[selectedIdx])
+                } else {
+                  const toolItem = results[selectedIdx - matchingModules.length]
+                  if (toolItem) {
+                    e.preventDefault()
+                    openTool(toolItem.id)
+                  }
                 }
               }
             }}
@@ -318,65 +363,114 @@ export function CommandPalette() {
             <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
               {messages.commandPalette.allToolsHidden}
             </div>
-          ) : results.length === 0 ? (
+          ) : totalNavigableCount === 0 ? (
             instantText || instantFiles ? null : (
               <div className="px-4 py-10 text-center text-sm text-[var(--pt-ink-muted)]">
                 {messages.commandPalette.noResults(query)}
               </div>
             )
           ) : (
-            results.map((tool, idx) => {
-              const catCopy = getCategoryCopy(tool.category)
-              const toolCopy = getToolCopy(tool)
-              const active = idx === selectedIdx
-              const fav = isFavorite(tool.id)
-              return (
-                <button
-                  key={tool.id}
-                  type="button"
-                  onMouseEnter={() => setSelectedIdx(idx)}
-                  onClick={() => openTool(tool.id)}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
-                    active
-                      ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                      : 'bg-transparent text-[var(--pt-ink)] hover:bg-[var(--pt-surface-alt)]'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center border ${
-                        active
-                          ? 'border-white/40 bg-black/15'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]'
-                      }`}
-                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                    >
-                      <ToolIcon name={tool.iconName} className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="pt-mono text-xs font-bold opacity-80">
-                          {tool.code}
-                        </span>
-                        <span className="truncate text-sm font-semibold">
-                          {toolCopy?.name ?? tool.name}
-                        </span>
-                        {fav && <Star className="h-3 w-3 shrink-0 fill-current" />}
+            <>
+              {matchingModules.map((mod, idx) => {
+                const Icon = MODULE_ICONS[mod.id]
+                const modCopy = mod.copy[locale] ?? mod.copy.en
+                const active = idx === selectedIdx
+                return (
+                  <button
+                    key={`module-${mod.id}`}
+                    type="button"
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    onClick={() => openModule(mod)}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                      active
+                        ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                        : 'bg-transparent text-[var(--pt-ink)] hover:bg-[var(--pt-surface-alt)]'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center border ${
+                          active
+                            ? 'border-white/40 bg-black/15'
+                            : 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-accent)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="pt-mono text-xs font-bold opacity-85">
+                            {mod.badge}
+                          </span>
+                          <span className="truncate text-sm font-semibold">
+                            {modCopy.name}
+                          </span>
+                        </div>
+                        <p className="truncate text-xs opacity-75">
+                          {modCopy.description}
+                        </p>
                       </div>
-                      <p className="truncate text-xs opacity-75">
-                        {toolCopy?.description ?? tool.description}
-                      </p>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="hidden pt-mono text-[0.75rem] uppercase opacity-70 sm:inline">
-                      {catCopy.shortName}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 opacity-75" />
-                  </div>
-                </button>
-              )
-            })
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                  </button>
+                )
+              })}
+
+              {results.map((tool, rawIdx) => {
+                const idx = rawIdx + matchingModules.length
+                const catCopy = getCategoryCopy(tool.category)
+                const toolCopy = getToolCopy(tool)
+                const active = idx === selectedIdx
+                const fav = isFavorite(tool.id)
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    onClick={() => openTool(tool.id)}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                      active
+                        ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                        : 'bg-transparent text-[var(--pt-ink)] hover:bg-[var(--pt-surface-alt)]'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center border ${
+                          active
+                            ? 'border-white/40 bg-black/15'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        <ToolIcon name={tool.iconName} className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="pt-mono text-xs font-bold opacity-80">
+                            {tool.code}
+                          </span>
+                          <span className="truncate text-sm font-semibold">
+                            {toolCopy?.name ?? tool.name}
+                          </span>
+                          {fav && <Star className="h-3 w-3 shrink-0 fill-current" />}
+                        </div>
+                        <p className="truncate text-xs opacity-75">
+                          {toolCopy?.description ?? tool.description}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="hidden pt-mono text-[0.75rem] uppercase opacity-70 sm:inline">
+                        {catCopy.shortName}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 opacity-75" />
+                    </div>
+                  </button>
+                )
+              })}
+            </>
           )}
         </div>
 

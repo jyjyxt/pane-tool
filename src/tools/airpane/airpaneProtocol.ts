@@ -3,6 +3,24 @@ export type AirPanePlatform = 'desktop' | 'mobile'
 export interface AirPanePeerInfo {
   name: string
   platform: AirPanePlatform
+  deviceModel?: string
+}
+
+export interface AirPaneNearbyPeer {
+  peerId: string
+  name: string
+  deviceModel: string
+  platform: AirPanePlatform
+  roomId: string | null
+  lastSeen: number
+}
+
+export interface AirPaneNearbyInvite {
+  roomId: string
+  fromPeerId: string
+  fromName: string
+  fromPlatform: AirPanePlatform
+  invitedAt: number
 }
 
 export type AirPaneTextIntent = 'none' | 'copy' | 'airlock' | 'magnifier' | 'omni'
@@ -82,17 +100,27 @@ export type AirPaneControlMessage =
       createdAt: number
       intent?: AirPaneTextIntent
     }
-  | {
+    | {
       type: 'file-start'
       id: string
       fileKey?: string
       name: string
+      relativePath?: string
       mime: string
       size: number
       chunkSize?: number
       totalChunks: number
       targetToolId?: string
       fromScanner?: boolean
+    }
+  | {
+      type: 'file-pending'
+      id: string
+    }
+  | {
+      type: 'file-reject'
+      id: string
+      reason?: 'declined' | 'busy'
     }
   | {
       type: 'file-resume'
@@ -222,9 +250,116 @@ export async function computeSasCode(
   }
 }
 
-export function detectDeviceIdentity(): AirPanePeerInfo {
+const DEVICE_ALIAS_STORAGE_KEY = 'panetool:airpane:alias:v1'
+
+const ALIAS_ADJECTIVES = [
+  'Amber',
+  'Azure',
+  'Brisk',
+  'Cedar',
+  'Coral',
+  'Crisp',
+  'Ember',
+  'Frost',
+  'Ivory',
+  'Jade',
+  'Lunar',
+  'Maple',
+  'Misty',
+  'Noble',
+  'Olive',
+  'Opal',
+  'Pine',
+  'Prism',
+  'Quartz',
+  'River',
+  'Sable',
+  'Solar',
+  'Swift',
+  'Velvet',
+] as const
+
+const ALIAS_ANIMALS = [
+  'Badger',
+  'Crane',
+  'Dolphin',
+  'Falcon',
+  'Ferret',
+  'Finch',
+  'Fox',
+  'Gecko',
+  'Heron',
+  'Ibex',
+  'Koala',
+  'Lemur',
+  'Lynx',
+  'Marmot',
+  'Newt',
+  'Ocelot',
+  'Otter',
+  'Owl',
+  'Panda',
+  'Puffin',
+  'Quail',
+  'Robin',
+  'Seal',
+  'Swift',
+] as const
+
+export function generateRandomDeviceAlias(): string {
+  let a = Math.floor(Math.random() * ALIAS_ADJECTIVES.length)
+  let b = Math.floor(Math.random() * ALIAS_ANIMALS.length)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(2)
+    crypto.getRandomValues(buf)
+    a = buf[0] % ALIAS_ADJECTIVES.length
+    b = buf[1] % ALIAS_ANIMALS.length
+  }
+  return `${ALIAS_ADJECTIVES[a]} ${ALIAS_ANIMALS[b]}`
+}
+
+export function getOrCreateDeviceAlias(): string {
+  if (typeof window === 'undefined') return 'Amber Fox'
+  try {
+    const existing = window.localStorage.getItem(DEVICE_ALIAS_STORAGE_KEY)?.trim()
+    if (existing && existing.length >= 2) return existing.slice(0, 32)
+    const created = generateRandomDeviceAlias()
+    window.localStorage.setItem(DEVICE_ALIAS_STORAGE_KEY, created)
+    return created
+  } catch {
+    return generateRandomDeviceAlias()
+  }
+}
+
+export function saveDeviceAlias(alias: string): string {
+  const cleaned = alias.trim().replace(/\s+/g, ' ').slice(0, 32)
+  const finalAlias = cleaned.length >= 2 ? cleaned : generateRandomDeviceAlias()
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(DEVICE_ALIAS_STORAGE_KEY, finalAlias)
+    } catch {
+      // Ignore storage restriction
+    }
+  }
+  return finalAlias
+}
+
+export function sanitizeTransferRelativePath(
+  raw: string | undefined | null,
+  fallbackName: string,
+): string {
+  if (!raw || typeof raw !== 'string') return fallbackName
+  const parts = raw
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((seg) => seg.trim())
+    .filter((seg) => seg && seg !== '.' && seg !== '..')
+  return parts.length > 0 ? parts.join('/') : fallbackName
+}
+
+export function detectDeviceModel(): { model: string; platform: AirPanePlatform } {
   if (typeof navigator === 'undefined') {
-    return { name: 'PaneTool Desktop', platform: 'desktop' }
+    return { model: 'Desktop · Browser', platform: 'desktop' }
   }
   const ua = navigator.userAgent
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
@@ -251,8 +386,18 @@ export function detectDeviceIdentity(): AirPanePeerInfo {
           ? 'Safari'
           : 'Browser'
   return {
-    name: `${os} · ${browser}`,
+    model: `${os} · ${browser}`,
     platform: isMobile ? 'mobile' : 'desktop',
+  }
+}
+
+export function detectDeviceIdentity(): AirPanePeerInfo {
+  const { model, platform } = detectDeviceModel()
+  const alias = getOrCreateDeviceAlias()
+  return {
+    name: `${alias} (${model})`,
+    platform,
+    deviceModel: model,
   }
 }
 

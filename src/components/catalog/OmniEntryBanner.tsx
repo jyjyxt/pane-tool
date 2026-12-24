@@ -2,13 +2,18 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Check,
+  Flame,
+  GitBranch,
   Image as ImageIcon,
+  Lock,
+  Radio,
   Sparkles,
   Upload,
+  Webhook,
   X,
   Zap,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { OmniFileResultCard, OmniTextResultCard } from '#/components/ui/OmniResultCard'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -17,6 +22,10 @@ import { importWithRetry } from '#/lib/chunkRecovery'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { catalogRepository } from '#/tools/catalog/repository'
+import {
+  searchStandaloneModules,
+  type StandaloneModuleSearchEntry,
+} from '#/tools/catalog/standaloneModules'
 import { ToolIcon } from '#/tools/icons'
 import type {
   OmniFileDetection,
@@ -158,12 +167,20 @@ const DEMO_UTM_LINK =
  * Supports typing, multi-line pastes (JSON, cURL, logs, JWT), pasting screenshots/files,
  * dragging files/folders, and instant tool lookup — all inline without modals.
  */
+const OMNI_MODULE_ICONS: Record<StandaloneModuleSearchEntry['id'], typeof Radio> = {
+  airpane: Radio,
+  workflows: GitBranch,
+  airlock: Lock,
+  drop: Flame,
+  hookbin: Webhook,
+}
+
 export function OmniEntryBanner() {
   const navigate = useNavigate()
   const { locale, getCategoryCopy, getToolCopy } = useI18n()
   const copy = useLocalizedCopy(OMNI_DESK_COPY)
   const shortcuts = useShortcutLabels()
-  const { activePack, hiddenToolIds, hiddenCategoryIds } = useToolboxStore()
+  const { activePack, hiddenToolIds, hiddenCategoryIds, isModuleVisible } = useToolboxStore()
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -181,6 +198,14 @@ export function OmniEntryBanner() {
   const trimmed = inputValue.trim()
   const isMultiline = inputValue.includes('\n')
   const lineCount = inputValue ? inputValue.split('\n').length : 0
+
+  const moduleMatches = useMemo(
+    () =>
+      droppedFiles.length > 0 || !trimmed || trimmed.length > 64 || isMultiline
+        ? []
+        : searchStandaloneModules(trimmed, locale, isModuleVisible),
+    [droppedFiles.length, trimmed, isMultiline, locale, isModuleVisible],
+  )
 
   // Auto-grow textarea smoothly between comfortable base height and capped scroll height
   useEffect(() => {
@@ -354,6 +379,9 @@ export function OmniEntryBanner() {
       } else if (fileDetection && fileDetection.actions.length > 0) {
         e.preventDefault()
         handleRunAction(fileDetection.actions[0])
+      } else if (moduleMatches.length > 0) {
+        e.preventDefault()
+        void navigate({ to: moduleMatches[0].to })
       } else if (toolMatches.length > 0) {
         e.preventDefault()
         void navigate({
@@ -414,7 +442,11 @@ export function OmniEntryBanner() {
     droppedFiles.length === 1 && droppedFiles[0]?.name === SAMPLE_PHOTO_FILENAME
 
   const hasActiveResult = Boolean(
-    textDetection || fileDetection || toolMatches.length > 0 || (trimmed && !searchingTools),
+    textDetection ||
+      fileDetection ||
+      moduleMatches.length > 0 ||
+      toolMatches.length > 0 ||
+      (trimmed && !searchingTools),
   )
 
   return (
@@ -607,14 +639,45 @@ export function OmniEntryBanner() {
             />
           ) : null}
 
-          {/* Instant Tool Matches when typing keywords */}
-          {!fileDetection && toolMatches.length > 0 && (
+          {/* Instant Tool & Workflow Matches when typing keywords */}
+          {!fileDetection && (moduleMatches.length > 0 || toolMatches.length > 0) && (
             <div className={textDetection ? 'mt-3 border-t border-[var(--pt-border-subtle)] pt-3' : ''}>
               <div className="mb-2 flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                 <Sparkles className="h-3 w-3 text-[var(--pt-accent)]" />
                 <span>{copy.matchingTools}</span>
               </div>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                {moduleMatches.map((mod, idx) => {
+                  const Icon = OMNI_MODULE_ICONS[mod.id]
+                  const modCopy = mod.copy[locale] ?? mod.copy.en
+                  return (
+                    <Link
+                      key={`omni-mod-${mod.id}`}
+                      to={mod.to}
+                      className={`group flex items-center justify-between gap-2 border px-2.5 py-2 transition-colors ${
+                        idx === 0 && !textDetection
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-surface)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="pt-icon-box flex h-7 w-7 shrink-0 items-center justify-center text-[var(--pt-accent)]">
+                          <Icon className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate pt-display text-xs font-bold text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                            {modCopy.shortName}
+                          </div>
+                          <div className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                            {mod.badge} · {modCopy.description}
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pt-accent)]" />
+                    </Link>
+                  )
+                })}
                 {toolMatches.map((tool, idx) => {
                   const catCopy = getCategoryCopy(tool.category)
                   const toolCopy = getToolCopy(tool)
@@ -624,7 +687,7 @@ export function OmniEntryBanner() {
                       to="/tools/$toolId"
                       params={{ toolId: tool.id }}
                       className={`group flex items-center justify-between gap-2 border px-2.5 py-2 transition-colors ${
-                        idx === 0 && !textDetection
+                        idx === 0 && moduleMatches.length === 0 && !textDetection
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-surface)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)]'
                       }`}
@@ -651,7 +714,7 @@ export function OmniEntryBanner() {
             </div>
           )}
 
-          {!fileDetection && !textDetection && toolMatches.length === 0 && trimmed && !searchingTools && (
+          {!fileDetection && !textDetection && moduleMatches.length === 0 && toolMatches.length === 0 && trimmed && !searchingTools && (
             <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
               {copy.noMatchHint(shortcuts.search)}
             </div>

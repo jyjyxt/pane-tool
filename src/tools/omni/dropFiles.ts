@@ -2,7 +2,14 @@ export const MAX_DROPPED_FILES = 200
 
 const MAX_TEXT_RELAY_BYTES = 5 * 1024 * 1024
 
+export interface DroppedFileEntry {
+  file: File
+  relativePath: string
+}
+
 interface WebkitEntryLike {
+  name?: string
+  fullPath?: string
   isFile: boolean
   isDirectory: boolean
   file?: (cb: (f: File) => void, err?: (e: unknown) => void) => void
@@ -11,7 +18,21 @@ interface WebkitEntryLike {
   }
 }
 
-async function readEntryFiles(entry: WebkitEntryLike, out: File[]): Promise<void> {
+function sanitizeRelativePath(raw: string, fallbackName: string): string {
+  const parts = raw
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((seg) => seg.trim())
+    .filter((seg) => seg && seg !== '.' && seg !== '..')
+  if (parts.length === 0) return fallbackName
+  return parts.join('/')
+}
+
+async function readEntryFiles(
+  entry: WebkitEntryLike,
+  out: DroppedFileEntry[],
+  prefix: string,
+): Promise<void> {
   if (out.length >= MAX_DROPPED_FILES) return
   if (entry.isFile && entry.file) {
     const file = await new Promise<File | null>((resolve) => {
@@ -21,11 +42,22 @@ async function readEntryFiles(entry: WebkitEntryLike, out: File[]): Promise<void
       )
     })
     if (file && !file.name.startsWith('.')) {
-      out.push(file)
+      const candidate = entry.fullPath
+        ? entry.fullPath.replace(/^\/+/, '')
+        : prefix
+          ? `${prefix}/${file.name}`
+          : file.name
+      out.push({
+        file,
+        relativePath: sanitizeRelativePath(candidate, file.name),
+      })
     }
     return
   }
   if (entry.isDirectory && entry.createReader) {
+    const dirName = entry.name?.trim() || ''
+    if (dirName.startsWith('.')) return
+    const nextPrefix = prefix ? `${prefix}/${dirName}` : dirName
     const reader = entry.createReader()
     const readBatch = (): Promise<WebkitEntryLike[]> =>
       new Promise((resolve) => {
@@ -39,16 +71,19 @@ async function readEntryFiles(entry: WebkitEntryLike, out: File[]): Promise<void
       if (batch.length === 0) break
       for (const child of batch) {
         if (out.length >= MAX_DROPPED_FILES) break
-        await readEntryFiles(child, out)
+        await readEntryFiles(child, out, nextPrefix)
       }
     }
   }
 }
 
 /**
- * Extract dropped files from a DataTransfer, recursively traversing folders when present.
+ * Extract dropped files from a DataTransfer, recursively traversing folders
+ * while preserving each file's sanitized relative path.
  */
-export async function extractDroppedFiles(dt: DataTransfer): Promise<File[]> {
+export async function extractDroppedFilesWithPaths(
+  dt: DataTransfer,
+): Promise<DroppedFileEntry[]> {
   const items = dt.items
   if (items && items.length > 0) {
     const entries: WebkitEntryLike[] = []
@@ -60,15 +95,31 @@ export async function extractDroppedFiles(dt: DataTransfer): Promise<File[]> {
       if (entry) entries.push(entry)
     }
     if (entries.length > 0) {
-      const out: File[] = []
+      const out: DroppedFileEntry[] = []
       for (const entry of entries) {
         if (out.length >= MAX_DROPPED_FILES) break
-        await readEntryFiles(entry, out)
+        await readEntryFiles(entry, out, '')
       }
       if (out.length > 0) return out
     }
   }
-  return Array.from(dt.files ?? []).slice(0, MAX_DROPPED_FILES)
+  return Array.from(dt.files ?? [])
+    .slice(0, MAX_DROPPED_FILES)
+    .map((file) => {
+      const webkitRel = (file as File & { webkitRelativePath?: string }).webkitRelativePath
+      return {
+        file,
+        relativePath: sanitizeRelativePath(webkitRel || file.name, file.name),
+      }
+    })
+}
+
+/**
+ * Extract dropped files from a DataTransfer, recursively traversing folders when present.
+ */
+export async function extractDroppedFiles(dt: DataTransfer): Promise<File[]> {
+  const entries = await extractDroppedFilesWithPaths(dt)
+  return entries.map((e) => e.file)
 }
 
 export function hasDroppedFiles(dt: DataTransfer | null | undefined): boolean {

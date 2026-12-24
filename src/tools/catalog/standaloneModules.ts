@@ -1,0 +1,280 @@
+import type { LocaleId } from '#/i18n/types'
+
+export type StandaloneModuleRoute =
+  | '/airpane'
+  | '/workflows'
+  | '/airlock'
+  | '/drop'
+  | '/hookbin'
+
+export interface StandaloneModuleSearchEntry {
+  id: 'airpane' | 'workflows' | 'airlock' | 'drop' | 'hookbin'
+  to: StandaloneModuleRoute
+  badge: string
+  keywords: readonly string[]
+  copy: Record<LocaleId, { name: string; shortName: string; description: string }>
+}
+
+export const STANDALONE_MODULES: readonly StandaloneModuleSearchEntry[] = [
+  {
+    id: 'airpane',
+    to: '/airpane',
+    badge: 'P2P',
+    keywords: [
+      'airpane',
+      'localsend',
+      'local send',
+      'pairdrop',
+      'snapdrop',
+      'airdrop',
+      'p2p',
+      'lan',
+      'wifi',
+      'nearby',
+      'transfer',
+      'send file',
+      'share file',
+      'folder transfer',
+      'clipboard sync',
+      'beam',
+      'phone to pc',
+      'signature pad',
+      'barcode scanner',
+      'webrtc',
+      '双屏虫洞',
+      '传文件',
+      '互传',
+      '快传',
+      '局域网',
+      '隔空投送',
+      '附近设备',
+      '跨设备',
+      '手机传电脑',
+      '扫码传',
+      '传文件夹',
+      '手写签名板',
+      '无线扫码枪',
+      'ファイル転送',
+      'エアドロップ',
+      '端末間転送',
+    ],
+    copy: {
+      en: {
+        name: 'AirPane P2P · Nearby & Cross-Network Transfer',
+        shortName: 'AirPane P2P',
+        description:
+          'PairDrop / LocalSend-style same-Wi-Fi radar & cross-network WebRTC file/folder beam, direct disk save, live signature pad & scanner.',
+      },
+      'zh-CN': {
+        name: '双屏虫洞 P2P · 同网免扫码快传与跨网直连',
+        shortName: '双屏虫洞 P2P',
+        description:
+          '类似 LocalSend / PairDrop：同 Wi-Fi 自动发现附近设备、拖文件到头像即传、整文件夹传输、流式落盘与手机签名板/扫码枪。',
+      },
+      ja: {
+        name: 'AirPane P2P · 同一 Wi-Fi 自動検出＆端末間転送',
+        shortName: 'AirPane P2P',
+        description:
+          'LocalSend / PairDrop 風の同一 Wi-Fi 自動検出、フォルダ丸ごと P2P 転送、直接保存、手書き署名パッド＆スキャナー。',
+      },
+    },
+  },
+  {
+    id: 'workflows',
+    to: '/workflows',
+    badge: 'FLOW',
+    keywords: [
+      'workflows',
+      'image recipes',
+      'batch image',
+      'pipeline',
+      'watermark',
+      'resize',
+      'compress',
+      '图像配方',
+      '流水线',
+      '批量图片',
+      '画像レシピ',
+    ],
+    copy: {
+      en: {
+        name: 'Image Recipes · Batch Pipeline',
+        shortName: 'Image Recipes',
+        description:
+          'Chain resize, crop, watermark, filters & compression into one reusable batch pipeline.',
+      },
+      'zh-CN': {
+        name: '图像配方流水线',
+        shortName: '配方流水线',
+        description: '把缩放、裁切、水印、滤镜和压缩串成批量流水线，整批图片一键处理。',
+      },
+      ja: {
+        name: '画像レシピ一括パイプライン',
+        shortName: '画像レシピ',
+        description: 'リサイズ・切抜・透かし・圧縮を 1 本に連結して一括処理。',
+      },
+    },
+  },
+  {
+    id: 'airlock',
+    to: '/airlock',
+    badge: 'SAFE',
+    keywords: [
+      'airlock',
+      'privacy',
+      'redact',
+      'mask',
+      'pii',
+      'chatgpt',
+      'claude',
+      '脱敏',
+      '隐私气闸舱',
+      '打码',
+      'エアロック',
+    ],
+    copy: {
+      en: {
+        name: 'AI Privacy Airlock',
+        shortName: 'AI Privacy Airlock',
+        description:
+          'Mask API keys, PII & sensitive screenshot regions before pasting to AI, restore in 1 click.',
+      },
+      'zh-CN': {
+        name: 'AI 隐私气闸舱',
+        shortName: 'AI 隐私气闸舱',
+        description: '发给 AI 前一键脱敏密钥、手机号与截图隐私区，收到回复秒还原。',
+      },
+      ja: {
+        name: 'AI プライバシーエアロック',
+        shortName: 'AI エアロック',
+        description: 'AI 送信前に機密情報やスクショを自動マスクし、ワンクリック復元。',
+      },
+    },
+  },
+  {
+    id: 'drop',
+    to: '/drop',
+    badge: 'E2EE',
+    keywords: [
+      'burndrop',
+      'burn after reading',
+      'secret',
+      'pickup code',
+      'env',
+      'password share',
+      '阅后即焚',
+      '取件码',
+      '加密分享',
+      '焼却共有',
+    ],
+    copy: {
+      en: {
+        name: 'BurnDrop Secrets · E2EE Pickup Code',
+        shortName: 'BurnDrop Secrets',
+        description:
+          'Share .env, passwords & text via AES-GCM burn-after-reading links or 6-char pickup codes.',
+      },
+      'zh-CN': {
+        name: '阅后即焚与 6 位取件码',
+        shortName: '阅后即焚',
+        description: '端到端加密分享密码、.env 与跨设备文本，支持阅后即焚与终端 curl 直取。',
+      },
+      ja: {
+        name: 'BurnDrop 暗号共有',
+        shortName: 'BurnDrop',
+        description: 'AES-GCM 暗号化の閲覧後焼却リンクと 6 桁コード共有。',
+      },
+    },
+  },
+  {
+    id: 'hookbin',
+    to: '/hookbin',
+    badge: 'HOOK',
+    keywords: [
+      'hookbin',
+      'webhook',
+      'catcher',
+      'callback',
+      'stripe',
+      'github',
+      'mock',
+      'curl replay',
+      '回调抓包',
+      'webhook 捕获箱',
+    ],
+    copy: {
+      en: {
+        name: 'HookBin · Live Webhook Catcher',
+        shortName: 'HookBin Catcher',
+        description:
+          'Instant public webhook URL to inspect payloads live, mock replies & replay cURL.',
+      },
+      'zh-CN': {
+        name: 'Webhook 捕获箱',
+        shortName: 'Webhook 捕获箱',
+        description: '免费免登录临时公网回调地址，实时抓包检查请求并一键回放 cURL。',
+      },
+      ja: {
+        name: 'HookBin Webhook 受信箱',
+        shortName: 'HookBin',
+        description: '登録不要の一時公開 Webhook URL・Mock 応答・cURL リプレイ。',
+      },
+    },
+  },
+]
+
+export function searchStandaloneModules(
+  rawQuery: string,
+  locale: LocaleId,
+  isModuleVisible?: (id: StandaloneModuleSearchEntry['id']) => boolean,
+): StandaloneModuleSearchEntry[] {
+  const q = rawQuery.trim().toLowerCase()
+  if (!q) return []
+  const tokens = q.split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return []
+
+  const scored: Array<{ entry: StandaloneModuleSearchEntry; score: number }> = []
+  for (const entry of STANDALONE_MODULES) {
+    if (isModuleVisible && !isModuleVisible(entry.id)) continue
+    const localized = entry.copy[locale] ?? entry.copy.en
+    const enCopy = entry.copy.en
+    const haystack = [
+      entry.id,
+      entry.badge,
+      localized.name,
+      localized.shortName,
+      localized.description,
+      enCopy.name,
+      ...entry.keywords,
+    ]
+      .join(' ')
+      .toLowerCase()
+
+    let matched = true
+    let score = 0
+    for (const token of tokens) {
+      if (!haystack.includes(token)) {
+        matched = false
+        break
+      }
+      if (entry.keywords.some((kw) => kw.toLowerCase() === token)) {
+        score += 10
+      } else if (
+        entry.id === token ||
+        localized.shortName.toLowerCase().includes(token) ||
+        entry.keywords.some((kw) => kw.toLowerCase().startsWith(token))
+      ) {
+        score += 5
+      } else {
+        score += 2
+      }
+    }
+
+    if (matched) {
+      scored.push({ entry, score })
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score)
+  return scored.map((item) => item.entry)
+}

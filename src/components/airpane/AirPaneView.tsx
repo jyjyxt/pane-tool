@@ -9,10 +9,14 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Folder,
+  FolderDown,
+  FolderOpen,
   Globe,
-  Laptop,
+  HardDrive,
   Link2,
   Maximize2,
+  Package,
   Paperclip,
   Pause,
   PenTool,
@@ -23,8 +27,8 @@ import {
   Send,
   Shield,
   ShieldCheck,
-  Smartphone,
   Sparkles,
+  Star,
   Timer,
   Trash2,
   Unplug,
@@ -38,6 +42,12 @@ import {
   AirPaneBarcodeScanner,
   AirPaneSignaturePad,
 } from '#/components/airpane/AirPanePeripherals'
+import { AirPaneGuideShowcase } from '#/components/airpane/AirPaneGuideShowcase'
+import {
+  AirPaneIdentityBar,
+  AirPaneIncomingOffersCard,
+  AirPaneNearbyRadar,
+} from '#/components/airpane/AirPaneRadar'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
 import {
   StatTile,
@@ -53,7 +63,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
-import { useAirPane } from '#/store/AirPaneProvider'
+import { useAirPane, type AirPaneFileInput } from '#/store/AirPaneProvider'
 import type {
   AirPaneConnectionState,
   AirPaneNetworkPath,
@@ -65,6 +75,8 @@ import {
   type AirPaneTextIntent,
 } from '#/tools/airpane/airpaneProtocol'
 import { formatBytes } from '#/tools/image/imageUtils'
+import { createStoreZip } from '#/tools/image/zipUtils'
+import { extractDroppedFilesWithPaths, isTextLikeFile } from '#/tools/omni/dropFiles'
 import { useRelayedFiles, useRelayedText } from '#/tools/omni/payloadRelay'
 
 type TargetRouteId =
@@ -197,12 +209,12 @@ const AIRPANE_COPY: Record<
 > = {
   en: {
     backCatalog: 'Back to Catalog',
-    eyebrow: 'AirPane · Zero-Cloud P2P Wormhole',
-    title: 'AirPane — Local WebRTC Device Bridge & Wireless Scanner',
+    eyebrow: 'AirPane · Zero-Install P2P Bridge (LAN + Cross-Net)',
+    title: 'AirPane — Same-Wi-Fi Radar, Folder Stream & Phone-to-PC Bridge',
     subtitle:
-      'Pair phone & desktop with one QR scan over end-to-end encrypted WebRTC DataChannel. Beam full-resolution photos, PDFs, clipboards, or scan documents directly into Desktop OCR & AI Cutout — 0 file bytes touch any server.',
-    badgeP2P: 'WebRTC Direct P2P',
-    badgeDtls: '0 B Server Storage',
+      'Zero-install alternative to LocalSend & PairDrop: auto-discover devices on the same Wi-Fi (tap or drag files straight onto an avatar), or scan a QR across 4G/5G. Stream full folders directly to disk, download ZIP bundles, or beam phone scans straight into Desktop OCR & AI Cutout — 0 file bytes touch any server.',
+    badgeP2P: 'Same-Wi-Fi Radar + Cross-Net P2P',
+    badgeDtls: '0 B Cloud · Direct Disk Stream',
     crossNetworkNoticeTitle: 'Works across different Wi-Fi & 4G/5G — 0 file bytes touch the server',
     crossNetworkNoticeBody:
       'Only tiny handshake signals pass through the server to pair devices; files always transfer directly P2P. Same Wi-Fi runs at LAN speed, while different networks auto-punch via STUN (only strict corporate firewalls or symmetric NAT require the same Wi-Fi).',
@@ -250,10 +262,12 @@ const AIRPANE_COPY: Record<
     transferStatusLabels: {
       queued: 'Queued',
       negotiating: 'Checking resume…',
+      'awaiting-accept': 'Waiting peer accept…',
       transferring: 'Transferring',
       paused: 'Paused',
       interrupted: 'Waiting reconnect…',
       completed: 'Done',
+      declined: 'Declined',
       cancelled: 'Cancelled',
       failed: 'Failed',
     },
@@ -345,29 +359,29 @@ const AIRPANE_COPY: Record<
     rulesTitle: 'Core Rules & Privacy Model',
     rules: [
       {
-        title: 'One-time 1-to-1 pairing code (15 min TTL)',
+        title: 'Same-Wi-Fi Auto-Discovery Radar + Cross-Network 6-Char Code',
         detail:
-          'Each 6-character code pairs exactly two devices. Desktop opens a QR automatically; mobile auto-connects as soon as 6 characters are entered or scanned.',
+          'Devices on the same Wi-Fi automatically see each other via a daily salted IP hash (raw IPs are never stored) — click to connect or drop files directly onto a peer avatar. Across different networks (e.g. Wi-Fi ↔ 5G), use the 15-min QR or 6-character code.',
       },
       {
-        title: '0 bytes of files touch any server (DTLS E2E)',
+        title: '0 bytes of files touch any server (DTLS E2E + Accept Gate)',
         detail:
-          'The server only relays tiny WebRTC handshake metadata (kept briefly for seamless auto-reconnect until you disconnect or expire). Compare the 6-character DTLS Seal on both screens to verify end-to-end encryption.',
+          'The server only relays tiny WebRTC handshake metadata. Receivers preview incoming file names & sizes before accepting, or trust frequent devices for instant auto-accept. Compare the 6-character DTLS Seal to verify end-to-end encryption.',
       },
       {
-        title: 'Auto-reconnect & resumable streaming transfers',
+        title: 'Folder Trees, Direct-to-Disk Streaming & 1-Click ZIP',
         detail:
-          'Navigating across PaneTool keeps your tunnel alive. If Wi-Fi blips, phone locks, or a tab reloads within 15 minutes, AirPane automatically reconnects without re-scanning QR and resumes unfinished files from local checkpoints.',
+          'Drag or pick entire nested folders with relative paths intact. On Chrome/Edge desktop, pick a Direct Save Folder to stream multi-GB files straight to disk with near-zero RAM; multi-file batches also pack into a structured .zip in one click.',
       },
       {
-        title: 'Same Wi-Fi = LAN speed; cross-network = STUN traversal',
+        title: '15-Min Auto-Reconnect & 24-Hour Resumable Checkpoints',
         detail:
-          'When both devices share one Wi-Fi, traffic stays directly inside your local network at full LAN speed. Across different networks (e.g. Wi-Fi ↔ 5G), WebRTC attempts direct STUN hole-punching.',
+          'Navigating across PaneTool keeps your tunnel alive in the floating corner pill. If Wi-Fi blips, phone locks, or a tab reloads within 15 minutes, AirPane reconnects automatically without re-scanning QR and resumes unfinished files from local checkpoints.',
       },
       {
-        title: 'Shortcuts & streaming large files',
+        title: '100× Efficiency: Cmd/Ctrl+V, Auto-Copy & Tool Pipelines',
         detail:
-          'Press Cmd/Ctrl+V anywhere on this page to beam screenshots, files, or clipboard text; Cmd/Ctrl+Enter sends text. Files stream in 60 KB chunks with IndexedDB checkpoints, supporting pause/resume and large files cleanly.',
+          'Press Cmd/Ctrl+V anywhere to beam screenshots or files; enable Auto-Copy Text for universal clipboard behavior; or choose a 1-tap target lane (OCR, AI Cutout, Privacy Airlock, PDF Signer) to process phone captures automatically.',
       },
     ],
     faqEyebrow: 'Troubleshooting',
@@ -409,12 +423,12 @@ const AIRPANE_COPY: Record<
   },
   'zh-CN': {
     backCatalog: '返回工具目录',
-    eyebrow: 'AirPane · 零云端双屏 P2P 虫洞',
-    title: 'AirPane —— 手机 ↔ 电脑点对点直连与无线扫描仪',
+    eyebrow: 'AirPane · 零安装双屏 P2P 虫洞（同网免扫码 + 跨网直连）',
+    title: 'AirPane —— 同网免扫码快传、整文件夹流式落盘与无线工具桥',
     subtitle:
-      '手机一扫二维码，基于端到端加密 WebRTC DataChannel 建立点对点直连（同 Wi-Fi 满速，不同 Wi-Fi / 4G·5G 也可直传）：无损互传原图/PDF/剪贴板，或手机拍合同直接飞进电脑「本地 OCR / AI 抠图 / 隐私打码」，文件 0 字节经过服务器。',
-    badgeP2P: 'WebRTC 端到端直连',
-    badgeDtls: '文件 0 字节过云',
+      '无需安装客户端的局域网/跨网快传：同 Wi-Fi 自动发现附近设备（点头像秒连，或把文件/文件夹直接拖到头像即传），跨网扫码也能端到端直传。支持整文件夹结构保留、桌面流式直写硬盘不爆内存、一键打包 ZIP，更能把手机照片直通电脑 OCR / AI 抠图，文件 0 字节过云。',
+    badgeP2P: '同网雷达 + 跨网直连',
+    badgeDtls: '0 字节过云 · 流式落盘',
     crossNetworkNoticeTitle: '支持不同 Wi-Fi / 4G·5G 跨网直传 · 仅握手过服务器，文件 0 中转',
     crossNetworkNoticeBody:
       '服务器只负责中转极小的配对信令，所有文件与文字均端到端直传：同 Wi-Fi 自动走局域网满速；不同网络自动通过 STUN 打洞直连（仅当两端同时处于严格公司防火墙或对称 NAT 时，才需切到同一 Wi-Fi 或开手机热点）。',
@@ -461,10 +475,12 @@ const AIRPANE_COPY: Record<
     transferStatusLabels: {
       queued: '排队中',
       negotiating: '核对断点…',
+      'awaiting-accept': '等待对方确认…',
       transferring: '传输中',
       paused: '已暂停',
       interrupted: '等待重连…',
       completed: '已完成',
+      declined: '对方已拒收',
       cancelled: '已取消',
       failed: '传输失败',
     },
@@ -554,29 +570,29 @@ const AIRPANE_COPY: Record<
     rulesTitle: 'AirPane 使用规则说明',
     rules: [
       {
-        title: '一次性 1 对 1 配对码（15 分钟有效）',
+        title: '同 Wi-Fi 免扫码自动发现 + 跨网 6 位配对码',
         detail:
-          '每个 6 位配对码仅支持两台设备配对。电脑进入本页自动生成二维码；手机扫码或输入满 6 位后自动建立连接，无需多余点击。',
+          '同一 Wi-Fi 下的设备通过每日轮换的匿名 IP 哈希自动互见（绝不保存原始 IP），点头像秒连或拖文件到头像一步直传；跨不同网络（如 Wi-Fi ↔ 4G/5G）用 15 分钟有效二维码或 6 位码即可直连。',
       },
       {
-        title: '文件 0 字节经过服务器（DTLS 端到端加密）',
+        title: '文件 0 字节经过服务器（DTLS 加密 + 接收前确认）',
         detail:
-          '服务器仅中转几百字节的 WebRTC 握手信令（仅在会话有效期内保留以便免扫码重连，点「断开」立即销毁）；所有图片、PDF、视频与文字均在设备间直传，可核对「DTLS 安全指纹」确认防窃听。',
+          '服务器只中转极小信令。接收方在传文件前可先核对清单与体积选择接收/拒收，也可将常用设备设为「信任」实现免确认直收，并核对 6 位 DTLS 安全指纹防窃听。',
       },
       {
-        title: '支持免扫码自动重连与断点续传',
+        title: '整文件夹结构保留 · 桌面流式直写硬盘 & 一键 ZIP',
         detail:
-          '站内切换页面不断连；手机锁屏、切网抖动或意外刷新页面时，15 分钟内回到页面会自动免扫码重连，未传完的文件自动从已落盘断点继续传输，无需重扫重发。',
+          '拖放或选择整个嵌套文件夹均可保留相对路径。桌面 Chrome/Edge 授权「直写本地文件夹」后，多 GB 大文件按块直接写盘、几乎不占内存；多文件/文件夹也支持一键打包 .zip 下载。',
       },
       {
-        title: '同 Wi-Fi 走局域网满速，跨网自动尝试直连',
+        title: '15 分钟免扫码自动重连 & 24 小时断点续传',
         detail:
-          '手机和电脑连在同一 Wi-Fi 时优先走内网直连，不耗公网流量且速度最快；跨网络（如 Wi-Fi ↔ 4G/5G）时会自动通过 STUN 尝试点对点打洞。',
+          '站内切换任意工具不断连，右下角悬浮胶囊随时接收拖放；手机锁屏、切网或刷新页面在 15 分钟内会自动免扫码重连，未传完文件自动从本地断点续传。',
       },
       {
-        title: '快捷操作与流式大文件传输',
+        title: '100× 效率快捷键：Cmd/Ctrl+V · 自动复制 · 工具直达',
         detail:
-          '已连接时按 Cmd/Ctrl+V 可秒传截图、文件或剪贴板文字，文本框按 Cmd/Ctrl+Enter 立即发送；文件采用 60 KB 流式切片与本地 IndexedDB 断点落盘，支持暂停/继续与大文件稳定传输。',
+          '任意位置按 Cmd/Ctrl+V 秒传截图/文件；开启「收到文字自动复制」直接 Cmd/Ctrl+V 粘贴；点选「本地 OCR / AI 抠图 / 隐私打码 / PDF 签名」捷径，手机拍照直接送进桌面工具。',
       },
     ],
     faqEyebrow: '排查手册 · 快速定位',
@@ -618,12 +634,12 @@ const AIRPANE_COPY: Record<
   },
   ja: {
     backCatalog: 'カタログへ戻る',
-    eyebrow: 'AirPane · ゼロクラウド P2P ワームホール',
-    title: 'AirPane — WebRTC 端末直結ブリッジ＆無線スキャナー',
+    eyebrow: 'AirPane · インストール不要 P2P ブリッジ（同一 Wi-Fi 自動検出＋越境直結）',
+    title: 'AirPane — 同一 Wi-Fi レーダー・フォルダ直接書込＆端末連携ブリッジ',
     subtitle:
-      'QR コード 1 回でスマホと PC を暗号化 WebRTC DataChannel 直結。原寸画像・PDF・クリップボード転送や、スマホ撮影から PC の OCR・AI 背景切り抜きへ直行。サーバー保存 0 B。',
-    badgeP2P: 'WebRTC P2P 直結',
-    badgeDtls: 'サーバー保存 0 B',
+      'アプリ不要の LocalSend / PairDrop 代替：同じ Wi-Fi なら QR 不要で自動検出（アバターへドロップして即送信）、別回線でも QR で直結。フォルダ階層保持・大容量直接ディスク書込・ZIP 一括保存に加え、スマホ撮影から PC の OCR・AI 背景切り抜きへ直行します。',
+    badgeP2P: '同一 Wi-Fi レーダー＋越境 P2P',
+    badgeDtls: 'サーバー保存 0 B · 直接書込対応',
     crossNetworkNoticeTitle: '異なる Wi-Fi・4G/5G 間でも直結可能（サーバー経由は握手信号のみ）',
     crossNetworkNoticeBody:
       'サーバーは接続用の小さなシグナリング情報のみ仲介し、ファイル本体は 0 バイト中継の P2P 直結です。同一 Wi-Fi では LAN 最速、別回線間では STUN で自動直結します（厳格な企業ファイアウォールや対称 NAT 環境のみ同一 Wi-Fi をお試しください）。',
@@ -670,10 +686,12 @@ const AIRPANE_COPY: Record<
     transferStatusLabels: {
       queued: '待機中',
       negotiating: 'レジューム確認中…',
+      'awaiting-accept': '相手の承認待ち…',
       transferring: '転送中',
       paused: '一時停止',
       interrupted: '再接続待ち…',
       completed: '完了',
+      declined: '拒否されました',
       cancelled: 'キャンセル済',
       failed: '失敗',
     },
@@ -763,29 +781,29 @@ const AIRPANE_COPY: Record<
     rulesTitle: 'AirPane の仕組みとルール',
     rules: [
       {
-        title: '使い捨て 1 対 1 コード（有効期限 15 分）',
+        title: '同一 Wi-Fi 自動検出レーダー ＋ 別回線 6 桁コード',
         detail:
-          '6 桁コードは 2 台の端末専用です。PC で開くと自動で QR を生成し、スマホはスキャンまたは 6 桁入力だけで自動接続されます。',
+          '同じ Wi-Fi の端末は日次ハッシュ IP で自動検出（生 IP は非保存）。クリックまたはアバターへのドロップで即接続・送信でき、4G/5G 越境は 15 分有効の QR / 6 桁コードで直結します。',
       },
       {
-        title: 'ファイルはサーバー 0 バイト通過（DTLS 暗号化）',
+        title: 'サーバー保存 0 バイト（DTLS 暗号化＋受信前承認）',
         detail:
-          'サーバーは接続・自動再接続用の小さなシグナリング情報のみ仲介し、切断または期限切れで即破棄します。両端末の「DTLS 指紋」で暗号化直結を確認できます。',
+          'サーバーは小さな接続信号のみ仲介。受信前にファイル名とサイズを確認して承認／拒否でき、信頼登録した端末は自動承認も可能です。6 桁の DTLS 指紋で暗号化を検証できます。',
       },
       {
-        title: '自動再接続＆レジューム（途中再開）対応',
+        title: 'フォルダ階層保持・直接ディスク書込＆一括 ZIP',
         detail:
-          'サイト内移動でも接続を維持。スマホのスリープ・回線切替・リロードが起きても 15 分以内なら QR 再スキャン不要で自動再接続し、未完了ファイルは続きから自動再開します。',
+          'サブフォルダ構造ごとドラッグ／選択して転送可能。PC 版 Chrome/Edge は「直接保存フォルダ」指定で大容量ファイルを低メモリ直書込でき、複数ファイルは .zip 一括保存にも対応します。',
       },
       {
-        title: '同一 Wi-Fi なら LAN 最速、異なる回線は STUN 直結',
+        title: '15 分自動再接続＆ 24 時間レジューム保存',
         detail:
-          '同じ Wi-Fi 内ならローカルネットワーク経由で高速転送されます。Wi-Fi と 4G/5G など異なる回線間では STUN で直接接続を試みます。',
+          'サイト内移動でも右下のピルで接続を維持。スリープや回線切替が起きても 15 分以内なら QR 再スキャン不要で自動再接続し、未完了ファイルは途中から自動再開します。',
       },
       {
-        title: 'ショートカットとストリーミング大容量転送',
+        title: '100× 時短機能：Cmd/Ctrl+V・自動コピー・ツール直行',
         detail:
-          '接続中に Cmd/Ctrl+V でスクショ・ファイル・テキストを即時送信、テキスト欄は Cmd/Ctrl+Enter で送信可能。60 KB ストリーミング分割と IndexedDB 保存により一時停止・再開や大容量転送に対応します。',
+          '画面どこでも Cmd/Ctrl+V でスクショ・ファイルを即送信。テキスト自動コピーや、OCR・AI 切抜・黒塗り・PDF 署名へのワンタップ直行レーンを活用できます。',
       },
     ],
     faqEyebrow: 'トラブルシューティング',
@@ -899,6 +917,157 @@ const DECK_MODE_COPY: Record<
   },
 }
 
+const PRO_CONTROLS_COPY: Record<
+  LocaleId,
+  {
+    trustPeerBtn: string
+    trustedBadge: string
+    untrustPeerTitle: string
+    directSaveBtn: string
+    directSaveActive: (dirName: string) => string
+    directSaveClearAria: string
+    directDiskTag: string
+    savedToDiskBadge: string
+    toggleAutoAccept: string
+    toggleQuickSave: string
+    toggleAutoCopy: string
+    pickFolderBtn: string
+    downloadZipBtn: (count: number) => string
+    zippingBtn: string
+    openInPdfSign: string
+    openInPdfMd: string
+    openInPdfMerge: string
+    openInCompress: string
+    quickLaneLabel: string
+    quickLanes: Record<TargetRouteId, string>
+  }
+> = {
+  en: {
+    trustPeerBtn: 'Trust Device',
+    trustedBadge: 'TRUSTED',
+    untrustPeerTitle: 'Click to remove trust',
+    directSaveBtn: 'Direct Save Folder',
+    directSaveActive: (dir) => `Streaming to: ${dir}`,
+    directSaveClearAria: 'Clear direct save folder',
+    directDiskTag: 'DISK STREAM',
+    savedToDiskBadge: 'Saved to Disk ✓',
+    toggleAutoAccept: 'Auto-accept files',
+    toggleQuickSave: 'Quick Save (auto-download)',
+    toggleAutoCopy: 'Auto-copy text',
+    pickFolderBtn: 'Pick Folder',
+    downloadZipBtn: (n) => `Download ZIP (${n})`,
+    zippingBtn: 'Packing ZIP…',
+    openInPdfSign: 'Sign PDF',
+    openInPdfMd: 'PDF → MD',
+    openInPdfMerge: 'Merge PDF',
+    openInCompress: 'Compress',
+    quickLaneLabel: '1-Tap Instant Pipeline on Peer',
+    quickLanes: {
+      '': 'Inbox',
+      'image-ocr': 'OCR',
+      'image-bg-remover': 'AI Cutout',
+      airlock: 'Privacy Mask',
+      'pdf-signature': 'PDF Sign',
+      'image-compressor': 'Compress',
+      workflows: 'Batch Recipe',
+    },
+  },
+  'zh-CN': {
+    trustPeerBtn: '信任此设备',
+    trustedBadge: '已信任',
+    untrustPeerTitle: '点击取消信任',
+    directSaveBtn: '直写本地文件夹',
+    directSaveActive: (dir) => `直写落盘：${dir}`,
+    directSaveClearAria: '取消直写文件夹',
+    directDiskTag: '流式落盘',
+    savedToDiskBadge: '已直写到硬盘 ✓',
+    toggleAutoAccept: '免确认直收',
+    toggleQuickSave: 'Quick Save（收完自动下载）',
+    toggleAutoCopy: '收到文字自动复制',
+    pickFolderBtn: '选择整个文件夹',
+    downloadZipBtn: (n) => `打包下载 ZIP (${n})`,
+    zippingBtn: '打包 ZIP 中…',
+    openInPdfSign: 'PDF 签名',
+    openInPdfMd: 'PDF 转 MD',
+    openInPdfMerge: '合并 PDF',
+    openInCompress: '压缩图片',
+    quickLaneLabel: '100x 捷径：直达对方工具流水线',
+    quickLanes: {
+      '': '接收箱',
+      'image-ocr': '本地 OCR',
+      'image-bg-remover': 'AI 抠图',
+      airlock: '隐私打码',
+      'pdf-signature': 'PDF 签名',
+      'image-compressor': '图片压缩',
+      workflows: '批量配方',
+    },
+  },
+  ja: {
+    trustPeerBtn: 'この端末を信頼',
+    trustedBadge: '信頼済',
+    untrustPeerTitle: '信頼を解除',
+    directSaveBtn: '直接保存フォルダ',
+    directSaveActive: (dir) => `直接書込先: ${dir}`,
+    directSaveClearAria: '保存フォルダを解除',
+    directDiskTag: '直接書込',
+    savedToDiskBadge: 'ディスク保存済 ✓',
+    toggleAutoAccept: '自動承認',
+    toggleQuickSave: 'Quick Save（自動保存）',
+    toggleAutoCopy: 'テキスト自動コピー',
+    pickFolderBtn: 'フォルダ選択',
+    downloadZipBtn: (n) => `ZIP で一括保存 (${n})`,
+    zippingBtn: 'ZIP 作成中…',
+    openInPdfSign: 'PDF 署名',
+    openInPdfMd: 'PDF→MD',
+    openInPdfMerge: 'PDF 結合',
+    openInCompress: '画像圧縮',
+    quickLaneLabel: 'ワンタップ直行パイプライン',
+    quickLanes: {
+      '': '受信箱',
+      'image-ocr': 'OCR',
+      'image-bg-remover': 'AI 切抜',
+      airlock: '黒塗り',
+      'pdf-signature': 'PDF 署名',
+      'image-compressor': '圧縮',
+      workflows: '一括レシピ',
+    },
+  },
+}
+
+function formatEta(remainingBytes: number, speedBps: number | undefined): string {
+  if (!speedBps || speedBps <= 0 || remainingBytes <= 0) return ''
+  const secs = Math.ceil(remainingBytes / speedBps)
+  if (!Number.isFinite(secs) || secs <= 0) return ''
+  if (secs < 60) return `~${secs}s`
+  const mins = Math.floor(secs / 60)
+  const rem = secs % 60
+  return `~${mins}m ${rem}s`
+}
+
+function dedupeZipEntryPath(rawPath: string, used: Set<string>): string {
+  const clean = rawPath.replace(/^\/+/, '') || 'file.bin'
+  if (!used.has(clean)) {
+    used.add(clean)
+    return clean
+  }
+  const slashIdx = clean.lastIndexOf('/')
+  const dir = slashIdx >= 0 ? clean.slice(0, slashIdx + 1) : ''
+  const base = slashIdx >= 0 ? clean.slice(slashIdx + 1) : clean
+  const dotIdx = base.lastIndexOf('.')
+  const stem = dotIdx > 0 ? base.slice(0, dotIdx) : base
+  const ext = dotIdx > 0 ? base.slice(dotIdx) : ''
+  for (let i = 1; i < 500; i++) {
+    const candidate = `${dir}${stem} (${i})${ext}`
+    if (!used.has(candidate)) {
+      used.add(candidate)
+      return candidate
+    }
+  }
+  const fallback = `${dir}${stem}-${Date.now()}${ext}`
+  used.add(fallback)
+  return fallback
+}
+
 export function AirPaneView({
   initialJoinCode,
   initialMode,
@@ -908,6 +1077,7 @@ export function AirPaneView({
 }) {
   const copy = useLocalizedCopy(AIRPANE_COPY)
   const modeCopy = useLocalizedCopy(DECK_MODE_COPY)
+  const proCopy = useLocalizedCopy(PRO_CONTROLS_COPY)
   const [deckMode, setDeckMode] = useState<AirPaneDeckMode>(initialMode ?? 'files')
   const {
     localInfo,
@@ -920,6 +1090,19 @@ export function AirPaneView({
     networkPath,
     isConnected,
     isReconnecting,
+    isCurrentPeerTrusted,
+    trustCurrentPeer,
+    untrustDevice,
+    autoAcceptFiles,
+    setAutoAcceptFiles,
+    autoSaveFiles,
+    setAutoSaveFiles,
+    autoCopyText,
+    setAutoCopyText,
+    directSaveDirName,
+    canPickDirectSaveDir,
+    pickDirectSaveDir,
+    clearDirectSaveDir,
     autoRouteIncoming,
     setAutoRouteIncoming,
     transfers,
@@ -952,6 +1135,7 @@ export function AirPaneView({
   const [joinInput, setJoinInput] = useState(initialJoinCode ? formatRoomCode(initialJoinCode) : '')
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [zippingInbox, setZippingInbox] = useState(false)
 
   const [targetTool, setTargetTool] = useState<TargetRouteId>('')
   const [textDraft, setTextDraft] = useState('')
@@ -960,6 +1144,7 @@ export function AirPaneView({
   const [dropActive, setDropActive] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const folderInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const joinInputRef = useRef<HTMLInputElement>(null)
   const autoJoinedCodeRef = useRef<string | null>(null)
@@ -1191,7 +1376,7 @@ export function AirPaneView({
     }
   }
 
-  const handleBeamFiles = async (files: File[], fromScanner = false) => {
+  const handleBeamFiles = async (files: readonly AirPaneFileInput[], fromScanner = false) => {
     if (!isDeckVisible || files.length === 0) return
     await sendFiles(files, {
       targetToolId: targetTool || undefined,
@@ -1239,6 +1424,28 @@ export function AirPaneView({
         handleDownloadReceived(item.file)
       }, index * 160)
     })
+  }
+
+  const handleDownloadZipReceived = async () => {
+    if (receivedFiles.length === 0 || zippingInbox) return
+    setZippingInbox(true)
+    try {
+      const usedPaths = new Set<string>()
+      const entries = receivedFiles.map((item) => ({
+        name: dedupeZipEntryPath(item.relativePath || item.file.name, usedPaths),
+        blob: item.file,
+      }))
+      const zipBlob = await createStoreZip(entries)
+      const url = URL.createObjectURL(zipBlob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `airpane-bundle-${receivedFiles.length}-files.zip`
+      a.click()
+      trackToolOutput('download', 'airpane')
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200)
+    } finally {
+      setZippingInbox(false)
+    }
   }
 
   const orphanPartials = useMemo(() => {
@@ -1317,16 +1524,7 @@ export function AirPaneView({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <ToolBadge tone="neutral">
-            {localInfo.platform === 'mobile' ? (
-              <Smartphone className="h-3 w-3" />
-            ) : (
-              <Laptop className="h-3 w-3" />
-            )}
-            <span>{localInfo.name}</span>
-          </ToolBadge>
-        </div>
+        <AirPaneIdentityBar />
       </div>
 
       {/* KPI Strip */}
@@ -1404,9 +1602,11 @@ export function AirPaneView({
         </div>
       )}
 
-      {/* Stage 1: Pairing Cards (when neither connected nor auto-reconnecting; mobile puts Join first) */}
+      {/* Stage 1: PairDrop-Style Nearby Radar + Cross-Network QR/Code Pairing */}
       {!isDeckVisible && (
         <div className="space-y-4">
+          <AirPaneNearbyRadar />
+
           <div
             className="flex items-start gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3 text-xs leading-relaxed text-[var(--pt-ink-soft)]"
             style={{ borderRadius: 'var(--pt-radius-card)' }}
@@ -1603,86 +1803,170 @@ export function AirPaneView({
       {/* Stage 2: Connected / Auto-Reconnecting Live P2P Deck */}
       {isDeckVisible && (
         <div className="space-y-5">
+          {/* PairDrop-Style Incoming File Request Gate */}
+          <AirPaneIncomingOffersCard />
+
           {/* Active Connection / Auto-Reconnect Bar */}
           <div
-            className={`flex flex-wrap items-center justify-between gap-3 border-2 bg-[var(--pt-surface-elevated)] px-4 py-3 ${
+            className={`space-y-3 border-2 bg-[var(--pt-surface-elevated)] px-4 py-3 ${
               isReconnecting ? 'border-[var(--pt-accent)]' : 'border-[var(--pt-success)]'
             }`}
             style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className={`inline-block h-2.5 w-2.5 rounded-full ${
-                  isReconnecting
-                    ? 'animate-pulse bg-[var(--pt-accent)]'
-                    : 'bg-[var(--pt-success)]'
-                }`}
-              />
-              {isReconnecting ? (
-                <div className="space-y-0.5">
-                  <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                    {copy.reconnectingBanner} {peerInfo?.name ? `(${peerInfo.name})` : ''}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span
+                  className={`inline-block h-2.5 w-2.5 rounded-full ${
+                    isReconnecting
+                      ? 'animate-pulse bg-[var(--pt-accent)]'
+                      : 'bg-[var(--pt-success)]'
+                  }`}
+                />
+                {isReconnecting ? (
+                  <div className="space-y-0.5">
+                    <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                      {copy.reconnectingBanner} {peerInfo?.name ? `(${peerInfo.name})` : ''}
+                    </div>
+                    <div className="text-xs text-[var(--pt-ink-soft)]">
+                      {copy.reconnectingHint}
+                    </div>
                   </div>
-                  <div className="text-xs text-[var(--pt-ink-soft)]">
-                    {copy.reconnectingHint}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                    {copy.connectedWith} {peerInfo?.name ?? 'Peer'}
-                  </span>
-                  {sasCode && (
-                    <ToolBadge tone="success">
-                      <ShieldCheck className="h-3 w-3" />
-                      <span>
-                        {copy.sasLabel}: {sasCode}
-                      </span>
-                    </ToolBadge>
-                  )}
-                  {networkPath && networkPath !== 'unknown' && (
-                    <ToolBadge tone={networkPath === 'lan' ? 'success' : 'accent'}>
-                      {networkPath === 'lan' ? (
-                        <Wifi className="h-3 w-3" />
-                      ) : (
-                        <Globe className="h-3 w-3" />
-                      )}
-                      <span>{copy.networkPathLabels[networkPath]}</span>
-                    </ToolBadge>
-                  )}
-                  {remoteToast && (
-                    <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
-                      {remoteToast}
+                ) : (
+                  <>
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                      {copy.connectedWith} {peerInfo?.name ?? 'Peer'}
                     </span>
-                  )}
-                </>
-              )}
+                    {peerInfo?.name && (
+                      isCurrentPeerTrusted ? (
+                        <button
+                          type="button"
+                          onClick={() => untrustDevice(peerInfo.name)}
+                          title={proCopy.untrustPeerTitle}
+                          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.7rem] font-bold text-[var(--pt-success)] transition-opacity hover:opacity-80"
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                        >
+                          <Star className="h-3 w-3 fill-current" />
+                          <span>{proCopy.trustedBadge}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={trustCurrentPeer}
+                          className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.7rem] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                        >
+                          <Star className="h-3 w-3" />
+                          <span>{proCopy.trustPeerBtn}</span>
+                        </button>
+                      )
+                    )}
+                    {sasCode && (
+                      <ToolBadge tone="success">
+                        <ShieldCheck className="h-3 w-3" />
+                        <span>
+                          {copy.sasLabel}: {sasCode}
+                        </span>
+                      </ToolBadge>
+                    )}
+                    {networkPath && networkPath !== 'unknown' && (
+                      <ToolBadge tone={networkPath === 'lan' ? 'success' : 'accent'}>
+                        {networkPath === 'lan' ? (
+                          <Wifi className="h-3 w-3" />
+                        ) : (
+                          <Globe className="h-3 w-3" />
+                        )}
+                        <span>{copy.networkPathLabels[networkPath]}</span>
+                      </ToolBadge>
+                    )}
+                    {remoteToast && (
+                      <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
+                        {remoteToast}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {isReconnecting ? (
+                  <>
+                    <ToolButton variant="primary" size="sm" onClick={retryReconnect}>
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>{copy.retryNowBtn}</span>
+                    </ToolButton>
+                    <ToolButton variant="secondary" size="sm" onClick={handleSwitchToNewCode}>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                      <span>{copy.enterNewCodeBtn}</span>
+                    </ToolButton>
+                  </>
+                ) : (
+                  canPickDirectSaveDir && (
+                    directSaveDirName ? (
+                      <div
+                        className="inline-flex items-center gap-1.5 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-success)]"
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        <HardDrive className="h-3.5 w-3.5" />
+                        <span>{proCopy.directSaveActive(directSaveDirName)}</span>
+                        <button
+                          type="button"
+                          onClick={clearDirectSaveDir}
+                          aria-label={proCopy.directSaveClearAria}
+                          className="cursor-pointer pl-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <ToolButton
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void pickDirectSaveDir()}
+                      >
+                        <FolderDown className="h-3.5 w-3.5" />
+                        <span>{proCopy.directSaveBtn}</span>
+                      </ToolButton>
+                    )
+                  )
+                )}
+                <ToolButton variant="secondary" size="sm" onClick={handleDisconnect}>
+                  <Unplug className="h-3.5 w-3.5" />
+                  <span>{copy.disconnect}</span>
+                </ToolButton>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {isReconnecting ? (
-                <>
-                  <ToolButton variant="primary" size="sm" onClick={retryReconnect}>
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>{copy.retryNowBtn}</span>
-                  </ToolButton>
-                  <ToolButton variant="secondary" size="sm" onClick={handleSwitchToNewCode}>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                    <span>{copy.enterNewCodeBtn}</span>
-                  </ToolButton>
-                </>
-              ) : (
+            {!isReconnecting && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                <ToolToggle
+                  checked={autoAcceptFiles || isCurrentPeerTrusted}
+                  onChange={(next) => {
+                    if (isCurrentPeerTrusted && !next && peerInfo?.name) {
+                      untrustDevice(peerInfo.name)
+                    }
+                    setAutoAcceptFiles(next)
+                  }}
+                  label={proCopy.toggleAutoAccept}
+                />
+                {!directSaveDirName && (
+                  <ToolToggle
+                    checked={autoSaveFiles}
+                    onChange={setAutoSaveFiles}
+                    label={proCopy.toggleQuickSave}
+                  />
+                )}
+                <ToolToggle
+                  checked={autoCopyText}
+                  onChange={setAutoCopyText}
+                  label={proCopy.toggleAutoCopy}
+                />
                 <ToolToggle
                   checked={autoRouteIncoming}
                   onChange={setAutoRouteIncoming}
                   label={copy.autoRouteToggle}
                 />
-              )}
-              <ToolButton variant="secondary" size="sm" onClick={handleDisconnect}>
-                <Unplug className="h-3.5 w-3.5" />
-                <span>{copy.disconnect}</span>
-              </ToolButton>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Peripheral Modes (Signature Pad / Wireless Barcode Scanner) */}
@@ -1692,23 +1976,34 @@ export function AirPaneView({
           {/* Main P2P Action Grid */}
           {deckMode === 'files' && (
           <div className="grid gap-5 xl:grid-cols-2">
-            {/* Module 1: Wireless Scanner & File Beam */}
+            {/* Module 1: Wireless Scanner & File/Folder Beam */}
             <ToolPanel eyebrow={copy.scannerEyebrow} title={copy.scannerTitle}>
               <div className="space-y-4">
-                <ToolField label={copy.targetToolLabel}>
-                  <ToolSelect
-                    value={targetTool}
-                    onChange={(e) => setTargetTool(e.target.value as TargetRouteId)}
-                  >
-                    {TARGET_KEYS.map((key) => (
-                      <option key={key || 'inbox'} value={key}>
-                        {copy.targetOptions[key]}
-                      </option>
-                    ))}
-                  </ToolSelect>
-                </ToolField>
+                <div className="space-y-1.5">
+                  <div className="pt-label">{proCopy.quickLaneLabel}</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TARGET_KEYS.map((key) => {
+                      const active = targetTool === key
+                      return (
+                        <button
+                          key={key || 'inbox'}
+                          type="button"
+                          onClick={() => setTargetTool(key)}
+                          className={`cursor-pointer border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                        >
+                          {proCopy.quickLanes[key]}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
 
-                {/* Dropzone + Camera Capture */}
+                {/* Dropzone + Camera Capture + File & Folder Pickers */}
                 <div
                   data-pt-dropzone="airpane"
                   onDragOver={(e) => {
@@ -1719,8 +2014,9 @@ export function AirPaneView({
                   onDrop={(e) => {
                     e.preventDefault()
                     setDropActive(false)
-                    const files = Array.from(e.dataTransfer.files ?? [])
-                    if (files.length > 0) void handleBeamFiles(files, false)
+                    void extractDroppedFilesWithPaths(e.dataTransfer).then((entries) => {
+                      if (entries.length > 0) void handleBeamFiles(entries, false)
+                    })
                   }}
                   className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed p-6 text-center transition-colors ${
                     dropActive
@@ -1746,6 +2042,13 @@ export function AirPaneView({
                       <Paperclip className="h-4 w-4" />
                       <span>{copy.pickFilesBtn}</span>
                     </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      onClick={() => folderInputRef.current?.click()}
+                    >
+                      <FolderOpen className="h-4 w-4" />
+                      <span>{proCopy.pickFolderBtn}</span>
+                    </ToolButton>
                   </div>
                   <input
                     ref={cameraInputRef}
@@ -1767,6 +2070,26 @@ export function AirPaneView({
                     onChange={(e) => {
                       const files = Array.from(e.target.files ?? [])
                       if (files.length > 0) void handleBeamFiles(files, false)
+                      e.target.value = ''
+                    }}
+                  />
+                  <input
+                    ref={folderInputRef}
+                    type="file"
+                    multiple
+                    {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? [])
+                      if (files.length > 0) {
+                        const entries = files.map((file) => ({
+                          file,
+                          relativePath:
+                            (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
+                            file.name,
+                        }))
+                        void handleBeamFiles(entries, false)
+                      }
                       e.target.value = ''
                     }}
                   />
@@ -1944,16 +2267,25 @@ export function AirPaneView({
                   const canCancel =
                     tr.status !== 'completed' &&
                     tr.status !== 'cancelled' &&
+                    tr.status !== 'declined' &&
                     tr.status !== 'failed'
 
                   const statusTone =
                     tr.status === 'completed'
                       ? 'success'
-                      : tr.status === 'failed' || tr.status === 'cancelled'
+                      : tr.status === 'failed' ||
+                          tr.status === 'cancelled' ||
+                          tr.status === 'declined'
                         ? 'danger'
-                        : tr.status === 'interrupted' || tr.status === 'paused'
+                        : tr.status === 'interrupted' ||
+                            tr.status === 'paused' ||
+                            tr.status === 'awaiting-accept'
                           ? 'accent'
                           : 'neutral'
+                  const etaLabel =
+                    tr.status === 'transferring'
+                      ? formatEta(tr.size - tr.transferredBytes, tr.speedBps)
+                      : ''
 
                   return (
                     <div
@@ -1966,12 +2298,18 @@ export function AirPaneView({
                           <ToolBadge tone={tr.direction === 'send' ? 'accent' : 'success'}>
                             {tr.direction === 'send' ? copy.directionSend : copy.directionReceive}
                           </ToolBadge>
+                          {tr.relativePath && (
+                            <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                          )}
                           <span className="truncate font-semibold text-[var(--pt-ink)]">
-                            {tr.name}
+                            {tr.relativePath || tr.name}
                           </span>
                           <ToolBadge tone={statusTone}>
                             {copy.transferStatusLabels[tr.status]}
                           </ToolBadge>
+                          {tr.savedToDisk && (
+                            <ToolBadge tone="success">{proCopy.directDiskTag}</ToolBadge>
+                          )}
                           {resumedPct > 0 && (
                             <ToolBadge tone="neutral">
                               {copy.resumedBadge(resumedPct)}
@@ -1982,7 +2320,7 @@ export function AirPaneView({
                           <span className="tabular-nums text-[var(--pt-ink-muted)]">
                             {formatBytes(tr.transferredBytes)} / {formatBytes(tr.size)} ({pct}%)
                             {tr.status === 'transferring' && tr.speedBps && tr.speedBps > 0
-                              ? ` · ${formatBytes(tr.speedBps)}/s`
+                              ? ` · ${formatBytes(tr.speedBps)}/s${etaLabel ? ` · ${etaLabel}` : ''}`
                               : ''}
                           </span>
                           {(canPause || canResume || canCancel) && (
@@ -2088,11 +2426,29 @@ export function AirPaneView({
             eyebrow={copy.inboxEyebrow}
             title={copy.inboxTitle}
             actions={
-              receivedFiles.length >= 2 ? (
-                <ToolButton variant="secondary" size="sm" onClick={handleDownloadAllReceived}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.downloadAllFiles(receivedFiles.length)}</span>
-                </ToolButton>
+              receivedFiles.length >= 2 ||
+              receivedFiles.some((item) => Boolean(item.relativePath)) ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    disabled={zippingInbox}
+                    onClick={() => void handleDownloadZipReceived()}
+                  >
+                    <Package className="h-3.5 w-3.5" />
+                    <span>
+                      {zippingInbox
+                        ? proCopy.zippingBtn
+                        : proCopy.downloadZipBtn(receivedFiles.length)}
+                    </span>
+                  </ToolButton>
+                  {receivedFiles.length >= 2 && (
+                    <ToolButton variant="secondary" size="sm" onClick={handleDownloadAllReceived}>
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{copy.downloadAllFiles(receivedFiles.length)}</span>
+                    </ToolButton>
+                  )}
+                </div>
               ) : undefined
             }
           >
@@ -2107,6 +2463,9 @@ export function AirPaneView({
               <div className="space-y-3">
                 {receivedFiles.map((item) => {
                   const isImg = item.file.type.startsWith('image/')
+                  const isPdf =
+                    item.file.type === 'application/pdf' || /\.pdf$/i.test(item.file.name)
+                  const isTextFile = !isImg && !isPdf && isTextLikeFile(item.file)
                   const thumb = thumbMap[item.id]
                   return (
                     <div
@@ -2127,16 +2486,23 @@ export function AirPaneView({
                             className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]"
                             style={{ borderRadius: 'var(--pt-radius-input)' }}
                           >
-                            <FileText className="h-5 w-5" />
+                            {item.relativePath ? (
+                              <Folder className="h-5 w-5" />
+                            ) : (
+                              <FileText className="h-5 w-5" />
+                            )}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {item.fromScanner && (
                               <ToolBadge tone="accent">{copy.fromScannerTag}</ToolBadge>
                             )}
+                            {item.savedToDisk && (
+                              <ToolBadge tone="success">{proCopy.savedToDiskBadge}</ToolBadge>
+                            )}
                             <span className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                              {item.file.name}
+                              {item.relativePath || item.file.name}
                             </span>
                           </div>
                           <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
@@ -2146,14 +2512,16 @@ export function AirPaneView({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <ToolButton
-                          variant="primary"
-                          size="sm"
-                          onClick={() => handleDownloadReceived(item.file)}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>{copy.downloadFile}</span>
-                        </ToolButton>
+                        {!item.savedToDisk && (
+                          <ToolButton
+                            variant="primary"
+                            size="sm"
+                            onClick={() => handleDownloadReceived(item.file)}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>{copy.downloadFile}</span>
+                          </ToolButton>
+                        )}
                         {isImg && (
                           <>
                             <ToolButton
@@ -2173,6 +2541,13 @@ export function AirPaneView({
                             <ToolButton
                               variant="secondary"
                               size="sm"
+                              onClick={() => routeFileToTarget(item.file, 'image-compressor')}
+                            >
+                              <span>{proCopy.openInCompress}</span>
+                            </ToolButton>
+                            <ToolButton
+                              variant="secondary"
+                              size="sm"
                               onClick={() => routeFileToTarget(item.file, 'airlock')}
                             >
                               <Shield className="h-3 w-3" />
@@ -2184,6 +2559,54 @@ export function AirPaneView({
                               onClick={() => routeFileToTarget(item.file, 'workflows')}
                             >
                               <span>{copy.openInRecipes}</span>
+                            </ToolButton>
+                          </>
+                        )}
+                        {isPdf && (
+                          <>
+                            <ToolButton
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => routeFileToTarget(item.file, 'pdf-signature')}
+                            >
+                              <span>{proCopy.openInPdfSign}</span>
+                            </ToolButton>
+                            <ToolButton
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => routeFileToTarget(item.file, 'pdf-to-markdown')}
+                            >
+                              <span>{proCopy.openInPdfMd}</span>
+                            </ToolButton>
+                            <ToolButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => routeFileToTarget(item.file, 'pdf-merger')}
+                            >
+                              <span>{proCopy.openInPdfMerge}</span>
+                            </ToolButton>
+                          </>
+                        )}
+                        {isTextFile && (
+                          <>
+                            <ToolButton
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                void item.file.text().then((t) => routeTextToTarget(t, 'airlock'))
+                              }}
+                            >
+                              <Shield className="h-3 w-3" />
+                              <span>{copy.openInAirlock}</span>
+                            </ToolButton>
+                            <ToolButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                void item.file.text().then((t) => routeTextToTarget(t, 'omni'))
+                              }}
+                            >
+                              <span>{copy.openInOmni}</span>
                             </ToolButton>
                           </>
                         )}
@@ -2259,6 +2682,9 @@ export function AirPaneView({
           </ToolPanel>
         </div>
       )}
+
+      {/* Strengths, 3-Step Quick Start & Power-User Recipes */}
+      <AirPaneGuideShowcase />
 
       {/* Core Rules & Troubleshooting Guide (always accessible) */}
       <div className="grid gap-5 lg:grid-cols-2">

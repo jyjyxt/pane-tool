@@ -83,12 +83,12 @@ const WORKBENCH_DECK_COPY: Record<
       dropCue: 'Drop images to run recipe',
     },
     airpane: {
-      badge: 'P2P · CROSS-DEVICE',
+      badge: 'P2P · RADAR & QR',
       liveBadge: 'LIVE · PAIRED',
-      title: 'AirPane Bridge',
-      desc: 'Pair phone & desktop via QR to beam files, sign live on phone, or use your phone as a wireless barcode scanner.',
+      title: 'AirPane P2P',
+      desc: 'Zero-QR same-Wi-Fi radar & cross-network P2P beam for files, folders, clipboard, live phone signature & wireless barcode scanner.',
       cta: 'Open Bridge',
-      dropCue: 'Drop files to beam P2P',
+      dropCue: 'Drop files or folders to beam P2P',
     },
     airlock: {
       badge: 'SAFE · AI MASK',
@@ -126,10 +126,10 @@ const WORKBENCH_DECK_COPY: Record<
       dropCue: '松手直接进入批量配方',
     },
     airpane: {
-      badge: 'P2P · 跨设备直传',
+      badge: 'P2P · 免扫码直传',
       liveBadge: '已连接 · 在线',
       title: '双屏虫洞 P2P',
-      desc: '手机电脑扫码直连：秒传文件与剪贴板，还能把手机变成电脑实时手写签名板与无线扫码枪。',
+      desc: '同 Wi-Fi 自动发现附近设备、拖文件到头像即传、整文件夹流式落盘，还能把手机变成签名板与无线扫码枪。',
       cta: '打开双屏虫洞',
       dropCue: '松手立即跨设备传输',
     },
@@ -169,10 +169,10 @@ const WORKBENCH_DECK_COPY: Record<
       dropCue: 'ドロップして一括実行',
     },
     airpane: {
-      badge: 'P2P · 端末間転送',
+      badge: 'P2P · 自動検出転送',
       liveBadge: '接続中 · LIVE',
       title: 'AirPane P2P',
-      desc: 'スマホと PC を QR で直結。ファイル転送に加え、スマホ手書き署名パッド・無線バーコードスキャナー対応。',
+      desc: '同一 Wi-Fi 自動検出＆QR 越境転送。フォルダ丸ごと送信・直接保存に加え、手書き署名パッド＆無線スキャナー対応。',
       cta: 'AirPane を開く',
       dropCue: 'ドロップして別端末へ送信',
     },
@@ -338,16 +338,6 @@ export function WorkbenchDeck({
     dropCue: string
   }> = [
     {
-      id: 'workflows',
-      to: '/workflows',
-      icon: GitBranch,
-      badge: copy.workflows.badge,
-      title: copy.workflows.title,
-      desc: copy.workflows.desc,
-      cta: copy.workflows.cta,
-      dropCue: copy.workflows.dropCue,
-    },
-    {
       id: 'airpane',
       to: '/airpane',
       icon: Radio,
@@ -357,6 +347,16 @@ export function WorkbenchDeck({
       desc: copy.airpane.desc,
       cta: copy.airpane.cta,
       dropCue: copy.airpane.dropCue,
+    },
+    {
+      id: 'workflows',
+      to: '/workflows',
+      icon: GitBranch,
+      badge: copy.workflows.badge,
+      title: copy.workflows.title,
+      desc: copy.workflows.desc,
+      cta: copy.workflows.cta,
+      dropCue: copy.workflows.dropCue,
     },
     {
       id: 'airlock',

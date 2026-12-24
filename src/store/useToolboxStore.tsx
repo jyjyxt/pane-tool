@@ -34,17 +34,17 @@ const CUSTOM_PACKS_KEY = 'panetool:custom-packs:v1'
 
 export type FeaturedModuleId =
   | 'saved'
+  | 'airpane'
   | 'workflows'
   | 'airlock'
-  | 'airpane'
   | 'drop'
   | 'hookbin'
 
 export const FEATURED_MODULE_IDS: readonly FeaturedModuleId[] = [
   'saved',
+  'airpane',
   'workflows',
   'airlock',
-  'airpane',
   'drop',
   'hookbin',
 ]

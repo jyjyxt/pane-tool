@@ -7,6 +7,7 @@ import {
   computeSasCode,
   decodeBinaryChunk,
   encodeBinaryChunk,
+  sanitizeTransferRelativePath,
   type AirPaneBarcodeScan,
   type AirPaneControlMessage,
   type AirPanePeerInfo,
@@ -39,10 +40,12 @@ export type AirPaneNetworkPath = 'lan' | 'cross-network' | 'relay' | 'unknown'
 export type AirPaneTransferStatus =
   | 'queued'
   | 'negotiating'
+  | 'awaiting-accept'
   | 'transferring'
   | 'paused'
   | 'interrupted'
   | 'completed'
+  | 'declined'
   | 'cancelled'
   | 'failed'
 
@@ -51,6 +54,7 @@ export interface AirPaneTransferProgress {
   fileKey: string
   direction: 'send' | 'receive'
   name: string
+  relativePath?: string
   mime: string
   size: number
   transferredBytes: number
@@ -61,13 +65,28 @@ export interface AirPaneTransferProgress {
   error?: string
   targetToolId?: string
   fromScanner?: boolean
+  savedToDisk?: boolean
+}
+
+export interface AirPaneIncomingOffer {
+  id: string
+  fileKey: string
+  name: string
+  relativePath?: string
+  mime: string
+  size: number
+  targetToolId?: string
+  fromScanner?: boolean
+  receivedAt: number
 }
 
 export interface AirPaneReceivedFile {
   id: string
   file: File
+  relativePath?: string
   targetToolId?: string
   fromScanner?: boolean
+  savedToDisk?: boolean
   receivedAt: number
 }
 
@@ -102,6 +121,7 @@ export interface AirPaneSendTaskInput {
   id: string
   fileKey: string
   file: File
+  relativePath?: string
   targetToolId?: string
   fromScanner?: boolean
 }
@@ -110,6 +130,7 @@ export type AirPaneSendOutcome =
   | 'completed'
   | 'paused'
   | 'interrupted'
+  | 'declined'
   | 'cancelled'
   | 'failed'
 
@@ -122,6 +143,10 @@ export interface AirPaneCallbacks {
   onTextReceived: (item: AirPaneReceivedText) => void
   onFileProgress: (progress: AirPaneTransferProgress) => void
   onFileReceived: (item: AirPaneReceivedFile) => void
+  shouldAutoAcceptFile?: (offer: AirPaneIncomingOffer) => boolean
+  onIncomingFileOffer?: (offer: AirPaneIncomingOffer) => void
+  onIncomingOfferResolved?: (id: string) => void
+  getDirectSaveDirectory?: () => FileSystemDirectoryHandle | null
   onRemoteCommand: (action: AirPaneRemoteCommand) => void
   onSignatureEvent?: (event: AirPaneSignatureEvent) => void
   onBarcodeScan?: (scan: AirPaneBarcodeScan) => void
@@ -130,10 +155,18 @@ export interface AirPaneCallbacks {
   onPeerDisconnected?: () => void
 }
 
+interface DirectDiskWriter {
+  fileHandle: FileSystemFileHandle
+  writable: FileSystemWritableFileStream
+  finalName: string
+  finalRelativePath: string
+}
+
 interface IncomingFileState {
   id: string
   fileKey: string
   meta: StoredPartialTransfer
+  directWriter: DirectDiskWriter | null
   resumedFromBytes: number
   expectedIndex: number
   ackedIndex: number
@@ -153,10 +186,13 @@ interface OutgoingControlState {
   fileKey: string
   paused: boolean
   cancelled: boolean
+  declined: boolean
   ackedIndex: number
-  resumeResolver: ((nextChunkIndex: number | null) => void) | null
+  resumeTimer: ReturnType<typeof setTimeout> | null
+  resumeResolver: ((nextChunkIndex: number | null | 'declined') => void) | null
   completeResolver: ((res: { ok: boolean; error?: string } | null) => void) | null
   ackWaiters: Set<() => void>
+  onAwaitingAccept?: () => void
 }
 
 const RTC_ICE_SERVERS: RTCIceServer[] = [
@@ -223,6 +259,53 @@ function createId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+function splitFilenameStemExt(name: string): { stem: string; ext: string } {
+  const dotIdx = name.lastIndexOf('.')
+  if (dotIdx <= 0) return { stem: name, ext: '' }
+  return { stem: name.slice(0, dotIdx), ext: name.slice(dotIdx) }
+}
+
+async function openDirectDiskWriter(
+  rootDir: FileSystemDirectoryHandle,
+  relativePath: string,
+  fallbackName: string,
+): Promise<DirectDiskWriter | null> {
+  try {
+    const safeRel = sanitizeTransferRelativePath(relativePath, fallbackName)
+    const segments = safeRel.split('/').filter(Boolean)
+    const rawFileName = segments.pop() || fallbackName || 'file.bin'
+
+    let currentDir = rootDir
+    for (const dirSeg of segments) {
+      const cleanSeg = dirSeg.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 120) || 'folder'
+      currentDir = await currentDir.getDirectoryHandle(cleanSeg, { create: true })
+    }
+
+    const cleanBase = rawFileName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 180) || 'file.bin'
+    const { stem, ext } = splitFilenameStemExt(cleanBase)
+
+    let chosenName = cleanBase
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const candidate = attempt === 0 ? cleanBase : `${stem} (${attempt})${ext}`
+      try {
+        await currentDir.getFileHandle(candidate, { create: false })
+        // File already exists; pick next numbered suffix like LocalSend
+      } catch {
+        chosenName = candidate
+        break
+      }
+    }
+
+    const fileHandle = await currentDir.getFileHandle(chosenName, { create: true })
+    const writable = await fileHandle.createWritable()
+    const finalRelativePath =
+      segments.length > 0 ? `${segments.join('/')}/${chosenName}` : chosenName
+    return { fileHandle, writable, finalName: chosenName, finalRelativePath }
+  } catch {
+    return null
+  }
+}
+
 export class AirPaneSession {
   private callbacks: AirPaneCallbacks
   private localInfo: AirPanePeerInfo
@@ -260,6 +343,10 @@ export class AirPaneSession {
 
   private peerResumable: boolean | null = null
   private incomingFiles = new Map<string, IncomingFileState>()
+  private pendingIncomingOffers = new Map<
+    string,
+    Extract<AirPaneControlMessage, { type: 'file-start' }>
+  >()
   private outgoingControls = new Map<string, OutgoingControlState>()
   private closed = false
 
@@ -576,7 +663,16 @@ export class AirPaneSession {
   }
 
   private abortInFlightTransfers(): void {
+    for (const id of Array.from(this.pendingIncomingOffers.keys())) {
+      this.pendingIncomingOffers.delete(id)
+      this.callbacks.onIncomingOfferResolved?.(id)
+    }
+
     for (const ctrl of this.outgoingControls.values()) {
+      if (ctrl.resumeTimer !== null) {
+        clearTimeout(ctrl.resumeTimer)
+        ctrl.resumeTimer = null
+      }
       if (ctrl.resumeResolver) {
         const resolve = ctrl.resumeResolver
         ctrl.resumeResolver = null
@@ -593,6 +689,17 @@ export class AirPaneSession {
 
     for (const incoming of this.incomingFiles.values()) {
       if (incoming.cancelled || incoming.paused) continue
+      if (incoming.directWriter) {
+        const writer = incoming.directWriter
+        incoming.directWriter = null
+        void incoming.writeQueue
+          .then(() => writer.writable.abort())
+          .catch(() => {
+            // ignore
+          })
+        this.emitIncomingProgress(incoming, 'interrupted')
+        continue
+      }
       // Flush any buffered incoming chunks to IndexedDB immediately so reconnect picks up right here
       void this.flushIncomingBatch(incoming, false).then(() => {
         if (this.incomingFiles.get(incoming.id) !== incoming) return
@@ -1284,6 +1391,7 @@ export class AirPaneSession {
       fileKey: incoming.fileKey,
       direction: 'receive',
       name: incoming.meta.name,
+      relativePath: incoming.meta.relativePath,
       mime: incoming.meta.mime,
       size: incoming.meta.size,
       transferredBytes: transferred,
@@ -1294,6 +1402,7 @@ export class AirPaneSession {
       error,
       targetToolId: incoming.meta.targetToolId,
       fromScanner: incoming.meta.fromScanner,
+      savedToDisk: Boolean(incoming.directWriter),
     })
   }
 
@@ -1327,7 +1436,17 @@ export class AirPaneSession {
     incoming.writeQueue = incoming.writeQueue.then(async () => {
       if (incoming.cancelled || incoming.failedError) return
       try {
-        await appendChunkBatch(snapshot, batch)
+        if (incoming.directWriter) {
+          for (const item of batch) {
+            const exactSlice =
+              item.bytes.byteOffset === 0 && item.bytes.byteLength === item.bytes.buffer.byteLength
+                ? (item.bytes.buffer as ArrayBuffer)
+                : item.bytes.slice().buffer
+            await incoming.directWriter.writable.write(exactSlice)
+          }
+        } else {
+          await appendChunkBatch(snapshot, batch)
+        }
         incoming.ackedIndex = snapshot.nextChunkIndex
         if (sendAck && !incoming.cancelled) {
           this.sendControl({
@@ -1339,6 +1458,15 @@ export class AirPaneSession {
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'storage-write-failed'
         incoming.failedError = msg
+        if (incoming.directWriter) {
+          const writer = incoming.directWriter
+          incoming.directWriter = null
+          try {
+            await writer.writable.abort()
+          } catch {
+            // ignore
+          }
+        }
         this.emitIncomingProgress(incoming, 'failed', msg)
         this.sendControl({
           type: 'file-complete',
@@ -1352,17 +1480,102 @@ export class AirPaneSession {
     return incoming.writeQueue
   }
 
+  public acceptIncomingOffer(id: string): void {
+    const msg = this.pendingIncomingOffers.get(id)
+    if (!msg) return
+    this.pendingIncomingOffers.delete(id)
+    this.callbacks.onIncomingOfferResolved?.(id)
+    void this.startAcceptedIncomingFile(msg)
+  }
+
+  public declineIncomingOffer(id: string): void {
+    const msg = this.pendingIncomingOffers.get(id)
+    if (!msg) return
+    this.pendingIncomingOffers.delete(id)
+    this.callbacks.onIncomingOfferResolved?.(id)
+    this.sendControl({ type: 'file-reject', id, reason: 'declined' })
+    this.callbacks.onFileProgress({
+      id: msg.id,
+      fileKey: msg.fileKey || `legacy-${msg.id}`,
+      direction: 'receive',
+      name: msg.name,
+      relativePath: msg.relativePath,
+      mime: msg.mime || 'application/octet-stream',
+      size: msg.size,
+      transferredBytes: 0,
+      done: false,
+      status: 'declined',
+      targetToolId: msg.targetToolId,
+      fromScanner: msg.fromScanner,
+    })
+  }
+
   private async handleIncomingFileStart(
     msg: Extract<AirPaneControlMessage, { type: 'file-start' }>,
   ): Promise<void> {
+    const fileKey = msg.fileKey || `legacy-${msg.id}`
+    const safeRelPath = sanitizeTransferRelativePath(msg.relativePath, msg.name)
+    const offer: AirPaneIncomingOffer = {
+      id: msg.id,
+      fileKey,
+      name: msg.name,
+      relativePath: safeRelPath !== msg.name ? safeRelPath : undefined,
+      mime: msg.mime || 'application/octet-stream',
+      size: msg.size,
+      targetToolId: msg.targetToolId,
+      fromScanner: msg.fromScanner,
+      receivedAt: Date.now(),
+    }
+
+    const autoAccept = this.callbacks.shouldAutoAcceptFile
+      ? this.callbacks.shouldAutoAcceptFile(offer)
+      : true
+
+    if (!autoAccept) {
+      this.pendingIncomingOffers.set(msg.id, msg)
+      this.sendControl({ type: 'file-pending', id: msg.id })
+      this.callbacks.onFileProgress({
+        id: offer.id,
+        fileKey: offer.fileKey,
+        direction: 'receive',
+        name: offer.name,
+        relativePath: offer.relativePath,
+        mime: offer.mime,
+        size: offer.size,
+        transferredBytes: 0,
+        done: false,
+        status: 'awaiting-accept',
+        targetToolId: offer.targetToolId,
+        fromScanner: offer.fromScanner,
+      })
+      this.callbacks.onIncomingFileOffer?.(offer)
+      return
+    }
+
+    await this.startAcceptedIncomingFile(msg)
+  }
+
+  private async startAcceptedIncomingFile(
+    msg: Extract<AirPaneControlMessage, { type: 'file-start' }>,
+  ): Promise<void> {
+    if (this.closed || !this.isConnected) return
     const chunkSize = msg.chunkSize && msg.chunkSize > 0 ? msg.chunkSize : AIRPANE_CHUNK_BYTES
     const fileKey = msg.fileKey || `legacy-${msg.id}`
     const mime = msg.mime || 'application/octet-stream'
+    const safeRelPath = sanitizeTransferRelativePath(msg.relativePath, msg.name)
+    const relativePath = safeRelPath !== msg.name ? safeRelPath : undefined
     const now = Date.now()
 
-    // Check IndexedDB / memory cache for matching unfinished partial transfer
+    // Try direct-to-disk streaming via File System Access API when user selected a Save Folder
+    let directWriter: DirectDiskWriter | null = null
+    const saveDir = this.callbacks.getDirectSaveDirectory?.() ?? null
+    if (saveDir) {
+      directWriter = await openDirectDiskWriter(saveDir, safeRelPath, msg.name)
+    }
+
+    // Check IndexedDB / memory cache for matching unfinished partial transfer (when not streaming direct to disk)
     let existing: StoredPartialTransfer | null = null
-    if (msg.fileKey) {
+    if (!directWriter && msg.fileKey) {
       existing = await getPartial(fileKey)
       if (
         existing &&
@@ -1382,7 +1595,8 @@ export class AirPaneSession {
 
     const meta: StoredPartialTransfer = {
       fileKey,
-      name: msg.name,
+      name: directWriter ? directWriter.finalName : msg.name,
+      relativePath: directWriter ? directWriter.finalRelativePath : relativePath,
       mime,
       size: msg.size,
       chunkSize,
@@ -1395,17 +1609,19 @@ export class AirPaneSession {
       expiresAt: now + PARTIAL_TTL_MS,
     }
 
-    try {
-      await initOrUpdatePartial(meta)
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'storage-full'
-      this.sendControl({
-        type: 'file-complete',
-        id: msg.id,
-        ok: false,
-        error: errMsg,
-      })
-      return
+    if (!directWriter) {
+      try {
+        await initOrUpdatePartial(meta)
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'storage-full'
+        this.sendControl({
+          type: 'file-complete',
+          id: msg.id,
+          ok: false,
+          error: errMsg,
+        })
+        return
+      }
     }
 
     // Remove any stale in-memory handle for the same fileKey (e.g. reconnect with new transfer id)
@@ -1419,6 +1635,7 @@ export class AirPaneSession {
       id: msg.id,
       fileKey,
       meta,
+      directWriter,
       resumedFromBytes: receivedBytes,
       expectedIndex: nextChunkIndex,
       ackedIndex: nextChunkIndex,
@@ -1435,7 +1652,9 @@ export class AirPaneSession {
 
     this.incomingFiles.set(msg.id, incoming)
     this.emitIncomingProgress(incoming, 'transferring')
-    this.callbacks.onPartialsChanged?.()
+    if (!directWriter) {
+      this.callbacks.onPartialsChanged?.()
+    }
 
     // Tell sender exactly which chunk index to start/resume from
     this.sendControl({
@@ -1458,6 +1677,15 @@ export class AirPaneSession {
 
     if (incoming.meta.nextChunkIndex < incoming.meta.totalChunks) {
       // Missing chunks (unexpected premature file-end); keep partial intact so sender can resume
+      if (incoming.directWriter) {
+        const writer = incoming.directWriter
+        incoming.directWriter = null
+        try {
+          await writer.writable.abort()
+        } catch {
+          // ignore
+        }
+      }
       this.emitIncomingProgress(incoming, 'interrupted')
       this.sendControl({
         type: 'file-complete',
@@ -1469,9 +1697,20 @@ export class AirPaneSession {
     }
 
     try {
-      const file = await assemblePartialFile(incoming.meta)
-      if (!file) {
+      let file: File | null = null
+      const savedToDisk = Boolean(incoming.directWriter)
+
+      if (incoming.directWriter) {
+        const writer = incoming.directWriter
+        await writer.writable.close()
+        // Chromium returns a lazy disk-backed File reference without loading bytes into RAM
+        file = await writer.fileHandle.getFile()
+      } else {
+        file = await assemblePartialFile(incoming.meta)
         await deletePartial(incoming.fileKey)
+      }
+
+      if (!file) {
         this.incomingFiles.delete(id)
         this.emitIncomingProgress(incoming, 'failed', 'assemble-failed')
         this.sendControl({
@@ -1484,7 +1723,6 @@ export class AirPaneSession {
         return
       }
 
-      await deletePartial(incoming.fileKey)
       this.incomingFiles.delete(id)
       this.emitIncomingProgress(incoming, 'completed')
       this.sendControl({
@@ -1492,12 +1730,16 @@ export class AirPaneSession {
         id,
         ok: true,
       })
-      this.callbacks.onPartialsChanged?.()
+      if (!savedToDisk) {
+        this.callbacks.onPartialsChanged?.()
+      }
       this.callbacks.onFileReceived({
         id: incoming.id,
         file,
+        relativePath: incoming.meta.relativePath,
         targetToolId: incoming.meta.targetToolId,
         fromScanner: incoming.meta.fromScanner,
+        savedToDisk,
         receivedAt: Date.now(),
       })
     } catch (err) {
@@ -1539,9 +1781,36 @@ export class AirPaneSession {
       })
     } else if (msg.type === 'file-start') {
       void this.handleIncomingFileStart(msg)
+    } else if (msg.type === 'file-pending') {
+      const ctrl = this.outgoingControls.get(msg.id)
+      if (ctrl) {
+        if (ctrl.resumeTimer !== null) {
+          clearTimeout(ctrl.resumeTimer)
+          ctrl.resumeTimer = null
+        }
+        ctrl.onAwaitingAccept?.()
+      }
+    } else if (msg.type === 'file-reject') {
+      const ctrl = this.outgoingControls.get(msg.id)
+      if (ctrl) {
+        ctrl.declined = true
+        if (ctrl.resumeTimer !== null) {
+          clearTimeout(ctrl.resumeTimer)
+          ctrl.resumeTimer = null
+        }
+        if (ctrl.resumeResolver) {
+          const resolve = ctrl.resumeResolver
+          ctrl.resumeResolver = null
+          resolve('declined')
+        }
+      }
     } else if (msg.type === 'file-resume') {
       const ctrl = this.outgoingControls.get(msg.id)
       if (ctrl?.resumeResolver) {
+        if (ctrl.resumeTimer !== null) {
+          clearTimeout(ctrl.resumeTimer)
+          ctrl.resumeTimer = null
+        }
         const resolve = ctrl.resumeResolver
         ctrl.resumeResolver = null
         resolve(msg.nextChunkIndex)
@@ -1586,13 +1855,36 @@ export class AirPaneSession {
         for (const wake of outCtrl.ackWaiters) wake()
         outCtrl.ackWaiters.clear()
       }
+      const pendingOffer = this.pendingIncomingOffers.get(msg.id)
+      if (pendingOffer) {
+        this.pendingIncomingOffers.delete(msg.id)
+        this.callbacks.onIncomingOfferResolved?.(msg.id)
+        this.callbacks.onFileProgress({
+          id: pendingOffer.id,
+          fileKey: pendingOffer.fileKey || `legacy-${pendingOffer.id}`,
+          direction: 'receive',
+          name: pendingOffer.name,
+          relativePath: pendingOffer.relativePath,
+          mime: pendingOffer.mime || 'application/octet-stream',
+          size: pendingOffer.size,
+          transferredBytes: 0,
+          done: false,
+          status: 'cancelled',
+        })
+      }
       const incoming = this.incomingFiles.get(msg.id)
       if (incoming) {
         incoming.cancelled = true
         this.incomingFiles.delete(msg.id)
-        void deletePartial(incoming.fileKey).then(() => {
-          this.callbacks.onPartialsChanged?.()
-        })
+        if (incoming.directWriter) {
+          const writer = incoming.directWriter
+          incoming.directWriter = null
+          void incoming.writeQueue.then(() => writer.writable.abort()).catch(() => {})
+        } else {
+          void deletePartial(incoming.fileKey).then(() => {
+            this.callbacks.onPartialsChanged?.()
+          })
+        }
         this.emitIncomingProgress(incoming, 'cancelled')
       }
     } else if (msg.type === 'file-end') {
@@ -1733,6 +2025,10 @@ export class AirPaneSession {
     const outCtrl = this.outgoingControls.get(id)
     if (outCtrl) {
       outCtrl.cancelled = true
+      if (outCtrl.resumeTimer !== null) {
+        clearTimeout(outCtrl.resumeTimer)
+        outCtrl.resumeTimer = null
+      }
       if (outCtrl.resumeResolver) {
         const resolve = outCtrl.resumeResolver
         outCtrl.resumeResolver = null
@@ -1749,14 +2045,25 @@ export class AirPaneSession {
       return
     }
 
+    if (this.pendingIncomingOffers.has(id)) {
+      this.declineIncomingOffer(id)
+      return
+    }
+
     const incoming = this.incomingFiles.get(id)
     if (incoming) {
       incoming.cancelled = true
       this.incomingFiles.delete(id)
       this.sendControl({ type: 'file-cancel', id })
-      void deletePartial(incoming.fileKey).then(() => {
-        this.callbacks.onPartialsChanged?.()
-      })
+      if (incoming.directWriter) {
+        const writer = incoming.directWriter
+        incoming.directWriter = null
+        void incoming.writeQueue.then(() => writer.writable.abort()).catch(() => {})
+      } else {
+        void deletePartial(incoming.fileKey).then(() => {
+          this.callbacks.onPartialsChanged?.()
+        })
+      }
       this.emitIncomingProgress(incoming, 'cancelled')
     }
   }
@@ -1795,6 +2102,8 @@ export class AirPaneSession {
     if (!this.isConnected) return 'interrupted'
 
     const { id, file, targetToolId, fromScanner } = task
+    const safeRelPath = sanitizeTransferRelativePath(task.relativePath, file.name)
+    const relativePath = safeRelPath !== file.name ? safeRelPath : undefined
     const mime = file.type || 'application/octet-stream'
     const fileKey = task.fileKey || (await computeFileFingerprint(file, AIRPANE_CHUNK_BYTES))
     const totalChunks = file.size === 0 ? 0 : Math.ceil(file.size / AIRPANE_CHUNK_BYTES)
@@ -1804,7 +2113,9 @@ export class AirPaneSession {
       fileKey,
       paused: false,
       cancelled: false,
+      declined: false,
       ackedIndex: 0,
+      resumeTimer: null,
       resumeResolver: null,
       completeResolver: null,
       ackWaiters: new Set(),
@@ -1823,6 +2134,7 @@ export class AirPaneSession {
         fileKey,
         direction: 'send',
         name: file.name,
+        relativePath,
         mime,
         size: file.size,
         transferredBytes: Math.min(file.size, transferredBytes),
@@ -1837,15 +2149,20 @@ export class AirPaneSession {
       })
     }
 
+    ctrl.onAwaitingAccept = () => {
+      emitSendProgress('awaiting-accept', 0)
+    }
+
     try {
       emitSendProgress('negotiating', 0)
 
       // Prepare resume handshake waiter before sending file-start to avoid any race
       const resumePromise =
         this.peerResumable === false
-          ? Promise.resolve<number | null>(0)
-          : new Promise<number | null>((resolve) => {
-              const timer = setTimeout(() => {
+          ? Promise.resolve<number | null | 'declined'>(0)
+          : new Promise<number | null | 'declined'>((resolve) => {
+              ctrl.resumeTimer = setTimeout(() => {
+                ctrl.resumeTimer = null
                 if (ctrl.resumeResolver) {
                   ctrl.resumeResolver = null
                   // Fallback to index 0 only if peer hello never confirmed v2; otherwise treat as stalled
@@ -1853,7 +2170,10 @@ export class AirPaneSession {
                 }
               }, RESUME_HANDSHAKE_TIMEOUT_MS)
               ctrl.resumeResolver = (idx) => {
-                clearTimeout(timer)
+                if (ctrl.resumeTimer !== null) {
+                  clearTimeout(ctrl.resumeTimer)
+                  ctrl.resumeTimer = null
+                }
                 resolve(idx)
               }
             })
@@ -1863,6 +2183,7 @@ export class AirPaneSession {
         id,
         fileKey,
         name: file.name,
+        relativePath,
         mime,
         size: file.size,
         chunkSize: AIRPANE_CHUNK_BYTES,
@@ -1876,6 +2197,10 @@ export class AirPaneSession {
       }
 
       const startIndex = await resumePromise
+      if (startIndex === 'declined' || ctrl.declined) {
+        emitSendProgress('declined', 0)
+        return 'declined'
+      }
       if (ctrl.cancelled) {
         emitSendProgress('cancelled', 0)
         return 'cancelled'
@@ -2154,6 +2479,7 @@ export class AirPaneSession {
     this.abortInFlightTransfers()
     this.teardownTransport()
     this.incomingFiles.clear()
+    this.pendingIncomingOffers.clear()
     this.outgoingControls.clear()
     this.roomId = null
     this.token = null

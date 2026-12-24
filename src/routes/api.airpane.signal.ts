@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -47,10 +47,28 @@ interface SignalRow {
 const ROOM_TTL_MS = 15 * 60 * 1000
 const RECONNECT_COALESCE_MS = 3000
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
+const PRESENCE_TTL_MS = 14 * 1000
+const INVITE_TTL_MS = 45 * 1000
 const MAX_ROOMS = 500
+const MAX_PRESENCE_PEERS = 2000
 const MAX_QUEUE_LEN = 128
 const MAX_BODY_BYTES = 32 * 1024
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+interface PresenceRow {
+  peer_id: string
+  network_hash: string
+  display_name: string
+  device_model: string
+  platform: string
+  room_id: string | null
+  invite_room_id: string | null
+  invite_from_peer_id: string | null
+  invite_from_name: string | null
+  invite_from_platform: string | null
+  invite_at: number
+  last_seen: number
+}
 
 let cachedDb: DatabaseSync | null = null
 let lastPurgeAt = 0
@@ -131,6 +149,24 @@ function getSignalDb(): DatabaseSync {
 
     CREATE INDEX IF NOT EXISTS idx_airpane_rooms_expires
       ON airpane_rooms (expires_at);
+
+    CREATE TABLE IF NOT EXISTS airpane_presence (
+      peer_id TEXT PRIMARY KEY,
+      network_hash TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      device_model TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      room_id TEXT,
+      invite_room_id TEXT,
+      invite_from_peer_id TEXT,
+      invite_from_name TEXT,
+      invite_from_platform TEXT,
+      invite_at INTEGER NOT NULL DEFAULT 0,
+      last_seen INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_airpane_presence_net
+      ON airpane_presence (network_hash, last_seen);
   `)
 
   // Safe schema migration for existing SQLite files from older releases
@@ -238,6 +274,56 @@ function toPeerInfo(name: string | null, platform: string | null): PeerInfo | nu
     name,
     platform: platform === 'mobile' ? 'mobile' : 'desktop',
   }
+}
+
+function extractClientNetworkHash(request: Request, now: number): string {
+  const cfIp = request.headers.get('cf-connecting-ip')?.trim()
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  const fwdIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  let rawIp = cfIp || realIp || fwdIp || 'local-loopback'
+  // Normalize IPv4-mapped IPv6 addresses (e.g. ::ffff:192.168.1.5 -> 192.168.1.5)
+  if (rawIp.startsWith('::ffff:')) {
+    rawIp = rawIp.slice(7)
+  }
+  if (rawIp === '::1' || rawIp === '127.0.0.1' || rawIp === 'localhost') {
+    rawIp = 'local-loopback'
+  }
+  // Daily rotating hash so raw client IPs are never persisted on disk
+  const dayKey = new Date(now).toISOString().slice(0, 10)
+  return createHash('sha256')
+    .update(`airpane-lan-v1:${dayKey}:${rawIp}`)
+    .digest('hex')
+    .slice(0, 24)
+}
+
+function purgeExpiredPresence(db: DatabaseSync, now: number): void {
+  const cutoff = now - PRESENCE_TTL_MS
+  db.prepare('DELETE FROM airpane_presence WHERE last_seen <= ?').run(cutoff)
+  const countRow = db
+    .prepare('SELECT COUNT(*) AS cnt FROM airpane_presence')
+    .get() as { cnt: number | bigint } | undefined
+  const total = Number(countRow?.cnt ?? 0)
+  if (total > MAX_PRESENCE_PEERS) {
+    const excess = total - MAX_PRESENCE_PEERS
+    db.prepare(
+      `DELETE FROM airpane_presence
+       WHERE peer_id IN (
+         SELECT peer_id FROM airpane_presence ORDER BY last_seen ASC LIMIT ?
+       )`,
+    ).run(excess)
+  }
+}
+
+function normalizePeerId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const cleaned = raw.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64)
+  return cleaned.length >= 6 ? cleaned : null
+}
+
+function normalizeTextField(raw: unknown, fallback: string, maxLen: number): string {
+  if (typeof raw !== 'string') return fallback
+  const trimmed = raw.trim().replace(/\s+/g, ' ')
+  return trimmed ? trimmed.slice(0, maxLen) : fallback
 }
 
 function resolvePeerRole(room: RoomRow, token: string): PeerRole | null {
@@ -672,6 +758,171 @@ export const Route = createFileRoute('/api/airpane/signal')({
           const room = getActiveRoom(db, roomId, now)
           if (room && resolvePeerRole(room, token)) {
             deleteRoomById(db, room.room_id)
+          }
+          return jsonResponse({ ok: true })
+        }
+
+        if (action === 'nearby_heartbeat') {
+          const peerId = normalizePeerId(body.peerId)
+          if (!peerId) {
+            return jsonResponse({ error: 'Invalid peerId' }, 400)
+          }
+          purgeExpiredPresence(db, now)
+          const networkHash = extractClientNetworkHash(request, now)
+          const discoverable = body.discoverable !== false
+
+          if (!discoverable) {
+            db.prepare('DELETE FROM airpane_presence WHERE peer_id = ?').run(peerId)
+            return jsonResponse({ ok: true, peers: [], invite: null })
+          }
+
+          const displayName = normalizeTextField(body.displayName, 'PaneTool Device', 40)
+          const deviceModel = normalizeTextField(body.deviceModel, 'Browser', 32)
+          const platform = body.platform === 'mobile' ? 'mobile' : 'desktop'
+          const candidateRoomId = normalizeRoomId(body.roomId)
+          const activeRoom =
+            candidateRoomId.length >= 4 && getActiveRoom(db, candidateRoomId, now)
+              ? candidateRoomId
+              : null
+
+          const existing = db
+            .prepare('SELECT * FROM airpane_presence WHERE peer_id = ?')
+            .get(peerId) as PresenceRow | undefined
+
+          const keepInvite = Boolean(
+            existing?.invite_room_id &&
+              now - Number(existing.invite_at ?? 0) < INVITE_TTL_MS &&
+              getActiveRoom(db, existing.invite_room_id, now),
+          )
+
+          db.prepare(
+            `INSERT INTO airpane_presence
+              (peer_id, network_hash, display_name, device_model, platform, room_id, invite_room_id, invite_from_peer_id, invite_from_name, invite_from_platform, invite_at, last_seen)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(peer_id) DO UPDATE SET
+               network_hash = excluded.network_hash,
+               display_name = excluded.display_name,
+               device_model = excluded.device_model,
+               platform = excluded.platform,
+               room_id = excluded.room_id,
+               invite_room_id = excluded.invite_room_id,
+               invite_from_peer_id = excluded.invite_from_peer_id,
+               invite_from_name = excluded.invite_from_name,
+               invite_from_platform = excluded.invite_from_platform,
+               invite_at = excluded.invite_at,
+               last_seen = excluded.last_seen`,
+          ).run(
+            peerId,
+            networkHash,
+            displayName,
+            deviceModel,
+            platform,
+            activeRoom,
+            keepInvite ? (existing?.invite_room_id ?? null) : null,
+            keepInvite ? (existing?.invite_from_peer_id ?? null) : null,
+            keepInvite ? (existing?.invite_from_name ?? null) : null,
+            keepInvite ? (existing?.invite_from_platform ?? null) : null,
+            keepInvite ? Number(existing?.invite_at ?? 0) : 0,
+            now,
+          )
+
+          const cutoff = now - PRESENCE_TTL_MS
+          const peerRows = db
+            .prepare(
+              `SELECT peer_id, display_name, device_model, platform, room_id, last_seen
+               FROM airpane_presence
+               WHERE network_hash = ? AND peer_id != ? AND last_seen > ?
+               ORDER BY last_seen DESC
+               LIMIT 32`,
+            )
+            .all(networkHash, peerId, cutoff) as unknown as Array<{
+            peer_id: string
+            display_name: string
+            device_model: string
+            platform: string
+            room_id: string | null
+            last_seen: number
+          }>
+
+          const peers = peerRows.map((row) => ({
+            peerId: row.peer_id,
+            name: row.display_name,
+            deviceModel: row.device_model,
+            platform: row.platform === 'mobile' ? 'mobile' : 'desktop',
+            roomId:
+              row.room_id && getActiveRoom(db, row.room_id, now) ? row.room_id : null,
+            lastSeen: Number(row.last_seen),
+          }))
+
+          const invite =
+            keepInvite && existing?.invite_room_id
+              ? {
+                  roomId: existing.invite_room_id,
+                  fromPeerId: existing.invite_from_peer_id ?? '',
+                  fromName: existing.invite_from_name ?? 'Nearby Device',
+                  fromPlatform:
+                    existing.invite_from_platform === 'mobile' ? 'mobile' : 'desktop',
+                  invitedAt: Number(existing.invite_at),
+                }
+              : null
+
+          return jsonResponse({ ok: true, peers, invite })
+        }
+
+        if (action === 'nearby_invite') {
+          const peerId = normalizePeerId(body.peerId)
+          const targetPeerId = normalizePeerId(body.targetPeerId)
+          const roomId = normalizeRoomId(body.roomId)
+          if (!peerId || !targetPeerId || roomId.length < 4) {
+            return jsonResponse({ error: 'Invalid invite parameters' }, 400)
+          }
+          const activeRoom = getActiveRoom(db, roomId, now)
+          if (!activeRoom) {
+            return jsonResponse({ error: 'Room not found or expired' }, 404)
+          }
+          const networkHash = extractClientNetworkHash(request, now)
+          const fromName = normalizeTextField(body.fromName, 'Nearby Device', 40)
+          const fromPlatform = body.fromPlatform === 'mobile' ? 'mobile' : 'desktop'
+
+          const res = db
+            .prepare(
+              `UPDATE airpane_presence
+               SET invite_room_id = ?, invite_from_peer_id = ?, invite_from_name = ?, invite_from_platform = ?, invite_at = ?
+               WHERE peer_id = ? AND network_hash = ? AND last_seen > ?`,
+            )
+            .run(
+              activeRoom.room_id,
+              peerId,
+              fromName,
+              fromPlatform,
+              now,
+              targetPeerId,
+              networkHash,
+              now - PRESENCE_TTL_MS,
+            )
+
+          if (Number(res.changes) === 0) {
+            return jsonResponse({ error: 'Nearby device offline' }, 404)
+          }
+          return jsonResponse({ ok: true })
+        }
+
+        if (action === 'nearby_clear_invite') {
+          const peerId = normalizePeerId(body.peerId)
+          if (peerId) {
+            db.prepare(
+              `UPDATE airpane_presence
+               SET invite_room_id = NULL, invite_from_peer_id = NULL, invite_from_name = NULL, invite_from_platform = NULL, invite_at = 0
+               WHERE peer_id = ?`,
+            ).run(peerId)
+          }
+          return jsonResponse({ ok: true })
+        }
+
+        if (action === 'nearby_leave') {
+          const peerId = normalizePeerId(body.peerId)
+          if (peerId) {
+            db.prepare('DELETE FROM airpane_presence WHERE peer_id = ?').run(peerId)
           }
           return jsonResponse({ ok: true })
         }

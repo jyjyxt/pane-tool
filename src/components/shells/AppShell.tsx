@@ -40,6 +40,7 @@ const LazyCommandPalette = lazy(async () => {
 import { useTheme } from '#/themes/ThemeProvider'
 import { TOOL_CATEGORIES } from '#/tools/categories'
 import { COFFEE_THANK_YOU_STATUS } from '#/tools/contributors'
+import { extractDroppedFilesWithPaths } from '#/tools/omni/dropFiles'
 import type { CatalogOverview, ToolCategoryId } from '#/tools/types'
 
 const WORKFLOWS_NAV_COPY: Record<
@@ -322,6 +323,33 @@ export function AppShell({
               </Link>
             )}
 
+            {isModuleVisible('airpane') && (
+              <Link
+                to="/airpane"
+                className="pt-nav-item"
+                data-active={isAirpane}
+                onClick={closeMobile}
+              >
+                <Radio className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
+                {airpaneState === 'connected' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-normal text-[var(--pt-success)]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
+                    <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
+                  </span>
+                ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] tracking-normal text-[var(--pt-accent)]">
+                    <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
+                    <span>{workflowsNavCopy.airpaneWaiting}</span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                    {workflowsNavCopy.airpaneBadge}
+                  </span>
+                )}
+              </Link>
+            )}
+
             {isModuleVisible('workflows') && (
               <Link
                 to="/workflows"
@@ -349,33 +377,6 @@ export function AppShell({
                 <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
                   {workflowsNavCopy.airlockBadge}
                 </span>
-              </Link>
-            )}
-
-            {isModuleVisible('airpane') && (
-              <Link
-                to="/airpane"
-                className="pt-nav-item"
-                data-active={isAirpane}
-                onClick={closeMobile}
-              >
-                <Radio className="h-4 w-4 shrink-0" />
-                <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
-                {airpaneState === 'connected' ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-normal text-[var(--pt-success)]">
-                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
-                    <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
-                  </span>
-                ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] tracking-normal text-[var(--pt-accent)]">
-                    <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
-                    <span>{workflowsNavCopy.airpaneWaiting}</span>
-                  </span>
-                ) : (
-                  <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                    {workflowsNavCopy.airpaneBadge}
-                  </span>
-                )}
               </Link>
             )}
 
@@ -709,12 +710,13 @@ export function AppShell({
             e.preventDefault()
             e.stopPropagation()
             setAirpanePillDrop(false)
-            const files = Array.from(e.dataTransfer.files ?? [])
-            if (files.length > 0) {
-              void sendAirpaneFiles(files).then(() => {
-                showAirpaneToast(workflowsNavCopy.airpaneFilesBeamed(files.length))
-              })
-            }
+            void extractDroppedFilesWithPaths(e.dataTransfer).then((entries) => {
+              if (entries.length > 0) {
+                void sendAirpaneFiles(entries).then(() => {
+                  showAirpaneToast(workflowsNavCopy.airpaneFilesBeamed(entries.length))
+                })
+              }
+            })
           }}
           className={`fixed right-4 bottom-4 z-40 flex items-center gap-2 border-2 px-3 py-2 shadow-lg transition-colors ${
             airpanePillDrop || airpaneState === 'reconnecting'

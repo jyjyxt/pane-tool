@@ -11,6 +11,7 @@ import {
 import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
 import type {
   AirPaneConnectionState,
+  AirPaneIncomingOffer,
   AirPaneNetworkPath,
   AirPanePersistedSession,
   AirPaneReceivedFile,
@@ -23,13 +24,20 @@ import {
   AIRPANE_CHUNK_BYTES,
   computeFileFingerprint,
   detectDeviceIdentity,
+  detectDeviceModel,
+  generateRandomDeviceAlias,
+  getOrCreateDeviceAlias,
+  saveDeviceAlias,
   type AirPaneBarcodeScan,
+  type AirPaneNearbyInvite,
+  type AirPaneNearbyPeer,
   type AirPanePeerInfo,
   type AirPaneRemoteCommand,
   type AirPaneSignatureEvent,
   type AirPaneSignatureStroke,
   type AirPaneTextIntent,
 } from '#/tools/airpane/airpaneProtocol'
+import { playAirPaneChime, unlockAirPaneAudio } from '#/tools/airpane/airpaneSound'
 import {
   clearAllPartials,
   deletePartial,
@@ -42,12 +50,110 @@ import { stageFileRelay, stageTextRelay } from '#/tools/omni/payloadRelay'
 const SESSION_STORAGE_KEY = 'panetool:airpane:session:v1'
 const GUEST_SESSION_STORAGE_KEY = 'panetool:airpane:guest-session:v1'
 const CLIENT_ID_STORAGE_KEY = 'panetool:airpane:client-id:v1'
+const TAB_PEER_ID_STORAGE_KEY = 'panetool:airpane:tab-peer-id:v1'
+const PREFS_STORAGE_KEY = 'panetool:airpane:prefs:v1'
+const TRUSTED_PEERS_STORAGE_KEY = 'panetool:airpane:trusted-peers:v1'
 const TAB_SYNC_CHANNEL_NAME = 'panetool:airpane:tabs:v1'
+const NEARBY_HEARTBEAT_MS = 3200
+
+export type AirPaneFileInput = File | { file: File; relativePath?: string }
+
+interface AirPaneStoredPrefs {
+  discoverable: boolean
+  autoAcceptFiles: boolean
+  autoSaveFiles: boolean
+  autoCopyText: boolean
+  soundEnabled: boolean
+}
+
+const DEFAULT_PREFS: AirPaneStoredPrefs = {
+  discoverable: true,
+  autoAcceptFiles: false,
+  autoSaveFiles: false,
+  autoCopyText: false,
+  soundEnabled: true,
+}
+
+function readStoredPrefs(): AirPaneStoredPrefs {
+  if (typeof window === 'undefined') return DEFAULT_PREFS
+  try {
+    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY)
+    if (!raw) return DEFAULT_PREFS
+    const parsed = JSON.parse(raw) as Partial<AirPaneStoredPrefs>
+    return {
+      discoverable: typeof parsed.discoverable === 'boolean' ? parsed.discoverable : true,
+      autoAcceptFiles:
+        typeof parsed.autoAcceptFiles === 'boolean' ? parsed.autoAcceptFiles : false,
+      autoSaveFiles: typeof parsed.autoSaveFiles === 'boolean' ? parsed.autoSaveFiles : false,
+      autoCopyText: typeof parsed.autoCopyText === 'boolean' ? parsed.autoCopyText : false,
+      soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+    }
+  } catch {
+    return DEFAULT_PREFS
+  }
+}
+
+function writeStoredPrefs(prefs: AirPaneStoredPrefs): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+function readTrustedDevices(): string[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(TRUSTED_PEERS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      .slice(0, 50)
+  } catch {
+    return []
+  }
+}
+
+function writeTrustedDevices(list: string[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(TRUSTED_PEERS_STORAGE_KEY, JSON.stringify(list.slice(0, 50)))
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+function getOrCreateTabPeerId(): string {
+  if (typeof window === 'undefined') return 'pt_ssr'
+  try {
+    const existing = window.sessionStorage.getItem(TAB_PEER_ID_STORAGE_KEY)?.trim()
+    if (existing && existing.length >= 6) return existing
+    const created = `tp_${createTaskId().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24)}`
+    window.sessionStorage.setItem(TAB_PEER_ID_STORAGE_KEY, created)
+    return created
+  } catch {
+    return `tp_${createTaskId().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24)}`
+  }
+}
+
+function triggerBrowserDownload(file: File): void {
+  if (typeof document === 'undefined') return
+  const url = URL.createObjectURL(file)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = file.name
+  a.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1200)
+}
 
 interface QueuedSendTask {
   id: string
   fileKey: string
   file: File
+  relativePath?: string
   targetToolId?: string
   fromScanner?: boolean
   status: AirPaneTransferStatus
@@ -167,6 +273,9 @@ function writePersistedSession(
 
 export interface AirPaneContextValue {
   localInfo: AirPanePeerInfo
+  localAlias: string
+  setLocalAlias: (alias: string) => void
+  randomizeLocalAlias: () => void
   connState: AirPaneConnectionState
   connError: string | null
   roomId: string | null
@@ -176,6 +285,39 @@ export interface AirPaneContextValue {
   networkPath: AirPaneNetworkPath | null
   isConnected: boolean
   isReconnecting: boolean
+  nearbyPeers: AirPaneNearbyPeer[]
+  incomingInvite: AirPaneNearbyInvite | null
+  invitingPeerId: string | null
+  discoverable: boolean
+  setDiscoverable: (enabled: boolean) => void
+  connectToNearbyPeer: (
+    peer: AirPaneNearbyPeer,
+    filesToAutoBeam?: readonly AirPaneFileInput[],
+  ) => Promise<void>
+  acceptIncomingInvite: () => Promise<void>
+  declineIncomingInvite: () => Promise<void>
+  trustedDevices: string[]
+  isCurrentPeerTrusted: boolean
+  trustCurrentPeer: () => void
+  untrustDevice: (name: string) => void
+  pendingOffers: AirPaneIncomingOffer[]
+  acceptOffer: (id: string) => void
+  acceptAllOffers: () => void
+  acceptOfferAndTrust: (id?: string) => void
+  declineOffer: (id: string) => void
+  declineAllOffers: () => void
+  autoAcceptFiles: boolean
+  setAutoAcceptFiles: (enabled: boolean) => void
+  autoSaveFiles: boolean
+  setAutoSaveFiles: (enabled: boolean) => void
+  autoCopyText: boolean
+  setAutoCopyText: (enabled: boolean) => void
+  soundEnabled: boolean
+  setSoundEnabled: (enabled: boolean) => void
+  directSaveDirName: string | null
+  canPickDirectSaveDir: boolean
+  pickDirectSaveDir: () => Promise<boolean>
+  clearDirectSaveDir: () => void
   autoRouteIncoming: boolean
   setAutoRouteIncoming: (enabled: boolean) => void
   transfers: AirPaneTransferProgress[]
@@ -187,13 +329,13 @@ export interface AirPaneContextValue {
   unreadCount: number
   remoteToast: string | null
   showToast: (message: string) => void
-  startHost: () => Promise<void>
+  startHost: () => Promise<string | null>
   joinRoom: (rawCode: string) => Promise<void>
   cancelConnecting: () => void
   retryReconnect: () => void
   disconnect: () => void
   sendFiles: (
-    files: readonly File[],
+    files: readonly AirPaneFileInput[],
     options?: { targetToolId?: string; fromScanner?: boolean },
   ) => Promise<void>
   pauseTransfer: (id: string) => void
@@ -215,9 +357,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
+  const [localAlias, setLocalAliasState] = useState<string>('Amber Fox')
   const [localInfo, setLocalInfo] = useState<AirPanePeerInfo>({
     name: 'PaneTool Device',
     platform: 'desktop',
+    deviceModel: 'Desktop · Browser',
   })
   const [connState, setConnState] = useState<AirPaneConnectionState>('idle')
   const [connError, setConnError] = useState<string | null>(null)
@@ -226,6 +370,14 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [peerInfo, setPeerInfo] = useState<AirPanePeerInfo | null>(null)
   const [sasCode, setSasCode] = useState<string | null>(null)
   const [networkPath, setNetworkPath] = useState<AirPaneNetworkPath | null>(null)
+  const [nearbyPeers, setNearbyPeers] = useState<AirPaneNearbyPeer[]>([])
+  const [incomingInvite, setIncomingInvite] = useState<AirPaneNearbyInvite | null>(null)
+  const [invitingPeerId, setInvitingPeerId] = useState<string | null>(null)
+  const [prefs, setPrefs] = useState<AirPaneStoredPrefs>(DEFAULT_PREFS)
+  const [trustedDevices, setTrustedDevices] = useState<string[]>([])
+  const [pendingOffers, setPendingOffers] = useState<AirPaneIncomingOffer[]>([])
+  const [directSaveDirName, setDirectSaveDirName] = useState<string | null>(null)
+  const [canPickDirectSaveDir, setCanPickDirectSaveDir] = useState(false)
   const [autoRouteIncoming, setAutoRouteIncoming] = useState(true)
   const [transfers, setTransfers] = useState<AirPaneTransferProgress[]>([])
   const [pendingPartials, setPendingPartials] = useState<StoredPartialTransfer[]>([])
@@ -239,19 +391,133 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const sessionRef = useRef<AirPaneSession | null>(null)
   const sessionSeqRef = useRef(0)
   const tabIdRef = useRef<string>(createTaskId())
+  const tabPeerIdRef = useRef<string>('')
   const roomIdRef = useRef<string | null>(null)
   roomIdRef.current = roomId
   const sessionRoleRef = useRef<'host' | 'guest' | null>(null)
   sessionRoleRef.current = sessionRole
+  const peerInfoRef = useRef<AirPanePeerInfo | null>(null)
+  peerInfoRef.current = peerInfo
+  const localInfoRef = useRef<AirPanePeerInfo>(localInfo)
+  localInfoRef.current = localInfo
+  const prefsRef = useRef<AirPaneStoredPrefs>(prefs)
+  prefsRef.current = prefs
+  const trustedDevicesRef = useRef<string[]>(trustedDevices)
+  trustedDevicesRef.current = trustedDevices
+  const directSaveDirRef = useRef<FileSystemDirectoryHandle | null>(null)
   const autoRouteRef = useRef(autoRouteIncoming)
   autoRouteRef.current = autoRouteIncoming
   const isOnAirPaneRef = useRef(pathname === '/airpane')
   isOnAirPaneRef.current = pathname === '/airpane'
   const restoredOnceRef = useRef(false)
+  const pendingAutoBeamRef = useRef<AirPaneFileInput[]>([])
+  const hostRoomResolverRef = useRef<((id: string | null) => void) | null>(null)
+  const lastInviteAtRef = useRef<number>(0)
 
   const sendQueueRef = useRef<QueuedSendTask[]>([])
   const pumpRunningRef = useRef(false)
   const activeSendIdRef = useRef<string | null>(null)
+
+  const updatePref = useCallback(
+    <K extends keyof AirPaneStoredPrefs>(key: K, value: AirPaneStoredPrefs[K]) => {
+      setPrefs((prev) => {
+        const next = { ...prev, [key]: value }
+        writeStoredPrefs(next)
+        return next
+      })
+    },
+    [],
+  )
+
+  const setDiscoverable = useCallback(
+    (enabled: boolean) => updatePref('discoverable', enabled),
+    [updatePref],
+  )
+  const setAutoAcceptFiles = useCallback(
+    (enabled: boolean) => updatePref('autoAcceptFiles', enabled),
+    [updatePref],
+  )
+  const setAutoSaveFiles = useCallback(
+    (enabled: boolean) => updatePref('autoSaveFiles', enabled),
+    [updatePref],
+  )
+  const setAutoCopyText = useCallback(
+    (enabled: boolean) => updatePref('autoCopyText', enabled),
+    [updatePref],
+  )
+  const setSoundEnabled = useCallback(
+    (enabled: boolean) => {
+      if (enabled) unlockAirPaneAudio()
+      updatePref('soundEnabled', enabled)
+    },
+    [updatePref],
+  )
+
+  const setLocalAlias = useCallback((rawAlias: string) => {
+    const saved = saveDeviceAlias(rawAlias)
+    const { model, platform } = detectDeviceModel()
+    setLocalAliasState(saved)
+    setLocalInfo({
+      name: `${saved} (${model})`,
+      platform,
+      deviceModel: model,
+    })
+  }, [])
+
+  const randomizeLocalAlias = useCallback(() => {
+    setLocalAlias(generateRandomDeviceAlias())
+  }, [setLocalAlias])
+
+  const trustDeviceByName = useCallback((name: string | undefined | null) => {
+    if (!name || !name.trim()) return
+    const clean = name.trim()
+    setTrustedDevices((prev) => {
+      if (prev.includes(clean)) return prev
+      const next = [clean, ...prev].slice(0, 50)
+      writeTrustedDevices(next)
+      return next
+    })
+  }, [])
+
+  const trustCurrentPeer = useCallback(() => {
+    trustDeviceByName(peerInfoRef.current?.name)
+  }, [trustDeviceByName])
+
+  const untrustDevice = useCallback((name: string) => {
+    setTrustedDevices((prev) => {
+      const next = prev.filter((item) => item !== name)
+      writeTrustedDevices(next)
+      return next
+    })
+  }, [])
+
+  const isCurrentPeerTrusted = useMemo(
+    () => Boolean(peerInfo?.name && trustedDevices.includes(peerInfo.name)),
+    [peerInfo, trustedDevices],
+  )
+
+  const pickDirectSaveDir = useCallback(async (): Promise<boolean> => {
+    if (typeof window === 'undefined') return false
+    const picker = (
+      window as unknown as {
+        showDirectoryPicker?: (opts?: { mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandle>
+      }
+    ).showDirectoryPicker
+    if (typeof picker !== 'function') return false
+    try {
+      const handle = await picker({ mode: 'readwrite' })
+      directSaveDirRef.current = handle
+      setDirectSaveDirName(handle.name || 'Selected Folder')
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
+  const clearDirectSaveDir = useCallback(() => {
+    directSaveDirRef.current = null
+    setDirectSaveDirName(null)
+  }, [])
 
   const refreshPartials = useCallback(async () => {
     try {
@@ -262,11 +528,102 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  // Detect browser device label & purge expired resume caches client-side only
+  // Detect browser device label, prefs, trusted peers & purge expired resume caches client-side only
   useEffect(() => {
+    tabPeerIdRef.current = getOrCreateTabPeerId()
+    const alias = getOrCreateDeviceAlias()
+    setLocalAliasState(alias)
     setLocalInfo(detectDeviceIdentity())
+    setPrefs(readStoredPrefs())
+    setTrustedDevices(readTrustedDevices())
+    setCanPickDirectSaveDir(
+      typeof window !== 'undefined' &&
+        typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker ===
+          'function',
+    )
     void purgeExpiredPartials().then(() => refreshPartials())
   }, [refreshPartials])
+
+  // PairDrop-style Same-Wi-Fi Nearby Discovery Heartbeat (runs ONLY while viewing /airpane & not yet connected)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const active = pathname === '/airpane' && connState !== 'connected'
+    if (!active) {
+      setNearbyPeers([])
+      setIncomingInvite(null)
+      if (tabPeerIdRef.current) {
+        void fetch('/api/airpane/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'nearby_leave',
+            peerId: tabPeerIdRef.current,
+          }),
+          keepalive: true,
+        }).catch(() => {})
+      }
+      return
+    }
+
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const beat = async () => {
+      if (cancelled) return
+      const peerId = tabPeerIdRef.current || getOrCreateTabPeerId()
+      tabPeerIdRef.current = peerId
+      const info = localInfoRef.current
+      const hostCode = sessionRoleRef.current === 'host' ? roomIdRef.current : null
+
+      try {
+        const res = await fetch('/api/airpane/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'nearby_heartbeat',
+            peerId,
+            displayName: info.name,
+            deviceModel: info.deviceModel || info.platform,
+            platform: info.platform,
+            roomId: hostCode,
+            discoverable: prefsRef.current.discoverable,
+          }),
+        })
+        if (cancelled) return
+        if (res.ok) {
+          const data = (await res.json()) as {
+            peers?: AirPaneNearbyPeer[]
+            invite?: AirPaneNearbyInvite | null
+          }
+          if (cancelled) return
+          if (Array.isArray(data.peers)) {
+            setNearbyPeers(data.peers)
+          }
+          const nextInvite = data.invite ?? null
+          setIncomingInvite(nextInvite)
+          if (nextInvite && nextInvite.invitedAt !== lastInviteAtRef.current) {
+            lastInviteAtRef.current = nextInvite.invitedAt
+            playAirPaneChime('offer', prefsRef.current.soundEnabled)
+          }
+        }
+      } catch {
+        // Transient network hiccup; retry on next beat
+      } finally {
+        if (!cancelled) {
+          timer = setTimeout(() => {
+            void beat()
+          }, NEARBY_HEARTBEAT_MS)
+        }
+      }
+    }
+
+    void beat()
+
+    return () => {
+      cancelled = true
+      if (timer !== null) clearTimeout(timer)
+    }
+  }, [pathname, connState, roomId, sessionRole, localInfo, prefs.discoverable])
 
   // Clear unread indicator when user views /airpane
   useEffect(() => {
@@ -350,6 +707,17 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handleUnload = (e: Event) => {
       if (e.type === 'pagehide' && (e as PageTransitionEvent).persisted) return
+      if (tabPeerIdRef.current) {
+        void fetch('/api/airpane/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'nearby_leave',
+            peerId: tabPeerIdRef.current,
+          }),
+          keepalive: true,
+        }).catch(() => {})
+      }
       sessionRef.current?.close()
       sessionRef.current = null
     }
@@ -503,6 +871,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           id: nextTask.id,
           fileKey: nextTask.fileKey,
           file: nextTask.file,
+          relativePath: nextTask.relativePath,
           targetToolId: nextTask.targetToolId,
           fromScanner: nextTask.fromScanner,
         })
@@ -512,8 +881,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         if (outcome === 'completed') {
           nextTask.status = 'completed'
           sendQueueRef.current = sendQueueRef.current.filter((t) => t.id !== nextTask.id)
-        } else if (outcome === 'cancelled') {
-          nextTask.status = 'cancelled'
+          playAirPaneChime('complete', prefsRef.current.soundEnabled)
+        } else if (outcome === 'cancelled' || outcome === 'declined') {
+          nextTask.status = outcome
           sendQueueRef.current = sendQueueRef.current.filter((t) => t.id !== nextTask.id)
         } else if (outcome === 'paused') {
           nextTask.status = 'paused'
@@ -568,8 +938,17 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         setConnState(state)
         if (state === 'error' && detail) {
           setConnError(detail)
+          setInvitingPeerId(null)
+          if (hostRoomResolverRef.current) {
+            const resolve = hostRoomResolverRef.current
+            hostRoomResolverRef.current = null
+            resolve(null)
+          }
         } else if (state === 'connected') {
           setConnError(null)
+          setInvitingPeerId(null)
+          setIncomingInvite(null)
+          playAirPaneChime('connect', prefsRef.current.soundEnabled)
           // Automatically resume any interrupted or queued file transfers as soon as P2P is back!
           autoResumeInterruptedTasks()
         } else if (state === 'reconnecting') {
@@ -582,11 +961,18 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           setPeerInfo(null)
           setSasCode(null)
           setNetworkPath(null)
+          setInvitingPeerId(null)
+          setPendingOffers([])
         }
       },
       onRoomReady: (id) => {
         if (sessionSeqRef.current !== seq) return
         setRoomId(id)
+        if (hostRoomResolverRef.current) {
+          const resolve = hostRoomResolverRef.current
+          hostRoomResolverRef.current = null
+          resolve(id)
+        }
       },
       onPeerInfo: (peer) => {
         if (sessionSeqRef.current !== seq) return
@@ -618,10 +1004,44 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         setPeerInfo(null)
         setSasCode(null)
         setNetworkPath(null)
+        setPendingOffers([])
       },
+      shouldAutoAcceptFile: (offer) => {
+        if (prefsRef.current.autoAcceptFiles) return true
+        if (offer.fromScanner && autoRouteRef.current) return true
+        const currentPeerName = peerInfoRef.current?.name
+        if (currentPeerName && trustedDevicesRef.current.includes(currentPeerName)) return true
+        return false
+      },
+      onIncomingFileOffer: (offer) => {
+        if (sessionSeqRef.current !== seq) return
+        setPendingOffers((prev) =>
+          prev.some((item) => item.id === offer.id) ? prev : [...prev, offer],
+        )
+        playAirPaneChime('offer', prefsRef.current.soundEnabled)
+        if (!isOnAirPaneRef.current) {
+          setUnreadCount((n) => n + 1)
+          setRemoteToast(`AirPane · Incoming: ${offer.name}`)
+        }
+      },
+      onIncomingOfferResolved: (id) => {
+        if (sessionSeqRef.current !== seq) return
+        setPendingOffers((prev) => prev.filter((item) => item.id !== id))
+      },
+      getDirectSaveDirectory: () => directSaveDirRef.current,
       onTextReceived: (item) => {
         if (sessionSeqRef.current !== seq) return
         setReceivedTexts((prev) => [item, ...prev].slice(0, 40))
+        playAirPaneChime('complete', prefsRef.current.soundEnabled)
+        if (
+          prefsRef.current.autoCopyText &&
+          typeof document !== 'undefined' &&
+          document.hasFocus() &&
+          typeof navigator !== 'undefined' &&
+          navigator.clipboard?.writeText
+        ) {
+          void navigator.clipboard.writeText(item.text).catch(() => {})
+        }
         const willAutoRoute =
           autoRouteRef.current && (item.intent === 'magnifier' || item.intent === 'airlock')
         if (willAutoRoute) {
@@ -642,12 +1062,18 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       },
       onFileReceived: (item) => {
         if (sessionSeqRef.current !== seq) return
-        setReceivedFiles((prev) => [item, ...prev].slice(0, 30))
+        setReceivedFiles((prev) => [item, ...prev].slice(0, 80))
+        playAirPaneChime('complete', prefsRef.current.soundEnabled)
         if (autoRouteRef.current && item.targetToolId) {
           routeFileToTarget(item.file, item.targetToolId)
-        } else if (!isOnAirPaneRef.current) {
-          setUnreadCount((n) => n + 1)
-          setRemoteToast(`AirPane · ${item.file.name}`)
+        } else {
+          if (prefsRef.current.autoSaveFiles && !item.savedToDisk) {
+            triggerBrowserDownload(item.file)
+          }
+          if (!isOnAirPaneRef.current) {
+            setUnreadCount((n) => n + 1)
+            setRemoteToast(`AirPane · ${item.file.name}`)
+          }
         }
       },
       onRemoteCommand: (action: AirPaneRemoteCommand) => {
@@ -750,7 +1176,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const startHost = useCallback(async () => {
+  const startHost = useCallback(async (): Promise<string | null> => {
     if (sessionRoleRef.current === 'host' && sessionRef.current) {
       // Cleanly destroy the previous host room on the server so old codes expire immediately
       sessionSeqRef.current++
@@ -761,12 +1187,29 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setRoomId(null)
     setSessionRole('host')
     const { session, seq } = await createSession()
-    if (sessionSeqRef.current !== seq) return
+    if (sessionSeqRef.current !== seq) return null
+
+    const roomPromise = new Promise<string | null>((resolve) => {
+      const timer = setTimeout(() => {
+        if (hostRoomResolverRef.current === wrappedResolve) {
+          hostRoomResolverRef.current = null
+          resolve(null)
+        }
+      }, 10_000)
+      const wrappedResolve = (id: string | null) => {
+        clearTimeout(timer)
+        resolve(id)
+      }
+      hostRoomResolverRef.current = wrappedResolve
+    })
+
     await session.createHostRoom()
+    return await roomPromise
   }, [createSession])
 
   const joinRoom = useCallback(
     async (rawCode: string) => {
+      unlockAirPaneAudio()
       const cleanCode = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
       const previousToken = cleanCode.length >= 4 ? lookupSavedGuestToken(cleanCode) : undefined
       const clientId = getOrCreateClientId()
@@ -786,9 +1229,129 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     [broadcastGuestTakeover, createSession],
   )
 
+  const connectToNearbyPeer = useCallback(
+    async (peer: AirPaneNearbyPeer, filesToAutoBeam?: readonly AirPaneFileInput[]) => {
+      unlockAirPaneAudio()
+      if (filesToAutoBeam && filesToAutoBeam.length > 0) {
+        pendingAutoBeamRef.current = [...pendingAutoBeamRef.current, ...filesToAutoBeam]
+      }
+      // Fast path: peer already has an open waiting room -> join directly with ZERO extra click!
+      if (peer.roomId) {
+        setInvitingPeerId(peer.peerId)
+        await joinRoom(peer.roomId)
+        return
+      }
+
+      // Otherwise host a room (reusing our active waiting host room if any) and ring the nearby peer!
+      setInvitingPeerId(peer.peerId)
+      let activeHostCode =
+        sessionRoleRef.current === 'host' && roomIdRef.current ? roomIdRef.current : null
+      if (!activeHostCode) {
+        activeHostCode = await startHost()
+      }
+      if (!activeHostCode) {
+        setInvitingPeerId(null)
+        return
+      }
+
+      const peerId = tabPeerIdRef.current || getOrCreateTabPeerId()
+      tabPeerIdRef.current = peerId
+      try {
+        const res = await fetch('/api/airpane/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'nearby_invite',
+            peerId,
+            targetPeerId: peer.peerId,
+            roomId: activeHostCode,
+            fromName: localInfoRef.current.name,
+            fromPlatform: localInfoRef.current.platform,
+          }),
+        })
+        if (!res.ok) {
+          setInvitingPeerId(null)
+        }
+      } catch {
+        setInvitingPeerId(null)
+      }
+    },
+    [joinRoom, startHost],
+  )
+
+  const acceptIncomingInvite = useCallback(async () => {
+    unlockAirPaneAudio()
+    const inv = incomingInvite
+    if (!inv) return
+    setIncomingInvite(null)
+    if (tabPeerIdRef.current) {
+      void fetch('/api/airpane/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'nearby_clear_invite',
+          peerId: tabPeerIdRef.current,
+        }),
+      }).catch(() => {})
+    }
+    await joinRoom(inv.roomId)
+  }, [incomingInvite, joinRoom])
+
+  const declineIncomingInvite = useCallback(async () => {
+    setIncomingInvite(null)
+    if (tabPeerIdRef.current) {
+      await fetch('/api/airpane/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'nearby_clear_invite',
+          peerId: tabPeerIdRef.current,
+        }),
+      }).catch(() => {})
+    }
+  }, [])
+
+  const acceptOffer = useCallback((id: string) => {
+    unlockAirPaneAudio()
+    sessionRef.current?.acceptIncomingOffer(id)
+  }, [])
+
+  const acceptAllOffers = useCallback(() => {
+    unlockAirPaneAudio()
+    for (const offer of pendingOffers) {
+      sessionRef.current?.acceptIncomingOffer(offer.id)
+    }
+  }, [pendingOffers])
+
+  const acceptOfferAndTrust = useCallback(
+    (id?: string) => {
+      unlockAirPaneAudio()
+      trustCurrentPeer()
+      if (id) {
+        sessionRef.current?.acceptIncomingOffer(id)
+      } else {
+        for (const offer of pendingOffers) {
+          sessionRef.current?.acceptIncomingOffer(offer.id)
+        }
+      }
+    },
+    [pendingOffers, trustCurrentPeer],
+  )
+
+  const declineOffer = useCallback((id: string) => {
+    sessionRef.current?.declineIncomingOffer(id)
+  }, [])
+
+  const declineAllOffers = useCallback(() => {
+    for (const offer of pendingOffers) {
+      sessionRef.current?.declineIncomingOffer(offer.id)
+    }
+  }, [pendingOffers])
+
   const cancelConnecting = useCallback(() => {
     sessionSeqRef.current++
     sendQueueRef.current = []
+    pendingAutoBeamRef.current = []
     sessionRef.current?.close()
     sessionRef.current = null
     writePersistedSession(null, { clearGuest: false })
@@ -799,6 +1362,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setPeerInfo(null)
     setSasCode(null)
     setNetworkPath(null)
+    setInvitingPeerId(null)
+    setPendingOffers([])
   }, [])
 
   const retryReconnect = useCallback(() => {
@@ -808,6 +1373,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const disconnect = useCallback(() => {
     sessionSeqRef.current++
     sendQueueRef.current = []
+    pendingAutoBeamRef.current = []
     writePersistedSession(null, { clearGuest: true })
     sessionRef.current?.disconnectByUser()
     sessionRef.current = null
@@ -818,23 +1384,34 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setPeerInfo(null)
     setSasCode(null)
     setNetworkPath(null)
+    setInvitingPeerId(null)
+    setPendingOffers([])
     setUnreadCount(0)
   }, [])
 
   const sendFiles = useCallback(
     async (
-      files: readonly File[],
+      inputs: readonly AirPaneFileInput[],
       options?: { targetToolId?: string; fromScanner?: boolean },
     ) => {
-      if (files.length === 0) return
+      if (inputs.length === 0) return
       const session = sessionRef.current
       if (!session || (!session.isConnected && !session.canAutoReconnect)) return
 
-      for (const file of files) {
+      for (const entry of inputs) {
+        const file = entry instanceof File ? entry : entry.file
+        const relativePath =
+          entry instanceof File
+            ? (file as File & { webkitRelativePath?: string }).webkitRelativePath || undefined
+            : entry.relativePath
         const fileKey = await computeFileFingerprint(file, AIRPANE_CHUNK_BYTES)
         // Deduplicate if the same file is already in the send queue (e.g. paused/interrupted)
         const existing = sendQueueRef.current.find(
-          (t) => t.fileKey === fileKey && t.status !== 'completed' && t.status !== 'cancelled',
+          (t) =>
+            t.fileKey === fileKey &&
+            t.status !== 'completed' &&
+            t.status !== 'cancelled' &&
+            t.status !== 'declined',
         )
         if (existing) {
           if (existing.status === 'paused' || existing.status === 'interrupted') {
@@ -844,6 +1421,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
               fileKey: existing.fileKey,
               direction: 'send',
               name: existing.file.name,
+              relativePath: existing.relativePath,
               mime: existing.file.type || 'application/octet-stream',
               size: existing.file.size,
               transferredBytes: 0,
@@ -860,6 +1438,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           id: createTaskId(),
           fileKey,
           file,
+          relativePath,
           targetToolId: options?.targetToolId,
           fromScanner: options?.fromScanner,
           status: session.isConnected ? 'queued' : 'interrupted',
@@ -870,6 +1449,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           fileKey: task.fileKey,
           direction: 'send',
           name: file.name,
+          relativePath,
           mime: file.type || 'application/octet-stream',
           size: file.size,
           transferredBytes: 0,
@@ -886,6 +1466,13 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     },
     [pumpSendQueue, upsertTransfer],
   )
+
+  // Flush any files dropped directly onto a Nearby Peer avatar card the moment P2P connects!
+  useEffect(() => {
+    if (connState !== 'connected' || pendingAutoBeamRef.current.length === 0) return
+    const batch = pendingAutoBeamRef.current.splice(0, pendingAutoBeamRef.current.length)
+    void sendFiles(batch)
+  }, [connState, sendFiles])
 
   const pauseTransfer = useCallback((id: string) => {
     const queued = sendQueueRef.current.find((t) => t.id === id)
@@ -955,6 +1542,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AirPaneContextValue>(
     () => ({
       localInfo,
+      localAlias,
+      setLocalAlias,
+      randomizeLocalAlias,
       connState,
       connError,
       roomId,
@@ -964,6 +1554,36 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       networkPath,
       isConnected: connState === 'connected',
       isReconnecting: connState === 'reconnecting',
+      nearbyPeers,
+      incomingInvite,
+      invitingPeerId,
+      discoverable: prefs.discoverable,
+      setDiscoverable,
+      connectToNearbyPeer,
+      acceptIncomingInvite,
+      declineIncomingInvite,
+      trustedDevices,
+      isCurrentPeerTrusted,
+      trustCurrentPeer,
+      untrustDevice,
+      pendingOffers,
+      acceptOffer,
+      acceptAllOffers,
+      acceptOfferAndTrust,
+      declineOffer,
+      declineAllOffers,
+      autoAcceptFiles: prefs.autoAcceptFiles,
+      setAutoAcceptFiles,
+      autoSaveFiles: prefs.autoSaveFiles,
+      setAutoSaveFiles,
+      autoCopyText: prefs.autoCopyText,
+      setAutoCopyText,
+      soundEnabled: prefs.soundEnabled,
+      setSoundEnabled,
+      directSaveDirName,
+      canPickDirectSaveDir,
+      pickDirectSaveDir,
+      clearDirectSaveDir,
       autoRouteIncoming,
       setAutoRouteIncoming,
       transfers,
@@ -995,6 +1615,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       localInfo,
+      localAlias,
+      setLocalAlias,
+      randomizeLocalAlias,
       connState,
       connError,
       roomId,
@@ -1002,6 +1625,32 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       peerInfo,
       sasCode,
       networkPath,
+      nearbyPeers,
+      incomingInvite,
+      invitingPeerId,
+      prefs,
+      setDiscoverable,
+      connectToNearbyPeer,
+      acceptIncomingInvite,
+      declineIncomingInvite,
+      trustedDevices,
+      isCurrentPeerTrusted,
+      trustCurrentPeer,
+      untrustDevice,
+      pendingOffers,
+      acceptOffer,
+      acceptAllOffers,
+      acceptOfferAndTrust,
+      declineOffer,
+      declineAllOffers,
+      setAutoAcceptFiles,
+      setAutoSaveFiles,
+      setAutoCopyText,
+      setSoundEnabled,
+      directSaveDirName,
+      canPickDirectSaveDir,
+      pickDirectSaveDir,
+      clearDirectSaveDir,
       autoRouteIncoming,
       transfers,
       pendingPartials,

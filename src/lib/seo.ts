@@ -172,9 +172,9 @@ export const AIRLOCK_SEO: PageSeoMeta = {
 }
 
 export const AIRPANE_SEO: PageSeoMeta = {
-  title: `P2P File Transfer & Phone-to-PC Bridge (AirPane) | ${SITE_NAME}`,
+  title: `AirPane P2P File & Folder Transfer · Same-Wi-Fi Radar & Cross-Network Bridge | ${SITE_NAME}`,
   description:
-    'Transfer original photos, PDFs, and clipboards between phone and PC over encrypted WebRTC P2P, or turn your phone into a live signature pad and barcode scanner.',
+    'Zero-install LocalSend & PairDrop alternative: auto-discover devices on the same Wi-Fi, drop files or folders onto an avatar to beam P2P, stream directly to disk, download ZIP bundles, or route phone scans straight into Desktop OCR & AI Cutout.',
   canonicalPath: '/airpane',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -182,9 +182,9 @@ export const AIRPANE_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/airpane#webapp`,
-        name: `AirPane P2P File Transfer & Phone-to-PC Bridge | ${SITE_NAME}`,
+        name: `AirPane P2P File & Folder Transfer Bridge | ${SITE_NAME}`,
         description:
-          'Zero-cloud WebRTC peer-to-peer bridge connecting phone and PC via QR scan for lossless photo/PDF transfers, live signature pad, wireless barcode scanner, and clipboard sync.',
+          'Zero-install, zero-cloud WebRTC P2P bridge with same-Wi-Fi nearby device auto-discovery, cross-network QR pairing, folder tree transfer, direct-to-disk streaming, accept/decline gate, live signature pad, and wireless barcode scanner.',
         url: `${SITE_URL}/airpane`,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any (Web Browser)',
