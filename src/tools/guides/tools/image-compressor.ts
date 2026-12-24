@@ -2,30 +2,31 @@ import type { LocalizedToolGuide } from '../types'
 
 const guide: LocalizedToolGuide = {
   "en": {
-    "summary": "Compresses PNG, JPEG, and WebP images directly in your browser with manual quality sliders or automatic target-KB fitting.",
+    "summary": "Compresses PNG, JPEG, WebP, and AVIF images locally in your browser with quality presets, Target KB auto-fit (with optional auto-downscale), and 1:1 split detail inspection.",
     "specs": [
       {
         "label": "Formats",
-        "value": "JPEG, WebP, PNG (with live byte savings)"
+        "value": "Keep Original, WebP, JPEG, PNG, and AVIF (when browser-supported)"
       },
       {
         "label": "Controls",
-        "value": "Quality slider, target KB auto-fit, max width cap"
+        "value": "Quality presets, Target KB chips (50 KB–1 MB), auto-downscale & custom max edge"
       },
       {
         "label": "Verification",
-        "value": "Interactive before/after split comparison"
+        "value": "Draggable split compare, 100% pixel zoom, hold-to-view original"
       },
       {
-        "label": "Privacy",
-        "value": "100% local Canvas processing — zero uploads"
+        "label": "Safeguards & Privacy",
+        "value": "Keep-original-if-larger protection, batch ZIP/folder, local EXIF stripping"
       }
     ],
     "steps": [
-      "Drop an image (or load the sample) to inspect original dimensions and size.",
-      "Pick output format and either drag the quality slider or set an exact Target KB limit.",
-      "Verify sharpness with the split preview and download the compressed image."
+      "Drop, paste (⌘V / Ctrl+V), or batch-select images to inspect dimensions and file size.",
+      "Pick Original, WebP, JPEG, PNG, or AVIF, then tune quality or click a Target KB cap (such as 200 KB).",
+      "Drag directly on the preview or switch to 100% Detail to verify sharpness, then download or export ZIP."
     ],
+    "note": "PNG is lossless, so re-encoding alone rarely shrinks file size—switch to WebP for transparent images or enable a max edge / Target KB cap.",
     "faq": [
       {
         "question": "Should I choose JPEG, WebP, or AVIF for the smallest file size?",
@@ -42,30 +43,31 @@ const guide: LocalizedToolGuide = {
     ]
   },
   "zh-CN": {
-    "summary": "在浏览器本地压缩 PNG、JPEG、WebP 图片体积，支持画质滑块或按目标 KB 自动拟合，并提供分屏画质对比。",
+    "summary": "在浏览器本地压缩 PNG、JPEG、WebP 与 AVIF 图片，支持保持原格式、快捷目标 KB 自动拟合（含自动缩尺寸兜底）、100% 细节分屏对比与多图批量 ZIP。",
     "specs": [
       {
-        "label": "支持格式",
-        "value": "JPEG、WebP、PNG（实时显示压缩率）"
+        "label": "输出格式",
+        "value": "保持原格式、WebP、JPEG、PNG、AVIF（浏览器支持时自动开启）"
       },
       {
-        "label": "压缩方式",
-        "value": "画质滑块、目标 KB 自动拟合、最大宽度限制"
+        "label": "压缩控制",
+        "value": "画质滑块与档位、50KB–1MB 快捷目标上限、自动缩尺寸与自定义最大边长"
       },
       {
-        "label": "画质校验",
-        "value": "拖拽式原图 / 压缩后分屏对比"
+        "label": "画质验收",
+        "value": "图片上直接拖拽分屏、100% 原像素细节查看、按住对比原图"
       },
       {
-        "label": "隐私安全",
-        "value": "100% 本地 Canvas 处理，零上传"
+        "label": "保护与隐私",
+        "value": "变大自动保留原图、多图 ZIP/本地文件夹监听，重编码自动清除 EXIF"
       }
     ],
     "steps": [
-      "拖入本地图片（或点击加载示例图），查看原始尺寸与体积。",
-      "选择目标格式，通过画质滑块或输入目标 KB 上限控制输出大小。",
-      "用分屏滑块确认细节清晰度后直接下载成品。"
+      "拖入、粘贴（⌘V / Ctrl+V）或批量选择图片，查看原始分辨率与体积。",
+      "选择原格式或 WebP / JPEG / PNG / AVIF，调节画质或点选目标 KB 上限（如 200 KB）。",
+      "在预览图上直接拖动分割线或切到 100% 细节确认清晰度，单张下载或批量导出 ZIP。"
     ],
+    "note": "PNG 属于无损格式，单纯重新编码通常缩幅有限；如需大幅瘦身且保留透明背景，建议改选 WebP 或搭配最大边长 / 目标体积上限。",
     "faq": [
       {
         "question": "想把图片体积压到最小，该选 JPEG 还是 WebP？",
@@ -82,30 +84,31 @@ const guide: LocalizedToolGuide = {
     ]
   },
   "ja": {
-    "summary": "PNG・JPEG・WebP画像を品質スライダーまたは目標KB自動調整でブラウザ内圧縮し、分割比較で確認できます。",
+    "summary": "PNG・JPEG・WebP・AVIF 画像をブラウザ内でローカル圧縮。元形式維持、目標 KB 自動フィット（自動縮小対応）、100% 等倍スプリット比較、一括 ZIP 書き出しに対応します。",
     "specs": [
       {
-        "label": "対応形式",
-        "value": "JPEG, WebP, PNG（削減率を即時表示）"
+        "label": "出力形式",
+        "value": "元の形式を維持、WebP、JPEG、PNG、AVIF（対応ブラウザ時）"
       },
       {
         "label": "圧縮制御",
-        "value": "品質スライダー、目標KB自動調整、最大幅上限"
+        "value": "品質プリセット、50KB〜1MB 目標チップ、自動縮小、カスタム最大辺"
       },
       {
         "label": "画質確認",
-        "value": "ドラッグ式の圧縮前後スプリット比較"
+        "value": "画像上の直接ドラッグ分割、100% 等倍表示、長押しで元画像比較"
       },
       {
-        "label": "プライバシー",
-        "value": "100% ローカル Canvas 処理・送信ゼロ"
+        "label": "保護とプライバシー",
+        "value": "容量増時は元画像維持、ZIP/フォルダ監視、再エンコードで EXIF 自動除去"
       }
     ],
     "steps": [
-      "画像をドロップ（またはサンプル読込）して元サイズを確認します。",
-      "出力形式を選び、品質スライダーか目標KB上限を指定します。",
-      "分割プレビューで画質を確認して圧縮ファイルを保存します。"
+      "画像をドロップ・貼り付け（⌘V / Ctrl+V）・複数選択して元サイズを確認します。",
+      "元の形式や WebP / JPEG / PNG / AVIF を選び、品質または目標 KB 上限（例: 200 KB）を指定します。",
+      "画像上の分割線をドラッグまたは 100% 等倍で画質を確認し、単体保存や ZIP 書き出しを行います。"
     ],
+    "note": "PNG は可逆圧縮のため再エンコードだけでは容量が減りにくい形式です。透過を保ったまま軽量化したい場合は WebP への切替や最大辺の制限がおすすめです。",
     "faq": [
       {
         "question": "ファイルサイズを最小にするなら JPEG と WebP のどちらが良いですか？",

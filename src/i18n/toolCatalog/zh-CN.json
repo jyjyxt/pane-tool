@@ -241,14 +241,16 @@
   "image-compressor": {
     "name": "图片压缩器",
     "shortName": "图片压缩",
-    "description": "支持单张与多图批量 ZIP 压缩 PNG/JPEG/WebP，提供画质滑块、目标 KB 自动拟合与分屏对比。",
+    "description": "浏览器本地批量压缩 PNG/JPEG/WebP/AVIF（支持原格式与 ZIP），提供目标 KB 自动拟合、自动缩图与 100% 细节分屏对比。",
     "keywords": [
       "图片压缩",
       "体积缩小",
       "优化",
       "画质",
       "瘦身",
-      "批量"
+      "批量",
+      "目标KB",
+      "avif"
     ]
   },
   "image-converter": {

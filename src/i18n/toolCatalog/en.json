@@ -112,7 +112,7 @@
   "image-compressor": {
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Shrink PNG, JPEG, and WebP sizes (single or batch ZIP) with quality slider, target KB auto-fit, and split compare."
+    "description": "Compress PNG, JPEG, WebP, and AVIF locally (single or batch ZIP) with keep-original mode, target KB auto-fit, and 100% split compare."
   },
   "image-converter": {
     "name": "Image Format Converter",

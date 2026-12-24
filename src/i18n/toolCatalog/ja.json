@@ -218,13 +218,14 @@
   "image-compressor": {
     "name": "画像圧縮ツール",
     "shortName": "画像圧縮",
-    "description": "PNG・JPEG・WebP を単体または複数一括ZIPでローカル圧縮。目標KB自動調整と分割比較に対応。",
+    "description": "PNG・JPEG・WebP・AVIF を単体または一括 ZIP でローカル圧縮。元形式維持・目標 KB 自動調整・100% 等倍分割比較に対応。",
     "keywords": [
       "画像圧縮",
       "軽量化",
       "容量削減",
       "画質",
-      "一括"
+      "一括",
+      "avif"
     ]
   },
   "image-converter": {
