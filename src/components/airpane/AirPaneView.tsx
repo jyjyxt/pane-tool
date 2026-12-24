@@ -206,6 +206,18 @@ const AIRPANE_COPY: Record<
     faqCauseLabel: string
     faqFixLabel: string
     faqs: ReadonlyArray<{ symptom: string; cause: string; fix: string }>
+    networkMatrixEyebrow: string
+    networkMatrixTitle: string
+    networkMatrixColPair: string
+    networkMatrixColRate: string
+    networkMatrixColWhy: string
+    networkMatrixRows: ReadonlyArray<{
+      pair: string
+      rate: string
+      tone: 'success' | 'accent' | 'neutral' | 'danger'
+      why: string
+    }>
+    networkMatrixFooter: string
   }
 > = {
   en: {
@@ -421,6 +433,45 @@ const AIRPANE_COPY: Record<
         fix: 'Allow clipboard access when prompted, or return to this page and press Cmd/Ctrl+V directly (paste events work without extra permission).',
       },
     ],
+    networkMatrixEyebrow: 'Network Compatibility · Zero Cloud Relay',
+    networkMatrixTitle: 'Which Network Combinations Can Connect Directly?',
+    networkMatrixColPair: 'Network Pair',
+    networkMatrixColRate: 'Direct P2P Rate',
+    networkMatrixColWhy: 'How It Connects',
+    networkMatrixRows: [
+      {
+        pair: 'Same Wi-Fi / Phone Hotspot',
+        rate: 'Almost 100%',
+        tone: 'success',
+        why: 'Direct LAN connection at full local router speed — never leaves your local network.',
+      },
+      {
+        pair: 'Home Wi-Fi ↔ Home Wi-Fi',
+        rate: 'High (~90%+)',
+        tone: 'success',
+        why: 'Standard home routers use predictable NAT mappings, so STUN UDP hole-punching succeeds reliably.',
+      },
+      {
+        pair: 'Home Wi-Fi ↔ 4G / 5G Cellular',
+        rate: 'Good (~70–85%)',
+        tone: 'accent',
+        why: 'As long as the home Wi-Fi side keeps a stable port mapping, it can usually pair with cellular networks.',
+      },
+      {
+        pair: '4G / 5G ↔ 4G / 5G Cellular',
+        rate: 'Varies',
+        tone: 'neutral',
+        why: 'Many mobile carriers use symmetric CGNAT with randomized ports; when both sides randomize ports, UDP hole-punching cannot match them.',
+      },
+      {
+        pair: 'Strict Office / Campus Firewall or Full VPN',
+        rate: 'Often Blocked',
+        tone: 'danger',
+        why: 'Firewalls often block outbound UDP, or VPN/proxy tunnels only forward TCP and drop WebRTC UDP.',
+      },
+    ],
+    networkMatrixFooter:
+      'Why no cloud fallback relay? AirPane intentionally omits TURN relay servers so 0 bytes of your files ever pass through a third-party server. If a restricted network blocks direct UDP, simply join the same Wi-Fi, enable a phone hotspot, or briefly pause VPN.',
   },
   'zh-CN': {
     backCatalog: '返回工具目录',
@@ -632,6 +683,45 @@ const AIRPANE_COPY: Record<
         fix: '在浏览器弹窗中允许剪贴板权限，或切回本页直接按 Cmd/Ctrl+V 粘贴秒传（粘贴触发无需额外权限）。',
       },
     ],
+    networkMatrixEyebrow: '跨网直连参考 · 坚持 0 中转',
+    networkMatrixTitle: '哪些网络组合可以跨网直连？',
+    networkMatrixColPair: '两端网络组合',
+    networkMatrixColRate: '直连成功率',
+    networkMatrixColWhy: '原因说明',
+    networkMatrixRows: [
+      {
+        pair: '同一 Wi-Fi / 手机热点',
+        rate: '几乎 100%',
+        tone: 'success',
+        why: '走局域网内网直连，跑满路由器局域网带宽，不需要公网打洞。',
+      },
+      {
+        pair: '家用 Wi-Fi ↔ 家用 Wi-Fi',
+        rate: '很高（~90%+）',
+        tone: 'success',
+        why: '普通家用路由器端口映射较稳定（圆锥型 NAT），STUN 跨网打洞成功率很高。',
+      },
+      {
+        pair: '家用 Wi-Fi ↔ 手机 4G/5G',
+        rate: '较高（~70–85%）',
+        tone: 'accent',
+        why: '只要家宽这一端端口映射固定，通常就能配合手机蜂窝网络完成跨网直连。',
+      },
+      {
+        pair: '手机 4G/5G ↔ 手机 4G/5G',
+        rate: '不稳定',
+        tone: 'neutral',
+        why: '不少运营商蜂窝网络采用对称型 NAT（端口随目标随机变化），两端同时如此时难以猜中端口打通。',
+      },
+      {
+        pair: '严格公司网 / 校园网 / 全局 VPN',
+        rate: '容易被拦截',
+        tone: 'danger',
+        why: '企业/校园防火墙常直接拦截 UDP 出站，或代理只转发 TCP、丢弃 WebRTC UDP 流量。',
+      },
+    ],
+    networkMatrixFooter:
+      '为什么不加服务器中转兜底？为了确保文件绝对 0 字节经过服务器、保护隐私，AirPane 刻意不走 TURN 中转。如果遇到受限网络拦截了 UDP，只需连同一 Wi-Fi、开一方手机热点或暂时关闭 VPN 即可满速直连。',
   },
   ja: {
     backCatalog: 'カタログへ戻る',
@@ -843,6 +933,45 @@ const AIRPANE_COPY: Record<
         fix: '権限ダイアログを許可するか、このページに戻って Cmd/Ctrl+V で直接貼り付け送信してください。',
       },
     ],
+    networkMatrixEyebrow: 'ネットワーク互換性 · サーバー中継なし',
+    networkMatrixTitle: 'どの回線組み合わせで直接接続できる？',
+    networkMatrixColPair: '両端末の回線',
+    networkMatrixColRate: 'P2P 直結率',
+    networkMatrixColWhy: '仕組みと理由',
+    networkMatrixRows: [
+      {
+        pair: '同一 Wi-Fi / テザリング',
+        rate: 'ほぼ 100%',
+        tone: 'success',
+        why: 'LAN 内直結のため最速で安定し、外部ネットワークを経由しません。',
+      },
+      {
+        pair: '自宅 Wi-Fi ↔ 自宅 Wi-Fi',
+        rate: '高い（〜90%+）',
+        tone: 'success',
+        why: '一般的な家庭用ルーターはポート割当が予測しやすく、STUN ホールパンチングが安定します。',
+      },
+      {
+        pair: '自宅 Wi-Fi ↔ 4G / 5G 回線',
+        rate: '高め（〜70–85%）',
+        tone: 'accent',
+        why: '自宅 Wi-Fi 側のポートが安定していれば、多くの場合モバイル回線側とも直結できます。',
+      },
+      {
+        pair: '4G / 5G ↔ 4G / 5G 回線',
+        rate: '環境依存',
+        tone: 'neutral',
+        why: 'キャリア回線の対称型 NAT が双方でポートをランダム化すると、UDP 直結が成立しにくくなります。',
+      },
+      {
+        pair: '厳格な社内・学内網 / VPN 常時オン',
+        rate: '遮断されやすい',
+        tone: 'danger',
+        why: 'ファイアウォールが UDP を遮断しているか、VPN・プロキシが TCP のみ転送している場合があります。',
+      },
+    ],
+    networkMatrixFooter:
+      '中継サーバーを使わない理由：ファイル本体を 0 バイトも第三者サーバーに通さないため、AirPane は TURN 中継を行いません。UDP が遮断される環境では、同一 Wi-Fi・テザリング接続または VPN の一時オフをお試しください。',
   },
 }
 
@@ -2807,6 +2936,44 @@ export function AirPaneView({
           </div>
         </ToolPanel>
       </div>
+
+      {/* Network Compatibility Reference (below-the-fold, zero-relay transparency) */}
+      <ToolPanel
+        eyebrow={copy.networkMatrixEyebrow}
+        title={copy.networkMatrixTitle}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[var(--pt-border)] pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] uppercase">
+                <th className="py-2 pr-3 font-semibold">{copy.networkMatrixColPair}</th>
+                <th className="whitespace-nowrap py-2 pr-3 font-semibold">
+                  {copy.networkMatrixColRate}
+                </th>
+                <th className="py-2 font-semibold">{copy.networkMatrixColWhy}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--pt-border-subtle)]">
+              {copy.networkMatrixRows.map((row) => (
+                <tr key={row.pair} className="align-top">
+                  <td className="whitespace-nowrap py-2.5 pr-3 font-semibold text-[var(--pt-ink)]">
+                    {row.pair}
+                  </td>
+                  <td className="whitespace-nowrap py-2.5 pr-3">
+                    <ToolBadge tone={row.tone}>{row.rate}</ToolBadge>
+                  </td>
+                  <td className="py-2.5 leading-relaxed text-[var(--pt-ink-soft)]">
+                    {row.why}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 border-t border-[var(--pt-border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--pt-ink-muted)]">
+          {copy.networkMatrixFooter}
+        </p>
+      </ToolPanel>
 
       <ToolCoCreationSection
         toolId="airpane"
