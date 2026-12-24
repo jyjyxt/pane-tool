@@ -1,11 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   Download,
+  Eraser,
   Eye,
   EyeOff,
   FileText,
@@ -32,6 +34,8 @@ import {
 import QRCode from 'qrcode'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
+import { DropImageRedactorModal } from '#/components/drop/DropImageRedactorModal'
+import { DROP_COPY, READ_OPTIONS, TTL_OPTIONS_E2EE } from '#/components/drop/dropCopy'
 import { dispatchOmniTrigger } from '#/components/ui/OmniGlobalBootstrap'
 import {
   ToolBadge,
@@ -43,7 +47,6 @@ import {
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
-import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
 import {
   type DropFileEntry,
@@ -61,15 +64,22 @@ import {
   isWebCryptoAvailable,
   normalizePickupCode,
   parseDropPasteInput,
+  toBase64Url,
   unwrapKeyWithPickupCode,
   wrapKeyWithPickupCode,
 } from '#/tools/drop/dropCrypto'
-import { isRasterImageFile, prepareDropImage } from '#/tools/drop/dropImagePrep'
+import {
+  type RedactionStroke,
+  formatWatermarkWithDate,
+  getTodayYmd,
+  isRasterImageFile,
+  prepareDropImage,
+} from '#/tools/drop/dropImagePrep'
 import { downloadBlob, formatBytes } from '#/tools/image/imageUtils'
 import { stageTextRelay, useRelayedFiles, useRelayedText } from '#/tools/omni/payloadRelay'
 
 type DropTab = 'send' | 'open'
-type SenderLiveState = 'waiting' | 'burned' | 'deleted' | 'expired'
+type SenderLiveState = 'waiting' | 'claiming' | 'burned' | 'deleted' | 'expired'
 type ActiveRulePanel = 'reads' | 'ttl' | 'pin' | 'extra' | null
 
 interface DraftAttachment {
@@ -84,6 +94,8 @@ interface DraftAttachment {
   previewUrl: string | null
   metadataStripped: boolean
   watermarked: boolean
+  redacted: boolean
+  redactionStrokes: RedactionStroke[]
   processing: boolean
 }
 
@@ -143,742 +155,9 @@ interface RevealedResult {
   kind: 'burn' | 'pickup' | 'raw'
 }
 
-const TTL_OPTIONS_E2EE = [
-  { value: String(5 * 60 * 1000), key: 'm5' as const },
-  { value: String(10 * 60 * 1000), key: 'm10' as const },
-  { value: String(60 * 60 * 1000), key: 'h1' as const },
-  { value: String(24 * 60 * 60 * 1000), key: 'h24' as const },
-]
-
-const READ_OPTIONS = [1, 3, 5, 10]
-
-const DROP_COPY: Record<
-  LocaleId,
-  {
-    backCatalog: string
-    badgeLocalLock: string
-    badgeAutoBurn: string
-    badgeWeChatReady: string
-    title: string
-    subtitle: string
-    tabSend: string
-    tabOpen: string
-    composePlaceholder: string
-    addFileBtn: string
-    dropHereHint: string
-    capacityLabel: (used: string, limit: string) => string
-    maxFilesNotice: (max: number) => string
-    photoExifStripped: string
-    watermarkToggle: string
-    watermarkPlaceholder: string
-    watermarkPresets: ReadonlyArray<{ label: string; value: string }>
-    policySummaryBurnOnce: string
-    policySummaryViews: (n: number) => string
-    policySummaryTtl: (ttlLabel: string) => string
-    policyPinAdd: string
-    policyPinActive: string
-    policyCurlActive: string
-    moreOptionsShow: string
-    moreOptionsHide: string
-    ttlLabel: string
-    ttlHint: string
-    ttlHintCurl: string
-    ttlNames: Record<'m5' | 'm10' | 'h1' | 'h24', string>
-    readsLabel: string
-    readsHint: string
-    readsPill: (n: number) => string
-    passphraseLabel: string
-    passphrasePlaceholder: string
-    passphraseHint: string
-    clearPinAria: string
-    togglePinAria: string
-    titleLabel: string
-    titlePlaceholder: string
-    rawCurlToggle: string
-    rawCurlWarn: string
-    rawCurlDisabledWithFiles: string
-    sealBtn: string
-    sealingBtn: string
-    preparingImagesBtn: string
-    // Result
-    resultTitle: string
-    statusWaiting: (mins: number, reads: number) => string
-    statusBurned: string
-    statusDeleted: string
-    statusExpired: string
-    copyWeChatBtn: string
-    copyLinkBtn: string
-    copiedMsg: string
-    copiedLink: string
-    copiedCode: string
-    copiedCodeMsg: string
-    linkMsgPreviewLabel: string
-    pickupMsgPreviewLabel: string
-    editMsgBtn: string
-    doneEditBtn: string
-    resetMsgBtn: string
-    customTag: string
-    linkMsgPlaceholder: string
-    pickupMsgPlaceholder: string
-    emptyNoteFallbackLink: string
-    emptyNoteFallbackPickup: string
-    protectedLinkHint: string
-    protectedPickupHint: string
-    linkMsgPresets: (
-      reads: number,
-      hasPin: boolean,
-    ) => ReadonlyArray<{ id: string; label: string; text: string }>
-    pickupMsgPresets: (
-      reads: number,
-      hasPin: boolean,
-    ) => ReadonlyArray<{ id: string; label: string; text: string }>
-    pickupTailLine: (dropPageUrl: string, formattedCode: string) => string
-    revokeBtn: string
-    newEnvelopeBtn: string
-    copied: string
-    genPickupPrompt: string
-    genPickupBtn: string
-    generatingPickupBtn: string
-    pickupCodeTitle: string
-    copyCodeBtn: string
-    copyCodeWeChatBtn: string
-    shareQrLabel: string
-    copyCurlBtn: string
-    zeroKnowledgeNote: string
-    // Open / Receiver
-    openTitle: string
-    openCodeLabel: string
-    openCodeHint: string
-    openCodePlaceholder: string
-    lookupBtn: string
-    checkingBtn: string
-    envelopeGateTitle: string
-    envelopeGatePinTitle: string
-    envelopeGateDesc: string
-    envelopeGatePinDesc: string
-    passphrasePromptLabel: string
-    passphrasePromptPlaceholder: string
-    unsealBurnBtn: string
-    unsealViewsBtn: (n: number) => string
-    unsealingBtn: string
-    switchCodeBtn: string
-    // Revealed
-    revealedTitle: string
-    revealedBurnedBadge: string
-    revealedRemainingBadge: (n: number) => string
-    revealedStayNotice: string
-    wipeScreenBtn: string
-    wipedNotice: string
-    copyTextBtn: string
-    copyLineBtn: string
-    downloadTextBtn: string
-    saveImageBtn: string
-    wechatLongPressTip: string
-    downloadFileBtn: string
-    sendToAirlock: string
-    sendToOmni: string
-    retrieveAnotherBtn: string
-    // Errors
-    cryptoUnavailableErr: string
-    emptyPayloadErr: string
-    tooLargeErr: string
-    maxFilesErr: string
-    imagePrepErr: string
-    missingFragmentErr: string
-    wrongPassErr: string
-    wrongPassRetryErr: (n: number) => string
-    wrongPassBurnedErr: string
-    notFoundErr: string
-    // Plain-language trust explainer
-    howHeading: string
-    howSteps: ReadonlyArray<{ title: string; desc: string }>
-    // Misc
-    expiresIn: (m: number) => string
-    readsRemaining: (n: number) => string
-    processingLabel: string
-    exifStrippedShort: string
-    watermarkedShort: string
-  }
-> = {
-  'zh-CN': {
-    backCatalog: '返回工具目录',
-    badgeLocalLock: '发前本地加密',
-    badgeAutoBurn: '看完自动销毁',
-    badgeWeChatReady: '聊天点开即看',
-    title: '无痕闪传',
-    subtitle: '不想留在微信、飞书、钉钉、Slack、Discord 等聊天记录里？密码、证件照、截图与文件发前本地加密，对方看完立刻销毁。',
-    tabSend: '发无痕件',
-    tabOpen: '输取件码',
-    composePlaceholder:
-      '输入密码、银行卡号、私密话…\n也可以直接 Ctrl+V 粘贴截图，或点下方添加身份证、合同照片与文件',
-    addFileBtn: '添加照片 / 文件',
-    dropHereHint: '松开鼠标，放入无痕闪传',
-    capacityLabel: (used, limit) => `已用 ${used} / ${limit}`,
-    maxFilesNotice: (max) => `最多 ${max} 个文件`,
-    photoExifStripped: '已自动清除照片 GPS 定位与相机信息',
-    watermarkToggle: '给照片加防盗水印',
-    watermarkPlaceholder: '仅供本次办理使用，他用无效',
-    watermarkPresets: [
-      { label: '租房专用', value: '仅供租房办理使用，他用无效' },
-      { label: '入职办理', value: '仅供入职办理使用，他用无效' },
-      { label: '报销专用', value: '仅供报销审核使用，他用无效' },
-    ],
-    policySummaryBurnOnce: '看 1 次即焚',
-    policySummaryViews: (n) => `最多看 ${n} 次`,
-    policySummaryTtl: (ttlLabel) => `${ttlLabel}后销毁`,
-    policyPinAdd: '加取件密码',
-    policyPinActive: '已设取件密码',
-    policyCurlActive: '终端 curl 模式',
-    moreOptionsShow: '更多',
-    moreOptionsHide: '收起',
-    ttlLabel: '无人查看时自动销毁',
-    ttlHint: '到期还没人点开，服务器自动物理清除',
-    ttlHintCurl: '终端 curl 模式最长暂存 10 分钟',
-    ttlNames: {
-      m5: '5 分钟',
-      m10: '10 分钟',
-      h1: '1 小时',
-      h24: '24 小时',
-    },
-    readsLabel: '可查看次数',
-    readsHint: '发给单人推荐 1 次即焚；发小群或多设备自取可选多次',
-    readsPill: (n) => (n === 1 ? '1 次即焚' : `${n} 次`),
-    passphraseLabel: '取件密码（可选）',
-    passphrasePlaceholder: '例如 4 位数字或简短口令，留空则点开即看',
-    passphraseHint: '防发错群聊：把密码另发给对方，输错 5 次内不会误烧',
-    clearPinAria: '清除取件密码',
-    togglePinAria: '显示或隐藏取件密码',
-    titleLabel: '备注标题（可选，同样加密）',
-    titlePlaceholder: '例如：身份证与银行卡',
-    rawCurlToggle: '极客模式：终端 curl 直取（纯文本明文暂存，最长 10 分钟）',
-    rawCurlWarn: '开启后文本将以明文暂存最多 10 分钟，便于无浏览器 Linux 终端直接 curl 拉取，高敏密码请勿开启。',
-    rawCurlDisabledWithFiles: '已添加文件，仅支持端到端加密模式。',
-    sealBtn: '生成无痕闪传',
-    sealingBtn: '正在本地加密装袋…',
-    preparingImagesBtn: '正在处理照片…',
-    resultTitle: '已本地加密封装，去微信 / 飞书 / Slack 发给对方吧',
-    statusWaiting: (mins, reads) =>
-      `等待对方拆开 · 约 ${mins} 分钟后自动过期 · 剩余 ${reads} 次查看`,
-    statusBurned: '对方已拆开，服务器上的密文已彻底销毁',
-    statusDeleted: '你已撤回并彻底销毁，原链接已立刻失效',
-    statusExpired: '已过期并从服务器自动清除',
-    copyWeChatBtn: '复制话术发聊天',
-    copyLinkBtn: '仅复制链接',
-    copiedMsg: '已复制话术',
-    copiedLink: '已复制链接',
-    copiedCode: '已复制取件码',
-    copiedCodeMsg: '已复制链接与话术',
-    linkMsgPreviewLabel: '发送话术预览',
-    pickupMsgPreviewLabel: '附带话术与链接',
-    editMsgBtn: '改话术',
-    doneEditBtn: '完成',
-    resetMsgBtn: '恢复默认',
-    customTag: '已修改',
-    linkMsgPlaceholder: '输入附带给对方的一句话（留空则直接发送下方链接）',
-    pickupMsgPlaceholder: '输入附带的一句话（下方页面链接与取件码会自动附上）',
-    emptyNoteFallbackLink: '未填话术，点击将直接复制下方链接',
-    emptyNoteFallbackPickup: '未填附言，将复制页面链接与取件码',
-    protectedLinkHint: '加密链接已锁定，防止误删密钥',
-    protectedPickupHint: '当前页面链接与取件码会自动附在下方',
-    linkMsgPresets: (reads, hasPin) => [
-      {
-        id: 'standard',
-        label: '标准',
-        text: `我用无痕闪传发了内容给你（${reads <= 1 ? '仅可看 1 次，看完自动销毁' : `最多可看 ${reads} 次`}，不在聊天记录留底${hasPin ? '，拆开密码我另发你' : ''}）：`,
-      },
-      {
-        id: 'casual',
-        label: '口语',
-        text: `东西放这了，点开${reads <= 1 ? '看一次就自动销毁' : `最多可看 ${reads} 次`}${hasPin ? '（密码我另发你）' : ''}：`,
-      },
-      {
-        id: 'formal',
-        label: '正式',
-        text: `已通过端到端加密链接发送内容（${reads <= 1 ? '阅后即焚' : `限看 ${reads} 次`}${hasPin ? '，取件密码另行告知' : ''}）：`,
-      },
-    ],
-    pickupMsgPresets: (reads, hasPin) => [
-      {
-        id: 'standard',
-        label: '标准',
-        text: `我用无痕闪传发了内容给你，打开下方页面输入取件码即可查看（${reads <= 1 ? '看完自动销毁' : `最多可看 ${reads} 次`}${hasPin ? '，拆开密码我另发你' : ''}）：`,
-      },
-      {
-        id: 'casual',
-        label: '口语',
-        text: `发你个取件码，打开下面网址输码就能看${hasPin ? '（密码另发你）' : ''}：`,
-      },
-      {
-        id: 'formal',
-        label: '正式',
-        text: `内容已加密暂存，请打开下方页面并输入取件码查收（${reads <= 1 ? '阅后即焚' : `限看 ${reads} 次`}${hasPin ? '，密码另行告知' : ''}）：`,
-      },
-    ],
-    pickupTailLine: (dropPageUrl, formattedCode) => `${dropPageUrl}\n取件码：${formattedCode}`,
-    revokeBtn: '发错了，立刻撤回',
-    newEnvelopeBtn: '再发一个',
-    copied: '已复制',
-    genPickupPrompt: '对方在公司电脑不想登微信 / 飞书，或想口头报码？',
-    genPickupBtn: '同时生成 6 位取件码',
-    generatingPickupBtn: '正在生成取件码…',
-    pickupCodeTitle: '6 位取件码（免登录直取，同样端到端加密）',
-    copyCodeBtn: '仅复制取件码',
-    copyCodeWeChatBtn: '复制链接与话术',
-    shareQrLabel: '手机扫码直接拆开',
-    copyCurlBtn: '复制 curl 命令',
-    zeroKnowledgeNote: '密钥只在链接和取件码里，关闭此页后服务器无法帮你找回。',
-    openTitle: '输入 6 位取件码，输满即自动拆开',
-    openCodeLabel: '6 位取件码（也可直接粘贴无痕闪传链接）',
-    openCodeHint: '输满 6 位自动解密，无需点确定',
-    openCodePlaceholder: '例如 K7M-2P9',
-    lookupBtn: '立即取件',
-    checkingBtn: '正在拆封解密…',
-    envelopeGateTitle: '收到一份无痕闪传内容',
-    envelopeGatePinTitle: '这份无痕闪传加了取件密码',
-    envelopeGateDesc:
-      '内容已在发件人设备本地加密，聊天平台和服务器都看不见。点击下方按钮才会正式拆开（微信 / 飞书 / Slack 链接预览不会误烧）。',
-    envelopeGatePinDesc:
-      '输入发件人另行告知的取件密码即可拆开。输错不会误烧（最多可重试 5 次）。',
-    passphrasePromptLabel: '请输入取件密码',
-    passphrasePromptPlaceholder: '输入发件人告知的密码后回车',
-    unsealBurnBtn: '拆开查看（看完即销毁）',
-    unsealViewsBtn: (n) => `拆开查看（剩余 ${n} 次）`,
-    unsealingBtn: '正在本地解密…',
-    switchCodeBtn: '换一个取件码',
-    revealedTitle: '内容已解密',
-    revealedBurnedBadge: '服务器已彻底销毁',
-    revealedRemainingBadge: (n) => `剩余 ${n} 次可看`,
-    revealedStayNotice: '内容目前仅保留在你的屏幕上，关闭或刷新页面后将无法再次查看，请先复制或保存。',
-    wipeScreenBtn: '看完了，立刻清屏',
-    wipedNotice: '已清空当前屏幕痕迹。',
-    copyTextBtn: '一键复制全部文字',
-    copyLineBtn: '复制',
-    downloadTextBtn: '保存文字 .txt',
-    saveImageBtn: '保存图片',
-    wechatLongPressTip: '手机微信 / 飞书等内置浏览器内，长按图片即可保存到相册',
-    downloadFileBtn: '下载文件',
-    sendToAirlock: '送去 AI 气闸舱',
-    sendToOmni: '万能台解析',
-    retrieveAnotherBtn: '再取一个',
-    cryptoUnavailableErr: '本地加密需要 HTTPS 或 localhost 环境。',
-    emptyPayloadErr: '请先输入文字，或添加至少一张照片 / 文件。',
-    tooLargeErr: '总大小超过 5 MB 上限，请删减部分文件或精简内容。',
-    maxFilesErr: `单次最多添加 ${MAX_DROP_FILES} 个文件。`,
-    imagePrepErr: '部分图片无法解码，已跳过或按原文件处理。',
-    missingFragmentErr: '链接缺少解密密钥片段（#k=...），请让发件人重新复制完整链接。',
-    wrongPassErr: '解密失败：请检查链接是否完整或密码是否正确。',
-    wrongPassRetryErr: (n) => `密码不对，信封尚未焚毁，还可重试 ${n} 次。`,
-    wrongPassBurnedErr: '密码连续输错已达上限，为安全起见信封已自动销毁。',
-    notFoundErr: '信封不存在、已过期，或已经被对方拆开销毁了。',
-    howHeading: '为什么微信、飞书、Slack 和服务器都看不到你的内容？',
-    howSteps: [
-      {
-        title: '离开手机/电脑前就已经锁死',
-        desc: '你的文字、照片和文件会在当前浏览器里直接加密成乱码再上传，连文件名都不会明文发给服务器。',
-      },
-      {
-        title: '钥匙只在你的链接或取件码里',
-        desc: '解密钥匙藏在网址 # 号后面，按浏览器规则绝不会发给服务器；微信、飞书、Slack、Discord 聊天记录里也只剩一条用完即废的空链接。',
-      },
-      {
-        title: '拆开即物理清除，发错随时撤回',
-        desc: '一旦点开查看（或到期、被你撤回），服务器会立刻物理删除密文文件，不留任何备份。',
-      },
-    ],
-    expiresIn: (m) => `约 ${m} 分钟后过期`,
-    readsRemaining: (n) => (n <= 1 ? '仅可看 1 次' : `剩余 ${n} 次`),
-    processingLabel: '处理中…',
-    exifStrippedShort: '已去定位',
-    watermarkedShort: '已加水印',
-  },
-  en: {
-    backCatalog: 'Back to Catalog',
-    badgeLocalLock: 'Encrypted Locally',
-    badgeAutoBurn: 'Burn After Reading',
-    badgeWeChatReady: 'No App Needed',
-    title: 'GhostDrop',
-    subtitle:
-      'Keep passwords, ID photos, screenshots, and files out of Slack, Discord, Teams, WhatsApp, Feishu, and WeChat history. Encrypted locally and burned on open.',
-    tabSend: 'Send Trace-Free',
-    tabOpen: 'Enter Pickup Code',
-    composePlaceholder:
-      'Type a password, bank info, or private note…\nOr press Ctrl+V to paste a screenshot, or attach ID photos / files below',
-    addFileBtn: 'Add Photos / Files',
-    dropHereHint: 'Drop files here to encrypt and send',
-    capacityLabel: (used, limit) => `${used} / ${limit}`,
-    maxFilesNotice: (max) => `Up to ${max} files`,
-    photoExifStripped: 'GPS location & camera EXIF stripped automatically',
-    watermarkToggle: 'Add anti-misuse watermark',
-    watermarkPlaceholder: 'For verification use only',
-    watermarkPresets: [
-      { label: 'Rental', value: 'For rental application only' },
-      { label: 'Onboarding', value: 'For HR onboarding only' },
-      { label: 'Reimbursement', value: 'For expense verification only' },
-    ],
-    policySummaryBurnOnce: '1 view · burn',
-    policySummaryViews: (n) => `${n} views max`,
-    policySummaryTtl: (ttlLabel) => `expires in ${ttlLabel}`,
-    policyPinAdd: 'Add PIN',
-    policyPinActive: 'PIN locked',
-    policyCurlActive: 'Terminal curl mode',
-    moreOptionsShow: 'More',
-    moreOptionsHide: 'Less',
-    ttlLabel: 'Auto-expire if unopened',
-    ttlHint: 'Permanently wiped from server if nobody opens it before expiry',
-    ttlHintCurl: 'Plain curl mode is capped at 10 minutes',
-    ttlNames: {
-      m5: '5 min',
-      m10: '10 min',
-      h1: '1 hour',
-      h24: '24 hours',
-    },
-    readsLabel: 'View Limit',
-    readsHint: '1 view is safest for one person; pick multiple for small groups',
-    readsPill: (n) => (n === 1 ? '1 · Burn' : `${n} views`),
-    passphraseLabel: 'Extra Passcode / PIN (Optional)',
-    passphrasePlaceholder: 'e.g. 4-digit PIN — leave empty for link-only access',
-    passphraseHint: 'Share separately so a mis-sent chat cannot open it (5 safe retries)',
-    clearPinAria: 'Clear passcode',
-    togglePinAria: 'Show or hide passcode',
-    titleLabel: 'Optional Label (Encrypted)',
-    titlePlaceholder: 'e.g. ID photos & bank details',
-    rawCurlToggle: 'Geek mode: plain curl pickup (unencrypted text, max 10 min)',
-    rawCurlWarn:
-      'Plain curl mode stores text unencrypted for up to 10 minutes so bare SSH terminals can fetch it directly. Do not use for sensitive passwords.',
-    rawCurlDisabledWithFiles: 'Files attached — using end-to-end encrypted mode.',
-    sealBtn: 'Create GhostDrop Link',
-    sealingBtn: 'Encrypting locally…',
-    preparingImagesBtn: 'Preparing photos…',
-    resultTitle: 'Encrypted & Ready to Share',
-    statusWaiting: (mins, reads) =>
-      `Waiting to be opened · expires in ~${mins} min · ${reads} view(s) left`,
-    statusBurned: 'Opened by recipient — permanently burned from server',
-    statusDeleted: 'Revoked and destroyed — link is now dead',
-    statusExpired: 'Expired and permanently cleared',
-    copyWeChatBtn: 'Copy Message for Chat',
-    copyLinkBtn: 'Copy Link Only',
-    copiedMsg: 'Message Copied',
-    copiedLink: 'Link Copied',
-    copiedCode: 'Code Copied',
-    copiedCodeMsg: 'Link & Note Copied',
-    linkMsgPreviewLabel: 'Chat Message Preview',
-    pickupMsgPreviewLabel: 'Pickup Note & Page Link',
-    editMsgBtn: 'Edit Note',
-    doneEditBtn: 'Done',
-    resetMsgBtn: 'Reset',
-    customTag: 'Edited',
-    linkMsgPlaceholder: 'Add a short note (leave empty to copy the link only)',
-    pickupMsgPlaceholder: 'Add an intro note (page link & pickup code stay attached below)',
-    emptyNoteFallbackLink: 'No intro note — copies the link below',
-    emptyNoteFallbackPickup: 'No intro note — copies the page link and pickup code',
-    protectedLinkHint: 'Encrypted link stays locked below',
-    protectedPickupHint: 'Page link & pickup code are attached automatically',
-    linkMsgPresets: (reads, hasPin) => [
-      {
-        id: 'standard',
-        label: 'Standard',
-        text: `I sent you a trace-free GhostDrop (${reads <= 1 ? '1 view, burns after reading' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
-      },
-      {
-        id: 'casual',
-        label: 'Casual',
-        text: `Dropped it here — ${reads <= 1 ? 'burns right after you open it' : `up to ${reads} views`}${hasPin ? ' (sending passcode separately)' : ''}:`,
-      },
-      {
-        id: 'formal',
-        label: 'Formal',
-        text: `Sensitive details are shared via an encrypted link (${reads <= 1 ? '1-time view' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
-      },
-    ],
-    pickupMsgPresets: (reads, hasPin) => [
-      {
-        id: 'standard',
-        label: 'Standard',
-        text: `I sent you a trace-free GhostDrop. Open the page below and enter the pickup code (${reads <= 1 ? 'burns after reading' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
-      },
-      {
-        id: 'casual',
-        label: 'Casual',
-        text: `Open the page below and punch in this pickup code${hasPin ? ' (sending passcode separately)' : ''}:`,
-      },
-      {
-        id: 'formal',
-        label: 'Formal',
-        text: `Encrypted content is ready for pickup. Open the page below and enter the code (${reads <= 1 ? '1-time view' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
-      },
-    ],
-    pickupTailLine: (dropPageUrl, formattedCode) => `${dropPageUrl}\nPickup code: ${formattedCode}`,
-    revokeBtn: 'Sent by mistake? Revoke now',
-    newEnvelopeBtn: 'Send Another',
-    copied: 'Copied',
-    genPickupPrompt: 'Need to open on another computer without logging into chat?',
-    genPickupBtn: 'Generate 6-Char Pickup Code',
-    generatingPickupBtn: 'Generating code…',
-    pickupCodeTitle: '6-Char Pickup Code (Zero-Knowledge E2EE)',
-    copyCodeBtn: 'Copy Code Only',
-    copyCodeWeChatBtn: 'Copy Link & Note',
-    shareQrLabel: 'Scan on Phone',
-    copyCurlBtn: 'Copy curl Command',
-    zeroKnowledgeNote: 'The key only lives in this link/code — closing this tab cannot be recovered by the server.',
-    openTitle: 'Enter 6-Char Pickup Code — Opens Instantly',
-    openCodeLabel: '6-Char Pickup Code (or Paste GhostDrop Link)',
-    openCodeHint: 'Auto-decrypts as soon as 6 characters are entered',
-    openCodePlaceholder: 'e.g. K7M-2P9',
-    lookupBtn: 'Open Now',
-    checkingBtn: 'Decrypting…',
-    envelopeGateTitle: 'You Received a Trace-Free GhostDrop',
-    envelopeGatePinTitle: 'Passcode Required to Open',
-    envelopeGateDesc:
-      'Encrypted on the sender’s device — neither chat platforms nor our server can see inside. Tap below to open (Slack, Discord, Teams & WeChat link previews will never burn it).',
-    envelopeGatePinDesc:
-      'Enter the passcode shared by the sender. Mistyping will not burn it (up to 5 tries).',
-    passphrasePromptLabel: 'Enter Passcode',
-    passphrasePromptPlaceholder: 'Type passcode and press Enter',
-    unsealBurnBtn: 'Open & Burn Now',
-    unsealViewsBtn: (n) => `Open Now (${n} left)`,
-    unsealingBtn: 'Decrypting locally…',
-    switchCodeBtn: 'Try Another Code',
-    revealedTitle: 'Decrypted Locally',
-    revealedBurnedBadge: 'BURNED FROM SERVER',
-    revealedRemainingBadge: (n) => `${n} VIEW(S) LEFT`,
-    revealedStayNotice:
-      'Content now exists only on this screen. Copy or save everything before closing or refreshing.',
-    wipeScreenBtn: 'Done — Clear Screen Now',
-    wipedNotice: 'Screen cleared.',
-    copyTextBtn: 'Copy All Text',
-    copyLineBtn: 'Copy',
-    downloadTextBtn: 'Save .txt',
-    saveImageBtn: 'Save Photo',
-    wechatLongPressTip: 'On mobile chat browsers, long-press any photo to save to your album',
-    downloadFileBtn: 'Download File',
-    sendToAirlock: 'AI Airlock',
-    sendToOmni: 'Inspect in Omni',
-    retrieveAnotherBtn: 'Open Another',
-    cryptoUnavailableErr: 'Local WebCrypto encryption requires HTTPS or localhost.',
-    emptyPayloadErr: 'Enter some text or attach at least one photo or file first.',
-    tooLargeErr: 'Total size exceeds the 5 MB limit. Remove a file or shorten your text.',
-    maxFilesErr: `You can attach up to ${MAX_DROP_FILES} files per envelope.`,
-    imagePrepErr: 'Some images could not be re-encoded and were kept as original files.',
-    missingFragmentErr: 'Missing decryption key (#k=...) in the link. Ask the sender for the complete link.',
-    wrongPassErr: 'Decryption failed — check the complete link or passcode.',
-    wrongPassRetryErr: (n) => `Incorrect passcode. Envelope NOT burned (${n} attempt(s) left).`,
-    wrongPassBurnedErr: 'Too many wrong passcode attempts — envelope burned for safety.',
-    notFoundErr: 'Envelope not found, expired, or already opened and burned.',
-    howHeading: 'Why can’t Slack, Discord, WeChat, or our server see your content?',
-    howSteps: [
-      {
-        title: 'Locked Before Leaving Your Device',
-        desc: 'Your text, photos, and files are packed and encrypted with AES-256-GCM inside your browser before upload — even filenames stay hidden.',
-      },
-      {
-        title: 'Key Stays in Your Link or Code',
-        desc: 'The decryption key sits after # in the URL, which browsers never send to servers. Chat history only keeps a dead link once opened.',
-      },
-      {
-        title: 'Physically Deleted on Open or Revoke',
-        desc: 'The moment the recipient opens it — or you hit Revoke — the encrypted blob is permanently unlinked from disk.',
-      },
-    ],
-    expiresIn: (m) => `expires in ~${m} min`,
-    readsRemaining: (n) => (n <= 1 ? '1 view only' : `${n} views left`),
-    processingLabel: 'Processing…',
-    exifStrippedShort: 'EXIF cleared',
-    watermarkedShort: 'Watermarked',
-  },
-  ja: {
-    backCatalog: 'ツール一覧へ戻る',
-    badgeLocalLock: '端末内で暗号化',
-    badgeAutoBurn: '閲覧後に自動消去',
-    badgeWeChatReady: 'アプリ不要',
-    title: 'ゴースト転送',
-    subtitle:
-      'パスワード・身分証写真・ファイルを LINE・Slack・Teams・Discord・WeChat のチャット履歴に残さず送信。端末内で暗号化し、相手が開いた瞬間に完全消去されます。',
-    tabSend: '痕跡ゼロ送信',
-    tabOpen: '受取コード入力',
-    composePlaceholder:
-      'パスワードや口座番号、メモを入力…\nCtrl+V でスクショを直接貼り付け、または下のボタンから写真・ファイルを追加',
-    addFileBtn: '写真・ファイルを追加',
-    dropHereHint: 'ここにドロップして暗号化送信',
-    capacityLabel: (used, limit) => `${used} / ${limit}`,
-    maxFilesNotice: (max) => `最大 ${max} 件`,
-    photoExifStripped: '写真の位置情報 (GPS/EXIF) を自動削除',
-    watermarkToggle: '不正利用防止の透かしを追加',
-    watermarkPlaceholder: '本人確認のみ使用可・転用禁止',
-    watermarkPresets: [
-      { label: '賃貸手続き', value: '賃貸手続きのみ使用可' },
-      { label: '入社手続き', value: '入社手続きのみ使用可' },
-      { label: '経費精算', value: '経費精算のみ使用可' },
-    ],
-    policySummaryBurnOnce: '1回で即消去',
-    policySummaryViews: (n) => `最大 ${n} 回`,
-    policySummaryTtl: (ttlLabel) => `${ttlLabel}で自動消去`,
-    policyPinAdd: '合言葉を追加',
-    policyPinActive: '合言葉あり',
-    policyCurlActive: 'curl モード',
-    moreOptionsShow: 'その他',
-    moreOptionsHide: '閉じる',
-    ttlLabel: '未開封時の自動消去',
-    ttlHint: '期限までに開封されない場合、サーバーから完全削除されます',
-    ttlHintCurl: 'curl 平文モードは最大 10 分です',
-    ttlNames: {
-      m5: '5分',
-      m10: '10分',
-      h1: '1時間',
-      h24: '24時間',
-    },
-    readsLabel: '閲覧回数',
-    readsHint: '個人宛は 1 回消去が最も安全です',
-    readsPill: (n) => (n === 1 ? '1回即消去' : `${n}回`),
-    passphraseLabel: '合言葉・パスコード（任意）',
-    passphrasePlaceholder: '空欄ならリンクのみで開封可能',
-    passphraseHint: '誤送信対策：5回までは間違えても消去されません',
-    clearPinAria: '合言葉を消去',
-    togglePinAria: '合言葉の表示切替',
-    titleLabel: 'メモタイトル（任意・暗号化）',
-    titlePlaceholder: '例：身分証と口座情報',
-    rawCurlToggle: '開発者向け：curl 平文モード（テキストのみ・最大10分）',
-    rawCurlWarn: '平文で最大10分間一時保存されます。機密パスワードには使用しないでください。',
-    rawCurlDisabledWithFiles: 'ファイル添付時はエンドツーエンド暗号化モードのみ有効です。',
-    sealBtn: '暗号化してリンク作成',
-    sealingBtn: '端末内で暗号化中…',
-    preparingImagesBtn: '写真を処理中…',
-    resultTitle: '暗号化が完了しました',
-    statusWaiting: (mins, reads) =>
-      `相手の開封待ち · あと約 ${mins} 分 · 残り ${reads} 回`,
-    statusBurned: '相手が開封し、サーバーから完全消去されました',
-    statusDeleted: '取り消して完全消去しました（リンクは無効です）',
-    statusExpired: '期限切れにより自動消去されました',
-    copyWeChatBtn: 'チャット用メッセージをコピー',
-    copyLinkBtn: 'リンクのみコピー',
-    copiedMsg: '案内文をコピー済み',
-    copiedLink: 'リンクをコピー済み',
-    copiedCode: 'コードをコピー済み',
-    copiedCodeMsg: 'リンク＋案内文コピー済',
-    linkMsgPreviewLabel: '送信メッセージ',
-    pickupMsgPreviewLabel: '案内文とページリンク',
-    editMsgBtn: '文面を編集',
-    doneEditBtn: '完了',
-    resetMsgBtn: '初期文に戻す',
-    customTag: '編集済',
-    linkMsgPlaceholder: '添えるメッセージを入力（空欄なら下のリンクのみコピー）',
-    pickupMsgPlaceholder: '添える一言を入力（下のページURLと受取コードは自動付与）',
-    emptyNoteFallbackLink: 'メッセージなし（下のリンクのみコピーします）',
-    emptyNoteFallbackPickup: '前置きなし（ページURLと受取コードをコピーします）',
-    protectedLinkHint: '暗号化リンクは下に自動付与（誤削除防止）',
-    protectedPickupHint: 'ページURLと受取コードは下に自動付与されます',
-    linkMsgPresets: (reads, hasPin) => [
-      {
-        id: 'standard',
-        label: '標準',
-        text: `ゴースト転送で内容を送りました（${reads <= 1 ? '1回のみ閲覧可・閲覧後自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途連絡します' : ''}）：`,
-      },
-      {
-        id: 'casual',
-        label: 'カジュアル',
-        text: `こちらに置きました。${reads <= 1 ? '1回開くと自動で消えます' : `最大${reads}回まで開けます`}${hasPin ? '（合言葉は別に送ります）' : ''}：`,
-      },
-      {
-        id: 'formal',
-        label: 'フォーマル',
-        text: `暗号化リンクにてお送りします（${reads <= 1 ? '閲覧後に自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途ご連絡します' : ''}）：`,
-      },
-    ],
-    pickupMsgPresets: (reads, hasPin) => [
-      {
-        id: 'standard',
-        label: '標準',
-        text: `ゴースト転送で内容を送りました。下のページを開いて受取コードを入力してください（${reads <= 1 ? '閲覧後に自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途連絡します' : ''}）：`,
-      },
-      {
-        id: 'casual',
-        label: 'カジュアル',
-        text: `下のページを開いて、この受取コードを入力してね${hasPin ? '（合言葉は別に送ります）' : ''}：`,
-      },
-      {
-        id: 'formal',
-        label: 'フォーマル',
-        text: `暗号化した内容をお送りしました。下記ページにて受取コードをご入力ください（${reads <= 1 ? '閲覧後に自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途ご連絡します' : ''}）：`,
-      },
-    ],
-    pickupTailLine: (dropPageUrl, formattedCode) => `${dropPageUrl}\n受取コード：${formattedCode}`,
-    revokeBtn: '誤送信？今すぐ取り消す',
-    newEnvelopeBtn: '新しく送る',
-    copied: 'コピー済み',
-    genPickupPrompt: '別PCでログインせずに受け取りたいですか？',
-    genPickupBtn: '6桁の受取コードも発行',
-    generatingPickupBtn: 'コード生成中…',
-    pickupCodeTitle: '6桁受取コード（暗号化）',
-    copyCodeBtn: 'コードのみコピー',
-    copyCodeWeChatBtn: 'リンク＋案内文をコピー',
-    shareQrLabel: 'スマホで読み取り',
-    copyCurlBtn: 'curl コマンドをコピー',
-    zeroKnowledgeNote: '鍵はこのリンク・コード内にのみ存在します。閉じると復元できません。',
-    openTitle: '6桁の受取コードを入力',
-    openCodeLabel: '6桁コード（またはリンクを貼り付け）',
-    openCodeHint: '6文字入力すると自動で復号します',
-    openCodePlaceholder: '例: K7M-2P9',
-    lookupBtn: '受け取る',
-    checkingBtn: '復号中…',
-    envelopeGateTitle: 'ゴースト転送が届いています',
-    envelopeGatePinTitle: '開封には合言葉が必要です',
-    envelopeGateDesc:
-      '送信者の端末で暗号化されています。下のボタンを押すまで消去されません（チャットプレビューによる誤消去も防止）。',
-    envelopeGatePinDesc:
-      '送信者から共有された合言葉を入力してください（5回まで誤入力しても消去されません）。',
-    passphrasePromptLabel: '合言葉を入力',
-    passphrasePromptPlaceholder: '合言葉を入力して Enter',
-    unsealBurnBtn: '開封する（閲覧後に消去）',
-    unsealViewsBtn: (n) => `開封する（残り ${n} 回）`,
-    unsealingBtn: '端末内で復号中…',
-    switchCodeBtn: '別のコードを入力',
-    revealedTitle: '復号が完了しました',
-    revealedBurnedBadge: 'サーバーから消去済み',
-    revealedRemainingBadge: (n) => `残り ${n} 回`,
-    revealedStayNotice:
-      '内容はこの画面にのみ表示されています。閉じる前にコピーまたは保存してください。',
-    wipeScreenBtn: '確認完了・今すぐ画面消去',
-    wipedNotice: '画面を消去しました。',
-    copyTextBtn: 'テキストをすべてコピー',
-    copyLineBtn: 'コピー',
-    downloadTextBtn: '.txt 保存',
-    saveImageBtn: '画像を保存',
-    wechatLongPressTip: 'スマホブラウザでは画像を長押しして保存できます',
-    downloadFileBtn: 'ファイルを保存',
-    sendToAirlock: 'AI エアロック',
-    sendToOmni: 'Omni で解析',
-    retrieveAnotherBtn: 'もう1件受け取る',
-    cryptoUnavailableErr: '暗号化には HTTPS または localhost が必要です。',
-    emptyPayloadErr: 'テキストを入力するか、写真・ファイルを追加してください。',
-    tooLargeErr: '合計サイズが 5 MB を超えています。ファイルを減らしてください。',
-    maxFilesErr: `1通につき最大 ${MAX_DROP_FILES} ファイルまでです。`,
-    imagePrepErr: '一部画像は変換できなかったため元のファイルを使用しました。',
-    missingFragmentErr: 'リンクに復号鍵 (#k=...) がありません。完全なリンクを送信者に確認してください。',
-    wrongPassErr: '復号に失敗しました。リンクまたは合言葉を確認してください。',
-    wrongPassRetryErr: (n) => `合言葉が違います。まだ消去されていません（残り ${n} 回）。`,
-    wrongPassBurnedErr: '試行上限を超えたため、安全のため自動消去されました。',
-    notFoundErr: '封筒が見つからないか、期限切れ・すでに開封済みです。',
-    howHeading: 'なぜ LINE・Slack・Teams・Discord やサーバーも中身を見られないの？',
-    howSteps: [
-      {
-        title: '送信前に端末内で暗号化',
-        desc: 'テキスト・写真・ファイル名まですべてブラウザ内で AES-256-GCM 暗号化してから送信します。',
-      },
-      {
-        title: '鍵は URL の # 以降だけ',
-        desc: '復号鍵はサーバーに送信されない # フラグメントにのみ保持され、チャット履歴に平文が残りません。',
-      },
-      {
-        title: '開封・取消と同時に物理削除',
-        desc: '開封または取り消しを行った瞬間に暗号化ファイルをディスクから完全削除します。',
-      },
-    ],
-    expiresIn: (m) => `あと約 ${m} 分`,
-    readsRemaining: (n) => (n <= 1 ? '1回のみ' : `残り ${n} 回`),
-    processingLabel: '処理中…',
-    exifStrippedShort: '位置情報削除済',
-    watermarkedShort: '透かし済',
-  },
-}
+// Cache scrubbed #k= per drop ID in memory only so React 19 StrictMode double-effects
+// do not lose the key after history.replaceState strips it from the address bar.
+const scrubbedKeyCache = new Map<string, string>()
 
 function parseKeyFromHash(): string {
   if (typeof window === 'undefined') return ''
@@ -886,6 +165,44 @@ function parseKeyFromHash(): string {
   if (!hash) return ''
   const params = new URLSearchParams(hash)
   return params.get('k')?.trim() ?? ''
+}
+
+function consumeKeyFromHash(dropId?: string): string {
+  if (typeof window === 'undefined') return ''
+  const key = parseKeyFromHash()
+  if (key) {
+    if (dropId) scrubbedKeyCache.set(dropId, key)
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      )
+    } catch {
+      // Ignore history API restrictions in embedded webviews
+    }
+    return key
+  }
+  return dropId ? (scrubbedKeyCache.get(dropId) ?? '') : ''
+}
+
+function scrubDropUrlToCleanRoot(): void {
+  if (typeof window === 'undefined') return
+  if (!window.location.search && !window.location.hash) return
+  try {
+    window.history.replaceState(null, '', '/drop')
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
+function makeClaimToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(18)
+    crypto.getRandomValues(bytes)
+    return toBase64Url(bytes)
+  }
+  return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`
 }
 
 function makeUid(): string {
@@ -948,7 +265,9 @@ export function BurnDropView({
   const [attachments, setAttachments] = useState<DraftAttachment[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const [watermarkEnabled, setWatermarkEnabled] = useState(false)
+  const [watermarkIncludeDate, setWatermarkIncludeDate] = useState(true)
   const [watermarkText, setWatermarkText] = useState('')
+  const [redactingUid, setRedactingUid] = useState<string | null>(null)
   const [activeRulePanel, setActiveRulePanel] = useState<ActiveRulePanel>(null)
   const [showComposePin, setShowComposePin] = useState(false)
   const [ttlMs, setTtlMs] = useState<string>(String(60 * 60 * 1000)) // 1h default
@@ -981,6 +300,7 @@ export function BurnDropView({
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const [openBusy, setOpenBusy] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
+  const [canRetryNetwork, setCanRetryNetwork] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const composePinInputRef = useRef<HTMLInputElement | null>(null)
@@ -990,7 +310,10 @@ export function BurnDropView({
   const passphraseInputRef = useRef<HTMLInputElement | null>(null)
   const openRequestSeqRef = useRef(0)
   const lastAutoTriggeredCodeRef = useRef('')
-  const watermarkSeqRef = useRef(0)
+  const attachmentsRef = useRef<DraftAttachment[]>(attachments)
+  attachmentsRef.current = attachments
+  const itemPrepSeqRef = useRef<Map<string, number>>(new Map())
+  const pendingClaimRef = useRef<{ id: string; token: string } | null>(null)
   const activeDraftUrlsRef = useRef<Set<string>>(new Set())
   const activeRevealedUrlsRef = useRef<Set<string>>(new Set())
 
@@ -1000,10 +323,14 @@ export function BurnDropView({
     [attachments],
   )
   const isMobileOrChat = useMemo(() => detectMobileChatBrowser(), [])
+  const todayYmd = useMemo(() => getTodayYmd(), [])
 
-  // Initialize default watermark text lazily when toggled on
+  // Initialize default watermark text lazily when toggled on, optionally stamping today's date
   const effectiveWatermark = watermarkEnabled
-    ? (watermarkText.trim() || copy.watermarkPlaceholder)
+    ? formatWatermarkWithDate(
+        watermarkText.trim() || copy.watermarkPlaceholder,
+        watermarkIncludeDate,
+      )
     : ''
 
   // Clean up all Object URLs on unmount
@@ -1114,9 +441,9 @@ export function BurnDropView({
     }
   }, [createdEnvelope, liveStatus])
 
-  // Poll live burn/revoke status for sender while envelope is waiting
+  // Poll live burn/revoke status for sender while envelope is waiting or actively being claimed
   useEffect(() => {
-    if (!createdEnvelope || liveStatus !== 'waiting') return
+    if (!createdEnvelope || (liveStatus !== 'waiting' && liveStatus !== 'claiming')) return
     let stopped = false
 
     const pollOnce = async () => {
@@ -1135,7 +462,10 @@ export function BurnDropView({
         if (stopped) return
         if (data.state === 'burned' || data.state === 'deleted' || data.state === 'expired') {
           setLiveStatus(data.state)
+        } else if (data.state === 'claiming') {
+          setLiveStatus('claiming')
         } else if (data.state === 'waiting') {
+          setLiveStatus('waiting')
           setCreatedEnvelope((prev) =>
             prev && prev.id === createdEnvelope.id
               ? {
@@ -1173,43 +503,44 @@ export function BurnDropView({
     }
   }, [createdEnvelope?.id, createdEnvelope?.deleteToken, liveStatus])
 
-  // Re-prepare attached images when watermark toggle or watermark text changes (debounced)
-  const attachmentsCountRef = useRef(0)
-  attachmentsCountRef.current = attachments.length
-  useEffect(() => {
-    if (attachmentsCountRef.current === 0) return
-    const seq = ++watermarkSeqRef.current
-    const timer = window.setTimeout(() => {
-      setAttachments((current) => {
-        const targets = current.filter((item) => item.isImage)
-        if (targets.length === 0) return current
-        void Promise.all(
-          targets.map(async (item) => {
-            try {
-              const prepared = await prepareDropImage(item.originalFile, {
-                watermarkText: effectiveWatermark,
-              })
-              return { uid: item.uid, prepared }
-            } catch {
-              return { uid: item.uid, prepared: null }
+  // Race-safe per-attachment image preparation (zero side effects inside setState updaters!)
+  const prepareSingleAttachment = useCallback(
+    (
+      uid: string,
+      originalFile: File,
+      watermark: string,
+      strokes: ReadonlyArray<RedactionStroke>,
+    ) => {
+      const seq = (itemPrepSeqRef.current.get(uid) ?? 0) + 1
+      itemPrepSeqRef.current.set(uid, seq)
+
+      setAttachments((prev) =>
+        prev.map((item) => (item.uid === uid ? { ...item, processing: true } : item)),
+      )
+
+      void prepareDropImage(originalFile, {
+        watermarkText: watermark,
+        redactionStrokes: strokes,
+      })
+        .then((prepared) => {
+          if (itemPrepSeqRef.current.get(uid) !== seq) return
+          const nextUrl = URL.createObjectURL(prepared.blob)
+          activeDraftUrlsRef.current.add(nextUrl)
+          setAttachments((prev) => {
+            const exists = prev.some((p) => p.uid === uid)
+            if (!exists) {
+              activeDraftUrlsRef.current.delete(nextUrl)
+              URL.revokeObjectURL(nextUrl)
+              return prev
             }
-          }),
-        ).then((results) => {
-          if (seq !== watermarkSeqRef.current) return
-          const map = new Map(results.map((r) => [r.uid, r.prepared]))
-          setAttachments((prev) =>
-            prev.map((item) => {
-              if (!map.has(item.uid)) return item
-              const prepared = map.get(item.uid)
-              if (!prepared) return { ...item, processing: false }
-              const nextUrl = URL.createObjectURL(prepared.blob)
-              activeDraftUrlsRef.current.add(nextUrl)
-              if (item.previewUrl) {
-                activeDraftUrlsRef.current.delete(item.previewUrl)
-                URL.revokeObjectURL(item.previewUrl)
+            return prev.map((p) => {
+              if (p.uid !== uid) return p
+              if (p.previewUrl) {
+                activeDraftUrlsRef.current.delete(p.previewUrl)
+                URL.revokeObjectURL(p.previewUrl)
               }
               return {
-                ...item,
+                ...p,
                 name: prepared.name,
                 type: prepared.type,
                 preparedBlob: prepared.blob,
@@ -1217,18 +548,61 @@ export function BurnDropView({
                 previewUrl: nextUrl,
                 metadataStripped: prepared.metadataStripped,
                 watermarked: prepared.watermarked,
+                redacted: prepared.redacted,
                 processing: false,
               }
-            }),
-          )
+            })
+          })
         })
-        return current.map((item) =>
-          item.isImage ? { ...item, processing: true } : item,
+        .catch(() => {
+          if (itemPrepSeqRef.current.get(uid) !== seq) return
+          setAttachments((prev) =>
+            prev.map((p) => (p.uid === uid ? { ...p, processing: false } : p)),
+          )
+          setComposeError(copy.imagePrepErr)
+        })
+    },
+    [copy.imagePrepErr],
+  )
+
+  // Re-prepare attached images when watermark toggle, date flag, or text changes (debounced)
+  useEffect(() => {
+    const imageTargets = attachmentsRef.current.filter((item) => item.isImage)
+    if (imageTargets.length === 0) return
+    const timer = window.setTimeout(() => {
+      const latestTargets = attachmentsRef.current.filter((item) => item.isImage)
+      for (const item of latestTargets) {
+        prepareSingleAttachment(
+          item.uid,
+          item.originalFile,
+          effectiveWatermark,
+          item.redactionStrokes,
         )
-      })
+      }
     }, 180)
     return () => window.clearTimeout(timer)
-  }, [effectiveWatermark])
+  }, [effectiveWatermark, prepareSingleAttachment])
+
+  const handleApplyRedaction = useCallback(
+    (uid: string, nextStrokes: RedactionStroke[]) => {
+      setRedactingUid(null)
+      const target = attachmentsRef.current.find((item) => item.uid === uid)
+      if (!target || !target.isImage) return
+      setAttachments((prev) =>
+        prev.map((item) =>
+          item.uid === uid
+            ? {
+                ...item,
+                redactionStrokes: nextStrokes,
+                redacted: nextStrokes.length > 0,
+              }
+            : item,
+        ),
+      )
+      prepareSingleAttachment(uid, target.originalFile, effectiveWatermark, nextStrokes)
+    },
+    [effectiveWatermark, prepareSingleAttachment],
+  )
 
   const addFilesToDraft = useCallback(
     (incomingList: FileList | File[]) => {
@@ -1236,7 +610,7 @@ export function BurnDropView({
       const incoming = Array.from(incomingList)
       if (incoming.length === 0) return
 
-      const currentCount = attachments.length
+      const currentCount = attachmentsRef.current.length
       const slotsLeft = MAX_DROP_FILES - currentCount
       if (slotsLeft <= 0) {
         setComposeError(copy.maxFilesErr)
@@ -1264,6 +638,8 @@ export function BurnDropView({
           previewUrl: fallbackUrl,
           metadataStripped: false,
           watermarked: false,
+          redacted: false,
+          redactionStrokes: [],
           processing: isImg,
         }
       })
@@ -1274,50 +650,16 @@ export function BurnDropView({
       const wm = effectiveWatermark
       for (const item of newItems) {
         if (!item.isImage) continue
-        void prepareDropImage(item.originalFile, { watermarkText: wm })
-          .then((prepared) => {
-            const nextUrl = URL.createObjectURL(prepared.blob)
-            activeDraftUrlsRef.current.add(nextUrl)
-            setAttachments((prev) => {
-              const exists = prev.some((p) => p.uid === item.uid)
-              if (!exists) {
-                activeDraftUrlsRef.current.delete(nextUrl)
-                URL.revokeObjectURL(nextUrl)
-                return prev
-              }
-              return prev.map((p) => {
-                if (p.uid !== item.uid) return p
-                if (p.previewUrl) {
-                  activeDraftUrlsRef.current.delete(p.previewUrl)
-                  URL.revokeObjectURL(p.previewUrl)
-                }
-                return {
-                  ...p,
-                  name: prepared.name,
-                  type: prepared.type,
-                  preparedBlob: prepared.blob,
-                  preparedSize: prepared.compressedSize,
-                  previewUrl: nextUrl,
-                  metadataStripped: prepared.metadataStripped,
-                  watermarked: prepared.watermarked,
-                  processing: false,
-                }
-              })
-            })
-          })
-          .catch(() => {
-            setAttachments((prev) =>
-              prev.map((p) => (p.uid === item.uid ? { ...p, processing: false } : p)),
-            )
-            setComposeError(copy.imagePrepErr)
-          })
+        prepareSingleAttachment(item.uid, item.originalFile, wm, [])
       }
     },
-    [attachments.length, copy.imagePrepErr, copy.maxFilesErr, effectiveWatermark],
+    [copy.maxFilesErr, effectiveWatermark, prepareSingleAttachment],
   )
   addFilesToDraftRef.current = addFilesToDraft
 
   const removeDraftAttachment = useCallback((uid: string) => {
+    itemPrepSeqRef.current.delete(uid)
+    setRedactingUid((curr) => (curr === uid ? null : curr))
     setAttachments((prev) => {
       const target = prev.find((item) => item.uid === uid)
       if (target?.previewUrl) {
@@ -1330,6 +672,8 @@ export function BurnDropView({
   }, [])
 
   const clearAllDraftAttachments = useCallback(() => {
+    itemPrepSeqRef.current.clear()
+    setRedactingUid(null)
     setAttachments((prev) => {
       for (const item of prev) {
         if (item.previewUrl) {
@@ -1435,10 +779,34 @@ export function BurnDropView({
     [revokeRevealedUrls],
   )
 
+  const getOrCreateClaimToken = useCallback((dropId: string): string => {
+    if (pendingClaimRef.current?.id === dropId) {
+      return pendingClaimRef.current.token
+    }
+    const token = makeClaimToken()
+    pendingClaimRef.current = { id: dropId, token }
+    return token
+  }, [])
+
+  const sendClaimAck = useCallback((dropId: string, claimToken: string) => {
+    void fetch('/api/drop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'ack',
+        id: dropId,
+        claimToken,
+      }),
+      keepalive: true,
+    }).catch(() => {
+      // Server grace lock auto-burns after 60s even if ack fails to reach server
+    })
+  }, [])
+
   const claimAndDecrypt = useCallback(
     async (meta: PeekedDropMeta, passInput: string, seq?: number): Promise<boolean> => {
       const isStale = () => seq !== undefined && seq !== openRequestSeqRef.current
-      let keyFrag = meta.keyFragment || parseKeyFromHash()
+      let keyFrag = meta.keyFragment || consumeKeyFromHash(meta.id)
 
       // If opened via 6-char pickup code with a wrapped v2 master key, unwrap locally first
       if (!keyFrag && meta.wrappedKey && meta.wrappedIv && meta.pickupSalt && meta.pickupCode) {
@@ -1495,16 +863,32 @@ export function BurnDropView({
         }
       }
 
-      const res = await fetch('/api/drop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'claim',
-          id: meta.id,
-          passVerifier,
-        }),
-      })
+      const claimToken = getOrCreateClaimToken(meta.id)
+      let res: Response
+      try {
+        res = await fetch('/api/drop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'claim',
+            id: meta.id,
+            passVerifier,
+            claimToken,
+          }),
+        })
+      } catch {
+        if (!isStale()) {
+          setCanRetryNetwork(true)
+          setOpenError(copy.networkRetryErr)
+        }
+        return false
+      }
       if (isStale()) return false
+
+      if (res.status === 429) {
+        setOpenError(copy.rateLimitErr)
+        return false
+      }
 
       if (res.status === 403) {
         const errData = (await res.json().catch(() => ({}))) as {
@@ -1514,6 +898,8 @@ export function BurnDropView({
         }
         if (errData.error === 'WRONG_PASSPHRASE') {
           if (errData.burned || Number(errData.remainingAttempts ?? 0) <= 0) {
+            pendingClaimRef.current = null
+            setCanRetryNetwork(false)
             setOpenError(copy.wrongPassBurnedErr)
             setPeekMeta(null)
           } else {
@@ -1530,6 +916,8 @@ export function BurnDropView({
       }
 
       if (!res.ok) {
+        pendingClaimRef.current = null
+        setCanRetryNetwork(false)
         setOpenError(copy.notFoundErr)
         setPeekMeta(null)
         return false
@@ -1538,11 +926,22 @@ export function BurnDropView({
       // Binary v2 response path
       const formatHeader = res.headers.get('X-Drop-Format')
       if (formatHeader === 'v2') {
+        const claimedId = res.headers.get('X-Drop-Id') || meta.id
         const iv = res.headers.get('X-Drop-Iv') ?? ''
         const salt = res.headers.get('X-Drop-Salt')
         const burned = res.headers.get('X-Drop-Burned') === '1'
+        const ackRequired = res.headers.get('X-Drop-Ack-Required') === '1'
         const remainingReads = Number(res.headers.get('X-Drop-Remaining-Reads') ?? '0')
-        const buf = await res.arrayBuffer()
+        let buf: ArrayBuffer
+        try {
+          buf = await res.arrayBuffer()
+        } catch {
+          if (!isStale()) {
+            setCanRetryNetwork(true)
+            setOpenError(copy.networkRetryErr)
+          }
+          return false
+        }
         if (isStale()) return false
 
         try {
@@ -1554,6 +953,14 @@ export function BurnDropView({
             passphrase: passInput,
           })
           if (isStale()) return false
+          pendingClaimRef.current = null
+          setCanRetryNetwork(false)
+          if (ackRequired) {
+            sendClaimAck(claimedId, claimToken)
+          }
+          scrubbedKeyCache.delete(meta.id)
+          scrubDropUrlToCleanRoot()
+
           const fileItems = buildRevealedFiles(decrypted.files)
           setRevealed({
             text: decrypted.text,
@@ -1570,6 +977,11 @@ export function BurnDropView({
           return true
         } catch {
           if (isStale()) return false
+          if (ackRequired) {
+            sendClaimAck(claimedId, claimToken)
+          }
+          pendingClaimRef.current = null
+          setCanRetryNetwork(false)
           setOpenError(copy.wrongPassErr)
           if (burned) {
             setPeekMeta(null)
@@ -1581,17 +993,32 @@ export function BurnDropView({
       }
 
       // Legacy v1 / raw JSON response path
-      const data = (await res.json()) as {
+      let data: {
+        id?: string
         kind: 'burn' | 'pickup' | 'raw'
         ciphertext: string
         iv: string
         salt?: string | null
         burned: boolean
+        ackRequired?: boolean
         remainingReads: number
+      }
+      try {
+        data = (await res.json()) as typeof data
+      } catch {
+        if (!isStale()) {
+          setCanRetryNetwork(true)
+          setOpenError(copy.networkRetryErr)
+        }
+        return false
       }
       if (isStale()) return false
 
+      const claimedId = data.id || meta.id
       if (data.kind === 'raw') {
+        pendingClaimRef.current = null
+        setCanRetryNetwork(false)
+        scrubDropUrlToCleanRoot()
         revokeRevealedUrls()
         setRevealed({
           text: data.ciphertext,
@@ -1616,6 +1043,13 @@ export function BurnDropView({
             passphrase: passInput,
           })
           if (isStale()) return false
+          pendingClaimRef.current = null
+          setCanRetryNetwork(false)
+          if (data.ackRequired) {
+            sendClaimAck(claimedId, claimToken)
+          }
+          scrubbedKeyCache.delete(meta.id)
+          scrubDropUrlToCleanRoot()
           revokeRevealedUrls()
           setRevealed({
             text: envelope.text,
@@ -1634,6 +1068,12 @@ export function BurnDropView({
             passphrase: passInput,
           })
           if (isStale()) return false
+          pendingClaimRef.current = null
+          setCanRetryNetwork(false)
+          if (data.ackRequired) {
+            sendClaimAck(claimedId, claimToken)
+          }
+          scrubDropUrlToCleanRoot()
           revokeRevealedUrls()
           setRevealed({
             text: envelope.text,
@@ -1651,6 +1091,11 @@ export function BurnDropView({
         return true
       } catch {
         if (isStale()) return false
+        if (data.ackRequired) {
+          sendClaimAck(claimedId, claimToken)
+        }
+        pendingClaimRef.current = null
+        setCanRetryNetwork(false)
         setOpenError(copy.wrongPassErr)
         if (data.burned) {
           setPeekMeta(null)
@@ -1666,18 +1111,24 @@ export function BurnDropView({
       buildRevealedFiles,
       copy.cryptoUnavailableErr,
       copy.missingFragmentErr,
+      copy.networkRetryErr,
       copy.notFoundErr,
+      copy.rateLimitErr,
       copy.wrongPassBurnedErr,
       copy.wrongPassErr,
       copy.wrongPassRetryErr,
+      getOrCreateClaimToken,
       lookupCodeInput,
       revokeRevealedUrls,
+      sendClaimAck,
     ],
   )
 
   const peekDropById = useCallback(
     async (id: string, pickupCode?: string, keyFragment?: string) => {
       const seq = ++openRequestSeqRef.current
+      pendingClaimRef.current = null
+      setCanRetryNetwork(false)
       setOpenBusy(true)
       setOpenError(null)
       setPeekMeta(null)
@@ -1686,6 +1137,10 @@ export function BurnDropView({
       try {
         const res = await fetch(`/api/drop?id=${encodeURIComponent(id)}`)
         if (seq !== openRequestSeqRef.current) return
+        if (res.status === 429) {
+          setOpenError(copy.rateLimitErr)
+          return
+        }
         if (!res.ok) {
           setOpenError(copy.notFoundErr)
           return
@@ -1699,25 +1154,30 @@ export function BurnDropView({
         if (seq === openRequestSeqRef.current) setOpenBusy(false)
       }
     },
-    [copy.notFoundErr],
+    [copy.notFoundErr, copy.rateLimitErr],
   )
 
-  const fetchPickupMeta = useCallback(async (clean: string): Promise<PeekedDropMeta | null> => {
-    if (isWebCryptoAvailable()) {
-      const e2eeId = await derivePickupLookupId(clean)
-      const res = await fetch(`/api/drop?id=${encodeURIComponent(e2eeId)}`)
-      if (res.ok) {
-        const data = (await res.json()) as PeekedDropMeta
-        return { ...data, pickupCode: clean }
+  const fetchPickupMeta = useCallback(
+    async (clean: string): Promise<{ meta: PeekedDropMeta | null; rateLimited?: boolean }> => {
+      if (isWebCryptoAvailable()) {
+        const e2eeId = await derivePickupLookupId(clean)
+        const res = await fetch(`/api/drop?id=${encodeURIComponent(e2eeId)}`)
+        if (res.status === 429) return { meta: null, rateLimited: true }
+        if (res.ok) {
+          const data = (await res.json()) as PeekedDropMeta
+          return { meta: { ...data, pickupCode: clean } }
+        }
       }
-    }
-    const rawRes = await fetch(`/api/drop?id=${encodeURIComponent(`raw_${clean}`)}`)
-    if (rawRes.ok) {
-      const data = (await rawRes.json()) as PeekedDropMeta
-      return { ...data, pickupCode: clean }
-    }
-    return null
-  }, [])
+      const rawRes = await fetch(`/api/drop?id=${encodeURIComponent(`raw_${clean}`)}`)
+      if (rawRes.status === 429) return { meta: null, rateLimited: true }
+      if (rawRes.ok) {
+        const data = (await rawRes.json()) as PeekedDropMeta
+        return { meta: { ...data, pickupCode: clean } }
+      }
+      return { meta: null }
+    },
+    [],
+  )
 
   const peekPickupCode = useCallback(
     async (rawCode: string) => {
@@ -1727,14 +1187,20 @@ export function BurnDropView({
         return
       }
       const seq = ++openRequestSeqRef.current
+      pendingClaimRef.current = null
+      setCanRetryNetwork(false)
       setOpenBusy(true)
       setOpenError(null)
       setPeekMeta(null)
       setRevealed(null)
       setWipedScreen(false)
       try {
-        const meta = await fetchPickupMeta(clean)
+        const { meta, rateLimited } = await fetchPickupMeta(clean)
         if (seq !== openRequestSeqRef.current) return
+        if (rateLimited) {
+          setOpenError(copy.rateLimitErr)
+          return
+        }
         if (!meta) {
           setOpenError(copy.notFoundErr)
           return
@@ -1746,7 +1212,7 @@ export function BurnDropView({
         if (seq === openRequestSeqRef.current) setOpenBusy(false)
       }
     },
-    [copy.notFoundErr, fetchPickupMeta],
+    [copy.notFoundErr, copy.rateLimitErr, fetchPickupMeta],
   )
 
   const retrievePickupCodeDirect = useCallback(
@@ -1757,14 +1223,20 @@ export function BurnDropView({
         return
       }
       const seq = ++openRequestSeqRef.current
+      pendingClaimRef.current = null
+      setCanRetryNetwork(false)
       setOpenBusy(true)
       setOpenError(null)
       setPeekMeta(null)
       setRevealed(null)
       setWipedScreen(false)
       try {
-        const meta = await fetchPickupMeta(clean)
+        const { meta, rateLimited } = await fetchPickupMeta(clean)
         if (seq !== openRequestSeqRef.current) return
+        if (rateLimited) {
+          setOpenError(copy.rateLimitErr)
+          return
+        }
         if (!meta) {
           setOpenError(copy.notFoundErr)
           return
@@ -1773,6 +1245,7 @@ export function BurnDropView({
           setPeekMeta(meta)
           return
         }
+        setPeekMeta(meta)
         await claimAndDecrypt(meta, '', seq)
       } catch {
         if (seq === openRequestSeqRef.current) setOpenError(copy.notFoundErr)
@@ -1780,13 +1253,15 @@ export function BurnDropView({
         if (seq === openRequestSeqRef.current) setOpenBusy(false)
       }
     },
-    [claimAndDecrypt, copy.notFoundErr, fetchPickupMeta],
+    [claimAndDecrypt, copy.notFoundErr, copy.rateLimitErr, fetchPickupMeta],
   )
 
   const handleResetOpen = useCallback(
     (showWipedBanner = false) => {
       openRequestSeqRef.current++
       lastAutoTriggeredCodeRef.current = ''
+      pendingClaimRef.current = null
+      setCanRetryNetwork(false)
       revokeRevealedUrls()
       setLookupCodeInput('')
       setOpenPassphrase('')
@@ -1841,11 +1316,12 @@ export function BurnDropView({
     [peekDropById, retrievePickupCodeDirect],
   )
 
-  // Auto-peek on ?id=... or ?code=... URL arrival
+  // Auto-peek on ?id=... or ?code=... URL arrival (and immediately scrub #k= from address bar!)
   useEffect(() => {
     if (initialId) {
       setTab('open')
-      void peekDropById(initialId)
+      const keyFrag = consumeKeyFromHash(initialId)
+      void peekDropById(initialId, undefined, keyFrag || undefined)
     } else if (initialCode) {
       setTab('open')
       setLookupCodeInput(formatPickupCode(initialCode))
@@ -2297,21 +1773,23 @@ export function BurnDropView({
                     <span>
                       {liveStatus === 'burned'
                         ? copy.statusBurned
-                        : liveStatus === 'deleted'
-                          ? copy.statusDeleted
-                          : liveStatus === 'expired'
-                            ? copy.statusExpired
-                            : copy.statusWaiting(
-                                Math.max(
-                                  1,
-                                  Math.round((createdEnvelope.expiresAt - Date.now()) / 60000),
-                                ),
-                                createdEnvelope.remainingReads,
-                              )}
+                        : liveStatus === 'claiming'
+                          ? copy.statusClaiming
+                          : liveStatus === 'deleted'
+                            ? copy.statusDeleted
+                            : liveStatus === 'expired'
+                              ? copy.statusExpired
+                              : copy.statusWaiting(
+                                  Math.max(
+                                    1,
+                                    Math.round((createdEnvelope.expiresAt - Date.now()) / 60000),
+                                  ),
+                                  createdEnvelope.remainingReads,
+                                )}
                     </span>
                   </div>
 
-                  {liveStatus === 'waiting' && (
+                  {(liveStatus === 'waiting' || liveStatus === 'claiming') && (
                     <ToolButton
                       variant="ghost"
                       size="sm"
@@ -2668,6 +2146,11 @@ export function BurnDropView({
                                   </span>
                                 </div>
                               </div>
+                              {!createdEnvelope.hasPassphrase && (
+                                <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                                  {copy.pickupSecurityTipNoPin}
+                                </p>
+                              )}
                             </div>
                           ) : (
                             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -2843,12 +2326,19 @@ export function BurnDropView({
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
                           {item.isImage && item.previewUrl ? (
-                            <img
-                              src={item.previewUrl}
-                              alt={item.name}
-                              className="h-12 w-12 shrink-0 border border-[var(--pt-border-subtle)] bg-white object-cover"
+                            <button
+                              type="button"
+                              onClick={() => setRedactingUid(item.uid)}
+                              title={copy.redactBtn}
+                              className="group relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden border border-[var(--pt-border-subtle)] bg-white"
                               style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
-                            />
+                            >
+                              <img
+                                src={item.previewUrl}
+                                alt={item.name}
+                                className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                              />
+                            </button>
                           ) : (
                             <div
                               className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)]"
@@ -2877,6 +2367,11 @@ export function BurnDropView({
                                       · {copy.exifStrippedShort}
                                     </span>
                                   )}
+                                  {item.redacted && (
+                                    <span className="font-semibold text-[var(--pt-accent)]">
+                                      · {copy.redactedShort}
+                                    </span>
+                                  )}
                                   {item.watermarked && (
                                     <span className="text-[var(--pt-accent)]">
                                       · {copy.watermarkedShort}
@@ -2887,14 +2382,31 @@ export function BurnDropView({
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => removeDraftAttachment(item.uid)}
-                            className="shrink-0 p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-danger)]"
-                            aria-label="Remove file"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {item.isImage && (
+                              <button
+                                type="button"
+                                onClick={() => setRedactingUid(item.uid)}
+                                className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                  item.redacted
+                                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
+                                    : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                                }`}
+                                style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
+                              >
+                                <Eraser className="h-3 w-3" />
+                                <span>{copy.redactBtn}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeDraftAttachment(item.uid)}
+                              className="cursor-pointer p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-danger)]"
+                              aria-label="Remove file"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -2930,19 +2442,35 @@ export function BurnDropView({
                               placeholder={copy.watermarkPlaceholder}
                               maxLength={48}
                             />
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {copy.watermarkPresets.map((preset) => (
                                 <button
                                   key={preset.label}
                                   type="button"
                                   onClick={() => setWatermarkText(preset.value)}
-                                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                                  className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
                                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                                 >
                                   <Sparkles className="h-3 w-3" />
                                   <span>{preset.label}</span>
                                 </button>
                               ))}
+                              <button
+                                type="button"
+                                aria-pressed={watermarkIncludeDate}
+                                onClick={() => setWatermarkIncludeDate((v) => !v)}
+                                className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                  watermarkIncludeDate
+                                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
+                                    : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                                }`}
+                                style={{ borderRadius: 'var(--pt-radius-input)' }}
+                              >
+                                <Calendar className="h-3 w-3" />
+                                <span>
+                                  {copy.watermarkDateToggle} ({todayYmd})
+                                </span>
+                              </button>
                             </div>
                           </div>
                         )}
@@ -3425,9 +2953,11 @@ export function BurnDropView({
                   <span>
                     {openBusy
                       ? copy.unsealingBtn
-                      : peekMeta.remainingReads <= 1
-                        ? copy.unsealBurnBtn
-                        : copy.unsealViewsBtn(peekMeta.remainingReads)}
+                      : canRetryNetwork
+                        ? copy.retryDownloadBtn
+                        : peekMeta.remainingReads <= 1
+                          ? copy.unsealBurnBtn
+                          : copy.unsealViewsBtn(peekMeta.remainingReads)}
                   </span>
                 </ToolButton>
               </form>
@@ -3660,6 +3190,24 @@ export function BurnDropView({
           )}
         </div>
       )}
+
+      {/* Photo Redaction Modal (Permanent pixel mosaic / solid bar) */}
+      {(() => {
+        const redactingItem = redactingUid
+          ? attachments.find((item) => item.uid === redactingUid && item.isImage)
+          : null
+        if (!redactingItem) return null
+        return (
+          <DropImageRedactorModal
+            file={redactingItem.originalFile}
+            fileName={redactingItem.name}
+            initialStrokes={redactingItem.redactionStrokes}
+            copy={copy}
+            onCancel={() => setRedactingUid(null)}
+            onApply={(strokes) => handleApplyRedaction(redactingItem.uid, strokes)}
+          />
+        )
+      })()}
 
       {/* Fullscreen Image Lightbox */}
       {lightboxUrl && (

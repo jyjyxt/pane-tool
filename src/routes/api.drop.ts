@@ -34,6 +34,8 @@ interface DropRow {
   wrapped_key: string | null
   wrapped_iv: string | null
   pickup_salt: string | null
+  pending_claim_token: string | null
+  pending_claim_expires_at: number | null
   created_at: number
   expires_at: number
 }
@@ -57,9 +59,13 @@ const MAX_RAW_TTL_MS = 10 * 60 * 1000 // Plaintext curl mode strictly capped at 
 const RECEIPT_TTL_MS = 15 * 60 * 1000 // Keep empty burn/delete status receipt for 15 min
 const MAX_READS_CAP = 50
 const MAX_PASSPHRASE_ATTEMPTS = 5
+const PENDING_CLAIM_GRACE_MS = 60 * 1000 // 60s single-session retry window for flaky networks
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
 const RATE_WINDOW_MS = 60 * 1000
 const RATE_LIMIT_CREATES_PER_MIN = 20
+const RATE_LIMIT_PEEK_PER_MIN = 60
+const RATE_LIMIT_CLAIM_PER_MIN = 25
+const RATE_LIMIT_ATTACH_PER_MIN = 30
 const ID_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const SAFE_BLOB_NAME_RE = /^[a-f0-9]{24}\.bin$/
@@ -108,7 +114,11 @@ function getDropDb(): DatabaseSync {
       // Ignore chmod failures
     }
     cachedBlobDir = blobDir
-  } catch {
+  } catch (err) {
+    console.warn(
+      '[panetool/drop] SQLite disk storage unavailable, falling back to in-memory database:',
+      err instanceof Error ? err.message : String(err),
+    )
     db = new DatabaseSync(':memory:')
     cachedBlobDir = null
   }
@@ -138,6 +148,8 @@ function getDropDb(): DatabaseSync {
       wrapped_key TEXT,
       wrapped_iv TEXT,
       pickup_salt TEXT,
+      pending_claim_token TEXT,
+      pending_claim_expires_at INTEGER,
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL
     );
@@ -190,6 +202,12 @@ function getDropDb(): DatabaseSync {
   }
   if (!colNames.has('pickup_salt')) {
     db.exec('ALTER TABLE drop_items ADD COLUMN pickup_salt TEXT')
+  }
+  if (!colNames.has('pending_claim_token')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN pending_claim_token TEXT')
+  }
+  if (!colNames.has('pending_claim_expires_at')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN pending_claim_expires_at INTEGER')
   }
 
   db.exec(`
@@ -280,11 +298,26 @@ function textResponse(body: string, status = 200): Response {
 }
 
 function getClientIpHash(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const ip =
-    forwarded?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip')?.trim() ||
-    'local'
+  const trustProxyRaw = (process.env.PANETOOL_TRUST_PROXY ?? '').trim().toLowerCase()
+  const trustProxy = trustProxyRaw !== '0' && trustProxyRaw !== 'false'
+
+  let ip = 'local'
+  if (trustProxy) {
+    const cfIp = request.headers.get('cf-connecting-ip')?.trim()
+    const realIp = request.headers.get('x-real-ip')?.trim()
+    const forwarded = request.headers.get('x-forwarded-for')
+    // Prefer the right-most X-Forwarded-For hop appended by our trusted reverse proxy
+    // rather than the client-spoofable left-most entry.
+    const fwdParts = forwarded
+      ? forwarded
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean)
+      : []
+    const lastFwdIp = fwdParts.length > 0 ? fwdParts[fwdParts.length - 1] : ''
+    ip = cfIp || realIp || lastFwdIp || 'local'
+  }
+
   const daySalt = new Date().toISOString().slice(0, 10)
   return createHash('sha256')
     .update(`panetool-drop-rl:${daySalt}:${ip}`)
@@ -292,8 +325,14 @@ function getClientIpHash(request: Request): string {
     .slice(0, 24)
 }
 
-function checkWriteRateLimit(db: DatabaseSync, request: Request, now: number): boolean {
-  const ipHash = getClientIpHash(request)
+function checkRateLimit(
+  db: DatabaseSync,
+  request: Request,
+  scope: 'write' | 'peek' | 'claim' | 'attach',
+  limit: number,
+  now: number,
+): boolean {
+  const ipHash = `${scope}:${getClientIpHash(request)}`
   const bucket = Math.floor(now / RATE_WINDOW_MS)
   db.prepare('DELETE FROM drop_rate_limits WHERE bucket < ?').run(bucket - 2)
   db.prepare(
@@ -304,64 +343,70 @@ function checkWriteRateLimit(db: DatabaseSync, request: Request, now: number): b
   const row = db
     .prepare('SELECT hits FROM drop_rate_limits WHERE ip_hash = ? AND bucket = ?')
     .get(ipHash, bucket) as { hits: number } | undefined
-  return Number(row?.hits ?? 0) <= RATE_LIMIT_CREATES_PER_MIN
+  return Number(row?.hits ?? 0) <= limit
+}
+
+function checkWriteRateLimit(db: DatabaseSync, request: Request, now: number): boolean {
+  return checkRateLimit(db, request, 'write', RATE_LIMIT_CREATES_PER_MIN, now)
 }
 
 function purgeExpiredItems(db: DatabaseSync, now = Date.now(), force = false): void {
   if (!force && now - lastPurgeAt < PURGE_MIN_INTERVAL_MS) return
   lastPurgeAt = now
 
-  const staleRows = db
+  // Finalize any expired pending-claim grace locks as burned
+  const expiredPending = db
     .prepare(
-      'SELECT id, blob_name FROM drop_items WHERE expires_at <= ? OR remaining_reads <= 0',
+      `SELECT id, blob_name, delete_token
+       FROM drop_items
+       WHERE remaining_reads <= 0
+         AND (pending_claim_expires_at IS NULL OR pending_claim_expires_at <= ?)`,
     )
+    .all(now) as Array<{ id: string; blob_name: string | null; delete_token: string }>
+
+  if (expiredPending.length > 0) {
+    const delStmt = db.prepare('DELETE FROM drop_items WHERE id = ?')
+    for (const row of expiredPending) {
+      delStmt.run(row.id)
+      recordReceipt(db, row.id, row.delete_token, 'burned', now)
+      deleteBlob(row.blob_name)
+    }
+  }
+
+  // Purge naturally expired items
+  const expiredRows = db
+    .prepare('SELECT id, blob_name FROM drop_items WHERE expires_at <= ?')
     .all(now) as Array<{ id: string; blob_name: string | null }>
 
-  if (staleRows.length > 0) {
-    db.prepare('DELETE FROM drop_items WHERE expires_at <= ? OR remaining_reads <= 0').run(now)
-    for (const row of staleRows) {
+  if (expiredRows.length > 0) {
+    db.prepare('DELETE FROM drop_items WHERE expires_at <= ?').run(now)
+    for (const row of expiredRows) {
       deleteBlob(row.blob_name)
     }
   }
 
   db.prepare('DELETE FROM drop_receipts WHERE expires_at <= ?').run(now)
+}
 
+function hasStorageCapacity(db: DatabaseSync, incomingBlobBytes: number): boolean {
   const countRow = db
     .prepare('SELECT COUNT(*) AS cnt FROM drop_items')
     .get() as { cnt: number | bigint } | undefined
-  const total = Number(countRow?.cnt ?? 0)
-  if (total > MAX_ITEMS) {
-    const excess = total - MAX_ITEMS
-    const oldRows = db
-      .prepare('SELECT id, blob_name FROM drop_items ORDER BY created_at ASC LIMIT ?')
-      .all(excess) as Array<{ id: string; blob_name: string | null }>
-    const delStmt = db.prepare('DELETE FROM drop_items WHERE id = ?')
-    for (const row of oldRows) {
-      delStmt.run(row.id)
-      deleteBlob(row.blob_name)
+  if (Number(countRow?.cnt ?? 0) >= MAX_ITEMS) {
+    return false
+  }
+  if (incomingBlobBytes > 0) {
+    const sumRow = db
+      .prepare(
+        "SELECT COALESCE(SUM(size_bytes), 0) AS total FROM drop_items WHERE payload_format = 'v2'",
+      )
+      .get() as { total: number | bigint } | undefined
+    const currentTotal = Number(sumRow?.total ?? 0)
+    if (currentTotal + incomingBlobBytes > MAX_TOTAL_BLOB_BYTES) {
+      return false
     }
   }
-}
-
-function enforceBlobBudget(db: DatabaseSync, incomingBytes: number): void {
-  const sumRow = db
-    .prepare("SELECT COALESCE(SUM(size_bytes), 0) AS total FROM drop_items WHERE payload_format = 'v2'")
-    .get() as { total: number | bigint } | undefined
-  let currentTotal = Number(sumRow?.total ?? 0)
-  if (currentTotal + incomingBytes <= MAX_TOTAL_BLOB_BYTES) return
-
-  const oldest = db
-    .prepare(
-      "SELECT id, blob_name, size_bytes FROM drop_items WHERE payload_format = 'v2' ORDER BY created_at ASC LIMIT 50",
-    )
-    .all() as Array<{ id: string; blob_name: string | null; size_bytes: number }>
-  const delStmt = db.prepare('DELETE FROM drop_items WHERE id = ?')
-  for (const row of oldest) {
-    if (currentTotal + incomingBytes <= MAX_TOTAL_BLOB_BYTES) break
-    delStmt.run(row.id)
-    deleteBlob(row.blob_name)
-    currentTotal -= Number(row.size_bytes ?? 0)
-  }
+  return true
 }
 
 function generateRandomId(length = 10, alphabet = ID_ALPHABET): string {
@@ -403,6 +448,12 @@ function safeEqualString(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB)
 }
 
+function normalizeClaimToken(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '')
+  return cleaned.length >= 16 && cleaned.length <= 64 ? cleaned : ''
+}
+
 type ClaimOutcome =
   | { status: 'not_found' }
   | { status: 'wrong_passphrase'; remainingAttempts: number; burned: boolean }
@@ -411,6 +462,7 @@ type ClaimOutcome =
       item: DropRow
       blobBytes: Uint8Array | null
       burned: boolean
+      ackRequired: boolean
       remainingReads: number
     }
 
@@ -419,14 +471,64 @@ function claimItemAtomically(
   lookup: string,
   now: number,
   passVerifier?: string,
+  claimToken?: string,
 ): ClaimOutcome {
   let blobToDelete: string | null = null
+  const validClaimToken = normalizeClaimToken(claimToken)
 
   db.exec('BEGIN IMMEDIATE')
   try {
-    const row = getActiveItem(db, lookup, now)
+    const row = db
+      .prepare(
+        'SELECT * FROM drop_items WHERE (id = ? OR pickup_lookup_id = ?) AND expires_at > ?',
+      )
+      .get(lookup, lookup, now) as DropRow | undefined
+
     if (!row) {
       db.exec('ROLLBACK')
+      return { status: 'not_found' }
+    }
+
+    // Handle active 60s single-session grace window for flaky-network retries
+    if (Number(row.remaining_reads) <= 0) {
+      const lockExpiresAt = Number(row.pending_claim_expires_at ?? 0)
+      if (
+        row.pending_claim_token &&
+        lockExpiresAt > now &&
+        validClaimToken &&
+        safeEqualString(row.pending_claim_token, validClaimToken)
+      ) {
+        let blobBytes: Uint8Array | null = null
+        if (row.payload_format === 'v2') {
+          blobBytes = readBlob(row.blob_name)
+          if (!blobBytes) {
+            db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+            recordReceipt(db, row.id, row.delete_token, 'burned', now)
+            db.exec('COMMIT')
+            return { status: 'not_found' }
+          }
+        }
+        db.exec('COMMIT')
+        return {
+          status: 'claimed',
+          item: row,
+          blobBytes,
+          burned: true,
+          ackRequired: true,
+          remainingReads: 0,
+        }
+      }
+
+      // Expired grace lock: finalize burn right now
+      if (lockExpiresAt <= now) {
+        db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+        recordReceipt(db, row.id, row.delete_token, 'burned', now)
+        blobToDelete = row.blob_name
+        db.exec('COMMIT')
+        if (blobToDelete) deleteBlob(blobToDelete)
+      } else {
+        db.exec('ROLLBACK')
+      }
       return { status: 'not_found' }
     }
 
@@ -466,10 +568,22 @@ function claimItemAtomically(
     }
 
     const nextReads = Math.max(0, Number(row.remaining_reads) - 1)
+    let ackRequired = false
     if (nextReads <= 0) {
-      db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
-      recordReceipt(db, row.id, row.delete_token, 'burned', now)
-      blobToDelete = row.blob_name
+      if (validClaimToken && row.kind !== 'raw') {
+        // Two-phase ack-burn: lock immediately to this claimToken for 60s so nobody else
+        // can read it, while allowing the same device to retry if mobile 4G drops mid-download.
+        ackRequired = true
+        db.prepare(
+          `UPDATE drop_items
+           SET remaining_reads = 0, pending_claim_token = ?, pending_claim_expires_at = ?
+           WHERE id = ?`,
+        ).run(validClaimToken, now + PENDING_CLAIM_GRACE_MS, row.id)
+      } else {
+        db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+        recordReceipt(db, row.id, row.delete_token, 'burned', now)
+        blobToDelete = row.blob_name
+      }
     } else {
       db.prepare('UPDATE drop_items SET remaining_reads = ? WHERE id = ?').run(
         nextReads,
@@ -484,8 +598,57 @@ function claimItemAtomically(
       item: row,
       blobBytes,
       burned: nextReads <= 0,
+      ackRequired,
       remainingReads: nextReads,
     }
+  } catch (error) {
+    try {
+      db.exec('ROLLBACK')
+    } catch {
+      // ignore rollback error
+    }
+    throw error
+  }
+}
+
+function finalizePendingClaimAck(
+  db: DatabaseSync,
+  lookup: string,
+  claimToken: string,
+  now: number,
+): boolean {
+  const validToken = normalizeClaimToken(claimToken)
+  if (!lookup || !validToken) return false
+  let blobToDelete: string | null = null
+
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row = db
+      .prepare(
+        `SELECT id, blob_name, delete_token, pending_claim_token
+         FROM drop_items
+         WHERE (id = ? OR pickup_lookup_id = ?) AND remaining_reads <= 0`,
+      )
+      .get(lookup, lookup) as
+      | {
+          id: string
+          blob_name: string | null
+          delete_token: string
+          pending_claim_token: string | null
+        }
+      | undefined
+
+    if (!row || !row.pending_claim_token || !safeEqualString(row.pending_claim_token, validToken)) {
+      db.exec('ROLLBACK')
+      return false
+    }
+
+    db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+    recordReceipt(db, row.id, row.delete_token, 'burned', now)
+    blobToDelete = row.blob_name
+    db.exec('COMMIT')
+    if (blobToDelete) deleteBlob(blobToDelete)
+    return true
   } catch (error) {
     try {
       db.exec('ROLLBACK')
@@ -509,6 +672,9 @@ export const Route = createFileRoute('/api/drop')({
         // Terminal convenience: GET /api/drop?raw=K7M2P9 returns raw text/plain for opt-in curl drops
         const rawCodeParam = url.searchParams.get('raw')
         if (rawCodeParam !== null) {
+          if (!checkRateLimit(db, request, 'claim', RATE_LIMIT_CLAIM_PER_MIN, now)) {
+            return textResponse('Rate limit exceeded. Please wait a minute and try again.\n', 429)
+          }
           const code = normalizeRawCode(rawCodeParam)
           if (!code || code.length < 6) {
             return textResponse('Invalid pickup code.\n', 400)
@@ -530,16 +696,27 @@ export const Route = createFileRoute('/api/drop')({
           }
 
           const active = db
-            .prepare('SELECT * FROM drop_items WHERE id = ? AND expires_at > ? AND remaining_reads > 0')
+            .prepare('SELECT * FROM drop_items WHERE id = ? AND expires_at > ?')
             .get(id, now) as DropRow | undefined
           if (active && safeEqualString(active.delete_token, token)) {
-            return jsonResponse({
-              state: 'waiting',
-              remainingReads: Number(active.remaining_reads),
-              maxReads: Number(active.max_reads),
-              expiresAt: Number(active.expires_at),
-              hasPickupCode: Boolean(active.pickup_lookup_id),
-            })
+            if (Number(active.remaining_reads) > 0) {
+              return jsonResponse({
+                state: 'waiting',
+                remainingReads: Number(active.remaining_reads),
+                maxReads: Number(active.max_reads),
+                expiresAt: Number(active.expires_at),
+                hasPickupCode: Boolean(active.pickup_lookup_id),
+              })
+            }
+            if (Number(active.pending_claim_expires_at ?? 0) > now) {
+              return jsonResponse({
+                state: 'claiming',
+                remainingReads: 0,
+                maxReads: Number(active.max_reads),
+                expiresAt: Number(active.expires_at),
+                hasPickupCode: Boolean(active.pickup_lookup_id),
+              })
+            }
           }
 
           const receipt = db
@@ -556,6 +733,12 @@ export const Route = createFileRoute('/api/drop')({
         }
 
         // Metadata peek ONLY — never burns or reveals ciphertext so chat link previews are safe!
+        if (!checkRateLimit(db, request, 'peek', RATE_LIMIT_PEEK_PER_MIN, now)) {
+          return jsonResponse(
+            { error: 'Too many lookup requests. Please wait a minute and try again.' },
+            429,
+          )
+        }
         const id = normalizeLookupId(url.searchParams.get('id'))
         if (!id) {
           return jsonResponse({ error: 'Missing drop id' }, 400)
@@ -672,7 +855,12 @@ export const Route = createFileRoute('/api/drop')({
               ? Math.max(0, Math.min(MAX_V2_CIPHERTEXT_BYTES, Math.floor(meta.sizeBytes)))
               : cipherBytes.byteLength
 
-          enforceBlobBudget(db, cipherBytes.byteLength)
+          if (!hasStorageCapacity(db, cipherBytes.byteLength)) {
+            return jsonResponse(
+              { error: 'Drop storage is temporarily at capacity. Please try again in a minute.' },
+              503,
+            )
+          }
           const blobName = writeBlob(cipherBytes)
 
           const insertStmt = db.prepare(
@@ -758,6 +946,12 @@ export const Route = createFileRoute('/api/drop')({
             )
           }
           purgeExpiredItems(db, now, true)
+          if (!hasStorageCapacity(db, 0)) {
+            return jsonResponse(
+              { error: 'Drop storage is temporarily at capacity. Please try again in a minute.' },
+              503,
+            )
+          }
 
           const kindRaw = body.kind
           const kind: DropKind =
@@ -930,6 +1124,12 @@ export const Route = createFileRoute('/api/drop')({
         }
 
         if (action === 'attach_pickup') {
+          if (!checkRateLimit(db, request, 'attach', RATE_LIMIT_ATTACH_PER_MIN, now)) {
+            return jsonResponse(
+              { error: 'Too many pickup code requests. Please wait a minute.' },
+              429,
+            )
+          }
           const id = normalizeLookupId(body.id)
           const deleteToken = typeof body.deleteToken === 'string' ? body.deleteToken.trim() : ''
           const pickupLookupId = normalizeLookupId(body.pickupLookupId)
@@ -973,13 +1173,21 @@ export const Route = createFileRoute('/api/drop')({
         }
 
         if (action === 'claim') {
+          if (!checkRateLimit(db, request, 'claim', RATE_LIMIT_CLAIM_PER_MIN, now)) {
+            return jsonResponse(
+              { error: 'Too many unlock attempts. Please wait a minute and try again.' },
+              429,
+            )
+          }
           const id = normalizeLookupId(body.id)
           if (!id) {
             return jsonResponse({ error: 'Missing drop id' }, 400)
           }
           const passVerifier =
             typeof body.passVerifier === 'string' ? body.passVerifier.trim().slice(0, 96) : undefined
-          const claimed = claimItemAtomically(db, id, now, passVerifier)
+          const claimToken =
+            typeof body.claimToken === 'string' ? body.claimToken.trim().slice(0, 64) : undefined
+          const claimed = claimItemAtomically(db, id, now, passVerifier, claimToken)
           if (claimed.status === 'not_found') {
             return jsonResponse(
               { error: 'Secret not found, expired, or already burned' },
@@ -1007,6 +1215,7 @@ export const Route = createFileRoute('/api/drop')({
               'X-Drop-Format': 'v2',
               'X-Drop-Iv': claimed.item.iv,
               'X-Drop-Burned': claimed.burned ? '1' : '0',
+              'X-Drop-Ack-Required': claimed.ackRequired ? '1' : '0',
               'X-Drop-Remaining-Reads': String(claimed.remainingReads),
               'X-Drop-Max-Reads': String(Number(claimed.item.max_reads)),
               'X-Drop-Created-At': String(Number(claimed.item.created_at)),
@@ -1029,11 +1238,22 @@ export const Route = createFileRoute('/api/drop')({
             salt: claimed.item.salt,
             hasPassphrase: Boolean(claimed.item.has_passphrase),
             burned: claimed.burned,
+            ackRequired: claimed.ackRequired,
             remainingReads: claimed.remainingReads,
             maxReads: Number(claimed.item.max_reads),
             createdAt: Number(claimed.item.created_at),
             expiresAt: Number(claimed.item.expires_at),
           })
+        }
+
+        if (action === 'ack') {
+          const id = normalizeLookupId(body.id)
+          const claimToken = typeof body.claimToken === 'string' ? body.claimToken.trim() : ''
+          if (!id || !claimToken) {
+            return jsonResponse({ error: 'Missing id or claim token' }, 400)
+          }
+          const burned = finalizePendingClaimAck(db, id, claimToken, now)
+          return jsonResponse({ ok: true, burned })
         }
 
         if (action === 'delete') {
