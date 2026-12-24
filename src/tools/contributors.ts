@@ -127,6 +127,28 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-24 · reddit-user 建议为水印增加全图平铺开关、重复密度滑块与文字角度滑块，
+  // 促成了图片水印工坊（预设、交错/网格平铺密度、描边/底框、混合模式与拖拽定位）及图像配方流水线水印步骤升级。
+  'image-watermark': [
+    {
+      id: '2026-12-reddit-user-watermark-tile',
+      name: 'reddit-user',
+      kind: 'idea',
+      date: '2026-12-24',
+      toolLabel: {
+        'zh-CN': '图片水印工坊',
+        en: 'Image Watermark Studio',
+        ja: '画像透かしスタジオ',
+      },
+      contribution: {
+        'zh-CN':
+          '建议为水印增加全图平铺开关、重复密度滑块与文字旋转角度滑块，促成了水印工坊平铺引擎、高对比描边/底框与流水线水印步骤升级',
+        en: 'Suggested adding a repeat/tile toggle, text repeat density slider, and text angle slider for watermarking — inspiring upgrades to Image Watermark Studio and Workflows',
+        ja: '透かしの全面タイル切替・繰り返し密度スライダー・文字角度スライダーを提案し、画像透かしスタジオおよびワークフロー透かし機能の強化につながりました',
+      },
+    },
+  ],
+
   // 2026-12-23 · 造梦橱窗 (https://zm94.com/) 反馈 Windows 设备下仍显示 macOS 快捷键
   // （⌘↵、⌘K、⌘\、⌘.），建议 Windows 显示 Ctrl + Enter 等、macOS 再显示 ⌘ + Enter 等。
   'site-feedback': [
