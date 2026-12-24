@@ -78,8 +78,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
-    dropLabel: 'BurnDrop Secrets',
-    dropBadge: 'E2EE',
+    dropLabel: 'GhostDrop',
+    dropBadge: 'BURN',
     hookbinLabel: 'HookBin Catcher',
     hookbinBadge: 'HOOK',
     airpaneLive: 'LIVE',
@@ -102,8 +102,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: '双屏虫洞 P2P',
     airpaneBadge: 'P2P',
-    dropLabel: '阅后即焚 · 取件码',
-    dropBadge: 'E2EE',
+    dropLabel: '无痕闪传',
+    dropBadge: '即焚',
     hookbinLabel: 'Webhook 捕获箱',
     hookbinBadge: 'HOOK',
     airpaneLive: '已连',
@@ -126,8 +126,8 @@ const WORKFLOWS_NAV_COPY: Record<
     airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
-    dropLabel: 'BurnDrop 焼却共有',
-    dropBadge: 'E2EE',
+    dropLabel: 'ゴースト転送',
+    dropBadge: '焼却',
     hookbinLabel: 'HookBin 受信箱',
     hookbinBadge: 'HOOK',
     airpaneLive: '接続中',
@@ -351,6 +351,21 @@ export function AppShell({
               </Link>
             )}
 
+            {isModuleVisible('drop') && (
+              <Link
+                to="/drop"
+                className="pt-nav-item"
+                data-active={isDrop}
+                onClick={closeMobile}
+              >
+                <Flame className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.dropLabel}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                  {workflowsNavCopy.dropBadge}
+                </span>
+              </Link>
+            )}
+
             {isModuleVisible('workflows') && (
               <Link
                 to="/workflows"
@@ -377,21 +392,6 @@ export function AppShell({
                 <span className="flex-1 truncate">{workflowsNavCopy.airlockLabel}</span>
                 <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
                   {workflowsNavCopy.airlockBadge}
-                </span>
-              </Link>
-            )}
-
-            {isModuleVisible('drop') && (
-              <Link
-                to="/drop"
-                className="pt-nav-item"
-                data-active={isDrop}
-                onClick={closeMobile}
-              >
-                <Flame className="h-4 w-4 shrink-0" />
-                <span className="flex-1 truncate">{workflowsNavCopy.dropLabel}</span>
-                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                  {workflowsNavCopy.dropBadge}
                 </span>
               </Link>
             )}

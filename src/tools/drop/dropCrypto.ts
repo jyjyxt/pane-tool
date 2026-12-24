@@ -1,12 +1,15 @@
 /**
- * Client-side Zero-Knowledge WebCrypto helpers for PaneTool BurnDrop (/drop).
+ * Client-side Zero-Knowledge WebCrypto helpers for PaneTool Private Drop (/drop).
  *
  * Security model:
- * - Burn Link mode: random 256-bit AES-GCM key lives ONLY in URL `#k=...` fragment
- *   (never sent to server). Optional user passphrase further wraps key via PBKDF2-SHA256.
- * - Pickup Code mode: 6-character code is generated locally in the browser; server only
- *   receives `lookupId = "pk_" + hex(SHA-256("panetool:pickup:id:v1:" + code)).slice(0, 24)`
- *   and ciphertext encrypted with PBKDF2-SHA256(code + passphrase, salt).
+ * - Envelope v2 (default): random 256-bit AES-GCM master key lives ONLY in URL `#k=...`
+ *   fragment (never sent to server). Packs text + up to 5 encrypted files (<= 5 MB total)
+ *   into a single opaque binary ciphertext blob so filenames, MIME types, and counts stay hidden.
+ * - Optional extra passphrase derives both the AES-GCM key and an anti-burn verifier via
+ *   PBKDF2-SHA256 so mistyping does not prematurely burn the drop.
+ * - Optional 6-char pickup code attachment: wraps the 256-bit master key locally with
+ *   PBKDF2-SHA256(code, pickupSalt) and indexes by SHA-256(code) without re-uploading payload.
+ * - Legacy v1 links and v1 pickup drops remain fully decryptable for backward compatibility.
  */
 
 const textEncoder = new TextEncoder()
@@ -14,12 +17,43 @@ const textDecoder = new TextDecoder()
 
 const PICKUP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const PBKDF2_ITERATIONS = 120_000
+const V2_MAGIC = [0x50, 0x54, 0x44, 0x32] as const // "PTD2"
+
+export const MAX_DROP_PAYLOAD_BYTES = 5 * 1024 * 1024 // 5 MB
+export const MAX_DROP_FILES = 5
 
 export interface DropPayloadEnvelope {
   v: 1
   text: string
   label?: string
   createdAt: number
+}
+
+export interface DropFileEntry {
+  name: string
+  type: string
+  size: number
+  bytes: Uint8Array
+}
+
+export interface DecryptedDropContent {
+  version: 1 | 2
+  text: string
+  label?: string
+  files: DropFileEntry[]
+  createdAt: number
+}
+
+interface V2HeaderMeta {
+  v: 2
+  text: string
+  label?: string
+  createdAt: number
+  files: Array<{
+    name: string
+    type: string
+    size: number
+  }>
 }
 
 export function isWebCryptoAvailable(): boolean {
@@ -197,6 +231,269 @@ async function importRawAesKey(rawKeyBytes: Uint8Array): Promise<CryptoKey> {
     ['encrypt', 'decrypt'],
   )
 }
+
+/**
+ * Packs text + binary files into a single opaque v2 Uint8Array:
+ * [4B magic "PTD2"][4B uint32 BE headerLen][UTF-8 JSON header][concatenated file bytes]
+ */
+export function packEnvelopeV2(params: {
+  text: string
+  label?: string
+  files: DropFileEntry[]
+}): Uint8Array {
+  const header: V2HeaderMeta = {
+    v: 2,
+    text: params.text,
+    label: params.label?.trim() ? params.label.trim().slice(0, 80) : undefined,
+    createdAt: Date.now(),
+    files: params.files.map((f) => ({
+      name: (f.name || 'file').slice(0, 180),
+      type: (f.type || 'application/octet-stream').slice(0, 120),
+      size: f.bytes.byteLength,
+    })),
+  }
+
+  const headerBytes = textEncoder.encode(JSON.stringify(header))
+  let totalFilesBytes = 0
+  for (const file of params.files) {
+    totalFilesBytes += file.bytes.byteLength
+  }
+
+  const totalSize = 8 + headerBytes.byteLength + totalFilesBytes
+  const out = new Uint8Array(totalSize)
+  out[0] = V2_MAGIC[0]
+  out[1] = V2_MAGIC[1]
+  out[2] = V2_MAGIC[2]
+  out[3] = V2_MAGIC[3]
+
+  const view = new DataView(out.buffer, out.byteOffset, out.byteLength)
+  view.setUint32(4, headerBytes.byteLength, false)
+  out.set(headerBytes, 8)
+
+  let offset = 8 + headerBytes.byteLength
+  for (const file of params.files) {
+    out.set(file.bytes, offset)
+    offset += file.bytes.byteLength
+  }
+  return out
+}
+
+export function unpackEnvelopeV2(packed: Uint8Array): DecryptedDropContent {
+  if (
+    packed.byteLength < 10 ||
+    packed[0] !== V2_MAGIC[0] ||
+    packed[1] !== V2_MAGIC[1] ||
+    packed[2] !== V2_MAGIC[2] ||
+    packed[3] !== V2_MAGIC[3]
+  ) {
+    throw new Error('Invalid v2 envelope magic')
+  }
+
+  const view = new DataView(packed.buffer, packed.byteOffset, packed.byteLength)
+  const headerLen = view.getUint32(4, false)
+  if (headerLen <= 0 || 8 + headerLen > packed.byteLength) {
+    throw new Error('Invalid v2 envelope header length')
+  }
+
+  const headerSlice = packed.subarray(8, 8 + headerLen)
+  const parsed = JSON.parse(textDecoder.decode(headerSlice)) as Partial<V2HeaderMeta>
+  if (parsed.v !== 2 || typeof parsed.text !== 'string' || !Array.isArray(parsed.files)) {
+    throw new Error('Invalid v2 envelope metadata')
+  }
+
+  const files: DropFileEntry[] = []
+  let offset = 8 + headerLen
+  for (const meta of parsed.files) {
+    const size = Number(meta?.size ?? 0)
+    if (!Number.isFinite(size) || size < 0 || offset + size > packed.byteLength) {
+      throw new Error('Corrupted v2 file slice')
+    }
+    const bytes = packed.slice(offset, offset + size)
+    offset += size
+    files.push({
+      name: typeof meta?.name === 'string' && meta.name ? meta.name : 'file',
+      type:
+        typeof meta?.type === 'string' && meta.type
+          ? meta.type
+          : 'application/octet-stream',
+      size,
+      bytes,
+    })
+  }
+
+  return {
+    version: 2,
+    text: parsed.text,
+    label: typeof parsed.label === 'string' ? parsed.label : undefined,
+    files,
+    createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
+  }
+}
+
+export async function encryptEnvelopeV2(params: {
+  text: string
+  label?: string
+  files: DropFileEntry[]
+  passphrase?: string
+}): Promise<{
+  keyFragment: string
+  cipherBytes: Uint8Array
+  iv: string
+  salt: string | null
+  passVerifier: string | null
+  hasPassphrase: boolean
+  sizeBytes: number
+}> {
+  const plaintextBytes = packEnvelopeV2({
+    text: params.text,
+    label: params.label,
+    files: params.files,
+  })
+
+  if (plaintextBytes.byteLength > MAX_DROP_PAYLOAD_BYTES) {
+    throw new Error('PAYLOAD_TOO_LARGE')
+  }
+
+  const rawKey = new Uint8Array(32)
+  crypto.getRandomValues(rawKey)
+  const keyFragment = toBase64Url(rawKey)
+  const ivBytes = new Uint8Array(12)
+  crypto.getRandomValues(ivBytes)
+
+  const pass = params.passphrase?.trim() ?? ''
+  let aesKey: CryptoKey
+  let saltStr: string | null = null
+  let passVerifier: string | null = null
+
+  if (pass) {
+    const saltBytes = new Uint8Array(16)
+    crypto.getRandomValues(saltBytes)
+    saltStr = toBase64Url(saltBytes)
+    const material = `${keyFragment}::${pass}`
+    ;[aesKey, passVerifier] = await Promise.all([
+      deriveAesKeyFromMaterial(material, saltBytes),
+      derivePassphraseVerifier(material, saltBytes),
+    ])
+  } else {
+    aesKey = await importRawAesKey(rawKey)
+  }
+
+  const encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: ivBytes as BufferSource },
+    aesKey,
+    plaintextBytes as BufferSource,
+  )
+
+  return {
+    keyFragment,
+    cipherBytes: new Uint8Array(encrypted),
+    iv: toBase64Url(ivBytes),
+    salt: saltStr,
+    passVerifier,
+    hasPassphrase: Boolean(pass),
+    sizeBytes: plaintextBytes.byteLength,
+  }
+}
+
+export async function decryptEnvelopeV2(params: {
+  cipherBytes: Uint8Array
+  iv: string
+  keyFragment: string
+  salt?: string | null
+  passphrase?: string
+}): Promise<DecryptedDropContent> {
+  const ivBytes = fromBase64Url(params.iv)
+  const pass = params.passphrase?.trim() ?? ''
+
+  let aesKey: CryptoKey
+  if (params.salt) {
+    const saltBytes = fromBase64Url(params.salt)
+    aesKey = await deriveAesKeyFromMaterial(`${params.keyFragment}::${pass}`, saltBytes)
+  } else {
+    const rawKey = fromBase64Url(params.keyFragment)
+    aesKey = await importRawAesKey(rawKey)
+  }
+
+  // Pass exact view slice (never raw .buffer if offset > 0)
+  const cipherSlice =
+    params.cipherBytes.byteOffset === 0 &&
+    params.cipherBytes.byteLength === params.cipherBytes.buffer.byteLength
+      ? params.cipherBytes
+      : params.cipherBytes.slice()
+
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: ivBytes as BufferSource },
+    aesKey,
+    cipherSlice as BufferSource,
+  )
+  return unpackEnvelopeV2(new Uint8Array(decrypted))
+}
+
+/**
+ * Wraps an existing 256-bit keyFragment under a locally generated 6-char pickup code
+ * so the same envelope can also be retrieved by code without re-uploading payload bytes.
+ */
+export async function wrapKeyWithPickupCode(params: {
+  keyFragment: string
+  code: string
+}): Promise<{
+  pickupLookupId: string
+  wrappedKey: string
+  wrappedIv: string
+  pickupSalt: string
+}> {
+  const cleanCode = normalizePickupCode(params.code)
+  const rawKeyBytes = fromBase64Url(params.keyFragment)
+  const pickupSaltBytes = new Uint8Array(16)
+  crypto.getRandomValues(pickupSaltBytes)
+  const wrappedIvBytes = new Uint8Array(12)
+  crypto.getRandomValues(wrappedIvBytes)
+
+  const [pickupLookupId, kek] = await Promise.all([
+    derivePickupLookupId(cleanCode),
+    deriveAesKeyFromMaterial(`panetool:pickup:wrap:v2:${cleanCode}`, pickupSaltBytes),
+  ])
+
+  const wrapped = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: wrappedIvBytes as BufferSource },
+    kek,
+    rawKeyBytes as BufferSource,
+  )
+
+  return {
+    pickupLookupId,
+    wrappedKey: toBase64Url(new Uint8Array(wrapped)),
+    wrappedIv: toBase64Url(wrappedIvBytes),
+    pickupSalt: toBase64Url(pickupSaltBytes),
+  }
+}
+
+export async function unwrapKeyWithPickupCode(params: {
+  code: string
+  wrappedKey: string
+  wrappedIv: string
+  pickupSalt: string
+}): Promise<string> {
+  const cleanCode = normalizePickupCode(params.code)
+  const wrappedBytes = fromBase64Url(params.wrappedKey)
+  const ivBytes = fromBase64Url(params.wrappedIv)
+  const saltBytes = fromBase64Url(params.pickupSalt)
+
+  const kek = await deriveAesKeyFromMaterial(
+    `panetool:pickup:wrap:v2:${cleanCode}`,
+    saltBytes,
+  )
+  const rawKey = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: ivBytes as BufferSource },
+    kek,
+    wrappedBytes as BufferSource,
+  )
+  return toBase64Url(new Uint8Array(rawKey))
+}
+
+// =============================================================================
+// Legacy v1 helpers (preserved for backward compatibility with existing links)
+// =============================================================================
 
 export async function encryptBurnSecret(params: {
   text: string

@@ -1,16 +1,26 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { createFileRoute } from '@tanstack/react-router'
 
 type DropKind = 'burn' | 'pickup' | 'raw'
+type PayloadFormat = 'v1' | 'v2' | 'raw'
 
 interface DropRow {
   id: string
   kind: DropKind
+  payload_format: PayloadFormat
   ciphertext: string
+  blob_name: string | null
   iv: string
   salt: string | null
   pass_verifier: string | null
@@ -20,16 +30,31 @@ interface DropRow {
   max_reads: number
   size_bytes: number
   delete_token: string
+  pickup_lookup_id: string | null
+  wrapped_key: string | null
+  wrapped_iv: string | null
+  pickup_salt: string | null
   created_at: number
   expires_at: number
 }
 
-const MAX_BODY_BYTES = 96 * 1024 // Covers up to 64 KB plaintext + base64/AES-GCM overhead
+interface ReceiptRow {
+  id: string
+  delete_token_hash: string
+  status: 'burned' | 'deleted'
+  updated_at: number
+  expires_at: number
+}
+
+const MAX_BODY_BYTES = 96 * 1024 // Legacy v1 JSON text cap
 const MAX_RAW_TEXT_BYTES = 64 * 1024
+const MAX_V2_CIPHERTEXT_BYTES = Math.floor(5.5 * 1024 * 1024) // Covers 5 MB payload + metadata + GCM tag
+const MAX_TOTAL_BLOB_BYTES = 200 * 1024 * 1024 // 200 MB active encrypted blob budget
 const MAX_ITEMS = 2000
 const MIN_TTL_MS = 60 * 1000
 const MAX_E2EE_TTL_MS = 24 * 60 * 60 * 1000
 const MAX_RAW_TTL_MS = 10 * 60 * 1000 // Plaintext curl mode strictly capped at 10 min
+const RECEIPT_TTL_MS = 15 * 60 * 1000 // Keep empty burn/delete status receipt for 15 min
 const MAX_READS_CAP = 50
 const MAX_PASSPHRASE_ATTEMPTS = 5
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
@@ -37,9 +62,12 @@ const RATE_WINDOW_MS = 60 * 1000
 const RATE_LIMIT_CREATES_PER_MIN = 20
 const ID_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const SAFE_BLOB_NAME_RE = /^[a-f0-9]{24}\.bin$/
 
 let cachedDb: DatabaseSync | null = null
+let cachedBlobDir: string | null = null
 let lastPurgeAt = 0
+const memoryBlobs = new Map<string, Uint8Array>()
 
 function resolveDropDbPath(): string {
   if (process.env.PANETOOL_DROP_DB_PATH?.trim()) {
@@ -72,8 +100,17 @@ function getDropDb(): DatabaseSync {
     } catch {
       // Ignore chmod failures on non-POSIX filesystems
     }
+    const blobDir = path.join(path.dirname(dbPath), 'panetool-drop-blobs')
+    mkdirSync(blobDir, { recursive: true })
+    try {
+      chmodSync(blobDir, 0o700)
+    } catch {
+      // Ignore chmod failures
+    }
+    cachedBlobDir = blobDir
   } catch {
     db = new DatabaseSync(':memory:')
+    cachedBlobDir = null
   }
 
   db.exec(`
@@ -85,7 +122,9 @@ function getDropDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS drop_items (
       id TEXT PRIMARY KEY,
       kind TEXT NOT NULL,
+      payload_format TEXT NOT NULL DEFAULT 'v1',
       ciphertext TEXT NOT NULL,
+      blob_name TEXT,
       iv TEXT NOT NULL,
       salt TEXT,
       pass_verifier TEXT,
@@ -95,12 +134,27 @@ function getDropDb(): DatabaseSync {
       max_reads INTEGER NOT NULL DEFAULT 1,
       size_bytes INTEGER NOT NULL DEFAULT 0,
       delete_token TEXT NOT NULL,
+      pickup_lookup_id TEXT,
+      wrapped_key TEXT,
+      wrapped_iv TEXT,
+      pickup_salt TEXT,
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_drop_items_expires
       ON drop_items (expires_at);
+
+    CREATE TABLE IF NOT EXISTS drop_receipts (
+      id TEXT PRIMARY KEY,
+      delete_token_hash TEXT NOT NULL,
+      status TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_drop_receipts_expires
+      ON drop_receipts (expires_at);
 
     CREATE TABLE IF NOT EXISTS drop_rate_limits (
       ip_hash TEXT NOT NULL,
@@ -110,7 +164,7 @@ function getDropDb(): DatabaseSync {
     );
   `)
 
-  // Safe schema migration for existing SQLite files created before pass_verifier was added
+  // Safe schema migration for existing SQLite files
   const cols = db.prepare('PRAGMA table_info(drop_items)').all() as Array<{ name?: string }>
   const colNames = new Set(cols.map((c) => c.name))
   if (!colNames.has('pass_verifier')) {
@@ -119,9 +173,87 @@ function getDropDb(): DatabaseSync {
   if (!colNames.has('failed_attempts')) {
     db.exec('ALTER TABLE drop_items ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0')
   }
+  if (!colNames.has('payload_format')) {
+    db.exec("ALTER TABLE drop_items ADD COLUMN payload_format TEXT NOT NULL DEFAULT 'v1'")
+  }
+  if (!colNames.has('blob_name')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN blob_name TEXT')
+  }
+  if (!colNames.has('pickup_lookup_id')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN pickup_lookup_id TEXT')
+  }
+  if (!colNames.has('wrapped_key')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN wrapped_key TEXT')
+  }
+  if (!colNames.has('wrapped_iv')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN wrapped_iv TEXT')
+  }
+  if (!colNames.has('pickup_salt')) {
+    db.exec('ALTER TABLE drop_items ADD COLUMN pickup_salt TEXT')
+  }
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_drop_items_pickup
+      ON drop_items (pickup_lookup_id)
+      WHERE pickup_lookup_id IS NOT NULL;
+  `)
 
   cachedDb = db
   return db
+}
+
+function writeBlob(bytes: Uint8Array): string {
+  const blobName = `${randomBytes(12).toString('hex')}.bin`
+  if (cachedBlobDir) {
+    const filePath = path.join(cachedBlobDir, blobName)
+    writeFileSync(filePath, bytes, { mode: 0o600 })
+    return blobName
+  }
+  memoryBlobs.set(blobName, bytes)
+  return blobName
+}
+
+function readBlob(blobName: string | null): Uint8Array | null {
+  if (!blobName || !SAFE_BLOB_NAME_RE.test(blobName)) return null
+  if (cachedBlobDir) {
+    try {
+      const buf = readFileSync(path.join(cachedBlobDir, blobName))
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+    } catch {
+      return null
+    }
+  }
+  return memoryBlobs.get(blobName) ?? null
+}
+
+function deleteBlob(blobName: string | null): void {
+  if (!blobName || !SAFE_BLOB_NAME_RE.test(blobName)) return
+  if (cachedBlobDir) {
+    try {
+      unlinkSync(path.join(cachedBlobDir, blobName))
+    } catch {
+      // Ignore already-deleted blob files
+    }
+    return
+  }
+  memoryBlobs.delete(blobName)
+}
+
+function hashDeleteToken(token: string): string {
+  return createHash('sha256').update(`panetool-drop-token:${token}`).digest('hex')
+}
+
+function recordReceipt(
+  db: DatabaseSync,
+  id: string,
+  deleteToken: string,
+  status: 'burned' | 'deleted',
+  now: number,
+): void {
+  db.prepare(
+    `INSERT OR REPLACE INTO drop_receipts (id, delete_token_hash, status, updated_at, expires_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  ).run(id, hashDeleteToken(deleteToken), status, now, now + RECEIPT_TTL_MS)
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -179,7 +311,20 @@ function purgeExpiredItems(db: DatabaseSync, now = Date.now(), force = false): v
   if (!force && now - lastPurgeAt < PURGE_MIN_INTERVAL_MS) return
   lastPurgeAt = now
 
-  db.prepare('DELETE FROM drop_items WHERE expires_at <= ? OR remaining_reads <= 0').run(now)
+  const staleRows = db
+    .prepare(
+      'SELECT id, blob_name FROM drop_items WHERE expires_at <= ? OR remaining_reads <= 0',
+    )
+    .all(now) as Array<{ id: string; blob_name: string | null }>
+
+  if (staleRows.length > 0) {
+    db.prepare('DELETE FROM drop_items WHERE expires_at <= ? OR remaining_reads <= 0').run(now)
+    for (const row of staleRows) {
+      deleteBlob(row.blob_name)
+    }
+  }
+
+  db.prepare('DELETE FROM drop_receipts WHERE expires_at <= ?').run(now)
 
   const countRow = db
     .prepare('SELECT COUNT(*) AS cnt FROM drop_items')
@@ -187,12 +332,35 @@ function purgeExpiredItems(db: DatabaseSync, now = Date.now(), force = false): v
   const total = Number(countRow?.cnt ?? 0)
   if (total > MAX_ITEMS) {
     const excess = total - MAX_ITEMS
-    db.prepare(
-      `DELETE FROM drop_items
-       WHERE id IN (
-         SELECT id FROM drop_items ORDER BY created_at ASC LIMIT ?
-       )`,
-    ).run(excess)
+    const oldRows = db
+      .prepare('SELECT id, blob_name FROM drop_items ORDER BY created_at ASC LIMIT ?')
+      .all(excess) as Array<{ id: string; blob_name: string | null }>
+    const delStmt = db.prepare('DELETE FROM drop_items WHERE id = ?')
+    for (const row of oldRows) {
+      delStmt.run(row.id)
+      deleteBlob(row.blob_name)
+    }
+  }
+}
+
+function enforceBlobBudget(db: DatabaseSync, incomingBytes: number): void {
+  const sumRow = db
+    .prepare("SELECT COALESCE(SUM(size_bytes), 0) AS total FROM drop_items WHERE payload_format = 'v2'")
+    .get() as { total: number | bigint } | undefined
+  let currentTotal = Number(sumRow?.total ?? 0)
+  if (currentTotal + incomingBytes <= MAX_TOTAL_BLOB_BYTES) return
+
+  const oldest = db
+    .prepare(
+      "SELECT id, blob_name, size_bytes FROM drop_items WHERE payload_format = 'v2' ORDER BY created_at ASC LIMIT 50",
+    )
+    .all() as Array<{ id: string; blob_name: string | null; size_bytes: number }>
+  const delStmt = db.prepare('DELETE FROM drop_items WHERE id = ?')
+  for (const row of oldest) {
+    if (currentTotal + incomingBytes <= MAX_TOTAL_BLOB_BYTES) break
+    delStmt.run(row.id)
+    deleteBlob(row.blob_name)
+    currentTotal -= Number(row.size_bytes ?? 0)
   }
 }
 
@@ -219,13 +387,13 @@ function normalizeRawCode(raw: unknown): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
 }
 
-function getActiveItem(db: DatabaseSync, id: string, now: number): DropRow | undefined {
-  if (!id) return undefined
+function getActiveItem(db: DatabaseSync, lookup: string, now: number): DropRow | undefined {
+  if (!lookup) return undefined
   return db
     .prepare(
-      'SELECT * FROM drop_items WHERE id = ? AND expires_at > ? AND remaining_reads > 0',
+      'SELECT * FROM drop_items WHERE (id = ? OR pickup_lookup_id = ?) AND expires_at > ? AND remaining_reads > 0',
     )
-    .get(id, now) as DropRow | undefined
+    .get(lookup, lookup, now) as DropRow | undefined
 }
 
 function safeEqualString(a: string, b: string): boolean {
@@ -238,17 +406,25 @@ function safeEqualString(a: string, b: string): boolean {
 type ClaimOutcome =
   | { status: 'not_found' }
   | { status: 'wrong_passphrase'; remainingAttempts: number; burned: boolean }
-  | { status: 'claimed'; item: DropRow; burned: boolean; remainingReads: number }
+  | {
+      status: 'claimed'
+      item: DropRow
+      blobBytes: Uint8Array | null
+      burned: boolean
+      remainingReads: number
+    }
 
 function claimItemAtomically(
   db: DatabaseSync,
-  id: string,
+  lookup: string,
   now: number,
   passVerifier?: string,
 ): ClaimOutcome {
+  let blobToDelete: string | null = null
+
   db.exec('BEGIN IMMEDIATE')
   try {
-    const row = getActiveItem(db, id, now)
+    const row = getActiveItem(db, lookup, now)
     if (!row) {
       db.exec('ROLLBACK')
       return { status: 'not_found' }
@@ -261,6 +437,8 @@ function claimItemAtomically(
         const remainingAttempts = Math.max(0, MAX_PASSPHRASE_ATTEMPTS - nextFailed)
         if (remainingAttempts <= 0) {
           db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+          recordReceipt(db, row.id, row.delete_token, 'burned', now)
+          blobToDelete = row.blob_name
         } else {
           db.prepare('UPDATE drop_items SET failed_attempts = ? WHERE id = ?').run(
             nextFailed,
@@ -268,6 +446,7 @@ function claimItemAtomically(
           )
         }
         db.exec('COMMIT')
+        if (blobToDelete) deleteBlob(blobToDelete)
         return {
           status: 'wrong_passphrase',
           remainingAttempts,
@@ -276,9 +455,21 @@ function claimItemAtomically(
       }
     }
 
+    let blobBytes: Uint8Array | null = null
+    if (row.payload_format === 'v2') {
+      blobBytes = readBlob(row.blob_name)
+      if (!blobBytes) {
+        db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+        db.exec('COMMIT')
+        return { status: 'not_found' }
+      }
+    }
+
     const nextReads = Math.max(0, Number(row.remaining_reads) - 1)
     if (nextReads <= 0) {
       db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+      recordReceipt(db, row.id, row.delete_token, 'burned', now)
+      blobToDelete = row.blob_name
     } else {
       db.prepare('UPDATE drop_items SET remaining_reads = ? WHERE id = ?').run(
         nextReads,
@@ -286,9 +477,12 @@ function claimItemAtomically(
       )
     }
     db.exec('COMMIT')
+    if (blobToDelete) deleteBlob(blobToDelete)
+
     return {
       status: 'claimed',
       item: row,
+      blobBytes,
       burned: nextReads <= 0,
       remainingReads: nextReads,
     }
@@ -327,6 +521,40 @@ export const Route = createFileRoute('/api/drop')({
           return textResponse(claimed.item.ciphertext, 200)
         }
 
+        // Sender live receipt status check: GET /api/drop?id=ID&status=1&token=DELETE_TOKEN
+        if (url.searchParams.get('status') === '1') {
+          const id = normalizeLookupId(url.searchParams.get('id'))
+          const token = (url.searchParams.get('token') ?? '').trim()
+          if (!id || !token) {
+            return jsonResponse({ error: 'Missing id or token' }, 400)
+          }
+
+          const active = db
+            .prepare('SELECT * FROM drop_items WHERE id = ? AND expires_at > ? AND remaining_reads > 0')
+            .get(id, now) as DropRow | undefined
+          if (active && safeEqualString(active.delete_token, token)) {
+            return jsonResponse({
+              state: 'waiting',
+              remainingReads: Number(active.remaining_reads),
+              maxReads: Number(active.max_reads),
+              expiresAt: Number(active.expires_at),
+              hasPickupCode: Boolean(active.pickup_lookup_id),
+            })
+          }
+
+          const receipt = db
+            .prepare('SELECT * FROM drop_receipts WHERE id = ? AND expires_at > ?')
+            .get(id, now) as ReceiptRow | undefined
+          if (receipt && safeEqualString(receipt.delete_token_hash, hashDeleteToken(token))) {
+            return jsonResponse({
+              state: receipt.status,
+              updatedAt: Number(receipt.updated_at),
+            })
+          }
+
+          return jsonResponse({ state: 'expired' })
+        }
+
         // Metadata peek ONLY — never burns or reveals ciphertext so chat link previews are safe!
         const id = normalizeLookupId(url.searchParams.get('id'))
         if (!id) {
@@ -340,6 +568,7 @@ export const Route = createFileRoute('/api/drop')({
         return jsonResponse({
           id: item.id,
           kind: item.kind,
+          payloadFormat: item.payload_format || 'v1',
           salt: item.salt,
           hasPassphrase: Boolean(item.has_passphrase),
           hasPassVerifier: Boolean(item.pass_verifier),
@@ -351,6 +580,9 @@ export const Route = createFileRoute('/api/drop')({
           sizeBytes: Number(item.size_bytes),
           createdAt: Number(item.created_at),
           expiresAt: Number(item.expires_at),
+          wrappedKey: item.wrapped_key,
+          wrappedIv: item.wrapped_iv,
+          pickupSalt: item.pickup_salt,
         })
       },
 
@@ -359,9 +591,139 @@ export const Route = createFileRoute('/api/drop')({
         const now = Date.now()
         purgeExpiredItems(db, now)
 
+        const contentType = (request.headers.get('content-type') ?? '').toLowerCase()
+
+        // Binary v2 encrypted envelope upload (up to 5 MB payload + overhead)
+        if (contentType.includes('multipart/form-data')) {
+          if (!checkWriteRateLimit(db, request, now)) {
+            return jsonResponse(
+              { error: 'Rate limit exceeded. Please wait a minute before creating more drops.' },
+              429,
+            )
+          }
+          purgeExpiredItems(db, now, true)
+
+          const contentLength = Number(request.headers.get('content-length') ?? '0')
+          if (contentLength > MAX_V2_CIPHERTEXT_BYTES + 64 * 1024) {
+            return jsonResponse({ error: 'Payload exceeds 5 MB limit' }, 413)
+          }
+
+          let form: FormData
+          try {
+            form = await request.formData()
+          } catch {
+            return jsonResponse({ error: 'Invalid multipart upload' }, 400)
+          }
+
+          const metaRaw = form.get('meta')
+          const blobField = form.get('blob')
+          if (typeof metaRaw !== 'string' || !(blobField instanceof Blob)) {
+            return jsonResponse({ error: 'Missing envelope metadata or encrypted blob' }, 400)
+          }
+
+          let meta: Record<string, unknown>
+          try {
+            const parsed = JSON.parse(metaRaw) as unknown
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              return jsonResponse({ error: 'Invalid metadata JSON' }, 400)
+            }
+            meta = parsed as Record<string, unknown>
+          } catch {
+            return jsonResponse({ error: 'Malformed metadata JSON' }, 400)
+          }
+
+          const iv = typeof meta.iv === 'string' ? meta.iv.trim() : ''
+          const salt = typeof meta.salt === 'string' ? meta.salt.trim().slice(0, 96) : null
+          const hasPassphrase = meta.hasPassphrase ? 1 : 0
+          const passVerifier =
+            hasPassphrase && typeof meta.passVerifier === 'string' && meta.passVerifier.trim()
+              ? meta.passVerifier.trim().slice(0, 96)
+              : null
+
+          if (!iv || iv.length > 64) {
+            return jsonResponse({ error: 'Missing or invalid IV' }, 400)
+          }
+
+          const arrayBuf = await blobField.arrayBuffer()
+          const cipherBytes = new Uint8Array(arrayBuf)
+          if (cipherBytes.byteLength < 16) {
+            return jsonResponse({ error: 'Encrypted payload is empty' }, 400)
+          }
+          if (cipherBytes.byteLength > MAX_V2_CIPHERTEXT_BYTES) {
+            return jsonResponse({ error: 'Payload exceeds 5 MB limit' }, 413)
+          }
+
+          const requestedReads =
+            typeof meta.maxReads === 'number' && Number.isFinite(meta.maxReads)
+              ? Math.floor(meta.maxReads)
+              : 1
+          const maxReads = Math.max(1, Math.min(MAX_READS_CAP, requestedReads))
+
+          const requestedTtlMs =
+            typeof meta.ttlMs === 'number' && Number.isFinite(meta.ttlMs)
+              ? Math.floor(meta.ttlMs)
+              : 60 * 60 * 1000
+          const ttlMs = Math.max(MIN_TTL_MS, Math.min(MAX_E2EE_TTL_MS, requestedTtlMs))
+          const expiresAt = now + ttlMs
+          const deleteToken = generateDeleteToken()
+
+          const sizeBytes =
+            typeof meta.sizeBytes === 'number' && Number.isFinite(meta.sizeBytes)
+              ? Math.max(0, Math.min(MAX_V2_CIPHERTEXT_BYTES, Math.floor(meta.sizeBytes)))
+              : cipherBytes.byteLength
+
+          enforceBlobBudget(db, cipherBytes.byteLength)
+          const blobName = writeBlob(cipherBytes)
+
+          const insertStmt = db.prepare(
+            `INSERT OR IGNORE INTO drop_items
+              (id, kind, payload_format, ciphertext, blob_name, iv, salt, pass_verifier, failed_attempts, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
+             VALUES (?, 'burn', 'v2', '', ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+
+          let createdId = ''
+          for (let attempt = 0; attempt < 20; attempt++) {
+            const candidate = generateRandomId(10, ID_ALPHABET)
+            const res = insertStmt.run(
+              candidate,
+              blobName,
+              iv,
+              salt,
+              passVerifier,
+              hasPassphrase,
+              maxReads,
+              maxReads,
+              sizeBytes,
+              deleteToken,
+              now,
+              expiresAt,
+            )
+            if (Number(res.changes) === 1) {
+              createdId = candidate
+              break
+            }
+          }
+
+          if (!createdId) {
+            deleteBlob(blobName)
+            return jsonResponse({ error: 'Failed to allocate envelope link' }, 503)
+          }
+
+          return jsonResponse({
+            id: createdId,
+            kind: 'burn',
+            payloadFormat: 'v2',
+            maxReads,
+            remainingReads: maxReads,
+            expiresAt,
+            deleteToken,
+          })
+        }
+
+        // Standard JSON actions: create (v1 / raw), attach_pickup, claim, delete
         const contentLength = Number(request.headers.get('content-length') ?? '0')
         if (contentLength > MAX_BODY_BYTES + 4096) {
-          return jsonResponse({ error: 'Payload exceeds 64 KB limit' }, 413)
+          return jsonResponse({ error: 'Payload exceeds limit' }, 413)
         }
 
         let rawText: string
@@ -372,7 +734,7 @@ export const Route = createFileRoute('/api/drop')({
         }
 
         if (Buffer.byteLength(rawText, 'utf8') > MAX_BODY_BYTES + 4096) {
-          return jsonResponse({ error: 'Payload exceeds 64 KB limit' }, 413)
+          return jsonResponse({ error: 'Payload exceeds limit' }, 413)
         }
 
         let body: Record<string, unknown>
@@ -428,8 +790,8 @@ export const Route = createFileRoute('/api/drop')({
 
             const insertStmt = db.prepare(
               `INSERT OR IGNORE INTO drop_items
-                (id, kind, ciphertext, iv, salt, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
-               VALUES (?, 'raw', ?, '', NULL, 0, ?, ?, ?, ?, ?, ?)`,
+                (id, kind, payload_format, ciphertext, iv, salt, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
+               VALUES (?, 'raw', 'raw', ?, '', NULL, 0, ?, ?, ?, ?, ?, ?)`,
             )
 
             let rawCode = ''
@@ -469,7 +831,7 @@ export const Route = createFileRoute('/api/drop')({
             })
           }
 
-          // Zero-knowledge E2EE mode ('burn' or 'pickup')
+          // Legacy v1 JSON E2EE mode ('burn' or 'pickup')
           const ciphertext = typeof body.ciphertext === 'string' ? body.ciphertext.trim() : ''
           const iv = typeof body.iv === 'string' ? body.iv.trim() : ''
           const salt = typeof body.salt === 'string' ? body.salt.trim().slice(0, 96) : null
@@ -492,12 +854,11 @@ export const Route = createFileRoute('/api/drop')({
 
           const insertStmt = db.prepare(
             `INSERT OR IGNORE INTO drop_items
-              (id, kind, ciphertext, iv, salt, pass_verifier, failed_attempts, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
-             VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
+              (id, kind, payload_format, ciphertext, iv, salt, pass_verifier, failed_attempts, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
+             VALUES (?, ?, 'v1', ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
           )
 
           if (kind === 'pickup') {
-            // Client provides SHA-256 derived lookupId so server never sees the 6-char pickup code
             const clientLookupId = normalizeLookupId(body.lookupId)
             if (!clientLookupId || clientLookupId.length < 12) {
               return jsonResponse({ error: 'Invalid pickup lookup identifier' }, 400)
@@ -530,7 +891,6 @@ export const Route = createFileRoute('/api/drop')({
             })
           }
 
-          // Burn-after-reading link ('burn')
           let createdId = ''
           for (let attempt = 0; attempt < 20; attempt++) {
             const candidate = generateRandomId(10, ID_ALPHABET)
@@ -569,6 +929,49 @@ export const Route = createFileRoute('/api/drop')({
           })
         }
 
+        if (action === 'attach_pickup') {
+          const id = normalizeLookupId(body.id)
+          const deleteToken = typeof body.deleteToken === 'string' ? body.deleteToken.trim() : ''
+          const pickupLookupId = normalizeLookupId(body.pickupLookupId)
+          const wrappedKey = typeof body.wrappedKey === 'string' ? body.wrappedKey.trim() : ''
+          const wrappedIv = typeof body.wrappedIv === 'string' ? body.wrappedIv.trim() : ''
+          const pickupSalt = typeof body.pickupSalt === 'string' ? body.pickupSalt.trim() : ''
+
+          if (
+            !id ||
+            !deleteToken ||
+            !pickupLookupId ||
+            pickupLookupId.length < 12 ||
+            !wrappedKey ||
+            wrappedKey.length > 256 ||
+            !wrappedIv ||
+            wrappedIv.length > 64 ||
+            !pickupSalt ||
+            pickupSalt.length > 96
+          ) {
+            return jsonResponse({ error: 'Invalid pickup attachment parameters' }, 400)
+          }
+
+          const row = db
+            .prepare('SELECT * FROM drop_items WHERE id = ? AND expires_at > ? AND remaining_reads > 0')
+            .get(id, now) as DropRow | undefined
+          if (!row || !safeEqualString(row.delete_token, deleteToken)) {
+            return jsonResponse({ error: 'Envelope not found or already burned' }, 404)
+          }
+
+          try {
+            db.prepare(
+              `UPDATE drop_items
+               SET pickup_lookup_id = ?, wrapped_key = ?, wrapped_iv = ?, pickup_salt = ?
+               WHERE id = ?`,
+            ).run(pickupLookupId, wrappedKey, wrappedIv, pickupSalt, row.id)
+          } catch {
+            return jsonResponse({ error: 'Pickup code collision, please retry' }, 409)
+          }
+
+          return jsonResponse({ ok: true, id: row.id })
+        }
+
         if (action === 'claim') {
           const id = normalizeLookupId(body.id)
           if (!id) {
@@ -594,9 +997,33 @@ export const Route = createFileRoute('/api/drop')({
             )
           }
 
+          if (claimed.item.payload_format === 'v2' && claimed.blobBytes) {
+            const headers = new Headers({
+              'Content-Type': 'application/octet-stream',
+              'Cache-Control': 'no-store, no-cache, must-revalidate',
+              'X-Robots-Tag': 'noindex, nofollow',
+              'X-Drop-Id': claimed.item.id,
+              'X-Drop-Kind': claimed.item.kind,
+              'X-Drop-Format': 'v2',
+              'X-Drop-Iv': claimed.item.iv,
+              'X-Drop-Burned': claimed.burned ? '1' : '0',
+              'X-Drop-Remaining-Reads': String(claimed.remainingReads),
+              'X-Drop-Max-Reads': String(Number(claimed.item.max_reads)),
+              'X-Drop-Created-At': String(Number(claimed.item.created_at)),
+              'X-Drop-Expires-At': String(Number(claimed.item.expires_at)),
+            })
+            if (claimed.item.salt) {
+              headers.set('X-Drop-Salt', claimed.item.salt)
+            }
+            const copyBuf = new ArrayBuffer(claimed.blobBytes.byteLength)
+            new Uint8Array(copyBuf).set(claimed.blobBytes)
+            return new Response(copyBuf, { status: 200, headers })
+          }
+
           return jsonResponse({
             id: claimed.item.id,
             kind: claimed.item.kind,
+            payloadFormat: claimed.item.payload_format || 'v1',
             ciphertext: claimed.item.ciphertext,
             iv: claimed.item.iv,
             salt: claimed.item.salt,
@@ -615,10 +1042,18 @@ export const Route = createFileRoute('/api/drop')({
           if (!id || !deleteToken) {
             return jsonResponse({ error: 'Missing id or delete token' }, 400)
           }
-          const res = db
-            .prepare('DELETE FROM drop_items WHERE id = ? AND delete_token = ?')
-            .run(id, deleteToken)
-          return jsonResponse({ ok: true, deleted: Number(res.changes) > 0 })
+          const row = db
+            .prepare('SELECT id, blob_name, delete_token FROM drop_items WHERE id = ?')
+            .get(id) as { id: string; blob_name: string | null; delete_token: string } | undefined
+
+          if (!row || !safeEqualString(row.delete_token, deleteToken)) {
+            return jsonResponse({ ok: true, deleted: false })
+          }
+
+          db.prepare('DELETE FROM drop_items WHERE id = ?').run(row.id)
+          recordReceipt(db, row.id, row.delete_token, 'deleted', now)
+          deleteBlob(row.blob_name)
+          return jsonResponse({ ok: true, deleted: true })
         }
 
         return jsonResponse({ error: 'Unsupported action' }, 400)

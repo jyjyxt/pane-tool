@@ -223,9 +223,9 @@ export const AIRPANE_SEO: PageSeoMeta = {
 }
 
 export const DROP_SEO: PageSeoMeta = {
-  title: `Burn-After-Reading Secrets & Pickup Clipboard | ${SITE_NAME}`,
+  title: `GhostDrop — Burn-After-Reading Text & Files | ${SITE_NAME}`,
   description:
-    'Share .env files, passwords, and API keys via AES-256-GCM burn-after-reading links or 6-char pickup codes. Key stays in URL hash, zero plaintext stored.',
+    'Keep passwords, ID photos, and files (up to 5 MB) out of Slack, Discord, Teams & WeChat. Encrypted locally, auto EXIF strip, watermark & burn on open.',
   canonicalPath: '/drop',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -233,9 +233,9 @@ export const DROP_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/drop#webapp`,
-        name: `BurnDrop Zero-Knowledge Secret & Pickup Clipboard | ${SITE_NAME}`,
+        name: `GhostDrop Zero-Knowledge Burn-After-Reading Sharing | ${SITE_NAME}`,
         description:
-          'Client-side AES-256-GCM burn-after-reading secret links and 6-character cross-device pickup clipboard with link-preview bot protection.',
+          'Client-side AES-256-GCM trace-free burn-after-reading sharing for text, photos, and files up to 5 MB with auto EXIF/GPS removal, anti-misuse photo watermark, live open receipts, and optional 6-char pickup codes.',
         url: `${SITE_URL}/drop`,
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Any (Web Browser)',
@@ -264,7 +264,7 @@ export const DROP_SEO: PageSeoMeta = {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'BurnDrop Secrets',
+            name: 'GhostDrop',
             item: `${SITE_URL}/drop`,
           },
         ],

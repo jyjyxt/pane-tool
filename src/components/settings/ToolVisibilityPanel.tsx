@@ -79,9 +79,9 @@ const FEATURED_MODULES_COPY: Record<
         description: 'Local WebRTC phone-to-desktop file beam, live signature & scanner.',
       },
       drop: {
-        badge: 'E2EE',
-        name: 'BurnDrop Secrets',
-        description: 'AES-GCM burn-after-reading links and 6-char pickup codes.',
+        badge: 'BURN',
+        name: 'GhostDrop',
+        description: 'Trace-free burn-after-reading sharing for text, photos & files up to 5 MB.',
       },
       hookbin: {
         badge: 'HOOK',
@@ -117,9 +117,9 @@ const FEATURED_MODULES_COPY: Record<
         description: '手机电脑点对点直传文件、手写签名板与无线扫码枪。',
       },
       drop: {
-        badge: 'E2EE',
-        name: '阅后即焚 · 取件码',
-        description: '端到端加密分享密码 / .env，支持阅后即焚与 6 位取件码。',
+        badge: '即焚',
+        name: '无痕闪传',
+        description: '密码、证件照与文件发前本地加密，看完即焚，支持防盗水印与取件码。',
       },
       hookbin: {
         badge: 'HOOK',
@@ -155,9 +155,9 @@ const FEATURED_MODULES_COPY: Record<
         description: 'スマホ・PC 間の WebRTC 直結転送、手書き署名、無線スキャナー。',
       },
       drop: {
-        badge: 'E2EE',
-        name: 'BurnDrop 焼却共有',
-        description: 'AES-GCM 暗号化の閲覧後焼却リンクと 6 桁受取コード。',
+        badge: '焼却',
+        name: 'ゴースト転送',
+        description: 'パスワード・写真・ファイルを端末内暗号化（最大5MB）。閲覧後即消去・透かし対応。',
       },
       hookbin: {
         badge: 'HOOK',
