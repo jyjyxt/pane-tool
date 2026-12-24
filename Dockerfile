@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22-alpine AS base
+# Build pure-JS/WASM/SQLite artifacts natively on $BUILDPLATFORM so multi-arch
+# builds never execute Vite/Rolldown/Node under slow/flaky QEMU arm64 emulation.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS base
 WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
