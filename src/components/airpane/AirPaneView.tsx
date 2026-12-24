@@ -46,6 +46,7 @@ import {
 import { AirPaneGuideShowcase } from '#/components/airpane/AirPaneGuideShowcase'
 import {
   AirPaneIdentityBar,
+  AirPaneIncomingInviteBanner,
   AirPaneIncomingOffersCard,
   AirPaneNearbyRadar,
 } from '#/components/airpane/AirPaneRadar'
@@ -1763,10 +1764,13 @@ export function AirPaneView({
         </div>
       )}
 
+      {/* Top-Priority Incoming Pairing Request Banner — ALWAYS visible, never hidden by reconnecting state */}
+      <AirPaneIncomingInviteBanner />
+
       {/* Stage 1: PairDrop-Style Nearby Radar + Cross-Network QR/Code Pairing */}
       {!isDeckVisible && (
         <div className="space-y-4">
-          <AirPaneNearbyRadar />
+          <AirPaneNearbyRadar hideInviteBanner />
 
           <div
             className="flex items-start gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3 text-xs leading-relaxed text-[var(--pt-ink-soft)]"
@@ -1965,7 +1969,7 @@ export function AirPaneView({
       {isDeckVisible && (
         <div className="space-y-5">
           {/* PairDrop-Style Incoming File Request Gate */}
-          <AirPaneIncomingOffersCard />
+          {isConnected && <AirPaneIncomingOffersCard />}
 
           {/* Active Connection / Auto-Reconnect Bar */}
           <div
@@ -2145,12 +2149,15 @@ export function AirPaneView({
             )}
           </div>
 
+          {/* While reconnecting to an old device, keep Nearby Radar visible so the user can immediately connect to a device on the new network without being blocked */}
+          {isReconnecting && <AirPaneNearbyRadar hideInviteBanner />}
+
           {/* Peripheral Modes (Signature Pad / Wireless Barcode Scanner) */}
-          {deckMode === 'sign' && <AirPaneSignaturePad />}
-          {deckMode === 'scan' && <AirPaneBarcodeScanner />}
+          {isConnected && deckMode === 'sign' && <AirPaneSignaturePad />}
+          {isConnected && deckMode === 'scan' && <AirPaneBarcodeScanner />}
 
           {/* Main P2P Action Grid */}
-          {deckMode === 'files' && (
+          {isConnected && deckMode === 'files' && (
           <div className="grid gap-5 xl:grid-cols-2">
             {/* Module 1: Wireless Scanner & File/Folder Beam */}
             <ToolPanel eyebrow={copy.scannerEyebrow} title={copy.scannerTitle}>
@@ -2597,7 +2604,8 @@ export function AirPaneView({
             </ToolPanel>
           )}
 
-          {/* Received Inbox */}
+          {/* Received Inbox (shown when connected, or while reconnecting if any files/texts were already received) */}
+          {(isConnected || receivedFiles.length > 0 || receivedTexts.length > 0) && (
           <div id="airpane-inbox" className="scroll-mt-6">
           <ToolPanel
             eyebrow={copy.inboxEyebrow}
@@ -2882,6 +2890,7 @@ export function AirPaneView({
             )}
           </ToolPanel>
           </div>
+          )}
         </div>
       )}
 

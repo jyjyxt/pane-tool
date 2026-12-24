@@ -236,7 +236,9 @@ function isPrivateOrLocalAddress(raw: string): boolean {
 }
 const DISCONNECT_GRACE_MS = 4000
 const KEEPALIVE_INTERVAL_MS = 4 * 60 * 1000
-const RECONNECT_HANDSHAKE_TIMEOUT_MS = 18_000
+const RECONNECT_HANDSHAKE_TIMEOUT_MS = 12_000
+const DEFAULT_LIVE_RECONNECT_MAX_ATTEMPTS = 4
+const SIGNAL_FETCH_TIMEOUT_MS = 10_000
 const RESUME_HANDSHAKE_TIMEOUT_MS = 10_000
 const COMPLETE_ACK_TIMEOUT_MS = 20_000
 const ACK_STALL_TIMEOUT_MS = 14_000
@@ -334,6 +336,9 @@ export class AirPaneSession {
   private maxReconnectAttempts: number | null = null
   private reconnectHandshakeTimeoutMs = RECONNECT_HANDSHAKE_TIMEOUT_MS
   private silentFailOnRestore = false
+  private reconnectOpSeq = 0
+  private reconnectAbort: AbortController | null = null
+  private requestAbort: AbortController | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectTimeoutTimer: ReturnType<typeof setTimeout> | null = null
   private offerWaitTimer: ReturnType<typeof setTimeout> | null = null
@@ -358,6 +363,10 @@ export class AirPaneSession {
 
   public get isConnected(): boolean {
     return this.dc?.readyState === 'open'
+  }
+
+  public get currentRoomId(): string | null {
+    return this.roomId
   }
 
   public get canAutoReconnect(): boolean {
@@ -438,17 +447,22 @@ export class AirPaneSession {
     this.maxReconnectAttempts = null
     this.silentFailOnRestore = false
     this.callbacks.onStateChange('creating')
+    this.requestAbort?.abort()
+    const controller = new AbortController()
+    this.requestAbort = controller
+    const timeoutId = setTimeout(() => controller.abort(), SIGNAL_FETCH_TIMEOUT_MS)
     try {
       const res = await fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           action: 'create',
           deviceName: this.localInfo.name,
           platform: this.localInfo.platform,
         }),
       })
-      if (this.closed) return
+      if (this.closed || this.requestAbort !== controller) return
       const data = await readJsonSafe<{
         roomId?: string
         token?: string
@@ -456,7 +470,7 @@ export class AirPaneSession {
         expiresAt?: number
         error?: string
       }>(res)
-      if (this.closed) return
+      if (this.closed || this.requestAbort !== controller) return
       if (!res.ok || !data?.roomId || !data?.token) {
         throw new Error(
           data?.error || (res.status >= 500 ? 'Signaling server unreachable' : 'Failed to create pairing room'),
@@ -471,8 +485,19 @@ export class AirPaneSession {
       this.callbacks.onStateChange('waiting-peer')
       this.startPolling()
     } catch (err) {
-      if (this.closed) return
-      this.callbacks.onStateChange('error', err instanceof Error ? err.message : String(err))
+      if (this.closed || this.requestAbort !== controller) return
+      const msg =
+        err instanceof DOMException && err.name === 'AbortError'
+          ? 'Signaling server unreachable'
+          : err instanceof Error
+            ? err.message
+            : String(err)
+      this.callbacks.onStateChange('error', msg)
+    } finally {
+      clearTimeout(timeoutId)
+      if (this.requestAbort === controller) {
+        this.requestAbort = null
+      }
     }
   }
 
@@ -493,10 +518,15 @@ export class AirPaneSession {
       return
     }
     this.callbacks.onStateChange('connecting')
+    this.requestAbort?.abort()
+    const controller = new AbortController()
+    this.requestAbort = controller
+    const timeoutId = setTimeout(() => controller.abort(), SIGNAL_FETCH_TIMEOUT_MS)
     try {
       const res = await fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           action: 'join',
           roomId: cleanId,
@@ -506,7 +536,7 @@ export class AirPaneSession {
           previousToken: options?.previousToken,
         }),
       })
-      if (this.closed) return
+      if (this.closed || this.requestAbort !== controller) return
       const data = await readJsonSafe<{
         roomId?: string
         token?: string
@@ -515,7 +545,7 @@ export class AirPaneSession {
         expiresAt?: number
         error?: string
       }>(res)
-      if (this.closed) return
+      if (this.closed || this.requestAbort !== controller) return
       if (!res.ok || !data?.roomId || !data?.token) {
         throw new Error(
           data?.error || (res.status >= 500 ? 'Signaling server unreachable' : 'Unable to join room'),
@@ -536,9 +566,20 @@ export class AirPaneSession {
       this.startPolling()
       this.armInitialGuestHandshakeTimers()
     } catch (err) {
-      if (this.closed) return
+      if (this.closed || this.requestAbort !== controller) return
       this.clearInitialHandshakeTimers()
-      this.callbacks.onStateChange('error', err instanceof Error ? err.message : String(err))
+      const msg =
+        err instanceof DOMException && err.name === 'AbortError'
+          ? 'Signaling server unreachable'
+          : err instanceof Error
+            ? err.message
+            : String(err)
+      this.callbacks.onStateChange('error', msg)
+    } finally {
+      clearTimeout(timeoutId)
+      if (this.requestAbort === controller) {
+        this.requestAbort = null
+      }
     }
   }
 
@@ -580,7 +621,18 @@ export class AirPaneSession {
   public nudgeReconnect(): void {
     if (this.closed || this.userDisconnected || !this.everConnected) return
     if (this.isConnected) {
-      // Gently probe keepalive if tab woke up while socket looked open
+      const connState = this.pc?.connectionState
+      const iceState = this.pc?.iceConnectionState
+      if (
+        connState === 'failed' ||
+        connState === 'disconnected' ||
+        iceState === 'failed' ||
+        iceState === 'disconnected'
+      ) {
+        this.handleUnexpectedDrop()
+        return
+      }
+      // Gently probe keepalive if tab woke up or network changed while socket looked open
       void this.sendKeepalive()
       return
     }
@@ -716,6 +768,9 @@ export class AirPaneSession {
     this.abortInFlightTransfers()
 
     if (this.canAutoReconnect) {
+      if (this.maxReconnectAttempts === null) {
+        this.maxReconnectAttempts = DEFAULT_LIVE_RECONNECT_MAX_ATTEMPTS
+      }
       this.scheduleReconnect(600)
     } else {
       this.finishUnrecoverableDisconnect()
@@ -769,6 +824,26 @@ export class AirPaneSession {
       this.reconnecting = false
       return
     }
+    if (this.expiresAt <= Date.now()) {
+      this.finishUnrecoverableDisconnect()
+      return
+    }
+
+    // While offline or screen-locked/backgrounded, pause burning attempts and wait for
+    // online / visibilitychange wake (nudgeReconnect), re-checking periodically for expiry.
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
+    const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
+    if (isOffline || isHidden) {
+      this.reconnecting = true
+      this.callbacks.onStateChange('reconnecting')
+      this.clearReconnectTimers()
+      this.reconnectTimer = setTimeout(() => {
+        this.reconnectTimer = null
+        void this.performReconnectAttempt()
+      }, isOffline ? 5000 : 8000)
+      return
+    }
+
     if (
       this.maxReconnectAttempts !== null &&
       this.reconnectAttempts >= this.maxReconnectAttempts
@@ -776,6 +851,13 @@ export class AirPaneSession {
       this.finishUnrecoverableDisconnect()
       return
     }
+
+    const opSeq = ++this.reconnectOpSeq
+    this.reconnectAbort?.abort()
+    const controller = new AbortController()
+    this.reconnectAbort = controller
+    const fetchTimeoutId = setTimeout(() => controller.abort(), SIGNAL_FETCH_TIMEOUT_MS)
+
     this.reconnecting = true
     this.reconnectAttempts++
     this.callbacks.onStateChange('reconnecting')
@@ -788,6 +870,7 @@ export class AirPaneSession {
       const res = await fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           action: 'reconnect',
           roomId: this.roomId,
@@ -795,7 +878,7 @@ export class AirPaneSession {
           epoch: this.epoch,
         }),
       })
-      if (this.closed || this.userDisconnected) return
+      if (this.closed || this.userDisconnected || this.reconnectOpSeq !== opSeq) return
       if (res.status === 404 || res.status === 403) {
         // Room expired or peer explicitly disconnected
         this.finishUnrecoverableDisconnect()
@@ -808,6 +891,7 @@ export class AirPaneSession {
         peerInfo?: AirPanePeerInfo | null
         expiresAt?: number
       }>(res)
+      if (this.closed || this.userDisconnected || this.reconnectOpSeq !== opSeq) return
       if (!res.ok || !data?.ok || typeof data.epoch !== 'number') {
         this.scheduleReconnect()
         return
@@ -829,19 +913,30 @@ export class AirPaneSession {
       } else {
         this.setupPeerConnection()
       }
+      if (this.closed || this.userDisconnected || this.reconnectOpSeq !== opSeq) return
       this.startPolling()
 
       // If handshake does not complete within timeout (e.g. peer still locked), bump epoch and retry
       this.clearReconnectTimers()
       this.reconnectTimeoutTimer = setTimeout(() => {
         this.reconnectTimeoutTimer = null
-        if (!this.closed && !this.userDisconnected && !this.isConnected) {
+        if (
+          !this.closed &&
+          !this.userDisconnected &&
+          !this.isConnected &&
+          this.reconnectOpSeq === opSeq
+        ) {
           this.scheduleReconnect(1500)
         }
       }, this.reconnectHandshakeTimeoutMs)
     } catch {
-      if (!this.closed && !this.userDisconnected) {
+      if (!this.closed && !this.userDisconnected && this.reconnectOpSeq === opSeq) {
         this.scheduleReconnect()
+      }
+    } finally {
+      clearTimeout(fetchTimeoutId)
+      if (this.reconnectAbort === controller) {
+        this.reconnectAbort = null
       }
     }
   }
@@ -2419,17 +2514,27 @@ export class AirPaneSession {
 
   private async sendKeepalive(): Promise<void> {
     if (!this.roomId || !this.token || this.closed || this.userDisconnected) return
+    const activeRoomId = this.roomId
     try {
       const res = await fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'keepalive',
-          roomId: this.roomId,
+          roomId: activeRoomId,
           token: this.token,
         }),
       })
+      if (this.closed || this.userDisconnected || this.roomId !== activeRoomId) return
+      if (res.status === 404 || res.status === 403) {
+        // Peer explicitly closed the room or it expired while our network was interrupted
+        this.userDisconnected = true
+        this.finishUnrecoverableDisconnect()
+        this.callbacks.onPeerDisconnected?.()
+        return
+      }
       const data = await readJsonSafe<{ ok?: boolean; epoch?: number; expiresAt?: number }>(res)
+      if (this.closed || this.userDisconnected || this.roomId !== activeRoomId) return
       if (typeof data?.expiresAt === 'number') {
         this.expiresAt = data.expiresAt
         this.emitSessionSnapshot()
@@ -2482,6 +2587,11 @@ export class AirPaneSession {
   public close(): void {
     this.closed = true
     this.reconnecting = false
+    this.reconnectOpSeq++
+    this.reconnectAbort?.abort()
+    this.reconnectAbort = null
+    this.requestAbort?.abort()
+    this.requestAbort = null
     this.clearReconnectTimers()
     this.clearInitialHandshakeTimers()
     this.stopKeepalive()

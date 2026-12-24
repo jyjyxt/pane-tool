@@ -68,6 +68,18 @@ const NEARBY_HEARTBEAT_TIMEOUT_MS = 4800
 const STUN_PROBE_TIMEOUT_MS = 4500
 const STUN_REPROBE_BACKOFF_MS = [3500, 6500, 12_000, 24_000] as const
 const ALERT_AUTO_DISMISS_MS = 9_000
+const INVITE_RING_TIMEOUT_MS = 25_000
+
+function getNetworkConnection(): EventTarget | null {
+  if (typeof navigator === 'undefined') return null
+  const nav = navigator as Navigator & {
+    connection?: EventTarget
+    mozConnection?: EventTarget
+    webkitConnection?: EventTarget
+  }
+  const conn = nav.connection ?? nav.mozConnection ?? nav.webkitConnection
+  return conn && typeof conn.addEventListener === 'function' ? conn : null
+}
 
 function mergeAltIps(
   existing: readonly string[],
@@ -271,6 +283,8 @@ function createTaskId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+let fallbackClientId: string | undefined
+
 function getOrCreateClientId(): string | undefined {
   if (typeof window === 'undefined') return undefined
   try {
@@ -280,7 +294,10 @@ function getOrCreateClientId(): string | undefined {
     window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, created)
     return created
   } catch {
-    return undefined
+    if (!fallbackClientId) {
+      fallbackClientId = `pt_${createTaskId().replace(/[^A-Za-z0-9_-]/g, '')}`
+    }
+    return fallbackClientId
   }
 }
 
@@ -511,6 +528,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const sessionSeqRef = useRef(0)
   const tabIdRef = useRef<string>(createTaskId())
   const tabPeerIdRef = useRef<string>('')
+  const deviceIdRef = useRef<string>('')
+  const connStateRef = useRef<AirPaneConnectionState>(connState)
+  connStateRef.current = connState
   const roomIdRef = useRef<string | null>(null)
   roomIdRef.current = roomId
   const sessionRoleRef = useRef<'host' | 'guest' | null>(null)
@@ -525,6 +545,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   trustedDevicesRef.current = trustedDevices
   const nearbyPeersRef = useRef<AirPaneNearbyPeer[]>(nearbyPeers)
   nearbyPeersRef.current = nearbyPeers
+  const invitingPeerIdRef = useRef<string | null>(invitingPeerId)
+  invitingPeerIdRef.current = invitingPeerId
   const stunAltIpsRef = useRef<string[]>([])
   const pairTokensRef = useRef<string[]>([])
   const radarControllerRef = useRef<{
@@ -533,6 +555,10 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   } | null>(null)
   const rescanSeqRef = useRef(0)
   const alertTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const inviteRingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dismissedInviteKeysRef = useRef<Set<string>>(new Set())
+  const radarYieldedRef = useRef(false)
+  const hiddenAtRef = useRef<number>(0)
   const originalTitleRef = useRef<string | null>(null)
   const hiddenArrivalCountRef = useRef(0)
   const directSaveDirRef = useRef<FileSystemDirectoryHandle | null>(null)
@@ -794,6 +820,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   // Detect browser device label, prefs, trusted peers & purge expired resume caches client-side only
   useEffect(() => {
     tabPeerIdRef.current = getOrCreateTabPeerId()
+    deviceIdRef.current = getOrCreateClientId() ?? ''
     const alias = getOrCreateDeviceAlias()
     setLocalAliasState(alias)
     setLocalInfo(detectDeviceIdentity())
@@ -814,9 +841,45 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         clearTimeout(timer)
       }
       alertTimersRef.current.clear()
+      if (inviteRingTimerRef.current !== null) {
+        clearTimeout(inviteRingTimerRef.current)
+        inviteRingTimerRef.current = null
+      }
       restoreTabTitle()
     }
   }, [refreshPartials, refreshPairTokens, restoreTabTitle])
+
+  const broadcastTabSync = useCallback((message: Record<string, unknown>) => {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return
+    try {
+      const ch = new BroadcastChannel(TAB_SYNC_CHANNEL_NAME)
+      ch.postMessage({ ...message, fromTabId: tabIdRef.current })
+      ch.close()
+    } catch {
+      // Ignore BroadcastChannel failures in restricted contexts
+    }
+  }, [])
+
+  const clearInvitingPeer = useCallback(() => {
+    if (inviteRingTimerRef.current !== null) {
+      clearTimeout(inviteRingTimerRef.current)
+      inviteRingTimerRef.current = null
+    }
+    setInvitingPeerId(null)
+  }, [])
+
+  const markInvitingPeer = useCallback((peerId: string) => {
+    if (inviteRingTimerRef.current !== null) {
+      clearTimeout(inviteRingTimerRef.current)
+    }
+    setInvitingPeerId(peerId)
+    inviteRingTimerRef.current = setTimeout(() => {
+      inviteRingTimerRef.current = null
+      if (connStateRef.current !== 'connecting' && connStateRef.current !== 'connected') {
+        setInvitingPeerId(null)
+      }
+    }, INVITE_RING_TIMEOUT_MS)
+  }, [])
 
   const isConnected = connState === 'connected'
 
@@ -827,6 +890,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     const active = pathname === '/airpane' && !isConnected
     if (!active) {
       radarControllerRef.current = null
+      radarYieldedRef.current = false
       setNearbyPeers([])
       setIncomingInvite(null)
       setNearbyError(false)
@@ -854,6 +918,12 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     let beatInFlight = false
     let pendingBeat = false
     let reprobeStep = 0
+    let consecutiveFailures = 0
+
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      radarYieldedRef.current = false
+      broadcastTabSync({ type: 'radar-active' })
+    }
 
     const scheduleNextBeat = (delayMs = NEARBY_HEARTBEAT_MS) => {
       if (cancelled) return
@@ -866,6 +936,15 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
     const beat = async (force = false): Promise<boolean> => {
       if (cancelled) return false
+      // If another visible tab on this same browser took over radar while we are hidden, stay quiet
+      if (
+        radarYieldedRef.current &&
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        scheduleNextBeat(NEARBY_HEARTBEAT_MS * 2)
+        return false
+      }
       if (force) {
         if (beatTimer !== null) {
           clearTimeout(beatTimer)
@@ -888,8 +967,14 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
       const peerId = tabPeerIdRef.current || getOrCreateTabPeerId()
       tabPeerIdRef.current = peerId
+      const deviceId = deviceIdRef.current || getOrCreateClientId() || ''
+      if (deviceId) deviceIdRef.current = deviceId
       const info = localInfoRef.current
-      const hostCode = sessionRoleRef.current === 'host' ? roomIdRef.current : null
+      // Only advertise our host roomId when actively waiting for a peer (never during reconnect/error)
+      const hostCode =
+        sessionRoleRef.current === 'host' && connStateRef.current === 'waiting-peer'
+          ? roomIdRef.current
+          : null
 
       const controller = new AbortController()
       let timedOut = false
@@ -910,6 +995,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             action: 'nearby_heartbeat',
             peerId,
+            deviceId: deviceId || undefined,
             displayName: info.name,
             deviceModel: info.deviceModel || info.platform,
             platform: info.platform,
@@ -922,6 +1008,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
         if (cancelled || beatAbort !== controller) return false
         if (res.ok) {
           ok = true
+          consecutiveFailures = 0
           setNearbyError(false)
           const data = (await res.json()) as {
             peers?: AirPaneNearbyPeer[]
@@ -930,8 +1017,26 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           if (cancelled || beatAbort !== controller) return false
           if (Array.isArray(data.peers)) {
             setNearbyPeers(data.peers)
+            const currentInviting = invitingPeerIdRef.current
+            if (
+              currentInviting &&
+              connStateRef.current !== 'connecting' &&
+              !data.peers.some((p) => p.peerId === currentInviting)
+            ) {
+              clearInvitingPeer()
+            }
           }
-          const nextInvite = data.invite ?? null
+          const rawInvite = data.invite ?? null
+          const inviteKey = rawInvite ? `${rawInvite.roomId}:${rawInvite.invitedAt}` : ''
+          const shouldIgnoreInvite = Boolean(
+            rawInvite &&
+              (dismissedInviteKeysRef.current.has(inviteKey) ||
+                (roomIdRef.current &&
+                  rawInvite.roomId === roomIdRef.current &&
+                  (connStateRef.current === 'connecting' ||
+                    connStateRef.current === 'connected'))),
+          )
+          const nextInvite = shouldIgnoreInvite ? null : rawInvite
           setIncomingInvite(nextInvite)
           if (nextInvite && nextInvite.invitedAt !== lastInviteAtRef.current) {
             lastInviteAtRef.current = nextInvite.invitedAt
@@ -943,12 +1048,22 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
             )
           }
         } else {
+          consecutiveFailures++
           setNearbyError(true)
+          if (consecutiveFailures >= 2) {
+            setNearbyPeers([])
+            clearInvitingPeer()
+          }
         }
       } catch {
         // Ignore intentional aborts (force-rescan or unmount); surface timeouts/network failures
         if (!cancelled && beatAbort === controller && (timedOut || !controller.signal.aborted)) {
+          consecutiveFailures++
           setNearbyError(true)
+          if (consecutiveFailures >= 2) {
+            setNearbyPeers([])
+            clearInvitingPeer()
+          }
         }
       } finally {
         clearTimeout(timeoutId)
@@ -1096,8 +1211,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       rescan,
     }
 
-    const handleOnline = () => {
+    const handleNetworkRefresh = () => {
       if (cancelled) return
+      // Drop stale STUN IPs from the previous Wi-Fi / hotspot immediately on network transition
+      stunAltIpsRef.current = []
+      clearInvitingPeer()
       reprobeStep = 0
       void runStunProbe({ replace: true }).finally(() => {
         if (!cancelled) scheduleReprobe()
@@ -1105,11 +1223,29 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       void beat(true)
     }
 
+    const handleOffline = () => {
+      if (cancelled) return
+      clearInvitingPeer()
+      setNearbyError(true)
+    }
+
     const handleVisibilityWake = () => {
       if (cancelled) return
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now()
+        return
+      }
+      const wasHiddenMs = hiddenAtRef.current > 0 ? Date.now() - hiddenAtRef.current : 0
+      hiddenAtRef.current = 0
+      radarYieldedRef.current = false
+      broadcastTabSync({ type: 'radar-active' })
       reprobeStep = 0
-      void runStunProbe({ replace: false }).finally(() => {
+      // If user left the tab for >= 2s (e.g. switched Wi-Fi/hotspot in system settings), replace STUN IPs cleanly
+      const shouldReplaceIps = wasHiddenMs >= 2000
+      if (shouldReplaceIps) {
+        stunAltIpsRef.current = []
+      }
+      void runStunProbe({ replace: shouldReplaceIps }).finally(() => {
         if (!cancelled) scheduleReprobe()
       })
       void beat(true)
@@ -1124,8 +1260,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       }
     })
 
-    window.addEventListener('online', handleOnline)
+    const netConn = getNetworkConnection()
+    window.addEventListener('online', handleNetworkRefresh)
+    window.addEventListener('offline', handleOffline)
     window.addEventListener('visibilitychange', handleVisibilityWake)
+    netConn?.addEventListener('change', handleNetworkRefresh)
 
     return () => {
       cancelled = true
@@ -1135,22 +1274,26 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       if (beatTimer !== null) clearTimeout(beatTimer)
       if (quickBeatTimer !== null) clearTimeout(quickBeatTimer)
       if (reprobeTimer !== null) clearTimeout(reprobeTimer)
-      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('online', handleNetworkRefresh)
+      window.removeEventListener('offline', handleOffline)
       window.removeEventListener('visibilitychange', handleVisibilityWake)
+      netConn?.removeEventListener('change', handleNetworkRefresh)
     }
   }, [
     pathname,
     isConnected,
     prefs.discoverable,
+    broadcastTabSync,
+    clearInvitingPeer,
     notifyBackgroundArrival,
     refreshPairTokens,
   ])
 
-  // Push an immediate heartbeat when device alias or open host room changes without aborting STUN probe
+  // Push an immediate heartbeat when device alias, host room, or connection state changes without aborting STUN probe
   useEffect(() => {
     if (pathname !== '/airpane' || isConnected || !prefs.discoverable) return
     radarControllerRef.current?.triggerBeat()
-  }, [pathname, isConnected, prefs.discoverable, localInfo, roomId, sessionRole])
+  }, [pathname, isConnected, prefs.discoverable, localInfo, roomId, sessionRole, connState])
 
   const rescanNearby = useCallback(async () => {
     if (!radarControllerRef.current) return
@@ -1171,29 +1314,33 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [remoteToast])
 
-  // Wake up reconnect immediately when mobile returns to foreground or network recovers
+  // Wake up reconnect immediately when mobile returns to foreground or network recovers / switches
   useEffect(() => {
     const onWake = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       restoreTabTitle()
       sessionRef.current?.nudgeReconnect()
     }
-    const onOnline = () => {
+    const onNetworkChange = () => {
       sessionRef.current?.nudgeReconnect()
     }
+    const netConn = getNetworkConnection()
     window.addEventListener('visibilitychange', onWake)
-    window.addEventListener('online', onOnline)
+    window.addEventListener('online', onNetworkChange)
     window.addEventListener('focus', onWake)
+    netConn?.addEventListener('change', onNetworkChange)
     return () => {
       window.removeEventListener('visibilitychange', onWake)
-      window.removeEventListener('online', onOnline)
+      window.removeEventListener('online', onNetworkChange)
       window.removeEventListener('focus', onWake)
+      netConn?.removeEventListener('change', onNetworkChange)
     }
   }, [restoreTabTitle])
 
-  // Coordinate same-origin tabs on the same device: if a newly opened mobile tab joins
-  // the same room as an older background tab, yield immediately so the host sees dc.onclose
-  // right away and handshakes with the new tab without waiting for ICE timeout.
+  // Coordinate same-origin tabs on the same device:
+  // - guest-takeover: older background tab yields immediately when a new tab joins the same room
+  // - radar-active: hidden sibling tab stops advertising presence so only the active foreground tab appears
+  // - invite-resolved: sibling tabs clear the same incoming invite simultaneously
   useEffect(() => {
     if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return
     let channel: BroadcastChannel | null = null
@@ -1201,7 +1348,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       channel = new BroadcastChannel(TAB_SYNC_CHANNEL_NAME)
       channel.onmessage = (event: MessageEvent) => {
         const data = event.data as
-          | { type?: string; roomId?: string; fromTabId?: string }
+          | { type?: string; roomId?: string; inviteKey?: string; fromTabId?: string }
           | null
         if (!data || data.fromTabId === tabIdRef.current) return
         if (
@@ -1222,6 +1369,28 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           setPeerInfo(null)
           setSasCode(null)
           setNetworkPath(null)
+        } else if (
+          data.type === 'radar-active' &&
+          typeof document !== 'undefined' &&
+          document.visibilityState === 'hidden'
+        ) {
+          radarYieldedRef.current = true
+          if (tabPeerIdRef.current) {
+            void fetch('/api/airpane/signal', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'nearby_leave',
+                peerId: tabPeerIdRef.current,
+              }),
+              keepalive: true,
+            }).catch(() => {})
+          }
+        } else if (data.type === 'invite-resolved' && data.inviteKey) {
+          dismissedInviteKeysRef.current.add(data.inviteKey)
+          setIncomingInvite((prev) =>
+            prev && `${prev.roomId}:${prev.invitedAt}` === data.inviteKey ? null : prev,
+          )
         }
       }
     } catch {
@@ -1448,69 +1617,77 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }
   }, [pumpSendQueue])
 
-  const createSession = useCallback(async (): Promise<{
-    session: AirPaneSession
-    seq: number
-  }> => {
-    const seq = ++sessionSeqRef.current
-    sessionRef.current?.close()
-    sessionRef.current = null
+  const createSession = useCallback(
+    async (options?: {
+      closePreviousRemoteRoom?: boolean
+    }): Promise<{
+      session: AirPaneSession
+      seq: number
+    }> => {
+      const seq = ++sessionSeqRef.current
+      if (options?.closePreviousRemoteRoom && sessionRef.current) {
+        sendQueueRef.current = []
+        sessionRef.current.disconnectByUser()
+      } else {
+        sessionRef.current?.close()
+      }
+      sessionRef.current = null
 
-    const info = detectDeviceIdentity()
-    setLocalInfo(info)
-    setConnError(null)
-    setPeerInfo(null)
-    setSasCode(null)
-    setNetworkPath(null)
+      const info = detectDeviceIdentity()
+      setLocalInfo(info)
+      setConnError(null)
+      setPeerInfo(null)
+      setSasCode(null)
+      setNetworkPath(null)
 
-    const { AirPaneSession: AirPaneSessionCtor } = await import('#/tools/airpane/airpaneClient')
+      const { AirPaneSession: AirPaneSessionCtor } = await import('#/tools/airpane/airpaneClient')
 
-    const session = new AirPaneSessionCtor(info, {
-      onStateChange: (state, detail) => {
-        if (sessionSeqRef.current !== seq) return
-        setConnState(state)
-        if (state === 'error' && detail) {
-          setConnError(detail)
-          setInvitingPeerId(null)
-          if (hostRoomResolverRef.current) {
-            const resolve = hostRoomResolverRef.current
-            hostRoomResolverRef.current = null
-            resolve(null)
+      const session = new AirPaneSessionCtor(info, {
+        onStateChange: (state, detail) => {
+          if (sessionSeqRef.current !== seq) return
+          setConnState(state)
+          if (state === 'error' && detail) {
+            setConnError(detail)
+            clearInvitingPeer()
+            if (hostRoomResolverRef.current) {
+              const resolve = hostRoomResolverRef.current
+              hostRoomResolverRef.current = null
+              resolve(null)
+            }
+          } else if (state === 'connected') {
+            setConnError(null)
+            clearInvitingPeer()
+            setIncomingInvite(null)
+            playAirPaneChime('connect', prefsRef.current.soundEnabled)
+            // Host mints or reuses a shared pairKey over the DTLS-encrypted channel so both devices
+            // remember each other and always auto-appear on Nearby Radar (even across hotspots/CGNAT/VPNs).
+            if (sessionRoleRef.current === 'host') {
+              const peerName = peerInfoRef.current?.name
+              const existing = peerName
+                ? readPairedKeys().find((item) => item.peerName && item.peerName === peerName)
+                : undefined
+              const pairKey = existing?.pairKey || generatePairKey()
+              upsertPairedKey(pairKey, peerName)
+              void refreshPairTokens()
+              session.sendPairRemember(pairKey)
+            }
+            // Automatically resume any interrupted or queued file transfers as soon as P2P is back!
+            autoResumeInterruptedTasks()
+          } else if (state === 'reconnecting') {
+            setConnError(null)
+            setNetworkPath(null)
+          } else if (state === 'idle' || state === 'disconnected') {
+            setConnError(null)
+            setRoomId(null)
+            setSessionRole(null)
+            setPeerInfo(null)
+            setSasCode(null)
+            setNetworkPath(null)
+            clearInvitingPeer()
+            setPendingOffers([])
+            setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
           }
-        } else if (state === 'connected') {
-          setConnError(null)
-          setInvitingPeerId(null)
-          setIncomingInvite(null)
-          playAirPaneChime('connect', prefsRef.current.soundEnabled)
-          // Host mints or reuses a shared pairKey over the DTLS-encrypted channel so both devices
-          // remember each other and always auto-appear on Nearby Radar (even across hotspots/CGNAT/VPNs).
-          if (sessionRoleRef.current === 'host') {
-            const peerName = peerInfoRef.current?.name
-            const existing = peerName
-              ? readPairedKeys().find((item) => item.peerName && item.peerName === peerName)
-              : undefined
-            const pairKey = existing?.pairKey || generatePairKey()
-            upsertPairedKey(pairKey, peerName)
-            void refreshPairTokens()
-            session.sendPairRemember(pairKey)
-          }
-          // Automatically resume any interrupted or queued file transfers as soon as P2P is back!
-          autoResumeInterruptedTasks()
-        } else if (state === 'reconnecting') {
-          setConnError(null)
-          setNetworkPath(null)
-        } else if (state === 'idle' || state === 'disconnected') {
-          setConnError(null)
-          setRoomId(null)
-          setSessionRole(null)
-          setPeerInfo(null)
-          setSasCode(null)
-          setNetworkPath(null)
-          setInvitingPeerId(null)
-          setPendingOffers([])
-          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
-        }
-      },
+        },
       onRoomReady: (id) => {
         if (sessionSeqRef.current !== seq) return
         setRoomId(id)
@@ -1723,6 +1900,7 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   }, [
     applySignatureEvent,
     autoResumeInterruptedTasks,
+    clearInvitingPeer,
     dismissAlert,
     navigate,
     notifyBackgroundArrival,
@@ -1749,12 +1927,15 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
 
     const tabSaved = readPersistedSession()
     if (tabSaved && tabSaved.everConnected !== false) {
+      // Mark reconnecting synchronously so AirPaneView's desktop auto-host never races with restoreSession
+      setConnState('reconnecting')
       setSessionRole(tabSaved.role)
+      setPeerInfo(tabSaved.peerInfo)
       void createSession().then(({ session, seq }) => {
         if (sessionSeqRef.current !== seq) return
         void session.restoreSession(tabSaved, {
-          maxAttempts: 3,
-          handshakeTimeoutMs: 12_000,
+          maxAttempts: 2,
+          handshakeTimeoutMs: 8_000,
           silentFallback: true,
         })
       })
@@ -1764,44 +1945,36 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
     const guestSaved = readPersistedGuestSession()
     if (isMobileUa && guestSaved && guestSaved.everConnected === true) {
+      setConnState('reconnecting')
       setSessionRole('guest')
+      setPeerInfo(guestSaved.peerInfo)
       void createSession().then(({ session, seq }) => {
         if (sessionSeqRef.current !== seq) return
         void session.restoreSession(guestSaved, {
           maxAttempts: 2,
-          handshakeTimeoutMs: 7_000,
+          handshakeTimeoutMs: 6_000,
           silentFallback: true,
         })
       })
     }
   }, [createSession])
 
-  const broadcastGuestTakeover = useCallback((cleanRoomId: string) => {
-    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return
-    try {
-      const ch = new BroadcastChannel(TAB_SYNC_CHANNEL_NAME)
-      ch.postMessage({
+  const broadcastGuestTakeover = useCallback(
+    (cleanRoomId: string) => {
+      broadcastTabSync({
         type: 'guest-takeover',
         roomId: cleanRoomId,
-        fromTabId: tabIdRef.current,
       })
-      ch.close()
-    } catch {
-      // Ignore BroadcastChannel failures in restricted contexts
-    }
-  }, [])
+    },
+    [broadcastTabSync],
+  )
 
   const startHost = useCallback(async (): Promise<string | null> => {
-    if (sessionRoleRef.current === 'host' && sessionRef.current) {
-      // Cleanly destroy the previous host room on the server so old codes expire immediately
-      sessionSeqRef.current++
-      sessionRef.current.disconnectByUser()
-      sessionRef.current = null
-    }
-    writePersistedSession(null, { clearGuest: false })
+    const hadSession = Boolean(sessionRef.current)
+    writePersistedSession(null, { clearGuest: true })
     setRoomId(null)
     setSessionRole('host')
-    const { session, seq } = await createSession()
+    const { session, seq } = await createSession({ closePreviousRemoteRoom: hadSession })
     if (sessionSeqRef.current !== seq) return null
 
     const roomPromise = new Promise<string | null>((resolve) => {
@@ -1828,16 +2001,22 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       const cleanCode = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, '')
       const previousToken = cleanCode.length >= 4 ? lookupSavedGuestToken(cleanCode) : undefined
       const clientId = getOrCreateClientId()
+      const prevRoomId = sessionRef.current?.currentRoomId ?? roomIdRef.current
+      const switchingToDifferentRoom = Boolean(
+        prevRoomId && cleanCode.length >= 4 && prevRoomId !== cleanCode,
+      )
 
       if (cleanCode.length >= 4) {
         broadcastGuestTakeover(cleanCode)
       }
 
-      // Clear only current tab session; keep local guest cache until new join updates or disconnects
-      writePersistedSession(null, { clearGuest: false })
+      // Clear stale guest cache when switching to a different room; keep when re-entering the same room
+      writePersistedSession(null, { clearGuest: switchingToDifferentRoom })
       setRoomId(null)
       setSessionRole('guest')
-      const { session, seq } = await createSession()
+      const { session, seq } = await createSession({
+        closePreviousRemoteRoom: switchingToDifferentRoom,
+      })
       if (sessionSeqRef.current !== seq) return
       await session.joinGuestRoom(rawCode, { clientId, previousToken })
     },
@@ -1852,20 +2031,24 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       }
       // Fast path: peer already has an open waiting room -> join directly with ZERO extra click!
       if (peer.roomId) {
-        setInvitingPeerId(peer.peerId)
+        markInvitingPeer(peer.peerId)
         await joinRoom(peer.roomId)
         return
       }
 
-      // Otherwise host a room (reusing our active waiting host room if any) and ring the nearby peer!
-      setInvitingPeerId(peer.peerId)
+      // Otherwise host a room (reusing our active waiting-peer host room ONLY; never a reconnecting/error room!)
+      markInvitingPeer(peer.peerId)
       let activeHostCode =
-        sessionRoleRef.current === 'host' && roomIdRef.current ? roomIdRef.current : null
+        sessionRoleRef.current === 'host' &&
+        connStateRef.current === 'waiting-peer' &&
+        roomIdRef.current
+          ? roomIdRef.current
+          : null
       if (!activeHostCode) {
         activeHostCode = await startHost()
       }
       if (!activeHostCode) {
-        setInvitingPeerId(null)
+        clearInvitingPeer()
         return
       }
 
@@ -1885,46 +2068,70 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
           }),
         })
         if (!res.ok) {
-          setInvitingPeerId(null)
+          clearInvitingPeer()
+          radarControllerRef.current?.triggerBeat(true)
         }
       } catch {
-        setInvitingPeerId(null)
+        clearInvitingPeer()
       }
     },
-    [joinRoom, startHost],
+    [clearInvitingPeer, joinRoom, markInvitingPeer, startHost],
+  )
+
+  const recordDismissedInvite = useCallback(
+    (inv: AirPaneNearbyInvite) => {
+      const key = `${inv.roomId}:${inv.invitedAt}`
+      dismissedInviteKeysRef.current.add(key)
+      if (dismissedInviteKeysRef.current.size > 50) {
+        const first = dismissedInviteKeysRef.current.values().next().value
+        if (first) dismissedInviteKeysRef.current.delete(first)
+      }
+      broadcastTabSync({ type: 'invite-resolved', inviteKey: key })
+    },
+    [broadcastTabSync],
   )
 
   const acceptIncomingInvite = useCallback(async () => {
     unlockAirPaneAudio()
     const inv = incomingInvite
     if (!inv) return
+    recordDismissedInvite(inv)
     setIncomingInvite(null)
-    if (tabPeerIdRef.current) {
+    clearInvitingPeer()
+    const deviceId = deviceIdRef.current || getOrCreateClientId()
+    if (tabPeerIdRef.current || deviceId) {
       void fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'nearby_clear_invite',
-          peerId: tabPeerIdRef.current,
+          peerId: tabPeerIdRef.current || undefined,
+          deviceId: deviceId || undefined,
         }),
       }).catch(() => {})
     }
     await joinRoom(inv.roomId)
-  }, [incomingInvite, joinRoom])
+  }, [clearInvitingPeer, incomingInvite, joinRoom, recordDismissedInvite])
 
   const declineIncomingInvite = useCallback(async () => {
+    const inv = incomingInvite
+    if (inv) {
+      recordDismissedInvite(inv)
+    }
     setIncomingInvite(null)
-    if (tabPeerIdRef.current) {
+    const deviceId = deviceIdRef.current || getOrCreateClientId()
+    if (tabPeerIdRef.current || deviceId) {
       await fetch('/api/airpane/signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'nearby_clear_invite',
-          peerId: tabPeerIdRef.current,
+          peerId: tabPeerIdRef.current || undefined,
+          deviceId: deviceId || undefined,
         }),
       }).catch(() => {})
     }
-  }, [])
+  }, [incomingInvite, recordDismissedInvite])
 
   const acceptOffer = useCallback((id: string) => {
     unlockAirPaneAudio()
@@ -1977,10 +2184,10 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setPeerInfo(null)
     setSasCode(null)
     setNetworkPath(null)
-    setInvitingPeerId(null)
+    clearInvitingPeer()
     setPendingOffers([])
-          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
-  }, [])
+    setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
+  }, [clearInvitingPeer])
 
   const retryReconnect = useCallback(() => {
     sessionRef.current?.nudgeReconnect()
@@ -2000,11 +2207,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     setPeerInfo(null)
     setSasCode(null)
     setNetworkPath(null)
-    setInvitingPeerId(null)
+    clearInvitingPeer()
     setPendingOffers([])
-          setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
+    setIncomingAlerts((prev) => prev.filter((item) => item.kind !== 'offer'))
     setUnreadCount(0)
-  }, [])
+  }, [clearInvitingPeer])
 
   const sendFiles = useCallback(
     async (

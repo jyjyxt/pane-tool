@@ -64,7 +64,9 @@ const RADAR_COPY: Record<
     inviteEyebrow: string
     inviteTitle: (name: string) => string
     inviteDesc: string
+    inviteReplaceReconnectDesc: (oldPeer: string) => string
     inviteAccept: string
+    inviteAcceptSwitch: string
     inviteDecline: string
     offerEyebrow: string
     offerTitle: (count: number, totalSize: string) => string
@@ -113,7 +115,10 @@ const RADAR_COPY: Record<
     inviteEyebrow: 'Incoming Same-Wi-Fi Pairing Request',
     inviteTitle: (name) => `${name} wants to connect`,
     inviteDesc: 'Accept to open a direct end-to-end encrypted WebRTC tunnel.',
+    inviteReplaceReconnectDesc: (oldPeer) =>
+      `Accepting will cancel reconnecting to ${oldPeer} and pair with this new request immediately.`,
     inviteAccept: 'Accept & Connect',
+    inviteAcceptSwitch: 'Switch & Connect',
     inviteDecline: 'Decline',
     offerEyebrow: 'Incoming Transfer Request',
     offerTitle: (n, size) =>
@@ -162,7 +167,10 @@ const RADAR_COPY: Record<
     inviteEyebrow: '同网设备连接请求',
     inviteTitle: (name) => `${name} 请求与你直连`,
     inviteDesc: '接受后将立即建立端到端加密的 WebRTC 点对点直传通道。',
+    inviteReplaceReconnectDesc: (oldPeer) =>
+      `接受后将立即结束「${oldPeer}」的旧连接重试，直接连入这个新请求。`,
     inviteAccept: '接受并连接',
+    inviteAcceptSwitch: '切换并连接',
     inviteDecline: '拒绝',
     offerEyebrow: '待确认的接收请求',
     offerTitle: (n, size) => `对方发来 ${n} 个文件（共 ${size}）`,
@@ -210,7 +218,10 @@ const RADAR_COPY: Record<
     inviteEyebrow: '同一 Wi-Fi 接続リクエスト',
     inviteTitle: (name) => `${name} が接続を求めています`,
     inviteDesc: '承認するとエンドツーエンド暗号化の WebRTC P2P 接続を開始します。',
+    inviteReplaceReconnectDesc: (oldPeer) =>
+      `承認すると「${oldPeer}」への再接続を終了し、この新しいリクエストにすぐ接続します。`,
     inviteAccept: '承認して接続',
+    inviteAcceptSwitch: '切替えて接続',
     inviteDecline: '拒否',
     offerEyebrow: '受信リクエストの確認',
     offerTitle: (n, size) => `${n} 件のファイルを受信待ち（合計 ${size}）`,
@@ -379,20 +390,75 @@ export function AirPaneIdentityBar() {
   )
 }
 
-export function AirPaneNearbyRadar() {
+export function AirPaneIncomingInviteBanner() {
+  const copy = useLocalizedCopy(RADAR_COPY)
+  const {
+    incomingInvite,
+    isReconnecting,
+    peerInfo,
+    acceptIncomingInvite,
+    declineIncomingInvite,
+  } = useAirPane()
+
+  if (!incomingInvite) return null
+
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-4 py-3 shadow-md"
+      style={{ borderRadius: 'var(--pt-radius-card)' }}
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]">
+          {incomingInvite.fromPlatform === 'mobile' ? (
+            <Smartphone className="h-5 w-5" />
+          ) : (
+            <Laptop className="h-5 w-5" />
+          )}
+        </div>
+        <div>
+          <div className="pt-mono text-[0.72rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
+            {copy.inviteEyebrow}
+          </div>
+          <div className="text-sm font-bold text-[var(--pt-ink)]">
+            {copy.inviteTitle(incomingInvite.fromName)}
+          </div>
+          <div className="text-xs text-[var(--pt-ink-soft)]">
+            {isReconnecting
+              ? copy.inviteReplaceReconnectDesc(peerInfo?.name || 'Peer')
+              : copy.inviteDesc}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolButton variant="primary" size="sm" onClick={() => void acceptIncomingInvite()}>
+          <Check className="h-3.5 w-3.5" />
+          <span>{isReconnecting ? copy.inviteAcceptSwitch : copy.inviteAccept}</span>
+        </ToolButton>
+        <ToolButton variant="secondary" size="sm" onClick={() => void declineIncomingInvite()}>
+          <X className="h-3.5 w-3.5" />
+          <span>{copy.inviteDecline}</span>
+        </ToolButton>
+      </div>
+    </div>
+  )
+}
+
+export function AirPaneNearbyRadar({
+  hideInviteBanner = false,
+}: {
+  hideInviteBanner?: boolean
+} = {}) {
   const copy = useLocalizedCopy(RADAR_COPY)
   const {
     nearbyPeers,
     isRescanningNearby,
     nearbyError,
     rescanNearby,
-    incomingInvite,
     invitingPeerId,
     discoverable,
     trustedDevices,
     connectToNearbyPeer,
-    acceptIncomingInvite,
-    declineIncomingInvite,
   } = useAirPane()
 
   const [hoveredPeerId, setHoveredPeerId] = useState<string | null>(null)
@@ -424,42 +490,7 @@ export function AirPaneNearbyRadar() {
   return (
     <div className="space-y-3">
       {/* Incoming Nearby Pairing Invite Banner */}
-      {incomingInvite && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-4 py-3 shadow-sm"
-          style={{ borderRadius: 'var(--pt-radius-card)' }}
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]">
-              {incomingInvite.fromPlatform === 'mobile' ? (
-                <Smartphone className="h-5 w-5" />
-              ) : (
-                <Laptop className="h-5 w-5" />
-              )}
-            </div>
-            <div>
-              <div className="pt-mono text-[0.72rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
-                {copy.inviteEyebrow}
-              </div>
-              <div className="text-sm font-bold text-[var(--pt-ink)]">
-                {copy.inviteTitle(incomingInvite.fromName)}
-              </div>
-              <div className="text-xs text-[var(--pt-ink-soft)]">{copy.inviteDesc}</div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolButton variant="primary" size="sm" onClick={() => void acceptIncomingInvite()}>
-              <Check className="h-3.5 w-3.5" />
-              <span>{copy.inviteAccept}</span>
-            </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={() => void declineIncomingInvite()}>
-              <X className="h-3.5 w-3.5" />
-              <span>{copy.inviteDecline}</span>
-            </ToolButton>
-          </div>
-        </div>
-      )}
+      {!hideInviteBanner && <AirPaneIncomingInviteBanner />}
 
       {/* Nearby Devices Radar Panel */}
       <ToolPanel

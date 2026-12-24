@@ -8,12 +8,14 @@ import {
   ExternalLink,
   FileText,
   Folder,
+  Laptop,
   MessageSquareText,
   ScanLine,
   ShieldCheck,
+  Smartphone,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ToolBadge, ToolButton } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -23,6 +25,10 @@ import { formatBytes } from '#/tools/image/imageUtils'
 const NOTIFY_COPY: Record<
   LocaleId,
   {
+    inviteLabel: string
+    inviteTitle: (name: string) => string
+    inviteAccept: string
+    inviteAcceptSwitch: string
     offerLabel: string
     fileLabel: string
     textLabel: string
@@ -41,6 +47,10 @@ const NOTIFY_COPY: Record<
   }
 > = {
   en: {
+    inviteLabel: 'New Pairing Request',
+    inviteTitle: (name) => `${name} wants to connect`,
+    inviteAccept: 'Accept & Connect',
+    inviteAcceptSwitch: 'Switch & Connect',
     offerLabel: 'Incoming File Request',
     fileLabel: 'New File Received',
     textLabel: 'New Text Received',
@@ -58,6 +68,10 @@ const NOTIFY_COPY: Record<
     dismissAria: 'Dismiss notification',
   },
   'zh-CN': {
+    inviteLabel: '新设备连接请求',
+    inviteTitle: (name) => `${name} 请求与你直连`,
+    inviteAccept: '接受并连接',
+    inviteAcceptSwitch: '切换并连接',
     offerLabel: '收到文件传输请求',
     fileLabel: '收到新文件',
     textLabel: '收到新文字',
@@ -75,6 +89,10 @@ const NOTIFY_COPY: Record<
     dismissAria: '关闭提醒',
   },
   ja: {
+    inviteLabel: '新しい接続リクエスト',
+    inviteTitle: (name) => `${name} が接続を求めています`,
+    inviteAccept: '承認して接続',
+    inviteAcceptSwitch: '切替えて接続',
     offerLabel: 'ファイル受信リクエスト',
     fileLabel: 'ファイルを受信しました',
     textLabel: 'テキストを受信しました',
@@ -122,15 +140,34 @@ export function AirPaneNotifications() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const {
     incomingAlerts,
+    incomingInvite,
+    isReconnecting,
     dismissAlert,
     acceptOffer,
     acceptOfferAndTrust,
     declineOffer,
+    acceptIncomingInvite,
+    declineIncomingInvite,
   } = useAirPane()
 
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [isScrolledDown, setIsScrolledDown] = useState(false)
 
-  if (incomingAlerts.length === 0) return null
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => {
+      setIsScrolledDown(window.scrollY > 160)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const showFloatingInvite = Boolean(
+    incomingInvite && (isScrolledDown || pathname !== '/airpane'),
+  )
+
+  if (incomingAlerts.length === 0 && !showFloatingInvite) return null
 
   const handleViewInbox = (alert: AirPaneIncomingAlert) => {
     dismissAlert(alert.id)
@@ -169,6 +206,62 @@ export function AirPaneNotifications() {
       aria-live="polite"
       className="pointer-events-none fixed top-4 right-4 z-50 flex w-[min(92vw,390px)] flex-col gap-2.5"
     >
+      {showFloatingInvite && incomingInvite && (
+        <div
+          className="pointer-events-auto border-2 border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] p-3.5 shadow-xl transition-all"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <div
+                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {incomingInvite.fromPlatform === 'mobile' ? (
+                  <Smartphone className="h-4 w-4" />
+                ) : (
+                  <Laptop className="h-4 w-4" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <span className="pt-mono text-[0.72rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
+                  {copy.inviteLabel}
+                </span>
+                <div className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                  {copy.inviteTitle(incomingInvite.fromName)}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void declineIncomingInvite()}
+              aria-label={copy.dismissAria}
+              className="shrink-0 cursor-pointer p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant="primary"
+              size="sm"
+              onClick={() => void acceptIncomingInvite()}
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>{isReconnecting ? copy.inviteAcceptSwitch : copy.inviteAccept}</span>
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => void declineIncomingInvite()}
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>{copy.decline}</span>
+            </ToolButton>
+          </div>
+        </div>
+      )}
+
       {incomingAlerts.map((alert) => {
         const isOffer = alert.kind === 'offer'
         const isFile = alert.kind === 'file'
