@@ -172,9 +172,9 @@ export const AIRLOCK_SEO: PageSeoMeta = {
 }
 
 export const AIRPANE_SEO: PageSeoMeta = {
-  title: `AirPane P2P File & Folder Transfer — LAN Radar | ${SITE_NAME}`,
+  title: `Free AirDrop Alternative for PC & Phone — AirPane | ${SITE_NAME}`,
   description:
-    'Zero-install LocalSend & PairDrop alternative: auto-discover Wi-Fi devices, drop files or folders to beam P2P straight to disk, or scan from phone.',
+    'Send full-quality photos, files, and folders between iPhone, Android, Windows & Mac in your browser. Zero-install Snapdrop/PairDrop/LocalSend alternative.',
   canonicalPath: '/airpane',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -182,17 +182,36 @@ export const AIRPANE_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/airpane#webapp`,
-        name: `AirPane P2P File & Folder Transfer Bridge | ${SITE_NAME}`,
+        name: `AirPane — Free Browser AirDrop Alternative & P2P File Transfer | ${SITE_NAME}`,
+        alternateName: 'AirPane',
         description:
-          'Zero-install, zero-cloud WebRTC P2P bridge with same-Wi-Fi nearby device auto-discovery, cross-network QR pairing, folder tree transfer, direct-to-disk streaming, accept/decline gate, live signature pad, and wireless barcode scanner.',
+          'Free, zero-install browser AirDrop alternative for iPhone, Android, Windows, Mac, and Linux. Auto-discover devices on the same Wi-Fi or pair across networks with QR / 6-char code to transfer full-quality photos, videos, clipboard text, and nested folders directly peer-to-peer over DTLS-encrypted WebRTC with zero cloud uploads.',
         url: `${SITE_URL}/airpane`,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any (Web Browser)',
+        browserRequirements: 'Requires a modern web browser with WebRTC enabled',
         isAccessibleForFree: true,
         image: DEFAULT_OG_IMAGE,
         inLanguage: 'en',
+        keywords:
+          'AirDrop alternative for Windows, send files from iPhone to Windows PC, transfer photos without losing quality, Snapdrop alternative, PairDrop alternative, LocalSend browser alternative, WebRTC P2P file transfer, folder transfer',
+        featureList: [
+          'Cross-platform browser transfer between iPhone, Android, Windows, Mac, and Linux with zero install',
+          'Same-Wi-Fi Nearby Radar auto-discovery and drop-on-avatar sending',
+          'Cross-network Wi-Fi to 4G/5G pairing via QR code or 6-character code',
+          'Full-quality lossless photo, video, and nested folder tree transfer with 0 bytes stored on servers',
+          'Direct-to-disk streaming on desktop Chrome/Edge and 1-click structured ZIP download',
+          'Accept/decline confirmation gate, trusted devices, 15-minute auto-reconnect, and 24-hour resume',
+          'Instant clipboard sharing (Cmd/Ctrl+V) and 1-tap routing to local OCR, AI Cutout, and PDF tools',
+        ],
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
+        },
+        publisher: {
+          '@type': 'Organization',
+          '@id': `${SITE_URL}/#organization`,
+          name: SITE_NAME,
+          url: `${SITE_URL}/`,
         },
         offers: {
           '@type': 'Offer',
@@ -213,8 +232,46 @@ export const AIRPANE_SEO: PageSeoMeta = {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'AirPane P2P Bridge',
+            name: 'AirPane P2P File Transfer',
             item: `${SITE_URL}/airpane`,
+          },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${SITE_URL}/airpane#faq`,
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'Can I use AirPane as a free AirDrop alternative between iPhone, Android, Windows, and Mac?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Yes. Open panetool.com/airpane in any modern browser on iOS, Android, Windows, macOS, or Linux—no app install or account required. Devices on the same Wi-Fi appear automatically in Nearby Radar, and devices on different networks pair via QR code or a 6-character code.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Does AirPane compress photos or videos, or upload files to a cloud server?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Never. Photos, videos, PDFs, and nested folders transfer byte-for-byte at original quality directly between your devices over DTLS-encrypted WebRTC P2P. Only tiny pairing signals touch the server—0 bytes of your files are ever uploaded or stored.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Is there a file size limit for P2P transfers?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'There is no server-side file size cap because files stream directly peer-to-peer. On desktop Chrome or Edge, pick a Direct Save Folder to stream multi-GB videos and entire project folders straight to disk without browser RAM spikes.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'When should I use AirPane vs GhostDrop (/drop)?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Use AirPane when both devices are online and you want instant, lossless P2P transfer of photos, large files, or whole folders. Use GhostDrop (/drop) when you want to send a password, API key, ID photo, or small file (up to 5 MB) asynchronously via a self-destructing one-time link.',
+            },
           },
         ],
       },
@@ -223,9 +280,9 @@ export const AIRPANE_SEO: PageSeoMeta = {
 }
 
 export const DROP_SEO: PageSeoMeta = {
-  title: `GhostDrop — Burn-After-Reading Text & Files | ${SITE_NAME}`,
+  title: `Share Passwords & Files One-Time Link — GhostDrop | ${SITE_NAME}`,
   description:
-    'Keep passwords, ID photos, and files (up to 5 MB) out of Slack, Discord, Teams & WeChat. Encrypted locally, auto EXIF strip, watermark & burn on open.',
+    'Send self-destructing passwords, .env keys, ID photos & files (up to 5 MB) with a one-time link. Encrypted locally, auto EXIF strip, watermark & burn on open.',
   canonicalPath: '/drop',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -233,17 +290,36 @@ export const DROP_SEO: PageSeoMeta = {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/drop#webapp`,
-        name: `GhostDrop Zero-Knowledge Burn-After-Reading Sharing | ${SITE_NAME}`,
+        name: `GhostDrop — Zero-Knowledge One-Time Secret & File Sharing | ${SITE_NAME}`,
+        alternateName: 'GhostDrop',
         description:
-          'Client-side AES-256-GCM trace-free burn-after-reading sharing for text, photos, and files up to 5 MB with auto EXIF/GPS removal, anti-misuse photo watermark, live open receipts, and optional 6-char pickup codes.',
+          'Free zero-knowledge alternative to OneTimeSecret and Privnote. Encrypt passwords, .env API keys, ID photos, and files (up to 5 MB / 5 files) locally with AES-256-GCM before upload, strip photo GPS/EXIF metadata, add anti-misuse watermarks or pixel redaction, and burn on open with link-preview protection.',
         url: `${SITE_URL}/drop`,
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Any (Web Browser)',
+        browserRequirements: 'Requires a modern web browser with Web Crypto API enabled',
         isAccessibleForFree: true,
         image: DEFAULT_OG_IMAGE,
         inLanguage: 'en',
+        keywords:
+          'share password securely one-time link, self-destructing note, burn after reading file sharing, share .env API key securely, OneTimeSecret alternative, Privnote alternative, send ID photo securely, zero-knowledge encrypted sharing',
+        featureList: [
+          'Client-side AES-256-GCM encryption with decryption key kept strictly in the URL #fragment',
+          'Burn-after-reading (1 view) or configurable multi-view limits (1, 3, 5, or 10 views)',
+          'Auto-expiration timer (5 min, 10 min, 1 hour, or 24 hours) plus instant sender revoke',
+          'Supports text, passwords, .env keys, photos, and files up to 5 MB (up to 5 files per envelope)',
+          'Chat link-preview safe: Slack, Discord, Teams, Telegram, and WeChat crawlers never burn one-time links',
+          'Automatic photo GPS/EXIF removal, anti-misuse watermarks, and permanent pixel mosaic/black-bar redaction',
+          'Optional extra passcode (5 safe retries) and 6-character cross-device pickup code',
+        ],
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
+        },
+        publisher: {
+          '@type': 'Organization',
+          '@id': `${SITE_URL}/#organization`,
+          name: SITE_NAME,
+          url: `${SITE_URL}/`,
         },
         offers: {
           '@type': 'Offer',
@@ -264,8 +340,54 @@ export const DROP_SEO: PageSeoMeta = {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'GhostDrop',
+            name: 'GhostDrop One-Time Secret Sharing',
             item: `${SITE_URL}/drop`,
+          },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${SITE_URL}/drop#faq`,
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'Will Slack, Discord, Teams, Telegram, or WeChat link previews accidentally burn a one-time link?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'No. Opening the URL only shows a non-destructive preview gate—nothing is decrypted or burned until a human clicks "Open & Burn Now" (and enters the optional passcode if set). On flaky mobile networks, a 60-second single-session retry lock also prevents losing the secret mid-download.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'What is the file size limit, and how long do unopened links stay available?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Each GhostDrop envelope holds text plus up to 5 files totaling up to 5 MB. You can set auto-expiration to 5 minutes, 10 minutes, 1 hour (default), or 24 hours. Reaching the view limit, expiring, or clicking Revoke permanently deletes the encrypted blob from the server.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'How is zero-knowledge sharing different from pasting passwords in chat or using OneTimeSecret / Privnote?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Chat apps store searchable plaintext logs across servers and synced devices. Unlike text-only tools such as OneTimeSecret or Privnote, GhostDrop encrypts both secrets (.env files, API keys, passwords) and sensitive photos or documents locally with AES-256-GCM (key stays in the URL #fragment, never sent to servers), while also stripping photo GPS/EXIF metadata and supporting anti-misuse watermarks and permanent redaction.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'What if I enter the wrong passcode or paste the link into the wrong chat?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Optional passcodes allow up to 5 retries before burning, so a typo will not destroy the drop. If you sent a link to the wrong person or group chat, click "Revoke now" on your sender screen to wipe it immediately before it is opened.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'When should I use GhostDrop vs AirPane (/airpane)?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Use GhostDrop (/drop) for asynchronous sharing of passwords, API keys, ID photos, or small files under 5 MB that must self-destruct after reading. Use AirPane (/airpane) when both devices are online and you want to transfer full-quality photos, large videos, or whole folders directly peer-to-peer with no size cap.',
+            },
           },
         ],
       },

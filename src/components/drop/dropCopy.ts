@@ -167,6 +167,13 @@ export interface DropCopySchema {
   // Plain-language trust explainer
   howHeading: string
   howSteps: ReadonlyArray<{ title: string; desc: string }>
+  specsEyebrow: string
+  specsTitle: string
+  specs: ReadonlyArray<{ label: string; value: string }>
+  faqEyebrow: string
+  faqTitle: string
+  airpaneLinkBtn: string
+  faqs: ReadonlyArray<{ q: string; a: string }>
   // Misc
   expiresIn: (m: number) => string
   readsRemaining: (n: number) => string
@@ -181,7 +188,7 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
     badgeLocalLock: '发前本地加密',
     badgeAutoBurn: '看完自动销毁',
     badgeWeChatReady: '聊天点开即看',
-    title: '无痕闪传',
+    title: '无痕闪传 — 密码与文件阅后即焚',
     subtitle:
       '不想留在微信、飞书、钉钉、Slack、Discord 等聊天记录里？密码、证件照、截图与文件发前本地加密，对方看完立刻销毁。',
     tabSend: '发无痕件',
@@ -383,6 +390,39 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
         desc: '单次查看在下载中途断网会自动短锁 60 秒供当前设备重试；一旦解密完成或被你撤回，服务器立刻物理删除不留备份。',
       },
     ],
+    specsEyebrow: '规格与安全保障',
+    specsTitle: '常见问题与使用边界',
+    specs: [
+      { label: '本地加密', value: 'AES-256-GCM · 密钥仅在 # 链接片段' },
+      { label: '单次上限', value: '文字 + 最多 5 个文件 · 合计 5 MB' },
+      { label: '自动销毁', value: '5 分钟 / 10 分钟 / 1 小时 / 24 小时 · 支持撤回' },
+      { label: '证件照防护', value: '自动去 GPS/EXIF · 防盗水印 · 永久像素打码' },
+    ],
+    faqEyebrow: '常见疑问 · 零知识分享',
+    faqTitle: '关于无痕闪传的 5 个核心问题',
+    airpaneLinkBtn: '要传原图或大文件夹？前往 AirPane (/airpane)',
+    faqs: [
+      {
+        q: '链接发到微信、飞书、Slack、Telegram 后，聊天软件自动抓取预览会不会把「阅后即焚」提前烧掉？',
+        a: '不会。打开链接只会先展示一个不消耗次数的确认门页，只有真人点击「拆开查看」（如有取件密码还需输入密码）才会解密并销毁。即使手机弱网下载中断，系统也会为当前浏览器独占锁定 60 秒供重试，不会误烧。',
+      },
+      {
+        q: '文件大小上限是多少？没人打开的话多久自动销毁？',
+        a: '单份无痕闪传支持文字加最多 5 个文件、总计 5 MB 以内。无人查看的过期时间可选 5 分钟、10 分钟、1 小时（默认）或 24 小时——达到查看次数、到期或你主动点击「撤回」时，服务器都会立刻物理清除密文。',
+      },
+      {
+        q: '零知识加密和直接发聊天记录，或者 OneTimeSecret / Privnote 相比差在哪？',
+        a: '聊天软件会在服务器和多端设备长期保留可检索的明文记录。与只传纯文本的 OneTimeSecret / Privnote 不同，无痕闪传在浏览器本地用 AES-256-GCM 同时加密密码、.env 密钥、证件照和文件（密钥仅留在 URL # 片段不发服务器），并自带自动去 GPS/EXIF、防盗水印和永久打码。',
+      },
+      {
+        q: '取件密码输错了，或者链接发错群聊了怎么办？',
+        a: '如果设置了可选取件密码，对方最多可重试 5 次，手抖输错不会直接烧毁；如果发错人或群聊，在发件结果页点「发错了，立刻撤回」，密文会在对方拆开前立刻销毁失效。',
+      },
+      {
+        q: '什么时候用无痕闪传（/drop），什么时候用 AirPane（/airpane）？',
+        a: '需要异步给对方发密码、API 密钥、证件照或 5 MB 以内敏感文件并阅后即焚时，用无痕闪传（/drop）；双方设备同时在线、要无损传原图、大视频或整个文件夹且不限大小时，用 AirPane（/airpane）。',
+      },
+    ],
     expiresIn: (m) => `约 ${m} 分钟后过期`,
     readsRemaining: (n) => (n <= 1 ? '仅可看 1 次' : `剩余 ${n} 次`),
     processingLabel: '处理中…',
@@ -394,9 +434,9 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
     badgeLocalLock: 'Encrypted Locally',
     badgeAutoBurn: 'Burn After Reading',
     badgeWeChatReady: 'No App Needed',
-    title: 'GhostDrop',
+    title: 'GhostDrop — Share Passwords & Files Once',
     subtitle:
-      'Keep passwords, ID photos, screenshots, and files out of Slack, Discord, Teams, WhatsApp, Feishu, and WeChat history. Encrypted locally and burned on open.',
+      'Free zero-knowledge alternative to OneTimeSecret & Privnote — send self-destructing passwords, .env keys, ID photos & files (up to 5 MB) out of Slack, Discord, Teams & WeChat history.',
     tabSend: 'Send Trace-Free',
     tabOpen: 'Enter Pickup Code',
     composePlaceholder:
@@ -601,6 +641,39 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
         desc: 'Final downloads hold a 60s single-session retry lock against mobile drops, then permanently unlink the encrypted blob the instant decryption completes.',
       },
     ],
+    specsEyebrow: 'Specs & Limits',
+    specsTitle: 'Zero-Knowledge Sharing at a Glance',
+    specs: [
+      { label: 'Encryption', value: 'AES-256-GCM · Key stays in URL #fragment' },
+      { label: 'Payload Limit', value: 'Text + up to 5 files · 5 MB max' },
+      { label: 'Auto-Expire', value: '5m / 10m / 1h / 24h · Instant revoke' },
+      { label: 'ID Photo Guard', value: 'Auto EXIF strip · Watermark · Pixel redact' },
+    ],
+    faqEyebrow: 'FAQ · Trust & Practical Limits',
+    faqTitle: 'Common Questions About GhostDrop',
+    airpaneLinkBtn: 'Need large P2P file/folder transfer? Open AirPane',
+    faqs: [
+      {
+        q: 'Will Slack, Discord, Teams, Telegram, or WeChat link previews accidentally burn a one-time link?',
+        a: 'No. Opening the URL only shows a non-destructive preview gate—nothing is decrypted or burned until a human clicks "Open & Burn Now" (and enters the optional passcode if set). On flaky mobile networks, a 60-second single-session retry lock also prevents losing the secret mid-download.',
+      },
+      {
+        q: 'What is the file size limit, and how long do unopened links stay available?',
+        a: 'Each GhostDrop envelope holds text plus up to 5 files totaling up to 5 MB. You can set auto-expiration to 5 minutes, 10 minutes, 1 hour (default), or 24 hours. Reaching the view limit, expiring, or clicking Revoke permanently deletes the encrypted blob from the server.',
+      },
+      {
+        q: 'How is zero-knowledge sharing different from pasting passwords in chat or using OneTimeSecret / Privnote?',
+        a: 'Chat apps store searchable plaintext logs across servers and synced devices. Unlike text-only tools such as OneTimeSecret or Privnote, GhostDrop encrypts both secrets (.env files, API keys, passwords) and sensitive photos or documents locally with AES-256-GCM (key stays in the URL #fragment, never sent to servers), while also stripping photo GPS/EXIF metadata and supporting anti-misuse watermarks and permanent redaction.',
+      },
+      {
+        q: 'What if I enter the wrong passcode or paste the link into the wrong chat?',
+        a: 'Optional passcodes allow up to 5 retries before burning, so a typo will not destroy the drop. If you sent a link to the wrong person or group chat, click "Revoke now" on your sender screen to wipe it immediately before it is opened.',
+      },
+      {
+        q: 'When should I use GhostDrop vs AirPane (/airpane)?',
+        a: 'Use GhostDrop (/drop) for asynchronous sharing of passwords, API keys, ID photos, or small files under 5 MB that must self-destruct after reading. Use AirPane (/airpane) when both devices are online and you want to transfer full-quality photos, large videos, or whole folders directly peer-to-peer with no size cap.',
+      },
+    ],
     expiresIn: (m) => `expires in ~${m} min`,
     readsRemaining: (n) => (n <= 1 ? '1 view only' : `${n} views left`),
     processingLabel: 'Processing…',
@@ -612,7 +685,7 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
     badgeLocalLock: '端末内で暗号化',
     badgeAutoBurn: '閲覧後に自動消去',
     badgeWeChatReady: 'アプリ不要',
-    title: 'ゴースト転送',
+    title: 'ゴースト転送 — 閲覧後に消える暗号化共有',
     subtitle:
       'パスワード・身分証写真・ファイルを LINE・Slack・Teams・Discord・WeChat のチャット履歴に残さず送信。端末内で暗号化し、相手が開いた瞬間に完全消去されます。',
     tabSend: '痕跡ゼロ送信',
@@ -814,6 +887,39 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
       {
         title: '受信確認後に物理削除・不安定回線でも安心',
         desc: '1回限定でもダウンロード中断時は60秒間この端末専用で再試行でき、復号完了と同時にディスクから完全削除されます。',
+      },
+    ],
+    specsEyebrow: '仕様と上限',
+    specsTitle: 'ゼロ知識共有の主な仕様',
+    specs: [
+      { label: 'ローカル暗号化', value: 'AES-256-GCM · 鍵は URL # 以降のみ' },
+      { label: '容量上限', value: 'テキスト＋最大 5 ファイル · 合計 5 MB' },
+      { label: '自動消去', value: '5分 / 10分 / 1時間 / 24時間 · 即時取消可' },
+      { label: '身分証保護', value: 'EXIF 自動削除 · 透かし · 永久マスキング' },
+    ],
+    faqEyebrow: 'よくある質問',
+    faqTitle: 'ゴースト転送に関する 5 つの質問',
+    airpaneLinkBtn: '大容量ファイル・フォルダ直結転送は AirPane (/airpane) へ',
+    faqs: [
+      {
+        q: 'Slack・LINE・Teams・Discord・WeChat のリンクプレビューで「1回限り」が誤消去されませんか？',
+        a: 'いいえ。URL を開くだけでは確認画面が表示されるだけで、人が「開封する」ボタンを押すまで復号も消去も行われません。回線断でも 60 秒間は同一ブラウザ専用にロックされ安全に再試行できます。',
+      },
+      {
+        q: 'ファイルサイズ上限と未開封時の保管期限は？',
+        a: 'テキストと最大 5 ファイル・合計 5 MB まで送れます。未開封時の自動消去は 5 分・10 分・1 時間（初期値）・24 時間から選択でき、回数到達・期限切れ・取り消しのいずれかでサーバーから完全削除されます。',
+      },
+      {
+        q: 'チャット直貼りや OneTimeSecret / Privnote と何が違いますか？',
+        a: 'チャット履歴はサーバーや複数端末に平文で残ります。テキスト専用の OneTimeSecret / Privnote と違い、ゴースト転送はパスワードや .env だけでなく身分証写真やファイルもブラウザ内で AES-256-GCM 暗号化し、GPS/EXIF 削除・透かし・黒塗りにも対応します。',
+      },
+      {
+        q: '合言葉を間違えたり、別のチャットに誤送信したら？',
+        a: '合言葉は 5 回までやり直せるため入力ミスで即消去されません。誤送信した場合は送信完了画面の「今すぐ取り消す」で開封前に即座に無効化できます。',
+      },
+      {
+        q: 'ゴースト転送（/drop）と AirPane（/airpane）の使い分けは？',
+        a: 'パスワード・API キー・身分証写真など 5 MB 以下の機密を非同期で安全に送るならゴースト転送（/drop）。両端末がオンラインで原寸写真・大容量動画・フォルダをサイズ上限なしで直接送るなら AirPane（/airpane）をご利用ください。',
       },
     ],
     expiresIn: (m) => `あと約 ${m} 分`,

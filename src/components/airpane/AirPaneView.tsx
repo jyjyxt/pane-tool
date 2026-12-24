@@ -222,6 +222,10 @@ const AIRPANE_COPY: Record<
       why: string
     }>
     networkMatrixFooter: string
+    quickFaqEyebrow: string
+    quickFaqTitle: string
+    dropLinkBtn: string
+    quickFaqs: ReadonlyArray<{ q: string; a: string }>
   }
 > = {
   en: {
@@ -476,6 +480,27 @@ const AIRPANE_COPY: Record<
     ],
     networkMatrixFooter:
       'Why no cloud fallback relay? AirPane intentionally omits TURN relay servers so 0 bytes of your files ever pass through a third-party server. If a restricted network blocks direct UDP, simply join the same Wi-Fi, enable a phone hotspot, or briefly pause VPN.',
+    quickFaqEyebrow: 'FAQ · Cross-Platform Transfer',
+    quickFaqTitle: 'Common Questions About AirPane',
+    dropLinkBtn: 'Need async one-time sharing? Open GhostDrop',
+    quickFaqs: [
+      {
+        q: 'Can I use AirPane as a free AirDrop alternative between iPhone, Android, Windows, and Mac?',
+        a: 'Yes. Open panetool.com/airpane in any modern browser on iOS, Android, Windows, macOS, or Linux—no app install or account required. Devices on the same Wi-Fi appear automatically in Nearby Radar, and devices on different networks pair via QR code or a 6-character code.',
+      },
+      {
+        q: 'Does AirPane compress photos or videos, or upload files to a cloud server?',
+        a: 'Never. Photos, videos, PDFs, and nested folders transfer byte-for-byte at original quality directly between your devices over DTLS-encrypted WebRTC P2P. Only tiny pairing signals touch the server—0 bytes of your files are ever uploaded or stored.',
+      },
+      {
+        q: 'Is there a file size limit for P2P transfers?',
+        a: 'There is no server-side file size cap because files stream directly peer-to-peer. On desktop Chrome or Edge, pick a Direct Save Folder to stream multi-GB videos and entire project folders straight to disk without browser RAM spikes.',
+      },
+      {
+        q: 'When should I use AirPane vs GhostDrop (/drop)?',
+        a: 'Use AirPane when both devices are online and you want instant, lossless P2P transfer of photos, large files, or whole folders. Use GhostDrop (/drop) when you want to send a password, API key, ID photo, or small file (up to 5 MB) asynchronously via a self-destructing one-time link.',
+      },
+    ],
   },
   'zh-CN': {
     backCatalog: '返回工具目录',
@@ -726,6 +751,27 @@ const AIRPANE_COPY: Record<
     ],
     networkMatrixFooter:
       '为什么不加服务器中转兜底？为了确保文件绝对 0 字节经过服务器、保护隐私，AirPane 刻意不走 TURN 中转。如果遇到受限网络拦截了 UDP，只需连同一 Wi-Fi、开一方手机热点或暂时关闭 VPN 即可满速直连。',
+    quickFaqEyebrow: '常见问题 · 跨平台传输',
+    quickFaqTitle: '关于 AirPane 的高频问题',
+    dropLinkBtn: '需要异步阅后即焚？前往无痕闪传 (/drop)',
+    quickFaqs: [
+      {
+        q: '可以在 iPhone、Android、Windows 和 Mac 之间当免费隔空投送（AirDrop）平替吗？',
+        a: '可以。在任意设备的浏览器打开 panetool.com/airpane 即可使用，无需安装 App 或注册账号。同一 Wi-Fi 下自动出现在附近雷达，跨网络用二维码或 6 位配对码直连。',
+      },
+      {
+        q: '传照片和视频会被压缩吗？文件会上传到服务器吗？',
+        a: '不会压缩，也不会上传。所有照片、视频、PDF 和嵌套文件夹均按原文件字节通过 DTLS 加密的 WebRTC P2P 直传，0 字节文件经过服务器。',
+      },
+      {
+        q: 'P2P 直传有文件大小限制吗？',
+        a: '没有服务端体积限制。在电脑端 Chrome / Edge 选择「直写本地文件夹」后，数 GB 视频或整个项目文件夹可直接流式写入硬盘，避免浏览器内存溢出。',
+      },
+      {
+        q: '什么时候用 AirPane，什么时候用无痕闪传（/drop）？',
+        a: '双方设备同时在线、需要无损互传原图、大视频或整个文件夹时用 AirPane；需要异步给别人发密码、API 密钥、证件照或 5 MB 以内敏感文件并阅后即焚时，用无痕闪传（/drop）。',
+      },
+    ],
   },
   ja: {
     backCatalog: 'カタログへ戻る',
@@ -976,6 +1022,27 @@ const AIRPANE_COPY: Record<
     ],
     networkMatrixFooter:
       '中継サーバーを使わない理由：ファイル本体を 0 バイトも第三者サーバーに通さないため、AirPane は TURN 中継を行いません。UDP が遮断される環境では、同一 Wi-Fi・テザリング接続または VPN の一時オフをお試しください。',
+    quickFaqEyebrow: 'よくある質問',
+    quickFaqTitle: 'AirPane に関するよくある質問',
+    dropLinkBtn: '非同期の閲覧後消去リンクはゴースト転送 (/drop) へ',
+    quickFaqs: [
+      {
+        q: 'iPhone・Android・Windows・Mac 間で AirDrop 代替として使えますか？',
+        a: 'はい。アプリ不要・アカウント不要でどのブラウザからでも利用できます。同一 Wi-Fi ならレーダーに自動表示され、別回線でも QR または 6 桁コードで直結できます。',
+      },
+      {
+        q: '写真や動画は圧縮されますか？サーバーに保存されますか？',
+        a: 'いいえ。写真・動画・フォルダは劣化なしで端末間 P2P（DTLS 暗号化）で直接転送され、ファイル本体は 0 バイトもサーバーに保存されません。',
+      },
+      {
+        q: '転送ファイルサイズの上限はありますか？',
+        a: 'サーバー側の上限はありません。PC 版 Chrome / Edge で「直接保存フォルダ」を選ぶと、数 GB の動画やフォルダもメモリ圧迫なしで直接ディスクへ書き込めます。',
+      },
+      {
+        q: 'AirPane とゴースト転送（/drop）はどう使い分けますか？',
+        a: '両端末がオンラインで原寸写真・大容量ファイル・フォルダを直接送るなら AirPane。パスワード・API キー・身分証写真など 5 MB 以下の機密を非同期・閲覧後消去リンクで送るならゴースト転送（/drop）が最適です。',
+      },
+    ],
   },
 }
 
@@ -1026,6 +1093,7 @@ type AirPaneWorkspaceTab = AirPaneDeckMode | 'remote'
 const DECK_MODE_COPY: Record<
   LocaleId,
   {
+    heroTitle: string
     shortSubtitle: string
     pairEyebrow: string
     pairTitle: string
@@ -1048,8 +1116,9 @@ const DECK_MODE_COPY: Record<
   }
 > = {
   en: {
+    heroTitle: 'AirPane — Send Files Between Phone & PC',
     shortSubtitle:
-      'Same-Wi-Fi zero-QR radar · Cross-network direct P2P · 0 bytes touch any server.',
+      'Free AirDrop alternative for iPhone, Android, Windows & Mac — transfer full-quality photos, folders & clipboard P2P with zero uploads.',
     pairEyebrow: 'Cross-Network · Different Wi-Fi or 4G/5G',
     pairTitle: 'Pair with QR or 6-Character Code',
     pairHostSub: 'Scan with your phone camera or share the link',
@@ -1071,7 +1140,8 @@ const DECK_MODE_COPY: Record<
     textShortcutShort: 'Cmd/Ctrl+Enter to send',
   },
   'zh-CN': {
-    shortSubtitle: '同 Wi-Fi 免扫码直连 · 跨网扫码端到端互传 · 文件 0 字节经过服务器',
+    heroTitle: 'AirPane — 跨设备浏览器直传',
+    shortSubtitle: '同 Wi-Fi 免扫码 · 跨网直连 · 手机电脑原图/文件夹零压缩互传，文件 0 字节经过服务器',
     pairEyebrow: '跨网配对 · 不同 Wi-Fi / 4G·5G 均可用',
     pairTitle: '扫码或输入 6 位码连接',
     pairHostSub: '手机相机扫码，或复制链接发给另一台设备',
@@ -1093,7 +1163,9 @@ const DECK_MODE_COPY: Record<
     textShortcutShort: 'Cmd/Ctrl+Enter 发送',
   },
   ja: {
-    shortSubtitle: '同一 Wi-Fi QR 不要 · 別回線 P2P 直結 · サーバー保存 0 バイト',
+    heroTitle: 'AirPane — ブラウザ P2P ファイル転送',
+    shortSubtitle:
+      'iPhone・Android・Windows・Mac 対応の無料ブラウザ転送 — 同一 Wi-Fi QR 不要・別回線 P2P 直結で無劣化送信',
     pairEyebrow: '別回線ペアリング · 別 Wi-Fi / 4G・5G 対応',
     pairTitle: 'QR スキャンまたは 6 桁コードで接続',
     pairHostSub: 'スマホカメラでスキャン、またはリンクを共有',
@@ -2221,9 +2293,9 @@ export function AirPaneView({
         </div>
 
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <div className="flex flex-wrap items-baseline gap-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="pt-display text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
-              AirPane
+              {modeCopy.heroTitle}
             </h1>
             <span className="text-sm text-[var(--pt-ink-soft)]">{modeCopy.shortSubtitle}</span>
           </div>
@@ -3184,6 +3256,34 @@ export function AirPaneView({
         <p className="mt-3 border-t border-[var(--pt-border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--pt-ink-muted)]">
           {copy.networkMatrixFooter}
         </p>
+      </ToolPanel>
+
+      <ToolPanel
+        eyebrow={copy.quickFaqEyebrow}
+        title={copy.quickFaqTitle}
+        actions={
+          <Link
+            to="/drop"
+            className="inline-flex items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)] transition-colors hover:border-[var(--pt-accent)]"
+            style={{ borderRadius: 'var(--pt-radius-pill)' }}
+          >
+            <span>{copy.dropLinkBtn}</span>
+            <ArrowRight className="h-3 w-3 shrink-0" />
+          </Link>
+        }
+      >
+        <dl className="grid gap-3 md:grid-cols-2">
+          {copy.quickFaqs.map((item) => (
+            <div
+              key={item.q}
+              className="space-y-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-3"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <dt className="text-xs font-bold leading-snug text-[var(--pt-ink)]">{item.q}</dt>
+              <dd className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
       </ToolPanel>
 
       <ToolCoCreationSection

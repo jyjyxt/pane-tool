@@ -66,9 +66,9 @@ const GUIDE_SHOWCASE_COPY: Record<LocaleId, GuideCopy> = {
         desc: 'Grant a local Direct Save Folder (Chrome/Edge) to stream multi-GB folders straight to disk, click Trust Device for zero-prompt auto-accept, press Cmd/Ctrl+V anywhere to paste-beam, or route phone photos straight into OCR / AI Cutout.',
       },
     ],
-    highlightsEyebrow: 'Why AirPane Beats Traditional Transfer Tools',
+    highlightsEyebrow: 'Free AirDrop, Snapdrop & LocalSend Alternative',
     highlightsTitle: '6 Built-In Superpowers (Nothing to Install)',
-    highlightsBadge: 'PAIRDROP + LOCALSEND + TOOLS',
+    highlightsBadge: 'AIRDROP + PAIRDROP + LOCALSEND ALT',
     highlights: [
       {
         icon: 'radar',
@@ -78,9 +78,9 @@ const GUIDE_SHOWCASE_COPY: Record<LocaleId, GuideCopy> = {
       },
       {
         icon: 'globe',
-        tag: 'LAN + CROSS-NET',
-        title: 'Zero Install · LAN Speed & 4G/5G Direct P2P',
-        desc: 'Works in any browser on Mac, Windows, Linux, iOS, and Android — even on borrowed or locked-down PCs. Same Wi-Fi runs at full LAN speed; different networks connect directly via STUN.',
+        tag: 'IPHONE · ANDROID · PC',
+        title: 'Send Full-Quality Photos & Files Across Any OS',
+        desc: 'Send files from iPhone or Android to Windows, Mac, or Linux in any browser — no app install and no photo/video compression. Same Wi-Fi runs at full LAN speed; different networks connect directly via STUN.',
       },
       {
         icon: 'folder',
@@ -123,7 +123,7 @@ const GUIDE_SHOWCASE_COPY: Record<LocaleId, GuideCopy> = {
         how: 'Enable "Auto-copy text" on the receiving PC, or press Cmd/Ctrl+V anywhere on this page to beam clipboard screenshots and text instantly.',
       },
       {
-        scenario: 'Keep transferring while using any of PaneTool’s 330+ tools',
+        scenario: 'Keep transferring while using other PaneTool utilities',
         how: 'Navigate anywhere in PaneTool while connected — your P2P tunnel stays alive in the bottom-right floating pill, which also accepts drag-and-drop files and folders.',
       },
     ],

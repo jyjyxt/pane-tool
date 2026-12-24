@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  ArrowRight,
   Calendar,
   Check,
   CheckCircle2,
@@ -3259,6 +3260,58 @@ export function BurnDropView({
           ))}
         </div>
       </section>
+
+      {/* Compact Specs & Trust FAQ (always visible for users, SEO & AI search) */}
+      <ToolPanel
+        eyebrow={copy.faqEyebrow}
+        title={copy.faqTitle}
+        actions={
+          <Link
+            to="/airpane"
+            className="inline-flex items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)] transition-colors hover:border-[var(--pt-accent)]"
+            style={{ borderRadius: 'var(--pt-radius-pill)' }}
+          >
+            <span>{copy.airpaneLinkBtn}</span>
+            <ArrowRight className="h-3 w-3 shrink-0" />
+          </Link>
+        }
+      >
+        <div className="space-y-4">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {copy.specs.map((spec) => (
+              <div
+                key={spec.label}
+                className="space-y-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="pt-mono text-[0.68rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                  {spec.label}
+                </div>
+                <div className="text-xs font-semibold leading-snug text-[var(--pt-ink)]">
+                  {spec.value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <dl className="grid gap-3 md:grid-cols-2">
+            {copy.faqs.map((item, idx) => (
+              <div
+                key={item.q}
+                className={`space-y-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-3 ${
+                  idx === copy.faqs.length - 1 && copy.faqs.length % 2 === 1
+                    ? 'md:col-span-2'
+                    : ''
+                }`}
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <dt className="text-xs font-bold leading-snug text-[var(--pt-ink)]">{item.q}</dt>
+                <dd className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">{item.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </ToolPanel>
 
       <ToolCoCreationSection
         toolId="drop"
