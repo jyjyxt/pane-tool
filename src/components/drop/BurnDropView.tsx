@@ -12,11 +12,13 @@ import {
   Flame,
   Image as ImageIcon,
   KeyRound,
+  Link2,
   Lock,
   Mail,
   MailOpen,
   MessageSquare,
   Paperclip,
+  Pencil,
   RotateCcw,
   Shield,
   ShieldCheck,
@@ -206,6 +208,31 @@ const DROP_COPY: Record<
     statusExpired: string
     copyWeChatBtn: string
     copyLinkBtn: string
+    copiedMsg: string
+    copiedLink: string
+    copiedCode: string
+    copiedCodeMsg: string
+    linkMsgPreviewLabel: string
+    pickupMsgPreviewLabel: string
+    editMsgBtn: string
+    doneEditBtn: string
+    resetMsgBtn: string
+    customTag: string
+    linkMsgPlaceholder: string
+    pickupMsgPlaceholder: string
+    emptyNoteFallbackLink: string
+    emptyNoteFallbackPickup: string
+    protectedLinkHint: string
+    protectedPickupHint: string
+    linkMsgPresets: (
+      reads: number,
+      hasPin: boolean,
+    ) => ReadonlyArray<{ id: string; label: string; text: string }>
+    pickupMsgPresets: (
+      reads: number,
+      hasPin: boolean,
+    ) => ReadonlyArray<{ id: string; label: string; text: string }>
+    pickupTailLine: (dropPageUrl: string, formattedCode: string) => string
     revokeBtn: string
     newEnvelopeBtn: string
     copied: string
@@ -218,8 +245,6 @@ const DROP_COPY: Record<
     shareQrLabel: string
     copyCurlBtn: string
     zeroKnowledgeNote: string
-    wechatMessageBurn: (url: string, reads: number, hasPin: boolean) => string
-    wechatMessageCode: (code: string, origin: string, hasPin: boolean) => string
     // Open / Receiver
     openTitle: string
     openCodeLabel: string
@@ -337,8 +362,59 @@ const DROP_COPY: Record<
     statusBurned: '对方已拆开，服务器上的密文已彻底销毁',
     statusDeleted: '你已撤回并彻底销毁，原链接已立刻失效',
     statusExpired: '已过期并从服务器自动清除',
-    copyWeChatBtn: '复制发聊天',
+    copyWeChatBtn: '复制话术发聊天',
     copyLinkBtn: '仅复制链接',
+    copiedMsg: '已复制话术',
+    copiedLink: '已复制链接',
+    copiedCode: '已复制取件码',
+    copiedCodeMsg: '已复制链接与话术',
+    linkMsgPreviewLabel: '发送话术预览',
+    pickupMsgPreviewLabel: '附带话术与链接',
+    editMsgBtn: '改话术',
+    doneEditBtn: '完成',
+    resetMsgBtn: '恢复默认',
+    customTag: '已修改',
+    linkMsgPlaceholder: '输入附带给对方的一句话（留空则直接发送下方链接）',
+    pickupMsgPlaceholder: '输入附带的一句话（下方页面链接与取件码会自动附上）',
+    emptyNoteFallbackLink: '未填话术，点击将直接复制下方链接',
+    emptyNoteFallbackPickup: '未填附言，将复制页面链接与取件码',
+    protectedLinkHint: '加密链接已锁定，防止误删密钥',
+    protectedPickupHint: '当前页面链接与取件码会自动附在下方',
+    linkMsgPresets: (reads, hasPin) => [
+      {
+        id: 'standard',
+        label: '标准',
+        text: `我用无痕闪传发了内容给你（${reads <= 1 ? '仅可看 1 次，看完自动销毁' : `最多可看 ${reads} 次`}，不在聊天记录留底${hasPin ? '，拆开密码我另发你' : ''}）：`,
+      },
+      {
+        id: 'casual',
+        label: '口语',
+        text: `东西放这了，点开${reads <= 1 ? '看一次就自动销毁' : `最多可看 ${reads} 次`}${hasPin ? '（密码我另发你）' : ''}：`,
+      },
+      {
+        id: 'formal',
+        label: '正式',
+        text: `已通过端到端加密链接发送内容（${reads <= 1 ? '阅后即焚' : `限看 ${reads} 次`}${hasPin ? '，取件密码另行告知' : ''}）：`,
+      },
+    ],
+    pickupMsgPresets: (reads, hasPin) => [
+      {
+        id: 'standard',
+        label: '标准',
+        text: `我用无痕闪传发了内容给你，打开下方页面输入取件码即可查看（${reads <= 1 ? '看完自动销毁' : `最多可看 ${reads} 次`}${hasPin ? '，拆开密码我另发你' : ''}）：`,
+      },
+      {
+        id: 'casual',
+        label: '口语',
+        text: `发你个取件码，打开下面网址输码就能看${hasPin ? '（密码另发你）' : ''}：`,
+      },
+      {
+        id: 'formal',
+        label: '正式',
+        text: `内容已加密暂存，请打开下方页面并输入取件码查收（${reads <= 1 ? '阅后即焚' : `限看 ${reads} 次`}${hasPin ? '，密码另行告知' : ''}）：`,
+      },
+    ],
+    pickupTailLine: (dropPageUrl, formattedCode) => `${dropPageUrl}\n取件码：${formattedCode}`,
     revokeBtn: '发错了，立刻撤回',
     newEnvelopeBtn: '再发一个',
     copied: '已复制',
@@ -346,15 +422,11 @@ const DROP_COPY: Record<
     genPickupBtn: '同时生成 6 位取件码',
     generatingPickupBtn: '正在生成取件码…',
     pickupCodeTitle: '6 位取件码（免登录直取，同样端到端加密）',
-    copyCodeBtn: '复制取件码',
-    copyCodeWeChatBtn: '复制取件话术',
+    copyCodeBtn: '仅复制取件码',
+    copyCodeWeChatBtn: '复制链接与话术',
     shareQrLabel: '手机扫码直接拆开',
     copyCurlBtn: '复制 curl 命令',
     zeroKnowledgeNote: '密钥只在链接和取件码里，关闭此页后服务器无法帮你找回。',
-    wechatMessageBurn: (url, reads, hasPin) =>
-      `我用无痕闪传发了内容给你（${reads <= 1 ? '仅可看 1 次，看完自动销毁' : `最多可看 ${reads} 次`}，不在聊天记录留底${hasPin ? '，拆开密码我另发你' : ''}）：\n${url}`,
-    wechatMessageCode: (code, origin, hasPin) =>
-      `我用无痕闪传发了内容给你，打开 ${origin}/drop 输入取件码 ${code} 即可查看（看完自动销毁${hasPin ? '，拆开密码我另发你' : ''}）`,
     openTitle: '输入 6 位取件码，输满即自动拆开',
     openCodeLabel: '6 位取件码（也可直接粘贴无痕闪传链接）',
     openCodeHint: '输满 6 位自动解密，无需点确定',
@@ -485,6 +557,57 @@ const DROP_COPY: Record<
     statusExpired: 'Expired and permanently cleared',
     copyWeChatBtn: 'Copy Message for Chat',
     copyLinkBtn: 'Copy Link Only',
+    copiedMsg: 'Message Copied',
+    copiedLink: 'Link Copied',
+    copiedCode: 'Code Copied',
+    copiedCodeMsg: 'Link & Note Copied',
+    linkMsgPreviewLabel: 'Chat Message Preview',
+    pickupMsgPreviewLabel: 'Pickup Note & Page Link',
+    editMsgBtn: 'Edit Note',
+    doneEditBtn: 'Done',
+    resetMsgBtn: 'Reset',
+    customTag: 'Edited',
+    linkMsgPlaceholder: 'Add a short note (leave empty to copy the link only)',
+    pickupMsgPlaceholder: 'Add an intro note (page link & pickup code stay attached below)',
+    emptyNoteFallbackLink: 'No intro note — copies the link below',
+    emptyNoteFallbackPickup: 'No intro note — copies the page link and pickup code',
+    protectedLinkHint: 'Encrypted link stays locked below',
+    protectedPickupHint: 'Page link & pickup code are attached automatically',
+    linkMsgPresets: (reads, hasPin) => [
+      {
+        id: 'standard',
+        label: 'Standard',
+        text: `I sent you a trace-free GhostDrop (${reads <= 1 ? '1 view, burns after reading' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
+      },
+      {
+        id: 'casual',
+        label: 'Casual',
+        text: `Dropped it here — ${reads <= 1 ? 'burns right after you open it' : `up to ${reads} views`}${hasPin ? ' (sending passcode separately)' : ''}:`,
+      },
+      {
+        id: 'formal',
+        label: 'Formal',
+        text: `Sensitive details are shared via an encrypted link (${reads <= 1 ? '1-time view' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
+      },
+    ],
+    pickupMsgPresets: (reads, hasPin) => [
+      {
+        id: 'standard',
+        label: 'Standard',
+        text: `I sent you a trace-free GhostDrop. Open the page below and enter the pickup code (${reads <= 1 ? 'burns after reading' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
+      },
+      {
+        id: 'casual',
+        label: 'Casual',
+        text: `Open the page below and punch in this pickup code${hasPin ? ' (sending passcode separately)' : ''}:`,
+      },
+      {
+        id: 'formal',
+        label: 'Formal',
+        text: `Encrypted content is ready for pickup. Open the page below and enter the code (${reads <= 1 ? '1-time view' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):`,
+      },
+    ],
+    pickupTailLine: (dropPageUrl, formattedCode) => `${dropPageUrl}\nPickup code: ${formattedCode}`,
     revokeBtn: 'Sent by mistake? Revoke now',
     newEnvelopeBtn: 'Send Another',
     copied: 'Copied',
@@ -492,15 +615,11 @@ const DROP_COPY: Record<
     genPickupBtn: 'Generate 6-Char Pickup Code',
     generatingPickupBtn: 'Generating code…',
     pickupCodeTitle: '6-Char Pickup Code (Zero-Knowledge E2EE)',
-    copyCodeBtn: 'Copy Code',
-    copyCodeWeChatBtn: 'Copy Pickup Message',
+    copyCodeBtn: 'Copy Code Only',
+    copyCodeWeChatBtn: 'Copy Link & Note',
     shareQrLabel: 'Scan on Phone',
     copyCurlBtn: 'Copy curl Command',
     zeroKnowledgeNote: 'The key only lives in this link/code — closing this tab cannot be recovered by the server.',
-    wechatMessageBurn: (url, reads, hasPin) =>
-      `I sent you a trace-free GhostDrop (${reads <= 1 ? '1 view, burns after reading' : `up to ${reads} views`}${hasPin ? ', passcode sent separately' : ''}):\n${url}`,
-    wechatMessageCode: (code, origin, hasPin) =>
-      `I sent you a trace-free GhostDrop. Open ${origin}/drop and enter pickup code ${code}${hasPin ? ' (passcode sent separately)' : ''}.`,
     openTitle: 'Enter 6-Char Pickup Code — Opens Instantly',
     openCodeLabel: '6-Char Pickup Code (or Paste GhostDrop Link)',
     openCodeHint: 'Auto-decrypts as soon as 6 characters are entered',
@@ -631,6 +750,57 @@ const DROP_COPY: Record<
     statusExpired: '期限切れにより自動消去されました',
     copyWeChatBtn: 'チャット用メッセージをコピー',
     copyLinkBtn: 'リンクのみコピー',
+    copiedMsg: '案内文をコピー済み',
+    copiedLink: 'リンクをコピー済み',
+    copiedCode: 'コードをコピー済み',
+    copiedCodeMsg: 'リンク＋案内文コピー済',
+    linkMsgPreviewLabel: '送信メッセージ',
+    pickupMsgPreviewLabel: '案内文とページリンク',
+    editMsgBtn: '文面を編集',
+    doneEditBtn: '完了',
+    resetMsgBtn: '初期文に戻す',
+    customTag: '編集済',
+    linkMsgPlaceholder: '添えるメッセージを入力（空欄なら下のリンクのみコピー）',
+    pickupMsgPlaceholder: '添える一言を入力（下のページURLと受取コードは自動付与）',
+    emptyNoteFallbackLink: 'メッセージなし（下のリンクのみコピーします）',
+    emptyNoteFallbackPickup: '前置きなし（ページURLと受取コードをコピーします）',
+    protectedLinkHint: '暗号化リンクは下に自動付与（誤削除防止）',
+    protectedPickupHint: 'ページURLと受取コードは下に自動付与されます',
+    linkMsgPresets: (reads, hasPin) => [
+      {
+        id: 'standard',
+        label: '標準',
+        text: `ゴースト転送で内容を送りました（${reads <= 1 ? '1回のみ閲覧可・閲覧後自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途連絡します' : ''}）：`,
+      },
+      {
+        id: 'casual',
+        label: 'カジュアル',
+        text: `こちらに置きました。${reads <= 1 ? '1回開くと自動で消えます' : `最大${reads}回まで開けます`}${hasPin ? '（合言葉は別に送ります）' : ''}：`,
+      },
+      {
+        id: 'formal',
+        label: 'フォーマル',
+        text: `暗号化リンクにてお送りします（${reads <= 1 ? '閲覧後に自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途ご連絡します' : ''}）：`,
+      },
+    ],
+    pickupMsgPresets: (reads, hasPin) => [
+      {
+        id: 'standard',
+        label: '標準',
+        text: `ゴースト転送で内容を送りました。下のページを開いて受取コードを入力してください（${reads <= 1 ? '閲覧後に自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途連絡します' : ''}）：`,
+      },
+      {
+        id: 'casual',
+        label: 'カジュアル',
+        text: `下のページを開いて、この受取コードを入力してね${hasPin ? '（合言葉は別に送ります）' : ''}：`,
+      },
+      {
+        id: 'formal',
+        label: 'フォーマル',
+        text: `暗号化した内容をお送りしました。下記ページにて受取コードをご入力ください（${reads <= 1 ? '閲覧後に自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途ご連絡します' : ''}）：`,
+      },
+    ],
+    pickupTailLine: (dropPageUrl, formattedCode) => `${dropPageUrl}\n受取コード：${formattedCode}`,
     revokeBtn: '誤送信？今すぐ取り消す',
     newEnvelopeBtn: '新しく送る',
     copied: 'コピー済み',
@@ -638,15 +808,11 @@ const DROP_COPY: Record<
     genPickupBtn: '6桁の受取コードも発行',
     generatingPickupBtn: 'コード生成中…',
     pickupCodeTitle: '6桁受取コード（暗号化）',
-    copyCodeBtn: 'コードをコピー',
-    copyCodeWeChatBtn: '案内文ごとコピー',
+    copyCodeBtn: 'コードのみコピー',
+    copyCodeWeChatBtn: 'リンク＋案内文をコピー',
     shareQrLabel: 'スマホで読み取り',
     copyCurlBtn: 'curl コマンドをコピー',
     zeroKnowledgeNote: '鍵はこのリンク・コード内にのみ存在します。閉じると復元できません。',
-    wechatMessageBurn: (url, reads, hasPin) =>
-      `ゴースト転送で内容を送りました（${reads <= 1 ? '1回のみ閲覧可・閲覧後自動消去' : `最大${reads}回閲覧可`}${hasPin ? '・合言葉は別途連絡します' : ''}）：\n${url}`,
-    wechatMessageCode: (code, origin, hasPin) =>
-      `ゴースト転送を送りました。${origin}/drop で受取コード ${code} を入力してください${hasPin ? '（合言葉は別途連絡）' : ''}。`,
     openTitle: '6桁の受取コードを入力',
     openCodeLabel: '6桁コード（またはリンクを貼り付け）',
     openCodeHint: '6文字入力すると自動で復号します',
@@ -799,6 +965,10 @@ export function BurnDropView({
   const [attachingPickup, setAttachingPickup] = useState(false)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [customLinkNote, setCustomLinkNote] = useState<string | null>(null)
+  const [editingLinkNote, setEditingLinkNote] = useState(false)
+  const [customPickupNote, setCustomPickupNote] = useState<string | null>(null)
+  const [editingPickupNote, setEditingPickupNote] = useState(false)
 
   // Open / Retrieve state
   const [lookupCodeInput, setLookupCodeInput] = useState(
@@ -814,6 +984,8 @@ export function BurnDropView({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const composePinInputRef = useRef<HTMLInputElement | null>(null)
+  const linkNoteInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const pickupNoteInputRef = useRef<HTMLTextAreaElement | null>(null)
   const codeInputRef = useRef<HTMLInputElement | null>(null)
   const passphraseInputRef = useRef<HTMLInputElement | null>(null)
   const openRequestSeqRef = useRef(0)
@@ -864,9 +1036,41 @@ export function BurnDropView({
   // Auto-focus inline PIN input when opened
   useEffect(() => {
     if (activeRulePanel === 'pin') {
-      window.setTimeout(() => composePinInputRef.current?.focus(), 0)
+      const timer = window.setTimeout(() => composePinInputRef.current?.focus(), 0)
+      return () => window.clearTimeout(timer)
     }
   }, [activeRulePanel])
+
+  // Reset per-envelope custom share notes whenever a new envelope is sealed or cleared
+  useEffect(() => {
+    setCustomLinkNote(null)
+    setEditingLinkNote(false)
+    setCustomPickupNote(null)
+    setEditingPickupNote(false)
+  }, [createdEnvelope?.id])
+
+  // Auto-focus inline share note editors when opened
+  useEffect(() => {
+    if (!editingLinkNote) return
+    const timer = window.setTimeout(() => {
+      const el = linkNoteInputRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [editingLinkNote])
+
+  useEffect(() => {
+    if (!editingPickupNote) return
+    const timer = window.setTimeout(() => {
+      const el = pickupNoteInputRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [editingPickupNote])
 
   // Clamp TTL if rawCurlMode is toggled on
   useEffect(() => {
@@ -1925,6 +2129,45 @@ export function BurnDropView({
 
   const originForShare =
     typeof window !== 'undefined' ? window.location.origin : 'https://panetool.com'
+  const dropPageUrl = `${originForShare}/drop`
+
+  const linkMsgPresets = useMemo(
+    () =>
+      createdEnvelope
+        ? copy.linkMsgPresets(createdEnvelope.maxReads, createdEnvelope.hasPassphrase)
+        : [],
+    [copy, createdEnvelope?.hasPassphrase, createdEnvelope?.maxReads, createdEnvelope],
+  )
+  const defaultLinkNote = linkMsgPresets[0]?.text ?? ''
+  const activeLinkNote = customLinkNote ?? defaultLinkNote
+  const isLinkNoteCustom = customLinkNote !== null && customLinkNote !== defaultLinkNote
+  const assembledLinkMessage = useMemo(() => {
+    if (!createdEnvelope) return ''
+    const note = activeLinkNote.trim()
+    return note ? `${note}\n${createdEnvelope.shareUrl}` : createdEnvelope.shareUrl
+  }, [activeLinkNote, createdEnvelope])
+
+  const formattedPickupCode = createdEnvelope?.pickupCode
+    ? formatPickupCode(createdEnvelope.pickupCode)
+    : ''
+  const pickupMsgPresets = useMemo(
+    () =>
+      createdEnvelope
+        ? copy.pickupMsgPresets(createdEnvelope.maxReads, createdEnvelope.hasPassphrase)
+        : [],
+    [copy, createdEnvelope?.hasPassphrase, createdEnvelope?.maxReads, createdEnvelope],
+  )
+  const defaultPickupNote = pickupMsgPresets[0]?.text ?? ''
+  const activePickupNote = customPickupNote ?? defaultPickupNote
+  const isPickupNoteCustom = customPickupNote !== null && customPickupNote !== defaultPickupNote
+  const pickupTailText = formattedPickupCode
+    ? copy.pickupTailLine(dropPageUrl, formattedPickupCode)
+    : ''
+  const assembledPickupMessage = useMemo(() => {
+    if (!formattedPickupCode) return ''
+    const note = activePickupNote.trim()
+    return note ? `${note}\n${pickupTailText}` : pickupTailText
+  }, [activePickupNote, formattedPickupCode, pickupTailText])
 
   return (
     <div className="space-y-6">
@@ -2082,21 +2325,137 @@ export function BurnDropView({
 
                 {liveStatus === 'waiting' && (
                   <div className="grid gap-5 md:grid-cols-[1fr_auto]">
-                    <div className="space-y-4">
-                      {/* Primary WeChat-friendly actions */}
+                    <div className="min-w-0 space-y-4">
+                      {/* Transparent Share Message Preview + Protected Link Card */}
+                      <div
+                        className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] px-3.5 py-2">
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                            <MessageSquare className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                            <span>{copy.linkMsgPreviewLabel}</span>
+                            {isLinkNoteCustom && (
+                              <span
+                                className="border border-[var(--pt-accent)]/40 bg-[var(--pt-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pt-accent)]"
+                                style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
+                              >
+                                {copy.customTag}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {isLinkNoteCustom && (
+                              <button
+                                type="button"
+                                onClick={() => setCustomLinkNote(null)}
+                                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>{copy.resetMsgBtn}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setEditingLinkNote((v) => !v)}
+                              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-accent)] transition-opacity hover:opacity-80"
+                            >
+                              {editingLinkNote ? (
+                                <>
+                                  <Check className="h-3 w-3" />
+                                  <span>{copy.doneEditBtn}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Pencil className="h-3 w-3" />
+                                  <span>{copy.editMsgBtn}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="px-3.5 py-2.5">
+                          {editingLinkNote ? (
+                            <div className="space-y-2">
+                              <textarea
+                                ref={linkNoteInputRef}
+                                rows={2}
+                                maxLength={280}
+                                value={activeLinkNote}
+                                onChange={(e) => setCustomLinkNote(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') setEditingLinkNote(false)
+                                }}
+                                placeholder={copy.linkMsgPlaceholder}
+                                className="pt-textarea w-full resize-none px-2.5 py-2 text-xs leading-relaxed"
+                              />
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {linkMsgPresets.map((preset) => {
+                                    const active = activeLinkNote === preset.text
+                                    return (
+                                      <button
+                                        key={preset.id}
+                                        type="button"
+                                        onClick={() =>
+                                          setCustomLinkNote(
+                                            preset.id === 'standard' ? null : preset.text,
+                                          )
+                                        }
+                                        className={`cursor-pointer border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                          active
+                                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
+                                            : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                                        }`}
+                                        style={{
+                                          borderRadius: 'calc(var(--pt-radius-input) - 2px)',
+                                        }}
+                                      >
+                                        {preset.label}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                                <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                                  {copy.protectedLinkHint}
+                                </span>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setEditingLinkNote(true)}
+                              className="w-full cursor-text text-left text-xs leading-relaxed transition-opacity hover:opacity-80"
+                            >
+                              {activeLinkNote.trim() ? (
+                                <span className="whitespace-pre-wrap text-[var(--pt-ink)]">
+                                  {activeLinkNote}
+                                </span>
+                              ) : (
+                                <span className="italic text-[var(--pt-ink-muted)]">
+                                  {copy.emptyNoteFallbackLink}
+                                </span>
+                              )}
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Locked encrypted URL footer */}
+                        <div className="flex items-start gap-2 border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-3.5 py-2">
+                          <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                          <span className="break-all pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                            {createdEnvelope.shareUrl}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Primary 1-click actions */}
                       <div className="flex flex-wrap items-center gap-2.5">
                         <ToolButton
                           variant="primary"
-                          onClick={() =>
-                            void handleCopy(
-                              copy.wechatMessageBurn(
-                                createdEnvelope.shareUrl,
-                                createdEnvelope.maxReads,
-                                createdEnvelope.hasPassphrase,
-                              ),
-                              'wechat-msg',
-                            )
-                          }
+                          onClick={() => void handleCopy(assembledLinkMessage, 'wechat-msg')}
                         >
                           {copiedKey === 'wechat-msg' ? (
                             <Check className="h-4 w-4" />
@@ -2104,7 +2463,7 @@ export function BurnDropView({
                             <MessageSquare className="h-4 w-4" />
                           )}
                           <span>
-                            {copiedKey === 'wechat-msg' ? copy.copied : copy.copyWeChatBtn}
+                            {copiedKey === 'wechat-msg' ? copy.copiedMsg : copy.copyWeChatBtn}
                           </span>
                         </ToolButton>
 
@@ -2118,17 +2477,9 @@ export function BurnDropView({
                             <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>
-                            {copiedKey === 'raw-url' ? copy.copied : copy.copyLinkBtn}
+                            {copiedKey === 'raw-url' ? copy.copiedLink : copy.copyLinkBtn}
                           </span>
                         </ToolButton>
-                      </div>
-
-                      {/* Share URL preview */}
-                      <div
-                        className="break-all border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5 pt-mono text-[11px] text-[var(--pt-ink-soft)]"
-                        style={{ borderRadius: 'var(--pt-radius-input)' }}
-                      >
-                        {createdEnvelope.shareUrl}
                       </div>
 
                       {/* Optional 1-click 6-char pickup code attachment */}
@@ -2138,23 +2489,20 @@ export function BurnDropView({
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
                           {createdEnvelope.pickupCode ? (
-                            <div className="space-y-2.5">
+                            <div className="space-y-3">
                               <div className="text-xs font-semibold text-[var(--pt-ink-soft)]">
                                 {copy.pickupCodeTitle}
                               </div>
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <span className="pt-mono text-2xl font-extrabold tracking-[0.22em] text-[var(--pt-accent)]">
-                                  {formatPickupCode(createdEnvelope.pickupCode)}
+                                  {formattedPickupCode}
                                 </span>
                                 <div className="flex flex-wrap gap-2">
                                   <ToolButton
                                     variant="secondary"
                                     size="sm"
                                     onClick={() =>
-                                      void handleCopy(
-                                        formatPickupCode(createdEnvelope.pickupCode ?? ''),
-                                        'pickup-code',
-                                      )
+                                      void handleCopy(formattedPickupCode, 'pickup-code')
                                     }
                                   >
                                     {copiedKey === 'pickup-code' ? (
@@ -2164,22 +2512,15 @@ export function BurnDropView({
                                     )}
                                     <span>
                                       {copiedKey === 'pickup-code'
-                                        ? copy.copied
+                                        ? copy.copiedCode
                                         : copy.copyCodeBtn}
                                     </span>
                                   </ToolButton>
                                   <ToolButton
-                                    variant="ghost"
+                                    variant="secondary"
                                     size="sm"
                                     onClick={() =>
-                                      void handleCopy(
-                                        copy.wechatMessageCode(
-                                          formatPickupCode(createdEnvelope.pickupCode ?? ''),
-                                          originForShare,
-                                          createdEnvelope.hasPassphrase,
-                                        ),
-                                        'pickup-msg',
-                                      )
+                                      void handleCopy(assembledPickupMessage, 'pickup-msg')
                                     }
                                   >
                                     {copiedKey === 'pickup-msg' ? (
@@ -2189,10 +2530,142 @@ export function BurnDropView({
                                     )}
                                     <span>
                                       {copiedKey === 'pickup-msg'
-                                        ? copy.copied
+                                        ? copy.copiedCodeMsg
                                         : copy.copyCodeWeChatBtn}
                                     </span>
                                   </ToolButton>
+                                </div>
+                              </div>
+
+                              {/* Compact pickup message preview + on-demand inline edit */}
+                              <div
+                                className="overflow-hidden border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)]"
+                                style={{ borderRadius: 'calc(var(--pt-radius-input) - 1px)' }}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] px-3 py-1.5">
+                                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                                    <span>{copy.pickupMsgPreviewLabel}</span>
+                                    {isPickupNoteCustom && (
+                                      <span
+                                        className="border border-[var(--pt-accent)]/40 bg-[var(--pt-surface-alt)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pt-accent)]"
+                                        style={{
+                                          borderRadius: 'calc(var(--pt-radius-input) - 2px)',
+                                        }}
+                                      >
+                                        {copy.customTag}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {isPickupNoteCustom && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setCustomPickupNote(null)}
+                                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                                      >
+                                        <RotateCcw className="h-3 w-3" />
+                                        <span>{copy.resetMsgBtn}</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingPickupNote((v) => !v)}
+                                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-accent)] transition-opacity hover:opacity-80"
+                                    >
+                                      {editingPickupNote ? (
+                                        <>
+                                          <Check className="h-3 w-3" />
+                                          <span>{copy.doneEditBtn}</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Pencil className="h-3 w-3" />
+                                          <span>{copy.editMsgBtn}</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="px-3 py-2">
+                                  {editingPickupNote ? (
+                                    <div className="space-y-2">
+                                      <textarea
+                                        ref={pickupNoteInputRef}
+                                        rows={2}
+                                        maxLength={280}
+                                        value={activePickupNote}
+                                        onChange={(e) => setCustomPickupNote(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Escape') setEditingPickupNote(false)
+                                        }}
+                                        placeholder={copy.pickupMsgPlaceholder}
+                                        className="pt-textarea w-full resize-none px-2.5 py-2 text-xs leading-relaxed"
+                                      />
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          {pickupMsgPresets.map((preset) => {
+                                            const active = activePickupNote === preset.text
+                                            return (
+                                              <button
+                                                key={preset.id}
+                                                type="button"
+                                                onClick={() =>
+                                                  setCustomPickupNote(
+                                                    preset.id === 'standard'
+                                                      ? null
+                                                      : preset.text,
+                                                  )
+                                                }
+                                                className={`cursor-pointer border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                                  active
+                                                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
+                                                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
+                                                }`}
+                                                style={{
+                                                  borderRadius:
+                                                    'calc(var(--pt-radius-input) - 2px)',
+                                                }}
+                                              >
+                                                {preset.label}
+                                              </button>
+                                            )
+                                          })}
+                                        </div>
+                                        <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                                          {copy.protectedPickupHint}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingPickupNote(true)}
+                                      className="w-full cursor-text text-left text-xs leading-relaxed transition-opacity hover:opacity-80"
+                                    >
+                                      {activePickupNote.trim() ? (
+                                        <span className="whitespace-pre-wrap text-[var(--pt-ink-soft)]">
+                                          {activePickupNote}
+                                        </span>
+                                      ) : (
+                                        <span className="italic text-[var(--pt-ink-muted)]">
+                                          {copy.emptyNoteFallbackPickup}
+                                        </span>
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
+
+                                {/* Protected current page link + pickup code footer */}
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                                  <span className="inline-flex items-center gap-1 break-all">
+                                    <Link2 className="h-3 w-3 shrink-0" />
+                                    <span>{dropPageUrl}</span>
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--pt-ink-soft)]">
+                                    <KeyRound className="h-3 w-3 shrink-0 text-[var(--pt-accent)]" />
+                                    <span>{formattedPickupCode}</span>
+                                  </span>
                                 </div>
                               </div>
                             </div>

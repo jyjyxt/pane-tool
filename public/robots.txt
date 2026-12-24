@@ -6,27 +6,45 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 # Explicitly welcome AI search & retrieval crawlers
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: GPTBot
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: Perplexity-User
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 # Exclude Anthropic crawlers per MITNC-1.0
 User-agent: ClaudeBot
@@ -47,21 +65,36 @@ Disallow: /
 User-agent: Google-Extended
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: Amazonbot
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: Meta-ExternalAgent
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 User-agent: DuckAssistBot
 Allow: /
 Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /$categoryId
+Disallow: /tools/$toolId
 
 Sitemap: https://panetool.com/sitemap.xml
