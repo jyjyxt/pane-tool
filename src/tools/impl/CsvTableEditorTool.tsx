@@ -969,9 +969,10 @@ export function CsvTableEditorTool() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ToolSelect
+              size="sm"
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
-              className="!py-1.5 text-xs"
+              className="w-auto max-w-full"
             >
               <option value="csv">CSV (.csv)</option>
               <option value="tsv">TSV (.tsv)</option>

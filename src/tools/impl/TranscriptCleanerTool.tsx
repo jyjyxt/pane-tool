@@ -639,12 +639,13 @@ export function TranscriptCleanerTool() {
                         </span>
                         <span className="text-xs text-[var(--pt-ink-muted)]">→</span>
                         <ToolInput
+                          size="sm"
                           value={speakerRenames[sp] ?? ''}
                           onChange={(e) =>
                             setSpeakerRenames((prev) => ({ ...prev, [sp]: e.target.value }))
                           }
                           placeholder={sp}
-                          className="flex-1 !py-1 text-xs"
+                          className="flex-1 py-1"
                         />
                       </div>
                     ))}

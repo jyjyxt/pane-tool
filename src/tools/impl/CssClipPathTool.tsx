@@ -781,6 +781,7 @@ export function CssClipPathTool() {
                         <label className="flex flex-1 items-center gap-1">
                           <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">X</span>
                           <ToolInput
+                            size="sm"
                             type="number"
                             min={0}
                             max={100}
@@ -792,12 +793,13 @@ export function CssClipPathTool() {
                                 prev.map((p, i) => (i === idx ? { ...p, x: val } : p)),
                               )
                             }}
-                            className="!py-1 pt-mono text-xs"
+                            className="py-1 pt-mono"
                           />
                         </label>
                         <label className="flex flex-1 items-center gap-1">
                           <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">Y</span>
                           <ToolInput
+                            size="sm"
                             type="number"
                             min={0}
                             max={100}
@@ -809,7 +811,7 @@ export function CssClipPathTool() {
                                 prev.map((p, i) => (i === idx ? { ...p, y: val } : p)),
                               )
                             }}
-                            className="!py-1 pt-mono text-xs"
+                            className="py-1 pt-mono"
                           />
                         </label>
                         <ToolButton

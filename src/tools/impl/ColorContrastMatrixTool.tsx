@@ -484,15 +484,17 @@ export function ColorContrastMatrixTool() {
                   className="h-7 w-7 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0"
                 />
                 <ToolInput
+                  size="sm"
                   value={sw.name}
                   onChange={(e) =>
                     setSwatches((prev) =>
                       prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)),
                     )
                   }
-                  className="min-w-0 flex-1 !py-1 text-xs"
+                  className="min-w-0 flex-1 py-1"
                 />
                 <ToolInput
+                  size="sm"
                   value={hexDrafts[sw.id] ?? sw.hex}
                   onChange={(e) => {
                     const raw = e.target.value
@@ -512,7 +514,7 @@ export function ColorContrastMatrixTool() {
                       return next
                     })
                   }}
-                  className="w-24 !py-1 pt-mono text-xs uppercase"
+                  className="w-24 py-1 pt-mono uppercase"
                 />
                 <ToolButton
                   variant="ghost"
@@ -561,18 +563,20 @@ export function ColorContrastMatrixTool() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ToolSelect
+              size="sm"
               value={metricMode}
               onChange={(e) => setMetricMode(e.target.value as MetricMode)}
-              className="!py-1 text-xs"
+              className="w-auto max-w-full"
             >
               <option value="both">WCAG + APCA</option>
               <option value="wcag">WCAG 2.1</option>
               <option value="apca">APCA Lc</option>
             </ToolSelect>
             <ToolSelect
+              size="sm"
               value={filterLevel}
               onChange={(e) => setFilterLevel(e.target.value as FilterLevel)}
-              className="!py-1 text-xs"
+              className="w-auto max-w-full"
             >
               <option value="all">{copy.filterAll}</option>
               <option value="aa-large">{copy.filterAALarge}</option>

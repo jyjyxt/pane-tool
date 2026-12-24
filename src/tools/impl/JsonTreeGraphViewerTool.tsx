@@ -733,10 +733,11 @@ export function JsonTreeGraphViewerTool() {
             <div className="relative min-w-[200px] flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pt-ink-muted)]" />
               <ToolInput
+                size="sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={copy.searchPlaceholder}
-                className="w-full !py-1.5 !pl-8 text-xs"
+                className="w-full pl-8"
               />
             </div>
 

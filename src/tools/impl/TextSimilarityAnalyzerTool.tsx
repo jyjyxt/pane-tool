@@ -553,7 +553,7 @@ export function TextSimilarityAnalyzerTool() {
             <ToolSelect
               value={String(ngramN)}
               onChange={(e) => setNgramN(Number(e.target.value))}
-              className="w-24"
+              className="w-auto"
             >
               <option value="2">2-gram</option>
               <option value="3">3-gram</option>

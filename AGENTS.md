@@ -19,6 +19,7 @@ Before building a new tool or editing any file in `src/tools/`, read and follow:
 6. **UTC calendar & rollover math**: Use UTC day arithmetic and `diffCalendarYmd` / `addMonthsClampedYmd` from `src/tools/time/timeFormat.ts`. Round total ms/frames before splitting so `:60` / `.1000` never appears.
 7. **Privacy & prototype safety**: Use `Object.create(null)` / `Map` / `Object.hasOwn` for user-keyed lookups (`__proto__`, `constructor`). In redaction/metadata tools, handle transparent PNGs, EXIF orientation, JPEG `0xFF` fill bytes, and PDF XMP streams. Escape `</script>` and use `() => replacement` for literal `.replace()`.
 8. **PDF & multi-dot filenames**: Account for PDF `/Rotate` and `/CropBox` offsets; strip only the final filename extension (`/\.[^.]+$/`).
+9. **CSS layering & form control sizing**: Shared `.pt-*` primitives in `src/themes/styles/tokens.css` live inside `@layer components` so Tailwind utilities override them cleanly, and `cn()` in `src/components/ui/Primitives.tsx` uses `tailwind-merge`. For compact `ToolInput`/`ToolSelect`, use `size="sm"` instead of fixed heights like `h-8` (which clip text across themes and mobile `16px` inputs); for inline `ToolSelect`, prefer `w-auto max-w-full` over tight fixed `w-*`/`max-w-*` widths so localized `<option>` labels never truncate.
 
 ## Required Verification
 

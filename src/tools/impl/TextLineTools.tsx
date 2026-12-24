@@ -261,7 +261,7 @@ export function TextLineTools() {
               <ToolSelect
                 value={filterMode}
                 onChange={(e) => setFilterMode(e.target.value as 'keep' | 'drop')}
-                className="w-36 shrink-0"
+                className="w-auto shrink-0 max-w-full"
               >
                 <option value="keep">{copy.filterModeKeep}</option>
                 <option value="drop">{copy.filterModeDrop}</option>

@@ -2498,11 +2498,12 @@ export function LrcLyricsSyncEditorTool() {
                   <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
                   <span className="pt-label">{copy.batchShiftLabel}</span>
                   <ToolInput
+                    size="sm"
                     type="number"
                     step={50}
                     value={batchShiftInput}
                     onChange={(e) => setBatchShiftInput(e.target.value)}
-                    className="pt-mono w-20 !px-2 !py-1 text-xs"
+                    className="pt-mono w-20 px-2 py-1"
                   />
                   <ToolButton
                     variant="secondary"

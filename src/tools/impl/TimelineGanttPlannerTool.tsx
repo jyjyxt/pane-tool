@@ -3750,6 +3750,7 @@ export function TimelineGanttPlannerTool() {
                             className="w-24 py-1.5 text-xs"
                           />
                           <ToolSelect
+                            size="sm"
                             value={task.colorId}
                             onChange={(e) => {
                               if (isTrackColorId(e.target.value)) {
@@ -3757,7 +3758,7 @@ export function TimelineGanttPlannerTool() {
                               }
                             }}
                             aria-label={copy.colGroup}
-                            className="w-[82px] px-1.5 py-1.5 text-xs"
+                            className="w-auto min-w-[88px] px-2"
                           >
                             {TRACK_COLOR_ORDER.map((cid) => (
                               <option key={cid} value={cid}>
@@ -3771,6 +3772,7 @@ export function TimelineGanttPlannerTool() {
                       {/* Type */}
                       <td className="py-2 pr-2 align-middle">
                         <ToolSelect
+                          size="sm"
                           value={task.type}
                           onChange={(e) =>
                             updateTask(task.id, {
@@ -3780,7 +3782,7 @@ export function TimelineGanttPlannerTool() {
                                   : 'task',
                             })
                           }
-                          className="w-[96px] px-2 py-1.5 text-xs"
+                          className="w-auto min-w-[96px] px-2"
                         >
                           <option value="task">{copy.typeTask}</option>
                           <option value="milestone">{copy.typeMilestone}</option>

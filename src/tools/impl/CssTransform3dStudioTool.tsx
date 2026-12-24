@@ -232,9 +232,10 @@ export function CssTransform3dStudioTool() {
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <ToolSelect
+                size="sm"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value as StageSubject)}
-                className="h-8 py-1 text-xs"
+                className="w-auto max-w-full"
               >
                 <option value="card">{t.subjectCard}</option>
                 <option value="cube">{t.subjectCube}</option>

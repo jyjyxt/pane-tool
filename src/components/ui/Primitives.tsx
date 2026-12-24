@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
+import { twMerge } from 'tailwind-merge'
 import { useI18n } from '#/i18n/I18nProvider'
 import { trackToolOutput } from '#/lib/analytics'
 import type {
@@ -11,7 +12,7 @@ import type {
 } from 'react'
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
-  return classes.filter(Boolean).join(' ')
+  return twMerge(classes)
 }
 
 export function ToolPanel({
@@ -53,7 +54,7 @@ export function ToolPanel({
               <div
                 className={cn(
                   'pt-label mb-0.5',
-                  dark && '!text-[var(--pt-surface-dark-muted)]',
+                  dark && 'text-[var(--pt-surface-dark-muted)]',
                 )}
               >
                 {eyebrow}
@@ -66,7 +67,9 @@ export function ToolPanel({
             )}
           </div>
           {actions && (
-            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              {actions}
+            </div>
           )}
         </div>
       )}
@@ -174,10 +177,22 @@ export function ToolField({
 }
 
 export function ToolInput({
+  size = 'md',
   className,
   ...props
-}: ComponentProps<'input'>) {
-  return <input className={cn('pt-input px-3 py-2', className)} {...props} />
+}: Omit<ComponentProps<'input'>, 'size'> & {
+  size?: 'sm' | 'md'
+}) {
+  return (
+    <input
+      className={cn(
+        'pt-input',
+        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 export function ToolTextarea({
@@ -193,10 +208,22 @@ export function ToolTextarea({
 }
 
 export function ToolSelect({
+  size = 'md',
   className,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn('pt-select px-3 py-2', className)} {...props} />
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> & {
+  size?: 'sm' | 'md'
+}) {
+  return (
+    <select
+      className={cn(
+        'pt-select',
+        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 export function ToolToggle({

@@ -864,9 +864,10 @@ export function FitFileToolkitTool() {
                 <div className="flex items-center gap-1.5 text-xs">
                   <span className="pt-label">{copy.colorBy}:</span>
                   <ToolSelect
+                    size="sm"
                     value={colorMetric}
                     onChange={(e) => setColorMetric(e.target.value as RouteColorMetric)}
-                    className="!py-1 text-xs"
+                    className="w-auto max-w-full"
                   >
                     <option value="speed">{copy.colorSpeed}</option>
                     <option value="heartRate">{copy.colorHr}</option>

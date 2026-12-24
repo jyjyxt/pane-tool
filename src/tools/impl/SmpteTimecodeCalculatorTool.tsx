@@ -641,17 +641,18 @@ export function SmpteTimecodeCalculatorTool() {
                 <tr key={row.id} className="border-b border-[var(--pt-border-subtle)]">
                   <td className="py-1.5 pr-3">
                     <ToolInput
+                      size="sm"
                       value={row.name}
                       onChange={(e) =>
                         setClips((prev) =>
                           prev.map((c) => (c.id === row.id ? { ...c, name: e.target.value } : c)),
                         )
                       }
-                      className="h-8 py-1 text-xs"
                     />
                   </td>
                   <td className="py-1.5 pr-3">
                     <ToolInput
+                      size="sm"
                       value={row.durationTc}
                       onChange={(e) =>
                         setClips((prev) =>
@@ -660,7 +661,7 @@ export function SmpteTimecodeCalculatorTool() {
                           ),
                         )
                       }
-                      className="pt-mono h-8 w-36 py-1 text-xs"
+                      className="pt-mono w-36"
                     />
                   </td>
                   <td className="py-1.5 pr-3 pt-mono text-[var(--pt-ink-soft)]">{row.recIn}</td>

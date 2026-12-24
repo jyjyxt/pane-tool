@@ -540,9 +540,10 @@ export function ShiftRosterCalendarTool() {
           actions={
             <div className="flex flex-wrap items-center gap-1.5">
               <ToolSelect
+                size="sm"
                 value={exportMonths}
                 onChange={(e) => setExportMonths(Number(e.target.value))}
-                className="!py-1 text-xs"
+                className="w-auto max-w-full"
                 aria-label={copy.icsMonths}
               >
                 <option value={1}>1M</option>

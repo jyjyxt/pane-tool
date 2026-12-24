@@ -2248,12 +2248,13 @@ export function BsonCodecInspectorTool() {
                       {copy.inputEncodingLabel}
                     </span>
                     <ToolSelect
+                      size="sm"
                       value={decodeEncoding}
                       onChange={(e) => {
                         setUploadedFile(null)
                         setDecodeEncoding(e.target.value as DecodeInputEncoding)
                       }}
-                      className="w-32 py-1 text-xs"
+                      className="w-auto max-w-full"
                     >
                       <option value="auto">{copy.encAuto}</option>
                       <option value="hex">{copy.encHex}</option>

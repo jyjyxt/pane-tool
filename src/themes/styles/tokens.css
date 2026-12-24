@@ -710,18 +710,21 @@
   --pt-paper-grain-blend: soft-light;
 }
 
-/* Full-bleed Canvas — NO outer mat/background frame */
-html,
-body {
-  background-color: var(--pt-bg);
-  color: var(--pt-ink);
-  font-family: var(--pt-font-sans);
-  -webkit-font-smoothing: antialiased;
-  min-height: 100%;
-  overflow-x: hidden;
-  transition: background-color 160ms ease, color 160ms ease;
+@layer base {
+  /* Full-bleed Canvas — NO outer mat/background frame */
+  html,
+  body {
+    background-color: var(--pt-bg);
+    color: var(--pt-ink);
+    font-family: var(--pt-font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+    overflow-x: hidden;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
 }
 
+@layer components {
 /* Subtle procedural paper grain overlay */
 .pt-paper-grain {
   position: relative;
@@ -1045,6 +1048,7 @@ body {
 .pt-textarea::placeholder {
   color: var(--pt-ink-muted);
   opacity: 0.78;
+}
 }
 
 /* Custom subtle scrollbars */

@@ -2892,15 +2892,16 @@ export function AirPaneView({
                       eyebrow={modeCopy.sendPanelEyebrow}
                       title={modeCopy.sendPanelTitle}
                       actions={
-                        <div className="flex items-center gap-1.5">
-                          <span className="hidden pt-mono text-[0.72rem] text-[var(--pt-ink-muted)] sm:inline">
+                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                          <span className="shrink-0 whitespace-nowrap pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
                             {modeCopy.routeOnPeerInline}
                           </span>
                           <ToolSelect
+                            size="sm"
                             value={targetTool}
                             onChange={(e) => setTargetTool(e.target.value as TargetRouteId)}
                             aria-label={copy.targetToolLabel}
-                            className="h-8 max-w-[180px] py-1 text-xs"
+                            className="w-auto min-w-0 max-w-full"
                           >
                             {TARGET_KEYS.map((key) => (
                               <option key={key || 'inbox'} value={key}>
@@ -2914,16 +2915,16 @@ export function AirPaneView({
                       <div className="space-y-4">
                         {/* Compact File / Folder / Camera Drop Strip */}
                         <div
-                          className="flex flex-col items-center justify-between gap-3 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3.5 sm:flex-row"
+                          className="flex flex-wrap items-center justify-between gap-3 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3.5"
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
-                          <div className="flex min-w-0 items-center gap-2.5 text-center sm:text-left">
+                          <div className="flex min-w-[200px] flex-1 items-center gap-2.5">
                             <Upload className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
                             <span className="text-xs leading-snug text-[var(--pt-ink-soft)]">
                               {modeCopy.dropStripHint}
                             </span>
                           </div>
-                          <div className="flex shrink-0 flex-wrap justify-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <ToolButton
                               variant="primary"
                               size="sm"
@@ -3014,18 +3015,19 @@ export function AirPaneView({
                           />
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <ToolSelect
+                              size="sm"
                               value={textIntent}
                               onChange={(e) =>
                                 setTextIntent(e.target.value as AirPaneTextIntent)
                               }
                               aria-label={copy.textIntentLabel}
-                              className="h-8 max-w-[230px] py-1 text-xs"
+                              className="w-auto min-w-0 max-w-full"
                             >
                               <option value="none">{copy.intentNone}</option>
                               <option value="magnifier">{copy.intentMagnifier}</option>
                               <option value="airlock">{copy.intentAirlock}</option>
                             </ToolSelect>
-                            <div className="flex items-center gap-2.5">
+                            <div className="ml-auto flex shrink-0 items-center gap-2.5">
                               <span className="hidden pt-mono text-[0.72rem] text-[var(--pt-ink-muted)] sm:inline">
                                 {modeCopy.textShortcutShort}
                               </span>
