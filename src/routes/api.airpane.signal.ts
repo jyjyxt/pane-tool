@@ -279,22 +279,165 @@ function toPeerInfo(name: string | null, platform: string | null): PeerInfo | nu
   }
 }
 
+function parseIpv4Octets(raw: string): [number, number, number, number] | null {
+  const parts = raw.split('.')
+  if (parts.length !== 4) return null
+  const out: number[] = []
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null
+    const num = Number(part)
+    if (num < 0 || num > 255) return null
+    out.push(num)
+  }
+  return [out[0], out[1], out[2], out[3]]
+}
+
+function isPrivateOrLoopbackIpv4(octets: [number, number, number, number]): boolean {
+  const [a, b] = octets
+  return (
+    a === 127 || // 127.0.0.0/8 loopback
+    a === 10 || // 10.0.0.0/8 private
+    (a === 172 && b >= 16 && b <= 31) || // 172.16.0.0/12 private
+    (a === 192 && b === 168) || // 192.168.0.0/16 private
+    (a === 169 && b === 254) // 169.254.0.0/16 link-local
+  )
+}
+
+function expandIpv6Groups(raw: string): number[] | null {
+  if (!raw || !raw.includes(':')) return null
+  let work = raw
+  const lastColon = work.lastIndexOf(':')
+  const tail = work.slice(lastColon + 1)
+  if (tail.includes('.')) {
+    const octets = parseIpv4Octets(tail)
+    if (!octets) return null
+    const hi = ((octets[0] << 8) | octets[1]).toString(16)
+    const lo = ((octets[2] << 8) | octets[3]).toString(16)
+    work = `${work.slice(0, lastColon + 1)}${hi}:${lo}`
+  }
+
+  const doubleColonParts = work.split('::')
+  if (doubleColonParts.length > 2) return null
+
+  const parseSegment = (seg: string): number[] | null => {
+    if (!seg) return []
+    const pieces = seg.split(':')
+    const nums: number[] = []
+    for (const piece of pieces) {
+      if (!/^[0-9a-f]{1,4}$/.test(piece)) return null
+      nums.push(parseInt(piece, 16))
+    }
+    return nums
+  }
+
+  if (doubleColonParts.length === 1) {
+    const groups = parseSegment(doubleColonParts[0])
+    return groups && groups.length === 8 ? groups : null
+  }
+
+  const head = parseSegment(doubleColonParts[0])
+  const tailGroups = parseSegment(doubleColonParts[1])
+  if (!head || !tailGroups) return null
+  const missing = 8 - (head.length + tailGroups.length)
+  if (missing < 1) return null
+  return [...head, ...new Array<number>(missing).fill(0), ...tailGroups]
+}
+
+function stripIpDecorations(raw: string): string {
+  let ip = raw.trim().replace(/^["']+|["']+$/g, '').trim()
+  if (!ip) return ''
+  // Bracketed IPv6 with optional :port, e.g. "[2409:8900::1]:443"
+  if (ip.startsWith('[')) {
+    const closeIdx = ip.indexOf(']')
+    if (closeIdx !== -1) {
+      ip = ip.slice(1, closeIdx)
+    }
+  } else if (ip.includes('.')) {
+    // IPv4 with optional :port (leave IPv4-mapped IPv6 like "::ffff:1.2.3.4" intact)
+    const firstColon = ip.indexOf(':')
+    if (firstColon !== -1 && firstColon === ip.lastIndexOf(':')) {
+      ip = ip.slice(0, firstColon)
+    }
+  }
+  const zoneIdx = ip.indexOf('%')
+  if (zoneIdx !== -1) {
+    ip = ip.slice(0, zoneIdx)
+  }
+  return ip.trim().toLowerCase()
+}
+
+function normalizeClientNetworkKey(raw: string): string {
+  const ip = stripIpDecorations(raw)
+  if (!ip || ip === 'localhost' || ip === 'local-loopback') {
+    return 'local-lan'
+  }
+
+  const ipv4 = parseIpv4Octets(ip)
+  if (ipv4) {
+    return isPrivateOrLoopbackIpv4(ipv4)
+      ? 'local-lan'
+      : `v4:${ipv4[0]}.${ipv4[1]}.${ipv4[2]}.${ipv4[3]}`
+  }
+
+  const ipv6 = expandIpv6Groups(ip)
+  if (ipv6) {
+    // IPv4-mapped IPv6 (::ffff:0:0/96) -> unwrap to canonical IPv4
+    const isIpv4Mapped =
+      ipv6[0] === 0 &&
+      ipv6[1] === 0 &&
+      ipv6[2] === 0 &&
+      ipv6[3] === 0 &&
+      ipv6[4] === 0 &&
+      ipv6[5] === 0xffff
+    if (isIpv4Mapped) {
+      const mapped: [number, number, number, number] = [
+        ipv6[6] >> 8,
+        ipv6[6] & 0xff,
+        ipv6[7] >> 8,
+        ipv6[7] & 0xff,
+      ]
+      return isPrivateOrLoopbackIpv4(mapped)
+        ? 'local-lan'
+        : `v4:${mapped[0]}.${mapped[1]}.${mapped[2]}.${mapped[3]}`
+    }
+
+    // Loopback (::1), unspecified (::), link-local (fe80::/10), or ULA (fc00::/7)
+    const isLoopbackOrUnspecified =
+      ipv6[0] === 0 &&
+      ipv6[1] === 0 &&
+      ipv6[2] === 0 &&
+      ipv6[3] === 0 &&
+      ipv6[4] === 0 &&
+      ipv6[5] === 0 &&
+      ipv6[6] === 0 &&
+      (ipv6[7] === 0 || ipv6[7] === 1)
+    const isLinkLocal = (ipv6[0] & 0xffc0) === 0xfe80
+    const isUniqueLocal = (ipv6[0] & 0xfe00) === 0xfc00
+    if (isLoopbackOrUnspecified || isLinkLocal || isUniqueLocal) {
+      return 'local-lan'
+    }
+
+    // Public IPv6: normalize to /64 subnet prefix so devices on the same Wi-Fi LAN or
+    // 4G/5G mobile hotspot (which share a /64 prefix with distinct random /128 IIDs) match.
+    const prefix64 = ipv6
+      .slice(0, 4)
+      .map((g) => g.toString(16).padStart(4, '0'))
+      .join(':')
+    return `v6:${prefix64}::/64`
+  }
+
+  return `raw:${ip}`
+}
+
 function extractClientNetworkHash(request: Request, now: number): string {
   const cfIp = request.headers.get('cf-connecting-ip')?.trim()
   const realIp = request.headers.get('x-real-ip')?.trim()
   const fwdIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  let rawIp = cfIp || realIp || fwdIp || 'local-loopback'
-  // Normalize IPv4-mapped IPv6 addresses (e.g. ::ffff:192.168.1.5 -> 192.168.1.5)
-  if (rawIp.startsWith('::ffff:')) {
-    rawIp = rawIp.slice(7)
-  }
-  if (rawIp === '::1' || rawIp === '127.0.0.1' || rawIp === 'localhost') {
-    rawIp = 'local-loopback'
-  }
+  const networkKey = normalizeClientNetworkKey(cfIp || realIp || fwdIp || 'local-loopback')
   // Daily rotating hash so raw client IPs are never persisted on disk
   const dayKey = new Date(now).toISOString().slice(0, 10)
   return createHash('sha256')
-    .update(`airpane-lan-v1:${dayKey}:${rawIp}`)
+    .update(`airpane-lan-v1:${dayKey}:${networkKey}`)
     .digest('hex')
     .slice(0, 24)
 }

@@ -16,7 +16,7 @@ import {
   Wifi,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -41,6 +41,7 @@ const RADAR_COPY: Record<
     radarCount: (n: number) => string
     radarScanning: string
     radarScanningSub: string
+    radarSlowHint: string
     radarHiddenHint: string
     peerInstantBadge: string
     peerInviteBadge: string
@@ -78,6 +79,8 @@ const RADAR_COPY: Record<
     radarScanning: 'Scanning same Wi-Fi network…',
     radarScanningSub:
       'Open panetool.com/airpane on your phone or another PC on the same Wi-Fi — it will appear here automatically. Click a device or drop files/folders directly onto its avatar!',
+    radarSlowHint:
+      'Not showing up? On mobile hotspots (IPv4/IPv6 split), VPNs, or iCloud Private Relay, use the QR code or 6-character code below — it still transfers directly over local LAN.',
     radarHiddenHint: 'Wi-Fi discovery is paused. Enable "Visible on Wi-Fi" to find nearby devices.',
     peerInstantBadge: '1-TAP',
     peerInviteBadge: 'RING',
@@ -115,6 +118,8 @@ const RADAR_COPY: Record<
     radarScanning: '正在扫描同一 Wi-Fi 下的在线设备…',
     radarScanningSub:
       '在同一 Wi-Fi 的手机或另一台电脑上打开 panetool.com/airpane，设备会自动出现在这里——点一下即可秒连，或直接把文件/文件夹拖到对方头像上松手即传！',
+    radarSlowHint:
+      '一直没搜到？手机热点可能存在 IPv4/IPv6 双栈分流，或一端开启了代理 / iCloud 专用代理——直接用下方二维码或 6 位配对码即可连接，传文件仍走热点局域网直连。',
     radarHiddenHint: '同网可见已关闭。重新开启「同网可见」即可自动发现同一 Wi-Fi 下的设备。',
     peerInstantBadge: '秒连',
     peerInviteBadge: '呼叫',
@@ -151,6 +156,8 @@ const RADAR_COPY: Record<
     radarScanning: '同じ Wi-Fi 上のデバイスをスキャン中…',
     radarScanningSub:
       '同じ Wi-Fi のスマホや別 PC で panetool.com/airpane を開くとここに自動表示されます。タップで即接続、またはファイル／フォルダを直接ドロップして送信！',
+    radarSlowHint:
+      '見つからない場合：テザリングの IPv4/IPv6 混在や VPN・iCloud プライベートリレー利用時は自動検出できないことがあります。下の QR コード／6桁コードで接続しても LAN 直接転送されます。',
     radarHiddenHint: 'Wi-Fi 検出は一時停止中です。「Wi-Fi 検出 ON」で近くの端末を表示します。',
     peerInstantBadge: '即接続',
     peerInviteBadge: '呼出',
@@ -308,6 +315,16 @@ export function AirPaneNearbyRadar() {
   } = useAirPane()
 
   const [hoveredPeerId, setHoveredPeerId] = useState<string | null>(null)
+  const [showSlowScanHint, setShowSlowScanHint] = useState(false)
+
+  useEffect(() => {
+    if (!discoverable || nearbyPeers.length > 0) {
+      setShowSlowScanHint(false)
+      return
+    }
+    const timer = window.setTimeout(() => setShowSlowScanHint(true), 6500)
+    return () => window.clearTimeout(timer)
+  }, [discoverable, nearbyPeers.length])
 
   const handlePeerDrop = async (
     peer: AirPaneNearbyPeer,
@@ -401,6 +418,11 @@ export function AirPaneNearbyRadar() {
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--pt-ink-soft)]">
               {copy.radarScanningSub}
             </p>
+            {showSlowScanHint && (
+              <p className="max-w-2xl border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] leading-relaxed text-[var(--pt-ink-muted)]">
+                {copy.radarSlowHint}
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
