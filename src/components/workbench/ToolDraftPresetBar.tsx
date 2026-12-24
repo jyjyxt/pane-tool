@@ -13,7 +13,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { peekPendingFileRelay, peekPendingTextRelay } from '#/tools/omni/payloadRelay'
+import {
+  peekPendingFileRelay,
+  peekPendingTextRelay,
+  wasRelayRecentlyConsumed,
+} from '#/tools/omni/payloadRelay'
 import {
   applyToolFormSnapshot,
   captureToolFormSnapshot,
@@ -269,9 +273,11 @@ export function ToolDraftPresetBar({
         return
       }
 
-      // Check if an Omni relay is carrying fresh content right now
+      // Check if an Omni/tool relay is carrying or just delivered fresh content right now
       const hasPendingRelay = Boolean(
-        peekPendingTextRelay(toolId) || peekPendingFileRelay(toolId),
+        peekPendingTextRelay(toolId) ||
+          peekPendingFileRelay(toolId) ||
+          wasRelayRecentlyConsumed(toolId),
       )
 
       // 3. Last saved draft (params always; inputs only when no incoming Omni payload)

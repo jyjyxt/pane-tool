@@ -204,7 +204,11 @@ export function AirlockImageRedactor({
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
 
   const handleFiles = useCallback(async (files: File[]) => {
-    const first = files.find((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name))
+    const first = files.find(
+      (f) =>
+        f.type.startsWith('image/') ||
+        /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i.test(f.name),
+    )
     if (!first) return
     try {
       const next = await loadImageFromFile(first)
@@ -326,6 +330,7 @@ export function AirlockImageRedactor({
       <ToolPanel eyebrow={copy.panelEyebrow} title={copy.panelTitle}>
         <ImageDropzone
           onFiles={handleFiles}
+          consumeRelay={false}
           title={copy.dropTitle(shortcuts.paste)}
           subtitle={copy.dropSubtitle}
         />

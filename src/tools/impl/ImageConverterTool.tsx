@@ -430,116 +430,12 @@ export function ImageConverterTool({
       <ImageDropzone
         multiple
         onFiles={handleFiles}
+        compact={items.length > 0}
+        currentImage={items[0]?.image ?? null}
+        onClear={clearAll}
         title={copy.dropzoneTitle}
         subtitle={copy.dropzoneSubtitle}
       />
-
-      <LocalFolderActionButtons
-        itemCount={items.length}
-        processQueuedItem={processQueuedForFolder}
-        processRawFile={processRawFileForWatch}
-        disabled={converting}
-      />
-
-      <ToolPanel
-        eyebrow={copy.targetEyebrow}
-        title={copy.targetTitle}
-        actions={
-          items.length > 0 && (
-            <>
-              <ToolButton
-                variant="secondary"
-                size="sm"
-                onClick={convertAll}
-                disabled={converting}
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${converting ? 'animate-spin' : ''}`} />
-                <span>{copy.reconvert}</span>
-              </ToolButton>
-              <ToolButton
-                variant="primary"
-                size="sm"
-                onClick={downloadAll}
-                disabled={converting || !items.some((i) => i.convertedBlob)}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{copy.downloadAll(items.length)}</span>
-              </ToolButton>
-              <ToolButton variant="ghost" size="sm" onClick={clearAll}>
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{copy.clear}</span>
-              </ToolButton>
-            </>
-          )
-        }
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ToolField label={copy.targetFormatLabel}>
-            <ToolSelect
-              value={targetFormat}
-              onChange={(e) => setTargetFormat(e.target.value as OutputImageFormat)}
-            >
-              <option value="image/webp" disabled={!webpSupported}>
-                {copy.formatWebp}
-                {webpSupported ? '' : copy.unsupportedSuffix}
-              </option>
-              <option value="image/png">{copy.formatPng}</option>
-              <option value="image/jpeg">{copy.formatJpeg}</option>
-              <option value="image/avif" disabled={!avifSupported}>
-                {copy.formatAvif(avifSupported)}
-              </option>
-              <option value="image/bmp">{copy.formatBmp}</option>
-              <option value="image/x-icon">{copy.formatIco}</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField
-            label={meta.lossy ? copy.qualityLabel(quality) : copy.qualityLossless}
-          >
-            <input
-              type="range"
-              min={10}
-              max={100}
-              disabled={!meta.lossy}
-              value={quality}
-              onChange={(e) => setQuality(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--pt-accent)] disabled:opacity-40"
-            />
-          </ToolField>
-
-          <ToolField label={copy.scaleLabel}>
-            <ToolSelect
-              value={String(scale)}
-              onChange={(e) => setScale(Number(e.target.value))}
-            >
-              <option value="0.5">{copy.scaleHalf}</option>
-              <option value="1">{copy.scaleNative}</option>
-              <option value="2">{copy.scaleRetina}</option>
-              <option value="4">{copy.scaleUltraHd}</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField
-            label={copy.matteLabel}
-            hint={meta.supportsAlpha ? copy.matteHintAlpha : copy.matteHintOpaque}
-          >
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={matteColor}
-                disabled={meta.supportsAlpha}
-                onChange={(e) => setMatteColor(e.target.value)}
-                className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] disabled:opacity-40"
-              />
-              <ToolInput
-                value={matteColor}
-                disabled={meta.supportsAlpha}
-                onChange={(e) => setMatteColor(e.target.value)}
-              />
-            </div>
-          </ToolField>
-        </div>
-      </ToolPanel>
 
       {items.some((i) => i.convertedBlob) && (
         <ImageRelayBar
@@ -645,6 +541,113 @@ export function ImageConverterTool({
           </div>
         </ToolPanel>
       )}
+
+      <ToolPanel
+        eyebrow={copy.targetEyebrow}
+        title={copy.targetTitle}
+        actions={
+          items.length > 0 && (
+            <>
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={convertAll}
+                disabled={converting}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${converting ? 'animate-spin' : ''}`} />
+                <span>{copy.reconvert}</span>
+              </ToolButton>
+              <ToolButton
+                variant="primary"
+                size="sm"
+                onClick={downloadAll}
+                disabled={converting || !items.some((i) => i.convertedBlob)}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.downloadAll(items.length)}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={clearAll}>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.clear}</span>
+              </ToolButton>
+            </>
+          )
+        }
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ToolField label={copy.targetFormatLabel}>
+            <ToolSelect
+              value={targetFormat}
+              onChange={(e) => setTargetFormat(e.target.value as OutputImageFormat)}
+            >
+              <option value="image/webp" disabled={!webpSupported}>
+                {copy.formatWebp}
+                {webpSupported ? '' : copy.unsupportedSuffix}
+              </option>
+              <option value="image/png">{copy.formatPng}</option>
+              <option value="image/jpeg">{copy.formatJpeg}</option>
+              <option value="image/avif" disabled={!avifSupported}>
+                {copy.formatAvif(avifSupported)}
+              </option>
+              <option value="image/bmp">{copy.formatBmp}</option>
+              <option value="image/x-icon">{copy.formatIco}</option>
+            </ToolSelect>
+          </ToolField>
+
+          <ToolField
+            label={meta.lossy ? copy.qualityLabel(quality) : copy.qualityLossless}
+          >
+            <input
+              type="range"
+              min={10}
+              max={100}
+              disabled={!meta.lossy}
+              value={quality}
+              onChange={(e) => setQuality(Number(e.target.value))}
+              className="mt-2 w-full accent-[var(--pt-accent)] disabled:opacity-40"
+            />
+          </ToolField>
+
+          <ToolField label={copy.scaleLabel}>
+            <ToolSelect
+              value={String(scale)}
+              onChange={(e) => setScale(Number(e.target.value))}
+            >
+              <option value="0.5">{copy.scaleHalf}</option>
+              <option value="1">{copy.scaleNative}</option>
+              <option value="2">{copy.scaleRetina}</option>
+              <option value="4">{copy.scaleUltraHd}</option>
+            </ToolSelect>
+          </ToolField>
+
+          <ToolField
+            label={copy.matteLabel}
+            hint={meta.supportsAlpha ? copy.matteHintAlpha : copy.matteHintOpaque}
+          >
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={matteColor}
+                disabled={meta.supportsAlpha}
+                onChange={(e) => setMatteColor(e.target.value)}
+                className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] disabled:opacity-40"
+              />
+              <ToolInput
+                value={matteColor}
+                disabled={meta.supportsAlpha}
+                onChange={(e) => setMatteColor(e.target.value)}
+              />
+            </div>
+          </ToolField>
+        </div>
+      </ToolPanel>
+
+      <LocalFolderActionButtons
+        itemCount={items.length}
+        processQueuedItem={processQueuedForFolder}
+        processRawFile={processRawFileForWatch}
+        disabled={converting}
+      />
     </div>
   )
 }

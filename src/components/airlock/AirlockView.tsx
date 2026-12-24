@@ -393,13 +393,19 @@ export function AirlockView() {
   // Consume relayed image files (e.g. screenshot pasted or beamed from phone camera via AirPane)
   useRelayedFiles('airlock', (files) => {
     const imgs = files.filter(
-      (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name),
+      (f) =>
+        f.type.startsWith('image/') ||
+        /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i.test(f.name),
     )
     if (imgs.length > 0) {
       setRelayedImages(imgs)
       setActiveTab('image')
     }
   })
+
+  const handleConsumedRelayedImages = useCallback(() => {
+    setRelayedImages(null)
+  }, [])
 
   const effectiveConfig = useMemo<AirlockRuleConfig>(
     () => ({
@@ -550,7 +556,7 @@ export function AirlockView() {
       {activeTab === 'image' ? (
         <AirlockImageRedactor
           initialFiles={relayedImages}
-          onConsumedInitialFiles={() => setRelayedImages(null)}
+          onConsumedInitialFiles={handleConsumedRelayedImages}
         />
       ) : (
         <>

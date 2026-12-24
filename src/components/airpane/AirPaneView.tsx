@@ -1601,11 +1601,20 @@ export function AirPaneView({
           className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-4 py-3"
           style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Sparkles className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-            <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
-              {copy.stagedBanner(stagedFiles.length)}
-            </span>
+            <div className="min-w-0">
+              <div className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
+                {copy.stagedBanner(stagedFiles.length)}
+              </div>
+              <div className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                {stagedFiles
+                  .slice(0, 3)
+                  .map((f) => f.name)
+                  .join(', ')}
+                {stagedFiles.length > 3 ? ` +${stagedFiles.length - 3}` : ''}
+              </div>
+            </div>
           </div>
           {isConnected && (
             <ToolButton variant="primary" size="sm" onClick={() => void handleBeamStaged()}>

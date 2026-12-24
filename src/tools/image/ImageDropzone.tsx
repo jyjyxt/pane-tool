@@ -4,7 +4,12 @@ import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { resolveCurrentRelayTargetId } from './imageRelay'
-import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import {
+  clearRecentFileRelayMeta,
+  getRecentFileRelayMeta,
+  useRelayedFiles,
+  useToolRelayScope,
+} from '#/tools/omni/payloadRelay'
 import { createSampleImageFile, formatBytes } from './imageUtils'
 import type { LoadedImage } from './imageUtils'
 import {
@@ -94,6 +99,7 @@ export function ImageDropzone({
   compact = false,
   currentImage,
   onClear,
+  consumeRelay = true,
 }: {
   onFiles: (files: File[]) => void
   accept?: string
@@ -104,17 +110,27 @@ export function ImageDropzone({
   compact?: boolean
   currentImage?: LoadedImage | null
   onClear?: () => void
+  consumeRelay?: boolean
 }) {
   const copy = useLocalizedCopy(DROPZONE_COPY)
   const resolvedTitle = title ?? copy.defaultTitle
   const resolvedSubtitle = subtitle ?? copy.defaultSubtitle
   const inputRef = useRef<HTMLInputElement>(null)
+  const relayScope = useToolRelayScope()
+  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
+  const relayEnabled = consumeRelay && (relayScope ? relayScope.isPrimaryStage : true)
+
   const [dragging, setDragging] = useState(false)
   const [loadingSample, setLoadingSample] = useState(false)
   const [fsSupported, setFsSupported] = useState(false)
   const [scanningFolder, setScanningFolder] = useState(false)
   const [folderNotice, setFolderNotice] = useState<string | null>(null)
-  const [relayedCount, setRelayedCount] = useState<number | null>(null)
+  const [relayedCount, setRelayedCount] = useState<number | null>(() => {
+    if (!relayEnabled) return null
+    const recent = getRecentFileRelayMeta(relayTargetId)
+    return recent ? recent.count : null
+  })
   const onFilesRef = useRef(onFiles)
   onFilesRef.current = onFiles
 
@@ -122,16 +138,22 @@ export function ImageDropzone({
     setFsSupported(isFileSystemAccessSupported())
   }, [])
 
-  // Auto-consume pending relayed images sent from a previous tool or Omni Drop/Paste
-  useRelayedFiles(resolveCurrentRelayTargetId(), (files) => {
-    const valid = files.filter(
-      (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i.test(f.name),
-    )
-    if (valid.length === 0) return
-    const nextFiles = multiple ? valid : [valid[0]]
-    setRelayedCount(nextFiles.length)
-    onFilesRef.current(nextFiles)
-  })
+  // Auto-consume pending relayed images sent from a previous tool or Omni Drop/Paste.
+  // Target ID is bound to ToolRelayScope (or locked on mount) so outgoing pages never
+  // steal relays meant for the next tool while TanStack Router is transitioning.
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      const valid = files.filter(
+        (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i.test(f.name),
+      )
+      if (valid.length === 0) return
+      const nextFiles = multiple ? valid : [valid[0]]
+      setRelayedCount(nextFiles.length)
+      onFilesRef.current(nextFiles)
+    },
+    { disabled: !relayEnabled },
+  )
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -146,12 +168,14 @@ export function ImageDropzone({
       }
       if (pasted.length > 0) {
         e.preventDefault()
+        clearRecentFileRelayMeta(relayTargetId)
+        setRelayedCount(null)
         onFiles(multiple ? pasted : [pasted[0]])
       }
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [multiple, onFiles])
+  }, [multiple, onFiles, relayTargetId])
 
   const handleFileList = (list: FileList | null) => {
     if (!list || list.length === 0) return
@@ -159,6 +183,8 @@ export function ImageDropzone({
       (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico)$/i.test(f.name),
     )
     if (arr.length > 0) {
+      clearRecentFileRelayMeta(relayTargetId)
+      setRelayedCount(null)
       onFiles(multiple ? arr : [arr[0]])
     }
   }
@@ -166,6 +192,8 @@ export function ImageDropzone({
   const handleLoadSample = async () => {
     setLoadingSample(true)
     try {
+      clearRecentFileRelayMeta(relayTargetId)
+      setRelayedCount(null)
       const sample = await createSampleImageFile(sampleVariant)
       onFiles([sample])
     } finally {
@@ -184,12 +212,20 @@ export function ImageDropzone({
         setFolderNotice(copy.emptyFolderHint)
         return
       }
+      clearRecentFileRelayMeta(relayTargetId)
+      setRelayedCount(null)
       onFiles(multiple ? scanned.map((s) => s.file) : [scanned[0].file])
     } catch {
       // ignore picker errors
     } finally {
       setScanningFolder(false)
     }
+  }
+
+  const handleClear = () => {
+    clearRecentFileRelayMeta(relayTargetId)
+    setRelayedCount(null)
+    onClear?.()
   }
 
   if (compact && currentImage) {
@@ -245,7 +281,7 @@ export function ImageDropzone({
             </ToolButton>
           )}
           {onClear && (
-            <ToolButton variant="ghost" size="sm" onClick={onClear}>
+            <ToolButton variant="ghost" size="sm" onClick={handleClear}>
               <Trash2 className="h-3.5 w-3.5" />
               <span>{copy.clear}</span>
             </ToolButton>
@@ -269,26 +305,35 @@ export function ImageDropzone({
   }
 
   return (
-    <div
-      data-pt-dropzone="image"
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        handleFileList(e.dataTransfer.files)
-      }}
-      className={cn(
-        'flex flex-col items-center justify-center gap-3 border-2 border-dashed px-6 py-10 text-center transition-colors',
-        dragging
-          ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-          : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
+    <div className="space-y-2" data-pt-dropzone="image">
+      {relayedCount !== null && (
+        <div
+          className="flex items-center gap-1.5 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-xs font-semibold text-[var(--pt-accent)]"
+          style={{ borderRadius: 'var(--pt-radius-input)' }}
+        >
+          <GitBranch className="h-3.5 w-3.5 shrink-0" />
+          <span>{copy.relayedBanner(relayedCount)}</span>
+        </div>
       )}
-      style={{ borderRadius: 'var(--pt-radius-card)' }}
-    >
+      <div
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          handleFileList(e.dataTransfer.files)
+        }}
+        className={cn(
+          'flex flex-col items-center justify-center gap-3 border-2 border-dashed px-6 py-10 text-center transition-colors',
+          dragging
+            ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
+            : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
+        )}
+        style={{ borderRadius: 'var(--pt-radius-card)' }}
+      >
       <div className="pt-icon-box flex h-12 w-12 items-center justify-center">
         <ImagePlus className="h-6 w-6 text-[var(--pt-accent)]" />
       </div>
@@ -351,6 +396,7 @@ export function ImageDropzone({
           e.target.value = ''
         }}
       />
+      </div>
     </div>
   )
 }

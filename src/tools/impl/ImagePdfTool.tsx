@@ -405,6 +405,12 @@ export function ImagePdfTool() {
           <ImageDropzone
             multiple
             onFiles={handleImageFiles}
+            compact={queue.length > 0}
+            currentImage={queue[0]?.image ?? null}
+            onClear={() => {
+              queue.forEach((q) => revokeLoadedImage(q.image))
+              setQueue([])
+            }}
             title={copy.dropImagesTitle}
             subtitle={copy.dropImagesSub}
           />

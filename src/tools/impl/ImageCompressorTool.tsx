@@ -481,14 +481,29 @@ export function ImageCompressorTool() {
             <ImageRelayBar
               currentToolId="image-compressor"
               disabled={busy}
-              getOutputFiles={() => {
+              getOutputFiles={async () => {
                 const ext = FORMAT_META[format as OutputImageFormat].ext
-                const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
-                return [
-                  new File([result.blob], `${base}-compressed.${ext}`, {
-                    type: result.blob.type || format,
-                  }),
-                ]
+                if (batch.length <= 1) {
+                  const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+                  return [
+                    new File([result.blob], `${base}-compressed.${ext}`, {
+                      type: result.blob.type || format,
+                    }),
+                  ]
+                }
+                const files: File[] = []
+                for (let i = 0; i < batch.length; i++) {
+                  const img = batch[i]
+                  const blob =
+                    i === activeIndex ? result.blob : (await compressOne(img)).blob
+                  const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
+                  files.push(
+                    new File([blob], `${base}-compressed.${ext}`, {
+                      type: blob.type || format,
+                    }),
+                  )
+                }
+                return files
               }}
             />
           )}

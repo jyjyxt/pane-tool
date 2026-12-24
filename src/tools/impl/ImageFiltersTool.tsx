@@ -9,6 +9,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
+import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -705,6 +706,21 @@ export function ImageFiltersTool() {
               revokeLoadedImage(prev)
               return null
             })
+          }}
+        />
+      )}
+
+      {source && outBlob && (
+        <ImageRelayBar
+          currentToolId="image-filters"
+          getOutputFiles={() => {
+            const ext = resolveBlobExt(outBlob, format)
+            const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+            return [
+              new File([outBlob], `${base}-filtered.${ext}`, {
+                type: outBlob.type || format,
+              }),
+            ]
           }}
         />
       )}

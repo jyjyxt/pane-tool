@@ -29,6 +29,7 @@ import { resolveToolEngine } from '#/tools/engines'
 import type { LocalizedToolGuide } from '#/tools/guides/types'
 import { ToolIcon } from '#/tools/icons'
 import {
+  ToolRelayScopeProvider,
   consumeFileRelay,
   consumeTextRelay,
   peekPendingFileRelay,
@@ -169,30 +170,45 @@ export function ToolWorkspace({
 
   // Universal zero-config relay auto-fill fallback:
   // If a tool hasn't natively wired `useRelayedText`/`useRelayedFiles`, inject directly after mount!
+  // Retries briefly so slower lazy-loaded tool chunks don't miss fallback injection.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const stage = primaryStageRef.current
-      if (!stage) return
+    let attempts = 0
+    const maxAttempts = 12
+    let timer: number | null = null
 
+    const tryFallbackInject = () => {
       const pendingText = peekPendingTextRelay(tool.id)
-      if (pendingText) {
-        if (injectTextIntoToolStage(stage, pendingText.text)) {
-          consumeTextRelay(tool.id)
-          showWorkbenchToast(enhanceCopy.autoFilledToast)
-        }
-        return
-      }
-
       const pendingFiles = peekPendingFileRelay(tool.id)
-      if (pendingFiles) {
-        if (injectFilesIntoToolStage(stage, pendingFiles.files)) {
-          consumeFileRelay(tool.id)
-          showWorkbenchToast(enhanceCopy.autoFilledToast)
+      if (!pendingText && !pendingFiles) return
+
+      const stage = primaryStageRef.current
+      if (stage) {
+        if (pendingText) {
+          if (injectTextIntoToolStage(stage, pendingText.text)) {
+            consumeTextRelay(tool.id)
+            showWorkbenchToast(enhanceCopy.autoFilledToast)
+            return
+          }
+        } else if (pendingFiles) {
+          if (injectFilesIntoToolStage(stage, pendingFiles.files)) {
+            consumeFileRelay(tool.id)
+            showWorkbenchToast(enhanceCopy.autoFilledToast)
+            return
+          }
         }
       }
-    }, 360)
 
-    return () => window.clearTimeout(timer)
+      if (attempts < maxAttempts) {
+        attempts += 1
+        timer = window.setTimeout(tryFallbackInject, 200)
+      }
+    }
+
+    timer = window.setTimeout(tryFallbackInject, 360)
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+    }
   }, [tool.id, engineResetKey, showWorkbenchToast, enhanceCopy.autoFilledToast])
 
   // Auto-Copy mode: when enabled, pasting into the tool auto-copies new output to clipboard
@@ -407,11 +423,13 @@ export function ToolWorkspace({
                 </div>
               }
             >
-              <ToolEngine
-                key={`${tool.id}-${engineResetKey}`}
-                toolId={tool.id}
-                config={tool.engineConfig}
-              />
+              <ToolRelayScopeProvider toolId={tool.id} isPrimaryStage>
+                <ToolEngine
+                  key={`${tool.id}-${engineResetKey}`}
+                  toolId={tool.id}
+                  config={tool.engineConfig}
+                />
+              </ToolRelayScopeProvider>
             </Suspense>
           ) : (
             <ToolPanel

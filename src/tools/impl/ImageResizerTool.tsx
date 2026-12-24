@@ -473,14 +473,28 @@ export function ImageResizerTool({
           {outBlob && (
             <ImageRelayBar
               currentToolId="image-resizer"
-              getOutputFiles={() => {
+              getOutputFiles={async () => {
                 const ext = FORMAT_META[format].ext
-                const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
-                return [
-                  new File([outBlob], `${base}-${width}x${height}.${ext}`, {
-                    type: outBlob.type || format,
-                  }),
-                ]
+                if (batch.length <= 1) {
+                  const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+                  return [
+                    new File([outBlob], `${base}-${width}x${height}.${ext}`, {
+                      type: outBlob.type || format,
+                    }),
+                  ]
+                }
+                const files: File[] = []
+                for (let i = 0; i < batch.length; i++) {
+                  const img = batch[i]
+                  const blob = i === activeIndex ? outBlob : await renderOne(img)
+                  const base = img.name.replace(/\.[^/.]+$/, '') || 'image'
+                  files.push(
+                    new File([blob], `${base}-${width}x${height}.${ext}`, {
+                      type: blob.type || format,
+                    }),
+                  )
+                }
+                return files
               }}
             />
           )}

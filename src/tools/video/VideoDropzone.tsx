@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 import type { LoadedVideo } from './types'
 import { createSampleVideoFile, formatBytes, formatDuration } from './videoUtils'
 
@@ -84,15 +84,22 @@ export function VideoDropzone({
   const onFileRef = useRef(onFile)
   onFileRef.current = onFile
 
-  useRelayedFiles(undefined, (files) => {
-    const match = files.find(
-      (f) => f.type.startsWith('video/') || VIDEO_EXT_RE.test(f.name),
-    )
-    if (match) {
-      setSampleError(null)
-      onFileRef.current(match)
-    }
-  })
+  const relayScope = useToolRelayScope()
+  const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
+
+  useRelayedFiles(
+    relayScope?.toolId,
+    (files) => {
+      const match = files.find(
+        (f) => f.type.startsWith('video/') || VIDEO_EXT_RE.test(f.name),
+      )
+      if (match) {
+        setSampleError(null)
+        onFileRef.current(match)
+      }
+    },
+    { disabled: !relayEnabled },
+  )
 
   const handleFileList = (list: FileList | null) => {
     if (!list || list.length === 0) return

@@ -17,6 +17,7 @@ import { useWorkbench } from '#/store/WorkbenchProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
 import { preloadToolEngine, resolveToolEngine } from '#/tools/engines'
 import { ToolIcon } from '#/tools/icons'
+import { ToolRelayScopeProvider } from '#/tools/omni/payloadRelay'
 import type { ToolDetail, ToolSummary } from '#/tools/types'
 import {
   extractPrimaryTextOutput,
@@ -370,11 +371,13 @@ export function SplitPaneStage({
               </div>
             }
           >
-            <ToolEngine
-              key={`${tool.id}-${engineResetKey}`}
-              toolId={tool.id}
-              config={tool.engineConfig}
-            />
+            <ToolRelayScopeProvider toolId={tool.id} isPrimaryStage={false}>
+              <ToolEngine
+                key={`${tool.id}-${engineResetKey}`}
+                toolId={tool.id}
+                config={tool.engineConfig}
+              />
+            </ToolRelayScopeProvider>
           </Suspense>
         )}
       </div>
