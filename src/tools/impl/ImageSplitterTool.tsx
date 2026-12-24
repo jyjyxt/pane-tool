@@ -551,7 +551,7 @@ export function ImageSplitterTool() {
                   <ToolButton
                     variant="ghost"
                     size="sm"
-                    className="!px-1.5 !py-1"
+                    className="px-1.5 py-1"
                     onClick={() => downloadBlob(t.blob, t.filename)}
                   >
                     <Download className="h-3 w-3" />

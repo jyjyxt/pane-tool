@@ -2773,7 +2773,7 @@ export function ClassicalCipherPhoneticCodecTool() {
               <ToolButton
                 variant="ghost"
                 size="sm"
-                className="!px-2 !py-1"
+                className="px-2 py-1"
                 onClick={() => {
                   setCaesarVariant('caesar')
                   setCaesarShift((s) => (s + 25) % 26)
@@ -2797,7 +2797,7 @@ export function ClassicalCipherPhoneticCodecTool() {
               <ToolButton
                 variant="ghost"
                 size="sm"
-                className="!px-2 !py-1"
+                className="px-2 py-1"
                 onClick={() => {
                   setCaesarVariant('caesar')
                   setCaesarShift((s) => (s + 1) % 26)
@@ -3381,12 +3381,12 @@ export function ClassicalCipherPhoneticCodecTool() {
                               <span className="inline-flex items-center gap-1.5">
                                 +{row.shift}
                                 {isBest && (
-                                  <ToolBadge tone="accent" className="!py-0 !text-[0.75rem]">
+                                  <ToolBadge tone="accent" className="py-0 text-[0.75rem]">
                                     {t.caesar.bestTag}
                                   </ToolBadge>
                                 )}
                                 {isActive && (
-                                  <ToolBadge tone="accent2" className="!py-0 !text-[0.75rem]">
+                                  <ToolBadge tone="accent2" className="py-0 text-[0.75rem]">
                                     {t.caesar.activeTag}
                                   </ToolBadge>
                                 )}

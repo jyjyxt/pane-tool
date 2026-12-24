@@ -2022,7 +2022,7 @@ export function ImageCollageTool() {
                                   | 270),
                               })
                             }
-                            className="!px-2"
+                            className="px-2"
                           >
                             <RotateCw className="h-3.5 w-3.5" />
                           </ToolButton>
@@ -2033,7 +2033,7 @@ export function ImageCollageTool() {
                             onClick={() =>
                               updateItem(selectedItem.id, { flipH: !selectedItem.flipH })
                             }
-                            className="!px-2"
+                            className="px-2"
                           >
                             <FlipHorizontal2 className="h-3.5 w-3.5" />
                           </ToolButton>
@@ -2042,7 +2042,7 @@ export function ImageCollageTool() {
                             size="sm"
                             title={copy.duplicateTip}
                             onClick={() => void duplicateItem(selectedItem)}
-                            className="!px-2"
+                            className="px-2"
                           >
                             <CopyPlus className="h-3.5 w-3.5" />
                           </ToolButton>
@@ -2061,7 +2061,7 @@ export function ImageCollageTool() {
                                 trimEndPct: 0,
                               })
                             }
-                            className="!px-2"
+                            className="px-2"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                           </ToolButton>
@@ -2070,7 +2070,7 @@ export function ImageCollageTool() {
                             size="sm"
                             title={copy.deleteTip}
                             onClick={() => removeItem(selectedItem.id)}
-                            className="!px-2"
+                            className="px-2"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </ToolButton>

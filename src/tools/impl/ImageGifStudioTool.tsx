@@ -524,7 +524,7 @@ export function ImageGifStudioTool() {
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          className="!px-1"
+                          className="px-1"
                           disabled={idx === 0}
                           onClick={() =>
                             setInputs((prev) => {
@@ -540,7 +540,7 @@ export function ImageGifStudioTool() {
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          className="!px-1"
+                          className="px-1"
                           disabled={idx === inputs.length - 1}
                           onClick={() =>
                             setInputs((prev) => {
@@ -556,7 +556,7 @@ export function ImageGifStudioTool() {
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          className="!px-1"
+                          className="px-1"
                           onClick={() => {
                             revokeLoadedImage(item.image)
                             const next = inputs.filter((i) => i.id !== item.id)

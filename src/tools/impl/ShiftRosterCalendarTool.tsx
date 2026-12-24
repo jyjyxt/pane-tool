@@ -613,7 +613,7 @@ export function ShiftRosterCalendarTool() {
                   <div className="flex w-full items-center justify-between">
                     <span className="pt-mono text-xs font-bold">{cell.day}</span>
                     {isToday && (
-                      <ToolBadge tone="accent" className="!px-1 !py-0 !text-[0.75rem]">
+                      <ToolBadge tone="accent" className="px-1 py-0 text-[0.75rem]">
                         •
                       </ToolBadge>
                     )}

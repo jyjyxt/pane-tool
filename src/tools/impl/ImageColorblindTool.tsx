@@ -288,7 +288,7 @@ export function ImageColorblindTool() {
                       <ToolButton
                         variant="ghost"
                         size="sm"
-                        className="!px-2 !py-1"
+                        className="px-2 py-1"
                         onClick={async () => {
                           const c = simulateColorBlindCanvas(image.element, t, 2400)
                           const blob = await canvasToBlob(c, 'image/png', 1)

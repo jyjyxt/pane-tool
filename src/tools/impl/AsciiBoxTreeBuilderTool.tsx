@@ -1331,7 +1331,7 @@ export function AsciiBoxTreeBuilderTool() {
           <CodeOutput
             value={output}
             copyable={false}
-            className="min-h-[340px] max-h-[540px] overflow-auto !whitespace-pre !break-normal"
+            className="min-h-[340px] max-h-[540px] overflow-auto whitespace-pre break-normal"
           />
         </ToolPanel>
       </div>

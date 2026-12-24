@@ -427,7 +427,7 @@ export function TraditionalColorDictTool() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={copy.searchPlaceholder}
-                className="w-full !pl-9"
+                className="w-full pl-9"
               />
             </div>
             <div className="flex flex-wrap gap-1.5">

@@ -2577,7 +2577,7 @@ export function CitationBibliographyGenTool() {
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          className="!px-1.5 !py-1"
+                          className="px-1.5 py-1"
                           onClick={() => moveAuthor(idx, -1)}
                           disabled={idx === 0}
                           title="Move up"
@@ -2587,7 +2587,7 @@ export function CitationBibliographyGenTool() {
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          className="!px-1.5 !py-1"
+                          className="px-1.5 py-1"
                           onClick={() => moveAuthor(idx, 1)}
                           disabled={idx === record.authors.length - 1}
                           title="Move down"
@@ -2597,7 +2597,7 @@ export function CitationBibliographyGenTool() {
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          className="!px-1.5 !py-1"
+                          className="px-1.5 py-1"
                           onClick={() => removeAuthor(author.id)}
                           title="Remove author"
                         >
@@ -3244,13 +3244,13 @@ export function CitationBibliographyGenTool() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-1">
-                      <CopyButton value={rendered.plain} label="" className="!px-2" />
+                      <CopyButton value={rendered.plain} label="" className="px-2" />
                       {sortMode === 'insertion' && (
                         <>
                           <ToolButton
                             variant="ghost"
                             size="sm"
-                            className="!px-1.5"
+                            className="px-1.5"
                             onClick={() => handleMoveBibEntry(idx, -1)}
                             disabled={idx === 0}
                             title="Move up"
@@ -3260,7 +3260,7 @@ export function CitationBibliographyGenTool() {
                           <ToolButton
                             variant="ghost"
                             size="sm"
-                            className="!px-1.5"
+                            className="px-1.5"
                             onClick={() => handleMoveBibEntry(idx, 1)}
                             disabled={idx === renderedBibliography.length - 1}
                             title="Move down"
@@ -3279,7 +3279,7 @@ export function CitationBibliographyGenTool() {
                       <ToolButton
                         variant="ghost"
                         size="sm"
-                        className="!px-2"
+                        className="px-2"
                         onClick={() => handleRemoveBibEntry(entry.id)}
                         title={copy.removeEntryBtn}
                       >

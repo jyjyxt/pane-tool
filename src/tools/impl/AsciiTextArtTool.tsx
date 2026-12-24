@@ -1389,7 +1389,7 @@ export function AsciiTextArtTool() {
 
           <CodeOutput
             value={activeTabValue}
-            className="max-h-[300px] overflow-auto !break-normal !whitespace-pre text-xs"
+            className="max-h-[300px] overflow-auto break-normal whitespace-pre text-xs"
           />
         </div>
       </ToolPanel>
