@@ -2942,12 +2942,38 @@ export function AirPaneView({
         eyebrow={copy.networkMatrixEyebrow}
         title={copy.networkMatrixTitle}
       >
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+        {/* Mobile stacked cards: avoids squeezing the explanation column on narrow screens */}
+        <div className="space-y-2.5 md:hidden">
+          {copy.networkMatrixRows.map((row) => (
+            <div
+              key={row.pair}
+              className="space-y-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-3"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
+                <div className="min-w-0 text-xs font-semibold leading-snug text-[var(--pt-ink)]">
+                  {row.pair}
+                </div>
+                <ToolBadge tone={row.tone} className="shrink-0 whitespace-nowrap">
+                  {row.rate}
+                </ToolBadge>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                {row.why}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop / tablet table */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[600px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--pt-border)] pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] uppercase">
-                <th className="py-2 pr-3 font-semibold">{copy.networkMatrixColPair}</th>
-                <th className="whitespace-nowrap py-2 pr-3 font-semibold">
+                <th className="w-[30%] py-2 pr-4 font-semibold">
+                  {copy.networkMatrixColPair}
+                </th>
+                <th className="w-[1%] whitespace-nowrap py-2 pr-4 font-semibold">
                   {copy.networkMatrixColRate}
                 </th>
                 <th className="py-2 font-semibold">{copy.networkMatrixColWhy}</th>
@@ -2956,11 +2982,13 @@ export function AirPaneView({
             <tbody className="divide-y divide-[var(--pt-border-subtle)]">
               {copy.networkMatrixRows.map((row) => (
                 <tr key={row.pair} className="align-top">
-                  <td className="whitespace-nowrap py-2.5 pr-3 font-semibold text-[var(--pt-ink)]">
+                  <td className="py-2.5 pr-4 font-semibold leading-snug text-[var(--pt-ink)]">
                     {row.pair}
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">
-                    <ToolBadge tone={row.tone}>{row.rate}</ToolBadge>
+                  <td className="whitespace-nowrap py-2.5 pr-4">
+                    <ToolBadge tone={row.tone} className="whitespace-nowrap">
+                      {row.rate}
+                    </ToolBadge>
                   </td>
                   <td className="py-2.5 leading-relaxed text-[var(--pt-ink-soft)]">
                     {row.why}
