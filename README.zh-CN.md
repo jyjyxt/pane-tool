@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/%E5%85%8D%E8%B4%B9%E5%B7%A5%E5%85%B7-324%20%E6%AC%BE-18181B?style=flat-square" alt="324 款免费工具" />
   <img src="https://img.shields.io/badge/%E9%AB%98%E9%98%B6%E5%B7%A5%E4%BD%9C%E6%B5%81-%E4%B8%87%E8%83%BD%E5%8F%B0%20%C2%B7%20P2P%20%C2%B7%20AI%E6%B0%94%E9%97%B8-059669?style=flat-square" alt="万能台 · P2P · AI 气闸" />
   <img src="https://img.shields.io/badge/%E8%A7%86%E8%A7%89%E9%A3%8E%E6%A0%BC-5%20%E5%A5%97%E5%88%87%E6%8D%A2-2563EB?style=flat-square" alt="5 套视觉风格" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AE-MIT-7C3AED?style=flat-square" alt="MIT 开源协议" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E5%8D%8F%E8%AE%AE-MITNC--1.0-DC2626?style=flat-square" alt="MITNC-1.0 许可协议" /></a>
 </p>
 
 <p>
@@ -224,6 +224,6 @@ docker compose up -d
 
 ---
 
-## 📄 开源协议
+## 📄 许可协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 许可协议。

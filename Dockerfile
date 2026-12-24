@@ -28,7 +28,7 @@ LABEL org.opencontainers.image.title="PaneTool" \
       org.opencontainers.image.description="Self-hosted local-first browser workbench with 330+ tools, AirPane P2P transfer, BurnDrop secrets, HookBin catcher, AI Privacy Airlock, and batch pipelines." \
       org.opencontainers.image.url="https://panetool.com" \
       org.opencontainers.image.source="https://github.com/jyjyxt/pane-tool" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="LicenseRef-MITNC-1.0"
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

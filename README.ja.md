@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/%E7%84%A1%E6%96%99%E3%83%84%E3%83%BC%E3%83%AB-324%20%E7%A8%AE-18181B?style=flat-square" alt="324 種の無料ツール" />
   <img src="https://img.shields.io/badge/%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AD%E3%83%BC-%E3%82%AA%E3%83%A0%E3%83%8B%20%C2%B7%20P2P%20%C2%B7%20AI%E3%82%A8%E3%82%A2%E3%83%AD%E3%83%83%E3%82%AF-059669?style=flat-square" alt="オムニ · AirPane P2P · AI エアロック" />
   <img src="https://img.shields.io/badge/%E3%82%B9%E3%82%BF%E3%82%A4%E3%83%AB-5%20%E7%A8%AE%E5%88%87%E6%9B%BF-2563EB?style=flat-square" alt="5 つのスタイル" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9-MIT-7C3AED?style=flat-square" alt="MIT ライセンス" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9-MITNC--1.0-DC2626?style=flat-square" alt="MITNC-1.0 ライセンス" /></a>
 </p>
 
 <p>
@@ -226,4 +226,4 @@ docker compose up -d
 
 ## 📄 ライセンス
 
-[MIT License](LICENSE) の下で公開されています。
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) の下で公開されています。

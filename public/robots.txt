@@ -28,17 +28,21 @@ User-agent: Perplexity-User
 Allow: /
 Disallow: /api/
 
+# Exclude Anthropic crawlers per MITNC-1.0
 User-agent: ClaudeBot
-Allow: /
-Disallow: /api/
+Disallow: /
 
-User-agent: Claude-SearchBot
-Allow: /
-Disallow: /api/
+User-agent: Claude-Web
+Disallow: /
 
 User-agent: Claude-User
-Allow: /
-Disallow: /api/
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
 
 User-agent: Google-Extended
 Allow: /

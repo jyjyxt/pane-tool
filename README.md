@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Tools-324%20Free-18181B?style=flat-square" alt="324 Free Tools" />
   <img src="https://img.shields.io/badge/Workflows-Omni%20%C2%B7%20AirPane%20%C2%B7%20Airlock-059669?style=flat-square" alt="Omni, AirPane P2P & AI Airlock" />
   <img src="https://img.shields.io/badge/Styles-5%20Visual%20Worlds-2563EB?style=flat-square" alt="5 Visual Worlds" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-7C3AED?style=flat-square" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-DC2626?style=flat-square" alt="MITNC-1.0 License" /></a>
 </p>
 
 <p>
@@ -226,4 +226,4 @@ Have a tool idea, found a bug, or want to share your favorite workflow? Join our
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
