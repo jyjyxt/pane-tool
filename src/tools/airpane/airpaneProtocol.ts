@@ -580,10 +580,11 @@ function extractIpFromIceCandidate(candidate: RTCIceCandidate): { ip: string; ty
 }
 
 const NEARBY_STUN_PROBE_SERVERS: RTCIceServer[] = [
-  // IPv4 STUN servers first so dual-stack/IPv6-preferring phones still uncover their carrier IPv4
-  { urls: ['stun:stun.miwifi.com:3478', 'stun:stun.qq.com:3478'] },
-  // Dual-stack STUN servers so IPv4-preferring laptops can also uncover any shared IPv6 /64
-  { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
+  // Separate RTCIceServer entries so browsers probe domestic IPv4 & global dual-stack STUN in parallel
+  { urls: 'stun:stun.miwifi.com:3478' },
+  { urls: 'stun:stun.qq.com:3478' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:stun.l.google.com:19302' },
 ]
 
 /**
@@ -599,7 +600,7 @@ export function probeLocalPublicIps(options?: {
   if (typeof window === 'undefined' || typeof RTCPeerConnection === 'undefined') {
     return Promise.resolve([])
   }
-  const timeoutMs = options?.timeoutMs ?? 2600
+  const timeoutMs = options?.timeoutMs ?? 4500
   const found = new Set<string>()
   let settled = false
   let pc: RTCPeerConnection | null = null

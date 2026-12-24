@@ -10,6 +10,7 @@ import {
   Laptop,
   Pencil,
   Radio,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   Upload,
@@ -47,7 +48,11 @@ const RADAR_COPY: Record<
     radarScanning: string
     radarScanningSub: string
     radarSlowHint: string
+    radarErrorHint: string
     radarHiddenHint: string
+    rescanBtn: string
+    rescanningBtn: string
+    rescanRadarAria: string
     peerInstantBadge: string
     peerInviteBadge: string
     peerHotspotBadge: string
@@ -91,7 +96,12 @@ const RADAR_COPY: Record<
       'Open panetool.com/airpane on your phone or another PC on the same Wi-Fi or mobile hotspot — it will appear here automatically. Click a device or drop files/folders directly onto its avatar!',
     radarSlowHint:
       'Still not showing up? Carrier CGNAT, VPNs, or iCloud Private Relay can separate public IPs on a hotspot. Pair once with the QR/code below — both devices will remember each other and auto-appear here next time!',
+    radarErrorHint:
+      'Network probe timed out while switching Wi-Fi or hotspot. Click "Rescan" above to retry immediately.',
     radarHiddenHint: 'Wi-Fi discovery is paused. Enable "Visible on Wi-Fi" to find nearby devices.',
+    rescanBtn: 'Rescan',
+    rescanningBtn: 'Scanning…',
+    rescanRadarAria: 'Rescan nearby devices',
     peerInstantBadge: '1-TAP',
     peerInviteBadge: 'RING',
     peerHotspotBadge: 'HOTSPOT',
@@ -135,7 +145,12 @@ const RADAR_COPY: Record<
       '在同一 Wi-Fi 或手机热点下的另一台设备打开 panetool.com/airpane，会自动出现在这里——点一下即可直连，或直接把文件/文件夹拖到对方头像上松手即传！',
     radarSlowHint:
       '仍未搜到？部分运营商热点 CGNAT 出口不同，或开启了代理 / iCloud 专用代理。先用下方二维码或 6 位码连一次，之后两台设备会自动记住彼此，下次切热点也能直接显示并秒连！',
+    radarErrorHint:
+      '刚切热点或网络波动导致本次探测超时，点击右上角「重新扫描」可立即重试。',
     radarHiddenHint: '同网可见已关闭。重新开启「同网可见」即可自动发现同一 Wi-Fi 下的设备。',
+    rescanBtn: '重新扫描',
+    rescanningBtn: '扫描中…',
+    rescanRadarAria: '手动重新扫描附近设备',
     peerInstantBadge: '秒连',
     peerInviteBadge: '呼叫',
     peerHotspotBadge: '热点直连',
@@ -178,7 +193,12 @@ const RADAR_COPY: Record<
       '同じ Wi-Fi やスマホのテザリング上の別端末で panetool.com/airpane を開くと自動表示されます。タップで即接続、ファイル／フォルダの直接ドロップにも対応！',
     radarSlowHint:
       '見つからない場合：キャリア CGNAT や VPN・iCloud プライベートリレーで公開 IP が分かれることがあります。下の QR／6桁コードで一度接続すると端末同士が記憶し、次回からは自動表示されます。',
+    radarErrorHint:
+      'Wi-Fi やテザリング切替直後で検出がタイムアウトしました。右上の「再スキャン」ですぐに再試行できます。',
     radarHiddenHint: 'Wi-Fi 検出は一時停止中です。「Wi-Fi 検出 ON」で近くの端末を表示します。',
+    rescanBtn: '再スキャン',
+    rescanningBtn: 'スキャン中…',
+    rescanRadarAria: '近くのデバイスを再スキャン',
     peerInstantBadge: '即接続',
     peerInviteBadge: '呼出',
     peerHotspotBadge: 'テザリング',
@@ -363,6 +383,9 @@ export function AirPaneNearbyRadar() {
   const copy = useLocalizedCopy(RADAR_COPY)
   const {
     nearbyPeers,
+    isRescanningNearby,
+    nearbyError,
+    rescanNearby,
     incomingInvite,
     invitingPeerId,
     discoverable,
@@ -443,12 +466,29 @@ export function AirPaneNearbyRadar() {
         eyebrow={copy.radarEyebrow}
         title={copy.radarTitle}
         actions={
-          <ToolBadge tone={nearbyPeers.length > 0 ? 'success' : 'neutral'}>
-            <Wifi className="h-3 w-3" />
-            <span>
-              {nearbyPeers.length > 0 ? copy.radarCount(nearbyPeers.length) : 'LAN RADAR'}
-            </span>
-          </ToolBadge>
+          <div className="flex items-center gap-2">
+            {discoverable && (
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => void rescanNearby()}
+                disabled={isRescanningNearby}
+                aria-label={copy.rescanRadarAria}
+                title={copy.rescanRadarAria}
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isRescanningNearby ? 'animate-spin' : ''}`}
+                />
+                <span>{isRescanningNearby ? copy.rescanningBtn : copy.rescanBtn}</span>
+              </ToolButton>
+            )}
+            <ToolBadge tone={nearbyPeers.length > 0 ? 'success' : 'neutral'}>
+              <Wifi className="h-3 w-3" />
+              <span>
+                {nearbyPeers.length > 0 ? copy.radarCount(nearbyPeers.length) : 'LAN RADAR'}
+              </span>
+            </ToolBadge>
+          </div>
         }
       >
         {!discoverable ? (
@@ -476,6 +516,11 @@ export function AirPaneNearbyRadar() {
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--pt-ink-soft)]">
               {copy.radarScanningSub}
             </p>
+            {nearbyError && (
+              <p className="max-w-2xl text-[0.72rem] font-semibold leading-relaxed text-[var(--pt-accent)]">
+                {copy.radarErrorHint}
+              </p>
+            )}
             {showSlowScanHint && (
               <p className="max-w-2xl border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.radarSlowHint}

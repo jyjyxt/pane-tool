@@ -64,8 +64,27 @@ const TRUSTED_PEERS_STORAGE_KEY = 'panetool:airpane:trusted-peers:v1'
 const PAIRED_KEYS_STORAGE_KEY = 'panetool:airpane:paired-keys:v1'
 const TAB_SYNC_CHANNEL_NAME = 'panetool:airpane:tabs:v1'
 const NEARBY_HEARTBEAT_MS = 3200
-const STUN_REPROBE_INTERVAL_MS = 24_000
+const NEARBY_HEARTBEAT_TIMEOUT_MS = 4800
+const STUN_PROBE_TIMEOUT_MS = 4500
+const STUN_REPROBE_BACKOFF_MS = [3500, 6500, 12_000, 24_000] as const
 const ALERT_AUTO_DISMISS_MS = 9_000
+
+function mergeAltIps(
+  existing: readonly string[],
+  incoming: readonly string[],
+): { next: string[]; changed: boolean } {
+  const merged: string[] = []
+  const pushUnique = (ip: string) => {
+    if (ip && !merged.includes(ip) && merged.length < 4) {
+      merged.push(ip)
+    }
+  }
+  for (const ip of incoming) pushUnique(ip)
+  for (const ip of existing) pushUnique(ip)
+  const changed =
+    merged.length !== existing.length || merged.some((ip) => !existing.includes(ip))
+  return { next: merged, changed }
+}
 
 export type AirPaneFileInput = File | { file: File; relativePath?: string }
 
@@ -372,6 +391,9 @@ export interface AirPaneContextValue {
   isConnected: boolean
   isReconnecting: boolean
   nearbyPeers: AirPaneNearbyPeer[]
+  isRescanningNearby: boolean
+  nearbyError: boolean
+  rescanNearby: () => Promise<void>
   incomingInvite: AirPaneNearbyInvite | null
   invitingPeerId: string | null
   discoverable: boolean
@@ -463,6 +485,8 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   const [sasCode, setSasCode] = useState<string | null>(null)
   const [networkPath, setNetworkPath] = useState<AirPaneNetworkPath | null>(null)
   const [nearbyPeers, setNearbyPeers] = useState<AirPaneNearbyPeer[]>([])
+  const [isRescanningNearby, setIsRescanningNearby] = useState(false)
+  const [nearbyError, setNearbyError] = useState(false)
   const [incomingInvite, setIncomingInvite] = useState<AirPaneNearbyInvite | null>(null)
   const [invitingPeerId, setInvitingPeerId] = useState<string | null>(null)
   const [prefs, setPrefs] = useState<AirPaneStoredPrefs>(DEFAULT_PREFS)
@@ -503,6 +527,11 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
   nearbyPeersRef.current = nearbyPeers
   const stunAltIpsRef = useRef<string[]>([])
   const pairTokensRef = useRef<string[]>([])
+  const radarControllerRef = useRef<{
+    triggerBeat: (force?: boolean) => void
+    rescan: () => Promise<void>
+  } | null>(null)
+  const rescanSeqRef = useRef(0)
   const alertTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const originalTitleRef = useRef<string | null>(null)
   const hiddenArrivalCountRef = useRef(0)
@@ -789,14 +818,19 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshPartials, refreshPairTokens, restoreTabTitle])
 
+  const isConnected = connState === 'connected'
+
   // PairDrop-style Nearby Discovery Heartbeat (HTTP IP + STUN dual-stack IPv4/IPv6 + Paired Tokens)
   // Runs ONLY while viewing /airpane & not yet connected
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const active = pathname === '/airpane' && connState !== 'connected'
+    const active = pathname === '/airpane' && !isConnected
     if (!active) {
+      radarControllerRef.current = null
       setNearbyPeers([])
       setIncomingInvite(null)
+      setNearbyError(false)
+      setIsRescanningNearby(false)
       if (tabPeerIdRef.current) {
         void fetch('/api/airpane/signal', {
           method: 'POST',
@@ -814,20 +848,65 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     let beatTimer: ReturnType<typeof setTimeout> | null = null
     let quickBeatTimer: ReturnType<typeof setTimeout> | null = null
-    let reprobeTimer: ReturnType<typeof setInterval> | null = null
+    let reprobeTimer: ReturnType<typeof setTimeout> | null = null
     let probeAbort: AbortController | null = null
+    let beatAbort: AbortController | null = null
+    let beatInFlight = false
+    let pendingBeat = false
+    let reprobeStep = 0
 
-    const beat = async () => {
+    const scheduleNextBeat = (delayMs = NEARBY_HEARTBEAT_MS) => {
       if (cancelled) return
+      if (beatTimer !== null) clearTimeout(beatTimer)
+      beatTimer = setTimeout(() => {
+        beatTimer = null
+        void beat(false)
+      }, delayMs)
+    }
+
+    const beat = async (force = false): Promise<boolean> => {
+      if (cancelled) return false
+      if (force) {
+        if (beatTimer !== null) {
+          clearTimeout(beatTimer)
+          beatTimer = null
+        }
+        if (quickBeatTimer !== null) {
+          clearTimeout(quickBeatTimer)
+          quickBeatTimer = null
+        }
+        pendingBeat = false
+        if (beatAbort) {
+          beatAbort.abort()
+          beatAbort = null
+          beatInFlight = false
+        }
+      } else if (beatInFlight) {
+        pendingBeat = true
+        return false
+      }
+
       const peerId = tabPeerIdRef.current || getOrCreateTabPeerId()
       tabPeerIdRef.current = peerId
       const info = localInfoRef.current
       const hostCode = sessionRoleRef.current === 'host' ? roomIdRef.current : null
 
+      const controller = new AbortController()
+      let timedOut = false
+      const timeoutId = setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, NEARBY_HEARTBEAT_TIMEOUT_MS)
+
+      beatAbort = controller
+      beatInFlight = true
+      let ok = false
+
       try {
         const res = await fetch('/api/airpane/signal', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             action: 'nearby_heartbeat',
             peerId,
@@ -840,13 +919,15 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
             pairTokens: pairTokensRef.current,
           }),
         })
-        if (cancelled) return
+        if (cancelled || beatAbort !== controller) return false
         if (res.ok) {
+          ok = true
+          setNearbyError(false)
           const data = (await res.json()) as {
             peers?: AirPaneNearbyPeer[]
             invite?: AirPaneNearbyInvite | null
           }
-          if (cancelled) return
+          if (cancelled || beatAbort !== controller) return false
           if (Array.isArray(data.peers)) {
             setNearbyPeers(data.peers)
           }
@@ -861,101 +942,220 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
               `${nextInvite.fromName} wants to connect`,
             )
           }
+        } else {
+          setNearbyError(true)
         }
       } catch {
-        // Transient network hiccup; retry on next beat
+        // Ignore intentional aborts (force-rescan or unmount); surface timeouts/network failures
+        if (!cancelled && beatAbort === controller && (timedOut || !controller.signal.aborted)) {
+          setNearbyError(true)
+        }
+      } finally {
+        clearTimeout(timeoutId)
+        if (beatAbort === controller) {
+          beatAbort = null
+          beatInFlight = false
+          if (!cancelled) {
+            if (pendingBeat) {
+              pendingBeat = false
+              scheduleNextBeat(120)
+            } else {
+              scheduleNextBeat(NEARBY_HEARTBEAT_MS)
+            }
+          }
+        }
+      }
+      return ok
+    }
+
+    const triggerQuickBeat = (force = false) => {
+      if (cancelled) return
+      if (force) {
+        void beat(true)
+        return
+      }
+      if (quickBeatTimer !== null) return
+      quickBeatTimer = setTimeout(() => {
+        quickBeatTimer = null
+        if (!cancelled) void beat(false)
+      }, 140)
+    }
+
+    const runStunProbe = async (options?: { replace?: boolean }): Promise<boolean> => {
+      if (cancelled || !prefsRef.current.discoverable) return false
+      const replace = Boolean(options?.replace)
+      probeAbort?.abort()
+      const controller = new AbortController()
+      probeAbort = controller
+      let receivedAnyUpdate = false
+      let anyChanged = false
+
+      const ips = await probeLocalPublicIps({
+        timeoutMs: STUN_PROBE_TIMEOUT_MS,
+        signal: controller.signal,
+        onUpdate: (liveIps) => {
+          if (cancelled || probeAbort !== controller) return
+          if (replace && !receivedAnyUpdate) {
+            receivedAnyUpdate = true
+            const prev = stunAltIpsRef.current
+            const changed =
+              liveIps.length !== prev.length || liveIps.some((ip) => !prev.includes(ip))
+            stunAltIpsRef.current = liveIps
+            if (changed) {
+              anyChanged = true
+              triggerQuickBeat()
+            }
+          } else {
+            const { next, changed } = mergeAltIps(stunAltIpsRef.current, liveIps)
+            if (changed) {
+              stunAltIpsRef.current = next
+              anyChanged = true
+              triggerQuickBeat()
+            }
+          }
+        },
+      })
+
+      if (cancelled || probeAbort !== controller) return anyChanged
+      if (replace) {
+        const prev = stunAltIpsRef.current
+        const changed = ips.length !== prev.length || ips.some((ip) => !prev.includes(ip))
+        if (changed) {
+          stunAltIpsRef.current = ips
+          anyChanged = true
+          triggerQuickBeat()
+        }
+      } else if (ips.length > 0) {
+        const { next, changed } = mergeAltIps(stunAltIpsRef.current, ips)
+        if (changed) {
+          stunAltIpsRef.current = next
+          anyChanged = true
+          triggerQuickBeat()
+        }
+      }
+      return anyChanged
+    }
+
+    const scheduleReprobe = () => {
+      if (cancelled) return
+      if (reprobeTimer !== null) clearTimeout(reprobeTimer)
+      const hasPeers = nearbyPeersRef.current.length > 0
+      const delayMs = hasPeers
+        ? STUN_REPROBE_BACKOFF_MS[STUN_REPROBE_BACKOFF_MS.length - 1]
+        : STUN_REPROBE_BACKOFF_MS[Math.min(reprobeStep, STUN_REPROBE_BACKOFF_MS.length - 1)]
+      reprobeTimer = setTimeout(() => {
+        reprobeTimer = null
+        if (cancelled) return
+        if (prefsRef.current.discoverable && nearbyPeersRef.current.length === 0) {
+          reprobeStep = Math.min(reprobeStep + 1, STUN_REPROBE_BACKOFF_MS.length - 1)
+          void runStunProbe({ replace: false }).finally(() => {
+            if (!cancelled) scheduleReprobe()
+          })
+        } else {
+          scheduleReprobe()
+        }
+      }, delayMs)
+    }
+
+    const rescan = async () => {
+      if (cancelled || !prefsRef.current.discoverable) return
+      const seq = ++rescanSeqRef.current
+      setIsRescanningNearby(true)
+      setNearbyError(false)
+      reprobeStep = 0
+      if (reprobeTimer !== null) {
+        clearTimeout(reprobeTimer)
+        reprobeTimer = null
+      }
+      const startedAt = Date.now()
+      try {
+        await refreshPairTokens()
+        if (cancelled) return
+        const probePromise = runStunProbe({ replace: true })
+        await beat(true)
+        const ipsChanged = await probePromise
+        if (!cancelled && ipsChanged) {
+          await beat(true)
+        }
+        const elapsed = Date.now() - startedAt
+        if (!cancelled && elapsed < 450) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 450 - elapsed))
+        }
       } finally {
         if (!cancelled) {
-          if (beatTimer !== null) clearTimeout(beatTimer)
-          beatTimer = setTimeout(() => {
-            void beat()
-          }, NEARBY_HEARTBEAT_MS)
+          scheduleReprobe()
+        }
+        if (rescanSeqRef.current === seq) {
+          setIsRescanningNearby(false)
         }
       }
     }
 
-    const triggerQuickBeat = () => {
-      if (cancelled || quickBeatTimer !== null) return
-      quickBeatTimer = setTimeout(() => {
-        quickBeatTimer = null
-        if (!cancelled) void beat()
-      }, 160)
+    radarControllerRef.current = {
+      triggerBeat: triggerQuickBeat,
+      rescan,
     }
 
-    const runStunProbe = () => {
-      if (cancelled || !prefsRef.current.discoverable) return
-      probeAbort?.abort()
-      const controller = new AbortController()
-      probeAbort = controller
-      void probeLocalPublicIps({
-        timeoutMs: 2800,
-        signal: controller.signal,
-        onUpdate: (ips) => {
-          if (cancelled) return
-          const prev = stunAltIpsRef.current
-          const changed =
-            ips.length !== prev.length || ips.some((ip) => !prev.includes(ip))
-          if (changed) {
-            stunAltIpsRef.current = ips
-            triggerQuickBeat()
-          }
-        },
-      }).then((ips) => {
-        if (cancelled) return
-        if (ips.length > 0) {
-          const prev = stunAltIpsRef.current
-          const changed =
-            ips.length !== prev.length || ips.some((ip) => !prev.includes(ip))
-          if (changed) {
-            stunAltIpsRef.current = ips
-            triggerQuickBeat()
-          }
-        }
+    const handleOnline = () => {
+      if (cancelled) return
+      reprobeStep = 0
+      void runStunProbe({ replace: true }).finally(() => {
+        if (!cancelled) scheduleReprobe()
       })
+      void beat(true)
     }
 
-    const handleNetworkOrWake = () => {
+    const handleVisibilityWake = () => {
       if (cancelled) return
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-      runStunProbe()
-      triggerQuickBeat()
+      reprobeStep = 0
+      void runStunProbe({ replace: false }).finally(() => {
+        if (!cancelled) scheduleReprobe()
+      })
+      void beat(true)
     }
 
     void refreshPairTokens().then(() => {
       if (!cancelled) {
-        void beat()
-        runStunProbe()
+        void beat(true)
+        void runStunProbe({ replace: false }).finally(() => {
+          if (!cancelled) scheduleReprobe()
+        })
       }
     })
 
-    reprobeTimer = setInterval(() => {
-      if (!cancelled && prefsRef.current.discoverable && nearbyPeersRef.current.length === 0) {
-        runStunProbe()
-      }
-    }, STUN_REPROBE_INTERVAL_MS)
-
-    window.addEventListener('online', handleNetworkOrWake)
-    window.addEventListener('visibilitychange', handleNetworkOrWake)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('visibilitychange', handleVisibilityWake)
 
     return () => {
       cancelled = true
+      radarControllerRef.current = null
       probeAbort?.abort()
+      beatAbort?.abort()
       if (beatTimer !== null) clearTimeout(beatTimer)
       if (quickBeatTimer !== null) clearTimeout(quickBeatTimer)
-      if (reprobeTimer !== null) clearInterval(reprobeTimer)
-      window.removeEventListener('online', handleNetworkOrWake)
-      window.removeEventListener('visibilitychange', handleNetworkOrWake)
+      if (reprobeTimer !== null) clearTimeout(reprobeTimer)
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('visibilitychange', handleVisibilityWake)
     }
   }, [
     pathname,
-    connState,
-    roomId,
-    sessionRole,
-    localInfo,
+    isConnected,
     prefs.discoverable,
     notifyBackgroundArrival,
     refreshPairTokens,
   ])
+
+  // Push an immediate heartbeat when device alias or open host room changes without aborting STUN probe
+  useEffect(() => {
+    if (pathname !== '/airpane' || isConnected || !prefs.discoverable) return
+    radarControllerRef.current?.triggerBeat()
+  }, [pathname, isConnected, prefs.discoverable, localInfo, roomId, sessionRole])
+
+  const rescanNearby = useCallback(async () => {
+    if (!radarControllerRef.current) return
+    await radarControllerRef.current.rescan()
+  }, [])
 
   // Clear unread indicator when user views /airpane
   useEffect(() => {
@@ -1972,6 +2172,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       isConnected: connState === 'connected',
       isReconnecting: connState === 'reconnecting',
       nearbyPeers,
+      isRescanningNearby,
+      nearbyError,
+      rescanNearby,
       incomingInvite,
       invitingPeerId,
       discoverable: prefs.discoverable,
@@ -2049,6 +2252,9 @@ export function AirPaneProvider({ children }: { children: React.ReactNode }) {
       sasCode,
       networkPath,
       nearbyPeers,
+      isRescanningNearby,
+      nearbyError,
+      rescanNearby,
       incomingInvite,
       invitingPeerId,
       prefs,
