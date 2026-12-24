@@ -11,12 +11,15 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -407,16 +410,11 @@ export function ImageTransformTool() {
               )}
 
               <ToolField label={copy.exportFormatLabel}>
-                <ToolSelect
+                <ImageFormatPicker
                   value={format}
-                  onChange={(e) =>
-                    setFormat(e.target.value as 'image/png' | 'image/webp' | 'image/jpeg')
-                  }
-                >
-                  <option value="image/png">{copy.formatPng}</option>
-                  <option value="image/webp">{copy.formatWebp}</option>
-                  <option value="image/jpeg">{copy.formatJpeg}</option>
-                </ToolSelect>
+                  onChange={setFormat}
+                  ariaLabel={copy.exportFormatLabel}
+                />
               </ToolField>
             </div>
           </ToolPanel>
@@ -441,7 +439,9 @@ export function ImageTransformTool() {
                     disabled={!outBlob}
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>{copy.download}</span>
+                    <span>
+                      {copy.download} {getImageFormatLabel(format)}
+                    </span>
                   </ToolButton>
                 </div>
               )

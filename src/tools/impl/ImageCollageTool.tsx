@@ -41,6 +41,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   COLLAGE_GRADIENTS,
@@ -1802,16 +1803,12 @@ export function ImageCollageTool() {
                 {sidebarTab === 'export' && (
                   <div className="space-y-3.5">
                     <ToolField label={copy.formatLabel}>
-                      <ToolSelect
+                      <ImageFormatPicker
                         value={format}
-                        onChange={(e) =>
-                          handleFormatChange(e.target.value as ExportFormat)
-                        }
-                      >
-                        <option value="image/png">PNG (.png)</option>
-                        <option value="image/jpeg">JPEG (.jpg)</option>
-                        {webpSupported && <option value="image/webp">WebP (.webp)</option>}
-                      </ToolSelect>
+                        onChange={(fmt) => handleFormatChange(fmt as ExportFormat)}
+                        formats={['image/png', 'image/jpeg', 'image/webp']}
+                        webpSupported={webpSupported}
+                      />
                     </ToolField>
 
                     {format !== 'image/png' && (

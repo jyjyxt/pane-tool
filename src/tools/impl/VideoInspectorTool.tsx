@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import { VideoDropzone } from '#/tools/video/VideoDropzone'
 import {
   EngineResultBadge,
@@ -524,14 +525,12 @@ export function VideoInspectorTool() {
                   </ToolField>
 
                   <ToolField label={copy.format}>
-                    <ToolSelect
+                    <ImageFormatPicker
                       value={sheetFormat}
-                      onChange={(e) => setSheetFormat(e.target.value as FrameImageFormat)}
-                    >
-                      <option value="image/jpeg">JPEG</option>
-                      <option value="image/png">PNG</option>
-                      <option value="image/webp">WebP</option>
-                    </ToolSelect>
+                      onChange={setSheetFormat}
+                      formats={['image/jpeg', 'image/png', 'image/webp']}
+                      ariaLabel={copy.format}
+                    />
                   </ToolField>
                 </div>
 

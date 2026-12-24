@@ -11,6 +11,10 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
+import {
   FORMAT_META,
   canvasToBlob,
   downloadBlob,
@@ -526,14 +530,11 @@ export function ImageMockupTool() {
               </ToolField>
 
               <ToolField label={copy.formatLabel}>
-                <ToolSelect
+                <ImageFormatPicker
                   value={format}
-                  onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                >
-                  <option value="image/png">PNG (.png)</option>
-                  <option value="image/webp">WebP (.webp)</option>
-                  <option value="image/jpeg">JPEG (.jpg)</option>
-                </ToolSelect>
+                  onChange={setFormat}
+                  ariaLabel={copy.formatLabel}
+                />
               </ToolField>
 
               <div className="flex gap-2">
@@ -553,7 +554,9 @@ export function ImageMockupTool() {
                   disabled={!image}
                 >
                   <Download className="h-4 w-4" />
-                  <span>{copy.download}</span>
+                  <span>
+                    {copy.download} {getImageFormatLabel(format)}
+                  </span>
                 </ToolButton>
               </div>
             </div>

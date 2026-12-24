@@ -23,6 +23,10 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -1018,7 +1022,9 @@ export function ImageWatermarkTool() {
                 disabled={!source || !outBlob}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{copy.download}</span>
+                <span>
+                  {copy.download} {getImageFormatLabel(format)}
+                </span>
               </ToolButton>
             }
           >
@@ -1404,40 +1410,29 @@ export function ImageWatermarkTool() {
                 </div>
 
                 {/* Output Format & Quality */}
-                <div className="space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
-                  <div className="grid grid-cols-2 items-end gap-2">
-                    <ToolField label={copy.outputFormatAria}>
-                      <ToolSelect
-                        value={format}
-                        aria-label={copy.outputFormatAria}
-                        onChange={(e) =>
-                          setFormat(
-                            e.target.value as 'image/png' | 'image/jpeg' | 'image/webp',
-                          )
-                        }
-                      >
-                        <option value="image/png">PNG</option>
-                        <option value="image/webp" disabled={!webpSupported}>
-                          {webpSupported ? 'WebP' : copy.webpUnsupported}
-                        </option>
-                        <option value="image/jpeg">JPEG</option>
-                      </ToolSelect>
-                    </ToolField>
+                <div className="space-y-3 border-t border-[var(--pt-border-subtle)] pt-3">
+                  <ToolField label={copy.outputFormatAria}>
+                    <ImageFormatPicker
+                      value={format}
+                      onChange={setFormat}
+                      webpSupported={webpSupported}
+                      ariaLabel={copy.outputFormatAria}
+                    />
+                  </ToolField>
 
-                    {format !== 'image/png' && (
-                      <ToolField label={copy.qualityLabel(quality)}>
-                        <input
-                          type="range"
-                          min={50}
-                          max={100}
-                          value={quality}
-                          aria-label={copy.qualityLabel(quality)}
-                          onChange={(e) => setQuality(Number(e.target.value))}
-                          className="mb-2 w-full accent-[var(--pt-accent)]"
-                        />
-                      </ToolField>
-                    )}
-                  </div>
+                  {format !== 'image/png' && (
+                    <ToolField label={copy.qualityLabel(quality)}>
+                      <input
+                        type="range"
+                        min={50}
+                        max={100}
+                        value={quality}
+                        aria-label={copy.qualityLabel(quality)}
+                        onChange={(e) => setQuality(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
                 </div>
               </div>
             </ToolPanel>

@@ -12,6 +12,10 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 
 type FrameStyle = 'leica-bar' | 'polaroid' | 'museum-mat' | 'film-35mm' | 'frosted-blur'
 type ExportFormat = 'image/jpeg' | 'image/png'
@@ -851,18 +855,17 @@ export function PhotoExifFrameTool() {
         title={copy.previewTitle}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ToolSelect
+            <ImageFormatPicker
               value={exportFormat}
-              onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
-              className="!py-1 text-xs"
-              aria-label={copy.exportFormat}
-            >
-              <option value="image/jpeg">JPG (95%)</option>
-              <option value="image/png">PNG (Lossless)</option>
-            </ToolSelect>
+              onChange={setExportFormat}
+              formats={['image/jpeg', 'image/png']}
+              ariaLabel={copy.exportFormat}
+            />
             <ToolButton variant="primary" size="sm" onClick={handleDownload}>
               <Download className="h-3.5 w-3.5" />
-              <span>{copy.downloadBtn}</span>
+              <span>
+                {copy.downloadBtn} {getImageFormatLabel(exportFormat)}
+              </span>
             </ToolButton>
           </div>
         }

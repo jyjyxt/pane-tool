@@ -5,10 +5,10 @@ import {
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   downloadBlob,
@@ -336,14 +336,12 @@ export function ImageHeicTool() {
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <ToolField label={copy.formatLabel}>
-            <ToolSelect
+            <ImageFormatPicker
               value={format}
-              onChange={(e) => setFormat(e.target.value as TargetFmt)}
-            >
-              <option value="image/jpeg">JPEG (.jpg — Best Compatibility)</option>
-              <option value="image/png">PNG (.png — Lossless)</option>
-              <option value="image/webp">WebP (.webp — Smallest)</option>
-            </ToolSelect>
+              onChange={setFormat}
+              formats={['image/jpeg', 'image/png', 'image/webp']}
+              ariaLabel={copy.formatLabel}
+            />
           </ToolField>
 
           {format !== 'image/png' && (

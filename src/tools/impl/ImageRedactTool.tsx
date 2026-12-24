@@ -9,6 +9,10 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import { renderBlurredCanvas } from '#/tools/image/canvasBlur'
 import {
   FORMAT_META,
@@ -554,14 +558,11 @@ export function ImageRedactTool() {
               )}
 
               <ToolField label={copy.formatLabel}>
-                <ToolSelect
+                <ImageFormatPicker
                   value={format}
-                  onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                >
-                  <option value="image/png">PNG (.png)</option>
-                  <option value="image/jpeg">JPEG (.jpg)</option>
-                  <option value="image/webp">WebP (.webp)</option>
-                </ToolSelect>
+                  onChange={setFormat}
+                  ariaLabel={copy.formatLabel}
+                />
               </ToolField>
 
               <div className="grid grid-cols-2 gap-2">
@@ -617,7 +618,9 @@ export function ImageRedactTool() {
                 disabled={!image}
               >
                 <Download className="h-4 w-4" />
-                <span>{copy.download}</span>
+                <span>
+                  {copy.download} {getImageFormatLabel(format)}
+                </span>
               </ToolButton>
             </div>
           </ToolPanel>

@@ -9,6 +9,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -561,14 +562,11 @@ export function ImagePdfTool() {
                 </ToolSelect>
               </ToolField>
               <ToolField label={copy.formatLabel}>
-                <ToolSelect
+                <ImageFormatPicker
                   value={imgFormat}
-                  onChange={(e) => setImgFormat(e.target.value as ImgOutFmt)}
-                >
-                  <option value="image/png">PNG (.png)</option>
-                  <option value="image/jpeg">JPEG (.jpg)</option>
-                  <option value="image/webp">WebP (.webp)</option>
-                </ToolSelect>
+                  onChange={setImgFormat}
+                  ariaLabel={copy.formatLabel}
+                />
               </ToolField>
             </div>
 

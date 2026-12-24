@@ -32,6 +32,10 @@ import { drawBlurredRegion } from '#/tools/image/canvasBlur'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
+import {
   FORMAT_META,
   canvasToBlob,
   detectWebpSupport,
@@ -1314,14 +1318,13 @@ export function AutoRedactImageTool() {
                 {/* Export */}
                 <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
                   <ToolField label={t.formatLabel}>
-                    <ToolSelect
+                    <ImageFormatPicker
                       value={format}
-                      onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                    >
-                      <option value="image/png">PNG (Lossless)</option>
-                      <option value="image/jpeg">JPEG (94%)</option>
-                      {webpSupported && <option value="image/webp">WebP (94%)</option>}
-                    </ToolSelect>
+                      onChange={setFormat}
+                      formats={['image/png', 'image/jpeg', 'image/webp']}
+                      webpSupported={webpSupported}
+                      ariaLabel={t.formatLabel}
+                    />
                   </ToolField>
                   <ToolButton
                     variant="primary"
@@ -1330,7 +1333,9 @@ export function AutoRedactImageTool() {
                     className="w-full"
                   >
                     <Download className="h-4 w-4" />
-                    {t.downloadBtn}
+                    <span>
+                      {t.downloadBtn} ({getImageFormatLabel(format)})
+                    </span>
                   </ToolButton>
                 </div>
               </div>

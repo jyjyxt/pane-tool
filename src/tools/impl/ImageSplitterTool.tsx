@@ -10,6 +10,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -442,14 +443,11 @@ export function ImageSplitterTool() {
                 )}
 
                 <ToolField label={copy.formatLabel}>
-                  <ToolSelect
+                  <ImageFormatPicker
                     value={format}
-                    onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                  >
-                    <option value="image/png">PNG (.png)</option>
-                    <option value="image/jpeg">JPEG (.jpg)</option>
-                    <option value="image/webp">WebP (.webp)</option>
-                  </ToolSelect>
+                    onChange={setFormat}
+                    ariaLabel={copy.formatLabel}
+                  />
                 </ToolField>
 
                 <ToolButton

@@ -13,6 +13,10 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -553,23 +557,21 @@ export function ImageCompressorTool() {
                 disabled={!source || !result || busy}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{copy.download}</span>
+                <span>
+                  {copy.download} {getImageFormatLabel(format)}
+                </span>
               </ToolButton>
             }
           >
               <div className="space-y-4">
                 <ToolField label={copy.outputFormat}>
-                  <ToolSelect
+                  <ImageFormatPicker
                     value={format}
-                    onChange={(e) => setFormat(e.target.value as CompressFormat)}
-                  >
-                    <option value="image/webp" disabled={!webpSupported}>
-                      {copy.formatWebp}
-                      {webpSupported ? '' : copy.unsupportedSuffix}
-                    </option>
-                    <option value="image/jpeg">{copy.formatJpeg}</option>
-                    <option value="image/png">{copy.formatPng}</option>
-                  </ToolSelect>
+                    onChange={setFormat}
+                    formats={['image/webp', 'image/jpeg', 'image/png']}
+                    webpSupported={webpSupported}
+                    ariaLabel={copy.outputFormat}
+                  />
                 </ToolField>
 
                 {format !== 'image/png' && (

@@ -4,11 +4,11 @@ import {
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -766,18 +766,12 @@ export function ImageFiltersTool() {
               </div>
 
               <ToolField label={copy.outputFormat}>
-                <ToolSelect
+                <ImageFormatPicker
                   value={format}
-                  onChange={(e) =>
-                    setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
-                  }
-                >
-                  <option value="image/png">{copy.formatPng}</option>
-                  <option value="image/webp" disabled={!webpSupported}>
-                    {webpSupported ? copy.formatWebp : copy.formatWebpUnsupported}
-                  </option>
-                  <option value="image/jpeg">{copy.formatJpeg}</option>
-                </ToolSelect>
+                  onChange={setFormat}
+                  webpSupported={webpSupported}
+                  ariaLabel={copy.outputFormat}
+                />
               </ToolField>
             </div>
           </ToolPanel>

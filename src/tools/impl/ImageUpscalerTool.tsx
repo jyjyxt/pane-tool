@@ -11,6 +11,10 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
+import {
   FORMAT_META,
   canvasToBlob,
   detectWebpSupport,
@@ -327,16 +331,12 @@ export function ImageUpscalerTool() {
                 )}
 
                 <ToolField label={copy.formatLabel}>
-                  <ToolSelect
+                  <ImageFormatPicker
                     value={format}
-                    onChange={(e) => setFormat(e.target.value as ExportFmt)}
-                  >
-                    <option value="image/png">PNG (.png — Lossless)</option>
-                    <option value="image/webp" disabled={!webpSupported}>
-                      WebP (.webp)
-                    </option>
-                    <option value="image/jpeg">JPEG (.jpg)</option>
-                  </ToolSelect>
+                    onChange={setFormat}
+                    webpSupported={webpSupported}
+                    ariaLabel={copy.formatLabel}
+                  />
                 </ToolField>
 
                 <ToolButton
@@ -365,7 +365,9 @@ export function ImageUpscalerTool() {
                     }}
                   >
                     <Download className="h-4 w-4" />
-                    <span>{copy.download}</span>
+                    <span>
+                      {copy.download} {getImageFormatLabel(format)}
+                    </span>
                   </ToolButton>
                 )}
               </div>

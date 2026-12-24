@@ -10,6 +10,10 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -444,14 +448,11 @@ export function ImageBgRemoverTool() {
                 )}
 
                 <ToolField label={copy.formatLabel}>
-                  <ToolSelect
+                  <ImageFormatPicker
                     value={format}
-                    onChange={(e) => setFormat(e.target.value as ExportFmt)}
-                  >
-                    <option value="image/png">PNG (.png — Alpha)</option>
-                    <option value="image/webp">WebP (.webp — Alpha)</option>
-                    <option value="image/jpeg">JPEG (.jpg — Opaque)</option>
-                  </ToolSelect>
+                    onChange={setFormat}
+                    ariaLabel={copy.formatLabel}
+                  />
                 </ToolField>
 
                 <ToolButton
@@ -461,7 +462,9 @@ export function ImageBgRemoverTool() {
                   disabled={!cutoutImg}
                 >
                   <Download className="h-4 w-4" />
-                  <span>{copy.download}</span>
+                  <span>
+                    {copy.download} {getImageFormatLabel(format)}
+                  </span>
                 </ToolButton>
               </div>
             </div>

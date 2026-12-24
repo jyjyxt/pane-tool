@@ -13,6 +13,10 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -519,7 +523,9 @@ export function ImageResizerTool({
                 disabled={!source || !outBlob}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{copy.download}</span>
+                <span>
+                  {copy.download} {getImageFormatLabel(format)}
+                </span>
               </ToolButton>
             }
           >
@@ -636,29 +642,27 @@ export function ImageResizerTool({
                   </ToolField>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-3">
                   <ToolField label={copy.exportFormat}>
-                    <ToolSelect
+                    <ImageFormatPicker
                       value={format}
-                      onChange={(e) => setFormat(e.target.value as ExportFmt)}
-                    >
-                      <option value="image/png">PNG</option>
-                      <option value="image/webp">WebP</option>
-                      <option value="image/jpeg">JPEG</option>
-                    </ToolSelect>
-                  </ToolField>
-
-                  <ToolField label={copy.qualityLabel(quality)}>
-                    <input
-                      type="range"
-                      min={20}
-                      max={100}
-                      disabled={format === 'image/png'}
-                      value={quality}
-                      onChange={(e) => setQuality(Number(e.target.value))}
-                      className="mt-2.5 w-full accent-[var(--pt-accent)] disabled:opacity-40"
+                      onChange={setFormat}
+                      ariaLabel={copy.exportFormat}
                     />
                   </ToolField>
+
+                  {format !== 'image/png' && (
+                    <ToolField label={copy.qualityLabel(quality)}>
+                      <input
+                        type="range"
+                        min={20}
+                        max={100}
+                        value={quality}
+                        onChange={(e) => setQuality(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
                 </div>
 
                 <ToolToggle

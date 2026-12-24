@@ -28,6 +28,7 @@ import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -1149,39 +1150,34 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
               <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
                 {copy.step4Title}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <ToolField label={copy.outputFormat}>
-                  <ToolSelect
-                    value={recipe.export.format}
-                    onChange={(e) =>
-                      setRecipe((prev) => ({
-                        ...prev,
-                        export: {
-                          ...prev.export,
-                          format: e.target.value as RecipeExportFormat,
-                        },
-                      }))
-                    }
-                  >
-                    <option value="image/webp" disabled={!webpSupported}>
-                      {webpSupported ? 'WebP' : copy.webpUnsupported}
-                    </option>
-                    <option value="image/jpeg">JPEG</option>
-                    <option value="image/png">PNG (Lossless)</option>
-                  </ToolSelect>
-                </ToolField>
-                <ToolField label={copy.filenameSuffix}>
-                  <ToolInput
-                    value={recipe.export.suffix}
-                    onChange={(e) =>
-                      setRecipe((prev) => ({
-                        ...prev,
-                        export: { ...prev.export, suffix: e.target.value },
-                      }))
-                    }
-                  />
-                </ToolField>
-              </div>
+              <ToolField label={copy.outputFormat}>
+                <ImageFormatPicker
+                  value={recipe.export.format}
+                  formats={['image/webp', 'image/jpeg', 'image/png']}
+                  webpSupported={webpSupported}
+                  ariaLabel={copy.outputFormat}
+                  onChange={(fmt) =>
+                    setRecipe((prev) => ({
+                      ...prev,
+                      export: {
+                        ...prev.export,
+                        format: fmt as RecipeExportFormat,
+                      },
+                    }))
+                  }
+                />
+              </ToolField>
+              <ToolField label={copy.filenameSuffix}>
+                <ToolInput
+                  value={recipe.export.suffix}
+                  onChange={(e) =>
+                    setRecipe((prev) => ({
+                      ...prev,
+                      export: { ...prev.export, suffix: e.target.value },
+                    }))
+                  }
+                />
+              </ToolField>
               {recipe.export.format !== 'image/png' && (
                 <ToolField label={copy.quality(recipe.export.quality)}>
                   <input

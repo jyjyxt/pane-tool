@@ -5,12 +5,15 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import {
+  ImageFormatPicker,
+  getImageFormatLabel,
+} from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -472,7 +475,9 @@ export function ImageCropperTool() {
               disabled={!source || !outBlob}
             >
               <Download className="h-3.5 w-3.5" />
-              <span>{copy.save}</span>
+              <span>
+                {copy.save} {getImageFormatLabel(format)}
+              </span>
             </ToolButton>
           }
         >
@@ -557,18 +562,16 @@ export function ImageCropperTool() {
             />
 
             <ToolField label={copy.outputFormatLabel}>
-              <ToolSelect
+              <ImageFormatPicker
                 value={format}
-                onChange={(e) =>
-                  setFormat(e.target.value as 'image/png' | 'image/jpeg' | 'image/webp')
+                onChange={setFormat}
+                disabledFormats={
+                  circleMask
+                    ? { 'image/jpeg': copy.formatJpeg(true) }
+                    : undefined
                 }
-              >
-                <option value="image/png">{copy.formatPng}</option>
-                <option value="image/webp">{copy.formatWebp}</option>
-                <option value="image/jpeg" disabled={circleMask}>
-                  {copy.formatJpeg(circleMask)}
-                </option>
-              </ToolSelect>
+                ariaLabel={copy.outputFormatLabel}
+              />
             </ToolField>
 
             {source && (

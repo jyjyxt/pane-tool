@@ -11,6 +11,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage } from '#/tools/image/ImageDropzone'
+import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -447,19 +448,15 @@ export function ImageOgPlaceholderTool() {
               </ToolField>
 
               <ToolField label={copy.formatLabel}>
-                <ToolSelect
+                <ImageFormatPicker
                   value={format}
-                  onChange={(e) => {
+                  webpSupported={webpSupported}
+                  ariaLabel={copy.formatLabel}
+                  onChange={(fmt) => {
                     setExportError(null)
-                    setFormat(e.target.value as ExportFmt)
+                    setFormat(fmt as ExportFmt)
                   }}
-                >
-                  <option value="image/png">PNG (.png)</option>
-                  <option value="image/webp" disabled={!webpSupported}>
-                    WebP (.webp){webpSupported ? '' : copy.unsupportedSuffix}
-                  </option>
-                  <option value="image/jpeg">JPEG (.jpg)</option>
-                </ToolSelect>
+                />
               </ToolField>
 
               {exportError && (
