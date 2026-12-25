@@ -177,15 +177,84 @@ export function computeSubjectCoveragePct(mask: Float32Array | null | undefined)
   return Math.round((sum / mask.length) * 100)
 }
 
+const ALIGNMENT_COORDS: readonly (readonly number[])[] = [
+  [],
+  [],
+  [6, 18],
+  [6, 22],
+  [6, 26],
+  [6, 30],
+  [6, 34],
+  [6, 22, 38],
+  [6, 24, 42],
+  [6, 26, 46],
+  [6, 28, 50],
+  [6, 30, 54],
+  [6, 32, 58],
+  [6, 34, 62],
+  [6, 26, 46, 66],
+  [6, 26, 48, 70],
+  [6, 26, 50, 74],
+  [6, 30, 54, 78],
+  [6, 30, 56, 82],
+  [6, 30, 58, 86],
+  [6, 34, 62, 90],
+]
+
+function getAlignmentCenters(version: number, size: number): Array<[number, number]> {
+  if (version < 2) return []
+  const coords =
+    version < ALIGNMENT_COORDS.length
+      ? ALIGNMENT_COORDS[version]
+      : [6, Math.round((size - 13) / 2) + 6, size - 7]
+  const centers: Array<[number, number]> = []
+  for (const r of coords) {
+    for (const c of coords) {
+      if ((r === 6 && c === 6) || (r === 6 && c >= size - 8) || (r >= size - 8 && c === 6)) {
+        continue
+      }
+      centers.push([r, c])
+    }
+  }
+  return centers
+}
+
+function isInFinderSeparator(r: number, c: number, size: number): boolean {
+  const tl = r < 8 && c < 8
+  const tr = r < 8 && c >= size - 8
+  const bl = r >= size - 8 && c < 8
+  return (tl || tr || bl) && !isInFinderPattern(r, c, size)
+}
+
+function isInAlignmentPattern(
+  r: number,
+  c: number,
+  centers: ReadonlyArray<[number, number]>,
+): boolean {
+  for (const [ar, ac] of centers) {
+    if (Math.abs(r - ar) <= 2 && Math.abs(c - ac) <= 2) return true
+  }
+  return false
+}
+
 function sampleSubjectMask(
   mask: Float32Array | null | undefined,
   r: number,
   c: number,
   size: number,
+  alignCenters: ReadonlyArray<[number, number]> = [],
 ): number {
   if (!mask || mask.length !== SUBJECT_MASK_GRID * SUBJECT_MASK_GRID) return 0
-  // Never protect finder patterns or timing lines so camera alignment always stays intact
-  if (isInFinderPattern(r, c, size) || r === 6 || c === 6) return 0
+  // Never protect finder patterns, separators, timing lines, or alignment patterns
+  if (
+    isInFinderPattern(r, c, size) ||
+    isInFinderSeparator(r, c, size) ||
+    r === 6 ||
+    c === 6 ||
+    isInAlignmentPattern(r, c, alignCenters)
+  ) {
+    return 0
+  }
   const gx = clamp(Math.floor(((c + 0.5) / size) * SUBJECT_MASK_GRID), 0, SUBJECT_MASK_GRID - 1)
   const gy = clamp(Math.floor(((r + 0.5) / size) * SUBJECT_MASK_GRID), 0, SUBJECT_MASK_GRID - 1)
   return mask[gy * SUBJECT_MASK_GRID + gx]
@@ -276,7 +345,7 @@ export const DEFAULT_QR_CONFIG: QrDesignConfig = {
   transparentBg: false,
   customEyeColors: true,
   eyeOuterColor: '#1E3A5F',
-  eyeInnerColor: '#C2410C',
+  eyeInnerColor: '#9A3412',
   pictureMode: 'halo',
   pictureOpacity: 0.96,
   pictureDotScale: 0.44,
@@ -316,7 +385,7 @@ export const QR_STYLE_PRESETS: readonly QrStylePreset[] = [
       transparentBg: false,
       customEyeColors: true,
       eyeOuterColor: '#162D4C',
-      eyeInnerColor: '#C2410C',
+      eyeInnerColor: '#9A3412',
       pictureMode: 'halo',
       pictureOpacity: 0.96,
       pictureDotScale: 0.44,
@@ -342,7 +411,7 @@ export const QR_STYLE_PRESETS: readonly QrStylePreset[] = [
       transparentBg: false,
       customEyeColors: true,
       eyeOuterColor: '#172554',
-      eyeInnerColor: '#D97706',
+      eyeInnerColor: '#92400E',
       pictureMode: 'liquid-art',
       pictureOpacity: 0.96,
       frameStyle: 'none',
@@ -366,7 +435,7 @@ export const QR_STYLE_PRESETS: readonly QrStylePreset[] = [
       transparentBg: false,
       customEyeColors: true,
       eyeOuterColor: '#312E81',
-      eyeInnerColor: '#EC4899',
+      eyeInnerColor: '#9D174D',
       pictureMode: 'halo',
       pictureOpacity: 0.96,
       pictureDotScale: 0.45,
@@ -392,7 +461,7 @@ export const QR_STYLE_PRESETS: readonly QrStylePreset[] = [
       transparentBg: false,
       customEyeColors: true,
       eyeOuterColor: '#9F1239',
-      eyeInnerColor: '#F43F5E',
+      eyeInnerColor: '#BE123C',
       pictureMode: 'halftone',
       pictureOpacity: 0.95,
       pictureDotScale: 0.44,
@@ -418,7 +487,7 @@ export const QR_STYLE_PRESETS: readonly QrStylePreset[] = [
       transparentBg: false,
       customEyeColors: true,
       eyeOuterColor: '#451A03',
-      eyeInnerColor: '#B45309',
+      eyeInnerColor: '#78350F',
       pictureMode: 'cross-stitch',
       pictureOpacity: 0.94,
       frameStyle: 'none',
@@ -442,7 +511,7 @@ export const QR_STYLE_PRESETS: readonly QrStylePreset[] = [
       transparentBg: false,
       customEyeColors: true,
       eyeOuterColor: '#064E3B',
-      eyeInnerColor: '#CA8A04',
+      eyeInnerColor: '#854D0E',
       pictureMode: 'blend',
       pictureOpacity: 0.88,
       frameStyle: 'none',
@@ -967,6 +1036,53 @@ function adjustImageDataColor(
   }
 }
 
+function getEyeCornerRatio(style: QrEyeStyle): number {
+  switch (style) {
+    case 'square':
+      return 0
+    case 'rounded':
+      return 0.22
+    case 'extra-rounded':
+      return 0.34
+    case 'dot':
+      return 0.5
+    case 'leaf':
+      return 0.4
+    case 'shield':
+      return 0.34
+  }
+}
+
+function traceSimilarEyeShape(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  sz: number,
+  style: QrEyeStyle,
+): void {
+  // Using the EXACT same relative corner-radius ratio k across 7:5:3 concentric rings guarantees
+  // exact 1:1:3:1:1 finder proportions along horizontal, vertical, AND both 45-degree diagonals!
+  ctx.beginPath()
+  if (style === 'square') {
+    ctx.rect(sx, sy, sz, sz)
+  } else if (style === 'dot') {
+    ctx.arc(sx + sz / 2, sy + sz / 2, sz / 2, 0, Math.PI * 2)
+  } else if (style === 'rounded') {
+    ctx.roundRect(sx, sy, sz, sz, sz * 0.22)
+  } else if (style === 'extra-rounded') {
+    ctx.roundRect(sx, sy, sz, sz, sz * 0.34)
+  } else if (style === 'leaf') {
+    const r = sz * 0.4
+    const s = sz * 0.08
+    ctx.roundRect(sx, sy, sz, sz, [r, s, r, s])
+  } else {
+    // shield
+    const r = sz * 0.34
+    const s = sz * 0.08
+    ctx.roundRect(sx, sy, sz, sz, [s, r, r, r])
+  }
+}
+
 function drawFinderEye(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -987,56 +1103,31 @@ function drawFinderEye(
 
   if (backPlate) {
     ctx.save()
-    ctx.fillStyle = transparentBg ? 'rgba(255,255,255,0.95)' : bgColor
-    const pad = cell * 0.55
-    ctx.beginPath()
-    const plateR = style === 'dot' ? (outerSize + pad * 2) / 2 : cell * 1.55
-    ctx.roundRect(x - pad, y - pad, outerSize + pad * 2, outerSize + pad * 2, plateR)
+    ctx.fillStyle = transparentBg ? '#FFFFFF' : bgColor
+    const pad = cell * 1.05
+    traceSimilarEyeShape(ctx, x - pad, y - pad, outerSize + pad * 2, style)
     ctx.fill()
     ctx.restore()
   }
 
-  const drawShape = (sx: number, sy: number, sz: number, isOuter: boolean) => {
-    ctx.beginPath()
-    if (style === 'square') {
-      ctx.rect(sx, sy, sz, sz)
-    } else if (style === 'rounded') {
-      ctx.roundRect(sx, sy, sz, sz, isOuter ? sz * 0.22 : sz * 0.28)
-    } else if (style === 'extra-rounded') {
-      if (isOuter) {
-        ctx.roundRect(sx, sy, sz, sz, sz * 0.34)
-      } else {
-        ctx.arc(sx + sz / 2, sy + sz / 2, sz / 2, 0, Math.PI * 2)
-      }
-    } else if (style === 'dot') {
-      ctx.arc(sx + sz / 2, sy + sz / 2, sz / 2, 0, Math.PI * 2)
-    } else if (style === 'leaf') {
-      const r = sz * 0.42
-      ctx.roundRect(sx, sy, sz, sz, [r, sz * 0.08, r, sz * 0.08])
-    } else {
-      const r = sz * 0.36
-      ctx.roundRect(sx, sy, sz, sz, [sz * 0.08, r, r, r])
-    }
-  }
-
   ctx.save()
   ctx.fillStyle = outerFill
-  ctx.beginPath()
   if (style === 'dot') {
+    ctx.beginPath()
     ctx.arc(x + outerSize / 2, y + outerSize / 2, outerSize / 2, 0, Math.PI * 2)
     ctx.moveTo(x + outerSize / 2 + midSize / 2, y + outerSize / 2)
     ctx.arc(x + outerSize / 2, y + outerSize / 2, midSize / 2, 0, Math.PI * 2, true)
     ctx.fill()
   } else {
-    drawShape(x, y, outerSize, true)
+    traceSimilarEyeShape(ctx, x, y, outerSize, style)
     ctx.fill()
     if (transparentBg && !backPlate) {
       ctx.globalCompositeOperation = 'destination-out'
-      drawShape(x + midOffset, y + midOffset, midSize, true)
+      traceSimilarEyeShape(ctx, x + midOffset, y + midOffset, midSize, style)
       ctx.fill()
     } else {
       ctx.fillStyle = backPlate && transparentBg ? '#FFFFFF' : bgColor
-      drawShape(x + midOffset, y + midOffset, midSize, true)
+      traceSimilarEyeShape(ctx, x + midOffset, y + midOffset, midSize, style)
       ctx.fill()
     }
   }
@@ -1044,7 +1135,7 @@ function drawFinderEye(
 
   ctx.save()
   ctx.fillStyle = innerFill
-  drawShape(x + innerOffset, y + innerOffset, innerSize, false)
+  traceSimilarEyeShape(ctx, x + innerOffset, y + innerOffset, innerSize, style)
   ctx.fill()
   ctx.restore()
 }
@@ -1179,6 +1270,39 @@ function drawDataModule(
   }
 }
 
+function drawAlignmentPattern(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  centerY: number,
+  cell: number,
+  style: QrEyeStyle,
+  fgFill: string | CanvasGradient,
+  bgHex: string,
+): void {
+  const k = getEyeCornerRatio(style)
+  const outer = cell * 5
+  const mid = cell * 3
+  const inner = cell
+
+  ctx.save()
+  // Exact 5:3:1 geometric similarity keeps 1:1:1 alignment ratios intact at every scan angle!
+  ctx.fillStyle = fgFill
+  ctx.beginPath()
+  ctx.roundRect(centerX - outer / 2, centerY - outer / 2, outer, outer, outer * k)
+  ctx.fill()
+
+  ctx.fillStyle = bgHex
+  ctx.beginPath()
+  ctx.roundRect(centerX - mid / 2, centerY - mid / 2, mid, mid, mid * k)
+  ctx.fill()
+
+  ctx.fillStyle = fgFill
+  ctx.beginPath()
+  ctx.roundRect(centerX - inner / 2, centerY - inner / 2, inner, inner, inner * k)
+  ctx.fill()
+  ctx.restore()
+}
+
 function drawCrossStitchModule(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1192,14 +1316,14 @@ function drawCrossStitchModule(
   subjectAlpha = 1,
 ): void {
   const pad = cell * 0.14
-  const lw = Math.max(1.8, cell * 0.26)
+  const lw = Math.max(2, cell * 0.28)
   ctx.save()
   ctx.globalAlpha = subjectAlpha
   ctx.lineCap = 'round'
 
   if (isDark) {
     const lum = 0.299 * pr + 0.587 * pg + 0.114 * pb
-    const factor = lum > 95 ? 86 / Math.max(1, lum) : 0.85
+    const factor = lum > 80 ? 64 / Math.max(1, lum) : 0.78
     const dr = Math.round(pr * factor)
     const dg = Math.round(pg * factor)
     const db = Math.round(pb * factor)
@@ -1212,18 +1336,17 @@ function drawCrossStitchModule(
     ctx.lineTo(x + pad, y + cell - pad)
     ctx.stroke()
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)'
-    ctx.lineWidth = lw * 0.28
+    // Crisp center knot so center-pixel sampling always reads dark
+    ctx.fillStyle = `rgb(${dr},${dg},${db})`
     ctx.beginPath()
-    ctx.moveTo(x + pad, y + cell - pad)
-    ctx.lineTo(x + cell - pad, y + pad)
-    ctx.stroke()
+    ctx.arc(x + cell / 2, y + cell / 2, cell * 0.22, 0, Math.PI * 2)
+    ctx.fill()
   } else {
-    const lr = Math.round(pr + (255 - pr) * 0.72)
-    const lg = Math.round(pg + (255 - pg) * 0.72)
-    const lb = Math.round(pb + (255 - pb) * 0.72)
+    const lr = Math.round(pr + (255 - pr) * 0.76)
+    const lg = Math.round(pg + (255 - pg) * 0.76)
+    const lb = Math.round(pb + (255 - pb) * 0.76)
     ctx.strokeStyle = `rgb(${lr},${lg},${lb})`
-    ctx.lineWidth = lw * 0.72
+    ctx.lineWidth = lw * 0.68
     ctx.beginPath()
     ctx.moveTo(x + pad * 1.2, y + pad * 1.2)
     ctx.lineTo(x + cell - pad * 1.2, y + cell - pad * 1.2)
@@ -1232,9 +1355,9 @@ function drawCrossStitchModule(
     ctx.stroke()
 
     ctx.fillStyle = bgHex
-    ctx.globalAlpha = subjectAlpha * 0.7
+    ctx.globalAlpha = subjectAlpha * 0.94
     ctx.beginPath()
-    ctx.arc(x + cell / 2, y + cell / 2, cell * 0.16, 0, Math.PI * 2)
+    ctx.arc(x + cell / 2, y + cell / 2, cell * 0.24, 0, Math.PI * 2)
     ctx.fill()
   }
   ctx.restore()
@@ -1379,19 +1502,26 @@ export function renderStyledQrToCanvas(
   const bgHex = config.transparentBg ? '#FFFFFF' : safeBg
   const bgRgb = parseHex(bgHex)
   const fgRgb = parseHex(safeFg)
+  const alignCenters = getAlignmentCenters(matrix.version, matrix.size)
+
+  const isProtectedStructural = (r: number, c: number) =>
+    isInFinderPattern(r, c, matrix.size) ||
+    isInFinderSeparator(r, c, matrix.size) ||
+    isInAlignmentPattern(r, c, alignCenters)
 
   // =========================================================================
   // ART MODE 1: QURIO SIGNATURE HALO (Concentric luminous/dark halo dots!)
   // =========================================================================
   if (effectivePictureMode === 'halo' && sampledPicData) {
-    const baseRatio = clamp(config.pictureDotScale, 0.32, 0.68)
+    const baseRatio = clamp(config.pictureDotScale, 0.34, 0.68)
     for (let r = 0; r < matrix.size; r++) {
       for (let c = 0; c < matrix.size; c++) {
-        if (isInFinderPattern(r, c, matrix.size)) continue
-        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size)
+        if (isProtectedStructural(r, c)) continue
+        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size, alignCenters)
         if (subj > 0.52 && config.subjectProtectMode === 'clear') continue
 
         const dark = matrix.isDark(r, c)
+        const isTiming = r === 6 || c === 6
         const mx = modOriginX + c * cell
         const my = modOriginY + r * cell
         const cx = mx + cell / 2
@@ -1405,23 +1535,23 @@ export function renderStyledQrToCanvas(
 
         const subjScale = subj > 0.15 ? 1 - subj * 0.42 : 1
         const agrees = dark ? 1 - lum : lum
-        const radius = cell * clamp(baseRatio * (0.56 - agrees * 0.1) * subjScale, 0.14, 0.38)
+        const radius = isTiming
+          ? cell * 0.36
+          : cell * clamp(baseRatio * (0.62 - agrees * 0.1) * subjScale, 0.18, 0.4)
 
         ctx.save()
         if (subj > 0.15) ctx.globalAlpha = Math.max(0.45, 1 - subj * 0.48)
 
         if (dark) {
-          // Subtle luminous outer halo ring so dark core pops effortlessly on dark oil paintings too
           ctx.beginPath()
-          ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.52)'
+          ctx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.56)'
           ctx.fill()
 
-          // Deep photo-harmonized ink core
-          if (config.pictureHarmonize) {
-            const dr = Math.round(fgRgb.r * 0.55 + pr * 0.16)
-            const dg = Math.round(fgRgb.g * 0.55 + pg * 0.16)
-            const db = Math.round(fgRgb.b * 0.55 + pb * 0.16)
+          if (config.pictureHarmonize && !isTiming) {
+            const dr = Math.round(fgRgb.r * 0.55 + pr * 0.14)
+            const dg = Math.round(fgRgb.g * 0.55 + pg * 0.14)
+            const db = Math.round(fgRgb.b * 0.55 + pb * 0.14)
             ctx.fillStyle = `rgb(${dr},${dg},${db})`
           } else {
             ctx.fillStyle = safeFg
@@ -1430,15 +1560,14 @@ export function renderStyledQrToCanvas(
           ctx.arc(cx, cy, radius, 0, Math.PI * 2)
           ctx.fill()
         } else {
-          // Hairline soft dark shadow halo around crisp ivory light core
           ctx.beginPath()
-          ctx.arc(cx, cy, radius * 1.22, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.22)'
+          ctx.arc(cx, cy, radius * 1.2, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.2)'
           ctx.fill()
 
           ctx.beginPath()
-          ctx.arc(cx, cy, radius * 0.94, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'
+          ctx.arc(cx, cy, radius * 0.96, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'
           ctx.fill()
         }
         ctx.restore()
@@ -1449,14 +1578,15 @@ export function renderStyledQrToCanvas(
   // ART MODE 2: ADAPTIVE HALFTONE PHOTO QR
   // =========================================================================
   else if (effectivePictureMode === 'halftone' && sampledPicData) {
-    const baseRatio = clamp(config.pictureDotScale, 0.32, 0.68)
+    const baseRatio = clamp(config.pictureDotScale, 0.34, 0.68)
     for (let r = 0; r < matrix.size; r++) {
       for (let c = 0; c < matrix.size; c++) {
-        if (isInFinderPattern(r, c, matrix.size)) continue
-        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size)
+        if (isProtectedStructural(r, c)) continue
+        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size, alignCenters)
         if (subj > 0.52 && config.subjectProtectMode === 'clear') continue
 
         const dark = matrix.isDark(r, c)
+        const isTiming = r === 6 || c === 6
         const mx = modOriginX + c * cell
         const my = modOriginY + r * cell
 
@@ -1468,17 +1598,19 @@ export function renderStyledQrToCanvas(
 
         const subjScale = subj > 0.15 ? 1 - subj * 0.42 : 1
         const agrees = dark ? 1 - lum : lum
-        const adaptiveRatio = clamp(baseRatio * (1.14 - agrees * 0.26) * subjScale, 0.24, 0.72)
+        const adaptiveRatio = isTiming
+          ? 0.7
+          : clamp(baseRatio * (1.16 - agrees * 0.24) * subjScale, 0.34, 0.74)
         const dotSize = cell * adaptiveRatio
         const offset = (cell - dotSize) / 2
 
         ctx.save()
         if (subj > 0.15) ctx.globalAlpha = Math.max(0.45, 1 - subj * 0.48)
         if (dark) {
-          if (config.pictureHarmonize) {
-            const dr = Math.round(fgRgb.r * 0.52 + pr * 0.22)
-            const dg = Math.round(fgRgb.g * 0.52 + pg * 0.22)
-            const db = Math.round(fgRgb.b * 0.52 + pb * 0.22)
+          if (config.pictureHarmonize && !isTiming) {
+            const dr = Math.round(fgRgb.r * 0.55 + pr * 0.18)
+            const dg = Math.round(fgRgb.g * 0.55 + pg * 0.18)
+            const db = Math.round(fgRgb.b * 0.55 + pb * 0.18)
             ctx.fillStyle = `rgb(${dr},${dg},${db})`
           } else {
             ctx.fillStyle = safeFg
@@ -1510,18 +1642,18 @@ export function renderStyledQrToCanvas(
             ctx.fill()
           }
         } else {
-          if (config.pictureHarmonize) {
-            const lr = Math.round(bgRgb.r * 0.76 + (pr + (255 - pr) * 0.7) * 0.24)
-            const lg = Math.round(bgRgb.g * 0.76 + (pg + (255 - pg) * 0.7) * 0.24)
-            const lb = Math.round(bgRgb.b * 0.76 + (pb + (255 - pb) * 0.7) * 0.24)
+          if (config.pictureHarmonize && !isTiming) {
+            const lr = Math.round(bgRgb.r * 0.8 + (pr + (255 - pr) * 0.72) * 0.2)
+            const lg = Math.round(bgRgb.g * 0.8 + (pg + (255 - pg) * 0.72) * 0.2)
+            const lb = Math.round(bgRgb.b * 0.8 + (pb + (255 - pb) * 0.72) * 0.2)
             ctx.fillStyle = `rgb(${lr},${lg},${lb})`
           } else {
             ctx.fillStyle = bgHex
           }
-          ctx.globalAlpha *= 0.92
+          ctx.globalAlpha *= 0.95
           if (config.dotStyle === 'dots' || config.dotStyle === 'circuit') {
             ctx.beginPath()
-            ctx.arc(mx + cell / 2, my + cell / 2, dotSize * 0.5, 0, Math.PI * 2)
+            ctx.arc(mx + cell / 2, my + cell / 2, dotSize * 0.52, 0, Math.PI * 2)
             ctx.fill()
           } else {
             ctx.beginPath()
@@ -1539,39 +1671,37 @@ export function renderStyledQrToCanvas(
   else if (effectivePictureMode === 'liquid-art' && sampledPicData) {
     for (let r = 0; r < matrix.size; r++) {
       for (let c = 0; c < matrix.size; c++) {
-        if (isInFinderPattern(r, c, matrix.size)) continue
-        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size)
+        if (isProtectedStructural(r, c)) continue
+        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size, alignCenters)
         if (subj > 0.52 && config.subjectProtectMode === 'clear') continue
 
         const mx = modOriginX + c * cell
         const my = modOriginY + r * cell
         const dark = matrix.isDark(r, c)
+        const isTiming = r === 6 || c === 6
 
         ctx.save()
         if (dark) {
-          // Organic connected liquid dark ink floating over the artwork
           ctx.fillStyle = fgFill
-          ctx.globalAlpha = subj > 0.15 ? Math.max(0.45, 0.88 - subj * 0.45) : 0.88
+          ctx.globalAlpha = subj > 0.15 ? Math.max(0.55, 0.92 - subj * 0.38) : 0.92
           drawDataModule(ctx, mx, my, cell, r, c, matrix, 'extra-rounded')
         } else {
-          // Soft translucent ivory breathing window in light modules so painting stays glowing yet readable
+          // Crisp luminous breathing core on light modules so dark oil paint never flips bit polarity!
           const idx = (r * sampleGridSize + c) * 4
           const lum =
             (0.299 * sampledPicData[idx] +
               0.587 * sampledPicData[idx + 1] +
               0.114 * sampledPicData[idx + 2]) /
             255
-          if (lum < 0.62) {
-            // Only lift dark areas of the painting gently on light modules so contrast never collapses!
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.82)'
-            ctx.globalAlpha = subj > 0.15 ? 0.42 : clamp((0.72 - lum) * 1.15, 0.38, 0.86)
-            ctx.beginPath()
-            ctx.arc(mx + cell / 2, my + cell / 2, cell * 0.34, 0, Math.PI * 2)
-            ctx.fill()
-          }
-          // Subtle concave liquid bridge for neighboring dark cells
+          const dotR = isTiming ? cell * 0.38 : lum < 0.72 ? cell * 0.3 : cell * 0.22
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'
+          ctx.globalAlpha = isTiming ? 0.96 : lum < 0.72 ? 0.94 : 0.72
+          ctx.beginPath()
+          ctx.arc(mx + cell / 2, my + cell / 2, dotR, 0, Math.PI * 2)
+          ctx.fill()
+
           ctx.fillStyle = fgFill
-          ctx.globalAlpha = 0.84
+          ctx.globalAlpha = 0.86
           drawLiquidConcaveBridge(ctx, mx, my, cell, r, c, matrix)
         }
         ctx.restore()
@@ -1584,10 +1714,9 @@ export function renderStyledQrToCanvas(
   else if (effectivePictureMode === 'cross-stitch' && sampledPicData) {
     for (let r = 0; r < matrix.size; r++) {
       for (let c = 0; c < matrix.size; c++) {
-        if (isInFinderPattern(r, c, matrix.size)) continue
-        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size)
+        if (isProtectedStructural(r, c)) continue
+        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size, alignCenters)
         if (subj > 0.52 && config.subjectProtectMode === 'clear') {
-          // Let clean artwork show through if user painted clear subject on cross-stitch
           if (tunedPicCanvas) {
             ctx.save()
             ctx.beginPath()
@@ -1629,9 +1758,10 @@ export function renderStyledQrToCanvas(
     for (let r = 0; r < matrix.size; r++) {
       for (let c = 0; c < matrix.size; c++) {
         if (isInFinderPattern(r, c, matrix.size)) continue
+        if (effectivePictureMode === 'blend' && isProtectedStructural(r, c)) continue
         if (isInLogoCutout(r, c, matrix.size, config, hasPicture)) continue
 
-        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size)
+        const subj = sampleSubjectMask(subjectMask, r, c, matrix.size, alignCenters)
         if (effectivePictureMode === 'blend' && subj > 0.52 && config.subjectProtectMode === 'clear') {
           continue
         }
@@ -1657,7 +1787,7 @@ export function renderStyledQrToCanvas(
           let ng = pg
           let nb = pb
           if (bgLum > 128 && lum > 132) {
-            const factor = 122 / Math.max(1, lum)
+            const factor = 116 / Math.max(1, lum)
             nr = Math.round(pr * factor)
             ng = Math.round(pg * factor)
             nb = Math.round(pb * factor)
@@ -1676,7 +1806,7 @@ export function renderStyledQrToCanvas(
     ctx.restore()
   }
 
-  // 3 Finder Eyes
+  // 3 Finder Eyes (with crisp 1-module separator halo in artwork modes!)
   const eyeOuterFill = config.customEyeColors ? sanitizeHexColor(config.eyeOuterColor, safeFg) : fgFill
   const eyeInnerFill = config.customEyeColors ? sanitizeHexColor(config.eyeInnerColor, safeFg) : fgFill
   const needsEyePlate = isFullArtworkMode
@@ -1699,6 +1829,21 @@ export function renderStyledQrToCanvas(
       config.transparentBg,
       needsEyePlate,
     )
+  }
+
+  // Crisp 5x5 Alignment Anchors in artwork modes (guarantees instant perspective lock!)
+  if (isFullArtworkMode) {
+    for (const [ar, ac] of alignCenters) {
+      drawAlignmentPattern(
+        ctx,
+        modOriginX + (ac + 0.5) * cell,
+        modOriginY + (ar + 0.5) * cell,
+        cell,
+        config.eyeStyle,
+        eyeOuterFill,
+        bgHex,
+      )
+    }
   }
 
   // Center Logo / Picture Badge
@@ -2165,20 +2310,9 @@ export function buildQrSvgMarkup(
     const os = cell * 7
     const isz = cell * 3
     const sw = cell
-    const outerRx =
-      config.eyeStyle === 'dot'
-        ? os / 2
-        : config.eyeStyle === 'square'
-          ? 0
-          : config.eyeStyle === 'rounded'
-            ? os * 0.2
-            : os * 0.34
-    const innerRx =
-      config.eyeStyle === 'dot' || config.eyeStyle === 'extra-rounded'
-        ? isz / 2
-        : config.eyeStyle === 'square'
-          ? 0
-          : isz * 0.28
+    const k = getEyeCornerRatio(config.eyeStyle)
+    const outerRx = (os - sw) * k
+    const innerRx = isz * k
 
     if (config.eyeStyle === 'leaf') {
       const r = os * 0.4

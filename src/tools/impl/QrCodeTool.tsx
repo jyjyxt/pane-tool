@@ -90,6 +90,7 @@ import {
   getFrameGeometry,
   paintSubjectBrush,
   renderStyledQrToCanvas,
+  sanitizeHexColor,
 } from '#/tools/image/qrStudioEngine'
 import '#/tools/image/qrStudioMotion.css'
 import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
@@ -126,7 +127,7 @@ const SURPRISE_COMBOS: ReadonlyArray<{
       fgColor2: '#0F4C81',
       customEyeColors: true,
       eyeOuterColor: '#162D4C',
-      eyeInnerColor: '#C2410C',
+      eyeInnerColor: '#9A3412',
       frameStyle: 'none',
     },
   },
@@ -139,7 +140,7 @@ const SURPRISE_COMBOS: ReadonlyArray<{
       fgColor2: '#1D4ED8',
       customEyeColors: true,
       eyeOuterColor: '#172554',
-      eyeInnerColor: '#D97706',
+      eyeInnerColor: '#92400E',
       frameStyle: 'none',
     },
   },
@@ -152,7 +153,7 @@ const SURPRISE_COMBOS: ReadonlyArray<{
       fgColor2: '#9D174D',
       customEyeColors: true,
       eyeOuterColor: '#312E81',
-      eyeInnerColor: '#EC4899',
+      eyeInnerColor: '#9D174D',
       frameStyle: 'none',
     },
   },
@@ -166,7 +167,7 @@ const SURPRISE_COMBOS: ReadonlyArray<{
       fgColor2: '#E11D48',
       customEyeColors: true,
       eyeOuterColor: '#9F1239',
-      eyeInnerColor: '#F43F5E',
+      eyeInnerColor: '#BE123C',
       frameStyle: 'none',
     },
   },
@@ -179,7 +180,7 @@ const SURPRISE_COMBOS: ReadonlyArray<{
       fgColor2: '#92400E',
       customEyeColors: true,
       eyeOuterColor: '#451A03',
-      eyeInnerColor: '#B45309',
+      eyeInnerColor: '#78350F',
       frameStyle: 'none',
     },
   },
@@ -193,7 +194,7 @@ const SURPRISE_COMBOS: ReadonlyArray<{
       fgColor2: '#0F766E',
       customEyeColors: true,
       eyeOuterColor: '#064E3B',
-      eyeInnerColor: '#CA8A04',
+      eyeInnerColor: '#854D0E',
       frameStyle: 'none',
     },
   },
@@ -1380,7 +1381,7 @@ export function QrCodeTool() {
         if (scanRunIdRef.current !== myScan) return
 
         const probe = document.createElement('canvas')
-        renderStyledQrToCanvas(expectedPayload, config, picture?.element ?? null, probe, 420, {
+        renderStyledQrToCanvas(expectedPayload, config, picture?.element ?? null, probe, 560, {
           showXRay: false,
           subjectMask,
           showSubjectBrushOverlay: false,
@@ -1388,12 +1389,12 @@ export function QrCodeTool() {
 
         const w = probe.width
         const h = probe.height
-        const camPad = 24
+        const camPad = 32
         const flat = document.createElement('canvas')
         flat.width = w + camPad * 2
         flat.height = h + camPad * 2
         const fCtx = flat.getContext('2d', { willReadFrequently: true })!
-        fCtx.fillStyle = '#FFFFFF'
+        fCtx.fillStyle = config.transparentBg ? '#FFFFFF' : sanitizeHexColor(config.bgColor, '#FFFFFF')
         fCtx.fillRect(0, 0, flat.width, flat.height)
         fCtx.drawImage(probe, camPad, camPad)
 
