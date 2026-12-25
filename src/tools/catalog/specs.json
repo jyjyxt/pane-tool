@@ -8604,5 +8604,32 @@
     "seo": {
       "titleOverride": "FIT File Viewer, Repair, Trim & GPX Converter | PaneTool"
     }
+  },
+  {
+    "id": "chat-screenshot-redact",
+    "code": "A-53",
+    "name": "Chat Screenshot Privacy Redactor (WeChat · LINE · Telegram)",
+    "shortName": "Chat Privacy Mask",
+    "description": "Auto-detect and mask avatars, group nicknames, top contact headers, and sensitive messages in WeChat, LINE, and Telegram screenshots 100% locally with role badges, Emoji stickers, split compare, and EXIF stripping.",
+    "category": "images",
+    "keywords": [
+      "wechat screenshot redact",
+      "line chat privacy blur",
+      "telegram screenshot anonymizer",
+      "auto blur chat avatars online",
+      "hide group nicknames screenshot",
+      "chat screenshot mosaic offline",
+      "dama chat redactor alternative"
+    ],
+    "iconName": "message-square-text",
+    "engineId": "chat-screenshot-redact",
+    "relatedIds": [
+      "auto-redact-image",
+      "auto-blur-faces",
+      "image-redact"
+    ],
+    "seo": {
+      "titleOverride": "WeChat, LINE & Telegram Chat Screenshot Privacy Redactor | PaneTool"
+    }
   }
 ]

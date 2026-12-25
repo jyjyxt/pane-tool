@@ -1,0 +1,150 @@
+/* Scoped interactive motion primitives for Chat Screenshot Privacy Redactor.
+   All animations disable gracefully under prefers-reduced-motion: reduce. */
+
+@keyframes pt-chat-laser-sweep {
+  0% {
+    top: -8%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    top: 102%;
+    opacity: 0;
+  }
+}
+
+@keyframes pt-chat-lock-pop {
+  0% {
+    opacity: 0;
+    transform: scale(1.12);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.97);
+    box-shadow: 0 0 0 2px var(--pt-accent);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes pt-chat-pulse-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--pt-accent), 0 0 18px var(--pt-accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--pt-accent), 0 0 28px var(--pt-accent-soft);
+  }
+}
+
+@keyframes pt-chat-drop-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1.5px var(--pt-accent), 0 0 16px var(--pt-accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 2.5px var(--pt-accent), 0 0 26px var(--pt-accent-soft);
+  }
+}
+
+@keyframes pt-chat-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pt-chat-laser-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 54px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--pt-accent-soft) 55%,
+    var(--pt-accent) 96%,
+    transparent 100%
+  );
+  animation: pt-chat-laser-sweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pt-chat-lock-enter {
+  animation: pt-chat-lock-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: var(--pt-lock-delay, 0ms);
+}
+
+.pt-chat-box-highlighted {
+  animation: pt-chat-pulse-ring 1.15s ease-in-out infinite;
+}
+
+.pt-chat-drop-active {
+  animation: pt-chat-drop-glow 1.3s ease-in-out infinite;
+}
+
+.pt-chat-phone-card {
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 220ms ease,
+    border-color 180ms ease;
+}
+
+.pt-chat-phone-card:hover,
+.pt-chat-phone-card:focus-visible {
+  transform: translate3d(0, -6px, 0) rotate(0deg) scale(1.025);
+}
+
+.pt-chat-phone-card[data-tilt='left'] {
+  transform: rotate(-2.2deg);
+}
+
+.pt-chat-phone-card[data-tilt='center'] {
+  transform: rotate(0deg);
+}
+
+.pt-chat-phone-card[data-tilt='right'] {
+  transform: rotate(2.2deg);
+}
+
+.pt-chat-phone-card[data-tilt='left']:hover,
+.pt-chat-phone-card[data-tilt='right']:hover,
+.pt-chat-phone-card[data-tilt='center']:hover,
+.pt-chat-phone-card[data-dragging='true'] {
+  transform: translate3d(0, -7px, 0) rotate(0deg) scale(1.03);
+}
+
+.pt-chat-toast {
+  animation: pt-chat-toast-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-chat-laser-beam,
+  .pt-chat-lock-enter,
+  .pt-chat-box-highlighted,
+  .pt-chat-drop-active,
+  .pt-chat-toast {
+    animation: none !important;
+  }
+
+  .pt-chat-phone-card,
+  .pt-chat-phone-card[data-tilt='left'],
+  .pt-chat-phone-card[data-tilt='right'],
+  .pt-chat-phone-card[data-tilt='center'] {
+    transform: none !important;
+    transition: none !important;
+  }
+}

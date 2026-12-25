@@ -1700,5 +1700,18 @@
       "fit to gpx converter",
       "garmin strava wahoo zwift"
     ]
+  },
+  "chat-screenshot-redact": {
+    "name": "Chat Screenshot Privacy Redactor (WeChat · LINE · Telegram)",
+    "shortName": "Chat Privacy Mask",
+    "description": "Auto-detect and mask avatars, group nicknames, top contact headers, and sensitive messages in WeChat, LINE, and Telegram screenshots 100% locally with role badges, Emoji stickers, split compare, and EXIF stripping.",
+    "keywords": [
+      "wechat screenshot redact",
+      "line chat blur",
+      "telegram anonymizer",
+      "auto mask avatars",
+      "hide nicknames",
+      "chat mosaic"
+    ]
   }
 }

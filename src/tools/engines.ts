@@ -211,6 +211,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/ChartMakerQuickTool'),
     'ChartMakerQuickTool',
   ),
+  'chat-screenshot-redact': lazyEngine(
+    () => import('./impl/ChatScreenshotRedactTool'),
+    'ChatScreenshotRedactTool',
+  ),
   'checksum-luhn-iban-validator': lazyEngine(
     () => import('./impl/ChecksumLuhnIbanTool'),
     'ChecksumLuhnIbanTool',

@@ -4177,5 +4177,18 @@
       "Stravaデータ修正",
       "プライバシーゾーン"
     ]
+  },
+  "chat-screenshot-redact": {
+    "name": "LINE・WeChat・Telegram チャットスクショ自動モザイク",
+    "shortName": "チャット自動モザイク",
+    "description": "LINE・WeChat・Telegram のトーク画面スクショからアイコン・グループ名・送信者名・機密文字をブラウザ内完結で自動検出し、同一人物ごとのロール記号や絵文字スタンプ置換・自然な背景色消し・分割比較・EXIF自動削除に対応。",
+    "keywords": [
+      "LINEスクショ モザイク",
+      "チャット プライバシー保護",
+      "アイコン 自動ぼかし",
+      "Telegram 匿名化",
+      "WeChat スクショ加工",
+      "送信者名 隠し"
+    ]
   }
 }
