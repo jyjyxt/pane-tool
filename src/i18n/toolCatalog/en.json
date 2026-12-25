@@ -105,9 +105,9 @@
     "description": "Live Unix clock and instant converter between epoch seconds, ms, ISO, and local time."
   },
   "qr-code": {
-    "name": "Vector QR Code Generator",
-    "shortName": "QR Generator",
-    "description": "Create crisp SVG QR codes with custom ink/paper palettes and instant download."
+    "name": "QR Code & Picture QR Art Studio",
+    "shortName": "QR & Picture Studio",
+    "description": "Design artistic QR codes with Halftone photo fusion, color mosaic blend, center logos, 9 dot patterns, 6 eye shapes, gradients, CTA frames, live scannability verification, and HD PNG/SVG export locally."
   },
   "image-compressor": {
     "name": "Image Compressor",

@@ -2863,17 +2863,20 @@
   {
     "id": "qr-code",
     "code": "H-03",
-    "name": "Vector QR Code Generator",
-    "shortName": "QR Generator",
-    "description": "Create crisp SVG QR codes with custom ink/paper palettes and instant download.",
+    "name": "QR Code & Picture QR Art Studio",
+    "shortName": "QR & Picture Studio",
+    "description": "Design artistic QR codes with Halftone photo fusion, color mosaic blend, center logos, 9 dot patterns, 6 eye shapes, gradients, CTA frames, live scannability verification, and HD PNG/SVG export locally.",
     "category": "generators",
     "keywords": [
       "qr",
       "qrcode",
-      "barcode",
+      "qr code with picture",
+      "halftone qr code generator",
+      "qr code with logo",
+      "custom qr art studio",
       "svg",
-      "scan",
-      "link"
+      "wifi qr",
+      "vcard qr"
     ],
     "iconName": "qr-code",
     "engineId": "qr-code",
@@ -2888,7 +2891,7 @@
       "svg-to-png-batch"
     ],
     "seo": {
-      "titleOverride": "QR Code Generator — Download Vector SVG | PaneTool"
+      "titleOverride": "QR Code with Picture, Logo & Art Studio (SVG/PNG) | PaneTool"
     }
   },
   {

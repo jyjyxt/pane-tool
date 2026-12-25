@@ -1,0 +1,179 @@
+/* Scoped interactive motion primitives for QR Code & Picture QR Studio.
+   All animations disable gracefully under prefers-reduced-motion: reduce. */
+
+@keyframes pt-qr-scan-sweep {
+  0% {
+    top: -12%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 104%;
+    opacity: 0;
+  }
+}
+
+@keyframes pt-qr-pop-refresh {
+  0% {
+    transform: scale(0.955);
+    opacity: 0.82;
+  }
+  58% {
+    transform: scale(1.015);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pt-qr-verified-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes pt-qr-reticle-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes pt-qr-pill-drop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pt-qr-toast-slide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pt-qr-stage-tilt {
+  transform: perspective(920px) rotateX(var(--pt-qr-rx, 0deg)) rotateY(var(--pt-qr-ry, 0deg));
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.pt-qr-stage-sheen {
+  background: radial-gradient(
+    circle at var(--pt-qr-mx, 50%) var(--pt-qr-my, 50%),
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 34%,
+    transparent 62%
+  );
+  opacity: var(--pt-qr-sheen, 0);
+  transition: opacity 220ms ease;
+}
+
+.pt-qr-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 46px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(16, 185, 129, 0.16) 55%,
+    rgba(16, 185, 129, 0.92) 94%,
+    transparent 100%
+  );
+  animation: pt-qr-scan-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pt-qr-pop {
+  animation: pt-qr-pop-refresh 270ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pt-qr-verified-dot {
+  animation: pt-qr-verified-pulse 2s ease-in-out infinite;
+}
+
+.pt-qr-reticle {
+  animation: pt-qr-reticle-breathe 1.8s ease-in-out infinite;
+}
+
+.pt-qr-ios-banner {
+  animation: pt-qr-pill-drop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pt-qr-swatch-btn {
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.pt-qr-swatch-btn:hover {
+  transform: translateY(-2px) scale(1.025);
+}
+
+.pt-qr-swatch-btn:active {
+  transform: translateY(0) scale(0.975);
+}
+
+.pt-qr-poster-shadow {
+  box-shadow:
+    0 20px 38px -14px rgba(15, 23, 42, 0.34),
+    0 6px 14px -4px rgba(15, 23, 42, 0.18);
+}
+
+.pt-qr-toast {
+  animation: pt-qr-toast-slide 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-qr-stage-tilt {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .pt-qr-stage-sheen {
+    opacity: 0 !important;
+  }
+
+  .pt-qr-scan-beam,
+  .pt-qr-pop,
+  .pt-qr-verified-dot,
+  .pt-qr-reticle,
+  .pt-qr-ios-banner,
+  .pt-qr-toast {
+    animation: none !important;
+  }
+
+  .pt-qr-swatch-btn,
+  .pt-qr-swatch-btn:hover,
+  .pt-qr-swatch-btn:active {
+    transform: none !important;
+    transition: none !important;
+  }
+}
