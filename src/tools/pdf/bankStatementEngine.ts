@@ -5,6 +5,7 @@ export interface RawToken {
   x: number
   y: number
   right: number
+  top?: number
   fontSize: number
   page: number
 }
@@ -24,6 +25,18 @@ export interface ColumnSplitsPct {
   creditEnd: number
 }
 
+export const MIN_COLUMN_GAP_PCT = 5
+
+export function normalizeColumnSplits(splits: ColumnSplitsPct): ColumnSplitsPct {
+  const clamp = (v: number, lo: number, hi: number) =>
+    Math.round(Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : lo)))
+  const dateEnd = clamp(splits.dateEnd, 5, 76)
+  const descEnd = clamp(splits.descEnd, dateEnd + MIN_COLUMN_GAP_PCT, 82)
+  const debitEnd = clamp(splits.debitEnd, descEnd + MIN_COLUMN_GAP_PCT, 89)
+  const creditEnd = clamp(splits.creditEnd, debitEnd + MIN_COLUMN_GAP_PCT, 95)
+  return { dateEnd, descEnd, debitEnd, creditEnd }
+}
+
 export interface BankParseOptions {
   useCustomSplits: boolean
   splits: ColumnSplitsPct
@@ -34,8 +47,26 @@ export interface BankParseOptions {
 
 export type BalanceAuditStatus = 'ok' | 'mismatch' | 'unknown'
 
+export type RowFieldKind = 'date' | 'desc' | 'debit' | 'credit' | 'balance'
+
+export interface RowFieldSpan {
+  kind: RowFieldKind
+  leftPct: number
+  widthPct: number
+}
+
+export interface RowSourceBox {
+  topPct: number
+  heightPct: number
+  leftPct: number
+  widthPct: number
+  fields: RowFieldSpan[]
+}
+
 export interface BankTransactionRow {
   id: string
+  sourceId?: string
+  sourceFileName?: string
   page: number
   date: string
   description: string
@@ -45,6 +76,7 @@ export interface BankTransactionRow {
   balance: number | null
   balanceStatus: BalanceAuditStatus
   expectedBalance: number | null
+  sourceBox?: RowSourceBox
 }
 
 export interface BankStatementResult {
@@ -381,16 +413,47 @@ export async function extractPdfStatementTokens(
         if (!('str' in item)) continue
         const str = item.str.trim()
         if (!str) continue
-        const tx = item.transform
-        const x = tx[4]
-        const y = tx[5]
-        const fontSize = Math.hypot(tx[0], tx[1]) || Math.abs(tx[3]) || 10
-        const width = Math.max(item.width || 0, str.length * fontSize * 0.45)
+        const tx = item.transform as number[]
+        const rawScaleX = Math.hypot(tx[0] ?? 0, tx[1] ?? 0)
+        const rawScaleY = Math.hypot(tx[2] ?? 0, tx[3] ?? 0)
+        const rawFontSize = Math.max(rawScaleY, rawScaleX, Math.abs(item.height || 0), 10)
+        const rawWidth =
+          typeof item.width === 'number' && Number.isFinite(item.width) && item.width > 0
+            ? item.width
+            : str.length * rawFontSize * 0.45
+        const rawHeight = Math.max(Math.abs(item.height || 0), rawFontSize)
+
+        // Transform through viewport.transform so /Rotate (90/180/270) and non-zero /CropBox
+        // origins map 1:1 into upright visual page coordinates matching renderPdfPageToCanvas.
+        const vtx = pdfjsLib.Util.transform(viewport.transform, tx)
+        const vScaleX = Math.hypot(vtx[0] ?? 0, vtx[1] ?? 0)
+        const vScaleY = Math.hypot(vtx[2] ?? 0, vtx[3] ?? 0)
+        const fontSize = Math.max(vScaleY, vScaleX, rawFontSize)
+
+        const ax = rawScaleX > 1e-6 ? (vtx[0] ?? 0) * (rawWidth / rawScaleX) : rawWidth
+        const ay = rawScaleX > 1e-6 ? (vtx[1] ?? 0) * (rawWidth / rawScaleX) : 0
+        const bx = rawScaleY > 1e-6 ? (vtx[2] ?? 0) * (rawHeight / rawScaleY) : 0
+        const by = rawScaleY > 1e-6 ? (vtx[3] ?? 0) * (rawHeight / rawScaleY) : -rawHeight
+
+        const ox = vtx[4] ?? 0
+        const oy = vtx[5] ?? 0
+        const minVpX = Math.min(ox, ox + ax, ox + bx, ox + ax + bx)
+        const maxVpX = Math.max(ox, ox + ax, ox + bx, ox + ax + bx)
+        const minVpY = Math.min(oy, oy + ay, oy + by, oy + ay + by)
+        const maxVpY = Math.max(oy, oy + ay, oy + by, oy + ay + by)
+
+        // Upright visual PDF Y-up coordinates matching [0..viewport.width] × [0..viewport.height]
+        const x = minVpX
+        const right = Math.max(maxVpX, minVpX + 1)
+        const y = viewport.height - maxVpY
+        const top = Math.max(viewport.height - minVpY, y + fontSize)
+
         tokens.push({
           text: str,
           x,
           y,
-          right: x + width,
+          right,
+          top,
           fontSize,
           page: p,
         })
@@ -412,6 +475,7 @@ export async function extractPdfStatementTokens(
 export function auditRunningBalances(
   rows: BankTransactionRow[],
   openingBalance: number | null,
+  openingBalanceBySource?: ReadonlyMap<string, number | null>,
 ): {
   rows: BankTransactionRow[]
   totalInflow: number
@@ -421,15 +485,43 @@ export function auditRunningBalances(
   auditMismatchCount: number
 } {
   let prevBal = openingBalance
+  let prevSourceId: string | undefined = undefined
   let totalInflow = 0
   let totalOutflow = 0
   let auditOkCount = 0
   let auditMismatchCount = 0
 
   const audited = rows.map((row) => {
-    let debit = row.debit
-    let credit = row.credit
-    let amount = row.amount
+    const curSourceId = row.sourceId
+    let isNewSourceBoundary = false
+    if (curSourceId && curSourceId !== prevSourceId) {
+      isNewSourceBoundary = prevSourceId !== undefined
+      if (openingBalanceBySource?.has(curSourceId)) {
+        const srcOpening = openingBalanceBySource.get(curSourceId) ?? null
+        if (srcOpening !== null) {
+          prevBal = srcOpening
+        } else if (isNewSourceBoundary) {
+          // If the appended statement lacks an explicit opening balance, keep continuity only
+          // when previous closing balance naturally reconciles with row 1.
+          const candidateAmt =
+            row.amount ?? (row.credit !== null || row.debit !== null ? (row.credit ?? 0) - (row.debit ?? 0) : null)
+          const reconciles =
+            prevBal !== null &&
+            row.balance !== null &&
+            candidateAmt !== null &&
+            Math.abs(prevBal + candidateAmt - row.balance) <= 0.02
+          if (!reconciles) {
+            prevBal = null
+          }
+        }
+      }
+      prevSourceId = curSourceId
+    }
+
+    let debit = row.debit !== null && Number.isFinite(row.debit) ? row.debit : null
+    let credit = row.credit !== null && Number.isFinite(row.credit) ? row.credit : null
+    let amount = row.amount !== null && Number.isFinite(row.amount) ? row.amount : null
+    const rowBalance = row.balance !== null && Number.isFinite(row.balance) ? row.balance : null
 
     // If only unsigned amount exists & we have prevBal + curBalance, infer debit vs credit from delta!
     if (
@@ -437,11 +529,11 @@ export function auditRunningBalances(
       credit === null &&
       amount !== null &&
       prevBal !== null &&
-      row.balance !== null
+      rowBalance !== null
     ) {
       const absAmt = Math.abs(amount)
-      const diffIfCredit = Math.abs(prevBal + absAmt - row.balance)
-      const diffIfDebit = Math.abs(prevBal - absAmt - row.balance)
+      const diffIfCredit = Math.abs(prevBal + absAmt - rowBalance)
+      const diffIfDebit = Math.abs(prevBal - absAmt - rowBalance)
       if (diffIfDebit <= 0.02 && diffIfCredit > 0.02) {
         debit = absAmt
         amount = -absAmt
@@ -466,9 +558,9 @@ export function auditRunningBalances(
     let balanceStatus: BalanceAuditStatus = 'unknown'
     let expectedBalance: number | null = null
 
-    if (prevBal !== null && row.balance !== null && amount !== null) {
+    if (prevBal !== null && rowBalance !== null && amount !== null) {
       expectedBalance = Number((prevBal + amount).toFixed(2))
-      if (Math.abs(expectedBalance - row.balance) <= 0.02) {
+      if (Math.abs(expectedBalance - rowBalance) <= 0.02) {
         balanceStatus = 'ok'
         auditOkCount++
       } else {
@@ -477,8 +569,8 @@ export function auditRunningBalances(
       }
     }
 
-    if (row.balance !== null) {
-      prevBal = row.balance
+    if (rowBalance !== null) {
+      prevBal = rowBalance
     }
 
     return {
@@ -486,7 +578,7 @@ export function auditRunningBalances(
       debit: debit !== null ? Number(debit.toFixed(2)) : null,
       credit: credit !== null ? Number(credit.toFixed(2)) : null,
       amount: amount !== null ? Number(amount.toFixed(2)) : null,
-      balance: row.balance !== null ? Number(row.balance.toFixed(2)) : null,
+      balance: rowBalance !== null ? Number(rowBalance.toFixed(2)) : null,
       balanceStatus,
       expectedBalance,
     }
@@ -502,10 +594,84 @@ export function auditRunningBalances(
   }
 }
 
+function clampPct(v: number): number {
+  if (!Number.isFinite(v)) return 0
+  return Math.max(0, Math.min(100, Math.round(v * 100) / 100))
+}
+
+function buildRowSourceBox(
+  vRow: VisualRow,
+  fieldTokenGroups: Array<{ kind: RowFieldKind; tokens: RawToken[] }>,
+): RowSourceBox | undefined {
+  if (vRow.tokens.length === 0 || vRow.width <= 0 || vRow.height <= 0) return undefined
+  let minX = Infinity
+  let maxRight = -Infinity
+  let minY = Infinity
+  let maxTop = -Infinity
+  for (const t of vRow.tokens) {
+    if (t.x < minX) minX = t.x
+    if (t.right > maxRight) maxRight = t.right
+    if (t.y < minY) minY = t.y
+    const top = t.top ?? t.y + t.fontSize
+    if (top > maxTop) maxTop = top
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(maxTop)) return undefined
+
+  const padY = 2.5
+  const padX = 4
+  const topPct = clampPct(((vRow.height - (maxTop + padY)) / vRow.height) * 100)
+  const bottomPct = clampPct(((vRow.height - (minY - padY)) / vRow.height) * 100)
+  const leftPct = clampPct(((minX - padX) / vRow.width) * 100)
+  const rightPct = clampPct(((maxRight + padX) / vRow.width) * 100)
+
+  const fields: RowFieldSpan[] = []
+  for (const g of fieldTokenGroups) {
+    if (g.tokens.length === 0) continue
+    let fx = Infinity
+    let fr = -Infinity
+    for (const t of g.tokens) {
+      if (t.x < fx) fx = t.x
+      if (t.right > fr) fr = t.right
+    }
+    if (!Number.isFinite(fx)) continue
+    const fl = clampPct(((fx - 2) / vRow.width) * 100)
+    const fw = clampPct(((fr - fx + 4) / vRow.width) * 100)
+    if (fw > 0.2) fields.push({ kind: g.kind, leftPct: fl, widthPct: fw })
+  }
+
+  return {
+    topPct,
+    heightPct: clampPct(Math.max(1.4, bottomPct - topPct)),
+    leftPct,
+    widthPct: clampPct(Math.max(2, rightPct - leftPct)),
+    fields,
+  }
+}
+
+function expandSourceBoxWithContinuation(
+  prevBox: RowSourceBox | undefined,
+  vRow: VisualRow,
+): RowSourceBox | undefined {
+  if (!prevBox || vRow.tokens.length === 0 || vRow.height <= 0) return prevBox
+  let minY = Infinity
+  for (const t of vRow.tokens) {
+    if (t.y < minY) minY = t.y
+  }
+  if (!Number.isFinite(minY)) return prevBox
+  const nextBottomPct = clampPct(((vRow.height - (minY - 2.5)) / vRow.height) * 100)
+  const curBottomPct = prevBox.topPct + prevBox.heightPct
+  if (nextBottomPct <= curBottomPct) return prevBox
+  return {
+    ...prevBox,
+    heightPct: clampPct(nextBottomPct - prevBox.topPct),
+  }
+}
+
 export function parseBankStatementFromTokens(
   fileName: string,
   rawPages: RawPageTokens[],
   options: BankParseOptions,
+  sourceId = 'stmt-1',
 ): BankStatementResult {
   const totalChars = rawPages.reduce(
     (sum, p) => sum + p.tokens.reduce((s, t) => s + t.text.length, 0),
@@ -520,22 +686,24 @@ export function parseBankStatementFromTokens(
 
   const refWidth = rawPages[0]?.width || 612
   const detected = detectHeaderColumns(allVisualRows, refWidth)
+  const safeSplits = normalizeColumnSplits(options.splits)
+  const safeDetectedSplits = normalizeColumnSplits(detected.suggestedSplits)
 
   let openingBalance: number | null = null
   const parsedRows: BankTransactionRow[] = []
 
   const dateSplitX = options.useCustomSplits
-    ? (options.splits.dateEnd / 100) * refWidth
+    ? (safeSplits.dateEnd / 100) * refWidth
     : detected.dateEndX
   const descSplitX = options.useCustomSplits
-    ? (options.splits.descEnd / 100) * refWidth
+    ? (safeSplits.descEnd / 100) * refWidth
     : detected.descEndX
   const debitSplitX = options.useCustomSplits
-    ? (options.splits.debitEnd / 100) * refWidth
-    : (detected.suggestedSplits.debitEnd / 100) * refWidth
+    ? (safeSplits.debitEnd / 100) * refWidth
+    : (safeDetectedSplits.debitEnd / 100) * refWidth
   const creditSplitX = options.useCustomSplits
-    ? (options.splits.creditEnd / 100) * refWidth
-    : (detected.suggestedSplits.creditEnd / 100) * refWidth
+    ? (safeSplits.creditEnd / 100) * refWidth
+    : (safeDetectedSplits.creditEnd / 100) * refWidth
 
   for (const vRow of allVisualRows) {
     const txt = vRow.fullText
@@ -567,26 +735,35 @@ export function parseBankStatementFromTokens(
       const debX = debitSplitX * scaleX
       const credX = creditSplitX * scaleX
 
-      const dateParts: string[] = []
-      const descParts: string[] = []
-      const debParts: string[] = []
-      const credParts: string[] = []
-      const balParts: string[] = []
+      const dateTokens: RawToken[] = []
+      const descTokens: RawToken[] = []
+      const debTokens: RawToken[] = []
+      const credTokens: RawToken[] = []
+      const balTokens: RawToken[] = []
 
       for (const t of vRow.tokens) {
         const cx = (t.x + t.right) / 2
-        if (cx < dX) dateParts.push(t.text)
-        else if (cx < descX) descParts.push(t.text)
-        else if (cx < debX) debParts.push(t.text)
-        else if (cx < credX) credParts.push(t.text)
-        else balParts.push(t.text)
+        if (cx < dX) dateTokens.push(t)
+        else if (cx < descX) descTokens.push(t)
+        else if (cx < debX) debTokens.push(t)
+        else if (cx < credX) credTokens.push(t)
+        else balTokens.push(t)
       }
 
-      const dateStr = dateParts.join(' ').trim()
-      const descStr = descParts.join(' ').trim()
-      const debParsed = parseMoneyToken(debParts.join(' '), options.decimalCommaEuropean)
-      const credParsed = parseMoneyToken(credParts.join(' '), options.decimalCommaEuropean)
-      const balParsed = parseMoneyToken(balParts.join(' '), options.decimalCommaEuropean)
+      const dateStr = dateTokens.map((t) => t.text).join(' ').trim()
+      const descStr = descTokens.map((t) => t.text).join(' ').trim()
+      const debParsed = parseMoneyToken(
+        debTokens.map((t) => t.text).join(' '),
+        options.decimalCommaEuropean,
+      )
+      const credParsed = parseMoneyToken(
+        credTokens.map((t) => t.text).join(' '),
+        options.decimalCommaEuropean,
+      )
+      const balParsed = parseMoneyToken(
+        balTokens.map((t) => t.text).join(' '),
+        options.decimalCommaEuropean,
+      )
 
       const hasDate = Boolean(matchLeadingDate(dateStr))
       const hasAnyMoney = Boolean(debParsed || credParsed || balParsed)
@@ -604,7 +781,9 @@ export function parseBankStatementFromTokens(
         if (options.invertAmountSign && amount !== null) amount = -amount
 
         parsedRows.push({
-          id: `tx-${vRow.page}-${parsedRows.length + 1}`,
+          id: `${sourceId}-p${vRow.page}-${parsedRows.length + 1}`,
+          sourceId,
+          sourceFileName: fileName,
           page: vRow.page,
           date: dateStr,
           description: descStr,
@@ -614,6 +793,13 @@ export function parseBankStatementFromTokens(
           balance,
           balanceStatus: 'unknown',
           expectedBalance: null,
+          sourceBox: buildRowSourceBox(vRow, [
+            { kind: 'date', tokens: dateTokens },
+            { kind: 'desc', tokens: descTokens },
+            { kind: options.invertAmountSign ? 'credit' : 'debit', tokens: debTokens },
+            { kind: options.invertAmountSign ? 'debit' : 'credit', tokens: credTokens },
+            { kind: 'balance', tokens: balTokens },
+          ]),
         })
       } else if (
         options.mergeMultilineDesc &&
@@ -623,8 +809,9 @@ export function parseBankStatementFromTokens(
         parsedRows.length > 0 &&
         parsedRows[parsedRows.length - 1].page === vRow.page
       ) {
-        parsedRows[parsedRows.length - 1].description =
-          `${parsedRows[parsedRows.length - 1].description} ${descStr}`.trim()
+        const last = parsedRows[parsedRows.length - 1]
+        last.description = `${last.description} ${descStr}`.trim()
+        last.sourceBox = expandSourceBoxWithContinuation(last.sourceBox, vRow)
       }
       continue
     }
@@ -645,11 +832,8 @@ export function parseBankStatementFromTokens(
 
     if (dateMatch && moneyTokens.length >= 1) {
       const firstMoneyX = moneyTokens[0].tok.x
-      const descTokens = vRow.tokens.filter((t) => {
-        if (t.x >= firstMoneyX - 2) return false
-        return true
-      })
-      const rawLeftText = descTokens
+      const leftTokens = vRow.tokens.filter((t) => t.x < firstMoneyX - 2)
+      const rawLeftText = leftTokens
         .map((t) => t.text)
         .join(' ')
         .replace(/\s+/g, ' ')
@@ -657,10 +841,25 @@ export function parseBankStatementFromTokens(
       const leftDate = matchLeadingDate(rawLeftText)
       const description = leftDate ? leftDate.rest : dateMatch.rest
 
+      const dateFieldTokens: RawToken[] = []
+      const descFieldTokens: RawToken[] = []
+      let accDate = ''
+      for (const lt of leftTokens) {
+        if (accDate.length < dateMatch.date.length) {
+          dateFieldTokens.push(lt)
+          accDate = `${accDate} ${lt.text}`.trim()
+        } else {
+          descFieldTokens.push(lt)
+        }
+      }
+
       let debit: number | null = null
       let credit: number | null = null
       let amount: number | null = null
       let balance: number | null = null
+      const debitFieldTokens: RawToken[] = []
+      const creditFieldTokens: RawToken[] = []
+      const balanceFieldTokens: RawToken[] = []
 
       if (detected.headerFound) {
         // Assign each money token to closest detected header column center
@@ -685,19 +884,25 @@ export function parseBankStatementFromTokens(
           const val = mt.parsed.value
           if (best === 'debit') {
             debit = Math.abs(val)
+            debitFieldTokens.push(mt.tok)
           } else if (best === 'credit') {
             credit = Math.abs(val)
+            creditFieldTokens.push(mt.tok)
           } else if (best === 'balance') {
             balance = mt.parsed.explicitSign === -1 ? -val : val
+            balanceFieldTokens.push(mt.tok)
           } else if (best === 'amount') {
             if (mt.parsed.explicitSign === -1) {
               debit = Math.abs(val)
               amount = -Math.abs(val)
+              debitFieldTokens.push(mt.tok)
             } else if (mt.parsed.explicitSign === 1) {
               credit = Math.abs(val)
               amount = Math.abs(val)
+              creditFieldTokens.push(mt.tok)
             } else {
               amount = val
+              debitFieldTokens.push(mt.tok)
             }
           }
         }
@@ -708,29 +913,39 @@ export function parseBankStatementFromTokens(
           credit = Math.abs(moneyTokens[moneyTokens.length - 2].parsed.value)
           const balTok = moneyTokens[moneyTokens.length - 1].parsed
           balance = balTok.explicitSign === -1 ? -balTok.value : balTok.value
+          debitFieldTokens.push(moneyTokens[moneyTokens.length - 3].tok)
+          creditFieldTokens.push(moneyTokens[moneyTokens.length - 2].tok)
+          balanceFieldTokens.push(moneyTokens[moneyTokens.length - 1].tok)
         } else if (moneyTokens.length === 2) {
           const amtTok = moneyTokens[0].parsed
           const balTok = moneyTokens[1].parsed
           balance = balTok.explicitSign === -1 ? -balTok.value : balTok.value
+          balanceFieldTokens.push(moneyTokens[1].tok)
           if (amtTok.explicitSign === -1) {
             debit = Math.abs(amtTok.value)
             amount = -Math.abs(amtTok.value)
+            debitFieldTokens.push(moneyTokens[0].tok)
           } else if (amtTok.explicitSign === 1) {
             credit = Math.abs(amtTok.value)
             amount = Math.abs(amtTok.value)
+            creditFieldTokens.push(moneyTokens[0].tok)
           } else {
             amount = amtTok.value
+            debitFieldTokens.push(moneyTokens[0].tok)
           }
         } else {
           const amtTok = moneyTokens[0].parsed
           if (amtTok.explicitSign === -1) {
             debit = Math.abs(amtTok.value)
             amount = -Math.abs(amtTok.value)
+            debitFieldTokens.push(moneyTokens[0].tok)
           } else if (amtTok.explicitSign === 1) {
             credit = Math.abs(amtTok.value)
             amount = Math.abs(amtTok.value)
+            creditFieldTokens.push(moneyTokens[0].tok)
           } else {
             amount = amtTok.value
+            debitFieldTokens.push(moneyTokens[0].tok)
           }
         }
       }
@@ -743,7 +958,9 @@ export function parseBankStatementFromTokens(
       }
 
       parsedRows.push({
-        id: `tx-${vRow.page}-${parsedRows.length + 1}`,
+        id: `${sourceId}-p${vRow.page}-${parsedRows.length + 1}`,
+        sourceId,
+        sourceFileName: fileName,
         page: vRow.page,
         date: dateMatch.date,
         description,
@@ -753,6 +970,13 @@ export function parseBankStatementFromTokens(
         balance,
         balanceStatus: 'unknown',
         expectedBalance: null,
+        sourceBox: buildRowSourceBox(vRow, [
+          { kind: 'date', tokens: dateFieldTokens },
+          { kind: 'desc', tokens: descFieldTokens },
+          { kind: options.invertAmountSign ? 'credit' : 'debit', tokens: debitFieldTokens },
+          { kind: options.invertAmountSign ? 'debit' : 'credit', tokens: creditFieldTokens },
+          { kind: 'balance', tokens: balanceFieldTokens },
+        ]),
       })
     } else if (
       options.mergeMultilineDesc &&
@@ -766,8 +990,9 @@ export function parseBankStatementFromTokens(
       const lastRight = vRow.tokens[vRow.tokens.length - 1]?.right ?? vRow.width
       const inBodyVertical = vRow.y > vRow.height * 0.08 && vRow.y < vRow.height * 0.9
       if (inBodyVertical && firstX >= vRow.width * 0.1 && lastRight <= vRow.width * 0.72) {
-        parsedRows[parsedRows.length - 1].description =
-          `${parsedRows[parsedRows.length - 1].description} ${txt}`.trim()
+        const last = parsedRows[parsedRows.length - 1]
+        last.description = `${last.description} ${txt}`.trim()
+        last.sourceBox = expandSourceBoxWithContinuation(last.sourceBox, vRow)
       }
     }
   }
@@ -781,7 +1006,7 @@ export function parseBankStatementFromTokens(
     detectedColumns: {
       hasSeparateDebitCredit: detected.hasSeparateDebitCredit,
       headerFound: detected.headerFound,
-      suggestedSplits: detected.suggestedSplits,
+      suggestedSplits: safeDetectedSplits,
     },
     rows: audited.rows,
     totalInflow: audited.totalInflow,
@@ -803,25 +1028,34 @@ function escapeCsvCell(val: string | number | null): string {
   return s
 }
 
+function fmtFixedSafe(n: number | null): string {
+  if (n === null || !Number.isFinite(n)) return ''
+  return n.toFixed(2)
+}
+
 export function serializeTransactionsToCsv(
   rows: readonly BankTransactionRow[],
   includeBom: boolean,
 ): string {
-  const header = ['Date', 'Description', 'Debit', 'Credit', 'Amount', 'Balance', 'Page', 'Audit']
+  const distinctSources = new Set(rows.map((r) => r.sourceFileName).filter(Boolean))
+  const includeSource = distinctSources.size > 1
+  const header = includeSource
+    ? ['Date', 'Description', 'Debit', 'Credit', 'Amount', 'Balance', 'Page', 'Audit', 'Source']
+    : ['Date', 'Description', 'Debit', 'Credit', 'Amount', 'Balance', 'Page', 'Audit']
   const lines = [header.join(',')]
   for (const r of rows) {
-    lines.push(
-      [
-        escapeCsvCell(r.date),
-        escapeCsvCell(r.description),
-        escapeCsvCell(r.debit !== null ? r.debit.toFixed(2) : ''),
-        escapeCsvCell(r.credit !== null ? r.credit.toFixed(2) : ''),
-        escapeCsvCell(r.amount !== null ? r.amount.toFixed(2) : ''),
-        escapeCsvCell(r.balance !== null ? r.balance.toFixed(2) : ''),
-        escapeCsvCell(r.page),
-        escapeCsvCell(r.balanceStatus),
-      ].join(','),
-    )
+    const cells = [
+      escapeCsvCell(r.date),
+      escapeCsvCell(r.description),
+      escapeCsvCell(fmtFixedSafe(r.debit)),
+      escapeCsvCell(fmtFixedSafe(r.credit)),
+      escapeCsvCell(fmtFixedSafe(r.amount)),
+      escapeCsvCell(fmtFixedSafe(r.balance)),
+      escapeCsvCell(r.page),
+      escapeCsvCell(r.balanceStatus),
+    ]
+    if (includeSource) cells.push(escapeCsvCell(r.sourceFileName ?? ''))
+    lines.push(cells.join(','))
   }
   return (includeBom ? '\uFEFF' : '') + lines.join('\r\n')
 }
@@ -832,12 +1066,12 @@ export function serializeTransactionsToTsv(rows: readonly BankTransactionRow[]):
   for (const r of rows) {
     lines.push(
       [
-        r.date,
-        r.description.replace(/\t+/g, ' '),
-        r.debit !== null ? r.debit.toFixed(2) : '',
-        r.credit !== null ? r.credit.toFixed(2) : '',
-        r.amount !== null ? r.amount.toFixed(2) : '',
-        r.balance !== null ? r.balance.toFixed(2) : '',
+        r.date.replace(/[\t\r\n]+/g, ' '),
+        r.description.replace(/[\t\r\n]+/g, ' '),
+        fmtFixedSafe(r.debit),
+        fmtFixedSafe(r.credit),
+        fmtFixedSafe(r.amount),
+        fmtFixedSafe(r.balance),
       ].join('\t'),
     )
   }
@@ -1059,7 +1293,146 @@ export async function generateSampleBankStatementPdf(): Promise<Uint8Array> {
     font: bold,
     color: rgb(0.12, 0.14, 0.18),
   })
-  drawRight(p2, '17,716.35', colX.balRight, y2 - 22, 9.5, true)
+  p2.drawText('17,716.35', { x: colX.balRight - bold.widthOfTextAtSize('17,716.35', 9.5), y: y2 - 22, size: 9.5, font: bold, color: rgb(0.12, 0.14, 0.18) })
+
+  return doc.save()
+}
+
+/**
+ * Generates a realistic 1-page Jan 2027 continuation statement (Opening Balance 17,716.35)
+ * for demonstrating & testing seamless multi-month PDF appending with running balance continuity.
+ */
+export async function generateSampleNextMonthPdf(): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const font = await doc.embedFont(StandardFonts.Helvetica)
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold)
+
+  const colX = {
+    date: 44,
+    desc: 118,
+    debitRight: 410,
+    creditRight: 486,
+    balRight: 564,
+  }
+
+  const drawRight = (
+    page: ReturnType<typeof doc.addPage>,
+    text: string,
+    rightX: number,
+    y: number,
+    size = 9.5,
+    useBold = false,
+  ) => {
+    const f = useBold ? bold : font
+    const w = f.widthOfTextAtSize(text, size)
+    page.drawText(text, { x: rightX - w, y, size, font: f, color: rgb(0.12, 0.14, 0.18) })
+  }
+
+  const page = doc.addPage([612, 792])
+  const { width, height } = page.getSize()
+  page.drawText('NORTHWIND FIRST NATIONAL BANK', {
+    x: 44,
+    y: height - 48,
+    size: 14,
+    font: bold,
+    color: rgb(0.08, 0.18, 0.36),
+  })
+  page.drawText('Business Checking Statement · Account •••• 4829 · Jan 01 – Jan 15, 2027', {
+    x: 44,
+    y: height - 66,
+    size: 9.5,
+    font,
+    color: rgb(0.35, 0.38, 0.44),
+  })
+  page.drawText('Page 1 of 1', {
+    x: width - 98,
+    y: height - 48,
+    size: 9,
+    font,
+    color: rgb(0.42, 0.44, 0.5),
+  })
+
+  const hy = height - 106
+  page.drawRectangle({
+    x: 40,
+    y: hy - 6,
+    width: width - 80,
+    height: 22,
+    color: rgb(0.93, 0.95, 0.98),
+  })
+  page.drawText('Date', { x: colX.date, y: hy, size: 9.5, font: bold, color: rgb(0.1, 0.14, 0.2) })
+  page.drawText('Description', { x: colX.desc, y: hy, size: 9.5, font: bold, color: rgb(0.1, 0.14, 0.2) })
+  drawRight(page, 'Debit', colX.debitRight, hy, 9.5, true)
+  drawRight(page, 'Credit', colX.creditRight, hy, 9.5, true)
+  drawRight(page, 'Balance', colX.balRight, hy, 9.5, true)
+
+  let y = hy - 26
+  page.drawText('Opening Balance as of 2027-01-01', {
+    x: colX.desc,
+    y,
+    size: 9.5,
+    font: bold,
+    color: rgb(0.2, 0.25, 0.3),
+  })
+  drawRight(page, '17,716.35', colX.balRight, y, 9.5, true)
+  y -= 24
+
+  const txs: Array<{ date: string; descLines: string[]; debit?: string; credit?: string; balance: string }> = [
+    {
+      date: '2027-01-03',
+      descLines: ['VERCEL PRO HOSTING', 'Production Edge Bandwidth'],
+      debit: '120.00',
+      balance: '17,596.35',
+    },
+    {
+      date: '2027-01-06',
+      descLines: ['CLIENT WIRE · LINEAR STUDIO LLC', 'Q1 Engineering Sprint Deposit'],
+      credit: '4,800.00',
+      balance: '22,396.35',
+    },
+    {
+      date: '2027-01-09',
+      descLines: ['AU CHEVAL CORTLANDT ALLEY', 'Team Offsite Dinner'],
+      debit: '109.39',
+      balance: '22,286.96',
+    },
+    {
+      date: '2027-01-12',
+      descLines: ['AWS CLOUD SERVICES US-WEST-2'],
+      debit: '214.80',
+      balance: '22,072.16',
+    },
+  ]
+
+  for (const tx of txs) {
+    page.drawText(tx.date, { x: colX.date, y, size: 9.5, font, color: rgb(0.15, 0.15, 0.18) })
+    page.drawText(tx.descLines[0], { x: colX.desc, y, size: 9.5, font, color: rgb(0.12, 0.14, 0.18) })
+    if (tx.debit) drawRight(page, tx.debit, colX.debitRight, y)
+    if (tx.credit) drawRight(page, tx.credit, colX.creditRight, y)
+    drawRight(page, tx.balance, colX.balRight, y)
+    y -= 14
+    for (let k = 1; k < tx.descLines.length; k++) {
+      page.drawText(tx.descLines[k], { x: colX.desc, y, size: 8.5, font, color: rgb(0.4, 0.42, 0.48) })
+      y -= 13
+    }
+    y -= 8
+  }
+
+  page.drawLine({
+    start: { x: 40, y: y - 4 },
+    end: { x: 572, y: y - 4 },
+    thickness: 1,
+    color: rgb(0.75, 0.78, 0.84),
+  })
+  page.drawText('Closing Balance as of 2027-01-15', {
+    x: colX.desc,
+    y: y - 22,
+    size: 9.5,
+    font: bold,
+    color: rgb(0.12, 0.14, 0.18),
+  })
+  drawRight(page, '22,072.16', colX.balRight, y - 22, 9.5, true)
 
   return doc.save()
 }
