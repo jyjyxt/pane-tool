@@ -199,14 +199,31 @@ const ALIGNMENT_COORDS: readonly (readonly number[])[] = [
   [6, 30, 56, 82],
   [6, 30, 58, 86],
   [6, 34, 62, 90],
+  [6, 28, 50, 72, 94],
+  [6, 26, 50, 74, 98],
+  [6, 30, 54, 78, 102],
+  [6, 28, 54, 80, 106],
+  [6, 32, 58, 84, 110],
+  [6, 30, 58, 86, 114],
+  [6, 34, 62, 90, 118],
+  [6, 26, 50, 74, 98, 122],
+  [6, 30, 54, 78, 102, 126],
+  [6, 26, 52, 78, 104, 130],
+  [6, 30, 56, 82, 108, 134],
+  [6, 34, 60, 86, 112, 138],
+  [6, 30, 58, 86, 114, 142],
+  [6, 34, 62, 90, 118, 146],
+  [6, 30, 54, 78, 102, 126, 150],
+  [6, 24, 50, 76, 102, 128, 154],
+  [6, 28, 54, 80, 106, 132, 158],
+  [6, 32, 58, 84, 110, 136, 162],
+  [6, 26, 54, 82, 110, 138, 166],
+  [6, 30, 58, 86, 114, 142, 170],
 ]
 
 function getAlignmentCenters(version: number, size: number): Array<[number, number]> {
-  if (version < 2) return []
-  const coords =
-    version < ALIGNMENT_COORDS.length
-      ? ALIGNMENT_COORDS[version]
-      : [6, Math.round((size - 13) / 2) + 6, size - 7]
+  if (version < 2 || version >= ALIGNMENT_COORDS.length) return []
+  const coords = ALIGNMENT_COORDS[version]
   const centers: Array<[number, number]> = []
   for (const r of coords) {
     for (const c of coords) {
@@ -311,6 +328,9 @@ export interface QrSafetyMetrics {
   contrastRatio: number
   contrastLevel: 'good' | 'warn' | 'low'
   isInverted: boolean
+  overflow: boolean
+  byteLength: number
+  maxBytes: number
 }
 
 export interface ExtractedPhotoPalette {
@@ -354,8 +374,8 @@ export const DEFAULT_QR_CONFIG: QrDesignConfig = {
   pictureZoom: 1,
   picturePanX: 0,
   picturePanY: 0,
-  pictureBrightness: 1.02,
-  pictureSaturation: 1.08,
+  pictureBrightness: 1,
+  pictureSaturation: 1,
   logoSizeRatio: 0.22,
   logoPadding: 10,
   logoShape: 'rounded',
@@ -606,14 +626,27 @@ function relativeLuminance(hex: string): number {
 export function extractPaletteFromImage(
   img: HTMLImageElement | HTMLCanvasElement,
 ): ExtractedPhotoPalette {
+  const fallback: ExtractedPhotoPalette = {
+    primary: '#1E3A5F',
+    secondary: '#0F766E',
+    accent: '#9A3412',
+    lightBg: '#F8FAFC',
+    darkBg: '#0B1120',
+  }
   const w = 64
   const h = 64
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
-  const ctx = c.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, 0, w, h)
-  const data = ctx.getImageData(0, 0, w, h).data
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return fallback
+  let data: Uint8ClampedArray
+  try {
+    ctx.drawImage(img, 0, 0, w, h)
+    data = ctx.getImageData(0, 0, w, h).data
+  } catch {
+    return fallback
+  }
 
   const buckets = new Map<string, { r: number; g: number; b: number; count: number; sat: number }>()
   for (let i = 0; i < data.length; i += 4) {
@@ -706,59 +739,96 @@ export function buildQrMatrix(text: string, errorLevel: QrErrorLevel): QrMatrixD
   }
 }
 
+const QR_MAX_BYTES_BY_EC: Record<QrErrorLevel, number> = {
+  L: 2953,
+  M: 2331,
+  Q: 1663,
+  H: 1273,
+}
+
+export function getPayloadByteLength(payload: string): number {
+  if (!payload) return 0
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(payload).length
+  }
+  return payload.length
+}
+
 export function computeQrSafetyMetrics(
   payload: string,
   config: QrDesignConfig,
   hasPicture: boolean,
   subjectMask?: Float32Array | null,
 ): QrSafetyMetrics {
+  const byteLength = getPayloadByteLength(payload)
+  const maxBytes = QR_MAX_BYTES_BY_EC[config.errorLevel]
   let size = 25
   let version = 2
+  let overflow = false
   try {
     const m = buildQrMatrix(payload, config.errorLevel)
     size = m.size
     version = m.version
   } catch {
-    // fallback
+    overflow = true
   }
 
   const ecMap: Record<QrErrorLevel, number> = { L: 7, M: 15, Q: 25, H: 30 }
   const ecMaxPct = ecMap[config.errorLevel]
 
-  const bgHex = config.transparentBg ? '#FFFFFF' : sanitizeHexColor(config.bgColor, '#FFFFFF')
+  const effectiveMode: QrPictureMode = hasPicture ? config.pictureMode : 'none'
+  const isArtworkMode =
+    effectiveMode === 'halo' ||
+    effectiveMode === 'halftone' ||
+    effectiveMode === 'liquid-art' ||
+    effectiveMode === 'cross-stitch' ||
+    effectiveMode === 'blend'
+
+  const bgHex =
+    config.transparentBg || effectiveMode === 'halo' || effectiveMode === 'liquid-art'
+      ? '#FFFFFF'
+      : sanitizeHexColor(config.bgColor, '#FFFFFF')
   const bgLum = relativeLuminance(bgHex)
   const fgLum1 = relativeLuminance(sanitizeHexColor(config.fgColor, '#0F172A'))
   const fgLum2 =
     config.gradientType !== 'none'
       ? relativeLuminance(sanitizeHexColor(config.fgColor2, '#2563EB'))
       : fgLum1
+  const eyeOuterLum = config.customEyeColors
+    ? relativeLuminance(sanitizeHexColor(config.eyeOuterColor, '#0F172A'))
+    : fgLum1
+  const eyeInnerLum = config.customEyeColors
+    ? relativeLuminance(sanitizeHexColor(config.eyeInnerColor, '#0F172A'))
+    : fgLum1
 
   const calcRatio = (l1: number, l2: number) =>
     (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 
-  let contrastRatio = Math.min(calcRatio(fgLum1, bgLum), calcRatio(fgLum2, bgLum))
+  const eyeContrast = Math.min(calcRatio(eyeOuterLum, bgLum), calcRatio(eyeInnerLum, bgLum))
+  let contrastRatio = Math.min(calcRatio(fgLum1, bgLum), calcRatio(fgLum2, bgLum), eyeContrast)
   const isInverted = (fgLum1 + fgLum2) / 2 > bgLum + 0.14
 
   let occludedPct = 0
   const subjPct = computeSubjectCoveragePct(subjectMask)
 
-  if (hasPicture && config.pictureMode === 'logo') {
+  if (hasPicture && effectiveMode === 'logo') {
     const areaFrac =
       config.logoShape === 'circle'
         ? Math.PI * (config.logoSizeRatio / 2) ** 2
         : config.logoSizeRatio ** 2
     occludedPct = Math.round(clamp(areaFrac * 145, 0, 40))
-  } else if (
-    hasPicture &&
-    (config.pictureMode === 'halo' ||
-      config.pictureMode === 'halftone' ||
-      config.pictureMode === 'liquid-art' ||
-      config.pictureMode === 'cross-stitch')
-  ) {
-    contrastRatio = Math.max(contrastRatio, config.pictureDotScale >= 0.4 ? 7.6 : 4.5)
+  } else if (hasPicture && isArtworkMode) {
+    if (effectiveMode === 'cross-stitch' || effectiveMode === 'blend') {
+      // Data modules auto-clamp ink luminance against bg, so contrast is bounded by finder eyes
+      contrastRatio = Math.min(eyeContrast, Math.max(calcRatio(fgLum1, bgLum), 5.2))
+    }
     const subjCost =
       config.subjectProtectMode === 'clear' ? Math.round(subjPct * 1.1) : Math.round(subjPct * 0.35)
-    occludedPct = Math.min(45, subjCost + Math.round((1 - config.pictureDotScale) * 8))
+    const dotPenalty =
+      effectiveMode === 'halo' || effectiveMode === 'halftone'
+        ? Math.round((1 - config.pictureDotScale) * 8)
+        : 3
+    occludedPct = Math.min(45, subjCost + dotPenalty)
   }
 
   const contrastLevel: 'good' | 'warn' | 'low' =
@@ -775,6 +845,9 @@ export function computeQrSafetyMetrics(
     contrastRatio: Number(contrastRatio.toFixed(1)),
     contrastLevel,
     isInverted,
+    overflow,
+    byteLength,
+    maxBytes,
   }
 }
 
@@ -825,6 +898,12 @@ export function composeStructuredPayload(
   },
 ): string {
   const escWifi = (s: string) => s.replace(/([\\;,:"])/g, '\\$1')
+  const escVcard = (s: string) =>
+    s
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n|\r|\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
 
   switch (tab) {
     case 'url':
@@ -844,18 +923,21 @@ export function composeStructuredPayload(
       const email = fields.vcardEmail.trim()
       const org = fields.vcardOrg.trim()
       const site = fields.vcardUrl.trim()
-      if (!name && !phone && !email) return ''
+      if (!name && !phone && !email && !org && !site) return ''
       const lines = ['BEGIN:VCARD', 'VERSION:3.0']
-      if (name) lines.push(`FN:${name}`, `N:;${name};;;`)
-      if (org) lines.push(`ORG:${org}`)
-      if (phone) lines.push(`TEL;TYPE=CELL:${phone}`)
-      if (email) lines.push(`EMAIL:${email}`)
-      if (site) lines.push(`URL:${site}`)
+      if (name) {
+        const safeName = escVcard(name)
+        lines.push(`FN:${safeName}`, `N:;${safeName};;;`)
+      }
+      if (org) lines.push(`ORG:${escVcard(org)}`)
+      if (phone) lines.push(`TEL;TYPE=CELL:${escVcard(phone)}`)
+      if (email) lines.push(`EMAIL:${escVcard(email)}`)
+      if (site) lines.push(`URL:${escVcard(site)}`)
       lines.push('END:VCARD')
       return lines.join('\n')
     }
     case 'email': {
-      const to = fields.emailTo.trim()
+      const to = fields.emailTo.trim().replace(/[\s?#&]+/g, '')
       if (!to) return ''
       const params: string[] = []
       if (fields.emailSubject.trim()) {
@@ -867,12 +949,14 @@ export function composeStructuredPayload(
       return `mailto:${to}${params.length ? `?${params.join('&')}` : ''}`
     }
     case 'phone': {
-      const num = fields.phoneNum.trim()
-      if (!num) return ''
+      const rawNum = fields.phoneNum.trim()
+      if (!rawNum) return ''
+      const cleanNum = rawNum.replace(/[\s()-]+/g, '')
+      if (!cleanNum) return ''
       if (fields.smsBody.trim()) {
-        return `SMSTO:${num}:${fields.smsBody.trim()}`
+        return `SMSTO:${cleanNum.replace(/:/g, '')}:${fields.smsBody.trim()}`
       }
-      return `tel:${num}`
+      return `tel:${cleanNum}`
     }
   }
 }
@@ -987,6 +1071,39 @@ function traceSparkle(ctx: CanvasRenderingContext2D, x: number, y: number, s: nu
   ctx.closePath()
 }
 
+function traceRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radii: number | [number, number, number, number],
+): void {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, radii)
+    return
+  }
+  const maxR = Math.max(0, Math.min(w, h) / 2)
+  const [tl, tr, br, bl] = Array.isArray(radii)
+    ? [
+        clamp(radii[0], 0, maxR),
+        clamp(radii[1], 0, maxR),
+        clamp(radii[2], 0, maxR),
+        clamp(radii[3], 0, maxR),
+      ]
+    : [clamp(radii, 0, maxR), clamp(radii, 0, maxR), clamp(radii, 0, maxR), clamp(radii, 0, maxR)]
+  ctx.moveTo(x + tl, y)
+  ctx.lineTo(x + w - tr, y)
+  if (tr > 0) ctx.arcTo(x + w, y, x + w, y + tr, tr)
+  ctx.lineTo(x + w, y + h - br)
+  if (br > 0) ctx.arcTo(x + w, y + h, x + w - br, y + h, br)
+  ctx.lineTo(x + bl, y + h)
+  if (bl > 0) ctx.arcTo(x, y + h, x, y + h - bl, bl)
+  ctx.lineTo(x, y + tl)
+  if (tl > 0) ctx.arcTo(x, y, x + tl, y, tl)
+  ctx.closePath()
+}
+
 function drawFramedImage(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | HTMLCanvasElement,
@@ -998,8 +1115,10 @@ function drawFramedImage(
   panX = 0,
   panY = 0,
 ): void {
-  const iw = img instanceof HTMLImageElement ? img.naturalWidth || img.width : img.width
-  const ih = img instanceof HTMLImageElement ? img.naturalHeight || img.height : img.height
+  const iw =
+    img instanceof HTMLImageElement ? img.naturalWidth || img.width || 512 : img.width || 512
+  const ih =
+    img instanceof HTMLImageElement ? img.naturalHeight || img.height || 512 : img.height || 512
   if (iw <= 0 || ih <= 0) return
 
   const z = clamp(zoom, 1, 3)
@@ -1011,6 +1130,30 @@ function drawFramedImage(
   const sx = (iw - sw) / 2 - clamp(panX, -1, 1) * maxOffsetX
   const sy = (ih - sh) / 2 - clamp(panY, -1, 1) * maxOffsetY
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h)
+}
+
+/**
+ * Renders the center logo cropped with current zoom & pan onto a transparent PNG Data URL
+ * so SVG exports preserve alpha transparency and exact crop alignment.
+ */
+export function buildFramedLogoDataUrl(
+  img: HTMLImageElement | HTMLCanvasElement,
+  zoom = 1,
+  panX = 0,
+  panY = 0,
+  sizePx = 512,
+): string | null {
+  const c = document.createElement('canvas')
+  c.width = sizePx
+  c.height = sizePx
+  const ctx = c.getContext('2d')
+  if (!ctx) return null
+  try {
+    drawFramedImage(ctx, img, 0, 0, sizePx, sizePx, zoom, panX, panY)
+    return c.toDataURL('image/png')
+  } catch {
+    return null
+  }
 }
 
 function adjustImageDataColor(
@@ -1068,18 +1211,18 @@ function traceSimilarEyeShape(
   } else if (style === 'dot') {
     ctx.arc(sx + sz / 2, sy + sz / 2, sz / 2, 0, Math.PI * 2)
   } else if (style === 'rounded') {
-    ctx.roundRect(sx, sy, sz, sz, sz * 0.22)
+    traceRoundRect(ctx, sx, sy, sz, sz, sz * 0.22)
   } else if (style === 'extra-rounded') {
-    ctx.roundRect(sx, sy, sz, sz, sz * 0.34)
+    traceRoundRect(ctx, sx, sy, sz, sz, sz * 0.34)
   } else if (style === 'leaf') {
     const r = sz * 0.4
     const s = sz * 0.08
-    ctx.roundRect(sx, sy, sz, sz, [r, s, r, s])
+    traceRoundRect(ctx, sx, sy, sz, sz, [r, s, r, s])
   } else {
     // shield
     const r = sz * 0.34
     const s = sz * 0.08
-    ctx.roundRect(sx, sy, sz, sz, [s, r, r, r])
+    traceRoundRect(ctx, sx, sy, sz, sz, [s, r, r, r])
   }
 }
 
@@ -1189,7 +1332,7 @@ function drawDataModule(
       const pad = cell * 0.07
       const s = cell - pad * 2
       ctx.beginPath()
-      ctx.roundRect(x + pad, y + pad, s, s, s * 0.34)
+      traceRoundRect(ctx, x + pad, y + pad, s, s, s * 0.34)
       ctx.fill()
       break
     }
@@ -1231,7 +1374,7 @@ function drawDataModule(
       const tl = !top && !left ? rad : 0
       const br = !bottom && !right ? rad : 0
       ctx.beginPath()
-      ctx.roundRect(x, y, cell + 0.35, cell + 0.35, [tl, 0, br, 0])
+      traceRoundRect(ctx, x, y, cell + 0.35, cell + 0.35, [tl, 0, br, 0])
       ctx.fill()
       break
     }
@@ -1247,7 +1390,7 @@ function drawDataModule(
       const br = !bottom && !right ? rad : 0
       const bl = !bottom && !left ? rad : 0
       ctx.beginPath()
-      ctx.roundRect(x, y, cell + 0.38, cell + 0.38, [tl, tr, br, bl])
+      traceRoundRect(ctx, x, y, cell + 0.38, cell + 0.38, [tl, tr, br, bl])
       ctx.fill()
       break
     }
@@ -1288,17 +1431,17 @@ function drawAlignmentPattern(
   // Exact 5:3:1 geometric similarity keeps 1:1:1 alignment ratios intact at every scan angle!
   ctx.fillStyle = fgFill
   ctx.beginPath()
-  ctx.roundRect(centerX - outer / 2, centerY - outer / 2, outer, outer, outer * k)
+  traceRoundRect(ctx, centerX - outer / 2, centerY - outer / 2, outer, outer, outer * k)
   ctx.fill()
 
   ctx.fillStyle = bgHex
   ctx.beginPath()
-  ctx.roundRect(centerX - mid / 2, centerY - mid / 2, mid, mid, mid * k)
+  traceRoundRect(ctx, centerX - mid / 2, centerY - mid / 2, mid, mid, mid * k)
   ctx.fill()
 
   ctx.fillStyle = fgFill
   ctx.beginPath()
-  ctx.roundRect(centerX - inner / 2, centerY - inner / 2, inner, inner, inner * k)
+  traceRoundRect(ctx, centerX - inner / 2, centerY - inner / 2, inner, inner, inner * k)
   ctx.fill()
   ctx.restore()
 }
@@ -1381,14 +1524,16 @@ export function renderStyledQrToCanvas(
   extras: RenderQrExtras = {},
 ): QrMatrixData {
   const { showXRay = false, subjectMask = null, showSubjectBrushOverlay = false } = extras
-  const matrix = buildQrMatrix(payload, config.errorLevel)
   const geo = getFrameGeometry(qrResolutionPx, config.frameStyle)
 
   if (targetCanvas.width !== geo.canvasW) targetCanvas.width = geo.canvasW
   if (targetCanvas.height !== geo.canvasH) targetCanvas.height = geo.canvasH
 
-  const ctx = targetCanvas.getContext('2d', { willReadFrequently: true })!
+  const ctx = targetCanvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('Canvas 2D context unavailable')
   ctx.clearRect(0, 0, geo.canvasW, geo.canvasH)
+
+  const matrix = buildQrMatrix(payload, config.errorLevel)
 
   const hasPicture = Boolean(pictureEl)
   const effectivePictureMode: QrPictureMode = hasPicture ? config.pictureMode : 'none'
@@ -1415,7 +1560,7 @@ export function renderStyledQrToCanvas(
   ctx.save()
   if (config.frameStyle !== 'none') {
     ctx.beginPath()
-    ctx.roundRect(qrX, qrY, qrBox, qrBox, Math.round(qrBox * 0.045))
+    traceRoundRect(ctx, qrX, qrY, qrBox, qrBox, Math.round(qrBox * 0.045))
     ctx.clip()
   }
 
@@ -1428,73 +1573,85 @@ export function renderStyledQrToCanvas(
   let sampledPicData: Uint8ClampedArray | null = null
   let tunedPicCanvas: HTMLCanvasElement | null = null
   const sampleGridSize = matrix.size
+  const picX = config.margin === 0 ? qrX : Math.max(qrX, modOriginX - cell * 0.5)
+  const picY = config.margin === 0 ? qrY : Math.max(qrY, modOriginY - cell * 0.5)
+  const picSize = config.margin === 0 ? qrBox : Math.min(qrBox - (picX - qrX), innerQrPx + cell)
+  const picRadius = config.margin === 0 ? 0 : cell * 0.9
 
   if (pictureEl && isFullArtworkMode) {
-    const picPx = Math.max(64, Math.round(innerQrPx + cell))
+    // Cap tuned artwork buffer at 1024px to prevent iOS Safari OOM & main-thread freezes on 4096px export
+    const picPx = clamp(Math.round(innerQrPx + cell), 64, 1024)
     tunedPicCanvas = document.createElement('canvas')
     tunedPicCanvas.width = picPx
     tunedPicCanvas.height = picPx
-    const pCtx = tunedPicCanvas.getContext('2d', { willReadFrequently: true })!
-    drawFramedImage(
-      pCtx,
-      pictureEl,
-      0,
-      0,
-      picPx,
-      picPx,
-      config.pictureZoom,
-      config.picturePanX,
-      config.picturePanY,
-    )
-    if (
-      Math.abs(config.pictureBrightness - 1) > 0.01 ||
-      Math.abs(config.pictureSaturation - 1) > 0.01
-    ) {
-      const id = pCtx.getImageData(0, 0, picPx, picPx)
-      adjustImageDataColor(id, config.pictureBrightness, config.pictureSaturation)
-      pCtx.putImageData(id, 0, 0)
-    }
+    const pCtx = tunedPicCanvas.getContext('2d', { willReadFrequently: true })
+    if (pCtx) {
+      drawFramedImage(
+        pCtx,
+        pictureEl,
+        0,
+        0,
+        picPx,
+        picPx,
+        config.pictureZoom,
+        config.picturePanX,
+        config.picturePanY,
+      )
+      if (
+        Math.abs(config.pictureBrightness - 1) > 0.01 ||
+        Math.abs(config.pictureSaturation - 1) > 0.01
+      ) {
+        try {
+          const id = pCtx.getImageData(0, 0, picPx, picPx)
+          adjustImageDataColor(id, config.pictureBrightness, config.pictureSaturation)
+          pCtx.putImageData(id, 0, 0)
+        } catch {
+          // ignore tainted canvas pixel adjustment
+        }
+      }
 
-    const tiny = document.createElement('canvas')
-    tiny.width = sampleGridSize
-    tiny.height = sampleGridSize
-    const tCtx = tiny.getContext('2d', { willReadFrequently: true })!
-    tCtx.drawImage(tunedPicCanvas, 0, 0, sampleGridSize, sampleGridSize)
-    sampledPicData = tCtx.getImageData(0, 0, sampleGridSize, sampleGridSize).data
+      const tiny = document.createElement('canvas')
+      tiny.width = sampleGridSize
+      tiny.height = sampleGridSize
+      const tCtx = tiny.getContext('2d', { willReadFrequently: true })
+      if (tCtx) {
+        try {
+          tCtx.drawImage(tunedPicCanvas, 0, 0, sampleGridSize, sampleGridSize)
+          sampledPicData = tCtx.getImageData(0, 0, sampleGridSize, sampleGridSize).data
+        } catch {
+          sampledPicData = null
+        }
+      }
 
-    const picX = config.margin === 0 ? qrX : Math.max(qrX, modOriginX - cell * 0.5)
-    const picY = config.margin === 0 ? qrY : Math.max(qrY, modOriginY - cell * 0.5)
-    const picSize = config.margin === 0 ? qrBox : Math.min(qrBox - (picX - qrX), innerQrPx + cell)
-    const picRadius = config.margin === 0 ? 0 : cell * 0.9
-
-    if (
-      effectivePictureMode === 'halo' ||
-      effectivePictureMode === 'halftone' ||
-      effectivePictureMode === 'liquid-art'
-    ) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.roundRect(picX, picY, picSize, picSize, picRadius)
-      ctx.clip()
-      ctx.globalAlpha = clamp(config.pictureOpacity, 0.35, 1)
-      ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
-      ctx.restore()
-    } else if (effectivePictureMode === 'cross-stitch') {
-      ctx.save()
-      ctx.beginPath()
-      ctx.roundRect(picX, picY, picSize, picSize, picRadius)
-      ctx.clip()
-      ctx.globalAlpha = clamp(config.pictureOpacity * 0.2, 0.06, 0.28)
-      ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
-      ctx.restore()
-    } else if (effectivePictureMode === 'blend') {
-      ctx.save()
-      ctx.beginPath()
-      ctx.roundRect(picX, picY, picSize, picSize, picRadius)
-      ctx.clip()
-      ctx.globalAlpha = clamp(config.pictureOpacity * 0.24, 0.06, 0.32)
-      ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
-      ctx.restore()
+      if (
+        effectivePictureMode === 'halo' ||
+        effectivePictureMode === 'halftone' ||
+        effectivePictureMode === 'liquid-art'
+      ) {
+        ctx.save()
+        ctx.beginPath()
+        traceRoundRect(ctx, picX, picY, picSize, picSize, picRadius)
+        ctx.clip()
+        ctx.globalAlpha = clamp(config.pictureOpacity, 0.35, 1)
+        ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
+        ctx.restore()
+      } else if (effectivePictureMode === 'cross-stitch') {
+        ctx.save()
+        ctx.beginPath()
+        traceRoundRect(ctx, picX, picY, picSize, picSize, picRadius)
+        ctx.clip()
+        ctx.globalAlpha = clamp(config.pictureOpacity * 0.2, 0.06, 0.28)
+        ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
+        ctx.restore()
+      } else if (effectivePictureMode === 'blend') {
+        ctx.save()
+        ctx.beginPath()
+        traceRoundRect(ctx, picX, picY, picSize, picSize, picRadius)
+        ctx.clip()
+        ctx.globalAlpha = clamp(config.pictureOpacity * 0.24, 0.06, 0.32)
+        ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
+        ctx.restore()
+      }
     }
   }
 
@@ -1554,7 +1711,7 @@ export function renderStyledQrToCanvas(
             const db = Math.round(fgRgb.b * 0.55 + pb * 0.14)
             ctx.fillStyle = `rgb(${dr},${dg},${db})`
           } else {
-            ctx.fillStyle = safeFg
+            ctx.fillStyle = fgFill
           }
           ctx.beginPath()
           ctx.arc(cx, cy, radius, 0, Math.PI * 2)
@@ -1613,7 +1770,7 @@ export function renderStyledQrToCanvas(
             const db = Math.round(fgRgb.b * 0.55 + pb * 0.18)
             ctx.fillStyle = `rgb(${dr},${dg},${db})`
           } else {
-            ctx.fillStyle = safeFg
+            ctx.fillStyle = fgFill
           }
           if (config.dotStyle === 'dots' || config.dotStyle === 'circuit') {
             ctx.beginPath()
@@ -1638,7 +1795,7 @@ export function renderStyledQrToCanvas(
             ctx.fill()
           } else {
             ctx.beginPath()
-            ctx.roundRect(mx + offset, my + offset, dotSize, dotSize, dotSize * 0.3)
+            traceRoundRect(ctx, mx + offset, my + offset, dotSize, dotSize, dotSize * 0.3)
             ctx.fill()
           }
         } else {
@@ -1657,7 +1814,7 @@ export function renderStyledQrToCanvas(
             ctx.fill()
           } else {
             ctx.beginPath()
-            ctx.roundRect(mx + offset, my + offset, dotSize, dotSize, dotSize * 0.34)
+            traceRoundRect(ctx, mx + offset, my + offset, dotSize, dotSize, dotSize * 0.34)
             ctx.fill()
           }
         }
@@ -1681,9 +1838,10 @@ export function renderStyledQrToCanvas(
         const isTiming = r === 6 || c === 6
 
         ctx.save()
+        const subjFade = subj > 0.15 ? Math.max(0.32, 1 - subj * 0.62) : 1
         if (dark) {
           ctx.fillStyle = fgFill
-          ctx.globalAlpha = subj > 0.15 ? Math.max(0.55, 0.92 - subj * 0.38) : 0.92
+          ctx.globalAlpha = 0.92 * subjFade
           drawDataModule(ctx, mx, my, cell, r, c, matrix, 'extra-rounded')
         } else {
           // Crisp luminous breathing core on light modules so dark oil paint never flips bit polarity!
@@ -1695,13 +1853,13 @@ export function renderStyledQrToCanvas(
             255
           const dotR = isTiming ? cell * 0.38 : lum < 0.72 ? cell * 0.3 : cell * 0.22
           ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'
-          ctx.globalAlpha = isTiming ? 0.96 : lum < 0.72 ? 0.94 : 0.72
+          ctx.globalAlpha = (isTiming ? 0.96 : lum < 0.72 ? 0.94 : 0.72) * subjFade
           ctx.beginPath()
-          ctx.arc(mx + cell / 2, my + cell / 2, dotR, 0, Math.PI * 2)
+          ctx.arc(mx + cell / 2, my + cell / 2, dotR * (subj > 0.15 ? 0.75 : 1), 0, Math.PI * 2)
           ctx.fill()
 
           ctx.fillStyle = fgFill
-          ctx.globalAlpha = 0.86
+          ctx.globalAlpha = 0.86 * subjFade
           drawLiquidConcaveBridge(ctx, mx, my, cell, r, c, matrix)
         }
         ctx.restore()
@@ -1722,13 +1880,7 @@ export function renderStyledQrToCanvas(
             ctx.beginPath()
             ctx.rect(modOriginX + c * cell, modOriginY + r * cell, cell + 0.5, cell + 0.5)
             ctx.clip()
-            ctx.drawImage(
-              tunedPicCanvas,
-              modOriginX - cell * 0.5,
-              modOriginY - cell * 0.5,
-              innerQrPx + cell,
-              innerQrPx + cell,
-            )
+            ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
             ctx.restore()
           }
           continue
@@ -1763,6 +1915,14 @@ export function renderStyledQrToCanvas(
 
         const subj = sampleSubjectMask(subjectMask, r, c, matrix.size, alignCenters)
         if (effectivePictureMode === 'blend' && subj > 0.52 && config.subjectProtectMode === 'clear') {
+          if (tunedPicCanvas) {
+            ctx.save()
+            ctx.beginPath()
+            ctx.rect(modOriginX + c * cell, modOriginY + r * cell, cell + 0.5, cell + 0.5)
+            ctx.clip()
+            ctx.drawImage(tunedPicCanvas, picX, picY, picSize, picSize)
+            ctx.restore()
+          }
           continue
         }
 
@@ -1776,6 +1936,10 @@ export function renderStyledQrToCanvas(
           continue
         }
 
+        ctx.save()
+        if (effectivePictureMode === 'blend' && subj > 0.15) {
+          ctx.globalAlpha = Math.max(0.42, 1 - subj * 0.52)
+        }
         if (effectivePictureMode === 'blend' && sampledPicData) {
           const idx = (r * sampleGridSize + c) * 4
           const pr = sampledPicData[idx]
@@ -1801,6 +1965,7 @@ export function renderStyledQrToCanvas(
         }
 
         drawDataModule(ctx, mx, my, cell, r, c, matrix, config.dotStyle)
+        ctx.restore()
       }
     }
     ctx.restore()
@@ -1870,7 +2035,7 @@ export function renderStyledQrToCanvas(
     ctx.shadowColor = 'rgba(15, 23, 42, 0.16)'
     ctx.shadowBlur = Math.max(5, qrBox * 0.016)
     ctx.beginPath()
-    ctx.roundRect(px, py, plateDim, plateDim, plateR)
+    traceRoundRect(ctx, px, py, plateDim, plateDim, plateR)
     ctx.fill()
     ctx.restore()
 
@@ -1882,7 +2047,7 @@ export function renderStyledQrToCanvas(
           ? logoDim * 0.18
           : 2
     ctx.beginPath()
-    ctx.roundRect(lx, ly, logoDim, logoDim, imgR)
+    traceRoundRect(ctx, lx, ly, logoDim, logoDim, imgR)
     ctx.clip()
     drawFramedImage(
       ctx,
@@ -1960,7 +2125,7 @@ function drawFrameBackdrop(
   if (config.frameStyle === 'card' || config.frameStyle === 'polaroid') {
     ctx.fillStyle = '#FFFFFF'
     ctx.beginPath()
-    ctx.roundRect(0, 0, canvasW, canvasH, r)
+    traceRoundRect(ctx, 0, 0, canvasW, canvasH, r)
     ctx.fill()
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)'
     ctx.lineWidth = Math.max(2, Math.round(canvasW * 0.004))
@@ -1968,12 +2133,12 @@ function drawFrameBackdrop(
   } else if (config.frameStyle === 'banner' || config.frameStyle === 'ribbon') {
     ctx.fillStyle = safeFrame
     ctx.beginPath()
-    ctx.roundRect(0, 0, canvasW, canvasH, r)
+    traceRoundRect(ctx, 0, 0, canvasW, canvasH, r)
     ctx.fill()
   } else if (config.frameStyle === 'viewfinder') {
     ctx.fillStyle = safeBg
     ctx.beginPath()
-    ctx.roundRect(0, 0, canvasW, canvasH, r)
+    traceRoundRect(ctx, 0, 0, canvasW, canvasH, r)
     ctx.fill()
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'
     ctx.lineWidth = Math.max(2, Math.round(canvasW * 0.004))
@@ -2007,7 +2172,7 @@ function drawFrameForeground(
 
     ctx.fillStyle = safeFrame
     ctx.beginPath()
-    ctx.roundRect(px, py, pillW, pillH, pillH / 2)
+    traceRoundRect(ctx, px, py, pillW, pillH, pillH / 2)
     ctx.fill()
 
     ctx.fillStyle = safeText
@@ -2116,6 +2281,7 @@ export function buildQrSvgMarkup(
   config: QrDesignConfig,
   pictureDataUrl: string | null,
   canvasFallbackDataUrl?: string | null,
+  artworkCanvasPx?: number,
 ): string {
   const qrBox = 600
   const geo = getFrameGeometry(qrBox, config.frameStyle)
@@ -2130,9 +2296,10 @@ export function buildQrSvgMarkup(
       effectiveMode === 'blend') &&
     canvasFallbackDataUrl
   ) {
+    const outGeo = artworkCanvasPx ? getFrameGeometry(artworkCanvasPx, config.frameStyle) : geo
     return [
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${geo.canvasW} ${geo.canvasH}" width="${geo.canvasW}" height="${geo.canvasH}">`,
-      `  <image href="${escapeXml(canvasFallbackDataUrl)}" width="${geo.canvasW}" height="${geo.canvasH}" />`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${outGeo.canvasW} ${outGeo.canvasH}" width="${outGeo.canvasW}" height="${outGeo.canvasH}">`,
+      `  <image href="${escapeXml(canvasFallbackDataUrl)}" width="${outGeo.canvasW}" height="${outGeo.canvasH}" />`,
       `</svg>`,
     ].join('\n')
   }
@@ -2279,7 +2446,12 @@ export function buildQrSvgMarkup(
         const right = matrix.isDark(r, c + 1)
         const bottom = matrix.isDark(r + 1, c)
         const left = matrix.isDark(r, c - 1)
-        const rad = config.dotStyle === 'extra-rounded' ? cell * 0.48 : cell * 0.42
+        const rad =
+          config.dotStyle === 'extra-rounded'
+            ? cell * 0.48
+            : config.dotStyle === 'classy'
+              ? cell * 0.46
+              : cell * 0.36
         const tl = !top && !left ? rad : 0
         const tr = config.dotStyle === 'classy' ? 0 : !top && !right ? rad : 0
         const br = !bottom && !right ? rad : 0
@@ -2287,7 +2459,7 @@ export function buildQrSvgMarkup(
         modPaths.push(`<path d="${svgCornerRectPath(x, y, cell + 0.3, cell + 0.3, tl, tr, br, bl)}" />`)
       } else {
         const pad = config.dotStyle === 'rounded' ? cell * 0.07 : 0
-        const rx = config.dotStyle === 'rounded' ? cell * 0.32 : 0
+        const rx = config.dotStyle === 'rounded' ? (cell - pad * 2) * 0.34 : 0
         const s = cell - pad * 2 + (pad === 0 ? 0.3 : 0)
         modPaths.push(
           `<rect x="${(x + pad).toFixed(2)}" y="${(y + pad).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rx.toFixed(2)}" />`,
@@ -2304,36 +2476,44 @@ export function buildQrSvgMarkup(
     [0, matrix.size - 7],
     [matrix.size - 7, 0],
   ]
+  const svgSimilarEyePath = (sx: number, sy: number, sz: number, style: QrEyeStyle): string => {
+    if (style === 'square') return svgCornerRectPath(sx, sy, sz, sz, 0, 0, 0, 0)
+    if (style === 'rounded') {
+      const r = sz * 0.22
+      return svgCornerRectPath(sx, sy, sz, sz, r, r, r, r)
+    }
+    if (style === 'extra-rounded') {
+      const r = sz * 0.34
+      return svgCornerRectPath(sx, sy, sz, sz, r, r, r, r)
+    }
+    if (style === 'dot') {
+      const r = sz / 2
+      return svgCornerRectPath(sx, sy, sz, sz, r, r, r, r)
+    }
+    if (style === 'leaf') {
+      const r = sz * 0.4
+      const s = sz * 0.08
+      return svgCornerRectPath(sx, sy, sz, sz, r, s, r, s)
+    }
+    const r = sz * 0.34
+    const s = sz * 0.08
+    return svgCornerRectPath(sx, sy, sz, sz, s, r, r, r)
+  }
+
   for (const [er, ec] of eyeOrigins) {
     const ex = ox + ec * cell
     const ey = oy + er * cell
     const os = cell * 7
+    const ms = cell * 5
     const isz = cell * 3
-    const sw = cell
-    const k = getEyeCornerRatio(config.eyeStyle)
-    const outerRx = (os - sw) * k
-    const innerRx = isz * k
 
-    if (config.eyeStyle === 'leaf') {
-      const r = os * 0.4
-      const ir = isz * 0.4
-      shapes.push(
-        `<path d="${svgCornerRectPath(ex + sw / 2, ey + sw / 2, os - sw, os - sw, r, sw * 0.4, r, sw * 0.4)}" fill="none" stroke="${eyeOuter}" stroke-width="${sw.toFixed(2)}" />`,
-        `<path d="${svgCornerRectPath(ex + cell * 2, ey + cell * 2, isz, isz, ir, ir * 0.2, ir, ir * 0.2)}" fill="${eyeInner}" />`,
-      )
-    } else if (config.eyeStyle === 'shield') {
-      const r = os * 0.34
-      const ir = isz * 0.34
-      shapes.push(
-        `<path d="${svgCornerRectPath(ex + sw / 2, ey + sw / 2, os - sw, os - sw, sw * 0.4, r, r, r)}" fill="none" stroke="${eyeOuter}" stroke-width="${sw.toFixed(2)}" />`,
-        `<path d="${svgCornerRectPath(ex + cell * 2, ey + cell * 2, isz, isz, ir * 0.2, ir, ir, ir)}" fill="${eyeInner}" />`,
-      )
-    } else {
-      shapes.push(
-        `<rect x="${(ex + sw / 2).toFixed(2)}" y="${(ey + sw / 2).toFixed(2)}" width="${(os - sw).toFixed(2)}" height="${(os - sw).toFixed(2)}" rx="${outerRx.toFixed(2)}" fill="none" stroke="${eyeOuter}" stroke-width="${sw.toFixed(2)}" />`,
-        `<rect x="${(ex + cell * 2).toFixed(2)}" y="${(ey + cell * 2).toFixed(2)}" width="${isz.toFixed(2)}" height="${isz.toFixed(2)}" rx="${innerRx.toFixed(2)}" fill="${eyeInner}" />`,
-      )
-    }
+    // Exact 7:5:3 concentric evenodd ring matches Canvas traceSimilarEyeShape & preserves transparency!
+    const ringPath = `${svgSimilarEyePath(ex, ey, os, config.eyeStyle)} ${svgSimilarEyePath(ex + cell, ey + cell, ms, config.eyeStyle)}`
+    const innerPath = svgSimilarEyePath(ex + cell * 2, ey + cell * 2, isz, config.eyeStyle)
+    shapes.push(
+      `<path d="${ringPath}" fill="${eyeOuter}" fill-rule="evenodd" />`,
+      `<path d="${innerPath}" fill="${eyeInner}" />`,
+    )
   }
 
   if (pictureDataUrl && effectiveMode === 'logo') {
@@ -2426,7 +2606,8 @@ export async function generateQuickBadgeFile(
   const canvas = document.createElement('canvas')
   canvas.width = s
   canvas.height = s
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D context unavailable')
 
   const c1 = sanitizeHexColor(colorA, '#0F172A')
   const c2 = sanitizeHexColor(colorB, '#2563EB')
@@ -2467,10 +2648,10 @@ export async function generateQuickBadgeFile(
       ctx.translate(cx, cy)
       ctx.rotate(-Math.PI / 4)
       ctx.beginPath()
-      ctx.roundRect(-84, -26, 90, 52, 26)
+      traceRoundRect(ctx, -84, -26, 90, 52, 26)
       ctx.stroke()
       ctx.beginPath()
-      ctx.roundRect(-6, -26, 90, 52, 26)
+      traceRoundRect(ctx, -6, -26, 90, 52, 26)
       ctx.stroke()
       ctx.restore()
       break
@@ -2494,7 +2675,7 @@ export async function generateQuickBadgeFile(
     }
     case 'coffee':
       ctx.beginPath()
-      ctx.roundRect(78, 118, 132, 108, [12, 12, 46, 46])
+      traceRoundRect(ctx, 78, 118, 132, 108, [12, 12, 46, 46])
       ctx.stroke()
       ctx.beginPath()
       ctx.arc(210, 162, 30, -Math.PI / 2, Math.PI / 2)
@@ -2508,7 +2689,7 @@ export async function generateQuickBadgeFile(
       break
     case 'shop':
       ctx.beginPath()
-      ctx.roundRect(78, 116, 164, 128, 22)
+      traceRoundRect(ctx, 78, 116, 164, 128, 22)
       ctx.stroke()
       ctx.beginPath()
       ctx.arc(cx, 116, 44, Math.PI, Math.PI * 2)
@@ -2528,7 +2709,7 @@ export async function generateQuickBadgeFile(
       break
     case 'mail':
       ctx.beginPath()
-      ctx.roundRect(66, 96, 188, 128, 20)
+      traceRoundRect(ctx, 66, 96, 188, 128, 20)
       ctx.stroke()
       ctx.beginPath()
       ctx.moveTo(76, 110)
@@ -2538,7 +2719,7 @@ export async function generateQuickBadgeFile(
       break
     case 'phone':
       ctx.beginPath()
-      ctx.roundRect(102, 64, 116, 192, 24)
+      traceRoundRect(ctx, 102, 64, 116, 192, 24)
       ctx.stroke()
       ctx.beginPath()
       ctx.arc(cx, 224, 10, 0, Math.PI * 2)

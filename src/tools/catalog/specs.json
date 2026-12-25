@@ -2891,7 +2891,8 @@
       "svg-to-png-batch"
     ],
     "seo": {
-      "titleOverride": "QR Code with Picture, Logo & Art Studio (SVG/PNG) | PaneTool"
+      "titleOverride": "QR Code with Picture, Logo & Art Studio (SVG/PNG) | PaneTool",
+      "descriptionOverride": "Design artistic QR codes with photo fusion, halftone art, center logos, custom dot styles, live scan checks, and HD PNG/SVG export. 100% local, zero uploads."
     }
   },
   {
@@ -8632,7 +8633,8 @@
       "image-redact"
     ],
     "seo": {
-      "titleOverride": "WeChat, LINE & Telegram Chat Screenshot Privacy Redactor | PaneTool"
+      "titleOverride": "WeChat, LINE & Telegram Chat Privacy Redactor | PaneTool",
+      "descriptionOverride": "Auto-detect and mask avatars, nicknames, headers, and messages in WeChat, LINE, and Telegram screenshots with badges, stickers, and EXIF strip. Zero uploads."
     }
   }
 ]

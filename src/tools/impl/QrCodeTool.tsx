@@ -33,6 +33,7 @@ import {
   Star,
   Trash2,
   Type,
+  Undo2,
   Upload,
   UserRound,
   Wand2,
@@ -78,6 +79,8 @@ import {
   type QrStylePreset,
   type QuickBadgeId,
   type SubjectProtectMode,
+  buildFramedLogoDataUrl,
+  buildQrMatrix,
   buildQrSvgMarkup,
   clearSubjectMask,
   composeStructuredPayload,
@@ -253,6 +256,7 @@ const COPY: Record<
     galleryWallHint: string
     uploadPictureTitle: string
     uploadPictureSub: string
+    uploadBtn: string
     removePicture: string
     matchPaletteBtn: string
     quickBadgeLabel: string
@@ -261,6 +265,7 @@ const COPY: Record<
     subjectPaintBtn: string
     subjectEraseBtn: string
     subjectCenterBtn: string
+    subjectUndoBtn: string
     subjectClearBtn: string
     subjectModeClear: string
     subjectModeSoft: string
@@ -281,6 +286,7 @@ const COPY: Record<
     shapeSquare: string
     logoCutoutLabel: string
     dotStyleLabel: string
+    dotStyleArtworkHint: string
     eyeStyleLabel: string
     fillModeLabel: string
     fillSolid: string
@@ -291,15 +297,25 @@ const COPY: Record<
     bgColorLabel: string
     angleLabel: string
     transparentBgLabel: string
+    transparentDisabledHint: string
+    jpegNoAlphaHint: string
     customEyesLabel: string
     eyeOuterLabel: string
     eyeInnerLabel: string
     ecLabel: string
     marginLabel: string
+    marginZeroWarn: string
     ecL: string
     ecM: string
     ecQ: string
     ecH: string
+    wifiEncOpen: string
+    quickContentLabel: string
+    quickContentSampleHint: string
+    editContentBtn: string
+    bytesCapacity: (used: number, max: number) => string
+    payloadTooLong: (used: number, max: number) => string
+    lowerEcBtn: (ec: QrErrorLevel) => string
     frameStyleLabel: string
     frameTextLabel: string
     frameColorLabel: string
@@ -329,15 +345,20 @@ const COPY: Record<
     formatLabel: string
     copyImageBtn: string
     copiedBtn: string
+    exportingBtn: string
     downloadRaster: (ext: string) => string
     downloadSvg: string
     copySvgBtn: string
     iosTapToOpen: string
     toastCopiedImg: string
     toastCopiedSvg: string
+    toastCopiedSvgRaster: string
     toastCopyFail: string
     toastExportRaster: (ext: string) => string
     toastExportSvg: string
+    toastExportSvgRaster: string
+    toastExportFail: string
+    toastImageError: string
     toastPictureLoaded: string
     toastPaletteMatched: string
     toastAutoFixed: string
@@ -397,8 +418,9 @@ const COPY: Record<
     picNoneSub: 'Crisp graphic QR',
     galleryWallLabel: 'Built-In Artwork Gallery (Click Any to Fuse)',
     galleryWallHint: '6 curated paintings & photos · 100% local',
-    uploadPictureTitle: 'Upload your own photo / logo — or drag onto the QR card',
+    uploadPictureTitle: 'Upload your own photo / logo — or paste (Ctrl/Cmd+V) / drag onto the QR card',
     uploadPictureSub: 'PNG, JPG, WebP, SVG · Auto-extracts brand palette',
+    uploadBtn: 'Upload',
     removePicture: 'Remove',
     matchPaletteBtn: 'Match Photo Colors',
     quickBadgeLabel: 'Instant Vector Center Badges',
@@ -408,6 +430,7 @@ const COPY: Record<
     subjectPaintBtn: 'Paint Subject',
     subjectEraseBtn: 'Eraser',
     subjectCenterBtn: 'Auto Center',
+    subjectUndoBtn: 'Undo',
     subjectClearBtn: 'Clear Mask',
     subjectModeClear: 'Clear Dots',
     subjectModeSoft: 'Soft Fade',
@@ -428,6 +451,8 @@ const COPY: Record<
     shapeSquare: 'Square',
     logoCutoutLabel: 'Clear Modules Behind Logo',
     dotStyleLabel: 'Data Module Pattern (10 Styles)',
+    dotStyleArtworkHint:
+      'Current artwork style uses its signature module geometry. Switch to Halftone, Mosaic, Center Badge, or Pure Vector to customize dot shapes.',
     eyeStyleLabel: 'Corner Eye Style (6 Styles)',
     fillModeLabel: 'Color Fill',
     fillSolid: 'Solid',
@@ -438,15 +463,26 @@ const COPY: Record<
     bgColorLabel: 'Background',
     angleLabel: 'Gradient Angle',
     transparentBgLabel: 'Transparent Background',
+    transparentDisabledHint: 'Available in Pure Vector & Center Badge modes',
+    jpegNoAlphaHint: 'JPEG does not support transparency — use PNG or WebP',
     customEyesLabel: 'Custom Corner Eye Colors',
     eyeOuterLabel: 'Eye Frame',
     eyeInnerLabel: 'Eye Pupil',
     ecLabel: 'Error Correction',
     marginLabel: 'Quiet Zone',
+    marginZeroWarn: '0-module margin may fail on dark backgrounds',
     ecL: 'L · 7%',
     ecM: 'M · 15%',
     ecQ: 'Q · 25%',
     ecH: 'H · 30% (Best for Art)',
+    wifiEncOpen: 'Open (No Password)',
+    quickContentLabel: 'QR Link / Content',
+    quickContentSampleHint: 'Previewing sample link — type yours to encode',
+    editContentBtn: 'Edit Content',
+    bytesCapacity: (used, max) => `${used} / ${max} B`,
+    payloadTooLong: (used, max) =>
+      `Content (${used} bytes) exceeds QR capacity (${max} bytes) at current error correction.`,
+    lowerEcBtn: (ec) => `Switch to EC ${ec}`,
     frameStyleLabel: 'Designer Frame & Banner',
     frameTextLabel: 'Call-to-Action Label',
     frameColorLabel: 'Frame Accent',
@@ -458,7 +494,7 @@ const COPY: Record<
     demoPreviewBadge: 'Sample',
     dropPicOverlay: 'Drop photo to fuse into QR',
     toolBrushBtn: 'Mark Subject',
-    toolBrushHint: 'Paint over faces or focal art on the QR card to keep them crystal clear',
+    toolBrushHint: 'Paint over faces or focal art on the QR card to keep them crystal clear (Cmd/Ctrl+Z to undo)',
     toolPanBtn: 'Pan Photo',
     toolPanHint: 'Drag directly on the QR card to reframe your photo',
     peekPhotoBtn: 'Hold Original',
@@ -466,7 +502,7 @@ const COPY: Record<
     xrayLegend: 'Green = Finders · Amber = Timing · Cyan = Quiet Zone',
     testScanBtn: 'Test Scan',
     scanVerified: 'Verified Scannable',
-    scanWarn: 'Scannable · Low Contrast',
+    scanWarn: 'Scannable · Check Margin / Contrast',
     scanFailed: 'Hard to Scan',
     scanChecking: 'Verifying…',
     contrastLabel: 'Contrast',
@@ -476,15 +512,20 @@ const COPY: Record<
     formatLabel: 'Raster Format',
     copyImageBtn: 'Copy Image',
     copiedBtn: 'Copied!',
+    exportingBtn: 'Exporting…',
     downloadRaster: (ext) => `Save ${ext}`,
     downloadSvg: 'Save SVG',
     copySvgBtn: 'Copy SVG',
     iosTapToOpen: 'Open in Browser',
     toastCopiedImg: 'High-res QR image copied to clipboard',
     toastCopiedSvg: 'Vector SVG markup copied',
+    toastCopiedSvgRaster: 'Art-embedded SVG markup copied',
     toastCopyFail: 'Clipboard blocked — use Save instead',
     toastExportRaster: (ext) => `Exported high-resolution ${ext}`,
     toastExportSvg: 'Exported lossless vector SVG',
+    toastExportSvgRaster: 'Exported SVG (with embedded high-res artwork)',
+    toastExportFail: 'Export failed — reduce resolution or check content',
+    toastImageError: 'Unable to load image — try PNG, JPG, WebP, or SVG',
     toastPictureLoaded: 'Artwork fused into QR — palette extracted',
     toastPaletteMatched: 'Synchronized QR palette with artwork',
     toastAutoFixed: 'Optimized contrast & subject headroom for instant scanning',
@@ -568,8 +609,9 @@ const COPY: Record<
     picNoneSub: '极简锐利图形',
     galleryWallLabel: '内置精选画廊图片（点选即刻融图）',
     galleryWallHint: '6 张内置艺术画作 · 100% 本地秒切',
-    uploadPictureTitle: '上传你自己的照片 / Logo，或直接把图拖到右侧二维码上',
+    uploadPictureTitle: '上传照片 / Logo，支持 Ctrl/Cmd+V 粘贴或直接拖到右侧二维码上',
     uploadPictureSub: '支持 PNG / JPG / WebP / SVG · 自动提取图片主题色板',
+    uploadBtn: '上传图片',
     removePicture: '移除',
     matchPaletteBtn: '一键吸取图色',
     quickBadgeLabel: '内置矢量中心徽章（自动同步配色）',
@@ -579,6 +621,7 @@ const COPY: Record<
     subjectPaintBtn: '涂抹保护',
     subjectEraseBtn: '橡皮擦',
     subjectCenterBtn: '一键保护中心',
+    subjectUndoBtn: '撤销',
     subjectClearBtn: '清空涂抹',
     subjectModeClear: '彻底净空码点',
     subjectModeSoft: '轻柔淡化码点',
@@ -599,6 +642,8 @@ const COPY: Record<
     shapeSquare: '方形',
     logoCutoutLabel: '镂空中心码点（边缘更干净）',
     dotStyleLabel: '码点艺术形态（10 种）',
+    dotStyleArtworkHint:
+      '当前融图风格自带专属码点形态；切换为「半色调 / 彩绘马赛克 / 中心徽章 / 纯矢量」即可自由换码点形状。',
     eyeStyleLabel: '定位角眼风格（6 种）',
     fillModeLabel: '填充色彩模式',
     fillSolid: '纯色',
@@ -609,15 +654,26 @@ const COPY: Record<
     bgColorLabel: '背景色',
     angleLabel: '渐变角度',
     transparentBgLabel: '透明背景（适合贴海报）',
+    transparentDisabledHint: '仅纯矢量码与中心徽章模式支持透明背景',
+    jpegNoAlphaHint: 'JPEG 不支持透明通道，请使用 PNG 或 WebP',
     customEyesLabel: '单独定制三个定位角颜色',
     eyeOuterLabel: '角眼外框',
     eyeInnerLabel: '角眼瞳心',
     ecLabel: '纠错等级',
     marginLabel: '留白静区',
+    marginZeroWarn: '0 静区在深色背景或部分扫码器上可能识别困难',
     ecL: 'L · 7%',
     ecM: 'M · 15%',
     ecQ: 'Q · 25%',
     ecH: 'H · 30%（艺术融图推荐）',
+    wifiEncOpen: '无密码（开放网络）',
+    quickContentLabel: '二维码链接 / 内容',
+    quickContentSampleHint: '当前为示例链接，输入你的链接即可实时生成',
+    editContentBtn: '编辑内容',
+    bytesCapacity: (used, max) => `${used} / ${max} 字节`,
+    payloadTooLong: (used, max) =>
+      `内容长度（${used} 字节）超出当前纠错等级的二维码容量上限（${max} 字节）。`,
+    lowerEcBtn: (ec) => `切换至 ${ec} 级纠错`,
     frameStyleLabel: '卡片外框与扫码引导',
     frameTextLabel: '扫码引导文案',
     frameColorLabel: '外框强调色',
@@ -629,7 +685,7 @@ const COPY: Record<
     demoPreviewBadge: '示例',
     dropPicOverlay: '松开鼠标，立即融合进二维码',
     toolBrushBtn: '涂抹主体',
-    toolBrushHint: '直接在右侧二维码上涂抹人脸/主体，码点自动避让且保持可扫',
+    toolBrushHint: '直接在右侧二维码上涂抹人脸/主体，码点自动避让（支持 Cmd/Ctrl+Z 撤销）',
     toolPanBtn: '拖动构图',
     toolPanHint: '直接在右侧二维码上按住拖动调整照片位置',
     peekPhotoBtn: '按住看原图',
@@ -637,7 +693,7 @@ const COPY: Record<
     xrayLegend: '绿=定位眼 · 橙=校准线 · 蓝=安全静区',
     testScanBtn: '实测扫码',
     scanVerified: '实测秒扫通过',
-    scanWarn: '可扫 · 对比度偏低',
+    scanWarn: '可扫 · 建议检查静区或对比度',
     scanFailed: '扫码识别困难',
     scanChecking: '正在解码校验…',
     contrastLabel: '对比度',
@@ -647,15 +703,20 @@ const COPY: Record<
     formatLabel: '位图格式',
     copyImageBtn: '复制图片',
     copiedBtn: '已复制!',
+    exportingBtn: '导出中…',
     downloadRaster: (ext) => `导出 ${ext}`,
     downloadSvg: '导出 SVG',
     copySvgBtn: '复制 SVG',
     iosTapToOpen: '轻点在浏览器打开',
     toastCopiedImg: '高清二维码图片已复制到剪贴板',
     toastCopiedSvg: '矢量 SVG 代码已复制',
+    toastCopiedSvgRaster: '已复制内嵌高清融图的 SVG 代码',
     toastCopyFail: '当前环境限制剪贴板写入，请点击导出按钮',
     toastExportRaster: (ext) => `已导出高清 ${ext} 二维码`,
     toastExportSvg: '已导出无损 SVG 矢量二维码',
+    toastExportSvgRaster: '已导出 SVG（内嵌高清艺术融图）',
+    toastExportFail: '导出失败，请降低分辨率或缩短内容后重试',
+    toastImageError: '无法读取该图片，请换用 PNG / JPG / WebP / SVG',
     toastPictureLoaded: '画作已融入二维码，并提取了专属主题色板',
     toastPaletteMatched: '已同步画作主题色到二维码配色',
     toastAutoFixed: '已自动优化对比度与主体保护余量，确保秒扫',
@@ -739,8 +800,9 @@ const COPY: Record<
     picNoneSub: '鮮明な標準QR',
     galleryWallLabel: '内蔵アートギャラリー（クリックで即融合）',
     galleryWallHint: '厳選6作品内蔵 · 完全ローカル処理',
-    uploadPictureTitle: '写真をアップロード、または右のQRカードへ直接ドロップ',
+    uploadPictureTitle: '写真をアップロード、Ctrl/Cmd+V 貼り付け、または右のQRカードへドロップ',
     uploadPictureSub: 'PNG / JPG / WebP / SVG · 配色パレット自動抽出',
+    uploadBtn: 'アップロード',
     removePicture: '削除',
     matchPaletteBtn: '写真の色に合わせる',
     quickBadgeLabel: '内蔵ベクター中央バッジ',
@@ -750,6 +812,7 @@ const COPY: Record<
     subjectPaintBtn: '被写体を塗る',
     subjectEraseBtn: '消しゴム',
     subjectCenterBtn: '中央を自動保護',
+    subjectUndoBtn: '元に戻す',
     subjectClearBtn: '塗りをクリア',
     subjectModeClear: 'ドットを消去',
     subjectModeSoft: 'やさしく薄める',
@@ -770,6 +833,8 @@ const COPY: Record<
     shapeSquare: '四角',
     logoCutoutLabel: 'ロゴ背面ドットをくり抜く',
     dotStyleLabel: 'ドットパターン（10種）',
+    dotStyleArtworkHint:
+      '現在のアートモードは専用ドット形状を使用します。ハーフトーン・モザイク・中央バッジ・ベクターで変更できます。',
     eyeStyleLabel: 'コーナー形状（6種）',
     fillModeLabel: 'カラーモード',
     fillSolid: '単色',
@@ -780,15 +845,26 @@ const COPY: Record<
     bgColorLabel: '背景色',
     angleLabel: '角度',
     transparentBgLabel: '背景を透過する',
+    transparentDisabledHint: 'ベクターのみ・中央ロゴバッジ時に利用可能',
+    jpegNoAlphaHint: 'JPEGは透過非対応です（PNG / WebPをご利用ください）',
     customEyesLabel: 'コーナー色を個別指定',
     eyeOuterLabel: '外枠カラー',
     eyeInnerLabel: '中心カラー',
     ecLabel: '誤り訂正',
     marginLabel: '余白マージン',
+    marginZeroWarn: '余白0は暗い背景で読み取りにくくなる場合があります',
     ecL: 'L · 7%',
     ecM: 'M · 15%',
     ecQ: 'Q · 25%',
     ecH: 'H · 30%（アート向け）',
+    wifiEncOpen: 'オープン（パスワードなし）',
+    quickContentLabel: 'QR リンク / 内容',
+    quickContentSampleHint: 'サンプル表示中 — URLやテキストを入力してください',
+    editContentBtn: '内容を編集',
+    bytesCapacity: (used, max) => `${used} / ${max} B`,
+    payloadTooLong: (used, max) =>
+      `データ量（${used} バイト）が現在の誤り訂正レベルの上限（${max} バイト）を超えています。`,
+    lowerEcBtn: (ec) => `訂正 ${ec} に切替`,
     frameStyleLabel: 'フレーム＆バナー',
     frameTextLabel: '案内テキスト',
     frameColorLabel: 'フレーム色',
@@ -800,7 +876,7 @@ const COPY: Record<
     demoPreviewBadge: 'サンプル',
     dropPicOverlay: 'ドロップしてQRに合成',
     toolBrushBtn: '被写体保護',
-    toolBrushHint: 'QRカード上の顔や主役をなぞるとドットを避けてクリアに表示します',
+    toolBrushHint: 'QRカード上の顔や主役をなぞるとドットを避けます（Cmd/Ctrl+Z で元に戻す）',
     toolPanBtn: '構図移動',
     toolPanHint: 'QRカード上をドラッグして写真位置を調整できます',
     peekPhotoBtn: '長押しで原本',
@@ -808,7 +884,7 @@ const COPY: Record<
     xrayLegend: '緑=ファインダー · 橙=タイミング · 青=余白',
     testScanBtn: 'スキャン検証',
     scanVerified: 'スキャン検証 OK',
-    scanWarn: '読取可 · 低コントラスト',
+    scanWarn: '読取可 · 余白/コントラスト確認',
     scanFailed: '読取困難',
     scanChecking: 'デコード検証中…',
     contrastLabel: 'コントラスト',
@@ -818,15 +894,20 @@ const COPY: Record<
     formatLabel: '画像形式',
     copyImageBtn: '画像をコピー',
     copiedBtn: 'コピー済!',
+    exportingBtn: '書き出し中…',
     downloadRaster: (ext) => `${ext} 保存`,
     downloadSvg: 'SVG 保存',
     copySvgBtn: 'SVGコピー',
     iosTapToOpen: 'ブラウザで開く',
     toastCopiedImg: '高解像度QR画像をコピーしました',
     toastCopiedSvg: 'ベクターSVGをコピーしました',
+    toastCopiedSvgRaster: '高解像度アート埋込SVGをコピーしました',
     toastCopyFail: 'クリップボード書込不可のため保存をご利用ください',
     toastExportRaster: (ext) => `高解像度 ${ext} を保存しました`,
     toastExportSvg: 'ベクターSVGを保存しました',
+    toastExportSvgRaster: 'SVG（高解像度アート埋込）を保存しました',
+    toastExportFail: '書き出しに失敗しました。解像度を下げるか内容をご確認ください',
+    toastImageError: '画像を読み込めませんでした（PNG / JPG / WebP / SVG対応）',
     toastPictureLoaded: 'アートをQRに融合し、配色を抽出しました',
     toastPaletteMatched: 'アートの配色をQRデザインに同期しました',
     toastAutoFixed: '読取精度とコントラストを最適化しました',
@@ -874,12 +955,12 @@ function pickerHex(val: string, fallback: string): string {
 
 function formatDecodedBanner(payload: string): string {
   if (payload.startsWith('WIFI:')) {
-    const m = payload.match(/S:([^;]+)/)
+    const m = payload.match(/S:((?:\\.|[^;])+)/)
     return m ? `Wi-Fi "${m[1].replace(/\\(.)/g, '$1')}"` : 'Join Wi-Fi Network'
   }
   if (payload.startsWith('BEGIN:VCARD')) {
     const m = payload.match(/FN:([^\n]+)/)
-    return m ? `Add Contact: ${m[1].trim()}` : 'Add Contact Card'
+    return m ? `Add Contact: ${m[1].trim().replace(/\\([,;\\])/g, '$1')}` : 'Add Contact Card'
   }
   if (payload.startsWith('mailto:')) return payload.replace(/^mailto:/, '').split('?')[0]
   if (payload.startsWith('tel:')) return payload.replace(/^tel:/, '')
@@ -1036,12 +1117,19 @@ export function QrCodeTool() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const tiltCardRef = useRef<HTMLDivElement | null>(null)
+  const pictureRef = useRef<LoadedImage | null>(null)
+  const configRef = useRef<QrDesignConfig>(DEFAULT_QR_CONFIG)
   const scanRunIdRef = useRef(0)
   const picRunIdRef = useRef(0)
   const surpriseIdxRef = useRef(1)
-  const panStartRef = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(
-    null,
-  )
+  const panStartRef = useRef<{
+    clientX: number
+    clientY: number
+    panX: number
+    panY: number
+    zoom: number
+    moved: boolean
+  } | null>(null)
   const isBrushingRef = useRef(false)
   const toastTimerRef = useRef<number | null>(null)
   const copyTimerRef = useRef<number | null>(null)
@@ -1053,6 +1141,7 @@ export function QrCodeTool() {
   const [stageTool, setStageTool] = useState<StageTool>('tilt')
   const [config, setConfig] = useState<QrDesignConfig>(DEFAULT_QR_CONFIG)
   const [activePresetId, setActivePresetId] = useState<string>('qurio-halo-wave')
+  configRef.current = config
 
   // Structured payload inputs (start empty with placeholders)
   const [urlInput, setUrlInput] = useState('')
@@ -1081,9 +1170,10 @@ export function QrCodeTool() {
   const [isDropOverCard, setIsDropOverCard] = useState(false)
 
   const [subjectMask, setSubjectMask] = useState<Float32Array>(() => createSubjectMask())
+  const [subjectUndoStack, setSubjectUndoStack] = useState<Float32Array[]>([])
   const [brushRadius, setBrushRadius] = useState<number>(0.13)
   const [brushErase, setBrushErase] = useState<boolean>(false)
-  const [showBrushTint, setShowBrushTint] = useState<boolean>(false)
+  const [brushCursor, setBrushCursor] = useState<{ xPct: number; yPct: number } | null>(null)
 
   // Interactive Stage Modes
   const [peekingPhoto, setPeekingPhoto] = useState(false)
@@ -1097,9 +1187,19 @@ export function QrCodeTool() {
   const [exportRes, setExportRes] = useState<ExportResolution>(2048)
   const [rasterFormat, setRasterFormat] = useState<RasterFormat>('image/png')
   const [webpSupported, setWebpSupported] = useState(true)
+  const [isExporting, setIsExporting] = useState(false)
   const [copiedKey, setCopiedKey] = useState<'img' | 'svg' | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [renderError, setRenderError] = useState<string | null>(null)
+
+  const replacePicture = useCallback((next: LoadedImage | null) => {
+    const prev = pictureRef.current
+    if (prev && prev !== next) {
+      revokeLoadedImage(prev)
+    }
+    pictureRef.current = next
+    setPicture(next)
+  }, [])
 
   useEffect(() => {
     void detectWebpSupport().then((supported) => {
@@ -1112,15 +1212,15 @@ export function QrCodeTool() {
 
   useEffect(() => {
     return () => {
+      picRunIdRef.current++
+      scanRunIdRef.current++
+      revokeLoadedImage(pictureRef.current)
+      pictureRef.current = null
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
       if (beamTimerRef.current !== null) window.clearTimeout(beamTimerRef.current)
     }
   }, [])
-
-  useEffect(() => {
-    return () => revokeLoadedImage(picture)
-  }, [picture])
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -1185,9 +1285,60 @@ export function QrCodeTool() {
     [config, effectivePayload, picture, subjectMask],
   )
 
+  const isFullArtworkMode = Boolean(
+    picture &&
+      (config.pictureMode === 'halo' ||
+        config.pictureMode === 'halftone' ||
+        config.pictureMode === 'liquid-art' ||
+        config.pictureMode === 'cross-stitch' ||
+        config.pictureMode === 'blend'),
+  )
+
+  // Keep JPEG disabled when exporting transparent vector/logo QR codes
+  useEffect(() => {
+    if (config.transparentBg && !isFullArtworkMode && rasterFormat === 'image/jpeg') {
+      setRasterFormat('image/png')
+    }
+  }, [config.transparentBg, isFullArtworkMode, rasterFormat])
+
   const updateConfig = useCallback((patch: Partial<QrDesignConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }))
   }, [])
+
+  const pushSubjectUndo = useCallback((snapshot: Float32Array) => {
+    setSubjectUndoStack((prev) => [...prev.slice(-19), new Float32Array(snapshot)])
+  }, [])
+
+  const handleUndoSubject = useCallback(() => {
+    setSubjectUndoStack((prev) => {
+      if (prev.length === 0) return prev
+      const last = prev[prev.length - 1]
+      setSubjectMask(last)
+      return prev.slice(0, -1)
+    })
+  }, [])
+
+  // Keyboard shortcut: Cmd/Ctrl+Z to undo subject brush strokes while Brush tool is active
+  useEffect(() => {
+    if (stageTool !== 'brush') return
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        if (subjectUndoStack.length > 0) {
+          e.preventDefault()
+          handleUndoSubject()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleUndoSubject, stageTool, subjectUndoStack.length])
 
   const ingestLoadedImage = useCallback(
     (
@@ -1203,18 +1354,28 @@ export function QrCodeTool() {
       const c = document.createElement('canvas')
       c.width = Math.max(1, Math.round(loaded.width * scale))
       c.height = Math.max(1, Math.round(loaded.height * scale))
-      c.getContext('2d')?.drawImage(loaded.element, 0, 0, c.width, c.height)
-      const dataUrl = c.toDataURL('image/jpeg', 0.9)
+      let dataUrl: string | null = null
+      try {
+        c.getContext('2d')?.drawImage(loaded.element, 0, 0, c.width, c.height)
+        // Use PNG for badges/transparent-capable files so SVG Center Badge never gets black alpha fills
+        const preferPng =
+          Boolean(badgeTag) ||
+          loaded.type === 'image/png' ||
+          loaded.type === 'image/svg+xml' ||
+          loaded.type === 'image/webp' ||
+          loaded.type === 'image/gif'
+        dataUrl = preferPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9)
+      } catch {
+        dataUrl = null
+      }
       const extracted = extractPaletteFromImage(loaded.element)
 
-      setPicture((prev) => {
-        revokeLoadedImage(prev)
-        return loaded
-      })
+      replacePicture(loaded)
       setPictureDataUrl(dataUrl)
       setPhotoPalette(extracted)
       setActiveGalleryArt(galleryTag)
       setActiveQuickBadge(badgeTag)
+      setSubjectUndoStack([])
       setSubjectMask(
         initialSubject
           ? createPresetSubjectMask(initialSubject.cx, initialSubject.cy, initialSubject.r)
@@ -1231,7 +1392,7 @@ export function QrCodeTool() {
       setRenderPopKey((k) => k + 1)
       if (!silent) showToast(t.toastPictureLoaded)
     },
-    [showToast, t.toastPictureLoaded],
+    [replacePicture, showToast, t.toastPictureLoaded],
   )
 
   const loadPictureFile = useCallback(
@@ -1251,11 +1412,35 @@ export function QrCodeTool() {
         }
         ingestLoadedImage(loaded, autoMode, galleryTag, badgeTag, undefined, silent)
       } catch {
-        // ignore invalid image
+        if (picRunIdRef.current === myRun && !silent) {
+          showToast(t.toastImageError)
+        }
       }
     },
-    [ingestLoadedImage],
+    [ingestLoadedImage, showToast, t.toastImageError],
   )
+
+  // Global Cmd/Ctrl+V image paste support (ignores normal text paste in inputs)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items
+      if (!items) return
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile()
+          if (file) {
+            e.preventDefault()
+            const mode = configRef.current.pictureMode === 'none' ? 'halo' : configRef.current.pictureMode
+            void loadPictureFile(file, mode)
+            return
+          }
+        }
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [loadPictureFile])
 
   const loadGalleryArtwork = useCallback(
     async (artId: GalleryArtId, forcedMode?: QrPictureMode, silent = false) => {
@@ -1264,7 +1449,10 @@ export function QrCodeTool() {
       const myRun = ++picRunIdRef.current
       try {
         const resp = await fetch(art.url)
-        if (!resp.ok) return
+        if (!resp.ok) {
+          if (picRunIdRef.current === myRun && !silent) showToast(t.toastImageError)
+          return
+        }
         const blob = await resp.blob()
         if (picRunIdRef.current !== myRun) return
         const file = new File([blob], `${art.id}.jpg`, { type: blob.type || 'image/jpeg' })
@@ -1273,17 +1461,15 @@ export function QrCodeTool() {
           revokeLoadedImage(loaded)
           return
         }
+        const curMode = configRef.current.pictureMode
         const nextMode =
-          forcedMode ??
-          (config.pictureMode === 'none' || config.pictureMode === 'logo'
-            ? art.recommendedMode
-            : config.pictureMode)
+          forcedMode ?? (curMode === 'none' || curMode === 'logo' ? art.recommendedMode : curMode)
         ingestLoadedImage(loaded, nextMode, art.id, null, art.defaultSubject, silent)
       } catch {
-        // ignore fetch failure
+        if (picRunIdRef.current === myRun && !silent) showToast(t.toastImageError)
       }
     },
-    [config.pictureMode, ingestLoadedImage],
+    [ingestLoadedImage, showToast, t.toastImageError],
   )
 
   // Auto-load the iconic Great Wave gallery artwork on initial launch for an instant "WOW" hero!
@@ -1294,30 +1480,41 @@ export function QrCodeTool() {
 
   const handleLoadQuickBadge = useCallback(
     async (badgeId: QuickBadgeId, colorA?: string, colorB?: string) => {
-      const file = await generateQuickBadgeFile(
-        badgeId,
-        colorA ?? config.fgColor,
-        colorB ?? (config.gradientType !== 'none' ? config.fgColor2 : config.fgColor),
-      )
-      await loadPictureFile(file, 'logo', null, badgeId, true)
+      const myRun = ++picRunIdRef.current
+      try {
+        const cur = configRef.current
+        const file = await generateQuickBadgeFile(
+          badgeId,
+          colorA ?? cur.fgColor,
+          colorB ?? (cur.gradientType !== 'none' ? cur.fgColor2 : cur.fgColor),
+        )
+        if (picRunIdRef.current !== myRun) return
+        const loaded = await loadImageFromFile(file)
+        if (picRunIdRef.current !== myRun) {
+          revokeLoadedImage(loaded)
+          return
+        }
+        ingestLoadedImage(loaded, 'logo', null, badgeId, undefined, true)
+      } catch {
+        if (picRunIdRef.current === myRun) showToast(t.toastImageError)
+      }
     },
-    [config.fgColor, config.fgColor2, config.gradientType, loadPictureFile],
+    [ingestLoadedImage, showToast, t.toastImageError],
   )
 
   const handleRemovePicture = useCallback(() => {
     picRunIdRef.current++
-    setPicture((prev) => {
-      revokeLoadedImage(prev)
-      return null
-    })
+    replacePicture(null)
     setPictureDataUrl(null)
     setPhotoPalette(null)
     setActiveGalleryArt(null)
     setActiveQuickBadge(null)
+    setSubjectUndoStack([])
     setSubjectMask(createSubjectMask())
     setStageTool('tilt')
+    setBrushCursor(null)
     setConfig((prev) => ({ ...prev, pictureMode: 'none' }))
-  }, [])
+  }, [replacePicture])
 
   const applyPhotoPalette = () => {
     if (!photoPalette) return
@@ -1350,6 +1547,11 @@ export function QrCodeTool() {
           preset.patch.fgColor ?? preset.swatchA,
           preset.patch.eyeInnerColor ?? preset.swatchB,
         )
+      } else {
+        // Cancel any in-flight gallery/badge fetch so pure-vector presets are never overwritten!
+        picRunIdRef.current++
+        setStageTool('tilt')
+        setBrushCursor(null)
       }
       showToast(t.toastPresetApplied(preset.name[locale]))
     },
@@ -1364,6 +1566,8 @@ export function QrCodeTool() {
     setConfig((prev) => ({ ...prev, ...combo.patch }))
     if (combo.galleryArt) {
       await loadGalleryArtwork(combo.galleryArt, combo.patch.pictureMode ?? 'halo', true)
+    } else {
+      picRunIdRef.current++
     }
     triggerScanBeam()
     showToast(t.toastSurprise)
@@ -1374,6 +1578,10 @@ export function QrCodeTool() {
     async (expectedPayload: string, showBeam: boolean) => {
       const myScan = ++scanRunIdRef.current
       if (showBeam) triggerScanBeam()
+      if (safety.overflow) {
+        setScanStatus('failed')
+        return
+      }
       setScanStatus('scanning')
 
       try {
@@ -1389,11 +1597,16 @@ export function QrCodeTool() {
 
         const w = probe.width
         const h = probe.height
-        const camPad = 32
+        // Avoid masking margin=0 quiet-zone issues with fake wide padding
+        const camPad = config.margin === 0 ? 4 : 24
         const flat = document.createElement('canvas')
         flat.width = w + camPad * 2
         flat.height = h + camPad * 2
-        const fCtx = flat.getContext('2d', { willReadFrequently: true })!
+        const fCtx = flat.getContext('2d', { willReadFrequently: true })
+        if (!fCtx) {
+          if (scanRunIdRef.current === myScan) setScanStatus('failed')
+          return
+        }
         fCtx.fillStyle = config.transparentBg ? '#FFFFFF' : sanitizeHexColor(config.bgColor, '#FFFFFF')
         fCtx.fillRect(0, 0, flat.width, flat.height)
         fCtx.drawImage(probe, camPad, camPad)
@@ -1405,19 +1618,20 @@ export function QrCodeTool() {
         if (scanRunIdRef.current !== myScan) return
 
         if (decoded && decoded.data === expectedPayload) {
-          setScanStatus(safety.contrastLevel === 'low' ? 'warn' : 'verified')
+          setScanStatus(safety.contrastLevel === 'low' || config.margin === 0 ? 'warn' : 'verified')
         } else {
           setScanStatus('failed')
         }
       } catch {
         if (scanRunIdRef.current === myScan) {
-          setScanStatus(safety.contrastLevel === 'good' ? 'verified' : 'warn')
+          setScanStatus('failed')
         }
       }
     },
-    [config, picture, safety.contrastLevel, subjectMask, triggerScanBeam],
+    [config, picture, safety.contrastLevel, safety.overflow, subjectMask, triggerScanBeam],
   )
 
+  // Preview Canvas Render (fast visual update, including X-Ray / Brush tint overlay)
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -1425,22 +1639,59 @@ export function QrCodeTool() {
       renderStyledQrToCanvas(effectivePayload, config, picture?.element ?? null, canvas, 780, {
         showXRay,
         subjectMask,
-        showSubjectBrushOverlay: stageTool === 'brush' || showBrushTint,
+        showSubjectBrushOverlay: stageTool === 'brush',
       })
       setRenderError(null)
-    } catch (err) {
-      setRenderError(err instanceof Error ? err.message : 'Unable to encode QR payload')
+    } catch {
+      scanRunIdRef.current++
+      const ctx = canvas.getContext('2d')
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height)
+      setRenderError(t.payloadTooLong(safety.byteLength, safety.maxBytes))
+      setScanStatus('failed')
+    }
+  }, [config, effectivePayload, picture, safety.byteLength, safety.maxBytes, showXRay, stageTool, subjectMask, t])
+
+  // Debounced `jsQR` Verification (decoupled from UI-only toggles like X-Ray or Brush hover!)
+  useEffect(() => {
+    if (safety.overflow) {
+      scanRunIdRef.current++
       setScanStatus('failed')
       return
     }
-
     const timer = window.setTimeout(() => {
       void verifyCanvasScannability(effectivePayload, false)
     }, 240)
     return () => window.clearTimeout(timer)
-  }, [config, effectivePayload, picture, showBrushTint, showXRay, stageTool, subjectMask, verifyCanvasScannability])
+  }, [config, effectivePayload, picture, safety.overflow, subjectMask, verifyCanvasScannability])
+
+  const suggestedLowerEc = useMemo<QrErrorLevel | null>(() => {
+    if (!safety.overflow) return null
+    const order: readonly QrErrorLevel[] = ['Q', 'M', 'L']
+    const idx = order.indexOf(config.errorLevel)
+    const candidates = idx >= 0 ? order.slice(idx + 1) : order
+    return (
+      candidates.find((lv) => {
+        try {
+          buildQrMatrix(effectivePayload, lv)
+          return true
+        } catch {
+          return false
+        }
+      }) ?? null
+    )
+  }, [config.errorLevel, effectivePayload, safety.overflow])
 
   const handleAutoFixScan = () => {
+    if (safety.overflow) {
+      if (suggestedLowerEc) {
+        updateConfig({ errorLevel: suggestedLowerEc })
+        setRenderPopKey((k) => k + 1)
+        triggerScanBeam()
+        showToast(t.toastAutoFixed)
+      }
+      return
+    }
+    const needsContrastFix = safety.contrastLevel !== 'good' || scanStatus === 'failed'
     setConfig((prev) => ({
       ...prev,
       errorLevel: 'H',
@@ -1451,9 +1702,11 @@ export function QrCodeTool() {
           : prev.pictureDotScale,
       subjectProtectMode: subjectCoveragePct > 18 ? 'soft' : prev.subjectProtectMode,
       logoSizeRatio: prev.pictureMode === 'logo' ? Math.min(0.22, prev.logoSizeRatio) : prev.logoSizeRatio,
-      fgColor: safety.contrastLevel === 'low' ? '#0F172A' : prev.fgColor,
-      fgColor2: safety.contrastLevel === 'low' ? '#1E3A8A' : prev.fgColor2,
-      bgColor: safety.contrastLevel === 'low' && !prev.transparentBg ? '#FFFFFF' : prev.bgColor,
+      fgColor: needsContrastFix ? '#0F172A' : prev.fgColor,
+      fgColor2: needsContrastFix ? '#1E3A8A' : prev.fgColor2,
+      eyeOuterColor: needsContrastFix && prev.customEyeColors ? '#0F172A' : prev.eyeOuterColor,
+      eyeInnerColor: needsContrastFix && prev.customEyeColors ? '#1E3A8A' : prev.eyeInnerColor,
+      bgColor: needsContrastFix && !prev.transparentBg ? '#FFFFFF' : prev.bgColor,
     }))
     setRenderPopKey((k) => k + 1)
     triggerScanBeam()
@@ -1491,7 +1744,7 @@ export function QrCodeTool() {
     if (stageTool === 'brush') {
       e.currentTarget.setPointerCapture(e.pointerId)
       isBrushingRef.current = true
-      setShowBrushTint(true)
+      pushSubjectUndo(subjectMask)
       paintSubjectAtPointer(e.clientX, e.clientY)
       return
     }
@@ -1502,31 +1755,45 @@ export function QrCodeTool() {
         clientY: e.clientY,
         panX: config.picturePanX,
         panY: config.picturePanY,
+        zoom: config.pictureZoom,
+        moved: false,
       }
     }
   }
 
   const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (stageTool === 'brush' && isBrushingRef.current) {
-      paintSubjectAtPointer(e.clientX, e.clientY)
+    const el = tiltCardRef.current
+    if (stageTool === 'brush' && el) {
+      const rect = el.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        setBrushCursor({
+          xPct: ((e.clientX - rect.left) / rect.width) * 100,
+          yPct: ((e.clientY - rect.top) / rect.height) * 100,
+        })
+      }
+      if (isBrushingRef.current) {
+        paintSubjectAtPointer(e.clientX, e.clientY)
+      }
       return
     }
     if (stageTool === 'pan' && panStartRef.current) {
-      const rect = tiltCardRef.current?.getBoundingClientRect()
+      const start = panStartRef.current
+      const dist = Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY)
+      if (!start.moved && dist < 3) return
+      start.moved = true
+      const rect = el?.getBoundingClientRect()
       const span = Math.max(120, rect?.width ?? 280)
-      const dx = ((e.clientX - panStartRef.current.clientX) / span) * 2.2
-      const dy = ((e.clientY - panStartRef.current.clientY) / span) * 2.2
+      const dx = ((e.clientX - start.clientX) / span) * 2.2
+      const dy = ((e.clientY - start.clientY) / span) * 2.2
       updateConfig({
-        pictureZoom: Math.max(1.15, config.pictureZoom),
-        picturePanX: Math.max(-1, Math.min(1, panStartRef.current.panX + dx)),
-        picturePanY: Math.max(-1, Math.min(1, panStartRef.current.panY + dy)),
+        pictureZoom: Math.max(1.15, start.zoom),
+        picturePanX: Math.max(-1, Math.min(1, start.panX + dx)),
+        picturePanY: Math.max(-1, Math.min(1, start.panY + dy)),
       })
       return
     }
 
-    if (stageScene !== 'card' || stageTool !== 'tilt') return
-    const el = tiltCardRef.current
-    if (!el) return
+    if (stageScene !== 'card' || stageTool !== 'tilt' || !el) return
     const rect = el.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
     const nx = (e.clientX - rect.left) / rect.width
@@ -1540,20 +1807,18 @@ export function QrCodeTool() {
     el.style.setProperty('--pt-qr-sheen', '1')
   }
 
-  const handleStagePointerUp = () => {
-    panStartRef.current = null
-    if (isBrushingRef.current) {
-      isBrushingRef.current = false
-      setShowBrushTint(false)
+  const handleStagePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
     }
+    panStartRef.current = null
+    isBrushingRef.current = false
   }
 
   const handleStagePointerLeave = () => {
-    panStartRef.current = null
-    if (isBrushingRef.current) {
-      isBrushingRef.current = false
-      setShowBrushTint(false)
-    }
+    setBrushCursor(null)
+    // Never abort active pointer-captured brush strokes or photo pan drags on leave!
+    if (isBrushingRef.current || panStartRef.current) return
     const el = tiltCardRef.current
     if (!el) return
     el.style.setProperty('--pt-qr-rx', '0deg')
@@ -1575,6 +1840,8 @@ export function QrCodeTool() {
     const file = e.dataTransfer.files?.[0]
     if (file && file.type.startsWith('image/')) {
       void loadPictureFile(file, config.pictureMode === 'none' ? 'halo' : config.pictureMode)
+    } else if (file) {
+      showToast(t.toastImageError)
     }
   }
 
@@ -1605,54 +1872,87 @@ export function QrCodeTool() {
   )
 
   const handleDownloadRaster = async () => {
+    if (isExporting || safety.overflow || renderError) return
+    setIsExporting(true)
     try {
-      const targetMime = rasterFormat === 'image/webp' && !webpSupported ? 'image/png' : rasterFormat
-      const blob = await buildCleanRasterBlob(targetMime)
-      const actualMime = (blob.type || targetMime) as RasterFormat
+      const safeFormat =
+        rasterFormat === 'image/webp' && !webpSupported
+          ? 'image/png'
+          : rasterFormat === 'image/jpeg' && exportConfig.transparentBg && !isFullArtworkMode
+            ? 'image/png'
+            : rasterFormat
+      const blob = await buildCleanRasterBlob(safeFormat)
+      const actualMime = (blob.type || safeFormat) as RasterFormat
       const meta = FORMAT_META[actualMime] ?? FORMAT_META['image/png']
       downloadBlob(blob, `panetool-qr-${exportRes}px.${meta.ext}`)
       showToast(t.toastExportRaster(meta.label))
     } catch {
-      // ignore
+      showToast(t.toastExportFail)
+    } finally {
+      setIsExporting(false)
     }
   }
 
-  const buildCurrentSvg = useCallback((): string => {
+  const buildCurrentSvg = useCallback((): { svg: string; isRasterEmbedded: boolean } => {
     let fallbackDataUrl: string | null = null
-    if (
+    let logoSvgDataUrl = pictureDataUrl
+    const artPx = Math.min(exportRes, 1600)
+    const isArtworkEmbed = Boolean(
       picture &&
-      (exportConfig.pictureMode === 'halo' ||
-        exportConfig.pictureMode === 'halftone' ||
-        exportConfig.pictureMode === 'liquid-art' ||
-        exportConfig.pictureMode === 'cross-stitch' ||
-        exportConfig.pictureMode === 'blend')
-    ) {
+        (exportConfig.pictureMode === 'halo' ||
+          exportConfig.pictureMode === 'halftone' ||
+          exportConfig.pictureMode === 'liquid-art' ||
+          exportConfig.pictureMode === 'cross-stitch' ||
+          exportConfig.pictureMode === 'blend'),
+    )
+    if (picture && isArtworkEmbed) {
       const hi = document.createElement('canvas')
       renderStyledQrToCanvas(
         effectivePayload,
         exportConfig,
         picture.element,
         hi,
-        Math.min(exportRes, 1600),
+        artPx,
         { showXRay: false, subjectMask, showSubjectBrushOverlay: false },
       )
       fallbackDataUrl = hi.toDataURL('image/png')
+    } else if (picture && exportConfig.pictureMode === 'logo') {
+      // Preserve PNG/SVG alpha transparency AND exact zoom/pan crop inside Center Badge SVG exports
+      logoSvgDataUrl =
+        buildFramedLogoDataUrl(
+          picture.element,
+          exportConfig.pictureZoom,
+          exportConfig.picturePanX,
+          exportConfig.picturePanY,
+          512,
+        ) ?? pictureDataUrl
     }
-    return buildQrSvgMarkup(effectivePayload, exportConfig, pictureDataUrl, fallbackDataUrl)
+    return {
+      svg: buildQrSvgMarkup(
+        effectivePayload,
+        exportConfig,
+        logoSvgDataUrl,
+        fallbackDataUrl,
+        isArtworkEmbed ? artPx : undefined,
+      ),
+      isRasterEmbedded: isArtworkEmbed,
+    }
   }, [effectivePayload, exportConfig, exportRes, picture, pictureDataUrl, subjectMask])
 
   const handleDownloadSvg = () => {
+    if (isExporting || safety.overflow || renderError) return
     try {
-      const svg = buildCurrentSvg()
+      const { svg, isRasterEmbedded } = buildCurrentSvg()
       const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
       downloadBlob(blob, 'panetool-qr.svg')
-      showToast(t.toastExportSvg)
+      showToast(isRasterEmbedded ? t.toastExportSvgRaster : t.toastExportSvg)
     } catch {
-      // ignore
+      showToast(t.toastExportFail)
     }
   }
 
   const handleCopyImage = () => {
+    if (isExporting || safety.overflow || renderError) return
     if (typeof navigator === 'undefined' || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
       showToast(t.toastCopyFail)
       return
@@ -1675,11 +1975,12 @@ export function QrCodeTool() {
   }
 
   const handleCopySvg = async () => {
+    if (isExporting || safety.overflow || renderError) return
     try {
-      const svg = buildCurrentSvg()
+      const { svg, isRasterEmbedded } = buildCurrentSvg()
       await navigator.clipboard.writeText(svg)
       setCopiedKey('svg')
-      showToast(t.toastCopiedSvg)
+      showToast(isRasterEmbedded ? t.toastCopiedSvgRaster : t.toastCopiedSvg)
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
       copyTimerRef.current = window.setTimeout(() => setCopiedKey(null), 2000)
     } catch {
@@ -1688,10 +1989,20 @@ export function QrCodeTool() {
   }
 
   const handleResetAll = () => {
+    picRunIdRef.current++
     setConfig(DEFAULT_QR_CONFIG)
     setActivePresetId('qurio-halo-wave')
     setShowXRay(false)
     setStageTool('tilt')
+    setBrushCursor(null)
+    setSubjectUndoStack([])
+    setSubjectMask(createSubjectMask())
+    setRenderError(null)
+    replacePicture(null)
+    setPictureDataUrl(null)
+    setPhotoPalette(null)
+    setActiveGalleryArt(null)
+    setActiveQuickBadge(null)
     void loadGalleryArtwork('ukiyoe-wave', 'halo', true)
   }
 
@@ -1739,6 +2050,15 @@ export function QrCodeTool() {
         config.pictureMode === 'cross-stitch' ||
         config.pictureMode === 'blend'),
   )
+  const isExportBlocked = isExporting || safety.overflow || Boolean(renderError)
+  const dotStyleOverriddenByArt = Boolean(
+    picture &&
+      (config.pictureMode === 'halo' ||
+        config.pictureMode === 'liquid-art' ||
+        config.pictureMode === 'cross-stitch'),
+  )
+  const peekOriginX = `${((1 - config.picturePanX) * 50).toFixed(1)}%`
+  const peekOriginY = `${((1 - config.picturePanY) * 50).toFixed(1)}%`
   const rasterLabel = FORMAT_META[rasterFormat]?.label ?? 'PNG'
 
   return (
@@ -1815,8 +2135,85 @@ export function QrCodeTool() {
 
       {/* Main 2-Column Interactive Studio */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(350px,0.88fr)] lg:items-start">
-        {/* LEFT: 3-Tab Designer Console */}
+        {/* LEFT: Always-Visible Quick Content Bar + 3-Tab Designer Console */}
         <div className="pt-panel overflow-hidden rounded-2xl">
+          {/* Quick Content / Link Bar (always accessible so users never accidentally export the demo URL) */}
+          <div className="border-b border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 sm:px-5">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Link2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                <span className="text-xs font-bold text-[var(--pt-ink)]">
+                  {t.quickContentLabel}
+                </span>
+                {isDemoPayload && (
+                  <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                    · {t.quickContentSampleHint}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold',
+                    safety.overflow
+                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                      : !safety.overflow && safety.version >= 32
+                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
+                  )}
+                >
+                  {t.bytesCapacity(safety.byteLength, safety.maxBytes)}
+                </span>
+                {safety.overflow && suggestedLowerEc && (
+                  <button
+                    type="button"
+                    onClick={() => updateConfig({ errorLevel: suggestedLowerEc })}
+                    className="rounded-full bg-[var(--pt-accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--pt-accent-ink,#fff)] hover:opacity-90"
+                  >
+                    {t.lowerEcBtn(suggestedLowerEc)}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {payloadTab === 'url' ? (
+              <div className="flex items-center gap-2">
+                <ToolInput
+                  size="sm"
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder={t.urlPlaceholder}
+                  className="flex-1 text-base sm:text-xs"
+                />
+                {studioTab !== 'content' && (
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setStudioTab('content')}
+                    className="shrink-0"
+                  >
+                    <span>Wi-Fi / vCard</span>
+                  </ToolButton>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 px-3 py-1.5">
+                <span className="truncate font-mono text-xs text-[var(--pt-ink-soft)]">
+                  {isDemoPayload ? DEMO_PAYLOAD_DEFAULT : formatDecodedBanner(effectivePayload)}
+                </span>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setStudioTab('content')}
+                  className="shrink-0"
+                >
+                  <span>{t.editContentBtn}</span>
+                </ToolButton>
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-3 gap-1 border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 p-1.5">
             {(
               [
@@ -1924,7 +2321,7 @@ export function QrCodeTool() {
                         onClick={() => fileInputRef.current?.click()}
                       >
                         <Upload className="h-3.5 w-3.5" />
-                        <span>Upload</span>
+                        <span>{t.uploadBtn}</span>
                       </ToolButton>
                       {picture && (
                         <ToolButton variant="ghost" size="sm" onClick={handleRemovePicture}>
@@ -2041,6 +2438,7 @@ export function QrCodeTool() {
                         variant="ghost"
                         size="sm"
                         onClick={() => {
+                          pushSubjectUndo(subjectMask)
                           setSubjectMask(createPresetSubjectMask(0.5, 0.48, 0.21))
                           setRenderPopKey((k) => k + 1)
                         }}
@@ -2048,11 +2446,20 @@ export function QrCodeTool() {
                         <Focus className="h-3.5 w-3.5" />
                         <span>{t.subjectCenterBtn}</span>
                       </ToolButton>
+                      {subjectUndoStack.length > 0 && (
+                        <ToolButton variant="ghost" size="sm" onClick={handleUndoSubject}>
+                          <Undo2 className="h-3.5 w-3.5" />
+                          <span>{t.subjectUndoBtn}</span>
+                        </ToolButton>
+                      )}
                       {subjectCoveragePct > 0 && (
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          onClick={() => setSubjectMask((prev) => clearSubjectMask(prev))}
+                          onClick={() => {
+                            pushSubjectUndo(subjectMask)
+                            setSubjectMask((prev) => clearSubjectMask(prev))
+                          }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>{t.subjectClearBtn}</span>
@@ -2112,7 +2519,7 @@ export function QrCodeTool() {
                         className={cn(
                           'pt-qr-swatch-btn flex aspect-square items-center justify-center rounded-xl border',
                           activeQuickBadge === id
-                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white shadow-sm'
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)] shadow-sm'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
                         )}
                       >
@@ -2364,9 +2771,10 @@ export function QrCodeTool() {
                     <ToolField label={t.wifiPassword}>
                       <ToolInput
                         size="sm"
+                        disabled={wifiEnc === 'nopass'}
                         value={wifiPassword}
                         onChange={(e) => setWifiPassword(e.target.value)}
-                        placeholder="••••••••"
+                        placeholder={wifiEnc === 'nopass' ? t.wifiEncOpen : '••••••••'}
                         className="text-base sm:text-xs"
                       />
                     </ToolField>
@@ -2379,7 +2787,7 @@ export function QrCodeTool() {
                       >
                         <option value="WPA">WPA / WPA2 / WPA3</option>
                         <option value="WEP">WEP</option>
-                        <option value="nopass">Open (No Password)</option>
+                        <option value="nopass">{t.wifiEncOpen}</option>
                       </ToolSelect>
                     </ToolField>
                     <div className="flex items-end pb-1.5">
@@ -2522,7 +2930,17 @@ export function QrCodeTool() {
             {studioTab === 'style' && (
               <div className="space-y-4">
                 <ToolField label={t.dotStyleLabel}>
-                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                  {dotStyleOverriddenByArt && (
+                    <p className="mb-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+                      {t.dotStyleArtworkHint}
+                    </p>
+                  )}
+                  <div
+                    className={cn(
+                      'grid grid-cols-2 gap-1.5 sm:grid-cols-5',
+                      dotStyleOverriddenByArt && 'opacity-55',
+                    )}
+                  >
                     {DOT_STYLES.map((ds) => (
                       <button
                         key={ds}
@@ -2632,14 +3050,14 @@ export function QrCodeTool() {
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
-                          disabled={config.transparentBg}
+                          disabled={config.transparentBg && !isFullArtworkMode}
                           value={pickerHex(config.bgColor, '#FFFFFF')}
                           onChange={(e) => updateConfig({ bgColor: e.target.value })}
                           className="h-8 w-9 shrink-0 cursor-pointer rounded-lg border border-[var(--pt-border)] disabled:opacity-40"
                         />
                         <ToolInput
                           size="sm"
-                          disabled={config.transparentBg}
+                          disabled={config.transparentBg && !isFullArtworkMode}
                           value={config.bgColor}
                           onChange={(e) => updateConfig({ bgColor: e.target.value })}
                           className="font-mono text-base sm:text-xs"
@@ -2662,11 +3080,22 @@ export function QrCodeTool() {
                   )}
 
                   <div className="flex flex-wrap items-center gap-4">
-                    <ToolToggle
-                      checked={config.transparentBg}
-                      onChange={(v) => updateConfig({ transparentBg: v })}
-                      label={t.transparentBgLabel}
-                    />
+                    <div
+                      className={cn(isFullArtworkMode && 'opacity-55')}
+                      title={isFullArtworkMode ? t.transparentDisabledHint : undefined}
+                    >
+                      <ToolToggle
+                        checked={isFullArtworkMode ? false : config.transparentBg}
+                        onChange={(v) => {
+                          if (!isFullArtworkMode) updateConfig({ transparentBg: v })
+                        }}
+                        label={
+                          isFullArtworkMode
+                            ? `${t.transparentBgLabel} (${t.transparentDisabledHint})`
+                            : t.transparentBgLabel
+                        }
+                      />
+                    </div>
                     <ToolToggle
                       checked={config.customEyeColors}
                       onChange={(v) => updateConfig({ customEyeColors: v })}
@@ -2736,6 +3165,11 @@ export function QrCodeTool() {
                         onChange={(e) => updateConfig({ margin: Number(e.target.value) })}
                         className="w-full accent-[var(--pt-accent)]"
                       />
+                      {config.margin === 0 && (
+                        <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                          {t.marginZeroWarn}
+                        </p>
+                      )}
                     </ToolField>
                   </div>
                 </div>
@@ -2777,7 +3211,7 @@ export function QrCodeTool() {
             {/* 4-Scene Mockup Switcher + Interactive Stage Tool Pills */}
             <div className="mb-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                <div className="flex flex-wrap rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5 sm:rounded-full">
                   {(
                     [
                       ['card', t.sceneCard, Sparkles],
@@ -2815,7 +3249,7 @@ export function QrCodeTool() {
                       className={cn(
                         'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
                         stageTool === 'brush'
-                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white shadow-sm'
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)] shadow-sm'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
                       )}
                     >
@@ -2829,7 +3263,7 @@ export function QrCodeTool() {
                     className={cn(
                       'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
                       stageTool === 'pan'
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white shadow-sm'
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)] shadow-sm'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
                     )}
                   >
@@ -2845,7 +3279,7 @@ export function QrCodeTool() {
                     className={cn(
                       'inline-flex select-none items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
                       peekingPhoto
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
                     )}
                   >
@@ -2874,7 +3308,7 @@ export function QrCodeTool() {
               onDrop={handleCardDrop}
               className={cn(
                 'relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border p-5 transition-all',
-                stageScene === 'checker' || config.transparentBg
+                stageScene === 'checker' || (config.transparentBg && !isFullArtworkMode)
                   ? 'border-[var(--pt-border)] bg-[repeating-conic-gradient(#d4d4d8_0%_25%,#f4f4f5_0%_50%)] bg-[length:16px_16px]'
                   : stageScene === 'phone'
                     ? 'border-slate-800 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-7'
@@ -2902,13 +3336,14 @@ export function QrCodeTool() {
                 onPointerCancel={handleStagePointerUp}
                 onPointerLeave={handleStagePointerLeave}
                 className={cn(
-                  'relative w-full max-w-[292px] overflow-hidden rounded-2xl touch-none',
+                  'relative w-full max-w-[292px] overflow-hidden rounded-2xl',
+                  (stageTool === 'brush' || stageTool === 'pan') && 'touch-none',
                   stageScene === 'card' && stageTool === 'tilt' && 'pt-qr-stage-tilt shadow-xl',
                   stageScene === 'poster' &&
                     stageTool === 'tilt' &&
                     'pt-qr-poster-shadow -rotate-1 transition-transform hover:rotate-0',
                   stageScene === 'phone' && 'shadow-2xl ring-1 ring-white/15',
-                  stageTool === 'brush' && 'cursor-crosshair ring-2 ring-[var(--pt-accent)]',
+                  stageTool === 'brush' && 'cursor-none ring-2 ring-[var(--pt-accent)]',
                   stageTool === 'pan' && 'cursor-grab active:cursor-grabbing ring-2 ring-[var(--pt-accent)]',
                 )}
               >
@@ -2921,7 +3356,30 @@ export function QrCodeTool() {
                     src={picture.url}
                     alt="Original artwork"
                     draggable={false}
+                    style={{
+                      objectPosition: `${peekOriginX} ${peekOriginY}`,
+                      transformOrigin: `${peekOriginX} ${peekOriginY}`,
+                      transform: `scale(${config.pictureZoom})`,
+                    }}
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+
+                {stageTool === 'brush' && supportsSubjectBrush && brushCursor && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      left: `${brushCursor.xPct}%`,
+                      top: `${brushCursor.yPct}%`,
+                      width: `${(brushRadius * 200).toFixed(1)}%`,
+                      height: `${(brushRadius * 200).toFixed(1)}%`,
+                    }}
+                    className={cn(
+                      'pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-sm',
+                      brushErase
+                        ? 'border-sky-400 bg-sky-400/15'
+                        : 'border-rose-500 bg-rose-500/15',
+                    )}
                   />
                 )}
 
@@ -2954,7 +3412,7 @@ export function QrCodeTool() {
               )}
 
               {isDropOverCard && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-[var(--pt-accent)]/88 text-sm font-bold text-white backdrop-blur-xs">
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-[var(--pt-accent)]/90 text-sm font-bold text-[var(--pt-accent-ink,#fff)] backdrop-blur-xs">
                   <div className="flex items-center gap-2">
                     <ImageIcon className="h-5 w-5" />
                     <span>{t.dropPicOverlay}</span>
@@ -2963,7 +3421,18 @@ export function QrCodeTool() {
               )}
 
               {renderError && (
-                <div className="mt-3 text-xs font-medium text-rose-500">{renderError}</div>
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-center text-xs font-medium text-rose-500">
+                  <span>{renderError}</span>
+                  {suggestedLowerEc && (
+                    <button
+                      type="button"
+                      onClick={() => updateConfig({ errorLevel: suggestedLowerEc })}
+                      className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pt-accent-ink,#fff)] hover:opacity-90"
+                    >
+                      {t.lowerEcBtn(suggestedLowerEc)}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -3002,15 +3471,18 @@ export function QrCodeTool() {
                   <span className="font-mono text-[11px] text-[var(--pt-ink-muted)]">
                     {t.contrastLabel} {safety.contrastRatio}:1
                   </span>
-                  {(scanStatus === 'warn' || scanStatus === 'failed') && (
-                    <button
-                      type="button"
-                      onClick={handleAutoFixScan}
-                      className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm hover:opacity-90"
-                    >
-                      {t.autoFixBtn}
-                    </button>
-                  )}
+                  {(scanStatus === 'warn' || scanStatus === 'failed') &&
+                    (!safety.overflow || suggestedLowerEc) && (
+                      <button
+                        type="button"
+                        onClick={handleAutoFixScan}
+                        className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pt-accent-ink,#fff)] shadow-sm hover:opacity-90"
+                      >
+                        {safety.overflow && suggestedLowerEc
+                          ? t.lowerEcBtn(suggestedLowerEc)
+                          : t.autoFixBtn}
+                      </button>
+                    )}
                 </div>
               </div>
 
@@ -3051,6 +3523,11 @@ export function QrCodeTool() {
                 value={rasterFormat}
                 onChange={(v) => setRasterFormat(v as RasterFormat)}
                 webpSupported={webpSupported}
+                disabledFormats={
+                  config.transparentBg && !isFullArtworkMode
+                    ? { 'image/jpeg': t.jpegNoAlphaHint }
+                    : undefined
+                }
                 ariaLabel={t.formatLabel}
               />
 
@@ -3058,15 +3535,17 @@ export function QrCodeTool() {
                 <ToolButton
                   variant="primary"
                   size="sm"
+                  disabled={isExportBlocked}
                   onClick={() => void handleDownloadRaster()}
                   className="justify-center"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>{t.downloadRaster(rasterLabel)}</span>
+                  <span>{isExporting ? t.exportingBtn : t.downloadRaster(rasterLabel)}</span>
                 </ToolButton>
                 <ToolButton
                   variant="secondary"
                   size="sm"
+                  disabled={isExportBlocked}
                   onClick={handleDownloadSvg}
                   className="justify-center"
                 >
@@ -3076,6 +3555,7 @@ export function QrCodeTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
+                  disabled={isExportBlocked}
                   onClick={handleCopyImage}
                   className="justify-center"
                 >
@@ -3089,6 +3569,7 @@ export function QrCodeTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
+                  disabled={isExportBlocked}
                   onClick={() => void handleCopySvg()}
                   className="justify-center"
                 >
@@ -3107,7 +3588,7 @@ export function QrCodeTool() {
 
       {/* Floating Feedback Toast */}
       {toast && (
-        <div className="pt-qr-toast fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-[var(--pt-border-strong)] bg-[var(--pt-surface-dark)] px-4 py-2 text-xs font-semibold text-white shadow-xl">
+        <div className="pt-qr-toast fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-[var(--pt-border-strong)] bg-[var(--pt-surface-dark)] px-4 py-2 text-xs font-semibold text-[var(--pt-surface-dark-ink,#fff)] shadow-xl">
           <ShieldCheck className="h-4 w-4 text-[var(--pt-accent)]" />
           <span>{toast}</span>
         </div>
