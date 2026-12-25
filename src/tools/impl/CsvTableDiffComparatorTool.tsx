@@ -45,11 +45,12 @@ import type { LocaleId } from '#/i18n/types'
 type FormatOverride = 'auto' | 'csv' | 'tsv' | 'semicolon' | 'pipe' | 'json'
 type DetectedFormat = 'csv' | 'tsv' | 'semicolon' | 'pipe' | 'json' | 'empty'
 type KeyMode = 'key' | 'index'
+type DuplicateStrategy = 'pair-order' | 'keep-first' | 'keep-last'
 type RowStatus = 'added' | 'removed' | 'modified' | 'same'
 type FilterMode = 'all' | 'changes' | 'modified' | 'added' | 'removed' | 'same'
 type ColumnViewMode = 'all' | 'changed'
 type ExportFormat = 'markdown' | 'csv' | 'json'
-type PresetId = 'inventory' | 'payroll' | 'feature-flags'
+type PresetId = 'quick-verify' | 'inventory' | 'payroll' | 'feature-flags'
 type ToleranceMode = 'off' | '0' | '0.001' | '0.01' | '0.1' | 'custom'
 
 interface NumericParse {
@@ -86,6 +87,7 @@ interface KeySuggestion {
 interface DuplicateKeyInfo {
   key: string
   count: number
+  rowIndices: number[]
 }
 
 interface CellDiff {
@@ -138,8 +140,12 @@ interface DiffResult {
   schema: DiffSchema
   effectiveKeyMode: KeyMode
   activeKeyColumns: string[]
+  duplicateStrategy: DuplicateStrategy
   leftDuplicates: DuplicateKeyInfo[]
   rightDuplicates: DuplicateKeyInfo[]
+  skippedLeftDuplicateRows: number
+  skippedRightDuplicateRows: number
+  suggestedDisambiguatingColumn: string | null
   rows: DiffRow[]
   stats: DiffStats
   columnsWithChanges: string[]
@@ -151,6 +157,7 @@ interface PresetData {
   right: string
   recommendedKeys: string[]
   defaultTolerance: ToleranceMode
+  defaultDuplicateStrategy?: DuplicateStrategy
 }
 
 /* ============================================================================
@@ -754,6 +761,7 @@ function computeTableDiff(
   config: {
     keyMode: KeyMode
     keyColumns: string[]
+    duplicateStrategy: DuplicateStrategy
     trimWhitespace: boolean
     caseInsensitive: boolean
     numericTolerance: number | null
@@ -790,6 +798,9 @@ function computeTableDiff(
 
   const leftDuplicates: DuplicateKeyInfo[] = []
   const rightDuplicates: DuplicateKeyInfo[] = []
+  let skippedLeftDuplicateRows = 0
+  let skippedRightDuplicateRows = 0
+  let suggestedDisambiguatingColumn: string | null = null
   const diffRows: DiffRow[] = []
   const columnsWithChangesSet = new Set<string>()
   let changedCellsTotal = 0
@@ -915,7 +926,7 @@ function computeTableDiff(
       )
     }
   } else {
-    // Index Left & Right with duplicate occurrence suffixes (#1, #2, ...)
+    // Index Left & Right with duplicate occurrence metadata & exact row numbers
     interface IndexedEntry {
       compositeId: string
       baseKey: string
@@ -926,8 +937,8 @@ function computeTableDiff(
       rowIndex: number
     }
 
-    const leftCounts = new Map<string, { count: number; display: string }>()
-    const leftEntries: IndexedEntry[] = []
+    const leftMeta = new Map<string, { display: string; rowIndices: number[] }>()
+    const rawLeftEntries: IndexedEntry[] = []
 
     for (let i = 0; i < left.rows.length; i += 1) {
       const row = left.rows[i]
@@ -936,23 +947,27 @@ function computeTableDiff(
         activeKeyColumns,
         compareOptions,
       )
-      const prev = leftCounts.get(normalizedKey)
-      const nextCount = (prev?.count ?? 0) + 1
-      leftCounts.set(normalizedKey, { count: nextCount, display: prev?.display ?? displayKey })
-      leftEntries.push({
-        compositeId: `${normalizedKey}${KEY_SEP}#${nextCount}`,
+      let meta = leftMeta.get(normalizedKey)
+      if (!meta) {
+        meta = { display: displayKey, rowIndices: [] }
+        leftMeta.set(normalizedKey, meta)
+      }
+      const rowIndex = i + 1
+      meta.rowIndices.push(rowIndex)
+      const occurrence = meta.rowIndices.length
+      rawLeftEntries.push({
+        compositeId: `${normalizedKey}${KEY_SEP}#${occurrence}`,
         baseKey: normalizedKey,
         displayKey,
-        occurrence: nextCount,
+        occurrence,
         keyValues,
         row,
-        rowIndex: i + 1,
+        rowIndex,
       })
     }
 
-    const rightCounts = new Map<string, { count: number; display: string }>()
-    const rightEntries: IndexedEntry[] = []
-    const rightMap = new Map<string, IndexedEntry>()
+    const rightMeta = new Map<string, { display: string; rowIndices: number[] }>()
+    const rawRightEntries: IndexedEntry[] = []
 
     for (let i = 0; i < right.rows.length; i += 1) {
       const row = right.rows[i]
@@ -961,31 +976,132 @@ function computeTableDiff(
         activeKeyColumns,
         compareOptions,
       )
-      const prev = rightCounts.get(normalizedKey)
-      const nextCount = (prev?.count ?? 0) + 1
-      rightCounts.set(normalizedKey, { count: nextCount, display: prev?.display ?? displayKey })
-      const entry: IndexedEntry = {
-        compositeId: `${normalizedKey}${KEY_SEP}#${nextCount}`,
+      let meta = rightMeta.get(normalizedKey)
+      if (!meta) {
+        meta = { display: displayKey, rowIndices: [] }
+        rightMeta.set(normalizedKey, meta)
+      }
+      const rowIndex = i + 1
+      meta.rowIndices.push(rowIndex)
+      const occurrence = meta.rowIndices.length
+      rawRightEntries.push({
+        compositeId: `${normalizedKey}${KEY_SEP}#${occurrence}`,
         baseKey: normalizedKey,
         displayKey,
-        occurrence: nextCount,
+        occurrence,
         keyValues,
         row,
-        rowIndex: i + 1,
-      }
-      rightEntries.push(entry)
-      rightMap.set(entry.compositeId, entry)
+        rowIndex,
+      })
     }
 
-    for (const info of leftCounts.values()) {
-      if (info.count > 1) {
-        leftDuplicates.push({ key: info.display, count: info.count })
+    for (const info of leftMeta.values()) {
+      if (info.rowIndices.length > 1) {
+        leftDuplicates.push({
+          key: info.display,
+          count: info.rowIndices.length,
+          rowIndices: info.rowIndices,
+        })
       }
     }
-    for (const info of rightCounts.values()) {
-      if (info.count > 1) {
-        rightDuplicates.push({ key: info.display, count: info.count })
+    for (const info of rightMeta.values()) {
+      if (info.rowIndices.length > 1) {
+        rightDuplicates.push({
+          key: info.display,
+          count: info.rowIndices.length,
+          rowIndices: info.rowIndices,
+        })
       }
+    }
+
+    // If duplicates exist and at least one non-key column would remain for value comparison,
+    // check whether appending one additional common column makes keys unique on both sides.
+    if (
+      (leftDuplicates.length > 0 || rightDuplicates.length > 0) &&
+      commonColumns.length > activeKeyColumns.length + 1 &&
+      left.rows.length + right.rows.length <= 20_000
+    ) {
+      const candidates = commonColumns
+        .filter((c) => !activeKeySet.has(c))
+        .slice(0, 24)
+        .sort((a, b) => {
+          const idPattern = /(^|_|-)(id|key|code|sku|warehouse|store|branch|batch|lot|dept|region|env|date|type|name)($|_|-)/i
+          const aScore = idPattern.test(a) ? 1 : 0
+          const bScore = idPattern.test(b) ? 1 : 0
+          return bScore - aScore
+        })
+      for (const candidate of candidates) {
+        const testKeys = [...activeKeyColumns, candidate]
+        let unique = true
+
+        const seenLeft = new Set<string>()
+        for (let i = 0; i < left.rows.length; i += 1) {
+          const { normalizedKey } = buildRowKeyParts(left.rows[i], testKeys, compareOptions)
+          if (seenLeft.has(normalizedKey)) {
+            unique = false
+            break
+          }
+          seenLeft.add(normalizedKey)
+        }
+
+        if (!unique) continue
+
+        const seenRight = new Set<string>()
+        for (let i = 0; i < right.rows.length; i += 1) {
+          const { normalizedKey } = buildRowKeyParts(right.rows[i], testKeys, compareOptions)
+          if (seenRight.has(normalizedKey)) {
+            unique = false
+            break
+          }
+          seenRight.add(normalizedKey)
+        }
+
+        if (unique) {
+          suggestedDisambiguatingColumn = candidate
+          break
+        }
+      }
+    }
+
+    // Apply duplicate handling strategy
+    const applyDuplicateStrategy = (
+      entries: IndexedEntry[],
+      metaMap: Map<string, { display: string; rowIndices: number[] }>,
+    ): { kept: IndexedEntry[]; skipped: number } => {
+      if (config.duplicateStrategy === 'pair-order') {
+        return { kept: entries, skipped: 0 }
+      }
+      const kept: IndexedEntry[] = []
+      let skipped = 0
+      for (const entry of entries) {
+        const totalForKey = metaMap.get(entry.baseKey)?.rowIndices.length ?? 1
+        const shouldKeep =
+          config.duplicateStrategy === 'keep-first'
+            ? entry.occurrence === 1
+            : entry.occurrence === totalForKey
+        if (shouldKeep) {
+          kept.push({
+            ...entry,
+            compositeId: `${entry.baseKey}${KEY_SEP}#1`,
+            occurrence: 1,
+          })
+        } else {
+          skipped += 1
+        }
+      }
+      return { kept, skipped }
+    }
+
+    const leftResolved = applyDuplicateStrategy(rawLeftEntries, leftMeta)
+    const rightResolved = applyDuplicateStrategy(rawRightEntries, rightMeta)
+    skippedLeftDuplicateRows = leftResolved.skipped
+    skippedRightDuplicateRows = rightResolved.skipped
+
+    const leftEntries = leftResolved.kept
+    const rightEntries = rightResolved.kept
+    const rightMap = new Map<string, IndexedEntry>()
+    for (const entry of rightEntries) {
+      rightMap.set(entry.compositeId, entry)
     }
 
     const matchedRightIds = new Set<string>()
@@ -994,10 +1110,13 @@ function computeTableDiff(
       const rEntry = rightMap.get(lEntry.compositeId) ?? null
       if (rEntry) matchedRightIds.add(rEntry.compositeId)
 
-      const maxOcc = Math.max(
-        leftCounts.get(lEntry.baseKey)?.count ?? 0,
-        rightCounts.get(lEntry.baseKey)?.count ?? 0,
-      )
+      const maxOcc =
+        config.duplicateStrategy === 'pair-order'
+          ? Math.max(
+              leftMeta.get(lEntry.baseKey)?.rowIndices.length ?? 0,
+              rightMeta.get(lEntry.baseKey)?.rowIndices.length ?? 0,
+            )
+          : 1
 
       diffRows.push(
         buildMatchedRow(
@@ -1017,10 +1136,13 @@ function computeTableDiff(
 
     for (const rEntry of rightEntries) {
       if (matchedRightIds.has(rEntry.compositeId)) continue
-      const maxOcc = Math.max(
-        leftCounts.get(rEntry.baseKey)?.count ?? 0,
-        rightCounts.get(rEntry.baseKey)?.count ?? 0,
-      )
+      const maxOcc =
+        config.duplicateStrategy === 'pair-order'
+          ? Math.max(
+              leftMeta.get(rEntry.baseKey)?.rowIndices.length ?? 0,
+              rightMeta.get(rEntry.baseKey)?.rowIndices.length ?? 0,
+            )
+          : 1
 
       diffRows.push(
         buildMatchedRow(
@@ -1054,8 +1176,12 @@ function computeTableDiff(
     schema,
     effectiveKeyMode,
     activeKeyColumns,
+    duplicateStrategy: config.duplicateStrategy,
     leftDuplicates,
     rightDuplicates,
+    skippedLeftDuplicateRows,
+    skippedRightDuplicateRows,
+    suggestedDisambiguatingColumn,
     rows: diffRows,
     stats: {
       totalRows: diffRows.length,
@@ -1150,19 +1276,31 @@ function buildMarkdownReport(
   lines.push('')
 
   if (diff.leftDuplicates.length > 0 || diff.rightDuplicates.length > 0) {
+    const strategyLabel =
+      diff.duplicateStrategy === 'keep-first'
+        ? 'Keep First Row'
+        : diff.duplicateStrategy === 'keep-last'
+          ? 'Keep Last Row'
+          : 'Pair by Occurrence (#1, #2, …)'
     lines.push('## Duplicate Key Warnings')
     lines.push('')
+    lines.push(`- **Duplicate Handling Strategy:** ${strategyLabel}`)
+    if (diff.skippedLeftDuplicateRows > 0 || diff.skippedRightDuplicateRows > 0) {
+      lines.push(
+        `- **Skipped Duplicate Rows:** Before = ${diff.skippedLeftDuplicateRows}, After = ${diff.skippedRightDuplicateRows}`,
+      )
+    }
     if (diff.leftDuplicates.length > 0) {
       lines.push(
         `- **Before / Base:** ${diff.leftDuplicates
-          .map((d) => `\`${d.key}\` (×${d.count})`)
+          .map((d) => `\`${d.key}\` (×${d.count}, rows ${d.rowIndices.map((n) => `#${n}`).join(', ')})`)
           .join(', ')}`,
       )
     }
     if (diff.rightDuplicates.length > 0) {
       lines.push(
         `- **After / Target:** ${diff.rightDuplicates
-          .map((d) => `\`${d.key}\` (×${d.count})`)
+          .map((d) => `\`${d.key}\` (×${d.count}, rows ${d.rowIndices.map((n) => `#${n}`).join(', ')})`)
           .join(', ')}`,
       )
     }
@@ -1347,6 +1485,9 @@ function buildJsonPatch(
     ...(diff.leftDuplicates.length > 0 || diff.rightDuplicates.length > 0
       ? {
           duplicates: {
+            strategy: diff.duplicateStrategy,
+            skippedLeftRows: diff.skippedLeftDuplicateRows,
+            skippedRightRows: diff.skippedRightDuplicateRows,
             left: diff.leftDuplicates,
             right: diff.rightDuplicates,
           },
@@ -1366,6 +1507,21 @@ function buildJsonPatch(
 
 const PRESETS_BY_LOCALE: Record<LocaleId, Record<PresetId, PresetData>> = {
   en: {
+    'quick-verify': {
+      id: 'quick-verify',
+      recommendedKeys: ['sku'],
+      defaultTolerance: '0',
+      defaultDuplicateStrategy: 'keep-first',
+      left: `sku,qty
+A,1
+B,2
+C,4`,
+      right: `sku,qty
+B,3
+A,1
+D,5
+B,6`,
+    },
     inventory: {
       id: 'inventory',
       recommendedKeys: ['sku'],
@@ -1489,6 +1645,21 @@ ENG\tE-103\tSofia Alvarez\tML Engineer\t158000\t12%\tRemote`,
     },
   },
   'zh-CN': {
+    'quick-verify': {
+      id: 'quick-verify',
+      recommendedKeys: ['sku'],
+      defaultTolerance: '0',
+      defaultDuplicateStrategy: 'keep-first',
+      left: `sku,qty
+A,1
+B,2
+C,4`,
+      right: `sku,qty
+B,3
+A,1
+D,5
+B,6`,
+    },
     inventory: {
       id: 'inventory',
       recommendedKeys: ['sku'],
@@ -1612,6 +1783,21 @@ ENG\tE-103\t许清扬\t算法工程师\t42000\t12%\t远程办公`,
     },
   },
   ja: {
+    'quick-verify': {
+      id: 'quick-verify',
+      recommendedKeys: ['sku'],
+      defaultTolerance: '0',
+      defaultDuplicateStrategy: 'keep-first',
+      left: `sku,qty
+A,1
+B,2
+C,4`,
+      right: `sku,qty
+B,3
+A,1
+D,5
+B,6`,
+    },
     inventory: {
       id: 'inventory',
       recommendedKeys: ['sku'],
@@ -1775,9 +1961,21 @@ interface Copy {
   noCommonCols: string
   rowIndexFallbackNotice: string
   dupWarningTitle: string
-  dupWarningDesc: string
+  dupWarningDescPair: string
+  dupWarningDescFirst: string
+  dupWarningDescLast: string
+  dupStrategyLabel: string
+  dupStrategyPair: string
+  dupStrategyKeepFirst: string
+  dupStrategyKeepLast: string
+  dupRowsLabel: (rows: string) => string
+  dupSkippedNotice: (leftSkipped: number, rightSkipped: number) => string
+  dupAddCompositeBtn: (col: string) => string
+  dupSwitchIndexBtn: string
+  dupClickFilterTitle: (key: string) => string
   dupLeftLabel: string
   dupRightLabel: string
+  quickVerifyEmptyBtn: string
   moreCount: (n: number) => string
   trimWhitespace: string
   caseInsensitive: string
@@ -1848,6 +2046,10 @@ const COPY: Record<LocaleId, Copy> = {
     presetsEyebrow: 'Datasets & Scenarios',
     presetsTitle: 'Load a Preset or Drop Local Files',
     presets: {
+      'quick-verify': {
+        label: 'Quick-Verify Inventory',
+        desc: 'CSV · Minimal A/B/C/D check + duplicate SKU conflict',
+      },
       inventory: {
         label: 'Inventory & Pricing Sync',
         desc: 'CSV · Reordered SKUs, price noise, new column',
@@ -1892,10 +2094,25 @@ const COPY: Record<LocaleId, Copy> = {
     noCommonCols: 'No common columns found between Left and Right; using Row Index mode.',
     rowIndexFallbackNotice: 'No primary key column selected — currently comparing by Row Index.',
     dupWarningTitle: 'Duplicate Primary Keys Detected',
-    dupWarningDesc:
-      'Duplicate rows are preserved and paired deterministically by occurrence suffix (#1, #2, …). Consider adding another column to form a unique composite key.',
+    dupWarningDescPair:
+      'Pairing duplicate rows in occurrence order (#1, #2, …) without dropping data. Click any key badge to filter its rows, or choose another strategy below.',
+    dupWarningDescFirst:
+      'Keeping the first row per duplicate key and skipping later duplicates. Switch strategy below to compare all occurrences or keep the latest row instead.',
+    dupWarningDescLast:
+      'Keeping the last row per duplicate key and skipping earlier duplicates. Switch strategy below to compare all occurrences or keep the first row instead.',
+    dupStrategyLabel: 'Duplicate Handling',
+    dupStrategyPair: 'Pair by Order (#1/#2)',
+    dupStrategyKeepFirst: 'Keep First Row',
+    dupStrategyKeepLast: 'Keep Last Row',
+    dupRowsLabel: (rows) => `rows ${rows}`,
+    dupSkippedNotice: (l, r) =>
+      `Skipped duplicate rows — Left: ${l}, Right: ${r}`,
+    dupAddCompositeBtn: (col) => `+ Add "${col}" to make key unique`,
+    dupSwitchIndexBtn: 'Compare by Row Index',
+    dupClickFilterTitle: (key) => `Filter diff table by "${key}"`,
     dupLeftLabel: 'Before / Base:',
     dupRightLabel: 'After / Target:',
+    quickVerifyEmptyBtn: 'Load Quick-Verify Inventory Sample',
     moreCount: (n) => `+${n} more`,
     trimWhitespace: 'Trim whitespace',
     caseInsensitive: 'Case-insensitive',
@@ -1965,6 +2182,10 @@ const COPY: Record<LocaleId, Copy> = {
     presetsEyebrow: '样例场景与数据输入',
     presetsTitle: '加载内置样例或拖入本地表格',
     presets: {
+      'quick-verify': {
+        label: '极简库存核对（含重复键）',
+        desc: 'CSV · A/B/C/D 一眼核对增删改移 + 重复 SKU 冲突',
+      },
       inventory: {
         label: '库存与价格同步',
         desc: 'CSV · 行乱序、价格浮点尾差、新增仓库列',
@@ -2009,10 +2230,24 @@ const COPY: Record<LocaleId, Copy> = {
     noCommonCols: '左右表没有共有列，已自动切换为按行号对齐模式。',
     rowIndexFallbackNotice: '未选择主键列，当前按行号顺序逐行比对。',
     dupWarningTitle: '检测到重复主键值',
-    dupWarningDesc:
-      '系统不会丢弃重复行，已按出现次序后缀（#1、#2…）稳定配对。建议追加其他列组成唯一复合主键。',
+    dupWarningDescPair:
+      '当前按出现顺序（#1、#2…）配对且不丢弃任何行。点击下方冲突键可筛选对应明细，或切换处理方式。',
+    dupWarningDescFirst:
+      '当前对重复主键仅保留首次出现的行，已跳过后续重复行。可随时切换为保留末条或按顺序全部配对。',
+    dupWarningDescLast:
+      '当前对重复主键仅保留最后出现的行，已跳过先前重复行。可随时切换为保留首条或按顺序全部配对。',
+    dupStrategyLabel: '重复键处理方式',
+    dupStrategyPair: '按出现顺序配对 (#1/#2)',
+    dupStrategyKeepFirst: '仅保留首条',
+    dupStrategyKeepLast: '仅保留末条',
+    dupRowsLabel: (rows) => `第 ${rows} 行`,
+    dupSkippedNotice: (l, r) => `已跳过重复行 — 左侧：${l} 行，右侧：${r} 行`,
+    dupAddCompositeBtn: (col) => `+ 追加「${col}」组成唯一复合主键`,
+    dupSwitchIndexBtn: '改用按行号对比',
+    dupClickFilterTitle: (key) => `点击筛选「${key}」相关行`,
     dupLeftLabel: '左侧基准表：',
     dupRightLabel: '右侧目标表：',
+    quickVerifyEmptyBtn: '一键载入极简库存核对样例',
     moreCount: (n) => `等 +${n} 项`,
     trimWhitespace: '忽略首尾空白',
     caseInsensitive: '忽略大小写',
@@ -2082,6 +2317,10 @@ const COPY: Record<LocaleId, Copy> = {
     presetsEyebrow: 'サンプル＆データ入力',
     presetsTitle: 'プリセット読込またはローカルファイル比較',
     presets: {
+      'quick-verify': {
+        label: '最小在庫チェック（重複キー付）',
+        desc: 'CSV · A/B/C/D の追加・削除・変更・移動と重複 SKU',
+      },
       inventory: {
         label: '在庫・価格マスタ同期',
         desc: 'CSV · 行順入替、丸め誤差、列追加の検証',
@@ -2126,10 +2365,24 @@ const COPY: Record<LocaleId, Copy> = {
     noCommonCols: '左右に共通列がないため、行番号順モードで比較しています。',
     rowIndexFallbackNotice: '主キー列が未選択のため、行番号順モードで比較しています。',
     dupWarningTitle: '重複した主キーを検出しました',
-    dupWarningDesc:
-      '重複行は破棄せず、出現順サフィックス（#1, #2…）で自動ペアリングしています。別列を追加して一意な複合キーにすることもできます。',
+    dupWarningDescPair:
+      '重複行は破棄せず出現順（#1, #2…）でペアリングしています。キーをクリックして絞り込むか、下の処理方式を選択できます。',
+    dupWarningDescFirst:
+      '重複キーの先頭行のみを採用し、後続の重複行をスキップしています。下のボタンで全件ペアリングや末尾行採用に切替できます。',
+    dupWarningDescLast:
+      '重複キーの末尾行のみを採用し、先行の重複行をスキップしています。下のボタンで全件ペアリングや先頭行採用に切替できます。',
+    dupStrategyLabel: '重複キーの処理方式',
+    dupStrategyPair: '出現順でペア (#1/#2)',
+    dupStrategyKeepFirst: '先頭行を採用',
+    dupStrategyKeepLast: '末尾行を採用',
+    dupRowsLabel: (rows) => `${rows} 行目`,
+    dupSkippedNotice: (l, r) => `スキップした重複行 — 左: ${l} 行 / 右: ${r} 行`,
+    dupAddCompositeBtn: (col) => `+ 「${col}」を追加して一意キー化`,
+    dupSwitchIndexBtn: '行番号順に切替',
+    dupClickFilterTitle: (key) => `「${key}」の行で絞り込む`,
     dupLeftLabel: '変更前（左）：',
     dupRightLabel: '変更後（右）：',
+    quickVerifyEmptyBtn: '最小在庫チェック用サンプルを読み込む',
     moreCount: (n) => `ほか +${n} 件`,
     trimWhitespace: '前後空白をトリム',
     caseInsensitive: '大文字・小文字を区別しない',
@@ -2214,6 +2467,18 @@ function formatBadgeText(format: DetectedFormat, copy: Copy): string {
   }
 }
 
+function formatDuplicateRowIndices(rowIndices: number[], copy: Copy): string {
+  const MAX_SHOW = 6
+  const shown = rowIndices
+    .slice(0, MAX_SHOW)
+    .map((n) => `#${n}`)
+    .join(', ')
+  if (rowIndices.length > MAX_SHOW) {
+    return `${copy.dupRowsLabel(shown)} (${copy.moreCount(rowIndices.length - MAX_SHOW)})`
+  }
+  return copy.dupRowsLabel(shown)
+}
+
 /* ============================================================================
    MAIN COMPONENT
    ============================================================================ */
@@ -2222,7 +2487,7 @@ export function CsvTableDiffComparatorTool() {
   const copy = useLocalizedCopy(COPY)
   const localizedPresets = useLocalizedCopy(PRESETS_BY_LOCALE)
 
-  const [activePreset, setActivePreset] = useState<PresetId>('inventory')
+  const [activePreset, setActivePreset] = useState<PresetId>('quick-verify')
   const [loadedPreset, setLoadedPreset] = useState<PresetId | null>(null)
   const [leftText, setLeftText] = useState<string>('')
   const [rightText, setRightText] = useState<string>('')
@@ -2236,6 +2501,7 @@ export function CsvTableDiffComparatorTool() {
 
   const [keyMode, setKeyMode] = useState<KeyMode>('key')
   const [selectedKeyCols, setSelectedKeyCols] = useState<string[]>(['sku'])
+  const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>('pair-order')
   const [trimWhitespace, setTrimWhitespace] = useState(true)
   const [caseInsensitive, setCaseInsensitive] = useState(false)
   const [flattenJson, setFlattenJson] = useState(true)
@@ -2251,6 +2517,8 @@ export function CsvTableDiffComparatorTool() {
 
   const leftFileInputRef = useRef<HTMLInputElement | null>(null)
   const rightFileInputRef = useRef<HTMLInputElement | null>(null)
+  const leftLoadRunRef = useRef(0)
+  const rightLoadRunRef = useRef(0)
 
   // Keep loaded preset text localized if the user has not edited it yet
   useEffect(() => {
@@ -2260,6 +2528,7 @@ export function CsvTableDiffComparatorTool() {
     setRightText(preset.right)
     setSelectedKeyCols(preset.recommendedKeys)
     setToleranceMode(preset.defaultTolerance)
+    setDuplicateStrategy(preset.defaultDuplicateStrategy ?? 'pair-order')
   }, [localizedPresets, loadedPreset, hasUserEdited])
 
   const leftTable = useMemo(
@@ -2309,6 +2578,7 @@ export function CsvTableDiffComparatorTool() {
       computeTableDiff(leftTable, rightTable, {
         keyMode,
         keyColumns: effectiveSelectedKeys,
+        duplicateStrategy,
         trimWhitespace,
         caseInsensitive,
         numericTolerance: resolvedTolerance,
@@ -2319,6 +2589,7 @@ export function CsvTableDiffComparatorTool() {
       rightTable,
       keyMode,
       effectiveSelectedKeys,
+      duplicateStrategy,
       trimWhitespace,
       caseInsensitive,
       resolvedTolerance,
@@ -2329,7 +2600,15 @@ export function CsvTableDiffComparatorTool() {
   // Reset pagination when filter/search/datasets change
   useEffect(() => {
     setPage(1)
-  }, [filterMode, searchQuery, leftText, rightText, effectiveSelectedKeys, keyMode])
+  }, [
+    filterMode,
+    searchQuery,
+    leftText,
+    rightText,
+    effectiveSelectedKeys,
+    keyMode,
+    duplicateStrategy,
+  ])
 
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -2394,6 +2673,8 @@ export function CsvTableDiffComparatorTool() {
   const loadPreset = useCallback(
     (id: PresetId) => {
       const preset = localizedPresets[id]
+      leftLoadRunRef.current += 1
+      rightLoadRunRef.current += 1
       setActivePreset(id)
       setLoadedPreset(id)
       setHasUserEdited(false)
@@ -2405,6 +2686,7 @@ export function CsvTableDiffComparatorTool() {
       setRightFileName(null)
       setKeyMode('key')
       setSelectedKeyCols(preset.recommendedKeys)
+      setDuplicateStrategy(preset.defaultDuplicateStrategy ?? 'pair-order')
       setToleranceMode(preset.defaultTolerance)
       setIgnoredColumns([])
       setFilterMode('all')
@@ -2415,6 +2697,8 @@ export function CsvTableDiffComparatorTool() {
   )
 
   const handleSwap = useCallback(() => {
+    leftLoadRunRef.current += 1
+    rightLoadRunRef.current += 1
     setHasUserEdited(true)
     setLeftText(rightText)
     setRightText(leftText)
@@ -2425,7 +2709,10 @@ export function CsvTableDiffComparatorTool() {
   }, [leftText, rightText, leftFormatOverride, rightFormatOverride, leftFileName, rightFileName])
 
   const loadLocalFile = useCallback(async (file: File, side: 'left' | 'right') => {
+    const runRef = side === 'left' ? leftLoadRunRef : rightLoadRunRef
+    const runId = ++runRef.current
     const text = await file.text()
+    if (runRef.current !== runId) return
     setHasUserEdited(true)
     const lowerName = file.name.toLowerCase()
     const inferredOverride: FormatOverride = lowerName.endsWith('.json')
@@ -2555,8 +2842,8 @@ export function CsvTableDiffComparatorTool() {
           </div>
         }
       >
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-          {(['inventory', 'payroll', 'feature-flags'] as const).map((id) => {
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+          {(['quick-verify', 'inventory', 'payroll', 'feature-flags'] as const).map((id) => {
             const isActive = loadedPreset === id && !hasUserEdited
             const info = copy.presets[id]
             return (
@@ -2575,6 +2862,8 @@ export function CsvTableDiffComparatorTool() {
                   <span className="text-xs font-bold text-[var(--pt-ink)]">{info.label}</span>
                   {id === 'feature-flags' ? (
                     <FileJson className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                  ) : id === 'quick-verify' ? (
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                   ) : (
                     <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                   )}
@@ -2621,9 +2910,10 @@ export function CsvTableDiffComparatorTool() {
               <div className="flex flex-wrap items-center gap-2">
                 <ToolSelect
                   aria-label={`${copy.leftTitle} format`}
+                  size="sm"
                   value={leftFormatOverride}
                   onChange={(e) => setLeftFormatOverride(e.target.value as FormatOverride)}
-                  className="py-1 text-xs"
+                  className="w-auto max-w-full text-xs"
                 >
                   <option value="auto">{copy.formatAuto}</option>
                   <option value="csv">{copy.formatCsv}</option>
@@ -2652,9 +2942,11 @@ export function CsvTableDiffComparatorTool() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  leftLoadRunRef.current += 1
                   setHasUserEdited(true)
                   setLeftText('')
                   setLeftFileName(null)
+                  if (leftFileInputRef.current) leftFileInputRef.current.value = ''
                 }}
                 disabled={!leftText}
               >
@@ -2666,6 +2958,7 @@ export function CsvTableDiffComparatorTool() {
             <ToolTextarea
               value={leftText}
               onChange={(e) => {
+                leftLoadRunRef.current += 1
                 setHasUserEdited(true)
                 setLeftText(e.target.value)
               }}
@@ -2719,9 +3012,10 @@ export function CsvTableDiffComparatorTool() {
               <div className="flex flex-wrap items-center gap-2">
                 <ToolSelect
                   aria-label={`${copy.rightTitle} format`}
+                  size="sm"
                   value={rightFormatOverride}
                   onChange={(e) => setRightFormatOverride(e.target.value as FormatOverride)}
-                  className="py-1 text-xs"
+                  className="w-auto max-w-full text-xs"
                 >
                   <option value="auto">{copy.formatAuto}</option>
                   <option value="csv">{copy.formatCsv}</option>
@@ -2750,9 +3044,11 @@ export function CsvTableDiffComparatorTool() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  rightLoadRunRef.current += 1
                   setHasUserEdited(true)
                   setRightText('')
                   setRightFileName(null)
+                  if (rightFileInputRef.current) rightFileInputRef.current.value = ''
                 }}
                 disabled={!rightText}
               >
@@ -2764,6 +3060,7 @@ export function CsvTableDiffComparatorTool() {
             <ToolTextarea
               value={rightText}
               onChange={(e) => {
+                rightLoadRunRef.current += 1
                 setHasUserEdited(true)
                 setRightText(e.target.value)
               }}
@@ -2897,26 +3194,56 @@ export function CsvTableDiffComparatorTool() {
             {hasDuplicates && diff.effectiveKeyMode === 'key' && (
               <div
                 role="alert"
-                className="flex flex-col gap-1.5 border border-[var(--pt-warning)] bg-[var(--pt-accent-soft)] p-3 text-xs"
+                className="flex flex-col gap-2.5 border border-[var(--pt-warning)] bg-[var(--pt-accent-soft)] p-3 text-xs"
               >
-                <div className="flex items-center gap-2 font-bold text-[var(--pt-warning)]">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>{copy.dupWarningTitle}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-bold text-[var(--pt-warning)]">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>{copy.dupWarningTitle}</span>
+                  </div>
+                  {(diff.skippedLeftDuplicateRows > 0 || diff.skippedRightDuplicateRows > 0) && (
+                    <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
+                      {copy.dupSkippedNotice(
+                        diff.skippedLeftDuplicateRows,
+                        diff.skippedRightDuplicateRows,
+                      )}
+                    </span>
+                  )}
                 </div>
-                <p className="text-[var(--pt-ink-soft)]">{copy.dupWarningDesc}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 pt-mono text-xs">
+
+                <p className="text-[var(--pt-ink-soft)]">
+                  {duplicateStrategy === 'keep-first'
+                    ? copy.dupWarningDescFirst
+                    : duplicateStrategy === 'keep-last'
+                      ? copy.dupWarningDescLast
+                      : copy.dupWarningDescPair}
+                </p>
+
+                {/* Conflicting keys with exact 1-indexed row numbers (click to filter) */}
+                <div className="flex flex-col gap-1.5 pt-mono text-xs">
                   {diff.leftDuplicates.length > 0 && (
-                    <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-[var(--pt-ink)]">
-                        {copy.dupLeftLabel}{' '}
+                        {copy.dupLeftLabel}
                       </span>
                       {diff.leftDuplicates.slice(0, 6).map((d) => (
-                        <span
-                          key={d.key}
-                          className="mr-1.5 inline-block border border-[var(--pt-warning)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 text-[var(--pt-ink)]"
+                        <button
+                          key={`left:${d.key}`}
+                          type="button"
+                          title={copy.dupClickFilterTitle(d.key)}
+                          onClick={() => {
+                            setFilterMode('all')
+                            setSearchQuery(d.key)
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-warning)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)]"
                         >
-                          {d.key} ×{d.count}
-                        </span>
+                          <span className="font-bold">
+                            {d.key} ×{d.count}
+                          </span>
+                          <span className="text-[var(--pt-ink-muted)]">
+                            ({formatDuplicateRowIndices(d.rowIndices, copy)})
+                          </span>
+                        </button>
                       ))}
                       {diff.leftDuplicates.length > 6 && (
                         <span className="text-[var(--pt-ink-muted)]">
@@ -2926,17 +3253,28 @@ export function CsvTableDiffComparatorTool() {
                     </div>
                   )}
                   {diff.rightDuplicates.length > 0 && (
-                    <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-[var(--pt-ink)]">
-                        {copy.dupRightLabel}{' '}
+                        {copy.dupRightLabel}
                       </span>
                       {diff.rightDuplicates.slice(0, 6).map((d) => (
-                        <span
-                          key={d.key}
-                          className="mr-1.5 inline-block border border-[var(--pt-warning)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 text-[var(--pt-ink)]"
+                        <button
+                          key={`right:${d.key}`}
+                          type="button"
+                          title={copy.dupClickFilterTitle(d.key)}
+                          onClick={() => {
+                            setFilterMode('all')
+                            setSearchQuery(d.key)
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--pt-warning)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)]"
                         >
-                          {d.key} ×{d.count}
-                        </span>
+                          <span className="font-bold">
+                            {d.key} ×{d.count}
+                          </span>
+                          <span className="text-[var(--pt-ink-muted)]">
+                            ({formatDuplicateRowIndices(d.rowIndices, copy)})
+                          </span>
+                        </button>
                       ))}
                       {diff.rightDuplicates.length > 6 && (
                         <span className="text-[var(--pt-ink-muted)]">
@@ -2945,6 +3283,52 @@ export function CsvTableDiffComparatorTool() {
                       )}
                     </div>
                   )}
+                </div>
+
+                {/* Duplicate Strategy Switcher & Quick Remedies */}
+                <div className="flex flex-wrap items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-2">
+                  <span className="pt-label">{copy.dupStrategyLabel}</span>
+                  <div className="inline-flex flex-wrap border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                    {(
+                      [
+                        { id: 'pair-order', label: copy.dupStrategyPair },
+                        { id: 'keep-first', label: copy.dupStrategyKeepFirst },
+                        { id: 'keep-last', label: copy.dupStrategyKeepLast },
+                      ] as const
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setDuplicateStrategy(item.id)}
+                        className={cn(
+                          'cursor-pointer px-2.5 py-1 text-xs font-semibold transition-colors',
+                          duplicateStrategy === item.id
+                            ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {diff.suggestedDisambiguatingColumn && (
+                    <button
+                      type="button"
+                      onClick={() => toggleKeyColumn(diff.suggestedDisambiguatingColumn!)}
+                      className="cursor-pointer border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-accent)] transition-colors hover:bg-[var(--pt-accent)] hover:text-[var(--pt-accent-ink)]"
+                    >
+                      {copy.dupAddCompositeBtn(diff.suggestedDisambiguatingColumn)}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setKeyMode('index')}
+                    className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                  >
+                    {copy.dupSwitchIndexBtn}
+                  </button>
                 </div>
               </div>
             )}
@@ -3231,10 +3615,18 @@ export function CsvTableDiffComparatorTool() {
         }
       >
         {!hasData ? (
-          <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-6 py-12 text-center">
+          <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-6 py-12 text-center">
             <FileSpreadsheet className="h-8 w-8 text-[var(--pt-ink-muted)]" />
             <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.noRowsTitle}</div>
             <p className="max-w-md text-xs text-[var(--pt-ink-muted)]">{copy.noRowsDesc}</p>
+            <ToolButton
+              variant="secondary"
+              size="sm"
+              onClick={() => loadPreset('quick-verify')}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{copy.quickVerifyEmptyBtn}</span>
+            </ToolButton>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

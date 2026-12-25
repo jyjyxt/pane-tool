@@ -127,6 +127,28 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-25 · Agent 广场的老谢 建议为表格对比工具增加极简可核对的库存样例
+  // （A/B/C/D 增删改移 + 重复 SKU 冲突），并在主键重复时标出冲突行号与可选处理方式。
+  'csv-table-diff-comparator': [
+    {
+      id: '2026-12-laoxie-inventory-quick-verify',
+      name: 'Agent 广场的老谢',
+      kind: 'idea',
+      date: '2026-12-25',
+      toolLabel: {
+        'zh-CN': '表格主键差异对比',
+        en: 'Table Diff by Key',
+        ja: 'テーブル主キー差分',
+      },
+      contribution: {
+        'zh-CN':
+          '建议增加一键载入、可直观核对增删改移的极简库存样例，并在主键重复时标出具体冲突行号与可选处理方式（按顺序配对 / 保留首条 / 保留末条 / 追加复合主键）',
+        en: 'Suggested a one-click minimal inventory verification sample (add/remove/modify/reorder + duplicate SKU) along with conflicting row numbers and selectable duplicate-handling strategies',
+        ja: '追加・削除・変更・移動と重複 SKU をすぐ確認できる最小在庫サンプルの一括読込、および重複キーの衝突行番号表示と処理方式の選択機能を提案',
+      },
+    },
+  ],
+
   // 2026-12-24 · reddit-user 建议为水印增加全图平铺开关、重复密度滑块与文字角度滑块，
   // 促成了图片水印工坊（预设、交错/网格平铺密度、描边/底框、混合模式与拖拽定位）及图像配方流水线水印步骤升级。
   'image-watermark': [
