@@ -18,6 +18,7 @@ export interface TeletextClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean
+  rotated90?: boolean
   dimMode: boolean
   use24h: boolean
   showSeconds: boolean
@@ -1331,6 +1332,7 @@ export function TeletextClock({
   timeZone,
   scale,
   isFullscreen,
+  rotated90 = false,
   dimMode,
   use24h,
   showSeconds,
@@ -1364,6 +1366,7 @@ export function TeletextClock({
   const showTimezoneRef = useRef(showTimezone)
   const blinkColonRef = useRef(blinkColon)
   const isFullscreenRef = useRef(isFullscreen)
+  const rotated90Ref = useRef(rotated90)
   const onPageChangeRef = useRef(onPageChange)
   // Live CSS-normalized rectangle of the 40x24 Teletext grid inside the canvas (0..1 space) for exact hit-testing
   const gridNormRectRef = useRef({
@@ -1408,6 +1411,10 @@ export function TeletextClock({
   useEffect(() => {
     isFullscreenRef.current = isFullscreen
   }, [isFullscreen])
+
+  useEffect(() => {
+    rotated90Ref.current = rotated90
+  }, [rotated90])
 
   useEffect(() => {
     onPageChangeRef.current = onPageChange
@@ -1479,15 +1486,19 @@ export function TeletextClock({
     }
   }, [selectPage])
 
-  // Hit-test clicks on bottom Row 23 (Fastext) and P100 index entries (rows 18-19) using live grid bounds
+  // Hit-test clicks on bottom Row 23 (Fastext) and P100 index entries (rows 18-19) using live grid bounds (supports 90° rotation!)
   const getTargetPageFromPointer = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>): TeletextPageId | null => {
       const canvas = canvasRef.current
       if (!canvas) return null
       const rect = canvas.getBoundingClientRect()
       if (rect.width <= 0 || rect.height <= 0) return null
-      const nx = (e.clientX - rect.left) / rect.width
-      const ny = (e.clientY - rect.top) / rect.height
+      const nx = rotated90Ref.current
+        ? (e.clientY - rect.top) / rect.height
+        : (e.clientX - rect.left) / rect.width
+      const ny = rotated90Ref.current
+        ? 1 - (e.clientX - rect.left) / rect.width
+        : (e.clientY - rect.top) / rect.height
       const g = gridNormRectRef.current
       if (g.w <= 0 || g.h <= 0) return null
 
@@ -1576,12 +1587,13 @@ export function TeletextClock({
 
     let currentDpr = 1
     const syncSize = () => {
-      const rect = container.getBoundingClientRect()
-      if (rect.width <= 0 || rect.height <= 0) return
+      const cssW = container.clientWidth
+      const cssH = container.clientHeight
+      if (cssW <= 0 || cssH <= 0) return
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
       currentDpr = dpr
-      const targetW = Math.max(320, Math.round(rect.width * dpr))
-      const targetH = Math.max(240, Math.round(rect.height * dpr))
+      const targetW = Math.max(240, Math.round(cssW * dpr))
+      const targetH = Math.max(200, Math.round(cssH * dpr))
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW
         canvas.height = targetH
@@ -1932,7 +1944,7 @@ export function TeletextClock({
   }, [])
 
   const sizeClass = isFullscreen
-    ? 'h-[100dvh] w-[100vw]'
+    ? 'h-full w-full'
     : scale === 'giant'
       ? 'w-full max-w-[880px]'
       : scale === 'large'
@@ -1943,7 +1955,7 @@ export function TeletextClock({
     <div
       className={cn(
         'mx-auto flex flex-col items-center select-none',
-        isFullscreen ? 'h-[100dvh] w-[100vw]' : 'gap-3',
+        isFullscreen ? 'h-full w-full' : 'gap-3',
         sizeClass,
       )}
     >

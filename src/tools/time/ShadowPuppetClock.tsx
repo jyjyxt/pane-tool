@@ -499,13 +499,16 @@ function drawScenery(
   leftEdgeX = SCREEN_X,
   rightEdgeX = SCREEN_X + SCREEN_W,
   bottomEdgeY = SCREEN_Y + SCREEN_H,
+  isPortraitSuspended = false,
 ): void {
   const sway = Math.sin(tSec * 0.65) * 2.5
 
   // Stage ground rail & shadow-cut scholar's rock ledge extending continuously edge-to-edge
+  // In portrait fullscreen, draw a sleek suspended theatre sill beneath the puppets instead of a heavy dark wall
+  const sillBottomY = isPortraitSuspended ? 706 : bottomEdgeY
   ctx.save()
   ctx.beginPath()
-  ctx.moveTo(leftEdgeX, bottomEdgeY)
+  ctx.moveTo(leftEdgeX, sillBottomY)
   ctx.lineTo(leftEdgeX, 668)
   ctx.lineTo(SCREEN_X, 668)
   ctx.quadraticCurveTo(180, 662, 340, 666)
@@ -515,7 +518,7 @@ function drawScenery(
   ctx.bezierCurveTo(918, 610, 962, 608, 1015, 620)
   ctx.bezierCurveTo(1062, 628, 1105, 612, SCREEN_X + SCREEN_W, 636)
   ctx.lineTo(rightEdgeX, 646)
-  ctx.lineTo(rightEdgeX, bottomEdgeY)
+  ctx.lineTo(rightEdgeX, sillBottomY)
   ctx.closePath()
   // Openwork rock hollows (Taihu stone holes letting lamplight shine through!)
   ctx.moveTo(898 + 16, 646)
@@ -2113,15 +2116,16 @@ export function ShadowPuppetClock({
       }
     }
 
-    // Resize canvas crisply to match display container + DPR (capped at 2.5)
+    // Resize canvas crisply to match display container local dimensions (works accurately even under 90° CSS rotation!)
     let currentDpr = 1
     const syncCanvasSize = () => {
-      const rect = container.getBoundingClientRect()
-      if (rect.width <= 0 || rect.height <= 0) return
+      const cssW = container.clientWidth
+      const cssH = container.clientHeight
+      if (cssW <= 0 || cssH <= 0) return
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
       currentDpr = dpr
-      const targetW = Math.max(320, Math.round(rect.width * dpr))
-      const targetH = Math.max(200, Math.round(rect.height * dpr))
+      const targetW = Math.max(240, Math.round(cssW * dpr))
+      const targetH = Math.max(200, Math.round(cssH * dpr))
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW
         canvas.height = targetH
@@ -2243,16 +2247,21 @@ export function ShadowPuppetClock({
 
       if (fullBleed) {
         // Fit the 1128x678 inner puppet tableau cleanly inside the full viewport (honouring scale: compact/large/giant)
+        const isPortrait = innerH > innerW * 1.05
         const scaleMult =
           scaleRef.current === 'giant'
             ? 1.0
             : scaleRef.current === 'large'
-              ? 0.93
-              : 0.82
+              ? isPortrait
+                ? 0.96
+                : 0.93
+              : 0.84
         const puppetScale = Math.min(innerW / SCREEN_W, innerH / SCREEN_H) * scaleMult
         const offsetX = frameT + (innerW - SCREEN_W * puppetScale) * 0.5 - SCREEN_X * puppetScale
-        // Anchor stage floor cleanly to the bottom frame edge so puppets stand right on the sill!
-        const offsetY = frameT + innerH - (SCREEN_Y + SCREEN_H) * puppetScale
+        // On landscape screens anchor stage sill to bottom edge; on portrait phones center vertically so puppets are never crushed at the bottom!
+        const offsetY = isPortrait
+          ? frameT + (innerH - SCREEN_H * puppetScale) * 0.46 - SCREEN_Y * puppetScale
+          : frameT + innerH - (SCREEN_Y + SCREEN_H) * puppetScale
         const leftEdgeStageX = (frameT - offsetX) / puppetScale
         const rightEdgeStageX = (frameT + innerW - offsetX) / puppetScale
         const bottomEdgeStageY = (frameT + innerH - offsetY) / puppetScale
@@ -2261,7 +2270,7 @@ export function ShadowPuppetClock({
         ctx.translate(offsetX, offsetY)
         ctx.scale(puppetScale, puppetScale)
 
-        drawScenery(ctx, tSec, leftEdgeStageX, rightEdgeStageX, bottomEdgeStageY)
+        drawScenery(ctx, tSec, leftEdgeStageX, rightEdgeStageX, bottomEdgeStageY, isPortrait)
         if (showSecondsRef.current) {
           drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
         }
@@ -2352,7 +2361,7 @@ export function ShadowPuppetClock({
   }, [])
 
   const sizeClass = isFullscreen
-    ? 'h-[100dvh] w-[100vw]'
+    ? 'h-full w-full'
     : scale === 'giant'
       ? 'aspect-[16/10] w-full max-w-[1040px]'
       : scale === 'large'

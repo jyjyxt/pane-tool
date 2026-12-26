@@ -4,6 +4,7 @@ import {
   Maximize2,
   Minimize2,
   Moon,
+  RotateCw,
   Sun,
   SunDim,
   Volume2,
@@ -424,6 +425,7 @@ const COPY: Record<
     captionPlaceholder: string
     fullscreen: string
     nativeFullscreen: string
+    rotateLandscape: string
     exitFullscreen: string
     copyLink: string
     copiedLink: string
@@ -493,6 +495,7 @@ const COPY: Record<
     captionPlaceholder: 'e.g. Deep Work · Exam Hall · Studio Desk',
     fullscreen: 'Enter Fullscreen',
     nativeFullscreen: 'OS Fullscreen',
+    rotateLandscape: 'Rotate',
     exitFullscreen: 'Exit Fullscreen',
     copyLink: 'Copy Fullscreen Link',
     copiedLink: 'Link Copied',
@@ -574,6 +577,7 @@ const COPY: Record<
     captionPlaceholder: '例如：专注自习中 · 考场计时 · 桌面时钟',
     fullscreen: '进入全屏',
     nativeFullscreen: '浏览器真全屏',
+    rotateLandscape: '横屏',
     exitFullscreen: '退出全屏',
     copyLink: '复制全屏直达链接',
     copiedLink: '已复制直达链接',
@@ -655,6 +659,7 @@ const COPY: Record<
     captionPlaceholder: '例：集中タイム・自習室・デスクトップ時計',
     fullscreen: '全画面表示',
     nativeFullscreen: 'OS全画面',
+    rotateLandscape: '横回転',
     exitFullscreen: '全画面終了',
     copyLink: '全画面URLをコピー',
     copiedLink: 'URLをコピー済',
@@ -714,15 +719,15 @@ function FlipUnit({
   const sizeClass = isFullscreen
     ? showSeconds
       ? scale === 'giant'
-        ? 'h-[clamp(5.6rem,23vw,22rem)] w-[clamp(5rem,25vw,19.5rem)] text-[clamp(2.8rem,13vw,13rem)]'
+        ? 'h-[clamp(4.8rem,22vw,22rem)] w-[clamp(4.1rem,22vw,19.5rem)] text-[clamp(2.3rem,12vw,13rem)]'
         : scale === 'large'
-          ? 'h-[clamp(5.2rem,19vw,17.5rem)] w-[clamp(4.6rem,21vw,15.5rem)] text-[clamp(2.4rem,10.5vw,10rem)]'
-          : 'h-[clamp(4.6rem,15vw,13rem)] w-[clamp(4.2rem,17vw,11.5rem)] text-[clamp(2.1rem,8vw,7.4rem)]'
+          ? 'h-[clamp(4.5rem,18.5vw,17.5rem)] w-[clamp(3.9rem,19.5vw,15.5rem)] text-[clamp(2.1rem,10vw,10rem)]'
+          : 'h-[clamp(4.2rem,15vw,13rem)] w-[clamp(3.7rem,16.5vw,11.5rem)] text-[clamp(1.9rem,8vw,7.4rem)]'
       : scale === 'giant'
-        ? 'h-[clamp(7.5rem,30vw,26rem)] w-[clamp(6.8rem,36vw,23rem)] text-[clamp(4rem,18vw,15.5rem)]'
+        ? 'h-[clamp(6.8rem,30vw,26rem)] w-[clamp(6.2rem,34vw,23rem)] text-[clamp(3.6rem,18vw,15.5rem)]'
         : scale === 'large'
-          ? 'h-[clamp(6.6rem,25vw,20rem)] w-[clamp(6rem,30vw,18rem)] text-[clamp(3.3rem,14.5vw,12rem)]'
-          : 'h-[clamp(5.6rem,19vw,14.5rem)] w-[clamp(5.2rem,23vw,13rem)] text-[clamp(2.8rem,10.5vw,8.5rem)]'
+          ? 'h-[clamp(6rem,25vw,20rem)] w-[clamp(5.4rem,29vw,18rem)] text-[clamp(3.1rem,14.5vw,12rem)]'
+          : 'h-[clamp(5.2rem,19vw,14.5rem)] w-[clamp(4.8rem,23vw,13rem)] text-[clamp(2.6rem,10.5vw,8.5rem)]'
     : showSeconds
       ? scale === 'giant'
         ? 'h-[clamp(5.2rem,19vw,10rem)] w-[clamp(4.5rem,22vw,9rem)] text-[clamp(2.4rem,10.5vw,4.5rem)]'
@@ -896,6 +901,7 @@ export function FullscreenClockTool() {
   const [dimMode, setDimMode] = useState(DEFAULT_PREFS.dimMode)
   const [gongSound, setGongSound] = useState(false)
   const [teletextPage, setTeletextPage] = useState<TeletextPageId>('100')
+  const [rotateLandscape, setRotateLandscape] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
   const openedViaUrlRef = useRef(false)
@@ -1019,8 +1025,8 @@ export function FullscreenClockTool() {
     }
     if (!use24h) params.set('24h', '0')
     if (!showSeconds) params.set('seconds', '0')
-    if (!showDate) params.set('date', '0')
-    if (!showTimezone) params.set('info', '0')
+    if (!showDate && style !== 'shadow-puppet') params.set('date', '0')
+    if (!showTimezone && style !== 'shadow-puppet') params.set('info', '0')
     if (blinkColon && style !== 'shadow-puppet') params.set('blink', '1')
     if (caption.trim()) params.set('caption', caption.trim())
 
@@ -1109,6 +1115,7 @@ export function FullscreenClockTool() {
       hudHoveredRef.current = false
       hudFocusedRef.current = false
       setControlsVisible(true)
+      setRotateLandscape(false)
       return
     }
 
@@ -1280,18 +1287,19 @@ export function FullscreenClockTool() {
       <div
         ref={stageRef}
         onDoubleClick={handleStageDoubleClick}
+        style={fullscreen.isFullscreen ? { containerType: 'size' } : undefined}
         className={cn(
           fullscreen.isFullscreen
             ? isFullBleedStyle
               ? style === 'shadow-puppet'
-                ? 'fixed inset-0 z-[9999] flex h-[100dvh] w-[100vw] flex-col items-center justify-center overflow-hidden bg-[#1b110b] p-0'
-                : 'fixed inset-0 z-[9999] flex h-[100dvh] w-[100vw] flex-col items-center justify-center overflow-hidden bg-[#000000] p-0'
-              : 'fixed inset-0 z-[9999] flex h-[100dvh] w-[100vw] flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))] sm:p-8'
+                ? 'fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#1b110b] p-0'
+                : 'fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#000000] p-0'
+              : 'fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(0.75rem,env(safe-area-inset-left))] py-[max(0.75rem,env(safe-area-inset-top))] sm:p-8'
             : '',
           fullscreen.isFullscreen && !controlsVisible && 'cursor-none',
         )}
       >
-        {/* Fullscreen Floating Top HUD */}
+        {/* Fullscreen Floating Top HUD (compact single-scroll tabs + sleek action row on mobile) */}
         {fullscreen.isFullscreen && (
           <div
             ref={hudRef}
@@ -1323,100 +1331,125 @@ export function FullscreenClockTool() {
               }
             }}
             className={cn(
-              'fixed inset-x-0 top-[max(1.25rem,env(safe-area-inset-top))] z-20 flex flex-wrap items-center justify-center gap-2 px-4 transition-opacity duration-300',
+              'fixed inset-x-0 top-[max(0.6rem,env(safe-area-inset-top))] z-20 flex items-center justify-center px-2 transition-opacity duration-300 sm:top-[max(1.25rem,env(safe-area-inset-top))] sm:px-4',
               controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
             )}
           >
-            <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5">
-              {CLOCK_STYLES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={style === s}
-                  onClick={() => setStyle(s)}
-                  data-active={style === s ? 'true' : 'false'}
-                  className="pt-tab px-2.5 py-1 text-xs"
-                >
-                  {copy.styles[s]}
-                </button>
-              ))}
-              {style === 'shadow-puppet' && (
-                <ToolButton
-                  variant={gongSound ? 'secondary' : 'ghost'}
-                  size="sm"
-                  aria-pressed={gongSound}
-                  onClick={onGongButtonClick}
-                >
-                  {gongSound ? (
-                    <Volume2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <VolumeX className="h-3.5 w-3.5" />
-                  )}
-                  <span>{copy.gongShort}</span>
-                </ToolButton>
-              )}
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setUse24h((v) => !v)}
-              >
-                {use24h ? '24H' : '12H'}
-              </ToolButton>
-              <ToolButton
-                variant={dimMode ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={dimMode}
-                onClick={() => setDimMode((v) => !v)}
-              >
-                <SunDim className="h-3.5 w-3.5" />
-                <span>{copy.dimShort}</span>
-              </ToolButton>
-              {!isFullBleedStyle && (
+            <div className="pt-panel flex max-w-[calc(100vw-1rem)] flex-col items-center gap-1.5 px-2.5 py-1.5 sm:flex-row sm:flex-wrap sm:justify-center sm:px-3">
+              <div className="flex w-full items-center gap-1 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+                {CLOCK_STYLES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={style === s}
+                    onClick={() => setStyle(s)}
+                    data-active={style === s ? 'true' : 'false'}
+                    className="pt-tab shrink-0 whitespace-nowrap px-2 py-1 text-xs sm:px-2.5"
+                  >
+                    {copy.styles[s]}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                {style === 'shadow-puppet' && (
+                  <ToolButton
+                    variant={gongSound ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={gongSound}
+                    onClick={onGongButtonClick}
+                  >
+                    {gongSound ? (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copy.gongShort}</span>
+                  </ToolButton>
+                )}
                 <ToolButton
                   variant="ghost"
                   size="sm"
-                  onClick={toggleDarkMode}
+                  onClick={() => setUse24h((v) => !v)}
                 >
-                  {resolvedColorMode === 'dark' ? (
-                    <Sun className="h-3.5 w-3.5" />
-                  ) : (
-                    <Moon className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {resolvedColorMode === 'dark'
-                      ? copy.lightModeShort
-                      : copy.darkModeShort}
-                  </span>
+                  {use24h ? '24H' : '12H'}
                 </ToolButton>
-              )}
-              {fullscreen.isPseudoFullscreen && !fullscreen.isNativeFullscreen && (
                 <ToolButton
-                  variant="secondary"
+                  variant={dimMode ? 'secondary' : 'ghost'}
                   size="sm"
-                  onClick={() => void fullscreen.enter()}
+                  aria-pressed={dimMode}
+                  onClick={() => setDimMode((v) => !v)}
                 >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span>{copy.nativeFullscreen}</span>
+                  <SunDim className="h-3.5 w-3.5" />
+                  <span>{copy.dimShort}</span>
                 </ToolButton>
-              )}
-              <ToolButton
-                variant="primary"
-                size="sm"
-                onClick={() => void fullscreen.exit()}
-              >
-                <Minimize2 className="h-3.5 w-3.5" />
-                <span>{copy.exitFullscreen}</span>
-              </ToolButton>
+                <ToolButton
+                  variant={rotateLandscape ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={rotateLandscape}
+                  onClick={() => setRotateLandscape((v) => !v)}
+                  className="lg:hidden"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  <span>{copy.rotateLandscape}</span>
+                </ToolButton>
+                {!isFullBleedStyle && (
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={toggleDarkMode}
+                  >
+                    {resolvedColorMode === 'dark' ? (
+                      <Sun className="h-3.5 w-3.5" />
+                    ) : (
+                      <Moon className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {resolvedColorMode === 'dark'
+                        ? copy.lightModeShort
+                        : copy.darkModeShort}
+                    </span>
+                  </ToolButton>
+                )}
+                {fullscreen.nativeSupported &&
+                  fullscreen.isPseudoFullscreen &&
+                  !fullscreen.isNativeFullscreen && (
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void fullscreen.enter()}
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span>{copy.nativeFullscreen}</span>
+                    </ToolButton>
+                  )}
+                <ToolButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void fullscreen.exit()}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
+              </div>
             </div>
           </div>
         )}
 
         <div
+          style={
+            fullscreen.isFullscreen && rotateLandscape
+              ? {
+                  width: '100cqh',
+                  height: '100cqw',
+                  transform: 'rotate(90deg)',
+                }
+              : undefined
+          }
           className={cn(
             fullscreen.isFullscreen
               ? isFullBleedStyle
-                ? 'relative flex h-full w-full flex-col items-center justify-center text-center'
-                : 'flex h-full w-full max-w-none flex-col items-center justify-center text-center'
+                ? 'relative flex h-full w-full shrink-0 flex-col items-center justify-center text-center'
+                : 'flex h-full w-full shrink-0 max-w-none flex-col items-center justify-center text-center'
               : 'pt-panel p-5 sm:p-8',
           )}
         >
@@ -1482,35 +1515,17 @@ export function FullscreenClockTool() {
               </div>
             )}
 
-            {/* Floating overlay caption / date strip in full-bleed fullscreen mode without blocking Teletext Row 23 Fastext */}
+            {/* Quiet floating caption in full-bleed fullscreen mode (only when user sets a custom caption & HUD is hidden) */}
             {fullscreen.isFullscreen &&
-              style === 'shadow-puppet' &&
-              (caption.trim() || (showDate && dateLine) || (showTimezone && tzInfo.tz)) && (
-                <div
-                  className={cn(
-                    'pointer-events-none fixed bottom-2.5 left-1/2 z-10 flex max-w-[92vw] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-0.5 rounded-full bg-[#1b110b]/78 px-4 py-1 pt-mono text-[11px] tracking-[0.14em] text-[#e8ca92] backdrop-blur-sm',
-                    dimMode && 'opacity-50',
-                  )}
-                >
-                  {caption.trim() && (
-                    <span className="font-semibold uppercase">{caption.trim()}</span>
-                  )}
-                  {showDate && dateLine && <span>{dateLine}</span>}
-                  {showTimezone && tzInfo.tz && (
-                    <span className="opacity-80">
-                      {tzInfo.tz} · {tzInfo.summary}
-                    </span>
-                  )}
-                </div>
-              )}
-
-            {fullscreen.isFullscreen &&
-              style === 'teletext' &&
+              isFullBleedStyle &&
               caption.trim() &&
               !controlsVisible && (
                 <div
                   className={cn(
-                    'pointer-events-none fixed top-3 left-1/2 z-10 max-w-[90vw] -translate-x-1/2 truncate rounded-full bg-black/80 px-4 py-1 pt-mono text-[11px] font-semibold tracking-[0.18em] text-[#18f4ff] uppercase backdrop-blur-sm',
+                    'pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 z-10 max-w-[88%] -translate-x-1/2 truncate text-center text-xs tracking-[0.2em] uppercase',
+                    style === 'shadow-puppet'
+                      ? 'font-serif text-[#f3dfb8]/85 drop-shadow-[0_1px_2px_rgba(20,10,4,0.85)]'
+                      : 'pt-mono text-[#18f4ff]/85',
                     dimMode && 'opacity-50',
                   )}
                 >
@@ -1547,6 +1562,7 @@ export function FullscreenClockTool() {
                   timeZone={timeZone}
                   scale={scale}
                   isFullscreen={fullscreen.isFullscreen}
+                  rotated90={fullscreen.isFullscreen && rotateLandscape}
                   dimMode={dimMode}
                   use24h={use24h}
                   showSeconds={showSeconds}
@@ -1661,13 +1677,13 @@ export function FullscreenClockTool() {
                 </div>
               )}
 
-              {/* Date & Timezone Footer (omitted below full-bleed fullscreen canvas so artwork occupies 100% of screen) */}
-              {showDate && dateLine && !(fullscreen.isFullscreen && isFullBleedStyle) && (
+              {/* Date & Timezone Footer (standard faces only — Teletext renders date/tz natively in its 40x24 grid, Shadow Puppet stays pure) */}
+              {!isFullBleedStyle && showDate && dateLine && (
                 <div
                   className={cn(
-                    'mt-6 font-medium text-[var(--pt-ink-soft)]',
+                    'mt-4 text-center font-medium tracking-[0.03em] text-[var(--pt-ink-soft)] opacity-85 sm:mt-6',
                     fullscreen.isFullscreen
-                      ? 'text-lg sm:text-2xl'
+                      ? 'text-base sm:text-xl'
                       : 'text-sm sm:text-base',
                   )}
                 >
@@ -1675,10 +1691,10 @@ export function FullscreenClockTool() {
                 </div>
               )}
 
-              {showTimezone && tzInfo.tz && !(fullscreen.isFullscreen && isFullBleedStyle) && (
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+              {!isFullBleedStyle && showTimezone && tzInfo.tz && (
+                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 pt-mono text-[11px] tracking-[0.06em] text-[var(--pt-ink-muted)] opacity-75 sm:text-xs">
                   <span>{tzInfo.tz}</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>{tzInfo.summary}</span>
                 </div>
               )}
@@ -1764,12 +1780,20 @@ export function FullscreenClockTool() {
               onChange={setShowSeconds}
               label={copy.showSeconds}
             />
-            <ToolToggle checked={showDate} onChange={setShowDate} label={copy.showDate} />
-            <ToolToggle
-              checked={showTimezone}
-              onChange={setShowTimezone}
-              label={copy.showTimezone}
-            />
+            {style !== 'shadow-puppet' && (
+              <ToolToggle
+                checked={showDate}
+                onChange={setShowDate}
+                label={copy.showDate}
+              />
+            )}
+            {style !== 'shadow-puppet' && (
+              <ToolToggle
+                checked={showTimezone}
+                onChange={setShowTimezone}
+                label={copy.showTimezone}
+              />
+            )}
             {style !== 'shadow-puppet' && (
               <ToolToggle
                 checked={blinkColon}

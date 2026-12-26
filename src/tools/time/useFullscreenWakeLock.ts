@@ -138,6 +138,24 @@ export function useWakeLock(shouldKeepAwake: boolean) {
 export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false)
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false)
+  const [nativeSupported, setNativeSupported] = useState(false)
+
+  useEffect(() => {
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean }
+    const el = stageRef.current as FullscreenElement | null
+    const canRequest = Boolean(
+      el &&
+        (typeof el.requestFullscreen === 'function' ||
+          typeof el.webkitRequestFullscreen === 'function'),
+    )
+    const enabled =
+      doc.fullscreenEnabled !== undefined
+        ? Boolean(doc.fullscreenEnabled)
+        : doc.webkitFullscreenEnabled !== undefined
+          ? Boolean(doc.webkitFullscreenEnabled)
+          : canRequest
+    setNativeSupported(canRequest && enabled)
+  }, [stageRef])
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -235,6 +253,7 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
       isFullscreen,
       isNativeFullscreen,
       isPseudoFullscreen,
+      nativeSupported,
       enter,
       enterPseudo,
       exit,
@@ -244,6 +263,7 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
       isFullscreen,
       isNativeFullscreen,
       isPseudoFullscreen,
+      nativeSupported,
       enter,
       enterPseudo,
       exit,
