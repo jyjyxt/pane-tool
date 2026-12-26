@@ -1,4 +1,14 @@
-import { Maximize2, Minimize2, Moon, Sun, SunDim } from 'lucide-react'
+import {
+  Check,
+  Link2,
+  Maximize2,
+  Minimize2,
+  Moon,
+  Sun,
+  SunDim,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ToolBadge,
@@ -14,6 +24,15 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
+  ShadowPuppetClock,
+  unlockGongAudio,
+} from '#/tools/time/ShadowPuppetClock'
+import {
+  TeletextClock,
+  isTeletextPageId,
+} from '#/tools/time/TeletextClock'
+import type { TeletextPageId } from '#/tools/time/TeletextClock'
+import {
   formatClockParts,
   getIsoWeekAndDayOfYear,
   isTypingTarget,
@@ -24,10 +43,23 @@ import {
 import type { YmdParts } from '#/tools/time/timeFormat'
 import { useFullscreenStage, useWakeLock } from '#/tools/time/useFullscreenWakeLock'
 
-type ClockStyle = 'flip' | 'digital' | 'editorial' | 'analog'
+type ClockStyle =
+  | 'flip'
+  | 'digital'
+  | 'editorial'
+  | 'analog'
+  | 'shadow-puppet'
+  | 'teletext'
 type ScaleSize = 'compact' | 'large' | 'giant'
 
-const CLOCK_STYLES: readonly ClockStyle[] = ['flip', 'digital', 'editorial', 'analog']
+const CLOCK_STYLES: readonly ClockStyle[] = [
+  'flip',
+  'digital',
+  'editorial',
+  'analog',
+  'shadow-puppet',
+  'teletext',
+]
 const SCALE_SIZES: readonly ScaleSize[] = ['compact', 'large', 'giant']
 
 const STORAGE_KEY = 'panetool:fullscreen-clock:v1'
@@ -55,6 +87,147 @@ const TIMEZONE_OPTIONS = [
 type TimeZoneOption = (typeof TIMEZONE_OPTIONS)[number]
 
 const VALID_TIMEZONES = new Set<string>(TIMEZONE_OPTIONS)
+const TIMEZONE_BY_LOWER = new Map<string, TimeZoneOption>(
+  TIMEZONE_OPTIONS.map((tz) => [tz.toLowerCase(), tz]),
+)
+
+const STYLE_ALIASES: Record<string, ClockStyle> = {
+  flip: 'flip',
+  digital: 'digital',
+  mono: 'digital',
+  editorial: 'editorial',
+  serif: 'editorial',
+  analog: 'analog',
+  dial: 'analog',
+  'shadow-puppet': 'shadow-puppet',
+  shadow: 'shadow-puppet',
+  puppet: 'shadow-puppet',
+  piying: 'shadow-puppet',
+  teletext: 'teletext',
+  ceefax: 'teletext',
+  oracle: 'teletext',
+  ttx: 'teletext',
+}
+
+const SCALE_ALIASES: Record<string, ScaleSize> = {
+  compact: 'compact',
+  standard: 'compact',
+  sm: 'compact',
+  large: 'large',
+  md: 'large',
+  giant: 'giant',
+  lg: 'giant',
+  xl: 'giant',
+}
+
+function parseQueryBool(
+  params: URLSearchParams,
+  keys: readonly string[],
+): boolean | undefined {
+  for (const key of keys) {
+    if (!params.has(key)) continue
+    const raw = (params.get(key) ?? '').trim().toLowerCase()
+    if (raw === '' || raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on') {
+      return true
+    }
+    if (raw === '0' || raw === 'false' || raw === 'no' || raw === 'off') {
+      return false
+    }
+  }
+  return undefined
+}
+
+interface ParsedUrlOverrides {
+  hasAny: boolean
+  prefs: Partial<ClockPreferences>
+  autoFullscreen: boolean
+  teletextPage?: TeletextPageId
+}
+
+function parseClockUrlOverrides(search: string): ParsedUrlOverrides {
+  if (!search) return { hasAny: false, prefs: {}, autoFullscreen: false }
+  const params = new URLSearchParams(search)
+  const prefs: Partial<ClockPreferences> = {}
+  let hasAny = false
+
+  const rawStyle = (params.get('style') ?? params.get('face') ?? '').trim().toLowerCase()
+  if (rawStyle && Object.prototype.hasOwnProperty.call(STYLE_ALIASES, rawStyle)) {
+    prefs.style = STYLE_ALIASES[rawStyle]
+    hasAny = true
+  }
+
+  const rawScale = (params.get('scale') ?? params.get('size') ?? '').trim().toLowerCase()
+  if (rawScale && Object.prototype.hasOwnProperty.call(SCALE_ALIASES, rawScale)) {
+    prefs.scale = SCALE_ALIASES[rawScale]
+    hasAny = true
+  }
+
+  const rawTz = (params.get('tz') ?? params.get('timezone') ?? '').trim().toLowerCase()
+  if (rawTz) {
+    const matchedTz = TIMEZONE_BY_LOWER.get(rawTz)
+    if (matchedTz) {
+      prefs.timeZone = matchedTz
+      hasAny = true
+    }
+  }
+
+  const use24h = parseQueryBool(params, ['24h', 'h24'])
+  if (use24h !== undefined) {
+    prefs.use24h = use24h
+    hasAny = true
+  }
+
+  const showSeconds = parseQueryBool(params, ['seconds', 'sec'])
+  if (showSeconds !== undefined) {
+    prefs.showSeconds = showSeconds
+    hasAny = true
+  }
+
+  const showDate = parseQueryBool(params, ['date'])
+  if (showDate !== undefined) {
+    prefs.showDate = showDate
+    hasAny = true
+  }
+
+  const showTimezone = parseQueryBool(params, ['info', 'meta'])
+  if (showTimezone !== undefined) {
+    prefs.showTimezone = showTimezone
+    hasAny = true
+  }
+
+  const blinkColon = parseQueryBool(params, ['blink'])
+  if (blinkColon !== undefined) {
+    prefs.blinkColon = blinkColon
+    hasAny = true
+  }
+
+  const dimMode = parseQueryBool(params, ['dim'])
+  if (dimMode !== undefined) {
+    prefs.dimMode = dimMode
+    hasAny = true
+  }
+
+  const rawCaption = params.get('caption') ?? params.get('title')
+  if (rawCaption !== null) {
+    prefs.caption = rawCaption.slice(0, MAX_CAPTION_LENGTH)
+    hasAny = true
+  }
+
+  const rawPage = (params.get('page') ?? params.get('p') ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/^P/, '')
+  let teletextPage: TeletextPageId | undefined
+  if (rawPage && isTeletextPageId(rawPage)) {
+    teletextPage = rawPage
+    hasAny = true
+  }
+
+  const autoFullscreen = parseQueryBool(params, ['fullscreen', 'fs']) === true
+  if (autoFullscreen) hasAny = true
+
+  return { hasAny, prefs, autoFullscreen, teletextPage }
+}
 
 const ANALOG_TICKS = Array.from({ length: 60 }, (_, i) => {
   const major = i % 5 === 0
@@ -250,9 +423,34 @@ const COPY: Record<
     captionLabel: string
     captionPlaceholder: string
     fullscreen: string
+    nativeFullscreen: string
     exitFullscreen: string
+    copyLink: string
+    copiedLink: string
     shortcutsHint: string
     dayOfYear: (day: number, week: number) => string
+    gongSound: string
+    gongShort: string
+    shadowEyebrow: string
+    shadowTitle: string
+    shadowLead: string
+    shadowReadHeading: string
+    shadowReadScroll: string
+    shadowReadBeads: string
+    shadowWorksHeading: string
+    shadowWorksHistory: string
+    shadowWorksFaces: string
+    shadowWorksTechnique: string
+    teletextEyebrow: string
+    teletextTitle: string
+    teletextLead: string
+    teletextReadHeading: string
+    teletextReadMosaic: string
+    teletextReadHeader: string
+    teletextWorksHeading: string
+    teletextWorksHistory: string
+    teletextWorksEncoding: string
+    teletextWorksFastext: string
   }
 > = {
   en: {
@@ -267,6 +465,8 @@ const COPY: Record<
       digital: 'Digital Mono',
       editorial: 'Editorial Display',
       analog: 'Analog Dial',
+      'shadow-puppet': 'Shadow Puppet',
+      teletext: 'Teletext',
     },
     scaleLabel: 'Clock Size',
     scales: {
@@ -292,10 +492,47 @@ const COPY: Record<
     captionLabel: 'Optional Banner / Room Label',
     captionPlaceholder: 'e.g. Deep Work · Exam Hall · Studio Desk',
     fullscreen: 'Enter Fullscreen',
+    nativeFullscreen: 'OS Fullscreen',
     exitFullscreen: 'Exit Fullscreen',
+    copyLink: 'Copy Fullscreen Link',
+    copiedLink: 'Link Copied',
     shortcutsHint:
       'Double-click clock or press F for fullscreen · Esc to exit · Alt+T / Alt+D to switch theme & dark mode',
     dayOfYear: (day, week) => `Day ${day} · Week ${week}`,
+    gongSound: 'Crane gong chime (per second)',
+    gongShort: 'Gong',
+    shadowEyebrow: 'Theatre Notes',
+    shadowTitle: 'Shadow Puppet Theatre',
+    shadowLead:
+      'Jewel-coloured leather puppets on a lamplit linen screen: a scholar holds up a scroll with the time, a crane strikes a gong every second, and a string of beads counts them off.',
+    shadowReadHeading: 'How to read it',
+    shadowReadScroll:
+      'The scroll held up by the scholar shows the time on the 24-hour clock: hours on the upper line, minutes on the lower (00 over 00 is midnight).',
+    shadowReadBeads:
+      'The seconds are counted by the string of sixty beads across the top of the screen: each second the crane strikes the gong and one bead slides from the right-hand group to the left-hand group, so the number of beads on the left is the current second. Every tenth bead is a larger diamond, so the left group can be counted in tens. All the beads return to the right at the start of each minute.',
+    shadowWorksHeading: 'How it works',
+    shadowWorksHistory:
+      'Chinese shadow play (piying, 皮影戏, “leather-shadow theatre”) was flourishing by the Song dynasty (960–1279) and was inscribed by UNESCO as Intangible Cultural Heritage in 2011. Puppets are cut from scraped, translucent hide dyed in clear red, green, yellow and black, pierced with fine openwork, joined at the limbs, and worked with thin rods against a backlit linen screen.',
+    shadowWorksFaces:
+      'Role types are recognisable by the cut of the face: young scholars and heroines usually have an “open” face cut away to a fine outline so the lamp shines through it, while cranes — symbols of long life — are beloved animal figures.',
+    shadowWorksTechnique:
+      'The puppets are drawn with a multiply blend so the screen’s warm lamplight is filtered by each dyed leather layer as it overlaps; the oil lamp’s flicker gently modulates brightness, and the sixty-bead string is an invented seconds counter.',
+    teletextEyebrow: 'Everyday Objects & Signals',
+    teletextTitle: 'Teletext Page',
+    teletextLead:
+      'A teletext page in forty-by-twenty-four character cells, eight colours and chunky block mosaics, with the time in the header row and a big mosaic clock filling the screen.',
+    teletextReadHeading: 'How to read it',
+    teletextReadMosaic:
+      'The big cyan mosaic figures are the hour and minute on the 24-hour clock, and the smaller yellow pair below them the seconds.',
+    teletextReadHeader:
+      'As on real teletext, the time also sits at the right-hand end of the header row, in yellow: HH:MM:SS, after the page number and the date.',
+    teletextWorksHeading: 'How it works',
+    teletextWorksHistory:
+      'Teletext hid pages of text in spare lines of the television signal’s vertical blanking interval. Launched by BBC Ceefax (1974) and ITV ORACLE under a shared British standard, each page held 24 rows of 40 character cells in eight RGB colours plus chunky 2×3 block mosaics.',
+    teletextWorksEncoding:
+      'This page is decoded cell by cell on those exact Level 1.0 rules: every colour or mode change occupies its own blank control cell, the banner uses double height and a “new background” code, and both clock numerals are packed from 2×3 mosaic blocks with CRT phosphor bloom and scan lines.',
+    teletextWorksFastext:
+      'Click the red, green, yellow, or cyan Fastext prompts on the bottom row (or remote buttons below) to switch live between P100 Clock, P101 Calendar, P200 World Time, and the P300 WST Test Card.',
   },
   'zh-CN': {
     dateLocale: 'zh-CN',
@@ -309,6 +546,8 @@ const COPY: Record<
       digital: '数字等宽',
       editorial: '主题衬线',
       analog: '指针表盘',
+      'shadow-puppet': '皮影戏',
+      teletext: '图文电视',
     },
     scaleLabel: '字号比例',
     scales: {
@@ -334,10 +573,47 @@ const COPY: Record<
     captionLabel: '自定义顶部标语 / 场景标签',
     captionPlaceholder: '例如：专注自习中 · 考场计时 · 桌面时钟',
     fullscreen: '进入全屏',
+    nativeFullscreen: '浏览器真全屏',
     exitFullscreen: '退出全屏',
+    copyLink: '复制全屏直达链接',
+    copiedLink: '已复制直达链接',
     shortcutsHint:
       '双击表盘或按 F 全屏切换 · Esc 退出 · Alt+T / Alt+D 直接切换主题与深浅色',
     dayOfYear: (day, week) => `年内第 ${day} 天 · 第 ${week} 周`,
+    gongSound: '仙鹤击锣音效（每秒轻响）',
+    gongShort: '锣声',
+    shadowEyebrow: '戏台说明',
+    shadowTitle: '皮影戏时钟 · Shadow Puppet Theatre',
+    shadowLead:
+      '油灯映照的麻布影窗上，宝石色调的透光皮影徐徐演时：书生高举卷轴示时分，仙鹤每秒轻击铜锣，影窗顶端的六十颗珠串随锣声逐一计秒。',
+    shadowReadHeading: '如何读时',
+    shadowReadScroll:
+      '书生高举的竖幅卷轴采用 24 小时制显示时间：上行为小时、下行为分钟（00 居 00 之上即为午夜零点）。',
+    shadowReadBeads:
+      '秒数由影窗上方的一串六十颗珠子计数：每秒仙鹤轻啄铜锣，便有一颗珠子从右侧珠群滑向左侧，因此左侧珠子总数即当前秒数；每第十颗为较大的镂空菱形红珠，便于十进制一眼数清。每逢整分开始，全部珠子会顺滑回拨至右侧。',
+    shadowWorksHeading: '皮影工艺与原理',
+    shadowWorksHistory:
+      '中国皮影戏自宋代（960–1279）已蔚然兴盛，并于 2011 年列入联合国教科文组织人类非物质文化遗产。影人以刮薄透光的驴、牛或羊皮刻制，施以明净的红、绿、黄、黑染料，精细镂空花纹，头、身与四肢以细线缀结，借颈杆与手杆紧贴背光麻布幕布操纵演出。',
+    shadowWorksFaces:
+      '影人行当可观脸谱雕法：青年书生与闺门旦多为「空脸」，脸部大面积镂空仅留秀逸线条，任灯光透亮面容；丹顶仙鹤寓意长寿祥瑞，亦是传统皮影中深受喜爱的瑞禽造型。',
+    shadowWorksTechnique:
+      '画面中的皮影采用正片叠底（Multiply）混合模式绘制，真实模拟染色薄皮对背后油灯暖光的滤色叠加；灯火亮度随自然节奏微微摇曳，顶部的六十珠计秒装置则是专为报时构思的机关。',
+    teletextEyebrow: '日常物件与信号',
+    teletextTitle: '图文电视页 · Teletext Page',
+    teletextLead:
+      '40×24 字符网格、8 种纯色与粗颗粒 2×3 块状马赛克构成的经典图文电视页面：顶栏实时滚动报时，醒目的青色与黄色马赛克大时钟铺满显像管屏幕。',
+    teletextReadHeading: '如何读时',
+    teletextReadMosaic:
+      '画面中央巨大的青色马赛克数字为 24 小时制的小时与分钟，下方稍小的黄色马赛克数字为秒数。',
+    teletextReadHeader:
+      '与真实图文电视一样，屏幕最顶端标题行最右侧也以黄色显示实时 HH:MM:SS，紧随页码、频道名与日期之后。',
+    teletextWorksHeading: '技术原理与复古规则',
+    teletextWorksHistory:
+      '图文电视（Teletext）将文本页面藏在模拟电视信号场消隐期（VBI）的空闲扫描行中。1974 年 BBC Ceefax 与 ITV ORACLE 依英国标准先后开播：每页固定 24 行 × 40 字符格，仅含红、绿、黄、蓝、品红、青、白与黑 8 色，图形由每格切分为 2×3 像素块的马赛克拼出。',
+    teletextWorksEncoding:
+      '本页严格按 Level 1.0 串行控制码逐格解码：每次换色或切换图形模式都会真实占用一个空白字符格，横幅采用倍高（Double Height）与「新背景（New Background）」指令绘制，时钟大字与小字均由 2×3 马赛克块拼合，并叠加 CRT 显像管荧光辉光与扫描线。',
+    teletextWorksFastext:
+      '底行红、绿、黄、青四色提示对应遥控器 Fastext 快捷按键——可直接点击屏幕底行或下方彩色按键，在 P100 时钟、P101 日历年历、P200 世界时区与 P300 信号测试卡之间切换。',
   },
   ja: {
     dateLocale: 'ja-JP',
@@ -351,6 +627,8 @@ const COPY: Record<
       digital: 'デジタル等幅',
       editorial: 'テーマ書体',
       analog: 'アナログ文字盤',
+      'shadow-puppet': '皮影戯',
+      teletext: 'テレテキスト',
     },
     scaleLabel: '表示サイズ',
     scales: {
@@ -376,10 +654,47 @@ const COPY: Record<
     captionLabel: '任意のキャプション／見出し',
     captionPlaceholder: '例：集中タイム・自習室・デスクトップ時計',
     fullscreen: '全画面表示',
+    nativeFullscreen: 'OS全画面',
     exitFullscreen: '全画面終了',
+    copyLink: '全画面URLをコピー',
+    copiedLink: 'URLをコピー済',
     shortcutsHint:
       '時計をダブルクリックまたは F キーで全画面切替 · Esc で終了 · Alt+T / Alt+D でテーマ・ダーク切替',
     dayOfYear: (day, week) => `年間 ${day} 日目 · 第 ${week} 週`,
+    gongSound: '銅鑼の音（毎秒の打撃音）',
+    gongShort: '銅鑼',
+    shadowEyebrow: '舞台解説',
+    shadowTitle: '皮影戯クロック（中国影絵芝居）',
+    shadowLead:
+      '油灯に照らされた麻布の幕に宝石色の皮影が浮かぶ時計。書生が時刻の巻物を掲げ、鶴が毎秒銅鑼を打ち、上部の60個の珠が秒を数えます。',
+    shadowReadHeading: '読み方',
+    shadowReadScroll:
+      '書生が掲げる巻物は 24 時間表記です。上段が「時」、下段が「分」を示します（00 の下に 00 で午前 0 時）。',
+    shadowReadBeads:
+      '秒は幕上部に張られた 60 個の珠で数えます。毎秒、鶴が銅鑼を打つと同時に右側の群から左側の群へ珠が 1 つ滑り、左側の珠の数が現在の秒を表します。10 個ごとに大きな菱形の赤い珠になっているため、10 単位で素早く読み取れ、毎分の始まりにすべて右側へ戻ります。',
+    shadowWorksHeading: '仕組みと背景',
+    shadowWorksHistory:
+      '中国の皮影戯（ひえいぎ）は宋代（960–1279）にはすでに隆盛し、2011 年にユネスコ無形文化遺産に登録されました。薄く漉いた透光性の皮を赤・緑・黄・黒に染め、繊細な透かし彫りを施して関節を結び、細い操り棒で背後から照らされた布幕に押し当てて演じます。',
+    shadowWorksFaces:
+      '役柄は顔の彫りで見分けられます。若い書生は輪郭だけを残して光を通す「空顔（抜け彫り）」が特徴で、長寿の象徴である鶴も親しまれる題材です。',
+    shadowWorksTechnique:
+      '影絵は乗算ブレンド（Multiply）で描画され、染色した皮が重なるほど暖かな油灯の光を透過・減衰させます。灯火の穏やかな揺らぎとともに、60 珠のカウンターが時を刻みます。',
+    teletextEyebrow: '日常のモノと信号',
+    teletextTitle: 'テレテキスト・ページ（文字多重放送）',
+    teletextLead:
+      '40×24 文字セル、8 色パレット、2×3 ブロックモザイクで組まれた文字放送ページ。ヘッダー行と画面中央の大きなモザイク時計が秒ごとに時を刻みます。',
+    teletextReadHeading: '読み方',
+    teletextReadMosaic:
+      '中央の大きなシアン色のモザイク数字が 24 時間表記の「時・分」、その下の小さな黄色の数字が「秒」を示します。',
+    teletextReadHeader:
+      '実際のテレテキストと同様に、最上段ヘッダー行の右端にもページ番号と日付に続いて黄色の HH:MM:SS が表示されます。',
+    teletextWorksHeading: '仕組み',
+    teletextWorksHistory:
+      'テレテキストはアナログ放送の垂直帰線消去期間（VBI）の空き走査線に文字情報を乗せる技術で、1974 年の BBC Ceefax や ITV ORACLE で広まりました。1 画面は 40 桁×24 行・8 色固定で、図形は 1 セルを 2×3 に分割したモザイク文字で描かれます。',
+    teletextWorksEncoding:
+      'この画面は Level 1.0 のシリアル制御コード規則どおりに 1 セルずつ復号しています。色切替は必ず空白 1 セルを消費し、見出しバナーは倍角（Double Height）と New Background 制御で構成され、ブラウン管風の蛍光グロウと走査線を重ねています。',
+    teletextWorksFastext:
+      '最下段の赤・緑・黄・シアンの Fastext 行（または下のカラーボタン）をクリックすると、P100 時計・P101 カレンダー・P200 世界時計・P300 テストカードを切り替えられます。',
   },
 }
 
@@ -399,15 +714,15 @@ function FlipUnit({
   const sizeClass = isFullscreen
     ? showSeconds
       ? scale === 'giant'
-        ? 'h-[clamp(5.2rem,20vw,17rem)] w-[clamp(4.6rem,23vw,15rem)] text-[clamp(2.5rem,11.5vw,10rem)]'
+        ? 'h-[clamp(5.6rem,23vw,22rem)] w-[clamp(5rem,25vw,19.5rem)] text-[clamp(2.8rem,13vw,13rem)]'
         : scale === 'large'
-          ? 'h-[clamp(4.8rem,17vw,13.5rem)] w-[clamp(4.3rem,20vw,12rem)] text-[clamp(2.2rem,9.5vw,7.8rem)]'
-          : 'h-[clamp(4.4rem,14vw,10.5rem)] w-[clamp(4rem,16vw,9.5rem)] text-[clamp(2rem,7.2vw,5.8rem)]'
+          ? 'h-[clamp(5.2rem,19vw,17.5rem)] w-[clamp(4.6rem,21vw,15.5rem)] text-[clamp(2.4rem,10.5vw,10rem)]'
+          : 'h-[clamp(4.6rem,15vw,13rem)] w-[clamp(4.2rem,17vw,11.5rem)] text-[clamp(2.1rem,8vw,7.4rem)]'
       : scale === 'giant'
-        ? 'h-[clamp(7rem,26vw,19rem)] w-[clamp(6.4rem,32vw,17rem)] text-[clamp(3.6rem,16vw,11.5rem)]'
+        ? 'h-[clamp(7.5rem,30vw,26rem)] w-[clamp(6.8rem,36vw,23rem)] text-[clamp(4rem,18vw,15.5rem)]'
         : scale === 'large'
-          ? 'h-[clamp(6.2rem,22vw,15rem)] w-[clamp(5.6rem,27vw,13.5rem)] text-[clamp(3.1rem,13vw,9rem)]'
-          : 'h-[clamp(5.4rem,17vw,11.5rem)] w-[clamp(5rem,21vw,10.5rem)] text-[clamp(2.6rem,9.5vw,6.8rem)]'
+          ? 'h-[clamp(6.6rem,25vw,20rem)] w-[clamp(6rem,30vw,18rem)] text-[clamp(3.3rem,14.5vw,12rem)]'
+          : 'h-[clamp(5.6rem,19vw,14.5rem)] w-[clamp(5.2rem,23vw,13rem)] text-[clamp(2.8rem,10.5vw,8.5rem)]'
     : showSeconds
       ? scale === 'giant'
         ? 'h-[clamp(5.2rem,19vw,10rem)] w-[clamp(4.5rem,22vw,9rem)] text-[clamp(2.4rem,10.5vw,4.5rem)]'
@@ -472,10 +787,10 @@ function AnalogFace({
 
   const dialSizeClass = isFullscreen
     ? scale === 'giant'
-      ? 'h-[min(74vh,84vw,640px)] w-[min(74vh,84vw,640px)]'
+      ? 'h-[min(82dvh,88vw)] w-[min(82dvh,88vw)]'
       : scale === 'large'
-        ? 'h-[min(60vh,78vw,500px)] w-[min(60vh,78vw,500px)]'
-        : 'h-[min(46vh,68vw,360px)] w-[min(46vh,68vw,360px)]'
+        ? 'h-[min(70dvh,82vw)] w-[min(70dvh,82vw)]'
+        : 'h-[min(56dvh,72vw)] w-[min(56dvh,72vw)]'
     : scale === 'giant'
       ? 'h-72 w-72 sm:h-80 sm:w-80'
       : scale === 'large'
@@ -579,31 +894,80 @@ export function FullscreenClockTool() {
   const [caption, setCaption] = useState(DEFAULT_PREFS.caption)
   const [timeZone, setTimeZone] = useState<TimeZoneOption>(DEFAULT_PREFS.timeZone)
   const [dimMode, setDimMode] = useState(DEFAULT_PREFS.dimMode)
+  const [gongSound, setGongSound] = useState(false)
+  const [teletextPage, setTeletextPage] = useState<TeletextPageId>('100')
+  const [linkCopied, setLinkCopied] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
+  const openedViaUrlRef = useRef(false)
+  const copyFeedbackTimerRef = useRef<number | null>(null)
+
+  const handleToggleGongSound = useCallback((next?: boolean) => {
+    setGongSound((prev) => {
+      const target = typeof next === 'boolean' ? next : !prev
+      return target
+    })
+  }, [])
+
+  const onGongButtonClick = useCallback(() => {
+    if (!gongSound) {
+      unlockGongAudio()
+    }
+    setGongSound((v) => !v)
+  }, [gongSound])
+
+  const onGongToggleChange = useCallback((checked: boolean) => {
+    if (checked) {
+      unlockGongAudio()
+    }
+    handleToggleGongSound(checked)
+  }, [handleToggleGongSound])
 
   const fullscreen = useFullscreenStage(stageRef)
   const wakeLock = useWakeLock(keepAwake)
 
-  // Hydrate saved clock preferences on mount
+  // Hydrate saved clock preferences on mount, then apply URL query parameter overrides (?style=...&fullscreen=1)
   useEffect(() => {
     const loaded = sanitizePreferences(safeLoadStorage<unknown>(STORAGE_KEY, null))
-    setStyle(loaded.style)
-    setScale(loaded.scale)
-    setUse24h(loaded.use24h)
-    setShowSeconds(loaded.showSeconds)
-    setShowDate(loaded.showDate)
-    setShowTimezone(loaded.showTimezone)
-    setBlinkColon(loaded.blinkColon)
-    setKeepAwake(loaded.keepAwake)
-    setCaption(loaded.caption)
-    setTimeZone(loaded.timeZone)
-    setDimMode(loaded.dimMode)
+    const urlOverrides =
+      typeof window !== 'undefined'
+        ? parseClockUrlOverrides(window.location.search)
+        : { hasAny: false, prefs: {}, autoFullscreen: false }
+
+    openedViaUrlRef.current = urlOverrides.hasAny
+    const merged: ClockPreferences = {
+      ...loaded,
+      ...urlOverrides.prefs,
+    }
+
+    setStyle(merged.style)
+    setScale(merged.scale)
+    setUse24h(merged.use24h)
+    setShowSeconds(merged.showSeconds)
+    setShowDate(merged.showDate)
+    setShowTimezone(merged.showTimezone)
+    setBlinkColon(merged.blinkColon)
+    setKeepAwake(merged.keepAwake)
+    setCaption(merged.caption)
+    setTimeZone(merged.timeZone)
+    setDimMode(merged.dimMode)
+    if (urlOverrides.teletextPage) {
+      setTeletextPage(urlOverrides.teletextPage)
+    }
     setHydrated(true)
+
+    if (urlOverrides.autoFullscreen) {
+      fullscreen.enterPseudo()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Persist clock preferences
+  // Persist clock preferences (skip overwriting user's saved defaults on initial kiosk/share URL load)
   useEffect(() => {
     if (!hydrated) return
+    if (openedViaUrlRef.current) {
+      openedViaUrlRef.current = false
+      return
+    }
     const prefs: ClockPreferences = {
       style,
       scale,
@@ -631,6 +995,80 @@ export function FullscreenClockTool() {
     caption,
     timeZone,
     dimMode,
+  ])
+
+  useEffect(() => {
+    return () => {
+      if (copyFeedbackTimerRef.current !== null) {
+        window.clearTimeout(copyFeedbackTimerRef.current)
+        copyFeedbackTimerRef.current = null
+      }
+    }
+  }, [])
+
+  const handleCopyFullscreenLink = useCallback(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams()
+    params.set('style', style)
+    params.set('fullscreen', '1')
+    if (scale !== DEFAULT_PREFS.scale) params.set('scale', scale)
+    if (timeZone !== DEFAULT_PREFS.timeZone) params.set('tz', timeZone)
+    if (dimMode) params.set('dim', '1')
+    if (style === 'teletext' && teletextPage !== '100') {
+      params.set('page', teletextPage)
+    }
+    if (style !== 'shadow-puppet' && style !== 'teletext' && !use24h) {
+      params.set('24h', '0')
+    }
+    if (style !== 'shadow-puppet' && style !== 'teletext' && !showSeconds) {
+      params.set('seconds', '0')
+    }
+    if (!showDate) params.set('date', '0')
+    if (!showTimezone) params.set('info', '0')
+    if (blinkColon) params.set('blink', '1')
+    if (caption.trim()) params.set('caption', caption.trim())
+
+    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`
+    const markCopied = () => {
+      setLinkCopied(true)
+      if (copyFeedbackTimerRef.current !== null) {
+        window.clearTimeout(copyFeedbackTimerRef.current)
+      }
+      copyFeedbackTimerRef.current = window.setTimeout(() => {
+        setLinkCopied(false)
+        copyFeedbackTimerRef.current = null
+      }, 2000)
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      void navigator.clipboard.writeText(url).then(markCopied).catch(() => {})
+    } else {
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = url
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+        markCopied()
+      } catch {
+        // ignore copy errors
+      }
+    }
+  }, [
+    style,
+    scale,
+    timeZone,
+    dimMode,
+    teletextPage,
+    use24h,
+    showSeconds,
+    showDate,
+    showTimezone,
+    blinkColon,
+    caption,
   ])
 
   // Client-only live ticker — only updates state when the displayed second (or minute) changes
@@ -707,13 +1145,17 @@ export function FullscreenClockTool() {
     el.inert = fullscreen.isFullscreen && !controlsVisible
   }, [fullscreen.isFullscreen, controlsVisible])
 
-  // Keyboard F to toggle fullscreen
+  // Keyboard F to enter native OS fullscreen (upgrades from pseudo-fullscreen if launched via ?fullscreen=1)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key.toLowerCase() === 'f') {
         e.preventDefault()
-        fullscreen.toggle()
+        if (fullscreen.isPseudoFullscreen && !fullscreen.isNativeFullscreen) {
+          void fullscreen.enter()
+        } else {
+          fullscreen.toggle()
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -774,26 +1216,26 @@ export function FullscreenClockTool() {
     ? showSeconds
       ? hasPeriod
         ? scale === 'giant'
-          ? 'text-[clamp(2.4rem,11.5vw,11.5rem)]'
+          ? 'text-[clamp(2.8rem,14vw,18rem)]'
           : scale === 'large'
-            ? 'text-[clamp(2.1rem,9.5vw,9rem)]'
-            : 'text-[clamp(1.85rem,7.5vw,6.8rem)]'
+            ? 'text-[clamp(2.4rem,11.5vw,14rem)]'
+            : 'text-[clamp(2rem,8.8vw,10rem)]'
         : scale === 'giant'
-          ? 'text-[clamp(2.8rem,13.5vw,13.5rem)]'
+          ? 'text-[clamp(3.2rem,16.5vw,21rem)]'
           : scale === 'large'
-            ? 'text-[clamp(2.4rem,11vw,10.5rem)]'
-            : 'text-[clamp(2rem,8.5vw,7.5rem)]'
+            ? 'text-[clamp(2.6rem,13vw,16rem)]'
+            : 'text-[clamp(2.2rem,10vw,11.5rem)]'
       : hasPeriod
         ? scale === 'giant'
-          ? 'text-[clamp(3.2rem,15.5vw,14rem)]'
+          ? 'text-[clamp(3.8rem,18vw,22rem)]'
           : scale === 'large'
-            ? 'text-[clamp(2.8rem,12.5vw,11rem)]'
-            : 'text-[clamp(2.3rem,9.5vw,8rem)]'
+            ? 'text-[clamp(3.2rem,14.5vw,16.5rem)]'
+            : 'text-[clamp(2.6rem,11vw,12rem)]'
         : scale === 'giant'
-          ? 'text-[clamp(4rem,20vw,16rem)]'
+          ? 'text-[clamp(4.5rem,24vw,26rem)]'
           : scale === 'large'
-            ? 'text-[clamp(3.4rem,15.5vw,12rem)]'
-            : 'text-[clamp(2.8rem,11.5vw,8.8rem)]'
+            ? 'text-[clamp(3.8rem,19vw,19.5rem)]'
+            : 'text-[clamp(3rem,14vw,14rem)]'
     : showSeconds
       ? hasPeriod
         ? scale === 'giant'
@@ -817,8 +1259,14 @@ export function FullscreenClockTool() {
     if (target?.closest('button, input, select, a, [data-clock-hud="true"]')) {
       return
     }
-    fullscreen.toggle()
+    if (fullscreen.isPseudoFullscreen && !fullscreen.isNativeFullscreen) {
+      void fullscreen.enter()
+    } else {
+      fullscreen.toggle()
+    }
   }
+
+  const isFullBleedStyle = style === 'shadow-puppet' || style === 'teletext'
 
   const wakeBadge = keepAwake ? (
     !wakeLock.supported ? (
@@ -838,7 +1286,11 @@ export function FullscreenClockTool() {
         onDoubleClick={handleStageDoubleClick}
         className={cn(
           fullscreen.isFullscreen
-            ? 'fixed inset-0 z-50 flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1.5rem,env(safe-area-inset-top))] sm:p-12'
+            ? isFullBleedStyle
+              ? style === 'shadow-puppet'
+                ? 'fixed inset-0 z-[9999] flex h-[100dvh] w-[100vw] flex-col items-center justify-center overflow-hidden bg-[#1b110b] p-0'
+                : 'fixed inset-0 z-[9999] flex h-[100dvh] w-[100vw] flex-col items-center justify-center overflow-hidden bg-[#000000] p-0'
+              : 'fixed inset-0 z-[9999] flex h-[100dvh] w-[100vw] flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))] sm:p-8'
             : '',
           fullscreen.isFullscreen && !controlsVisible && 'cursor-none',
         )}
@@ -892,13 +1344,29 @@ export function FullscreenClockTool() {
                   {copy.styles[s]}
                 </button>
               ))}
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setUse24h((v) => !v)}
-              >
-                {use24h ? '24H' : '12H'}
-              </ToolButton>
+              {style === 'shadow-puppet' ? (
+                <ToolButton
+                  variant={gongSound ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={gongSound}
+                  onClick={onGongButtonClick}
+                >
+                  {gongSound ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                  <span>{copy.gongShort}</span>
+                </ToolButton>
+              ) : style === 'teletext' ? null : (
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setUse24h((v) => !v)}
+                >
+                  {use24h ? '24H' : '12H'}
+                </ToolButton>
+              )}
               <ToolButton
                 variant={dimMode ? 'secondary' : 'ghost'}
                 size="sm"
@@ -924,6 +1392,16 @@ export function FullscreenClockTool() {
                     : copy.darkModeShort}
                 </span>
               </ToolButton>
+              {fullscreen.isPseudoFullscreen && !fullscreen.isNativeFullscreen && (
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void fullscreen.enter()}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{copy.nativeFullscreen}</span>
+                </ToolButton>
+              )}
               <ToolButton
                 variant="primary"
                 size="sm"
@@ -939,7 +1417,9 @@ export function FullscreenClockTool() {
         <div
           className={cn(
             fullscreen.isFullscreen
-              ? 'flex w-full max-w-6xl flex-col items-center justify-center text-center'
+              ? isFullBleedStyle
+                ? 'relative flex h-full w-full flex-col items-center justify-center text-center'
+                : 'flex h-full w-full max-w-none flex-col items-center justify-center text-center'
               : 'pt-panel p-5 sm:p-8',
           )}
         >
@@ -951,6 +1431,33 @@ export function FullscreenClockTool() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {wakeBadge}
+                {style === 'shadow-puppet' && (
+                  <ToolButton
+                    variant={gongSound ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={gongSound}
+                    onClick={onGongButtonClick}
+                  >
+                    {gongSound ? (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copy.gongShort}</span>
+                  </ToolButton>
+                )}
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopyFullscreenLink}
+                >
+                  {linkCopied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>{linkCopied ? copy.copiedLink : copy.copyLink}</span>
+                </ToolButton>
                 <ToolButton variant="primary" size="sm" onClick={fullscreen.toggle}>
                   <Maximize2 className="h-3.5 w-3.5" />
                   <span>{copy.fullscreen}</span>
@@ -962,11 +1469,12 @@ export function FullscreenClockTool() {
           <div
             className={cn(
               'flex w-full flex-col items-center justify-center transition-opacity duration-300',
-              dimMode && 'opacity-45',
+              fullscreen.isFullscreen && isFullBleedStyle && 'h-full',
+              dimMode && !isFullBleedStyle && 'opacity-45',
             )}
           >
             {/* Optional Room / Banner Caption */}
-            {caption.trim() && (
+            {caption.trim() && !(fullscreen.isFullscreen && isFullBleedStyle) && (
               <div
                 className={cn(
                   'pt-label mb-4 max-w-full break-words text-center tracking-[0.22em] text-[var(--pt-accent)]',
@@ -977,9 +1485,59 @@ export function FullscreenClockTool() {
               </div>
             )}
 
+            {/* Floating overlay caption in full-bleed fullscreen mode so canvas stays 100vw x 100dvh */}
+            {caption.trim() && fullscreen.isFullscreen && isFullBleedStyle && (
+              <div
+                className={cn(
+                  'pointer-events-none fixed bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1 pt-mono text-xs tracking-[0.22em] uppercase backdrop-blur-sm',
+                  style === 'shadow-puppet'
+                    ? 'bg-[#1b110b]/70 text-[#f2d69f]'
+                    : 'bg-black/75 text-[#18f4ff]',
+                  dimMode && 'opacity-55',
+                )}
+              >
+                {caption.trim()}
+              </div>
+            )}
+
             {/* Clock Face */}
-            <div className="flex min-h-[190px] w-full flex-col items-center justify-center py-4 sm:py-6">
-              {!clockData ? (
+            <div
+              className={cn(
+                'flex w-full flex-col items-center justify-center',
+                fullscreen.isFullscreen && isFullBleedStyle
+                  ? 'h-full p-0'
+                  : 'min-h-[190px] py-4 sm:py-6',
+              )}
+            >
+              {style === 'shadow-puppet' ? (
+                <ShadowPuppetClock
+                  timeZone={timeZone}
+                  scale={scale}
+                  isFullscreen={fullscreen.isFullscreen}
+                  dimMode={dimMode}
+                  gongSound={gongSound}
+                  ariaLabel={
+                    clockData
+                      ? `${copy.shadowTitle} ${pad2(clockData.hours24)}:${clockData.minutes}:${clockData.seconds}`
+                      : copy.shadowTitle
+                  }
+                />
+              ) : style === 'teletext' ? (
+                <TeletextClock
+                  timeZone={timeZone}
+                  scale={scale}
+                  isFullscreen={fullscreen.isFullscreen}
+                  dimMode={dimMode}
+                  blinkColon={blinkColon}
+                  initialPage={teletextPage}
+                  onPageChange={setTeletextPage}
+                  ariaLabel={
+                    clockData
+                      ? `${copy.teletextTitle} ${pad2(clockData.hours24)}:${clockData.minutes}:${clockData.seconds}`
+                      : copy.teletextTitle
+                  }
+                />
+              ) : !clockData ? (
                 <div className="pt-mono text-3xl text-[var(--pt-ink-muted)]">--:--:--</div>
               ) : style === 'flip' ? (
                 <div className="flex max-w-full flex-nowrap items-center justify-center gap-1.5 sm:gap-3.5">
@@ -1072,8 +1630,8 @@ export function FullscreenClockTool() {
                 </div>
               )}
 
-              {/* Date & Timezone Footer */}
-              {showDate && dateLine && (
+              {/* Date & Timezone Footer (omitted below full-bleed fullscreen canvas so artwork occupies 100% of screen) */}
+              {showDate && dateLine && !(fullscreen.isFullscreen && isFullBleedStyle) && (
                 <div
                   className={cn(
                     'mt-6 font-medium text-[var(--pt-ink-soft)]',
@@ -1086,7 +1644,7 @@ export function FullscreenClockTool() {
                 </div>
               )}
 
-              {showTimezone && tzInfo.tz && (
+              {showTimezone && tzInfo.tz && !(fullscreen.isFullscreen && isFullBleedStyle) && (
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span>{tzInfo.tz}</span>
                   <span>·</span>
@@ -1196,9 +1754,71 @@ export function FullscreenClockTool() {
               onChange={setDimMode}
               label={copy.dimMode}
             />
+            {style === 'shadow-puppet' && (
+              <ToolToggle
+                checked={gongSound}
+                onChange={onGongToggleChange}
+                label={copy.gongSound}
+              />
+            )}
           </div>
         </div>
       </ToolPanel>
+
+      {/* Shadow Puppet Theatre Playbill — How to read it & How it works */}
+      {style === 'shadow-puppet' && (
+        <ToolPanel eyebrow={copy.shadowEyebrow} title={copy.shadowTitle}>
+          <div className="space-y-4 text-sm leading-relaxed text-[var(--pt-ink-soft)]">
+            <p className="font-medium text-[var(--pt-ink)]">{copy.shadowLead}</p>
+
+            <div className="grid grid-cols-1 gap-4 border-t border-[var(--pt-border-subtle)] pt-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="pt-label text-[var(--pt-accent)]">
+                  {copy.shadowReadHeading}
+                </h3>
+                <p>{copy.shadowReadScroll}</p>
+                <p>{copy.shadowReadBeads}</p>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="pt-label text-[var(--pt-accent)]">
+                  {copy.shadowWorksHeading}
+                </h3>
+                <p>{copy.shadowWorksHistory}</p>
+                <p>{copy.shadowWorksFaces}</p>
+                <p>{copy.shadowWorksTechnique}</p>
+              </div>
+            </div>
+          </div>
+        </ToolPanel>
+      )}
+      {/* Teletext Page Broadcast Notes — How to read it & How it works */}
+      {style === 'teletext' && (
+        <ToolPanel eyebrow={copy.teletextEyebrow} title={copy.teletextTitle}>
+          <div className="space-y-4 text-sm leading-relaxed text-[var(--pt-ink-soft)]">
+            <p className="font-medium text-[var(--pt-ink)]">{copy.teletextLead}</p>
+
+            <div className="grid grid-cols-1 gap-4 border-t border-[var(--pt-border-subtle)] pt-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="pt-label text-[var(--pt-accent)]">
+                  {copy.teletextReadHeading}
+                </h3>
+                <p>{copy.teletextReadMosaic}</p>
+                <p>{copy.teletextReadHeader}</p>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="pt-label text-[var(--pt-accent)]">
+                  {copy.teletextWorksHeading}
+                </h3>
+                <p>{copy.teletextWorksHistory}</p>
+                <p>{copy.teletextWorksEncoding}</p>
+                <p>{copy.teletextWorksFastext}</p>
+              </div>
+            </div>
+          </div>
+        </ToolPanel>
+      )}
     </div>
   )
 }

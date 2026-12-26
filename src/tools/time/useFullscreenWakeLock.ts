@@ -190,6 +190,10 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
     setIsPseudoFullscreen(true)
   }, [stageRef])
 
+  const enterPseudo = useCallback(() => {
+    setIsPseudoFullscreen(true)
+  }, [])
+
   const exit = useCallback(async () => {
     const doc = document as FullscreenDocument
     if (doc.fullscreenElement && typeof doc.exitFullscreen === 'function') {
@@ -227,9 +231,18 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
       isNativeFullscreen,
       isPseudoFullscreen,
       enter,
+      enterPseudo,
       exit,
       toggle,
     }),
-    [isFullscreen, isNativeFullscreen, isPseudoFullscreen, enter, exit, toggle],
+    [
+      isFullscreen,
+      isNativeFullscreen,
+      isPseudoFullscreen,
+      enter,
+      enterPseudo,
+      exit,
+      toggle,
+    ],
   )
 }
