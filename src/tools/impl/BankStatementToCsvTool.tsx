@@ -2,9 +2,12 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
+  CornerLeftUp,
   Download,
   Eye,
   EyeOff,
@@ -12,6 +15,7 @@ import {
   FileSpreadsheet,
   FileText,
   GripVertical,
+  KeyRound,
   Loader2,
   Lock,
   Plus,
@@ -30,6 +34,7 @@ import {
   type ChangeEvent,
   type DragEvent,
   type FocusEvent,
+  type FormEvent,
   type KeyboardEvent,
   useCallback,
   useEffect,
@@ -38,14 +43,13 @@ import {
   useState,
 } from 'react'
 import {
-  CopyButton,
   ToolBadge,
   ToolButton,
   ToolInput,
   ToolPanel,
   ToolToggle,
 } from '#/components/ui/Primitives'
-import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
 import { stageTextRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
@@ -56,14 +60,17 @@ import {
   type ColumnSplitsPct,
   auditRunningBalances,
   extractPdfStatementTokens,
-  generateSampleBankStatementPdf,
-  generateSampleNextMonthPdf,
+  isIncorrectPasswordError,
+  isPasswordError,
   normalizeColumnSplits,
   parseBankStatementFromTokens,
-  serializeTransactionsToCsv,
-  serializeTransactionsToTsv,
+  renderPdfPageCanvas,
 } from '#/tools/pdf/bankStatementEngine'
-import { renderPdfPageToCanvas } from '#/tools/pdf/pdfScannerEngine'
+import {
+  serializeTransactionsToCsv,
+  serializeTransactionsToJson,
+  serializeTransactionsToTsv,
+} from '#/tools/pdf/bankStatementExporters'
 import {
   type LoadedStatementSource,
   type SourceViewerCopy,
@@ -88,6 +95,14 @@ interface UndoSnapshot {
   sources: LoadedStatementSource[]
 }
 
+interface PendingEncryptedBatch {
+  items: Array<{ bytes: Uint8Array; name: string }>
+  mode: 'replace' | 'append'
+  lockedFileName: string
+  passwordDraft: string
+  wrongPassword: boolean
+}
+
 function downloadText(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
@@ -100,16 +115,52 @@ function downloadText(content: string, filename: string, mime: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
-function fmtMoney(v: number | null): string {
+function fmtMoney(v: number | null, decimalCommaEuropean = false): string {
   if (v === null || !Number.isFinite(v)) return ''
-  return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return v.toLocaleString(decimalCommaEuropean ? 'de-DE' : 'en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+function formatEditableNumber(v: number | null, decimalCommaEuropean: boolean): string {
+  if (v === null || !Number.isFinite(v)) return ''
+  const fixed = v.toFixed(2)
+  return decimalCommaEuropean ? fixed.replace('.', ',') : fixed
+}
+
+function parseUserNumberInput(
+  raw: string,
+  decimalCommaEuropean: boolean,
+): { valid: boolean; value: number | null } {
+  const s = raw.trim().replaceAll('\u2212', '-').replace(/[\s\u00a0\u202f]+/g, '')
+  if (!s) return { valid: true, value: null }
+
+  let normalized = s
+  if (decimalCommaEuropean) {
+    if (s.includes(',') && s.includes('.')) {
+      normalized = s.replaceAll('.', '').replace(',', '.')
+    } else if (s.includes(',')) {
+      normalized = s.replace(',', '.')
+    } else if (/^[+-]?\d{1,3}(?:\.\d{3})+$/.test(s)) {
+      normalized = s.replaceAll('.', '')
+    }
+  } else {
+    normalized = s.replaceAll(',', '')
+  }
+
+  const parsed = Number(normalized)
+  if (!Number.isFinite(parsed)) return { valid: false, value: null }
+  return { valid: true, value: Number(parsed.toFixed(2)) }
 }
 
 function sanitizeStem(fileName: string): string {
   return (
     fileName
       .replace(/\.[^.]+$/, '')
-      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
       .replace(/^-+|-+$/g, '') || 'bank-statement'
   )
 }
@@ -131,13 +182,6 @@ function createThumbBlobUrl(canvas: HTMLCanvasElement): Promise<string> {
   })
 }
 
-function isPasswordError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false
-  const name = 'name' in err ? String((err as { name?: unknown }).name) : ''
-  const msg = 'message' in err ? String((err as { message?: unknown }).message) : ''
-  return /password/i.test(name) || /password/i.test(msg)
-}
-
 interface CopyBundle {
   uploadEyebrow: string
   uploadTitle: string
@@ -151,11 +195,22 @@ interface CopyBundle {
   emptySampleCaptionMobile: string
   emptySampleHintDrag: string
   emptySampleHintTap: string
+  demoCardBank: string
+  demoCardMeta: string
+  demoCardRow1Desc: string
+  demoCardRow2Desc: string
+  demoCardRow3Desc: string
   readingLabel: (name: string) => string
   readingMultiLabel: (count: number) => string
   errPdf: string
   errEncrypted: string
   errNotPdf: string
+  passwordPromptTitle: string
+  passwordPromptHint: string
+  passwordPlaceholder: string
+  passwordWrongHint: string
+  passwordUnlockBtn: string
+  passwordCancelBtn: string
   scannedWarning: string
   appendPdfBtn: string
   appendJanDemoBtn: string
@@ -168,7 +223,12 @@ interface CopyBundle {
   optMergeDesc: string
   optEuroDecimal: string
   optInvertSign: string
+  optReverseOrder: string
+  optReverseOrderAutoTag: string
   optCustomSplits: string
+  openingBalanceLabel: string
+  openingBalancePlaceholder: string
+  openingBalanceReset: string
   statRows: string
   statInflow: string
   statOutflow: string
@@ -180,6 +240,10 @@ interface CopyBundle {
   tableEyebrow: string
   tableTitle: string
   searchPlaceholder: string
+  clearSearchAria: string
+  dismissErrorAria: string
+  dismissToastAria: string
+  removeFileAria: (name: string) => string
   filterAll: string
   filterMismatch: (n: number) => string
   filterDebit: string
@@ -198,6 +262,7 @@ interface CopyBundle {
   fixBalanceBtn: string
   verifyOnPdfBtn: string
   addRowBtn: string
+  mergeUpBtn: string
   deleteRowBtn: string
   dropAppendSlot: string
   dropReplaceHint: string
@@ -205,6 +270,7 @@ interface CopyBundle {
   exportStdCsv: string
   exportJson: string
   copyTsv: string
+  mobilePdfBtn: string
   relayLabel: string
   relayCsvEditor: string
   relayPivot: string
@@ -213,6 +279,9 @@ interface CopyBundle {
   resetFiltersBtn: string
   undoBtn: string
   undoDeletedRow: string
+  undoMergedRow: string
+  undoEditedCell: string
+  undoEditedOpening: string
   undoRemovedFile: (name: string) => string
   undoCleared: string
   undoReparsed: string
@@ -239,11 +308,23 @@ const COPY: Record<LocaleId, CopyBundle> = {
     emptySampleCaptionMobile: 'Tap to try with a 2-page sample statement',
     emptySampleHintDrag: 'Drag into ledger',
     emptySampleHintTap: 'Tap to load',
+    demoCardBank: 'Northwind Bank · •••• 4829',
+    demoCardMeta: 'Dec 01 – Dec 21, 2026 · 2 Pages',
+    demoCardRow1Desc: 'STRIPE TRANSFER PAYOUT',
+    demoCardRow2Desc: 'AWS CLOUD SERVICES',
+    demoCardRow3Desc: 'WEWORK STUDIO RENT',
     readingLabel: (name) => `Reading ${name}…`,
     readingMultiLabel: (n) => `Reading ${n} statements locally…`,
-    errPdf: 'Unable to parse this PDF. Please ensure it is a valid, unencrypted PDF with selectable text.',
-    errEncrypted: 'This PDF is password-protected. Unlock or print it to an unencrypted PDF first.',
+    errPdf: 'Unable to parse this PDF. Please ensure it is a valid PDF with selectable text.',
+    errEncrypted: 'This PDF is password-protected.',
     errNotPdf: 'Please drop or select a .pdf bank statement file.',
+    passwordPromptTitle: 'Password-Protected Statement PDF',
+    passwordPromptHint:
+      'Enter PDF password to unlock locally — never leaves your browser.',
+    passwordPlaceholder: 'Enter PDF password…',
+    passwordWrongHint: 'Incorrect password. Please try again.',
+    passwordUnlockBtn: 'Unlock & Parse',
+    passwordCancelBtn: 'Cancel',
     scannedWarning:
       'Almost no digital text layer was detected — this appears to be a scanned image PDF. Download the digital PDF from your bank portal or run local Image OCR first.',
     appendPdfBtn: 'Append PDF',
@@ -257,7 +338,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
     optMergeDesc: 'Merge multi-line descriptions',
     optEuroDecimal: 'European decimal comma (1.234,56)',
     optInvertSign: 'Swap Debit / Credit signs',
+    optReverseOrder: 'Newest-first (reverse chronological)',
+    optReverseOrderAutoTag: 'Auto',
     optCustomSplits: 'Draggable column dividers on PDF',
+    openingBalanceLabel: 'Opening Balance',
+    openingBalancePlaceholder: 'Not detected (type to reconcile)',
+    openingBalanceReset: 'Reset',
     statRows: 'Rows',
     statInflow: 'Credits (+)',
     statOutflow: 'Debits (-)',
@@ -269,6 +355,10 @@ const COPY: Record<LocaleId, CopyBundle> = {
     tableEyebrow: 'Extracted & Editable Ledger',
     tableTitle: 'Click any row to trace on PDF · Edit inline before exporting',
     searchPlaceholder: 'Search merchant, date, or amount…',
+    clearSearchAria: 'Clear search',
+    dismissErrorAria: 'Dismiss error',
+    dismissToastAria: 'Dismiss notification',
+    removeFileAria: (name) => `Remove ${name}`,
     filterAll: 'All',
     filterMismatch: (n) => `Mismatches (${n})`,
     filterDebit: 'Debits',
@@ -287,6 +377,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     fixBalanceBtn: 'Snap to Expected',
     verifyOnPdfBtn: 'Verify on PDF',
     addRowBtn: 'Add Row',
+    mergeUpBtn: 'Merge into row above',
     deleteRowBtn: 'Delete',
     dropAppendSlot: 'Drop PDF here to append rows to this ledger',
     dropReplaceHint: 'Appends below existing rows with continuous balance audit',
@@ -294,6 +385,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportStdCsv: 'CSV',
     exportJson: 'JSON',
     copyTsv: 'Copy for Excel',
+    mobilePdfBtn: 'PDF',
     relayLabel: 'Continue locally:',
     relayCsvEditor: 'CSV Table Editor',
     relayPivot: 'Pivot Aggregator',
@@ -303,6 +395,9 @@ const COPY: Record<LocaleId, CopyBundle> = {
     resetFiltersBtn: 'Reset Filters',
     undoBtn: 'Undo',
     undoDeletedRow: 'Row deleted',
+    undoMergedRow: 'Merged row into row above',
+    undoEditedCell: 'Cell edited',
+    undoEditedOpening: 'Opening balance updated',
     undoRemovedFile: (name) => `Removed ${name}`,
     undoCleared: 'Ledger cleared',
     undoReparsed: 'Re-parsed with updated rules',
@@ -315,12 +410,22 @@ const COPY: Record<LocaleId, CopyBundle> = {
     sourceViewer: {
       title: 'Original PDF Proof',
       pageOf: (cur, total) => `${cur} / ${total}`,
+      prevPage: 'Previous page',
+      nextPage: 'Next page',
+      zoomLabel: 'PDF zoom level',
       dividersToggle: 'Column Dividers',
       resetDividers: 'Reset Auto',
       dragHint: 'Drag colored pills left or right directly over the statement (Arrow keys supported)',
       clickBandHint: 'Click any highlighted line on the PDF to jump to its ledger row',
       loadingPage: 'Rendering PDF page locally…',
       closeViewer: 'Close PDF viewer',
+      locateRow: (date, desc) => `Locate ${date} ${desc}`,
+      dividerLabels: {
+        dateEnd: 'Date / Description divider',
+        descEnd: 'Description / Debit divider',
+        debitEnd: 'Debit / Credit divider',
+        creditEnd: 'Credit / Balance divider',
+      },
       colDate: 'Date',
       colDesc: 'Desc',
       colDebit: 'Debit',
@@ -341,11 +446,22 @@ const COPY: Record<LocaleId, CopyBundle> = {
     emptySampleCaptionMobile: '轻点直接加载 2 页企业对账单示例',
     emptySampleHintDrag: '拖入表格体验',
     emptySampleHintTap: '点击加载',
+    demoCardBank: 'Northwind 银行 · •••• 4829',
+    demoCardMeta: '2026年12月01日 – 12月21日 · 共 2 页',
+    demoCardRow1Desc: 'STRIPE 商户回款结算',
+    demoCardRow2Desc: 'AWS 云服务账单扣款',
+    demoCardRow3Desc: 'WEWORK 办公场地月租',
     readingLabel: (name) => `正在解析 ${name}…`,
     readingMultiLabel: (n) => `正在本地解析 ${n} 份对账单…`,
-    errPdf: '无法解析该 PDF，请确认文件未加密且包含可选中文本层。',
-    errEncrypted: '该 PDF 设有打开密码，请先解除密码保护后再拖入。',
+    errPdf: '无法解析该 PDF，请确认文件有效且包含可选中文本层。',
+    errEncrypted: '该 PDF 设有打开密码。',
     errNotPdf: '请拖入或选择 .pdf 格式的银行对账单文件。',
+    passwordPromptTitle: '需要密码才能解锁该对账单 PDF',
+    passwordPromptHint: '请输入 PDF 打开密码在浏览器本地解锁——密码与文件均不会上传。',
+    passwordPlaceholder: '输入 PDF 打开密码…',
+    passwordWrongHint: '密码不正确，请核对后重试。',
+    passwordUnlockBtn: '本地解锁并解析',
+    passwordCancelBtn: '取消',
     scannedWarning:
       '未检测到足够的电子文本层，该文件可能是图片扫描件。建议从网银下载原版电子对账单，或先用本地 OCR 提取文字。',
     appendPdfBtn: '追加月份 PDF',
@@ -359,7 +475,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
     optMergeDesc: '自动合并跨行折行摘要',
     optEuroDecimal: '欧式小数逗号格式 (1.234,56)',
     optInvertSign: '反转借贷 / 支出收入方向',
+    optReverseOrder: '按时间倒序核验（最新交易在顶部）',
+    optReverseOrderAutoTag: '自动识别',
     optCustomSplits: '在 PDF 上直接拖拽列分割线',
+    openingBalanceLabel: '期初余额',
+    openingBalancePlaceholder: '未识别（可手动填入核验）',
+    openingBalanceReset: '重置',
     statRows: '交易笔数',
     statInflow: '总收入 (+)',
     statOutflow: '总支出 (-)',
@@ -371,6 +492,10 @@ const COPY: Record<LocaleId, CopyBundle> = {
     tableEyebrow: '可编辑流水核对表',
     tableTitle: '点选任意行即可在原 PDF 高亮溯源 · 导出前支持直接修改',
     searchPlaceholder: '搜索商户、摘要、日期或金额…',
+    clearSearchAria: '清除搜索',
+    dismissErrorAria: '关闭错误提示',
+    dismissToastAria: '关闭提示',
+    removeFileAria: (name) => `移除 ${name}`,
     filterAll: '全部',
     filterMismatch: (n) => `仅看偏差 (${n})`,
     filterDebit: '支出',
@@ -389,6 +514,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     fixBalanceBtn: '修正为推算余额',
     verifyOnPdfBtn: '对照原 PDF',
     addRowBtn: '补录一行',
+    mergeUpBtn: '合并到上一行',
     deleteRowBtn: '删除',
     dropAppendSlot: '松手将新账单行追加到当前流水表底部',
     dropReplaceHint: '自动衔接余额连续性核验，适合合并多月对账单',
@@ -396,6 +522,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportStdCsv: '标准 CSV',
     exportJson: 'JSON',
     copyTsv: '复制给 Excel',
+    mobilePdfBtn: '原件',
     relayLabel: '本地无缝接力：',
     relayCsvEditor: 'CSV 表格清洗器',
     relayPivot: '数据透视分组统计',
@@ -405,6 +532,9 @@ const COPY: Record<LocaleId, CopyBundle> = {
     resetFiltersBtn: '重置筛选',
     undoBtn: '撤销',
     undoDeletedRow: '已删除该笔交易',
+    undoMergedRow: '已合并到上一行',
+    undoEditedCell: '已修改单元格',
+    undoEditedOpening: '已更新期初余额',
     undoRemovedFile: (name) => `已移除 ${name}`,
     undoCleared: '已清空账单流水',
     undoReparsed: '已按新规则重新解析',
@@ -417,12 +547,22 @@ const COPY: Record<LocaleId, CopyBundle> = {
     sourceViewer: {
       title: 'PDF 原件溯源对照',
       pageOf: (cur, total) => `${cur} / ${total} 页`,
+      prevPage: '上一页',
+      nextPage: '下一页',
+      zoomLabel: 'PDF 缩放比例',
       dividersToggle: '拖拽列分割线',
       resetDividers: '恢复自动检测',
       dragHint: '直接在 PDF 顶部左右拖动彩色标尺（也支持键盘方向键微调）',
       clickBandHint: '点击原 PDF 中的高亮交易行，可定位到左侧表格',
       loadingPage: '正在本地渲染 PDF 页面…',
       closeViewer: '关闭 PDF 原件对照',
+      locateRow: (date, desc) => `定位到 ${date} ${desc}`,
+      dividerLabels: {
+        dateEnd: '日期与摘要列分割线',
+        descEnd: '摘要与支出列分割线',
+        debitEnd: '支出与收入列分割线',
+        creditEnd: '收入与余额列分割线',
+      },
       colDate: '日期',
       colDesc: '摘要',
       colDebit: '支出',
@@ -443,11 +583,23 @@ const COPY: Record<LocaleId, CopyBundle> = {
     emptySampleCaptionMobile: 'タップして2ページの明細サンプルを読み込む',
     emptySampleHintDrag: 'テーブルへドラッグ',
     emptySampleHintTap: 'タップで読込',
+    demoCardBank: 'Northwind 銀行 · •••• 4829',
+    demoCardMeta: '2026年12月01日 – 12月21日 · 全 2 ページ',
+    demoCardRow1Desc: 'STRIPE 売上振込',
+    demoCardRow2Desc: 'AWS クラウド利用料',
+    demoCardRow3Desc: 'WEWORK オフィス賃料',
     readingLabel: (name) => `${name} を解析中…`,
     readingMultiLabel: (n) => `${n} 件の明細をローカル解析中…`,
-    errPdf: 'PDF を解析できませんでした。暗号化されていないテキスト PDF か確認してください。',
-    errEncrypted: 'パスワード保護された PDF です。保護解除後に再度お試しください。',
+    errPdf: 'PDF を解析できませんでした。テキスト層を含む有効な PDF か確認してください。',
+    errEncrypted: 'この PDF はパスワードで保護されています。',
     errNotPdf: '.pdf 形式の銀行明細ファイルを選択またはドロップしてください。',
+    passwordPromptTitle: 'パスワード保護された明細 PDF',
+    passwordPromptHint:
+      'PDF パスワードを入力してブラウザ内でローカル解除（外部送信なし）。',
+    passwordPlaceholder: 'PDF パスワードを入力…',
+    passwordWrongHint: 'パスワードが正しくありません。もう一度お試しください。',
+    passwordUnlockBtn: '解除して解析',
+    passwordCancelBtn: 'キャンセル',
     scannedWarning:
       'テキスト層がほとんど検出されませんでした。画像スキャン PDF の可能性があります。ネットバンキングから電子明細 PDF を取得してください。',
     appendPdfBtn: 'PDF を追加',
@@ -461,7 +613,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
     optMergeDesc: '複数行の摘要を自動結合',
     optEuroDecimal: '欧州カンマ小数形式 (1.234,56)',
     optInvertSign: '出金・入金の符号を反転',
+    optReverseOrder: '降順明細（最新取引が上）として検証',
+    optReverseOrderAutoTag: '自動',
     optCustomSplits: 'PDF 上で列区切り線を直接ドラッグ',
+    openingBalanceLabel: '期首残高',
+    openingBalancePlaceholder: '未検出（手入力で残高検証）',
+    openingBalanceReset: 'リセット',
     statRows: '取引件数',
     statInflow: '入金 (+)',
     statOutflow: '出金 (-)',
@@ -473,6 +630,10 @@ const COPY: Record<LocaleId, CopyBundle> = {
     tableEyebrow: '抽出・編集可能な取引明細',
     tableTitle: '行クリックで PDF 原紙をハイライト照合 · 出力前に直接編集可能',
     searchPlaceholder: '取引先・摘要・日付・金額で検索…',
+    clearSearchAria: '検索をクリア',
+    dismissErrorAria: 'エラーを閉じる',
+    dismissToastAria: '通知を閉じる',
+    removeFileAria: (name) => `${name} を削除`,
     filterAll: 'すべて',
     filterMismatch: (n) => `不一致のみ (${n})`,
     filterDebit: '出金',
@@ -491,6 +652,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     fixBalanceBtn: '計算値に合わせる',
     verifyOnPdfBtn: 'PDF で確認',
     addRowBtn: '行を追加',
+    mergeUpBtn: '上の行と結合',
     deleteRowBtn: '削除',
     dropAppendSlot: 'ここに PDF をドロップして取引行を末尾に追加',
     dropReplaceHint: '複数月の明細を連続残高チェック付きで結合できます',
@@ -498,6 +660,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportStdCsv: '標準 CSV',
     exportJson: 'JSON',
     copyTsv: 'Excel 用コピー',
+    mobilePdfBtn: '原紙',
     relayLabel: 'ローカル連携：',
     relayCsvEditor: 'CSV テーブル編集',
     relayPivot: 'ピボット集計',
@@ -507,6 +670,9 @@ const COPY: Record<LocaleId, CopyBundle> = {
     resetFiltersBtn: '絞り込み解除',
     undoBtn: '元に戻す',
     undoDeletedRow: '行を削除しました',
+    undoMergedRow: '上の行と結合しました',
+    undoEditedCell: 'セルを編集しました',
+    undoEditedOpening: '期首残高を更新しました',
     undoRemovedFile: (name) => `${name} を除外しました`,
     undoCleared: '明細をクリアしました',
     undoReparsed: 'ルール変更で再抽出しました',
@@ -519,12 +685,22 @@ const COPY: Record<LocaleId, CopyBundle> = {
     sourceViewer: {
       title: 'PDF 原紙ハイライト照合',
       pageOf: (cur, total) => `${cur} / ${total}`,
+      prevPage: '前のページ',
+      nextPage: '次のページ',
+      zoomLabel: 'PDF 拡大率',
       dividersToggle: '列区切り線',
       resetDividers: '自動検出に戻す',
       dragHint: '上部のカラーハンドルを左右にドラッグ（矢印キーでも微調整可）',
       clickBandHint: 'PDF 上の取引行をクリックすると対応する明細行へ移動します',
       loadingPage: 'PDF ページをローカル描画中…',
       closeViewer: 'PDF 照合を閉じる',
+      locateRow: (date, desc) => `${date} ${desc} を表示`,
+      dividerLabels: {
+        dateEnd: '日付と摘要の区切り線',
+        descEnd: '摘要と出金の区切り線',
+        debitEnd: '出金と入金の区切り線',
+        creditEnd: '入金と残高の区切り線',
+      },
       colDate: '日付',
       colDesc: '摘要',
       colDebit: '出金',
@@ -550,6 +726,141 @@ function useIsDesktopLg(): boolean {
   return isLg
 }
 
+function LazyCopyTsvButton({
+  getText,
+  disabled,
+  label,
+}: {
+  getText: () => string
+  disabled: boolean
+  label: string
+}) {
+  const { messages } = useI18n()
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleCopy = async () => {
+    if (disabled) return
+    const text = getText()
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      trackToolOutput('copy')
+      setCopied(true)
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      timerRef.current = window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  return (
+    <ToolButton
+      variant={copied ? 'primary' : 'ghost'}
+      size="sm"
+      onClick={handleCopy}
+      disabled={disabled}
+      title={messages.common.copyTitle}
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? messages.common.copied : label}</span>
+    </ToolButton>
+  )
+}
+
+function PasswordUnlockPrompt({
+  pending,
+  busy,
+  onChangeDraft,
+  onSubmit,
+  onCancel,
+  copy,
+}: {
+  pending: PendingEncryptedBatch
+  busy: boolean
+  onChangeDraft: (val: string) => void
+  onSubmit: () => void
+  onCancel: () => void
+  copy: CopyBundle
+}) {
+  const handleFormSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!busy && pending.passwordDraft.length > 0) {
+      onSubmit()
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleFormSubmit}
+      className="space-y-2.5 border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] p-3.5 text-xs shadow-sm"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-2">
+          <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+          <div>
+            <div className="font-bold text-[var(--pt-ink)]">
+              {copy.passwordPromptTitle}{' '}
+              <span className="pt-mono font-normal text-[var(--pt-ink-muted)]">
+                · {pending.lockedFileName}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+              {copy.passwordPromptHint}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="cursor-pointer p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+          aria-label={copy.passwordCancelBtn}
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolInput
+          size="sm"
+          type="password"
+          autoFocus
+          autoComplete="off"
+          value={pending.passwordDraft}
+          onChange={(e) => onChangeDraft(e.target.value)}
+          placeholder={copy.passwordPlaceholder}
+          className="min-w-[200px] flex-1"
+        />
+        <ToolButton
+          type="submit"
+          variant="primary"
+          size="sm"
+          disabled={busy || pending.passwordDraft.length === 0}
+        >
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
+          {copy.passwordUnlockBtn}
+        </ToolButton>
+        <ToolButton type="button" variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
+          {copy.passwordCancelBtn}
+        </ToolButton>
+      </div>
+
+      {pending.wrongPassword && (
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--pt-danger)]">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{copy.passwordWrongHint}</span>
+        </div>
+      )}
+    </form>
+  )
+}
+
 export function BankStatementToCsvTool() {
   const c = useLocalizedCopy(COPY)
   const navigate = useNavigate()
@@ -565,7 +876,9 @@ export function BankStatementToCsvTool() {
   const allThumbBlobUrlsRef = useRef<Set<string>>(new Set())
   const recentRowsTimerRef = useRef<number | null>(null)
   const toastTimerRef = useRef<number | null>(null)
+  const reparseTimerRef = useRef<number | null>(null)
   const rowDomMapRef = useRef<Map<string, HTMLElement>>(new Map())
+  const textEditUndoKeyRef = useRef<string | null>(null)
 
   const [sources, setSources] = useState<LoadedStatementSource[]>([])
   const [rows, setRows] = useState<BankTransactionRow[]>([])
@@ -575,6 +888,7 @@ export function BankStatementToCsvTool() {
     mergeMultilineDesc: true,
     decimalCommaEuropean: false,
     invertAmountSign: false,
+    reverseOrder: undefined,
   })
 
   // Keep refs synced for race-safe async handlers
@@ -602,6 +916,10 @@ export function BankStatementToCsvTool() {
     fileName: string
     count: number
   } | null>(null)
+  const ingestingRef = useRef(ingesting)
+  ingestingRef.current = ingesting
+
+  const [pendingEncrypted, setPendingEncrypted] = useState<PendingEncryptedBatch | null>(null)
   const [recentRowIds, setRecentRowIds] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
 
@@ -617,12 +935,16 @@ export function BankStatementToCsvTool() {
   } | null>(null)
   const skipBlurCommitRef = useRef(false)
 
+  const [editingOpening, setEditingOpening] = useState<string | null>(null)
+  const skipOpeningBlurRef = useRef(false)
+
   // Cleanup blob URLs and timers on unmount
   useEffect(() => {
     const thumbUrls = allThumbBlobUrlsRef.current
     return () => {
       if (recentRowsTimerRef.current !== null) window.clearTimeout(recentRowsTimerRef.current)
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
+      if (reparseTimerRef.current !== null) window.clearTimeout(reparseTimerRef.current)
       for (const u of thumbUrls) {
         if (u.startsWith('blob:')) {
           try {
@@ -660,6 +982,7 @@ export function BankStatementToCsvTool() {
     setRows(top.rows)
     setSources(top.sources)
     setEditingCell(null)
+    setEditingOpening(null)
     setToastLabel(null)
     if (top.sources.length > 0 && !top.sources.some((s) => s.id === activeSourceId)) {
       setActiveSourceId(top.sources[0].id)
@@ -706,14 +1029,16 @@ export function BankStatementToCsvTool() {
     }, 1150)
   }, [])
 
-  // Core ingestion pipeline (supports 1 or multiple PDFs, replace or append, race-guarded)
+  // Core ingestion pipeline (supports 1 or multiple PDFs, replace or append, password unlock, race-guarded)
   const ingestPdfBuffers = useCallback(
     async (
       items: Array<{ bytes: Uint8Array; name: string }>,
       mode: 'replace' | 'append',
+      password?: string,
+      existingRunId?: number,
     ) => {
       if (items.length === 0) return
-      const runId = ++runIdRef.current
+      const runId = existingRunId ?? ++runIdRef.current
       setError(null)
       setIngesting({
         mode,
@@ -721,21 +1046,27 @@ export function BankStatementToCsvTool() {
         count: items.length,
       })
 
+      let currentFileName = items[0].name
+
       try {
-        const baseOptions = optionsRef.current
+        const baseOptions: BankParseOptions =
+          mode === 'replace'
+            ? { ...optionsRef.current, reverseOrder: undefined }
+            : optionsRef.current
         const builtSources: LoadedStatementSource[] = []
         const extractedNewRows: BankTransactionRow[] = []
         let firstDetectedSplits: ColumnSplitsPct | null = null
 
         for (const item of items) {
+          currentFileName = item.name
           const sourceId = `stmt-${++sourceSeqRef.current}`
           const [{ rawPages, pageCount }, preview] = await Promise.all([
-            extractPdfStatementTokens(item.bytes),
-            renderPdfPageToCanvas(item.bytes, 1, 72),
+            extractPdfStatementTokens(item.bytes, password),
+            renderPdfPageCanvas(item.bytes, 1, 72, password),
           ])
           if (runIdRef.current !== runId) return
 
-          const thumbUrl = await createThumbBlobUrl(preview.rendered.canvas)
+          const thumbUrl = await createThumbBlobUrl(preview.canvas)
           if (runIdRef.current !== runId) {
             if (thumbUrl.startsWith('blob:')) URL.revokeObjectURL(thumbUrl)
             return
@@ -751,8 +1082,10 @@ export function BankStatementToCsvTool() {
             id: sourceId,
             fileName: item.name,
             bytes: item.bytes,
+            ...(password ? { password } : {}),
             pageCount,
             openingBalance: parsed.openingBalance,
+            detectedOpeningBalance: parsed.openingBalance,
             suggestedSplits: parsed.detectedColumns.suggestedSplits,
             headerFound: parsed.detectedColumns.headerFound,
             isScannedLikely: parsed.isScannedLikely,
@@ -764,14 +1097,52 @@ export function BankStatementToCsvTool() {
 
         if (runIdRef.current !== runId) return
 
+        // If auto-parse found 0 rows on a non-scanned PDF, immediately re-parse with custom splits
+        // enabled AND open the PDF viewer so rows appear right away without waiting for a drag.
+        let finalRows = extractedNewRows
+        let nextOptions = baseOptions
+        let autoOpenedCustomSplits = false
+
+        if (mode === 'replace' && firstDetectedSplits && !baseOptions.useCustomSplits) {
+          nextOptions = { ...nextOptions, splits: firstDetectedSplits }
+        }
+
+        if (
+          mode === 'replace' &&
+          extractedNewRows.length === 0 &&
+          builtSources.some((s) => !s.isScannedLikely)
+        ) {
+          const customOpts: BankParseOptions = {
+            ...nextOptions,
+            useCustomSplits: true,
+          }
+          nextOptions = customOpts
+          autoOpenedCustomSplits = true
+          const reparsedRows: BankTransactionRow[] = []
+          for (const src of builtSources) {
+            const reparsed = parseBankStatementFromTokens(
+              src.fileName,
+              src.rawPages,
+              customOpts,
+              src.id,
+            )
+            src.openingBalance = reparsed.openingBalance
+            src.detectedOpeningBalance = reparsed.openingBalance
+            reparsedRows.push(...reparsed.rows)
+          }
+          finalRows = reparsedRows
+        }
+
         const nextSources =
           mode === 'append' ? [...sourcesRef.current, ...builtSources] : builtSources
         const nextRows =
-          mode === 'append' ? [...rowsRef.current, ...extractedNewRows] : extractedNewRows
+          mode === 'append' ? [...rowsRef.current, ...finalRows] : finalRows
 
+        setPendingEncrypted(null)
         setSources(nextSources)
         setRows(nextRows)
         setEditingCell(null)
+        setEditingOpening(null)
         setFilterMode('all')
 
         if (mode === 'replace') {
@@ -780,9 +1151,7 @@ export function BankStatementToCsvTool() {
           setSearchQuery('')
           setSelectedRowId(null)
           setMobileExpandedRowId(null)
-          if (firstDetectedSplits && !baseOptions.useCustomSplits) {
-            setOptions((prev) => ({ ...prev, splits: firstDetectedSplits! }))
-          }
+          setOptions(nextOptions)
         }
 
         const focusSource = builtSources[builtSources.length - 1]
@@ -791,27 +1160,33 @@ export function BankStatementToCsvTool() {
           setActivePage(1)
         }
 
-        markRecentRows(extractedNewRows.map((r) => r.id))
+        markRecentRows(finalRows.map((r) => r.id))
 
-        // If auto-parse found 0 rows on a non-scanned PDF, helpfully open PDF viewer with dividers
-        if (
-          mode === 'replace' &&
-          extractedNewRows.length === 0 &&
-          builtSources.some((s) => !s.isScannedLikely)
-        ) {
-          setOptions((prev) => ({ ...prev, useCustomSplits: true }))
+        if (autoOpenedCustomSplits) {
           setIsProofOpen(true)
         }
       } catch (err) {
         if (runIdRef.current !== runId) return
-        setError(isPasswordError(err) ? c.errEncrypted : c.errPdf)
+        if (isPasswordError(err)) {
+          setError(null)
+          setPendingEncrypted({
+            items,
+            mode,
+            lockedFileName: currentFileName,
+            passwordDraft: '',
+            wrongPassword: isIncorrectPasswordError(err) || Boolean(password),
+          })
+        } else {
+          setPendingEncrypted(null)
+          setError(c.errPdf)
+        }
       } finally {
         if (runIdRef.current === runId) {
           setIngesting(null)
         }
       }
     },
-    [c.errEncrypted, c.errPdf, markRecentRows],
+    [c.errPdf, markRecentRows],
   )
 
   const handleFiles = useCallback(
@@ -823,15 +1198,30 @@ export function BankStatementToCsvTool() {
         setError(c.errNotPdf)
         return
       }
-      const buffers = await Promise.all(
-        pdfs.map(async (f) => ({
-          bytes: new Uint8Array(await f.arrayBuffer()),
-          name: f.name,
-        })),
-      )
-      await ingestPdfBuffers(buffers, mode)
+      const runId = ++runIdRef.current
+      setError(null)
+      setPendingEncrypted(null)
+      setIngesting({
+        mode,
+        fileName: pdfs[0].name,
+        count: pdfs.length,
+      })
+      try {
+        const buffers = await Promise.all(
+          pdfs.map(async (f) => ({
+            bytes: new Uint8Array(await f.arrayBuffer()),
+            name: f.name,
+          })),
+        )
+        if (runIdRef.current !== runId) return
+        await ingestPdfBuffers(buffers, mode, undefined, runId)
+      } catch {
+        if (runIdRef.current !== runId) return
+        setError(c.errPdf)
+        setIngesting(null)
+      }
     },
-    [c.errNotPdf, ingestPdfBuffers],
+    [c.errNotPdf, c.errPdf, ingestPdfBuffers],
   )
 
   useRelayedFiles('bank-statement-pdf-to-csv', (relayed) => {
@@ -840,22 +1230,73 @@ export function BankStatementToCsvTool() {
 
   const handleLoadDemo = useCallback(
     async (mode: 'replace' | 'append' = 'replace') => {
-      const bytes =
-        mode === 'append'
-          ? await generateSampleNextMonthPdf()
-          : await generateSampleBankStatementPdf()
+      // Prevent rapid double-clicks from appending the demo statement twice
+      if (ingestingRef.current) return
+      const runId = ++runIdRef.current
       const name =
         mode === 'append'
           ? 'Northwind-Business-Statement-Jan2027.pdf'
           : 'Northwind-Business-Statement-Dec2026.pdf'
-      await ingestPdfBuffers([{ bytes, name }], mode)
+      setError(null)
+      setPendingEncrypted(null)
+      setIngesting({ mode, fileName: name, count: 1 })
+      try {
+        const samples = await import('#/tools/pdf/bankStatementSamples')
+        const bytes =
+          mode === 'append'
+            ? await samples.generateSampleNextMonthPdf()
+            : await samples.generateSampleBankStatementPdf()
+        if (runIdRef.current !== runId) return
+        await ingestPdfBuffers([{ bytes, name }], mode, undefined, runId)
+      } catch {
+        if (runIdRef.current !== runId) return
+        setError(c.errPdf)
+        setIngesting(null)
+      }
     },
-    [ingestPdfBuffers],
+    [c.errPdf, ingestPdfBuffers],
   )
 
-  // Explicit re-parse when user changes parsing options or drags column dividers
+  const handleUnlockPendingEncrypted = useCallback(() => {
+    if (!pendingEncrypted || ingestingRef.current) return
+    void ingestPdfBuffers(
+      pendingEncrypted.items,
+      pendingEncrypted.mode,
+      pendingEncrypted.passwordDraft,
+    )
+  }, [pendingEncrypted, ingestPdfBuffers])
+
+  // Pure re-parse helper shared by immediate rule toggles and debounced divider drags
+  const reparseSourcesWithOptions = useCallback((nextOpts: BankParseOptions) => {
+    const curSources = sourcesRef.current
+    if (curSources.length === 0) return
+
+    const rebuiltRows: BankTransactionRow[] = []
+    const updatedSources: LoadedStatementSource[] = []
+    for (const src of curSources) {
+      const parsed = parseBankStatementFromTokens(src.fileName, src.rawPages, nextOpts, src.id)
+      const userOverrodeOpening =
+        src.detectedOpeningBalance !== undefined &&
+        src.openingBalance !== src.detectedOpeningBalance
+      updatedSources.push({
+        ...src,
+        openingBalance: userOverrodeOpening ? src.openingBalance : parsed.openingBalance,
+        detectedOpeningBalance: parsed.openingBalance,
+      })
+      rebuiltRows.push(...parsed.rows)
+    }
+    setSources(updatedSources)
+    setRows(rebuiltRows)
+    setEditingCell(null)
+  }, [])
+
+  // Explicit re-parse when user changes parsing options
   const applyOptionsAndReparse = useCallback(
     (updater: (prev: BankParseOptions) => BankParseOptions, recordUndo = true) => {
+      if (reparseTimerRef.current !== null) {
+        window.clearTimeout(reparseTimerRef.current)
+        reparseTimerRef.current = null
+      }
       const nextOpts = updater(optionsRef.current)
       setOptions(nextOpts)
       const curSources = sourcesRef.current
@@ -865,21 +1306,9 @@ export function BankStatementToCsvTool() {
         pushUndoSnapshot(c.undoReparsed, rowsRef.current, curSources)
       }
 
-      const rebuiltRows: BankTransactionRow[] = []
-      const updatedSources: LoadedStatementSource[] = []
-      for (const src of curSources) {
-        const parsed = parseBankStatementFromTokens(src.fileName, src.rawPages, nextOpts, src.id)
-        updatedSources.push({
-          ...src,
-          openingBalance: parsed.openingBalance,
-        })
-        rebuiltRows.push(...parsed.rows)
-      }
-      setSources(updatedSources)
-      setRows(rebuiltRows)
-      setEditingCell(null)
+      reparseSourcesWithOptions(nextOpts)
     },
-    [c.undoReparsed, pushUndoSnapshot],
+    [c.undoReparsed, pushUndoSnapshot, reparseSourcesWithOptions],
   )
 
   // Multi-source opening balance lookup map for accurate cross-statement balance audit
@@ -897,8 +1326,14 @@ export function BankStatementToCsvTool() {
         rows,
         sources[0]?.openingBalance ?? null,
         openingBalanceBySource,
+        { reverseOrder: options.reverseOrder ?? 'auto' },
       ),
-    [rows, sources, openingBalanceBySource],
+    [rows, sources, openingBalanceBySource, options.reverseOrder],
+  )
+
+  const activeOpeningSource = useMemo(
+    () => sources.find((s) => s.id === activeSourceId) ?? sources[0] ?? null,
+    [sources, activeSourceId],
   )
 
   const hasAnyScannedWarning = useMemo(
@@ -911,6 +1346,12 @@ export function BankStatementToCsvTool() {
     const hasJan = sources.some((s) => s.fileName === 'Northwind-Business-Statement-Jan2027.pdf')
     return hasDec && !hasJan
   }, [sources])
+
+  const rowIndexMap = useMemo(() => {
+    const map = new Map<string, number>()
+    rows.forEach((r, idx) => map.set(r.id, idx))
+    return map
+  }, [rows])
 
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -936,16 +1377,38 @@ export function BankStatementToCsvTool() {
       field: 'date' | 'description' | 'debit' | 'credit' | 'balance',
       rawVal: string,
     ) => {
+      const curRows = rowsRef.current
+      const target = curRows.find((r) => r.id === id)
+      if (!target) return
+
+      if (field === 'date' || field === 'description') {
+        if (target[field] === rawVal) return
+        const editKey = `${id}::${field}`
+        if (textEditUndoKeyRef.current !== editKey) {
+          textEditUndoKeyRef.current = editKey
+          pushUndoSnapshot(c.undoEditedCell, curRows, sourcesRef.current)
+        }
+        setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: rawVal } : r)))
+        return
+      }
+
+      const { valid, value } = parseUserNumberInput(rawVal, optionsRef.current.decimalCommaEuropean)
+      if (!valid) return
+
+      // Enforce non-negative magnitude for Debit & Credit; keep Balance signed
+      const num =
+        value !== null
+          ? field === 'debit' || field === 'credit'
+            ? Math.abs(value)
+            : value
+          : null
+
+      if (target[field] === num) return
+
+      pushUndoSnapshot(c.undoEditedCell, curRows, sourcesRef.current)
       setRows((prev) =>
         prev.map((r) => {
           if (r.id !== id) return r
-          if (field === 'date' || field === 'description') {
-            return { ...r, [field]: rawVal }
-          }
-          const cleaned = rawVal.replaceAll(',', '').trim()
-          const parsed = cleaned === '' ? null : Number(cleaned)
-          if (cleaned !== '' && (parsed === null || !Number.isFinite(parsed))) return r
-          const num = parsed !== null ? Number(parsed.toFixed(2)) : null
           const next: BankTransactionRow = { ...r, [field]: num }
           if (field === 'debit' || field === 'credit') {
             next.amount =
@@ -957,16 +1420,23 @@ export function BankStatementToCsvTool() {
         }),
       )
     },
-    [],
+    [c.undoEditedCell, pushUndoSnapshot],
   )
+
+  const handleTextCellFocus = useCallback(() => {
+    textEditUndoKeyRef.current = null
+  }, [])
+
+  const handleTextCellBlur = useCallback(() => {
+    textEditUndoKeyRef.current = null
+  }, [])
 
   const getNumericCellProps = (
     row: BankTransactionRow,
     field: 'debit' | 'credit' | 'balance',
   ) => {
     const isEditing = editingCell?.id === row.id && editingCell.field === field
-    const formatted =
-      row[field] !== null && Number.isFinite(row[field]) ? row[field].toFixed(2) : ''
+    const formatted = formatEditableNumber(row[field], options.decimalCommaEuropean)
     return {
       inputMode: 'decimal' as const,
       value: isEditing ? editingCell.draft : formatted,
@@ -999,6 +1469,37 @@ export function BankStatementToCsvTool() {
     }
   }
 
+  const commitOpeningBalance = useCallback(
+    (sourceId: string, rawVal: string) => {
+      const { valid, value } = parseUserNumberInput(rawVal, optionsRef.current.decimalCommaEuropean)
+      if (!valid) return
+      const curSources = sourcesRef.current
+      const target = curSources.find((s) => s.id === sourceId)
+      if (!target || target.openingBalance === value) return
+      pushUndoSnapshot(c.undoEditedOpening, rowsRef.current, curSources)
+      setSources((prev) =>
+        prev.map((s) => (s.id === sourceId ? { ...s, openingBalance: value } : s)),
+      )
+    },
+    [c.undoEditedOpening, pushUndoSnapshot],
+  )
+
+  const resetOpeningBalance = useCallback(
+    (sourceId: string) => {
+      const curSources = sourcesRef.current
+      const target = curSources.find((s) => s.id === sourceId)
+      if (!target) return
+      const detected = target.detectedOpeningBalance ?? null
+      if (target.openingBalance === detected) return
+      pushUndoSnapshot(c.undoEditedOpening, rowsRef.current, curSources)
+      setSources((prev) =>
+        prev.map((s) => (s.id === sourceId ? { ...s, openingBalance: detected } : s)),
+      )
+      setEditingOpening(null)
+    },
+    [c.undoEditedOpening, pushUndoSnapshot],
+  )
+
   const deleteRow = useCallback(
     (id: string) => {
       pushUndoSnapshot(c.undoDeletedRow, rowsRef.current, sourcesRef.current)
@@ -1008,6 +1509,74 @@ export function BankStatementToCsvTool() {
       setMobileExpandedRowId((prev) => (prev === id ? null : prev))
     },
     [c.undoDeletedRow, pushUndoSnapshot],
+  )
+
+  const mergeRowUp = useCallback(
+    (id: string) => {
+      const cur = rowsRef.current
+      const idx = cur.findIndex((r) => r.id === id)
+      if (idx <= 0) return
+      const prevRow = cur[idx - 1]
+      const curRow = cur[idx]
+
+      pushUndoSnapshot(c.undoMergedRow, cur, sourcesRef.current)
+
+      const mergedDesc = [prevRow.description, curRow.description]
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(' ')
+
+      const mergedDebit = prevRow.debit ?? curRow.debit
+      const mergedCredit = prevRow.credit ?? curRow.credit
+      const mergedBalance = prevRow.balance ?? curRow.balance
+      const mergedAmount =
+        mergedDebit !== null || mergedCredit !== null
+          ? Number(((mergedCredit ?? 0) - (mergedDebit ?? 0)).toFixed(2))
+          : (prevRow.amount ?? curRow.amount)
+
+      let mergedSourceBox = prevRow.sourceBox
+      if (
+        prevRow.sourceBox &&
+        curRow.sourceBox &&
+        prevRow.page === curRow.page &&
+        prevRow.sourceId === curRow.sourceId
+      ) {
+        const topPct = Math.min(prevRow.sourceBox.topPct, curRow.sourceBox.topPct)
+        const bottomPct = Math.max(
+          prevRow.sourceBox.topPct + prevRow.sourceBox.heightPct,
+          curRow.sourceBox.topPct + curRow.sourceBox.heightPct,
+        )
+        const leftPct = Math.min(prevRow.sourceBox.leftPct, curRow.sourceBox.leftPct)
+        const rightPct = Math.max(
+          prevRow.sourceBox.leftPct + prevRow.sourceBox.widthPct,
+          curRow.sourceBox.leftPct + curRow.sourceBox.widthPct,
+        )
+        mergedSourceBox = {
+          ...prevRow.sourceBox,
+          topPct,
+          heightPct: Math.max(1.4, Math.round((bottomPct - topPct) * 100) / 100),
+          leftPct,
+          widthPct: Math.max(2, Math.round((rightPct - leftPct) * 100) / 100),
+        }
+      }
+
+      const mergedRow: BankTransactionRow = {
+        ...prevRow,
+        description: mergedDesc,
+        debit: mergedDebit,
+        credit: mergedCredit,
+        amount: mergedAmount,
+        balance: mergedBalance,
+        sourceBox: mergedSourceBox,
+      }
+
+      const nextRows = [...cur.slice(0, idx - 1), mergedRow, ...cur.slice(idx + 1)]
+      setRows(nextRows)
+      setEditingCell((prev) => (prev?.id === id ? null : prev))
+      setSelectedRowId(prevRow.id)
+      setMobileExpandedRowId((prev) => (prev === id ? prevRow.id : prev))
+    },
+    [c.undoMergedRow, pushUndoSnapshot],
   )
 
   const fixMismatchBalance = useCallback(
@@ -1057,6 +1626,7 @@ export function BankStatementToCsvTool() {
       setSources(remainingSources)
       setRows(remainingRows)
       setEditingCell(null)
+      setEditingOpening(null)
       if (activeSourceId === sourceId) {
         setActiveSourceId(remainingSources[0]?.id ?? '')
         setActivePage(1)
@@ -1074,10 +1644,12 @@ export function BankStatementToCsvTool() {
     setSources([])
     setRows([])
     setEditingCell(null)
+    setEditingOpening(null)
     setSelectedRowId(null)
     setHoveredRowId(null)
     setMobileExpandedRowId(null)
     setIsProofOpen(false)
+    setPendingEncrypted(null)
     setError(null)
   }, [c.undoCleared, pushUndoSnapshot])
 
@@ -1090,19 +1662,22 @@ export function BankStatementToCsvTool() {
   }, [])
 
   // Reverse jump: clicking a highlighted band on the PDF focuses & scrolls to the ledger row
-  const handleSelectRowFromPdf = useCallback((rowId: string) => {
-    setSelectedRowId(rowId)
-    setMobileExpandedRowId(rowId)
-    if (!isDesktopLg) {
-      setIsProofOpen(false)
-    }
-    window.requestAnimationFrame(() => {
-      const el = rowDomMapRef.current.get(rowId)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const handleSelectRowFromPdf = useCallback(
+    (rowId: string) => {
+      setSelectedRowId(rowId)
+      setMobileExpandedRowId(rowId)
+      if (!isDesktopLg) {
+        setIsProofOpen(false)
       }
-    })
-  }, [isDesktopLg])
+      window.requestAnimationFrame(() => {
+        const el = rowDomMapRef.current.get(rowId)
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+      })
+    },
+    [isDesktopLg],
+  )
 
   // Flicker-free drag-and-drop handlers for the whole workbench
   const handleWorkspaceDragEnter = (e: DragEvent<HTMLDivElement>) => {
@@ -1156,20 +1731,43 @@ export function BankStatementToCsvTool() {
     }
   }, [c.undoReparsed, pushUndoSnapshot])
 
+  // Visual splits update at 60fps; heavy token re-parse is debounced during drag and flushed on pointerup
   const handleDividerChange = useCallback(
     (nextSplits: ColumnSplitsPct) => {
       const normalized = normalizeColumnSplits(nextSplits)
-      // Don't flood undo stack on every pointer-move tick; recordUndo = false during live drag
-      applyOptionsAndReparse(
-        (prev) => ({
-          ...prev,
-          useCustomSplits: true,
-          splits: normalized,
-        }),
-        false,
-      )
+      const nextOpts: BankParseOptions = {
+        ...optionsRef.current,
+        useCustomSplits: true,
+        splits: normalized,
+      }
+      setOptions(nextOpts)
+      if (reparseTimerRef.current !== null) {
+        window.clearTimeout(reparseTimerRef.current)
+      }
+      reparseTimerRef.current = window.setTimeout(() => {
+        reparseTimerRef.current = null
+        reparseSourcesWithOptions(optionsRef.current)
+      }, 110)
     },
-    [applyOptionsAndReparse],
+    [reparseSourcesWithOptions],
+  )
+
+  const handleDividerDragEnd = useCallback(
+    (finalSplits: ColumnSplitsPct) => {
+      if (reparseTimerRef.current !== null) {
+        window.clearTimeout(reparseTimerRef.current)
+        reparseTimerRef.current = null
+      }
+      const normalized = normalizeColumnSplits(finalSplits)
+      const nextOpts: BankParseOptions = {
+        ...optionsRef.current,
+        useCustomSplits: true,
+        splits: normalized,
+      }
+      setOptions(nextOpts)
+      reparseSourcesWithOptions(nextOpts)
+    },
+    [reparseSourcesWithOptions],
   )
 
   const handleResetDividers = useCallback(() => {
@@ -1191,32 +1789,49 @@ export function BankStatementToCsvTool() {
     return `${sanitizeStem(sources[0].fileName)}-plus-${sources.length - 1}`
   }, [sources])
 
-  const csvBomText = useMemo(
-    () => serializeTransactionsToCsv(auditedSummary.rows, true),
-    [auditedSummary.rows],
+  const handleDownloadCsv = useCallback(
+    (includeBom: boolean) => {
+      const csv = serializeTransactionsToCsv(auditedSummary.rows, includeBom)
+      downloadText(
+        csv,
+        includeBom ? `${stem}-excel.csv` : `${stem}.csv`,
+        'text/csv;charset=utf-8',
+      )
+      trackToolOutput('download')
+    },
+    [auditedSummary.rows, stem],
   )
-  const csvStdText = useMemo(
-    () => serializeTransactionsToCsv(auditedSummary.rows, false),
-    [auditedSummary.rows],
-  )
-  const tsvText = useMemo(
+
+  const handleDownloadJson = useCallback(() => {
+    const json = serializeTransactionsToJson(auditedSummary.rows)
+    downloadText(json, `${stem}.json`, 'application/json;charset=utf-8')
+    trackToolOutput('download')
+  }, [auditedSummary.rows, stem])
+
+  const getLazyTsvText = useCallback(
     () => serializeTransactionsToTsv(auditedSummary.rows),
     [auditedSummary.rows],
   )
 
   const handleRelayCsv = (targetToolId: string) => {
+    const csvStd = serializeTransactionsToCsv(auditedSummary.rows, false)
     stageTextRelay({
-      text: csvStdText,
+      text: csvStd,
       targetToolId,
       fromLabel: 'Bank Statement PDF to CSV',
     })
     void navigate({ to: '/tools/$toolId', params: { toolId: targetToolId } })
   }
 
+  const effectiveReverseOrder = options.reverseOrder ?? auditedSummary.resolvedReverseOrder
+  const isAutoReverseDetected =
+    options.reverseOrder === undefined && auditedSummary.resolvedReverseOrder
+
   const hasNonDefaultRules =
     options.decimalCommaEuropean ||
     options.invertAmountSign ||
     options.useCustomSplits ||
+    options.reverseOrder !== undefined ||
     !options.mergeMultilineDesc
 
   const totalPages = useMemo(
@@ -1225,10 +1840,11 @@ export function BankStatementToCsvTool() {
   )
 
   const isEmpty = sources.length === 0
+  const euro = options.decimalCommaEuropean
 
   return (
     <div
-      className="relative space-y-4 pb-16 md:pb-4"
+      className="relative space-y-4 pb-24 md:pb-4"
       onDragEnter={handleWorkspaceDragEnter}
       onDragOver={handleWorkspaceDragOver}
       onDragLeave={handleWorkspaceDragLeave}
@@ -1366,6 +1982,21 @@ export function BankStatementToCsvTool() {
               </div>
             </div>
 
+            {pendingEncrypted && (
+              <PasswordUnlockPrompt
+                pending={pendingEncrypted}
+                busy={Boolean(ingesting)}
+                onChangeDraft={(val) =>
+                  setPendingEncrypted((prev) =>
+                    prev ? { ...prev, passwordDraft: val, wrongPassword: false } : null,
+                  )
+                }
+                onSubmit={handleUnlockPendingEncrypted}
+                onCancel={() => setPendingEncrypted(null)}
+                copy={c}
+              />
+            )}
+
             {/* Tactile Draggable Sample Statement Paper Card (Desktop: Drag or Click; Mobile: Clean Tap Card) */}
             <div className="flex flex-col items-center gap-2 pt-1">
               <div
@@ -1403,10 +2034,10 @@ export function BankStatementToCsvTool() {
                 <div className="flex items-start justify-between gap-2 border-b border-dashed border-[var(--pt-border-subtle)] pb-2">
                   <div>
                     <div className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink)] uppercase">
-                      Northwind Bank · •••• 4829
+                      {c.demoCardBank}
                     </div>
                     <div className="text-[11px] text-[var(--pt-ink-muted)]">
-                      Dec 01 – Dec 21, 2026 · 2 Pages
+                      {c.demoCardMeta}
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)]">
@@ -1422,20 +2053,20 @@ export function BankStatementToCsvTool() {
                     <span className="rounded-[2px] bg-[var(--pt-accent-soft)] px-1 text-[var(--pt-ink)]">
                       12/01
                     </span>
-                    <span className="min-w-0 flex-1 truncate">STRIPE TRANSFER PAYOUT</span>
+                    <span className="min-w-0 flex-1 truncate">{c.demoCardRow1Desc}</span>
                     <span className="rounded-[2px] bg-[var(--pt-diff-add-bg)] px-1 font-semibold text-[var(--pt-success)]">
-                      +4,280.00
+                      +{fmtMoney(4280, euro)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="px-1 text-[var(--pt-ink-muted)]">12/02</span>
-                    <span className="min-w-0 flex-1 truncate">AWS CLOUD SERVICES</span>
-                    <span className="px-1 text-[var(--pt-danger)]">-184.35</span>
+                    <span className="min-w-0 flex-1 truncate">{c.demoCardRow2Desc}</span>
+                    <span className="px-1 text-[var(--pt-danger)]">-{fmtMoney(184.35, euro)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="px-1 text-[var(--pt-ink-muted)]">12/04</span>
-                    <span className="min-w-0 flex-1 truncate">WEWORK STUDIO RENT</span>
-                    <span className="px-1 text-[var(--pt-danger)]">-1,250.00</span>
+                    <span className="min-w-0 flex-1 truncate">{c.demoCardRow3Desc}</span>
+                    <span className="px-1 text-[var(--pt-danger)]">-{fmtMoney(1250, euro)}</span>
                   </div>
                 </div>
               </div>
@@ -1461,7 +2092,7 @@ export function BankStatementToCsvTool() {
              ==================================================================== */}
           <div className="pt-panel p-3 sm:px-4 sm:py-3">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              {/* Collapsed Statement Chips (inspired by receipt collapsing into row icon) */}
+              {/* Collapsed Statement Chips */}
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {sources.map((src) => {
                   const isActiveSrc = src.id === (activeSourceId || sources[0]?.id)
@@ -1507,7 +2138,7 @@ export function BankStatementToCsvTool() {
                         type="button"
                         onClick={() => removeSource(src.id)}
                         className="cursor-pointer p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
-                        aria-label={`Remove ${src.fileName}`}
+                        aria-label={c.removeFileAria(src.fileName)}
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1574,6 +2205,7 @@ export function BankStatementToCsvTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
+                  disabled={Boolean(ingesting)}
                   onClick={() => replaceInputRef.current?.click()}
                 >
                   {c.replaceBtn}
@@ -1585,9 +2217,27 @@ export function BankStatementToCsvTool() {
               </div>
             </div>
 
+            {/* Inline Password Unlock when appending an encrypted PDF */}
+            {pendingEncrypted && (
+              <div className="mt-3">
+                <PasswordUnlockPrompt
+                  pending={pendingEncrypted}
+                  busy={Boolean(ingesting)}
+                  onChangeDraft={(val) =>
+                    setPendingEncrypted((prev) =>
+                      prev ? { ...prev, passwordDraft: val, wrongPassword: false } : null,
+                    )
+                  }
+                  onSubmit={handleUnlockPendingEncrypted}
+                  onCancel={() => setPendingEncrypted(null)}
+                  copy={c}
+                />
+              </div>
+            )}
+
             {/* Collapsible Parsing Rules Drawer */}
             {isRulesOpen && (
-              <div className="mt-3 border-t border-[var(--pt-border-subtle)] pt-3">
+              <div className="mt-3 space-y-3 border-t border-[var(--pt-border-subtle)] pt-3">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
                   <ToolToggle
                     checked={options.mergeMultilineDesc}
@@ -1610,6 +2260,16 @@ export function BankStatementToCsvTool() {
                     }
                     label={c.optInvertSign}
                   />
+                  <div className="inline-flex items-center gap-1.5">
+                    <ToolToggle
+                      checked={effectiveReverseOrder}
+                      onChange={(v) => setOptions((p) => ({ ...p, reverseOrder: v }))}
+                      label={c.optReverseOrder}
+                    />
+                    {isAutoReverseDetected && (
+                      <ToolBadge tone="accent">{c.optReverseOrderAutoTag}</ToolBadge>
+                    )}
+                  </div>
                   <ToolToggle
                     checked={options.useCustomSplits}
                     onChange={(v) => {
@@ -1619,6 +2279,67 @@ export function BankStatementToCsvTool() {
                     label={c.optCustomSplits}
                   />
                 </div>
+
+                {/* Editable Opening Balance override for running-balance reconciliation */}
+                {activeOpeningSource && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 text-xs">
+                    <label className="inline-flex flex-wrap items-center gap-2">
+                      <span className="pt-label">
+                        {c.openingBalanceLabel}
+                        {sources.length > 1 ? ` (${activeOpeningSource.fileName})` : ''}
+                      </span>
+                      <ToolInput
+                        size="sm"
+                        inputMode="decimal"
+                        value={
+                          editingOpening !== null
+                            ? editingOpening
+                            : formatEditableNumber(activeOpeningSource.openingBalance, euro)
+                        }
+                        placeholder={c.openingBalancePlaceholder}
+                        onFocus={() => {
+                          skipOpeningBlurRef.current = false
+                          setEditingOpening(
+                            formatEditableNumber(activeOpeningSource.openingBalance, euro),
+                          )
+                        }}
+                        onChange={(e) => setEditingOpening(e.target.value)}
+                        onBlur={(e) => {
+                          if (skipOpeningBlurRef.current) {
+                            skipOpeningBlurRef.current = false
+                            return
+                          }
+                          if (editingOpening !== null) {
+                            commitOpeningBalance(activeOpeningSource.id, e.currentTarget.value)
+                            setEditingOpening(null)
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.currentTarget.blur()
+                          } else if (e.key === 'Escape') {
+                            skipOpeningBlurRef.current = true
+                            setEditingOpening(null)
+                            e.currentTarget.blur()
+                          }
+                        }}
+                        className="w-48 pt-mono text-right"
+                      />
+                    </label>
+                    {activeOpeningSource.detectedOpeningBalance !== undefined &&
+                      activeOpeningSource.openingBalance !==
+                        activeOpeningSource.detectedOpeningBalance && (
+                        <ToolButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => resetOpeningBalance(activeOpeningSource.id)}
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          {c.openingBalanceReset}
+                        </ToolButton>
+                      )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1630,7 +2351,7 @@ export function BankStatementToCsvTool() {
                   type="button"
                   onClick={() => setError(null)}
                   className="cursor-pointer opacity-75 hover:opacity-100"
-                  aria-label="Dismiss error"
+                  aria-label={c.dismissErrorAria}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1662,14 +2383,14 @@ export function BankStatementToCsvTool() {
             <div className="pt-stat-tile px-3 py-2.5">
               <div className="pt-label">{c.statInflow}</div>
               <div className="pt-stat-value pt-mono mt-1 text-base font-bold text-[var(--pt-success)]">
-                <AnimatedMetricValue text={`+${fmtMoney(auditedSummary.totalInflow)}`} />
+                <AnimatedMetricValue text={`+${fmtMoney(auditedSummary.totalInflow, euro)}`} />
               </div>
             </div>
 
             <div className="pt-stat-tile px-3 py-2.5">
               <div className="pt-label">{c.statOutflow}</div>
               <div className="pt-stat-value pt-mono mt-1 text-base font-bold text-[var(--pt-danger)]">
-                <AnimatedMetricValue text={`-${fmtMoney(auditedSummary.totalOutflow)}`} />
+                <AnimatedMetricValue text={`-${fmtMoney(auditedSummary.totalOutflow, euro)}`} />
               </div>
             </div>
 
@@ -1677,7 +2398,7 @@ export function BankStatementToCsvTool() {
               <div className="pt-label">{c.statNet}</div>
               <div className="pt-stat-value pt-mono mt-1 text-base font-bold text-[var(--pt-ink)]">
                 <AnimatedMetricValue
-                  text={`${auditedSummary.netCashflow >= 0 ? '+' : ''}${fmtMoney(auditedSummary.netCashflow)}`}
+                  text={`${auditedSummary.netCashflow >= 0 ? '+' : ''}${fmtMoney(auditedSummary.netCashflow, euro)}`}
                 />
               </div>
             </div>
@@ -1743,10 +2464,7 @@ export function BankStatementToCsvTool() {
                     variant="primary"
                     size="sm"
                     disabled={auditedSummary.rows.length === 0}
-                    onClick={() => {
-                      downloadText(csvBomText, `${stem}-excel.csv`, 'text/csv;charset=utf-8')
-                      trackToolOutput('download')
-                    }}
+                    onClick={() => handleDownloadCsv(true)}
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5" />
                     {c.exportExcelCsv}
@@ -1755,10 +2473,7 @@ export function BankStatementToCsvTool() {
                     variant="secondary"
                     size="sm"
                     disabled={auditedSummary.rows.length === 0}
-                    onClick={() => {
-                      downloadText(csvStdText, `${stem}.csv`, 'text/csv;charset=utf-8')
-                      trackToolOutput('download')
-                    }}
+                    onClick={() => handleDownloadCsv(false)}
                   >
                     <Download className="h-3.5 w-3.5" />
                     {c.exportStdCsv}
@@ -1767,23 +2482,16 @@ export function BankStatementToCsvTool() {
                     variant="secondary"
                     size="sm"
                     disabled={auditedSummary.rows.length === 0}
-                    onClick={() => {
-                      downloadText(
-                        JSON.stringify(
-                          auditedSummary.rows.map(({ sourceBox: _sb, ...rest }) => rest),
-                          null,
-                          2,
-                        ),
-                        `${stem}.json`,
-                        'application/json;charset=utf-8',
-                      )
-                      trackToolOutput('download')
-                    }}
+                    onClick={handleDownloadJson}
                   >
                     <Download className="h-3.5 w-3.5" />
                     {c.exportJson}
                   </ToolButton>
-                  <CopyButton value={tsvText} label={c.copyTsv} />
+                  <LazyCopyTsvButton
+                    getText={getLazyTsvText}
+                    disabled={auditedSummary.rows.length === 0}
+                    label={c.copyTsv}
+                  />
                 </div>
               }
             >
@@ -1803,14 +2511,14 @@ export function BankStatementToCsvTool() {
                       type="button"
                       onClick={() => setSearchQuery('')}
                       className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-                      aria-label="Clear search"
+                      aria-label={c.clearSearchAria}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Quick Filter Pills + Undo + Add Row */}
+                {/* Quick Filter Pills + Opening Balance Pill + Undo */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
@@ -1847,6 +2555,22 @@ export function BankStatementToCsvTool() {
                     >
                       <AlertTriangle className="h-3 w-3" />
                       {c.filterMismatch(auditedSummary.auditMismatchCount)}
+                    </button>
+                  )}
+
+                  {activeOpeningSource && (
+                    <button
+                      type="button"
+                      onClick={() => setIsRulesOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                      title={c.openingBalanceLabel}
+                    >
+                      <span>{c.openingBalanceLabel}:</span>
+                      <span className="font-semibold text-[var(--pt-ink)]">
+                        {activeOpeningSource.openingBalance !== null
+                          ? fmtMoney(activeOpeningSource.openingBalance, euro)
+                          : '—'}
+                      </span>
                     </button>
                   )}
 
@@ -1887,7 +2611,7 @@ export function BankStatementToCsvTool() {
                       variant="primary"
                       size="sm"
                       onClick={() => {
-                        setOptions((p) => ({ ...p, useCustomSplits: true }))
+                        applyOptionsAndReparse((p) => ({ ...p, useCustomSplits: true }), false)
                         setIsProofOpen(true)
                       }}
                     >
@@ -1912,7 +2636,7 @@ export function BankStatementToCsvTool() {
                           <th className="px-2.5 py-2 text-right">{c.colBalance}</th>
                           <th className="px-2 py-2 text-center">{c.colAudit}</th>
                           <th className="px-2 py-2 text-center">{c.colPage}</th>
-                          <th className="w-8 px-1.5 py-2" />
+                          <th className="w-14 px-1.5 py-2" />
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--pt-border-subtle)]">
@@ -1920,6 +2644,7 @@ export function BankStatementToCsvTool() {
                           const isRecent = recentRowIds.has(row.id)
                           const isSelected = selectedRowId === row.id
                           const isMismatch = row.balanceStatus === 'mismatch'
+                          const canMergeUp = (rowIndexMap.get(row.id) ?? 0) > 0
                           const diff =
                             isMismatch && row.balance !== null && row.expectedBalance !== null
                               ? row.balance - row.expectedBalance
@@ -1929,11 +2654,15 @@ export function BankStatementToCsvTool() {
                               key={row.id}
                               row={row}
                               idx={idx}
+                              canMergeUp={canMergeUp}
+                              decimalCommaEuropean={euro}
                               isRecent={isRecent}
                               isSelected={isSelected}
                               isMismatch={isMismatch}
                               diff={diff}
-                              showMismatchBanner={isMismatch && (isSelected || filterMode === 'mismatch')}
+                              showMismatchBanner={
+                                isMismatch && (isSelected || filterMode === 'mismatch')
+                              }
                               onRegisterDom={(el) => {
                                 if (el) rowDomMapRef.current.set(row.id, el)
                                 else rowDomMapRef.current.delete(row.id)
@@ -1951,8 +2680,11 @@ export function BankStatementToCsvTool() {
                               }}
                               onInspectPdf={() => inspectRowOnPdf(row)}
                               onUpdateCell={updateRowCell}
+                              onTextFocus={handleTextCellFocus}
+                              onTextBlur={handleTextCellBlur}
                               getNumericCellProps={getNumericCellProps}
                               onFixBalance={() => fixMismatchBalance(row)}
+                              onMergeUp={() => mergeRowUp(row.id)}
                               onDelete={() => deleteRow(row.id)}
                               copy={c}
                             />
@@ -1970,6 +2702,7 @@ export function BankStatementToCsvTool() {
                       const isExpanded = mobileExpandedRowId === row.id
                       const isRecent = recentRowIds.has(row.id)
                       const isMismatch = row.balanceStatus === 'mismatch'
+                      const canMergeUp = (rowIndexMap.get(row.id) ?? 0) > 0
                       const diff =
                         isMismatch && row.balance !== null && row.expectedBalance !== null
                           ? row.balance - row.expectedBalance
@@ -2025,11 +2758,11 @@ export function BankStatementToCsvTool() {
                               <div className="flex items-center gap-1.5 pt-mono text-sm font-bold">
                                 {row.credit !== null && row.credit > 0 ? (
                                   <span className="text-[var(--pt-success)]">
-                                    +{fmtMoney(row.credit)}
+                                    +{fmtMoney(row.credit, euro)}
                                   </span>
                                 ) : row.debit !== null && row.debit > 0 ? (
                                   <span className="text-[var(--pt-danger)]">
-                                    -{fmtMoney(row.debit)}
+                                    -{fmtMoney(row.debit, euro)}
                                   </span>
                                 ) : (
                                   <span className="text-[var(--pt-ink-muted)]">—</span>
@@ -2048,7 +2781,7 @@ export function BankStatementToCsvTool() {
                               </span>
                               {row.balance !== null && (
                                 <span className="shrink-0 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-                                  {c.colBalance} {fmtMoney(row.balance)}
+                                  {c.colBalance} {fmtMoney(row.balance, euro)}
                                 </span>
                               )}
                             </div>
@@ -2059,9 +2792,9 @@ export function BankStatementToCsvTool() {
                             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
                               <span className="pt-mono">
                                 {c.auditMismatchDetail(
-                                  fmtMoney(row.expectedBalance),
+                                  fmtMoney(row.expectedBalance, euro),
                                   diff !== null
-                                    ? `${diff >= 0 ? '+' : ''}${fmtMoney(diff)}`
+                                    ? `${diff >= 0 ? '+' : ''}${fmtMoney(diff, euro)}`
                                     : '',
                                 )}
                               </span>
@@ -2094,6 +2827,8 @@ export function BankStatementToCsvTool() {
                                   <span className="pt-label block">{c.colDate}</span>
                                   <input
                                     value={row.date}
+                                    onFocus={handleTextCellFocus}
+                                    onBlur={handleTextCellBlur}
                                     onChange={(e) => updateRowCell(row.id, 'date', e.target.value)}
                                     className="pt-input w-full px-2.5 py-1.5 pt-mono text-base sm:text-xs"
                                   />
@@ -2112,6 +2847,8 @@ export function BankStatementToCsvTool() {
                                 <span className="pt-label block">{c.colDesc}</span>
                                 <input
                                   value={row.description}
+                                  onFocus={handleTextCellFocus}
+                                  onBlur={handleTextCellBlur}
                                   onChange={(e) =>
                                     updateRowCell(row.id, 'description', e.target.value)
                                   }
@@ -2139,7 +2876,7 @@ export function BankStatementToCsvTool() {
                               </div>
 
                               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
                                   {row.sourceBox && (
                                     <ToolButton
                                       variant="secondary"
@@ -2148,6 +2885,16 @@ export function BankStatementToCsvTool() {
                                     >
                                       <Eye className="h-3.5 w-3.5" />
                                       {c.verifyOnPdfBtn}
+                                    </ToolButton>
+                                  )}
+                                  {canMergeUp && (
+                                    <ToolButton
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => mergeRowUp(row.id)}
+                                    >
+                                      <CornerLeftUp className="h-3.5 w-3.5" />
+                                      {c.mergeUpBtn}
                                     </ToolButton>
                                   )}
                                   <ToolButton
@@ -2179,7 +2926,7 @@ export function BankStatementToCsvTool() {
               )}
 
               {/* ================================================================
-                  BOTTOM APPEND SLOT (benjix-style insertion row during drag or reading)
+                  BOTTOM APPEND SLOT (insertion row during drag or reading)
                  ================================================================ */}
               {(isDraggingOver || ingesting?.mode === 'append') && (
                 <div className="pt-bs-drop-slot mt-2.5 flex items-center justify-between gap-3 border-2 border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-3.5 py-3 text-xs">
@@ -2216,18 +2963,7 @@ export function BankStatementToCsvTool() {
                       variant="ghost"
                       size="sm"
                       disabled={auditedSummary.rows.length === 0}
-                      onClick={() => {
-                        downloadText(
-                          JSON.stringify(
-                            auditedSummary.rows.map(({ sourceBox: _sb, ...rest }) => rest),
-                            null,
-                            2,
-                          ),
-                          `${stem}.json`,
-                          'application/json;charset=utf-8',
-                        )
-                        trackToolOutput('download')
-                      }}
+                      onClick={handleDownloadJson}
                     >
                       <Download className="h-3.5 w-3.5" />
                       {c.exportJson}
@@ -2283,6 +3019,7 @@ export function BankStatementToCsvTool() {
                   splits={options.splits}
                   onDividerDragStart={handleDividerDragStart}
                   onChangeSplits={handleDividerChange}
+                  onDividerDragEnd={handleDividerDragEnd}
                   onResetSplits={handleResetDividers}
                   copy={c.sourceViewer}
                   onClose={() => setIsProofOpen(false)}
@@ -2323,6 +3060,7 @@ export function BankStatementToCsvTool() {
                   splits={options.splits}
                   onDividerDragStart={handleDividerDragStart}
                   onChangeSplits={handleDividerChange}
+                  onDividerDragEnd={handleDividerDragEnd}
                   onResetSplits={handleResetDividers}
                   copy={c.sourceViewer}
                   onClose={() => setIsProofOpen(false)}
@@ -2333,43 +3071,40 @@ export function BankStatementToCsvTool() {
           )}
 
           {/* ====================================================================
-              MOBILE STICKY THUMB-ZONE EXPORT BAR (< md)
+              MOBILE STICKY THUMB-ZONE EXPORT BAR (< md, iOS safe-area padded)
              ==================================================================== */}
-          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]/95 px-3 py-2.5 backdrop-blur md:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
             <ToolButton
               variant="primary"
               size="sm"
               className="flex-1"
               disabled={auditedSummary.rows.length === 0}
-              onClick={() => {
-                downloadText(csvBomText, `${stem}-excel.csv`, 'text/csv;charset=utf-8')
-                trackToolOutput('download')
-              }}
+              onClick={() => handleDownloadCsv(true)}
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
               {c.exportExcelCsv}
             </ToolButton>
-            <CopyButton value={tsvText} label={c.copyTsv} />
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsProofOpen(true)}
-            >
+            <LazyCopyTsvButton
+              getText={getLazyTsvText}
+              disabled={auditedSummary.rows.length === 0}
+              label={c.copyTsv}
+            />
+            <ToolButton variant="secondary" size="sm" onClick={() => setIsProofOpen(true)}>
               <Eye className="h-3.5 w-3.5" />
-              PDF
+              {c.mobilePdfBtn}
             </ToolButton>
           </div>
         </>
       )}
 
       {/* ====================================================================
-          FLOATING UNDO TOAST
+          FLOATING UNDO TOAST (offset above mobile safe-area export bar)
          ==================================================================== */}
       {toastLabel && undoStack.length > 0 && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-16 z-40 flex items-center gap-3 border border-[var(--pt-border-strong)] bg-[var(--pt-surface-dark)] px-3.5 py-2 text-xs text-[var(--pt-surface-dark-ink)] shadow-lg md:bottom-5"
+          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border border-[var(--pt-border-strong)] bg-[var(--pt-surface-dark)] px-3.5 py-2 text-xs text-[var(--pt-surface-dark-ink)] shadow-lg md:bottom-5"
         >
           <span>{toastLabel}</span>
           <button
@@ -2384,7 +3119,7 @@ export function BankStatementToCsvTool() {
             type="button"
             onClick={() => setToastLabel(null)}
             className="cursor-pointer opacity-70 hover:opacity-100"
-            aria-label="Dismiss"
+            aria-label={c.dismissToastAria}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -2400,6 +3135,8 @@ export function BankStatementToCsvTool() {
 function FragmentRow({
   row,
   idx,
+  canMergeUp,
+  decimalCommaEuropean,
   isRecent,
   isSelected,
   isMismatch,
@@ -2411,13 +3148,18 @@ function FragmentRow({
   onSelect,
   onInspectPdf,
   onUpdateCell,
+  onTextFocus,
+  onTextBlur,
   getNumericCellProps,
   onFixBalance,
+  onMergeUp,
   onDelete,
   copy,
 }: {
   row: BankTransactionRow
   idx: number
+  canMergeUp: boolean
+  decimalCommaEuropean: boolean
   isRecent: boolean
   isSelected: boolean
   isMismatch: boolean
@@ -2433,6 +3175,8 @@ function FragmentRow({
     field: 'date' | 'description' | 'debit' | 'credit' | 'balance',
     rawVal: string,
   ) => void
+  onTextFocus: () => void
+  onTextBlur: () => void
   getNumericCellProps: (
     row: BankTransactionRow,
     field: 'debit' | 'credit' | 'balance',
@@ -2445,6 +3189,7 @@ function FragmentRow({
     onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void
   }
   onFixBalance: () => void
+  onMergeUp: () => void
   onDelete: () => void
   copy: CopyBundle
 }) {
@@ -2471,14 +3216,20 @@ function FragmentRow({
         <td className="px-2 py-1.5 align-middle">
           <input
             value={row.date}
+            onFocus={onTextFocus}
+            onBlur={onTextBlur}
             onChange={(e) => onUpdateCell(row.id, 'date', e.target.value)}
+            aria-label={copy.colDate}
             className="w-24 bg-transparent pt-mono text-xs text-[var(--pt-ink)] focus:underline focus:outline-none"
           />
         </td>
         <td className="px-2 py-1.5 align-middle">
           <input
             value={row.description}
+            onFocus={onTextFocus}
+            onBlur={onTextBlur}
             onChange={(e) => onUpdateCell(row.id, 'description', e.target.value)}
+            aria-label={copy.colDesc}
             className="w-full bg-transparent text-xs text-[var(--pt-ink)] focus:underline focus:outline-none"
           />
         </td>
@@ -2486,6 +3237,7 @@ function FragmentRow({
           <input
             {...getNumericCellProps(row, 'debit')}
             placeholder="—"
+            aria-label={copy.colDebit}
             className="w-20 bg-transparent text-right pt-mono text-xs text-[var(--pt-danger)] focus:underline focus:outline-none"
           />
         </td>
@@ -2493,6 +3245,7 @@ function FragmentRow({
           <input
             {...getNumericCellProps(row, 'credit')}
             placeholder="—"
+            aria-label={copy.colCredit}
             className="w-20 bg-transparent text-right pt-mono text-xs text-[var(--pt-success)] focus:underline focus:outline-none"
           />
         </td>
@@ -2500,6 +3253,7 @@ function FragmentRow({
           <input
             {...getNumericCellProps(row, 'balance')}
             placeholder="—"
+            aria-label={copy.colBalance}
             className="w-24 bg-transparent text-right pt-mono text-xs font-semibold text-[var(--pt-ink)] focus:underline focus:outline-none"
           />
         </td>
@@ -2515,9 +3269,9 @@ function FragmentRow({
                 e.stopPropagation()
                 onInspectPdf()
               }}
-              title={copy.auditMismatch(fmtMoney(row.expectedBalance))}
-              className="inline-flex cursor-pointer text-amber-500 hover:scale-110 transition-transform"
-              aria-label={copy.auditMismatch(fmtMoney(row.expectedBalance))}
+              title={copy.auditMismatch(fmtMoney(row.expectedBalance, decimalCommaEuropean))}
+              className="inline-flex cursor-pointer text-amber-500 transition-transform hover:scale-110"
+              aria-label={copy.auditMismatch(fmtMoney(row.expectedBalance, decimalCommaEuropean))}
             >
               <AlertTriangle className="h-3.5 w-3.5" />
             </button>
@@ -2547,17 +3301,34 @@ function FragmentRow({
           )}
         </td>
         <td className="px-1.5 py-1.5 text-center align-middle">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete()
-            }}
-            className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
-            aria-label={copy.deleteRowBtn}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          <div className="inline-flex items-center gap-0.5">
+            {canMergeUp && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onMergeUp()
+                }}
+                title={copy.mergeUpBtn}
+                className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
+                aria-label={copy.mergeUpBtn}
+              >
+                <CornerLeftUp className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onDelete()
+              }}
+              title={copy.deleteRowBtn}
+              className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+              aria-label={copy.deleteRowBtn}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </td>
       </tr>
 
@@ -2568,8 +3339,10 @@ function FragmentRow({
               <span className="inline-flex items-center gap-1.5 pt-mono">
                 <Wrench className="h-3 w-3 shrink-0" />
                 {copy.auditMismatchDetail(
-                  fmtMoney(row.expectedBalance),
-                  diff !== null ? `${diff >= 0 ? '+' : ''}${fmtMoney(diff)}` : '',
+                  fmtMoney(row.expectedBalance, decimalCommaEuropean),
+                  diff !== null
+                    ? `${diff >= 0 ? '+' : ''}${fmtMoney(diff, decimalCommaEuropean)}`
+                    : '',
                 )}
               </span>
               <div className="flex items-center gap-1.5">

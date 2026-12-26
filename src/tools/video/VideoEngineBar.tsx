@@ -140,6 +140,7 @@ export function VideoEngineSelector({
             <button
               key={m.id}
               type="button"
+              aria-pressed={active}
               disabled={disabled}
               onClick={() => onChange(m.id)}
               className={cn(

@@ -3,11 +3,12 @@ export type CueKind = 'tick' | 'go' | 'rest' | 'done'
 export type AmbientSoundKind = 'off' | 'brown' | 'rain' | 'wind'
 
 let sharedAudioCtx: AudioContext | null = null
+const activeToneNodes = new Set<{ osc: OscillatorNode; gain: GainNode }>()
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
   try {
-    if (!sharedAudioCtx) {
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
       const AudioCtor =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
@@ -15,13 +16,54 @@ function getAudioContext(): AudioContext | null {
       if (!AudioCtor) return null
       sharedAudioCtx = new AudioCtor()
     }
-    if (sharedAudioCtx.state === 'suspended') {
+    if (sharedAudioCtx.state !== 'running') {
       void sharedAudioCtx.resume().catch(() => {})
     }
     return sharedAudioCtx
   } catch {
     return null
   }
+}
+
+/**
+ * Call synchronously inside a user interaction handler (click/tap/keydown)
+ * to create/resume the shared AudioContext and unlock Safari/Chrome autoplay.
+ */
+export function unlockAudio(): void {
+  const ctx = getAudioContext()
+  if (!ctx) return
+  try {
+    if (ctx.state !== 'running') {
+      void ctx.resume().catch(() => {})
+    }
+    const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050)
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+    src.connect(ctx.destination)
+    src.start(0)
+  } catch {
+    // ignore restricted AudioContext errors
+  }
+}
+
+/**
+ * Immediately silence and disconnect all currently scheduled/playing alarm & cue tones.
+ */
+export function stopAllAlarmSounds(): void {
+  for (const entry of activeToneNodes) {
+    try {
+      if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
+        entry.gain.gain.cancelScheduledValues(sharedAudioCtx.currentTime)
+        entry.gain.gain.setValueAtTime(0.0001, sharedAudioCtx.currentTime)
+      }
+      entry.osc.stop()
+      entry.osc.disconnect()
+      entry.gain.disconnect()
+    } catch {
+      // ignore already-stopped nodes
+    }
+  }
+  activeToneNodes.clear()
 }
 
 function scheduleNote(
@@ -32,20 +74,37 @@ function scheduleNote(
   type: OscillatorType,
   peakGain: number,
 ) {
-  const now = ctx.currentTime + startOffset
-  const osc = ctx.createOscillator()
-  const gain = ctx.createGain()
-  osc.type = type
-  osc.frequency.setValueAtTime(freq, now)
+  try {
+    const now = ctx.currentTime + startOffset
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(freq, now)
 
-  gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), now + 0.015)
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), now + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
 
-  osc.connect(gain)
-  gain.connect(ctx.destination)
-  osc.start(now)
-  osc.stop(now + duration + 0.02)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    const entry = { osc, gain }
+    activeToneNodes.add(entry)
+    osc.onended = () => {
+      activeToneNodes.delete(entry)
+      try {
+        osc.disconnect()
+        gain.disconnect()
+      } catch {
+        // ignore disconnect errors
+      }
+    }
+
+    osc.start(now)
+    osc.stop(now + duration + 0.02)
+  } catch {
+    // ignore oscillator / scheduling errors
+  }
 }
 
 export function playTonePreset(preset: SoundPresetId, volume = 0.6): void {
@@ -197,22 +256,26 @@ export class AmbientNoiseController {
 
   setVolume(volume: number): void {
     const clamped = Math.min(1, Math.max(0, volume))
-    if (!this.gain || !sharedAudioCtx) {
+    if (!this.gain || !sharedAudioCtx || sharedAudioCtx.state === 'closed') {
       if (clamped > 0 && this.kind !== 'off') {
         this.start(this.kind, clamped)
       }
       return
     }
-    if (clamped <= 0) {
-      this.gain.gain.setTargetAtTime(0.0001, sharedAudioCtx.currentTime, 0.05)
-      return
+    try {
+      if (clamped <= 0) {
+        this.gain.gain.setTargetAtTime(0.0001, sharedAudioCtx.currentTime, 0.05)
+        return
+      }
+      const target = clamped * 0.24
+      this.gain.gain.setTargetAtTime(
+        Math.max(0.0001, target),
+        sharedAudioCtx.currentTime,
+        0.08,
+      )
+    } catch {
+      // ignore gain scheduling errors
     }
-    const target = clamped * 0.24
-    this.gain.gain.setTargetAtTime(
-      Math.max(0.0001, target),
-      sharedAudioCtx.currentTime,
-      0.08,
-    )
   }
 
   getKind(): AmbientSoundKind {

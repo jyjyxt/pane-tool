@@ -225,7 +225,7 @@ export function BatchQueueBar({
                       e.stopPropagation()
                       onRemove(idx)
                     }}
-                    className="absolute right-1 top-1 hidden rounded bg-black/60 p-0.5 text-white group-hover:block"
+                    className="absolute right-1 top-1 cursor-pointer rounded bg-black/60 p-0.5 text-white opacity-90 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                     aria-label="Remove"
                   >
                     <Trash2 className="h-2.5 w-2.5" />

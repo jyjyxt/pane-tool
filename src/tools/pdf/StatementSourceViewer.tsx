@@ -22,14 +22,16 @@ import {
   MIN_COLUMN_GAP_PCT,
   normalizeColumnSplits,
 } from './bankStatementEngine'
-import { renderPdfPageToCanvas } from './pdfScannerEngine'
+import { loadPdfJs } from './pdfScannerEngine'
 
 export interface LoadedStatementSource {
   id: string
   fileName: string
   bytes: Uint8Array
+  password?: string
   pageCount: number
   openingBalance: number | null
+  detectedOpeningBalance?: number | null
   suggestedSplits: ColumnSplitsPct
   headerFound: boolean
   isScannedLikely: boolean
@@ -40,12 +42,17 @@ export interface LoadedStatementSource {
 export interface SourceViewerCopy {
   title: string
   pageOf: (cur: number, total: number) => string
+  prevPage: string
+  nextPage: string
+  zoomLabel: string
   dividersToggle: string
   resetDividers: string
   dragHint: string
   clickBandHint: string
   loadingPage: string
   closeViewer: string
+  locateRow: (date: string, desc: string) => string
+  dividerLabels: Record<keyof ColumnSplitsPct, string>
   colDate: string
   colDesc: string
   colDebit: string
@@ -56,15 +63,50 @@ export interface SourceViewerCopy {
 const DIVIDER_DEFS: ReadonlyArray<{
   key: keyof ColumnSplitsPct
   color: string
-  shortLabel: string
 }> = [
-  { key: 'dateEnd', color: '#2563eb', shortLabel: 'Date | Desc' },
-  { key: 'descEnd', color: '#059669', shortLabel: 'Desc | Debit' },
-  { key: 'debitEnd', color: '#d97706', shortLabel: 'Debit | Credit' },
-  { key: 'creditEnd', color: '#dc2626', shortLabel: 'Credit | Bal' },
+  { key: 'dateEnd', color: '#2563eb' },
+  { key: 'descEnd', color: '#059669' },
+  { key: 'debitEnd', color: '#d97706' },
+  { key: 'creditEnd', color: '#dc2626' },
 ]
 
+const ZOOM_LEVELS = [100, 150, 200] as const
+type ZoomLevel = (typeof ZOOM_LEVELS)[number]
+
 const MAX_CACHED_PAGES = 14
+
+type PdfJsModule = Awaited<ReturnType<typeof loadPdfJs>>
+type PdfLoadingTask = ReturnType<PdfJsModule['getDocument']>
+type PdfDocumentProxy = Awaited<PdfLoadingTask['promise']>
+
+interface CachedPdfEntry {
+  loadingTask: PdfLoadingTask
+  docPromise: Promise<PdfDocumentProxy>
+}
+
+function clampDividerValue(
+  key: keyof ColumnSplitsPct,
+  rawValue: number,
+  splits: ColumnSplitsPct,
+): number {
+  const cur = normalizeColumnSplits(splits)
+  if (key === 'dateEnd') {
+    return Math.max(5, Math.min(cur.descEnd - MIN_COLUMN_GAP_PCT, rawValue))
+  }
+  if (key === 'descEnd') {
+    return Math.max(
+      cur.dateEnd + MIN_COLUMN_GAP_PCT,
+      Math.min(cur.debitEnd - MIN_COLUMN_GAP_PCT, rawValue),
+    )
+  }
+  if (key === 'debitEnd') {
+    return Math.max(
+      cur.descEnd + MIN_COLUMN_GAP_PCT,
+      Math.min(cur.creditEnd - MIN_COLUMN_GAP_PCT, rawValue),
+    )
+  }
+  return Math.max(cur.debitEnd + MIN_COLUMN_GAP_PCT, Math.min(95, rawValue))
+}
 
 function canvasToObjectUrl(canvas: HTMLCanvasElement): Promise<string> {
   return new Promise((resolve) => {
@@ -74,14 +116,14 @@ function canvasToObjectUrl(canvas: HTMLCanvasElement): Promise<string> {
           if (blob) {
             resolve(URL.createObjectURL(blob))
           } else {
-            resolve(canvas.toDataURL('image/jpeg', 0.82))
+            resolve(canvas.toDataURL('image/jpeg', 0.84))
           }
         },
         'image/jpeg',
-        0.82,
+        0.84,
       )
     } else {
-      resolve(canvas.toDataURL('image/jpeg', 0.82))
+      resolve(canvas.toDataURL('image/jpeg', 0.84))
     }
   })
 }
@@ -111,6 +153,7 @@ export function StatementSourceViewer({
   splits,
   onChangeSplits,
   onDividerDragStart,
+  onDividerDragEnd,
   onResetSplits,
   copy,
   onClose,
@@ -130,6 +173,7 @@ export function StatementSourceViewer({
   splits: ColumnSplitsPct
   onChangeSplits: (next: ColumnSplitsPct) => void
   onDividerDragStart?: () => void
+  onDividerDragEnd?: (finalSplits: ColumnSplitsPct) => void
   onResetSplits: () => void
   copy: SourceViewerCopy
   onClose?: () => void
@@ -144,21 +188,28 @@ export function StatementSourceViewer({
     ? Math.max(1, Math.min(activePage, activeSource.pageCount))
     : 1
 
+  const [zoom, setZoom] = useState<ZoomLevel>(100)
   const cacheRef = useRef<Map<string, string>>(new Map())
+  const docCacheRef = useRef<Map<string, CachedPdfEntry>>(new Map())
   const renderSeqRef = useRef(0)
   const [renderedUrl, setRenderedUrl] = useState<string | null>(null)
   const [isRendering, setIsRendering] = useState(false)
 
-  // Clean up all cached Blob URLs on unmount
+  // Clean up all cached Blob URLs and PDFDocumentProxy instances on unmount
   useEffect(() => {
     const cache = cacheRef.current
+    const docCache = docCacheRef.current
     return () => {
       for (const url of cache.values()) revokeIfBlobUrl(url)
       cache.clear()
+      for (const entry of docCache.values()) {
+        void entry.loadingTask.destroy().catch(() => {})
+      }
+      docCache.clear()
     }
   }, [])
 
-  // Evict cache entries belonging to removed sources
+  // Evict page image cache and PDFDocumentProxy entries belonging to removed sources
   useEffect(() => {
     const validIds = new Set(sources.map((s) => s.id))
     const cache = cacheRef.current
@@ -169,15 +220,49 @@ export function StatementSourceViewer({
         cache.delete(key)
       }
     }
+    const docCache = docCacheRef.current
+    for (const [srcId, entry] of docCache.entries()) {
+      if (!validIds.has(srcId)) {
+        void entry.loadingTask.destroy().catch(() => {})
+        docCache.delete(srcId)
+      }
+    }
   }, [sources])
 
-  // Render active page on demand with race guard + LRU cache
+  const getOrOpenPdfDoc = useCallback(async (source: LoadedStatementSource) => {
+    const docCache = docCacheRef.current
+    const existing = docCache.get(source.id)
+    if (existing) {
+      return existing.docPromise
+    }
+    const pdfjsLib = await loadPdfJs()
+    // Re-check after async loadPdfJs in case another render opened it first
+    const raced = docCache.get(source.id)
+    if (raced) {
+      return raced.docPromise
+    }
+    const loadingTask = pdfjsLib.getDocument({
+      data: source.bytes.slice(),
+      ...(source.password ? { password: source.password } : {}),
+    })
+    const docPromise = loadingTask.promise
+    docCache.set(source.id, { loadingTask, docPromise })
+    try {
+      return await docPromise
+    } catch (err) {
+      docCache.delete(source.id)
+      void loadingTask.destroy().catch(() => {})
+      throw err
+    }
+  }, [])
+
+  // Render active page on demand using cached PDFDocumentProxy + LRU image cache
   useEffect(() => {
     if (!activeSource) {
       setRenderedUrl(null)
       return
     }
-    const cacheKey = `${activeSource.id}::${clampedPage}`
+    const cacheKey = `${activeSource.id}::${clampedPage}::${zoom}`
     const cached = cacheRef.current.get(cacheKey)
     if (cached) {
       // Refresh LRU position
@@ -190,12 +275,29 @@ export function StatementSourceViewer({
 
     const seq = ++renderSeqRef.current
     setIsRendering(true)
-    const dpi = isMobileSheet ? 108 : 124
+    const baseDpi = isMobileSheet ? 108 : 124
+    const dpi = Math.min(240, Math.round(baseDpi * (zoom / 100)))
 
-    void renderPdfPageToCanvas(activeSource.bytes, clampedPage, dpi)
-      .then(async ({ rendered }) => {
+    void (async () => {
+      try {
+        const doc = await getOrOpenPdfDoc(activeSource)
         if (renderSeqRef.current !== seq) return
-        const url = await canvasToObjectUrl(rendered.canvas)
+        const page = await doc.getPage(clampedPage)
+        if (renderSeqRef.current !== seq) return
+
+        const viewport = page.getViewport({ scale: dpi / 72 })
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(viewport.width))
+        canvas.height = Math.max(1, Math.round(viewport.height))
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('Canvas 2D context unavailable')
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+        await page.render({ canvasContext: ctx, viewport, canvas }).promise
+        if (renderSeqRef.current !== seq) return
+
+        const url = await canvasToObjectUrl(canvas)
         if (renderSeqRef.current !== seq) {
           revokeIfBlobUrl(url)
           return
@@ -211,12 +313,12 @@ export function StatementSourceViewer({
         }
         setRenderedUrl(url)
         setIsRendering(false)
-      })
-      .catch(() => {
+      } catch {
         if (renderSeqRef.current !== seq) return
         setIsRendering(false)
-      })
-  }, [activeSource, clampedPage, isMobileSheet])
+      }
+    })()
+  }, [activeSource, clampedPage, isMobileSheet, zoom, getOrOpenPdfDoc])
 
   // Rows belonging to currently visible source + page
   const pageRows = useMemo(() => {
@@ -233,6 +335,8 @@ export function StatementSourceViewer({
   const stageRef = useRef<HTMLDivElement>(null)
   const [draggingKey, setDraggingKey] = useState<keyof ColumnSplitsPct | null>(null)
   const safeSplits = useMemo(() => normalizeColumnSplits(splits), [splits])
+  const latestSplitsRef = useRef(safeSplits)
+  latestSplitsRef.current = safeSplits
 
   const updateDividerFromClientX = useCallback(
     (key: keyof ColumnSplitsPct, clientX: number) => {
@@ -241,30 +345,16 @@ export function StatementSourceViewer({
       const rect = el.getBoundingClientRect()
       if (rect.width <= 0) return
       const rawPct = Math.round(((clientX - rect.left) / rect.width) * 100)
-      const cur = normalizeColumnSplits(splits)
-
-      let clamped = rawPct
-      if (key === 'dateEnd') {
-        clamped = Math.max(5, Math.min(cur.descEnd - MIN_COLUMN_GAP_PCT, rawPct))
-      } else if (key === 'descEnd') {
-        clamped = Math.max(
-          cur.dateEnd + MIN_COLUMN_GAP_PCT,
-          Math.min(cur.debitEnd - MIN_COLUMN_GAP_PCT, rawPct),
-        )
-      } else if (key === 'debitEnd') {
-        clamped = Math.max(
-          cur.descEnd + MIN_COLUMN_GAP_PCT,
-          Math.min(cur.creditEnd - MIN_COLUMN_GAP_PCT, rawPct),
-        )
-      } else if (key === 'creditEnd') {
-        clamped = Math.max(cur.debitEnd + MIN_COLUMN_GAP_PCT, Math.min(95, rawPct))
-      }
+      const cur = normalizeColumnSplits(latestSplitsRef.current)
+      const clamped = clampDividerValue(key, rawPct, cur)
 
       if (clamped !== cur[key]) {
-        onChangeSplits({ ...cur, [key]: clamped })
+        const next = { ...cur, [key]: clamped }
+        latestSplitsRef.current = next
+        onChangeSplits(next)
       }
     },
-    [splits, onChangeSplits],
+    [onChangeSplits],
   )
 
   const handleDividerPointerDown = (
@@ -297,6 +387,7 @@ export function StatementSourceViewer({
       e.currentTarget.releasePointerCapture(e.pointerId)
     }
     setDraggingKey(null)
+    onDividerDragEnd?.(latestSplitsRef.current)
   }
 
   const handleDividerKeyDown = (
@@ -308,27 +399,14 @@ export function StatementSourceViewer({
     e.preventDefault()
     const delta = e.key === 'ArrowRight' ? step : -step
     const cur = normalizeColumnSplits(splits)
-    const rawPct = cur[key] + delta
-
-    let clamped = rawPct
-    if (key === 'dateEnd') {
-      clamped = Math.max(5, Math.min(cur.descEnd - MIN_COLUMN_GAP_PCT, rawPct))
-    } else if (key === 'descEnd') {
-      clamped = Math.max(
-        cur.dateEnd + MIN_COLUMN_GAP_PCT,
-        Math.min(cur.debitEnd - MIN_COLUMN_GAP_PCT, rawPct),
-      )
-    } else if (key === 'debitEnd') {
-      clamped = Math.max(
-        cur.descEnd + MIN_COLUMN_GAP_PCT,
-        Math.min(cur.creditEnd - MIN_COLUMN_GAP_PCT, rawPct),
-      )
-    } else if (key === 'creditEnd') {
-      clamped = Math.max(cur.debitEnd + MIN_COLUMN_GAP_PCT, Math.min(95, rawPct))
-    }
+    const clamped = clampDividerValue(key, cur[key] + delta, cur)
 
     if (clamped !== cur[key]) {
-      onChangeSplits({ ...cur, [key]: clamped })
+      onDividerDragStart?.()
+      const next = { ...cur, [key]: clamped }
+      latestSplitsRef.current = next
+      onChangeSplits(next)
+      onDividerDragEnd?.(next)
     }
   }
 
@@ -336,11 +414,18 @@ export function StatementSourceViewer({
 
   const activeFocusId = highlightedRowId ?? selectedRowId
 
+  const stageWidthClass =
+    zoom === 100
+      ? 'w-full max-w-[560px]'
+      : zoom === 150
+        ? 'w-[150%] min-w-[540px] max-w-[840px]'
+        : 'w-[200%] min-w-[720px] max-w-[1120px]'
+
   return (
     <div className="flex h-full min-w-0 flex-col border border-[var(--pt-border)] bg-[var(--pt-surface)]">
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
           {sources.length > 1 ? (
             <ToolSelect
@@ -350,7 +435,7 @@ export function StatementSourceViewer({
                 onSelectSource(e.target.value)
                 onSelectPage(1)
               }}
-              className="w-auto max-w-[200px] truncate"
+              className="w-auto max-w-full"
               aria-label={copy.title}
             >
               {sources.map((s) => (
@@ -366,7 +451,30 @@ export function StatementSourceViewer({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Zoom Toggle (100% / 150% / 200%) */}
+          <div
+            role="group"
+            aria-label={copy.zoomLabel}
+            className="inline-flex items-center border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5 pt-mono text-[10px]"
+          >
+            {ZOOM_LEVELS.map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setZoom(lvl)}
+                aria-pressed={zoom === lvl}
+                className={`cursor-pointer px-1.5 py-0.5 transition-colors ${
+                  zoom === lvl
+                    ? 'bg-[var(--pt-accent)] font-bold text-[var(--pt-accent-ink)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
+                }`}
+              >
+                {lvl}%
+              </button>
+            ))}
+          </div>
+
           {/* Page Stepper */}
           {activeSource.pageCount > 1 && (
             <div className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1 py-0.5 pt-mono text-[11px]">
@@ -375,7 +483,7 @@ export function StatementSourceViewer({
                 disabled={clampedPage <= 1}
                 onClick={() => onSelectPage(clampedPage - 1)}
                 className="cursor-pointer p-0.5 text-[var(--pt-ink)] disabled:cursor-not-allowed disabled:opacity-35"
-                aria-label="Previous page"
+                aria-label={copy.prevPage}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -387,7 +495,7 @@ export function StatementSourceViewer({
                 disabled={clampedPage >= activeSource.pageCount}
                 onClick={() => onSelectPage(clampedPage + 1)}
                 className="cursor-pointer p-0.5 text-[var(--pt-ink)] disabled:cursor-not-allowed disabled:opacity-35"
-                aria-label="Next page"
+                aria-label={copy.nextPage}
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -487,12 +595,12 @@ export function StatementSourceViewer({
       <div className="relative flex-1 overflow-auto bg-[var(--pt-surface-alt)] p-2.5 sm:p-3">
         <div
           ref={stageRef}
-          className="relative mx-auto w-full max-w-[560px] select-none bg-white shadow-md ring-1 ring-black/10"
+          className={`relative mx-auto select-none bg-white shadow-md ring-1 ring-black/10 ${stageWidthClass}`}
         >
           {renderedUrl ? (
             <img
               src={renderedUrl}
-              alt={`${activeSource.fileName} page ${clampedPage}`}
+              alt={`${activeSource.fileName} ${copy.pageOf(clampedPage, activeSource.pageCount)}`}
               draggable={false}
               className="block h-auto w-full"
             />
@@ -538,7 +646,7 @@ export function StatementSourceViewer({
                     left: `${box.leftPct}%`,
                     width: `${box.widthPct}%`,
                   }}
-                  aria-label={`Locate ${row.date} ${row.description}`}
+                  aria-label={copy.locateRow(row.date, row.description)}
                 >
                   {/* Individual field pills light up on the focused row (receipt-to-row style) */}
                   {isFocused &&
@@ -583,7 +691,7 @@ export function StatementSourceViewer({
                   key={div.key}
                   role="slider"
                   tabIndex={0}
-                  aria-label={div.shortLabel}
+                  aria-label={copy.dividerLabels[div.key]}
                   aria-valuemin={5}
                   aria-valuemax={95}
                   aria-valuenow={pct}

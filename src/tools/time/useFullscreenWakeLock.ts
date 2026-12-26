@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 
 interface WakeLockSentinelLike {
@@ -13,11 +13,26 @@ interface NavigatorWithWakeLock {
   }
 }
 
+interface FullscreenDocument extends Document {
+  webkitFullscreenElement?: Element | null
+  webkitExitFullscreen?: () => Promise<void> | void
+}
+
+interface FullscreenElement extends HTMLElement {
+  webkitRequestFullscreen?: () => Promise<void> | void
+}
+
+function getFullscreenElement(): Element | null {
+  if (typeof document === 'undefined') return null
+  const doc = document as FullscreenDocument
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null
+}
+
 export function useWakeLock(shouldKeepAwake: boolean) {
   const [supported, setSupported] = useState(false)
   const [active, setActive] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const sentinelRef = useRef<WakeLockSentinelLike | null>(null)
-  const acquiringRef = useRef(false)
 
   useEffect(() => {
     const nav = navigator as NavigatorWithWakeLock
@@ -26,24 +41,30 @@ export function useWakeLock(shouldKeepAwake: boolean) {
 
   useEffect(() => {
     const nav = navigator as NavigatorWithWakeLock
-    if (!nav.wakeLock) return
+    if (!nav.wakeLock) {
+      setActive(false)
+      setError(null)
+      return
+    }
 
     let cancelled = false
+    let acquiring = false
 
     const acquire = async () => {
       if (
         cancelled ||
         !shouldKeepAwake ||
         document.visibilityState !== 'visible' ||
-        acquiringRef.current
+        acquiring
       ) {
         return
       }
       if (sentinelRef.current && !sentinelRef.current.released) {
         setActive(true)
+        setError(null)
         return
       }
-      acquiringRef.current = true
+      acquiring = true
       try {
         const sentinel = await nav.wakeLock!.request('screen')
         if (cancelled) {
@@ -56,18 +77,20 @@ export function useWakeLock(shouldKeepAwake: boolean) {
         }
         sentinelRef.current = sentinel
         setActive(true)
+        setError(null)
         sentinel.addEventListener?.('release', () => {
           if (sentinelRef.current === sentinel) {
             sentinelRef.current = null
             setActive(false)
           }
         })
-      } catch {
+      } catch (err) {
         if (!cancelled && !sentinelRef.current) {
           setActive(false)
+          setError(err instanceof Error ? err.message : 'Wake Lock unavailable')
         }
       } finally {
-        acquiringRef.current = false
+        acquiring = false
       }
     }
 
@@ -83,6 +106,9 @@ export function useWakeLock(shouldKeepAwake: boolean) {
       }
       if (!sentinelRef.current) {
         setActive(false)
+      }
+      if (!shouldKeepAwake) {
+        setError(null)
       }
     }
 
@@ -106,7 +132,7 @@ export function useWakeLock(shouldKeepAwake: boolean) {
     }
   }, [shouldKeepAwake])
 
-  return { supported, active }
+  return useMemo(() => ({ supported, active, error }), [supported, active, error])
 }
 
 export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
@@ -116,11 +142,13 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const onFullscreenChange = () => {
       const el = stageRef.current
-      setIsNativeFullscreen(Boolean(el && document.fullscreenElement === el))
+      setIsNativeFullscreen(Boolean(el && getFullscreenElement() === el))
     }
     document.addEventListener('fullscreenchange', onFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange)
     return () => {
       document.removeEventListener('fullscreenchange', onFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange)
     }
   }, [stageRef])
 
@@ -141,23 +169,41 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
   }, [isPseudoFullscreen])
 
   const enter = useCallback(async () => {
-    const el = stageRef.current
+    const el = stageRef.current as FullscreenElement | null
     if (!el) return
     if (typeof el.requestFullscreen === 'function') {
       try {
         await el.requestFullscreen()
         return
       } catch {
-        // Fallback to overlay fullscreen if native API is blocked
+        // Fallback to prefixed or overlay fullscreen if native API is blocked
+      }
+    }
+    if (typeof el.webkitRequestFullscreen === 'function') {
+      try {
+        await el.webkitRequestFullscreen()
+        return
+      } catch {
+        // Fallback to overlay fullscreen if prefixed API is blocked
       }
     }
     setIsPseudoFullscreen(true)
   }, [stageRef])
 
   const exit = useCallback(async () => {
-    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+    const doc = document as FullscreenDocument
+    if (doc.fullscreenElement && typeof doc.exitFullscreen === 'function') {
       try {
-        await document.exitFullscreen()
+        await doc.exitFullscreen()
+      } catch {
+        // ignore
+      }
+    } else if (
+      doc.webkitFullscreenElement &&
+      typeof doc.webkitExitFullscreen === 'function'
+    ) {
+      try {
+        await doc.webkitExitFullscreen()
       } catch {
         // ignore
       }
@@ -175,12 +221,15 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
     }
   }, [isFullscreen, enter, exit])
 
-  return {
-    isFullscreen,
-    isNativeFullscreen,
-    isPseudoFullscreen,
-    enter,
-    exit,
-    toggle,
-  }
+  return useMemo(
+    () => ({
+      isFullscreen,
+      isNativeFullscreen,
+      isPseudoFullscreen,
+      enter,
+      exit,
+      toggle,
+    }),
+    [isFullscreen, isNativeFullscreen, isPseudoFullscreen, enter, exit, toggle],
+  )
 }

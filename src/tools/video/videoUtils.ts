@@ -82,6 +82,106 @@ export function ensureEven(value: number, min = 2): number {
   return rounded % 2 === 0 ? rounded : rounded + 1
 }
 
+export interface TargetVideoBitrateInput {
+  targetMb: number
+  durationSec: number
+  audioBps?: number
+  sourceBytes?: number
+  headroom?: number
+  minBps?: number
+  maxBps?: number
+  sourceCapRatio?: number
+}
+
+export interface TargetVideoBitrateResult {
+  /** Final video bitrate in bps (clamped to [minBps, maxBps] and capped below source bitrate when provided). */
+  videoBitrate: number
+  /** Uncapped video bitrate implied strictly by targetMb & durationSec before source/min/max clamping. */
+  rawVideoBitrate: number
+  /** Estimated overall source bitrate in bps (null if sourceBytes is unavailable). */
+  sourceBitrate: number | null
+  /** Minimum feasible output size in MB at minBps + audioBps (including container headroom). */
+  minPossibleMb: number
+  /** True when targetMb is below minPossibleMb (even at floor video bitrate). */
+  belowMinimum: boolean
+  /** True when videoBitrate was capped against the source bitrate to prevent bloating. */
+  cappedBySource: boolean
+}
+
+/**
+ * Pure helper for Target-MB video bitrate calculation, source-bitrate capping,
+ * and minimum-feasible-MB math. Returns null when targetMb or durationSec is invalid.
+ */
+export function computeTargetVideoBitrate({
+  targetMb,
+  durationSec,
+  audioBps = 0,
+  sourceBytes,
+  headroom = 0.9,
+  minBps = 150_000,
+  maxBps = 20_000_000,
+  sourceCapRatio = 0.92,
+}: TargetVideoBitrateInput): TargetVideoBitrateResult | null {
+  if (
+    !Number.isFinite(targetMb) ||
+    targetMb <= 0 ||
+    !Number.isFinite(durationSec) ||
+    durationSec <= 0
+  ) {
+    return null
+  }
+
+  const safeHeadroom =
+    Number.isFinite(headroom) && headroom > 0 && headroom <= 1 ? headroom : 0.9
+  const safeMinBps = Number.isFinite(minBps) && minBps > 0 ? minBps : 150_000
+  const safeMaxBps =
+    Number.isFinite(maxBps) && maxBps >= safeMinBps
+      ? maxBps
+      : Math.max(safeMinBps, 20_000_000)
+  const safeAudioBps = Number.isFinite(audioBps) && audioBps > 0 ? audioBps : 0
+  const safeSourceCapRatio =
+    Number.isFinite(sourceCapRatio) && sourceCapRatio > 0 && sourceCapRatio <= 1
+      ? sourceCapRatio
+      : 0.92
+
+  const totalBps = (targetMb * 1024 * 1024 * 8) / durationSec
+  const rawVideoBitrate = Math.round(totalBps * safeHeadroom - safeAudioBps)
+
+  const minTotalBps = (safeMinBps + safeAudioBps) / safeHeadroom
+  const minPossibleMb = (minTotalBps * durationSec) / 8 / (1024 * 1024)
+  const belowMinimum = rawVideoBitrate < safeMinBps
+
+  const sourceBitrate =
+    sourceBytes !== undefined && Number.isFinite(sourceBytes) && sourceBytes > 0
+      ? Math.round((sourceBytes * 8) / durationSec)
+      : null
+
+  let candidate = Math.min(safeMaxBps, rawVideoBitrate)
+  let cappedBySource = false
+
+  if (sourceBitrate !== null) {
+    const sourceVideoCap = Math.max(
+      safeMinBps,
+      Math.round(sourceBitrate * safeSourceCapRatio - safeAudioBps),
+    )
+    if (candidate > sourceVideoCap) {
+      candidate = sourceVideoCap
+      cappedBySource = true
+    }
+  }
+
+  const videoBitrate = Math.max(safeMinBps, candidate)
+
+  return {
+    videoBitrate,
+    rawVideoBitrate,
+    sourceBitrate,
+    minPossibleMb,
+    belowMinimum,
+    cappedBySource,
+  }
+}
+
 export function revokeLoadedVideo(video: LoadedVideo | null | undefined): void {
   if (video?.url) {
     URL.revokeObjectURL(video.url)
@@ -301,35 +401,51 @@ export async function createSampleVideoFile(): Promise<File> {
         output.addVideoTrack(videoSource, { frameRate: fps })
 
         // Add a soft synthesized musical chime audio track when audio encoding is supported
-        const audioCodec = await mb.getFirstEncodableAudioCodec(
-          isWebM ? ['opus'] : ['aac', 'opus'],
-        )
+        const audioCodec = await mb
+          .getFirstEncodableAudioCodec(isWebM ? ['opus'] : ['aac', 'opus'])
+          .catch(() => null)
         let audioSource: InstanceType<typeof mb.AudioBufferSource> | null = null
         let audioBuffer: AudioBuffer | null = null
         if (audioCodec && typeof OfflineAudioContext !== 'undefined') {
-          const sampleRate = 48000
-          const offline = new OfflineAudioContext(2, sampleRate * durationSec, sampleRate)
-          audioBuffer = offline.createBuffer(2, sampleRate * durationSec, sampleRate)
-          const notes = [261.63, 329.63, 392.0, 523.25] // C4-E4-G4-C5
-          for (let ch = 0; ch < 2; ch++) {
-            const data = audioBuffer.getChannelData(ch)
-            for (let i = 0; i < data.length; i++) {
-              const t = i / sampleRate
-              const noteIdx = Math.min(notes.length - 1, Math.floor(t / 0.75))
-              const localT = t - noteIdx * 0.75
-              const env = Math.min(1, localT / 0.03) * Math.exp(-localT * 3.2)
-              const freq = notes[noteIdx]
-              data[i] =
-                (Math.sin(2 * Math.PI * freq * t) * 0.24 +
-                  Math.sin(2 * Math.PI * freq * 2 * t) * 0.08) *
-                env
+          try {
+            const sampleRate = 48000
+            const offline = new OfflineAudioContext(
+              2,
+              sampleRate * durationSec,
+              sampleRate,
+            )
+            const nextBuffer = offline.createBuffer(
+              2,
+              sampleRate * durationSec,
+              sampleRate,
+            )
+            const notes = [261.63, 329.63, 392.0, 523.25] // C4-E4-G4-C5
+            for (let ch = 0; ch < 2; ch++) {
+              const data = nextBuffer.getChannelData(ch)
+              for (let i = 0; i < data.length; i++) {
+                const t = i / sampleRate
+                const noteIdx = Math.min(notes.length - 1, Math.floor(t / 0.75))
+                const localT = t - noteIdx * 0.75
+                const env = Math.min(1, localT / 0.03) * Math.exp(-localT * 3.2)
+                const freq = notes[noteIdx]
+                data[i] =
+                  (Math.sin(2 * Math.PI * freq * t) * 0.24 +
+                    Math.sin(2 * Math.PI * freq * 2 * t) * 0.08) *
+                  env
+              }
             }
+            const nextSource = new mb.AudioBufferSource({
+              codec: audioCodec,
+              quality: new mb.Quality('medium'),
+            })
+            output.addAudioTrack(nextSource)
+            audioBuffer = nextBuffer
+            audioSource = nextSource
+          } catch {
+            // Audio synthesis failed (e.g. restricted iOS/Safari OfflineAudioContext) — continue video-only
+            audioSource = null
+            audioBuffer = null
           }
-          audioSource = new mb.AudioBufferSource({
-            codec: audioCodec,
-            quality: new mb.Quality('medium'),
-          })
-          output.addAudioTrack(audioSource)
         }
 
         await output.start()
@@ -369,36 +485,73 @@ export async function createSampleVideoFile(): Promise<File> {
       ]
       const chosenMimeType =
         typeof MediaRecorder.isTypeSupported === 'function'
-          ? candidateMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
+          ? candidateMimeTypes.find((type) => {
+              try {
+                return MediaRecorder.isTypeSupported(type)
+              } catch {
+                return false
+              }
+            })
           : undefined
-      const recorder = chosenMimeType
-        ? new MediaRecorder(stream, { mimeType: chosenMimeType })
-        : new MediaRecorder(stream)
-      const chunks: BlobPart[] = []
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data)
-      }
 
-      const done = new Promise<{ blob: Blob; mime: string }>((resolve, reject) => {
-        recorder.onstop = () => {
-          const rawMime = recorder.mimeType || chosenMimeType || 'video/webm'
-          const baseMime = rawMime.split(';')[0].trim() || 'video/webm'
-          resolve({ blob: new Blob(chunks, { type: baseMime }), mime: baseMime })
+      let recorder: MediaRecorder | null = null
+      try {
+        recorder = chosenMimeType
+          ? new MediaRecorder(stream, { mimeType: chosenMimeType })
+          : new MediaRecorder(stream)
+      } catch {
+        try {
+          recorder = new MediaRecorder(stream)
+        } catch {
+          recorder = null
         }
-        recorder.onerror = () => reject(new Error('Sample recording failed'))
-      })
+      }
 
-      recorder.start()
-      for (let i = 0; i < totalFrames; i++) {
-        drawFrame(i)
-        await new Promise((r) => window.setTimeout(r, 1000 / fps))
+      if (recorder) {
+        const activeRecorder = recorder
+        const chunks: BlobPart[] = []
+        activeRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunks.push(e.data)
+        }
+
+        const done = new Promise<{ blob: Blob; mime: string }>((resolve, reject) => {
+          activeRecorder.onstop = () => {
+            const rawMime = activeRecorder.mimeType || chosenMimeType || 'video/webm'
+            const baseMime = rawMime.split(';')[0].trim() || 'video/webm'
+            resolve({ blob: new Blob(chunks, { type: baseMime }), mime: baseMime })
+          }
+          activeRecorder.onerror = () => reject(new Error('Sample recording failed'))
+        })
+
+        try {
+          activeRecorder.start()
+          for (let i = 0; i < totalFrames; i++) {
+            drawFrame(i)
+            await new Promise((r) => window.setTimeout(r, 1000 / fps))
+          }
+          if (activeRecorder.state !== 'inactive') {
+            try {
+              activeRecorder.stop()
+            } catch {
+              // ignore stop error on already-stopped recorder
+            }
+          }
+          const { blob, mime } = await done
+          if (blob.size > 0) {
+            const ext = mime.toLowerCase().includes('mp4') ? 'mp4' : 'webm'
+            return new File([blob], `panetool-sample.${ext}`, { type: mime })
+          }
+        } catch {
+          if (activeRecorder.state !== 'inactive') {
+            try {
+              activeRecorder.stop()
+            } catch {
+              // ignore cleanup stop errors
+            }
+          }
+          // Fall through to friendly browser capability error below
+        }
       }
-      if (recorder.state !== 'inactive') {
-        recorder.stop()
-      }
-      const { blob, mime } = await done
-      const ext = mime.toLowerCase().includes('mp4') ? 'mp4' : 'webm'
-      return new File([blob], `panetool-sample.${ext}`, { type: mime })
     } finally {
       for (const track of stream.getTracks()) {
         track.stop()

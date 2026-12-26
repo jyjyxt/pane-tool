@@ -38,6 +38,39 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+export function gcdInt(a: number, b: number): number {
+  let x = Math.abs(Math.round(a))
+  let y = Math.abs(Math.round(b))
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    x === 0 ||
+    y === 0 ||
+    !Number.isSafeInteger(x) ||
+    !Number.isSafeInteger(y)
+  ) {
+    return 1
+  }
+  while (y !== 0) {
+    const t = y
+    y = x % y
+    x = t
+  }
+  return x || 1
+}
+
+export function extFromMime(mime: string): string {
+  const lower = mime.toLowerCase().trim()
+  if (lower === 'image/jpeg' || lower === 'image/jpg') return 'jpg'
+  if (lower === 'image/webp') return 'webp'
+  if (lower === 'image/avif') return 'avif'
+  if (lower === 'image/gif') return 'gif'
+  if (lower === 'image/bmp') return 'bmp'
+  if (lower === 'image/svg+xml') return 'svg'
+  if (lower === 'image/x-icon' || lower === 'image/vnd.microsoft.icon') return 'ico'
+  return 'png'
+}
+
 export function replaceExtension(filename: string, ext: string): string {
   const cleanExt = ext.replace(/^\./, '')
   const base = filename.replace(/\.[^/.]+$/, '') || 'image'
@@ -458,9 +491,11 @@ export interface ImageMetadataReport {
   hasGps: boolean
   hasAlpha: boolean
   exif: Record<string, string>
-  gps: { lat: number; lng: number } | null
+  gps: { lat: number; lng: number; alt?: number } | null
   pngText: Record<string, string>
   segments: string[]
+  orientation?: number
+  hasIcc?: boolean
 }
 
 const IFD0_TAGS: Record<number, string> = {
@@ -489,6 +524,7 @@ const EXIF_TAGS: Record<number, string> = {
 }
 
 function readAscii(view: DataView, offset: number, length: number): string {
+  if (offset < 0 || offset >= view.byteLength || length <= 0) return ''
   let out = ''
   const end = Math.min(view.byteLength, offset + length)
   for (let i = offset; i < end; i++) {
@@ -500,11 +536,12 @@ function readAscii(view: DataView, offset: number, length: number): string {
 }
 
 function readRational(view: DataView, offset: number, little: boolean): number | null {
-  if (offset + 8 > view.byteLength) return null
+  if (offset < 0 || offset + 8 > view.byteLength) return null
   const num = view.getUint32(offset, little)
   const den = view.getUint32(offset + 4, little)
   if (den === 0) return null
-  return num / den
+  const val = num / den
+  return Number.isFinite(val) ? val : null
 }
 
 function parseIfd(
@@ -514,13 +551,13 @@ function parseIfd(
   little: boolean,
   tagMap: Record<number, string>,
 ): { entries: Record<string, string>; exifPtr?: number; gpsPtr?: number } {
-  const entries: Record<string, string> = {}
+  const entries = Object.create(null) as Record<string, string>
   let exifPtr: number | undefined
   let gpsPtr: number | undefined
 
   const base = tiffStart + ifdOffset
-  if (base + 2 > view.byteLength) return { entries }
-  const count = view.getUint16(base, little)
+  if (ifdOffset < 8 || base + 2 > view.byteLength) return { entries }
+  const count = Math.min(512, view.getUint16(base, little))
 
   for (let i = 0; i < count; i++) {
     const entry = base + 2 + i * 12
@@ -539,14 +576,15 @@ function parseIfd(
       continue
     }
 
+    if (!Object.hasOwn(tagMap, tag)) continue
     const label = tagMap[tag]
-    if (!label) continue
 
     if (type === 2) {
       // ASCII
+      const safeLen = Math.min(numValues, 4096)
       const strOffset =
         numValues <= 4 ? valueOffset : tiffStart + view.getUint32(valueOffset, little)
-      const val = readAscii(view, strOffset, numValues)
+      const val = readAscii(view, strOffset, safeLen)
       if (val) entries[label] = val
     } else if (type === 3) {
       // SHORT
@@ -582,15 +620,17 @@ function parseGpsIfd(
   tiffStart: number,
   gpsOffset: number,
   little: boolean,
-): { lat: number; lng: number } | null {
+): { lat: number; lng: number; alt?: number } | null {
   const base = tiffStart + gpsOffset
-  if (base + 2 > view.byteLength) return null
-  const count = view.getUint16(base, little)
+  if (gpsOffset < 8 || base + 2 > view.byteLength) return null
+  const count = Math.min(256, view.getUint16(base, little))
 
   let latRef = 'N'
   let lngRef = 'E'
   let latVals: number[] | null = null
   let lngVals: number[] | null = null
+  let altRef = 0
+  let altVal: number | null = null
 
   const readDms = (ptr: number): number[] | null => {
     const d = readRational(view, ptr, little)
@@ -605,17 +645,64 @@ function parseGpsIfd(
     if (entry + 12 > view.byteLength) break
     const tag = view.getUint16(entry, little)
     const valueOffset = entry + 8
-    if (tag === 1) latRef = readAscii(view, valueOffset, 2) || 'N'
-    if (tag === 3) lngRef = readAscii(view, valueOffset, 2) || 'E'
+    if (tag === 1) latRef = (readAscii(view, valueOffset, 2) || 'N').toUpperCase()
+    if (tag === 3) lngRef = (readAscii(view, valueOffset, 2) || 'E').toUpperCase()
     if (tag === 2) latVals = readDms(tiffStart + view.getUint32(valueOffset, little))
     if (tag === 4) lngVals = readDms(tiffStart + view.getUint32(valueOffset, little))
+    if (tag === 5) altRef = view.getUint8(valueOffset)
+    if (tag === 6) altVal = readRational(view, tiffStart + view.getUint32(valueOffset, little), little)
   }
 
   if (!latVals || !lngVals) return null
   const lat = (latVals[0] + latVals[1] / 60 + latVals[2] / 3600) * (latRef === 'S' ? -1 : 1)
   const lng = (lngVals[0] + lngVals[1] / 60 + lngVals[2] / 3600) * (lngRef === 'W' ? -1 : 1)
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
-  return { lat, lng }
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return null
+  }
+  const result: { lat: number; lng: number; alt?: number } = { lat, lng }
+  if (altVal !== null && Number.isFinite(altVal)) {
+    result.alt = altRef === 1 ? -altVal : altVal
+  }
+  return result
+}
+
+function parseTiffExif(
+  view: DataView,
+  tiffStart: number,
+  report: ImageMetadataReport,
+): void {
+  if (tiffStart < 0 || tiffStart + 8 > view.byteLength) return
+  const byteOrder = view.getUint16(tiffStart, false)
+  if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) return
+  const little = byteOrder === 0x4949
+  const magic = view.getUint16(tiffStart + 2, little)
+  if (magic !== 0x002a) return
+
+  const firstIfdOffset = view.getUint32(tiffStart + 4, little)
+  const ifd0 = parseIfd(view, tiffStart, firstIfdOffset, little, IFD0_TAGS)
+  for (const [k, v] of Object.entries(ifd0.entries)) {
+    report.exif[k] = v
+  }
+  if (ifd0.entries['Orientation']) {
+    const parsed = Number.parseInt(ifd0.entries['Orientation'], 10)
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 8) {
+      report.orientation = parsed
+    }
+  }
+
+  if (ifd0.exifPtr) {
+    const sub = parseIfd(view, tiffStart, ifd0.exifPtr, little, EXIF_TAGS)
+    for (const [k, v] of Object.entries(sub.entries)) {
+      report.exif[k] = v
+    }
+  }
+  if (ifd0.gpsPtr) {
+    const gps = parseGpsIfd(view, tiffStart, ifd0.gpsPtr, little)
+    if (gps) {
+      report.hasGps = true
+      report.gps = gps
+    }
+  }
 }
 
 export async function inspectImageMetadata(
@@ -631,9 +718,9 @@ export async function inspectImageMetadata(
     hasExif: false,
     hasGps: false,
     hasAlpha: false,
-    exif: {},
+    exif: Object.create(null) as Record<string, string>,
     gps: null,
-    pngText: {},
+    pngText: Object.create(null) as Record<string, string>,
     segments: [],
   }
 
@@ -694,31 +781,17 @@ export async function inspectImageMetadata(
           const app1Id = readAscii(view, offset + 2, Math.min(35, segLen - 2))
           if (app1Id === 'Exif') {
             report.hasExif = true
-            const tiffStart = offset + 8
-            if (tiffStart + 8 <= view.byteLength) {
-              const byteOrder = view.getUint16(tiffStart, false)
-              const little = byteOrder === 0x4949
-              const firstIfdOffset = view.getUint32(tiffStart + 4, little)
-              const ifd0 = parseIfd(view, tiffStart, firstIfdOffset, little, IFD0_TAGS)
-              Object.assign(report.exif, ifd0.entries)
-
-              if (ifd0.exifPtr) {
-                const sub = parseIfd(view, tiffStart, ifd0.exifPtr, little, EXIF_TAGS)
-                Object.assign(report.exif, sub.entries)
-              }
-              if (ifd0.gpsPtr) {
-                const gps = parseGpsIfd(view, tiffStart, ifd0.gpsPtr, little)
-                if (gps) {
-                  report.hasGps = true
-                  report.gps = gps
-                }
-              }
-            }
+            parseTiffExif(view, offset + 8, report)
           } else if (
             app1Id.startsWith('http://ns.adobe.com/xap/1.0/') ||
             app1Id.startsWith('http://ns.adobe.com/xmp/extension/')
           ) {
             report.hasExif = true
+          }
+        } else if (marker === 0xe2) {
+          const app2Id = readAscii(view, offset + 2, Math.min(12, segLen - 2))
+          if (app2Id === 'ICC_PROFILE') {
+            report.hasIcc = true
           }
         } else if (marker === 0xed && segLen > 2) {
           // APP13 Photoshop / IPTC metadata
@@ -751,7 +824,7 @@ export async function inspectImageMetadata(
       const chunkType = readAscii(view, offset + 4, 4)
       report.segments.push(chunkType)
       const dataStart = offset + 8
-      if (dataStart + length > view.byteLength) break
+      if (length > view.byteLength - dataStart - 4) break
 
       if (chunkType === 'IHDR' && length >= 13) {
         const bitDepth = view.getUint8(dataStart + 8)
@@ -771,17 +844,55 @@ export async function inspectImageMetadata(
         if (unit === 1 && ppuX > 0) {
           report.exif['DPI'] = `${Math.round(ppuX / 39.3701)} DPI`
         }
+      } else if (chunkType === 'iCCP') {
+        report.hasIcc = true
       } else if (chunkType === 'tEXt') {
-        const chunkSlice = bytes.slice(dataStart, dataStart + length)
+        const chunkSlice = bytes.subarray(dataStart, dataStart + length)
         const nullIdx = chunkSlice.indexOf(0)
         if (nullIdx > 0) {
-          const key = new TextDecoder('latin1').decode(chunkSlice.slice(0, nullIdx))
-          const val = new TextDecoder('latin1').decode(chunkSlice.slice(nullIdx + 1))
+          const key = new TextDecoder('latin1').decode(chunkSlice.subarray(0, nullIdx))
+          const val = new TextDecoder('latin1').decode(chunkSlice.subarray(nullIdx + 1))
           report.pngText[key] = val
+          report.hasExif = true
+        }
+      } else if (chunkType === 'iTXt') {
+        const chunkSlice = bytes.subarray(dataStart, dataStart + length)
+        const keyEnd = chunkSlice.indexOf(0)
+        if (keyEnd > 0 && keyEnd + 3 <= chunkSlice.length) {
+          const key = new TextDecoder('latin1').decode(chunkSlice.subarray(0, keyEnd))
+          const compressionFlag = chunkSlice[keyEnd + 1]
+          // Skip compressionFlag (1) + compressionMethod (1)
+          const langStart = keyEnd + 3
+          const langEnd = chunkSlice.indexOf(0, langStart)
+          const transEnd = langEnd >= 0 ? chunkSlice.indexOf(0, langEnd + 1) : -1
+          if (transEnd >= 0) {
+            const textBytes = chunkSlice.subarray(transEnd + 1)
+            if (compressionFlag === 0) {
+              report.pngText[key] = new TextDecoder('utf-8', { fatal: false }).decode(textBytes)
+            } else {
+              report.pngText[key] = `[Compressed iTXt, ${formatBytes(textBytes.byteLength)}]`
+            }
+          } else {
+            report.pngText[key] = `[iTXt, ${formatBytes(length)}]`
+          }
+          report.hasExif = true
+        }
+      } else if (chunkType === 'zTXt') {
+        const chunkSlice = bytes.subarray(dataStart, dataStart + length)
+        const keyEnd = chunkSlice.indexOf(0)
+        if (keyEnd > 0) {
+          const key = new TextDecoder('latin1').decode(chunkSlice.subarray(0, keyEnd))
+          const payloadLen = Math.max(0, chunkSlice.length - keyEnd - 2)
+          report.pngText[key] = `[Compressed zTXt, ${formatBytes(payloadLen)}]`
           report.hasExif = true
         }
       } else if (chunkType === 'eXIf') {
         report.hasExif = true
+        if (length >= 14 && readAscii(view, dataStart, 4) === 'Exif') {
+          parseTiffExif(view, dataStart + 6, report)
+        } else {
+          parseTiffExif(view, dataStart, report)
+        }
       }
 
       offset += 12 + length
@@ -797,11 +908,24 @@ export async function inspectImageMetadata(
     while (offset + 8 <= view.byteLength) {
       const chunk = readAscii(view, offset, 4)
       const size = view.getUint32(offset + 4, true)
+      const dataStart = offset + 8
+      if (size > view.byteLength - dataStart) break
       report.segments.push(chunk)
-      if (chunk === 'EXIF' || chunk === 'XMP ') {
+      if (chunk === 'EXIF') {
         report.hasExif = true
+        if (size >= 14 && readAscii(view, dataStart, 4) === 'Exif') {
+          parseTiffExif(view, dataStart + 6, report)
+        } else {
+          parseTiffExif(view, dataStart, report)
+        }
+      } else if (chunk === 'XMP ') {
+        report.hasExif = true
+      } else if (chunk === 'ICCP') {
+        report.hasIcc = true
       }
-      offset += 8 + size + (size % 2)
+      const nextOffset = offset + 8 + size + (size % 2)
+      if (nextOffset <= offset) break
+      offset = nextOffset
     }
   }
 
@@ -812,7 +936,11 @@ export async function inspectImageMetadata(
  * Losslessly removes EXIF/XMP/Comment segments (APP1-APP13, COM) from JPEG bytes
  * without re-encoding image pixel data.
  */
-export function stripJpegMetadataLossless(buffer: ArrayBuffer): Blob | null {
+export function stripJpegMetadataLossless(
+  buffer: ArrayBuffer,
+  options?: { preserveIcc?: boolean },
+): Blob | null {
+  const preserveIcc = options?.preserveIcc ?? false
   const view = new DataView(buffer)
   const bytes = new Uint8Array(buffer)
   if (bytes.length < 4 || view.getUint16(0, false) !== 0xffd8) {
@@ -858,9 +986,16 @@ export function stripJpegMetadataLossless(buffer: ArrayBuffer): Blob | null {
       return null
     }
 
-    // Strip APP1..APP13 (EXIF, XMP, ICC/IPTC/Photoshop) and COM (0xFE); keep APP0 (JFIF) & APP14 (Adobe)
+    // Strip APP1..APP13 (EXIF, XMP, ICC/IPTC/Photoshop) and COM (0xFE); keep APP0 (JFIF) & APP14 (Adobe).
+    // Optionally preserve APP2 ICC_PROFILE segments to keep P3/AdobeRGB color fidelity.
+    const isIccApp2 =
+      preserveIcc &&
+      marker === 0xe2 &&
+      segLen >= 14 &&
+      readAscii(view, offset + 2, 11) === 'ICC_PROFILE'
+
     const shouldStrip =
-      (marker >= 0xe1 && marker <= 0xed) || marker === 0xfe
+      !isIccApp2 && ((marker >= 0xe1 && marker <= 0xed) || marker === 0xfe)
 
     if (!shouldStrip) {
       kept.push(new Uint8Array([0xff, marker]), bytes.slice(offset, segEnd))

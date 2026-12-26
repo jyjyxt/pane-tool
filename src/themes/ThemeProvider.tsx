@@ -250,14 +250,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [setThemeId, setColorMode])
 
   // Keyboard shortcuts: Alt+T to cycle visual style, Alt+D to toggle dark mode
+  // Check e.code first so macOS Option+T / Option+D (which emit '†' / '∂') work reliably.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && !e.metaKey && !e.ctrlKey) {
         const key = e.key.toLowerCase()
-        if (key === 't') {
+        if (e.code === 'KeyT' || key === 't') {
           e.preventDefault()
           cycleTheme()
-        } else if (key === 'd') {
+        } else if (e.code === 'KeyD' || key === 'd') {
           e.preventDefault()
           toggleDarkMode()
         }

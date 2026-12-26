@@ -1,4 +1,4 @@
-import { Download, Sparkles } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Download, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolBadge,
@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   ImageFormatPicker,
@@ -16,9 +17,9 @@ import {
 } from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
-  FORMAT_META,
   canvasToBlob,
   downloadBlob,
+  extFromMime,
   loadImageFromFile,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
@@ -27,6 +28,20 @@ import type { LoadedImage } from '#/tools/image/imageUtils'
 type BgFillMode = 'transparent' | 'solid' | 'gradient'
 type AiModelTier = 'isnet_quint8' | 'isnet_fp16'
 type ExportFmt = 'image/png' | 'image/webp' | 'image/jpeg'
+type AiStageId = 'init' | 'fetch' | 'wasm' | 'inference'
+
+const MAX_CANVAS_PIXELS = 16_000_000 // Safari / iOS ~16.7 MP safe cap
+const SOLID_SWATCHES = ['#ffffff', '#e63946', '#2563eb', '#111827'] as const
+
+function classifyAiStage(rawKey: string): AiStageId {
+  const lower = rawKey.toLowerCase()
+  if (lower.includes('wasm') || lower.includes('ort')) return 'wasm'
+  if (lower.includes('fetch') || lower.includes('download') || lower.includes('model')) {
+    return 'fetch'
+  }
+  if (lower.includes('compute') || lower.includes('infer')) return 'inference'
+  return 'init'
+}
 
 interface BgRemoverCopy {
   loadError: string
@@ -36,7 +51,9 @@ interface BgRemoverCopy {
   modelFast: string
   modelHigh: string
   runAiBtn: string
-  runningStatus: (stage: string, pct: number) => string
+  cancelBtn: string
+  stages: Record<AiStageId, string>
+  runningStatus: (stageLabel: string, pct: number) => string
   bgModeLabel: string
   bgTransparent: string
   bgSolid: string
@@ -45,90 +62,170 @@ interface BgRemoverCopy {
   bgGradFrom: string
   bgGradTo: string
   formatLabel: string
+  jpegNoAlpha: string
   download: string
+  downloading: string
+  copyCutout: string
+  copied: string
+  copyUnsupported: string
   splitLabel: (v: number) => string
+  dragHint: string
   privacyNote: string
   stageEyebrow: string
   stageTitle: string
   readyHint: string
-  aiFailed: string
+  originalAlt: string
+  cutoutAlt: string
+  aiFailedNetwork: string
+  aiFailedMemory: string
+  aiFailedGeneric: string
+  exportFailed: string
 }
 
 const COPY: Record<LocaleId, BgRemoverCopy> = {
   en: {
-    loadError: 'Unable to load image',
+    loadError: 'Unable to decode this image. Please try PNG, JPEG, or WebP.',
     controlsEyebrow: 'Local AI Segmentation',
     controlsTitle: 'AI Background Remover',
     modelLabel: 'AI Model Precision',
-    modelFast: 'Fast Quantized (ISNet Q8 — lighter download)',
-    modelHigh: 'High Precision (ISNet FP16 — finer hair/edges)',
+    modelFast: 'Fast (ISNet Q8 · lighter)',
+    modelHigh: 'High Detail (ISNet FP16)',
     runAiBtn: 'Remove Background Locally',
-    runningStatus: (stage, pct) => `${stage} (${pct}%)…`,
+    cancelBtn: 'Cancel',
+    stages: {
+      init: 'Initializing engine',
+      wasm: 'Loading WebAssembly runtime',
+      fetch: 'Downloading AI model',
+      inference: 'Running local cutout',
+    },
+    runningStatus: (stageLabel, pct) => `${stageLabel} (${pct}%)…`,
     bgModeLabel: 'Replacement Background',
-    bgTransparent: 'Transparent (Alpha PNG/WebP)',
+    bgTransparent: 'Transparent (Alpha)',
     bgSolid: 'Solid Studio Color',
-    bgGradient: 'Smooth Gradient Backdrop',
+    bgGradient: 'Smooth Gradient',
     bgColorLabel: 'Backdrop Color',
     bgGradFrom: 'Gradient Start',
     bgGradTo: 'Gradient End',
     formatLabel: 'Export Format',
-    download: 'Download Cutout',
+    jpegNoAlpha: 'JPEG does not support transparency — choose PNG, WebP, or a solid/gradient backdrop.',
+    download: 'Download',
+    downloading: 'Exporting…',
+    copyCutout: 'Copy PNG',
+    copied: 'Copied',
+    copyUnsupported: 'Image clipboard copy is not supported in this browser.',
     splitLabel: (v) => `Original / Cutout Split (${v}%)`,
-    privacyNote: 'Runs 100% inside your browser via WebAssembly/ONNX. The model is fetched once and cached locally — your photos are never uploaded.',
+    dragHint: 'Drag across the preview to compare before & after.',
+    privacyNote:
+      'Runs 100% inside your browser via WebAssembly/ONNX. The model is fetched once and cached locally — your photos are never uploaded.',
     stageEyebrow: 'Subject Cutout Preview',
     stageTitle: 'Before / After Comparison',
-    readyHint: 'Click "Remove Background Locally" to isolate the subject automatically.',
-    aiFailed: 'AI model failed to initialize. Check your network for first-time model caching, or try the Solid Color Remover (A-16) offline.',
+    readyHint:
+      'Click "Remove Background Locally" to isolate the subject automatically.',
+    originalAlt: 'Original image',
+    cutoutAlt: 'Cutout result',
+    aiFailedNetwork:
+      'Could not download the AI model weights. Check your network connection for first-time caching, or use the offline Solid Color Remover.',
+    aiFailedMemory:
+      'Out of browser memory while running segmentation. Try resizing the image or switching to the lighter ISNet Q8 model.',
+    aiFailedGeneric:
+      'AI segmentation failed for this image. Try another format (PNG/JPEG) or switch to the lighter ISNet Q8 model.',
+    exportFailed: 'Failed to export the cutout image.',
   },
   'zh-CN': {
-    loadError: '无法读取图片',
+    loadError: '无法读取此图片，请尝试 PNG、JPEG 或 WebP 格式。',
     controlsEyebrow: '本地 AI 抠图引擎',
     controlsTitle: '智能主体抠图与换背景',
     modelLabel: 'AI 模型精度',
-    modelFast: '极速量化版（ISNet Q8 · 首次加载更快）',
-    modelHigh: '发丝高清版（ISNet FP16 · 边缘更细腻）',
+    modelFast: '极速量化版（ISNet Q8）',
+    modelHigh: '发丝高清版（ISNet FP16）',
     runAiBtn: '一键本地 AI 抠图',
-    runningStatus: (stage, pct) => `正在本地推理：${stage}（${pct}%）…`,
+    cancelBtn: '取消',
+    stages: {
+      init: '正在初始化引擎',
+      wasm: '正在加载 WebAssembly',
+      fetch: '正在下载并缓存 AI 模型',
+      inference: '正在本地推理抠图',
+    },
+    runningStatus: (stageLabel, pct) => `${stageLabel}（${pct}%）…`,
     bgModeLabel: '背景替换',
-    bgTransparent: '透明背景（PNG / WebP）',
+    bgTransparent: '透明背景（Alpha）',
     bgSolid: '纯色影棚底色',
     bgGradient: '渐变氛围背景',
     bgColorLabel: '背景颜色',
     bgGradFrom: '渐变起始色',
     bgGradTo: '渐变结束色',
     formatLabel: '导出格式',
-    download: '下载抠图成品',
+    jpegNoAlpha: 'JPEG 不支持透明通道，请选择 PNG / WebP，或切换到纯色/渐变背景。',
+    download: '下载成品',
+    downloading: '正在导出…',
+    copyCutout: '复制 PNG',
+    copied: '已复制',
+    copyUnsupported: '当前浏览器不支持直接复制图片到剪贴板。',
     splitLabel: (v) => `原图 / 抠图对比滑块（${v}%）`,
-    privacyNote: '基于 ONNX / WebAssembly 在浏览器本地完成抠图；首次使用需按需下载并缓存模型权重，您的照片全程不上传服务器。',
+    dragHint: '可直接在预览图上左右拖动对比原图与抠图效果。',
+    privacyNote:
+      '基于 ONNX / WebAssembly 在浏览器本地完成抠图；首次使用需按需下载并缓存模型权重，您的照片全程不上传服务器。',
     stageEyebrow: '抠图效果预览',
     stageTitle: '原图与去背对比',
-    readyHint: '点击左侧「一键本地 AI 抠图」即可自动识别人像、商品或主体并分离背景。',
-    aiFailed: 'AI 模型加载失败（请检查网络以便首次缓存模型文件，或改用零模型的「纯色去背 A-16」）。',
+    readyHint:
+      '点击左侧「一键本地 AI 抠图」即可自动识别人像、商品或主体并分离背景。',
+    originalAlt: '原图预览',
+    cutoutAlt: '抠图结果预览',
+    aiFailedNetwork:
+      'AI 模型权重下载失败，请检查网络以便首次缓存模型，或改用零模型的「纯色去背」。',
+    aiFailedMemory:
+      '浏览器内存不足，无法完成抠图。请先缩小图片尺寸或改用轻量级 ISNet Q8 模型。',
+    aiFailedGeneric:
+      'AI 抠图执行失败，请尝试切换图片格式（PNG/JPEG）或使用 ISNet Q8 模型重试。',
+    exportFailed: '导出抠图成品失败，请重试。',
   },
   ja: {
-    loadError: '画像を読み込めませんでした',
+    loadError: '画像を読み込めませんでした。PNG・JPEG・WebP をお試しください。',
     controlsEyebrow: 'ローカルAI切り抜き',
     controlsTitle: 'AI背景透過・背景合成',
     modelLabel: 'AIモデル精度',
     modelFast: '高速軽量版（ISNet Q8）',
     modelHigh: '高精度版（ISNet FP16）',
     runAiBtn: 'ローカルAIで背景を切り抜く',
-    runningStatus: (stage, pct) => `処理中: ${stage} (${pct}%)…`,
+    cancelBtn: 'キャンセル',
+    stages: {
+      init: 'エンジンを初期化中',
+      wasm: 'WebAssembly を読み込み中',
+      fetch: 'AI モデルをダウンロード中',
+      inference: 'ローカルで切り抜き処理中',
+    },
+    runningStatus: (stageLabel, pct) => `${stageLabel} (${pct}%)…`,
     bgModeLabel: '背景の置き換え',
-    bgTransparent: '透過（PNG / WebP）',
+    bgTransparent: '透過背景（Alpha）',
     bgSolid: '単色背景',
     bgGradient: 'グラデーション背景',
     bgColorLabel: '背景色',
     bgGradFrom: '開始色',
     bgGradTo: '終了色',
     formatLabel: '出力形式',
-    download: '切り抜き画像を保存',
+    jpegNoAlpha: 'JPEG は透過に非対応です。PNG・WebP を選ぶか単色/グラデーション背景にしてください。',
+    download: '保存',
+    downloading: '書き出し中…',
+    copyCutout: 'PNG コピー',
+    copied: 'コピー済み',
+    copyUnsupported: 'このブラウザは画像のクリップボードコピーに対応していません。',
     splitLabel: (v) => `元画像 / 切り抜き比較（${v}%）`,
-    privacyNote: 'ONNX / WebAssembly によりブラウザ内で完結します。初回のみモデルをローカルキャッシュし、画像は一切外部送信されません。',
+    dragHint: 'プレビュー上を左右にドラッグして比較できます。',
+    privacyNote:
+      'ONNX / WebAssembly によりブラウザ内で完結します。初回のみモデルをローカルキャッシュし、画像は一切外部送信されません。',
     stageEyebrow: '切り抜きプレビュー',
     stageTitle: 'ビフォー・アフター比較',
-    readyHint: '「ローカルAIで背景を切り抜く」をクリックすると被写体を自動抽出します。',
-    aiFailed: 'AIモデルの読み込みに失敗しました。ネットワークを確認するか、単色透過ツール（A-16）をご利用ください。',
+    readyHint:
+      '「ローカルAIで背景を切り抜く」をクリックすると被写体を自動抽出します。',
+    originalAlt: '元画像',
+    cutoutAlt: '切り抜き結果',
+    aiFailedNetwork:
+      'AIモデルのダウンロードに失敗しました。ネットワーク接続を確認するか、単色透過ツールをお試しください。',
+    aiFailedMemory:
+      'メモリ不足で処理に失敗しました。画像を縮小するか軽量な ISNet Q8 モデルをお試しください。',
+    aiFailedGeneric:
+      'AI切り抜き処理に失敗しました。別の画像形式または ISNet Q8 モデルでお試しください。',
+    exportFailed: '切り抜き画像の書き出しに失敗しました。',
   },
 }
 
@@ -137,7 +234,6 @@ export function ImageBgRemoverTool() {
   const [image, setImage] = useState<LoadedImage | null>(null)
   const [cutoutImg, setCutoutImg] = useState<HTMLImageElement | null>(null)
   const [cutoutUrl, setCutoutUrl] = useState<string | null>(null)
-  const [compositeUrl, setCompositeUrl] = useState<string | null>(null)
   const [model, setModel] = useState<AiModelTier>('isnet_quint8')
   const [bgMode, setBgMode] = useState<BgFillMode>('transparent')
   const [solidColor, setSolidColor] = useState('#ffffff')
@@ -146,34 +242,63 @@ export function ImageBgRemoverTool() {
   const [format, setFormat] = useState<ExportFmt>('image/png')
   const [splitPos, setSplitPos] = useState(50)
   const [busy, setBusy] = useState(false)
-  const [progressText, setProgressText] = useState<string | null>(null)
+  const [progressStage, setProgressStage] = useState<AiStageId | null>(null)
+  const [progressPct, setProgressPct] = useState(0)
+  const [downloading, setDownloading] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const runIdRef = useRef(0)
   const imageRef = useRef<LoadedImage | null>(null)
   const cutoutUrlRef = useRef<string | null>(null)
-  const compositeUrlRef = useRef<string | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const stageCompareRef = useRef<HTMLDivElement | null>(null)
+  const draggingSplitRef = useRef(false)
 
   imageRef.current = image
   cutoutUrlRef.current = cutoutUrl
-  compositeUrlRef.current = compositeUrl
+
+  const revokeCurrentCutout = useCallback(() => {
+    if (cutoutUrlRef.current) {
+      URL.revokeObjectURL(cutoutUrlRef.current)
+      cutoutUrlRef.current = null
+    }
+  }, [])
+
+  const revokeCurrentImage = useCallback(() => {
+    if (imageRef.current) {
+      revokeLoadedImage(imageRef.current)
+      imageRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
       runIdRef.current += 1
-      revokeLoadedImage(imageRef.current)
-      if (cutoutUrlRef.current) URL.revokeObjectURL(cutoutUrlRef.current)
-      if (compositeUrlRef.current) URL.revokeObjectURL(compositeUrlRef.current)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+        copyTimerRef.current = null
+      }
+      revokeCurrentImage()
+      revokeCurrentCutout()
     }
-  }, [])
+  }, [revokeCurrentImage, revokeCurrentCutout])
+
+  // Switch away from JPEG automatically when choosing transparent backdrop
+  const handleBgModeChange = (nextMode: BgFillMode) => {
+    setBgMode(nextMode)
+    if (nextMode === 'transparent' && format === 'image/jpeg') {
+      setFormat('image/png')
+    }
+  }
 
   const handleFiles = useCallback(
     async (files: File[]) => {
       if (!files[0]) return
       const loadRunId = ++runIdRef.current
       setBusy(false)
-      setProgressText(null)
+      setProgressStage(null)
+      setProgressPct(0)
       try {
         setError(null)
         const loaded = await loadImageFromFile(files[0])
@@ -181,28 +306,39 @@ export function ImageBgRemoverTool() {
           revokeLoadedImage(loaded)
           return
         }
-        setImage((prev) => {
-          revokeLoadedImage(prev)
-          return loaded
-        })
+        revokeCurrentImage()
+        revokeCurrentCutout()
+        setImage(loaded)
         setCutoutImg(null)
-        compositeCanvasRef.current = null
-        setCutoutUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev)
-          return null
-        })
-        setCompositeUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev)
-          return null
-        })
+        setCutoutUrl(null)
       } catch {
         if (runIdRef.current === loadRunId) {
           setError(copy.loadError)
         }
       }
     },
-    [copy.loadError],
+    [copy.loadError, revokeCurrentImage, revokeCurrentCutout],
   )
+
+  const handleClear = useCallback(() => {
+    runIdRef.current += 1
+    setBusy(false)
+    setProgressStage(null)
+    setProgressPct(0)
+    setError(null)
+    revokeCurrentImage()
+    revokeCurrentCutout()
+    setImage(null)
+    setCutoutImg(null)
+    setCutoutUrl(null)
+  }, [revokeCurrentImage, revokeCurrentCutout])
+
+  const handleCancelAi = () => {
+    runIdRef.current += 1
+    setBusy(false)
+    setProgressStage(null)
+    setProgressPct(0)
+  }
 
   const handleRunAi = async () => {
     if (!image) return
@@ -210,7 +346,8 @@ export function ImageBgRemoverTool() {
     const targetFile = image.file
     setBusy(true)
     setError(null)
-    setProgressText(copy.runningStatus('init', 5))
+    setProgressStage('init')
+    setProgressPct(5)
 
     try {
       const { removeBackground } = await import('@imgly/background-removal')
@@ -220,8 +357,10 @@ export function ImageBgRemoverTool() {
         model,
         progress: (key: string, current: number, total: number) => {
           if (runIdRef.current !== thisRunId) return
-          const pct = total > 0 ? Math.min(99, Math.round((current / total) * 100)) : 50
-          setProgressText(copy.runningStatus(key.split(':').pop() || 'model', pct))
+          const pct =
+            total > 0 ? Math.min(99, Math.max(5, Math.round((current / total) * 100))) : 50
+          setProgressStage(classifyAiStage(key))
+          setProgressPct(pct)
         },
         output: { format: 'image/png', quality: 1 },
       })
@@ -247,71 +386,152 @@ export function ImageBgRemoverTool() {
         return
       }
 
-      setCutoutUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
-        return url
-      })
+      revokeCurrentCutout()
+      setCutoutUrl(url)
       setCutoutImg(el)
-    } catch {
+    } catch (err) {
       if (runIdRef.current === thisRunId) {
-        setError(copy.aiFailed)
+        const msg = err instanceof Error ? err.message.toLowerCase() : ''
+        if (
+          msg.includes('fetch') ||
+          msg.includes('network') ||
+          msg.includes('failed to load') ||
+          msg.includes('cors')
+        ) {
+          setError(copy.aiFailedNetwork)
+        } else if (
+          msg.includes('memory') ||
+          msg.includes('oom') ||
+          msg.includes('allocation')
+        ) {
+          setError(copy.aiFailedMemory)
+        } else {
+          setError(copy.aiFailedGeneric)
+        }
       }
     } finally {
       if (runIdRef.current === thisRunId) {
         setBusy(false)
-        setProgressText(null)
+        setProgressStage(null)
+        setProgressPct(0)
       }
     }
   }
 
-  useEffect(() => {
-    if (!cutoutImg || !image) return
-    const c = document.createElement('canvas')
-    c.width = cutoutImg.naturalWidth || image.width
-    c.height = cutoutImg.naturalHeight || image.height
-    const ctx = c.getContext('2d')
-    if (!ctx) return
+  const buildExportBlob = useCallback(
+    async (outFormat: ExportFmt): Promise<Blob> => {
+      if (!cutoutImg || !image) {
+        throw new Error(copy.exportFailed)
+      }
+      let targetW = cutoutImg.naturalWidth || image.width
+      let targetH = cutoutImg.naturalHeight || image.height
+      if (targetW * targetH > MAX_CANVAS_PIXELS) {
+        const scale = Math.sqrt(MAX_CANVAS_PIXELS / (targetW * targetH))
+        targetW = Math.max(1, Math.floor(targetW * scale))
+        targetH = Math.max(1, Math.floor(targetH * scale))
+      }
 
-    if (bgMode === 'solid') {
-      ctx.fillStyle = solidColor
-      ctx.fillRect(0, 0, c.width, c.height)
-    } else if (bgMode === 'gradient') {
-      const grad = ctx.createLinearGradient(0, 0, c.width, c.height)
-      grad.addColorStop(0, gradFrom)
-      grad.addColorStop(1, gradTo)
-      ctx.fillStyle = grad
-      ctx.fillRect(0, 0, c.width, c.height)
-    } else if (format === 'image/jpeg') {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, c.width, c.height)
-    }
-    ctx.drawImage(cutoutImg, 0, 0, c.width, c.height)
-    compositeCanvasRef.current = c
+      const canvas = document.createElement('canvas')
+      canvas.width = targetW
+      canvas.height = targetH
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        throw new Error(copy.exportFailed)
+      }
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
 
-    let cancelled = false
-    void canvasToBlob(c, 'image/png', 1).then((blob) => {
-      if (cancelled) return
-      const nextUrl = URL.createObjectURL(blob)
-      setCompositeUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
-        return nextUrl
-      })
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [cutoutImg, image, bgMode, solidColor, gradFrom, gradTo, format])
+      if (bgMode === 'solid') {
+        ctx.fillStyle = solidColor
+        ctx.fillRect(0, 0, targetW, targetH)
+      } else if (bgMode === 'gradient') {
+        const grad = ctx.createLinearGradient(0, 0, targetW, targetH)
+        grad.addColorStop(0, gradFrom)
+        grad.addColorStop(1, gradTo)
+        ctx.fillStyle = grad
+        ctx.fillRect(0, 0, targetW, targetH)
+      } else if (outFormat === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, targetW, targetH)
+      }
 
-  const buildOutputFilename = (sourceName: string, outFormat: ExportFmt) => {
-    const base = sourceName.replace(/\.[^/.]+$/, '') || 'image'
-    return `${base}-nobg.${FORMAT_META[outFormat].ext}`
+      ctx.drawImage(cutoutImg, 0, 0, targetW, targetH)
+      return canvasToBlob(canvas, outFormat, 0.94, bgMode === 'solid' ? solidColor : '#ffffff')
+    },
+    [cutoutImg, image, bgMode, solidColor, gradFrom, gradTo, copy.exportFailed],
+  )
+
+  const buildOutputFilename = (sourceName: string, actualMime: string) => {
+    const base = sourceName.replace(/\.[^.]+$/, '') || 'image'
+    return `${base}-nobg.${extFromMime(actualMime)}`
   }
 
   const handleDownload = async () => {
-    if (!compositeCanvasRef.current || !image) return
-    const blob = await canvasToBlob(compositeCanvasRef.current, format, 0.94)
-    downloadBlob(blob, buildOutputFilename(image.name, format))
+    if (!cutoutImg || !image || downloading) return
+    setDownloading(true)
+    setError(null)
+    try {
+      const blob = await buildExportBlob(format)
+      downloadBlob(blob, buildOutputFilename(image.name, blob.type || format))
+    } catch {
+      setError(copy.exportFailed)
+    } finally {
+      setDownloading(false)
+    }
   }
+
+  const handleCopyCutout = () => {
+    if (!cutoutImg || !image) return
+    if (
+      typeof ClipboardItem === 'undefined' ||
+      !navigator.clipboard ||
+      typeof navigator.clipboard.write !== 'function'
+    ) {
+      setError(copy.copyUnsupported)
+      return
+    }
+    setError(null)
+    // Safari-safe: pass Promise<Blob> synchronously inside the click gesture
+    const blobPromise = buildExportBlob('image/png')
+    const item = new ClipboardItem({ 'image/png': blobPromise })
+    void navigator.clipboard
+      .write([item])
+      .then(() => {
+        trackToolOutput('copy')
+        setCopied(true)
+        if (copyTimerRef.current !== null) {
+          window.clearTimeout(copyTimerRef.current)
+        }
+        copyTimerRef.current = window.setTimeout(() => {
+          setCopied(false)
+          copyTimerRef.current = null
+        }, 1600)
+      })
+      .catch(() => {
+        setError(copy.copyUnsupported)
+      })
+  }
+
+  const updateSplitFromClientX = (clientX: number) => {
+    const el = stageCompareRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const pct = Math.min(100, Math.max(0, Math.round(((clientX - rect.left) / rect.width) * 100)))
+    setSplitPos(pct)
+  }
+
+  const progressText =
+    busy && progressStage
+      ? copy.runningStatus(copy.stages[progressStage], progressPct)
+      : null
+
+  const backdropStyle =
+    bgMode === 'solid'
+      ? { backgroundColor: solidColor }
+      : bgMode === 'gradient'
+        ? { backgroundImage: `linear-gradient(to bottom right, ${gradFrom}, ${gradTo})` }
+        : undefined
 
   return (
     <div className="space-y-4">
@@ -319,45 +539,37 @@ export function ImageBgRemoverTool() {
         <ImageDropzone
           onFiles={handleFiles}
           compact
+          sampleVariant="emblem"
           currentImage={image}
-          onClear={() => {
-            runIdRef.current += 1
-            setBusy(false)
-            setProgressText(null)
-            setError(null)
-            setImage((prev) => {
-              revokeLoadedImage(prev)
-              return null
-            })
-            setCutoutImg(null)
-            compositeCanvasRef.current = null
-            setCutoutUrl((prev) => {
-              if (prev) URL.revokeObjectURL(prev)
-              return null
-            })
-            setCompositeUrl((prev) => {
-              if (prev) URL.revokeObjectURL(prev)
-              return null
-            })
-          }}
+          onClear={handleClear}
         />
       )}
 
       {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+        <div
+          role="alert"
+          className="flex items-start gap-2 border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5 text-xs text-[var(--pt-danger)]"
+          style={{ borderRadius: 'var(--pt-radius-input)' }}
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
       {cutoutImg && image && (
         <ImageRelayBar
           currentToolId="image-bg-remover"
-          disabled={busy}
+          disabled={busy || downloading}
           getOutputFiles={async () => {
-            if (!compositeCanvasRef.current) return null
-            const blob = await canvasToBlob(compositeCanvasRef.current, format, 0.94)
-            const outName = buildOutputFilename(image.name, format)
-            return [new File([blob], outName, { type: blob.type || format })]
+            try {
+              const blob = await buildExportBlob(format)
+              const mime = blob.type || format
+              const outName = buildOutputFilename(image.name, mime)
+              return [new File([blob], outName, { type: mime })]
+            } catch {
+              setError(copy.exportFailed)
+              return null
+            }
           }}
         />
       )}
@@ -377,15 +589,41 @@ export function ImageBgRemoverTool() {
                 </ToolSelect>
               </ToolField>
 
-              <ToolButton
-                variant="primary"
-                className="w-full"
-                disabled={!image || busy}
-                onClick={handleRunAi}
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{progressText ?? copy.runAiBtn}</span>
-              </ToolButton>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <ToolButton
+                    variant="primary"
+                    className="flex-1"
+                    disabled={!image || busy}
+                    onClick={handleRunAi}
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{progressText ?? copy.runAiBtn}</span>
+                  </ToolButton>
+                  {busy && (
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelAi}
+                      aria-label={copy.cancelBtn}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>{copy.cancelBtn}</span>
+                    </ToolButton>
+                  )}
+                </div>
+
+                {busy && (
+                  <div className="space-y-1">
+                    <div className="h-1.5 w-full overflow-hidden bg-[var(--pt-surface-alt)]">
+                      <div
+                        className="h-full bg-[var(--pt-accent)] transition-all duration-150"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.privacyNote}
@@ -395,7 +633,7 @@ export function ImageBgRemoverTool() {
                 <ToolField label={copy.bgModeLabel}>
                   <ToolSelect
                     value={bgMode}
-                    onChange={(e) => setBgMode(e.target.value as BgFillMode)}
+                    onChange={(e) => handleBgModeChange(e.target.value as BgFillMode)}
                   >
                     <option value="transparent">{copy.bgTransparent}</option>
                     <option value="solid">{copy.bgSolid}</option>
@@ -412,16 +650,24 @@ export function ImageBgRemoverTool() {
                         onChange={(e) => setSolidColor(e.target.value)}
                         className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                       />
-                      {['#ffffff', '#e63946', '#2563eb', '#111827'].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setSolidColor(c)}
-                          className="h-7 w-7 cursor-pointer border border-[var(--pt-border)]"
-                          style={{ backgroundColor: c }}
-                          aria-label={c}
-                        />
-                      ))}
+                      {SOLID_SWATCHES.map((c) => {
+                        const selected = solidColor.toLowerCase() === c
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setSolidColor(c)}
+                            aria-pressed={selected}
+                            className={`h-7 w-7 cursor-pointer border transition-shadow ${
+                              selected
+                                ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)] ring-offset-1 ring-offset-[var(--pt-surface)]'
+                                : 'border-[var(--pt-ink-muted)]/50 hover:border-[var(--pt-accent)]'
+                            }`}
+                            style={{ backgroundColor: c }}
+                            aria-label={c}
+                          />
+                        )
+                      })}
                     </div>
                   </ToolField>
                 )}
@@ -451,21 +697,43 @@ export function ImageBgRemoverTool() {
                   <ImageFormatPicker
                     value={format}
                     onChange={setFormat}
+                    disabledFormats={
+                      bgMode === 'transparent'
+                        ? { 'image/jpeg': copy.jpegNoAlpha }
+                        : undefined
+                    }
                     ariaLabel={copy.formatLabel}
                   />
                 </ToolField>
 
-                <ToolButton
-                  variant="primary"
-                  className="w-full"
-                  onClick={handleDownload}
-                  disabled={!cutoutImg}
-                >
-                  <Download className="h-4 w-4" />
-                  <span>
-                    {copy.download} {getImageFormatLabel(format)}
-                  </span>
-                </ToolButton>
+                <div className="flex gap-2">
+                  <ToolButton
+                    variant="primary"
+                    className="flex-1"
+                    onClick={handleDownload}
+                    disabled={!cutoutImg || downloading}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>
+                      {downloading
+                        ? copy.downloading
+                        : `${copy.download} ${getImageFormatLabel(format)}`}
+                    </span>
+                  </ToolButton>
+
+                  <ToolButton
+                    variant="secondary"
+                    onClick={handleCopyCutout}
+                    disabled={!cutoutImg || downloading}
+                  >
+                    {copied ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    <span>{copied ? copy.copied : copy.copyCutout}</span>
+                  </ToolButton>
+                </div>
               </div>
             </div>
           </ToolPanel>
@@ -478,9 +746,9 @@ export function ImageBgRemoverTool() {
             actions={progressText && <ToolBadge>{progressText}</ToolBadge>}
           >
             {image ? (
-              compositeUrl ? (
+              cutoutUrl ? (
                 <div className="space-y-3">
-                  <ToolField label={copy.splitLabel(splitPos)}>
+                  <ToolField label={copy.splitLabel(splitPos)} hint={copy.dragHint}>
                     <input
                       type="range"
                       min={0}
@@ -491,11 +759,35 @@ export function ImageBgRemoverTool() {
                     />
                   </ToolField>
                   <CheckerboardStage className="min-h-[340px]">
-                    <div className="relative inline-block max-w-full overflow-hidden">
+                    <div
+                      ref={stageCompareRef}
+                      onPointerDown={(e) => {
+                        draggingSplitRef.current = true
+                        e.currentTarget.setPointerCapture(e.pointerId)
+                        updateSplitFromClientX(e.clientX)
+                      }}
+                      onPointerMove={(e) => {
+                        if (!draggingSplitRef.current) return
+                        updateSplitFromClientX(e.clientX)
+                      }}
+                      onPointerUp={(e) => {
+                        if (!draggingSplitRef.current) return
+                        draggingSplitRef.current = false
+                        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                          e.currentTarget.releasePointerCapture(e.pointerId)
+                        }
+                      }}
+                      onPointerCancel={() => {
+                        draggingSplitRef.current = false
+                      }}
+                      className="relative inline-block max-w-full cursor-ew-resize touch-none select-none overflow-hidden"
+                      style={backdropStyle}
+                    >
                       <img
-                        src={compositeUrl}
-                        alt="Cutout"
-                        className="block max-h-[560px] max-w-full"
+                        src={cutoutUrl}
+                        alt={copy.cutoutAlt}
+                        draggable={false}
+                        className="block max-h-[560px] max-w-full object-contain"
                       />
                       <div
                         className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -503,14 +795,19 @@ export function ImageBgRemoverTool() {
                       >
                         <img
                           src={image.url}
-                          alt="Original"
-                          className="h-full w-full object-fill"
+                          alt={copy.originalAlt}
+                          draggable={false}
+                          className="h-full w-full object-contain"
                         />
                       </div>
                       <div
                         className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--pt-accent)] shadow"
                         style={{ left: `${splitPos}%` }}
-                      />
+                      >
+                        <div className="absolute top-1/2 left-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--pt-accent)] text-[10px] font-bold text-white shadow">
+                          ↔
+                        </div>
+                      </div>
                     </div>
                   </CheckerboardStage>
                 </div>
@@ -520,14 +817,14 @@ export function ImageBgRemoverTool() {
                   <CheckerboardStage className="min-h-[320px]">
                     <img
                       src={image.url}
-                      alt={image.name}
-                      className="max-h-[540px] max-w-full"
+                      alt={image.name || copy.originalAlt}
+                      className="max-h-[540px] max-w-full object-contain"
                     />
                   </CheckerboardStage>
                 </div>
               )
             ) : (
-              <ImageDropzone onFiles={handleFiles} />
+              <ImageDropzone onFiles={handleFiles} sampleVariant="emblem" />
             )}
           </ToolPanel>
         </div>

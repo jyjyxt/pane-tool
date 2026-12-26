@@ -44,6 +44,29 @@ function terminateFfmpeg(): void {
   loadingPromise = null
 }
 
+function waitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise
+  if (signal.aborted) {
+    return Promise.reject(new DOMException('Aborted', 'AbortError'))
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(value)
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(err)
+      },
+    )
+  })
+}
+
 async function loadFfmpegInstance(
   onProgress?: (event: VideoProgressEvent) => void,
 ): Promise<FFmpeg> {
@@ -258,7 +281,11 @@ function buildFfmpegArgs(
   } else if (spec.width) {
     videoFilters.push(`scale=${ensureEven(spec.width)}:-2`)
   } else if (spec.height) {
-    videoFilters.push(`scale=-2:${ensureEven(spec.height)}`)
+    // Portrait-aware short-edge cap without upscaling, preserving even dimensions (-2)
+    const maxShort = ensureEven(spec.height)
+    videoFilters.push(
+      `scale='if(lt(iw,ih),max(2,trunc(min(${maxShort},iw)/2)*2),-2)':'if(lt(iw,ih),-2,max(2,trunc(min(${maxShort},ih)/2)*2))'`,
+    )
   }
 
   // Frame rate
@@ -358,12 +385,18 @@ export async function runWithFfmpeg(
   },
 ): Promise<VideoJobResult> {
   return enqueueFfmpegTask(async () => {
-    const startedAt = performance.now()
-    const ffmpeg = await loadFfmpegInstance(options?.onProgress)
-
     if (options?.signal?.aborted) {
       throw new DOMException('Aborted', 'AbortError')
     }
+
+    const startedAt = performance.now()
+    let ffmpeg: FFmpeg | null = null
+    const onAbort = () => {
+      if (ffmpeg) {
+        terminateFfmpeg()
+      }
+    }
+    options?.signal?.addEventListener('abort', onAbort, { once: true })
 
     const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
     const inputExt = getSafeExtension(file.name)
@@ -389,13 +422,21 @@ export async function runWithFfmpeg(
       })
     }
 
-    const onAbort = () => {
-      terminateFfmpeg()
-    }
-    options?.signal?.addEventListener('abort', onAbort, { once: true })
-    ffmpeg.on('progress', onProgressHandler)
+    let progressAttached = false
 
     try {
+      ffmpeg = await waitWithAbort(
+        loadFfmpegInstance(options?.onProgress),
+        options?.signal,
+      )
+
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
+
+      ffmpeg.on('progress', onProgressHandler)
+      progressAttached = true
+
       options?.onProgress?.({
         progress: 0.12,
         stage: 'processing',
@@ -404,11 +445,18 @@ export async function runWithFfmpeg(
       })
 
       const fileBytes = new Uint8Array(await file.arrayBuffer())
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
       await ffmpeg.writeFile(inputName, fileBytes)
 
       let effectiveSpec = spec
       const args = buildFfmpegArgs(inputName, outputName, effectiveSpec)
       let exitCode = await ffmpeg.exec(args)
+
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
 
       // If fast stream copy failed (e.g. incompatible codec in container), retry with transcode
       if (exitCode !== 0 && spec.fastCopy && !spec.forceTranscode && !options?.signal?.aborted) {
@@ -430,6 +478,10 @@ export async function runWithFfmpeg(
           'libvpx',
         )
         exitCode = await ffmpeg.exec(vp8Args)
+      }
+
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
       }
 
       if (exitCode !== 0) {
@@ -470,9 +522,13 @@ export async function runWithFfmpeg(
       }
     } finally {
       options?.signal?.removeEventListener('abort', onAbort)
-      ffmpeg.off('progress', onProgressHandler)
-      await ffmpeg.deleteFile(inputName).catch(() => {})
-      await ffmpeg.deleteFile(outputName).catch(() => {})
+      if (ffmpeg) {
+        if (progressAttached) {
+          ffmpeg.off('progress', onProgressHandler)
+        }
+        await ffmpeg.deleteFile(inputName).catch(() => {})
+        await ffmpeg.deleteFile(outputName).catch(() => {})
+      }
     }
   })
 }
@@ -491,16 +547,32 @@ export async function extractFramesWithFfmpeg(
   },
 ): Promise<ExtractedFrame[]> {
   return enqueueFfmpegTask(async () => {
-    const ffmpeg = await loadFfmpegInstance(options.onProgress)
+    if (options.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError')
+    }
+
+    let ffmpeg: FFmpeg | null = null
+    const onAbort = () => {
+      if (ffmpeg) {
+        terminateFfmpeg()
+      }
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true })
+
     const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
     const inputName = `frames_in_${jobId}.${getSafeExtension(file.name)}`
     const outDir = `frames_${jobId}`
     const ext = FRAME_FORMAT_META[options.format].ext
 
-    const onAbort = () => terminateFfmpeg()
-    options.signal?.addEventListener('abort', onAbort, { once: true })
-
     try {
+      ffmpeg = await waitWithAbort(
+        loadFfmpegInstance(options.onProgress),
+        options.signal,
+      )
+      if (options.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
+
       await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
       await ffmpeg.createDir(outDir)
 
@@ -546,6 +618,9 @@ export async function extractFramesWithFfmpeg(
       })
 
       const code = await ffmpeg.exec(args)
+      if (options.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
       if (code !== 0) {
         throw new Error(`FFmpeg frame extraction failed (${code})`)
       }
@@ -582,17 +657,19 @@ export async function extractFramesWithFfmpeg(
       return results
     } finally {
       options.signal?.removeEventListener('abort', onAbort)
-      await ffmpeg.deleteFile(inputName).catch(() => {})
-      try {
-        const leftovers = await ffmpeg.listDir(outDir)
-        for (const f of leftovers) {
-          if (!f.isDir) {
-            await ffmpeg.deleteFile(`${outDir}/${f.name}`).catch(() => {})
+      if (ffmpeg) {
+        await ffmpeg.deleteFile(inputName).catch(() => {})
+        try {
+          const leftovers = await ffmpeg.listDir(outDir)
+          for (const f of leftovers) {
+            if (!f.isDir) {
+              await ffmpeg.deleteFile(`${outDir}/${f.name}`).catch(() => {})
+            }
           }
+          await ffmpeg.deleteDir(outDir).catch(() => {})
+        } catch {
+          // ignore cleanup errors
         }
-        await ffmpeg.deleteDir(outDir).catch(() => {})
-      } catch {
-        // ignore cleanup errors
       }
     }
   })
@@ -613,16 +690,32 @@ export async function createGifWithFfmpeg(
   },
 ): Promise<VideoJobResult> {
   return enqueueFfmpegTask(async () => {
+    if (options.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError')
+    }
+
     const startedAt = performance.now()
-    const ffmpeg = await loadFfmpegInstance(options.onProgress)
+    let ffmpeg: FFmpeg | null = null
+    const onAbort = () => {
+      if (ffmpeg) {
+        terminateFfmpeg()
+      }
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true })
+
     const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
     const inputName = `gif_in_${jobId}.${getSafeExtension(file.name)}`
     const outputName = `gif_out_${jobId}.gif`
 
-    const onAbort = () => terminateFfmpeg()
-    options.signal?.addEventListener('abort', onAbort, { once: true })
-
     try {
+      ffmpeg = await waitWithAbort(
+        loadFfmpegInstance(options.onProgress),
+        options.signal,
+      )
+      if (options.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
+
       await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
       options.onProgress?.({
         progress: 0.2,
@@ -653,6 +746,9 @@ export async function createGifWithFfmpeg(
       ]
 
       const code = await ffmpeg.exec(args)
+      if (options.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
       if (code !== 0) {
         throw new Error(`FFmpeg GIF encoding failed (${code})`)
       }
@@ -679,8 +775,10 @@ export async function createGifWithFfmpeg(
       }
     } finally {
       options.signal?.removeEventListener('abort', onAbort)
-      await ffmpeg.deleteFile(inputName).catch(() => {})
-      await ffmpeg.deleteFile(outputName).catch(() => {})
+      if (ffmpeg) {
+        await ffmpeg.deleteFile(inputName).catch(() => {})
+        await ffmpeg.deleteFile(outputName).catch(() => {})
+      }
     }
   })
 }
@@ -697,8 +795,19 @@ export async function stripVideoMetadataWithFfmpeg(
   },
 ): Promise<{ blob: Blob; mimeType: string; ext: string; elapsedMs: number }> {
   return enqueueFfmpegTask(async () => {
+    if (options?.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError')
+    }
+
     const startedAt = performance.now()
-    const ffmpeg = await loadFfmpegInstance(options?.onProgress)
+    let ffmpeg: FFmpeg | null = null
+    const onAbort = () => {
+      if (ffmpeg) {
+        terminateFfmpeg()
+      }
+    }
+    options?.signal?.addEventListener('abort', onAbort, { once: true })
+
     const jobId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
     const inExt = getSafeExtension(file.name)
     const outExt = inExt === 'mov' ? 'mov' : inExt === 'm4v' ? 'm4v' : 'mp4'
@@ -706,10 +815,15 @@ export async function stripVideoMetadataWithFfmpeg(
     const inputName = `strip_in_${jobId}.${inExt}`
     const outputName = `strip_out_${jobId}.${outExt}`
 
-    const onAbort = () => terminateFfmpeg()
-    options?.signal?.addEventListener('abort', onAbort, { once: true })
-
     try {
+      ffmpeg = await waitWithAbort(
+        loadFfmpegInstance(options?.onProgress),
+        options?.signal,
+      )
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
+
       await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()))
       options?.onProgress?.({
         progress: 0.35,
@@ -744,6 +858,9 @@ export async function stripVideoMetadataWithFfmpeg(
       ]
 
       const code = await ffmpeg.exec(args)
+      if (options?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
       if (code !== 0) {
         throw new Error(`FFmpeg metadata strip failed (${code})`)
       }
@@ -765,8 +882,10 @@ export async function stripVideoMetadataWithFfmpeg(
       }
     } finally {
       options?.signal?.removeEventListener('abort', onAbort)
-      await ffmpeg.deleteFile(inputName).catch(() => {})
-      await ffmpeg.deleteFile(outputName).catch(() => {})
+      if (ffmpeg) {
+        await ffmpeg.deleteFile(inputName).catch(() => {})
+        await ffmpeg.deleteFile(outputName).catch(() => {})
+      }
     }
   })
 }

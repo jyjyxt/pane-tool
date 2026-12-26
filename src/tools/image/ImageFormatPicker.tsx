@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { detectWebpSupport } from './imageUtils'
 
 export type StandardImageFormat = 'image/png' | 'image/jpeg' | 'image/webp'
@@ -8,6 +10,12 @@ const DEFAULT_FORMATS: readonly StandardImageFormat[] = [
   'image/webp',
   'image/jpeg',
 ]
+
+const WEBP_UNSUPPORTED_LABEL: Record<LocaleId, string> = {
+  en: 'WebP encoding is not supported in this browser',
+  'zh-CN': '当前浏览器不支持导出 WebP 格式',
+  ja: 'このブラウザでは WebP の書き出しに対応していません',
+}
 
 export function getImageFormatLabel(format: StandardImageFormat): string {
   if (format === 'image/png') return 'PNG'
@@ -34,7 +42,10 @@ export function ImageFormatPicker<T extends StandardImageFormat = StandardImageF
   ariaLabel?: string
   disabled?: boolean
 }) {
+  const { locale } = useI18n()
   const [autoWebp, setAutoWebp] = useState<boolean>(webpSupported ?? true)
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
 
   useEffect(() => {
     if (webpSupported !== undefined) return
@@ -48,6 +59,19 @@ export function ImageFormatPicker<T extends StandardImageFormat = StandardImageF
   }, [webpSupported])
 
   const effectiveWebpSupported = webpSupported ?? autoWebp
+
+  // Safari WebP race guard: if WebP is detected unsupported while selected, fall back to PNG (or first valid format)
+  useEffect(() => {
+    if (effectiveWebpSupported || value !== 'image/webp') return
+    const fallback =
+      (formats.find((fmt) => fmt === 'image/png') as T | undefined) ??
+      formats.find((fmt) => fmt !== 'image/webp')
+    if (fallback) {
+      onChangeRef.current(fallback)
+    }
+  }, [effectiveWebpSupported, value, formats])
+
+  const webpUnsupportedTooltip = WEBP_UNSUPPORTED_LABEL[locale] ?? WEBP_UNSUPPORTED_LABEL.en
 
   return (
     <div
@@ -64,7 +88,7 @@ export function ImageFormatPicker<T extends StandardImageFormat = StandardImageF
           typeof customDisable === 'string'
             ? customDisable
             : webpUnavailable
-              ? 'WebP unsupported in this browser'
+              ? webpUnsupportedTooltip
               : undefined
 
         return (

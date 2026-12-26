@@ -6,6 +6,10 @@ export function pad3(value: number): string {
   return String(Math.max(0, Math.floor(value))).padStart(3, '0')
 }
 
+export function formatHm(date: Date): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
 export function formatDurationMs(
   rawMs: number,
   options?: {
@@ -97,9 +101,14 @@ export function safeSaveStorage(key: string, value: unknown): void {
 export function exportCsvFile(
   filename: string,
   rows: ReadonlyArray<ReadonlyArray<string | number>>,
+  options?: { neutralizeFormulas?: boolean },
 ): void {
+  const neutralize = options?.neutralizeFormulas ?? false
   const escapeCell = (cell: string | number) => {
-    const str = String(cell)
+    let str = String(cell)
+    if (neutralize && typeof cell === 'string' && /^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`
+    }
     if (/[",\n\r]/.test(str)) {
       return `"${str.replaceAll('"', '""')}"`
     }
@@ -188,4 +197,25 @@ export function diffCalendarYmd(
   const years = Math.floor(totalMonths / 12)
   const months = totalMonths % 12
   return { years, months, days }
+}
+
+/**
+ * Pure UTC-safe calculation of day-of-year (1..366) and ISO-8601 week number (1..53).
+ * Accepts either a local Date or explicit { y, m, d } calendar parts (e.g. from a chosen timezone).
+ */
+export function getIsoWeekAndDayOfYear(
+  dateOrYmd: Date | YmdParts,
+): { dayOfYear: number; isoWeek: number } {
+  const y = dateOrYmd instanceof Date ? dateOrYmd.getFullYear() : dateOrYmd.y
+  const m = dateOrYmd instanceof Date ? dateOrYmd.getMonth() + 1 : dateOrYmd.m
+  const d = dateOrYmd instanceof Date ? dateOrYmd.getDate() : dateOrYmd.d
+  const utcDay = utcMsFromYmd(y, m, d)
+  const utcStart = utcMsFromYmd(y, 1, 1)
+  const dayOfYear = Math.floor((utcDay - utcStart) / 86_400_000) + 1
+  const utc = new Date(utcDay)
+  const dayNum = utc.getUTCDay() || 7
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum)
+  const yearStartMs = utcMsFromYmd(utc.getUTCFullYear(), 1, 1)
+  const isoWeek = Math.ceil(((utc.getTime() - yearStartMs) / 86_400_000 + 1) / 7)
+  return { dayOfYear, isoWeek }
 }

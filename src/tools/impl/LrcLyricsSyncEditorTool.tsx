@@ -11,11 +11,13 @@ import {
   FileUp,
   Keyboard,
   ListMusic,
+  Loader2,
   Mic2,
   Music,
   Pause,
   Play,
   Plus,
+  Redo2,
   Repeat,
   RotateCcw,
   RotateCw,
@@ -23,10 +25,12 @@ import {
   Sparkles,
   StepBack,
   Trash2,
+  Undo2,
   Upload,
   Volume2,
   VolumeX,
   Wand2,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -43,29 +47,49 @@ import {
   ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
-import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
+import {
+  WAVEFORM_BUCKETS,
+  extractPeaksFromAudioBuffer,
+  synthesizeDemoBackingTrack,
+} from '#/tools/lrc/demoBackingSynth'
+import {
+  applyRawTextPreservingTimestamps,
+  clampOffsetMs,
+  clampTimestampMs,
+  clearAllLineTimestamps,
+  findActiveKaraokeState,
+  formatLrcTimestamp,
+  getSortedTimedLines,
+  isLyricsFilename,
+  pad2,
+  parseLyricsImport,
+  parseTimestampInput,
+  removeEmptyLyricLines,
+  sanitizeExportBasename,
+  serializeLrc,
+  serializePlainText,
+  serializeSrt,
+  serializeVtt,
+  shiftLineTimes,
+  sortLinesChronologically,
+  stripFileExtension,
+  stripLrcTags,
+} from '#/tools/lrc/lrcEngine'
+import type { ExportFormat, LrcMetadata, LyricLine, SamplePreset } from '#/tools/lrc/lrcEngine'
+import {
+  SAMPLE_SONGS,
+  buildInitialLines,
+  getInitialSamplePreset,
+} from '#/tools/lrc/lrcPresets'
 
 /* ============================================================================
-   TYPES
+   LOCAL TYPES & CONSTANTS
    ============================================================================ */
 
-interface LyricLine {
-  id: string
-  timeMs: number | null
-  text: string
-}
-
-interface LrcMetadata {
-  title: string
-  artist: string
-  album: string
-  offsetMs: number
-}
-
-type ExportFormat = 'lrc' | 'srt' | 'vtt' | 'txt'
 type EditorTab = 'timeline' | 'raw'
-type SampleId = 'synthwave' | 'lantern' | 'espresso'
 
 interface AudioTrackInfo {
   name: string
@@ -77,777 +101,19 @@ interface AudioTrackInfo {
   peaks: Float32Array
 }
 
-interface SamplePreset {
-  id: SampleId
-  label: string
-  badge: string
+interface EditorSnapshot {
+  lines: LyricLine[]
   meta: LrcMetadata
-  lines: Array<{ timeMs: number | null; text: string }>
+  activePointer: number
 }
+
+const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const
+const MAX_UNDO_HISTORY = 40
+const TEXT_COALESCE_WINDOW_MS = 900
 
 /* ============================================================================
-   TIME FORMATTING & PARSING HELPERS
+   LOCALIZED COPY (en / zh-CN / ja)
    ============================================================================ */
-
-function pad2(n: number): string {
-  return String(Math.max(0, Math.floor(n))).padStart(2, '0')
-}
-
-function pad3(n: number): string {
-  return String(Math.max(0, Math.floor(n))).padStart(3, '0')
-}
-
-function formatLrcTimestamp(ms: number): string {
-  const clamped = Math.max(0, Math.round(ms))
-  const totalCs = Math.round(clamped / 10)
-  const cs = totalCs % 100
-  const totalSec = Math.floor(totalCs / 100)
-  const sec = totalSec % 60
-  const min = Math.floor(totalSec / 60)
-  return `${pad2(min)}:${pad2(sec)}.${pad2(cs)}`
-}
-
-function formatSrtTime(ms: number, sep: ',' | '.'): string {
-  const clamped = Math.max(0, Math.round(ms))
-  const hours = Math.floor(clamped / 3_600_000)
-  const mins = Math.floor((clamped % 3_600_000) / 60_000)
-  const secs = Math.floor((clamped % 60_000) / 1000)
-  const millis = clamped % 1000
-  return `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}${sep}${pad3(millis)}`
-}
-
-function parseTimestampInput(raw: string): number | null {
-  const cleaned = raw.trim().replace(/^\[|\]$/g, '').replace(',', '.')
-  if (!cleaned) return null
-
-  if (/^\d+(?:\.\d+)?$/.test(cleaned)) {
-    const secs = Number.parseFloat(cleaned)
-    return Number.isFinite(secs) ? Math.max(0, Math.round(secs * 1000)) : null
-  }
-
-  const parts = cleaned.split(':')
-  if (parts.length === 2) {
-    const mins = Number.parseInt(parts[0], 10)
-    const secs = Number.parseFloat(parts[1])
-    if (!Number.isFinite(mins) || !Number.isFinite(secs) || mins < 0 || secs < 0) return null
-    return Math.round((mins * 60 + secs) * 1000)
-  }
-  if (parts.length === 3) {
-    const hrs = Number.parseInt(parts[0], 10)
-    const mins = Number.parseInt(parts[1], 10)
-    const secs = Number.parseFloat(parts[2])
-    if (
-      !Number.isFinite(hrs) ||
-      !Number.isFinite(mins) ||
-      !Number.isFinite(secs) ||
-      hrs < 0 ||
-      mins < 0 ||
-      secs < 0
-    ) {
-      return null
-    }
-    return Math.round((hrs * 3600 + mins * 60 + secs) * 1000)
-  }
-  return null
-}
-
-function parseLrcTimeTag(minStr: string, secStr: string, fracStr?: string): number {
-  const mins = Number.parseInt(minStr, 10) || 0
-  const secs = Number.parseInt(secStr, 10) || 0
-  let ms = 0
-  if (fracStr) {
-    if (fracStr.length === 1) ms = Number.parseInt(fracStr, 10) * 100
-    else if (fracStr.length === 2) ms = Number.parseInt(fracStr, 10) * 10
-    else ms = Number.parseInt(fracStr.slice(0, 3), 10)
-  }
-  return Math.max(0, mins * 60_000 + secs * 1000 + ms)
-}
-
-function stripLrcTags(line: string): string {
-  return line
-    .replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, '')
-    .replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, '')
-    .trim()
-}
-
-function parseLyricsImport(
-  content: string,
-  nextId: () => string,
-): { lines: LyricLine[]; meta: Partial<LrcMetadata>; format: 'lrc' | 'srt' | 'vtt' | 'txt' } {
-  const normalized = content.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
-  const trimmed = normalized.trim()
-  if (!trimmed) {
-    return { lines: [], meta: {}, format: 'txt' }
-  }
-
-  // Detect SRT or WebVTT by presence of "-->"
-  const hasCueArrow = /(?:^|\n)\s*\d{1,2}:\d{2}(?::\d{2})?[.,]\d{2,3}\s*-->\s*\d{1,2}:\d{2}/.test(
-    normalized,
-  )
-  if (hasCueArrow) {
-    const isVtt = trimmed.startsWith('WEBVTT')
-    const blocks = normalized.split(/\n{2,}/)
-    const lines: LyricLine[] = []
-
-    for (const block of blocks) {
-      const rawLines = block
-        .split('\n')
-        .map((l) => l.trimEnd())
-        .filter((l) => l.length > 0)
-      if (rawLines.length === 0) continue
-      if (
-        rawLines[0].startsWith('WEBVTT') ||
-        rawLines[0].startsWith('NOTE') ||
-        rawLines[0].startsWith('STYLE') ||
-        rawLines[0].startsWith('REGION')
-      ) {
-        continue
-      }
-
-      const arrowIdx = rawLines.findIndex((l) => l.includes('-->'))
-      if (arrowIdx === -1) continue
-      const [startRaw] = rawLines[arrowIdx].split('-->')
-      const startMs = parseTimestampInput(startRaw ?? '')
-      if (startMs === null) continue
-
-      const text = rawLines
-        .slice(arrowIdx + 1)
-        .join(' ')
-        .replace(/<[^>]+>/g, '')
-        .trim()
-
-      lines.push({ id: nextId(), timeMs: startMs, text })
-    }
-
-    lines.sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0))
-    return { lines, meta: {}, format: isVtt ? 'vtt' : 'srt' }
-  }
-
-  // Detect LRC tags
-  const timeTagRegex = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g
-  const hasLrcTags = /\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/.test(normalized)
-  const metaTagRegex = /^\[(ti|ar|al|offset):([^\]]*)\]$/i
-
-  if (hasLrcTags || /^\[(ti|ar|al|offset):/im.test(normalized)) {
-    const meta: Partial<LrcMetadata> = {}
-    const parsedLines: LyricLine[] = []
-
-    for (const rawLine of normalized.split('\n')) {
-      const line = rawLine.trim()
-      if (!line) continue
-
-      const metaMatch = line.match(metaTagRegex)
-      if (metaMatch) {
-        const key = metaMatch[1].toLowerCase()
-        const val = metaMatch[2].trim()
-        if (key === 'ti') meta.title = val
-        else if (key === 'ar') meta.artist = val
-        else if (key === 'al') meta.album = val
-        else if (key === 'offset') {
-          const parsedOffset = Number.parseInt(val, 10)
-          if (Number.isFinite(parsedOffset)) meta.offsetMs = parsedOffset
-        }
-        continue
-      }
-
-      // Skip other LRC metadata tags like [by:], [length:], [re:], [ve:]
-      if (/^\[[a-zA-Z]{2,8}:[^\]]*\]$/.test(line)) {
-        continue
-      }
-
-      const timestamps: number[] = []
-      timeTagRegex.lastIndex = 0
-      let match: RegExpExecArray | null
-      while ((match = timeTagRegex.exec(line)) !== null) {
-        timestamps.push(parseLrcTimeTag(match[1], match[2], match[3]))
-      }
-
-      const text = stripLrcTags(line)
-      if (timestamps.length > 0) {
-        for (const t of timestamps) {
-          parsedLines.push({ id: nextId(), timeMs: t, text })
-        }
-      } else {
-        parsedLines.push({ id: nextId(), timeMs: null, text })
-      }
-    }
-
-    // Sort timed lines chronologically while preserving unsynced order at bottom
-    const timed = parsedLines
-      .filter((l) => l.timeMs !== null)
-      .sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0))
-    const untimed = parsedLines.filter((l) => l.timeMs === null)
-    return { lines: [...timed, ...untimed], meta, format: 'lrc' }
-  }
-
-  // Plain text lyrics
-  const plainLines: LyricLine[] = normalized.split('\n').map((raw) => ({
-    id: nextId(),
-    timeMs: null,
-    text: raw.trim(),
-  }))
-  return { lines: plainLines, meta: {}, format: 'txt' }
-}
-
-/* ============================================================================
-   MULTI-FORMAT SERIALIZERS
-   ============================================================================ */
-
-function serializeLrc(lines: LyricLine[], meta: LrcMetadata): string {
-  const out: string[] = []
-  if (meta.title.trim()) out.push(`[ti:${meta.title.trim()}]`)
-  if (meta.artist.trim()) out.push(`[ar:${meta.artist.trim()}]`)
-  if (meta.album.trim()) out.push(`[al:${meta.album.trim()}]`)
-  if (meta.offsetMs !== 0) {
-    const sign = meta.offsetMs > 0 ? '+' : ''
-    out.push(`[offset:${sign}${Math.round(meta.offsetMs)}]`)
-  }
-  if (out.length > 0 && lines.length > 0) out.push('')
-
-  for (const line of lines) {
-    if (line.timeMs !== null) {
-      out.push(`[${formatLrcTimestamp(line.timeMs)}]${line.text}`)
-    } else if (line.text.trim()) {
-      out.push(line.text)
-    }
-  }
-  return out.join('\n')
-}
-
-function getTimedCuesForExport(
-  lines: LyricLine[],
-  durationSec: number,
-  offsetMs: number,
-): Array<{ startMs: number; endMs: number; text: string }> {
-  const timed = lines
-    .filter((l): l is LyricLine & { timeMs: number } => l.timeMs !== null)
-    .map((l) => ({
-      timeMs: Math.max(0, l.timeMs - offsetMs),
-      text: l.text,
-    }))
-    .sort((a, b) => a.timeMs - b.timeMs)
-
-  const trackEndMs = durationSec > 0 ? Math.round(durationSec * 1000) : 0
-  return timed.map((item, idx) => {
-    const next = timed[idx + 1]
-    let endMs: number
-    if (next) {
-      const gap = next.timeMs - item.timeMs
-      endMs = gap > 120 ? next.timeMs - 60 : Math.max(item.timeMs + 250, next.timeMs)
-    } else if (trackEndMs > item.timeMs + 400) {
-      endMs = Math.min(trackEndMs, item.timeMs + 4500)
-    } else {
-      endMs = item.timeMs + 3500
-    }
-    return {
-      startMs: item.timeMs,
-      endMs: Math.max(item.timeMs + 200, endMs),
-      text: item.text || '♪',
-    }
-  })
-}
-
-function serializeSrt(lines: LyricLine[], durationSec: number, offsetMs: number): string {
-  const cues = getTimedCuesForExport(lines, durationSec, offsetMs)
-  return cues
-    .map(
-      (cue, idx) =>
-        `${idx + 1}\n${formatSrtTime(cue.startMs, ',')} --> ${formatSrtTime(cue.endMs, ',')}\n${cue.text}`,
-    )
-    .join('\n\n')
-}
-
-function serializeVtt(lines: LyricLine[], durationSec: number, offsetMs: number): string {
-  const cues = getTimedCuesForExport(lines, durationSec, offsetMs)
-  if (cues.length === 0) return 'WEBVTT\n'
-  const body = cues
-    .map(
-      (cue, idx) =>
-        `${idx + 1}\n${formatSrtTime(cue.startMs, '.')} --> ${formatSrtTime(cue.endMs, '.')}\n${cue.text}`,
-    )
-    .join('\n\n')
-  return `WEBVTT\n\n${body}`
-}
-
-function serializePlainText(lines: LyricLine[]): string {
-  return lines.map((l) => l.text).join('\n')
-}
-
-/* ============================================================================
-   PURE PCM DEMO BACKING TRACK SYNTHESIZER (~24s, 100 BPM)
-   ============================================================================ */
-
-const WAVEFORM_BUCKETS = 640
-
-function extractPeaksFromChannel(data: Float32Array, bucketCount: number): Float32Array {
-  const peaks = new Float32Array(bucketCount)
-  if (data.length === 0) return peaks
-  const blockSize = Math.max(1, Math.floor(data.length / bucketCount))
-  for (let i = 0; i < bucketCount; i++) {
-    const start = i * blockSize
-    const end = Math.min(data.length, start + blockSize)
-    let maxVal = 0
-    for (let j = start; j < end; j++) {
-      const v = Math.abs(data[j])
-      if (v > maxVal) maxVal = v
-    }
-    peaks[i] = maxVal
-  }
-  return peaks
-}
-
-function extractPeaksFromAudioBuffer(buffer: AudioBuffer, bucketCount: number): Float32Array {
-  const ch0 = buffer.getChannelData(0)
-  if (buffer.numberOfChannels === 1) {
-    return extractPeaksFromChannel(ch0, bucketCount)
-  }
-  const ch1 = buffer.getChannelData(1)
-  const peaks = new Float32Array(bucketCount)
-  const blockSize = Math.max(1, Math.floor(buffer.length / bucketCount))
-  for (let i = 0; i < bucketCount; i++) {
-    const start = i * blockSize
-    const end = Math.min(buffer.length, start + blockSize)
-    let maxVal = 0
-    for (let j = start; j < end; j++) {
-      const v = Math.max(Math.abs(ch0[j]), Math.abs(ch1[j]))
-      if (v > maxVal) maxVal = v
-    }
-    peaks[i] = maxVal
-  }
-  return peaks
-}
-
-function midiToHz(midi: number): number {
-  return 440 * Math.pow(2, (midi - 69) / 12)
-}
-
-function encodeStereoWav16(left: Float32Array, right: Float32Array, sampleRate: number): Blob {
-  const numFrames = left.length
-  const numChannels = 2
-  const bytesPerSample = 2
-  const blockAlign = numChannels * bytesPerSample
-  const dataSize = numFrames * blockAlign
-  const buffer = new ArrayBuffer(44 + dataSize)
-  const view = new DataView(buffer)
-
-  const writeStr = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i))
-    }
-  }
-
-  writeStr(0, 'RIFF')
-  view.setUint32(4, 36 + dataSize, true)
-  writeStr(8, 'WAVE')
-  writeStr(12, 'fmt ')
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true) // PCM
-  view.setUint16(22, numChannels, true)
-  view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate * blockAlign, true)
-  view.setUint16(32, blockAlign, true)
-  view.setUint16(34, 16, true)
-  writeStr(36, 'data')
-  view.setUint32(40, dataSize, true)
-
-  let offset = 44
-  for (let i = 0; i < numFrames; i++) {
-    const l = Math.max(-1, Math.min(1, left[i]))
-    const r = Math.max(-1, Math.min(1, right[i]))
-    view.setInt16(offset, l < 0 ? l * 0x8000 : l * 0x7fff, true)
-    offset += 2
-    view.setInt16(offset, r < 0 ? r * 0x8000 : r * 0x7fff, true)
-    offset += 2
-  }
-
-  return new Blob([buffer], { type: 'audio/wav' })
-}
-
-function synthesizeDemoBackingTrack(): {
-  blob: Blob
-  durationSec: number
-  sampleRate: number
-  peaks: Float32Array
-} {
-  // 100 BPM: 1 beat = 0.6s, 1 bar = 2.4s, 10 bars = 24.0s
-  const sampleRate = 44100
-  const beatSec = 0.6
-  const barSec = beatSec * 4
-  const totalBars = 10
-  const durationSec = barSec * totalBars // 24.0s
-  const totalFrames = Math.floor(durationSec * sampleRate)
-
-  const left = new Float32Array(totalFrames)
-  const right = new Float32Array(totalFrames)
-
-  // Warm lo-fi / electric piano chord progression across 10 bars
-  const chords: Array<{ bass: number; notes: number[]; arp: number[] }> = [
-    { bass: 48, notes: [60, 64, 67, 71], arp: [72, 76, 79, 76] }, // Bar 0: Cmaj7 (Intro)
-    { bass: 48, notes: [60, 64, 67, 71], arp: [76, 79, 83, 79] }, // Bar 1: Cmaj7
-    { bass: 45, notes: [57, 60, 64, 67], arp: [72, 76, 79, 76] }, // Bar 2: Am7
-    { bass: 41, notes: [57, 60, 64, 65], arp: [72, 76, 77, 76] }, // Bar 3: Fmaj7
-    { bass: 43, notes: [59, 62, 65, 67], arp: [74, 77, 79, 77] }, // Bar 4: G7
-    { bass: 40, notes: [59, 62, 64, 67], arp: [76, 79, 83, 79] }, // Bar 5: Em7
-    { bass: 45, notes: [57, 60, 64, 67], arp: [72, 76, 79, 74] }, // Bar 6: Am7
-    { bass: 50, notes: [60, 62, 65, 69], arp: [74, 77, 81, 77] }, // Bar 7: Dm7
-    { bass: 43, notes: [59, 62, 65, 67], arp: [74, 79, 83, 79] }, // Bar 8: G7
-    { bass: 48, notes: [60, 64, 67, 71], arp: [76, 79, 84, 79] }, // Bar 9: Cmaj7 (Outro)
-  ]
-
-  // Deterministic pseudo-noise generator for soft brush hi-hat / snare
-  let rng = 0x1a2b3c4d
-  const nextNoise = () => {
-    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
-    return (rng / 0xffffffff) * 2 - 1
-  }
-
-  for (let bar = 0; bar < totalBars; bar++) {
-    const chord = chords[bar]
-    const barStartSec = bar * barSec
-    const barStartIdx = Math.floor(barStartSec * sampleRate)
-    const barEndIdx = Math.min(totalFrames, Math.floor((barStartSec + barSec) * sampleRate))
-
-    // 1. Electric Piano Warm Pad Chord (sustained per bar with slight stereo spread)
-    for (let nIdx = 0; nIdx < chord.notes.length; nIdx++) {
-      const freq = midiToHz(chord.notes[nIdx])
-      const pan = -0.35 + (nIdx / Math.max(1, chord.notes.length - 1)) * 0.7
-      const gainL = Math.cos(((pan + 1) * Math.PI) / 4) * 0.11
-      const gainR = Math.sin(((pan + 1) * Math.PI) / 4) * 0.11
-
-      for (let i = barStartIdx; i < barEndIdx; i++) {
-        const t = (i - barStartIdx) / sampleRate
-        const attack = Math.min(1, t / 0.025)
-        const decay = Math.exp(-t * 1.15)
-        const release = t > barSec - 0.12 ? Math.max(0, (barSec - t) / 0.12) : 1
-        const env = attack * decay * release
-        const w = 2 * Math.PI * freq * t
-        const sig =
-          (Math.sin(w) + 0.3 * Math.sin(2 * w) * Math.exp(-t * 3.0) + 0.1 * Math.sin(3 * w) * Math.exp(-t * 5.0)) *
-          env
-        left[i] += sig * gainL
-        right[i] += sig * gainR
-      }
-    }
-
-    // 2. Warm Sub-Bass on beats 1 and 3
-    const bassFreq = midiToHz(chord.bass)
-    for (const beatOffset of [0, 2]) {
-      const noteStart = Math.floor((barStartSec + beatOffset * beatSec) * sampleRate)
-      const noteLen = Math.floor(beatSec * 1.85 * sampleRate)
-      const noteEnd = Math.min(totalFrames, noteStart + noteLen)
-      for (let i = noteStart; i < noteEnd; i++) {
-        const t = (i - noteStart) / sampleRate
-        const env = Math.min(1, t / 0.015) * Math.exp(-t * 2.1)
-        const w = 2 * Math.PI * bassFreq * t
-        const sig = (Math.sin(w) * 0.22 + Math.sin(2 * w) * 0.05) * env
-        left[i] += sig
-        right[i] += sig
-      }
-    }
-
-    // 3. Gentle Bell Pluck Arpeggio (4 quarter notes per bar)
-    for (let beat = 0; beat < 4; beat++) {
-      const noteMidi = chord.arp[beat]
-      const freq = midiToHz(noteMidi)
-      const startIdx = Math.floor((barStartSec + beat * beatSec) * sampleRate)
-      const len = Math.floor(beatSec * 0.9 * sampleRate)
-      const endIdx = Math.min(totalFrames, startIdx + len)
-      const pan = beat % 2 === 0 ? -0.45 : 0.45
-      const gL = Math.cos(((pan + 1) * Math.PI) / 4) * (bar === 0 ? 0.06 : 0.085)
-      const gR = Math.sin(((pan + 1) * Math.PI) / 4) * (bar === 0 ? 0.06 : 0.085)
-      for (let i = startIdx; i < endIdx; i++) {
-        const t = (i - startIdx) / sampleRate
-        const env = Math.min(1, t / 0.008) * Math.exp(-t * 5.2)
-        const w = 2 * Math.PI * freq * t
-        const sig = (Math.sin(w) + 0.25 * Math.sin(2 * w)) * env
-        left[i] += sig * gL
-        right[i] += sig * gR
-      }
-    }
-
-    // 4. Rhythm Section (Kick on 1 & 3, Soft Snare on 2 & 4, 8th-note Hi-hat)
-    for (let step = 0; step < 8; step++) {
-      const stepSec = barStartSec + step * (beatSec / 2)
-      const startIdx = Math.floor(stepSec * sampleRate)
-
-      // Kick drum on steps 0 and 4 (skip outro last beat)
-      if ((step === 0 || step === 4) && !(bar === totalBars - 1 && step === 4)) {
-        const kickLen = Math.floor(0.18 * sampleRate)
-        const endIdx = Math.min(totalFrames, startIdx + kickLen)
-        let phase = 0
-        for (let i = startIdx; i < endIdx; i++) {
-          const t = (i - startIdx) / sampleRate
-          const freq = 46 + 108 * Math.exp(-t * 28)
-          phase += (2 * Math.PI * freq) / sampleRate
-          const env = Math.min(1, t / 0.003) * Math.exp(-t * 17)
-          const sig = Math.sin(phase) * env * 0.34
-          left[i] += sig
-          right[i] += sig
-        }
-      }
-
-      // Soft snare on steps 2 and 6 (active on bars 1..8)
-      if ((step === 2 || step === 6) && bar >= 1 && bar <= totalBars - 2) {
-        const snareLen = Math.floor(0.13 * sampleRate)
-        const endIdx = Math.min(totalFrames, startIdx + snareLen)
-        for (let i = startIdx; i < endIdx; i++) {
-          const t = (i - startIdx) / sampleRate
-          const env = Math.exp(-t * 26)
-          const tone = Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t * 32) * 0.09
-          const brush = nextNoise() * env * 0.11
-          const sig = tone + brush
-          left[i] += sig * 0.95
-          right[i] += sig * 1.05
-        }
-      }
-
-      // Subtle hi-hat on every 8th note (except very end)
-      if (!(bar === totalBars - 1 && step >= 4)) {
-        const hatLen = Math.floor(0.045 * sampleRate)
-        const endIdx = Math.min(totalFrames, startIdx + hatLen)
-        const accent = step % 2 === 0 ? 0.055 : 0.032
-        let prev = 0
-        for (let i = startIdx; i < endIdx; i++) {
-          const t = (i - startIdx) / sampleRate
-          const raw = nextNoise()
-          const hp = raw - prev * 0.85
-          prev = raw
-          const sig = hp * Math.exp(-t * 68) * accent
-          left[i] += sig * 0.85
-          right[i] += sig * 1.15
-        }
-      }
-    }
-  }
-
-  // Gentle master fade-in & fade-out + soft limiter
-  const fadeOutFrames = Math.floor(1.4 * sampleRate)
-  const fadeInFrames = Math.floor(0.04 * sampleRate)
-  for (let i = 0; i < totalFrames; i++) {
-    let gain = 1
-    if (i < fadeInFrames) gain = i / fadeInFrames
-    else if (i > totalFrames - fadeOutFrames) gain = (totalFrames - i) / fadeOutFrames
-    left[i] = Math.tanh(left[i] * gain * 1.15) * 0.92
-    right[i] = Math.tanh(right[i] * gain * 1.15) * 0.92
-  }
-
-  const monoMix = new Float32Array(totalFrames)
-  for (let i = 0; i < totalFrames; i++) {
-    monoMix[i] = Math.max(Math.abs(left[i]), Math.abs(right[i]))
-  }
-  const peaks = extractPeaksFromChannel(monoMix, WAVEFORM_BUCKETS)
-  const blob = encodeStereoWav16(left, right, sampleRate)
-
-  return { blob, durationSec, sampleRate, peaks }
-}
-
-/* ============================================================================
-   LOCALIZED COPY & SAMPLE SONGS
-   ============================================================================ */
-
-const SAMPLE_SONGS: Record<LocaleId, SamplePreset[]> = {
-  en: [
-    {
-      id: 'synthwave',
-      label: 'Midnight Tape (Synced)',
-      badge: '100 BPM · Synced',
-      meta: {
-        title: 'Midnight Cassette Loop',
-        artist: 'PaneTool Studio',
-        album: 'Hall V Sessions',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: 0, text: '(Warm synth intro — 1 bar)' },
-        { timeMs: 2400, text: 'City lights flicker on the midnight glass' },
-        { timeMs: 4800, text: 'Tracing quiet echoes as the night trains pass' },
-        { timeMs: 7200, text: 'Hold the tape steady while the chords unwind' },
-        { timeMs: 9600, text: 'Every little timestamp leaves the noise behind' },
-        { timeMs: 12000, text: 'Tap on the downbeat, catch the glowing line' },
-        { timeMs: 14400, text: 'Syncing every syllable in golden time' },
-        { timeMs: 16800, text: 'Soft electric piano fading in the rain' },
-        { timeMs: 19200, text: 'Spin it back to zero, play the loop again' },
-        { timeMs: 21600, text: '(Outro fade — Cmaj7)' },
-      ],
-    },
-    {
-      id: 'lantern',
-      label: 'Paper Lantern (Tap Practice)',
-      badge: 'Unsynced · Practice',
-      meta: {
-        title: 'Paper Lantern Rain',
-        artist: 'Night Desk Quartet',
-        album: 'Local Audio Demos',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: null, text: 'Raindrops drumming on the cedar eaves' },
-        { timeMs: null, text: 'Amber lanterns swaying in the evening breeze' },
-        { timeMs: null, text: 'Ink upon the margin, melody in mind' },
-        { timeMs: null, text: 'Counting every measure we can leave behind' },
-        { timeMs: null, text: 'Step into the chorus as the bass drops low' },
-        { timeMs: null, text: 'Watch the quiet skyline catch a warmer glow' },
-        { timeMs: null, text: 'Keep the rhythm breathing till the final bar' },
-        { timeMs: null, text: 'Every synced horizon feels just where we are' },
-      ],
-    },
-    {
-      id: 'espresso',
-      label: 'Espresso & Code (Synced)',
-      badge: 'Upbeat · Synced',
-      meta: {
-        title: 'Espresso & Clean Commits',
-        artist: 'Zero-Upload Trio',
-        album: 'Browser Local Vol. 1',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: 2400, text: 'Double shot steaming on a Tuesday dawn' },
-        { timeMs: 4800, text: 'Cursor blinking steady while the builds run on' },
-        { timeMs: 7200, text: 'No cloud server waiting, everything stays here' },
-        { timeMs: 9600, text: 'Waveform painted crisp and every vocal clear' },
-        { timeMs: 12000, text: 'Nudge fifty milliseconds, lock it to the snare' },
-        { timeMs: 14400, text: 'Karaoke spotlight shining everywhere' },
-        { timeMs: 16800, text: 'Export LRC, WebVTT, and clean SRT' },
-        { timeMs: 19200, text: 'Ship it to the player in perfect harmony' },
-      ],
-    },
-  ],
-  'zh-CN': [
-    {
-      id: 'synthwave',
-      label: '午夜磁带（已打轴）',
-      badge: '100 BPM · 已同步',
-      meta: {
-        title: '午夜磁带回响',
-        artist: 'PaneTool 声音工坊',
-        album: 'V 馆录音室',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: 0, text: '（电钢前奏 — 1 小节）' },
-        { timeMs: 2400, text: '城市霓虹落在午夜的玻璃窗' },
-        { timeMs: 4800, text: '末班列车穿过安静的旧街巷' },
-        { timeMs: 7200, text: '按住磁带节拍让和弦慢慢淌' },
-        { timeMs: 9600, text: '每一格时间戳把喧嚣轻轻藏' },
-        { timeMs: 12000, text: '跟着重拍敲下此刻高亮的诗行' },
-        { timeMs: 14400, text: '每个音节都与鼓点严丝合缝相撞' },
-        { timeMs: 16800, text: '温柔电钢声在雨夜缓缓收场' },
-        { timeMs: 19200, text: '倒带回到零点再把副歌轻唱' },
-        { timeMs: 21600, text: '（尾奏渐弱 — Cmaj7）' },
-      ],
-    },
-    {
-      id: 'lantern',
-      label: '纸灯细雨（待打轴练习）',
-      badge: '未同步 · 练习稿',
-      meta: {
-        title: '纸灯细雨夜',
-        artist: '书桌四重奏',
-        album: '本地打轴练习集',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: null, text: '细雨轻轻敲打檐下的木栏' },
-        { timeMs: null, text: '纸灯摇曳照亮微凉的傍晚' },
-        { timeMs: null, text: '随手记下几句未完的旋律' },
-        { timeMs: null, text: '一拍一拍校准流逝的思绪' },
-        { timeMs: null, text: '低音落下时刻正好进副歌' },
-        { timeMs: null, text: '窗外整片夜色染上了暖色' },
-        { timeMs: null, text: '守住这段呼吸直到尾奏响' },
-        { timeMs: null, text: '字字合拍便是此刻的微光' },
-      ],
-    },
-    {
-      id: 'espresso',
-      label: '浓缩咖啡与代码（已打轴）',
-      badge: '轻快 · 已同步',
-      meta: {
-        title: '浓缩咖啡与洁净提交',
-        artist: '零上传三重奏',
-        album: '纯本地专辑 Vol.1',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: 2400, text: '周二清晨刚萃好的双份浓缩香' },
-        { timeMs: 4800, text: '光标稳稳闪烁在终端屏幕中央' },
-        { timeMs: 7200, text: '无需上传云端一切留在本机舱' },
-        { timeMs: 9600, text: '波形清晰铺开人声鼓点全在场' },
-        { timeMs: 12000, text: '微调五十毫秒刚好踩在军鼓上' },
-        { timeMs: 14400, text: '卡拉OK舞台瞬间点亮这一行' },
-        { timeMs: 16800, text: '一键导出 LRC、SRT 与 VTT 档' },
-        { timeMs: 19200, text: '放进播放器里句句精准不走样' },
-      ],
-    },
-  ],
-  ja: [
-    {
-      id: 'synthwave',
-      label: 'ミッドナイト・テープ（同期済）',
-      badge: '100 BPM · 同期済',
-      meta: {
-        title: 'ミッドナイト・カセット',
-        artist: 'PaneTool スタジオ',
-        album: 'Hall V セッション',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: 0, text: '（エレクトリックピアノ・イントロ）' },
-        { timeMs: 2400, text: '真夜中の窓辺にネオンが揺れてる' },
-        { timeMs: 4800, text: '終電の余韻が静かに消えてく' },
-        { timeMs: 7200, text: 'テープの回転にコードを預けて' },
-        { timeMs: 9600, text: 'タイムスタンプ一つで雑音を忘れて' },
-        { timeMs: 12000, text: '頭拍に合わせて光る行を刻もう' },
-        { timeMs: 14400, text: 'すべての言葉がリズムに溶け合う' },
-        { timeMs: 16800, text: '雨音に溶けるピアノのやさしい響き' },
-        { timeMs: 19200, text: 'ゼロに巻き戻して何度でも再生しよう' },
-        { timeMs: 21600, text: '（アウトロ・フェード — Cmaj7）' },
-      ],
-    },
-    {
-      id: 'lantern',
-      label: '紙提灯の雨（タップ練習用）',
-      badge: '未同期 · 練習用',
-      meta: {
-        title: '紙提灯と夜の雨',
-        artist: 'ナイトデスク四重奏',
-        album: 'ローカル同期練習集',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: null, text: '軒先をたたく細かな雨の粒' },
-        { timeMs: null, text: '淡い提灯が夜風に揺れている' },
-        { timeMs: null, text: 'ノートの余白に書き留めたメロディ' },
-        { timeMs: null, text: '小節を数えて時間を整える' },
-        { timeMs: null, text: 'ベースが響く瞬間にサビへ入る' },
-        { timeMs: null, text: '遠くの街並みが温かく灯る' },
-        { timeMs: null, text: '最後の小節まで呼吸を合わせて' },
-        { timeMs: null, text: 'ぴたりと揃う歌詞が胸に届く' },
-      ],
-    },
-    {
-      id: 'espresso',
-      label: 'エスプレッソとコード（同期済）',
-      badge: '軽快 · 同期済',
-      meta: {
-        title: 'エスプレッソとクリーンコミット',
-        artist: 'ゼロアップロード三重奏',
-        album: 'ブラウザローカル Vol.1',
-        offsetMs: 0,
-      },
-      lines: [
-        { timeMs: 2400, text: '火曜の朝に淹れたダブルエスプレッソ' },
-        { timeMs: 4800, text: 'ビルドが通るあいだカーソルが点滅' },
-        { timeMs: 7200, text: 'クラウド送信ゼロですべて手元で完結' },
-        { timeMs: 9600, text: '波形もマーカーもくっきり見渡せる' },
-        { timeMs: 12000, text: '50ミリ秒ずらしてスネアにジャストイン' },
-        { timeMs: 14400, text: 'カラオケステージがリアルタイムに光る' },
-        { timeMs: 16800, text: 'LRC も SRT も WebVTT も即書き出し' },
-        { timeMs: 19200, text: '完璧なタイミングでプレイヤーへ届けよう' },
-      ],
-    },
-  ],
-}
 
 interface CopyBundle {
   audioEyebrow: string
@@ -855,13 +121,16 @@ interface CopyBundle {
   uploadAudio: string
   generateDemo: string
   generatingDemo: string
+  decodingAudio: string
+  clearAudio: string
+  audioCleared: string
   demoTrackName: string
   dropHint: string
   supportedFormats: string
   play: string
   pause: string
-  rewind3s: string
-  forward3s: string
+  rewind2s: string
+  forward2s: string
   speedLabel: string
   loopLabel: string
   volumeLabel: string
@@ -869,6 +138,10 @@ interface CopyBundle {
   noAudioBanner: string
   decodeError: string
   importSuccess: (count: number, fmt: string) => string
+  importSuccessStrippedWordTags: (count: number, fmt: string) => string
+  importEmptyError: string
+  importReadError: string
+  wordTagsStrippedNotice: string
   demoReady: string
   statTotalLines: string
   statSynced: string
@@ -883,8 +156,10 @@ interface CopyBundle {
   karaokeHint: string
   karaokeWaiting: string
   karaokeNoSynced: string
-  karaokeClickSeek: string
   karaokeLineCounter: (curr: number, total: number) => string
+  untitledTrack: string
+  prevCueAria: string
+  nextCueAria: string
   editorEyebrow: string
   editorTitle: string
   tabTimeline: string
@@ -893,14 +168,23 @@ interface CopyBundle {
   sampleLabel: string
   tapBarTitle: string
   stampBtn: string
+  stampKeyBadge: string
   stepBackBtn: string
+  stepBackTitle: string
+  emptyInstrumentalLine: string
   shortcutsToggle: string
   shortcutsHint: string
   activeLineLabel: (idx: number, total: number) => string
   allLinesDone: string
   restartCursor: string
+  undoBtn: string
+  redoBtn: string
+  undoTitle: string
+  redoTitle: string
   batchShiftLabel: string
-  applyShift: string
+  applyShiftAll: string
+  applyShiftFromLine: (lineNum: number) => string
+  shiftAppliedNotice: (count: number, deltaMs: number) => string
   sortByTime: string
   removeEmpty: string
   stripTimestamps: string
@@ -918,6 +202,7 @@ interface CopyBundle {
   colActions: string
   seekToLineTitle: string
   nudgeTitle: (ms: number) => string
+  nudgeDisabledTitle: string
   insertBelowTitle: string
   duplicateTitle: string
   clearTimeTitle: string
@@ -928,8 +213,13 @@ interface CopyBundle {
   metaSongTitle: string
   metaArtist: string
   metaAlbum: string
+  metaTitlePlaceholder: string
+  metaArtistPlaceholder: string
+  metaAlbumPlaceholder: string
   metaOffset: string
   metaOffsetHint: string
+  offsetPresetLabel: string
+  offsetResetZero: string
   exportEyebrow: string
   exportTitle: string
   downloadBtn: (ext: string) => string
@@ -944,20 +234,32 @@ const COPY: Record<LocaleId, CopyBundle> = {
     uploadAudio: 'Upload Audio',
     generateDemo: 'Generate Demo Track (~24s)',
     generatingDemo: 'Synthesizing...',
+    decodingAudio: 'Decoding audio waveform...',
+    clearAudio: 'Eject Audio',
+    audioCleared: 'Audio track ejected.',
     demoTrackName: 'Demo Backing Track · 100 BPM (Synth WAV)',
-    dropHint: 'Drop MP3, WAV, M4A, OGG, FLAC, or WebM here — 100% browser-local decoding',
+    dropHint: 'Drop audio or .lrc / .srt / .vtt / .txt here — 100% browser-local',
     supportedFormats: 'MP3 · WAV · M4A · OGG · FLAC · WebM',
     play: 'Play',
     pause: 'Pause',
-    rewind3s: '-3s',
-    forward3s: '+3s',
+    rewind2s: '-2s',
+    forward2s: '+2s',
     speedLabel: 'Speed',
     loopLabel: 'Loop',
     volumeLabel: 'Volume',
-    waveformHint: 'Click or drag anywhere on the waveform to scrub · Vertical ticks mark synced lyric cues',
-    noAudioBanner: 'Load a local audio file or generate the built-in 24s 100 BPM synth backing track to start tap-syncing.',
-    decodeError: 'Could not decode waveform peaks for this audio format, but playback is still available.',
+    waveformHint:
+      'Click or drag anywhere on the waveform to scrub · Vertical ticks mark synced lyric cues',
+    noAudioBanner:
+      'Load a local audio file or generate the built-in 24s 100 BPM synth backing track to start tap-syncing.',
+    decodeError:
+      'Could not decode waveform peaks for this audio format, but playback is still available.',
     importSuccess: (count, fmt) => `Imported ${count} lines from ${fmt.toUpperCase()}.`,
+    importSuccessStrippedWordTags: (count, fmt) =>
+      `Imported ${count} lines from ${fmt.toUpperCase()} · Inline word-level <mm:ss.xx> tags were stripped to line-level timestamps.`,
+    importEmptyError: 'No lyrics or valid timestamps were found in this file.',
+    importReadError: 'Failed to read the selected lyrics file.',
+    wordTagsStrippedNotice:
+      'Inline word-level <mm:ss.xx> tags were stripped to line-level timestamps.',
     demoReady: 'Generated 24.0s 100 BPM stereo WAV demo track locally.',
     statTotalLines: 'Total Lines',
     statSynced: 'Synced Progress',
@@ -969,11 +271,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statOffsetSub: (ms) => `Header offset ${ms >= 0 ? `+${ms}` : ms} ms`,
     karaokeEyebrow: 'Real-Time Stage',
     karaokeTitle: 'Live Karaoke Preview',
-    karaokeHint: 'Click any synced line to jump playback directly to that cue',
+    karaokeHint:
+      'Click any synced line to jump playback directly to that cue · Simultaneous bilingual lines highlight together',
     karaokeWaiting: '♪ Instrumental / Waiting for next cue...',
     karaokeNoSynced: 'Stamp at least one lyric line to preview live Karaoke highlighting.',
-    karaokeClickSeek: 'Click line to seek',
     karaokeLineCounter: (curr, total) => `Cue ${curr} / ${total}`,
+    untitledTrack: 'Untitled Track',
+    prevCueAria: 'Previous cue',
+    nextCueAria: 'Next cue',
     editorEyebrow: 'Tap-to-Sync Studio',
     editorTitle: 'Lyrics Timeline & Batch Tools',
     tabTimeline: 'Sync Timeline',
@@ -982,21 +287,33 @@ const COPY: Record<LocaleId, CopyBundle> = {
     sampleLabel: 'Sample Songs',
     tapBarTitle: 'Live Tap-Sync Control',
     stampBtn: 'Stamp Current Line',
-    stepBackBtn: 'Step Back',
-    shortcutsToggle: 'Tap-Sync Keys (Space / Enter / Backspace)',
-    shortcutsHint: 'Shortcuts automatically pause while typing in inputs.',
+    stampKeyBadge: 'Enter / S',
+    stepBackBtn: 'Undo Stamp (-2s)',
+    stepBackTitle: 'Step back one line, clear its timestamp, and rewind audio 2s (Backspace)',
+    emptyInstrumentalLine: '♪ (Empty / Instrumental Line)',
+    shortcutsToggle:
+      'Tap-Sync Keys (Enter / S = Stamp · Space = Play/Pause · Backspace = Undo & -2s · ←/→ = ±2s)',
+    shortcutsHint: 'Shortcuts pause while typing in inputs · Ctrl/Cmd+Z = Undo.',
     activeLineLabel: (idx, total) => `Active Pointer · Line ${idx} of ${total}`,
     allLinesDone: 'End of lyrics reached — click any row or restart pointer to re-sync.',
     restartCursor: 'Restart Pointer',
+    undoBtn: 'Undo',
+    redoBtn: 'Redo',
+    undoTitle: 'Undo (Ctrl/Cmd+Z)',
+    redoTitle: 'Redo (Ctrl/Cmd+Shift+Z)',
     batchShiftLabel: 'Batch Offset (ms)',
-    applyShift: 'Shift All',
+    applyShiftAll: 'Shift All',
+    applyShiftFromLine: (n) => `From #${n}`,
+    shiftAppliedNotice: (count, deltaMs) =>
+      `Shifted ${count} timed lines by ${deltaMs > 0 ? `+${deltaMs}` : deltaMs} ms.`,
     sortByTime: 'Sort by Time',
     removeEmpty: 'Remove Empty',
     stripTimestamps: 'Clear All Times',
     addLine: 'Add Line',
     rawLyricsLabel: 'Paste Raw Lyrics or LRC / SRT / VTT Content',
     rawLyricsHint: 'Supports plain text, [mm:ss.xx] LRC tags, SRT, and WebVTT cues',
-    rawPlaceholder: 'Paste song lyrics here (one line per cue) or paste an existing .lrc / .srt / .vtt file...',
+    rawPlaceholder:
+      'Paste song lyrics here (one line per cue) or paste an existing .lrc / .srt / .vtt file...',
     applyRawReplace: 'Parse & Replace Timeline',
     applyRawPreserve: 'Update Text (Keep Timestamps)',
     stripTagsInRaw: 'Strip [mm:ss.xx] Tags',
@@ -1007,6 +324,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     colActions: 'Nudge & Edit',
     seekToLineTitle: 'Jump audio to this timestamp',
     nudgeTitle: (ms) => `Nudge timestamp by ${ms > 0 ? `+${ms}` : ms} ms`,
+    nudgeDisabledTitle: 'Stamp this line first to nudge its timestamp',
     insertBelowTitle: 'Insert empty line below',
     duplicateTitle: 'Duplicate line',
     clearTimeTitle: 'Clear timestamp',
@@ -1017,8 +335,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     metaSongTitle: 'Title [ti:]',
     metaArtist: 'Artist [ar:]',
     metaAlbum: 'Album [al:]',
+    metaTitlePlaceholder: 'Song Title',
+    metaArtistPlaceholder: 'Artist Name',
+    metaAlbumPlaceholder: 'Album Name',
     metaOffset: 'Header Offset [offset:] (ms)',
     metaOffsetHint: '+ shifts display earlier, - delays',
+    offsetPresetLabel: 'Preset',
+    offsetResetZero: 'Reset 0',
     exportEyebrow: 'Multi-Format Output',
     exportTitle: 'Live Export (.lrc · .srt · .vtt · .txt)',
     downloadBtn: (ext) => `Download .${ext}`,
@@ -1036,20 +359,29 @@ const COPY: Record<LocaleId, CopyBundle> = {
     uploadAudio: '上传本地音频',
     generateDemo: '生成演示伴奏 (~24秒)',
     generatingDemo: '正在合成伴奏...',
+    decodingAudio: '正在解析音频波形...',
+    clearAudio: '卸载音频',
+    audioCleared: '已卸载当前音频。',
     demoTrackName: '内置合成伴奏 · 100 BPM (立体声 WAV)',
-    dropHint: '拖拽 MP3、WAV、M4A、OGG、FLAC 或 WebM 至此 — 100% 浏览器本地解码',
+    dropHint: '拖拽音频或 .lrc / .srt / .vtt / .txt 歌词至此 — 100% 浏览器本地处理',
     supportedFormats: 'MP3 · WAV · M4A · OGG · FLAC · WebM',
     play: '播放',
     pause: '暂停',
-    rewind3s: '后退 3s',
-    forward3s: '快进 3s',
+    rewind2s: '后退 2s',
+    forward2s: '快进 2s',
     speedLabel: '倍速',
     loopLabel: '单曲循环',
     volumeLabel: '音量',
     waveformHint: '点击或拖动波形任意位置即可精准定位 · 竖线标记已同步歌词的时间点',
-    noAudioBanner: '上传本地音乐文件，或一键生成内置 24 秒 100 BPM 和弦伴奏，立即体验敲击打轴。',
+    noAudioBanner:
+      '上传本地音乐文件，或一键生成内置 24 秒 100 BPM 和弦伴奏，立即体验敲击打轴。',
     decodeError: '当前音频格式无法提取波形峰值，但仍可正常播放与打轴。',
     importSuccess: (count, fmt) => `已从 ${fmt.toUpperCase()} 成功导入 ${count} 行歌词。`,
+    importSuccessStrippedWordTags: (count, fmt) =>
+      `已从 ${fmt.toUpperCase()} 导入 ${count} 行 · 逐字 <mm:ss.xx> 标签已精简为行级时间戳。`,
+    importEmptyError: '该文件中未识别到有效歌词或时间戳。',
+    importReadError: '读取歌词文件失败，请检查文件后重试。',
+    wordTagsStrippedNotice: '逐字 <mm:ss.xx> 时间标签已自动精简为行级时间戳。',
     demoReady: '已在本地生成 24.0 秒 100 BPM 立体声 WAV 演示伴奏。',
     statTotalLines: '歌词总行数',
     statSynced: '打轴进度',
@@ -1061,11 +393,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statOffsetSub: (ms) => `标签偏移 ${ms >= 0 ? `+${ms}` : ms} ms`,
     karaokeEyebrow: '实时舞台预览',
     karaokeTitle: '卡拉OK 歌词同步舞台',
-    karaokeHint: '点击任意已打轴歌词行即可瞬间跳转播放进度',
+    karaokeHint: '点击任意已打轴歌词行即可跳转播放 · 同一时间点的双语歌词将同时高亮',
     karaokeWaiting: '♪ 间奏中 / 等待下一句歌词...',
     karaokeNoSynced: '至少为一行歌词打上时间戳后，即可在此实时预览卡拉OK高亮效果。',
-    karaokeClickSeek: '点击跳转',
     karaokeLineCounter: (curr, total) => `第 ${curr} / ${total} 句`,
+    untitledTrack: '未命名曲目',
+    prevCueAria: '上一句歌词',
+    nextCueAria: '下一句歌词',
     editorEyebrow: '敲击打轴工作台',
     editorTitle: '歌词时间轴与批量微调',
     tabTimeline: '时间轴打轴',
@@ -1074,14 +408,25 @@ const COPY: Record<LocaleId, CopyBundle> = {
     sampleLabel: '示例歌曲',
     tapBarTitle: '实时打轴指针',
     stampBtn: '打标当前行',
-    stepBackBtn: '回退上一行',
-    shortcutsToggle: '快捷键打轴 (Space / Enter / Backspace)',
-    shortcutsHint: '在输入框内打字时自动暂停快捷键，互不干扰。',
+    stampKeyBadge: 'Enter / S',
+    stepBackBtn: '撤回并退 2s',
+    stepBackTitle: '退回上一行、清除误打时间戳并倒带 2 秒 (Backspace)',
+    emptyInstrumentalLine: '♪（空行 / 间奏停顿行）',
+    shortcutsToggle:
+      '快捷键打轴（Enter / S 打标 · Space 播放/暂停 · Backspace 撤回并退 2s · ←/→ ±2s）',
+    shortcutsHint: '在输入框打字时自动暂停快捷键 · Ctrl/Cmd+Z 撤销。',
     activeLineLabel: (idx, total) => `当前指针 · 第 ${idx} / ${total} 行`,
     allLinesDone: '已打轴至最后一行 — 点击任意行号或重置指针即可重新打轴。',
     restartCursor: '指针归零',
-    batchShiftLabel: '全局平移 (ms)',
-    applyShift: '应用平移',
+    undoBtn: '撤销',
+    redoBtn: '重做',
+    undoTitle: '撤销 (Ctrl/Cmd+Z)',
+    redoTitle: '重做 (Ctrl/Cmd+Shift+Z)',
+    batchShiftLabel: '批量平移 (ms)',
+    applyShiftAll: '全部平移',
+    applyShiftFromLine: (n) => `从第 #${n} 行起`,
+    shiftAppliedNotice: (count, deltaMs) =>
+      `已将 ${count} 行已打轴歌词平移 ${deltaMs > 0 ? `+${deltaMs}` : deltaMs} ms。`,
     sortByTime: '按时间排序',
     removeEmpty: '清除空行',
     stripTimestamps: '清空全部时间',
@@ -1099,6 +444,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     colActions: '微调与操作',
     seekToLineTitle: '跳转到此行时间播放',
     nudgeTitle: (ms) => `时间戳微调 ${ms > 0 ? `+${ms}` : ms} ms`,
+    nudgeDisabledTitle: '请先为此行打上时间戳再微调',
     insertBelowTitle: '在下方插入空行',
     duplicateTitle: '复制此行',
     clearTimeTitle: '清除此行时间戳',
@@ -1109,8 +455,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     metaSongTitle: '曲名 [ti:]',
     metaArtist: '歌手 [ar:]',
     metaAlbum: '专辑 [al:]',
+    metaTitlePlaceholder: '歌曲名称',
+    metaArtistPlaceholder: '歌手 / 演唱者',
+    metaAlbumPlaceholder: '所属专辑',
     metaOffset: '头部偏移 [offset:] (ms)',
     metaOffsetHint: '正值提前显示，负值延迟显示',
+    offsetPresetLabel: '快速预设',
+    offsetResetZero: '归零 0',
     exportEyebrow: '多格式实时导出',
     exportTitle: '实时输出 (.lrc · .srt · .vtt · .txt)',
     downloadBtn: (ext) => `下载 .${ext}`,
@@ -1128,20 +479,31 @@ const COPY: Record<LocaleId, CopyBundle> = {
     uploadAudio: '音声を読み込む',
     generateDemo: 'デモ伴奏を生成 (~24秒)',
     generatingDemo: '伴奏を合成中...',
+    decodingAudio: '音声波形をデコード中...',
+    clearAudio: '音声を解除',
+    audioCleared: '音声トラックを解除しました。',
     demoTrackName: '内蔵シンセ伴奏 · 100 BPM (ステレオ WAV)',
-    dropHint: 'MP3・WAV・M4A・OGG・FLAC・WebM をドロップ — 100% ブラウザ内デコード',
+    dropHint: '音声や .lrc / .srt / .vtt / .txt をドロップ — 100% ブラウザ内処理',
     supportedFormats: 'MP3 · WAV · M4A · OGG · FLAC · WebM',
     play: '再生',
     pause: '一時停止',
-    rewind3s: '-3秒',
-    forward3s: '+3秒',
+    rewind2s: '-2秒',
+    forward2s: '+2秒',
     speedLabel: '再生速度',
     loopLabel: 'ループ',
     volumeLabel: '音量',
     waveformHint: '波形をクリックまたはドラッグしてシーク · 縦線は同期済み歌詞マーカーを表示',
-    noAudioBanner: 'ローカル音声を読み込むか、内蔵の24秒 100 BPM シンセ伴奏を生成してタップ同期を始めましょう。',
-    decodeError: 'この形式の波形ピーク抽出に失敗しましたが、音声再生と同期編集はそのまま利用できます。',
+    noAudioBanner:
+      'ローカル音声を読み込むか、内蔵の24秒 100 BPM シンセ伴奏を生成してタップ同期を始めましょう。',
+    decodeError:
+      'この形式の波形ピーク抽出に失敗しましたが、音声再生と同期編集はそのまま利用できます。',
     importSuccess: (count, fmt) => `${fmt.toUpperCase()} から ${count} 行を読み込みました。`,
+    importSuccessStrippedWordTags: (count, fmt) =>
+      `${fmt.toUpperCase()} から ${count} 行を読込 · 単語単位の <mm:ss.xx> タグは行単位に変換しました。`,
+    importEmptyError: 'このファイルから有効な歌詞またはタイムスタンプが見つかりませんでした。',
+    importReadError: '歌詞ファイルの読み込みに失敗しました。',
+    wordTagsStrippedNotice:
+      '単語単位の <mm:ss.xx> タグを行単位のタイムスタンプに変換しました。',
     demoReady: '24.0秒・100 BPM のステレオ WAV デモ伴奏をローカル生成しました。',
     statTotalLines: '総行数',
     statSynced: '同期進捗',
@@ -1153,11 +515,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statOffsetSub: (ms) => `ヘッダー補正 ${ms >= 0 ? `+${ms}` : ms} ms`,
     karaokeEyebrow: 'リアルタイムステージ',
     karaokeTitle: 'ライブ・カラオケプレビュー',
-    karaokeHint: '同期済みの行をクリックするとその位置へ即座にシークします',
+    karaokeHint:
+      '同期済みの行をクリックすると即座にシーク · 同時刻の対訳・バイリンガル行も同時にハイライト',
     karaokeWaiting: '♪ 間奏 / 次のフレーズを待機中...',
     karaokeNoSynced: '1行以上にタイムスタンプを打つとカラオケハイライトが表示されます。',
-    karaokeClickSeek: 'クリックでシーク',
     karaokeLineCounter: (curr, total) => `${curr} / ${total} 行目`,
+    untitledTrack: '無題トラック',
+    prevCueAria: '前のフレーズ',
+    nextCueAria: '次のフレーズ',
     editorEyebrow: 'タップ同期スタジオ',
     editorTitle: '歌詞タイムライン＆一括調整',
     tabTimeline: 'タイムライン同期',
@@ -1166,21 +531,33 @@ const COPY: Record<LocaleId, CopyBundle> = {
     sampleLabel: 'サンプル曲',
     tapBarTitle: 'ライブ・タップ同期',
     stampBtn: '現在行をスタンプ',
-    stepBackBtn: '前の行へ戻る',
-    shortcutsToggle: 'ショートカット同期 (Space / Enter / Backspace)',
-    shortcutsHint: '入力欄にフォーカス中はショートカットが自動停止します。',
+    stampKeyBadge: 'Enter / S',
+    stepBackBtn: '戻って消去 (-2秒)',
+    stepBackTitle: '1行戻ってタイムスタンプを消去し2秒巻き戻す (Backspace)',
+    emptyInstrumentalLine: '♪（空行 / 間奏ライン）',
+    shortcutsToggle:
+      'ショートカット同期 (Enter / S = 打刻 · Space = 再生/停止 · Backspace = 取消＆-2秒 · ←/→ = ±2秒)',
+    shortcutsHint: '入力欄にフォーカス中は自動停止 · Ctrl/Cmd+Z で元に戻す。',
     activeLineLabel: (idx, total) => `アクティブ行 · ${idx} / ${total}`,
     allLinesDone: '最終行まで完了しました — 行をクリックするかポインタを先頭に戻してください。',
     restartCursor: '先頭へ戻す',
+    undoBtn: '元に戻す',
+    redoBtn: 'やり直す',
+    undoTitle: '元に戻す (Ctrl/Cmd+Z)',
+    redoTitle: 'やり直す (Ctrl/Cmd+Shift+Z)',
     batchShiftLabel: '一括シフト (ms)',
-    applyShift: '一括適用',
+    applyShiftAll: '全行シフト',
+    applyShiftFromLine: (n) => `#${n}行以降`,
+    shiftAppliedNotice: (count, deltaMs) =>
+      `${count} 行のタイムスタンプを ${deltaMs > 0 ? `+${deltaMs}` : deltaMs} ms シフトしました。`,
     sortByTime: '時間順に並替',
     removeEmpty: '空行を削除',
     stripTimestamps: '全タイムクリア',
     addLine: '行を追加',
     rawLyricsLabel: '歌詞テキストまたは LRC / SRT / VTT を貼り付け',
     rawLyricsHint: 'プレーンテキスト、[mm:ss.xx] LRC タグ、SRT、WebVTT に対応',
-    rawPlaceholder: '1行1フレーズで歌詞を貼り付けるか、既存の .lrc / .srt / .vtt を貼り付けてください...',
+    rawPlaceholder:
+      '1行1フレーズで歌詞を貼り付けるか、既存の .lrc / .srt / .vtt を貼り付けてください...',
     applyRawReplace: '解析してタイムラインに反映',
     applyRawPreserve: '歌詞のみ更新（時刻を維持）',
     stripTagsInRaw: '時間タグを除去',
@@ -1191,6 +568,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     colActions: '微調整・編集',
     seekToLineTitle: 'このタイムスタンプへシーク',
     nudgeTitle: (ms) => `タイムスタンプを ${ms > 0 ? `+${ms}` : ms} ms 調整`,
+    nudgeDisabledTitle: '先にこの行へタイムスタンプを打刻してください',
     insertBelowTitle: '下に空行を挿入',
     duplicateTitle: '行を複製',
     clearTimeTitle: 'タイムスタンプを消去',
@@ -1201,8 +579,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     metaSongTitle: '曲名 [ti:]',
     metaArtist: 'アーティスト [ar:]',
     metaAlbum: 'アルバム [al:]',
+    metaTitlePlaceholder: '曲名',
+    metaArtistPlaceholder: 'アーティスト名',
+    metaAlbumPlaceholder: 'アルバム名',
     metaOffset: 'ヘッダーオフセット [offset:] (ms)',
     metaOffsetHint: '正の値で早く表示、負の値で遅く表示',
+    offsetPresetLabel: 'プリセット',
+    offsetResetZero: '0にリセット',
     exportEyebrow: 'マルチフォーマット書き出し',
     exportTitle: 'ライブ出力 (.lrc · .srt · .vtt · .txt)',
     downloadBtn: (ext) => `.${ext} をダウンロード`,
@@ -1243,12 +626,12 @@ function TimestampInput({
   const commit = () => {
     const trimmed = draft.trim()
     if (!trimmed) {
-      onCommit(null)
+      if (valueMs !== null) onCommit(null)
       return
     }
     const parsed = parseTimestampInput(trimmed)
     if (parsed !== null) {
-      onCommit(parsed)
+      if (parsed !== valueMs) onCommit(parsed)
       setDraft(formatLrcTimestamp(parsed))
     } else {
       setDraft(formatted)
@@ -1289,7 +672,7 @@ function TimestampInput({
       placeholder="--:--.--"
       aria-label={ariaLabel}
       className={cn(
-        'pt-input pt-mono w-[90px] px-2 py-1 text-center text-xs tabular-nums',
+        'pt-input pt-mono w-[104px] px-2 py-1 text-center text-base tabular-nums sm:w-[90px] sm:text-xs',
         valueMs !== null ? 'font-semibold text-[var(--pt-ink)]' : 'text-[var(--pt-ink-muted)]',
       )}
     />
@@ -1297,18 +680,8 @@ function TimestampInput({
 }
 
 /* ============================================================================
-   MAIN COMPONENT
+   DOWNLOAD HELPER
    ============================================================================ */
-
-const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const
-
-function buildInitialLines(preset: SamplePreset): LyricLine[] {
-  return preset.lines.map((item, idx) => ({
-    id: `init-${preset.id}-${idx + 1}`,
-    timeMs: item.timeMs,
-    text: item.text,
-  }))
-}
 
 function downloadTextFile(content: string, filename: string, mime = 'text/plain;charset=utf-8') {
   const blob = new Blob([content], { type: mime })
@@ -1322,16 +695,12 @@ function downloadTextFile(content: string, filename: string, mime = 'text/plain;
   window.setTimeout(() => URL.revokeObjectURL(url), 1600)
 }
 
-function slugifyFilename(title: string): string {
-  const clean = title
-    .trim()
-    .replace(/[\\/:*?"<>|]+/g, '')
-    .replace(/\s+/g, '-')
-    .slice(0, 48)
-  return clean || 'lyrics-synced'
-}
+/* ============================================================================
+   MAIN COMPONENT
+   ============================================================================ */
 
 export function LrcLyricsSyncEditorTool() {
+  const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
   const samplePresets = useLocalizedCopy(SAMPLE_SONGS)
 
@@ -1342,19 +711,44 @@ export function LrcLyricsSyncEditorTool() {
     return `line-${idCounterRef.current}`
   }, [])
 
-  // Lyrics & Metadata State (starts with deterministic EN preset for SSR hydration safety)
-  const [lines, setLines] = useState<LyricLine[]>(() => buildInitialLines(SAMPLE_SONGS.en[0]))
-  const [meta, setMeta] = useState<LrcMetadata>(() => ({ ...SAMPLE_SONGS.en[0].meta }))
+  // Initial sample preset respects active locale on mount
+  const initialPreset = useMemo(() => getInitialSamplePreset(locale), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const hasUserModifiedRef = useRef(false)
+  const syncedInitialLocaleRef = useRef(locale !== 'en')
+
+  // Lyrics, Metadata & Undo/Redo State
+  const [lines, setLines] = useState<LyricLine[]>(() => buildInitialLines(initialPreset))
+  const [meta, setMeta] = useState<LrcMetadata>(() => ({ ...initialPreset.meta }))
+  const [offsetDraft, setOffsetDraft] = useState<string>(() => String(initialPreset.meta.offsetMs))
   const [activePointer, setActivePointer] = useState<number>(0)
+  const [pastStack, setPastStack] = useState<EditorSnapshot[]>([])
+  const [futureStack, setFutureStack] = useState<EditorSnapshot[]>([])
+  const lastTextEditRef = useRef<{ lineId: string; at: number } | null>(null)
+
   const [editorTab, setEditorTab] = useState<EditorTab>('timeline')
   const [rawDraft, setRawDraft] = useState<string>(() =>
-    serializeLrc(buildInitialLines(SAMPLE_SONGS.en[0]), SAMPLE_SONGS.en[0].meta),
+    serializeLrc(buildInitialLines(initialPreset), initialPreset.meta),
   )
   const [exportFormat, setExportFormat] = useState<ExportFormat>('lrc')
   const [batchShiftInput, setBatchShiftInput] = useState<string>('0')
   const [tapShortcutsEnabled, setTapShortcutsEnabled] = useState<boolean>(true)
   const [statusNotice, setStatusNotice] = useState<string | null>(null)
   const [statusTone, setStatusTone] = useState<'neutral' | 'success' | 'danger'>('neutral')
+
+  // Hydrate initial sample once if I18nProvider resolves stored non-EN locale right after mount
+  // (never overwrites user edits or subsequent manual locale switches per Guardrail #4)
+  useEffect(() => {
+    if (hasUserModifiedRef.current || syncedInitialLocaleRef.current) return
+    if (locale !== 'en') {
+      syncedInitialLocaleRef.current = true
+      const preset = getInitialSamplePreset(locale)
+      const nextLines = buildInitialLines(preset)
+      setLines(nextLines)
+      setMeta({ ...preset.meta })
+      setOffsetDraft(String(preset.meta.offsetMs))
+      setRawDraft(serializeLrc(nextLines, preset.meta))
+    }
+  }, [locale])
 
   // Audio Transport State
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -1368,14 +762,26 @@ export function LrcLyricsSyncEditorTool() {
   const [muted, setMuted] = useState<boolean>(false)
   const [isDraggingAudio, setIsDraggingAudio] = useState<boolean>(false)
   const [isGeneratingDemo, setIsGeneratingDemo] = useState<boolean>(false)
+  const [isDecodingAudio, setIsDecodingAudio] = useState<boolean>(false)
 
-  // Canvas & Stage Refs
+  // Async Lifecycle & DOM Refs
+  const isMountedRef = useRef<boolean>(true)
+  const audioLoadRunIdRef = useRef<number>(0)
+  const lyricsImportRunIdRef = useRef<number>(0)
+  const demoTimerRef = useRef<number | null>(null)
+  const trackUrlRef = useRef<string | null>(null)
+  const dragDepthRef = useRef<number>(0)
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const waveformWrapRef = useRef<HTMLDivElement | null>(null)
   const [waveformWidth, setWaveformWidth] = useState<number>(720)
   const [hoverSec, setHoverSec] = useState<number | null>(null)
   const isScrubbingRef = useRef<boolean>(false)
   const [themeTick, setThemeTick] = useState<number>(0)
+
+  const timelineListRef = useRef<HTMLDivElement | null>(null)
+  const timelineRowRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  const didMountTimelineRef = useRef<boolean>(false)
 
   const karaokeBoxRef = useRef<HTMLDivElement | null>(null)
   const karaokeItemRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
@@ -1391,16 +797,20 @@ export function LrcLyricsSyncEditorTool() {
     [],
   )
 
-  // Cleanup object URL on unmount or replacement
-  const trackUrlRef = useRef<string | null>(null)
+  // Unmount cleanup (StrictMode-safe: resets mounted flag on mount, cleans up timers/URLs on unmount)
   useEffect(() => {
-    trackUrlRef.current = track?.url ?? null
-  }, [track])
-
-  useEffect(() => {
+    isMountedRef.current = true
     return () => {
+      isMountedRef.current = false
+      audioLoadRunIdRef.current += 1
+      lyricsImportRunIdRef.current += 1
+      if (demoTimerRef.current !== null) {
+        window.clearTimeout(demoTimerRef.current)
+        demoTimerRef.current = null
+      }
       if (trackUrlRef.current) {
         URL.revokeObjectURL(trackUrlRef.current)
+        trackUrlRef.current = null
       }
     }
   }, [])
@@ -1467,49 +877,169 @@ export function LrcLyricsSyncEditorTool() {
   }, [isPlaying])
 
   /* --------------------------------------------------------------------------
-     AUDIO LOADING & DEMO SYNTHESIS
+     UNDO / REDO SNAPSHOT ENGINE
      -------------------------------------------------------------------------- */
+
+  const commitEdit = useCallback(
+    (nextLines: LyricLine[], nextPointer?: number, nextMeta?: LrcMetadata) => {
+      hasUserModifiedRef.current = true
+      lastTextEditRef.current = null
+      const snapshot: EditorSnapshot = {
+        lines,
+        meta,
+        activePointer,
+      }
+      setPastStack((prev) => [...prev.slice(-(MAX_UNDO_HISTORY - 1)), snapshot])
+      setFutureStack([])
+      setLines(nextLines)
+      if (nextPointer !== undefined) {
+        setActivePointer(nextPointer)
+      }
+      if (nextMeta !== undefined) {
+        setMeta(nextMeta)
+        setOffsetDraft(String(nextMeta.offsetMs))
+      }
+    },
+    [activePointer, lines, meta],
+  )
+
+  const handleUndo = useCallback(() => {
+    if (pastStack.length === 0) return
+    const previous = pastStack[pastStack.length - 1]
+    lastTextEditRef.current = null
+    setPastStack(pastStack.slice(0, -1))
+    setFutureStack((prev) => [
+      ...prev.slice(-(MAX_UNDO_HISTORY - 1)),
+      { lines, meta, activePointer },
+    ])
+    setLines(previous.lines)
+    setMeta(previous.meta)
+    setOffsetDraft(String(previous.meta.offsetMs))
+    setActivePointer(previous.activePointer)
+  }, [activePointer, lines, meta, pastStack])
+
+  const handleRedo = useCallback(() => {
+    if (futureStack.length === 0) return
+    const nextSnap = futureStack[futureStack.length - 1]
+    lastTextEditRef.current = null
+    setFutureStack(futureStack.slice(0, -1))
+    setPastStack((prev) => [
+      ...prev.slice(-(MAX_UNDO_HISTORY - 1)),
+      { lines, meta, activePointer },
+    ])
+    setLines(nextSnap.lines)
+    setMeta(nextSnap.meta)
+    setOffsetDraft(String(nextSnap.meta.offsetMs))
+    setActivePointer(nextSnap.activePointer)
+  }, [activePointer, futureStack, lines, meta])
+
+  /* --------------------------------------------------------------------------
+     AUDIO LOADING, DEMO SYNTHESIS & EJECT (RACE-SAFE)
+     -------------------------------------------------------------------------- */
+
+  const clearAudioTrack = useCallback(() => {
+    audioLoadRunIdRef.current += 1
+    if (demoTimerRef.current !== null) {
+      window.clearTimeout(demoTimerRef.current)
+      demoTimerRef.current = null
+    }
+    setIsGeneratingDemo(false)
+    setIsDecodingAudio(false)
+
+    const audio = audioRef.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
+
+    const prevUrl = trackUrlRef.current
+    trackUrlRef.current = null
+    if (prevUrl) {
+      window.setTimeout(() => URL.revokeObjectURL(prevUrl), 150)
+    }
+
+    if (audioFileInputRef.current) {
+      audioFileInputRef.current.value = ''
+    }
+
+    setTrack(null)
+    setIsPlaying(false)
+    setCurrentTimeSec(0)
+    setDurationSec(0)
+    showNotice(copy.audioCleared, 'neutral')
+  }, [copy.audioCleared, showNotice])
 
   const loadAudioFile = useCallback(
     async (file: File) => {
-      const prevUrl = trackUrlRef.current
-      const nextUrl = URL.createObjectURL(file)
-      if (prevUrl) {
-        URL.revokeObjectURL(prevUrl)
+      const runId = ++audioLoadRunIdRef.current
+      if (demoTimerRef.current !== null) {
+        window.clearTimeout(demoTimerRef.current)
+        demoTimerRef.current = null
+        setIsGeneratingDemo(false)
       }
 
-      setIsPlaying(false)
-      setCurrentTimeSec(0)
+      setIsDecodingAudio(true)
+      const nextUrl = URL.createObjectURL(file)
 
       let peaks: Float32Array = new Float32Array(WAVEFORM_BUCKETS)
       let decodedDuration = 0
       let sampleRate = 44100
       let channels = 2
+      let decodeFailed = false
 
       try {
         const arrayBuf = await file.arrayBuffer()
+        if (runId !== audioLoadRunIdRef.current || !isMountedRef.current) {
+          URL.revokeObjectURL(nextUrl)
+          return
+        }
+
         const AudioCtx =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        let ctx: AudioContext | null = null
         if (AudioCtx) {
-          const ctx = new AudioCtx()
           try {
-            const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0))
+            ctx = new AudioCtx()
+          } catch {
+            ctx = null
+          }
+        }
+
+        if (ctx) {
+          try {
+            const audioBuf = await ctx.decodeAudioData(arrayBuf)
             decodedDuration = audioBuf.duration
             sampleRate = audioBuf.sampleRate
             channels = audioBuf.numberOfChannels
             peaks = extractPeaksFromAudioBuffer(audioBuf, WAVEFORM_BUCKETS)
           } finally {
-            void ctx.close()
+            void ctx.close().catch(() => {})
           }
+        } else {
+          decodeFailed = true
+          peaks.fill(0.18)
         }
-        showNotice(`${file.name}`, 'success')
       } catch {
-        // Fallback: synthetic flat placeholder peaks while native <audio> plays
+        decodeFailed = true
         peaks.fill(0.18)
-        showNotice(copy.decodeError, 'danger')
       }
 
+      if (runId !== audioLoadRunIdRef.current || !isMountedRef.current) {
+        URL.revokeObjectURL(nextUrl)
+        return
+      }
+
+      const prevUrl = trackUrlRef.current
+      trackUrlRef.current = nextUrl
+      if (prevUrl) {
+        window.setTimeout(() => URL.revokeObjectURL(prevUrl), 250)
+      }
+
+      setIsDecodingAudio(false)
+      setIsPlaying(false)
+      setCurrentTimeSec(0)
       setDurationSec(decodedDuration)
       setTrack({
         name: file.name,
@@ -1520,19 +1050,42 @@ export function LrcLyricsSyncEditorTool() {
         isDemo: false,
         peaks,
       })
+
+      if (decodeFailed) {
+        showNotice(copy.decodeError, 'danger')
+      } else {
+        showNotice(file.name, 'success')
+      }
     },
     [copy.decodeError, showNotice],
   )
 
   const handleGenerateDemoTrack = useCallback(() => {
+    const runId = ++audioLoadRunIdRef.current
+    if (demoTimerRef.current !== null) {
+      window.clearTimeout(demoTimerRef.current)
+      demoTimerRef.current = null
+    }
+    setIsDecodingAudio(false)
     setIsGeneratingDemo(true)
-    window.setTimeout(() => {
+
+    demoTimerRef.current = window.setTimeout(() => {
+      demoTimerRef.current = null
+      if (runId !== audioLoadRunIdRef.current || !isMountedRef.current) {
+        if (isMountedRef.current) setIsGeneratingDemo(false)
+        return
+      }
       try {
         const { blob, durationSec: dur, sampleRate, peaks } = synthesizeDemoBackingTrack()
-        const prevUrl = trackUrlRef.current
         const nextUrl = URL.createObjectURL(blob)
+        if (runId !== audioLoadRunIdRef.current || !isMountedRef.current) {
+          URL.revokeObjectURL(nextUrl)
+          return
+        }
+        const prevUrl = trackUrlRef.current
+        trackUrlRef.current = nextUrl
         if (prevUrl) {
-          URL.revokeObjectURL(prevUrl)
+          window.setTimeout(() => URL.revokeObjectURL(prevUrl), 250)
         }
         setIsPlaying(false)
         setCurrentTimeSec(0)
@@ -1548,7 +1101,9 @@ export function LrcLyricsSyncEditorTool() {
         })
         showNotice(copy.demoReady, 'success')
       } finally {
-        setIsGeneratingDemo(false)
+        if (isMountedRef.current) {
+          setIsGeneratingDemo(false)
+        }
       }
     }, 16)
   }, [copy.demoReady, copy.demoTrackName, showNotice])
@@ -1560,7 +1115,10 @@ export function LrcLyricsSyncEditorTool() {
   const effectiveDuration = useMemo(() => {
     if (durationSec > 0) return durationSec
     if (track && track.durationSec > 0) return track.durationSec
-    const maxLineMs = lines.reduce((acc, l) => (l.timeMs !== null ? Math.max(acc, l.timeMs) : acc), 0)
+    const maxLineMs = lines.reduce(
+      (acc, l) => (l.timeMs !== null ? Math.max(acc, l.timeMs) : acc),
+      0,
+    )
     return maxLineMs > 0 ? maxLineMs / 1000 + 4 : 24
   }, [durationSec, track, lines])
 
@@ -1609,17 +1167,32 @@ export function LrcLyricsSyncEditorTool() {
     if (lines.length === 0) return
     const targetIdx = activePointer >= lines.length ? lines.length - 1 : activePointer
     const nowSec = audioRef.current && track ? audioRef.current.currentTime : currentTimeSec
-    const stampedMs = Math.max(0, Math.round(nowSec * 1000))
+    // Align with LRC [offset:] convention: effectivePlayMs = playMs + offsetMs
+    const stampedMs = clampTimestampMs(Math.round(nowSec * 1000 + meta.offsetMs))
 
-    setLines((prev) =>
-      prev.map((line, i) => (i === targetIdx ? { ...line, timeMs: stampedMs } : line)),
+    const nextLines = lines.map((line, i) =>
+      i === targetIdx ? { ...line, timeMs: stampedMs } : line,
     )
-    setActivePointer((prev) => Math.min(lines.length, prev + 1))
-  }, [activePointer, currentTimeSec, lines.length, track])
+    const nextPointer = Math.min(lines.length, targetIdx + 1)
+    commitEdit(nextLines, nextPointer)
+  }, [activePointer, commitEdit, currentTimeSec, lines, meta.offsetMs, track])
 
-  const stepBackLine = useCallback(() => {
-    setActivePointer((prev) => Math.max(0, prev - 1))
-  }, [])
+  const stepBackAndClear = useCallback(() => {
+    if (lines.length === 0) return
+    const targetIdx = Math.max(0, activePointer - 1)
+    const targetLine = lines[targetIdx]
+    if (targetLine && targetLine.timeMs !== null) {
+      const nextLines = lines.map((line, i) =>
+        i === targetIdx ? { ...line, timeMs: null } : line,
+      )
+      commitEdit(nextLines, targetIdx)
+    } else {
+      setActivePointer(targetIdx)
+    }
+    if (track) {
+      seekDelta(-2)
+    }
+  }, [activePointer, commitEdit, lines, seekDelta, track])
 
   // Keyboard shortcuts (ALWAYS ignores input/textarea/select/contentEditable)
   useEffect(() => {
@@ -1634,128 +1207,180 @@ export function LrcLyricsSyncEditorTool() {
       ) {
         return
       }
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+
+      // Undo / Redo
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        const keyLower = e.key.toLowerCase()
+        if (keyLower === 'z') {
+          e.preventDefault()
+          if (e.shiftKey) handleRedo()
+          else handleUndo()
+          return
+        }
+        if (keyLower === 'y' && e.ctrlKey && !e.metaKey && !e.shiftKey) {
+          e.preventDefault()
+          handleRedo()
+          return
+        }
+        return
+      }
+
+      if (e.altKey) return
+
+      // Space ALWAYS toggles Play/Pause so users can pause mid-song without accidental stamps
+      if (e.code === 'Space') {
+        e.preventDefault()
+        togglePlayPause()
+        return
+      }
 
       if (tapShortcutsEnabled && editorTab === 'timeline') {
-        if (e.code === 'Space' || e.key === 'Enter') {
+        if (e.key === 'Enter' || e.key.toLowerCase() === 's') {
           e.preventDefault()
           stampCurrentLine()
           return
         }
         if (e.key === 'Backspace') {
           e.preventDefault()
-          stepBackLine()
+          stepBackAndClear()
           return
         }
-      } else if (e.code === 'Space') {
-        e.preventDefault()
-        togglePlayPause()
-        return
       }
 
       if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        seekDelta(-3)
+        seekDelta(-2)
       } else if (e.key === 'ArrowRight') {
         e.preventDefault()
-        seekDelta(3)
+        seekDelta(2)
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [editorTab, seekDelta, stampCurrentLine, stepBackLine, tapShortcutsEnabled, togglePlayPause])
+  }, [
+    editorTab,
+    handleRedo,
+    handleUndo,
+    seekDelta,
+    stampCurrentLine,
+    stepBackAndClear,
+    tapShortcutsEnabled,
+    togglePlayPause,
+  ])
 
-  const updateLineTime = useCallback((id: string, nextMs: number | null) => {
-    setLines((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, timeMs: nextMs === null ? null : Math.max(0, nextMs) } : l)),
-    )
-  }, [])
+  const updateLineTime = useCallback(
+    (id: string, nextMs: number | null) => {
+      const nextLines = lines.map((l) =>
+        l.id === id ? { ...l, timeMs: nextMs === null ? null : clampTimestampMs(nextMs) } : l,
+      )
+      commitEdit(nextLines)
+    },
+    [commitEdit, lines],
+  )
 
-  const nudgeLineTime = useCallback((id: string, deltaMs: number) => {
-    setLines((prev) =>
-      prev.map((l) => {
-        if (l.id !== id) return l
-        const base = l.timeMs ?? Math.round(currentTimeSec * 1000)
-        return { ...l, timeMs: Math.max(0, base + deltaMs) }
-      }),
-    )
-  }, [currentTimeSec])
+  const nudgeLineTime = useCallback(
+    (id: string, deltaMs: number) => {
+      const target = lines.find((l) => l.id === id)
+      if (!target || target.timeMs === null) return
+      const nextLines = lines.map((l) =>
+        l.id === id && l.timeMs !== null
+          ? { ...l, timeMs: clampTimestampMs(l.timeMs + deltaMs) }
+          : l,
+      )
+      commitEdit(nextLines)
+    },
+    [commitEdit, lines],
+  )
 
-  const updateLineText = useCallback((id: string, text: string) => {
-    setLines((prev) => prev.map((l) => (l.id === id ? { ...l, text } : l)))
-  }, [])
+  const updateLineText = useCallback(
+    (id: string, text: string) => {
+      hasUserModifiedRef.current = true
+      const now = Date.now()
+      const last = lastTextEditRef.current
+      const shouldPushSnapshot =
+        !last || last.lineId !== id || now - last.at > TEXT_COALESCE_WINDOW_MS
+
+      if (shouldPushSnapshot) {
+        setPastStack((prev) => [
+          ...prev.slice(-(MAX_UNDO_HISTORY - 1)),
+          { lines, meta, activePointer },
+        ])
+        setFutureStack([])
+      }
+      lastTextEditRef.current = { lineId: id, at: now }
+      setLines((prev) => prev.map((l) => (l.id === id ? { ...l, text } : l)))
+    },
+    [activePointer, lines, meta],
+  )
 
   const insertLineAfter = useCallback(
     (index: number) => {
       const created: LyricLine = { id: nextId(), timeMs: null, text: '' }
-      setLines((prev) => {
-        const next = [...prev]
-        next.splice(index + 1, 0, created)
-        return next
-      })
+      const nextLines = [...lines]
+      nextLines.splice(index + 1, 0, created)
+      commitEdit(nextLines)
     },
-    [nextId],
+    [commitEdit, lines, nextId],
   )
 
   const duplicateLine = useCallback(
     (index: number) => {
-      setLines((prev) => {
-        const src = prev[index]
-        if (!src) return prev
-        const copyLine: LyricLine = {
-          id: nextId(),
-          timeMs: src.timeMs !== null ? src.timeMs + 500 : null,
-          text: src.text,
-        }
-        const next = [...prev]
-        next.splice(index + 1, 0, copyLine)
-        return next
-      })
+      const src = lines[index]
+      if (!src) return
+      const copyLine: LyricLine = {
+        id: nextId(),
+        timeMs: src.timeMs !== null ? clampTimestampMs(src.timeMs + 500) : null,
+        text: src.text,
+      }
+      const nextLines = [...lines]
+      nextLines.splice(index + 1, 0, copyLine)
+      commitEdit(nextLines)
     },
-    [nextId],
+    [commitEdit, lines, nextId],
   )
 
   const deleteLine = useCallback(
     (index: number) => {
-      setLines((prev) => {
-        const next = prev.filter((_, i) => i !== index)
-        setActivePointer((ptr) => clampPointer(ptr > index ? ptr - 1 : ptr, next.length))
-        return next
-      })
+      const nextLines = lines.filter((_, i) => i !== index)
+      const nextPointer = clampPointer(
+        activePointer > index ? activePointer - 1 : activePointer,
+        nextLines.length,
+      )
+      commitEdit(nextLines, nextPointer)
     },
-    [clampPointer],
+    [activePointer, clampPointer, commitEdit, lines],
   )
 
-  const applyBatchShift = useCallback((deltaMs: number) => {
-    if (!Number.isFinite(deltaMs) || deltaMs === 0) return
-    setLines((prev) =>
-      prev.map((l) => (l.timeMs !== null ? { ...l, timeMs: Math.max(0, l.timeMs + deltaMs) } : l)),
-    )
-  }, [])
+  const applyBatchShift = useCallback(
+    (deltaMs: number, fromIndex = 0) => {
+      if (!Number.isFinite(deltaMs) || deltaMs === 0) return
+      const affected = lines.reduce(
+        (acc, l, idx) => (idx >= fromIndex && l.timeMs !== null ? acc + 1 : acc),
+        0,
+      )
+      if (affected === 0) return
+      const nextLines = shiftLineTimes(lines, deltaMs, fromIndex)
+      commitEdit(nextLines)
+      showNotice(copy.shiftAppliedNotice(affected, deltaMs), 'success')
+    },
+    [commitEdit, copy, lines, showNotice],
+  )
 
   const sortLinesByTime = useCallback(() => {
-    setLines((prev) => {
-      const timed = prev
-        .filter((l) => l.timeMs !== null)
-        .sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0))
-      const untimed = prev.filter((l) => l.timeMs === null)
-      return [...timed, ...untimed]
-    })
-  }, [])
+    commitEdit(sortLinesChronologically(lines))
+  }, [commitEdit, lines])
 
   const removeEmptyLines = useCallback(() => {
-    setLines((prev) => {
-      const filtered = prev.filter((l) => l.text.trim().length > 0)
-      setActivePointer((ptr) => clampPointer(ptr, filtered.length))
-      return filtered
-    })
-  }, [clampPointer])
+    const filtered = removeEmptyLyricLines(lines)
+    if (filtered.length === lines.length) return
+    const nextPointer = clampPointer(activePointer, filtered.length)
+    commitEdit(filtered, nextPointer)
+  }, [activePointer, clampPointer, commitEdit, lines])
 
   const clearAllTimestamps = useCallback(() => {
-    setLines((prev) => prev.map((l) => ({ ...l, timeMs: null })))
-    setActivePointer(0)
-  }, [])
+    commitEdit(clearAllLineTimestamps(lines), 0)
+  }, [commitEdit, lines])
 
   const loadSamplePreset = useCallback(
     (preset: SamplePreset) => {
@@ -1764,33 +1389,50 @@ export function LrcLyricsSyncEditorTool() {
         timeMs: item.timeMs,
         text: item.text,
       }))
-      setLines(nextLines)
-      setMeta({ ...preset.meta })
-      setActivePointer(0)
-      setRawDraft(serializeLrc(nextLines, preset.meta))
-      showNotice(`${preset.label}`, 'success')
+      const nextMeta = { ...preset.meta }
+      commitEdit(nextLines, 0, nextMeta)
+      setRawDraft(serializeLrc(nextLines, nextMeta))
+      showNotice(preset.label, 'success')
     },
-    [nextId, showNotice],
+    [commitEdit, nextId, showNotice],
   )
 
   const handleImportLyricsFile = useCallback(
     async (file: File) => {
-      const text = await file.text()
-      const parsed = parseLyricsImport(text, nextId)
-      if (parsed.lines.length === 0) return
-      setLines(parsed.lines)
-      setMeta((prev) => ({
-        title: parsed.meta.title ?? prev.title,
-        artist: parsed.meta.artist ?? prev.artist,
-        album: parsed.meta.album ?? prev.album,
-        offsetMs: parsed.meta.offsetMs ?? prev.offsetMs,
-      }))
-      setRawDraft(text)
-      setActivePointer(0)
-      setEditorTab('timeline')
-      showNotice(copy.importSuccess(parsed.lines.length, parsed.format), 'success')
+      const runId = ++lyricsImportRunIdRef.current
+      try {
+        const text = await file.text()
+        if (runId !== lyricsImportRunIdRef.current || !isMountedRef.current) return
+
+        const parsed = parseLyricsImport(text, nextId)
+        if (parsed.lines.length === 0) {
+          showNotice(copy.importEmptyError, 'danger')
+          return
+        }
+
+        // Reset stale demo/previous metadata when importing a new file
+        const nextMeta: LrcMetadata = {
+          title: parsed.meta.title ?? stripFileExtension(file.name),
+          artist: parsed.meta.artist ?? '',
+          album: parsed.meta.album ?? '',
+          offsetMs: parsed.meta.offsetMs ?? 0,
+        }
+
+        commitEdit(parsed.lines, 0, nextMeta)
+        setRawDraft(text)
+        setEditorTab('timeline')
+        showNotice(
+          parsed.strippedWordTags
+            ? copy.importSuccessStrippedWordTags(parsed.lines.length, parsed.format)
+            : copy.importSuccess(parsed.lines.length, parsed.format),
+          'success',
+        )
+      } catch {
+        if (runId !== lyricsImportRunIdRef.current || !isMountedRef.current) return
+        showNotice(copy.importReadError, 'danger')
+      }
     },
-    [copy, nextId, showNotice],
+    [commitEdit, copy, nextId, showNotice],
   )
 
   const switchToRawTab = useCallback(() => {
@@ -1800,102 +1442,97 @@ export function LrcLyricsSyncEditorTool() {
 
   const applyRawLyricsReplace = useCallback(() => {
     const parsed = parseLyricsImport(rawDraft, nextId)
-    setLines(parsed.lines)
-    if (
+    const hasMetaUpdates =
       parsed.meta.title !== undefined ||
       parsed.meta.artist !== undefined ||
       parsed.meta.album !== undefined ||
       parsed.meta.offsetMs !== undefined
-    ) {
-      setMeta((prev) => ({
-        title: parsed.meta.title ?? prev.title,
-        artist: parsed.meta.artist ?? prev.artist,
-        album: parsed.meta.album ?? prev.album,
-        offsetMs: parsed.meta.offsetMs ?? prev.offsetMs,
-      }))
-    }
-    setActivePointer(0)
+
+    const nextMeta: LrcMetadata | undefined = hasMetaUpdates
+      ? {
+          title: parsed.meta.title ?? meta.title,
+          artist: parsed.meta.artist ?? meta.artist,
+          album: parsed.meta.album ?? meta.album,
+          offsetMs: parsed.meta.offsetMs ?? meta.offsetMs,
+        }
+      : undefined
+
+    commitEdit(parsed.lines, 0, nextMeta)
     setEditorTab('timeline')
-  }, [nextId, rawDraft])
+    if (parsed.strippedWordTags) {
+      showNotice(copy.wordTagsStrippedNotice, 'neutral')
+    }
+  }, [commitEdit, copy.wordTagsStrippedNotice, meta, nextId, rawDraft, showNotice])
 
   const applyRawLyricsPreserve = useCallback(() => {
-    const splitLines = rawDraft
-      .replace(/^\uFEFF/, '')
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-
-    const metaHeaderRegex = /^\[[a-zA-Z]{2,8}:[^\]]*\]$/
-    const rawLines: string[] = []
-    let sawHeader = false
-    let inHeaderBlock = true
-
-    for (const line of splitLines) {
-      const trimmed = line.trim()
-      if (metaHeaderRegex.test(trimmed)) {
-        sawHeader = true
-        continue
-      }
-      if (inHeaderBlock && sawHeader && trimmed === '') {
-        inHeaderBlock = false
-        continue
-      }
-      inHeaderBlock = false
-      rawLines.push(stripLrcTags(line))
-    }
-
-    setLines((prev) =>
-      rawLines.map((text, idx) => ({
-        id: prev[idx]?.id ?? nextId(),
-        timeMs: prev[idx]?.timeMs ?? null,
-        text,
-      })),
+    const { lines: nextLines, strippedWordTags } = applyRawTextPreservingTimestamps(
+      rawDraft,
+      lines,
+      nextId,
     )
+    const nextPointer = clampPointer(activePointer, nextLines.length)
+    commitEdit(nextLines, nextPointer)
     setEditorTab('timeline')
-  }, [nextId, rawDraft])
+    if (strippedWordTags) {
+      showNotice(copy.wordTagsStrippedNotice, 'neutral')
+    }
+  }, [
+    activePointer,
+    clampPointer,
+    commitEdit,
+    copy.wordTagsStrippedNotice,
+    lines,
+    nextId,
+    rawDraft,
+    showNotice,
+  ])
 
   /* --------------------------------------------------------------------------
-     SORTED TIMED LINES & KARAOKE COMPUTATIONS
+     AUTO-SCROLL TIMELINE LIST TO KEEP ACTIVE POINTER VISIBLE
      -------------------------------------------------------------------------- */
 
-  const sortedTimedLines = useMemo(() => {
-    return lines
-      .filter((l): l is LyricLine & { timeMs: number } => l.timeMs !== null)
-      .slice()
-      .sort((a, b) => a.timeMs - b.timeMs)
-  }, [lines])
+  useEffect(() => {
+    if (!didMountTimelineRef.current) {
+      didMountTimelineRef.current = true
+      return
+    }
+    if (editorTab !== 'timeline') return
+    const activeLine = lines[activePointer]
+    if (!activeLine) return
+    const container = timelineListRef.current
+    const el = timelineRowRefs.current.get(activeLine.id)
+    if (!container || !el) return
+
+    const targetTop = el.offsetTop - container.clientHeight / 2 + el.clientHeight / 2
+    container.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: 'smooth',
+    })
+  }, [activePointer, editorTab]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* --------------------------------------------------------------------------
+     SORTED TIMED LINES & BILINGUAL KARAOKE COMPUTATIONS
+     -------------------------------------------------------------------------- */
+
+  const sortedTimedLines = useMemo(() => getSortedTimedLines(lines), [lines])
 
   // Effective playback position taking LRC [offset:] into account
   const effectivePlayMs = Math.max(0, Math.round(currentTimeSec * 1000) + meta.offsetMs)
 
-  const activeKaraokeIndex = useMemo(() => {
-    if (sortedTimedLines.length === 0) return -1
-    let active = -1
-    for (let i = 0; i < sortedTimedLines.length; i++) {
-      if (sortedTimedLines[i].timeMs <= effectivePlayMs + 20) {
-        active = i
-      } else {
-        break
-      }
-    }
-    return active
-  }, [effectivePlayMs, sortedTimedLines])
+  const karaokeState = useMemo(
+    () => findActiveKaraokeState(sortedTimedLines, effectivePlayMs, effectiveDuration),
+    [effectiveDuration, effectivePlayMs, sortedTimedLines],
+  )
 
-  const activeKaraokeProgress = useMemo(() => {
-    if (activeKaraokeIndex < 0 || sortedTimedLines.length === 0) return 0
-    const curr = sortedTimedLines[activeKaraokeIndex]
-    const next = sortedTimedLines[activeKaraokeIndex + 1]
-    const startMs = curr.timeMs
-    const endMs = next
-      ? Math.max(startMs + 200, next.timeMs)
-      : Math.max(startMs + 2500, effectiveDuration * 1000)
-    const ratio = (effectivePlayMs - startMs) / Math.max(1, endMs - startMs)
-    return Math.max(0, Math.min(1, ratio))
-  }, [activeKaraokeIndex, effectiveDuration, effectivePlayMs, sortedTimedLines])
+  const activeKaraokeLines = useMemo(
+    () => karaokeState.activeIndices.map((idx) => sortedTimedLines[idx]).filter(Boolean),
+    [karaokeState.activeIndices, sortedTimedLines],
+  )
 
   // Auto-scroll Karaoke stage container smoothly without scrolling the outer page
   useEffect(() => {
-    if (activeKaraokeIndex < 0) return
-    const activeLine = sortedTimedLines[activeKaraokeIndex]
+    if (karaokeState.firstActiveIndex < 0) return
+    const activeLine = sortedTimedLines[karaokeState.firstActiveIndex]
     if (!activeLine) return
     const container = karaokeBoxRef.current
     const el = karaokeItemRefs.current.get(activeLine.id)
@@ -1905,7 +1542,7 @@ export function LrcLyricsSyncEditorTool() {
       top: Math.max(0, targetTop),
       behavior: 'smooth',
     })
-  }, [activeKaraokeIndex, sortedTimedLines])
+  }, [karaokeState.firstActiveIndex, sortedTimedLines])
 
   /* --------------------------------------------------------------------------
      STATS & EXPORT OUTPUTS
@@ -1967,7 +1604,7 @@ export function LrcLyricsSyncEditorTool() {
     const waveHeight = height - topPad - bottomPad
     const midY = topPad + waveHeight / 2
 
-    // Subtle time grid ticks
+    // Subtle center baseline
     ctx.strokeStyle = borderSubtle
     ctx.lineWidth = 1
     ctx.beginPath()
@@ -2005,14 +1642,16 @@ export function LrcLyricsSyncEditorTool() {
       let amp = 0.08
       if (peaks && peaks.length > 0) {
         const startBucket = Math.floor((i / barCount) * peaks.length)
-        const endBucket = Math.max(startBucket + 1, Math.floor(((i + 1) / barCount) * peaks.length))
+        const endBucket = Math.max(
+          startBucket + 1,
+          Math.floor(((i + 1) / barCount) * peaks.length),
+        )
         let maxP = 0
         for (let b = startBucket; b < endBucket && b < peaks.length; b++) {
           if (peaks[b] > maxP) maxP = peaks[b]
         }
         amp = Math.max(0.05, Math.min(1, maxP))
       } else {
-        // Gentle idle waveform preview when no audio loaded yet
         amp = 0.08 + 0.05 * Math.abs(Math.sin(i * 0.25))
       }
 
@@ -2023,12 +1662,13 @@ export function LrcLyricsSyncEditorTool() {
     }
     ctx.globalAlpha = 1
 
-    // Synced lyric cue markers
-    const activeCueId = activeKaraokeIndex >= 0 ? sortedTimedLines[activeKaraokeIndex]?.id : null
+    // Synced lyric cue markers (offset-adjusted to match playback coordinates)
     for (let i = 0; i < sortedTimedLines.length; i++) {
       const cue = sortedTimedLines[i]
-      const x = Math.max(1, Math.min(width - 1, (cue.timeMs / 1000 / dur) * width))
-      const isActiveCue = cue.id === activeCueId
+      const cueAudioSec = (cue.timeMs - meta.offsetMs) / 1000
+      if (cueAudioSec < -0.05 || cueAudioSec > dur + 0.05) continue
+      const x = Math.max(1, Math.min(width - 1, (cueAudioSec / dur) * width))
+      const isActiveCue = karaokeState.activeIds.has(cue.id)
 
       ctx.strokeStyle = isActiveCue ? accent : accent2
       ctx.lineWidth = isActiveCue ? 2 : 1
@@ -2038,7 +1678,6 @@ export function LrcLyricsSyncEditorTool() {
       ctx.lineTo(x, height - bottomPad)
       ctx.stroke()
 
-      // Small top marker diamond/dot
       ctx.fillStyle = isActiveCue ? accent : accent2
       ctx.beginPath()
       ctx.arc(x, topPad - 7, isActiveCue ? 3.5 : 2.5, 0, Math.PI * 2)
@@ -2076,10 +1715,11 @@ export function LrcLyricsSyncEditorTool() {
     ctx.closePath()
     ctx.fill()
   }, [
-    activeKaraokeIndex,
     currentTimeSec,
     effectiveDuration,
     hoverSec,
+    karaokeState.activeIds,
+    meta.offsetMs,
     sortedTimedLines,
     themeTick,
     track,
@@ -2121,10 +1761,55 @@ export function LrcLyricsSyncEditorTool() {
   }
 
   /* --------------------------------------------------------------------------
+     SMART DRAG & DROP (AUDIO + LYRICS ROUTING, FLICKER-FREE COUNTER)
+     -------------------------------------------------------------------------- */
+
+  const handleDropZoneDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    dragDepthRef.current += 1
+    setIsDraggingAudio(true)
+  }
+
+  const handleDropZoneDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+  }
+
+  const handleDropZoneDragLeave = () => {
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) {
+      setIsDraggingAudio(false)
+    }
+  }
+
+  const handleDropZoneDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    dragDepthRef.current = 0
+    setIsDraggingAudio(false)
+    const droppedFiles = Array.from(e.dataTransfer.files ?? [])
+    if (droppedFiles.length === 0) return
+
+    let handledAudio = false
+    let handledLyrics = false
+    for (const file of droppedFiles) {
+      if (isLyricsFilename(file.name)) {
+        if (!handledLyrics) {
+          handledLyrics = true
+          void handleImportLyricsFile(file)
+        }
+      } else if (!handledAudio) {
+        handledAudio = true
+        void loadAudioFile(file)
+      }
+    }
+  }
+
+  /* --------------------------------------------------------------------------
      RENDER
      -------------------------------------------------------------------------- */
 
   const activePointerLine = lines[activePointer] ?? null
+  const shiftTargetLineNum =
+    lines.length > 0 ? Math.min(activePointer + 1, lines.length) : 1
 
   return (
     <div className="space-y-4">
@@ -2182,7 +1867,11 @@ export function LrcLyricsSyncEditorTool() {
         <StatTile
           label={copy.statDuration}
           value={track ? formatLrcTimestamp(effectiveDuration * 1000) : copy.statNoAudio}
-          sub={track ? `${(track.sampleRate / 1000).toFixed(1)} kHz · ${track.channels}ch` : copy.supportedFormats}
+          sub={
+            track
+              ? `${(track.sampleRate / 1000).toFixed(1)} kHz · ${track.channels}ch`
+              : copy.supportedFormats
+          }
         />
         <StatTile
           label={copy.statSpanOffset}
@@ -2197,11 +1886,22 @@ export function LrcLyricsSyncEditorTool() {
         title={copy.audioTitle}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {track && (
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={clearAudioTrack}
+                title={copy.clearAudio}
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>{copy.clearAudio}</span>
+              </ToolButton>
+            )}
             <ToolButton
               variant="secondary"
               size="sm"
               onClick={handleGenerateDemoTrack}
-              disabled={isGeneratingDemo}
+              disabled={isGeneratingDemo || isDecodingAudio}
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>{isGeneratingDemo ? copy.generatingDemo : copy.generateDemo}</span>
@@ -2210,26 +1910,24 @@ export function LrcLyricsSyncEditorTool() {
               variant="primary"
               size="sm"
               onClick={() => audioFileInputRef.current?.click()}
+              disabled={isDecodingAudio}
             >
-              <Upload className="h-3.5 w-3.5" />
-              <span>{copy.uploadAudio}</span>
+              {isDecodingAudio ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              <span>{isDecodingAudio ? copy.decodingAudio : copy.uploadAudio}</span>
             </ToolButton>
           </div>
         }
       >
         {/* Drag-drop zone & track status */}
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setIsDraggingAudio(true)
-          }}
-          onDragLeave={() => setIsDraggingAudio(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setIsDraggingAudio(false)
-            const file = e.dataTransfer.files?.[0]
-            if (file) void loadAudioFile(file)
-          }}
+          onDragEnter={handleDropZoneDragEnter}
+          onDragOver={handleDropZoneDragOver}
+          onDragLeave={handleDropZoneDragLeave}
+          onDrop={handleDropZoneDrop}
           className={cn(
             'mb-3 flex flex-wrap items-center justify-between gap-2 border px-3 py-2 text-xs transition-colors',
             isDraggingAudio
@@ -2238,16 +1936,22 @@ export function LrcLyricsSyncEditorTool() {
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <FileAudio className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-            {track ? (
+            {isDecodingAudio ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--pt-accent)]" />
+            ) : (
+              <FileAudio className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+            )}
+            {isDecodingAudio ? (
+              <span className="font-medium text-[var(--pt-ink)]">{copy.decodingAudio}</span>
+            ) : track ? (
               <span className="truncate font-medium text-[var(--pt-ink)]">{track.name}</span>
             ) : (
               <span className="text-[var(--pt-ink-muted)]">{copy.noAudioBanner}</span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {statusNotice && <ToolBadge tone={statusTone}>{statusNotice}</ToolBadge>}
-            {!track && (
+            {!track && !isDecodingAudio && (
               <span className="hidden text-xs text-[var(--pt-ink-muted)] sm:inline">
                 {copy.dropHint}
               </span>
@@ -2256,7 +1960,10 @@ export function LrcLyricsSyncEditorTool() {
         </div>
 
         {/* Interactive Canvas Waveform */}
-        <div ref={waveformWrapRef} className="relative overflow-hidden border border-[var(--pt-border)]">
+        <div
+          ref={waveformWrapRef}
+          className="relative overflow-hidden border border-[var(--pt-border)]"
+        >
           <canvas
             ref={canvasRef}
             onPointerDown={handleWaveformPointerDown}
@@ -2286,13 +1993,13 @@ export function LrcLyricsSyncEditorTool() {
               {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               <span>{isPlaying ? copy.pause : copy.play}</span>
             </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={() => seekDelta(-3)} disabled={!track}>
+            <ToolButton variant="ghost" size="sm" onClick={() => seekDelta(-2)} disabled={!track}>
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.rewind3s}</span>
+              <span>{copy.rewind2s}</span>
             </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={() => seekDelta(3)} disabled={!track}>
+            <ToolButton variant="ghost" size="sm" onClick={() => seekDelta(2)} disabled={!track}>
               <RotateCw className="h-3.5 w-3.5" />
-              <span>{copy.forward3s}</span>
+              <span>{copy.forward2s}</span>
             </ToolButton>
 
             {/* Live [mm:ss.xx] Readout */}
@@ -2355,8 +2062,10 @@ export function LrcLyricsSyncEditorTool() {
                 value={muted ? 0 : volume}
                 onChange={(e) => {
                   const next = Number.parseFloat(e.target.value)
-                  setVolume(next)
-                  if (next > 0 && muted) setMuted(false)
+                  if (Number.isFinite(next)) {
+                    setVolume(next)
+                    if (next > 0 && muted) setMuted(false)
+                  }
                 }}
                 aria-label={copy.volumeLabel}
                 className="w-20 accent-[var(--pt-accent)]"
@@ -2439,7 +2148,7 @@ export function LrcLyricsSyncEditorTool() {
                     </div>
                     <div className="mt-1 truncate text-sm font-semibold text-[var(--pt-ink)]">
                       {activePointerLine
-                        ? activePointerLine.text || '♪ (Empty / Instrumental Line)'
+                        ? activePointerLine.text || copy.emptyInstrumentalLine
                         : copy.allLinesDone}
                     </div>
                   </div>
@@ -2447,8 +2156,9 @@ export function LrcLyricsSyncEditorTool() {
                     <ToolButton
                       variant="ghost"
                       size="sm"
-                      onClick={stepBackLine}
+                      onClick={stepBackAndClear}
                       disabled={activePointer <= 0}
+                      title={copy.stepBackTitle}
                     >
                       <StepBack className="h-3.5 w-3.5" />
                       <span>{copy.stepBackBtn}</span>
@@ -2473,7 +2183,7 @@ export function LrcLyricsSyncEditorTool() {
                         <Clock className="h-4 w-4" />
                         <span>{copy.stampBtn}</span>
                         <span className="ml-1 border border-current/30 px-1.5 py-0.5 pt-mono text-[0.75rem] opacity-90">
-                          Space
+                          {copy.stampKeyBadge}
                         </span>
                       </ToolButton>
                     )}
@@ -2492,7 +2202,7 @@ export function LrcLyricsSyncEditorTool() {
                 </div>
               </div>
 
-              {/* Batch Shift & Utility Bar */}
+              {/* Batch Shift, Undo/Redo & Utility Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-3 py-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
@@ -2510,17 +2220,28 @@ export function LrcLyricsSyncEditorTool() {
                     size="sm"
                     onClick={() => {
                       const val = Number.parseInt(batchShiftInput, 10)
-                      if (Number.isFinite(val)) applyBatchShift(val)
+                      if (Number.isFinite(val)) applyBatchShift(val, 0)
                     }}
                   >
-                    {copy.applyShift}
+                    {copy.applyShiftAll}
+                  </ToolButton>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    disabled={lines.length === 0 || activePointer >= lines.length}
+                    onClick={() => {
+                      const val = Number.parseInt(batchShiftInput, 10)
+                      if (Number.isFinite(val)) applyBatchShift(val, activePointer)
+                    }}
+                  >
+                    {copy.applyShiftFromLine(shiftTargetLineNum)}
                   </ToolButton>
                   <div className="flex items-center gap-1">
                     {[-500, -100, 100, 500].map((d) => (
                       <button
                         key={d}
                         type="button"
-                        onClick={() => applyBatchShift(d)}
+                        onClick={() => applyBatchShift(d, 0)}
                         className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
                       >
                         {d > 0 ? `+${d}` : d}
@@ -2530,6 +2251,26 @@ export function LrcLyricsSyncEditorTool() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleUndo}
+                    disabled={pastStack.length === 0}
+                    title={copy.undoTitle}
+                  >
+                    <Undo2 className="h-3 w-3" />
+                    <span>{copy.undoBtn}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRedo}
+                    disabled={futureStack.length === 0}
+                    title={copy.redoTitle}
+                  >
+                    <Redo2 className="h-3 w-3" />
+                    <span>{copy.redoBtn}</span>
+                  </ToolButton>
                   <ToolButton variant="ghost" size="sm" onClick={sortLinesByTime}>
                     <ArrowDownUp className="h-3 w-3" />
                     <span>{copy.sortByTime}</span>
@@ -2545,16 +2286,22 @@ export function LrcLyricsSyncEditorTool() {
                 </div>
               </div>
 
-              {/* Timeline Rows List */}
-              <div className="max-h-[460px] space-y-1.5 overflow-y-auto pr-1">
+              {/* Timeline Rows List (auto-scrolls smoothly with activePointer) */}
+              <div
+                ref={timelineListRef}
+                className="relative max-h-[460px] space-y-1.5 overflow-y-auto pr-1"
+              >
                 {lines.map((line, idx) => {
                   const isPointer = idx === activePointer
-                  const isCurrentlyPlaying =
-                    activeKaraokeIndex >= 0 && sortedTimedLines[activeKaraokeIndex]?.id === line.id
+                  const isCurrentlyPlaying = karaokeState.activeIds.has(line.id)
 
                   return (
                     <div
                       key={line.id}
+                      ref={(node) => {
+                        if (node) timelineRowRefs.current.set(line.id, node)
+                        else timelineRowRefs.current.delete(line.id)
+                      }}
                       className={cn(
                         'flex flex-wrap items-center gap-1.5 border px-2 py-1.5 transition-colors sm:flex-nowrap',
                         isPointer
@@ -2579,13 +2326,13 @@ export function LrcLyricsSyncEditorTool() {
                         {idx + 1}
                       </button>
 
-                      {/* Seek to line button */}
+                      {/* Seek to line button (offset-adjusted) */}
                       <button
                         type="button"
                         disabled={line.timeMs === null}
                         onClick={() => {
                           if (line.timeMs !== null) {
-                            seekToSec(line.timeMs / 1000)
+                            seekToSec(Math.max(0, (line.timeMs - meta.offsetMs) / 1000))
                           }
                         }}
                         title={copy.seekToLineTitle}
@@ -2601,29 +2348,34 @@ export function LrcLyricsSyncEditorTool() {
                         ariaLabel={`${copy.colTime} #${idx + 1}`}
                       />
 
-                      {/* Quick Micro-Nudge Buttons */}
+                      {/* Quick Micro-Nudge Buttons (disabled when untimed) */}
                       <div className="flex shrink-0 items-center gap-0.5">
                         {([-200, -50, 50, 200] as const).map((delta) => (
                           <button
                             key={delta}
                             type="button"
+                            disabled={line.timeMs === null}
                             onClick={() => nudgeLineTime(line.id, delta)}
-                            title={copy.nudgeTitle(delta)}
-                            className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1 py-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                            title={
+                              line.timeMs === null
+                                ? copy.nudgeDisabledTitle
+                                : copy.nudgeTitle(delta)
+                            }
+                            className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1 py-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)] disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             {delta > 0 ? `+${delta}` : delta}
                           </button>
                         ))}
                       </div>
 
-                      {/* Inline Lyric Text Input */}
+                      {/* Inline Lyric Text Input (16px on mobile to prevent iOS Safari zoom) */}
                       <input
                         type="text"
                         value={line.text}
                         onChange={(e) => updateLineText(line.id, e.target.value)}
                         placeholder={copy.lyricPlaceholder}
                         aria-label={`${copy.colLyric} #${idx + 1}`}
-                        className="pt-input min-w-[140px] flex-1 px-2.5 py-1 text-xs"
+                        className="pt-input min-w-[140px] flex-1 px-2.5 py-1 text-base sm:text-xs"
                       />
 
                       {/* Row Actions */}
@@ -2753,31 +2505,39 @@ export function LrcLyricsSyncEditorTool() {
               <ToolBadge tone="accent">
                 <Mic2 className="h-3 w-3" />
                 <span>
-                  {sortedTimedLines.length > 0 && activeKaraokeIndex >= 0
-                    ? copy.karaokeLineCounter(activeKaraokeIndex + 1, sortedTimedLines.length)
+                  {sortedTimedLines.length > 0 && karaokeState.firstActiveIndex >= 0
+                    ? copy.karaokeLineCounter(
+                        karaokeState.firstActiveIndex + 1,
+                        sortedTimedLines.length,
+                      )
                     : `0 / ${sortedTimedLines.length}`}
                 </span>
               </ToolBadge>
               <button
                 type="button"
-                disabled={activeKaraokeIndex <= 0}
+                disabled={karaokeState.firstActiveIndex <= 0}
                 onClick={() => {
-                  const prev = sortedTimedLines[Math.max(0, activeKaraokeIndex - 1)]
+                  const prev = sortedTimedLines[Math.max(0, karaokeState.firstActiveIndex - 1)]
                   if (prev) seekToSec(Math.max(0, (prev.timeMs - meta.offsetMs) / 1000))
                 }}
-                aria-label="Previous cue"
+                aria-label={copy.prevCueAria}
                 className="cursor-pointer border border-white/20 p-1 text-[var(--pt-surface-dark-ink)] hover:border-white/50 disabled:opacity-30"
               >
                 <ChevronUp className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                disabled={activeKaraokeIndex >= sortedTimedLines.length - 1}
+                disabled={
+                  karaokeState.lastActiveIndex >= sortedTimedLines.length - 1 ||
+                  sortedTimedLines.length === 0
+                }
                 onClick={() => {
-                  const next = sortedTimedLines[activeKaraokeIndex + 1]
+                  const nextIdx =
+                    karaokeState.lastActiveIndex < 0 ? 0 : karaokeState.lastActiveIndex + 1
+                  const next = sortedTimedLines[nextIdx]
                   if (next) seekToSec(Math.max(0, (next.timeMs - meta.offsetMs) / 1000))
                 }}
-                aria-label="Next cue"
+                aria-label={copy.nextCueAria}
                 className="cursor-pointer border border-white/20 p-1 text-[var(--pt-surface-dark-ink)] hover:border-white/50 disabled:opacity-30"
               >
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -2785,22 +2545,35 @@ export function LrcLyricsSyncEditorTool() {
             </div>
           }
         >
-          {/* Active Line Spotlight Banner */}
+          {/* Active Line Spotlight Banner (supports simultaneous bilingual lines) */}
           <div className="mb-3 border border-white/20 bg-black/20 p-3">
             <div className="flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-surface-dark-muted)]">
-              <span>{meta.title || 'Untitled Track'}</span>
-              <span>[{formatLrcTimestamp(currentTimeSec * 1000)}]</span>
+              <span className="truncate">{meta.title || copy.untitledTrack}</span>
+              <span className="shrink-0">[{formatLrcTimestamp(currentTimeSec * 1000)}]</span>
             </div>
-            <div className="mt-2 min-h-[2.75rem] text-center text-lg font-bold leading-snug text-[var(--pt-surface-dark-ink)]">
-              {activeKaraokeIndex >= 0
-                ? sortedTimedLines[activeKaraokeIndex]?.text || '♪'
-                : copy.karaokeWaiting}
+            <div className="mt-2 flex min-h-[2.75rem] flex-col items-center justify-center gap-0.5 text-center leading-snug text-[var(--pt-surface-dark-ink)]">
+              {activeKaraokeLines.length > 0 ? (
+                activeKaraokeLines.map((activeLine, i) => (
+                  <div
+                    key={activeLine.id}
+                    className={
+                      i === 0
+                        ? 'text-lg font-bold'
+                        : 'text-sm font-medium text-[var(--pt-surface-dark-muted)]'
+                    }
+                  >
+                    {activeLine.text || '♪'}
+                  </div>
+                ))
+              ) : (
+                <div className="text-lg font-bold">{copy.karaokeWaiting}</div>
+              )}
             </div>
             {/* Progress Bar to Next Synced Cue */}
             <div className="mt-2.5 h-1.5 w-full overflow-hidden bg-white/15">
               <div
                 className="h-full bg-[var(--pt-accent)] transition-[width] duration-75"
-                style={{ width: `${Math.round(activeKaraokeProgress * 100)}%` }}
+                style={{ width: `${Math.round(karaokeState.progress * 100)}%` }}
               />
             </div>
           </div>
@@ -2818,8 +2591,9 @@ export function LrcLyricsSyncEditorTool() {
               </div>
             ) : (
               sortedTimedLines.map((cue, idx) => {
-                const isActive = idx === activeKaraokeIndex
-                const isPast = idx < activeKaraokeIndex
+                const isActive = karaokeState.activeIds.has(cue.id)
+                const isPast =
+                  karaokeState.firstActiveIndex >= 0 && idx < karaokeState.firstActiveIndex
 
                 return (
                   <button
@@ -2871,53 +2645,89 @@ export function LrcLyricsSyncEditorTool() {
             <ToolField label={copy.metaSongTitle}>
               <ToolInput
                 value={meta.title}
-                onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
-                placeholder="Song Title"
+                onChange={(e) => {
+                  hasUserModifiedRef.current = true
+                  setMeta((m) => ({ ...m, title: e.target.value }))
+                }}
+                placeholder={copy.metaTitlePlaceholder}
               />
             </ToolField>
             <ToolField label={copy.metaArtist}>
               <ToolInput
                 value={meta.artist}
-                onChange={(e) => setMeta((m) => ({ ...m, artist: e.target.value }))}
-                placeholder="Artist Name"
+                onChange={(e) => {
+                  hasUserModifiedRef.current = true
+                  setMeta((m) => ({ ...m, artist: e.target.value }))
+                }}
+                placeholder={copy.metaArtistPlaceholder}
               />
             </ToolField>
             <ToolField label={copy.metaAlbum}>
               <ToolInput
                 value={meta.album}
-                onChange={(e) => setMeta((m) => ({ ...m, album: e.target.value }))}
-                placeholder="Album Name"
+                onChange={(e) => {
+                  hasUserModifiedRef.current = true
+                  setMeta((m) => ({ ...m, album: e.target.value }))
+                }}
+                placeholder={copy.metaAlbumPlaceholder}
               />
             </ToolField>
             <ToolField label={copy.metaOffset} hint={copy.metaOffsetHint}>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <ToolInput
-                  type="number"
-                  step={50}
-                  value={meta.offsetMs}
+                  type="text"
+                  inputMode="numeric"
+                  value={offsetDraft}
                   onChange={(e) => {
-                    const next = Number.parseInt(e.target.value, 10)
-                    setMeta((m) => ({ ...m, offsetMs: Number.isFinite(next) ? next : 0 }))
+                    hasUserModifiedRef.current = true
+                    const nextRaw = e.target.value
+                    setOffsetDraft(nextRaw)
+                    const trimmed = nextRaw.trim()
+                    if (/^-?\d+$/.test(trimmed)) {
+                      const parsed = Number.parseInt(trimmed, 10)
+                      if (Number.isFinite(parsed)) {
+                        setMeta((m) => ({ ...m, offsetMs: clampOffsetMs(parsed) }))
+                      }
+                    }
                   }}
-                  className="pt-mono flex-1"
+                  onBlur={() => {
+                    const trimmed = offsetDraft.trim()
+                    if (!trimmed) {
+                      setMeta((m) => ({ ...m, offsetMs: 0 }))
+                      setOffsetDraft('0')
+                      return
+                    }
+                    if (/^-?\d+$/.test(trimmed)) {
+                      const parsed = clampOffsetMs(Number.parseInt(trimmed, 10))
+                      setMeta((m) => ({ ...m, offsetMs: parsed }))
+                      setOffsetDraft(String(parsed))
+                    } else {
+                      setOffsetDraft(String(meta.offsetMs))
+                    }
+                  }}
+                  className="pt-mono min-w-[96px] flex-1"
                 />
                 <ToolSelect
+                  size="sm"
                   aria-label={copy.metaOffset}
                   value=""
                   onChange={(e) => {
                     const delta = Number.parseInt(e.target.value, 10)
                     if (Number.isFinite(delta)) {
-                      setMeta((m) => ({ ...m, offsetMs: delta === 0 ? 0 : m.offsetMs + delta }))
+                      hasUserModifiedRef.current = true
+                      const nextOffset = delta === 0 ? 0 : clampOffsetMs(meta.offsetMs + delta)
+                      setMeta((m) => ({ ...m, offsetMs: nextOffset }))
+                      setOffsetDraft(String(nextOffset))
                     }
                   }}
-                  className="w-28 text-xs"
+                  className="w-auto max-w-full"
                 >
                   <option value="" disabled>
-                    Preset
+                    {copy.offsetPresetLabel}
                   </option>
                   <option value="-250">-250 ms</option>
                   <option value="-100">-100 ms</option>
-                  <option value="0">Reset 0</option>
+                  <option value="0">{copy.offsetResetZero}</option>
                   <option value="100">+100 ms</option>
                   <option value="250">+250 ms</option>
                 </ToolSelect>
@@ -2939,8 +2749,15 @@ export function LrcLyricsSyncEditorTool() {
                 size="sm"
                 disabled={!exportOutput.trim()}
                 onClick={() => {
-                  const base = slugifyFilename(meta.title)
+                  const base =
+                    track && !track.isDemo
+                      ? sanitizeExportBasename(
+                          stripFileExtension(track.name),
+                          sanitizeExportBasename(meta.title),
+                        )
+                      : sanitizeExportBasename(meta.title)
                   downloadTextFile(exportOutput, `${base}.${exportFormat}`)
+                  trackToolOutput('download')
                 }}
               >
                 <Download className="h-3.5 w-3.5" />
