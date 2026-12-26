@@ -35,6 +35,11 @@ export interface ToolContributorCredit {
    * Use `'pending'` to mark valid submissions whose reward has not been sent yet.
    */
   rewardStatus?: RewardPayoutStatus
+  /**
+   * When true, show this credit only on its own tool page (`getToolCredits`)
+   * and omit it from global walls (`getAllToolCredits` / `getRecentToolCredits`).
+   */
+  toolPageOnly?: boolean
 }
 
 export interface CoffeeThankYouStatus {
@@ -127,6 +132,33 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-26 · 匿名用户反馈 Tailwind 色阶生成器的「Anchor Locking & Drift」（主色锁定与微调）问题，
+  // 促成锚点亮度曲线平滑插值、手动指定锚点档位、以锚点为中心的冷暖色相偏移及色域感知色度增益修复（仅展示于该工具页）。
+  'tailwind-color-shades': [
+    {
+      id: '2026-12-anonymous-anchor-locking-drift',
+      name: {
+        'zh-CN': '匿名贡献者',
+        en: 'Anonymous contributor',
+        ja: '匿名コントリビューター',
+      },
+      kind: 'bug',
+      date: '2026-12-26',
+      toolPageOnly: true,
+      toolLabel: {
+        'zh-CN': 'Tailwind 色阶生成器',
+        en: 'Tailwind Color Scale Generator',
+        ja: 'Tailwind カラースケール生成',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈主色锁定与冷暖色相偏移（Anchor Locking & Drift）相关问题，促成锚点亮度曲线平滑插值、支持手动指定锁定档位、以锚点为中心的无折返色相偏移及色域自适应色度增益优化',
+        en: 'Reported issues with Anchor Locking & Drift, leading to smooth anchor-adapted lightness interpolation, selectable anchor slot locking, anchor-pivoted hue drift without reversals, and gamut-aware chroma scaling',
+        ja: '基準色ロック＆調整（Anchor Locking & Drift）の不具合を報告いただき、基準色に沿った滑らかな明度補間、ロック先スロット指定、基準色中心の色相シフト、色域対応の彩度補正へと改善しました',
+      },
+    },
+  ],
+
   // 2026-12-25 · Agent 广场的老谢 建议为表格对比工具增加极简可核对的库存样例
   // （A/B/C/D 增删改移 + 重复 SKU 冲突），并在主键重复时标出冲突行号与可选处理方式。
   'csv-table-diff-comparator': [
@@ -241,6 +273,7 @@ export function getAllToolCredits(): readonly RecentToolCreditItem[] {
   for (const [toolId, credits] of Object.entries(TOOL_CONTRIBUTORS)) {
     const href = resolveToolHref(toolId)
     for (const credit of credits) {
+      if (credit.toolPageOnly) continue
       flattened.push({ toolId, href, credit })
     }
   }
