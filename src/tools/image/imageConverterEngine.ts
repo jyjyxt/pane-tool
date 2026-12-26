@@ -303,6 +303,8 @@ export type ConverterDemoKind = 'fake-jpg' | 'vector-svg' | 'photo-detail'
 export interface ConversionOptions {
   format: ConverterOutputFormat
   quality: number // 1..100
+  targetMaxKb?: number // optional max file size cap in KB (0 / undefined = disabled)
+  autoDownscaleForTarget?: boolean // allow shrinking dimensions when quality alone cannot meet targetMaxKb
   resizeMode: ResizeMode
   scale: number // e.g. 0.5, 1, 2, 4
   maxEdge: number // 0 = no limit
@@ -330,6 +332,10 @@ export interface ConversionResult {
   keptOriginal: boolean
   icoSizesUsed: number[] | null
   usedWasm: boolean
+  qualityUsed?: number | null
+  targetMet?: boolean
+  targetMissed?: boolean
+  autoDownscaled?: boolean
 }
 
 export interface NamingOptions {
@@ -1618,10 +1624,21 @@ export async function convertDecodedImage(
 ): Promise<ConversionResult> {
   const safeMatte = normalizeHexColor(options.matteColor, '#FFFFFF')
   const formatMeta = CONVERTER_FORMAT_META[options.format]
+  const rawTargetKb = options.targetMaxKb
+  const targetBytes =
+    typeof rawTargetKb === 'number' &&
+    Number.isFinite(rawTargetKb) &&
+    rawTargetKb > 0
+      ? Math.round(rawTargetKb * 1024)
+      : 0
+  const hasTargetCap = targetBytes > 0 && options.format !== 'image/x-icon'
+  const allowDownscale = options.autoDownscaleForTarget !== false
 
   // Optional passthrough if user explicitly enabled keeping unchanged same-format files
+  // (skipped when a target size cap is active and the source already exceeds it)
   if (
     options.keepOriginalIfSameFormat &&
+    (!hasTargetCap || source.loaded.file.size <= targetBytes) &&
     !source.isSvg &&
     !source.isHeic &&
     options.format !== 'image/x-icon' &&
@@ -1645,6 +1662,10 @@ export async function convertDecodedImage(
       keptOriginal: true,
       icoSizesUsed: null,
       usedWasm: false,
+      qualityUsed: null,
+      targetMet: hasTargetCap ? source.loaded.file.size <= targetBytes : undefined,
+      targetMissed: hasTargetCap ? source.loaded.file.size > targetBytes : undefined,
+      autoDownscaled: false,
     }
   }
 
@@ -1677,6 +1698,7 @@ export async function convertDecodedImage(
       keptOriginal: false,
       icoSizesUsed: sizesUsed,
       usedWasm: false,
+      qualityUsed: null,
     }
   }
 
@@ -1688,121 +1710,259 @@ export async function convertDecodedImage(
     options.maxEdge,
   )
 
-  const canvas = document.createElement('canvas')
-  canvas.width = dims.width
-  canvas.height = dims.height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    throw new Error('Canvas 2D context unavailable')
-  }
-
   const shouldFlatten = !formatMeta.supportsAlpha || options.flattenAlpha
-  if (shouldFlatten) {
-    ctx.fillStyle = safeMatte
-    ctx.fillRect(0, 0, dims.width, dims.height)
-  } else {
-    ctx.clearRect(0, 0, dims.width, dims.height)
-  }
-
-  ctx.imageSmoothingEnabled = options.resampling !== 'pixelated'
-  if (ctx.imageSmoothingEnabled) {
-    ctx.imageSmoothingQuality = 'high'
-  }
-
-  // Vector-sharp SVG re-rasterization whenever target size differs from preview element size
   const natW = source.loaded.element.naturalWidth || source.loaded.width
   const natH = source.loaded.element.naturalHeight || source.loaded.height
-  if (
-    source.isSvg &&
-    source.svgText &&
-    (dims.width !== natW || dims.height !== natH)
-  ) {
-    const sharp = await loadSvgElementAtSize(
-      source.svgText,
-      dims.width,
-      dims.height,
-      source.loaded.width,
-      source.loaded.height,
-    )
-    try {
-      ctx.drawImage(sharp.element, 0, 0, dims.width, dims.height)
-    } finally {
-      sharp.cleanup()
-    }
-  } else {
-    ctx.drawImage(source.loaded.element, 0, 0, dims.width, dims.height)
-  }
 
-  let blob: Blob
-  let previewBlob: Blob | null = null
-  let usedWasm = false
+  const renderAtSize = async (w: number, h: number): Promise<HTMLCanvasElement> => {
+    const safeW = Math.max(1, Math.min(MAX_CANVAS_EDGE, Math.round(w)))
+    const safeH = Math.max(1, Math.min(MAX_CANVAS_EDGE, Math.round(h)))
+    const canvas = document.createElement('canvas')
+    canvas.width = safeW
+    canvas.height = safeH
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      throw new Error('Canvas 2D context unavailable')
+    }
+
+    if (shouldFlatten) {
+      ctx.fillStyle = safeMatte
+      ctx.fillRect(0, 0, safeW, safeH)
+    } else {
+      ctx.clearRect(0, 0, safeW, safeH)
+    }
+
+    ctx.imageSmoothingEnabled = options.resampling !== 'pixelated'
+    if (ctx.imageSmoothingEnabled) {
+      ctx.imageSmoothingQuality = 'high'
+    }
+
+    if (source.isSvg && source.svgText && (safeW !== natW || safeH !== natH)) {
+      const sharp = await loadSvgElementAtSize(
+        source.svgText,
+        safeW,
+        safeH,
+        source.loaded.width,
+        source.loaded.height,
+      )
+      try {
+        ctx.drawImage(sharp.element, 0, 0, safeW, safeH)
+      } finally {
+        sharp.cleanup()
+      }
+    } else {
+      ctx.drawImage(source.loaded.element, 0, 0, safeW, safeH)
+    }
+
+    return canvas
+  }
 
   const shouldUseMagickDirectly =
     formatMeta.engine === 'wasm' ||
     (options.format === 'image/avif' && options.nativeAvifSupported === false) ||
     (options.format === 'image/webp' && options.nativeWebpSupported === false)
 
-  if (options.format === 'image/gif') {
-    blob = await encodeStaticGifFromCanvas(canvas, {
-      maxColors: options.gifMaxColors,
-      preserveAlpha: !shouldFlatten,
-      matteColor: safeMatte,
-    })
-  } else if (shouldUseMagickDirectly && formatMeta.magickFormat) {
-    const encoded = await encodeCanvasWithMagick(
-      canvas,
-      formatMeta.magickFormat,
-      options.format,
-      {
-        quality: options.quality,
+  const encodeCanvas = async (
+    canvas: HTMLCanvasElement,
+    qPercent: number,
+  ): Promise<{ blob: Blob; previewBlob: Blob | null; usedWasm: boolean }> => {
+    const clampedQ = Math.max(5, Math.min(100, Math.round(qPercent)))
+
+    if (options.format === 'image/gif') {
+      const blob = await encodeStaticGifFromCanvas(canvas, {
+        maxColors: options.gifMaxColors,
         preserveAlpha: !shouldFlatten,
         matteColor: safeMatte,
-        generatePreviewPng:
-          !formatMeta.browserPreviewable ||
-          (options.format === 'image/avif' && !options.nativeAvifSupported),
-      },
-    )
-    blob = encoded.blob
-    previewBlob = encoded.previewBlob
-    usedWasm = true
-  } else {
-    blob = await canvasToBlob(
+      })
+      return { blob, previewBlob: null, usedWasm: false }
+    }
+
+    if (shouldUseMagickDirectly && formatMeta.magickFormat) {
+      const encoded = await encodeCanvasWithMagick(
+        canvas,
+        formatMeta.magickFormat,
+        options.format,
+        {
+          quality: clampedQ,
+          preserveAlpha: !shouldFlatten,
+          matteColor: safeMatte,
+          generatePreviewPng:
+            !formatMeta.browserPreviewable ||
+            (options.format === 'image/avif' && !options.nativeAvifSupported),
+        },
+      )
+      return {
+        blob: encoded.blob,
+        previewBlob: encoded.previewBlob,
+        usedWasm: true,
+      }
+    }
+
+    const nativeBlob = await canvasToBlob(
       canvas,
       options.format as OutputImageFormat,
-      Math.max(0.05, Math.min(1, options.quality / 100)),
+      Math.max(0.05, Math.min(1, clampedQ / 100)),
       safeMatte,
     )
     // Safari / Firefox silent PNG fallback guard: upgrade seamlessly to Magick-WASM!
     if (
       formatMeta.engine === 'hybrid' &&
       formatMeta.magickFormat &&
-      normalizeMime(blob.type) !== normalizeMime(options.format)
+      normalizeMime(nativeBlob.type) !== normalizeMime(options.format)
     ) {
       const encoded = await encodeCanvasWithMagick(
         canvas,
         formatMeta.magickFormat,
         options.format,
         {
-          quality: options.quality,
+          quality: clampedQ,
           preserveAlpha: !shouldFlatten,
           matteColor: safeMatte,
           generatePreviewPng: options.format === 'image/avif',
         },
       )
-      blob = encoded.blob
-      previewBlob = encoded.previewBlob
-      usedWasm = true
+      return {
+        blob: encoded.blob,
+        previewBlob: encoded.previewBlob,
+        usedWasm: true,
+      }
+    }
+
+    return { blob: nativeBlob, previewBlob: null, usedWasm: false }
+  }
+
+  let curW = dims.width
+  let curH = dims.height
+  let canvas = await renderAtSize(curW, curH)
+  let finalEncoded: { blob: Blob; previewBlob: Blob | null; usedWasm: boolean }
+  let qualityUsed: number | null = formatMeta.lossy ? Math.round(options.quality) : null
+  let autoDownscaled = false
+
+  if (!hasTargetCap) {
+    finalEncoded = await encodeCanvas(canvas, options.quality)
+  } else {
+    const searchQualityForCanvas = async (
+      c: HTMLCanvasElement,
+      loInit: number,
+      hiInit: number,
+      maxSteps: number,
+    ): Promise<{
+      encoded: { blob: Blob; previewBlob: Blob | null; usedWasm: boolean }
+      q: number
+      met: boolean
+    }> => {
+      // Fast path: check high quality first in case it already fits under targetBytes
+      const hiTry = await encodeCanvas(c, hiInit)
+      if (hiTry.blob.size <= targetBytes) {
+        return { encoded: hiTry, q: hiInit, met: true }
+      }
+
+      // Check floor quality; if even floor exceeds targetBytes, skip binary search
+      const loTry = await encodeCanvas(c, loInit)
+      if (loTry.blob.size > targetBytes) {
+        return { encoded: loTry, q: loInit, met: false }
+      }
+
+      let lo = loInit
+      let hi = hiInit
+      let bestEncoded = loTry
+      let bestQ = loInit
+      const steps = hiTry.usedWasm ? Math.min(maxSteps, 4) : maxSteps
+
+      for (let step = 0; step < steps && hi - lo > 2; step++) {
+        const mid = Math.round((lo + hi) / 2)
+        if (mid === lo || mid === hi) break
+        const attempt = await encodeCanvas(c, mid)
+        if (attempt.blob.size <= targetBytes) {
+          bestEncoded = attempt
+          bestQ = mid
+          lo = mid
+        } else {
+          hi = mid
+        }
+      }
+
+      return { encoded: bestEncoded, q: bestQ, met: true }
+    }
+
+    if (formatMeta.lossy) {
+      let attempt = await searchQualityForCanvas(
+        canvas,
+        8,
+        95,
+        shouldUseMagickDirectly ? 4 : 6,
+      )
+      finalEncoded = attempt.encoded
+      qualityUsed = attempt.q
+
+      if (!attempt.met && allowDownscale) {
+        const maxDownscaleSteps = attempt.encoded.usedWasm ? 3 : 5
+        for (
+          let step = 0;
+          step < maxDownscaleSteps &&
+          finalEncoded.blob.size > targetBytes &&
+          Math.max(curW, curH) > 64;
+          step++
+        ) {
+          const ratio =
+            Math.sqrt(targetBytes / Math.max(1, finalEncoded.blob.size)) * 0.92
+          const factor = Math.max(0.35, Math.min(0.85, ratio))
+          const nextW = Math.max(1, Math.round(curW * factor))
+          const nextH = Math.max(1, Math.round(curH * factor))
+          if (nextW === curW && nextH === curH) break
+          curW = nextW
+          curH = nextH
+          canvas = await renderAtSize(curW, curH)
+          autoDownscaled = true
+
+          attempt = await searchQualityForCanvas(
+            canvas,
+            12,
+            92,
+            finalEncoded.usedWasm ? 3 : 5,
+          )
+          finalEncoded = attempt.encoded
+          qualityUsed = attempt.q
+          if (attempt.met) break
+        }
+      }
+    } else {
+      finalEncoded = await encodeCanvas(canvas, 100)
+      qualityUsed = null
+      if (finalEncoded.blob.size > targetBytes && allowDownscale) {
+        const maxDownscaleSteps = finalEncoded.usedWasm ? 3 : 6
+        for (
+          let step = 0;
+          step < maxDownscaleSteps &&
+          finalEncoded.blob.size > targetBytes &&
+          Math.max(curW, curH) > 64;
+          step++
+        ) {
+          const ratio =
+            Math.sqrt(targetBytes / Math.max(1, finalEncoded.blob.size)) * 0.9
+          const factor = Math.max(0.35, Math.min(0.85, ratio))
+          const nextW = Math.max(1, Math.round(curW * factor))
+          const nextH = Math.max(1, Math.round(curH * factor))
+          if (nextW === curW && nextH === curH) break
+          curW = nextW
+          curH = nextH
+          canvas = await renderAtSize(curW, curH)
+          autoDownscaled = true
+          finalEncoded = await encodeCanvas(canvas, 100)
+        }
+      }
     }
   }
 
+  const { blob, previewBlob, usedWasm } = finalEncoded
   const actualFmt = mimeToConverterFormat(blob.type, options.format)
   const actualMeta = CONVERTER_FORMAT_META[actualFmt]
 
   return {
     blob,
     previewBlob,
-    width: dims.width,
-    height: dims.height,
+    width: canvas.width,
+    height: canvas.height,
     actualMime: blob.type || actualFmt,
     actualExt: actualMeta.ext,
     formatLabel: actualMeta.label,
@@ -1811,6 +1971,10 @@ export async function convertDecodedImage(
     keptOriginal: false,
     icoSizesUsed: null,
     usedWasm,
+    qualityUsed,
+    targetMet: hasTargetCap ? blob.size <= targetBytes : undefined,
+    targetMissed: hasTargetCap ? blob.size > targetBytes : undefined,
+    autoDownscaled: hasTargetCap ? autoDownscaled : false,
   }
 }
 

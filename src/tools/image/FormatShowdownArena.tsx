@@ -207,6 +207,8 @@ export function FormatShowdownArena({
     source.loaded.url,
     includeJxl ? 'jxl' : 'core',
     baseOptions.quality,
+    baseOptions.targetMaxKb ?? 0,
+    baseOptions.autoDownscaleForTarget === false ? '0' : '1',
     baseOptions.resizeMode,
     baseOptions.scale,
     baseOptions.maxEdge,

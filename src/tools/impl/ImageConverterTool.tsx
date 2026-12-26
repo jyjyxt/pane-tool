@@ -167,6 +167,12 @@ interface RejectedNotice {
 
 const SCALE_PRESETS = [0.5, 1, 2, 3, 4] as const
 const QUALITY_PRESETS = [60, 80, 90, 95] as const
+const TARGET_KB_PRESETS = [
+  { kb: 100, label: '100 KB' },
+  { kb: 200, label: '200 KB' },
+  { kb: 500, label: '500 KB' },
+  { kb: 1024, label: '1 MB' },
+] as const
 const GIF_COLOR_PRESETS = [64, 128, 256] as const
 const MATTE_SWATCHES = ['#FFFFFF', '#000000', '#F3F4F6', '#18181B'] as const
 const WHEEL_STORAGE_KEY = 'panetool:image-converter:wheel-formats'
@@ -221,6 +227,14 @@ interface ConverterCopy {
   targetFormatLabel: string
   formatHints: Record<ConverterOutputFormat, string>
   qualityLabel: (q: number) => string
+  qualityAutoByTarget: (kb: number) => string
+  targetCapLabel: string
+  targetCapHint: string
+  targetCapOff: string
+  targetCapPlaceholder: string
+  targetCapAutoDownscale: string
+  targetCapMetBadge: (kb: number, q: number | null, downscaled: boolean) => string
+  targetCapMissedBadge: (kb: number) => string
   qualityLosslessTitle: string
   qualityPngNote: string
   qualityBmpNote: string
@@ -320,7 +334,7 @@ interface ConverterCopy {
   hotFolderEyebrow: string
   hotFolderTitle: string
   hotFolderSubtitle: string
-  hotFolderPipelineLabel: (fmt: string, quality: number) => string
+  hotFolderPipelineLabel: (fmt: string, quality: number, targetKb?: number) => string
   hotFolderLiveTag: string
   toastCopied: string
   toastDemoLoaded: (name: string) => string
@@ -429,6 +443,15 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
         'Portable Document Format (.pdf): wraps the converted image cleanly as a ready-to-share PDF page.',
     },
     qualityLabel: (q) => `Quality: ${q}%`,
+    qualityAutoByTarget: (kb) => `Auto-tuned for ≤ ${kb} KB`,
+    targetCapLabel: 'Target File Size Cap (Optional)',
+    targetCapHint: 'Auto-fits highest quality per image',
+    targetCapOff: 'No Cap',
+    targetCapPlaceholder: 'Custom KB',
+    targetCapAutoDownscale: 'Auto-shrink dimensions if needed',
+    targetCapMetBadge: (kb, q, downscaled) =>
+      `≤ ${kb} KB${q !== null ? ` · Q${q}` : ''}${downscaled ? ' · Resized' : ''}`,
+    targetCapMissedBadge: (kb) => `> ${kb} KB`,
     qualityLosslessTitle: 'Compression Mode',
     qualityPngNote: 'Lossless 32-bit RGBA PNG — pixel-exact output with no quality loss.',
     qualityBmpNote: 'Uncompressed 24-bit RGB BMP — raw pixel bitmap with no lossy artifacts.',
@@ -534,7 +557,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     hotFolderTitle: 'Hot Folder Auto-Converter',
     hotFolderSubtitle:
       'Turn any local folder on your Mac/PC into an automated zero-upload conversion pipeline. Drop images into it and PaneTool writes converted files directly into the output subfolder every 2s.',
-    hotFolderPipelineLabel: (fmt, quality) => `Active Pipeline → ${fmt} (${quality}%)`,
+    hotFolderPipelineLabel: (fmt, quality, targetKb) =>
+      targetKb && targetKb > 0
+        ? `Active Pipeline → ${fmt} (≤ ${targetKb} KB)`
+        : `Active Pipeline → ${fmt} (${quality}%)`,
     hotFolderLiveTag: 'LOCAL PIPELINE READY',
     toastCopied: 'Copied converted image to clipboard',
     toastDemoLoaded: (name) => `Loaded sample: ${name}`,
@@ -621,6 +647,15 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
       'application/pdf': '单页 PDF 文档导出：把任意图片（含 HEIC / PSD / TIFF）直接转成通用 PDF 分享或打印。',
     },
     qualityLabel: (q) => `导出画质：${q}%`,
+    qualityAutoByTarget: (kb) => `已由 ≤ ${kb} KB 自动寻优`,
+    targetCapLabel: '目标体积上限（可选）',
+    targetCapHint: '逐张自动拟合最高画质',
+    targetCapOff: '不限',
+    targetCapPlaceholder: '自定义 KB',
+    targetCapAutoDownscale: '仅降画质不够时自动缩图达标',
+    targetCapMetBadge: (kb, q, downscaled) =>
+      `≤ ${kb} KB${q !== null ? ` · Q${q}` : ''}${downscaled ? ' · 已缩图' : ''}`,
+    targetCapMissedBadge: (kb) => `> ${kb} KB`,
     qualityLosslessTitle: '编码模式',
     qualityPngNote: '无损 32 位 RGBA PNG —— 逐像素保真，无压缩画质损失。',
     qualityBmpNote: '无压缩 24 位 RGB 位图 —— 原始像素无损保存。',
@@ -725,7 +760,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     hotFolderTitle: '热文件夹全自动转图工厂',
     hotFolderSubtitle:
       '不用装桌面客户端！选定电脑上的任意文件夹，保持本页打开，往里丢入新图片每 2 秒自动按下方参数完成转换并直接落盘到输出子目录。',
-    hotFolderPipelineLabel: (fmt, quality) => `当前流水线 → ${fmt}（画质 ${quality}%）`,
+    hotFolderPipelineLabel: (fmt, quality, targetKb) =>
+      targetKb && targetKb > 0
+        ? `当前流水线 → ${fmt}（≤ ${targetKb} KB）`
+        : `当前流水线 → ${fmt}（画质 ${quality}%）`,
     hotFolderLiveTag: '本地流水线就绪',
     toastCopied: '已复制转换后的图片到剪贴板',
     toastDemoLoaded: (name) => `已加载试玩样图：${name}`,
@@ -812,6 +850,15 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
       'application/pdf': 'PDF ドキュメント出力 — HEIC・PSD・TIFF を含む画像をそのまま PDF に変換。',
     },
     qualityLabel: (q) => `品質: ${q}%`,
+    qualityAutoByTarget: (kb) => `≤ ${kb} KB に合わせて自動調整中`,
+    targetCapLabel: '目標ファイルサイズ上限（任意）',
+    targetCapHint: '画像ごとに最高品質を自動探索',
+    targetCapOff: '上限なし',
+    targetCapPlaceholder: '任意 KB',
+    targetCapAutoDownscale: '必要に応じて解像度も自動縮小',
+    targetCapMetBadge: (kb, q, downscaled) =>
+      `≤ ${kb} KB${q !== null ? ` · Q${q}` : ''}${downscaled ? ' · 縮小済' : ''}`,
+    targetCapMissedBadge: (kb) => `> ${kb} KB`,
     qualityLosslessTitle: '圧縮方式',
     qualityPngNote: '可逆 32-bit RGBA PNG — 画質劣化なしで正確に保存します。',
     qualityBmpNote: '非圧縮 24-bit RGB BMP — 生ピクセルをそのまま出力します。',
@@ -917,7 +964,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     hotFolderTitle: 'ホットフォルダ自動変換工場',
     hotFolderSubtitle:
       'デスクトップアプリ不要。ローカルフォルダを指定してこのページを開いたままにすると、追加された画像を2秒ごとに自動変換して出力します。',
-    hotFolderPipelineLabel: (fmt, quality) => `稼働パイプライン → ${fmt} (品質 ${quality}%)`,
+    hotFolderPipelineLabel: (fmt, quality, targetKb) =>
+      targetKb && targetKb > 0
+        ? `稼働パイプライン → ${fmt} (≤ ${targetKb} KB)`
+        : `稼働パイプライン → ${fmt} (品質 ${quality}%)`,
     hotFolderLiveTag: 'ローカルライン待機中',
     toastCopied: '変換済み画像をクリップボードにコピーしました',
     toastDemoLoaded: (name) => `サンプルを読込: ${name}`,
@@ -929,6 +979,8 @@ function makeSettingsKey(opts: ConversionOptions): string {
   return [
     opts.format,
     opts.quality,
+    opts.targetMaxKb ?? 0,
+    opts.autoDownscaleForTarget === false ? '0' : '1',
     opts.resizeMode,
     opts.scale,
     opts.maxEdge,
@@ -989,6 +1041,8 @@ export function ImageConverterTool({
     config?.defaultFormat ?? 'image/webp',
   )
   const [quality, setQuality] = useState(config?.defaultQuality ?? 88)
+  const [targetMaxKbDraft, setTargetMaxKbDraft] = useState('')
+  const [autoDownscaleForTarget, setAutoDownscaleForTarget] = useState(true)
   const [resizeMode, setResizeMode] = useState<ResizeMode>('scale')
   const [scale, setScale] = useState(config?.defaultScale ?? 1)
   const [maxEdgePreset, setMaxEdgePreset] = useState<MaxEdgePreset>('0')
@@ -1162,10 +1216,20 @@ export function ImageConverterTool({
     return Math.min(MAX_CANVAS_EDGE, Math.round(parsed))
   }, [maxEdgePreset, customMaxEdgeDraft])
 
+  const effectiveTargetMaxKb = useMemo(() => {
+    const trimmed = targetMaxKbDraft.trim()
+    if (!trimmed) return 0
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed) || parsed <= 0) return 0
+    return Math.min(50_000, Math.round(parsed))
+  }, [targetMaxKbDraft])
+
   const buildOptionsForFormat = useCallback(
     (fmt: ConverterOutputFormat): ConversionOptions => ({
       format: fmt,
       quality,
+      targetMaxKb: effectiveTargetMaxKb > 0 ? effectiveTargetMaxKb : undefined,
+      autoDownscaleForTarget,
       resizeMode,
       scale,
       maxEdge: effectiveMaxEdge,
@@ -1181,6 +1245,8 @@ export function ImageConverterTool({
     }),
     [
       quality,
+      effectiveTargetMaxKb,
+      autoDownscaleForTarget,
       resizeMode,
       scale,
       effectiveMaxEdge,
@@ -1741,6 +1807,7 @@ export function ImageConverterTool({
   const applyScenarioPreset = useCallback(
     (presetId: ScenarioPresetId) => {
       playSound('tick')
+      setTargetMaxKbDraft('')
       if (presetId === 'web-webp') {
         setTargetFormat('image/webp')
         setQuality(85)
@@ -2467,7 +2534,11 @@ export function ImageConverterTool({
 
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
                 <span>
-                  {copy.hotFolderPipelineLabel(meta.label, quality)}
+                  {copy.hotFolderPipelineLabel(
+                    meta.label,
+                    quality,
+                    effectiveTargetMaxKb,
+                  )}
                 </span>
                 <span>{copy.zeroUploadBadge}</span>
               </div>
@@ -2792,34 +2863,140 @@ export function ImageConverterTool({
             </div>
           )}
 
+          {/* Target File Size Cap (e.g. <= 200 KB / 500 KB) */}
+          {targetFormat !== 'image/x-icon' && (
+            <ToolField
+              label={copy.targetCapLabel}
+              hint={copy.targetCapHint}
+              actions={
+                effectiveTargetMaxKb > 0 ? (
+                  <ToolBadge tone="success">
+                    ≤ {effectiveTargetMaxKb} KB
+                  </ToolBadge>
+                ) : undefined
+              }
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-active={effectiveTargetMaxKb === 0}
+                  onClick={() => {
+                    playSound('tick')
+                    setTargetMaxKbDraft('')
+                  }}
+                  className="pt-tab cursor-pointer px-2.5 py-1 pt-mono text-xs font-semibold"
+                >
+                  {copy.targetCapOff}
+                </button>
+                {TARGET_KB_PRESETS.map((preset) => {
+                  const active = effectiveTargetMaxKb === preset.kb
+                  return (
+                    <button
+                      key={preset.kb}
+                      type="button"
+                      data-active={active}
+                      onClick={() => {
+                        playSound('tick')
+                        setTargetMaxKbDraft(active ? '' : String(preset.kb))
+                      }}
+                      className="pt-tab cursor-pointer px-2.5 py-1 pt-mono text-xs font-semibold"
+                    >
+                      ≤ {preset.label}
+                    </button>
+                  )
+                })}
+
+                <div className="flex items-center gap-1.5">
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    min={10}
+                    max={50000}
+                    inputMode="numeric"
+                    aria-label={copy.targetCapLabel}
+                    placeholder={copy.targetCapPlaceholder}
+                    value={targetMaxKbDraft}
+                    onChange={(e) => setTargetMaxKbDraft(e.target.value)}
+                    onBlur={() => {
+                      const trimmed = targetMaxKbDraft.trim()
+                      if (!trimmed) {
+                        setTargetMaxKbDraft('')
+                        return
+                      }
+                      const parsed = Number(trimmed)
+                      if (!Number.isFinite(parsed) || parsed <= 0) {
+                        setTargetMaxKbDraft('')
+                      } else {
+                        setTargetMaxKbDraft(
+                          String(Math.min(50_000, Math.round(parsed))),
+                        )
+                      }
+                    }}
+                    className="w-28"
+                  />
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    KB
+                  </span>
+                </div>
+
+                {effectiveTargetMaxKb > 0 && (
+                  <div className="ml-auto">
+                    <ToolToggle
+                      checked={autoDownscaleForTarget}
+                      onChange={setAutoDownscaleForTarget}
+                      label={copy.targetCapAutoDownscale}
+                    />
+                  </div>
+                )}
+              </div>
+            </ToolField>
+          )}
+
           {/* Core 3-column Controls */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {/* Column 1: Format-specific encoder controls */}
             {meta.lossy ? (
-              <ToolField label={copy.qualityLabel(quality)}>
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  value={quality}
-                  onChange={(e) => setQuality(Number(e.target.value))}
-                  className="mt-1.5 w-full accent-[var(--pt-accent)]"
-                />
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {QUALITY_PRESETS.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      data-active={quality === q}
-                      onClick={() => {
-                        playSound('tick')
-                        setQuality(q)
-                      }}
-                      className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.72rem]"
-                    >
-                      {q}%
-                    </button>
-                  ))}
+              <ToolField
+                label={copy.qualityLabel(quality)}
+                hint={
+                  effectiveTargetMaxKb > 0
+                    ? copy.qualityAutoByTarget(effectiveTargetMaxKb)
+                    : undefined
+                }
+              >
+                <div
+                  className={
+                    effectiveTargetMaxKb > 0
+                      ? 'opacity-55 transition-opacity'
+                      : 'transition-opacity'
+                  }
+                >
+                  <input
+                    type="range"
+                    min={10}
+                    max={100}
+                    value={quality}
+                    disabled={effectiveTargetMaxKb > 0}
+                    onChange={(e) => setQuality(Number(e.target.value))}
+                    className="mt-1.5 w-full accent-[var(--pt-accent)]"
+                  />
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {QUALITY_PRESETS.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        data-active={quality === q && effectiveTargetMaxKb === 0}
+                        onClick={() => {
+                          playSound('tick')
+                          setTargetMaxKbDraft('')
+                          setQuality(q)
+                        }}
+                        className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.72rem]"
+                      >
+                        {q}%
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </ToolField>
             ) : targetFormat === 'image/x-icon' ? (
@@ -3758,6 +3935,32 @@ export function ImageConverterTool({
                                 : `+${ratio.toFixed(0)}%`}
                             </ToolBadge>
                           )}
+
+                          {item.status === 'done' &&
+                            item.result &&
+                            effectiveTargetMaxKb > 0 &&
+                            effFmt !== 'image/x-icon' &&
+                            (item.result.targetMet ? (
+                              <ToolBadge tone="success">
+                                <Check className="h-2.5 w-2.5" />
+                                <span>
+                                  {copy.targetCapMetBadge(
+                                    effectiveTargetMaxKb,
+                                    item.result.qualityUsed ?? null,
+                                    Boolean(item.result.autoDownscaled),
+                                  )}
+                                </span>
+                              </ToolBadge>
+                            ) : item.result.targetMissed ? (
+                              <ToolBadge tone="danger">
+                                <AlertTriangle className="h-2.5 w-2.5" />
+                                <span>
+                                  {copy.targetCapMissedBadge(
+                                    effectiveTargetMaxKb,
+                                  )}
+                                </span>
+                              </ToolBadge>
+                            ) : null)}
                         </div>
 
                         {item.error && (
