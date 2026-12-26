@@ -43,7 +43,7 @@
     "code": "A-02",
     "name": "Image Format Converter",
     "shortName": "Image Convert",
-    "description": "Batch convert images (and SVG) between PNG, JPEG, WebP, AVIF, BMP, and multi-size ICO locally.",
+    "description": "Batch convert images, SVGs, and HEIC photos between WebP, PNG, JPEG, AVIF, GIF, BMP, and multi-size ICO locally with split compare and ZIP export.",
     "category": "images",
     "keywords": [
       "image",
@@ -53,10 +53,13 @@
       "jpeg",
       "webp",
       "avif",
+      "gif",
       "bmp",
       "ico",
       "svg",
-      "batch"
+      "heic",
+      "batch",
+      "zip"
     ],
     "iconName": "file-image",
     "featured": true,
@@ -72,7 +75,7 @@
       "image-metadata"
     ],
     "seo": {
-      "titleOverride": "Image Converter — PNG, JPG, WebP & AVIF | PaneTool"
+      "titleOverride": "Image Converter — PNG, JPG, WebP, HEIC & ICO | PaneTool"
     }
   },
   {

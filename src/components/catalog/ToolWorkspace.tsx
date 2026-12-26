@@ -167,6 +167,10 @@ export function ToolWorkspace({
     () => hydratedRelated.filter((t) => isToolVisible(t.id, t.category)),
     [hydratedRelated, isToolVisible],
   )
+  const displayedRelatedTools = useMemo(
+    () => visibleRelatedTools.slice(0, splitOpen ? 3 : 4),
+    [visibleRelatedTools, splitOpen],
+  )
 
   // Universal zero-config relay auto-fill fallback:
   // If a tool hasn't natively wired `useRelayedText`/`useRelayedFiles`, inject directly after mount!
@@ -380,26 +384,29 @@ export function ToolWorkspace({
             />
           </div>
 
-          {/* Bounded Related Tools Quick Strip (scalable to 10k tools) */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
-            <span className="pt-label mr-1">{messages.workspace.relatedTools}</span>
-            {visibleRelatedTools.map((rel) => {
+          {/* Bounded Related Tools Quick Strip (single row on desktop, max 2 compact rows on mobile) */}
+          <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5 lg:flex-nowrap lg:overflow-x-auto">
+            <span className="pt-label mr-0.5 shrink-0">{messages.workspace.relatedTools}</span>
+            {displayedRelatedTools.map((rel, index) => {
               const relCopy = getToolCopy(rel)
               return (
                 <Link
                   key={rel.id}
                   to="/tools/$toolId"
                   params={{ toolId: rel.id }}
-                  className="pt-tab px-2.5 py-1 transition-colors"
+                  className={`pt-tab shrink-0 items-center whitespace-nowrap px-2 py-0.5 text-[11px] transition-colors sm:px-2.5 sm:py-1 sm:text-xs ${
+                    index >= 3 ? 'hidden lg:inline-flex' : 'inline-flex'
+                  }`}
                 >
-                  {rel.code} {relCopy?.shortName ?? rel.shortName}
+                  <span className="hidden sm:inline">{rel.code}&nbsp;</span>
+                  <span>{relCopy?.shortName ?? rel.shortName}</span>
                 </Link>
               )
             })}
             <Link
               to="/$categoryId"
               params={{ categoryId: tool.category }}
-              className="pt-tab inline-flex items-center gap-1 px-2.5 py-1 transition-colors"
+              className="pt-tab inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] transition-colors sm:px-2.5 sm:py-1 sm:text-xs"
             >
               <span>{messages.workspace.viewAllInCategory(categoryCopy.shortName)}</span>
               <ArrowRight className="h-3 w-3" />

@@ -259,7 +259,7 @@
   "image-converter": {
     "name": "图片格式批量转换",
     "shortName": "格式转换",
-    "description": "批量将图片及 SVG 转换为 PNG、JPEG、WebP、AVIF、BMP 与多尺寸 ICO 图标。",
+    "description": "纯本地批量将图片、SVG 与 HEIC 转换为 WebP、PNG、JPEG、AVIF、GIF、BMP 与多尺寸 ICO，支持实时对比与 ZIP 导出。",
     "keywords": [
       "图片转换",
       "格式转换",
@@ -267,7 +267,10 @@
       "转png",
       "转jpg",
       "转ico",
-      "批量"
+      "转gif",
+      "heic",
+      "批量",
+      "zip"
     ]
   },
   "image-resizer": {

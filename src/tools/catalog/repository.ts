@@ -62,7 +62,7 @@ export interface ServerCatalogRepository extends CatalogRepository {
 
 export const DEFAULT_CATALOG_PAGE_SIZE = 24
 export const CATEGORY_CATALOG_PAGE_SIZE = 100
-export const DEFAULT_RELATED_LIMIT = 8
+export const DEFAULT_RELATED_LIMIT = 6
 export const DEFAULT_SEARCH_LIMIT = 24
 
 function stripNonEnglishSummary<T extends ToolSummary>(tool: T): T {

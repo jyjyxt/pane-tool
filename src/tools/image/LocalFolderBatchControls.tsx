@@ -101,6 +101,7 @@ export interface LocalFolderBatchProps {
   processRawFile?: (file: File) => Promise<{ name: string; blob: Blob } | null>
   outputSubdir?: string
   disabled?: boolean
+  includeHeic?: boolean
 }
 
 /**
@@ -122,6 +123,7 @@ export function LocalFolderActionButtons({
   processRawFile,
   outputSubdir = DEFAULT_OUTPUT_SUBDIR,
   disabled = false,
+  includeHeic = false,
 }: LocalFolderBatchProps) {
   const supported = useLocalFolderSupport()
   const copy = useLocalizedCopy(FOLDER_CTRL_COPY)
@@ -193,7 +195,7 @@ export function LocalFolderActionButtons({
       // Ensure we can create output subdir upfront
       await getOrCreateSubdirectory(dir, outputSubdir)
 
-      const initialFiles = await scanDirectoryImages(dir)
+      const initialFiles = await scanDirectoryImages(dir, { includeHeic })
       const seen = new Set<string>()
       if (!processExistingOnWatch) {
         for (const item of initialFiles) {
@@ -210,7 +212,7 @@ export function LocalFolderActionButtons({
         err instanceof Error ? err.message : copy.permissionError,
       )
     }
-  }, [outputSubdir, processExistingOnWatch, copy.permissionError])
+  }, [outputSubdir, processExistingOnWatch, includeHeic, copy.permissionError])
 
   const handleStopWatch = useCallback(() => {
     setWatchingDir(null)
@@ -227,7 +229,7 @@ export function LocalFolderActionButtons({
       if (cancelled || watchBusyRef.current || !processRawFileRef.current) return
       watchBusyRef.current = true
       try {
-        const scanned = await scanDirectoryImages(watchingDir)
+        const scanned = await scanDirectoryImages(watchingDir, { includeHeic })
         if (cancelled) return
 
         const readyFiles: File[] = []
@@ -306,7 +308,7 @@ export function LocalFolderActionButtons({
       cancelled = true
       window.clearInterval(interval)
     }
-  }, [watchingDir, outputSubdir, copy.permissionError])
+  }, [watchingDir, outputSubdir, includeHeic, copy.permissionError])
 
   if (!supported) return null
 

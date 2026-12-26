@@ -47,6 +47,7 @@ interface WindowWithFsAccess extends Window {
 }
 
 const IMAGE_FILE_RE = /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico)$/i
+const HEIC_FILE_RE = /\.(heic|heif)$/i
 
 export const DEFAULT_OUTPUT_SUBDIR = 'panetool-output'
 
@@ -55,7 +56,20 @@ export function isFileSystemAccessSupported(): boolean {
   return typeof (window as WindowWithFsAccess).showDirectoryPicker === 'function'
 }
 
-export function isSupportedImageFile(file: Pick<File, 'name' | 'type'>): boolean {
+export function isSupportedImageFile(
+  file: Pick<File, 'name' | 'type'>,
+  options?: { includeHeic?: boolean },
+): boolean {
+  if (options?.includeHeic) {
+    const lowerType = file.type.toLowerCase()
+    if (
+      lowerType === 'image/heic' ||
+      lowerType === 'image/heif' ||
+      HEIC_FILE_RE.test(file.name)
+    ) {
+      return true
+    }
+  }
   return file.type.startsWith('image/') || IMAGE_FILE_RE.test(file.name)
 }
 
@@ -103,7 +117,7 @@ export interface ScannedFolderFile {
  */
 export async function scanDirectoryImages(
   dirHandle: FsDirectoryHandle,
-  options?: { maxFiles?: number },
+  options?: { maxFiles?: number; includeHeic?: boolean },
 ): Promise<ScannedFolderFile[]> {
   const maxFiles = options?.maxFiles ?? 300
   const results: ScannedFolderFile[] = []
@@ -114,7 +128,7 @@ export async function scanDirectoryImages(
     if (entry.name.startsWith('.')) continue
     try {
       const file = await entry.getFile()
-      if (!isSupportedImageFile(file)) continue
+      if (!isSupportedImageFile(file, { includeHeic: options?.includeHeic })) continue
       if (file.size <= 0) continue
       results.push({
         file,

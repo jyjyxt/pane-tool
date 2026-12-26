@@ -91,6 +91,7 @@ const DROPZONE_COPY: Record<
 
 export function ImageDropzone({
   onFiles,
+  onRejectedFiles,
   accept = 'image/*',
   multiple = false,
   title,
@@ -100,8 +101,10 @@ export function ImageDropzone({
   currentImage,
   onClear,
   consumeRelay = true,
+  includeHeic = false,
 }: {
   onFiles: (files: File[]) => void
+  onRejectedFiles?: (files: File[]) => void
   accept?: string
   multiple?: boolean
   title?: string
@@ -111,6 +114,7 @@ export function ImageDropzone({
   currentImage?: LoadedImage | null
   onClear?: () => void
   consumeRelay?: boolean
+  includeHeic?: boolean
 }) {
   const copy = useLocalizedCopy(DROPZONE_COPY)
   const resolvedTitle = title ?? copy.defaultTitle
@@ -179,9 +183,15 @@ export function ImageDropzone({
 
   const handleFileList = (list: FileList | null) => {
     if (!list || list.length === 0) return
-    const arr = Array.from(list).filter(
-      (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico)$/i.test(f.name),
-    )
+    const all = Array.from(list)
+    const isImageLike = (f: File) =>
+      f.type.startsWith('image/') ||
+      /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i.test(f.name)
+    const arr = all.filter(isImageLike)
+    const rejected = all.filter((f) => !isImageLike(f))
+    if (rejected.length > 0) {
+      onRejectedFiles?.(rejected)
+    }
     if (arr.length > 0) {
       clearRecentFileRelayMeta(relayTargetId)
       setRelayedCount(null)
@@ -207,7 +217,7 @@ export function ImageDropzone({
     try {
       const dir = await pickLocalDirectory({ mode: 'read', id: 'panetool-import' })
       if (!dir) return
-      const scanned = await scanDirectoryImages(dir)
+      const scanned = await scanDirectoryImages(dir, { includeHeic })
       if (scanned.length === 0) {
         setFolderNotice(copy.emptyFolderHint)
         return
@@ -241,7 +251,26 @@ export function ImageDropzone({
           </div>
         )}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setDragging(false)
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragging(false)
+            handleFileList(e.dataTransfer.files)
+          }}
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-3 border bg-[var(--pt-surface-elevated)] px-3.5 py-2.5 transition-colors',
+            dragging
+              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
+              : 'border-[var(--pt-border)]',
+          )}
           style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
         <div className="flex min-w-0 items-center gap-3">

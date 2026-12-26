@@ -235,12 +235,15 @@
   "image-converter": {
     "name": "画像形式バッチ変換",
     "shortName": "形式変換",
-    "description": "複数画像や SVG を PNG・JPEG・WebP・AVIF・BMP・マルチサイズ ICO へ一括変換。",
+    "description": "画像・SVG・HEIC を WebP・PNG・JPEG・AVIF・GIF・BMP・マルチサイズ ICO へ一括変換。比較プレビュー・ZIP 保存対応。",
     "keywords": [
       "画像変換",
       "フォーマット変換",
       "一括変換",
-      "ico"
+      "ico",
+      "heic",
+      "gif",
+      "zip"
     ]
   },
   "image-resizer": {

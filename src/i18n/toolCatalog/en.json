@@ -117,7 +117,7 @@
   "image-converter": {
     "name": "Image Format Converter",
     "shortName": "Image Convert",
-    "description": "Batch convert images (and SVG) between PNG, JPEG, WebP, AVIF, BMP, and multi-size ICO locally."
+    "description": "Batch convert images, SVGs, and HEIC photos between WebP, PNG, JPEG, AVIF, GIF, BMP, and multi-size ICO locally with split compare and ZIP export."
   },
   "image-resizer": {
     "name": "Image Resizer & Presets",
