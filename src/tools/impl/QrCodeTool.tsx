@@ -98,6 +98,11 @@ import {
 import '#/tools/image/qrStudioMotion.css'
 import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import {
+  peekPendingFileRelay,
+  useRelayedFiles,
+  useRelayedText,
+} from '#/tools/omni/payloadRelay'
+import {
   FORMAT_META,
   type LoadedImage,
   canvasToBlob,
@@ -1472,11 +1477,46 @@ export function QrCodeTool() {
     [ingestLoadedImage, showToast, t.toastImageError],
   )
 
-  // Auto-load the iconic Great Wave gallery artwork on initial launch for an instant "WOW" hero!
+  // Auto-load the iconic Great Wave gallery artwork on initial launch for an instant "WOW" hero,
+  // unless an image file was just relayed to QR Studio (e.g. dropped onto the homepage card).
   useEffect(() => {
+    const pending = peekPendingFileRelay('qr-code')
+    const hasPendingImage = pending?.files.some(
+      (f) =>
+        f.type.startsWith('image/') ||
+        /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico)$/i.test(f.name),
+    )
+    if (hasPendingImage) return
     void loadGalleryArtwork('ukiyoe-wave', 'halo', true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Accept relayed image files (e.g. dropped on homepage QR Studio card or Omni Desk)
+  useRelayedFiles('qr-code', (files) => {
+    const imgFile = files.find(
+      (f) =>
+        f.type.startsWith('image/') ||
+        /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico)$/i.test(f.name),
+    )
+    if (!imgFile) return
+    setStudioTab('picture')
+    const mode = configRef.current.pictureMode === 'none' ? 'halo' : configRef.current.pictureMode
+    void loadPictureFile(imgFile, mode)
+  })
+
+  // Accept relayed URLs or text (e.g. from Omni Desk or dropped text file)
+  useRelayedText('qr-code', (text) => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    setStudioTab('content')
+    if (/^https?:\/\//i.test(trimmed)) {
+      setPayloadTab('url')
+      setUrlInput(trimmed)
+    } else {
+      setPayloadTab('text')
+      setTextInput(trimmed)
+    }
+  })
 
   const handleLoadQuickBadge = useCallback(
     async (badgeId: QuickBadgeId, colorA?: string, colorB?: string) => {

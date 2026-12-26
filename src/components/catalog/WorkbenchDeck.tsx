@@ -4,10 +4,10 @@ import {
   Clock,
   Flame,
   GitBranch,
+  QrCode,
   Radio,
   ShieldCheck,
   Upload,
-  Webhook,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -60,7 +60,7 @@ const WORKBENCH_DECK_COPY: Record<
       cta: string
       dropCue: string
     }
-    hookbin: {
+    qrCode: {
       badge: string
       title: string
       desc: string
@@ -104,12 +104,12 @@ const WORKBENCH_DECK_COPY: Record<
       cta: 'Send Trace-Free',
       dropCue: 'Drop photos or files to send',
     },
-    hookbin: {
-      badge: 'LIVE · WEBHOOK',
-      title: 'HookBin Catcher',
-      desc: 'Instant public webhook URL to inspect Stripe, GitHub & Slack payloads live, mock replies & replay cURL.',
-      cta: 'Open HookBin',
-      dropCue: 'Open live webhook catcher',
+    qrCode: {
+      badge: 'ART · QR STUDIO',
+      title: 'QR & Picture Studio',
+      desc: 'Create artistic QR codes with photo fusion, center logos, custom dot styles, live scan checks & HD PNG/SVG export.',
+      cta: 'Open QR Studio',
+      dropCue: 'Drop photo or text to make QR',
     },
     recentLabel: 'Jump Back In',
     recentDropHint: 'Drop a file onto any tool to open preloaded',
@@ -147,12 +147,12 @@ const WORKBENCH_DECK_COPY: Record<
       cta: '发无痕件',
       dropCue: '松手无痕加密发送',
     },
-    hookbin: {
-      badge: 'LIVE · 回调抓包',
-      title: 'Webhook 捕获箱',
-      desc: '免费免登录临时公网回调地址，实时抓包检查请求体、配置 Mock 响应并一键生成 localhost 回放 cURL。',
-      cta: '打开捕获箱',
-      dropCue: '打开 Webhook 捕获箱',
+    qrCode: {
+      badge: 'ART · 艺术二维码',
+      title: '艺术二维码工作室',
+      desc: '纯本地制作图片融合与带 Logo 的高颜值二维码，支持半色调融图、多种码点样式、实时扫码校验与高清 PNG/SVG 导出。',
+      cta: '打开二维码工作室',
+      dropCue: '松手导入图片或文本生成二维码',
     },
     recentLabel: '最近在用',
     recentDropHint: '把文件拖到任意工具上松手即开',
@@ -190,12 +190,12 @@ const WORKBENCH_DECK_COPY: Record<
       cta: '痕跡ゼロ送信',
       dropCue: 'ドロップして暗号化送信',
     },
-    hookbin: {
-      badge: 'LIVE · WEBHOOK',
-      title: 'HookBin 受信箱',
-      desc: '登録不要で公開一時 Webhook URL を即発行。受信 JSON 検査、Mock 応答、localhost リプレイ対応。',
-      cta: 'HookBin を開く',
-      dropCue: 'Webhook 受信箱を開く',
+    qrCode: {
+      badge: 'ART · QR スタジオ',
+      title: 'アート QR スタジオ',
+      desc: '写真ハーフトーン融合・中央ロゴ・カスタムドット・実スキャン検証に対応した高精細 PNG/SVG QR コードを作成。',
+      cta: 'QR スタジオを開く',
+      dropCue: '写真やテキストをドロップして QR 作成',
     },
     recentLabel: '最近使ったツール',
     recentDropHint: 'ファイルをツールにドロップして即起動',
@@ -203,7 +203,31 @@ const WORKBENCH_DECK_COPY: Record<
   },
 }
 
-type SuperCardId = 'workflows' | 'airpane' | 'airlock' | 'drop' | 'hookbin'
+type SuperCardId = 'workflows' | 'airpane' | 'airlock' | 'drop' | 'qr-code'
+
+type SuperCardBase = {
+  id: SuperCardId
+  icon: typeof GitBranch
+  badge: string
+  live?: boolean
+  title: string
+  desc: string
+  cta: string
+  dropCue: string
+}
+
+type SuperCard =
+  | (SuperCardBase & {
+      kind: 'module'
+      id: 'workflows' | 'airpane' | 'airlock' | 'drop'
+      to: '/workflows' | '/airpane' | '/airlock' | '/drop'
+    })
+  | (SuperCardBase & {
+      kind: 'tool'
+      id: 'qr-code'
+      toolId: 'qr-code'
+      category: 'generators'
+    })
 
 export function WorkbenchDeck({
   fallbackTools,
@@ -293,12 +317,20 @@ export function WorkbenchDeck({
     const files = await extractDroppedFiles(e.dataTransfer)
     if (files.length === 0) return
 
-    if ((cardId === 'airlock' || cardId === 'drop') && files.length === 1 && isTextLikeFile(files[0])) {
+    if (
+      (cardId === 'airlock' || cardId === 'drop' || cardId === 'qr-code') &&
+      files.length === 1 &&
+      isTextLikeFile(files[0])
+    ) {
       try {
         const text = await files[0].text()
         if (text) {
           stageTextRelay({ text, targetToolId: cardId, fromLabel: files[0].name })
-          void navigate({ to: cardId === 'drop' ? '/drop' : '/airlock' })
+          if (cardId === 'qr-code') {
+            void navigate({ to: '/tools/$toolId', params: { toolId: 'qr-code' } })
+          } else {
+            void navigate({ to: cardId === 'drop' ? '/drop' : '/airlock' })
+          }
           return
         }
       } catch {
@@ -317,8 +349,8 @@ export function WorkbenchDeck({
       void navigate({ to: '/airpane' })
     } else if (cardId === 'drop') {
       void navigate({ to: '/drop' })
-    } else if (cardId === 'hookbin') {
-      void navigate({ to: '/hookbin' })
+    } else if (cardId === 'qr-code') {
+      void navigate({ to: '/tools/$toolId', params: { toolId: 'qr-code' } })
     } else {
       void navigate({ to: '/airlock' })
     }
@@ -326,18 +358,9 @@ export function WorkbenchDeck({
 
   const airpaneLive = airpaneState === 'connected'
 
-  const superCards: Array<{
-    id: SuperCardId
-    to: '/workflows' | '/airpane' | '/airlock' | '/drop' | '/hookbin'
-    icon: typeof GitBranch
-    badge: string
-    live?: boolean
-    title: string
-    desc: string
-    cta: string
-    dropCue: string
-  }> = [
+  const superCards: SuperCard[] = [
     {
+      kind: 'module',
       id: 'airpane',
       to: '/airpane',
       icon: Radio,
@@ -349,6 +372,7 @@ export function WorkbenchDeck({
       dropCue: copy.airpane.dropCue,
     },
     {
+      kind: 'module',
       id: 'drop',
       to: '/drop',
       icon: Flame,
@@ -359,6 +383,7 @@ export function WorkbenchDeck({
       dropCue: copy.drop.dropCue,
     },
     {
+      kind: 'module',
       id: 'workflows',
       to: '/workflows',
       icon: GitBranch,
@@ -369,6 +394,7 @@ export function WorkbenchDeck({
       dropCue: copy.workflows.dropCue,
     },
     {
+      kind: 'module',
       id: 'airlock',
       to: '/airlock',
       icon: ShieldCheck,
@@ -379,18 +405,24 @@ export function WorkbenchDeck({
       dropCue: copy.airlock.dropCue,
     },
     {
-      id: 'hookbin',
-      to: '/hookbin',
-      icon: Webhook,
-      badge: copy.hookbin.badge,
-      title: copy.hookbin.title,
-      desc: copy.hookbin.desc,
-      cta: copy.hookbin.cta,
-      dropCue: copy.hookbin.dropCue,
+      kind: 'tool',
+      id: 'qr-code',
+      toolId: 'qr-code',
+      category: 'generators',
+      icon: QrCode,
+      badge: copy.qrCode.badge,
+      title: copy.qrCode.title,
+      desc: copy.qrCode.desc,
+      cta: copy.qrCode.cta,
+      dropCue: copy.qrCode.dropCue,
     },
   ]
 
-  const visibleSuperCards = superCards.filter((card) => isModuleVisible(card.id))
+  const visibleSuperCards = superCards.filter((card) =>
+    card.kind === 'module'
+      ? isModuleVisible(card.id)
+      : isToolVisible(card.toolId, card.category),
+  )
 
   if (visibleSuperCards.length === 0 && recentTools.length === 0) {
     return null
@@ -433,7 +465,9 @@ export function WorkbenchDeck({
           return (
             <Link
               key={card.id}
-              to={card.to}
+              {...(card.kind === 'tool'
+                ? { to: '/tools/$toolId' as const, params: { toolId: card.toolId } }
+                : { to: card.to })}
               data-pt-dropzone={`super-${card.id}`}
               onDragOver={(e) => {
                 if (!hasDroppedFiles(e.dataTransfer)) return
