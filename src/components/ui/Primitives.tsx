@@ -302,7 +302,7 @@ export function StatTile({
   sub,
 }: {
   label: string
-  value: string | number
+  value: ReactNode
   sub?: string
 }) {
   return (

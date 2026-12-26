@@ -7,41 +7,278 @@ import {
   revokeLoadedImage,
 } from './imageUtils'
 import type { LoadedImage, OutputImageFormat } from './imageUtils'
+import {
+  decodeBytesWithMagick,
+  encodeCanvasWithMagick,
+  type MagickFormatName,
+} from './magickWasmDriver'
 
-export type ConverterOutputFormat = OutputImageFormat | 'image/gif'
+export type ConverterOutputFormat =
+  | OutputImageFormat
+  | 'image/gif'
+  | 'image/jxl'
+  | 'image/tiff'
+  | 'image/vnd.adobe.photoshop'
+  | 'image/qoi'
+  | 'image/jp2'
+  | 'image/x-tga'
+  | 'image/vnd-ms.dds'
+  | 'image/x-pcx'
+  | 'image/x-win-bitmap'
+  | 'image/x-portable-pixmap'
+  | 'image/vnd.radiance'
+  | 'image/x-exr'
+  | 'application/pdf'
+
+export type ConverterFormatCategory = 'web' | 'design' | 'icon'
+export type ConverterFormatEngine = 'native' | 'hybrid' | 'wasm'
 
 export type ResizeMode = 'scale' | 'maxEdge'
 export type IcoFitMode = 'contain' | 'cover'
 export type ResamplingQuality = 'smooth' | 'pixelated'
 
 export const ALL_CONVERTER_FORMATS: readonly ConverterOutputFormat[] = [
+  // Web & Modern (6)
+  'image/webp',
+  'image/avif',
+  'image/jxl',
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  // Design, Print & Game Assets (8)
+  'image/vnd.adobe.photoshop',
+  'image/tiff',
+  'image/bmp',
+  'image/qoi',
+  'image/jp2',
+  'image/x-tga',
+  'image/vnd-ms.dds',
+  'image/x-pcx',
+  // Icons, 3D/HDR & Document (6)
+  'image/x-icon',
+  'image/x-win-bitmap',
+  'application/pdf',
+  'image/x-exr',
+  'image/vnd.radiance',
+  'image/x-portable-pixmap',
+]
+
+export const DEFAULT_WHEEL_FORMATS: readonly ConverterOutputFormat[] = [
   'image/webp',
   'image/png',
   'image/jpeg',
   'image/avif',
+  'image/jxl',
   'image/gif',
-  'image/bmp',
   'image/x-icon',
 ]
+
+export const CONVERTER_ACCEPT_STRING =
+  '.heic,.heif,.svg,.ico,.cur,.bmp,.webp,.avif,.jxl,.png,.jpg,.jpeg,.jfif,.gif,.tif,.tiff,.psd,.psb,.tga,.dds,.pcx,.ppm,.pgm,.pbm,.qoi,.jp2,.j2k,.hdr,.exr,image/heic,image/heif,image/svg+xml,image/*'
+
+export function isConvertibleImageFile(file: File): boolean {
+  return (
+    file.type.startsWith('image/') ||
+    /\.(png|jpe?g|jfif|webp|avif|jxl|gif|bmp|svg|ico|cur|heic|heif|tiff?|psd|psb|tga|dds|pcx|p[pgb]m|qoi|jp2|j2k|hdr|exr)$/i.test(
+      file.name,
+    )
+  )
+}
 
 export const ICO_SIZE_CHOICES = [16, 32, 48, 64, 128, 256] as const
 export type IcoSizeChoice = (typeof ICO_SIZE_CHOICES)[number]
 
+export interface ConverterFormatMetaItem {
+  label: string
+  ext: string
+  lossy: boolean
+  supportsAlpha: boolean
+  category: ConverterFormatCategory
+  engine: ConverterFormatEngine
+  magickFormat?: MagickFormatName
+  browserPreviewable: boolean
+}
+
 export const CONVERTER_FORMAT_META: Record<
   ConverterOutputFormat,
-  {
-    label: string
-    ext: string
-    lossy: boolean
-    supportsAlpha: boolean
-  }
+  ConverterFormatMetaItem
 > = {
-  ...FORMAT_META,
+  'image/webp': {
+    ...FORMAT_META['image/webp'],
+    category: 'web',
+    engine: 'hybrid',
+    magickFormat: 'WebP',
+    browserPreviewable: true,
+  },
+  'image/avif': {
+    ...FORMAT_META['image/avif'],
+    category: 'web',
+    engine: 'hybrid',
+    magickFormat: 'Avif',
+    browserPreviewable: true,
+  },
+  'image/jxl': {
+    label: 'JXL',
+    ext: 'jxl',
+    lossy: true,
+    supportsAlpha: true,
+    category: 'web',
+    engine: 'wasm',
+    magickFormat: 'Jxl',
+    browserPreviewable: false,
+  },
+  'image/png': {
+    ...FORMAT_META['image/png'],
+    category: 'web',
+    engine: 'native',
+    browserPreviewable: true,
+  },
+  'image/jpeg': {
+    ...FORMAT_META['image/jpeg'],
+    category: 'web',
+    engine: 'native',
+    browserPreviewable: true,
+  },
   'image/gif': {
     label: 'GIF',
     ext: 'gif',
     lossy: false,
     supportsAlpha: true,
+    category: 'web',
+    engine: 'native',
+    browserPreviewable: true,
+  },
+  'image/tiff': {
+    label: 'TIFF',
+    ext: 'tiff',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Tiff',
+    browserPreviewable: false,
+  },
+  'image/vnd.adobe.photoshop': {
+    label: 'PSD',
+    ext: 'psd',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Psd',
+    browserPreviewable: false,
+  },
+  'image/bmp': {
+    ...FORMAT_META['image/bmp'],
+    category: 'design',
+    engine: 'native',
+    browserPreviewable: true,
+  },
+  'image/qoi': {
+    label: 'QOI',
+    ext: 'qoi',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Qoi',
+    browserPreviewable: false,
+  },
+  'image/jp2': {
+    label: 'JP2',
+    ext: 'jp2',
+    lossy: true,
+    supportsAlpha: true,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Jp2',
+    browserPreviewable: false,
+  },
+  'image/x-tga': {
+    label: 'TGA',
+    ext: 'tga',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Tga',
+    browserPreviewable: false,
+  },
+  'image/vnd-ms.dds': {
+    label: 'DDS',
+    ext: 'dds',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Dds',
+    browserPreviewable: false,
+  },
+  'image/x-pcx': {
+    label: 'PCX',
+    ext: 'pcx',
+    lossy: false,
+    supportsAlpha: false,
+    category: 'design',
+    engine: 'wasm',
+    magickFormat: 'Pcx',
+    browserPreviewable: false,
+  },
+  'image/x-icon': {
+    ...FORMAT_META['image/x-icon'],
+    category: 'icon',
+    engine: 'native',
+    browserPreviewable: true,
+  },
+  'image/x-win-bitmap': {
+    label: 'CUR',
+    ext: 'cur',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'icon',
+    engine: 'wasm',
+    magickFormat: 'Cur',
+    browserPreviewable: false,
+  },
+  'image/x-portable-pixmap': {
+    label: 'PPM',
+    ext: 'ppm',
+    lossy: false,
+    supportsAlpha: false,
+    category: 'icon',
+    engine: 'wasm',
+    magickFormat: 'Ppm',
+    browserPreviewable: false,
+  },
+  'image/vnd.radiance': {
+    label: 'HDR',
+    ext: 'hdr',
+    lossy: false,
+    supportsAlpha: false,
+    category: 'icon',
+    engine: 'wasm',
+    magickFormat: 'Hdr',
+    browserPreviewable: false,
+  },
+  'image/x-exr': {
+    label: 'EXR',
+    ext: 'exr',
+    lossy: false,
+    supportsAlpha: true,
+    category: 'icon',
+    engine: 'wasm',
+    magickFormat: 'Exr',
+    browserPreviewable: false,
+  },
+  'application/pdf': {
+    label: 'PDF',
+    ext: 'pdf',
+    lossy: false,
+    supportsAlpha: false,
+    category: 'icon',
+    engine: 'wasm',
+    magickFormat: 'Pdf',
+    browserPreviewable: false,
   },
 }
 
@@ -49,13 +286,19 @@ export interface DecodedSourceImage {
   loaded: LoadedImage
   sourceFormatLabel: string
   detectedMime: string
+  claimedExt: string | null
+  extensionMismatch: boolean
+  hasExifMetadata: boolean
   hasAlpha: boolean
   isSvg: boolean
   svgText: string | null
   isHeic: boolean
   isAnimated: boolean
   frameCount: number
+  decodedViaWasm?: boolean
 }
+
+export type ConverterDemoKind = 'fake-jpg' | 'vector-svg' | 'photo-detail'
 
 export interface ConversionOptions {
   format: ConverterOutputFormat
@@ -70,10 +313,13 @@ export interface ConversionOptions {
   icoFit: IcoFitMode
   gifMaxColors: number // 16..256
   keepOriginalIfSameFormat?: boolean
+  nativeWebpSupported?: boolean
+  nativeAvifSupported?: boolean
 }
 
 export interface ConversionResult {
   blob: Blob
+  previewBlob: Blob | null
   width: number
   height: number
   actualMime: string
@@ -83,6 +329,7 @@ export interface ConversionResult {
   clampedReason: 'edge' | 'pixels' | null
   keptOriginal: boolean
   icoSizesUsed: number[] | null
+  usedWasm: boolean
 }
 
 export interface NamingOptions {
@@ -156,31 +403,20 @@ export function mimeToConverterFormat(
   fallback: ConverterOutputFormat,
 ): ConverterOutputFormat {
   const n = normalizeMime(mime)
-  if (
-    n === 'image/webp' ||
-    n === 'image/png' ||
-    n === 'image/jpeg' ||
-    n === 'image/avif' ||
-    n === 'image/gif' ||
-    n === 'image/bmp' ||
-    n === 'image/x-icon'
-  ) {
-    return n
+  if (Object.prototype.hasOwnProperty.call(CONVERTER_FORMAT_META, n)) {
+    return n as ConverterOutputFormat
   }
   return fallback
 }
 
 export function mimeToShortLabel(mime: string | undefined | null): string {
   const n = normalizeMime(mime)
-  if (n === 'image/png') return 'PNG'
-  if (n === 'image/jpeg') return 'JPEG'
-  if (n === 'image/webp') return 'WebP'
-  if (n === 'image/avif') return 'AVIF'
-  if (n === 'image/gif') return 'GIF'
-  if (n === 'image/bmp') return 'BMP'
+  if (Object.prototype.hasOwnProperty.call(CONVERTER_FORMAT_META, n)) {
+    return CONVERTER_FORMAT_META[n as ConverterOutputFormat].label
+  }
   if (n === 'image/svg+xml') return 'SVG'
-  if (n === 'image/x-icon') return 'ICO'
   if (n === 'image/heic' || n === 'image/heif') return 'HEIC'
+  if (n === 'image/x-exr') return 'EXR'
   return 'IMG'
 }
 
@@ -252,6 +488,125 @@ export function detectFormatFromBytes(
     bytes[3] === 0x00
   ) {
     return { mime: 'image/x-icon', label: 'ICO', isHeic: false, isSvg: false }
+  }
+
+  // CUR: 00 00 02 00
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x00 &&
+    bytes[2] === 0x02 &&
+    bytes[3] === 0x00
+  ) {
+    return { mime: 'image/x-win-bitmap', label: 'CUR', isHeic: false, isSvg: false }
+  }
+
+  // TIFF: II*\0 (little-endian) or MM\0* (big-endian)
+  if (
+    bytes.length >= 4 &&
+    ((bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 0x2a && bytes[3] === 0x00) ||
+      (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0x00 && bytes[3] === 0x2a))
+  ) {
+    return { mime: 'image/tiff', label: 'TIFF', isHeic: false, isSvg: false }
+  }
+
+  // PSD / PSB: '8BPS'
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x38 &&
+    bytes[1] === 0x42 &&
+    bytes[2] === 0x50 &&
+    bytes[3] === 0x53
+  ) {
+    return { mime: 'image/vnd.adobe.photoshop', label: 'PSD', isHeic: false, isSvg: false }
+  }
+
+  // JPEG XL (JXL): raw codestream FF 0A or container 00 00 00 0C 4A 58 4C 20 0D 0A 87 0A
+  if (
+    (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0x0a) ||
+    (bytes.length >= 12 &&
+      bytes[0] === 0x00 &&
+      bytes[1] === 0x00 &&
+      bytes[2] === 0x00 &&
+      bytes[3] === 0x0c &&
+      bytes[4] === 0x4a &&
+      bytes[5] === 0x58 &&
+      bytes[6] === 0x4c &&
+      bytes[7] === 0x20)
+  ) {
+    return { mime: 'image/jxl', label: 'JXL', isHeic: false, isSvg: false }
+  }
+
+  // QOI: 'qoif'
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x71 &&
+    bytes[1] === 0x6f &&
+    bytes[2] === 0x69 &&
+    bytes[3] === 0x66
+  ) {
+    return { mime: 'image/qoi', label: 'QOI', isHeic: false, isSvg: false }
+  }
+
+  // JPEG 2000 (JP2): 00 00 00 0C 6A 50 20 20
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x00 &&
+    bytes[2] === 0x00 &&
+    bytes[3] === 0x0c &&
+    bytes[4] === 0x6a &&
+    bytes[5] === 0x50 &&
+    bytes[6] === 0x20 &&
+    bytes[7] === 0x20
+  ) {
+    return { mime: 'image/jp2', label: 'JP2', isHeic: false, isSvg: false }
+  }
+
+  // DDS: 'DDS '
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x44 &&
+    bytes[1] === 0x44 &&
+    bytes[2] === 0x53 &&
+    bytes[3] === 0x20
+  ) {
+    return { mime: 'image/vnd-ms.dds', label: 'DDS', isHeic: false, isSvg: false }
+  }
+
+  // OpenEXR: 76 2F 31 01
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x76 &&
+    bytes[1] === 0x2f &&
+    bytes[2] === 0x31 &&
+    bytes[3] === 0x01
+  ) {
+    return { mime: 'image/x-exr', label: 'EXR', isHeic: false, isSvg: false }
+  }
+
+  // Radiance HDR: '#?RADIANCE' or '#?RGBE'
+  if (bytes.length >= 6 && bytes[0] === 0x23 && bytes[1] === 0x3f) {
+    const hdrTag = String.fromCharCode(
+      bytes[2],
+      bytes[3],
+      bytes[4],
+      bytes[5],
+    )
+    if (hdrTag === 'RADI' || hdrTag === 'RGBE') {
+      return { mime: 'image/vnd.radiance', label: 'HDR', isHeic: false, isSvg: false }
+    }
+  }
+
+  // Netpbm PPM / PGM / PBM: 'P1'..'P6' followed by whitespace
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0x50 &&
+    bytes[1] >= 0x31 &&
+    bytes[1] <= 0x36 &&
+    (bytes[2] === 0x0a || bytes[2] === 0x0d || bytes[2] === 0x20 || bytes[2] === 0x09)
+  ) {
+    return { mime: 'image/x-portable-pixmap', label: 'PPM', isHeic: false, isSvg: false }
   }
 
   // ISO BMFF (ftyp box): HEIC / HEIF / AVIF
@@ -331,6 +686,42 @@ export function detectFormatFromBytes(
   }
   if (lowerName.endsWith('.svg') || lowerMime === 'image/svg+xml') {
     return { mime: 'image/svg+xml', label: 'SVG', isHeic: false, isSvg: true }
+  }
+  if (lowerName.endsWith('.tga')) {
+    return { mime: 'image/x-tga', label: 'TGA', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.pcx')) {
+    return { mime: 'image/x-pcx', label: 'PCX', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.tif') || lowerName.endsWith('.tiff')) {
+    return { mime: 'image/tiff', label: 'TIFF', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.psd') || lowerName.endsWith('.psb')) {
+    return { mime: 'image/vnd.adobe.photoshop', label: 'PSD', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.jxl')) {
+    return { mime: 'image/jxl', label: 'JXL', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.qoi')) {
+    return { mime: 'image/qoi', label: 'QOI', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.jp2') || lowerName.endsWith('.j2k')) {
+    return { mime: 'image/jp2', label: 'JP2', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.dds')) {
+    return { mime: 'image/vnd-ms.dds', label: 'DDS', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.hdr')) {
+    return { mime: 'image/vnd.radiance', label: 'HDR', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.exr')) {
+    return { mime: 'image/x-exr', label: 'EXR', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.cur')) {
+    return { mime: 'image/x-win-bitmap', label: 'CUR', isHeic: false, isSvg: false }
+  }
+  if (lowerName.endsWith('.ppm') || lowerName.endsWith('.pgm') || lowerName.endsWith('.pbm')) {
+    return { mime: 'image/x-portable-pixmap', label: 'PPM', isHeic: false, isSvg: false }
   }
 
   const guessed = lowerMime.startsWith('image/')
@@ -581,6 +972,148 @@ export function detectImageHasAlpha(img: HTMLImageElement): boolean {
 }
 
 /**
+ * Extracts the final lowercase extension (without dot) and checks whether it
+ * disagrees with the actual magic-byte format (e.g. a WebP disguised as `.jpg`).
+ */
+export function detectExtensionMismatch(
+  filename: string,
+  detectedMime: string,
+): { claimedExt: string | null; extensionMismatch: boolean } {
+  const match = filename.trim().match(/\.([a-zA-Z0-9]{2,6})$/)
+  if (!match) {
+    return { claimedExt: null, extensionMismatch: false }
+  }
+  const claimedExt = match[1].toLowerCase()
+  const normMime = normalizeMime(detectedMime)
+
+  const extToExpectedMime: Record<string, string> = Object.assign(
+    Object.create(null),
+    {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      jfif: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      avif: 'image/avif',
+      gif: 'image/gif',
+      bmp: 'image/bmp',
+      ico: 'image/x-icon',
+      cur: 'image/x-win-bitmap',
+      svg: 'image/svg+xml',
+      heic: 'image/heic',
+      heif: 'image/heic',
+      jxl: 'image/jxl',
+      tif: 'image/tiff',
+      tiff: 'image/tiff',
+      psd: 'image/vnd.adobe.photoshop',
+      psb: 'image/vnd.adobe.photoshop',
+      qoi: 'image/qoi',
+      jp2: 'image/jp2',
+      j2k: 'image/jp2',
+      tga: 'image/x-tga',
+      dds: 'image/vnd-ms.dds',
+      pcx: 'image/x-pcx',
+      ppm: 'image/x-portable-pixmap',
+      pgm: 'image/x-portable-pixmap',
+      pbm: 'image/x-portable-pixmap',
+      hdr: 'image/vnd.radiance',
+      exr: 'image/x-exr',
+    },
+  )
+
+  const expected = Object.prototype.hasOwnProperty.call(extToExpectedMime, claimedExt)
+    ? extToExpectedMime[claimedExt]
+    : null
+  if (!expected) {
+    return { claimedExt, extensionMismatch: false }
+  }
+
+  const normalizedDetected =
+    normMime === 'image/heif' ? 'image/heic' : normMime
+  return {
+    claimedExt,
+    extensionMismatch: normalizedDetected !== expected,
+  }
+}
+
+/**
+ * Fast header scan to detect whether EXIF / camera metadata blocks are present.
+ * Properly skips consecutive 0xFF JPEG marker fill bytes.
+ */
+export function detectExifPresence(
+  bytes: Uint8Array,
+  detectedMime: string,
+): boolean {
+  const norm = normalizeMime(detectedMime)
+  try {
+    // JPEG: scan segments after SOI (FF D8), skipping consecutive 0xFF fill bytes
+    if (norm === 'image/jpeg' && bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+      let pos = 2
+      let guard = 0
+      while (pos + 4 <= bytes.length && guard++ < 64) {
+        while (pos < bytes.length && bytes[pos] === 0xff) pos++
+        if (pos >= bytes.length) break
+        const marker = bytes[pos++]
+        // SOS (DA) or EOI (D9) -> metadata headers finished
+        if (marker === 0xda || marker === 0xd9) break
+        // Standalone markers without length (RST0..RST7, TEM)
+        if ((marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) continue
+        if (pos + 2 > bytes.length) break
+        const segLen = (bytes[pos] << 8) | bytes[pos + 1]
+        if (segLen < 2) break
+        // APP1 (0xE1) starting with "Exif\0\0" or "http://ns.adobe.com/xap"
+        if (marker === 0xe1 && pos + 8 <= bytes.length) {
+          const tag = String.fromCharCode(
+            bytes[pos + 2],
+            bytes[pos + 3],
+            bytes[pos + 4],
+            bytes[pos + 5],
+          )
+          if (tag === 'Exif' || tag === 'http') return true
+        }
+        pos += segLen
+      }
+      return false
+    }
+
+    // PNG: scan chunks for 'eXIf' or 'iTXt' XMP
+    if (norm === 'image/png' && bytes.length >= 24) {
+      let pos = 8
+      let guard = 0
+      while (pos + 12 <= bytes.length && guard++ < 64) {
+        const len =
+          ((bytes[pos] << 24) |
+            (bytes[pos + 1] << 16) |
+            (bytes[pos + 2] << 8) |
+            bytes[pos + 3]) >>>
+          0
+        const type = String.fromCharCode(
+          bytes[pos + 4],
+          bytes[pos + 5],
+          bytes[pos + 6],
+          bytes[pos + 7],
+        )
+        if (type === 'eXIf') return true
+        if (type === 'IDAT' || type === 'IEND') break
+        pos += 12 + len
+      }
+      return false
+    }
+
+    // WebP RIFF: check VP8X EXIF/XMP flags (bits 3 or 2 of byte 20)
+    if (norm === 'image/webp' && bytes.length >= 21) {
+      const chunk = String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15])
+      if (chunk === 'VP8X' && (bytes[20] & 0x0c) !== 0) {
+        return true
+      }
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
+/**
  * Decodes any supported image file — including PNG, JPEG, WebP, AVIF, GIF, BMP,
  * ICO, SVG (with accurate viewBox dimensions), and Apple HEIC/HEIF (via local WASM).
  */
@@ -594,6 +1127,8 @@ export async function decodeConvertibleImage(
   const headSlice = file.slice(0, Math.min(file.size, 65536))
   const headBytes = new Uint8Array(await headSlice.arrayBuffer())
   const detected = detectFormatFromBytes(headBytes, file.name, file.type)
+  const mismatch = detectExtensionMismatch(file.name, detected.mime)
+  const hasExifMetadata = detectExifPresence(headBytes, detected.mime)
 
   // 1) SVG path: parse intrinsic size cleanly & prepare crisp preview load
   if (detected.isSvg) {
@@ -634,6 +1169,9 @@ export async function decodeConvertibleImage(
       loaded: fixedLoaded,
       sourceFormatLabel: 'SVG',
       detectedMime: 'image/svg+xml',
+      claimedExt: mismatch.claimedExt,
+      extensionMismatch: mismatch.extensionMismatch,
+      hasExifMetadata: false,
       hasAlpha,
       isSvg: true,
       svgText,
@@ -667,6 +1205,9 @@ export async function decodeConvertibleImage(
       loaded: fixedLoaded,
       sourceFormatLabel: 'HEIC',
       detectedMime: 'image/heic',
+      claimedExt: mismatch.claimedExt,
+      extensionMismatch: mismatch.extensionMismatch,
+      hasExifMetadata: true,
       hasAlpha,
       isSvg: false,
       svgText: null,
@@ -676,12 +1217,67 @@ export async function decodeConvertibleImage(
     }
   }
 
-  // 3) Standard browser-decodable image path (with HEIC fallback if native decode fails)
+  // 2.5) Pro / Non-native browser formats decoded directly via on-demand Magick-WASM
+  const MAGICK_DECODE_FIRST_MIMES = new Set([
+    'image/tiff',
+    'image/vnd.adobe.photoshop',
+    'image/jxl',
+    'image/qoi',
+    'image/jp2',
+    'image/x-tga',
+    'image/vnd-ms.dds',
+    'image/x-pcx',
+    'image/x-win-bitmap',
+    'image/x-portable-pixmap',
+    'image/vnd.radiance',
+    'image/x-exr',
+  ])
+
+  const decodeViaMagickFallback = async (
+    labelFallback: string,
+    mimeFallback: string,
+  ): Promise<DecodedSourceImage> => {
+    const fullBytes = new Uint8Array(await file.arrayBuffer())
+    const decoded = await decodeBytesWithMagick(fullBytes, file.name)
+    const decodedFile = new File([decoded.pngBlob], file.name, {
+      type: 'image/png',
+      lastModified: file.lastModified,
+    })
+    const loaded = await loadImageFromFile(decodedFile)
+    const fixedLoaded: LoadedImage = {
+      ...loaded,
+      file,
+      name: file.name,
+      size: file.size,
+      type: mimeFallback || loaded.type,
+    }
+    return {
+      loaded: fixedLoaded,
+      sourceFormatLabel: labelFallback || decoded.detectedMagickFormat || 'IMG',
+      detectedMime: mimeFallback,
+      claimedExt: mismatch.claimedExt,
+      extensionMismatch: mismatch.extensionMismatch,
+      hasExifMetadata,
+      hasAlpha: detectImageHasAlpha(fixedLoaded.element),
+      isSvg: false,
+      svgText: null,
+      isHeic: false,
+      isAnimated: false,
+      frameCount: 0,
+      decodedViaWasm: true,
+    }
+  }
+
+  if (MAGICK_DECODE_FIRST_MIMES.has(detected.mime)) {
+    return decodeViaMagickFallback(detected.label, detected.mime)
+  }
+
+  // 3) Standard browser-decodable image path (with HEIC + Magick-WASM fallback if native decode fails)
   let loaded: LoadedImage
   try {
     loaded = await loadImageFromFile(file)
   } catch (nativeErr) {
-    // Some misnamed HEIC files might fail header checks or native decode; check with heic-to
+    // Try HEIC fallback first if applicable
     try {
       const { isHeic, heicTo } = await import('heic-to')
       if (await isHeic(file)) {
@@ -698,10 +1294,14 @@ export async function decodeConvertibleImage(
           size: file.size,
           type: 'image/heic',
         }
+        const heicMismatch = detectExtensionMismatch(file.name, 'image/heic')
         return {
           loaded: fixedLoaded,
           sourceFormatLabel: 'HEIC',
           detectedMime: 'image/heic',
+          claimedExt: heicMismatch.claimedExt,
+          extensionMismatch: heicMismatch.extensionMismatch,
+          hasExifMetadata: true,
           hasAlpha: detectImageHasAlpha(fixedLoaded.element),
           isSvg: false,
           svgText: null,
@@ -711,9 +1311,15 @@ export async function decodeConvertibleImage(
         }
       }
     } catch {
-      // fall through and rethrow original decode error
+      // continue to Magick-WASM universal fallback
     }
-    throw nativeErr
+
+    // Universal Magick-WASM decode fallback (e.g. AVIF on legacy browsers, rare BMP/ICO/TIFF)
+    try {
+      return await decodeViaMagickFallback(detected.label, detected.mime)
+    } catch {
+      throw nativeErr
+    }
   }
 
   // Check animated GIF or animated WebP
@@ -743,6 +1349,9 @@ export async function decodeConvertibleImage(
     loaded: fixedLoaded,
     sourceFormatLabel: detected.label,
     detectedMime: detected.mime,
+    claimedExt: mismatch.claimedExt,
+    extensionMismatch: mismatch.extensionMismatch,
+    hasExifMetadata,
     hasAlpha,
     isSvg: false,
     svgText: null,
@@ -1025,6 +1634,7 @@ export async function convertDecodedImage(
   ) {
     return {
       blob: source.loaded.file,
+      previewBlob: null,
       width: source.loaded.width,
       height: source.loaded.height,
       actualMime: options.format,
@@ -1034,6 +1644,7 @@ export async function convertDecodedImage(
       clampedReason: null,
       keptOriginal: true,
       icoSizesUsed: null,
+      usedWasm: false,
     }
   }
 
@@ -1055,6 +1666,7 @@ export async function convertDecodedImage(
     const maxIcoSize = sizesUsed[sizesUsed.length - 1] ?? 48
     return {
       blob,
+      previewBlob: null,
       width: maxIcoSize,
       height: maxIcoSize,
       actualMime: 'image/x-icon',
@@ -1064,6 +1676,7 @@ export async function convertDecodedImage(
       clampedReason: null,
       keptOriginal: false,
       icoSizesUsed: sizesUsed,
+      usedWasm: false,
     }
   }
 
@@ -1121,19 +1734,65 @@ export async function convertDecodedImage(
   }
 
   let blob: Blob
+  let previewBlob: Blob | null = null
+  let usedWasm = false
+
+  const shouldUseMagickDirectly =
+    formatMeta.engine === 'wasm' ||
+    (options.format === 'image/avif' && options.nativeAvifSupported === false) ||
+    (options.format === 'image/webp' && options.nativeWebpSupported === false)
+
   if (options.format === 'image/gif') {
     blob = await encodeStaticGifFromCanvas(canvas, {
       maxColors: options.gifMaxColors,
       preserveAlpha: !shouldFlatten,
       matteColor: safeMatte,
     })
+  } else if (shouldUseMagickDirectly && formatMeta.magickFormat) {
+    const encoded = await encodeCanvasWithMagick(
+      canvas,
+      formatMeta.magickFormat,
+      options.format,
+      {
+        quality: options.quality,
+        preserveAlpha: !shouldFlatten,
+        matteColor: safeMatte,
+        generatePreviewPng:
+          !formatMeta.browserPreviewable ||
+          (options.format === 'image/avif' && !options.nativeAvifSupported),
+      },
+    )
+    blob = encoded.blob
+    previewBlob = encoded.previewBlob
+    usedWasm = true
   } else {
     blob = await canvasToBlob(
       canvas,
-      options.format,
+      options.format as OutputImageFormat,
       Math.max(0.05, Math.min(1, options.quality / 100)),
       safeMatte,
     )
+    // Safari / Firefox silent PNG fallback guard: upgrade seamlessly to Magick-WASM!
+    if (
+      formatMeta.engine === 'hybrid' &&
+      formatMeta.magickFormat &&
+      normalizeMime(blob.type) !== normalizeMime(options.format)
+    ) {
+      const encoded = await encodeCanvasWithMagick(
+        canvas,
+        formatMeta.magickFormat,
+        options.format,
+        {
+          quality: options.quality,
+          preserveAlpha: !shouldFlatten,
+          matteColor: safeMatte,
+          generatePreviewPng: options.format === 'image/avif',
+        },
+      )
+      blob = encoded.blob
+      previewBlob = encoded.previewBlob
+      usedWasm = true
+    }
   }
 
   const actualFmt = mimeToConverterFormat(blob.type, options.format)
@@ -1141,6 +1800,7 @@ export async function convertDecodedImage(
 
   return {
     blob,
+    previewBlob,
     width: dims.width,
     height: dims.height,
     actualMime: blob.type || actualFmt,
@@ -1150,6 +1810,7 @@ export async function convertDecodedImage(
     clampedReason: dims.clampedReason,
     keptOriginal: false,
     icoSizesUsed: null,
+    usedWasm,
   }
 }
 
@@ -1253,7 +1914,10 @@ export async function extractLargestPngFromIco(icoBlob: Blob): Promise<Blob | nu
  * Safari-safe clipboard image copy: converts any converted blob to PNG inside a
  * Promise passed synchronously to ClipboardItem within the user's click gesture.
  */
-export async function copyImageBlobToClipboard(blob: Blob): Promise<void> {
+export async function copyImageBlobToClipboard(
+  blob: Blob,
+  previewBlob?: Blob | null,
+): Promise<void> {
   if (
     typeof navigator === 'undefined' ||
     !navigator.clipboard ||
@@ -1264,6 +1928,9 @@ export async function copyImageBlobToClipboard(blob: Blob): Promise<void> {
   }
 
   const pngPromise: Promise<Blob> = (async () => {
+    if (previewBlob && normalizeMime(previewBlob.type) === 'image/png') {
+      return previewBlob
+    }
     const normMime = normalizeMime(blob.type)
     if (normMime === 'image/png') {
       return blob
@@ -1306,5 +1973,306 @@ export function revokeDecodedSourceImage(
 ): void {
   if (source?.loaded) {
     revokeLoadedImage(source.loaded)
+  }
+}
+
+/**
+ * Generates zero-network procedural demo files so visitors can experience
+ * fake-extension X-ray detection, 4x SVG rasterization, and 4-format compression
+ * showdowns within 1 second of opening the tool.
+ */
+export async function generateConverterDemoFile(
+  kind: ConverterDemoKind,
+): Promise<File> {
+  if (kind === 'vector-svg') {
+    const svg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">',
+      '  <defs>',
+      '    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">',
+      '      <stop offset="0%" stop-color="#F5326F"/>',
+      '      <stop offset="52%" stop-color="#8457EA"/>',
+      '      <stop offset="100%" stop-color="#10A8CB"/>',
+      '    </linearGradient>',
+      '    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">',
+      '      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>',
+      '      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02"/>',
+      '    </linearGradient>',
+      '  </defs>',
+      '  <rect x="44" y="44" width="424" height="424" rx="108" fill="url(#g1)"/>',
+      '  <rect x="56" y="56" width="400" height="400" rx="98" fill="none" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="4"/>',
+      '  <circle cx="256" cy="256" r="144" fill="url(#g2)" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="5" stroke-dasharray="14 10"/>',
+      '  <circle cx="256" cy="256" r="88" fill="#121214" fill-opacity="0.88" stroke="#F5E648" stroke-width="6"/>',
+      '  <path d="M256 196 L306 286 L206 286 Z" fill="#F5E648"/>',
+      '  <circle cx="256" cy="256" r="18" fill="#121214"/>',
+      '  <text x="256" y="422" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" font-size="26" letter-spacing="6" fill="#FFFFFF">PANETOOL</text>',
+      '</svg>',
+    ].join('\n')
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+    return new File([blob], 'studio-badge.svg', { type: 'image/svg+xml' })
+  }
+
+  const canvas = document.createElement('canvas')
+  const width = kind === 'photo-detail' ? 1200 : 960
+  const height = kind === 'photo-detail' ? 800 : 720
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D context unavailable')
+
+  if (kind === 'fake-jpg') {
+    // Sleek studio hardware poster intentionally encoded as WebP (or PNG fallback)
+    // and named `.jpg` so Fake-Extension X-Ray immediately catches it!
+    const bg = ctx.createLinearGradient(0, 0, width, height)
+    bg.addColorStop(0, '#0F172A')
+    bg.addColorStop(0.55, '#1E1B4B')
+    bg.addColorStop(1, '#3B0764')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, width, height)
+
+    // Subtle dot grid
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'
+    for (let y = 32; y < height; y += 32) {
+      for (let x = 32; x < width; x += 32) {
+        ctx.fillRect(x, y, 2, 2)
+      }
+    }
+
+    // Glowing product disc
+    const glow = ctx.createRadialGradient(480, 340, 20, 480, 340, 290)
+    glow.addColorStop(0, 'rgba(245, 50, 111, 0.72)')
+    glow.addColorStop(0.55, 'rgba(132, 87, 234, 0.28)')
+    glow.addColorStop(1, 'rgba(15, 23, 42, 0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(140, 40, 680, 620)
+
+    // Hardware camera dial silhouette
+    ctx.save()
+    ctx.translate(480, 340)
+    ctx.beginPath()
+    ctx.arc(0, 0, 178, 0, Math.PI * 2)
+    ctx.fillStyle = '#141418'
+    ctx.fill()
+    ctx.lineWidth = 5
+    ctx.strokeStyle = '#3F3F46'
+    ctx.stroke()
+
+    for (let i = 0; i < 36; i++) {
+      ctx.save()
+      ctx.rotate((i * Math.PI * 2) / 36)
+      ctx.fillStyle = i % 3 === 0 ? '#F5E648' : 'rgba(255,255,255,0.35)'
+      ctx.fillRect(-1.5, -162, 3, i % 3 === 0 ? 16 : 9)
+      ctx.restore()
+    }
+
+    const lens = ctx.createLinearGradient(-90, -90, 90, 90)
+    lens.addColorStop(0, '#10A8CB')
+    lens.addColorStop(0.5, '#8457EA')
+    lens.addColorStop(1, '#F5326F')
+    ctx.beginPath()
+    ctx.arc(0, 0, 108, 0, Math.PI * 2)
+    ctx.fillStyle = lens
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(0, 0, 62, 0, Math.PI * 2)
+    ctx.fillStyle = '#09090B'
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(-22, -22, 16, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255,255,255,0.65)'
+    ctx.fill()
+    ctx.restore()
+
+    // Editorial badge typography
+    ctx.fillStyle = '#F5E648'
+    ctx.fillRect(72, 62, 230, 38)
+    ctx.fillStyle = '#0B0B0C'
+    ctx.font = '700 18px ui-monospace, SFMono-Regular, Menlo, monospace'
+    ctx.fillText('FAKE .JPG SAMPLE', 90, 87)
+
+    ctx.fillStyle = '#FFFFFF'
+    ctx.font = '700 42px system-ui, -apple-system, sans-serif'
+    ctx.fillText('DISGUISED WEBP PHOTO', 72, 616)
+    ctx.fillStyle = 'rgba(255,255,255,0.72)'
+    ctx.font = '500 20px ui-monospace, SFMono-Regular, Menlo, monospace'
+    ctx.fillText('Named .jpg · Real magic bytes: RIFF WEBP / PNG', 72, 654)
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Demo encode failed'))),
+        'image/webp',
+        0.92,
+      )
+    })
+    return new File([blob], 'product-disguised.jpg', { type: 'image/jpeg' })
+  }
+
+  // 'photo-detail': high-detail editorial scene PNG (~300KB+) ideal for 4-format loupe comparison
+  const sky = ctx.createLinearGradient(0, 0, 0, height)
+  sky.addColorStop(0, '#0C1445')
+  sky.addColorStop(0.38, '#3B1D5E')
+  sky.addColorStop(0.66, '#E14D6A')
+  sky.addColorStop(0.84, '#F59E0B')
+  sky.addColorStop(1, '#111827')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, width, height)
+
+  // Glowing sunset sun
+  const sun = ctx.createRadialGradient(860, 440, 12, 860, 440, 260)
+  sun.addColorStop(0, '#FFFBEB')
+  sun.addColorStop(0.25, '#FDE047')
+  sun.addColorStop(0.6, 'rgba(245, 158, 11, 0.35)')
+  sun.addColorStop(1, 'rgba(245, 158, 11, 0)')
+  ctx.fillStyle = sun
+  ctx.fillRect(580, 160, 560, 560)
+
+  // Layered mountain ridges with deterministic fine texture
+  const drawRidge = (baseY: number, amp: number, freq: number, phase: number, color: string) => {
+    ctx.beginPath()
+    ctx.moveTo(0, height)
+    for (let x = 0; x <= width; x += 4) {
+      const y =
+        baseY -
+        Math.sin(x * freq + phase) * amp -
+        Math.cos(x * freq * 2.3 + phase * 1.7) * (amp * 0.42) -
+        Math.sin(x * freq * 5.7) * (amp * 0.12)
+      ctx.lineTo(x, y)
+    }
+    ctx.lineTo(width, height)
+    ctx.closePath()
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+
+  drawRidge(540, 115, 0.0045, 0.5, '#2E1065')
+  drawRidge(625, 86, 0.0062, 2.2, '#1E1B4B')
+  drawRidge(705, 55, 0.009, 4.1, '#0F172A')
+
+  // Crisp stars + deterministic micro film grain so lossless PNG is hefty & lossy codecs really shine
+  for (let i = 0; i < 420; i++) {
+    const sx = ((i * 7919) % width)
+    const sy = ((i * 3571) % Math.floor(height * 0.58))
+    const r = (i % 3) * 0.55 + 0.5
+    ctx.fillStyle = `rgba(255,255,255,${0.25 + (i % 7) * 0.1})`
+    ctx.beginPath()
+    ctx.arc(sx, sy, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Sharp editorial overlay box & hairline test targets for 400% pixel loupe inspection
+  ctx.fillStyle = 'rgba(11, 11, 14, 0.72)'
+  ctx.fillRect(58, 56, 468, 178)
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'
+  ctx.lineWidth = 2
+  ctx.strokeRect(58, 56, 468, 178)
+
+  ctx.fillStyle = '#F5E648'
+  ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, monospace'
+  ctx.fillText('400% LOUPE DETAIL TARGET · 1200×800', 84, 96)
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = '700 38px system-ui, -apple-system, sans-serif'
+  ctx.fillText('AVIF · WebP · JPG', 84, 148)
+
+  ctx.fillStyle = '#38BDF8'
+  ctx.font = '600 17px ui-monospace, SFMono-Regular, Menlo, monospace'
+  ctx.fillText('Fine text + sky gradient + sharp lines', 84, 186)
+
+  // Resolution hairline test bars
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#F5326F'
+    ctx.fillRect(84 + i * 6, 202, 2, 16)
+  }
+
+  // Subtle deterministic noise layer on lower half to mimic real camera sensor entropy
+  const imgData = ctx.getImageData(0, 0, width, height)
+  const px = imgData.data
+  let seed = 1337
+  for (let i = 0; i < px.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    const delta = ((seed >>> 24) & 7) - 3
+    px[i] = Math.max(0, Math.min(255, px[i] + delta))
+    px[i + 1] = Math.max(0, Math.min(255, px[i + 1] + delta))
+    px[i + 2] = Math.max(0, Math.min(255, px[i + 2] + delta))
+  }
+  ctx.putImageData(imgData, 0, 0)
+
+  const pngBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Demo PNG encode failed'))),
+      'image/png',
+    )
+  })
+  return new File([pngBlob], 'editorial-sunset.png', { type: 'image/png' })
+}
+
+let sharedDialAudioCtx: AudioContext | null = null
+
+/**
+ * Tactile mechanical rotary-dial audio synthesizer (Safari-safe, zero audio assets).
+ * Must be triggered from user gestures when sound is enabled.
+ */
+export function playDialSound(
+  kind: 'tick' | 'lock' | 'complete' | 'alert',
+): void {
+  if (typeof window === 'undefined') return
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext
+    if (!AudioCtx) return
+    if (!sharedDialAudioCtx) {
+      sharedDialAudioCtx = new AudioCtx()
+    }
+    const ctx = sharedDialAudioCtx
+    if (
+      ctx.state === 'suspended' ||
+      (ctx.state as string) === 'interrupted'
+    ) {
+      void ctx.resume().catch(() => {})
+    }
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    if (kind === 'tick') {
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(1180, now)
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.028)
+      gain.gain.setValueAtTime(0.055, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032)
+      osc.start(now)
+      osc.stop(now + 0.035)
+    } else if (kind === 'lock') {
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(420, now)
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.06)
+      gain.gain.setValueAtTime(0.07, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075)
+      osc.start(now)
+      osc.stop(now + 0.08)
+    } else if (kind === 'complete') {
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(587.33, now)
+      osc.frequency.setValueAtTime(880, now + 0.065)
+      gain.gain.setValueAtTime(0.06, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19)
+      osc.start(now)
+      osc.stop(now + 0.2)
+    } else {
+      osc.type = 'sawtooth'
+      osc.frequency.setValueAtTime(320, now)
+      osc.frequency.linearRampToValueAtTime(220, now + 0.09)
+      gain.gain.setValueAtTime(0.04, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11)
+      osc.start(now)
+      osc.stop(now + 0.12)
+    }
+  } catch {
+    // Gracefully ignore audio errors in restricted contexts
   }
 }

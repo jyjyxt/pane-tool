@@ -1,0 +1,283 @@
+/* Scoped interactive motion primitives for Image Format Converter Studio.
+   GPU-composited only (transform / opacity / clip-path) and fully disabled
+   under prefers-reduced-motion: reduce. */
+
+@keyframes pt-conv-aperture-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 1px var(--pt-border), 0 0 0 0 var(--pt-accent-soft);
+  }
+  50% {
+    transform: scale(1.018);
+    box-shadow: 0 0 0 1.5px var(--pt-accent), 0 0 28px var(--pt-accent-soft);
+  }
+}
+
+@keyframes pt-conv-orbit-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pt-conv-gate-sweep {
+  0% {
+    left: -14%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    left: 106%;
+    opacity: 0;
+  }
+}
+
+@keyframes pt-conv-sticker-stamp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(-6deg) scale(1.18);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 1px, 0) rotate(-1.6deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1);
+  }
+}
+
+@keyframes pt-conv-row-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pt-conv-pulse-beacon {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    box-shadow: 0 0 0 0 var(--pt-accent-soft);
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+@keyframes pt-conv-conveyor-slide {
+  0% {
+    transform: translate3d(-120%, 0, 0) scale(0.9);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(0%, 0, 0) scale(1.04);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(120%, 0, 0) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes pt-conv-toast-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pt-conv-dial-ring {
+  position: relative;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.pt-conv-dial-ring[data-dragging='true'] {
+  transform: scale(1.028);
+  box-shadow: 0 0 0 2px var(--pt-accent), 0 18px 46px -14px var(--pt-accent-soft);
+}
+
+.pt-conv-aperture-core {
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.pt-conv-aperture-core[data-idle='true'] {
+  animation: pt-conv-aperture-breathe 3.6s ease-in-out infinite;
+}
+
+.pt-conv-aperture-core[data-hot='true'] {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2.5px var(--pt-accent), 0 0 32px var(--pt-accent-soft);
+}
+
+.pt-conv-orbit-dashed {
+  animation: pt-conv-orbit-spin 42s linear infinite;
+}
+
+.pt-conv-orbit-dashed[data-fast='true'] {
+  animation-duration: 6s;
+}
+
+.pt-conv-petal {
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 180ms ease,
+    color 160ms ease;
+  will-change: transform;
+}
+
+.pt-conv-petal:hover:not(:disabled),
+.pt-conv-petal[data-hovered='true']:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.13);
+  z-index: 12;
+  box-shadow: 0 10px 24px -8px var(--pt-accent-soft);
+}
+
+.pt-conv-petal[data-active='true']:not(:disabled) {
+  box-shadow: 0 0 0 1.5px var(--pt-accent), 0 10px 22px -10px var(--pt-accent-soft);
+}
+
+.pt-conv-petal:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.02);
+}
+
+.pt-conv-needle {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.pt-conv-demo-card {
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 200ms ease,
+    border-color 180ms ease;
+  will-change: transform;
+}
+
+.pt-conv-demo-card[data-tilt='left'] {
+  transform: rotate(-1.8deg);
+}
+
+.pt-conv-demo-card[data-tilt='center'] {
+  transform: rotate(0deg);
+}
+
+.pt-conv-demo-card[data-tilt='right'] {
+  transform: rotate(1.8deg);
+}
+
+.pt-conv-demo-card:hover,
+.pt-conv-demo-card:focus-visible,
+.pt-conv-demo-card[data-dragging='true'] {
+  transform: translate3d(0, -6px, 0) rotate(0deg) scale(1.03);
+}
+
+.pt-conv-gate-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 58px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--pt-accent-soft) 52%,
+    var(--pt-accent) 92%,
+    transparent 100%
+  );
+  animation: pt-conv-gate-sweep 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pt-conv-sticker {
+  animation: pt-conv-sticker-stamp 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pt-conv-row-enter {
+  animation: pt-conv-row-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--pt-row-delay, 0ms);
+}
+
+.pt-conv-beacon {
+  animation: pt-conv-pulse-beacon 1.9s ease-in-out infinite;
+}
+
+.pt-conv-conveyor-card {
+  animation: pt-conv-conveyor-slide 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.pt-conv-toast {
+  animation: pt-conv-toast-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pt-conv-hscroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pt-conv-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-conv-aperture-core[data-idle='true'],
+  .pt-conv-orbit-dashed,
+  .pt-conv-gate-beam,
+  .pt-conv-sticker,
+  .pt-conv-row-enter,
+  .pt-conv-beacon,
+  .pt-conv-conveyor-card,
+  .pt-conv-toast {
+    animation: none !important;
+  }
+
+  .pt-conv-dial-ring,
+  .pt-conv-aperture-core,
+  .pt-conv-petal,
+  .pt-conv-needle,
+  .pt-conv-demo-card,
+  .pt-conv-demo-card[data-tilt='left'],
+  .pt-conv-demo-card[data-tilt='center'],
+  .pt-conv-demo-card[data-tilt='right'] {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .pt-conv-petal {
+    transform: translate(-50%, -50%) !important;
+  }
+}
