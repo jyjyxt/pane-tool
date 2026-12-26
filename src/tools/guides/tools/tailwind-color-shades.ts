@@ -11,7 +11,8 @@ const guide: LocalizedToolGuide = {
       },
       {
         label: 'Anchor Locking & Drift',
-        value: 'Optional exact input hex locking plus chroma intensity and warm/cool hue drift sliders',
+        value:
+          'Lock the exact input hex to the auto-matched or chosen shade slot with smooth lightness adaptation, gamut-aware chroma intensity, and anchor-pivoted hue drift sliders',
       },
       {
         label: 'WCAG Contrast Check',
@@ -33,7 +34,7 @@ const guide: LocalizedToolGuide = {
       },
       {
         label: '主色锁定与微调',
-        value: '支持精确锁定输入原色到最接近档位，可微调色度增益与冷暖色相偏移',
+        value: '支持将输入原色精确锁定到自动匹配或指定色阶并平滑衔接亮度曲线，可调节色度增益与以锚点为中心的冷暖色相偏移',
       },
       {
         label: 'WCAG 无障碍检验',
@@ -55,7 +56,8 @@ const guide: LocalizedToolGuide = {
       },
       {
         label: '基準色ロック & 調整',
-        value: '入力 HEX の厳密固定、彩度倍率、明暗の色相シフトをスライダーで微調整可能',
+        value:
+          '入力 HEX を自動または指定スロットに厳密固定しつつ明度カーブを滑らかに補正。色域対応の彩度倍率と基準色中心の色相シフトを調整可能',
       },
       {
         label: 'WCAG コントラスト',
