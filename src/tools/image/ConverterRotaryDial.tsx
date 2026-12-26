@@ -473,7 +473,7 @@ export function ConverterRotaryDial({
     const list =
       wheelFormats.length > 0 ? wheelFormats : ALL_CONVERTER_FORMATS.slice(0, 7)
     const count = list.length
-    const radiusPct = 38.5
+    const radiusPct = 39
     return list.map((fmt, index) => {
       const angleDeg = -90 + (index * 360) / count
       const angleRad = (angleDeg * Math.PI) / 180
@@ -519,7 +519,7 @@ export function ConverterRotaryDial({
 
   const focusedFormat = hoveredFormat ?? activeFormat
   const focusedPetal = useMemo(
-    () => petals.find((p) => p.fmt === focusedFormat) ?? petals[0],
+    () => petals.find((p) => p.fmt === focusedFormat) ?? null,
     [petals, focusedFormat],
   )
 
@@ -642,263 +642,279 @@ export function ConverterRotaryDial({
     }
   }
 
-  const renderInteractiveFormatCloud = () => (
-    <div className="flex h-full flex-col justify-between gap-3">
-      <div className="space-y-2.5">
-        {/* Cloud Header + Search */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="pt-mono text-xs font-extrabold text-[var(--pt-ink)]">
-            {copy.cloudTitle(ALL_CONVERTER_FORMATS.length)}
-          </span>
-          <span className="pt-mono text-[0.68rem] text-[var(--pt-ink-muted)]">
-            {magickStatus.phase === 'ready'
-              ? copy.wasmReadyTip
-              : copy.wasmOnDemandTip}
-          </span>
-        </div>
-
-        {/* Category Filter Tabs + Instant Search */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pt-ink-muted)]" />
-            <ToolInput
-              size="sm"
-              value={cloudQuery}
-              onChange={(e) => setCloudQuery(e.target.value)}
-              placeholder={copy.cloudSearchPlaceholder}
-              className="pl-8 pr-7"
-            />
-            {cloudQuery && (
-              <button
-                type="button"
-                onClick={() => setCloudQuery('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+  const renderInteractiveFormatCloud = (options?: { fullWidth?: boolean }) => {
+    const fullWidth = options?.fullWidth ?? false
+    return (
+      <div className="flex h-full flex-col justify-between gap-2.5">
+        <div className="space-y-2.5">
+          {/* Cloud Header + WASM Readiness */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="pt-mono text-xs font-extrabold text-[var(--pt-ink)]">
+              {copy.cloudTitle(ALL_CONVERTER_FORMATS.length)}
+            </span>
+            <span className="pt-mono text-[0.66rem] text-[var(--pt-ink-muted)]">
+              {magickStatus.phase === 'ready'
+                ? copy.wasmReadyTip
+                : copy.wasmOnDemandTip}
+            </span>
           </div>
 
-          <div className="pt-conv-hscroll flex flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <button
-              type="button"
-              data-active={cloudFilter === 'all'}
-              onClick={() => setCloudFilter('all')}
-              className="pt-tab shrink-0 cursor-pointer px-2 py-1 pt-mono text-[0.7rem] font-semibold"
-            >
-              {copy.cloudFilterAll(ALL_CONVERTER_FORMATS.length)}
-            </button>
-            {FORMAT_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                data-active={cloudFilter === cat}
-                onClick={() => setCloudFilter(cat)}
-                className="pt-tab inline-flex shrink-0 cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[0.7rem] font-semibold"
-              >
-                <span
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: CATEGORY_DOT_COLORS[cat] }}
-                />
-                <span>
-                  {copy.categories[cat]} ({categoryCounts[cat]})
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Magnetic Format Cloud Grid (compact 6-item preview on mobile, all 20 on sm+!) */}
-        {filteredCloudFormats.length === 0 ? (
+          {/* Search Input + Compact Category Filter Tabs */}
           <div
-            className="border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center text-xs text-[var(--pt-ink-muted)]"
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
+            className={
+              fullWidth
+                ? 'flex flex-col gap-2 sm:flex-row sm:items-center'
+                : 'space-y-2'
+            }
           >
-            {copy.cloudEmpty}
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4">
-              {filteredCloudFormats.map((fmt, idx) => {
-                const fmtMeta = CONVERTER_FORMAT_META[fmt]
-                const isActive = activeFormat === fmt
-                const isHovered = hoveredFormat === fmt
-                const isPinned = wheelSet.has(fmt)
-                const isWasm = needsWasmBadge(fmt)
-                const dotColor = CATEGORY_DOT_COLORS[fmtMeta.category]
-                const hiddenOnMobile =
-                  !mobileCloudExpanded &&
-                  cloudFilter === 'all' &&
-                  !cloudQuery.trim() &&
-                  idx >= 6 &&
-                  !isActive
-                return (
-                  <div
-                    key={fmt}
-                    onDragOver={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setIsDragOverStage(true)
-                      setHoveredFormat(fmt)
-                      emitHoverTick(`cloud-${fmt}`)
-                    }}
-                    onDragLeave={() => {
-                      setHoveredFormat((cur) => (cur === fmt ? null : cur))
-                    }}
-                    onDrop={(e) => extractIncomingDrop(e, fmt)}
-                    className={`group relative items-stretch overflow-hidden border transition-all ${
-                      hiddenOnMobile ? 'hidden sm:flex' : 'flex'
-                    } ${
-                      isHovered
-                        ? 'z-10 scale-[1.04] border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white shadow-md'
-                        : isActive
-                          ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-                    }`}
-                    style={{ borderRadius: 'var(--pt-radius-input)' }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onPlaySound?.('tick')
-                        onSelectFormat(fmt)
-                      }}
-                      className="flex min-w-0 flex-1 cursor-pointer flex-col items-start px-2 py-1.5 text-left sm:px-2.5 sm:py-2"
-                    >
-                      <div className="flex w-full items-center gap-1">
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor: isHovered ? '#FFFFFF' : dotColor,
-                          }}
-                        />
-                        <span className="truncate pt-mono text-[0.74rem] font-extrabold tracking-tight sm:text-xs">
-                          .{fmtMeta.ext.toUpperCase()}
-                        </span>
-                        {isWasm && (
-                          <Zap
-                            className={`ml-auto h-2.5 w-2.5 shrink-0 ${
-                              isHovered
-                                ? 'text-white'
-                                : magickStatus.phase === 'ready'
-                                  ? 'text-[var(--pt-success,var(--pt-accent))]'
-                                  : 'text-[var(--pt-accent)] opacity-80'
-                            }`}
-                          />
-                        )}
-                      </div>
-                      <span
-                        className={`mt-0.5 w-full truncate text-[0.64rem] leading-tight sm:text-[0.66rem] ${
-                          isHovered
-                            ? 'text-white/90'
-                            : 'text-[var(--pt-ink-muted)]'
-                        }`}
-                      >
-                        {PETAL_SHORT_TAGS[fmt][locale] ??
-                          PETAL_SHORT_TAGS[fmt].en}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      title={isPinned ? copy.pinnedOnWheel : copy.pinToWheel}
-                      aria-label={
-                        isPinned ? copy.pinnedOnWheel : copy.pinToWheel
-                      }
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onPlaySound?.('tick')
-                        onPinFormatToWheel(fmt)
-                      }}
-                      className={`hidden shrink-0 cursor-pointer items-center border-l px-1.5 transition-opacity sm:flex ${
-                        isHovered
-                          ? 'border-white/25 text-white/90 hover:text-white'
-                          : isPinned
-                            ? 'border-[var(--pt-border-subtle)] text-[var(--pt-accent)]'
-                            : 'border-[var(--pt-border-subtle)] text-[var(--pt-ink-muted)] opacity-45 hover:text-[var(--pt-accent)] hover:opacity-100'
-                      }`}
-                    >
-                      {isPinned ? (
-                        <Pin className="h-2.5 w-2.5 fill-current" />
-                      ) : (
-                        <PinOff className="h-2.5 w-2.5" />
-                      )}
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-
-            {cloudFilter === 'all' &&
-              !cloudQuery.trim() &&
-              filteredCloudFormats.length > 6 && (
+            <div className={fullWidth ? 'relative flex-1' : 'relative'}>
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pt-ink-muted)]" />
+              <ToolInput
+                size="sm"
+                value={cloudQuery}
+                onChange={(e) => setCloudQuery(e.target.value)}
+                placeholder={copy.cloudSearchPlaceholder}
+                className="w-full pl-8 pr-7"
+              />
+              {cloudQuery && (
                 <button
                   type="button"
-                  onClick={() => setMobileCloudExpanded((v) => !v)}
-                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs font-semibold text-[var(--pt-accent)] sm:hidden"
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  onClick={() => setCloudQuery('')}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                 >
-                  {mobileCloudExpanded ? (
-                    <>
-                      <ChevronUp className="h-3.5 w-3.5" />
-                      <span>{copy.cloudCollapseMobile}</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="h-3.5 w-3.5" />
-                      <span>
-                        {copy.cloudShowAllMobile(
-                          filteredCloudFormats.length - 6,
-                          filteredCloudFormats.length,
-                        )}
-                      </span>
-                    </>
-                  )}
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
-          </>
-        )}
+            </div>
 
-        <p className="hidden text-[0.7rem] text-[var(--pt-ink-muted)] sm:block">
+            <div className="pt-conv-hscroll flex flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <button
+                type="button"
+                data-active={cloudFilter === 'all'}
+                onClick={() => setCloudFilter('all')}
+                className="pt-tab shrink-0 cursor-pointer px-2 py-1 pt-mono text-[0.68rem] font-semibold"
+              >
+                {copy.cloudFilterAll(ALL_CONVERTER_FORMATS.length)}
+              </button>
+              {FORMAT_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  data-active={cloudFilter === cat}
+                  onClick={() => setCloudFilter(cat)}
+                  className="pt-tab inline-flex shrink-0 cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[0.68rem] font-semibold"
+                >
+                  <span
+                    className="inline-block h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: CATEGORY_DOT_COLORS[cat] }}
+                  />
+                  <span>
+                    {copy.categories[cat]} ({categoryCounts[cat]})
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Magnetic Format Cloud Grid (compact 3-col secondary rail on desktop, full-width 5-col when expanded in compact bar) */}
+          {filteredCloudFormats.length === 0 ? (
+            <div
+              className="border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-6 text-center text-xs text-[var(--pt-ink-muted)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              {copy.cloudEmpty}
+            </div>
+          ) : (
+            <>
+              <div
+                className={
+                  fullWidth
+                    ? 'grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'
+                    : 'grid grid-cols-3 gap-1.5'
+                }
+              >
+                {filteredCloudFormats.map((fmt, idx) => {
+                  const fmtMeta = CONVERTER_FORMAT_META[fmt]
+                  const isActive = activeFormat === fmt
+                  const isHovered = hoveredFormat === fmt
+                  const isPinned = wheelSet.has(fmt)
+                  const isWasm = needsWasmBadge(fmt)
+                  const dotColor = CATEGORY_DOT_COLORS[fmtMeta.category]
+                  const hiddenOnMobile =
+                    !mobileCloudExpanded &&
+                    cloudFilter === 'all' &&
+                    !cloudQuery.trim() &&
+                    idx >= 6 &&
+                    !isActive
+                  return (
+                    <div
+                      key={fmt}
+                      onDragOver={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setIsDragOverStage(true)
+                        setHoveredFormat(fmt)
+                        emitHoverTick(`cloud-${fmt}`)
+                      }}
+                      onDragLeave={() => {
+                        setHoveredFormat((cur) => (cur === fmt ? null : cur))
+                      }}
+                      onDrop={(e) => extractIncomingDrop(e, fmt)}
+                      className={`group relative overflow-hidden border transition-all ${
+                        hiddenOnMobile ? 'hidden sm:flex' : 'flex'
+                      } ${
+                        isHovered
+                          ? 'z-10 scale-[1.04] border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white shadow-md'
+                          : isActive
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onPlaySound?.('tick')
+                          onSelectFormat(fmt)
+                        }}
+                        className="flex min-w-0 flex-1 cursor-pointer flex-col items-start px-2 py-1.5 text-left"
+                      >
+                        <div className="flex w-full items-center gap-1 pr-3.5">
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: isHovered ? '#FFFFFF' : dotColor,
+                            }}
+                          />
+                          <span className="truncate pt-mono text-[0.72rem] font-extrabold tracking-tight">
+                            .{fmtMeta.ext.toUpperCase()}
+                          </span>
+                          {isWasm && (
+                            <Zap
+                              className={`h-2.5 w-2.5 shrink-0 ${
+                                isHovered
+                                  ? 'text-white'
+                                  : magickStatus.phase === 'ready'
+                                    ? 'text-[var(--pt-success,var(--pt-accent))]'
+                                    : 'text-[var(--pt-accent)] opacity-75'
+                              }`}
+                            />
+                          )}
+                        </div>
+                        <span
+                          className={`mt-0.5 w-full truncate text-[0.62rem] leading-tight ${
+                            isHovered
+                              ? 'text-white/90'
+                              : 'text-[var(--pt-ink-muted)]'
+                          }`}
+                        >
+                          {PETAL_SHORT_TAGS[fmt][locale] ??
+                            PETAL_SHORT_TAGS[fmt].en}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        title={isPinned ? copy.pinnedOnWheel : copy.pinToWheel}
+                        aria-label={
+                          isPinned ? copy.pinnedOnWheel : copy.pinToWheel
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onPlaySound?.('tick')
+                          onPinFormatToWheel(fmt)
+                        }}
+                        className={`absolute top-1 right-1 hidden cursor-pointer items-center justify-center rounded p-0.5 transition-opacity sm:flex ${
+                          isHovered
+                            ? 'text-white/90 opacity-100 hover:text-white'
+                            : isPinned
+                              ? 'text-[var(--pt-accent)] opacity-90'
+                              : 'text-[var(--pt-ink-muted)] opacity-0 group-hover:opacity-75 focus-visible:opacity-100 hover:text-[var(--pt-accent)] hover:opacity-100'
+                        }`}
+                      >
+                        {isPinned ? (
+                          <Pin className="h-2.5 w-2.5 fill-current" />
+                        ) : (
+                          <PinOff className="h-2.5 w-2.5" />
+                        )}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {cloudFilter === 'all' &&
+                !cloudQuery.trim() &&
+                filteredCloudFormats.length > 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileCloudExpanded((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 py-2 pt-mono text-xs font-semibold text-[var(--pt-accent)] sm:hidden"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    {mobileCloudExpanded ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" />
+                        <span>{copy.cloudCollapseMobile}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" />
+                        <span>
+                          {copy.cloudShowAllMobile(
+                            filteredCloudFormats.length - 6,
+                            filteredCloudFormats.length,
+                          )}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                )}
+            </>
+          )}
+        </div>
+
+        <p className="hidden text-[0.68rem] text-[var(--pt-ink-muted)] sm:block">
           {copy.cloudDragTip}
         </p>
       </div>
+    )
+  }
 
-      {/* Prominent Source Input Universe Showcase (horizontal scroll on mobile, wrapped pills on sm+) */}
-      <div
-        className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 sm:p-3"
-        style={{ borderRadius: 'var(--pt-radius-input)' }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[0.72rem]">
-          <span className="font-bold text-[var(--pt-ink)]">
-            {copy.inputUniverseHeading}
-          </span>
-          <span className="hidden pt-mono text-[0.68rem] text-[var(--pt-accent)] sm:inline">
-            {copy.inputUniverseSub}
-          </span>
-        </div>
+  const renderSourceInputStrip = () => (
+    <div
+      className="flex flex-col gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5 sm:flex-row sm:items-center sm:gap-3"
+      style={{ borderRadius: 'var(--pt-radius-input)' }}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-2 text-[0.72rem]">
+        <span className="font-bold text-[var(--pt-ink)]">
+          {copy.inputUniverseHeading}
+        </span>
+        <span className="pt-mono text-[0.66rem] text-[var(--pt-accent)] sm:hidden">
+          {copy.inputUniverseSub}
+        </span>
+      </div>
 
-        <div className="pt-conv-hscroll flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          {(INPUT_FORMAT_PILLS[locale] ?? INPUT_FORMAT_PILLS.en).map(
-            (pill, idx, arr) => {
-              const isMoreBadge = idx === arr.length - 1
-              return (
-                <span
-                  key={pill}
-                  className={`inline-flex shrink-0 items-center px-2 py-0.5 pt-mono text-[0.68rem] font-semibold ${
-                    isMoreBadge
-                      ? 'bg-[var(--pt-accent)] text-white'
-                      : 'border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)]'
-                  }`}
-                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                >
-                  {pill}
-                </span>
-              )
-            },
-          )}
-        </div>
+      <div className="pt-conv-hscroll flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        {(INPUT_FORMAT_PILLS[locale] ?? INPUT_FORMAT_PILLS.en).map(
+          (pill, idx, arr) => {
+            const isMoreBadge = idx === arr.length - 1
+            return (
+              <span
+                key={pill}
+                className={`inline-flex shrink-0 items-center px-2 py-0.5 pt-mono text-[0.66rem] font-semibold ${
+                  isMoreBadge
+                    ? 'bg-[var(--pt-accent)] text-white'
+                    : 'border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)]'
+                }`}
+                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+              >
+                {pill}
+              </span>
+            )
+          },
+        )}
       </div>
     </div>
   )
@@ -1036,8 +1052,9 @@ export function ConverterRotaryDial({
         </div>
 
         {showCompactAllWall && (
-          <div className="border-t border-[var(--pt-border-subtle)] pt-3">
-            {renderInteractiveFormatCloud()}
+          <div className="space-y-3 border-t border-[var(--pt-border-subtle)] pt-3">
+            {renderInteractiveFormatCloud({ fullWidth: true })}
+            {renderSourceInputStrip()}
           </div>
         )}
       </div>
@@ -1055,7 +1072,7 @@ export function ConverterRotaryDial({
       onDragOver={handleStageDragOver}
       onDragLeave={handleStageDragLeave}
       onDrop={(e) => extractIncomingDrop(e)}
-      className="pt-panel space-y-4 overflow-hidden p-4 sm:p-5"
+      className="pt-panel @container space-y-4 overflow-hidden p-4 sm:p-5"
     >
       {renderHiddenFileInput}
 
@@ -1085,13 +1102,20 @@ export function ConverterRotaryDial({
         )}
       </div>
 
-      {/* 2-Column Above-The-Fold Stage: Left = Rotary Wheel, Right = Interactive Format Cloud */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[356px_minmax(0,1fr)]">
-        {/* Left Column: Rotary Aperture Wheel + Showdown Dock */}
-        <div className="flex flex-col items-center">
+      {/* Hero-First 2-Column Stage: Left (~64%) = Expansive Rotary Drop Stage, Right (~36%) = Compact Pro Format Rail */}
+      <div className="grid grid-cols-1 items-stretch gap-4 @[780px]:grid-cols-[minmax(0,1fr)_316px] @[960px]:grid-cols-[minmax(0,1fr)_348px]">
+        {/* Left Hero Column: Generous Drop Well + Enlarged Rotary Aperture Wheel + Showdown Dock */}
+        <div
+          className={`flex flex-col items-center justify-center border border-dashed px-3 py-5 transition-colors sm:px-6 sm:py-6 ${
+            isDragOverStage
+              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+              : 'border-[var(--pt-border)] bg-[var(--pt-surface)]'
+          }`}
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
           <div
             data-dragging={isDragOverStage}
-            className="pt-conv-dial-ring relative mx-auto aspect-square w-full max-w-[292px] rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none sm:max-w-[356px]"
+            className="pt-conv-dial-ring relative mx-auto aspect-square w-full max-w-[324px] rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none sm:max-w-[420px] @[780px]:max-w-[448px] @[960px]:max-w-[480px]"
           >
             <svg
               viewBox="0 0 240 240"
@@ -1149,16 +1173,18 @@ export function ConverterRotaryDial({
               )}
             </svg>
 
-            {/* Rotating Magnetic Pointer Needle */}
+            {/* Rotating Magnetic Pointer Needle (fades out cleanly when an off-wheel format is active) */}
             <div
               aria-hidden="true"
-              className="pt-conv-needle pointer-events-none absolute inset-0"
+              className={`pt-conv-needle pointer-events-none absolute inset-0 ${
+                focusedPetal ? 'opacity-100' : 'opacity-0'
+              }`}
               style={{
-                transform: `rotate(${focusedPetal.angleDeg + 90}deg)`,
+                transform: `rotate(${(focusedPetal?.angleDeg ?? -90) + 90}deg)`,
               }}
             >
-              <div className="absolute top-[19%] left-1/2 h-[14%] w-0.5 -translate-x-1/2 rounded-full bg-[var(--pt-accent)] opacity-80" />
-              <div className="absolute top-[17.5%] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[var(--pt-accent)]" />
+              <div className="absolute top-[18.5%] left-1/2 h-[13.5%] w-0.5 -translate-x-1/2 rounded-full bg-[var(--pt-accent)] opacity-80" />
+              <div className="absolute top-[17%] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[var(--pt-accent)]" />
             </div>
 
             {/* 7 Radial Magnetic Format Petals */}
@@ -1198,7 +1224,7 @@ export function ConverterRotaryDial({
                     top: `${petal.yPct}%`,
                     transform: 'translate(-50%, -50%)',
                   }}
-                  className={`pt-conv-petal absolute z-10 flex min-w-[62px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-2 py-1.5 text-center sm:min-w-[68px] ${
+                  className={`pt-conv-petal absolute z-10 flex min-w-[66px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-2.5 py-1.5 text-center sm:min-w-[82px] sm:px-3 sm:py-2 ${
                     isHovered
                       ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                       : isActive
@@ -1206,7 +1232,7 @@ export function ConverterRotaryDial({
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
                   }`}
                 >
-                  <span className="flex items-center gap-0.5 pt-mono text-xs font-extrabold tracking-tight">
+                  <span className="flex items-center gap-0.5 pt-mono text-xs font-extrabold tracking-tight sm:text-[0.8125rem]">
                     <span>{petal.label}</span>
                     {isWasm && (
                       <Zap
@@ -1221,7 +1247,7 @@ export function ConverterRotaryDial({
                     )}
                   </span>
                   <span
-                    className={`mt-0.5 text-[0.6rem] leading-none font-medium ${
+                    className={`mt-0.5 text-[0.62rem] leading-none font-medium sm:text-[0.66rem] ${
                       isHovered ? 'text-white/90' : 'text-[var(--pt-ink-muted)]'
                     }`}
                   >
@@ -1231,7 +1257,7 @@ export function ConverterRotaryDial({
               )
             })}
 
-            {/* Center Aperture Core */}
+            {/* Enlarged Center Aperture Core */}
             <button
               type="button"
               data-idle={!isDragOverStage && !converting}
@@ -1246,15 +1272,15 @@ export function ConverterRotaryDial({
                 emitHoverTick('core')
               }}
               onDrop={(e) => extractIncomingDrop(e)}
-              className="pt-conv-aperture-core absolute top-1/2 left-1/2 z-10 flex h-[43%] w-[43%] -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-dashed border-[var(--pt-border-strong,var(--pt-border))] bg-[var(--pt-surface-elevated)] p-3 text-center hover:border-[var(--pt-accent)]"
+              className="pt-conv-aperture-core absolute top-1/2 left-1/2 z-10 flex h-[44%] w-[44%] -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-dashed border-[var(--pt-border-strong,var(--pt-border))] bg-[var(--pt-surface-elevated)] p-3.5 text-center hover:border-[var(--pt-accent)] sm:p-4"
             >
               {converting ? (
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--pt-accent)]" />
+                <Loader2 className="h-6 w-6 animate-spin text-[var(--pt-accent)] sm:h-7 sm:w-7" />
               ) : (
-                <Upload className="h-5 w-5 text-[var(--pt-accent)]" />
+                <Upload className="h-5 w-5 text-[var(--pt-accent)] sm:h-6 sm:w-6" />
               )}
 
-              <span className="mt-1.5 pt-mono text-[0.72rem] leading-tight font-bold text-[var(--pt-ink)]">
+              <span className="mt-2 pt-mono text-xs leading-snug font-bold text-[var(--pt-ink)] sm:text-[0.8125rem]">
                 {hoveringShowdown
                   ? copy.releaseToShowdown
                   : isDragOverStage && hoveredFormat
@@ -1272,14 +1298,17 @@ export function ConverterRotaryDial({
                       : copy.centerAction}
               </span>
 
-              <span className="mt-0.5 text-[0.64rem] text-[var(--pt-ink-muted)]">
+              <span
+                className="mt-1.5 inline-flex items-center gap-1 bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.68rem] font-bold text-[var(--pt-accent)] sm:text-xs"
+                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+              >
                 → {CONVERTER_FORMAT_META[focusedFormat].label}
               </span>
             </button>
           </div>
 
           {/* Dedicated 4-Format Showdown Drop Dock */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -1293,7 +1322,7 @@ export function ConverterRotaryDial({
               }}
               onDragLeave={() => setHoveringShowdown(false)}
               onDrop={(e) => extractIncomingDrop(e, undefined, true)}
-              className={`flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex cursor-pointer items-center gap-1.5 border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                 hoveringShowdown
                   ? 'scale-105 border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white shadow-md'
                   : 'border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-solid'
@@ -1321,9 +1350,17 @@ export function ConverterRotaryDial({
           </p>
         </div>
 
-        {/* Right Column: Interactive 20-Format Cloud + Search + 100+ Source Input Universe */}
-        <div className="min-w-0">{renderInteractiveFormatCloud()}</div>
+        {/* Right Secondary Column: Compact 20-Format Rail (always drop-ready without overshadowing the dial) */}
+        <aside
+          className="min-w-0 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          {renderInteractiveFormatCloud()}
+        </aside>
       </div>
+
+      {/* Slim Full-Width 100+ Source Input Capability Strip */}
+      {renderSourceInputStrip()}
 
       {/* 3 Draggable Tactile Demo Cards */}
       <div className="border-t border-[var(--pt-border-subtle)] pt-3.5">
