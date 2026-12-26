@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { runRadialThemeTransition, type ThemeTransitionSource } from './radialTransition'
 import {
   COLOR_MODE_STORAGE_KEY,
   DEFAULT_COLOR_MODE,
@@ -17,13 +18,13 @@ interface ThemeContextValue {
   themeId: ThemeId
   theme: ThemeDefinition
   themes: readonly ThemeDefinition[]
-  setThemeId: (id: ThemeId) => void
+  setThemeId: (id: ThemeId, source?: ThemeTransitionSource) => void
   colorMode: ColorMode
   resolvedColorMode: ResolvedColorMode
   systemColorMode: ResolvedColorMode
-  setColorMode: (mode: ColorMode) => void
-  toggleDarkMode: () => void
-  resetAppearance: () => void
+  setColorMode: (mode: ColorMode, source?: ThemeTransitionSource) => void
+  toggleDarkMode: (source?: ThemeTransitionSource) => void
+  resetAppearance: (source?: ThemeTransitionSource) => void
 }
 
 const THEME_FONT_URLS: Record<ThemeId, string> = {
@@ -148,11 +149,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [systemColorMode, setSystemColorMode] = useState<ResolvedColorMode>('light')
   const [hydrated, setHydrated] = useState(false)
 
+  // Track latest intended theme/mode synchronously so rapid clicks or Alt+T bursts
+  // never read stale closure values or revert each other across View Transitions.
+  const themeIdRef = useRef<ThemeId>(DEFAULT_THEME_ID)
+  const colorModeRef = useRef<ColorMode>(DEFAULT_COLOR_MODE)
+  const systemColorModeRef = useRef<ResolvedColorMode>('light')
+
   useEffect(() => {
     const initialTheme = readInitialTheme()
     const initialMode = readInitialColorMode()
     const currentSystem = getSystemColorMode()
     const resolved = resolveColorMode(initialMode, currentSystem)
+
+    themeIdRef.current = initialTheme
+    colorModeRef.current = initialMode
+    systemColorModeRef.current = currentSystem
 
     setThemeIdState(initialTheme)
     setColorModeState(initialMode)
@@ -165,6 +176,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = (e: MediaQueryListEvent) => {
       const nextSys: ResolvedColorMode = e.matches ? 'dark' : 'light'
+      systemColorModeRef.current = nextSys
       setSystemColorMode(nextSys)
     }
     mq.addEventListener('change', onChange)
@@ -197,57 +209,98 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [themeId, locale, hydrated])
 
-  const setThemeId = useCallback((next: ThemeId) => {
-    setThemeIdState(next)
+  const commitAppearance = useCallback(() => {
+    const nextTheme = themeIdRef.current
+    const nextMode = colorModeRef.current
+    const nextResolved = resolveColorMode(nextMode, systemColorModeRef.current)
     if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', next)
+      document.documentElement.setAttribute('data-theme', nextTheme)
     }
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next)
-    } catch {
-      // ignore storage errors
-    }
+    applyColorModeToDocument(nextResolved)
+    setThemeIdState(nextTheme)
+    setColorModeState(nextMode)
   }, [])
 
-  const cycleTheme = useCallback(() => {
-    setThemeIdState((prev) => {
-      const idx = THEMES.findIndex((t) => t.id === prev)
-      const next = THEMES[(idx + 1) % THEMES.length].id
-      if (typeof document !== 'undefined') {
-        document.documentElement.setAttribute('data-theme', next)
-      }
+  const setThemeId = useCallback(
+    (next: ThemeId, source?: ThemeTransitionSource) => {
+      if (next === themeIdRef.current) return
+      themeIdRef.current = next
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, next)
       } catch {
         // ignore storage errors
       }
-      return next
-    })
-  }, [])
+      runRadialThemeTransition(commitAppearance, source)
+    },
+    [commitAppearance],
+  )
+
+  const cycleTheme = useCallback(() => {
+    const idx = THEMES.findIndex((t) => t.id === themeIdRef.current)
+    const next = THEMES[(idx + 1) % THEMES.length].id
+    setThemeId(next)
+  }, [setThemeId])
 
   const setColorMode = useCallback(
-    (next: ColorMode) => {
-      setColorModeState(next)
-      const resolved = resolveColorMode(next, systemColorMode)
-      applyColorModeToDocument(resolved)
+    (next: ColorMode, source?: ThemeTransitionSource) => {
+      if (next === colorModeRef.current) return
+      const prevResolved = resolveColorMode(colorModeRef.current, systemColorModeRef.current)
+      const nextResolved = resolveColorMode(next, systemColorModeRef.current)
+      colorModeRef.current = next
       try {
         window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, next)
       } catch {
         // ignore storage errors
       }
+      // If resolved light/dark doesn't actually change (e.g. light -> system when OS is light),
+      // update silently without running an empty full-screen radial reveal.
+      if (nextResolved === prevResolved) {
+        commitAppearance()
+        return
+      }
+      runRadialThemeTransition(commitAppearance, source)
     },
-    [systemColorMode],
+    [commitAppearance],
   )
 
-  const toggleDarkMode = useCallback(() => {
-    const next: ColorMode = resolvedColorMode === 'dark' ? 'light' : 'dark'
-    setColorMode(next)
-  }, [resolvedColorMode, setColorMode])
+  const toggleDarkMode = useCallback(
+    (source?: ThemeTransitionSource) => {
+      const currentResolved = resolveColorMode(
+        colorModeRef.current,
+        systemColorModeRef.current,
+      )
+      const next: ColorMode = currentResolved === 'dark' ? 'light' : 'dark'
+      setColorMode(next, source)
+    },
+    [setColorMode],
+  )
 
-  const resetAppearance = useCallback(() => {
-    setThemeId(DEFAULT_THEME_ID)
-    setColorMode(DEFAULT_COLOR_MODE)
-  }, [setThemeId, setColorMode])
+  const resetAppearance = useCallback(
+    (source?: ThemeTransitionSource) => {
+      const prevTheme = themeIdRef.current
+      const prevMode = colorModeRef.current
+      if (prevTheme === DEFAULT_THEME_ID && prevMode === DEFAULT_COLOR_MODE) return
+
+      const prevResolved = resolveColorMode(prevMode, systemColorModeRef.current)
+      const nextResolved = resolveColorMode(DEFAULT_COLOR_MODE, systemColorModeRef.current)
+
+      themeIdRef.current = DEFAULT_THEME_ID
+      colorModeRef.current = DEFAULT_COLOR_MODE
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, DEFAULT_THEME_ID)
+        window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, DEFAULT_COLOR_MODE)
+      } catch {
+        // ignore storage errors
+      }
+
+      if (prevTheme === DEFAULT_THEME_ID && prevResolved === nextResolved) {
+        commitAppearance()
+        return
+      }
+      runRadialThemeTransition(commitAppearance, source)
+    },
+    [commitAppearance],
+  )
 
   // Keyboard shortcuts: Alt+T to cycle visual style, Alt+D to toggle dark mode
   // Check e.code first so macOS Option+T / Option+D (which emit '†' / '∂') work reliably.

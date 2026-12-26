@@ -77,8 +77,8 @@ export function SettingsView({
     window.setTimeout(() => setClearedNotice(false), 1800)
   }
 
-  const handleResetDefaults = () => {
-    resetAppearance()
+  const handleResetDefaults = (e?: React.MouseEvent<HTMLButtonElement>) => {
+    resetAppearance(e)
     setResetNotice(true)
     window.setTimeout(() => setResetNotice(false), 1800)
   }
@@ -174,7 +174,7 @@ export function SettingsView({
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setColorMode(mode)}
+                  onClick={(e) => setColorMode(mode, e)}
                   aria-pressed={active}
                   className={cn(
                     'flex cursor-pointer flex-col justify-between border p-3.5 text-left transition-all',
@@ -321,7 +321,7 @@ export function SettingsView({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setThemeId(t.id)}
+                onClick={(e) => setThemeId(t.id, e)}
                 aria-pressed={active}
                 className={cn(
                   'group flex cursor-pointer flex-col justify-between border p-3 text-left transition-all',

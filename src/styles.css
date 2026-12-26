@@ -123,3 +123,32 @@ select,
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* Radial View Transitions theme & color-mode switch (fast, zero-crossfade reveal).
+   Use bare ::view-transition-* selectors for full Safari 18 / Chrome / Firefox compatibility. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Snap element color transitions during theme capture so the new snapshot
+   reflects the final palette immediately without mid-transition ghosting. */
+html:root[data-pt-theme-transition='active'][data-theme][data-color-mode],
+html:root[data-pt-theme-transition='active'][data-theme][data-color-mode] *,
+html:root[data-pt-theme-transition='active'][data-theme][data-color-mode] *::before,
+html:root[data-pt-theme-transition='active'][data-theme][data-color-mode] *::after {
+  transition: none;
+}

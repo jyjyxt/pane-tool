@@ -127,7 +127,7 @@ export function StyleDeckSwitcher() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setThemeId(item.id)}
+              onClick={(e) => setThemeId(item.id, e)}
               aria-pressed={active}
               aria-label={copy.switchThemeAria(themeCopy.name)}
               title={`${themeCopy.name} · ${themeCopy.tagline}`}
