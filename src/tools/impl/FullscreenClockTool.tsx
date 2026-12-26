@@ -1017,15 +1017,11 @@ export function FullscreenClockTool() {
     if (style === 'teletext' && teletextPage !== '100') {
       params.set('page', teletextPage)
     }
-    if (style !== 'shadow-puppet' && style !== 'teletext' && !use24h) {
-      params.set('24h', '0')
-    }
-    if (style !== 'shadow-puppet' && style !== 'teletext' && !showSeconds) {
-      params.set('seconds', '0')
-    }
+    if (!use24h) params.set('24h', '0')
+    if (!showSeconds) params.set('seconds', '0')
     if (!showDate) params.set('date', '0')
     if (!showTimezone) params.set('info', '0')
-    if (blinkColon) params.set('blink', '1')
+    if (blinkColon && style !== 'shadow-puppet') params.set('blink', '1')
     if (caption.trim()) params.set('caption', caption.trim())
 
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`
@@ -1344,7 +1340,7 @@ export function FullscreenClockTool() {
                   {copy.styles[s]}
                 </button>
               ))}
-              {style === 'shadow-puppet' ? (
+              {style === 'shadow-puppet' && (
                 <ToolButton
                   variant={gongSound ? 'secondary' : 'ghost'}
                   size="sm"
@@ -1358,15 +1354,14 @@ export function FullscreenClockTool() {
                   )}
                   <span>{copy.gongShort}</span>
                 </ToolButton>
-              ) : style === 'teletext' ? null : (
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setUse24h((v) => !v)}
-                >
-                  {use24h ? '24H' : '12H'}
-                </ToolButton>
               )}
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setUse24h((v) => !v)}
+              >
+                {use24h ? '24H' : '12H'}
+              </ToolButton>
               <ToolButton
                 variant={dimMode ? 'secondary' : 'ghost'}
                 size="sm"
@@ -1376,22 +1371,24 @@ export function FullscreenClockTool() {
                 <SunDim className="h-3.5 w-3.5" />
                 <span>{copy.dimShort}</span>
               </ToolButton>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={toggleDarkMode}
-              >
-                {resolvedColorMode === 'dark' ? (
-                  <Sun className="h-3.5 w-3.5" />
-                ) : (
-                  <Moon className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {resolvedColorMode === 'dark'
-                    ? copy.lightModeShort
-                    : copy.darkModeShort}
-                </span>
-              </ToolButton>
+              {!isFullBleedStyle && (
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleDarkMode}
+                >
+                  {resolvedColorMode === 'dark' ? (
+                    <Sun className="h-3.5 w-3.5" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {resolvedColorMode === 'dark'
+                      ? copy.lightModeShort
+                      : copy.darkModeShort}
+                  </span>
+                </ToolButton>
+              )}
               {fullscreen.isPseudoFullscreen && !fullscreen.isNativeFullscreen && (
                 <ToolButton
                   variant="secondary"
@@ -1485,20 +1482,41 @@ export function FullscreenClockTool() {
               </div>
             )}
 
-            {/* Floating overlay caption in full-bleed fullscreen mode so canvas stays 100vw x 100dvh */}
-            {caption.trim() && fullscreen.isFullscreen && isFullBleedStyle && (
-              <div
-                className={cn(
-                  'pointer-events-none fixed bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1 pt-mono text-xs tracking-[0.22em] uppercase backdrop-blur-sm',
-                  style === 'shadow-puppet'
-                    ? 'bg-[#1b110b]/70 text-[#f2d69f]'
-                    : 'bg-black/75 text-[#18f4ff]',
-                  dimMode && 'opacity-55',
-                )}
-              >
-                {caption.trim()}
-              </div>
-            )}
+            {/* Floating overlay caption / date strip in full-bleed fullscreen mode without blocking Teletext Row 23 Fastext */}
+            {fullscreen.isFullscreen &&
+              style === 'shadow-puppet' &&
+              (caption.trim() || (showDate && dateLine) || (showTimezone && tzInfo.tz)) && (
+                <div
+                  className={cn(
+                    'pointer-events-none fixed bottom-2.5 left-1/2 z-10 flex max-w-[92vw] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-0.5 rounded-full bg-[#1b110b]/78 px-4 py-1 pt-mono text-[11px] tracking-[0.14em] text-[#e8ca92] backdrop-blur-sm',
+                    dimMode && 'opacity-50',
+                  )}
+                >
+                  {caption.trim() && (
+                    <span className="font-semibold uppercase">{caption.trim()}</span>
+                  )}
+                  {showDate && dateLine && <span>{dateLine}</span>}
+                  {showTimezone && tzInfo.tz && (
+                    <span className="opacity-80">
+                      {tzInfo.tz} · {tzInfo.summary}
+                    </span>
+                  )}
+                </div>
+              )}
+
+            {fullscreen.isFullscreen &&
+              style === 'teletext' &&
+              caption.trim() &&
+              !controlsVisible && (
+                <div
+                  className={cn(
+                    'pointer-events-none fixed top-3 left-1/2 z-10 max-w-[90vw] -translate-x-1/2 truncate rounded-full bg-black/80 px-4 py-1 pt-mono text-[11px] font-semibold tracking-[0.18em] text-[#18f4ff] uppercase backdrop-blur-sm',
+                    dimMode && 'opacity-50',
+                  )}
+                >
+                  {caption.trim()}
+                </div>
+              )}
 
             {/* Clock Face */}
             <div
@@ -1515,10 +1533,12 @@ export function FullscreenClockTool() {
                   scale={scale}
                   isFullscreen={fullscreen.isFullscreen}
                   dimMode={dimMode}
+                  use24h={use24h}
+                  showSeconds={showSeconds}
                   gongSound={gongSound}
                   ariaLabel={
                     clockData
-                      ? `${copy.shadowTitle} ${pad2(clockData.hours24)}:${clockData.minutes}:${clockData.seconds}`
+                      ? `${copy.shadowTitle} ${clockData.hours}:${clockData.minutes}${showSeconds ? `:${clockData.seconds}` : ''}${clockData.period ? ` ${clockData.period}` : ''}`
                       : copy.shadowTitle
                   }
                 />
@@ -1528,12 +1548,16 @@ export function FullscreenClockTool() {
                   scale={scale}
                   isFullscreen={fullscreen.isFullscreen}
                   dimMode={dimMode}
+                  use24h={use24h}
+                  showSeconds={showSeconds}
+                  showDate={showDate}
+                  showTimezone={showTimezone}
                   blinkColon={blinkColon}
                   initialPage={teletextPage}
                   onPageChange={setTeletextPage}
                   ariaLabel={
                     clockData
-                      ? `${copy.teletextTitle} ${pad2(clockData.hours24)}:${clockData.minutes}:${clockData.seconds}`
+                      ? `${copy.teletextTitle} ${clockData.hours}:${clockData.minutes}${showSeconds ? `:${clockData.seconds}` : ''}${clockData.period ? ` ${clockData.period}` : ''}`
                       : copy.teletextTitle
                   }
                 />
@@ -1592,8 +1616,15 @@ export function FullscreenClockTool() {
                     scale={scale}
                   />
                   <div className="pt-mono text-xl font-bold tabular-nums text-[var(--pt-ink)] sm:text-2xl">
-                    {clockData.hours}:{clockData.minutes}
-                    {showSeconds ? `:${clockData.seconds}` : ''}
+                    <span>{clockData.hours}</span>
+                    <span className={cn('transition-opacity', colonOpacity)}>:</span>
+                    <span>{clockData.minutes}</span>
+                    {showSeconds && (
+                      <>
+                        <span className={cn('transition-opacity', colonOpacity)}>:</span>
+                        <span>{clockData.seconds}</span>
+                      </>
+                    )}
                     {clockData.period ? ` ${clockData.period}` : ''}
                   </div>
                 </div>
@@ -1739,11 +1770,13 @@ export function FullscreenClockTool() {
               onChange={setShowTimezone}
               label={copy.showTimezone}
             />
-            <ToolToggle
-              checked={blinkColon}
-              onChange={setBlinkColon}
-              label={copy.blinkColon}
-            />
+            {style !== 'shadow-puppet' && (
+              <ToolToggle
+                checked={blinkColon}
+                onChange={setBlinkColon}
+                label={copy.blinkColon}
+              />
+            )}
             <ToolToggle
               checked={keepAwake}
               onChange={setKeepAwake}

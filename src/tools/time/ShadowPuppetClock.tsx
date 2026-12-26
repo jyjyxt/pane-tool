@@ -7,6 +7,8 @@ export interface ShadowPuppetClockProps {
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean
   dimMode: boolean
+  use24h: boolean
+  showSeconds: boolean
   gongSound: boolean
   ariaLabel?: string
 }
@@ -780,6 +782,7 @@ function drawScholarAndScroll(
   seconds: number,
   subSec: number,
   tSec: number,
+  use24h: boolean,
   reducedMotion: boolean,
 ): void {
   // Gentle living puppeteer cadence + subtle respectful lift at minute turn
@@ -1276,9 +1279,26 @@ function drawScholarAndScroll(
   ctx.stroke()
   ctx.restore()
 
-  // Crisp 24-hour time numerals: HH on upper line, MM on lower line
-  const hhStr = pad2(hours24)
+  // Time numerals: HH on upper line, MM on lower line (honours 24h or 12h with AM/PM seal!)
+  const displayHour = use24h ? hours24 : hours24 % 12 || 12
+  const period = use24h ? null : hours24 >= 12 ? 'PM' : 'AM'
+  const hhStr = pad2(displayHour)
   const mmStr = pad2(minutes)
+
+  // Classical hollow vermilion AM/PM scholar's seal (朱文印) in upper-right margin when 12-hour mode is active
+  if (period) {
+    ctx.save()
+    ctx.translate(hw - 25, -hh + brocadeH + 19)
+    ctx.strokeStyle = HIDE.crimson
+    ctx.lineWidth = 1.6
+    ctx.strokeRect(-12, -8, 24, 16)
+    ctx.fillStyle = HIDE.crimson
+    ctx.font = '700 10.5px "JetBrains Mono", "SF Mono", Menlo, monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(period, 0, 0.5)
+    ctx.restore()
+  }
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -1292,7 +1312,7 @@ function drawScholarAndScroll(
       : 1
 
   ctx.fillStyle = HIDE.ink
-  ctx.fillText(hhStr, 0, -56)
+  ctx.fillText(hhStr, 0, period ? -52 : -56)
 
   ctx.save()
   ctx.globalAlpha = minuteAlpha
@@ -1395,16 +1415,18 @@ function drawGongAndStand(
   ctx: CanvasRenderingContext2D,
   seconds: number,
   subSec: number,
+  showSeconds: boolean,
   reducedMotion: boolean,
 ): void {
   const isTen = seconds > 0 && seconds % 10 === 0
   const isMinute = seconds === 0
+  const shouldRing = showSeconds || isMinute
   const ampScale = isMinute ? 1.35 : isTen ? 1.18 : 1.0
 
-  // Gong pendulum swing triggered at strike (f = 0.04)
+  // Gong pendulum swing triggered at strike (f = 0.04) — every second when showSeconds is on, or on minute turn when off
   let swingAngle = 0
   let rippleT = -1
-  if (!reducedMotion && subSec >= 0.04) {
+  if (!reducedMotion && shouldRing && subSec >= 0.04) {
     const dt = subSec - 0.04
     // Positive angle in Canvas 2D (+Y down) swings the hanging gong leftward away from the crane's strike
     swingAngle = 0.145 * ampScale * Math.exp(-5.4 * dt) * Math.sin(19.5 * dt)
@@ -1606,11 +1628,23 @@ function drawGongAndStand(
 
 function drawCranePuppet(
   ctx: CanvasRenderingContext2D,
+  seconds: number,
   subSec: number,
   tSec: number,
+  showSeconds: boolean,
   reducedMotion: boolean,
 ): void {
-  const strikeEnv = reducedMotion ? 0 : getCraneStrikeEnvelope(subSec)
+  // When showSeconds is off, crane rests serenely and only prepares/strikes on the turn of each minute!
+  let strikeEnv = 0
+  if (!reducedMotion) {
+    if (showSeconds) {
+      strikeEnv = getCraneStrikeEnvelope(subSec)
+    } else if (seconds === 59 && subSec >= 0.82) {
+      strikeEnv = getCraneStrikeEnvelope(subSec)
+    } else if (seconds === 0 && subSec < 0.42) {
+      strikeEnv = getCraneStrikeEnvelope(subSec)
+    }
+  }
   const breathe = reducedMotion ? 0 : Math.sin(tSec * 1.65 + 1.2) * 1.8
 
   // Smooth crane lean & kinematic neck angles calibrated so beak tip hits gong boss (728, 412) at strikeEnv = 1
@@ -1919,7 +1953,8 @@ function drawCranePuppet(
   drawJointPin(ctx, hipX - 24, hipY - 26, 3.2)
 
   // Tiny warm spark dot right where beak taps gong boss at exact strike moment
-  if (!reducedMotion && subSec >= 0.025 && subSec < 0.095) {
+  const activeStrike = showSeconds || seconds === 0
+  if (!reducedMotion && activeStrike && subSec >= 0.025 && subSec < 0.095) {
     const flash = 1 - Math.abs(subSec - 0.05) / 0.045
     ctx.beginPath()
     ctx.arc(beakTipX, beakTipY, 4.5 + flash * 5, 0, Math.PI * 2)
@@ -2010,6 +2045,8 @@ export function ShadowPuppetClock({
   scale,
   isFullscreen,
   dimMode,
+  use24h,
+  showSeconds,
   gongSound,
   ariaLabel,
 }: ShadowPuppetClockProps) {
@@ -2017,6 +2054,9 @@ export function ShadowPuppetClock({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const gongSoundRef = useRef(gongSound)
   const dimModeRef = useRef(dimMode)
+  const use24hRef = useRef(use24h)
+  const showSecondsRef = useRef(showSeconds)
+  const scaleRef = useRef(scale)
   const timeZoneRef = useRef(timeZone)
   const isFullscreenRef = useRef(isFullscreen)
 
@@ -2027,6 +2067,18 @@ export function ShadowPuppetClock({
   useEffect(() => {
     dimModeRef.current = dimMode
   }, [dimMode])
+
+  useEffect(() => {
+    use24hRef.current = use24h
+  }, [use24h])
+
+  useEffect(() => {
+    showSecondsRef.current = showSeconds
+  }, [showSeconds])
+
+  useEffect(() => {
+    scaleRef.current = scale
+  }, [scale])
 
   useEffect(() => {
     timeZoneRef.current = timeZone
@@ -2124,13 +2176,19 @@ export function ShadowPuppetClock({
         cachedHms = resolveHmsInTimeZone(new Date(nowMs), activeTz, tzFormatter)
       }
 
-      // Trigger optional soft bronze gong chime right on beak impact (subSec >= 0.04)
-      if (gongSoundRef.current && subSec >= 0.04 && lastChimedEpoch !== secEpoch) {
+      // Trigger optional soft bronze gong chime right on beak impact (every second when showSeconds is on, or on minute turn when off)
+      const shouldChimeNow = showSecondsRef.current || cachedHms.s === 0
+      if (
+        gongSoundRef.current &&
+        shouldChimeNow &&
+        subSec >= 0.04 &&
+        lastChimedEpoch !== secEpoch
+      ) {
         lastChimedEpoch = secEpoch
         const accent =
           cachedHms.s === 0 ? 'minute' : cachedHms.s % 10 === 0 ? 'ten' : 'normal'
         playSoftGongStrike(accent)
-      } else if (!gongSoundRef.current) {
+      } else if (!gongSoundRef.current || !shouldChimeNow) {
         lastChimedEpoch = secEpoch
       }
 
@@ -2184,8 +2242,14 @@ export function ShadowPuppetClock({
       ctx.globalCompositeOperation = 'multiply'
 
       if (fullBleed) {
-        // Fit the 1128x678 inner puppet tableau cleanly inside the full viewport (zero black bars!)
-        const puppetScale = Math.min(innerW / SCREEN_W, innerH / SCREEN_H)
+        // Fit the 1128x678 inner puppet tableau cleanly inside the full viewport (honouring scale: compact/large/giant)
+        const scaleMult =
+          scaleRef.current === 'giant'
+            ? 1.0
+            : scaleRef.current === 'large'
+              ? 0.93
+              : 0.82
+        const puppetScale = Math.min(innerW / SCREEN_W, innerH / SCREEN_H) * scaleMult
         const offsetX = frameT + (innerW - SCREEN_W * puppetScale) * 0.5 - SCREEN_X * puppetScale
         // Anchor stage floor cleanly to the bottom frame edge so puppets stand right on the sill!
         const offsetY = frameT + innerH - (SCREEN_Y + SCREEN_H) * puppetScale
@@ -2198,7 +2262,9 @@ export function ShadowPuppetClock({
         ctx.scale(puppetScale, puppetScale)
 
         drawScenery(ctx, tSec, leftEdgeStageX, rightEdgeStageX, bottomEdgeStageY)
-        drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
+        if (showSecondsRef.current) {
+          drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
+        }
         drawScholarAndScroll(
           ctx,
           cachedHms.h24,
@@ -2206,14 +2272,17 @@ export function ShadowPuppetClock({
           cachedHms.s,
           subSec,
           tSec,
+          use24hRef.current,
           reducedMotion,
         )
-        drawGongAndStand(ctx, cachedHms.s, subSec, reducedMotion)
-        drawCranePuppet(ctx, subSec, tSec, reducedMotion)
+        drawGongAndStand(ctx, cachedHms.s, subSec, showSecondsRef.current, reducedMotion)
+        drawCranePuppet(ctx, cachedHms.s, subSec, tSec, showSecondsRef.current, reducedMotion)
         ctx.restore()
       } else {
         drawScenery(ctx, tSec)
-        drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
+        if (showSecondsRef.current) {
+          drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
+        }
         drawScholarAndScroll(
           ctx,
           cachedHms.h24,
@@ -2221,10 +2290,11 @@ export function ShadowPuppetClock({
           cachedHms.s,
           subSec,
           tSec,
+          use24hRef.current,
           reducedMotion,
         )
-        drawGongAndStand(ctx, cachedHms.s, subSec, reducedMotion)
-        drawCranePuppet(ctx, subSec, tSec, reducedMotion)
+        drawGongAndStand(ctx, cachedHms.s, subSec, showSecondsRef.current, reducedMotion)
+        drawCranePuppet(ctx, cachedHms.s, subSec, tSec, showSecondsRef.current, reducedMotion)
       }
 
       ctx.restore()

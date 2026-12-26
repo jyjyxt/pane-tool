@@ -19,10 +19,22 @@ export interface TeletextClockProps {
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean
   dimMode: boolean
+  use24h: boolean
+  showSeconds: boolean
+  showDate: boolean
+  showTimezone: boolean
   blinkColon: boolean
   initialPage?: TeletextPageId
   onPageChange?: (page: TeletextPageId) => void
   ariaLabel?: string
+}
+
+interface TeletextDisplayOpts {
+  use24h: boolean
+  showSeconds: boolean
+  showDate: boolean
+  showTimezone: boolean
+  blinkColon: boolean
 }
 
 // Authentic 40x24 Teletext Level 1.0 grid geometry
@@ -616,13 +628,20 @@ function resolveZonedTime(
 function buildHeaderRow(
   info: ZonedTimeInfo,
   pageId: TeletextPageId,
+  opts: TeletextDisplayOpts,
   rollingPage: number | null,
   typedBuffer: string,
   notFoundFlash: boolean,
 ): CellRow {
   const row = blankRow()
+  const displayHour = opts.use24h ? info.h24 : info.h24 % 12 || 12
+  const period = opts.use24h ? null : info.h24 >= 12 ? 'PM' : 'AM'
   const dateStr = `${info.weekday} ${String(info.d).padStart(2, ' ')} ${info.monthShort}` // exact 10 chars
-  const timeStr = `${pad2(info.h24)}:${pad2(info.min)}:${pad2(info.sec)}` // exact 8 chars
+  const timeStr = opts.showSeconds
+    ? `${pad2(displayHour)}:${pad2(info.min)}:${pad2(info.sec)}`
+    : period
+      ? `${pad2(displayHour)}:${pad2(info.min)} ${period}`
+      : `   ${pad2(displayHour)}:${pad2(info.min)}` // exact 8 chars
 
   // Authentic 40-cell Teletext header row (every colour change sits in its own blank cell!)
   if (notFoundFlash) {
@@ -642,8 +661,10 @@ function buildHeaderRow(
   putCode(row, 6, CC.ALPHA_CYAN)
   putText(row, 7, 'PANETEXT')
   putText(row, 15, ` ${pageId}`)
-  putCode(row, 19, CC.ALPHA_WHITE)
-  putText(row, 20, dateStr)
+  if (opts.showDate) {
+    putCode(row, 19, CC.ALPHA_WHITE)
+    putText(row, 20, dateStr)
+  }
   putCode(row, 31, CC.ALPHA_YELLOW)
   putText(row, 32, timeStr)
   return row
@@ -692,7 +713,7 @@ function buildFastextRow(activePage: TeletextPageId): CellRow {
 
 function buildClockPage(
   info: ZonedTimeInfo,
-  blinkColon: boolean,
+  opts: TeletextDisplayOpts,
   rollingPage: number | null,
   typedBuffer: string,
   notFoundFlash: boolean,
@@ -700,7 +721,7 @@ function buildClockPage(
   const grid = Array.from({ length: ROWS }, blankRow)
 
   // Row 0: Teletext Header
-  grid[0] = buildHeaderRow(info, '100', rollingPage, typedBuffer, notFoundFlash)
+  grid[0] = buildHeaderRow(info, '100', opts, rollingPage, typedBuffer, notFoundFlash)
 
   // Rows 1-2: Double-height New-Background Banner
   grid[1] = buildBannerRow('TIME & SIGNAL SERVICE', CC.ALPHA_BLUE, CC.MOSAIC_CYAN)
@@ -709,40 +730,61 @@ function buildClockPage(
   putCode(grid[3], 1, CC.MOSAIC_RED)
   putMosaicRun(grid[3], 2, 36, 0x0c)
 
-  // Row 4: Sub-bar (24h clock + timezone & week)
-  const { dayOfYear, isoWeek } = getIsoWeekAndDayOfYear({
-    y: info.y,
-    m: info.m,
-    d: info.d,
-  })
-  putCode(grid[4], 1, CC.ALPHA_WHITE)
-  putText(grid[4], 2, `24H ${info.tzLabel.slice(0, 14)}`)
-  putCode(grid[4], 21, CC.ALPHA_GREEN)
-  putText(grid[4], 22, `WK ${pad2(isoWeek)} / DAY ${String(dayOfYear).padStart(3, '0')}`)
+  // Row 4: Sub-bar (12h/24h mode + timezone & week)
+  const displayHour = opts.use24h ? info.h24 : info.h24 % 12 || 12
+  const period = opts.use24h ? null : info.h24 >= 12 ? 'PM' : 'AM'
+  if (opts.showTimezone) {
+    const { dayOfYear, isoWeek } = getIsoWeekAndDayOfYear({
+      y: info.y,
+      m: info.m,
+      d: info.d,
+    })
+    putCode(grid[4], 1, CC.ALPHA_WHITE)
+    putText(
+      grid[4],
+      2,
+      `${opts.use24h ? '24H' : `12H ${period}`} ${info.tzLabel.slice(0, opts.use24h ? 14 : 11)}`,
+    )
+    putCode(grid[4], 21, CC.ALPHA_GREEN)
+    putText(grid[4], 22, `WK ${pad2(isoWeek)} / DAY ${String(dayOfYear).padStart(3, '0')}`)
+  } else if (period) {
+    putCode(grid[4], 1, CC.ALPHA_YELLOW)
+    putText(grid[4], 2, `12-HOUR CLOCK (${period})`)
+  }
 
-  // Rows 6-11: BIG CYAN MOSAIC HH:MM (7x6 cells per digit, dead centered in 40 cols!)
-  const hh = pad2(info.h24)
+  // Rows 6-11 (or 7-12 when seconds hidden): BIG CYAN MOSAIC HH:MM (7x6 cells per digit)
+  const hh = pad2(displayHour)
   const mm = pad2(info.min)
-  const showColon = !blinkColon || info.sec % 2 === 0
+  const showColon = !opts.blinkColon || info.sec % 2 === 0
+  const bigStartRow = opts.showSeconds ? 6 : 8
 
-  for (let r = 6; r <= 11; r++) {
+  for (let r = bigStartRow; r <= bigStartRow + 5; r++) {
     putCode(grid[r], 2, CC.MOSAIC_CYAN)
   }
-  stampMosaics(grid, 6, 3, BIG_DIGITS[hh[0]] ?? BIG_DIGITS['0'])
-  stampMosaics(grid, 6, 11, BIG_DIGITS[hh[1]] ?? BIG_DIGITS['0'])
+  stampMosaics(grid, bigStartRow, 3, BIG_DIGITS[hh[0]] ?? BIG_DIGITS['0'])
+  stampMosaics(grid, bigStartRow, 11, BIG_DIGITS[hh[1]] ?? BIG_DIGITS['0'])
   if (showColon) {
-    stampMosaics(grid, 6, 19, BIG_COLON)
+    stampMosaics(grid, bigStartRow, 19, BIG_COLON)
   }
-  stampMosaics(grid, 6, 22, BIG_DIGITS[mm[0]] ?? BIG_DIGITS['0'])
-  stampMosaics(grid, 6, 30, BIG_DIGITS[mm[1]] ?? BIG_DIGITS['0'])
+  stampMosaics(grid, bigStartRow, 22, BIG_DIGITS[mm[0]] ?? BIG_DIGITS['0'])
+  stampMosaics(grid, bigStartRow, 30, BIG_DIGITS[mm[1]] ?? BIG_DIGITS['0'])
 
-  // Rows 13-15: SMALLER YELLOW MOSAIC SECONDS (4x3 cells per digit, centered below)
-  const ss = pad2(info.sec)
-  for (let r = 13; r <= 15; r++) {
-    putCode(grid[r], 14, CC.MOSAIC_YELLOW)
+  // Rows 13-15: SMALLER YELLOW MOSAIC SECONDS (4x3 cells per digit, centered below) + AM/PM badge in 12h mode
+  if (opts.showSeconds) {
+    const ss = pad2(info.sec)
+    for (let r = 13; r <= 15; r++) {
+      putCode(grid[r], 14, CC.MOSAIC_YELLOW)
+    }
+    stampMosaics(grid, 13, 15, SMALL_DIGITS[ss[0]] ?? SMALL_DIGITS['0'])
+    stampMosaics(grid, 13, 20, SMALL_DIGITS[ss[1]] ?? SMALL_DIGITS['0'])
+    if (period) {
+      putCode(grid[15], 25, CC.ALPHA_YELLOW)
+      putText(grid[15], 26, period)
+    }
+  } else if (period) {
+    putCode(grid[14], 15, CC.ALPHA_YELLOW)
+    putText(grid[14], 16, `-- ${period} --`)
   }
-  stampMosaics(grid, 13, 15, SMALL_DIGITS[ss[0]] ?? SMALL_DIGITS['0'])
-  stampMosaics(grid, 13, 20, SMALL_DIGITS[ss[1]] ?? SMALL_DIGITS['0'])
 
   // Row 16: Subtle blue mosaic bar framing the index block
   putCode(grid[16], 1, CC.MOSAIC_BLUE)
@@ -770,20 +812,22 @@ function buildClockPage(
     putText(grid[r], 35, rightPg)
   }
 
-  // Row 21: 60-second magenta mosaic progress strip (30 cells = 60 sub-columns!)
-  putCode(grid[21], 1, CC.ALPHA_YELLOW)
-  putText(grid[21], 2, '00')
-  putCode(grid[21], 4, CC.MOSAIC_MAGENTA)
-  for (let i = 0; i < 30; i++) {
-    const leftFilled = info.sec > i * 2
-    const rightFilled = info.sec > i * 2 + 1
-    let bits = 0x30 // bottom track pips
-    if (leftFilled) bits |= 0x15
-    if (rightFilled) bits |= 0x2a
-    grid[21][5 + i] = mosaicCell(bits)
+  // Row 21: 60-second magenta mosaic progress strip (only when showSeconds is on)
+  if (opts.showSeconds) {
+    putCode(grid[21], 1, CC.ALPHA_YELLOW)
+    putText(grid[21], 2, '00')
+    putCode(grid[21], 4, CC.MOSAIC_MAGENTA)
+    for (let i = 0; i < 30; i++) {
+      const leftFilled = info.sec > i * 2
+      const rightFilled = info.sec > i * 2 + 1
+      let bits = 0x30 // bottom track pips
+      if (leftFilled) bits |= 0x15
+      if (rightFilled) bits |= 0x2a
+      grid[21][5 + i] = mosaicCell(bits)
+    }
+    putCode(grid[21], 35, CC.ALPHA_YELLOW)
+    putText(grid[21], 36, '60')
   }
-  putCode(grid[21], 35, CC.ALPHA_YELLOW)
-  putText(grid[21], 36, '60')
 
   // Row 23: 4-colour Fastext Prompt Bar
   grid[23] = buildFastextRow('100')
@@ -793,33 +837,57 @@ function buildClockPage(
 
 function buildCalendarPage(
   info: ZonedTimeInfo,
+  opts: TeletextDisplayOpts,
   rollingPage: number | null,
   typedBuffer: string,
   notFoundFlash: boolean,
 ): CellRow[] {
   const grid = Array.from({ length: ROWS }, blankRow)
-  grid[0] = buildHeaderRow(info, '101', rollingPage, typedBuffer, notFoundFlash)
+  grid[0] = buildHeaderRow(info, '101', opts, rollingPage, typedBuffer, notFoundFlash)
   grid[1] = buildBannerRow('CALENDAR & ALMANAC', CC.ALPHA_GREEN, CC.MOSAIC_YELLOW)
 
   putCode(grid[3], 1, CC.MOSAIC_YELLOW)
   putMosaicRun(grid[3], 2, 36, 0x0c)
 
-  // Compact live mosaic HH:MM:SS on rows 5-7
-  const hh = pad2(info.h24)
+  // Compact live mosaic HH:MM(:SS) on rows 5-7
+  const displayHour = opts.use24h ? info.h24 : info.h24 % 12 || 12
+  const period = opts.use24h ? null : info.h24 >= 12 ? 'PM' : 'AM'
+  const hh = pad2(displayHour)
   const mm = pad2(info.min)
   const ss = pad2(info.sec)
-  for (let r = 5; r <= 7; r++) {
-    putCode(grid[r], 2, CC.MOSAIC_CYAN)
-    putCode(grid[r], 26, CC.MOSAIC_YELLOW)
+  const showColon = !opts.blinkColon || info.sec % 2 === 0
+
+  if (opts.showSeconds) {
+    for (let r = 5; r <= 7; r++) {
+      putCode(grid[r], 2, CC.MOSAIC_CYAN)
+      putCode(grid[r], 26, CC.MOSAIC_YELLOW)
+    }
+    stampMosaics(grid, 5, 3, SMALL_DIGITS[hh[0]] ?? SMALL_DIGITS['0'])
+    stampMosaics(grid, 5, 8, SMALL_DIGITS[hh[1]] ?? SMALL_DIGITS['0'])
+    if (showColon) stampMosaics(grid, 5, 13, SMALL_COLON)
+    stampMosaics(grid, 5, 15, SMALL_DIGITS[mm[0]] ?? SMALL_DIGITS['0'])
+    stampMosaics(grid, 5, 20, SMALL_DIGITS[mm[1]] ?? SMALL_DIGITS['0'])
+    if (showColon) stampMosaics(grid, 5, 25, SMALL_COLON)
+    stampMosaics(grid, 5, 27, SMALL_DIGITS[ss[0]] ?? SMALL_DIGITS['0'])
+    stampMosaics(grid, 5, 32, SMALL_DIGITS[ss[1]] ?? SMALL_DIGITS['0'])
+    if (period) {
+      putCode(grid[7], 36, CC.ALPHA_YELLOW)
+      putText(grid[7], 37, period)
+    }
+  } else {
+    for (let r = 5; r <= 7; r++) {
+      putCode(grid[r], 8, CC.MOSAIC_CYAN)
+    }
+    stampMosaics(grid, 5, 9, SMALL_DIGITS[hh[0]] ?? SMALL_DIGITS['0'])
+    stampMosaics(grid, 5, 14, SMALL_DIGITS[hh[1]] ?? SMALL_DIGITS['0'])
+    if (showColon) stampMosaics(grid, 5, 19, SMALL_COLON)
+    stampMosaics(grid, 5, 21, SMALL_DIGITS[mm[0]] ?? SMALL_DIGITS['0'])
+    stampMosaics(grid, 5, 26, SMALL_DIGITS[mm[1]] ?? SMALL_DIGITS['0'])
+    if (period) {
+      putCode(grid[7], 31, CC.ALPHA_YELLOW)
+      putText(grid[7], 32, period)
+    }
   }
-  stampMosaics(grid, 5, 3, SMALL_DIGITS[hh[0]] ?? SMALL_DIGITS['0'])
-  stampMosaics(grid, 5, 8, SMALL_DIGITS[hh[1]] ?? SMALL_DIGITS['0'])
-  stampMosaics(grid, 5, 13, SMALL_COLON)
-  stampMosaics(grid, 5, 15, SMALL_DIGITS[mm[0]] ?? SMALL_DIGITS['0'])
-  stampMosaics(grid, 5, 20, SMALL_DIGITS[mm[1]] ?? SMALL_DIGITS['0'])
-  stampMosaics(grid, 5, 25, SMALL_COLON)
-  stampMosaics(grid, 5, 27, SMALL_DIGITS[ss[0]] ?? SMALL_DIGITS['0'])
-  stampMosaics(grid, 5, 32, SMALL_DIGITS[ss[1]] ?? SMALL_DIGITS['0'])
 
   putCode(grid[9], 1, CC.MOSAIC_BLUE)
   putMosaicRun(grid[9], 2, 36, 0x0c)
@@ -836,12 +904,18 @@ function buildCalendarPage(
   const dayPct = Math.round((secOfDay / 86400) * 100)
   const yearPct = Math.round((dayOfYear / daysInYear) * 100)
 
+  const elapsedLine = opts.showSeconds
+    ? `${String(secOfDay).padStart(5, ' ')} / 86400 s (${dayPct}%)`
+    : `${String(Math.floor(secOfDay / 60)).padStart(4, ' ')} / 1440 m (${dayPct}%)`
+
   const lines: Array<[number, string, string]> = [
     [11, 'DATE (ISO)   ', `${info.y}-${pad2(info.m)}-${pad2(info.d)} (${info.weekday})`],
     [12, 'DAY OF YEAR  ', `Day ${dayOfYear} of ${daysInYear} (${yearPct}%)`],
     [13, 'ISO WEEK     ', `Week ${pad2(isoWeek)} / Quarter Q${quarter}`],
-    [14, 'TIMEZONE     ', info.tzLabel.slice(0, 20)],
-    [15, 'DAY ELAPSED  ', `${String(secOfDay).padStart(5, ' ')} / 86400 s (${dayPct}%)`],
+    ...(opts.showTimezone
+      ? ([[14, 'TIMEZONE     ', info.tzLabel.slice(0, 20)]] as Array<[number, string, string]>)
+      : []),
+    [15, 'DAY ELAPSED  ', elapsedLine],
   ]
 
   for (const [r, label, val] of lines) {
@@ -884,7 +958,12 @@ const WORLD_CITIES: readonly { city: string; tz: string }[] = [
   { city: 'SYDNEY     ', tz: 'Australia/Sydney' },
 ]
 
-function formatCityHm(date: Date, tz: string): { hm: string; h: number; day: string } {
+function formatCityHm(
+  date: Date,
+  tz: string,
+  use24h: boolean,
+  showSeconds: boolean,
+): { hm: string; h: number; day: string } {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -904,21 +983,27 @@ function formatCityHm(date: Date, tz: string): { hm: string; h: number; day: str
       else if (p.type === 'minute') m = Number(p.value)
       else if (p.type === 'second') s = Number(p.value)
     }
-    return { hm: `${pad2(h)}:${pad2(m)}:${pad2(s)}`, h, day }
+    const dh = use24h ? h : h % 12 || 12
+    const period = use24h ? '' : h >= 12 ? 'P' : 'A'
+    const hm = showSeconds
+      ? `${pad2(dh)}:${pad2(m)}:${pad2(s)}${period}`
+      : `${pad2(dh)}:${pad2(m)}${use24h ? '' : h >= 12 ? ' PM' : ' AM'}`
+    return { hm, h, day }
   } catch {
-    return { hm: '--:--:--', h: 12, day: '---' }
+    return { hm: showSeconds ? '--:--:--' : '--:--', h: 12, day: '---' }
   }
 }
 
 function buildWorldPage(
   now: Date,
   info: ZonedTimeInfo,
+  opts: TeletextDisplayOpts,
   rollingPage: number | null,
   typedBuffer: string,
   notFoundFlash: boolean,
 ): CellRow[] {
   const grid = Array.from({ length: ROWS }, blankRow)
-  grid[0] = buildHeaderRow(info, '200', rollingPage, typedBuffer, notFoundFlash)
+  grid[0] = buildHeaderRow(info, '200', opts, rollingPage, typedBuffer, notFoundFlash)
   grid[1] = buildBannerRow('WORLD TIME BOARD', CC.ALPHA_BLUE, CC.MOSAIC_YELLOW)
 
   putCode(grid[3], 1, CC.MOSAIC_CYAN)
@@ -929,21 +1014,21 @@ function buildWorldPage(
   putCode(grid[5], 16, CC.ALPHA_YELLOW)
   putText(grid[5], 17, 'DAY')
   putCode(grid[5], 22, CC.ALPHA_YELLOW)
-  putText(grid[5], 23, '24H TIME')
+  putText(grid[5], 23, opts.use24h ? '24H TIME' : '12H TIME')
   putCode(grid[5], 33, CC.ALPHA_YELLOW)
   putText(grid[5], 34, 'LIGHT')
 
   for (let i = 0; i < WORLD_CITIES.length; i++) {
     const r = 7 + i
     const entry = WORLD_CITIES[i]
-    const res = formatCityHm(now, entry.tz)
+    const res = formatCityHm(now, entry.tz, opts.use24h, opts.showSeconds)
     const isDay = res.h >= 7 && res.h < 19
     putCode(grid[r], 1, CC.ALPHA_WHITE)
     putText(grid[r], 2, entry.city)
     putCode(grid[r], 16, CC.ALPHA_GREEN)
     putText(grid[r], 17, res.day)
     putCode(grid[r], 22, isDay ? CC.ALPHA_CYAN : CC.ALPHA_YELLOW)
-    putText(grid[r], 23, res.hm)
+    putText(grid[r], 23, res.hm.slice(0, 9))
     putCode(grid[r], 33, isDay ? CC.ALPHA_YELLOW : CC.ALPHA_MAGENTA)
     putText(grid[r], 34, isDay ? 'DAY' : 'NIGHT')
   }
@@ -951,11 +1036,11 @@ function buildWorldPage(
   putCode(grid[16], 1, CC.MOSAIC_RED)
   putMosaicRun(grid[16], 2, 36, 0x0c)
 
-  const utc = formatCityHm(now, 'UTC')
+  const utc = formatCityHm(now, 'UTC', opts.use24h, opts.showSeconds)
   putCode(grid[18], 1, CC.ALPHA_WHITE)
   putText(grid[18], 2, 'UTC REFERENCE SIGNAL')
   putCode(grid[18], 24, CC.ALPHA_YELLOW)
-  putText(grid[18], 25, `${utc.day} ${utc.hm}`)
+  putText(grid[18], 25, `${utc.day} ${utc.hm}`.slice(0, 14))
 
   putCode(grid[20], 1, CC.ALPHA_CYAN)
   putText(grid[20], 2, 'PRESS RED (100) FOR BIG MOSAIC CLOCK')
@@ -966,12 +1051,13 @@ function buildWorldPage(
 
 function buildTestCardPage(
   info: ZonedTimeInfo,
+  opts: TeletextDisplayOpts,
   rollingPage: number | null,
   typedBuffer: string,
   notFoundFlash: boolean,
 ): CellRow[] {
   const grid = Array.from({ length: ROWS }, blankRow)
-  grid[0] = buildHeaderRow(info, '300', rollingPage, typedBuffer, notFoundFlash)
+  grid[0] = buildHeaderRow(info, '300', opts, rollingPage, typedBuffer, notFoundFlash)
   grid[1] = buildBannerRow('WST LEVEL 1 TEST CARD', CC.ALPHA_RED, CC.MOSAIC_WHITE)
 
   putCode(grid[3], 1, CC.ALPHA_WHITE)
@@ -1028,8 +1114,13 @@ function buildTestCardPage(
   putText(grid[18], 2, '40 COLS x 24 ROWS - 8 RGB COLOURS')
   putCode(grid[19], 1, CC.ALPHA_WHITE)
   putText(grid[19], 2, 'SERIAL CONTROL CODES CONSUME 1 CELL')
+  const testHour = opts.use24h ? info.h24 : info.h24 % 12 || 12
+  const testPeriod = opts.use24h ? '' : info.h24 >= 12 ? ' PM' : ' AM'
+  const testTime = opts.showSeconds
+    ? `${pad2(testHour)}:${pad2(info.min)}:${pad2(info.sec)}${testPeriod}`
+    : `${pad2(testHour)}:${pad2(info.min)}${testPeriod}`
   putCode(grid[20], 1, CC.ALPHA_YELLOW)
-  putText(grid[20], 2, `LIVE VBI CLOCK: ${pad2(info.h24)}:${pad2(info.min)}:${pad2(info.sec)}`)
+  putText(grid[20], 2, `LIVE VBI CLOCK: ${testTime}`)
 
   grid[23] = buildFastextRow('300')
   return grid
@@ -1241,6 +1332,10 @@ export function TeletextClock({
   scale,
   isFullscreen,
   dimMode,
+  use24h,
+  showSeconds,
+  showDate,
+  showTimezone,
   blinkColon,
   initialPage = '100',
   onPageChange,
@@ -1261,7 +1356,12 @@ export function TeletextClock({
   const notFoundUntilRef = useRef(0)
 
   const timeZoneRef = useRef(timeZone)
+  const scaleRef = useRef(scale)
   const dimModeRef = useRef(dimMode)
+  const use24hRef = useRef(use24h)
+  const showSecondsRef = useRef(showSeconds)
+  const showDateRef = useRef(showDate)
+  const showTimezoneRef = useRef(showTimezone)
   const blinkColonRef = useRef(blinkColon)
   const isFullscreenRef = useRef(isFullscreen)
   const onPageChangeRef = useRef(onPageChange)
@@ -1278,8 +1378,28 @@ export function TeletextClock({
   }, [timeZone])
 
   useEffect(() => {
+    scaleRef.current = scale
+  }, [scale])
+
+  useEffect(() => {
     dimModeRef.current = dimMode
   }, [dimMode])
+
+  useEffect(() => {
+    use24hRef.current = use24h
+  }, [use24h])
+
+  useEffect(() => {
+    showSecondsRef.current = showSeconds
+  }, [showSeconds])
+
+  useEffect(() => {
+    showDateRef.current = showDate
+  }, [showDate])
+
+  useEffect(() => {
+    showTimezoneRef.current = showTimezone
+  }, [showTimezone])
 
   useEffect(() => {
     blinkColonRef.current = blinkColon
@@ -1410,6 +1530,15 @@ export function TeletextClock({
     [getTargetPageFromPointer, selectPage],
   )
 
+  const handleCanvasDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (getTargetPageFromPointer(e) !== null) {
+        e.stopPropagation()
+      }
+    },
+    [getTargetPageFromPointer],
+  )
+
   const handleCanvasMove = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const page = getTargetPageFromPointer(e)
@@ -1517,29 +1646,30 @@ export function TeletextClock({
         }
       }
 
-      const renderKey = `${secEpoch}|${activeTz}|${displayedPageRef.current}|${dimModeRef.current}|${blinkColonRef.current}|${isFullscreenRef.current ? 1 : 0}|${rollBucket}|${typedBuffer}|${notFoundFlash ? 1 : 0}|${canvas.width}x${canvas.height}`
+      const renderKey = `${secEpoch}|${activeTz}|${displayedPageRef.current}|${scaleRef.current}|${dimModeRef.current}|${use24hRef.current ? 1 : 0}|${showSecondsRef.current ? 1 : 0}|${showDateRef.current ? 1 : 0}|${showTimezoneRef.current ? 1 : 0}|${blinkColonRef.current ? 1 : 0}|${isFullscreenRef.current ? 1 : 0}|${rollBucket}|${typedBuffer}|${notFoundFlash ? 1 : 0}|${canvas.width}x${canvas.height}`
 
       if (renderKey !== lastRenderKey) {
         lastRenderKey = renderKey
         const now = new Date(nowMs)
         const info = resolveZonedTime(now, activeTz, tzFormatter)
+        const opts: TeletextDisplayOpts = {
+          use24h: use24hRef.current,
+          showSeconds: showSecondsRef.current,
+          showDate: showDateRef.current,
+          showTimezone: showTimezoneRef.current,
+          blinkColon: blinkColonRef.current,
+        }
 
         let grid: CellRow[]
         const page = displayedPageRef.current
         if (page === '101') {
-          grid = buildCalendarPage(info, rollingPage, typedBuffer, notFoundFlash)
+          grid = buildCalendarPage(info, opts, rollingPage, typedBuffer, notFoundFlash)
         } else if (page === '200') {
-          grid = buildWorldPage(now, info, rollingPage, typedBuffer, notFoundFlash)
+          grid = buildWorldPage(now, info, opts, rollingPage, typedBuffer, notFoundFlash)
         } else if (page === '300') {
-          grid = buildTestCardPage(info, rollingPage, typedBuffer, notFoundFlash)
+          grid = buildTestCardPage(info, opts, rollingPage, typedBuffer, notFoundFlash)
         } else {
-          grid = buildClockPage(
-            info,
-            blinkColonRef.current,
-            rollingPage,
-            typedBuffer,
-            notFoundFlash,
-          )
+          grid = buildClockPage(info, opts, rollingPage, typedBuffer, notFoundFlash)
         }
 
         // 1. Render authentic 40x24 Teletext cells into gridCanvas
@@ -1576,18 +1706,25 @@ export function TeletextClock({
           // TRUE FULLSCREEN CRT: entire 100vw x 100dvh viewport becomes the glowing Teletext picture tube!
           const viewW = canvas.width / currentDpr
           const viewH = canvas.height / currentDpr
+          const fillMult =
+            scaleRef.current === 'giant'
+              ? 1.0
+              : scaleRef.current === 'large'
+                ? 0.93
+                : 0.8
           const padX = Math.max(14, viewW * 0.022)
           const padY = Math.max(14, viewH * 0.025)
-          const availW = Math.max(100, viewW - padX * 2)
-          const availH = Math.max(100, viewH - padY * 2)
+          const availW = Math.max(100, (viewW - padX * 2) * fillMult)
+          const availH = Math.max(100, (viewH - padY * 2) * fillMult)
 
-          // Fill up to 95% height and gently widen up to 1.18x on 16:9 screens for authentic widescreen CRT feel
+          const maxAspectStretch =
+            scaleRef.current === 'giant' ? 1.18 : scaleRef.current === 'large' ? 1.08 : 1.0
           const baseAspect = GRID_W / GRID_H
           let drawW = availW
           let drawH = availH
-          if (availW / availH > baseAspect * 1.18) {
+          if (availW / availH > baseAspect * maxAspectStretch) {
             drawH = availH
-            drawW = drawH * baseAspect * 1.18
+            drawW = drawH * baseAspect * maxAspectStretch
           } else if (availW / availH < baseAspect * 0.92) {
             drawW = availW
             drawH = drawW / baseAspect
@@ -1828,6 +1965,7 @@ export function TeletextClock({
           role="img"
           aria-label={ariaLabel ?? 'Teletext 40x24 Broadcast Clock'}
           onClick={handleCanvasClick}
+          onDoubleClick={handleCanvasDoubleClick}
           onMouseMove={handleCanvasMove}
           onMouseLeave={() => setHoveringLink(false)}
           className={cn(

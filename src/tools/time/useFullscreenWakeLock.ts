@@ -142,7 +142,12 @@ export function useFullscreenStage(stageRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const onFullscreenChange = () => {
       const el = stageRef.current
-      setIsNativeFullscreen(Boolean(el && getFullscreenElement() === el))
+      const native = Boolean(el && getFullscreenElement() === el)
+      setIsNativeFullscreen(native)
+      if (native) {
+        // Native OS fullscreen has taken over; clear pseudo flag so Esc exits cleanly in one press
+        setIsPseudoFullscreen(false)
+      }
     }
     document.addEventListener('fullscreenchange', onFullscreenChange)
     document.addEventListener('webkitfullscreenchange', onFullscreenChange)
