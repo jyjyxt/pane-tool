@@ -1391,7 +1391,7 @@ export function FullscreenClockTool() {
           fullscreen.isFullscreen && !controlsVisible && 'cursor-none',
         )}
       >
-        {/* Fullscreen Floating Top HUD (compact single-scroll tabs + sleek action row on mobile) */}
+        {/* Fullscreen Floating Bottom HUD (compact single-scroll tabs + sleek action row on mobile) */}
         {fullscreen.isFullscreen && (
           <div
             ref={hudRef}
@@ -1423,7 +1423,7 @@ export function FullscreenClockTool() {
               }
             }}
             className={cn(
-              'fixed inset-x-0 top-[max(0.6rem,env(safe-area-inset-top))] z-20 flex items-center justify-center px-2 transition-opacity duration-300 sm:top-[max(1.25rem,env(safe-area-inset-top))] sm:px-4',
+              'fixed inset-x-0 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-2 transition-opacity duration-300 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-4',
               controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
             )}
           >
