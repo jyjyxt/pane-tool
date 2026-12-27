@@ -1203,7 +1203,17 @@ export function FullscreenClockTool() {
       return
     }
 
-    const wakeHud = () => {
+    const wakeHud = (e?: Event) => {
+      if (
+        e instanceof KeyboardEvent &&
+        e.key.toLowerCase() === 'h' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTypingTarget(e.target)
+      ) {
+        return
+      }
       setControlsVisible(true)
       scheduleHudHide()
     }
@@ -1374,7 +1384,7 @@ export function FullscreenClockTool() {
   ) : null
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {/* Live Clock Stage */}
       <div
         ref={stageRef}
