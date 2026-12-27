@@ -2,15 +2,73 @@ import { useEffect, useRef } from 'react'
 import { cn } from '#/components/ui/Primitives'
 import { pad2 } from '#/tools/time/timeFormat'
 
+export type ShadowPuppetScene = 'pine' | 'lotus' | 'rain'
+export type ShadowPuppetChimeMode = 'off' | 'rhythm' | 'gong' | 'minute'
+
+export const SHADOW_PUPPET_SCENES: readonly ShadowPuppetScene[] = [
+  'pine',
+  'lotus',
+  'rain',
+]
+
+export const SHADOW_PUPPET_CHIME_MODES: readonly ShadowPuppetChimeMode[] = [
+  'off',
+  'rhythm',
+  'gong',
+  'minute',
+]
+
+export function isShadowPuppetScene(value: string): value is ShadowPuppetScene {
+  return value === 'pine' || value === 'lotus' || value === 'rain'
+}
+
+export function isShadowPuppetChimeMode(
+  value: string,
+): value is ShadowPuppetChimeMode {
+  return (
+    value === 'off' ||
+    value === 'rhythm' ||
+    value === 'gong' ||
+    value === 'minute'
+  )
+}
+
 export interface ShadowPuppetClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean
+  rotated90?: boolean
   dimMode: boolean
   use24h: boolean
   showSeconds: boolean
+  showDate?: boolean
   gongSound: boolean
+  chimeMode?: ShadowPuppetChimeMode
+  scene?: ShadowPuppetScene
   ariaLabel?: string
+}
+
+const SHICHEN_BRANCHES = [
+  '子',
+  '丑',
+  '寅',
+  '卯',
+  '辰',
+  '巳',
+  '午',
+  '未',
+  '申',
+  '酉',
+  '戌',
+  '亥',
+] as const
+
+function getShichenInfo(h24: number): { branch: string; label: string } {
+  const safeH = ((Math.floor(h24) % 24) + 24) % 24
+  const idx = Math.floor(((safeH + 1) % 24) / 2)
+  const branch = SHICHEN_BRANCHES[idx] ?? '子'
+  const half = safeH % 2 === 0 ? '正' : '初'
+  return { branch, label: `${branch}${half}` }
 }
 
 // Logical canvas space (16:10 theatre aspect ratio)
@@ -93,8 +151,10 @@ const GONG_PIVOT_Y = 276
 const GONG_REST_Y = 414
 const GONG_RADIUS = 64
 
-// Shared Web Audio state for optional soft bronze gong chime (strictly muted unless user opts in)
+// Shared Web Audio state for optional bronze gong & wooden bead soundscape
 let gongAudioCtx: AudioContext | null = null
+let cachedNoiseBuffer: AudioBuffer | null = null
+let cachedNoiseSampleRate = 0
 
 function getGongAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -106,11 +166,37 @@ function getGongAudioContext(): AudioContext | null {
           .webkitAudioContext
       if (!AudioCtor) return null
       gongAudioCtx = new AudioCtor()
+      cachedNoiseBuffer = null
+      cachedNoiseSampleRate = 0
     }
     if (gongAudioCtx.state !== 'running') {
       void gongAudioCtx.resume().catch(() => {})
     }
     return gongAudioCtx
+  } catch {
+    return null
+  }
+}
+
+function getNoiseBuffer(ctx: AudioContext): AudioBuffer | null {
+  try {
+    const sr = ctx.sampleRate || 22050
+    if (cachedNoiseBuffer && cachedNoiseSampleRate === sr) {
+      return cachedNoiseBuffer
+    }
+    const len = Math.max(256, Math.round(sr * 0.08))
+    const buffer = ctx.createBuffer(1, len, sr)
+    const ch = buffer.getChannelData(0)
+    // Deterministic subtle noise seed for crisp mallet & bead transients
+    let seed = 0x517cc1b7
+    for (let i = 0; i < len; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      const env = Math.exp(-i / (len * 0.24))
+      ch[i] = ((seed / 4294967295) * 2 - 1) * env
+    }
+    cachedNoiseBuffer = buffer
+    cachedNoiseSampleRate = sr
+    return buffer
   } catch {
     return null
   }
@@ -133,35 +219,156 @@ export function unlockGongAudio(): void {
   }
 }
 
-function playSoftGongStrike(accent: 'normal' | 'ten' | 'minute'): void {
+function playWoodenBeadClack(): void {
   const ctx = getGongAudioContext()
   if (!ctx || ctx.state !== 'running') return
   try {
     const now = ctx.currentTime
+    const jitter = 0.97 + Math.random() * 0.06
     const master = ctx.createGain()
-    const baseGain = accent === 'minute' ? 0.14 : accent === 'ten' ? 0.11 : 0.08
-    const decay = accent === 'minute' ? 1.35 : accent === 'ten' ? 0.95 : 0.62
+    master.gain.setValueAtTime(0.0001, now)
+    master.gain.linearRampToValueAtTime(0.048, now + 0.003)
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 0.055)
+    master.connect(ctx.destination)
+
+    // Warm bamboo/rosewood bead click (short pitched woody resonance)
+    const osc = ctx.createOscillator()
+    const oscGain = ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(1180 * jitter, now)
+    osc.frequency.exponentialRampToValueAtTime(620 * jitter, now + 0.036)
+    oscGain.gain.setValueAtTime(0.7, now)
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04)
+    osc.connect(oscGain)
+    oscGain.connect(master)
+    osc.start(now)
+    osc.stop(now + 0.05)
+    osc.onended = () => {
+      try {
+        osc.disconnect()
+        oscGain.disconnect()
+      } catch {
+        // ignore
+      }
+    }
+
+    const noiseBuf = getNoiseBuffer(ctx)
+    if (noiseBuf) {
+      const noise = ctx.createBufferSource()
+      const filter = ctx.createBiquadFilter()
+      const nGain = ctx.createGain()
+      noise.buffer = noiseBuf
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(2400 * jitter, now)
+      filter.Q.setValueAtTime(2.6, now)
+      nGain.gain.setValueAtTime(0.45, now)
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.024)
+      noise.connect(filter)
+      filter.connect(nGain)
+      nGain.connect(master)
+      noise.start(now)
+      noise.stop(now + 0.03)
+      noise.onended = () => {
+        try {
+          noise.disconnect()
+          filter.disconnect()
+          nGain.disconnect()
+        } catch {
+          // ignore
+        }
+      }
+    }
+  } catch {
+    // Ignore audio scheduling errors
+  }
+}
+
+function playSoftGongStrike(
+  accent: 'normal' | 'ten' | 'minute' | 'hour' | 'manual',
+): void {
+  const ctx = getGongAudioContext()
+  if (!ctx || ctx.state !== 'running') return
+  try {
+    const now = ctx.currentTime
+    // Subtle organic pitch & velocity drift so consecutive strikes never sound robotic
+    const pitchDrift = 0.994 + Math.random() * 0.012
+    const velDrift = 0.94 + Math.random() * 0.12
+
+    const master = ctx.createGain()
+    const baseGain =
+      (accent === 'hour'
+        ? 0.165
+        : accent === 'minute'
+          ? 0.135
+          : accent === 'manual'
+            ? 0.125
+            : accent === 'ten'
+              ? 0.105
+              : 0.072) * velDrift
+    const decay =
+      accent === 'hour'
+        ? 1.9
+        : accent === 'minute'
+          ? 1.45
+          : accent === 'manual'
+            ? 1.2
+            : accent === 'ten'
+              ? 0.98
+              : 0.62
 
     master.gain.setValueAtTime(0.0001, now)
-    master.gain.linearRampToValueAtTime(baseGain, now + 0.008)
+    master.gain.linearRampToValueAtTime(baseGain, now + 0.007)
     master.gain.exponentialRampToValueAtTime(0.0001, now + decay)
     master.connect(ctx.destination)
 
-    // Warm small Chinese bronze gong (xiao luo) inharmonic partial cluster
-    const partials: Array<[number, number, OscillatorType, number]> = [
-      [accent === 'minute' ? 286 : 330, 1.0, 'sine', decay],
-      [accent === 'minute' ? 438 : 508, 0.55, 'triangle', decay * 0.8],
-      [accent === 'minute' ? 682 : 792, 0.28, 'sine', decay * 0.58],
-      [accent === 'minute' ? 1040 : 1190, 0.12, 'sine', decay * 0.35],
+    // Percussive beak/mallet contact transient (8-14ms bandpass shimmer)
+    const noiseBuf = getNoiseBuffer(ctx)
+    if (noiseBuf) {
+      const hit = ctx.createBufferSource()
+      const bp = ctx.createBiquadFilter()
+      const hGain = ctx.createGain()
+      hit.buffer = noiseBuf
+      bp.type = 'bandpass'
+      bp.frequency.setValueAtTime(
+        (accent === 'minute' || accent === 'hour' ? 1450 : 1950) * pitchDrift,
+        now,
+      )
+      bp.Q.setValueAtTime(2.0, now)
+      hGain.gain.setValueAtTime(0.32, now)
+      hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032)
+      hit.connect(bp)
+      bp.connect(hGain)
+      hGain.connect(master)
+      hit.start(now)
+      hit.stop(now + 0.04)
+      hit.onended = () => {
+        try {
+          hit.disconnect()
+          bp.disconnect()
+          hGain.disconnect()
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    // Warm Chinese opera bronze gong (xiao luo / da luo) inharmonic partial cluster
+    const isDeep = accent === 'minute' || accent === 'hour'
+    const baseFreq = (isDeep ? 268 : 332) * pitchDrift
+    const partials: Array<[number, number, OscillatorType, number, number]> = [
+      // [freq, amp, wave, duration, pitchBendRatio] — slight upward bloom on xiao-luo, slight warm settle on da-luo
+      [baseFreq, 1.0, 'sine', decay, isDeep ? 0.986 : 1.012],
+      [baseFreq * 1.53, 0.52, 'triangle', decay * 0.82, isDeep ? 0.99 : 1.008],
+      [baseFreq * 2.38, 0.26, 'sine', decay * 0.56, 0.994],
+      [baseFreq * 3.62, 0.11, 'sine', decay * 0.34, 0.992],
     ]
 
-    for (const [freq, amp, type, dur] of partials) {
+    for (const [freq, amp, type, dur, bend] of partials) {
       const osc = ctx.createOscillator()
       const pGain = ctx.createGain()
       osc.type = type
       osc.frequency.setValueAtTime(freq, now)
-      // Subtle metallic pitch bloom characteristic of a struck bronze gong
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + dur)
+      osc.frequency.exponentialRampToValueAtTime(freq * bend, now + Math.min(0.28, dur * 0.45))
       pGain.gain.setValueAtTime(amp, now)
       pGain.gain.exponentialRampToValueAtTime(0.001, now + dur)
       osc.connect(pGain)
@@ -211,6 +418,8 @@ interface HmsTime {
   h24: number
   m: number
   s: number
+  month: number
+  day: number
 }
 
 function resolveHmsInTimeZone(
@@ -224,14 +433,18 @@ function resolveHmsInTimeZone(
       let h24 = date.getHours()
       let m = date.getMinutes()
       let s = date.getSeconds()
+      let month = date.getMonth() + 1
+      let day = date.getDate()
       for (const part of parts) {
         const num = Number(part.value)
         if (!Number.isFinite(num)) continue
         if (part.type === 'hour') h24 = num === 24 ? 0 : num
         else if (part.type === 'minute') m = num
         else if (part.type === 'second') s = num
+        else if (part.type === 'month') month = num
+        else if (part.type === 'day') day = num
       }
-      return { h24, m, s }
+      return { h24, m, s, month, day }
     } catch {
       // fall through to local time
     }
@@ -240,6 +453,8 @@ function resolveHmsInTimeZone(
     h24: date.getHours(),
     m: date.getMinutes(),
     s: date.getSeconds(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
   }
 }
 
@@ -432,26 +647,48 @@ function drawBacklitLinenScreen(
   flicker: number,
   lampDx: number,
   lampDy: number,
+  dimAmount: number,
   screenX: number,
   screenY: number,
   screenW: number,
   screenH: number,
 ): void {
   // Base warm oil-lamplit linen radial gradient filling the full aperture
+  // In dimMode (dimAmount -> 1), tightens into an intimate lone candlelit glow instead of a flat dark wash
   const lampX = screenX + screenW * 0.5 + lampDx
-  const lampY = screenY + screenH * 0.54 + lampDy
-  const radius = Math.hypot(screenW * 0.62, screenH * 0.62)
-  const grad = ctx.createRadialGradient(lampX, lampY, Math.min(screenW, screenH) * 0.04, lampX, lampY, radius)
+  const lampY = screenY + screenH * 0.53 + lampDy
+  const baseRadius = Math.hypot(screenW * 0.62, screenH * 0.62)
+  const radius = lerp(baseRadius, baseRadius * 0.82, dimAmount)
+  const grad = ctx.createRadialGradient(
+    lampX,
+    lampY,
+    Math.min(screenW, screenH) * lerp(0.04, 0.025, dimAmount),
+    lampX,
+    lampY,
+    radius,
+  )
 
   const hi = clamp01((flicker - 0.94) / 0.12)
-  const coreLight = Math.round(lerp(247, 255, hi))
-  const coreGreen = Math.round(lerp(232, 244, hi))
-  const coreBlue = Math.round(lerp(186, 206, hi))
+  const coreR = Math.round(lerp(lerp(247, 255, hi), lerp(188, 204, hi), dimAmount))
+  const coreG = Math.round(lerp(lerp(232, 244, hi), lerp(132, 146, hi), dimAmount))
+  const coreB = Math.round(lerp(lerp(186, 206, hi), lerp(68, 82, hi), dimAmount))
 
-  grad.addColorStop(0, `rgb(${coreLight}, ${coreGreen}, ${coreBlue})`)
-  grad.addColorStop(0.38, `rgb(${Math.round(244 * flicker)}, ${Math.round(218 * flicker)}, ${Math.round(160 * flicker)})`)
-  grad.addColorStop(0.74, `rgb(${Math.round(220 * flicker)}, ${Math.round(176 * flicker)}, ${Math.round(108 * flicker)})`)
-  grad.addColorStop(1, `rgb(${Math.round(176 * flicker)}, ${Math.round(126 * flicker)}, ${Math.round(68 * flicker)})`)
+  const mid1R = Math.round(lerp(244, 152, dimAmount) * flicker)
+  const mid1G = Math.round(lerp(218, 98, dimAmount) * flicker)
+  const mid1B = Math.round(lerp(160, 44, dimAmount) * flicker)
+
+  const mid2R = Math.round(lerp(220, 96, dimAmount) * flicker)
+  const mid2G = Math.round(lerp(176, 56, dimAmount) * flicker)
+  const mid2B = Math.round(lerp(108, 22, dimAmount) * flicker)
+
+  const edgeR = Math.round(lerp(176, 44, dimAmount) * flicker)
+  const edgeG = Math.round(lerp(126, 23, dimAmount) * flicker)
+  const edgeB = Math.round(lerp(68, 9, dimAmount) * flicker)
+
+  grad.addColorStop(0, `rgb(${coreR}, ${coreG}, ${coreB})`)
+  grad.addColorStop(lerp(0.38, 0.32, dimAmount), `rgb(${mid1R}, ${mid1G}, ${mid1B})`)
+  grad.addColorStop(lerp(0.74, 0.68, dimAmount), `rgb(${mid2R}, ${mid2G}, ${mid2B})`)
+  grad.addColorStop(1, `rgb(${edgeR}, ${edgeG}, ${edgeB})`)
 
   ctx.fillStyle = grad
   ctx.fillRect(screenX, screenY, screenW, screenH)
@@ -459,53 +696,256 @@ function drawBacklitLinenScreen(
   // Woven linen cloth grain
   if (linenPattern) {
     ctx.save()
+    ctx.globalAlpha = lerp(1, 0.72, dimAmount)
     ctx.fillStyle = linenPattern
     ctx.fillRect(screenX, screenY, screenW, screenH)
     ctx.restore()
   }
 
   // Soft warm inner shadow cast by the wooden frame onto the taut linen
-  const topH = Math.min(44, screenH * 0.06)
+  const edgeShade = lerp(1, 1.45, dimAmount)
+  const topH = Math.min(48, screenH * 0.065)
   const topShadow = ctx.createLinearGradient(0, screenY, 0, screenY + topH)
-  topShadow.addColorStop(0, 'rgba(66, 36, 14, 0.34)')
-  topShadow.addColorStop(1, 'rgba(66, 36, 14, 0)')
+  topShadow.addColorStop(0, `rgba(46, 22, 8, ${Math.min(0.62, 0.34 * edgeShade).toFixed(3)})`)
+  topShadow.addColorStop(1, 'rgba(46, 22, 8, 0)')
   ctx.fillStyle = topShadow
   ctx.fillRect(screenX, screenY, screenW, topH)
 
-  const botH = Math.min(52, screenH * 0.07)
+  const botH = Math.min(56, screenH * 0.075)
   const bottomShadow = ctx.createLinearGradient(0, screenY + screenH, 0, screenY + screenH - botH)
-  bottomShadow.addColorStop(0, 'rgba(66, 36, 14, 0.38)')
-  bottomShadow.addColorStop(1, 'rgba(66, 36, 14, 0)')
+  bottomShadow.addColorStop(0, `rgba(46, 22, 8, ${Math.min(0.66, 0.38 * edgeShade).toFixed(3)})`)
+  bottomShadow.addColorStop(1, 'rgba(46, 22, 8, 0)')
   ctx.fillStyle = bottomShadow
   ctx.fillRect(screenX, screenY + screenH - botH, screenW, botH)
 
-  const sideW = Math.min(36, screenW * 0.04)
+  const sideW = Math.min(42, screenW * 0.045)
   const leftShadow = ctx.createLinearGradient(screenX, 0, screenX + sideW, 0)
-  leftShadow.addColorStop(0, 'rgba(66, 36, 14, 0.28)')
-  leftShadow.addColorStop(1, 'rgba(66, 36, 14, 0)')
+  leftShadow.addColorStop(0, `rgba(46, 22, 8, ${Math.min(0.56, 0.28 * edgeShade).toFixed(3)})`)
+  leftShadow.addColorStop(1, 'rgba(46, 22, 8, 0)')
   ctx.fillStyle = leftShadow
   ctx.fillRect(screenX, screenY, sideW, screenH)
 
   const rightShadow = ctx.createLinearGradient(screenX + screenW, 0, screenX + screenW - sideW, 0)
-  rightShadow.addColorStop(0, 'rgba(66, 36, 14, 0.28)')
-  rightShadow.addColorStop(1, 'rgba(66, 36, 14, 0)')
+  rightShadow.addColorStop(0, `rgba(46, 22, 8, ${Math.min(0.56, 0.28 * edgeShade).toFixed(3)})`)
+  rightShadow.addColorStop(1, 'rgba(46, 22, 8, 0)')
   ctx.fillStyle = rightShadow
   ctx.fillRect(screenX + screenW - sideW, screenY, sideW, screenH)
+}
+
+function drawUltrawideLatticeWings(
+  ctx: CanvasRenderingContext2D,
+  leftEdgeX: number,
+  rightEdgeX: number,
+  sillTopY: number,
+): void {
+  const leftMargin = SCREEN_X - leftEdgeX
+  const rightMargin = rightEdgeX - (SCREEN_X + SCREEN_W)
+  if (leftMargin < 54 && rightMargin < 54) return
+
+  const drawWing = (startX: number, wingW: number) => {
+    const pad = 16
+    const x0 = startX + pad
+    const w = Math.min(180, wingW - pad * 2)
+    if (w < 26) return
+    const y0 = 66
+    const y1 = sillTopY - 12
+
+    ctx.save()
+    ctx.globalAlpha = 0.26
+    ctx.strokeStyle = HIDE.inkSoft
+    ctx.lineWidth = 2.4
+    ctx.strokeRect(x0, y0, w, y1 - y0)
+
+    // Traditional stepped Chinese fretwork lattice bars (步步锦窗棂)
+    ctx.lineWidth = 1.6
+    ctx.strokeRect(x0 + 8, y0 + 8, w - 16, y1 - y0 - 16)
+    const rows = 5
+    const rowH = (y1 - y0 - 16) / rows
+    for (let r = 1; r < rows; r++) {
+      const ry = y0 + 8 + r * rowH
+      ctx.beginPath()
+      ctx.moveTo(x0 + 8, ry)
+      ctx.lineTo(x0 + w - 8, ry)
+      ctx.stroke()
+    }
+    const midX = x0 + w * 0.5
+    ctx.beginPath()
+    ctx.moveTo(midX, y0 + 8)
+    ctx.lineTo(midX, y1 - 8)
+    ctx.stroke()
+
+    // Pierced central lattice diamonds
+    for (let r = 0; r < rows; r++) {
+      const cy = y0 + 8 + (r + 0.5) * rowH
+      ctx.beginPath()
+      addDiamondCutout(ctx, midX, cy, Math.min(16, w * 0.22), Math.min(20, rowH * 0.3))
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  if (leftMargin >= 54) {
+    drawWing(leftEdgeX, leftMargin)
+  }
+  if (rightMargin >= 54) {
+    drawWing(SCREEN_X + SCREEN_W, rightMargin)
+  }
 }
 
 function drawScenery(
   ctx: CanvasRenderingContext2D,
   tSec: number,
+  scene: ShadowPuppetScene = 'pine',
+  parallaxX = 0,
+  parallaxY = 0,
   leftEdgeX = SCREEN_X,
   rightEdgeX = SCREEN_X + SCREEN_W,
   bottomEdgeY = SCREEN_Y + SCREEN_H,
   isPortraitSuspended = false,
 ): void {
   const sway = Math.sin(tSec * 0.65) * 2.5
-
-  // Stage ground rail & shadow-cut scholar's rock ledge extending continuously edge-to-edge
-  // In portrait fullscreen, draw a sleek suspended theatre sill beneath the puppets instead of a heavy dark wall
   const sillBottomY = isPortraitSuspended ? 706 : bottomEdgeY
+
+  // Ultrawide architectural lattice wings when viewport extends beyond 16:10 theatre
+  drawUltrawideLatticeWings(ctx, leftEdgeX, rightEdgeX, 668)
+
+  // Distant far-plane silhouette layer (soft translucent opacity -> authentic off-screen depth)
+  ctx.save()
+  ctx.translate(-parallaxX * 0.65, -parallaxY * 0.55)
+
+  // Soft distant cloud / mountain / pavilion eaves depending on chosen scene
+  if (scene === 'pine') {
+    // Distant misty mountain ridge softly framing behind the bamboo & scholar
+    ctx.save()
+    ctx.globalAlpha = 0.12
+    ctx.beginPath()
+    ctx.moveTo(leftEdgeX, 668)
+    ctx.bezierCurveTo(180, 560, 320, 520, 480, 578)
+    ctx.bezierCurveTo(640, 622, 820, 540, 1020, 568)
+    ctx.lineTo(rightEdgeX, 620)
+    ctx.lineTo(rightEdgeX, 668)
+    ctx.closePath()
+    ctx.fillStyle = HIDE.indigo
+    ctx.fill()
+    ctx.restore()
+
+    // Faint carved shadow cloud curl drifting subtly in upper-center open sky
+    ctx.save()
+    ctx.globalAlpha = 0.22
+    const cx = 612 + Math.sin(tSec * 0.22) * 9
+    const cy = 186
+    ctx.beginPath()
+    ctx.moveTo(cx - 56, cy + 6)
+    ctx.bezierCurveTo(cx - 52, cy - 14, cx - 22, cy - 18, cx - 10, cy - 4)
+    ctx.bezierCurveTo(cx - 2, cy - 22, cx + 32, cy - 20, cx + 38, cy - 2)
+    ctx.bezierCurveTo(cx + 58, cy - 6, cx + 66, cy + 12, cx + 44, cy + 14)
+    ctx.lineTo(cx - 46, cy + 14)
+    ctx.closePath()
+    ctx.fillStyle = HIDE.saffron
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(78, 52, 34, 0.55)'
+    ctx.lineWidth = 1.2
+    ctx.stroke()
+    ctx.restore()
+  } else if (scene === 'lotus') {
+    // Distant curved garden moon-bridge / lakeside arch in soft mist
+    ctx.save()
+    ctx.globalAlpha = 0.16
+    ctx.beginPath()
+    ctx.moveTo(490, 666)
+    ctx.quadraticCurveTo(640, 594, 790, 666)
+    ctx.lineTo(768, 666)
+    ctx.quadraticCurveTo(640, 614, 512, 666)
+    ctx.closePath()
+    ctx.fillStyle = HIDE.indigo
+    ctx.fill()
+    ctx.restore()
+
+    // Graceful willow wisps swaying softly from upper-right edge
+    const willowAnchorX = Math.max(SCREEN_X + SCREEN_W + 2, rightEdgeX + 2)
+    ctx.save()
+    ctx.globalAlpha = 0.58
+    for (let strand = 0; strand < 3; strand++) {
+      const startX = willowAnchorX - 24 - strand * 48
+      const endY = 310 + strand * 46
+      const sSway = Math.sin(tSec * 0.85 + strand * 1.1) * (5 + strand * 2)
+      ctx.strokeStyle = HIDE.jadeDeep
+      ctx.lineWidth = 2.0
+      ctx.beginPath()
+      ctx.moveTo(startX, 46)
+      ctx.quadraticCurveTo(startX - 18 + sSway * 0.5, endY * 0.52, startX - 32 + sSway, endY)
+      ctx.stroke()
+      for (let leaf = 0; leaf < 5; leaf++) {
+        const u = 0.24 + leaf * 0.16
+        const lx = lerp(startX, startX - 32 + sSway, u) - 6 * (1 - u)
+        const ly = lerp(46, endY, u)
+        const side = leaf % 2 === 0 ? -1 : 1
+        ctx.save()
+        ctx.translate(lx, ly)
+        ctx.rotate(side * 0.55 + sSway * 0.015)
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.quadraticCurveTo(side * 10, 6, side * 18, 16)
+        ctx.quadraticCurveTo(side * 6, 12, 0, 0)
+        ctx.fillStyle = HIDE.jade
+        ctx.fill()
+        ctx.restore()
+      }
+    }
+    ctx.restore()
+  } else {
+    // 'rain' (夜雨听竹): Upturned classical pavilion eaves silhouette in upper-left background mist
+    ctx.save()
+    ctx.globalAlpha = 0.24
+    const px = Math.min(72, leftEdgeX + 36)
+    ctx.beginPath()
+    ctx.moveTo(px - 20, 232)
+    ctx.quadraticCurveTo(px + 68, 224, px + 148, 206)
+    ctx.quadraticCurveTo(px + 178, 198, px + 196, 182)
+    ctx.quadraticCurveTo(px + 186, 208, px + 158, 220)
+    ctx.lineTo(px + 132, 226)
+    ctx.lineTo(px + 132, 246)
+    ctx.lineTo(px - 20, 246)
+    ctx.closePath()
+    ctx.fillStyle = HIDE.indigoDeep
+    ctx.fill()
+    // Subtle hanging palace lantern silhouette beneath the pavilion eave
+    const lanternSway = Math.sin(tSec * 1.15) * 3.5
+    ctx.strokeStyle = HIDE.inkSoft
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.moveTo(px + 152, 218)
+    ctx.lineTo(px + 152 + lanternSway, 246)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.ellipse(px + 152 + lanternSway, 260, 12, 16, 0, 0, Math.PI * 2)
+    ctx.fillStyle = HIDE.crimson
+    ctx.fill()
+    ctx.restore()
+
+    // Diagonal translucent rain threads drifting calmly across the backlit linen
+    ctx.save()
+    ctx.strokeStyle = 'rgba(138, 92, 42, 0.22)'
+    ctx.lineWidth = 1.15
+    ctx.lineCap = 'round'
+    const rainSpanW = Math.max(STAGE_W, rightEdgeX - leftEdgeX + 120)
+    for (let r = 0; r < 22; r++) {
+      const speed = 155 + (r % 5) * 28
+      const dropLen = 26 + (r % 4) * 9
+      const rawY = ((tSec * speed + r * 97) % 640) + 42
+      const baseX = leftEdgeX + ((r * 137 + Math.floor(tSec * 0.4) * 0) % rainSpanW)
+      const rx = baseX - (rawY - 42) * 0.22
+      ctx.beginPath()
+      ctx.moveTo(rx, rawY)
+      ctx.lineTo(rx - dropLen * 0.22, rawY + dropLen)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  ctx.restore() // end distant parallax layer
+
+  // Stage ground rail & scholar's rock / pond sill extending continuously edge-to-edge
   ctx.save()
   ctx.beginPath()
   ctx.moveTo(leftEdgeX, sillBottomY)
@@ -534,123 +974,226 @@ function drawScenery(
   ctx.lineWidth = 2
   ctx.stroke()
 
-  // Delicate translucent jade bamboo sprig rising gently on far left
-  const bambooBaseX = Math.min(76, leftEdgeX + 44)
-  ctx.save()
-  ctx.strokeStyle = HIDE.jadeDeep
-  ctx.lineWidth = 4.2
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(bambooBaseX, 672)
-  ctx.quadraticCurveTo(bambooBaseX + 6 + sway * 0.4, 480, bambooBaseX - 8 + sway, 250)
-  ctx.stroke()
-
-  // Bamboo nodes
-  for (const ny of [580, 492, 408, 326]) {
-    const nx = bambooBaseX + ((672 - ny) / 422) * (-8 + sway)
-    ctx.strokeStyle = HIDE.ink
-    ctx.lineWidth = 2.2
-    ctx.beginPath()
-    ctx.moveTo(nx - 5, ny)
-    ctx.lineTo(nx + 5, ny - 1)
-    ctx.stroke()
-  }
-
-  // Bamboo leaves
-  const drawBambooLeaf = (lx: number, ly: number, angle: number, len: number) => {
+  if (scene === 'lotus') {
+    // Translucent lotus pond surface ripples, carved lotus pads & crimson bloom + gliding koi!
     ctx.save()
-    ctx.translate(lx, ly)
-    ctx.rotate(angle)
-    ctx.beginPath()
-    ctx.moveTo(0, 0)
-    ctx.quadraticCurveTo(len * 0.42, -7, len, 0)
-    ctx.quadraticCurveTo(len * 0.42, 7, 0, 0)
-    ctx.closePath()
-    ctx.fillStyle = HIDE.jade
-    ctx.fill()
-    ctx.strokeStyle = HIDE.inkSoft
-    ctx.lineWidth = 1.1
-    ctx.stroke()
-    ctx.restore()
-  }
-
-  drawBambooLeaf(bambooBaseX + sway * 0.5, 492, -0.45, 52)
-  drawBambooLeaf(bambooBaseX + sway * 0.5, 492, -0.82, 44)
-  drawBambooLeaf(bambooBaseX - 2 + sway * 0.7, 408, -0.22, 58)
-  drawBambooLeaf(bambooBaseX - 2 + sway * 0.7, 408, -0.62, 48)
-  drawBambooLeaf(bambooBaseX - 5 + sway * 0.85, 326, -0.35, 54)
-  drawBambooLeaf(bambooBaseX - 5 + sway * 0.85, 326, 0.14, 42)
-  drawBambooLeaf(bambooBaseX - 8 + sway, 260, -0.58, 44)
-  ctx.restore()
-
-  // Pine bough peeking softly from upper-right edge (crane & pine = 松鹤延年)
-  const pineAnchorX = Math.max(SCREEN_X + SCREEN_W + 4, rightEdgeX + 4)
-  const pineTipX = Math.max(1036, rightEdgeX - 124)
-  ctx.save()
-  ctx.strokeStyle = HIDE.ink
-  ctx.lineWidth = 6
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(pineAnchorX, 210)
-  ctx.bezierCurveTo(pineAnchorX - 54, 216, pineTipX + 49, 240, pineTipX + sway * 0.5, 232)
-  ctx.stroke()
-  ctx.lineWidth = 3.5
-  ctx.beginPath()
-  ctx.moveTo(pineAnchorX - 58, 224)
-  ctx.quadraticCurveTo(pineTipX + 46, 256, pineTipX + 18 + sway * 0.5, 266)
-  ctx.stroke()
-
-  // Stylized pine-needle fans (traditional shadow-puppet pine rosettes)
-  const drawPineFan = (px: number, py: number, r: number, rot: number) => {
-    ctx.save()
-    ctx.translate(px, py)
-    ctx.rotate(rot)
-    ctx.beginPath()
-    ctx.arc(0, 0, r, Math.PI * 1.05, Math.PI * 1.95)
-    ctx.lineTo(0, 0)
-    ctx.closePath()
-    ctx.fillStyle = HIDE.jadeDeep
-    ctx.fill()
-    ctx.strokeStyle = HIDE.ink
-    ctx.lineWidth = 1.4
-    ctx.stroke()
-    // Needle rays
-    for (let i = -3; i <= 3; i++) {
-      const a = -Math.PI / 2 + i * 0.2
+    ctx.strokeStyle = 'rgba(30, 130, 100, 0.42)'
+    ctx.lineWidth = 1.6
+    for (let w = 0; w < 3; w++) {
+      const wy = 656 + w * 4.5
+      const phase = tSec * 1.4 + w * 2.1
       ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
-      ctx.strokeStyle = HIDE.inkSoft
-      ctx.lineWidth = 1
+      ctx.moveTo(86, wy)
+      ctx.bezierCurveTo(
+        260,
+        wy + Math.sin(phase) * 2.4,
+        520,
+        wy - Math.sin(phase + 1) * 2.4,
+        790,
+        wy,
+      )
       ctx.stroke()
     }
+
+    // Left lotus pad & blooming crimson-saffron lotus flower
+    const lotusBaseX = Math.min(116, leftEdgeX + 82)
+    ctx.strokeStyle = HIDE.jadeDeep
+    ctx.lineWidth = 3.2
+    ctx.beginPath()
+    ctx.moveTo(lotusBaseX, 668)
+    ctx.quadraticCurveTo(lotusBaseX - 8 + sway * 0.5, 576, lotusBaseX + 6 + sway, 492)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(lotusBaseX + 26, 668)
+    ctx.quadraticCurveTo(lotusBaseX + 34 + sway * 0.4, 608, lotusBaseX + 22 + sway * 0.8, 552)
+    ctx.stroke()
+
+    // Tilted carved lotus leaf
+    ctx.save()
+    ctx.translate(lotusBaseX + 22 + sway * 0.8, 548)
+    ctx.rotate(-0.18)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 38, 14, 0, 0, Math.PI * 2)
+    addDiamondCutout(ctx, -12, 0, 6, 3)
+    addDiamondCutout(ctx, 12, 0, 6, 3)
+    ctx.fillStyle = HIDE.jade
+    ctx.fill('evenodd')
+    ctx.strokeStyle = HIDE.inkSoft
+    ctx.lineWidth = 1.4
+    ctx.stroke()
     ctx.restore()
+
+    // Blooming lotus flower
+    ctx.save()
+    ctx.translate(lotusBaseX + 6 + sway, 486)
+    for (const [rot, rx, ry, col] of [
+      [-0.55, 11, 22, HIDE.crimson],
+      [0.55, 11, 22, HIDE.crimson],
+      [-0.25, 10, 26, HIDE.crimsonDeep],
+      [0.25, 10, 26, HIDE.crimsonDeep],
+      [0, 11, 28, HIDE.crimson],
+    ] as const) {
+      ctx.save()
+      ctx.rotate(rot)
+      ctx.beginPath()
+      ctx.moveTo(0, 8)
+      ctx.quadraticCurveTo(rx, -ry * 0.4, 0, -ry)
+      ctx.quadraticCurveTo(-rx, -ry * 0.4, 0, 8)
+      ctx.closePath()
+      ctx.fillStyle = col
+      ctx.fill()
+      ctx.strokeStyle = HIDE.inkSoft
+      ctx.lineWidth = 1.1
+      ctx.stroke()
+      ctx.restore()
+    }
+    ctx.beginPath()
+    ctx.arc(0, -4, 4.2, 0, Math.PI * 2)
+    ctx.fillStyle = HIDE.saffronBright
+    ctx.fill()
+    ctx.restore()
+
+    // Subtle gliding crimson koi silhouette near pond foreground
+    const koiX = 430 + Math.sin(tSec * 0.28) * 165
+    const koiDir = Math.cos(tSec * 0.28) >= 0 ? 1 : -1
+    const tailWag = Math.sin(tSec * 4.5) * 4.5
+    ctx.save()
+    ctx.globalAlpha = 0.62
+    ctx.translate(koiX, 650 + Math.sin(tSec * 0.9) * 2.5)
+    ctx.scale(koiDir, 1)
+    ctx.beginPath()
+    ctx.moveTo(22, 0)
+    ctx.quadraticCurveTo(6, -9, -14, -3)
+    ctx.lineTo(-28, -9 + tailWag)
+    ctx.quadraticCurveTo(-22, 0, -28, 9 + tailWag)
+    ctx.lineTo(-14, 3)
+    ctx.quadraticCurveTo(6, 9, 22, 0)
+    ctx.closePath()
+    ctx.fillStyle = HIDE.crimson
+    ctx.fill()
+    ctx.restore()
+    ctx.restore()
+  } else {
+    // 'pine' & 'rain': Delicate translucent jade bamboo sprig rising gently on far left
+    const bambooBaseX = Math.min(76, leftEdgeX + 44)
+    const rainBend = scene === 'rain' ? 1.55 : 1.0
+    ctx.save()
+    ctx.globalAlpha = 0.84
+    ctx.strokeStyle = HIDE.jadeDeep
+    ctx.lineWidth = 4.2
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(bambooBaseX, 672)
+    ctx.quadraticCurveTo(
+      bambooBaseX + 6 + sway * 0.45 * rainBend,
+      480,
+      bambooBaseX - 8 + sway * rainBend,
+      250,
+    )
+    ctx.stroke()
+
+    // Bamboo nodes
+    for (const ny of [580, 492, 408, 326]) {
+      const nx = bambooBaseX + ((672 - ny) / 422) * (-8 + sway * rainBend)
+      ctx.strokeStyle = HIDE.inkSoft
+      ctx.lineWidth = 2.0
+      ctx.beginPath()
+      ctx.moveTo(nx - 5, ny)
+      ctx.lineTo(nx + 5, ny - 1)
+      ctx.stroke()
+    }
+
+    const drawBambooLeaf = (lx: number, ly: number, angle: number, len: number) => {
+      ctx.save()
+      ctx.translate(lx, ly)
+      ctx.rotate(angle)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.quadraticCurveTo(len * 0.42, -7, len, 0)
+      ctx.quadraticCurveTo(len * 0.42, 7, 0, 0)
+      ctx.closePath()
+      ctx.fillStyle = HIDE.jade
+      ctx.fill()
+      ctx.strokeStyle = HIDE.inkSoft
+      ctx.lineWidth = 1.0
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    drawBambooLeaf(bambooBaseX + sway * 0.5 * rainBend, 492, -0.45, 52)
+    drawBambooLeaf(bambooBaseX + sway * 0.5 * rainBend, 492, -0.82, 44)
+    drawBambooLeaf(bambooBaseX - 2 + sway * 0.7 * rainBend, 408, -0.22, 58)
+    drawBambooLeaf(bambooBaseX - 2 + sway * 0.7 * rainBend, 408, -0.62, 48)
+    drawBambooLeaf(bambooBaseX - 5 + sway * 0.85 * rainBend, 326, -0.35, 54)
+    drawBambooLeaf(bambooBaseX - 5 + sway * 0.85 * rainBend, 326, 0.14, 42)
+    drawBambooLeaf(bambooBaseX - 8 + sway * rainBend, 260, -0.58, 44)
+    ctx.restore()
+
+    if (scene === 'pine') {
+      // Pine bough peeking softly from upper-right edge (crane & pine = 松鹤延年)
+      const pineAnchorX = Math.max(SCREEN_X + SCREEN_W + 4, rightEdgeX + 4)
+      const pineTipX = Math.max(1036, rightEdgeX - 124)
+      ctx.save()
+      ctx.globalAlpha = 0.84
+      ctx.strokeStyle = HIDE.inkSoft
+      ctx.lineWidth = 5.6
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(pineAnchorX, 210)
+      ctx.bezierCurveTo(pineAnchorX - 54, 216, pineTipX + 49, 240, pineTipX + sway * 0.5, 232)
+      ctx.stroke()
+      ctx.lineWidth = 3.2
+      ctx.beginPath()
+      ctx.moveTo(pineAnchorX - 58, 224)
+      ctx.quadraticCurveTo(pineTipX + 46, 256, pineTipX + 18 + sway * 0.5, 266)
+      ctx.stroke()
+
+      const drawPineFan = (px: number, py: number, r: number, rot: number) => {
+        ctx.save()
+        ctx.translate(px, py)
+        ctx.rotate(rot)
+        ctx.beginPath()
+        ctx.arc(0, 0, r, Math.PI * 1.05, Math.PI * 1.95)
+        ctx.lineTo(0, 0)
+        ctx.closePath()
+        ctx.fillStyle = HIDE.jadeDeep
+        ctx.fill()
+        ctx.strokeStyle = HIDE.inkSoft
+        ctx.lineWidth = 1.3
+        ctx.stroke()
+        for (let i = -3; i <= 3; i++) {
+          const a = -Math.PI / 2 + i * 0.2
+          ctx.beginPath()
+          ctx.moveTo(0, 0)
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+          ctx.strokeStyle = HIDE.inkSoft
+          ctx.lineWidth = 0.95
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+
+      drawPineFan(pineTipX + 6 + sway * 0.5, 232, 26, -0.3)
+      drawPineFan(pineTipX + 44 + sway * 0.3, 218, 28, -0.1)
+      drawPineFan(pineAnchorX - 42, 206, 30, 0.1)
+      drawPineFan(pineTipX + 26 + sway * 0.5, 264, 22, -0.4)
+      ctx.restore()
+    } else {
+      // 'rain': Soft pulsing puddle ripples along the ground rail
+      ctx.save()
+      for (let p = 0; p < 3; p++) {
+        const pt = (tSec * 0.72 + p * 0.33) % 1
+        const rx = 280 + p * 235
+        const ry = 665
+        ctx.strokeStyle = `rgba(116, 78, 36, ${((1 - pt) * 0.42).toFixed(3)})`
+        ctx.lineWidth = 1.2
+        ctx.beginPath()
+        ctx.ellipse(rx, ry, 6 + pt * 22, 1.5 + pt * 4, 0, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
   }
-
-  drawPineFan(pineTipX + 6 + sway * 0.5, 232, 26, -0.3)
-  drawPineFan(pineTipX + 44 + sway * 0.3, 218, 28, -0.1)
-  drawPineFan(pineAnchorX - 42, 206, 30, 0.1)
-  drawPineFan(pineTipX + 26 + sway * 0.5, 264, 22, -0.4)
-  ctx.restore()
-
-  // Faint carved shadow cloud curl drifting subtly in upper-center open sky
-  ctx.save()
-  ctx.globalAlpha = 0.26
-  const cx = 612 + Math.sin(tSec * 0.22) * 8
-  const cy = 186
-  ctx.beginPath()
-  ctx.moveTo(cx - 56, cy + 6)
-  ctx.bezierCurveTo(cx - 52, cy - 14, cx - 22, cy - 18, cx - 10, cy - 4)
-  ctx.bezierCurveTo(cx - 2, cy - 22, cx + 32, cy - 20, cx + 38, cy - 2)
-  ctx.bezierCurveTo(cx + 58, cy - 6, cx + 66, cy + 12, cx + 44, cy + 14)
-  ctx.lineTo(cx - 46, cy + 14)
-  ctx.closePath()
-  ctx.fillStyle = HIDE.saffron
-  ctx.fill()
-  ctx.strokeStyle = HIDE.inkSoft
-  ctx.lineWidth = 1.3
-  ctx.stroke()
-  ctx.restore()
 
   ctx.restore()
 }
@@ -660,13 +1203,19 @@ function drawBeadCounter(
   seconds: number,
   subSec: number,
   reducedMotion: boolean,
+  cordPluck = 0,
 ): void {
   ctx.save()
 
-  // Silk cord stretching across upper screen
+  // Silk cord stretching across upper screen (vibrates subtly when plucked!)
   ctx.beginPath()
   ctx.moveTo(CORD_LEFT_X, CORD_Y)
-  ctx.quadraticCurveTo(STAGE_W * 0.5, CORD_Y + CORD_SAG * 2, CORD_RIGHT_X, CORD_Y)
+  ctx.quadraticCurveTo(
+    STAGE_W * 0.5,
+    CORD_Y + (CORD_SAG + cordPluck) * 2,
+    CORD_RIGHT_X,
+    CORD_Y,
+  )
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.6
   ctx.stroke()
@@ -735,7 +1284,8 @@ function drawBeadCounter(
       x = slot.rightX
     }
 
-    const y = cordYAt(x)
+    const uCord = (x - CORD_LEFT_X) / (CORD_RIGHT_X - CORD_LEFT_X)
+    const y = cordYAt(x) + 4 * cordPluck * uCord * (1 - uCord)
 
     if (slot.isDiamond) {
       // Every 10th bead: larger faceted jewel diamond with pierced center eye
@@ -787,16 +1337,21 @@ function drawScholarAndScroll(
   tSec: number,
   use24h: boolean,
   reducedMotion: boolean,
+  month = 1,
+  day = 1,
+  showColophon = false,
+  bowFlourish = 0,
 ): void {
-  // Gentle living puppeteer cadence + subtle respectful lift at minute turn
+  // Gentle living puppeteer cadence + subtle respectful lift at minute turn / manual bow
   const breathe = reducedMotion ? 0 : Math.sin(tSec * 1.45) * 2.4
   const headNod = reducedMotion ? 0 : Math.sin(tSec * 0.92 + 0.6) * 0.032
   const minuteFlourish =
     !reducedMotion && seconds === 0 && subSec < 0.65
       ? Math.sin((subSec / 0.65) * Math.PI)
       : 0
-  const scrollLift = -minuteFlourish * 6 + breathe * 0.65
-  const sashSway = reducedMotion ? 0 : Math.sin(tSec * 1.25 - 0.5) * 0.055
+  const combinedFlourish = Math.min(1.4, minuteFlourish + bowFlourish)
+  const scrollLift = -combinedFlourish * 7.5 + breathe * 0.65
+  const sashSway = reducedMotion ? 0 : Math.sin(tSec * 1.25 - 0.5) * 0.055 + bowFlourish * 0.08
 
   // Scholar anatomical anchors
   const hipX = 248
@@ -899,7 +1454,12 @@ function drawScholarAndScroll(
   addFlowerCutout(ctx, hipX + 18, 614, 13, 5)
   addDiamondCutout(ctx, hipX - 6, 582, 7, 11)
   addDiamondCutout(ctx, hipX + 48, 604, 6, 10)
-  ctx.fillStyle = HIDE.jade
+  // Translucent dyed-hide gradient: warm backlit glow through center, richer dye along folds
+  const skirtGrad = ctx.createRadialGradient(hipX + 4, 560, 12, hipX, 570, 118)
+  skirtGrad.addColorStop(0, HIDE.jadeBright)
+  skirtGrad.addColorStop(0.62, HIDE.jade)
+  skirtGrad.addColorStop(1, HIDE.jadeDeep)
+  ctx.fillStyle = skirtGrad
   ctx.fill('evenodd')
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.4
@@ -915,7 +1475,11 @@ function drawScholarAndScroll(
   addTeardropCutout(ctx, hipX + 5, 524, 6, 11)
   addTeardropCutout(ctx, hipX + 7, 572, 6, 11)
   addTeardropCutout(ctx, hipX + 9, 618, 6, 11)
-  ctx.fillStyle = HIDE.crimson
+  const underGrad = ctx.createLinearGradient(hipX - 14, hipY, hipX + 28, 646)
+  underGrad.addColorStop(0, '#D4362B')
+  underGrad.addColorStop(0.55, HIDE.crimson)
+  underGrad.addColorStop(1, HIDE.crimsonDeep)
+  ctx.fillStyle = underGrad
   ctx.fill('evenodd')
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 1.6
@@ -948,7 +1512,18 @@ function drawScholarAndScroll(
   addFlowerCutout(ctx, shoulderX - 2, shoulderY + 62, 13, 6)
   addDiamondCutout(ctx, shoulderX - 26, shoulderY + 94, 5.5, 9)
   addDiamondCutout(ctx, shoulderX + 22, shoulderY + 94, 5.5, 9)
-  ctx.fillStyle = HIDE.jade
+  const bodiceGrad = ctx.createRadialGradient(
+    shoulderX + 4,
+    shoulderY + 64,
+    10,
+    shoulderX,
+    shoulderY + 68,
+    92,
+  )
+  bodiceGrad.addColorStop(0, HIDE.jadeBright)
+  bodiceGrad.addColorStop(0.65, HIDE.jade)
+  bodiceGrad.addColorStop(1, HIDE.jadeDeep)
+  ctx.fillStyle = bodiceGrad
   ctx.fill('evenodd')
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.4
@@ -1035,7 +1610,7 @@ function drawScholarAndScroll(
   // 6. Scholar's Head — Authentic "Open Face" (空脸) & Song Futou Headdress (幞头)
   ctx.save()
   ctx.translate(neckX + 2, neckY + 4)
-  ctx.rotate(headNod - minuteFlourish * 0.05)
+  ctx.rotate(headNod - minuteFlourish * 0.05 + bowFlourish * 0.14)
 
   // Open neck contour lines connecting smoothly from jaw into collar
   ctx.beginPath()
@@ -1211,10 +1786,14 @@ function drawScholarAndScroll(
     ctx.stroke()
   }
 
-  // Luminous translucent parchment scroll body
+  // Luminous translucent parchment scroll body (warmer center catching rear oil lamp)
   ctx.beginPath()
   ctx.rect(-hw, -hh + brocadeH, scrollW, scrollH - brocadeH * 2)
-  ctx.fillStyle = HIDE.parchmentLight
+  const scrollGrad = ctx.createRadialGradient(0, 0, 14, 0, 0, scrollH * 0.62)
+  scrollGrad.addColorStop(0, '#FDF5DF')
+  scrollGrad.addColorStop(0.7, HIDE.parchmentLight)
+  scrollGrad.addColorStop(1, '#EAD6A8')
+  ctx.fillStyle = scrollGrad
   ctx.fill()
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.2
@@ -1266,21 +1845,40 @@ function drawScholarAndScroll(
   ctx.fillStyle = HIDE.crimson
   ctx.fill()
 
-  // Tiny traditional vermilion scholar's seal stamp (印章) in lower-left margin
+  // Authentic vermilion Twelve-Shichen scholar's seal stamp (白文时辰印: 子丑寅卯…) in lower-left margin
+  const shichen = getShichenInfo(hours24)
   ctx.save()
-  ctx.translate(-hw + 22, hh - brocadeH - 24)
+  ctx.translate(-hw + 23, hh - brocadeH - 23)
   ctx.fillStyle = HIDE.crimson
-  ctx.fillRect(-7, -7, 14, 14)
-  ctx.strokeStyle = HIDE.parchmentLight
-  ctx.lineWidth = 1.2
-  ctx.strokeRect(-4.5, -4.5, 9, 9)
   ctx.beginPath()
-  ctx.moveTo(0, -4.5)
-  ctx.lineTo(0, 4.5)
-  ctx.moveTo(-4.5, 0)
-  ctx.lineTo(4.5, 0)
-  ctx.stroke()
+  addRoundedRect(ctx, -9, -9, 18, 18, 2.2)
+  ctx.fill()
+  ctx.strokeStyle = HIDE.parchmentLight
+  ctx.lineWidth = 1.0
+  ctx.strokeRect(-7.2, -7.2, 14.4, 14.4)
+  ctx.fillStyle = HIDE.parchmentLight
+  ctx.font = '700 11.5px "Songti SC", "STSong", "Noto Serif SC", "Kaiti SC", serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(shichen.branch, 0, 0.8)
   ctx.restore()
+
+  // Optional traditional Shichen & date calligraphy colophon along lower scroll margin (toggled via showDate or clicking scroll!)
+  if (showColophon) {
+    ctx.save()
+    ctx.fillStyle = HIDE.crimsonDeep
+    ctx.globalAlpha = 0.82
+    ctx.font =
+      '600 11px "Songti SC", "STSong", "Noto Serif SC", "Iowan Old Style", serif'
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(
+      `${shichen.label} · ${pad2(month)}/${pad2(day)}`,
+      hw - 15,
+      hh - brocadeH - 22,
+    )
+    ctx.restore()
+  }
 
   // Time numerals: HH on upper line, MM on lower line (honours 24h or 12h with AM/PM seal!)
   const displayHour = use24h ? hours24 : hours24 % 12 || 12
@@ -1320,7 +1918,7 @@ function drawScholarAndScroll(
   ctx.save()
   ctx.globalAlpha = minuteAlpha
   ctx.fillStyle = HIDE.ink
-  ctx.fillText(mmStr, 0, 58)
+  ctx.fillText(mmStr, 0, showColophon ? 52 : 58)
   ctx.restore()
 
   ctx.restore() // end scroll
@@ -1416,25 +2014,31 @@ function drawScholarAndScroll(
 
 function drawGongAndStand(
   ctx: CanvasRenderingContext2D,
+  minutes: number,
   seconds: number,
   subSec: number,
   showSeconds: boolean,
   reducedMotion: boolean,
+  manualSwing = 0,
+  manualRippleT = -1,
 ): void {
   const isTen = seconds > 0 && seconds % 10 === 0
   const isMinute = seconds === 0
+  const isQuarter = isMinute && minutes % 15 === 0
+  const isHour = isMinute && minutes === 0
   const shouldRing = showSeconds || isMinute
-  const ampScale = isMinute ? 1.35 : isTen ? 1.18 : 1.0
+  const ampScale = isHour ? 1.55 : isQuarter ? 1.42 : isMinute ? 1.32 : isTen ? 1.18 : 1.0
 
-  // Gong pendulum swing triggered at strike (f = 0.04) — every second when showSeconds is on, or on minute turn when off
-  let swingAngle = 0
+  // Gong pendulum swing triggered at strike (f = 0.04) + additive manual click strike swing
+  let swingAngle = manualSwing
   let rippleT = -1
   if (!reducedMotion && shouldRing && subSec >= 0.04) {
     const dt = subSec - 0.04
     // Positive angle in Canvas 2D (+Y down) swings the hanging gong leftward away from the crane's strike
-    swingAngle = 0.145 * ampScale * Math.exp(-5.4 * dt) * Math.sin(19.5 * dt)
-    if (dt < 0.72) {
-      rippleT = dt / 0.72
+    swingAngle += 0.145 * ampScale * Math.exp(-5.4 * dt) * Math.sin(19.5 * dt)
+    const rippleDur = isHour ? 0.92 : 0.72
+    if (dt < rippleDur) {
+      rippleT = dt / rippleDur
     }
   }
 
@@ -1563,7 +2167,7 @@ function drawGongAndStand(
     ctx.fill()
   }
 
-  // Outer gong body (luminous burnished saffron-gold with fine openwork border dots)
+  // Outer gong body (luminous hammered bronze gradient with fine openwork border dots)
   ctx.beginPath()
   ctx.arc(0, gongLocalY, GONG_RADIUS, 0, Math.PI * 2)
   // Twelve tiny pierced sunburst eyelets around the outer gong rim
@@ -1574,7 +2178,18 @@ function drawGongAndStand(
     ctx.moveTo(ex + 2.4, ey)
     ctx.arc(ex, ey, 2.4, 0, Math.PI * 2)
   }
-  ctx.fillStyle = HIDE.saffron
+  const gongGrad = ctx.createRadialGradient(
+    -6,
+    gongLocalY - 8,
+    8,
+    0,
+    gongLocalY,
+    GONG_RADIUS,
+  )
+  gongGrad.addColorStop(0, '#F3C54D')
+  gongGrad.addColorStop(0.58, HIDE.saffron)
+  gongGrad.addColorStop(1, '#B36E13')
+  ctx.fillStyle = gongGrad
   ctx.fill('evenodd')
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 3.0
@@ -1593,10 +2208,14 @@ function drawGongAndStand(
   ctx.lineWidth = 1.4
   ctx.stroke()
 
-  // Central struck boss (锣心)
+  // Central struck boss (锣心) with translucent ruby glow
   ctx.beginPath()
   ctx.arc(0, gongLocalY, 17, 0, Math.PI * 2)
-  ctx.fillStyle = HIDE.crimson
+  const bossGrad = ctx.createRadialGradient(-2, gongLocalY - 2, 2, 0, gongLocalY, 17)
+  bossGrad.addColorStop(0, '#DC3B2E')
+  bossGrad.addColorStop(0.7, HIDE.crimson)
+  bossGrad.addColorStop(1, HIDE.crimsonDeep)
+  ctx.fillStyle = bossGrad
   ctx.fill()
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.2
@@ -1609,33 +2228,39 @@ function drawGongAndStand(
 
   ctx.restore() // end swinging gong
 
-  // 3. Translucent Acoustic Resonance Ripples radiating softly from gong boss
-  if (rippleT >= 0) {
+  // 3. Translucent Acoustic Resonance Ripples radiating softly from gong boss (clock strike + manual click strike)
+  const drawRipples = (t: number, scaleMult: number, ringCount: number) => {
+    if (t < 0) return
     const gongBossX = GONG_PIVOT_X - Math.sin(swingAngle) * (GONG_REST_Y - GONG_PIVOT_Y)
     const gongBossY = GONG_PIVOT_Y + Math.cos(swingAngle) * (GONG_REST_Y - GONG_PIVOT_Y)
-    for (let ring = 0; ring < 2; ring++) {
-      const rt = clamp01(rippleT - ring * 0.16)
+    for (let ring = 0; ring < ringCount; ring++) {
+      const rt = clamp01(t - ring * 0.15)
       if (rt <= 0) continue
-      const r = 20 + easeOutCubic(rt) * (92 * ampScale)
-      const alpha = (1 - rt) * (1 - rt) * (ring === 0 ? 0.55 : 0.34)
+      const r = 20 + easeOutCubic(rt) * (96 * scaleMult)
+      const alpha = (1 - rt) * (1 - rt) * (ring === 0 ? 0.58 : ring === 1 ? 0.36 : 0.22)
       ctx.beginPath()
       ctx.arc(gongBossX, gongBossY, r, 0, Math.PI * 2)
       ctx.strokeStyle = `rgba(196, 108, 22, ${alpha.toFixed(3)})`
-      ctx.lineWidth = 2.4 - rt * 1.4
+      ctx.lineWidth = 2.5 - rt * 1.4
       ctx.stroke()
     }
   }
+
+  drawRipples(rippleT, ampScale, isHour ? 3 : 2)
+  drawRipples(manualRippleT, 1.38, 3)
 
   ctx.restore()
 }
 
 function drawCranePuppet(
   ctx: CanvasRenderingContext2D,
+  minutes: number,
   seconds: number,
   subSec: number,
   tSec: number,
   showSeconds: boolean,
   reducedMotion: boolean,
+  extraFlutter = 0,
 ): void {
   // When showSeconds is off, crane rests serenely and only prepares/strikes on the turn of each minute!
   let strikeEnv = 0
@@ -1647,6 +2272,12 @@ function drawCranePuppet(
     } else if (seconds === 0 && subSec < 0.42) {
       strikeEnv = getCraneStrikeEnvelope(subSec)
     }
+  }
+  // Celebratory wing flourish on quarter-hours (:15, :30, :45) & top-of-hour (:00)
+  let ritualWing = 0
+  if (!reducedMotion && seconds === 0 && minutes % 15 === 0 && subSec < 0.92) {
+    const ritualAmp = minutes === 0 ? 0.34 : 0.2
+    ritualWing = Math.sin((subSec / 0.92) * Math.PI * 2) * ritualAmp * (1 - subSec / 0.92)
   }
   const breathe = reducedMotion ? 0 : Math.sin(tSec * 1.65 + 1.2) * 1.8
 
@@ -1674,6 +2305,7 @@ function drawCranePuppet(
     theta3Deg = lerp(166, 155, coil)
     wingLift = lerp(0, 0.22, coil)
   }
+  wingLift += extraFlutter + ritualWing
 
   const baseX = 898 + leanX
   const baseY = 466 + leanY + breathe
@@ -1774,7 +2406,11 @@ function drawCranePuppet(
   addTeardropCutout(ctx, -18, 2, 11, 5.5)
   addTeardropCutout(ctx, 8, -4, 11, 5.5)
   addTeardropCutout(ctx, 4, 16, 10, 5)
-  ctx.fillStyle = HIDE.parchment
+  const bodyGrad = ctx.createRadialGradient(-4, -4, 8, 0, 2, 74)
+  bodyGrad.addColorStop(0, '#FDF5DF')
+  bodyGrad.addColorStop(0.7, HIDE.parchment)
+  bodyGrad.addColorStop(1, '#E2CC98')
+  ctx.fillStyle = bodyGrad
   ctx.fill('evenodd')
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.6
@@ -1811,7 +2447,11 @@ function drawCranePuppet(
   ctx.closePath()
   addFlowerCutout(ctx, 34, -8, 11, 5)
   addTeardropCutout(ctx, 68, -4, 10, 4.5)
-  ctx.fillStyle = HIDE.jade
+  const wingGrad = ctx.createLinearGradient(-12, -26, 110, 14)
+  wingGrad.addColorStop(0, HIDE.jadeBright)
+  wingGrad.addColorStop(0.6, HIDE.jade)
+  wingGrad.addColorStop(1, HIDE.jadeDeep)
+  ctx.fillStyle = wingGrad
   ctx.fill('evenodd')
   ctx.strokeStyle = HIDE.ink
   ctx.lineWidth = 2.2
@@ -2043,29 +2683,105 @@ function drawTheatreFrame(
   ctx.restore()
 }
 
+interface StageTransformInfo {
+  viewW: number
+  viewH: number
+  offsetX: number
+  offsetY: number
+  puppetScale: number
+  fullBleed: boolean
+}
+
+type PuppetHitZone = 'gong' | 'scroll' | 'scholar' | 'crane' | 'beads' | null
+
+function hitTestStage(
+  stageX: number,
+  stageY: number,
+  showSeconds: boolean,
+): PuppetHitZone {
+  // 1. Bronze Gong
+  if (Math.hypot(stageX - GONG_PIVOT_X, stageY - GONG_REST_Y) <= GONG_RADIUS + 20) {
+    return 'gong'
+  }
+  // 2. Time Scroll
+  if (stageX >= 382 && stageX <= 562 && stageY >= 238 && stageY <= 548) {
+    return 'scroll'
+  }
+  // 3. Scholar
+  if (stageX >= 164 && stageX <= 368 && stageY >= 204 && stageY <= 660) {
+    return 'scholar'
+  }
+  // 4. Crane
+  if (stageX >= 792 && stageX <= 1076 && stageY >= 312 && stageY <= 636) {
+    return 'crane'
+  }
+  // 5. Bead Counter Cord
+  if (
+    showSeconds &&
+    stageX >= CORD_LEFT_X - 10 &&
+    stageX <= CORD_RIGHT_X + 10 &&
+    stageY >= CORD_Y - 26 &&
+    stageY <= CORD_Y + 34
+  ) {
+    return 'beads'
+  }
+  return null
+}
+
 export function ShadowPuppetClock({
   timeZone,
   scale,
   isFullscreen,
+  rotated90 = false,
   dimMode,
   use24h,
   showSeconds,
+  showDate = false,
   gongSound,
+  chimeMode,
+  scene = 'pine',
   ariaLabel,
 }: ShadowPuppetClockProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const gongSoundRef = useRef(gongSound)
+
+  const effectiveChimeMode: ShadowPuppetChimeMode =
+    chimeMode ?? (gongSound ? 'rhythm' : 'off')
+
+  const chimeModeRef = useRef<ShadowPuppetChimeMode>(effectiveChimeMode)
+  const sceneRef = useRef<ShadowPuppetScene>(scene)
   const dimModeRef = useRef(dimMode)
   const use24hRef = useRef(use24h)
   const showSecondsRef = useRef(showSeconds)
+  const showDateRef = useRef(showDate)
   const scaleRef = useRef(scale)
   const timeZoneRef = useRef(timeZone)
   const isFullscreenRef = useRef(isFullscreen)
+  const rotated90Ref = useRef(rotated90)
+
+  // Interactive & micro-choreography refs (zero React re-renders at 60fps)
+  const transformRef = useRef<StageTransformInfo>({
+    viewW: STAGE_W,
+    viewH: STAGE_H,
+    offsetX: 0,
+    offsetY: 0,
+    puppetScale: 1,
+    fullBleed: false,
+  })
+  const pointerTargetRef = useRef({ x: 0, y: 0 })
+  const manualGongAtRef = useRef(-10)
+  const scholarBowAtRef = useRef(-10)
+  const craneFlutterAtRef = useRef(-10)
+  const cordPluckAtRef = useRef(-10)
+  const colophonToggleOffsetRef = useRef(false)
 
   useEffect(() => {
-    gongSoundRef.current = gongSound
-  }, [gongSound])
+    chimeModeRef.current = effectiveChimeMode
+  }, [effectiveChimeMode])
+
+  useEffect(() => {
+    sceneRef.current = scene
+  }, [scene])
 
   useEffect(() => {
     dimModeRef.current = dimMode
@@ -2080,6 +2796,11 @@ export function ShadowPuppetClock({
   }, [showSeconds])
 
   useEffect(() => {
+    showDateRef.current = showDate
+    colophonToggleOffsetRef.current = false
+  }, [showDate])
+
+  useEffect(() => {
     scaleRef.current = scale
   }, [scale])
 
@@ -2092,6 +2813,10 @@ export function ShadowPuppetClock({
   }, [isFullscreen])
 
   useEffect(() => {
+    rotated90Ref.current = rotated90
+  }, [rotated90])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     const container = containerRef.current
     if (!canvas || !container) return
@@ -2100,6 +2825,40 @@ export function ShadowPuppetClock({
     if (!ctx) return
 
     const linenPattern = createLinenPattern(ctx)
+
+    // Offscreen cache for static carved wooden proscenium frame (rebuilt only on resize/mode change)
+    let frameCacheCanvas: HTMLCanvasElement | null = null
+    let frameCacheKey = ''
+    const getCachedFrame = (
+      pixelW: number,
+      pixelH: number,
+      viewW: number,
+      viewH: number,
+      frameT: number,
+      fullBleed: boolean,
+      dpr: number,
+    ): HTMLCanvasElement | null => {
+      if (typeof document === 'undefined') return null
+      const key = `${pixelW}x${pixelH}:${frameT}:${fullBleed ? 1 : 0}`
+      if (frameCacheCanvas && frameCacheKey === key) {
+        return frameCacheCanvas
+      }
+      const off = frameCacheCanvas ?? document.createElement('canvas')
+      off.width = pixelW
+      off.height = pixelH
+      const octx = off.getContext('2d')
+      if (!octx) return null
+      octx.clearRect(0, 0, pixelW, pixelH)
+      if (fullBleed) {
+        octx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      } else {
+        octx.setTransform(pixelW / STAGE_W, 0, 0, pixelH / STAGE_H, 0, 0)
+      }
+      drawTheatreFrame(octx, viewW, viewH, frameT)
+      frameCacheCanvas = off
+      frameCacheKey = key
+      return frameCacheCanvas
+    }
 
     // Watch prefers-reduced-motion live
     const mediaQuery =
@@ -2110,10 +2869,8 @@ export function ShadowPuppetClock({
     const onMotionChange = (e: MediaQueryListEvent) => {
       reducedMotion = e.matches
     }
-    if (mediaQuery) {
-      if (typeof mediaQuery.addEventListener === 'function') {
-        mediaQuery.addEventListener('change', onMotionChange)
-      }
+    if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', onMotionChange)
     }
 
     // Resize canvas crisply to match display container local dimensions (works accurately even under 90° CSS rotation!)
@@ -2140,16 +2897,112 @@ export function ShadowPuppetClock({
     }
     window.addEventListener('resize', syncCanvasSize)
 
+    // Pointer coordinate converter (accurately accounts for fullscreen fit + mobile 90° CSS rotation)
+    const resolvePointerCoords = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return null
+      const tr = transformRef.current
+      let normX: number
+      let normY: number
+      if (rotated90Ref.current) {
+        normX = (clientY - rect.top) / rect.height
+        normY = 1 - (clientX - rect.left) / rect.width
+      } else {
+        normX = (clientX - rect.left) / rect.width
+        normY = (clientY - rect.top) / rect.height
+      }
+      const localX = normX * tr.viewW
+      const localY = normY * tr.viewH
+      const stageX = tr.fullBleed
+        ? (localX - tr.offsetX) / (tr.puppetScale || 1)
+        : localX
+      const stageY = tr.fullBleed
+        ? (localY - tr.offsetY) / (tr.puppetScale || 1)
+        : localY
+      return { normX, normY, stageX, stageY }
+    }
+
+    let lastCursor = ''
+    const onPointerMove = (e: PointerEvent) => {
+      const coords = resolvePointerCoords(e.clientX, e.clientY)
+      if (!coords) return
+      pointerTargetRef.current.x = Math.max(-1, Math.min(1, coords.normX * 2 - 1))
+      pointerTargetRef.current.y = Math.max(-1, Math.min(1, coords.normY * 2 - 1))
+      const zone = hitTestStage(coords.stageX, coords.stageY, showSecondsRef.current)
+      const nextCursor = zone ? 'pointer' : ''
+      if (nextCursor !== lastCursor) {
+        lastCursor = nextCursor
+        canvas.style.cursor = nextCursor
+      }
+    }
+
+    const onPointerLeave = () => {
+      pointerTargetRef.current.x = 0
+      pointerTargetRef.current.y = 0
+      if (lastCursor !== '') {
+        lastCursor = ''
+        canvas.style.cursor = ''
+      }
+    }
+
+    const onPointerDown = (e: PointerEvent) => {
+      // Only respond to primary click / touch
+      if (e.button !== 0) return
+      const coords = resolvePointerCoords(e.clientX, e.clientY)
+      if (!coords) return
+      const zone = hitTestStage(coords.stageX, coords.stageY, showSecondsRef.current)
+      if (!zone) return
+      const nowSec = performance.now() / 1000
+      if (zone === 'gong') {
+        manualGongAtRef.current = nowSec
+        craneFlutterAtRef.current = nowSec
+        unlockGongAudio()
+        playSoftGongStrike('manual')
+      } else if (zone === 'scroll' || zone === 'scholar') {
+        scholarBowAtRef.current = nowSec
+        if (zone === 'scroll') {
+          colophonToggleOffsetRef.current = !colophonToggleOffsetRef.current
+        }
+      } else if (zone === 'crane') {
+        craneFlutterAtRef.current = nowSec
+      } else if (zone === 'beads') {
+        cordPluckAtRef.current = nowSec
+        unlockGongAudio()
+        playWoodenBeadClack()
+      }
+    }
+
+    canvas.addEventListener('pointermove', onPointerMove)
+    canvas.addEventListener('pointerleave', onPointerLeave)
+    canvas.addEventListener('pointerdown', onPointerDown)
+
     // Cached timezone formatter & per-second HMS cache (zero GC churn at 60fps)
     let cachedTz = ''
     let tzFormatter: Intl.DateTimeFormat | null = null
     let lastSecondEpoch = -1
-    let cachedHms: HmsTime = { h24: 0, m: 0, s: 0 }
-    let lastChimedEpoch = -1
+    let cachedHms: HmsTime = { h24: 0, m: 0, s: 0, month: 1, day: 1 }
+    let lastChimedEpoch = Math.floor(Date.now() / 1000)
+
+    // Smoothly damped state for dim-lamp wick, pointer parallax, and frame dt
+    let smoothDim = dimModeRef.current ? 1 : 0
+    let smoothLampX = 0
+    let smoothLampY = 0
+    let lastPerfSec = performance.now() / 1000
 
     let rafId = 0
+    let isDisposed = false
+
     const renderFrame = () => {
+      if (isDisposed || document.hidden) {
+        rafId = 0
+        return
+      }
+
       const nowMs = Date.now()
+      const perfSec = performance.now() / 1000
+      const dt = Math.min(0.1, Math.max(0.001, perfSec - lastPerfSec))
+      lastPerfSec = perfSec
+
       const secEpoch = Math.floor(nowMs / 1000)
       const subSec = (nowMs % 1000) / 1000
       const tSec = nowMs / 1000
@@ -2162,6 +3015,8 @@ export function ShadowPuppetClock({
           try {
             tzFormatter = new Intl.DateTimeFormat('en-US', {
               timeZone: activeTz,
+              month: '2-digit',
+              day: '2-digit',
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit',
@@ -2180,31 +3035,102 @@ export function ShadowPuppetClock({
         cachedHms = resolveHmsInTimeZone(new Date(nowMs), activeTz, tzFormatter)
       }
 
-      // Trigger optional soft bronze gong chime right on beak impact (every second when showSeconds is on, or on minute turn when off)
-      const shouldChimeNow = showSecondsRef.current || cachedHms.s === 0
-      if (
-        gongSoundRef.current &&
-        shouldChimeNow &&
-        subSec >= 0.04 &&
-        lastChimedEpoch !== secEpoch
-      ) {
+      // Smoothly damp dim-lamp transition and pointer-driven lamp parallax
+      const targetDim = dimModeRef.current ? 1 : 0
+      const dimStep = reducedMotion ? 1 : 1 - Math.exp(-5.5 * dt)
+      smoothDim += (targetDim - smoothDim) * dimStep
+      if (Math.abs(targetDim - smoothDim) < 0.002) smoothDim = targetDim
+
+      const lampFollow = reducedMotion ? 0 : 1 - Math.exp(-4.2 * dt)
+      smoothLampX += (pointerTargetRef.current.x - smoothLampX) * lampFollow
+      smoothLampY += (pointerTargetRef.current.y - smoothLampY) * lampFollow
+
+      // Trigger layered soundscape right on crane beak impact (f = 0.04)
+      const mode = chimeModeRef.current
+      const isMinuteTurn = cachedHms.s === 0
+      const isHourTurn = isMinuteTurn && cachedHms.m === 0
+      const isTenSec = cachedHms.s > 0 && cachedHms.s % 10 === 0
+      if (mode !== 'off' && subSec >= 0.04 && lastChimedEpoch !== secEpoch) {
         lastChimedEpoch = secEpoch
-        const accent =
-          cachedHms.s === 0 ? 'minute' : cachedHms.s % 10 === 0 ? 'ten' : 'normal'
-        playSoftGongStrike(accent)
-      } else if (!gongSoundRef.current || !shouldChimeNow) {
+        if (mode === 'minute') {
+          if (isHourTurn) {
+            playSoftGongStrike('hour')
+          } else if (isMinuteTurn) {
+            playSoftGongStrike('minute')
+          }
+        } else if (mode === 'rhythm') {
+          if (isHourTurn) {
+            playSoftGongStrike('hour')
+          } else if (isMinuteTurn) {
+            playSoftGongStrike('minute')
+          } else if (showSecondsRef.current) {
+            if (isTenSec) {
+              playSoftGongStrike('ten')
+            } else {
+              playWoodenBeadClack()
+            }
+          }
+        } else if (mode === 'gong') {
+          if (showSecondsRef.current || isMinuteTurn) {
+            playSoftGongStrike(
+              isHourTurn
+                ? 'hour'
+                : isMinuteTurn
+                  ? 'minute'
+                  : isTenSec
+                    ? 'ten'
+                    : 'normal',
+            )
+          }
+        }
+      } else if (mode === 'off') {
         lastChimedEpoch = secEpoch
       }
 
-      // Compute gentle multi-harmonic oil-lamp brightness flicker
+      // Compute tactile interactive envelopes (manual gong strike, scholar bow, crane flutter, bead pluck)
+      let manualSwing = 0
+      let manualRippleT = -1
+      const gongAge = perfSec - manualGongAtRef.current
+      if (!reducedMotion && gongAge >= 0 && gongAge < 1.5) {
+        manualSwing = 0.19 * Math.exp(-4.2 * gongAge) * Math.sin(18.5 * gongAge)
+        if (gongAge < 0.85) {
+          manualRippleT = gongAge / 0.85
+        }
+      }
+
+      let scholarBow = 0
+      const bowAge = perfSec - scholarBowAtRef.current
+      if (!reducedMotion && bowAge >= 0 && bowAge < 0.85) {
+        scholarBow = Math.sin((bowAge / 0.85) * Math.PI)
+      }
+      if (!reducedMotion && isHourTurn && subSec < 0.9) {
+        scholarBow = Math.max(scholarBow, Math.sin((subSec / 0.9) * Math.PI) * 1.1)
+      }
+
+      let extraFlutter = 0
+      const flutterAge = perfSec - craneFlutterAtRef.current
+      if (!reducedMotion && flutterAge >= 0 && flutterAge < 0.85) {
+        const u = flutterAge / 0.85
+        extraFlutter = Math.sin(u * Math.PI * 2) * 0.28 * (1 - u)
+      }
+
+      let cordPluck = 0
+      const pluckAge = perfSec - cordPluckAtRef.current
+      if (!reducedMotion && pluckAge >= 0 && pluckAge < 0.9) {
+        cordPluck = 9.5 * Math.exp(-5.0 * pluckAge) * Math.sin(28 * pluckAge)
+      }
+
+      // Compute gentle multi-harmonic oil-lamp brightness flicker (softer & warmer in candlelit dim mode)
+      const flickerAmp = lerp(1.0, 0.72, smoothDim)
       const flicker = reducedMotion
         ? 1.0
         : 1.0 +
-          0.015 * Math.sin(tSec * 2.15) +
-          0.01 * Math.sin(tSec * 5.2 + 1.1) +
-          0.006 * Math.sin(tSec * 8.7 + 2.4)
-      const lampDx = reducedMotion ? 0 : Math.sin(tSec * 1.1) * 5.5
-      const lampDy = reducedMotion ? 0 : Math.cos(tSec * 1.55) * 4.0
+          flickerAmp *
+            (0.015 * Math.sin(tSec * 2.15) +
+              0.01 * Math.sin(tSec * 5.2 + 1.1) +
+              0.006 * Math.sin(tSec * 8.7 + 2.4))
+      const ambientDx = reducedMotion ? 0 : Math.sin(tSec * 1.1) * 5.5
+      const ambientDy = reducedMotion ? 0 : Math.cos(tSec * 1.55) * 4.0
 
       // Full-bleed edge-to-edge viewport rendering in fullscreen; fixed 1200x750 theatre box in card preview
       const fullBleed = isFullscreenRef.current
@@ -2216,6 +3142,12 @@ export function ShadowPuppetClock({
       const innerW = Math.max(100, viewW - frameT * 2)
       const innerH = Math.max(100, viewH - frameT * 2)
 
+      const lampDx = ambientDx + smoothLampX * Math.min(54, innerW * 0.055)
+      const lampDy = ambientDy + smoothLampY * Math.min(34, innerH * 0.05)
+      const parallaxX = reducedMotion ? 0 : smoothLampX * 6
+      const parallaxY = reducedMotion ? 0 : smoothLampY * 4
+      const showColophon = showDateRef.current !== colophonToggleOffsetRef.current
+
       ctx.save()
       if (fullBleed) {
         ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0)
@@ -2225,13 +3157,14 @@ export function ShadowPuppetClock({
       ctx.globalCompositeOperation = 'source-over'
       ctx.globalAlpha = 1
 
-      // 1. Backlit linen screen with oil lamp glow & flicker spanning the full aperture
+      // 1. Backlit linen screen with oil lamp / candlelit dim glow & flicker spanning the full aperture
       drawBacklitLinenScreen(
         ctx,
         linenPattern,
         flicker,
         lampDx,
         lampDy,
+        smoothDim,
         frameT,
         frameT,
         innerW,
@@ -2246,7 +3179,6 @@ export function ShadowPuppetClock({
       ctx.globalCompositeOperation = 'multiply'
 
       if (fullBleed) {
-        // Fit the 1128x678 inner puppet tableau cleanly inside the full viewport (honouring scale: compact/large/giant)
         const isPortrait = innerH > innerW * 1.05
         const scaleMult =
           scaleRef.current === 'giant'
@@ -2257,8 +3189,8 @@ export function ShadowPuppetClock({
                 : 0.93
               : 0.84
         const puppetScale = Math.min(innerW / SCREEN_W, innerH / SCREEN_H) * scaleMult
-        const offsetX = frameT + (innerW - SCREEN_W * puppetScale) * 0.5 - SCREEN_X * puppetScale
-        // On landscape screens anchor stage sill to bottom edge; on portrait phones center vertically so puppets are never crushed at the bottom!
+        const offsetX =
+          frameT + (innerW - SCREEN_W * puppetScale) * 0.5 - SCREEN_X * puppetScale
         const offsetY = isPortrait
           ? frameT + (innerH - SCREEN_H * puppetScale) * 0.46 - SCREEN_Y * puppetScale
           : frameT + innerH - (SCREEN_Y + SCREEN_H) * puppetScale
@@ -2266,13 +3198,34 @@ export function ShadowPuppetClock({
         const rightEdgeStageX = (frameT + innerW - offsetX) / puppetScale
         const bottomEdgeStageY = (frameT + innerH - offsetY) / puppetScale
 
+        transformRef.current = {
+          viewW,
+          viewH,
+          offsetX,
+          offsetY,
+          puppetScale,
+          fullBleed: true,
+        }
+
         ctx.save()
         ctx.translate(offsetX, offsetY)
         ctx.scale(puppetScale, puppetScale)
 
-        drawScenery(ctx, tSec, leftEdgeStageX, rightEdgeStageX, bottomEdgeStageY, isPortrait)
+        drawScenery(
+          ctx,
+          tSec,
+          sceneRef.current,
+          parallaxX,
+          parallaxY,
+          leftEdgeStageX,
+          rightEdgeStageX,
+          bottomEdgeStageY,
+          isPortrait,
+        )
+        ctx.save()
+        ctx.translate(parallaxX * 0.35, parallaxY * 0.25)
         if (showSecondsRef.current) {
-          drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
+          drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion, cordPluck)
         }
         drawScholarAndScroll(
           ctx,
@@ -2283,14 +3236,48 @@ export function ShadowPuppetClock({
           tSec,
           use24hRef.current,
           reducedMotion,
+          cachedHms.month,
+          cachedHms.day,
+          showColophon,
+          scholarBow,
         )
-        drawGongAndStand(ctx, cachedHms.s, subSec, showSecondsRef.current, reducedMotion)
-        drawCranePuppet(ctx, cachedHms.s, subSec, tSec, showSecondsRef.current, reducedMotion)
+        drawGongAndStand(
+          ctx,
+          cachedHms.m,
+          cachedHms.s,
+          subSec,
+          showSecondsRef.current,
+          reducedMotion,
+          manualSwing,
+          manualRippleT,
+        )
+        drawCranePuppet(
+          ctx,
+          cachedHms.m,
+          cachedHms.s,
+          subSec,
+          tSec,
+          showSecondsRef.current,
+          reducedMotion,
+          extraFlutter,
+        )
+        ctx.restore()
         ctx.restore()
       } else {
-        drawScenery(ctx, tSec)
+        transformRef.current = {
+          viewW: STAGE_W,
+          viewH: STAGE_H,
+          offsetX: 0,
+          offsetY: 0,
+          puppetScale: 1,
+          fullBleed: false,
+        }
+
+        drawScenery(ctx, tSec, sceneRef.current, parallaxX, parallaxY)
+        ctx.save()
+        ctx.translate(parallaxX * 0.35, parallaxY * 0.25)
         if (showSecondsRef.current) {
-          drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion)
+          drawBeadCounter(ctx, cachedHms.s, subSec, reducedMotion, cordPluck)
         }
         drawScholarAndScroll(
           ctx,
@@ -2301,9 +3288,32 @@ export function ShadowPuppetClock({
           tSec,
           use24hRef.current,
           reducedMotion,
+          cachedHms.month,
+          cachedHms.day,
+          showColophon,
+          scholarBow,
         )
-        drawGongAndStand(ctx, cachedHms.s, subSec, showSecondsRef.current, reducedMotion)
-        drawCranePuppet(ctx, cachedHms.s, subSec, tSec, showSecondsRef.current, reducedMotion)
+        drawGongAndStand(
+          ctx,
+          cachedHms.m,
+          cachedHms.s,
+          subSec,
+          showSecondsRef.current,
+          reducedMotion,
+          manualSwing,
+          manualRippleT,
+        )
+        drawCranePuppet(
+          ctx,
+          cachedHms.m,
+          cachedHms.s,
+          subSec,
+          tSec,
+          showSecondsRef.current,
+          reducedMotion,
+          extraFlutter,
+        )
+        ctx.restore()
       }
 
       ctx.restore()
@@ -2314,6 +3324,7 @@ export function ShadowPuppetClock({
         ctx.globalCompositeOperation = 'lighter'
         const moteSpanX = Math.max(120, innerW - 220)
         const moteSpanY = Math.max(100, innerH * 0.55)
+        const moteOpacity = lerp(0.16, 0.11, smoothDim)
         for (let m = 0; m < 7; m++) {
           const mx =
             frameT +
@@ -2327,36 +3338,89 @@ export function ShadowPuppetClock({
           const pulse = 0.35 + 0.65 * Math.sin(tSec * 1.1 + m * 2.3) ** 2
           ctx.beginPath()
           ctx.arc(mx, my, 1.5 + (m % 2) * 0.8, 0, Math.PI * 2)
-          ctx.fillStyle = `rgba(255, 232, 174, ${(pulse * 0.16).toFixed(3)})`
+          ctx.fillStyle = `rgba(255, 224, 152, ${(pulse * moteOpacity).toFixed(3)})`
           ctx.fill()
         }
         ctx.restore()
       }
 
-      // 4. Warm candlelit night-lamp dimming when dim mode is active
-      if (dimModeRef.current) {
-        ctx.fillStyle = 'rgba(18, 9, 3, 0.52)'
+      // 4. Intimate candlelit radial vignette in dim mode (replaces flat dark overlay!)
+      if (smoothDim > 0.005) {
+        const vx = frameT + innerW * 0.5 + lampDx
+        const vy = frameT + innerH * 0.53 + lampDy
+        const vr = Math.hypot(innerW * 0.58, innerH * 0.58)
+        const vig = ctx.createRadialGradient(
+          vx,
+          vy,
+          Math.min(innerW, innerH) * 0.18,
+          vx,
+          vy,
+          vr,
+        )
+        vig.addColorStop(0, `rgba(28, 12, 3, ${(0.06 * smoothDim).toFixed(3)})`)
+        vig.addColorStop(0.55, `rgba(22, 9, 2, ${(0.22 * smoothDim).toFixed(3)})`)
+        vig.addColorStop(1, `rgba(12, 5, 1, ${(0.64 * smoothDim).toFixed(3)})`)
+        ctx.fillStyle = vig
         ctx.fillRect(frameT, frameT, innerW, innerH)
       }
 
-      // 5. Dark carved wooden shadow-theatre proscenium frame hugging the outer edge
+      // 5. Blit offscreen-cached dark carved wooden proscenium frame (zero per-frame vector redraw!)
       ctx.globalCompositeOperation = 'source-over'
-      drawTheatreFrame(ctx, viewW, viewH, frameT)
+      const cachedFrame = getCachedFrame(
+        canvas.width,
+        canvas.height,
+        viewW,
+        viewH,
+        frameT,
+        fullBleed,
+        currentDpr,
+      )
+      if (cachedFrame) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.drawImage(cachedFrame, 0, 0)
+      } else {
+        drawTheatreFrame(ctx, viewW, viewH, frameT)
+      }
 
       ctx.restore()
 
       rafId = window.requestAnimationFrame(renderFrame)
     }
 
-    rafId = window.requestAnimationFrame(renderFrame)
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== 0) {
+          window.cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+      } else if (!isDisposed && rafId === 0) {
+        // Sync chime epoch on tab return so we never burst stale chimes
+        lastChimedEpoch = Math.floor(Date.now() / 1000)
+        lastPerfSec = performance.now() / 1000
+        rafId = window.requestAnimationFrame(renderFrame)
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    if (!document.hidden) {
+      rafId = window.requestAnimationFrame(renderFrame)
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId)
+      isDisposed = true
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+      }
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('resize', syncCanvasSize)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerleave', onPointerLeave)
+      canvas.removeEventListener('pointerdown', onPointerDown)
       resizeObserver?.disconnect()
       if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
         mediaQuery.removeEventListener('change', onMotionChange)
       }
+      frameCacheCanvas = null
     }
   }, [])
 

@@ -25,8 +25,15 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
+  SHADOW_PUPPET_CHIME_MODES,
+  SHADOW_PUPPET_SCENES,
   ShadowPuppetClock,
+  isShadowPuppetScene,
   unlockGongAudio,
+} from '#/tools/time/ShadowPuppetClock'
+import type {
+  ShadowPuppetChimeMode,
+  ShadowPuppetScene,
 } from '#/tools/time/ShadowPuppetClock'
 import {
   TeletextClock,
@@ -157,6 +164,12 @@ function parseClockUrlOverrides(search: string): ParsedUrlOverrides {
     hasAny = true
   }
 
+  const rawScene = (params.get('scene') ?? '').trim().toLowerCase()
+  if (rawScene && isShadowPuppetScene(rawScene)) {
+    prefs.shadowScene = rawScene
+    hasAny = true
+  }
+
   const rawScale = (params.get('scale') ?? params.get('size') ?? '').trim().toLowerCase()
   if (rawScale && Object.prototype.hasOwnProperty.call(SCALE_ALIASES, rawScale)) {
     prefs.scale = SCALE_ALIASES[rawScale]
@@ -257,6 +270,7 @@ interface ClockPreferences {
   caption: string
   timeZone: TimeZoneOption
   dimMode: boolean
+  shadowScene: ShadowPuppetScene
 }
 
 const DEFAULT_PREFS: ClockPreferences = {
@@ -271,6 +285,7 @@ const DEFAULT_PREFS: ClockPreferences = {
   caption: '',
   timeZone: 'local',
   dimMode: false,
+  shadowScene: 'pine',
 }
 
 function sanitizePreferences(raw: unknown): ClockPreferences {
@@ -290,6 +305,10 @@ function sanitizePreferences(raw: unknown): ClockPreferences {
     typeof obj.caption === 'string'
       ? obj.caption.slice(0, MAX_CAPTION_LENGTH)
       : DEFAULT_PREFS.caption
+  const shadowScene =
+    typeof obj.shadowScene === 'string' && isShadowPuppetScene(obj.shadowScene)
+      ? obj.shadowScene
+      : DEFAULT_PREFS.shadowScene
 
   return {
     style,
@@ -307,6 +326,7 @@ function sanitizePreferences(raw: unknown): ClockPreferences {
     caption,
     timeZone,
     dimMode: typeof obj.dimMode === 'boolean' ? obj.dimMode : DEFAULT_PREFS.dimMode,
+    shadowScene,
   }
 }
 
@@ -433,6 +453,10 @@ const COPY: Record<
     dayOfYear: (day: number, week: number) => string
     gongSound: string
     gongShort: string
+    shadowSceneLabel: string
+    shadowScenes: Record<ShadowPuppetScene, string>
+    shadowChimeLabel: string
+    shadowChimes: Record<ShadowPuppetChimeMode, string>
     shadowEyebrow: string
     shadowTitle: string
     shadowLead: string
@@ -443,6 +467,7 @@ const COPY: Record<
     shadowWorksHistory: string
     shadowWorksFaces: string
     shadowWorksTechnique: string
+    shadowWorksInteract: string
     teletextEyebrow: string
     teletextTitle: string
     teletextLead: string
@@ -500,17 +525,30 @@ const COPY: Record<
     copyLink: 'Copy Fullscreen Link',
     copiedLink: 'Link Copied',
     shortcutsHint:
-      'Double-click clock or press F for fullscreen · Esc to exit · Alt+T / Alt+D to switch theme & dark mode',
+      'Double-click clock or press F for fullscreen · H to toggle HUD · Esc to exit · Alt+T / Alt+D to switch theme & dark mode',
     dayOfYear: (day, week) => `Day ${day} · Week ${week}`,
-    gongSound: 'Crane gong chime (per second)',
-    gongShort: 'Gong',
+    gongSound: 'Theatre soundscape',
+    gongShort: 'Sound',
+    shadowSceneLabel: 'Theatre Backdrop',
+    shadowScenes: {
+      pine: 'Pine & Crane',
+      lotus: 'Lotus Pond',
+      rain: 'Bamboo Rain',
+    },
+    shadowChimeLabel: 'Soundscape Cadence',
+    shadowChimes: {
+      off: 'Mute',
+      rhythm: 'Bead + 10s Gong',
+      gong: 'Every-Sec Gong',
+      minute: 'Minute Gong',
+    },
     shadowEyebrow: 'Theatre Notes',
     shadowTitle: 'Shadow Puppet Theatre',
     shadowLead:
       'Jewel-coloured leather puppets on a lamplit linen screen: a scholar holds up a scroll with the time, a crane strikes a gong every second, and a string of beads counts them off.',
     shadowReadHeading: 'How to read it',
     shadowReadScroll:
-      'The scroll held up by the scholar shows the time on the 24-hour clock: hours on the upper line, minutes on the lower (00 over 00 is midnight).',
+      'The scroll held up by the scholar shows hours on the upper line and minutes on the lower, with a live vermilion Twelve-Shichen earthly-branch seal (子–亥) in the lower-left corner; tap the scroll or enable date to reveal the traditional Shichen & date colophon.',
     shadowReadBeads:
       'The seconds are counted by the string of sixty beads across the top of the screen: each second the crane strikes the gong and one bead slides from the right-hand group to the left-hand group, so the number of beads on the left is the current second. Every tenth bead is a larger diamond, so the left group can be counted in tens. All the beads return to the right at the start of each minute.',
     shadowWorksHeading: 'How it works',
@@ -519,7 +557,9 @@ const COPY: Record<
     shadowWorksFaces:
       'Role types are recognisable by the cut of the face: young scholars and heroines usually have an “open” face cut away to a fine outline so the lamp shines through it, while cranes — symbols of long life — are beloved animal figures.',
     shadowWorksTechnique:
-      'The puppets are drawn with a multiply blend so the screen’s warm lamplight is filtered by each dyed leather layer as it overlaps; the oil lamp’s flicker gently modulates brightness, and the sixty-bead string is an invented seconds counter.',
+      'The puppets are drawn with translucent gradients and a multiply blend so the screen’s warm lamplight filters naturally through overlapping dyed leather; Night Dim tightens the lamp into an intimate lone candle glow, and three backdrops (Pine, Lotus Pond, Bamboo Rain) frame the stage.',
+    shadowWorksInteract:
+      'Interactive stage: glide your pointer to gently shift the rear oil lamp with parallax depth; click the bronze gong to strike it, the scroll or scholar to bow and toggle the Shichen colophon, the crane to flutter its wings, or the bead cord to pluck it.',
     teletextEyebrow: 'Everyday Objects & Signals',
     teletextTitle: 'Teletext Page',
     teletextLead:
@@ -582,17 +622,30 @@ const COPY: Record<
     copyLink: '复制全屏直达链接',
     copiedLink: '已复制直达链接',
     shortcutsHint:
-      '双击表盘或按 F 全屏切换 · Esc 退出 · Alt+T / Alt+D 直接切换主题与深浅色',
+      '双击表盘或按 F 全屏切换 · H 隐藏/显示浮栏 · Esc 退出 · Alt+T / Alt+D 切换主题与深浅色',
     dayOfYear: (day, week) => `年内第 ${day} 天 · 第 ${week} 周`,
-    gongSound: '仙鹤击锣音效（每秒轻响）',
-    gongShort: '锣声',
+    gongSound: '戏台声景',
+    gongShort: '声景',
+    shadowSceneLabel: '戏台景片',
+    shadowScenes: {
+      pine: '松鹤书院',
+      lotus: '曲院荷塘',
+      rain: '夜雨听竹',
+    },
+    shadowChimeLabel: '戏台声景节奏',
+    shadowChimes: {
+      off: '静音',
+      rhythm: '拨珠 + 十秒小锣',
+      gong: '逐秒铜锣',
+      minute: '仅整分报锣',
+    },
     shadowEyebrow: '戏台说明',
     shadowTitle: '皮影戏时钟 · Shadow Puppet Theatre',
     shadowLead:
       '油灯映照的麻布影窗上，宝石色调的透光皮影徐徐演时：书生高举卷轴示时分，仙鹤每秒轻击铜锣，影窗顶端的六十颗珠串随锣声逐一计秒。',
     shadowReadHeading: '如何读时',
     shadowReadScroll:
-      '书生高举的竖幅卷轴采用 24 小时制显示时间：上行为小时、下行为分钟（00 居 00 之上即为午夜零点）。',
+      '书生高举的竖幅卷轴上行为小时、下行为分钟，左下角朱红印章实时显示传统十二时辰（子至亥）；轻点卷轴或开启「显示日期」可在卷尾呈现时辰与日期落款。',
     shadowReadBeads:
       '秒数由影窗上方的一串六十颗珠子计数：每秒仙鹤轻啄铜锣，便有一颗珠子从右侧珠群滑向左侧，因此左侧珠子总数即当前秒数；每第十颗为较大的镂空菱形红珠，便于十进制一眼数清。每逢整分开始，全部珠子会顺滑回拨至右侧。',
     shadowWorksHeading: '皮影工艺与原理',
@@ -601,7 +654,9 @@ const COPY: Record<
     shadowWorksFaces:
       '影人行当可观脸谱雕法：青年书生与闺门旦多为「空脸」，脸部大面积镂空仅留秀逸线条，任灯光透亮面容；丹顶仙鹤寓意长寿祥瑞，亦是传统皮影中深受喜爱的瑞禽造型。',
     shadowWorksTechnique:
-      '画面中的皮影采用正片叠底（Multiply）混合模式绘制，真实模拟染色薄皮对背后油灯暖光的滤色叠加；灯火亮度随自然节奏微微摇曳，顶部的六十珠计秒装置则是专为报时构思的机关。',
+      '影人采用透光渐变与正片叠底（Multiply）叠加，还原染色薄皮对背后油灯暖光的滤色透亮；夜间柔光模式会收束灯芯，化作一盏暖红孤灯；支持「松鹤书院」「曲院荷塘」「夜雨听竹」三景切换。',
+    shadowWorksInteract:
+      '戏台微交互：移动光标可轻轻挪动幕后油灯并产生纵深视差；点击铜锣可手动敲响一记，点击书生或卷轴可作揖并切换时辰落款，点击仙鹤会展翅轻抖，轻点珠串可拨弦起波；逢刻钟与整点更有展翅报时演出。',
     teletextEyebrow: '日常物件与信号',
     teletextTitle: '图文电视页 · Teletext Page',
     teletextLead:
@@ -664,17 +719,30 @@ const COPY: Record<
     copyLink: '全画面URLをコピー',
     copiedLink: 'URLをコピー済',
     shortcutsHint:
-      '時計をダブルクリックまたは F キーで全画面切替 · Esc で終了 · Alt+T / Alt+D でテーマ・ダーク切替',
+      '時計をダブルクリックまたは F キーで全画面切替 · H でUI表示切替 · Esc で終了 · Alt+T / Alt+D でテーマ・ダーク切替',
     dayOfYear: (day, week) => `年間 ${day} 日目 · 第 ${week} 週`,
-    gongSound: '銅鑼の音（毎秒の打撃音）',
-    gongShort: '銅鑼',
+    gongSound: '舞台サウンド',
+    gongShort: '音',
+    shadowSceneLabel: '舞台背景',
+    shadowScenes: {
+      pine: '松鶴書院',
+      lotus: '曲院蓮池',
+      rain: '夜雨聴竹',
+    },
+    shadowChimeLabel: 'サウンドのリズム',
+    shadowChimes: {
+      off: '消音',
+      rhythm: '珠音 + 10秒小鑼',
+      gong: '毎秒銅鑼',
+      minute: '毎分のみ',
+    },
     shadowEyebrow: '舞台解説',
     shadowTitle: '皮影戯クロック（中国影絵芝居）',
     shadowLead:
       '油灯に照らされた麻布の幕に宝石色の皮影が浮かぶ時計。書生が時刻の巻物を掲げ、鶴が毎秒銅鑼を打ち、上部の60個の珠が秒を数えます。',
     shadowReadHeading: '読み方',
     shadowReadScroll:
-      '書生が掲げる巻物は 24 時間表記です。上段が「時」、下段が「分」を示します（00 の下に 00 で午前 0 時）。',
+      '書生が掲げる巻物は上段が「時」、下段が「分」を示し、左下の朱印に伝統の十二時辰（子〜亥）が灯ります。巻物をクリックするか日付表示をオンにすると時辰と日付の落款が現れます。',
     shadowReadBeads:
       '秒は幕上部に張られた 60 個の珠で数えます。毎秒、鶴が銅鑼を打つと同時に右側の群から左側の群へ珠が 1 つ滑り、左側の珠の数が現在の秒を表します。10 個ごとに大きな菱形の赤い珠になっているため、10 単位で素早く読み取れ、毎分の始まりにすべて右側へ戻ります。',
     shadowWorksHeading: '仕組みと背景',
@@ -683,7 +751,9 @@ const COPY: Record<
     shadowWorksFaces:
       '役柄は顔の彫りで見分けられます。若い書生は輪郭だけを残して光を通す「空顔（抜け彫り）」が特徴で、長寿の象徴である鶴も親しまれる題材です。',
     shadowWorksTechnique:
-      '影絵は乗算ブレンド（Multiply）で描画され、染色した皮が重なるほど暖かな油灯の光を透過・減衰させます。灯火の穏やかな揺らぎとともに、60 珠のカウンターが時を刻みます。',
+      '影絵は透過グラデーションと乗算ブレンド（Multiply）で描画され、夜間減光モードでは一灯の蝋燭のように温かく光が絞られます。「松鶴書院」「曲院蓮池」「夜雨聴竹」の三景を切り替えられます。',
+    shadowWorksInteract:
+      'インタラクティブ舞台：ポインタを動かすと背後の油灯が視差とともに揺れ、銅鑼をクリックすると打ち鳴らせます。巻物や書生、鶴、珠の紐もクリックに反応します。',
     teletextEyebrow: '日常のモノと信号',
     teletextTitle: 'テレテキスト・ページ（文字多重放送）',
     teletextLead:
@@ -899,7 +969,10 @@ export function FullscreenClockTool() {
   const [caption, setCaption] = useState(DEFAULT_PREFS.caption)
   const [timeZone, setTimeZone] = useState<TimeZoneOption>(DEFAULT_PREFS.timeZone)
   const [dimMode, setDimMode] = useState(DEFAULT_PREFS.dimMode)
-  const [gongSound, setGongSound] = useState(false)
+  const [shadowScene, setShadowScene] = useState<ShadowPuppetScene>(
+    DEFAULT_PREFS.shadowScene,
+  )
+  const [chimeMode, setChimeMode] = useState<ShadowPuppetChimeMode>('off')
   const [teletextPage, setTeletextPage] = useState<TeletextPageId>('100')
   const [rotateLandscape, setRotateLandscape] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
@@ -907,26 +980,30 @@ export function FullscreenClockTool() {
   const openedViaUrlRef = useRef(false)
   const copyFeedbackTimerRef = useRef<number | null>(null)
 
-  const handleToggleGongSound = useCallback((next?: boolean) => {
-    setGongSound((prev) => {
-      const target = typeof next === 'boolean' ? next : !prev
-      return target
-    })
+  const handleSelectChimeMode = useCallback((next: ShadowPuppetChimeMode) => {
+    if (next !== 'off') {
+      unlockGongAudio()
+    }
+    setChimeMode(next)
   }, [])
 
   const onGongButtonClick = useCallback(() => {
-    if (!gongSound) {
+    const idx = SHADOW_PUPPET_CHIME_MODES.indexOf(chimeMode)
+    const next =
+      SHADOW_PUPPET_CHIME_MODES[(idx + 1) % SHADOW_PUPPET_CHIME_MODES.length] ??
+      'off'
+    if (next !== 'off') {
       unlockGongAudio()
     }
-    setGongSound((v) => !v)
-  }, [gongSound])
+    setChimeMode(next)
+  }, [chimeMode])
 
-  const onGongToggleChange = useCallback((checked: boolean) => {
-    if (checked) {
-      unlockGongAudio()
-    }
-    handleToggleGongSound(checked)
-  }, [handleToggleGongSound])
+  const onCycleShadowScene = useCallback(() => {
+    setShadowScene((prev) => {
+      const idx = SHADOW_PUPPET_SCENES.indexOf(prev)
+      return SHADOW_PUPPET_SCENES[(idx + 1) % SHADOW_PUPPET_SCENES.length] ?? 'pine'
+    })
+  }, [])
 
   const fullscreen = useFullscreenStage(stageRef)
   const wakeLock = useWakeLock(keepAwake)
@@ -956,6 +1033,7 @@ export function FullscreenClockTool() {
     setCaption(merged.caption)
     setTimeZone(merged.timeZone)
     setDimMode(merged.dimMode)
+    setShadowScene(merged.shadowScene)
     if (urlOverrides.teletextPage) {
       setTeletextPage(urlOverrides.teletextPage)
     }
@@ -986,6 +1064,7 @@ export function FullscreenClockTool() {
       caption,
       timeZone,
       dimMode,
+      shadowScene,
     }
     safeSaveStorage(STORAGE_KEY, prefs)
   }, [
@@ -1001,6 +1080,7 @@ export function FullscreenClockTool() {
     caption,
     timeZone,
     dimMode,
+    shadowScene,
   ])
 
   useEffect(() => {
@@ -1020,12 +1100,15 @@ export function FullscreenClockTool() {
     if (scale !== DEFAULT_PREFS.scale) params.set('scale', scale)
     if (timeZone !== DEFAULT_PREFS.timeZone) params.set('tz', timeZone)
     if (dimMode) params.set('dim', '1')
+    if (style === 'shadow-puppet' && shadowScene !== DEFAULT_PREFS.shadowScene) {
+      params.set('scene', shadowScene)
+    }
     if (style === 'teletext' && teletextPage !== '100') {
       params.set('page', teletextPage)
     }
     if (!use24h) params.set('24h', '0')
     if (!showSeconds) params.set('seconds', '0')
-    if (!showDate && style !== 'shadow-puppet') params.set('date', '0')
+    if (!showDate) params.set('date', '0')
     if (!showTimezone && style !== 'shadow-puppet') params.set('info', '0')
     if (blinkColon && style !== 'shadow-puppet') params.set('blink', '1')
     if (caption.trim()) params.set('caption', caption.trim())
@@ -1064,6 +1147,7 @@ export function FullscreenClockTool() {
     scale,
     timeZone,
     dimMode,
+    shadowScene,
     teletextPage,
     use24h,
     showSeconds,
@@ -1148,17 +1232,25 @@ export function FullscreenClockTool() {
     el.inert = fullscreen.isFullscreen && !controlsVisible
   }, [fullscreen.isFullscreen, controlsVisible])
 
-  // Keyboard F to enter native OS fullscreen (upgrades from pseudo-fullscreen if launched via ?fullscreen=1)
+  // Keyboard F to enter native OS fullscreen; H to cleanly hide/show fullscreen HUD
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key.toLowerCase() === 'f') {
+      const key = e.key.toLowerCase()
+      if (key === 'f') {
         e.preventDefault()
         if (fullscreen.isPseudoFullscreen && !fullscreen.isNativeFullscreen) {
           void fullscreen.enter()
         } else {
           fullscreen.toggle()
         }
+      } else if (key === 'h' && fullscreen.isFullscreen) {
+        e.preventDefault()
+        if (hideTimerRef.current !== null) {
+          window.clearTimeout(hideTimerRef.current)
+          hideTimerRef.current = null
+        }
+        setControlsVisible((v) => !v)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -1335,7 +1427,14 @@ export function FullscreenClockTool() {
               controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
             )}
           >
-            <div className="pt-panel flex max-w-[calc(100vw-1rem)] flex-col items-center gap-1.5 px-2.5 py-1.5 sm:flex-row sm:flex-wrap sm:justify-center sm:px-3">
+            <div
+              className={cn(
+                'flex max-w-[calc(100vw-1rem)] flex-col items-center gap-1.5 px-2.5 py-1.5 sm:flex-row sm:flex-wrap sm:justify-center sm:px-3',
+                style === 'shadow-puppet'
+                  ? 'rounded-2xl border border-[#7c502b]/65 bg-[#1b110b]/90 text-[#f3dfb8] shadow-[0_12px_36px_rgba(10,5,2,0.65)] backdrop-blur-md'
+                  : 'pt-panel',
+              )}
+            >
               <div className="flex w-full items-center gap-1 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {CLOCK_STYLES.map((s) => (
                   <button
@@ -1344,7 +1443,17 @@ export function FullscreenClockTool() {
                     aria-pressed={style === s}
                     onClick={() => setStyle(s)}
                     data-active={style === s ? 'true' : 'false'}
-                    className="pt-tab shrink-0 whitespace-nowrap px-2 py-1 text-xs sm:px-2.5"
+                    className={cn(
+                      'shrink-0 whitespace-nowrap px-2 py-1 text-xs sm:px-2.5',
+                      style === 'shadow-puppet'
+                        ? cn(
+                            'rounded-lg transition-colors',
+                            style === s
+                              ? 'bg-[#a82d22] font-medium text-[#fff4d8]'
+                              : 'text-[#d9be92]/80 hover:bg-[#342014] hover:text-[#f8e9c9]',
+                          )
+                        : 'pt-tab',
+                    )}
                   >
                     {copy.styles[s]}
                   </button>
@@ -1353,23 +1462,42 @@ export function FullscreenClockTool() {
               <div className="flex flex-wrap items-center justify-center gap-1">
                 {style === 'shadow-puppet' && (
                   <ToolButton
-                    variant={gongSound ? 'secondary' : 'ghost'}
+                    variant="ghost"
                     size="sm"
-                    aria-pressed={gongSound}
-                    onClick={onGongButtonClick}
+                    onClick={onCycleShadowScene}
+                    className="border-[#7c502b]/45 text-[#f3dfb8] hover:bg-[#342014]"
                   >
-                    {gongSound ? (
+                    <span>{copy.shadowScenes[shadowScene]}</span>
+                  </ToolButton>
+                )}
+                {style === 'shadow-puppet' && (
+                  <ToolButton
+                    variant={chimeMode !== 'off' ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={chimeMode !== 'off'}
+                    onClick={onGongButtonClick}
+                    className={cn(
+                      chimeMode !== 'off'
+                        ? 'border-[#b9772c]/70 bg-[#4b2a14] text-[#fce7bc] hover:bg-[#5d351a]'
+                        : 'border-[#7c502b]/45 text-[#f3dfb8] hover:bg-[#342014]',
+                    )}
+                  >
+                    {chimeMode !== 'off' ? (
                       <Volume2 className="h-3.5 w-3.5" />
                     ) : (
                       <VolumeX className="h-3.5 w-3.5" />
                     )}
-                    <span>{copy.gongShort}</span>
+                    <span>{copy.shadowChimes[chimeMode]}</span>
                   </ToolButton>
                 )}
                 <ToolButton
                   variant="ghost"
                   size="sm"
                   onClick={() => setUse24h((v) => !v)}
+                  className={cn(
+                    style === 'shadow-puppet' &&
+                      'border-[#7c502b]/45 text-[#f3dfb8] hover:bg-[#342014]',
+                  )}
                 >
                   {use24h ? '24H' : '12H'}
                 </ToolButton>
@@ -1378,6 +1506,12 @@ export function FullscreenClockTool() {
                   size="sm"
                   aria-pressed={dimMode}
                   onClick={() => setDimMode((v) => !v)}
+                  className={cn(
+                    style === 'shadow-puppet' &&
+                      (dimMode
+                        ? 'border-[#b9772c]/70 bg-[#4b2a14] text-[#fce7bc] hover:bg-[#5d351a]'
+                        : 'border-[#7c502b]/45 text-[#f3dfb8] hover:bg-[#342014]'),
+                  )}
                 >
                   <SunDim className="h-3.5 w-3.5" />
                   <span>{copy.dimShort}</span>
@@ -1387,7 +1521,11 @@ export function FullscreenClockTool() {
                   size="sm"
                   aria-pressed={rotateLandscape}
                   onClick={() => setRotateLandscape((v) => !v)}
-                  className="lg:hidden"
+                  className={cn(
+                    'lg:hidden',
+                    style === 'shadow-puppet' &&
+                      'border-[#7c502b]/45 text-[#f3dfb8] hover:bg-[#342014]',
+                  )}
                 >
                   <RotateCw className="h-3.5 w-3.5" />
                   <span>{copy.rotateLandscape}</span>
@@ -1417,6 +1555,10 @@ export function FullscreenClockTool() {
                       variant="secondary"
                       size="sm"
                       onClick={() => void fullscreen.enter()}
+                      className={cn(
+                        style === 'shadow-puppet' &&
+                          'border-[#b9772c]/60 bg-[#3a2213] text-[#f8e6c2] hover:bg-[#4e2f1a]',
+                      )}
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
                       <span>{copy.nativeFullscreen}</span>
@@ -1426,6 +1568,10 @@ export function FullscreenClockTool() {
                   variant="primary"
                   size="sm"
                   onClick={() => void fullscreen.exit()}
+                  className={cn(
+                    style === 'shadow-puppet' &&
+                      'border-[#c53b2c] bg-[#a82d22] text-[#fff6e2] hover:bg-[#bf372b]',
+                  )}
                 >
                   <Minimize2 className="h-3.5 w-3.5" />
                   <span>{copy.exitFullscreen}</span>
@@ -1463,17 +1609,26 @@ export function FullscreenClockTool() {
                 {wakeBadge}
                 {style === 'shadow-puppet' && (
                   <ToolButton
-                    variant={gongSound ? 'secondary' : 'ghost'}
+                    variant="ghost"
                     size="sm"
-                    aria-pressed={gongSound}
+                    onClick={onCycleShadowScene}
+                  >
+                    <span>{copy.shadowScenes[shadowScene]}</span>
+                  </ToolButton>
+                )}
+                {style === 'shadow-puppet' && (
+                  <ToolButton
+                    variant={chimeMode !== 'off' ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={chimeMode !== 'off'}
                     onClick={onGongButtonClick}
                   >
-                    {gongSound ? (
+                    {chimeMode !== 'off' ? (
                       <Volume2 className="h-3.5 w-3.5" />
                     ) : (
                       <VolumeX className="h-3.5 w-3.5" />
                     )}
-                    <span>{copy.gongShort}</span>
+                    <span>{copy.shadowChimes[chimeMode]}</span>
                   </ToolButton>
                 )}
                 <ToolButton
@@ -1547,10 +1702,14 @@ export function FullscreenClockTool() {
                   timeZone={timeZone}
                   scale={scale}
                   isFullscreen={fullscreen.isFullscreen}
+                  rotated90={fullscreen.isFullscreen && rotateLandscape}
                   dimMode={dimMode}
                   use24h={use24h}
                   showSeconds={showSeconds}
-                  gongSound={gongSound}
+                  showDate={showDate}
+                  gongSound={chimeMode !== 'off'}
+                  chimeMode={chimeMode}
+                  scene={shadowScene}
                   ariaLabel={
                     clockData
                       ? `${copy.shadowTitle} ${clockData.hours}:${clockData.minutes}${showSeconds ? `:${clockData.seconds}` : ''}${clockData.period ? ` ${clockData.period}` : ''}`
@@ -1773,6 +1932,44 @@ export function FullscreenClockTool() {
             </ToolField>
           </div>
 
+          {style === 'shadow-puppet' && (
+            <div className="grid grid-cols-1 gap-4 border-t border-[var(--pt-border-subtle)] pt-4 sm:grid-cols-2">
+              <ToolField label={copy.shadowSceneLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {SHADOW_PUPPET_SCENES.map((sc) => (
+                    <button
+                      key={sc}
+                      type="button"
+                      aria-pressed={shadowScene === sc}
+                      data-active={shadowScene === sc ? 'true' : 'false'}
+                      onClick={() => setShadowScene(sc)}
+                      className="pt-tab px-3 py-1.5 text-xs"
+                    >
+                      {copy.shadowScenes[sc]}
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.shadowChimeLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {SHADOW_PUPPET_CHIME_MODES.map((cm) => (
+                    <button
+                      key={cm}
+                      type="button"
+                      aria-pressed={chimeMode === cm}
+                      data-active={chimeMode === cm ? 'true' : 'false'}
+                      onClick={() => handleSelectChimeMode(cm)}
+                      className="pt-tab px-3 py-1.5 text-xs"
+                    >
+                      {copy.shadowChimes[cm]}
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-4 sm:grid-cols-2 lg:grid-cols-3">
             <ToolToggle checked={use24h} onChange={setUse24h} label={copy.use24h} />
             <ToolToggle
@@ -1780,13 +1977,11 @@ export function FullscreenClockTool() {
               onChange={setShowSeconds}
               label={copy.showSeconds}
             />
-            {style !== 'shadow-puppet' && (
-              <ToolToggle
-                checked={showDate}
-                onChange={setShowDate}
-                label={copy.showDate}
-              />
-            )}
+            <ToolToggle
+              checked={showDate}
+              onChange={setShowDate}
+              label={copy.showDate}
+            />
             {style !== 'shadow-puppet' && (
               <ToolToggle
                 checked={showTimezone}
@@ -1811,13 +2006,6 @@ export function FullscreenClockTool() {
               onChange={setDimMode}
               label={copy.dimMode}
             />
-            {style === 'shadow-puppet' && (
-              <ToolToggle
-                checked={gongSound}
-                onChange={onGongToggleChange}
-                label={copy.gongSound}
-              />
-            )}
           </div>
         </div>
       </ToolPanel>
@@ -1844,6 +2032,7 @@ export function FullscreenClockTool() {
                 <p>{copy.shadowWorksHistory}</p>
                 <p>{copy.shadowWorksFaces}</p>
                 <p>{copy.shadowWorksTechnique}</p>
+                <p>{copy.shadowWorksInteract}</p>
               </div>
             </div>
           </div>
