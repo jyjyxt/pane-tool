@@ -3,7 +3,22 @@ import { canvasToBlob } from './imageUtils'
 
 export type QrErrorLevel = 'L' | 'M' | 'Q' | 'H'
 
-export type QrPayloadTab = 'url' | 'text' | 'wifi' | 'vcard' | 'email' | 'phone'
+export type QrPayloadTab =
+  | 'url'
+  | 'wechat'
+  | 'text'
+  | 'wifi'
+  | 'vcard'
+  | 'email'
+  | 'phone'
+
+export type DetectedQrKind =
+  | 'wechat-friend'
+  | 'wechat-group'
+  | 'wechat-official'
+  | 'wechat-pay'
+  | 'wechat-other'
+  | 'generic'
 
 export type QrDotStyle =
   | 'square'
@@ -880,6 +895,7 @@ export function composeStructuredPayload(
   tab: QrPayloadTab,
   fields: {
     url: string
+    wechat: string
     text: string
     wifiSsid: string
     wifiPassword: string
@@ -908,6 +924,8 @@ export function composeStructuredPayload(
   switch (tab) {
     case 'url':
       return fields.url.trim()
+    case 'wechat':
+      return fields.wechat.trim()
     case 'text':
       return fields.text.trim()
     case 'wifi': {
@@ -2759,4 +2777,124 @@ export async function generateQuickBadgeFile(
 
   const blob = await canvasToBlob(canvas, 'image/png', 0.95)
   return new File([blob], `badge-${badgeId}.png`, { type: 'image/png' })
+}
+
+/**
+ * Classifies a decoded QR payload to recognize WeChat friend cards, groups,
+ * official accounts, WeCom cards, and WeChat Pay links.
+ */
+export function classifyQrPayload(raw: string): DetectedQrKind {
+  const s = raw.trim()
+  if (!s) return 'generic'
+  const lower = s.toLowerCase()
+  if (lower.startsWith('wxp://')) return 'wechat-pay'
+  try {
+    const u = new URL(s)
+    const host = u.hostname.toLowerCase()
+    if (
+      host === 'u.wechat.com' ||
+      host.endsWith('.u.wechat.com') ||
+      host === 'work.weixin.qq.com'
+    ) {
+      return 'wechat-friend'
+    }
+    if (host === 'weixin.qq.com' || host.endsWith('.weixin.qq.com')) {
+      if (u.pathname.startsWith('/g/')) return 'wechat-group'
+      if (u.pathname.startsWith('/r/') || u.pathname.startsWith('/q/')) {
+        return 'wechat-official'
+      }
+      return 'wechat-other'
+    }
+  } catch {
+    // non-URL payload
+  }
+  return 'generic'
+}
+
+interface NativeBarcodeDetectorLike {
+  detect: (
+    source: ImageBitmapSource,
+  ) => Promise<Array<{ format: string; rawValue: string }>>
+}
+
+/**
+ * Locally decodes a QR code from an uploaded image element (e.g. a saved WeChat
+ * friend card screenshot or any existing QR PNG/JPG/WebP).
+ *
+ * Uses native `BarcodeDetector` when available, then falls back to multi-scale,
+ * dual-matte, and center-crop `jsQR` passes so tall phone screenshots and
+ * styled WeChat cards decode reliably across Safari/Firefox/Chrome.
+ */
+export async function decodeQrFromImageElement(
+  img: HTMLImageElement,
+  width: number,
+  height: number,
+): Promise<string | null> {
+  const safeW = Math.max(1, Math.round(width || img.naturalWidth || 1))
+  const safeH = Math.max(1, Math.round(height || img.naturalHeight || 1))
+
+  if (typeof window !== 'undefined') {
+    const BD = (
+      window as unknown as {
+        BarcodeDetector?: new (opts?: {
+          formats?: string[]
+        }) => NativeBarcodeDetectorLike
+      }
+    ).BarcodeDetector
+    if (typeof BD === 'function') {
+      try {
+        const detector = new BD({ formats: ['qr_code'] })
+        const hits = await detector.detect(img)
+        const first = hits.find((h) => h.rawValue && h.rawValue.trim().length > 0)
+        if (first) return first.rawValue.trim()
+      } catch {
+        // Fall through to jsQR
+      }
+    }
+  }
+
+  const { default: jsQR } = await import('jsqr')
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+
+  const scanRegion = (
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    maxDim: number,
+    matte: string,
+  ): string | null => {
+    const scale = Math.min(1, maxDim / Math.max(1, sw, sh))
+    const dw = Math.max(1, Math.min(1600, Math.round(sw * scale)))
+    const dh = Math.max(1, Math.min(1600, Math.round(sh * scale)))
+    canvas.width = dw
+    canvas.height = dh
+    ctx.fillStyle = matte
+    ctx.fillRect(0, 0, dw, dh)
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh)
+    const imgData = ctx.getImageData(0, 0, dw, dh)
+    const decoded = jsQR(imgData.data, dw, dh, {
+      inversionAttempts: 'attemptBoth',
+    })
+    return decoded?.data?.trim() ? decoded.data.trim() : null
+  }
+
+  // Pass 1: Full image at high resolution (white matte, then black matte for white-on-transparent PNGs)
+  const hit1 =
+    scanRegion(0, 0, safeW, safeH, 1400, '#ffffff') ??
+    scanRegion(0, 0, safeW, safeH, 1400, '#000000')
+  if (hit1) return hit1
+
+  // Pass 2: Downscaled full image (smooths JPEG artifacts / high-DPI screenshots)
+  const hit2 = scanRegion(0, 0, safeW, safeH, 800, '#ffffff')
+  if (hit2) return hit2
+
+  // Pass 3: Central crop (WeChat saved cards / phone screenshots place the QR code in the middle)
+  const cropW = Math.max(1, Math.round(safeW * 0.84))
+  const cropH = Math.max(1, Math.round(safeH * 0.68))
+  const cropX = Math.max(0, Math.floor((safeW - cropW) / 2))
+  const cropY = Math.max(0, Math.floor((safeH - cropH) / 2))
+  return scanRegion(cropX, cropY, cropW, cropH, 960, '#ffffff')
 }

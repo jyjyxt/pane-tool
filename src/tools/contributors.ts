@@ -142,6 +142,32 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-28 · 匿名用户反馈艺术二维码缺少「扫码添加微信好友」场景支持，
+  // 促成在艺术二维码工作室新增「微信 / 美化旧码」本地解码入口：上传微信名片码（或任意已有二维码）后纯本地识别原始链接并直接重绘为可扫码的艺术二维码。
+  'qr-code': [
+    {
+      id: '2026-12-anonymous-wechat-art-qr',
+      name: {
+        'zh-CN': '匿名贡献者',
+        en: 'Anonymous contributor',
+        ja: '匿名コントリビューター',
+      },
+      kind: 'idea',
+      date: '2026-12-28',
+      toolLabel: {
+        'zh-CN': '艺术二维码',
+        en: 'QR & Picture Studio',
+        ja: 'アート QR 作成',
+      },
+      contribution: {
+        'zh-CN':
+          '建议支持制作可扫码添加微信好友的艺术二维码，促成新增「微信 / 美化旧码」本地解码重绘功能，支持上传微信名片码（及群码、公众号等任意二维码）并在本地无损转成艺术二维码',
+        en: 'Suggested supporting artistic QR codes for adding WeChat friends — inspiring a local "WeChat / Restyle QR" decoder that extracts the official link from an existing QR card and restyles it into a scannable artistic QR code',
+        ja: 'スキャンして WeChat 友だち追加できるアート QR コードの作成機能を提案いただき、既存の WeChat 名刺 QR や任意の QR 画像をローカルで読み取ってアート QR に再デザインできる機能を追加しました',
+      },
+    },
+  ],
+
   // 2026-12-28 · Bq 反馈 JSON 格式化因经过 JSON.parse + JSON.stringify 往返，导致大整数精度丢失、
   // 1e400 变为 null、-0 变为 0 以及按字母排序时数字键名顺序异常，促成重构为无损 RFC 8259 解析与序列化引擎。
   'json-formatter': [

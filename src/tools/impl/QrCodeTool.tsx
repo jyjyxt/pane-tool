@@ -17,11 +17,13 @@ import {
   Link2,
   Mail,
   MapPin,
+  MessageCircle,
   Move,
   Music,
   Palette,
   Phone,
   Pipette,
+  QrCode,
   RefreshCw,
   ScanLine,
   Shield,
@@ -63,6 +65,7 @@ import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import {
   DEFAULT_QR_CONFIG,
+  type DetectedQrKind,
   type ExtractedPhotoPalette,
   type GalleryArtId,
   QR_GALLERY_ARTWORKS,
@@ -82,12 +85,14 @@ import {
   buildFramedLogoDataUrl,
   buildQrMatrix,
   buildQrSvgMarkup,
+  classifyQrPayload,
   clearSubjectMask,
   composeStructuredPayload,
   computeQrSafetyMetrics,
   computeSubjectCoveragePct,
   createPresetSubjectMask,
   createSubjectMask,
+  decodeQrFromImageElement,
   extractPaletteFromImage,
   generateQuickBadgeFile,
   getFrameGeometry,
@@ -219,6 +224,7 @@ const COPY: Record<
     tabStyle: string
     tabFrame: string
     payloadUrl: string
+    payloadWechat: string
     payloadText: string
     payloadWifi: string
     payloadVcard: string
@@ -369,6 +375,19 @@ const COPY: Record<
     toastAutoFixed: string
     toastSurprise: string
     toastPresetApplied: (name: string) => string
+    quickImportQrBtn: string
+    wechatDropTitle: string
+    wechatDropSub: string
+    wechatUploadBtn: string
+    wechatDecoding: string
+    wechatDecodedLabel: string
+    wechatDecodedPlaceholder: string
+    wechatGuideTitle: string
+    wechatGuideBody: string
+    wechatScanTip: string
+    wechatNotFound: string
+    toastQrImported: (kindLabel: string) => string
+    qrKindLabels: Record<DetectedQrKind, string>
     dotNames: Record<QrDotStyle, string>
     eyeNames: Record<QrEyeStyle, string>
     frameNames: Record<QrFrameStyle, string>
@@ -383,6 +402,7 @@ const COPY: Record<
     tabStyle: 'Shapes & Color',
     tabFrame: 'Frame',
     payloadUrl: 'URL',
+    payloadWechat: 'WeChat / Import QR',
     payloadText: 'Text',
     payloadWifi: 'Wi-Fi',
     payloadVcard: 'vCard',
@@ -536,6 +556,32 @@ const COPY: Record<
     toastAutoFixed: 'Optimized contrast & subject headroom for instant scanning',
     toastSurprise: 'Loaded a fresh gallery artwork combination',
     toastPresetApplied: (name) => `Applied "${name}" art preset`,
+    quickImportQrBtn: 'WeChat / Import QR',
+    wechatDropTitle: 'Upload WeChat QR card or any existing QR image',
+    wechatDropSub:
+      'Decoded 100% locally in your browser · PNG, JPG, WebP, or Cmd/Ctrl+V paste',
+    wechatUploadBtn: 'Choose QR Image',
+    wechatDecoding: 'Decoding QR code locally…',
+    wechatDecodedLabel: 'Decoded QR Link / Content',
+    wechatDecodedPlaceholder:
+      'https://u.wechat.com/… (auto-filled after upload, or paste directly)',
+    wechatGuideTitle: 'How to make an artistic WeChat friend QR',
+    wechatGuideBody:
+      'WeChat does not allow creating friend-add QR codes from a plain WeChat ID. Open WeChat → Me → Profile → My QR Code → Save Image, then upload it above. We extract the official link locally so scanning your artistic QR opens Add Friend directly (also works for groups, official accounts, or any QR).',
+    wechatScanTip:
+      'Original WeChat link preserved with High (H) error correction. Test the exported artistic QR with WeChat Scan before sharing.',
+    wechatNotFound:
+      'No QR code found in this image. Try a clearer photo or a tighter crop around the QR code.',
+    toastQrImported: (kindLabel) =>
+      `Imported ${kindLabel} — ready to restyle into an artistic QR`,
+    qrKindLabels: {
+      'wechat-friend': 'WeChat Friend Card',
+      'wechat-group': 'WeChat Group QR',
+      'wechat-official': 'WeChat Official Account',
+      'wechat-pay': 'WeChat Pay QR',
+      'wechat-other': 'WeChat QR',
+      generic: 'Existing QR Code',
+    },
     dotNames: {
       square: 'Square',
       rounded: 'Rounded',
@@ -574,6 +620,7 @@ const COPY: Record<
     tabStyle: '码点与配色',
     tabFrame: '外框与引导',
     payloadUrl: '网址',
+    payloadWechat: '微信 / 美化旧码',
     payloadText: '文本',
     payloadWifi: 'Wi-Fi',
     payloadVcard: '名片',
@@ -727,6 +774,32 @@ const COPY: Record<
     toastAutoFixed: '已自动优化对比度与主体保护余量，确保秒扫',
     toastSurprise: '已为你随机切换一套画廊艺术方案',
     toastPresetApplied: (name) => `已切换「${name}」艺术模板`,
+    quickImportQrBtn: '微信 / 美化旧码',
+    wechatDropTitle: '上传微信名片二维码或任意已有二维码图片',
+    wechatDropSub:
+      '纯本地解码绝不上传 · 支持微信保存的名片图、截图，也可直接 Ctrl/Cmd+V 粘贴',
+    wechatUploadBtn: '选择二维码图片',
+    wechatDecoding: '正在本地识别二维码…',
+    wechatDecodedLabel: '已识别的原始链接 / 内容',
+    wechatDecodedPlaceholder:
+      'https://u.wechat.com/…（上传名片图自动提取，也可直接粘贴）',
+    wechatGuideTitle: '如何制作扫码加微信好友的艺术二维码？',
+    wechatGuideBody:
+      '微信不支持仅凭微信号直接生成加好友码。请先在微信「我 → 头像 → 二维码名片 → 保存图片」，再上传到上方即可在本地提取官方加好友链接并重绘为艺术二维码，他人微信扫码即可直接添加好友（同样支持微信群码、公众号、收款码等任意二维码）。',
+    wechatScanTip:
+      '已原样保留微信官方链接并自动切换为高容错（H）。导出后建议用微信「扫一扫」实测确认。',
+    wechatNotFound:
+      '未在图片中识别到二维码，请换一张更清晰或裁切更紧凑的二维码原图再试。',
+    toastQrImported: (kindLabel) =>
+      `已识别「${kindLabel}」，可直接切换艺术模板美化`,
+    qrKindLabels: {
+      'wechat-friend': '微信好友名片',
+      'wechat-group': '微信群聊二维码',
+      'wechat-official': '微信公众号/视频号',
+      'wechat-pay': '微信收款码',
+      'wechat-other': '微信二维码',
+      generic: '已有二维码',
+    },
     dotNames: {
       square: '经典方块',
       rounded: '柔和圆角',
@@ -765,6 +838,7 @@ const COPY: Record<
     tabStyle: '形とカラー',
     tabFrame: 'フレーム',
     payloadUrl: 'URL',
+    payloadWechat: 'WeChat / 既存QR',
     payloadText: 'テキスト',
     payloadWifi: 'Wi-Fi',
     payloadVcard: '連絡先',
@@ -918,6 +992,32 @@ const COPY: Record<
     toastAutoFixed: '読取精度とコントラストを最適化しました',
     toastSurprise: '新しいギャラリーアート組み合わせを適用しました',
     toastPresetApplied: (name) => `「${name}」プリセットを適用しました`,
+    quickImportQrBtn: 'WeChat / 既存QR',
+    wechatDropTitle: 'WeChat 名刺 QR または既存の QR 画像をアップロード',
+    wechatDropSub:
+      'ブラウザ内でローカル解析（アップロード不要）· PNG / JPG / WebP・貼り付け対応',
+    wechatUploadBtn: 'QR 画像を選択',
+    wechatDecoding: 'QR コードを読み取り中…',
+    wechatDecodedLabel: '読み取った QR リンク・内容',
+    wechatDecodedPlaceholder:
+      'https://u.wechat.com/…（画像読込で自動入力・直接貼り付けも可）',
+    wechatGuideTitle: 'WeChat 友だち追加用アート QR の作り方',
+    wechatGuideBody:
+      'WeChat は ID のみから友だち追加用 QR を直接生成できません。WeChat「自分 → プロフィール → マイ QR コード → 保存」で保存した画像を上に読み込むと、公式リンクをローカル抽出してアート QR として再デザインできます（グループ・公式アカウント・その他の QR にも対応）。',
+    wechatScanTip:
+      'WeChat の元リンクを保持し、誤り訂正レベルを高（H）に設定しました。書き出し後に WeChat スキャナーでの確認をおすすめします。',
+    wechatNotFound:
+      '画像から QR コードを検出できませんでした。鮮明な画像または QR 部分を拡大して再試行してください。',
+    toastQrImported: (kindLabel) =>
+      `「${kindLabel}」を読み込みました — アートスタイルを適用できます`,
+    qrKindLabels: {
+      'wechat-friend': 'WeChat 友だち追加名刺',
+      'wechat-group': 'WeChat グループ QR',
+      'wechat-official': 'WeChat 公式アカウント',
+      'wechat-pay': 'WeChat Pay QR',
+      'wechat-other': 'WeChat QR',
+      generic: '既存 QR コード',
+    },
     dotNames: {
       square: 'スクエア',
       rounded: '角丸',
@@ -959,6 +1059,11 @@ function pickerHex(val: string, fallback: string): string {
 }
 
 function formatDecodedBanner(payload: string): string {
+  const qrKind = classifyQrPayload(payload)
+  if (qrKind === 'wechat-friend') return 'WeChat · Add Friend'
+  if (qrKind === 'wechat-group') return 'WeChat · Group QR'
+  if (qrKind === 'wechat-official') return 'WeChat · Official'
+  if (qrKind === 'wechat-pay') return 'WeChat Pay'
   if (payload.startsWith('WIFI:')) {
     const m = payload.match(/S:((?:\\.|[^;])+)/)
     return m ? `Wi-Fi "${m[1].replace(/\\(.)/g, '$1')}"` : 'Join Wi-Fi Network'
@@ -1121,11 +1226,13 @@ export function QrCodeTool() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const qrImportInputRef = useRef<HTMLInputElement | null>(null)
   const tiltCardRef = useRef<HTMLDivElement | null>(null)
   const pictureRef = useRef<LoadedImage | null>(null)
   const configRef = useRef<QrDesignConfig>(DEFAULT_QR_CONFIG)
   const scanRunIdRef = useRef(0)
   const picRunIdRef = useRef(0)
+  const qrImportRunIdRef = useRef(0)
   const surpriseIdxRef = useRef(1)
   const panStartRef = useRef<{
     clientX: number
@@ -1150,6 +1257,10 @@ export function QrCodeTool() {
 
   // Structured payload inputs (start empty with placeholders)
   const [urlInput, setUrlInput] = useState('')
+  const [wechatInput, setWechatInput] = useState('')
+  const [isDecodingImportQr, setIsDecodingImportQr] = useState(false)
+  const [qrImportError, setQrImportError] = useState<string | null>(null)
+  const [isDropOverImportQr, setIsDropOverImportQr] = useState(false)
   const [textInput, setTextInput] = useState('')
   const [wifiSsid, setWifiSsid] = useState('')
   const [wifiPassword, setWifiPassword] = useState('')
@@ -1219,6 +1330,7 @@ export function QrCodeTool() {
     return () => {
       picRunIdRef.current++
       scanRunIdRef.current++
+      qrImportRunIdRef.current++
       revokeLoadedImage(pictureRef.current)
       pictureRef.current = null
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
@@ -1244,6 +1356,7 @@ export function QrCodeTool() {
     () =>
       composeStructuredPayload(payloadTab, {
         url: urlInput,
+        wechat: wechatInput,
         text: textInput,
         wifiSsid,
         wifiPassword,
@@ -1274,11 +1387,17 @@ export function QrCodeTool() {
       vcardOrg,
       vcardPhone,
       vcardUrl,
+      wechatInput,
       wifiEnc,
       wifiHidden,
       wifiPassword,
       wifiSsid,
     ],
+  )
+
+  const detectedWechatKind = useMemo(
+    () => (wechatInput.trim() ? classifyQrPayload(wechatInput) : null),
+    [wechatInput],
   )
 
   const isDemoPayload = userPayload.length === 0
@@ -1425,7 +1544,49 @@ export function QrCodeTool() {
     [ingestLoadedImage, showToast, t.toastImageError],
   )
 
-  // Global Cmd/Ctrl+V image paste support (ignores normal text paste in inputs)
+  const importQrImageFile = useCallback(
+    async (file: File) => {
+      const myRun = ++qrImportRunIdRef.current
+      setIsDecodingImportQr(true)
+      setQrImportError(null)
+      let loaded: LoadedImage | null = null
+      try {
+        loaded = await loadImageFromFile(file)
+        if (qrImportRunIdRef.current !== myRun) return
+        const decoded = await decodeQrFromImageElement(
+          loaded.element,
+          loaded.width,
+          loaded.height,
+        )
+        if (qrImportRunIdRef.current !== myRun) return
+        if (!decoded) {
+          setQrImportError(t.wechatNotFound)
+          showToast(t.wechatNotFound)
+          return
+        }
+        const kind = classifyQrPayload(decoded)
+        setPayloadTab('wechat')
+        setStudioTab('content')
+        setWechatInput(decoded)
+        setConfig((prev) => ({ ...prev, errorLevel: 'H' }))
+        triggerScanBeam()
+        showToast(t.toastQrImported(t.qrKindLabels[kind]))
+      } catch {
+        if (qrImportRunIdRef.current === myRun) {
+          setQrImportError(t.toastImageError)
+          showToast(t.toastImageError)
+        }
+      } finally {
+        revokeLoadedImage(loaded)
+        if (qrImportRunIdRef.current === myRun) {
+          setIsDecodingImportQr(false)
+        }
+      }
+    },
+    [showToast, t, triggerScanBeam],
+  )
+
+  // Global Cmd/Ctrl+V image paste support (decodes QR when on WeChat/Import QR tab; otherwise loads artwork)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items
@@ -1436,8 +1597,15 @@ export function QrCodeTool() {
           const file = item.getAsFile()
           if (file) {
             e.preventDefault()
-            const mode = configRef.current.pictureMode === 'none' ? 'halo' : configRef.current.pictureMode
-            void loadPictureFile(file, mode)
+            if (studioTab === 'content' && payloadTab === 'wechat') {
+              void importQrImageFile(file)
+            } else {
+              const mode =
+                configRef.current.pictureMode === 'none'
+                  ? 'halo'
+                  : configRef.current.pictureMode
+              void loadPictureFile(file, mode)
+            }
             return
           }
         }
@@ -1445,7 +1613,7 @@ export function QrCodeTool() {
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [loadPictureFile])
+  }, [importQrImageFile, loadPictureFile, payloadTab, studioTab])
 
   const loadGalleryArtwork = useCallback(
     async (artId: GalleryArtId, forcedMode?: QrPictureMode, silent = false) => {
@@ -2114,6 +2282,17 @@ export function QrCodeTool() {
           if (f) void loadPictureFile(f)
         }}
       />
+      <input
+        ref={qrImportInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void importQrImageFile(f)
+        }}
+      />
 
       {/* Top Curated QR Art Presets + Surprise Me Ribbon */}
       <div className="pt-panel rounded-2xl px-4 py-3">
@@ -2217,15 +2396,27 @@ export function QrCodeTool() {
             </div>
 
             {payloadTab === 'url' ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <ToolInput
                   size="sm"
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder={t.urlPlaceholder}
-                  className="flex-1 text-base sm:text-xs"
+                  className="min-w-0 flex-1 text-base sm:text-xs"
                 />
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setStudioTab('content')
+                    setPayloadTab('wechat')
+                  }}
+                  className="shrink-0"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>{t.quickImportQrBtn}</span>
+                </ToolButton>
                 {studioTab !== 'content' && (
                   <ToolButton
                     variant="ghost"
@@ -2749,6 +2940,7 @@ export function QrCodeTool() {
                   {(
                     [
                       ['url', t.payloadUrl, Link2],
+                      ['wechat', t.payloadWechat, MessageCircle],
                       ['text', t.payloadText, Type],
                       ['wifi', t.payloadWifi, Wifi],
                       ['vcard', t.payloadVcard, UserRound],
@@ -2783,6 +2975,99 @@ export function QrCodeTool() {
                       className="text-base sm:text-sm"
                     />
                   </ToolField>
+                )}
+
+                {payloadTab === 'wechat' && (
+                  <div className="space-y-3">
+                    <div
+                      onDragOver={(e) => {
+                        e.preventDefault()
+                        setIsDropOverImportQr(true)
+                      }}
+                      onDragLeave={() => setIsDropOverImportQr(false)}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        setIsDropOverImportQr(false)
+                        const f = e.dataTransfer.files?.[0]
+                        if (f) void importQrImageFile(f)
+                      }}
+                      className={cn(
+                        'flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed p-3.5 transition-colors sm:flex-row sm:items-center',
+                        isDropOverImportQr
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                          : 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]/60',
+                      )}
+                    >
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pt-accent)]" />
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-xs font-semibold text-[var(--pt-ink)]">
+                            {isDecodingImportQr ? t.wechatDecoding : t.wechatDropTitle}
+                          </div>
+                          <div className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                            {t.wechatDropSub}
+                          </div>
+                        </div>
+                      </div>
+                      <ToolButton
+                        variant="primary"
+                        size="sm"
+                        disabled={isDecodingImportQr}
+                        onClick={() => qrImportInputRef.current?.click()}
+                        className="shrink-0"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{t.wechatUploadBtn}</span>
+                      </ToolButton>
+                    </div>
+
+                    {qrImportError && (
+                      <div className="flex items-start gap-2 rounded-xl border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>{qrImportError}</span>
+                      </div>
+                    )}
+
+                    <ToolField
+                      label={t.wechatDecodedLabel}
+                      actions={
+                        detectedWechatKind ? (
+                          <ToolBadge
+                            tone={
+                              detectedWechatKind === 'generic' ? 'neutral' : 'success'
+                            }
+                          >
+                            {t.qrKindLabels[detectedWechatKind]}
+                          </ToolBadge>
+                        ) : null
+                      }
+                    >
+                      <ToolInput
+                        value={wechatInput}
+                        onChange={(e) => {
+                          setWechatInput(e.target.value)
+                          if (qrImportError) setQrImportError(null)
+                        }}
+                        placeholder={t.wechatDecodedPlaceholder}
+                        spellCheck={false}
+                        className="font-mono text-base sm:text-xs"
+                      />
+                    </ToolField>
+
+                    {detectedWechatKind && detectedWechatKind !== 'generic' && (
+                      <div className="flex items-start gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+                        <span>{t.wechatScanTip}</span>
+                      </div>
+                    )}
+
+                    <div className="space-y-1 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/45 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                      <div className="font-semibold text-[var(--pt-ink)]">
+                        {t.wechatGuideTitle}
+                      </div>
+                      <p>{t.wechatGuideBody}</p>
+                    </div>
+                  </div>
                 )}
 
                 {payloadTab === 'text' && (
