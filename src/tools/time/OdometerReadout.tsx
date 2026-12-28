@@ -46,6 +46,7 @@ export interface OdometerReadoutProps {
   displayMs: number
   alwaysHours: boolean
   activeUnit: DialUnit
+  accentTone?: 'primary' | 'secondary'
   isFullscreen: boolean
   finished: boolean
   running: boolean
@@ -65,6 +66,7 @@ export function OdometerReadout({
   displayMs,
   alwaysHours,
   activeUnit,
+  accentTone = 'primary',
   isFullscreen,
   finished,
   running,
@@ -74,6 +76,7 @@ export function OdometerReadout({
   unitSecLabel,
   sprintBadgeLabel,
 }: OdometerReadoutProps) {
+  const isSecondary = accentTone === 'secondary'
   const totalSeconds = Math.max(0, Math.floor(displayMs / 1000))
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
@@ -132,7 +135,9 @@ export function OdometerReadout({
             className={cn(
               'mt-1 h-[3px] w-7 rounded-full transition-all duration-200 sm:w-9',
               activeUnit === 'min'
-                ? 'scale-x-100 bg-[var(--pt-accent)] opacity-100'
+                ? isSecondary
+                  ? 'scale-x-100 bg-[var(--pt-accent-2)] opacity-100'
+                  : 'scale-x-100 bg-[var(--pt-accent)] opacity-100'
                 : 'scale-x-0 bg-[var(--pt-border)] opacity-0 group-hover:scale-x-75 group-hover:opacity-60',
             )}
           />
@@ -167,7 +172,9 @@ export function OdometerReadout({
             className={cn(
               'mt-1 h-[3px] w-7 rounded-full transition-all duration-200 sm:w-9',
               activeUnit === 'sec'
-                ? 'scale-x-100 bg-[var(--pt-accent)] opacity-100'
+                ? isSecondary
+                  ? 'scale-x-100 bg-[var(--pt-accent-2)] opacity-100'
+                  : 'scale-x-100 bg-[var(--pt-accent)] opacity-100'
                 : 'scale-x-0 bg-[var(--pt-border)] opacity-0 group-hover:scale-x-75 group-hover:opacity-60',
             )}
           />
@@ -176,7 +183,14 @@ export function OdometerReadout({
 
       {/* Subtle Final-60s Sprint indicator (shows softly during auto-zoomed last minute) */}
       {isSprint && running && !finished && (
-        <span className="pt-mono rounded-full border border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[var(--pt-accent)]">
+        <span
+          className={cn(
+            'pt-mono rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wider',
+            isSecondary
+              ? 'border-[var(--pt-accent-2)]/40 bg-[var(--pt-surface-alt)] text-[var(--pt-accent-2)]'
+              : 'border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]',
+          )}
+        >
           {sprintBadgeLabel}
         </span>
       )}

@@ -22,6 +22,7 @@ export interface TimerDialStageProps {
   muted: boolean
   dialSoundEnabled: boolean
   dialUnit: DialUnit
+  accentTone?: 'primary' | 'secondary'
   onDialUnitChange: (unit: DialUnit, isManual?: boolean) => void
   onCommitMs: (nextTotalMs: number) => void
   onPauseForScrub: () => void
@@ -173,6 +174,7 @@ export function TimerDialStage({
   muted,
   dialSoundEnabled,
   dialUnit,
+  accentTone = 'primary',
   onDialUnitChange,
   onCommitMs,
   onPauseForScrub,
@@ -649,32 +651,51 @@ export function TimerDialStage({
   const sectorFill = isEink ? `url(#${einkHatchId})` : `url(#${sectorGradId})`
 
   const isSecFace = effectiveUnit === 'sec'
+  const isSecondary = accentTone === 'secondary'
   const needleColor = isEink
     ? 'var(--pt-ink)'
+    : isSecondary
+      ? isNudge
+        ? isDark
+          ? '#9670F5'
+          : '#7346D9'
+        : 'var(--pt-accent-2)'
+      : isNudge
+        ? isSecFace
+          ? '#FF5E3A'
+          : 'var(--pt-nudge-needle, #FF473C)'
+        : 'var(--pt-accent)'
+
+  const sectorStartColor = isSecondary
+    ? isNudge
+      ? isDark
+        ? '#8F64F2'
+        : '#7346D9'
+      : 'var(--pt-accent-2)'
     : isNudge
       ? isSecFace
-        ? '#FF5E3A'
-        : 'var(--pt-nudge-needle, #FF473C)'
+        ? isDark
+          ? '#FF6040'
+          : '#F03828'
+        : isDark
+          ? '#FF4D42'
+          : '#E62238'
       : 'var(--pt-accent)'
-
-  const sectorStartColor = isNudge
-    ? isSecFace
+  const sectorEndColor = isSecondary
+    ? isNudge
       ? isDark
-        ? '#FF6040'
-        : '#F03828'
-      : isDark
-        ? '#FF4D42'
-        : '#E62238'
-    : 'var(--pt-accent)'
-  const sectorEndColor = isNudge
-    ? isSecFace
-      ? isDark
-        ? '#D92B2B'
-        : '#C91E2A'
-      : isDark
-        ? '#C41C32'
-        : '#BE152D'
-    : 'var(--pt-accent-hover, var(--pt-accent))'
+        ? '#633AB8'
+        : '#542BB0'
+      : 'var(--pt-accent-2)'
+    : isNudge
+      ? isSecFace
+        ? isDark
+          ? '#D92B2B'
+          : '#C91E2A'
+        : isDark
+          ? '#C41C32'
+          : '#BE152D'
+      : 'var(--pt-accent-hover, var(--pt-accent))'
 
   const extraRevolutions =
     !isDragging && effectiveRemainingMs > revolutionMs
@@ -723,6 +744,7 @@ export function TimerDialStage({
               previewMs >= 3_600_000 || (!isDragging && totalMs >= 3_600_000)
             }
             activeUnit={effectiveUnit}
+            accentTone={accentTone}
             isFullscreen={isFullscreen}
             finished={finished}
             running={running}
@@ -818,20 +840,20 @@ export function TimerDialStage({
             {/* E-Ink theme signature 45° fountain-pen diagonal hatching fill */}
             <pattern
               id={einkHatchId}
-              width="8"
-              height="8"
+              width={isSecondary ? '11' : '8'}
+              height={isSecondary ? '11' : '8'}
               patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
+              patternTransform={isSecondary ? 'rotate(-45)' : 'rotate(45)'}
             >
-              <rect width="8" height="8" fill="var(--pt-accent-soft)" />
+              <rect width={isSecondary ? '11' : '8'} height={isSecondary ? '11' : '8'} fill="var(--pt-accent-soft)" />
               <line
                 x1="0"
                 y1="0"
                 x2="0"
-                y2="8"
+                y2={isSecondary ? '11' : '8'}
                 stroke="var(--pt-ink)"
-                strokeWidth="2.1"
-                strokeOpacity={isDark ? '0.32' : '0.26'}
+                strokeWidth={isSecondary ? '1.6' : '2.1'}
+                strokeOpacity={isDark ? (isSecondary ? '0.24' : '0.32') : (isSecondary ? '0.18' : '0.26')}
               />
             </pattern>
           </defs>

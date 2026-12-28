@@ -378,6 +378,116 @@ export function playCountdownTick(secondsLeft: number, volume = 0.35): void {
   }
 }
 
+export type ChronoPusherKind = 'start' | 'stop' | 'lap' | 'reset'
+
+/**
+ * Procedural mechanical chronograph pusher acoustics:
+ * - start: crisp two-stage column-wheel engagement click
+ * - stop: solid damped hammer arrest
+ * - lap: bright rattrapante split-second metallic tick
+ * - reset: snappy heart-cam flyback return
+ */
+export function playChronoPusher(
+  kind: ChronoPusherKind,
+  volume = 0.45,
+): void {
+  const ctx = getAudioContext()
+  if (!ctx || ctx.state !== 'running' || volume <= 0) return
+  try {
+    const now = ctx.currentTime
+    const v = Math.min(1, Math.max(0, volume))
+    const noiseBuf = getShortNoiseBuffer(ctx)
+
+    const fireBurst = (
+      offset: number,
+      centerFreq: number,
+      q: number,
+      peak: number,
+      dur: number,
+    ) => {
+      if (!noiseBuf) return
+      const t = now + offset
+      const noise = ctx.createBufferSource()
+      noise.buffer = noiseBuf
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(centerFreq, t)
+      filter.Q.setValueAtTime(q, t)
+
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(Math.max(0.0005, peak), t)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+
+      noise.connect(filter)
+      filter.connect(gain)
+      gain.connect(ctx.destination)
+      noise.onended = () => {
+        try {
+          noise.disconnect()
+          filter.disconnect()
+          gain.disconnect()
+        } catch {
+          // ignore
+        }
+      }
+      noise.start(t)
+      noise.stop(t + dur + 0.004)
+    }
+
+    const firePing = (
+      offset: number,
+      startFreq: number,
+      endFreq: number,
+      type: OscillatorType,
+      peak: number,
+      dur: number,
+    ) => {
+      const t = now + offset
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = type
+      osc.frequency.setValueAtTime(startFreq, t)
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + dur)
+
+      gain.gain.setValueAtTime(0.0001, t)
+      gain.gain.linearRampToValueAtTime(Math.max(0.001, peak), t + 0.0018)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.onended = () => {
+        try {
+          osc.disconnect()
+          gain.disconnect()
+        } catch {
+          // ignore
+        }
+      }
+      osc.start(t)
+      osc.stop(t + dur + 0.005)
+    }
+
+    if (kind === 'start') {
+      fireBurst(0, 2200, 2.8, v * 0.22, 0.012)
+      firePing(0, 1120, 420, 'triangle', v * 0.14, 0.022)
+      firePing(0.012, 1680, 920, 'sine', v * 0.1, 0.018)
+    } else if (kind === 'stop') {
+      fireBurst(0, 1450, 2.2, v * 0.2, 0.014)
+      firePing(0, 520, 145, 'sine', v * 0.17, 0.028)
+    } else if (kind === 'lap') {
+      fireBurst(0, 3400, 4.2, v * 0.18, 0.01)
+      firePing(0, 2080, 1180, 'triangle', v * 0.12, 0.024)
+    } else {
+      // reset flyback snap
+      fireBurst(0, 1950, 2.5, v * 0.2, 0.016)
+      firePing(0, 760, 220, 'triangle', v * 0.13, 0.026)
+      fireBurst(0.026, 2600, 3.4, v * 0.14, 0.01)
+    }
+  } catch {
+    // ignore Web Audio errors
+  }
+}
+
 export class AmbientNoiseController {
   private source: AudioBufferSourceNode | null = null
   private filter: BiquadFilterNode | null = null

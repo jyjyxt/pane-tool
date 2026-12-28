@@ -30,6 +30,7 @@ import {
   notifyLocal,
   playTonePreset,
   requestNotificationPermission,
+  unlockAudio,
 } from '#/tools/time/soundEngine'
 import type { AmbientSoundKind } from '#/tools/time/soundEngine'
 import {
@@ -38,6 +39,8 @@ import {
   safeLoadStorage,
   safeSaveStorage,
 } from '#/tools/time/timeFormat'
+import { TimerDialStage } from '#/tools/time/TimerDialStage'
+import type { DialUnit } from '#/tools/time/TimerDialStage'
 import { useFullscreenStage, useWakeLock } from '#/tools/time/useFullscreenWakeLock'
 
 type PomodoroPhase = 'focus' | 'short' | 'long'
@@ -61,6 +64,14 @@ const STATS_KEY = 'panetool:pomodoro:stats:v1'
 function todayKey(): string {
   const d = new Date()
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+}
+
+function parseClampedInt(raw: string, min: number, max: number, fallback: number): number {
+  const trimmed = raw.trim()
+  if (!trimmed) return fallback
+  const parsed = Number.parseInt(trimmed, 10)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.max(min, Math.min(max, parsed))
 }
 
 const COPY: Record<
@@ -101,6 +112,7 @@ const COPY: Record<
     autoStartBreak: string
     autoStartFocus: string
     desktopNotify: string
+    dialSoundToggle: string
     ambientLabel: string
     ambientOptions: Record<AmbientSoundKind, string>
     ambientVolume: string
@@ -108,6 +120,12 @@ const COPY: Record<
     notifyBreakDone: string
     shortcutsHint: string
     minUnit: string
+    dialUnitMin: string
+    dialUnitSec: string
+    sprintBadge: string
+    dialDragHint: string
+    dialAriaLabelMin: string
+    dialAriaLabelSec: string
   }
 > = {
   en: {
@@ -150,6 +168,7 @@ const COPY: Record<
     autoStartBreak: 'Auto-start breaks',
     autoStartFocus: 'Auto-start next focus session',
     desktopNotify: 'Desktop notification on phase switch',
+    dialSoundToggle: 'Mechanical dial & button clicks',
     ambientLabel: 'Local Ambient Sound (plays during focus)',
     ambientOptions: {
       off: 'Off',
@@ -162,6 +181,12 @@ const COPY: Record<
     notifyBreakDone: 'Break finished — ready to focus again!',
     shortcutsHint: 'Shortcuts: Space = Start/Pause · R = Reset · F = Fullscreen',
     minUnit: 'min',
+    dialUnitMin: 'Min',
+    dialUnitSec: 'Sec',
+    sprintBadge: 'FINAL 60S',
+    dialDragHint: 'Drag or scroll dial to adjust · Tap min/sec to switch',
+    dialAriaLabelMin: 'Pomodoro timer dial (0 to 60 minutes)',
+    dialAriaLabelSec: 'Pomodoro timer dial (0 to 60 seconds)',
   },
   'zh-CN': {
     stageEyebrow: '专注节拍',
@@ -203,6 +228,7 @@ const COPY: Record<
     autoStartBreak: '专注结束后自动开始休息',
     autoStartFocus: '休息结束后自动开始下一轮专注',
     desktopNotify: '阶段切换时发送系统桌面通知',
+    dialSoundToggle: '机械表盘阻尼与按键声',
     ambientLabel: '本地合成白噪音（专注运行时自动播放）',
     ambientOptions: {
       off: '关闭',
@@ -215,6 +241,12 @@ const COPY: Record<
     notifyBreakDone: '休息结束，准备开始下一轮专注！',
     shortcutsHint: '快捷键：空格 = 开始/暂停 · R = 重置 · F = 全屏',
     minUnit: '分钟',
+    dialUnitMin: '分钟',
+    dialUnitSec: '秒',
+    sprintBadge: '最后 60 秒',
+    dialDragHint: '拖拽或滚轮旋转表盘调时长 · 点击分/秒切换刻度',
+    dialAriaLabelMin: '番茄钟分钟表盘（0 到 60 分钟）',
+    dialAriaLabelSec: '番茄钟秒级表盘（0 到 60 秒）',
   },
   ja: {
     stageEyebrow: 'フォーカスセッション',
@@ -256,6 +288,7 @@ const COPY: Record<
     autoStartBreak: '休憩を自動で開始',
     autoStartFocus: '次の集中を自動で開始',
     desktopNotify: 'フェーズ切替時にデスクトップ通知',
+    dialSoundToggle: 'ダイヤル回転・機械クリック音',
     ambientLabel: 'ローカル環境音（集中カウント中に再生）',
     ambientOptions: {
       off: 'オフ',
@@ -268,6 +301,12 @@ const COPY: Record<
     notifyBreakDone: '休憩終了！次の集中を始めましょう。',
     shortcutsHint: 'ショートカット：Space = 開始/停止 · R = リセット · F = 全画面',
     minUnit: '分',
+    dialUnitMin: '分',
+    dialUnitSec: '秒',
+    sprintBadge: '残り 60 秒',
+    dialDragHint: 'ダイヤルをドラッグ・スクロールで調整 · 分/秒タップで切替',
+    dialAriaLabelMin: 'ポモドーロダイヤル（0〜60分）',
+    dialAriaLabelSec: 'ポモドーロダイヤル（0〜60秒）',
   },
 }
 
@@ -276,19 +315,32 @@ export function PomodoroTimerTool() {
   const stageRef = useRef<HTMLDivElement>(null)
   const ambientRef = useRef<AmbientNoiseController | null>(null)
   const origTitleRef = useRef<string | null>(null)
+  const hydratedRef = useRef(false)
+  const hudHideTimerRef = useRef<number | null>(null)
+  const hudHoveredRef = useRef(false)
+  const hudFocusedRef = useRef(false)
 
   const [focusMins, setFocusMins] = useState(25)
   const [shortMins, setShortMins] = useState(5)
   const [longMins, setLongMins] = useState(15)
   const [longEvery, setLongEvery] = useState(4)
 
+  // Draft input strings (never clamp eagerly on keystroke)
+  const [focusDraft, setFocusDraft] = useState('25')
+  const [shortDraft, setShortDraft] = useState('5')
+  const [longDraft, setLongDraft] = useState('15')
+  const [longEveryDraft, setLongEveryDraft] = useState('4')
+
   const [phase, setPhase] = useState<PomodoroPhase>('focus')
   const [completedInCycle, setCompletedInCycle] = useState(0)
+  const [phaseTotalMs, setPhaseTotalMs] = useState(25 * 60 * 1000)
   const [remainingMs, setRemainingMs] = useState(25 * 60 * 1000)
   const [running, setRunning] = useState(false)
   const [endAt, setEndAt] = useState<number | null>(null)
+  const [dialUnit, setDialUnit] = useState<DialUnit>('min')
 
   const [muted, setMuted] = useState(false)
+  const [dialSoundEnabled, setDialSoundEnabled] = useState(true)
   const [autoBreak, setAutoBreak] = useState(false)
   const [autoFocus, setAutoFocus] = useState(false)
   const [enableNotify, setEnableNotify] = useState(false)
@@ -303,6 +355,7 @@ export function PomodoroTimerTool() {
     sessions: 0,
     focusMinutes: 0,
   })
+  const [hudVisible, setHudVisible] = useState(true)
 
   const fullscreen = useFullscreenStage(stageRef)
   const wakeLock = useWakeLock(running || fullscreen.isFullscreen)
@@ -328,7 +381,19 @@ export function PomodoroTimerTool() {
       setStats(reset)
       safeSaveStorage(STATS_KEY, reset)
     }
+    hydratedRef.current = true
   }, [])
+
+  // Persist tasks outside React state updaters (StrictMode & React 19 safe)
+  useEffect(() => {
+    if (!hydratedRef.current) return
+    safeSaveStorage(TASKS_KEY, tasks)
+  }, [tasks])
+
+  useEffect(() => {
+    if (!hydratedRef.current || !stats.dateKey) return
+    safeSaveStorage(STATS_KEY, stats)
+  }, [stats])
 
   const getPhaseDurationMs = useCallback(
     (targetPhase: PomodoroPhase) => {
@@ -359,43 +424,87 @@ export function PomodoroTimerTool() {
     ambientRef.current?.setVolume(ambientVol)
   }, [ambientVol])
 
+  // Auto-hiding minimal HUD in pure fullscreen
+  const scheduleHudHide = useCallback(() => {
+    if (hudHideTimerRef.current !== null) {
+      window.clearTimeout(hudHideTimerRef.current)
+      hudHideTimerRef.current = null
+    }
+    if (hudHoveredRef.current || hudFocusedRef.current) return
+    hudHideTimerRef.current = window.setTimeout(() => {
+      setHudVisible(false)
+      hudHideTimerRef.current = null
+    }, 2600)
+  }, [])
+
+  const revealHud = useCallback(() => {
+    setHudVisible(true)
+    scheduleHudHide()
+  }, [scheduleHudHide])
+
+  useEffect(() => {
+    if (!fullscreen.isFullscreen) {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      hudHoveredRef.current = false
+      hudFocusedRef.current = false
+      setHudVisible(true)
+      return
+    }
+
+    revealHud()
+    const onMove = () => revealHud()
+    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerdown', onMove, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onMove)
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+    }
+  }, [fullscreen.isFullscreen, revealHud])
+
   const advancePhase = useCallback(
     (wasCompleted: boolean) => {
       if (phase === 'focus') {
         const nextCycle = completedInCycle + (wasCompleted ? 1 : 0)
         if (wasCompleted) {
           const today = todayKey()
+          const creditedMins = Math.max(1, Math.round(phaseTotalMs / 60_000))
           setStats((prev) => {
             const base =
               prev.dateKey === today
                 ? prev
                 : { dateKey: today, sessions: 0, focusMinutes: 0 }
-            const updated = {
+            return {
               dateKey: today,
               sessions: base.sessions + 1,
-              focusMinutes: base.focusMinutes + focusMins,
+              focusMinutes: base.focusMinutes + creditedMins,
             }
-            safeSaveStorage(STATS_KEY, updated)
-            return updated
           })
           if (activeTaskId) {
-            setTasks((prev) => {
-              const updated = prev.map((t) =>
+            setTasks((prev) =>
+              prev.map((t) =>
                 t.id === activeTaskId ? { ...t, pomodoros: t.pomodoros + 1 } : t,
-              )
-              safeSaveStorage(TASKS_KEY, updated)
-              return updated
-            })
+              ),
+            )
           }
           if (!muted) playTonePreset('chime', 0.7)
           if (enableNotify) notifyLocal(copy.phases.focus, copy.notifyFocusDone)
         }
-        const takeLong = wasCompleted && nextCycle > 0 && nextCycle % longEvery === 0
+        const takeLong =
+          wasCompleted && nextCycle > 0 && nextCycle % longEvery === 0
         const nextPhase: PomodoroPhase = takeLong ? 'long' : 'short'
         const nextMs = getPhaseDurationMs(nextPhase)
         setCompletedInCycle(nextCycle)
         setPhase(nextPhase)
+        setPhaseTotalMs(nextMs)
         setRemainingMs(nextMs)
+        setDialUnit(nextMs < 60_000 ? 'sec' : 'min')
         if (wasCompleted && autoBreak) {
           setRunning(true)
           setEndAt(Date.now() + nextMs)
@@ -410,7 +519,9 @@ export function PomodoroTimerTool() {
         }
         const nextMs = getPhaseDurationMs('focus')
         setPhase('focus')
+        setPhaseTotalMs(nextMs)
         setRemainingMs(nextMs)
+        setDialUnit(nextMs < 60_000 ? 'sec' : 'min')
         if (wasCompleted && autoFocus) {
           setRunning(true)
           setEndAt(Date.now() + nextMs)
@@ -422,8 +533,8 @@ export function PomodoroTimerTool() {
     },
     [
       phase,
+      phaseTotalMs,
       completedInCycle,
-      focusMins,
       longEvery,
       activeTaskId,
       muted,
@@ -464,33 +575,81 @@ export function PomodoroTimerTool() {
     }
   }, [running, remainingMs, phase, copy.phases])
 
-  const switchPhase = (target: PomodoroPhase) => {
-    const ms = getPhaseDurationMs(target)
-    setPhase(target)
-    setRemainingMs(ms)
+  const switchPhase = useCallback(
+    (target: PomodoroPhase) => {
+      unlockAudio()
+      const ms = getPhaseDurationMs(target)
+      setPhase(target)
+      setPhaseTotalMs(ms)
+      setRemainingMs(ms)
+      setRunning(false)
+      setEndAt(null)
+      setDialUnit(ms < 60_000 ? 'sec' : 'min')
+    },
+    [getPhaseDurationMs],
+  )
+
+  const pauseForScrub = useCallback(() => {
+    if (!running) return
+    const rem = endAt ? Math.max(0, endAt - Date.now()) : remainingMs
+    setRemainingMs(rem)
     setRunning(false)
     setEndAt(null)
-  }
+  }, [running, endAt, remainingMs])
+
+  const commitDialMs = useCallback(
+    (nextMs: number) => {
+      const safeMs = Math.max(0, Math.round(nextMs))
+      setRunning(false)
+      setEndAt(null)
+      setRemainingMs(safeMs)
+      setPhaseTotalMs(safeMs)
+
+      // Keep phase minute configuration cleanly synchronized when wound to whole minutes
+      if (safeMs >= 60_000 && safeMs % 60_000 === 0) {
+        const mins = Math.round(safeMs / 60_000)
+        if (phase === 'focus' && mins <= 120) {
+          setFocusMins(mins)
+          setFocusDraft(String(mins))
+        } else if (phase === 'short' && mins <= 60) {
+          setShortMins(mins)
+          setShortDraft(String(mins))
+        } else if (phase === 'long' && mins <= 90) {
+          setLongMins(mins)
+          setLongDraft(String(mins))
+        }
+      }
+    },
+    [phase],
+  )
 
   const toggleRun = useCallback(() => {
+    unlockAudio()
     if (running) {
       const rem = endAt ? Math.max(0, endAt - Date.now()) : remainingMs
       setRemainingMs(rem)
       setRunning(false)
       setEndAt(null)
     } else {
-      const startFrom = remainingMs <= 0 ? getPhaseDurationMs(phase) : remainingMs
+      const startFrom =
+        remainingMs <= 0 ? getPhaseDurationMs(phase) : remainingMs
       setRemainingMs(startFrom)
+      if (remainingMs <= 0) {
+        setPhaseTotalMs(startFrom)
+      }
       setRunning(true)
       setEndAt(Date.now() + startFrom)
     }
   }, [running, endAt, remainingMs, phase, getPhaseDurationMs])
 
   const resetCurrent = useCallback(() => {
+    unlockAudio()
     const ms = getPhaseDurationMs(phase)
+    setPhaseTotalMs(ms)
     setRemainingMs(ms)
     setRunning(false)
     setEndAt(null)
+    setDialUnit(ms < 60_000 ? 'sec' : 'min')
   }, [phase, getPhaseDurationMs])
 
   // Keyboard shortcuts
@@ -512,12 +671,6 @@ export function PomodoroTimerTool() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [toggleRun, resetCurrent, fullscreen])
 
-  const totalPhaseMs = getPhaseDurationMs(phase)
-  const progressPct =
-    totalPhaseMs > 0
-      ? Math.min(100, Math.max(0, ((totalPhaseMs - remainingMs) / totalPhaseMs) * 100))
-      : 0
-
   const activeTask = useMemo(
     () => tasks.find((t) => t.id === activeTaskId) ?? null,
     [tasks, activeTaskId],
@@ -527,53 +680,70 @@ export function PomodoroTimerTool() {
     const title = newTaskTitle.trim()
     if (!title) return
     const item: FocusTask = {
-      id: `task-${Date.now()}`,
+      id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title,
       done: false,
       pomodoros: 0,
     }
-    setTasks((prev) => {
-      const updated = [item, ...prev]
-      safeSaveStorage(TASKS_KEY, updated)
-      return updated
-    })
+    setTasks((prev) => [item, ...prev])
     if (!activeTaskId) setActiveTaskId(item.id)
     setNewTaskTitle('')
   }
 
   const toggleTaskDone = (id: string) => {
-    setTasks((prev) => {
-      const updated = prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
-      safeSaveStorage(TASKS_KEY, updated)
-      return updated
-    })
+    setTasks((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
+    )
   }
 
   const removeTask = (id: string) => {
-    setTasks((prev) => {
-      const updated = prev.filter((t) => t.id !== id)
-      safeSaveStorage(TASKS_KEY, updated)
-      return updated
-    })
+    setTasks((prev) => prev.filter((t) => t.id !== id))
     if (activeTaskId === id) setActiveTaskId(null)
   }
 
   const clearDoneTasks = () => {
-    setTasks((prev) => {
-      const updated = prev.filter((t) => !t.done)
-      safeSaveStorage(TASKS_KEY, updated)
-      return updated
-    })
+    setTasks((prev) => prev.filter((t) => !t.done))
   }
 
-  const handleDurationChange = (target: PomodoroPhase, minutes: number) => {
-    const clamped = Math.max(1, Math.min(120, Math.round(minutes) || 1))
+  const applyDurationMinutes = (target: PomodoroPhase, clamped: number) => {
     if (target === 'focus') setFocusMins(clamped)
     if (target === 'short') setShortMins(clamped)
     if (target === 'long') setLongMins(clamped)
     if (phase === target && !running) {
-      setRemainingMs(clamped * 60 * 1000)
+      const ms = clamped * 60 * 1000
+      setPhaseTotalMs(ms)
+      setRemainingMs(ms)
+      setDialUnit('min')
     }
+  }
+
+  const handleDraftChange = (
+    target: PomodoroPhase,
+    raw: string,
+    max: number,
+  ) => {
+    if (target === 'focus') setFocusDraft(raw)
+    if (target === 'short') setShortDraft(raw)
+    if (target === 'long') setLongDraft(raw)
+    const trimmed = raw.trim()
+    if (!trimmed) return
+    const parsed = Number.parseInt(trimmed, 10)
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= max) {
+      applyDurationMinutes(target, parsed)
+    }
+  }
+
+  const handleDraftBlur = (
+    target: PomodoroPhase,
+    raw: string,
+    max: number,
+    fallback: number,
+  ) => {
+    const clamped = parseClampedInt(raw, 1, max, fallback)
+    if (target === 'focus') setFocusDraft(String(clamped))
+    if (target === 'short') setShortDraft(String(clamped))
+    if (target === 'long') setLongDraft(String(clamped))
+    applyDurationMinutes(target, clamped)
   }
 
   const handleToggleNotify = async (next: boolean) => {
@@ -586,6 +756,32 @@ export function PomodoroTimerTool() {
   }
 
   const cyclePos = completedInCycle % longEvery
+  const accentTone = phase === 'focus' ? 'primary' : 'secondary'
+
+  const cycleDots = (
+    <div
+      className="flex items-center gap-2"
+      aria-label={`${copy.statsCycle}: ${cyclePos} / ${longEvery}`}
+    >
+      {Array.from({ length: longEvery }, (_, idx) => {
+        const filled = idx < cyclePos
+        const isCurrent = idx === cyclePos && phase === 'focus' && running
+        return (
+          <span
+            key={idx}
+            className={cn(
+              'h-2.5 w-6 rounded-full border transition-all duration-200',
+              filled
+                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]'
+                : isCurrent
+                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                  : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+            )}
+          />
+        )
+      })}
+    </div>
+  )
 
   return (
     <div className="space-y-4">
@@ -593,139 +789,289 @@ export function PomodoroTimerTool() {
         ref={stageRef}
         className={cn(
           fullscreen.isFullscreen &&
-            'fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--pt-bg)] p-6 sm:p-12',
+            'fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--pt-bg)] p-4 sm:p-8',
+          fullscreen.isFullscreen && !hudVisible && 'cursor-none',
         )}
       >
-        <ToolPanel
-          eyebrow={copy.stageEyebrow}
-          title={copy.stageTitle}
-          className={cn(fullscreen.isFullscreen && 'w-full max-w-4xl border-2 p-6 sm:p-10')}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              {wakeLock.active && <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>}
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setMuted((m) => !m)}
-              >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                <span>{muted ? copy.soundOff : copy.soundOn}</span>
-              </ToolButton>
-              <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
-                {fullscreen.isFullscreen ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
+        {fullscreen.isFullscreen ? (
+          <>
+            {/* Pure Fullscreen Centerpiece — Phase, Task, Dial & Cycle Dots */}
+            <div className="flex flex-col items-center justify-center gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <ToolBadge tone={phase === 'focus' ? 'accent' : 'neutral'}>
+                  {copy.phases[phase]}
+                </ToolBadge>
+                {activeTask && (
+                  <span className="max-w-[70vw] truncate text-sm font-semibold text-[var(--pt-ink-soft)]">
+                    {activeTask.title}
+                  </span>
                 )}
-                <span>
-                  {fullscreen.isFullscreen ? copy.exitFullscreen : copy.fullscreen}
-                </span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div className="flex flex-col items-center py-3">
-            {/* Phase Switch Tabs */}
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  data-active={phase === p ? 'true' : 'false'}
-                  onClick={() => switchPhase(p)}
-                  className="pt-tab px-3.5 py-1.5 text-xs"
-                >
-                  {copy.phases[p]}
-                </button>
-              ))}
+              </div>
+
+              <TimerDialStage
+                remainingMs={remainingMs}
+                totalMs={phaseTotalMs}
+                running={running}
+                endAt={endAt}
+                finished={false}
+                isFullscreen
+                muted={muted}
+                dialSoundEnabled={dialSoundEnabled}
+                dialUnit={dialUnit}
+                accentTone={accentTone}
+                onDialUnitChange={(unit) => setDialUnit(unit)}
+                onCommitMs={commitDialMs}
+                onPauseForScrub={pauseForScrub}
+                onToggleRun={toggleRun}
+                onResetFromFinished={resetCurrent}
+                unitMinLabel={copy.dialUnitMin}
+                unitSecLabel={copy.dialUnitSec}
+                sprintBadgeLabel={copy.sprintBadge}
+                dragHint={copy.dialDragHint}
+                playLabel={copy.start}
+                pauseLabel={copy.pause}
+                resetLabel={copy.reset}
+                dialAriaLabel={
+                  dialUnit === 'sec'
+                    ? copy.dialAriaLabelSec
+                    : copy.dialAriaLabelMin
+                }
+              />
+
+              <div className="mt-1">{cycleDots}</div>
             </div>
 
-            {/* Active Task Caption */}
-            <div className="mt-4 text-center text-xs text-[var(--pt-ink-soft)]">
-              {activeTask ? (
-                <span>
-                  <span className="pt-label mr-1.5">{copy.activeTaskPrefix}</span>
-                  <strong className="text-[var(--pt-ink)]">{activeTask.title}</strong>
-                </span>
-              ) : (
-                <span className="text-[var(--pt-ink-muted)]">{copy.noActiveTask}</span>
-              )}
-            </div>
-
-            {/* Big Readout */}
+            {/* Auto-Hiding Minimal Fullscreen Bottom HUD */}
             <div
+              aria-hidden={!hudVisible}
+              onMouseEnter={() => {
+                hudHoveredRef.current = true
+                if (hudHideTimerRef.current !== null) {
+                  window.clearTimeout(hudHideTimerRef.current)
+                  hudHideTimerRef.current = null
+                }
+              }}
+              onMouseLeave={() => {
+                hudHoveredRef.current = false
+                scheduleHudHide()
+              }}
+              onFocusCapture={() => {
+                hudFocusedRef.current = true
+                setHudVisible(true)
+                if (hudHideTimerRef.current !== null) {
+                  window.clearTimeout(hudHideTimerRef.current)
+                  hudHideTimerRef.current = null
+                }
+              }}
+              onBlurCapture={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  hudFocusedRef.current = false
+                  scheduleHudHide()
+                }
+              }}
               className={cn(
-                'pt-mono mt-4 select-none font-bold leading-none tabular-nums tracking-tight',
-                fullscreen.isFullscreen
-                  ? 'text-[clamp(4.5rem,17vw,13rem)]'
-                  : 'text-[clamp(3.4rem,10vw,6.4rem)]',
-                phase === 'focus'
-                  ? 'text-[var(--pt-ink)]'
-                  : 'text-[var(--pt-accent-2)]',
+                'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3 transition-opacity duration-300',
+                hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
               )}
             >
-              {formatDurationMs(remainingMs)}
+              <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-pressed={phase === p}
+                      onClick={() => switchPhase(p)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        phase === p
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.phases[p]}
+                    </button>
+                  ))}
+                </div>
+                <ToolButton variant="ghost" size="sm" onClick={resetCurrent}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.reset}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    unlockAudio()
+                    advancePhase(false)
+                  }}
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                  <span>{copy.skip}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMuted((m) => !m)}
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>{muted ? copy.soundOff : copy.soundOn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
+              </div>
             </div>
-
-            {/* Progress Bar */}
-            <div className="mt-5 h-2.5 w-full max-w-xl overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
-              <div
-                className={cn(
-                  'h-full transition-[width] duration-200',
-                  phase === 'focus' ? 'bg-[var(--pt-accent)]' : 'bg-[var(--pt-accent-2)]',
+          </>
+        ) : (
+          <ToolPanel
+            eyebrow={copy.stageEyebrow}
+            title={copy.stageTitle}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                {wakeLock.active && (
+                  <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
                 )}
-                style={{ width: `${progressPct}%` }}
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMuted((m) => !m)}
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>{muted ? copy.soundOff : copy.soundOn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{copy.fullscreen}</span>
+                </ToolButton>
+              </div>
+            }
+          >
+            <div className="flex flex-col items-center py-3 sm:py-4">
+              {/* Phase Switch Tabs */}
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    data-active={phase === p ? 'true' : 'false'}
+                    onClick={() => switchPhase(p)}
+                    className="pt-tab px-3.5 py-1.5 text-xs"
+                  >
+                    {copy.phases[p]}
+                  </button>
+                ))}
+              </div>
+
+              {/* Active Task Caption */}
+              <div className="mt-3 mb-3 text-center text-xs text-[var(--pt-ink-soft)]">
+                {activeTask ? (
+                  <span>
+                    <span className="pt-label mr-1.5">
+                      {copy.activeTaskPrefix}
+                    </span>
+                    <strong className="text-[var(--pt-ink)]">
+                      {activeTask.title}
+                    </strong>
+                  </span>
+                ) : (
+                  <span className="text-[var(--pt-ink-muted)]">
+                    {copy.noActiveTask}
+                  </span>
+                )}
+              </div>
+
+              {/* Interactive Pomodoro Dial Stage */}
+              <TimerDialStage
+                remainingMs={remainingMs}
+                totalMs={phaseTotalMs}
+                running={running}
+                endAt={endAt}
+                finished={false}
+                isFullscreen={false}
+                muted={muted}
+                dialSoundEnabled={dialSoundEnabled}
+                dialUnit={dialUnit}
+                accentTone={accentTone}
+                onDialUnitChange={(unit) => setDialUnit(unit)}
+                onCommitMs={commitDialMs}
+                onPauseForScrub={pauseForScrub}
+                onToggleRun={toggleRun}
+                onResetFromFinished={resetCurrent}
+                unitMinLabel={copy.dialUnitMin}
+                unitSecLabel={copy.dialUnitSec}
+                sprintBadgeLabel={copy.sprintBadge}
+                dragHint={copy.dialDragHint}
+                playLabel={copy.start}
+                pauseLabel={copy.pause}
+                resetLabel={copy.reset}
+                dialAriaLabel={
+                  dialUnit === 'sec'
+                    ? copy.dialAriaLabelSec
+                    : copy.dialAriaLabelMin
+                }
               />
+
+              {/* Cycle Dots */}
+              <div className="mt-5">{cycleDots}</div>
+
+              {/* Controls */}
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <ToolButton
+                  variant="primary"
+                  onClick={toggleRun}
+                  className="min-w-[124px]"
+                >
+                  {running ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
+                  <span>
+                    {running
+                      ? copy.pause
+                      : remainingMs < phaseTotalMs && remainingMs > 0
+                        ? copy.resume
+                        : copy.start}
+                  </span>
+                </ToolButton>
+                <ToolButton variant="secondary" onClick={resetCurrent}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.reset}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  onClick={() => {
+                    unlockAudio()
+                    advancePhase(false)
+                  }}
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                  <span>{copy.skip}</span>
+                </ToolButton>
+              </div>
+
+              <p className="mt-4 pt-mono text-center text-xs text-[var(--pt-ink-muted)]">
+                {copy.shortcutsHint}
+              </p>
             </div>
 
-            {/* Cycle Dots */}
-            <div className="mt-4 flex items-center gap-2">
-              {Array.from({ length: longEvery }, (_, idx) => {
-                const filled = idx < cyclePos
-                return (
-                  <span
-                    key={idx}
-                    className={cn(
-                      'h-2.5 w-6 border border-[var(--pt-border)] transition-colors',
-                      filled ? 'bg-[var(--pt-accent)]' : 'bg-[var(--pt-surface-alt)]',
-                    )}
-                  />
-                )
-              })}
-            </div>
-
-            {/* Controls */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-              <ToolButton
-                variant="primary"
-                onClick={toggleRun}
-                className="min-w-[124px]"
-              >
-                {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                <span>
-                  {running
-                    ? copy.pause
-                    : remainingMs < totalPhaseMs && remainingMs > 0
-                      ? copy.resume
-                      : copy.start}
-                </span>
-              </ToolButton>
-              <ToolButton variant="secondary" onClick={resetCurrent}>
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>{copy.reset}</span>
-              </ToolButton>
-              <ToolButton variant="ghost" onClick={() => advancePhase(false)}>
-                <SkipForward className="h-3.5 w-3.5" />
-                <span>{copy.skip}</span>
-              </ToolButton>
-            </div>
-
-            <p className="mt-4 pt-mono text-xs text-[var(--pt-ink-muted)]">
-              {copy.shortcutsHint}
-            </p>
-          </div>
-
-          {!fullscreen.isFullscreen && (
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StatTile label={copy.statsSessions} value={stats.sessions} />
               <StatTile
@@ -737,8 +1083,8 @@ export function PomodoroTimerTool() {
                 value={`${cyclePos} / ${longEvery}`}
               />
             </div>
-          )}
-        </ToolPanel>
+          </ToolPanel>
+        )}
       </div>
 
       {/* Tasks & Settings Grid */}
@@ -803,7 +1149,8 @@ export function PomodoroTimerTool() {
                         <span
                           className={cn(
                             'truncate text-xs font-medium',
-                            task.done && 'text-[var(--pt-ink-muted)] line-through',
+                            task.done &&
+                              'text-[var(--pt-ink-muted)] line-through',
                           )}
                         >
                           {task.title}
@@ -846,39 +1193,73 @@ export function PomodoroTimerTool() {
               <ToolField label={copy.focusMin}>
                 <ToolInput
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={120}
-                  value={focusMins}
-                  onChange={(e) => handleDurationChange('focus', Number(e.target.value))}
+                  value={focusDraft}
+                  onChange={(e) =>
+                    handleDraftChange('focus', e.target.value, 120)
+                  }
+                  onBlur={() =>
+                    handleDraftBlur('focus', focusDraft, 120, focusMins)
+                  }
                 />
               </ToolField>
               <ToolField label={copy.shortMin}>
                 <ToolInput
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={60}
-                  value={shortMins}
-                  onChange={(e) => handleDurationChange('short', Number(e.target.value))}
+                  value={shortDraft}
+                  onChange={(e) =>
+                    handleDraftChange('short', e.target.value, 60)
+                  }
+                  onBlur={() =>
+                    handleDraftBlur('short', shortDraft, 60, shortMins)
+                  }
                 />
               </ToolField>
               <ToolField label={copy.longMin}>
                 <ToolInput
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={90}
-                  value={longMins}
-                  onChange={(e) => handleDurationChange('long', Number(e.target.value))}
+                  value={longDraft}
+                  onChange={(e) =>
+                    handleDraftChange('long', e.target.value, 90)
+                  }
+                  onBlur={() =>
+                    handleDraftBlur('long', longDraft, 90, longMins)
+                  }
                 />
               </ToolField>
               <ToolField label={copy.longInterval}>
                 <ToolInput
                   type="number"
+                  inputMode="numeric"
                   min={2}
                   max={10}
-                  value={longEvery}
-                  onChange={(e) =>
-                    setLongEvery(Math.max(2, Math.min(10, Number(e.target.value) || 4)))
-                  }
+                  value={longEveryDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setLongEveryDraft(raw)
+                    const parsed = Number.parseInt(raw.trim(), 10)
+                    if (Number.isFinite(parsed) && parsed >= 2 && parsed <= 10) {
+                      setLongEvery(parsed)
+                    }
+                  }}
+                  onBlur={() => {
+                    const clamped = parseClampedInt(
+                      longEveryDraft,
+                      2,
+                      10,
+                      longEvery,
+                    )
+                    setLongEvery(clamped)
+                    setLongEveryDraft(String(clamped))
+                  }}
                 />
               </ToolField>
             </div>
@@ -886,14 +1267,20 @@ export function PomodoroTimerTool() {
             <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2">
               <ToolField label={copy.ambientLabel}>
                 <ToolSelect
+                  className="w-auto max-w-full"
                   value={ambientKind}
-                  onChange={(e) => setAmbientKind(e.target.value as AmbientSoundKind)}
+                  onChange={(e) => {
+                    unlockAudio()
+                    setAmbientKind(e.target.value as AmbientSoundKind)
+                  }}
                 >
-                  {(Object.keys(copy.ambientOptions) as AmbientSoundKind[]).map((k) => (
-                    <option key={k} value={k}>
-                      {copy.ambientOptions[k]}
-                    </option>
-                  ))}
+                  {(Object.keys(copy.ambientOptions) as AmbientSoundKind[]).map(
+                    (k) => (
+                      <option key={k} value={k}>
+                        {copy.ambientOptions[k]}
+                      </option>
+                    ),
+                  )}
                 </ToolSelect>
               </ToolField>
 
@@ -913,6 +1300,11 @@ export function PomodoroTimerTool() {
             </div>
 
             <div className="flex flex-col gap-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
+              <ToolToggle
+                checked={dialSoundEnabled}
+                onChange={setDialSoundEnabled}
+                label={copy.dialSoundToggle}
+              />
               <ToolToggle
                 checked={autoBreak}
                 onChange={setAutoBreak}
