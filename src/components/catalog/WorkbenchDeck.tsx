@@ -2,11 +2,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Clock,
+  FileImage,
   Flame,
   GitBranch,
   QrCode,
   Radio,
-  ShieldCheck,
   Upload,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -46,7 +46,7 @@ const WORKBENCH_DECK_COPY: Record<
       cta: string
       dropCue: string
     }
-    airlock: {
+    imageConverter: {
       badge: string
       title: string
       desc: string
@@ -90,12 +90,12 @@ const WORKBENCH_DECK_COPY: Record<
       cta: 'Open Bridge',
       dropCue: 'Drop files or folders to beam P2P',
     },
-    airlock: {
-      badge: 'SAFE · AI MASK',
-      title: 'AI Privacy Airlock',
-      desc: 'Mask API keys, emails, phones & sensitive regions before pasting to AI — restore replies in one click.',
-      cta: 'Open Airlock',
-      dropCue: 'Drop log or screenshot to mask',
+    imageConverter: {
+      badge: 'IMG · CONVERTER',
+      title: 'Image Format Converter',
+      desc: 'Batch convert images, SVGs & HEIC between WebP, PNG, JPG, AVIF, GIF, BMP & ICO locally — with 4-way PK compare, clipboard blitz & ZIP.',
+      cta: 'Open Converter',
+      dropCue: 'Drop images or folders to convert',
     },
     drop: {
       badge: 'BURN · 5MB',
@@ -133,12 +133,12 @@ const WORKBENCH_DECK_COPY: Record<
       cta: '打开双屏虫洞',
       dropCue: '松手立即跨设备传输',
     },
-    airlock: {
-      badge: 'SAFE · 脱敏还原',
-      title: 'AI 隐私气闸舱',
-      desc: '发给 ChatGPT / Claude 前一键替换密钥、姓名、手机号与截图隐私区，拿到回复秒还原。',
-      cta: '打开气闸舱',
-      dropCue: '松手直接脱敏处理',
+    imageConverter: {
+      badge: 'IMG · 格式转换',
+      title: '图片格式批量转换',
+      desc: '纯本地批量互转 WebP、PNG、JPG、AVIF、GIF、BMP、多尺寸 ICO、SVG 与 HEIC，支持 4 格式 PK 对比、剪贴板闪电中转与 ZIP 导出。',
+      cta: '打开格式转换',
+      dropCue: '松手导入图片或文件夹批量转换',
     },
     drop: {
       badge: '即焚 · 5MB',
@@ -176,12 +176,12 @@ const WORKBENCH_DECK_COPY: Record<
       cta: 'AirPane を開く',
       dropCue: 'ドロップして別端末へ送信',
     },
-    airlock: {
-      badge: 'SAFE · マスク復元',
-      title: 'AI エアロック',
-      desc: 'AI へ貼る前に API キーや個人情報を自動マスクし、回答を受け取ったらワンクリック復元。',
-      cta: 'エアロックを開く',
-      dropCue: 'ドロップしてマスク処理',
+    imageConverter: {
+      badge: 'IMG · 一括変換',
+      title: '画像形式バッチ変換',
+      desc: '画像・SVG・HEIC を WebP・PNG・JPG・AVIF・GIF・BMP・ICO へローカル一括変換。4形式比較・クリップボード即時変換・ZIP 保存対応。',
+      cta: '画像変換を開く',
+      dropCue: '画像やフォルダをドロップして変換',
     },
     drop: {
       badge: '焼却 · 5MB',
@@ -203,7 +203,7 @@ const WORKBENCH_DECK_COPY: Record<
   },
 }
 
-type SuperCardId = 'workflows' | 'airpane' | 'airlock' | 'drop' | 'qr-code'
+type SuperCardId = 'workflows' | 'airpane' | 'image-converter' | 'drop' | 'qr-code'
 
 type SuperCardBase = {
   id: SuperCardId
@@ -219,14 +219,14 @@ type SuperCardBase = {
 type SuperCard =
   | (SuperCardBase & {
       kind: 'module'
-      id: 'workflows' | 'airpane' | 'airlock' | 'drop'
-      to: '/workflows' | '/airpane' | '/airlock' | '/drop'
+      id: 'workflows' | 'airpane' | 'drop'
+      to: '/workflows' | '/airpane' | '/drop'
     })
   | (SuperCardBase & {
       kind: 'tool'
-      id: 'qr-code'
-      toolId: 'qr-code'
-      category: 'generators'
+      id: 'image-converter' | 'qr-code'
+      toolId: 'image-converter' | 'qr-code'
+      category: 'images' | 'generators'
     })
 
 export function WorkbenchDeck({
@@ -318,7 +318,7 @@ export function WorkbenchDeck({
     if (files.length === 0) return
 
     if (
-      (cardId === 'airlock' || cardId === 'drop' || cardId === 'qr-code') &&
+      (cardId === 'drop' || cardId === 'qr-code') &&
       files.length === 1 &&
       isTextLikeFile(files[0])
     ) {
@@ -329,7 +329,7 @@ export function WorkbenchDeck({
           if (cardId === 'qr-code') {
             void navigate({ to: '/tools/$toolId', params: { toolId: 'qr-code' } })
           } else {
-            void navigate({ to: cardId === 'drop' ? '/drop' : '/airlock' })
+            void navigate({ to: '/drop' })
           }
           return
         }
@@ -349,10 +349,8 @@ export function WorkbenchDeck({
       void navigate({ to: '/airpane' })
     } else if (cardId === 'drop') {
       void navigate({ to: '/drop' })
-    } else if (cardId === 'qr-code') {
-      void navigate({ to: '/tools/$toolId', params: { toolId: 'qr-code' } })
     } else {
-      void navigate({ to: '/airlock' })
+      void navigate({ to: '/tools/$toolId', params: { toolId: cardId } })
     }
   }
 
@@ -394,15 +392,16 @@ export function WorkbenchDeck({
       dropCue: copy.workflows.dropCue,
     },
     {
-      kind: 'module',
-      id: 'airlock',
-      to: '/airlock',
-      icon: ShieldCheck,
-      badge: copy.airlock.badge,
-      title: copy.airlock.title,
-      desc: copy.airlock.desc,
-      cta: copy.airlock.cta,
-      dropCue: copy.airlock.dropCue,
+      kind: 'tool',
+      id: 'image-converter',
+      toolId: 'image-converter',
+      category: 'images',
+      icon: FileImage,
+      badge: copy.imageConverter.badge,
+      title: copy.imageConverter.title,
+      desc: copy.imageConverter.desc,
+      cta: copy.imageConverter.cta,
+      dropCue: copy.imageConverter.dropCue,
     },
     {
       kind: 'tool',
