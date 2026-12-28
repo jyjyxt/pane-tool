@@ -3,7 +3,28 @@ export type CueKind = 'tick' | 'go' | 'rest' | 'done'
 export type AmbientSoundKind = 'off' | 'brown' | 'rain' | 'wind'
 
 let sharedAudioCtx: AudioContext | null = null
+let cachedNoiseBuffer: { ctx: AudioContext; buffer: AudioBuffer } | null = null
 const activeToneNodes = new Set<{ osc: OscillatorNode; gain: GainNode }>()
+
+function getShortNoiseBuffer(ctx: AudioContext): AudioBuffer | null {
+  try {
+    if (cachedNoiseBuffer && cachedNoiseBuffer.ctx === ctx) {
+      return cachedNoiseBuffer.buffer
+    }
+    const len = Math.max(256, Math.floor((ctx.sampleRate || 44100) * 0.025))
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate || 44100)
+    const data = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) {
+      // Exponentially decaying impulse noise for crisp mechanical transient
+      const env = Math.exp((-i / len) * 6)
+      data[i] = (Math.random() * 2 - 1) * env
+    }
+    cachedNoiseBuffer = { ctx, buffer: buf }
+    return buf
+  } catch {
+    return null
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -165,30 +186,71 @@ export function playCue(kind: CueKind, volume = 0.6): void {
 }
 
 /**
- * Ultra-short mechanical detent click for rotary dial minute ticks.
- * Safe no-op when AudioContext is unavailable or volume <= 0.
+ * Procedural Swiss watch-crown mechanical detent click:
+ * combines a bandpass-filtered noise transient with a damped metallic/woody ping.
+ * Speed subtly lifts pitch during fast spins; major 5-step ticks have deeper body.
  */
-export function playDialDetent(volume = 0.35, major = false): void {
+export function playDialDetent(
+  volume = 0.45,
+  major = false,
+  speed = 1,
+): void {
   const ctx = getAudioContext()
   if (!ctx || ctx.state !== 'running' || volume <= 0) return
   try {
     const now = ctx.currentTime
+    const clampedVol = Math.min(1, Math.max(0, volume))
+    const speedLift = Math.min(1.28, Math.max(0.92, 0.96 + speed * 0.015))
+
+    // 1. Crisp escapement transient (bandpass noise burst, ~7ms)
+    const noiseBuf = getShortNoiseBuffer(ctx)
+    if (noiseBuf) {
+      const noise = ctx.createBufferSource()
+      noise.buffer = noiseBuf
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(
+        (major ? 2150 : 2850) * speedLift,
+        now,
+      )
+      filter.Q.setValueAtTime(major ? 2.6 : 3.8, now)
+
+      const nGain = ctx.createGain()
+      const nPeak = clampedVol * (major ? 0.24 : 0.15)
+      nGain.gain.setValueAtTime(Math.max(0.0005, nPeak), now)
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.012)
+
+      noise.connect(filter)
+      filter.connect(nGain)
+      nGain.connect(ctx.destination)
+      noise.onended = () => {
+        try {
+          noise.disconnect()
+          filter.disconnect()
+          nGain.disconnect()
+        } catch {
+          // ignore disconnect errors
+        }
+      }
+      noise.start(now)
+      noise.stop(now + 0.015)
+    }
+
+    // 2. Damped resonant body ping (~14ms)
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
-
     osc.type = 'triangle'
-    const baseFreq = major ? 1280 : 940
-    osc.frequency.setValueAtTime(baseFreq, now)
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, now + 0.016)
+    const startFreq = (major ? 1180 : 880) * speedLift
+    osc.frequency.setValueAtTime(startFreq, now)
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 0.36, now + 0.015)
 
-    const peak = Math.min(1, Math.max(0, volume)) * (major ? 0.14 : 0.09)
+    const peak = clampedVol * (major ? 0.14 : 0.085)
     gain.gain.setValueAtTime(0.0001, now)
-    gain.gain.linearRampToValueAtTime(Math.max(0.001, peak), now + 0.002)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018)
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, peak), now + 0.0018)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016)
 
     osc.connect(gain)
     gain.connect(ctx.destination)
-
     osc.onended = () => {
       try {
         osc.disconnect()
@@ -199,7 +261,118 @@ export function playDialDetent(volume = 0.35, major = false): void {
     }
 
     osc.start(now)
-    osc.stop(now + 0.022)
+    osc.stop(now + 0.02)
+  } catch {
+    // ignore Web Audio errors
+  }
+}
+
+/**
+ * Tactile mechanical shutter / toggle sound for Play/Pause button and Min/Sec mode switching.
+ */
+export function playMechanicalClick(
+  kind: 'press' | 'switch' = 'press',
+  volume = 0.4,
+): void {
+  const ctx = getAudioContext()
+  if (!ctx || ctx.state !== 'running' || volume <= 0) return
+  try {
+    const now = ctx.currentTime
+    const v = Math.min(1, Math.max(0, volume))
+
+    const noiseBuf = getShortNoiseBuffer(ctx)
+    if (noiseBuf) {
+      const noise = ctx.createBufferSource()
+      noise.buffer = noiseBuf
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(kind === 'press' ? 1700 : 2500, now)
+      filter.Q.setValueAtTime(2.4, now)
+
+      const nGain = ctx.createGain()
+      nGain.gain.setValueAtTime(v * (kind === 'press' ? 0.2 : 0.12), now)
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.014)
+
+      noise.connect(filter)
+      filter.connect(nGain)
+      nGain.connect(ctx.destination)
+      noise.onended = () => {
+        try {
+          noise.disconnect()
+          filter.disconnect()
+          nGain.disconnect()
+        } catch {
+          // ignore
+        }
+      }
+      noise.start(now)
+      noise.stop(now + 0.018)
+    }
+
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = kind === 'press' ? 'sine' : 'triangle'
+    if (kind === 'press') {
+      osc.frequency.setValueAtTime(340, now)
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.028)
+    } else {
+      osc.frequency.setValueAtTime(1240, now)
+      osc.frequency.exponentialRampToValueAtTime(740, now + 0.02)
+    }
+
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.linearRampToValueAtTime(v * (kind === 'press' ? 0.16 : 0.1), now + 0.002)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.onended = () => {
+      try {
+        osc.disconnect()
+        gain.disconnect()
+      } catch {
+        // ignore
+      }
+    }
+    osc.start(now)
+    osc.stop(now + 0.034)
+  } catch {
+    // ignore Web Audio errors
+  }
+}
+
+/**
+ * Restrained warm low pulse for the final 3 seconds of a countdown.
+ */
+export function playCountdownTick(secondsLeft: number, volume = 0.35): void {
+  const ctx = getAudioContext()
+  if (!ctx || ctx.state !== 'running' || volume <= 0) return
+  try {
+    const now = ctx.currentTime
+    const v = Math.min(1, Math.max(0, volume)) * 0.14
+    const freq = secondsLeft <= 1 ? 523.25 : 440
+
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, now)
+
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, v), now + 0.008)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.onended = () => {
+      try {
+        osc.disconnect()
+        gain.disconnect()
+      } catch {
+        // ignore
+      }
+    }
+    osc.start(now)
+    osc.stop(now + 0.095)
   } catch {
     // ignore Web Audio errors
   }

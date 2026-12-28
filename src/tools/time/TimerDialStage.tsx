@@ -1,10 +1,16 @@
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '#/components/ui/Primitives'
 import { useTheme } from '#/themes/ThemeProvider'
-import { playDialDetent, unlockAudio } from '#/tools/time/soundEngine'
-import { formatDurationMs } from '#/tools/time/timeFormat'
+import { OdometerReadout } from '#/tools/time/OdometerReadout'
+import {
+  playDialDetent,
+  playMechanicalClick,
+  unlockAudio,
+} from '#/tools/time/soundEngine'
 import { useSpringNumber } from '#/tools/time/useSpring'
+
+export type DialUnit = 'min' | 'sec'
 
 export interface TimerDialStageProps {
   remainingMs: number
@@ -15,13 +21,19 @@ export interface TimerDialStageProps {
   isFullscreen: boolean
   muted: boolean
   dialSoundEnabled: boolean
-  onCommitMinutes: (minutes: number) => void
+  dialUnit: DialUnit
+  onDialUnitChange: (unit: DialUnit, isManual?: boolean) => void
+  onCommitMs: (nextTotalMs: number) => void
   onPauseForScrub: () => void
   onToggleRun: () => void
-  formatMinuteReadout: (minutes: number) => string
+  onResetFromFinished: () => void
+  unitMinLabel: string
+  unitSecLabel: string
+  sprintBadgeLabel: string
   dragHint: string
   playLabel: string
   pauseLabel: string
+  resetLabel: string
   dialAriaLabel: string
 }
 
@@ -35,13 +47,13 @@ const CENTER_BTN_RADIUS_SVG = 31
 const CENTER_HALO_RADIUS_SVG = 39
 
 const TICKS = Array.from({ length: 60 }, (_, index) => ({
-  minute: index,
+  index,
   angle: index * 6,
   isMajor: index % 5 === 0,
 }))
 
 const LABELS = Array.from({ length: 12 }, (_, index) => ({
-  minute: index * 5,
+  value: index * 5,
   angle: index * 30,
 }))
 
@@ -62,7 +74,6 @@ function buildSectorPath(
   if (sweepDeg <= 0.05) return ''
 
   if (sweepDeg >= 359.92) {
-    // Full annulus using evenodd fill rule so 60 min never disappears
     return [
       `M 0 ${-outerR}`,
       `A ${outerR} ${outerR} 0 1 1 0 ${outerR}`,
@@ -97,14 +108,59 @@ function normalizeAngleDelta(delta: number): number {
   return d
 }
 
-function triggerHapticTick(): void {
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+function triggerHapticTick(duration = 4): void {
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.vibrate === 'function'
+  ) {
     try {
-      navigator.vibrate(4)
+      navigator.vibrate(duration)
     } catch {
       // ignore unsupported vibration errors
     }
   }
+}
+
+/**
+ * Decompose current duration for compositional editing of either minutes or seconds
+ * without wiping the other unit (so 05:00 -> switch to Sec -> wind 20 -> 05:20).
+ */
+function decomposeForEdit(
+  ms: number,
+  unit: DialUnit,
+): { startUnits: number; baseOtherMs: number } {
+  const totalSec = ms > 0 ? Math.ceil(ms / 1000) : 0
+  if (unit === 'sec') {
+    if (totalSec === 0) return { startUnits: 0, baseOtherMs: 0 }
+    if (totalSec <= 60) return { startUnits: totalSec, baseOtherMs: 0 }
+    const secInMin = totalSec % 60
+    const wholeMinMs = Math.floor(totalSec / 60) * 60_000
+    return { startUnits: secInMin, baseOtherMs: wholeMinMs }
+  }
+
+  // unit === 'min'
+  if (totalSec === 0) return { startUnits: 0, baseOtherMs: 0 }
+  const preservedSec = totalSec % 60
+  const totalMin = Math.floor(totalSec / 60)
+  if (totalMin <= 60 && (totalMin < 60 || preservedSec === 0)) {
+    return { startUnits: totalMin, baseOtherMs: preservedSec * 1000 }
+  }
+  const extraHours = Math.floor((totalMin - 1) / 60)
+  const remMin = totalMin - extraHours * 60
+  return {
+    startUnits: remMin,
+    baseOtherMs: extraHours * 3_600_000 + preservedSec * 1000,
+  }
+}
+
+function composeMs(
+  units: number,
+  unit: DialUnit,
+  baseOtherMs: number,
+): number {
+  const clamped = Math.max(0, Math.min(60, Math.round(units)))
+  const unitMs = unit === 'sec' ? 1_000 : 60_000
+  return Math.max(0, baseOtherMs + clamped * unitMs)
 }
 
 export function TimerDialStage({
@@ -116,13 +172,19 @@ export function TimerDialStage({
   isFullscreen,
   muted,
   dialSoundEnabled,
-  onCommitMinutes,
+  dialUnit,
+  onDialUnitChange,
+  onCommitMs,
   onPauseForScrub,
   onToggleRun,
-  formatMinuteReadout,
+  onResetFromFinished,
+  unitMinLabel,
+  unitSecLabel,
+  sprintBadgeLabel,
   dragHint,
   playLabel,
   pauseLabel,
+  resetLabel,
   dialAriaLabel,
 }: TimerDialStageProps) {
   const { themeId, resolvedColorMode } = useTheme()
@@ -130,26 +192,43 @@ export function TimerDialStage({
   const svgRef = useRef<SVGSVGElement | null>(null)
 
   const [isDragging, setIsDragging] = useState(false)
-  const [dragMinutes, setDragMinutes] = useState(0)
+  const [dragUnits, setDragUnits] = useState(0)
+  const [dragBaseOtherMs, setDragBaseOtherMs] = useState(0)
+  const [dragUnit, setDragUnit] = useState<DialUnit>(dialUnit)
+  const [overdragTargetDeg, setOverdragTargetDeg] = useState(0)
   const [liveRemainingMs, setLiveRemainingMs] = useState(remainingMs)
+  const [unitTransitioning, setUnitTransitioning] = useState(false)
 
-  // Live audio/haptic refs for pointer & wheel handlers
+  // Track if user manually overrode unit during an active run
+  const manualUnitDuringRunRef = useRef(false)
+  const prevRunningRef = useRef(running)
+  const prevEffectiveUnitRef = useRef<DialUnit>(dialUnit)
+  const coastingUntilRef = useRef(0)
+  const lastCoastDetentRef = useRef(-1)
+
   const audioFlagsRef = useRef({ muted, dialSoundEnabled })
   audioFlagsRef.current = { muted, dialSoundEnabled }
 
   const dragStateRef = useRef<{
     pointerId: number | null
     lastAngle: number
-    rawMinutes: number
-    lastDetentMinute: number
+    rawUnclamped: number
+    lastDetentUnit: number
+    baseOtherMs: number
+    unit: DialUnit
+    velocityUnitsPerSec: number
+    lastMoveTime: number
   }>({
     pointerId: null,
     lastAngle: 0,
-    rawMinutes: 0,
-    lastDetentMinute: -1,
+    rawUnclamped: 0,
+    lastDetentUnit: -1,
+    baseOtherMs: 0,
+    unit: dialUnit,
+    velocityUnitsPerSec: 0,
+    lastMoveTime: 0,
   })
 
-  // Keep synced when not running
   useEffect(() => {
     if (!running || endAt === null) {
       setLiveRemainingMs(remainingMs)
@@ -171,44 +250,136 @@ export function TimerDialStage({
     return () => window.cancelAnimationFrame(rafId)
   }, [running, endAt])
 
-  const effectiveRemainingMs = running && endAt !== null ? liveRemainingMs : remainingMs
-  const totalMinutesFloat = Math.max(0, effectiveRemainingMs / 60_000)
+  // Reset manual override when run state starts or stops
+  useEffect(() => {
+    if (running && !prevRunningRef.current) {
+      manualUnitDuringRunRef.current = false
+    }
+    if (!running && prevRunningRef.current) {
+      manualUnitDuringRunRef.current = false
+    }
+    prevRunningRef.current = running
+  }, [running])
 
-  // Support > 60m durations set via custom form without breaking the 60m face
-  const extraHours =
-    !isDragging && effectiveRemainingMs > 3_600_000
-      ? Math.floor((effectiveRemainingMs - 1) / 3_600_000)
-      : 0
+  const effectiveRemainingMs =
+    running && endAt !== null ? liveRemainingMs : remainingMs
 
-  const dialTargetMinutes = isDragging
-    ? dragMinutes
-    : totalMinutesFloat <= 0
-      ? 0
-      : Math.min(60, totalMinutesFloat - extraHours * 60)
+  // Auto-Zoom Final-60s Sprint: when running a >60s timer and crossing <= 60s,
+  // smoothly expand the dial into a full 60-second sprint wheel!
+  const isAutoSprint =
+    running &&
+    !isDragging &&
+    !manualUnitDuringRunRef.current &&
+    totalMs > 60_000 &&
+    effectiveRemainingMs > 0 &&
+    effectiveRemainingMs <= 60_000
 
-  // Follow pointer & live countdown immediately; spring smoothly on release, presets, +1m/+5m, reset, keyboard
-  const animatedMinutes = useSpringNumber(dialTargetMinutes, {
-    stiffness: 250,
-    damping: 25,
+  const effectiveUnit: DialUnit = isDragging
+    ? dragUnit
+    : isAutoSprint
+      ? 'sec'
+      : dialUnit
+
+  // Trigger brief spring-bloom transition when switching Min <-> Sec (including Auto-Sprint!)
+  useEffect(() => {
+    if (prevEffectiveUnitRef.current !== effectiveUnit) {
+      const enteredAutoSprint =
+        isAutoSprint &&
+        prevEffectiveUnitRef.current === 'min' &&
+        effectiveUnit === 'sec'
+      prevEffectiveUnitRef.current = effectiveUnit
+      setUnitTransitioning(true)
+      if (
+        enteredAutoSprint &&
+        !audioFlagsRef.current.muted &&
+        audioFlagsRef.current.dialSoundEnabled
+      ) {
+        playMechanicalClick('switch', 0.35)
+      }
+      const id = window.setTimeout(() => setUnitTransitioning(false), 480)
+      return () => window.clearTimeout(id)
+    }
+  }, [effectiveUnit, isAutoSprint])
+
+  const unitMs = effectiveUnit === 'sec' ? 1_000 : 60_000
+  const revolutionMs = unitMs * 60
+
+  // Compute current dial visual sweep in [0..60] units
+  const dialTargetUnits = useMemo(() => {
+    if (isDragging) return dragUnits
+    if (effectiveRemainingMs <= 0) return 0
+
+    if (effectiveUnit === 'sec') {
+      if (effectiveRemainingMs <= 60_000) {
+        return effectiveRemainingMs / 1_000
+      }
+      // > 60s in sec mode: show remainder seconds in current minute
+      const remSec = (effectiveRemainingMs / 1_000) % 60
+      return remSec
+    }
+
+    // effectiveUnit === 'min'
+    if (effectiveRemainingMs <= 3_600_000) {
+      return effectiveRemainingMs / 60_000
+    }
+    const extraHrs = Math.floor((effectiveRemainingMs - 1) / 3_600_000)
+    return Math.min(60, (effectiveRemainingMs - extraHrs * 3_600_000) / 60_000)
+  }, [isDragging, dragUnits, effectiveRemainingMs, effectiveUnit])
+
+  // Follow pointer & steady live countdown immediately; spring smoothly on release/flick, presets, mode switch, auto-sprint zoom
+  const animatedUnits = useSpringNumber(dialTargetUnits, {
+    stiffness: unitTransitioning ? 175 : 235,
+    damping: unitTransitioning ? 22 : 24,
     precision: 0.004,
-    immediate: isDragging || running,
+    immediate: isDragging || (running && !unitTransitioning),
   })
 
+  // Endpoint rubber-band micro-rotation spring
+  const animatedOverdragDeg = useSpringNumber(overdragTargetDeg, {
+    stiffness: 420,
+    damping: 18,
+    precision: 0.01,
+    immediate: isDragging,
+  })
+
+  // Trigger subtle trailing detent clicks while flick-coasting across ticks
+  useEffect(() => {
+    if (isDragging || performance.now() > coastingUntilRef.current) return
+    const rounded = Math.round(animatedUnits)
+    if (rounded !== lastCoastDetentRef.current) {
+      lastCoastDetentRef.current = rounded
+      const { muted: isMuted, dialSoundEnabled: soundOn } =
+        audioFlagsRef.current
+      if (!isMuted && soundOn) {
+        playDialDetent(0.28, rounded % 5 === 0, 0.9)
+      }
+    }
+  }, [animatedUnits, isDragging])
+
+  const previewMs = isDragging
+    ? composeMs(dragUnits, effectiveUnit, dragBaseOtherMs)
+    : effectiveRemainingMs > 0
+      ? Math.ceil(effectiveRemainingMs / 1000) * 1000
+      : 0
+
   const hasTime = isDragging
-    ? dragMinutes >= 0.35
+    ? dragBaseOtherMs > 0 || dragUnits >= 0.35
     : effectiveRemainingMs > 0
 
-  // Signature @sinasamaki spring pop-in/out for center Play button & inner sector cutout
-  const buttonSpring = useSpringNumber(hasTime ? 1 : 0, {
+  // Signature @sinasamaki spring pop-in/out for center Play/Pause button (or Reset button when finished)
+  const showCenterControl = hasTime || finished
+  const buttonSpring = useSpringNumber(showCenterControl ? 1 : 0, {
     stiffness: 380,
     damping: 22,
     precision: 0.002,
   })
 
-  const clampedMinutes = Math.max(0, Math.min(60, animatedMinutes))
-  const sweepDeg = (clampedMinutes / 60) * 360
+  const clampedUnits = Math.max(0, Math.min(60, animatedUnits))
+  const sweepDeg = (clampedUnits / 60) * 360
   const clampedButtonP = Math.max(0, buttonSpring)
-  const innerCutoutR = CENTER_DOT_RADIUS + clampedButtonP * (CENTER_HALO_RADIUS_SVG - CENTER_DOT_RADIUS)
+  const innerCutoutR =
+    CENTER_DOT_RADIUS +
+    clampedButtonP * (CENTER_HALO_RADIUS_SVG - CENTER_DOT_RADIUS)
   const sectorPath = useMemo(
     () => buildSectorPath(sweepDeg, R_OUTER, innerCutoutR),
     [sweepDeg, innerCutoutR],
@@ -217,13 +388,29 @@ export function TimerDialStage({
   const needleOpacity = Math.max(0, Math.min(1, 1 - sweepDeg / 3.5))
   const dotScale = Math.max(0, Math.min(1, 1 - buttonSpring))
 
-  const emitDetent = useCallback((minuteInt: number) => {
+  const emitDetent = useCallback((unitInt: number, speed = 1) => {
     const { muted: isMuted, dialSoundEnabled: soundOn } = audioFlagsRef.current
     if (!isMuted && soundOn) {
-      playDialDetent(0.45, minuteInt % 5 === 0)
+      playDialDetent(0.48, unitInt % 5 === 0, speed)
     }
-    triggerHapticTick()
+    triggerHapticTick(unitInt % 5 === 0 ? 6 : 3)
   }, [])
+
+  const handleSelectUnit = useCallback(
+    (nextUnit: DialUnit) => {
+      unlockAudio()
+      if (nextUnit !== effectiveUnit) {
+        if (!audioFlagsRef.current.muted && audioFlagsRef.current.dialSoundEnabled) {
+          playMechanicalClick('switch', 0.38)
+        }
+        if (running) {
+          manualUnitDuringRunRef.current = true
+        }
+        onDialUnitChange(nextUnit, true)
+      }
+    },
+    [effectiveUnit, running, onDialUnitChange],
+  )
 
   const getPointerOffsetFromCenter = (clientX: number, clientY: number) => {
     const el = svgRef.current
@@ -242,25 +429,39 @@ export function TimerDialStage({
     if (e.button !== 0 && e.pointerType === 'mouse') return
     const pos = getPointerOffsetFromCenter(e.clientX, e.clientY)
     if (!pos) return
-    // Ignore outside dial outer bezel
     if (pos.svgDist > R_OUTER + 18) return
 
     unlockAudio()
+    coastingUntilRef.current = 0
+    const activeUnit = isAutoSprint ? 'sec' : dialUnit
+    if (isAutoSprint && dialUnit !== 'sec') {
+      onDialUnitChange('sec')
+    }
     if (running) {
       onPauseForScrub()
     }
 
-    const startMinutes = Math.min(60, Math.max(0, totalMinutesFloat))
+    const { startUnits, baseOtherMs } = decomposeForEdit(
+      effectiveRemainingMs,
+      activeUnit,
+    )
     const angle = Math.atan2(pos.dy, pos.dx)
 
     dragStateRef.current = {
       pointerId: e.pointerId,
       lastAngle: angle,
-      rawMinutes: startMinutes,
-      lastDetentMinute: Math.round(startMinutes),
+      rawUnclamped: startUnits,
+      lastDetentUnit: Math.round(startUnits),
+      baseOtherMs,
+      unit: activeUnit,
+      velocityUnitsPerSec: 0,
+      lastMoveTime: performance.now(),
     }
 
-    setDragMinutes(startMinutes)
+    setDragUnit(activeUnit)
+    setDragBaseOtherMs(baseOtherMs)
+    setDragUnits(startUnits)
+    setOverdragTargetDeg(0)
     setIsDragging(true)
 
     try {
@@ -274,36 +475,66 @@ export function TimerDialStage({
     if (dragStateRef.current.pointerId !== e.pointerId) return
     const pos = getPointerOffsetFromCenter(e.clientX, e.clientY)
     if (!pos) return
-
-    // Dead zone right around the exact center prevents angle jitter
     if (pos.svgDist < 16) return
 
+    const now = performance.now()
     const currAngle = Math.atan2(pos.dy, pos.dx)
-    const deltaRad = normalizeAngleDelta(currAngle - dragStateRef.current.lastAngle)
+    const deltaRad = normalizeAngleDelta(
+      currAngle - dragStateRef.current.lastAngle,
+    )
     dragStateRef.current.lastAngle = currAngle
 
-    // Counter-clockwise drag winds the mechanical dial up (increases minutes)
-    const deltaMinutes = (-deltaRad / (Math.PI * 2)) * 60
-    const nextRaw = Math.max(
-      0,
-      Math.min(60, dragStateRef.current.rawMinutes + deltaMinutes),
-    )
-    dragStateRef.current.rawMinutes = nextRaw
+    // Counter-clockwise drag winds the mechanical dial up
+    const deltaUnits = (-deltaRad / (Math.PI * 2)) * 60
+    const dtMs = now - dragStateRef.current.lastMoveTime
+    dragStateRef.current.lastMoveTime = now
 
-    const rounded = Math.round(nextRaw)
-    if (rounded !== dragStateRef.current.lastDetentMinute) {
-      dragStateRef.current.lastDetentMinute = rounded
-      emitDetent(rounded)
+    if (dtMs >= 4 && dtMs <= 90) {
+      const instantVel = deltaUnits / (dtMs / 1000)
+      dragStateRef.current.velocityUnitsPerSec =
+        dragStateRef.current.velocityUnitsPerSec * 0.55 + instantVel * 0.45
+    } else if (dtMs > 90) {
+      dragStateRef.current.velocityUnitsPerSec = 0
     }
 
-    setDragMinutes(nextRaw)
+    // Keep raw unclamped within generous overdrag range so pulling back feels immediate
+    const nextUnclamped = Math.max(
+      -12,
+      Math.min(72, dragStateRef.current.rawUnclamped + deltaUnits),
+    )
+    dragStateRef.current.rawUnclamped = nextUnclamped
+
+    const clamped = Math.max(0, Math.min(60, nextUnclamped))
+    const excess =
+      nextUnclamped < 0
+        ? nextUnclamped
+        : nextUnclamped > 60
+          ? nextUnclamped - 60
+          : 0
+    setOverdragTargetDeg(excess === 0 ? 0 : Math.tanh(excess / 7) * 3.4)
+
+    const rounded = Math.round(clamped)
+    if (rounded !== dragStateRef.current.lastDetentUnit) {
+      dragStateRef.current.lastDetentUnit = rounded
+      emitDetent(rounded, Math.abs(dragStateRef.current.velocityUnitsPerSec))
+    }
+
+    setDragUnits(clamped)
   }
 
   const finishDrag = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragStateRef.current.pointerId !== e.pointerId) return
-    const snapped = Math.max(0, Math.min(60, Math.round(dragStateRef.current.rawMinutes)))
+    const {
+      rawUnclamped,
+      baseOtherMs,
+      unit: lockedUnit,
+      velocityUnitsPerSec,
+      lastMoveTime,
+    } = dragStateRef.current
+
     dragStateRef.current.pointerId = null
     setIsDragging(false)
+    setOverdragTargetDeg(0)
 
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -313,20 +544,41 @@ export function TimerDialStage({
       // ignore release capture errors
     }
 
-    onCommitMinutes(snapped)
+    const clamped = Math.max(0, Math.min(60, rawUnclamped))
+    const recentFlick = performance.now() - lastMoveTime < 85
+    const canCoast =
+      recentFlick &&
+      Math.abs(velocityUnitsPerSec) > 10 &&
+      clamped > 0 &&
+      clamped < 60
+
+    let targetUnits = Math.round(clamped)
+    if (canCoast) {
+      const coastDelta = Math.max(
+        -10,
+        Math.min(10, velocityUnitsPerSec * 0.12),
+      )
+      targetUnits = Math.max(0, Math.min(60, Math.round(clamped + coastDelta)))
+      if (targetUnits !== Math.round(clamped)) {
+        lastCoastDetentRef.current = Math.round(clamped)
+        coastingUntilRef.current = performance.now() + 420
+      }
+    }
+
+    onCommitMs(composeMs(targetUnits, lockedUnit, baseOtherMs))
   }
 
-  // Wheel adjustment over the dial (non-passive so page does not scroll while winding)
+  // Wheel adjustment over the dial (compositional — preserves the other unit!)
   const wheelCommitRef = useRef({
-    totalMinutesFloat,
-    running,
-    onCommitMinutes,
+    effectiveRemainingMs,
+    effectiveUnit,
+    onCommitMs,
     emitDetent,
   })
   wheelCommitRef.current = {
-    totalMinutesFloat,
-    running,
-    onCommitMinutes,
+    effectiveRemainingMs,
+    effectiveUnit,
+    onCommitMs,
     emitDetent,
   }
 
@@ -337,15 +589,19 @@ export function TimerDialStage({
       if (Math.abs(e.deltaY) < 2) return
       e.preventDefault()
       unlockAudio()
+      const {
+        effectiveRemainingMs: rem,
+        effectiveUnit: unit,
+        onCommitMs: commit,
+        emitDetent: detent,
+      } = wheelCommitRef.current
+      const { startUnits, baseOtherMs } = decomposeForEdit(rem, unit)
       const step = e.shiftKey ? 5 : 1
       const direction = e.deltaY < 0 ? 1 : -1
-      const current = Math.round(
-        Math.min(60, Math.max(0, wheelCommitRef.current.totalMinutesFloat)),
-      )
-      const next = Math.max(0, Math.min(60, current + direction * step))
-      if (next !== current) {
-        wheelCommitRef.current.emitDetent(next)
-        wheelCommitRef.current.onCommitMinutes(next)
+      const next = Math.max(0, Math.min(60, startUnits + direction * step))
+      if (next !== startUnits) {
+        detent(next, 2)
+        commit(composeMs(next, unit, baseOtherMs))
       }
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
@@ -353,14 +609,17 @@ export function TimerDialStage({
   }, [])
 
   const handleDialKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const { startUnits, baseOtherMs } = decomposeForEdit(
+      effectiveRemainingMs,
+      effectiveUnit,
+    )
     const step = e.shiftKey ? 5 : 1
-    const current = Math.round(Math.min(60, Math.max(0, totalMinutesFloat)))
     let next: number | null = null
 
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
-      next = Math.min(60, current + step)
+      next = Math.min(60, startUnits + step)
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
-      next = Math.max(0, current - step)
+      next = Math.max(0, startUnits - step)
     } else if (e.key === 'Home') {
       next = 0
     } else if (e.key === 'End') {
@@ -370,14 +629,14 @@ export function TimerDialStage({
     if (next !== null) {
       e.preventDefault()
       unlockAudio()
-      if (next !== current) {
-        emitDetent(next)
-        onCommitMinutes(next)
+      if (next !== startUnits) {
+        emitDetent(next, 1.5)
+        onCommitMs(composeMs(next, effectiveUnit, baseOtherMs))
       }
     }
   }
 
-  // Theme-adapted fills for the sector and dial accents
+  // Theme-adapted materials & lighting
   const isEink = themeId === 'eink'
   const isNudge = themeId === 'nudge'
   const isDark = resolvedColorMode === 'dark'
@@ -385,82 +644,112 @@ export function TimerDialStage({
   const sectorGradId = `${svgIdPrefix}-sector-grad`
   const einkHatchId = `${svgIdPrefix}-eink-hatch`
   const faceGradId = `${svgIdPrefix}-face-grad`
+  const bezelGradId = `${svgIdPrefix}-bezel-grad`
 
-  const sectorFill = isEink
-    ? `url(#${einkHatchId})`
-    : `url(#${sectorGradId})`
+  const sectorFill = isEink ? `url(#${einkHatchId})` : `url(#${sectorGradId})`
 
+  const isSecFace = effectiveUnit === 'sec'
   const needleColor = isEink
     ? 'var(--pt-ink)'
     : isNudge
-      ? 'var(--pt-nudge-needle, #FF473C)'
+      ? isSecFace
+        ? '#FF5E3A'
+        : 'var(--pt-nudge-needle, #FF473C)'
       : 'var(--pt-accent)'
 
   const sectorStartColor = isNudge
-    ? isDark
-      ? '#FF4D42'
-      : '#E62238'
+    ? isSecFace
+      ? isDark
+        ? '#FF6040'
+        : '#F03828'
+      : isDark
+        ? '#FF4D42'
+        : '#E62238'
     : 'var(--pt-accent)'
   const sectorEndColor = isNudge
-    ? isDark
-      ? '#C81E32'
-      : '#C2162E'
+    ? isSecFace
+      ? isDark
+        ? '#D92B2B'
+        : '#C91E2A'
+      : isDark
+        ? '#C41C32'
+        : '#BE152D'
     : 'var(--pt-accent-hover, var(--pt-accent))'
 
-  // Top primary readout
-  const roundedDragMin = Math.round(dragMinutes)
-  const showMinuteOnly =
-    isDragging ||
-    (!running &&
-      !finished &&
-      effectiveRemainingMs === 0)
+  const extraRevolutions =
+    !isDragging && effectiveRemainingMs > revolutionMs
+      ? Math.floor((effectiveRemainingMs - 1) / revolutionMs)
+      : 0
 
-  const readoutText = showMinuteOnly
-    ? formatMinuteReadout(isDragging ? roundedDragMin : 0)
-    : formatDurationMs(effectiveRemainingMs, {
-        alwaysHours: totalMs >= 3_600_000 || effectiveRemainingMs >= 3_600_000,
-      })
+  const overflowBadge =
+    extraRevolutions > 0 && effectiveUnit === 'min'
+      ? `+${extraRevolutions}h`
+      : null
 
   const dialSizeClass = isFullscreen
-    ? 'h-[min(56vmin,500px)] w-[min(56vmin,500px)]'
-    : 'h-[min(74vw,320px)] w-[min(74vw,320px)] sm:h-[348px] sm:w-[348px]'
+    ? 'h-[min(66vmin,570px)] w-[min(66vmin,570px)]'
+    : 'h-[min(74vw,320px)] w-[min(74vw,320px)] sm:h-[352px] sm:w-[352px]'
 
   const centerBtnScale = Math.max(0, buttonSpring)
-  const centerBtnInteractive = hasTime && centerBtnScale > 0.35
+  const centerBtnInteractive = showCenterControl && centerBtnScale > 0.35
+
+  const handleCenterButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
+    if (!centerBtnInteractive) return
+    if (!audioFlagsRef.current.muted && audioFlagsRef.current.dialSoundEnabled) {
+      playMechanicalClick('press', 0.42)
+    }
+    triggerHapticTick(8)
+    if (finished) {
+      onResetFromFinished()
+    } else {
+      onToggleRun()
+    }
+  }
 
   return (
     <div className="flex flex-col items-center select-none">
-      {/* Top Time Readout (matches @sinasamaki framing, scales in fullscreen) */}
-      <div className="mb-3 flex flex-col items-center gap-1 sm:mb-4">
-        <div className="flex items-baseline gap-2.5">
-          <div
-            className={cn(
-              'pt-mono font-bold tracking-tight tabular-nums leading-none transition-colors',
-              isFullscreen
-                ? 'text-[clamp(2.6rem,6.5vmin,5.2rem)]'
-                : 'text-[clamp(2.25rem,6vw,3.5rem)]',
-              finished
-                ? 'animate-pulse text-[var(--pt-danger)]'
-                : 'text-[var(--pt-ink)]',
-            )}
-          >
-            {readoutText}
-          </div>
-          {extraHours > 0 && (
-            <span className="pt-mono rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-0.5 text-xs font-bold text-[var(--pt-ink-soft)]">
-              +{extraHours}h
+      {/* Top Odometer Readout with Clickable Min / Sec Segments */}
+      <div
+        className={cn(
+          'flex flex-col items-center gap-1.5',
+          isFullscreen ? 'mb-5 sm:mb-7' : 'mb-4',
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <OdometerReadout
+            displayMs={previewMs}
+            alwaysHours={
+              previewMs >= 3_600_000 || (!isDragging && totalMs >= 3_600_000)
+            }
+            activeUnit={effectiveUnit}
+            isFullscreen={isFullscreen}
+            finished={finished}
+            running={running}
+            isSprint={isAutoSprint}
+            onSelectUnit={handleSelectUnit}
+            unitMinLabel={unitMinLabel}
+            unitSecLabel={unitSecLabel}
+            sprintBadgeLabel={sprintBadgeLabel}
+          />
+          {overflowBadge && (
+            <span className="pt-mono -mt-2 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-0.5 text-xs font-bold text-[var(--pt-ink-soft)]">
+              {overflowBadge}
             </span>
           )}
         </div>
 
-        <p
-          className={cn(
-            'pt-mono text-xs text-[var(--pt-ink-muted)] transition-opacity duration-200',
-            isDragging || running ? 'opacity-65' : 'opacity-100',
-          )}
-        >
-          {dragHint}
-        </p>
+        {/* Subtle drag hint (hidden in pure fullscreen) */}
+        {!isFullscreen && (
+          <p
+            className={cn(
+              'pt-mono text-xs text-[var(--pt-ink-muted)] transition-opacity duration-200',
+              isDragging || running ? 'opacity-60' : 'opacity-95',
+            )}
+          >
+            {dragHint}
+          </p>
+        )}
       </div>
 
       {/* Interactive Rotating Mechanical Dial */}
@@ -470,8 +759,7 @@ export function TimerDialStage({
         aria-label={dialAriaLabel}
         aria-valuemin={0}
         aria-valuemax={60}
-        aria-valuenow={Math.round(clampedMinutes)}
-        aria-valuetext={readoutText}
+        aria-valuenow={Math.round(clampedUnits)}
         onKeyDown={handleDialKeyDown}
         className={cn(
           'relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--pt-accent)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--pt-surface)]',
@@ -492,22 +780,38 @@ export function TimerDialStage({
           aria-hidden="true"
         >
           <defs>
-            {/* Subtle dial face shading */}
-            <radialGradient id={faceGradId} cx="50%" cy="45%" r="58%">
+            {/* Subtle hardware bevel gradient on outer rim */}
+            <linearGradient id={bezelGradId} x1="18%" y1="8%" x2="84%" y2="92%">
               <stop
                 offset="0%"
-                stopColor="var(--pt-surface-elevated)"
+                stopColor={
+                  isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)'
+                }
               />
+              <stop offset="50%" stopColor="var(--pt-border)" />
               <stop
                 offset="100%"
-                stopColor="var(--pt-surface)"
+                stopColor={
+                  isDark ? 'rgba(0,0,0,0.65)' : 'rgba(18,18,20,0.22)'
+                }
               />
+            </linearGradient>
+
+            {/* Recessed matte dial face */}
+            <radialGradient id={faceGradId} cx="46%" cy="38%" r="62%">
+              <stop offset="0%" stopColor="var(--pt-surface-elevated)" />
+              <stop offset="82%" stopColor="var(--pt-surface)" />
+              <stop offset="100%" stopColor="var(--pt-surface-alt)" />
             </radialGradient>
 
-            {/* Vivid crimson / accent radial depth for the time sector */}
-            <radialGradient id={sectorGradId} cx="50%" cy="50%" r="56%">
-              <stop offset="0%" stopColor={sectorEndColor} stopOpacity="0.95" />
-              <stop offset="68%" stopColor={sectorStartColor} stopOpacity="0.96" />
+            {/* Rich radial depth for the time sector */}
+            <radialGradient id={sectorGradId} cx="50%" cy="50%" r="58%">
+              <stop offset="0%" stopColor={sectorEndColor} stopOpacity="0.96" />
+              <stop
+                offset="66%"
+                stopColor={sectorStartColor}
+                stopOpacity="0.97"
+              />
               <stop offset="100%" stopColor={sectorStartColor} stopOpacity="1" />
             </radialGradient>
 
@@ -519,11 +823,7 @@ export function TimerDialStage({
               patternUnits="userSpaceOnUse"
               patternTransform="rotate(45)"
             >
-              <rect
-                width="8"
-                height="8"
-                fill="var(--pt-accent-soft)"
-              />
+              <rect width="8" height="8" fill="var(--pt-accent-soft)" />
               <line
                 x1="0"
                 y1="0"
@@ -536,20 +836,55 @@ export function TimerDialStage({
             </pattern>
           </defs>
 
-          {/* Outer dial bezel */}
+          {/* Soft ambient completion sonar ripples (replaces jarring blink) */}
+          {finished && (
+            <>
+              <circle
+                cx="0"
+                cy="0"
+                r={R_OUTER + 6}
+                fill="none"
+                stroke="var(--pt-danger)"
+                strokeWidth="2.4"
+                className="pt-dial-sonar"
+              />
+              <circle
+                cx="0"
+                cy="0"
+                r={R_OUTER + 6}
+                fill="none"
+                stroke="var(--pt-danger)"
+                strokeWidth="1.8"
+                className="pt-dial-sonar-delayed"
+              />
+            </>
+          )}
+
+          {/* Outer precision hardware bezel */}
           <circle
             cx="0"
             cy="0"
-            r={R_OUTER + 5}
-            fill={`url(#${faceGradId})`}
-            stroke="var(--pt-border)"
-            strokeWidth={isEink ? 2 : 1.25}
+            r={R_OUTER + 6.5}
+            fill="none"
+            stroke={isEink ? 'var(--pt-border)' : `url(#${bezelGradId})`}
+            strokeWidth={isEink ? 2 : 2.5}
           />
+
+          {/* Recessed dial face */}
+          <circle
+            cx="0"
+            cy="0"
+            r={R_OUTER + 4}
+            fill={`url(#${faceGradId})`}
+            stroke="var(--pt-border-subtle)"
+            strokeWidth="1"
+          />
+
           {isEink && (
             <circle
               cx="0"
               cy="0"
-              r={R_OUTER + 1.5}
+              r={R_OUTER + 1}
               fill="none"
               stroke="var(--pt-border-subtle)"
               strokeWidth="1"
@@ -557,9 +892,22 @@ export function TimerDialStage({
             />
           )}
 
+          {/* Subtle Sprint outer accent ring during final-60s auto-zoom */}
+          {isAutoSprint && running && !finished && (
+            <circle
+              cx="0"
+              cy="0"
+              r={R_OUTER + 8.5}
+              fill="none"
+              stroke={needleColor}
+              strokeWidth="1.5"
+              strokeOpacity="0.48"
+            />
+          )}
+
           {/* Fixed 12-o'clock top anchor pip */}
           <path
-            d="M -4.5 -158 L 4.5 -158 L 0 -151.5 Z"
+            d="M -4.8 -159 L 4.8 -159 L 0 -152 Z"
             fill={finished ? 'var(--pt-danger)' : needleColor}
           />
 
@@ -571,12 +919,31 @@ export function TimerDialStage({
               fillRule="evenodd"
               stroke={isEink ? 'var(--pt-ink)' : 'none'}
               strokeWidth={isEink ? 1.6 : 0}
-              className={cn(finished && 'animate-pulse')}
             />
           )}
 
-          {/* Rotating 60-minute dial ticks & tangential labels (rendered ABOVE sector) */}
-          <g transform={`rotate(${(-sweepDeg).toFixed(3)})`}>
+          {/* Subtle chronograph sub-dial unit engraving (MIN / SEC) */}
+          <text
+            x="0"
+            y="71"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="var(--pt-ink)"
+            opacity="0.38"
+            style={{
+              fontFamily: 'var(--pt-font-mono)',
+              fontSize: '9.5px',
+              fontWeight: 700,
+              letterSpacing: '0.24em',
+            }}
+          >
+            {effectiveUnit === 'sec' ? 'SEC' : 'MIN'}
+          </text>
+
+          {/* Rotating 60-tick dial scale & tangential labels (rendered ABOVE sector) */}
+          <g
+            transform={`rotate(${(-sweepDeg - animatedOverdragDeg).toFixed(3)})`}
+          >
             {TICKS.map((tick) => {
               const pOuter = polar(R_TICK_OUTER, tick.angle)
               const pInner = polar(
@@ -585,7 +952,7 @@ export function TimerDialStage({
               )
               return (
                 <line
-                  key={tick.minute}
+                  key={tick.index}
                   x1={pInner.x}
                   y1={pInner.y}
                   x2={pOuter.x}
@@ -602,7 +969,7 @@ export function TimerDialStage({
               const pt = polar(R_LABEL, item.angle)
               return (
                 <text
-                  key={item.minute}
+                  key={item.value}
                   x={pt.x}
                   y={pt.y}
                   transform={`rotate(${item.angle} ${pt.x} ${pt.y})`}
@@ -618,13 +985,13 @@ export function TimerDialStage({
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
-                  {item.minute}
+                  {item.value}
                 </text>
               )
             })}
           </g>
 
-          {/* 0-minute vertical needle (smoothly dissolves into sector edge when dragged > 0) */}
+          {/* 0-position vertical needle (dissolves smoothly into sector edge when dragged > 0) */}
           {needleOpacity > 0.01 && (
             <line
               x1="0"
@@ -638,7 +1005,7 @@ export function TimerDialStage({
             />
           )}
 
-          {/* Center red pivot dot at 0 min (shrinks away as center Play button springs in) */}
+          {/* Center pivot dot at 0 (shrinks away as center control springs in) */}
           {dotScale > 0.01 && (
             <circle
               cx="0"
@@ -649,7 +1016,7 @@ export function TimerDialStage({
             />
           )}
 
-          {/* White / surface breathing halo ring behind center Play/Pause button */}
+          {/* Breathing halo ring behind center Play / Pause / Reset button */}
           {clampedButtonP > 0.02 && (
             <circle
               cx="0"
@@ -660,21 +1027,17 @@ export function TimerDialStage({
           )}
         </svg>
 
-        {/* Accessible spring-animated center Play / Pause button */}
+        {/* Accessible spring-animated center Play / Pause / Reset button */}
         <button
           type="button"
-          aria-label={running ? pauseLabel : playLabel}
+          aria-label={finished ? resetLabel : running ? pauseLabel : playLabel}
           disabled={!centerBtnInteractive}
           tabIndex={centerBtnInteractive ? 0 : -1}
           onPointerDown={(e) => {
             e.stopPropagation()
             unlockAudio()
           }}
-          onClick={(e) => {
-            e.stopPropagation()
-            if (!centerBtnInteractive) return
-            onToggleRun()
-          }}
+          onClick={handleCenterButtonClick}
           style={{
             width: `${((CENTER_BTN_RADIUS_SVG * 2) / 344) * 100}%`,
             height: `${((CENTER_BTN_RADIUS_SVG * 2) / 344) * 100}%`,
@@ -683,23 +1046,18 @@ export function TimerDialStage({
             pointerEvents: centerBtnInteractive ? 'auto' : 'none',
           }}
           className={cn(
-            'absolute left-1/2 top-1/2 flex cursor-pointer items-center justify-center rounded-full bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)] shadow-md transition-colors hover:opacity-92 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pt-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--pt-surface-elevated)]',
+            'absolute left-1/2 top-1/2 flex cursor-pointer items-center justify-center rounded-full shadow-md transition-colors hover:opacity-92 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pt-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--pt-surface-elevated)]',
+            finished
+              ? 'bg-[var(--pt-danger)] text-white'
+              : 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]',
           )}
         >
-          {running ? (
-            <Pause
-              className={cn(
-                'fill-current',
-                isFullscreen ? 'h-[42%] w-[42%]' : 'h-[44%] w-[44%]',
-              )}
-            />
+          {finished ? (
+            <RotateCcw className="h-[44%] w-[44%]" />
+          ) : running ? (
+            <Pause className="h-[43%] w-[43%] fill-current" />
           ) : (
-            <Play
-              className={cn(
-                'translate-x-[6%] fill-current',
-                isFullscreen ? 'h-[44%] w-[44%]' : 'h-[46%] w-[46%]',
-              )}
-            />
+            <Play className="h-[45%] w-[45%] translate-x-[6%] fill-current" />
           )}
         </button>
       </div>

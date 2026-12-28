@@ -25,6 +25,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import {
   notifyLocal,
+  playCountdownTick,
   playTonePreset,
   requestNotificationPermission,
   unlockAudio,
@@ -32,6 +33,7 @@ import {
 import type { SoundPresetId } from '#/tools/time/soundEngine'
 import { formatDurationMs, isTypingTarget } from '#/tools/time/timeFormat'
 import { TimerDialStage } from '#/tools/time/TimerDialStage'
+import type { DialUnit } from '#/tools/time/TimerDialStage'
 import { useFullscreenStage, useWakeLock } from '#/tools/time/useFullscreenWakeLock'
 
 interface CountdownItem {
@@ -45,7 +47,6 @@ interface CountdownItem {
 }
 
 const PRESETS_MIN = [1, 3, 5, 10, 15, 25, 30, 45, 60] as const
-const FULLSCREEN_PRESETS_MIN = [1, 5, 10, 15, 25, 45] as const
 
 const COPY: Record<
   LocaleId,
@@ -64,9 +65,12 @@ const COPY: Record<
     seconds: string
     presets: string
     minuteShort: (m: number) => string
-    dialMinuteReadout: (m: number) => string
+    dialUnitMin: string
+    dialUnitSec: string
+    sprintBadge: string
     dialDragHint: string
-    dialAriaLabel: string
+    dialAriaLabelMin: string
+    dialAriaLabelSec: string
     dialTickSound: string
     start: string
     pause: string
@@ -97,7 +101,6 @@ const COPY: Record<
     progressLabel: string
     finishAtLabel: string
     shortcutsHint: string
-    fullscreenShortcutsHint: string
     selectTimer: string
     removeTimer: string
   }
@@ -117,10 +120,13 @@ const COPY: Record<
     seconds: 'Seconds',
     presets: 'Quick Presets',
     minuteShort: (m) => `${m}m`,
-    dialMinuteReadout: (m) => `${m} min`,
-    dialDragHint: 'Drag dial or scroll to wind (0–60 min)',
-    dialAriaLabel: 'Countdown timer dial (0 to 60 minutes)',
-    dialTickSound: 'Mechanical dial click when winding',
+    dialUnitMin: 'Min',
+    dialUnitSec: 'Sec',
+    sprintBadge: 'FINAL 60S',
+    dialDragHint: 'Tap min/sec to switch · Drag or scroll dial',
+    dialAriaLabelMin: 'Countdown timer dial (0 to 60 minutes)',
+    dialAriaLabelSec: 'Countdown timer dial (0 to 60 seconds)',
+    dialTickSound: 'Mechanical dial & countdown acoustics',
     start: 'Start',
     pause: 'Pause',
     resume: 'Resume',
@@ -156,7 +162,6 @@ const COPY: Record<
     progressLabel: 'Progress',
     finishAtLabel: 'Ends At',
     shortcutsHint: 'Shortcuts: Space = Start/Pause · R = Reset · F = Fullscreen',
-    fullscreenShortcutsHint: 'Space = Start/Pause · R = Reset · F / Esc = Exit Fullscreen',
     selectTimer: 'Focus',
     removeTimer: 'Delete',
   },
@@ -175,10 +180,13 @@ const COPY: Record<
     seconds: '秒',
     presets: '常用快捷时长',
     minuteShort: (m) => `${m} 分钟`,
-    dialMinuteReadout: (m) => `${m} min`,
-    dialDragHint: '逆时针拖转表盘或滚轮设时长（0–60 分钟）',
-    dialAriaLabel: '倒计时旋转表盘（0 到 60 分钟）',
-    dialTickSound: '旋转表盘时播放机械棘轮声',
+    dialUnitMin: '分',
+    dialUnitSec: '秒',
+    sprintBadge: '最后 60 秒',
+    dialDragHint: '点分 / 秒位切换 · 拖转或滚轮可组合设时长',
+    dialAriaLabelMin: '倒计时旋转表盘（0 到 60 分钟）',
+    dialAriaLabelSec: '倒计时旋转表盘（0 到 60 秒）',
+    dialTickSound: '表盘机械棘轮与倒数声效',
     start: '开始',
     pause: '暂停',
     resume: '继续',
@@ -214,7 +222,6 @@ const COPY: Record<
     progressLabel: '完成进度',
     finishAtLabel: '预计结束时刻',
     shortcutsHint: '快捷键：空格 = 开始/暂停 · R = 重置 · F = 全屏',
-    fullscreenShortcutsHint: '空格 = 开始/暂停 · R = 重置 · F / Esc = 退出全屏',
     selectTimer: '切换主屏',
     removeTimer: '删除',
   },
@@ -233,10 +240,13 @@ const COPY: Record<
     seconds: '秒',
     presets: 'クイック設定',
     minuteShort: (m) => `${m}分`,
-    dialMinuteReadout: (m) => `${m} min`,
-    dialDragHint: 'ダイヤルを回すかスクロールで時間設定（0–60分）',
-    dialAriaLabel: 'カウントダウンタイマーダイヤル（0〜60分）',
-    dialTickSound: 'ダイヤル回転時にクリック音を鳴らす',
+    dialUnitMin: '分',
+    dialUnitSec: '秒',
+    sprintBadge: 'ラスト 60 秒',
+    dialDragHint: '分・秒をタップで切替・ダイヤルを回して設定',
+    dialAriaLabelMin: 'カウントダウンタイマーダイヤル（0〜60分）',
+    dialAriaLabelSec: 'カウントダウンタイマーダイヤル（0〜60秒）',
+    dialTickSound: 'ダイヤル回転・カウントダウン効果音',
     start: '開始',
     pause: '一時停止',
     resume: '再開',
@@ -272,7 +282,6 @@ const COPY: Record<
     progressLabel: '進捗',
     finishAtLabel: '終了予定時刻',
     shortcutsHint: 'ショートカット：Space = 開始/停止 · R = リセット · F = 全画面',
-    fullscreenShortcutsHint: 'Space = 開始/停止 · R = リセット · F / Esc = 全画面終了',
     selectTimer: '選択',
     removeTimer: '削除',
   },
@@ -315,11 +324,17 @@ export function CountdownTimerTool() {
 
   const [soundPreset, setSoundPreset] = useState<SoundPresetId>('chime')
   const [muted, setMuted] = useState(false)
+  const [dialUnit, setDialUnit] = useState<DialUnit>('min')
   const [dialSoundEnabled, setDialSoundEnabled] = useState(true)
   const [syncTabTitle, setSyncTabTitle] = useState(true)
   const [keepAwake, setKeepAwake] = useState(true)
   const [enableNotify, setEnableNotify] = useState(false)
   const [ringingTimerId, setRingingTimerId] = useState<string | null>(null)
+  const [hudVisible, setHudVisible] = useState(true)
+  const hudRef = useRef<HTMLDivElement>(null)
+  const hudHideTimerRef = useRef<number | null>(null)
+  const hudHoveredRef = useRef(false)
+  const hudFocusedRef = useRef(false)
 
   const activeTimer = useMemo(
     () => timers.find((t) => t.id === activeId) ?? timers[0],
@@ -329,6 +344,73 @@ export function CountdownTimerTool() {
   const anyRunning = useMemo(() => timers.some((t) => t.running), [timers])
   const fullscreen = useFullscreenStage(stageRef)
   const wakeLock = useWakeLock(keepAwake && (anyRunning || fullscreen.isFullscreen))
+
+  const scheduleHudHide = useCallback(() => {
+    if (hudHideTimerRef.current !== null) {
+      window.clearTimeout(hudHideTimerRef.current)
+      hudHideTimerRef.current = null
+    }
+    if (!fullscreen.isFullscreen) return
+    hudHideTimerRef.current = window.setTimeout(() => {
+      hudHideTimerRef.current = null
+      if (!hudHoveredRef.current && !hudFocusedRef.current) {
+        setHudVisible(false)
+      }
+    }, 2400)
+  }, [fullscreen.isFullscreen])
+
+  // Auto-hide fullscreen floating HUD after brief idle (matching FullscreenClockTool)
+  useEffect(() => {
+    if (!fullscreen.isFullscreen) {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      hudHoveredRef.current = false
+      hudFocusedRef.current = false
+      setHudVisible(true)
+      return
+    }
+
+    const wakeHud = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent &&
+        e.key.toLowerCase() === 'h' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTypingTarget(e.target)
+      ) {
+        return
+      }
+      setHudVisible(true)
+      scheduleHudHide()
+    }
+
+    setHudVisible(true)
+    scheduleHudHide()
+    window.addEventListener('mousemove', wakeHud)
+    window.addEventListener('pointerdown', wakeHud)
+    window.addEventListener('touchstart', wakeHud)
+    window.addEventListener('keydown', wakeHud)
+    return () => {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      window.removeEventListener('mousemove', wakeHud)
+      window.removeEventListener('pointerdown', wakeHud)
+      window.removeEventListener('touchstart', wakeHud)
+      window.removeEventListener('keydown', wakeHud)
+    }
+  }, [fullscreen.isFullscreen, scheduleHudHide])
+
+  // Keep hidden fullscreen HUD non-interactive via `inert`
+  useEffect(() => {
+    const el = hudRef.current as (HTMLDivElement & { inert?: boolean }) | null
+    if (!el) return
+    el.inert = fullscreen.isFullscreen && !hudVisible
+  }, [fullscreen.isFullscreen, hudVisible])
 
   // Repeat alert chime gently while a timer is ringing
   useEffect(() => {
@@ -340,8 +422,10 @@ export function CountdownTimerTool() {
   }, [ringingTimerId, muted, soundPreset])
 
   const prevFinishedIdsRef = useRef<Set<string>>(new Set())
+  const lastFinalTickSecRef = useRef<number | null>(null)
   const alertOptionsRef = useRef({
     muted,
+    dialSoundEnabled,
     soundPreset,
     enableNotify,
     statusFinished: copy.statusFinished,
@@ -349,11 +433,32 @@ export function CountdownTimerTool() {
   })
   alertOptionsRef.current = {
     muted,
+    dialSoundEnabled,
     soundPreset,
     enableNotify,
     statusFinished: copy.statusFinished,
     finishedBanner: copy.finishedBanner,
   }
+
+  // Subtle low heartbeat pulse on the final 3 seconds of the active running timer
+  useEffect(() => {
+    if (!activeTimer?.running || activeTimer.remainingMs <= 0) {
+      lastFinalTickSecRef.current = null
+      return
+    }
+    const wholeSec = Math.ceil(activeTimer.remainingMs / 1000)
+    if (wholeSec > 3) {
+      lastFinalTickSecRef.current = null
+      return
+    }
+    if (wholeSec >= 1 && wholeSec <= 3 && wholeSec !== lastFinalTickSecRef.current) {
+      lastFinalTickSecRef.current = wholeSec
+      const opts = alertOptionsRef.current
+      if (!opts.muted && opts.dialSoundEnabled) {
+        playCountdownTick(wholeSec, 0.36)
+      }
+    }
+  }, [activeTimer?.running, activeTimer?.remainingMs])
 
   // Trigger completion alert when any timer transitions to finished
   useEffect(() => {
@@ -427,29 +532,44 @@ export function CountdownTimerTool() {
     }
   }, [syncTabTitle, activeTimer, copy.statusFinished])
 
-  const toggleTimer = useCallback((id: string) => {
-    // Unlock/resume AudioContext synchronously within user gesture for Safari/iOS
-    unlockAudio()
-    setRingingTimerId((curr) => (curr === id ? null : curr))
-    setTimers((prev) =>
-      prev.map((t) => {
-        if (t.id !== id) return t
-        if (t.running) {
-          const rem = t.endAt ? Math.max(0, t.endAt - Date.now()) : t.remainingMs
-          return { ...t, running: false, endAt: null, remainingMs: rem }
+  const toggleTimer = useCallback(
+    (id: string) => {
+      // Unlock/resume AudioContext synchronously within user gesture for Safari/iOS
+      unlockAudio()
+      setRingingTimerId((curr) => (curr === id ? null : curr))
+      const target = timers.find((t) => t.id === id)
+      if (target && !target.running && id === activeId) {
+        const startFrom =
+          target.remainingMs <= 0 ? target.totalMs : target.remainingMs
+        if (startFrom > 0) {
+          // When starting a >60s timer (e.g. 05:20 composed on sec dial), show full min face
+          // so the final-60s auto-zoom sprint can bloom cleanly at 01:00!
+          setDialUnit(startFrom <= 60_000 ? 'sec' : 'min')
         }
-        const startFrom = t.remainingMs <= 0 ? t.totalMs : t.remainingMs
-        if (startFrom <= 0) return t
-        return {
-          ...t,
-          remainingMs: startFrom,
-          running: true,
-          finished: false,
-          endAt: Date.now() + startFrom,
-        }
-      }),
-    )
-  }, [])
+      }
+      setTimers((prev) =>
+        prev.map((t) => {
+          if (t.id !== id) return t
+          if (t.running) {
+            const rem = t.endAt
+              ? Math.max(0, t.endAt - Date.now())
+              : t.remainingMs
+            return { ...t, running: false, endAt: null, remainingMs: rem }
+          }
+          const startFrom = t.remainingMs <= 0 ? t.totalMs : t.remainingMs
+          if (startFrom <= 0) return t
+          return {
+            ...t,
+            remainingMs: startFrom,
+            running: true,
+            finished: false,
+            endAt: Date.now() + startFrom,
+          }
+        }),
+      )
+    },
+    [timers, activeId],
+  )
 
   const pauseTimer = useCallback((id: string) => {
     setTimers((prev) =>
@@ -504,6 +624,7 @@ export function CountdownTimerTool() {
   const applyDurationToActive = useCallback(
     (totalMs: number, customLabel?: string) => {
       if (totalMs <= 0 || !activeTimer) return
+      setDialUnit(totalMs < 60 * 1000 ? 'sec' : 'min')
       setRingingTimerId((curr) => (curr === activeTimer.id ? null : curr))
       setTimers((prev) =>
         prev.map((t) =>
@@ -524,22 +645,26 @@ export function CountdownTimerTool() {
     [activeTimer],
   )
 
-  const commitDialMinutes = useCallback(
-    (minutes: number) => {
+  const commitDialMs = useCallback(
+    (nextTotalMs: number) => {
       if (!activeTimer) return
-      const clamped = Math.max(0, Math.min(60, Math.round(minutes)))
-      const totalMs = clamped * 60 * 1000
-      setHoursDraft(clamped === 60 ? '1' : '0')
-      setMinutesDraft(clamped === 60 ? '0' : String(clamped))
-      setSecondsDraft('0')
+      const clampedMs = Math.max(0, Math.min(99 * 3_600_000, Math.round(nextTotalMs / 1000) * 1000))
+      const totalSec = Math.floor(clampedMs / 1000)
+      const h = Math.floor(totalSec / 3600)
+      const m = Math.floor((totalSec % 3600) / 60)
+      const s = totalSec % 60
+
+      setHoursDraft(String(h))
+      setMinutesDraft(String(m))
+      setSecondsDraft(String(s))
       setRingingTimerId((curr) => (curr === activeTimer.id ? null : curr))
       setTimers((prev) =>
         prev.map((t) =>
           t.id === activeTimer.id
             ? {
                 ...t,
-                totalMs,
-                remainingMs: totalMs,
+                totalMs: clampedMs,
+                remainingMs: clampedMs,
                 running: false,
                 endAt: null,
                 finished: false,
@@ -573,6 +698,7 @@ export function CountdownTimerTool() {
     }
     setTimers((prev) => [...prev, newItem])
     setActiveId(id)
+    setDialUnit(computedInputMs < 60 * 1000 ? 'sec' : 'min')
   }
 
   const removeTimer = (id: string) => {
@@ -600,6 +726,13 @@ export function CountdownTimerTool() {
       } else if (e.key.toLowerCase() === 'f') {
         e.preventDefault()
         fullscreen.toggle()
+      } else if (e.key.toLowerCase() === 'h' && fullscreen.isFullscreen) {
+        e.preventDefault()
+        if (hudHideTimerRef.current !== null) {
+          window.clearTimeout(hudHideTimerRef.current)
+          hudHideTimerRef.current = null
+        }
+        setHudVisible((v) => !v)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -763,24 +896,14 @@ export function CountdownTimerTool() {
         ref={stageRef}
         className={cn(
           fullscreen.isFullscreen &&
-            'fixed inset-0 z-50 flex h-dvh w-screen flex-col justify-between overflow-y-auto bg-[var(--pt-bg)] px-5 py-5 sm:px-10 sm:py-8',
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+          fullscreen.isFullscreen && !hudVisible && !ringingTimerId && 'cursor-none',
         )}
       >
         {fullscreen.isFullscreen ? (
           <>
-            {/* Fullscreen Minimal Top Bar */}
-            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="pt-label">{copy.eyebrowStage}</div>
-                <div className="pt-display truncate text-lg font-bold text-[var(--pt-ink)] sm:text-xl">
-                  {activeDisplayName}
-                </div>
-              </div>
-              {headerActions}
-            </div>
-
-            {/* Fullscreen Centerpiece Hero Dial */}
-            <div className="my-auto flex flex-col items-center justify-center gap-5 py-4">
+            {/* Pure Fullscreen Centerpiece — Dial Only */}
+            <div className="flex flex-col items-center justify-center gap-5">
               {activeTimer && (
                 <TimerDialStage
                   remainingMs={activeTimer.remainingMs}
@@ -791,37 +914,127 @@ export function CountdownTimerTool() {
                   isFullscreen
                   muted={muted}
                   dialSoundEnabled={dialSoundEnabled}
-                  onCommitMinutes={commitDialMinutes}
+                  dialUnit={dialUnit}
+                  onDialUnitChange={(unit) => setDialUnit(unit)}
+                  onCommitMs={commitDialMs}
                   onPauseForScrub={() => pauseTimer(activeTimer.id)}
                   onToggleRun={() => toggleTimer(activeTimer.id)}
-                  formatMinuteReadout={copy.dialMinuteReadout}
+                  onResetFromFinished={() => {
+                    resetTimer(activeTimer.id)
+                    setDialUnit(activeTimer.totalMs <= 60_000 ? 'sec' : 'min')
+                  }}
+                  unitMinLabel={copy.dialUnitMin}
+                  unitSecLabel={copy.dialUnitSec}
+                  sprintBadgeLabel={copy.sprintBadge}
                   dragHint={copy.dialDragHint}
                   playLabel={copy.start}
                   pauseLabel={copy.pause}
-                  dialAriaLabel={copy.dialAriaLabel}
+                  resetLabel={copy.reset}
+                  dialAriaLabel={
+                    dialUnit === 'sec'
+                      ? copy.dialAriaLabelSec
+                      : copy.dialAriaLabelMin
+                  }
                 />
               )}
               {alertBanner}
             </div>
 
-            {/* Fullscreen Compact Bottom Controls & Quick Presets */}
-            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3">
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {FULLSCREEN_PRESETS_MIN.map((mins) => (
+            {/* Minimal Auto-Hiding Bottom HUD (appears on hover/tap, fades out when idle) */}
+            <div
+              ref={hudRef}
+              aria-hidden={!hudVisible}
+              onMouseEnter={() => {
+                hudHoveredRef.current = true
+                if (hudHideTimerRef.current !== null) {
+                  window.clearTimeout(hudHideTimerRef.current)
+                  hudHideTimerRef.current = null
+                }
+              }}
+              onMouseLeave={() => {
+                hudHoveredRef.current = false
+                scheduleHudHide()
+              }}
+              onFocusCapture={() => {
+                hudFocusedRef.current = true
+                setHudVisible(true)
+                if (hudHideTimerRef.current !== null) {
+                  window.clearTimeout(hudHideTimerRef.current)
+                  hudHideTimerRef.current = null
+                }
+              }}
+              onBlurCapture={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  hudFocusedRef.current = false
+                  scheduleHudHide()
+                }
+              }}
+              className={cn(
+                'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3 transition-opacity duration-300',
+                hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+              )}
+            >
+              <div className="pt-panel flex items-center gap-1.5 px-2.5 py-1.5">
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
                   <button
-                    key={mins}
                     type="button"
-                    onClick={() => handleApplyPresetMinutes(mins)}
-                    className="pt-chip px-3 py-1 text-xs font-semibold"
+                    aria-pressed={dialUnit === 'min'}
+                    onClick={() => setDialUnit('min')}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      dialUnit === 'min'
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
                   >
-                    {copy.minuteShort(mins)}
+                    {copy.dialUnitMin}
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    aria-pressed={dialUnit === 'sec'}
+                    onClick={() => setDialUnit('sec')}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      dialUnit === 'sec'
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.dialUnitSec}
+                  </button>
+                </div>
+                {activeTimer && (
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    disabled={activeTimer.totalMs <= 0}
+                    onClick={() => resetTimer(activeTimer.id)}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{copy.reset}</span>
+                  </ToolButton>
+                )}
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMuted((m) => !m)}
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>{muted ? copy.mute : copy.unmute}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
               </div>
-              {transportControls}
-              <p className="pt-mono text-center text-xs text-[var(--pt-ink-muted)]">
-                {copy.fullscreenShortcutsHint}
-              </p>
             </div>
           </>
         ) : (
@@ -841,14 +1054,27 @@ export function CountdownTimerTool() {
                   isFullscreen={false}
                   muted={muted}
                   dialSoundEnabled={dialSoundEnabled}
-                  onCommitMinutes={commitDialMinutes}
+                  dialUnit={dialUnit}
+                  onDialUnitChange={(unit) => setDialUnit(unit)}
+                  onCommitMs={commitDialMs}
                   onPauseForScrub={() => pauseTimer(activeTimer.id)}
                   onToggleRun={() => toggleTimer(activeTimer.id)}
-                  formatMinuteReadout={copy.dialMinuteReadout}
+                  onResetFromFinished={() => {
+                    resetTimer(activeTimer.id)
+                    setDialUnit(activeTimer.totalMs <= 60_000 ? 'sec' : 'min')
+                  }}
+                  unitMinLabel={copy.dialUnitMin}
+                  unitSecLabel={copy.dialUnitSec}
+                  sprintBadgeLabel={copy.sprintBadge}
                   dragHint={copy.dialDragHint}
                   playLabel={copy.start}
                   pauseLabel={copy.pause}
-                  dialAriaLabel={copy.dialAriaLabel}
+                  resetLabel={copy.reset}
+                  dialAriaLabel={
+                    dialUnit === 'sec'
+                      ? copy.dialAriaLabelSec
+                      : copy.dialAriaLabelMin
+                  }
                 />
               )}
 
@@ -1068,7 +1294,12 @@ export function CountdownTimerTool() {
                       <ToolButton
                         variant="ghost"
                         size="sm"
-                        onClick={() => setActiveId(timer.id)}
+                        onClick={() => {
+                          setActiveId(timer.id)
+                          if (timer.totalMs > 0) {
+                            setDialUnit(timer.totalMs < 60 * 1000 ? 'sec' : 'min')
+                          }
+                        }}
                       >
                         {copy.selectTimer}
                       </ToolButton>

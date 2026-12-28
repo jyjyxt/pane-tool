@@ -1235,11 +1235,42 @@
   transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes pt-dial-sonar {
+  0% {
+    transform: scale(0.18);
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+.pt-dial-sonar {
+  transform-origin: 0px 0px;
+  animation: pt-dial-sonar 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.pt-dial-sonar-delayed {
+  transform-origin: 0px 0px;
+  animation: pt-dial-sonar 2.1s cubic-bezier(0.16, 1, 0.3, 1) 0.7s infinite;
+}
+
+.pt-odometer-strip {
+  transition: transform 170ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pt-brand-pane,
   .pt-brand-sheen,
   .pt-clock-digit-value,
-  .pt-clock-beacon {
+  .pt-clock-beacon,
+  .pt-dial-sonar,
+  .pt-dial-sonar-delayed {
     animation: none !important;
   }
 
@@ -1250,7 +1281,8 @@
   .pt-brand-pane-shape,
   .pt-clock-needle,
   .pt-clock-colon,
-  .pt-clock-tick {
+  .pt-clock-tick,
+  .pt-odometer-strip {
     transition-duration: 0.01ms !important;
   }
 }
