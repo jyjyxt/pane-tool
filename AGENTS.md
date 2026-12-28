@@ -4,6 +4,11 @@
 
 PaneTool is a local-first web toolbox (TanStack Start + React 19 + Vite + TypeScript) with 330+ client-side tools under `src/tools/impl/` registered in `src/tools/engines.ts` and cataloged via `src/tools/catalog/specs.json`.
 
+## Communication Style
+
+- **Write for humans, never walls of text**: Keep replies, proposals, and explanations short, scannable, and direct. Lead with the conclusion and concrete choices—skip filler, exhaustive breakdowns, and implementation trivia unless the user explicitly asks for deep details.
+- **One screen max by default**: Prefer a few crisp bullet points over multi-section essays or giant tables. Ask at most 1–3 brief questions when clarification is needed.
+
 ## Mandatory Quality Guardrails for Tools
 
 Before building a new tool or editing any file in `src/tools/`, read and follow:
