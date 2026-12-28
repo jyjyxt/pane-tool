@@ -23,7 +23,7 @@ const guide: LocalizedToolGuide = {
       },
     ],
     steps: [
-      'Pick a content type (URL, Text, Wi-Fi, vCard, Email, or Phone/SMS) and enter your payload.',
+      'Pick a content type (URL, Restyle QR / Social, Text, Wi-Fi, vCard, Email, or Phone/SMS) — or upload any existing WeChat, Telegram, WhatsApp, LINE, or X QR image to decode locally.',
       'Drag any photo straight onto the 3D preview card (or choose a 1-click designer preset) to blend pictures, logos, shapes, and frames.',
       'Check the live Verified Scannable badge, then copy the image or download crisp 4096px PNG / Vector SVG.',
     ],
@@ -67,7 +67,7 @@ const guide: LocalizedToolGuide = {
       },
     ],
     steps: [
-      '选择内容类型（网址、文本、Wi-Fi、电子名片、邮件或电话/短信）并填入内容。',
+      '选择内容类型（网址、美化旧码/社交码、文本、Wi-Fi、名片、邮件或电话/短信），也可直接上传微信、Telegram、WhatsApp、LINE、收款码等任意二维码图片在本地提取重绘。',
       '直接将照片拖到右侧 3D 预览卡片上，或点击顶部一键风格模板定制融图、码点、角眼与外框。',
       '确认底部「实测秒扫通过」绿标后，一键复制图片或导出超清 PNG / 矢量 SVG。',
     ],
@@ -111,7 +111,7 @@ const guide: LocalizedToolGuide = {
       },
     ],
     steps: [
-      'URL・テキスト・Wi-Fi・vCard・メール・電話から種類を選び内容を入力します。',
+      'URL・既存QR/SNS・テキスト・Wi-Fi・vCard・メール・電話から種類を選び、入力または WeChat・Telegram・LINE 等の既存 QR 画像をローカル読込します。',
       '写真を 3D プレビューカードへ直接ドロップするか、ワンクリックプリセットでデザインを仕上げます。',
       '「スキャン検証 OK」を確認し、画像コピーまたは PNG / SVG で保存します。',
     ],

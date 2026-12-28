@@ -18,6 +18,15 @@ export type DetectedQrKind =
   | 'wechat-official'
   | 'wechat-pay'
   | 'wechat-other'
+  | 'telegram'
+  | 'whatsapp'
+  | 'line'
+  | 'x'
+  | 'discord'
+  | 'instagram'
+  | 'alipay'
+  | 'xiaohongshu'
+  | 'tiktok'
   | 'generic'
 
 export type QrDotStyle =
@@ -2780,30 +2789,58 @@ export async function generateQuickBadgeFile(
 }
 
 /**
- * Classifies a decoded QR payload to recognize WeChat friend cards, groups,
- * official accounts, WeCom cards, and WeChat Pay links.
+ * Classifies a decoded QR payload to recognize WeChat, Telegram, WhatsApp,
+ * LINE, X, Discord, Instagram, Alipay, Xiaohongshu, TikTok/Douyin, and generic QR codes.
  */
 export function classifyQrPayload(raw: string): DetectedQrKind {
   const s = raw.trim()
   if (!s) return 'generic'
   const lower = s.toLowerCase()
   if (lower.startsWith('wxp://')) return 'wechat-pay'
+  if (lower.startsWith('tg://')) return 'telegram'
+  if (lower.startsWith('whatsapp://')) return 'whatsapp'
+  if (lower.startsWith('line://')) return 'line'
+  if (lower.startsWith('alipayqr://') || lower.startsWith('alipays://')) return 'alipay'
   try {
     const u = new URL(s)
     const host = u.hostname.toLowerCase()
-    if (
-      host === 'u.wechat.com' ||
-      host.endsWith('.u.wechat.com') ||
-      host === 'work.weixin.qq.com'
-    ) {
+    const matchHost = (domain: string) => host === domain || host.endsWith(`.${domain}`)
+    if (matchHost('u.wechat.com') || matchHost('work.weixin.qq.com')) {
       return 'wechat-friend'
     }
-    if (host === 'weixin.qq.com' || host.endsWith('.weixin.qq.com')) {
+    if (matchHost('weixin.qq.com')) {
       if (u.pathname.startsWith('/g/')) return 'wechat-group'
       if (u.pathname.startsWith('/r/') || u.pathname.startsWith('/q/')) {
         return 'wechat-official'
       }
       return 'wechat-other'
+    }
+    if (matchHost('t.me') || matchHost('telegram.me') || matchHost('telegram.dog')) {
+      return 'telegram'
+    }
+    if (matchHost('wa.me') || matchHost('whatsapp.com')) {
+      return 'whatsapp'
+    }
+    if (matchHost('line.me') || matchHost('lin.ee')) {
+      return 'line'
+    }
+    if (matchHost('x.com') || matchHost('twitter.com')) {
+      return 'x'
+    }
+    if (matchHost('discord.gg') || matchHost('discord.com') || matchHost('discordapp.com')) {
+      return 'discord'
+    }
+    if (matchHost('instagram.com') || matchHost('instagr.am')) {
+      return 'instagram'
+    }
+    if (matchHost('alipay.com')) {
+      return 'alipay'
+    }
+    if (matchHost('xiaohongshu.com') || matchHost('xhslink.com')) {
+      return 'xiaohongshu'
+    }
+    if (matchHost('tiktok.com') || matchHost('douyin.com')) {
+      return 'tiktok'
     }
   } catch {
     // non-URL payload
@@ -2891,10 +2928,61 @@ export async function decodeQrFromImageElement(
   const hit2 = scanRegion(0, 0, safeW, safeH, 800, '#ffffff')
   if (hit2) return hit2
 
-  // Pass 3: Central crop (WeChat saved cards / phone screenshots place the QR code in the middle)
+  // Pass 3: Central crop (WeChat/Telegram/social saved cards place the QR code in the middle)
   const cropW = Math.max(1, Math.round(safeW * 0.84))
   const cropH = Math.max(1, Math.round(safeH * 0.68))
   const cropX = Math.max(0, Math.floor((safeW - cropW) / 2))
   const cropY = Math.max(0, Math.floor((safeH - cropH) / 2))
-  return scanRegion(cropX, cropY, cropW, cropH, 960, '#ffffff')
+  const hit3 = scanRegion(cropX, cropY, cropW, cropH, 960, '#ffffff')
+  if (hit3) return hit3
+
+  // Pass 4 & 5: Quiet-zone padded high-contrast binarization for colored/rounded-dot
+  // social QRs (e.g. blue WeChat cards, Telegram gradient/dark QRs, WhatsApp/LINE cards)
+  const scanBinarized = (
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    invertedDarkTheme: boolean,
+  ): string | null => {
+    const targetSide = 640
+    const pad = 72
+    const scale = Math.min(1, targetSide / Math.max(1, sw, sh))
+    const rw = Math.max(1, Math.round(sw * scale))
+    const rh = Math.max(1, Math.round(sh * scale))
+    const cw = rw + pad * 2
+    const ch = rh + pad * 2
+    canvas.width = cw
+    canvas.height = ch
+    ctx.fillStyle = invertedDarkTheme ? '#000000' : '#ffffff'
+    ctx.fillRect(0, 0, cw, ch)
+    ctx.drawImage(img, sx, sy, sw, sh, pad, pad, rw, rh)
+    const imgData = ctx.getImageData(0, 0, cw, ch)
+    const d = imgData.data
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i]
+      const g = d[i + 1]
+      const b = d[i + 2]
+      const maxC = Math.max(r, g, b)
+      const minC = Math.min(r, g, b)
+      const chroma = maxC - minC
+      const isModule = invertedDarkTheme
+        ? maxC > 95 || chroma > 42
+        : !(r > 215 && g > 215 && b > 215) && (maxC < 215 || chroma > 34)
+      const v = isModule ? 0 : 255
+      d[i] = v
+      d[i + 1] = v
+      d[i + 2] = v
+      d[i + 3] = 255
+    }
+    const decoded = jsQR(d, cw, ch, { inversionAttempts: 'dontInvert' })
+    return decoded?.data?.trim() ? decoded.data.trim() : null
+  }
+
+  return (
+    scanBinarized(0, 0, safeW, safeH, false) ??
+    scanBinarized(cropX, cropY, cropW, cropH, false) ??
+    scanBinarized(0, 0, safeW, safeH, true) ??
+    scanBinarized(cropX, cropY, cropW, cropH, true)
+  )
 }

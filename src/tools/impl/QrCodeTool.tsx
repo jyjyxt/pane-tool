@@ -322,7 +322,6 @@ const COPY: Record<
     ecH: string
     wifiEncOpen: string
     quickContentLabel: string
-    quickContentSampleHint: string
     editContentBtn: string
     bytesCapacity: (used: number, max: number) => string
     payloadTooLong: (used: number, max: number) => string
@@ -376,14 +375,13 @@ const COPY: Record<
     toastSurprise: string
     toastPresetApplied: (name: string) => string
     quickImportQrBtn: string
+    quickSocialLabel: string
     wechatDropTitle: string
     wechatDropSub: string
     wechatUploadBtn: string
     wechatDecoding: string
     wechatDecodedLabel: string
     wechatDecodedPlaceholder: string
-    wechatGuideTitle: string
-    wechatGuideBody: string
     wechatScanTip: string
     wechatNotFound: string
     toastQrImported: (kindLabel: string) => string
@@ -402,7 +400,7 @@ const COPY: Record<
     tabStyle: 'Shapes & Color',
     tabFrame: 'Frame',
     payloadUrl: 'URL',
-    payloadWechat: 'WeChat / Import QR',
+    payloadWechat: 'Import QR',
     payloadText: 'Text',
     payloadWifi: 'Wi-Fi',
     payloadVcard: 'vCard',
@@ -502,7 +500,6 @@ const COPY: Record<
     ecH: 'H · 30% (Best for Art)',
     wifiEncOpen: 'Open (No Password)',
     quickContentLabel: 'QR Link / Content',
-    quickContentSampleHint: 'Previewing sample link — type yours to encode',
     editContentBtn: 'Edit Content',
     bytesCapacity: (used, max) => `${used} / ${max} B`,
     payloadTooLong: (used, max) =>
@@ -556,20 +553,16 @@ const COPY: Record<
     toastAutoFixed: 'Optimized contrast & subject headroom for instant scanning',
     toastSurprise: 'Loaded a fresh gallery artwork combination',
     toastPresetApplied: (name) => `Applied "${name}" art preset`,
-    quickImportQrBtn: 'WeChat / Import QR',
-    wechatDropTitle: 'Upload WeChat QR card or any existing QR image',
-    wechatDropSub:
-      'Decoded 100% locally in your browser · PNG, JPG, WebP, or Cmd/Ctrl+V paste',
-    wechatUploadBtn: 'Choose QR Image',
-    wechatDecoding: 'Decoding QR code locally…',
-    wechatDecodedLabel: 'Decoded QR Link / Content',
-    wechatDecodedPlaceholder:
-      'https://u.wechat.com/… (auto-filled after upload, or paste directly)',
-    wechatGuideTitle: 'How to make an artistic WeChat friend QR',
-    wechatGuideBody:
-      'WeChat does not allow creating friend-add QR codes from a plain WeChat ID. Open WeChat → Me → Profile → My QR Code → Save Image, then upload it above. We extract the official link locally so scanning your artistic QR opens Add Friend directly (also works for groups, official accounts, or any QR).',
+    quickImportQrBtn: 'Import QR',
+    quickSocialLabel: 'Quick link',
+    wechatDropTitle: 'Drop or upload any QR image',
+    wechatDropSub: 'WeChat · Telegram · WhatsApp · X · 100% local',
+    wechatUploadBtn: 'Upload QR',
+    wechatDecoding: 'Decoding locally…',
+    wechatDecodedLabel: 'QR Content',
+    wechatDecodedPlaceholder: 'https://t.me/username or drop a QR image above',
     wechatScanTip:
-      'Original WeChat link preserved with High (H) error correction. Test the exported artistic QR with WeChat Scan before sharing.',
+      'Original payload preserved with High (H) error correction — test with your target app before sharing.',
     wechatNotFound:
       'No QR code found in this image. Try a clearer photo or a tighter crop around the QR code.',
     toastQrImported: (kindLabel) =>
@@ -580,6 +573,15 @@ const COPY: Record<
       'wechat-official': 'WeChat Official Account',
       'wechat-pay': 'WeChat Pay QR',
       'wechat-other': 'WeChat QR',
+      telegram: 'Telegram QR',
+      whatsapp: 'WhatsApp QR',
+      line: 'LINE QR',
+      x: 'X (Twitter) QR',
+      discord: 'Discord Invite QR',
+      instagram: 'Instagram QR',
+      alipay: 'Alipay QR',
+      xiaohongshu: 'RedNote (Xiaohongshu) QR',
+      tiktok: 'TikTok / Douyin QR',
       generic: 'Existing QR Code',
     },
     dotNames: {
@@ -620,7 +622,7 @@ const COPY: Record<
     tabStyle: '码点与配色',
     tabFrame: '外框与引导',
     payloadUrl: '网址',
-    payloadWechat: '微信 / 美化旧码',
+    payloadWechat: '导入旧码',
     payloadText: '文本',
     payloadWifi: 'Wi-Fi',
     payloadVcard: '名片',
@@ -720,7 +722,6 @@ const COPY: Record<
     ecH: 'H · 30%（艺术融图推荐）',
     wifiEncOpen: '无密码（开放网络）',
     quickContentLabel: '二维码链接 / 内容',
-    quickContentSampleHint: '当前为示例链接，输入你的链接即可实时生成',
     editContentBtn: '编辑内容',
     bytesCapacity: (used, max) => `${used} / ${max} 字节`,
     payloadTooLong: (used, max) =>
@@ -774,20 +775,16 @@ const COPY: Record<
     toastAutoFixed: '已自动优化对比度与主体保护余量，确保秒扫',
     toastSurprise: '已为你随机切换一套画廊艺术方案',
     toastPresetApplied: (name) => `已切换「${name}」艺术模板`,
-    quickImportQrBtn: '微信 / 美化旧码',
-    wechatDropTitle: '上传微信名片二维码或任意已有二维码图片',
-    wechatDropSub:
-      '纯本地解码绝不上传 · 支持微信保存的名片图、截图，也可直接 Ctrl/Cmd+V 粘贴',
-    wechatUploadBtn: '选择二维码图片',
-    wechatDecoding: '正在本地识别二维码…',
-    wechatDecodedLabel: '已识别的原始链接 / 内容',
-    wechatDecodedPlaceholder:
-      'https://u.wechat.com/…（上传名片图自动提取，也可直接粘贴）',
-    wechatGuideTitle: '如何制作扫码加微信好友的艺术二维码？',
-    wechatGuideBody:
-      '微信不支持仅凭微信号直接生成加好友码。请先在微信「我 → 头像 → 二维码名片 → 保存图片」，再上传到上方即可在本地提取官方加好友链接并重绘为艺术二维码，他人微信扫码即可直接添加好友（同样支持微信群码、公众号、收款码等任意二维码）。',
+    quickImportQrBtn: '导入旧码',
+    quickSocialLabel: '社交快捷',
+    wechatDropTitle: '拖入或上传任意二维码图片',
+    wechatDropSub: '微信 · Telegram · WhatsApp · 收款码 · 纯本地解码',
+    wechatUploadBtn: '上传旧码',
+    wechatDecoding: '正在本地识别…',
+    wechatDecodedLabel: '二维码内容',
+    wechatDecodedPlaceholder: 'https://t.me/username 或上传二维码自动提取',
     wechatScanTip:
-      '已原样保留微信官方链接并自动切换为高容错（H）。导出后建议用微信「扫一扫」实测确认。',
+      '已原样保留内容并开启高容错（H），导出后建议用对应 App 扫一扫确认。',
     wechatNotFound:
       '未在图片中识别到二维码，请换一张更清晰或裁切更紧凑的二维码原图再试。',
     toastQrImported: (kindLabel) =>
@@ -798,6 +795,15 @@ const COPY: Record<
       'wechat-official': '微信公众号/视频号',
       'wechat-pay': '微信收款码',
       'wechat-other': '微信二维码',
+      telegram: 'Telegram 二维码',
+      whatsapp: 'WhatsApp 二维码',
+      line: 'LINE 二维码',
+      x: 'X (Twitter) 二维码',
+      discord: 'Discord 邀请码',
+      instagram: 'Instagram 二维码',
+      alipay: '支付宝二维码',
+      xiaohongshu: '小红书二维码',
+      tiktok: '抖音 / TikTok 二维码',
       generic: '已有二维码',
     },
     dotNames: {
@@ -838,7 +844,7 @@ const COPY: Record<
     tabStyle: '形とカラー',
     tabFrame: 'フレーム',
     payloadUrl: 'URL',
-    payloadWechat: 'WeChat / 既存QR',
+    payloadWechat: '既存QR',
     payloadText: 'テキスト',
     payloadWifi: 'Wi-Fi',
     payloadVcard: '連絡先',
@@ -938,7 +944,6 @@ const COPY: Record<
     ecH: 'H · 30%（アート向け）',
     wifiEncOpen: 'オープン（パスワードなし）',
     quickContentLabel: 'QR リンク / 内容',
-    quickContentSampleHint: 'サンプル表示中 — URLやテキストを入力してください',
     editContentBtn: '内容を編集',
     bytesCapacity: (used, max) => `${used} / ${max} B`,
     payloadTooLong: (used, max) =>
@@ -992,20 +997,16 @@ const COPY: Record<
     toastAutoFixed: '読取精度とコントラストを最適化しました',
     toastSurprise: '新しいギャラリーアート組み合わせを適用しました',
     toastPresetApplied: (name) => `「${name}」プリセットを適用しました`,
-    quickImportQrBtn: 'WeChat / 既存QR',
-    wechatDropTitle: 'WeChat 名刺 QR または既存の QR 画像をアップロード',
-    wechatDropSub:
-      'ブラウザ内でローカル解析（アップロード不要）· PNG / JPG / WebP・貼り付け対応',
-    wechatUploadBtn: 'QR 画像を選択',
-    wechatDecoding: 'QR コードを読み取り中…',
-    wechatDecodedLabel: '読み取った QR リンク・内容',
-    wechatDecodedPlaceholder:
-      'https://u.wechat.com/…（画像読込で自動入力・直接貼り付けも可）',
-    wechatGuideTitle: 'WeChat 友だち追加用アート QR の作り方',
-    wechatGuideBody:
-      'WeChat は ID のみから友だち追加用 QR を直接生成できません。WeChat「自分 → プロフィール → マイ QR コード → 保存」で保存した画像を上に読み込むと、公式リンクをローカル抽出してアート QR として再デザインできます（グループ・公式アカウント・その他の QR にも対応）。',
+    quickImportQrBtn: '既存QR読込',
+    quickSocialLabel: 'SNS',
+    wechatDropTitle: '既存の QR 画像をドロップまたは選択',
+    wechatDropSub: 'LINE · Telegram · WeChat · X · ローカル解析',
+    wechatUploadBtn: 'QR を選択',
+    wechatDecoding: '読み取り中…',
+    wechatDecodedLabel: 'QR 内容',
+    wechatDecodedPlaceholder: 'https://t.me/username または画像読込で自動入力',
     wechatScanTip:
-      'WeChat の元リンクを保持し、誤り訂正レベルを高（H）に設定しました。書き出し後に WeChat スキャナーでの確認をおすすめします。',
+      '元の内容を保持し高誤り訂正（H）で生成。書き出し後に対象アプリで確認してください。',
     wechatNotFound:
       '画像から QR コードを検出できませんでした。鮮明な画像または QR 部分を拡大して再試行してください。',
     toastQrImported: (kindLabel) =>
@@ -1016,6 +1017,15 @@ const COPY: Record<
       'wechat-official': 'WeChat 公式アカウント',
       'wechat-pay': 'WeChat Pay QR',
       'wechat-other': 'WeChat QR',
+      telegram: 'Telegram QR',
+      whatsapp: 'WhatsApp QR',
+      line: 'LINE QR',
+      x: 'X (Twitter) QR',
+      discord: 'Discord 招待 QR',
+      instagram: 'Instagram QR',
+      alipay: 'Alipay QR',
+      xiaohongshu: 'RED (小紅書) QR',
+      tiktok: 'TikTok / Douyin QR',
       generic: '既存 QR コード',
     },
     dotNames: {
@@ -1258,6 +1268,7 @@ export function QrCodeTool() {
   // Structured payload inputs (start empty with placeholders)
   const [urlInput, setUrlInput] = useState('')
   const [wechatInput, setWechatInput] = useState('')
+  const wechatInputRef = useRef<HTMLInputElement | null>(null)
   const [isDecodingImportQr, setIsDecodingImportQr] = useState(false)
   const [qrImportError, setQrImportError] = useState<string | null>(null)
   const [isDropOverImportQr, setIsDropOverImportQr] = useState(false)
@@ -1566,7 +1577,6 @@ export function QrCodeTool() {
         }
         const kind = classifyQrPayload(decoded)
         setPayloadTab('wechat')
-        setStudioTab('content')
         setWechatInput(decoded)
         setConfig((prev) => ({ ...prev, errorLevel: 'H' }))
         triggerScanBeam()
@@ -2356,21 +2366,41 @@ export function QrCodeTool() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(350px,0.88fr)] lg:items-start">
         {/* LEFT: Always-Visible Quick Content Bar + 3-Tab Designer Console */}
         <div className="pt-panel overflow-hidden rounded-2xl">
-          {/* Quick Content / Link Bar (always accessible so users never accidentally export the demo URL) */}
-          <div className="border-b border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 sm:px-5">
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Link2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                <span className="text-xs font-bold text-[var(--pt-ink)]">
+          {/* Quick Content / Link Bar (supports direct QR image drop or 1-click import) */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault()
+              setIsDropOverImportQr(true)
+            }}
+            onDragLeave={() => setIsDropOverImportQr(false)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setIsDropOverImportQr(false)
+              const f = e.dataTransfer.files?.[0]
+              if (f) void importQrImageFile(f)
+            }}
+            className={cn(
+              'border-b border-[var(--pt-border)] px-4 py-3 transition-colors sm:px-5',
+              isDropOverImportQr
+                ? 'bg-[var(--pt-accent-soft)]'
+                : 'bg-[var(--pt-surface)]',
+            )}
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                <span className="truncate text-xs font-bold text-[var(--pt-ink)]">
                   {t.quickContentLabel}
                 </span>
-                {isDemoPayload && (
-                  <span className="text-[11px] text-[var(--pt-ink-muted)]">
-                    · {t.quickContentSampleHint}
-                  </span>
+                {payloadTab === 'wechat' && detectedWechatKind && (
+                  <ToolBadge
+                    tone={detectedWechatKind === 'generic' ? 'neutral' : 'success'}
+                  >
+                    {t.qrKindLabels[detectedWechatKind]}
+                  </ToolBadge>
                 )}
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <span
                   className={cn(
                     'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold',
@@ -2396,7 +2426,7 @@ export function QrCodeTool() {
             </div>
 
             {payloadTab === 'url' ? (
-              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+              <div className="flex items-center gap-2">
                 <ToolInput
                   size="sm"
                   type="url"
@@ -2408,39 +2438,37 @@ export function QrCodeTool() {
                 <ToolButton
                   variant="secondary"
                   size="sm"
-                  onClick={() => {
-                    setStudioTab('content')
-                    setPayloadTab('wechat')
-                  }}
+                  disabled={isDecodingImportQr}
+                  onClick={() => qrImportInputRef.current?.click()}
                   className="shrink-0"
                 >
                   <QrCode className="h-3.5 w-3.5" />
-                  <span>{t.quickImportQrBtn}</span>
+                  <span>{isDecodingImportQr ? t.wechatDecoding : t.quickImportQrBtn}</span>
                 </ToolButton>
-                {studioTab !== 'content' && (
-                  <ToolButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setStudioTab('content')}
-                    className="shrink-0"
-                  >
-                    <span>Wi-Fi / vCard</span>
-                  </ToolButton>
-                )}
               </div>
             ) : (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 px-3 py-1.5">
                 <span className="truncate font-mono text-xs text-[var(--pt-ink-soft)]">
                   {isDemoPayload ? DEMO_PAYLOAD_DEFAULT : formatDecodedBanner(effectivePayload)}
                 </span>
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setStudioTab('content')}
-                  className="shrink-0"
-                >
-                  <span>{t.editContentBtn}</span>
-                </ToolButton>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    disabled={isDecodingImportQr}
+                    onClick={() => qrImportInputRef.current?.click()}
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>{t.quickImportQrBtn}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setStudioTab('content')}
+                  >
+                    <span>{t.editContentBtn}</span>
+                  </ToolButton>
+                </div>
               </div>
             )}
           </div>
@@ -3043,6 +3071,7 @@ export function QrCodeTool() {
                       }
                     >
                       <ToolInput
+                        ref={wechatInputRef}
                         value={wechatInput}
                         onChange={(e) => {
                           setWechatInput(e.target.value)
@@ -3054,19 +3083,49 @@ export function QrCodeTool() {
                       />
                     </ToolField>
 
-                    {detectedWechatKind && detectedWechatKind !== 'generic' && (
-                      <div className="flex items-start gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-                        <span>{t.wechatScanTip}</span>
-                      </div>
-                    )}
-
-                    <div className="space-y-1 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/45 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                      <div className="font-semibold text-[var(--pt-ink)]">
-                        {t.wechatGuideTitle}
-                      </div>
-                      <p>{t.wechatGuideBody}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                        {t.quickSocialLabel}
+                      </span>
+                      {(
+                        [
+                          { label: 'Telegram', prefix: 'https://t.me/' },
+                          { label: 'WhatsApp', prefix: 'https://wa.me/' },
+                          { label: 'X', prefix: 'https://x.com/' },
+                          { label: 'Instagram', prefix: 'https://instagram.com/' },
+                          { label: 'LINE', prefix: 'https://line.me/ti/p/' },
+                        ] as const
+                      ).map(({ label, prefix }) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => {
+                            const raw = wechatInput.trim()
+                            const bareHandle =
+                              raw && !/^https?:\/\//i.test(raw) && !raw.includes('://')
+                                ? raw.replace(/^@+/, '')
+                                : ''
+                            setWechatInput(`${prefix}${bareHandle}`)
+                            setConfig((prev) => ({ ...prev, errorLevel: 'H' }))
+                            if (qrImportError) setQrImportError(null)
+                            window.requestAnimationFrame(() => {
+                              const input = wechatInputRef.current
+                              if (!input) return
+                              input.focus()
+                              const end = input.value.length
+                              input.setSelectionRange(end, end)
+                            })
+                          }}
+                          className="rounded-full border border-[var(--pt-border)] px-2 py-0.5 text-[11px] text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                        >
+                          {label}
+                        </button>
+                      ))}
                     </div>
+
+                    <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                      {t.wechatScanTip}
+                    </p>
                   </div>
                 )}
 
