@@ -152,12 +152,15 @@ async function tryServeStatic(req, res, pathname) {
   if (!fileStat.isFile()) return false
 
   const isHashedAsset = pathname.startsWith('/assets/')
+  const isGalleryAsset = pathname.startsWith('/qr-gallery/')
   const isServiceWorker = pathname === '/sw.js'
   const cacheControl = isHashedAsset
     ? 'public, max-age=31536000, immutable'
-    : isServiceWorker
-      ? 'no-cache'
-      : 'public, max-age=3600'
+    : isGalleryAsset
+      ? 'public, max-age=604800, stale-while-revalidate=604800'
+      : isServiceWorker
+        ? 'no-cache'
+        : 'public, max-age=3600'
 
   const contentType =
     pathname === '/opensearch.xml'
@@ -358,11 +361,11 @@ async function sendWebResponse(req, res, response, cacheKey, startedAt) {
     if (contentType.includes('text/html')) {
       headers.set(
         'cache-control',
-        'public, max-age=0, s-maxage=600, stale-while-revalidate=3600',
+        'public, max-age=0, s-maxage=86400, stale-while-revalidate=86400',
       )
       headers.set(
         'cdn-cache-control',
-        'public, max-age=600, stale-while-revalidate=3600',
+        'public, max-age=86400, stale-while-revalidate=86400',
       )
     }
   } else if (response.status >= 400 && !headers.has('cache-control')) {

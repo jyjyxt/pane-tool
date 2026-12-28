@@ -40,7 +40,46 @@ panetool.com {
         file_server
     }
 
-    @root_static path /favicon.ico /favicon.svg /apple-touch-icon.png /og-image.png /panetool-qrcode.svg /robots.txt
+    handle /qr-gallery/* {
+        root * /var/www/panetool-static
+        @existing_gallery file
+        header @existing_gallery Cache-Control "public, max-age=604800, stale-while-revalidate=604800"
+        @missing_gallery not file
+        header @missing_gallery Cache-Control "no-store"
+        file_server
+    }
+
+    handle /downloads/* {
+        root * /var/www/panetool-static
+        @existing_download file
+        header @existing_download Cache-Control "public, max-age=3600"
+        @missing_download not file
+        header @missing_download Cache-Control "no-store"
+        file_server
+    }
+
+    handle /sw.js {
+        root * /var/www/panetool-static
+        header Cache-Control "no-cache"
+        header Service-Worker-Allowed "/"
+        file_server
+    }
+
+    handle /manifest.webmanifest {
+        root * /var/www/panetool-static
+        header Content-Type "application/manifest+json; charset=utf-8"
+        header Cache-Control "public, max-age=3600"
+        file_server
+    }
+
+    handle /opensearch.xml {
+        root * /var/www/panetool-static
+        header Content-Type "application/opensearchdescription+xml; charset=utf-8"
+        header Cache-Control "public, max-age=3600"
+        file_server
+    }
+
+    @root_static path /favicon.ico /favicon.svg /apple-touch-icon.png /og-image.png /logo.svg /panetool-qrcode.svg /robots.txt /pwa-192.png /pwa-512.png /pwa-maskable-512.png
     handle @root_static {
         root * /var/www/panetool-static
         header Cache-Control "public, max-age=3600"
