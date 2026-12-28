@@ -8,7 +8,6 @@ import type {
   ComponentProps,
   ReactNode,
   SelectHTMLAttributes,
-  TextareaHTMLAttributes,
 } from 'react'
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
@@ -198,7 +197,7 @@ export function ToolInput({
 export function ToolTextarea({
   className,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: ComponentProps<'textarea'>) {
   return (
     <textarea
       className={cn('pt-textarea resize-y px-3 py-2.5', className)}

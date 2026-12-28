@@ -1,4 +1,8 @@
 import type { LocaleId } from '#/i18n/types'
+import {
+  parseLosslessJson,
+  stringifyLosslessJson,
+} from '#/tools/json/losslessJson'
 import { registerTextDetector } from '../registry'
 import type { OmniField, OmniLocalizedText, OmniTextDetector, OmniToolAction } from '../types'
 import {
@@ -1099,20 +1103,26 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
       s.length <= 1_000_000 &&
       ((s.startsWith('{') && s.endsWith('}')) || (s.startsWith('[') && s.endsWith(']'))),
     detect: ({ trimmed, locale }) => {
-      const parsed: unknown = JSON.parse(trimmed)
+      const parsed = parseLosslessJson(trimmed)
       const isLarge = trimmed.length > 100_000
-      const pretty = isLarge ? trimmed : JSON.stringify(parsed, null, 2)
+      const pretty = isLarge
+        ? trimmed
+        : stringifyLosslessJson(parsed, { indent: 2 })
       const sizeStr = formatByteSize(new Blob([trimmed]).size)
-      const itemCount = Array.isArray(parsed)
-        ? `${parsed.length} items`
-        : parsed && typeof parsed === 'object'
-          ? `${Object.keys(parsed).length} keys`
-          : '1 value'
+      const itemCount =
+        parsed.type === 'array'
+          ? `${parsed.items.length} items`
+          : parsed.type === 'object'
+            ? `${parsed.entries.length} keys`
+            : '1 value'
 
       return {
         kind: 'json',
         badge: 'JSON',
-        title: Array.isArray(parsed) ? `JSON Array (${parsed.length})` : `JSON Object (${itemCount})`,
+        title:
+          parsed.type === 'array'
+            ? `JSON Array (${parsed.items.length})`
+            : `JSON Object (${itemCount})`,
         summary: sizeStr,
         fields: [
           { label: t({ en: 'Keys / Items', 'zh-CN': '键 / 条目数', ja: 'キー / 要素数' }, locale), value: itemCount, tone: 'accent' },
