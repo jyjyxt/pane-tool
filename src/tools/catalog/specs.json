@@ -368,7 +368,8 @@
     "iconName": "pen-tool",
     "engineId": "image-annotator",
     "seo": {
-      "titleOverride": "Screenshot Annotator — Arrows, Boxes & Text | PaneTool"
+      "titleOverride": "Online Image Annotator — Arrows, Text & Markup | PaneTool",
+      "descriptionOverride": "Free online image annotation tool to mark up photos and screenshots with arrows, boxes, step badges, highlighter, and text locally with zero uploads."
     }
   },
   {
@@ -1815,7 +1816,8 @@
       "metronome"
     ],
     "seo": {
-      "titleOverride": "Online Tone Generator (20–20k Hz) & Sweep | PaneTool"
+      "titleOverride": "Online Tone Generator (20–20k Hz) & Sweep | PaneTool",
+      "descriptionOverride": "Free online tone and frequency sweep generator (20–20k Hz). Play sine, square, triangle, sawtooth waves, binaural beats, stereo tests, and export WAV locally."
     }
   },
   {
@@ -3261,7 +3263,8 @@
       "css-grid-generator"
     ],
     "seo": {
-      "descriptionOverride": "Design 9 seamless geometric SVG background patterns (dots, grid, hex, isometric, waves, Seigaiha) with CSS Data URI, SVG, and PNG export locally."
+      "titleOverride": "CSS & SVG Background Pattern Generator | PaneTool",
+      "descriptionOverride": "Free online CSS and SVG background pattern generator with 9 seamless geometric tiles (dots, grid, hex, waves). Customize colors and export CSS Data URI or PNG."
     }
   },
   {
@@ -5978,7 +5981,8 @@
       "curl-to-code"
     ],
     "seo": {
-      "descriptionOverride": "Format, minify, and statically audit GraphQL queries, mutations, fragments, and SDL schemas locally. Catch unused vars and build HTTP POST / cURL."
+      "titleOverride": "GraphQL Query Formatter, Minifier & Validator | PaneTool",
+      "descriptionOverride": "Free online GraphQL query formatter, minifier, and static validator. Format queries, mutations, and SDL schemas, catch unused vars, and export cURL locally."
     }
   },
   {
@@ -6623,7 +6627,8 @@
       "cron-explainer"
     ],
     "seo": {
-      "descriptionOverride": "Calculate real-world file download and backup transfer times with protocol overhead, convert Mbps/Gbps/MB/s units, and estimate monthly CDN egress."
+      "titleOverride": "Backup & File Transfer Bandwidth Calculator | PaneTool",
+      "descriptionOverride": "Free backup & file transfer bandwidth calculator. Estimate download times with protocol overhead, convert Mbps/Gbps/MB/s, and calculate monthly CDN egress."
     }
   },
   {
@@ -6649,8 +6654,8 @@
       "jsonld-schema-generator"
     ],
     "seo": {
-      "descriptionOverride": "Design client-safe HTML email signatures with 4 business layouts, brand colors, local avatar compression, and rich-HTML copy for Gmail & Outlook.",
-      "titleOverride": "HTML Email Signature Generator (Gmail/Mail) | PaneTool"
+      "descriptionOverride": "Free HTML email signature generator and visual editor for Gmail, Outlook, and Apple Mail. Pick 4 layouts, embed local avatars, and copy rich HTML in 1 click.",
+      "titleOverride": "Free HTML Email Signature Generator & Editor | PaneTool"
     }
   },
   {
@@ -7353,8 +7358,8 @@
       "smart-typography-fixer"
     ],
     "seo": {
-      "descriptionOverride": "Strip timestamps, sequence numbers, markup, duplicates, and spoken fillers from SRT/VTT subtitles and transcripts, then merge paragraphs locally.",
-      "titleOverride": "Clean SRT/VTT Subtitles & Meeting Transcripts | PaneTool"
+      "descriptionOverride": "Free online transcript cleaner for SRT, VTT subtitles, YouTube, and Zoom logs. Strip timestamps, duplicates, and filler words locally with zero uploads.",
+      "titleOverride": "Transcript Cleaner — Clean SRT/VTT & Meetings | PaneTool"
     }
   },
   {
@@ -7906,7 +7911,8 @@
     "iconName": "alarm-clock",
     "engineId": "alarm-clock",
     "seo": {
-      "titleOverride": "Online Alarm Clock with Browser Ringtones | PaneTool"
+      "titleOverride": "Free Online Alarm Clock with Custom Sounds | PaneTool",
+      "descriptionOverride": "Free online alarm clock right in your browser. Set alarms with custom labels, built-in ringtones, weekday repeats, snooze, and desktop alerts—no app needed."
     }
   },
   {
@@ -7950,7 +7956,8 @@
     "iconName": "hourglass",
     "engineId": "time-duration",
     "seo": {
-      "titleOverride": "Time Duration & Weekly Work Hours Calculator | PaneTool"
+      "titleOverride": "Add Work Hours & Time Duration Calculator | PaneTool",
+      "descriptionOverride": "Free work hours and time duration calculator. Add or subtract HH:MM:SS times, deduct breaks, compute weekly timesheet totals and pay locally with zero uploads."
     }
   },
   {
@@ -8458,8 +8465,8 @@
       "business-days-calculator"
     ],
     "seo": {
-      "descriptionOverride": "Live DST-aware clock for 12 global stock exchanges and Forex sessions with a 24h overlap timeline, lunch breaks, countdowns, and ±12h time scrubber.",
-      "titleOverride": "Stock Market & Forex Trading Hours Clock | PaneTool"
+      "descriptionOverride": "Live US (NYSE/NASDAQ), global stock market & Forex trading hours timer. See open/close countdowns, pre/after-hours, Asian lunch breaks, and DST overlap map.",
+      "titleOverride": "US & Global Stock Market Hours Countdown Timer | PaneTool"
     }
   },
   {

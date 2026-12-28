@@ -2,7 +2,7 @@ import type { LocalizedToolGuide } from '../types'
 
 const guide: LocalizedToolGuide = {
   "en": {
-    "summary": "Lightweight screenshot annotation canvas with vector arrows, rectangles, ellipses, auto-incrementing step badges, highlighter, freehand pen, and text labels.",
+    "summary": "Free online image annotation and screenshot markup board with vector arrows, rectangles, ellipses, auto-incrementing step badges, highlighter, freehand pen, and text labels.",
     "specs": [
       {
         "label": "Tools",
