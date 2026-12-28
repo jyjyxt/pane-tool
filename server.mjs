@@ -361,11 +361,11 @@ async function sendWebResponse(req, res, response, cacheKey, startedAt) {
     if (contentType.includes('text/html')) {
       headers.set(
         'cache-control',
-        'public, max-age=0, s-maxage=86400, stale-while-revalidate=86400',
+        'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
       )
       headers.set(
         'cdn-cache-control',
-        'public, max-age=86400, stale-while-revalidate=86400',
+        'public, max-age=3600, stale-while-revalidate=86400',
       )
     }
   } else if (response.status >= 400 && !headers.has('cache-control')) {
