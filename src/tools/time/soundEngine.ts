@@ -164,6 +164,47 @@ export function playCue(kind: CueKind, volume = 0.6): void {
   }
 }
 
+/**
+ * Ultra-short mechanical detent click for rotary dial minute ticks.
+ * Safe no-op when AudioContext is unavailable or volume <= 0.
+ */
+export function playDialDetent(volume = 0.35, major = false): void {
+  const ctx = getAudioContext()
+  if (!ctx || ctx.state !== 'running' || volume <= 0) return
+  try {
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = 'triangle'
+    const baseFreq = major ? 1280 : 940
+    osc.frequency.setValueAtTime(baseFreq, now)
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, now + 0.016)
+
+    const peak = Math.min(1, Math.max(0, volume)) * (major ? 0.14 : 0.09)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, peak), now + 0.002)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    osc.onended = () => {
+      try {
+        osc.disconnect()
+        gain.disconnect()
+      } catch {
+        // ignore disconnect errors
+      }
+    }
+
+    osc.start(now)
+    osc.stop(now + 0.022)
+  } catch {
+    // ignore Web Audio errors
+  }
+}
+
 export class AmbientNoiseController {
   private source: AudioBufferSourceNode | null = null
   private filter: BiquadFilterNode | null = null

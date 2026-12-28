@@ -23,9 +23,15 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { notifyLocal, playTonePreset, requestNotificationPermission } from '#/tools/time/soundEngine'
+import {
+  notifyLocal,
+  playTonePreset,
+  requestNotificationPermission,
+  unlockAudio,
+} from '#/tools/time/soundEngine'
 import type { SoundPresetId } from '#/tools/time/soundEngine'
 import { formatDurationMs, isTypingTarget } from '#/tools/time/timeFormat'
+import { TimerDialStage } from '#/tools/time/TimerDialStage'
 import { useFullscreenStage, useWakeLock } from '#/tools/time/useFullscreenWakeLock'
 
 interface CountdownItem {
@@ -39,6 +45,7 @@ interface CountdownItem {
 }
 
 const PRESETS_MIN = [1, 3, 5, 10, 15, 25, 30, 45, 60] as const
+const FULLSCREEN_PRESETS_MIN = [1, 5, 10, 15, 25, 45] as const
 
 const COPY: Record<
   LocaleId,
@@ -57,6 +64,10 @@ const COPY: Record<
     seconds: string
     presets: string
     minuteShort: (m: number) => string
+    dialMinuteReadout: (m: number) => string
+    dialDragHint: string
+    dialAriaLabel: string
+    dialTickSound: string
     start: string
     pause: string
     resume: string
@@ -86,6 +97,7 @@ const COPY: Record<
     progressLabel: string
     finishAtLabel: string
     shortcutsHint: string
+    fullscreenShortcutsHint: string
     selectTimer: string
     removeTimer: string
   }
@@ -105,6 +117,10 @@ const COPY: Record<
     seconds: 'Seconds',
     presets: 'Quick Presets',
     minuteShort: (m) => `${m}m`,
+    dialMinuteReadout: (m) => `${m} min`,
+    dialDragHint: 'Drag dial or scroll to wind (0–60 min)',
+    dialAriaLabel: 'Countdown timer dial (0 to 60 minutes)',
+    dialTickSound: 'Mechanical dial click when winding',
     start: 'Start',
     pause: 'Pause',
     resume: 'Resume',
@@ -140,6 +156,7 @@ const COPY: Record<
     progressLabel: 'Progress',
     finishAtLabel: 'Ends At',
     shortcutsHint: 'Shortcuts: Space = Start/Pause · R = Reset · F = Fullscreen',
+    fullscreenShortcutsHint: 'Space = Start/Pause · R = Reset · F / Esc = Exit Fullscreen',
     selectTimer: 'Focus',
     removeTimer: 'Delete',
   },
@@ -158,6 +175,10 @@ const COPY: Record<
     seconds: '秒',
     presets: '常用快捷时长',
     minuteShort: (m) => `${m} 分钟`,
+    dialMinuteReadout: (m) => `${m} min`,
+    dialDragHint: '逆时针拖转表盘或滚轮设时长（0–60 分钟）',
+    dialAriaLabel: '倒计时旋转表盘（0 到 60 分钟）',
+    dialTickSound: '旋转表盘时播放机械棘轮声',
     start: '开始',
     pause: '暂停',
     resume: '继续',
@@ -193,6 +214,7 @@ const COPY: Record<
     progressLabel: '完成进度',
     finishAtLabel: '预计结束时刻',
     shortcutsHint: '快捷键：空格 = 开始/暂停 · R = 重置 · F = 全屏',
+    fullscreenShortcutsHint: '空格 = 开始/暂停 · R = 重置 · F / Esc = 退出全屏',
     selectTimer: '切换主屏',
     removeTimer: '删除',
   },
@@ -211,6 +233,10 @@ const COPY: Record<
     seconds: '秒',
     presets: 'クイック設定',
     minuteShort: (m) => `${m}分`,
+    dialMinuteReadout: (m) => `${m} min`,
+    dialDragHint: 'ダイヤルを回すかスクロールで時間設定（0–60分）',
+    dialAriaLabel: 'カウントダウンタイマーダイヤル（0〜60分）',
+    dialTickSound: 'ダイヤル回転時にクリック音を鳴らす',
     start: '開始',
     pause: '一時停止',
     resume: '再開',
@@ -246,6 +272,7 @@ const COPY: Record<
     progressLabel: '進捗',
     finishAtLabel: '終了予定時刻',
     shortcutsHint: 'ショートカット：Space = 開始/停止 · R = リセット · F = 全画面',
+    fullscreenShortcutsHint: 'Space = 開始/停止 · R = リセット · F / Esc = 全画面終了',
     selectTimer: '選択',
     removeTimer: '削除',
   },
@@ -263,6 +290,14 @@ function makeInitialTimer(): CountdownItem {
   }
 }
 
+function parseClampedInt(raw: string, min: number, max: number): number {
+  const trimmed = raw.trim()
+  if (!trimmed) return 0
+  const parsed = Number.parseInt(trimmed, 10)
+  if (!Number.isFinite(parsed)) return 0
+  return Math.max(min, Math.min(max, parsed))
+}
+
 export function CountdownTimerTool() {
   const copy = useLocalizedCopy(COPY)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -272,13 +307,15 @@ export function CountdownTimerTool() {
   const [timers, setTimers] = useState<CountdownItem[]>(() => [makeInitialTimer()])
   const [activeId, setActiveId] = useState<string>('timer-1')
 
-  const [inputHours, setInputHours] = useState(0)
-  const [inputMinutes, setInputMinutes] = useState(5)
-  const [inputSeconds, setInputSeconds] = useState(0)
+  // String drafts prevent eager clamping mid-keystroke (preserves Backspace & multi-digit typing)
+  const [hoursDraft, setHoursDraft] = useState('0')
+  const [minutesDraft, setMinutesDraft] = useState('5')
+  const [secondsDraft, setSecondsDraft] = useState('0')
   const [inputLabel, setInputLabel] = useState('')
 
   const [soundPreset, setSoundPreset] = useState<SoundPresetId>('chime')
   const [muted, setMuted] = useState(false)
+  const [dialSoundEnabled, setDialSoundEnabled] = useState(true)
   const [syncTabTitle, setSyncTabTitle] = useState(true)
   const [keepAwake, setKeepAwake] = useState(true)
   const [enableNotify, setEnableNotify] = useState(false)
@@ -342,7 +379,7 @@ export function CountdownTimerTool() {
     }
   }, [timers])
 
-  // High-precision wall-clock tick
+  // High-precision wall-clock tick (Date.now() anchor prevents background-tab drift)
   useEffect(() => {
     if (!anyRunning) return
     const id = window.setInterval(() => {
@@ -391,8 +428,8 @@ export function CountdownTimerTool() {
   }, [syncTabTitle, activeTimer, copy.statusFinished])
 
   const toggleTimer = useCallback((id: string) => {
-    // Unlock/resume AudioContext within user gesture for Safari/iOS
-    playTonePreset('chime', 0)
+    // Unlock/resume AudioContext synchronously within user gesture for Safari/iOS
+    unlockAudio()
     setRingingTimerId((curr) => (curr === id ? null : curr))
     setTimers((prev) =>
       prev.map((t) => {
@@ -410,6 +447,16 @@ export function CountdownTimerTool() {
           finished: false,
           endAt: Date.now() + startFrom,
         }
+      }),
+    )
+  }, [])
+
+  const pauseTimer = useCallback((id: string) => {
+    setTimers((prev) =>
+      prev.map((t) => {
+        if (t.id !== id || !t.running) return t
+        const rem = t.endAt ? Math.max(0, t.endAt - Date.now()) : t.remainingMs
+        return { ...t, running: false, endAt: null, remainingMs: rem }
       }),
     )
   }, [])
@@ -432,11 +479,16 @@ export function CountdownTimerTool() {
   }, [])
 
   const bumpTimer = useCallback((id: string, deltaMs: number) => {
+    unlockAudio()
     setRingingTimerId((curr) => (curr === id ? null : curr))
     setTimers((prev) =>
       prev.map((t) => {
         if (t.id !== id) return t
-        const nextRem = Math.max(1000, t.remainingMs + deltaMs)
+        const currentRem =
+          t.running && t.endAt !== null
+            ? Math.max(0, t.endAt - Date.now())
+            : t.remainingMs
+        const nextRem = Math.max(1000, currentRem + deltaMs)
         const nextTotal = Math.max(t.totalMs, nextRem)
         return {
           ...t,
@@ -472,20 +524,49 @@ export function CountdownTimerTool() {
     [activeTimer],
   )
 
+  const commitDialMinutes = useCallback(
+    (minutes: number) => {
+      if (!activeTimer) return
+      const clamped = Math.max(0, Math.min(60, Math.round(minutes)))
+      const totalMs = clamped * 60 * 1000
+      setHoursDraft(clamped === 60 ? '1' : '0')
+      setMinutesDraft(clamped === 60 ? '0' : String(clamped))
+      setSecondsDraft('0')
+      setRingingTimerId((curr) => (curr === activeTimer.id ? null : curr))
+      setTimers((prev) =>
+        prev.map((t) =>
+          t.id === activeTimer.id
+            ? {
+                ...t,
+                totalMs,
+                remainingMs: totalMs,
+                running: false,
+                endAt: null,
+                finished: false,
+              }
+            : t,
+        ),
+      )
+    },
+    [activeTimer],
+  )
+
+  const inputHours = parseClampedInt(hoursDraft, 0, 99)
+  const inputMinutes = parseClampedInt(minutesDraft, 0, 59)
+  const inputSeconds = parseClampedInt(secondsDraft, 0, 59)
+
+  const computedInputMs =
+    (inputHours * 3600 + inputMinutes * 60 + inputSeconds) * 1000
+
   const handleAddParallelTimer = () => {
-    const totalMs =
-      (Math.max(0, inputHours) * 3600 +
-        Math.max(0, inputMinutes) * 60 +
-        Math.max(0, inputSeconds)) *
-      1000
-    if (totalMs <= 0) return
+    if (computedInputMs <= 0) return
     const n = nextIdRef.current++
     const id = `timer-${n}`
     const newItem: CountdownItem = {
       id,
       label: inputLabel.trim() || copy.defaultTimerName(n),
-      totalMs,
-      remainingMs: totalMs,
+      totalMs: computedInputMs,
+      remainingMs: computedInputMs,
       running: false,
       endAt: null,
       finished: false,
@@ -525,15 +606,17 @@ export function CountdownTimerTool() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [activeTimer, toggleTimer, resetTimer, fullscreen])
 
-  const computedInputMs =
-    (Math.max(0, inputHours) * 3600 +
-      Math.max(0, inputMinutes) * 60 +
-      Math.max(0, inputSeconds)) *
-    1000
-
-  const progressPct = activeTimer && activeTimer.totalMs > 0
-    ? Math.min(100, Math.max(0, ((activeTimer.totalMs - activeTimer.remainingMs) / activeTimer.totalMs) * 100))
-    : 0
+  const progressPct =
+    activeTimer && activeTimer.totalMs > 0
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            ((activeTimer.totalMs - activeTimer.remainingMs) / activeTimer.totalMs) *
+              100,
+          ),
+        )
+      : 0
 
   const endsAtLabel =
     activeTimer?.running && activeTimer.endAt
@@ -558,8 +641,7 @@ export function CountdownTimerTool() {
         ? copy.statusPaused
         : copy.statusReady
 
-  const activeDisplayName =
-    activeTimer?.label || copy.defaultTimerName(1)
+  const activeDisplayName = activeTimer?.label || copy.defaultTimerName(1)
 
   const handleToggleNotify = async (next: boolean) => {
     if (next) {
@@ -570,152 +652,215 @@ export function CountdownTimerTool() {
     }
   }
 
+  const handleApplyPresetMinutes = useCallback(
+    (mins: number) => {
+      unlockAudio()
+      setHoursDraft(mins === 60 ? '1' : '0')
+      setMinutesDraft(mins === 60 ? '0' : String(mins))
+      setSecondsDraft('0')
+      applyDurationToActive(mins * 60 * 1000)
+    },
+    [applyDurationToActive],
+  )
+
+  const canStartOrPause = Boolean(
+    activeTimer &&
+      (activeTimer.running || activeTimer.remainingMs > 0 || activeTimer.totalMs > 0),
+  )
+
+  const primaryActionLabel = activeTimer?.running
+    ? copy.pause
+    : activeTimer &&
+        activeTimer.remainingMs < activeTimer.totalMs &&
+        activeTimer.remainingMs > 0
+      ? copy.resume
+      : copy.start
+
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <ToolBadge tone={statusTone}>{statusText}</ToolBadge>
+      {wakeLock.active && <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>}
+      <ToolButton variant="ghost" size="sm" onClick={() => setMuted((m) => !m)}>
+        {muted ? (
+          <VolumeX className="h-3.5 w-3.5" />
+        ) : (
+          <Volume2 className="h-3.5 w-3.5" />
+        )}
+        <span>{muted ? copy.mute : copy.unmute}</span>
+      </ToolButton>
+      <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
+        {fullscreen.isFullscreen ? (
+          <Minimize2 className="h-3.5 w-3.5" />
+        ) : (
+          <Maximize2 className="h-3.5 w-3.5" />
+        )}
+        <span>
+          {fullscreen.isFullscreen ? copy.exitFullscreen : copy.fullscreen}
+        </span>
+      </ToolButton>
+    </div>
+  )
+
+  const transportControls = activeTimer && (
+    <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <ToolButton
+        variant="primary"
+        disabled={!canStartOrPause}
+        onClick={() => toggleTimer(activeTimer.id)}
+        className="min-w-[116px]"
+      >
+        {activeTimer.running ? (
+          <Pause className="h-4 w-4" />
+        ) : (
+          <Play className="h-4 w-4" />
+        )}
+        <span>{primaryActionLabel}</span>
+      </ToolButton>
+
+      <ToolButton
+        variant="secondary"
+        disabled={activeTimer.totalMs <= 0}
+        onClick={() => resetTimer(activeTimer.id)}
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+        <span>{copy.reset}</span>
+      </ToolButton>
+
+      <ToolButton
+        variant="ghost"
+        onClick={() => bumpTimer(activeTimer.id, 60 * 1000)}
+      >
+        {copy.addOneMin}
+      </ToolButton>
+      <ToolButton
+        variant="ghost"
+        onClick={() => bumpTimer(activeTimer.id, 5 * 60 * 1000)}
+      >
+        {copy.addFiveMin}
+      </ToolButton>
+    </div>
+  )
+
+  const alertBanner = ringingTimerId && (
+    <div className="flex flex-wrap items-center justify-center gap-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-4 py-2">
+      <span className="pt-mono text-xs font-bold text-[var(--pt-danger)]">
+        {copy.finishedBanner}
+      </span>
+      <ToolButton
+        variant="primary"
+        size="sm"
+        onClick={() => setRingingTimerId(null)}
+      >
+        {copy.dismissAlert}
+      </ToolButton>
+    </div>
+  )
+
   return (
     <div className="space-y-4">
-      {/* Main Display Stage (Supports Native & Fallback Fullscreen) */}
+      {/* Main Display Stage (Supports Native OS Fullscreen & iOS/Fallback Fullscreen) */}
       <div
         ref={stageRef}
         className={cn(
-          fullscreen.isFullscreen
-            ? 'fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--pt-bg)] p-6 sm:p-12'
-            : '',
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-50 flex h-dvh w-screen flex-col justify-between overflow-y-auto bg-[var(--pt-bg)] px-5 py-5 sm:px-10 sm:py-8',
         )}
       >
-        <ToolPanel
-          eyebrow={copy.eyebrowStage}
-          title={activeDisplayName}
-          className={cn(
-            fullscreen.isFullscreen &&
-              'w-full max-w-5xl border-2 p-6 sm:p-10',
-          )}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolBadge tone={statusTone}>{statusText}</ToolBadge>
-              {wakeLock.active && (
-                <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
-              )}
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setMuted((m) => !m)}
-              >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                <span>{muted ? copy.mute : copy.unmute}</span>
-              </ToolButton>
-              <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
-                {fullscreen.isFullscreen ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {fullscreen.isFullscreen ? copy.exitFullscreen : copy.fullscreen}
-                </span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div className="flex flex-col items-center py-4 sm:py-6">
-            {/* Oversized Tabular Time Readout */}
-            <div
-              className={cn(
-                'pt-mono select-none font-bold tracking-tight tabular-nums leading-none transition-colors',
-                fullscreen.isFullscreen
-                  ? 'text-[clamp(4rem,16vw,13rem)]'
-                  : 'text-[clamp(3.2rem,10vw,6.2rem)]',
-                activeTimer?.finished
-                  ? 'animate-pulse text-[var(--pt-danger)]'
-                  : 'text-[var(--pt-ink)]',
-              )}
-            >
-              {formatDurationMs(activeTimer?.remainingMs ?? 0, {
-                alwaysHours: (activeTimer?.totalMs ?? 0) >= 3600 * 1000,
-              })}
-            </div>
-
-            {/* Progress Track */}
-            <div className="mt-6 h-2.5 w-full max-w-2xl overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
-              <div
-                className={cn(
-                  'h-full transition-[width] duration-150',
-                  activeTimer?.finished
-                    ? 'bg-[var(--pt-danger)]'
-                    : 'bg-[var(--pt-accent)]',
-                )}
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-
-            {/* Finished Alert Banner */}
-            {ringingTimerId && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-4 py-2">
-                <span className="pt-mono text-xs font-bold text-[var(--pt-danger)]">
-                  {copy.finishedBanner}
-                </span>
-                <ToolButton
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setRingingTimerId(null)}
-                >
-                  {copy.dismissAlert}
-                </ToolButton>
+        {fullscreen.isFullscreen ? (
+          <>
+            {/* Fullscreen Minimal Top Bar */}
+            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="pt-label">{copy.eyebrowStage}</div>
+                <div className="pt-display truncate text-lg font-bold text-[var(--pt-ink)] sm:text-xl">
+                  {activeDisplayName}
+                </div>
               </div>
-            )}
-
-            {/* Primary Transport Controls */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-              {activeTimer && (
-                <>
-                  <ToolButton
-                    variant="primary"
-                    onClick={() => toggleTimer(activeTimer.id)}
-                    className="min-w-[116px]"
-                  >
-                    {activeTimer.running ? (
-                      <Pause className="h-4 w-4" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
-                    <span>
-                      {activeTimer.running
-                        ? copy.pause
-                        : activeTimer.remainingMs < activeTimer.totalMs &&
-                            activeTimer.remainingMs > 0
-                          ? copy.resume
-                          : copy.start}
-                    </span>
-                  </ToolButton>
-
-                  <ToolButton
-                    variant="secondary"
-                    onClick={() => resetTimer(activeTimer.id)}
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{copy.reset}</span>
-                  </ToolButton>
-
-                  <ToolButton
-                    variant="ghost"
-                    onClick={() => bumpTimer(activeTimer.id, 60 * 1000)}
-                  >
-                    {copy.addOneMin}
-                  </ToolButton>
-                  <ToolButton
-                    variant="ghost"
-                    onClick={() => bumpTimer(activeTimer.id, 5 * 60 * 1000)}
-                  >
-                    {copy.addFiveMin}
-                  </ToolButton>
-                </>
-              )}
+              {headerActions}
             </div>
 
-            <p className="mt-4 pt-mono text-xs text-[var(--pt-ink-muted)]">
-              {copy.shortcutsHint}
-            </p>
-          </div>
+            {/* Fullscreen Centerpiece Hero Dial */}
+            <div className="my-auto flex flex-col items-center justify-center gap-5 py-4">
+              {activeTimer && (
+                <TimerDialStage
+                  remainingMs={activeTimer.remainingMs}
+                  totalMs={activeTimer.totalMs}
+                  running={activeTimer.running}
+                  endAt={activeTimer.endAt}
+                  finished={activeTimer.finished}
+                  isFullscreen
+                  muted={muted}
+                  dialSoundEnabled={dialSoundEnabled}
+                  onCommitMinutes={commitDialMinutes}
+                  onPauseForScrub={() => pauseTimer(activeTimer.id)}
+                  onToggleRun={() => toggleTimer(activeTimer.id)}
+                  formatMinuteReadout={copy.dialMinuteReadout}
+                  dragHint={copy.dialDragHint}
+                  playLabel={copy.start}
+                  pauseLabel={copy.pause}
+                  dialAriaLabel={copy.dialAriaLabel}
+                />
+              )}
+              {alertBanner}
+            </div>
 
-          {!fullscreen.isFullscreen && (
+            {/* Fullscreen Compact Bottom Controls & Quick Presets */}
+            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {FULLSCREEN_PRESETS_MIN.map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => handleApplyPresetMinutes(mins)}
+                    className="pt-chip px-3 py-1 text-xs font-semibold"
+                  >
+                    {copy.minuteShort(mins)}
+                  </button>
+                ))}
+              </div>
+              {transportControls}
+              <p className="pt-mono text-center text-xs text-[var(--pt-ink-muted)]">
+                {copy.fullscreenShortcutsHint}
+              </p>
+            </div>
+          </>
+        ) : (
+          <ToolPanel
+            eyebrow={copy.eyebrowStage}
+            title={activeDisplayName}
+            actions={headerActions}
+          >
+            <div className="flex flex-col items-center py-3 sm:py-5">
+              {activeTimer && (
+                <TimerDialStage
+                  remainingMs={activeTimer.remainingMs}
+                  totalMs={activeTimer.totalMs}
+                  running={activeTimer.running}
+                  endAt={activeTimer.endAt}
+                  finished={activeTimer.finished}
+                  isFullscreen={false}
+                  muted={muted}
+                  dialSoundEnabled={dialSoundEnabled}
+                  onCommitMinutes={commitDialMinutes}
+                  onPauseForScrub={() => pauseTimer(activeTimer.id)}
+                  onToggleRun={() => toggleTimer(activeTimer.id)}
+                  formatMinuteReadout={copy.dialMinuteReadout}
+                  dragHint={copy.dialDragHint}
+                  playLabel={copy.start}
+                  pauseLabel={copy.pause}
+                  dialAriaLabel={copy.dialAriaLabel}
+                />
+              )}
+
+              {alertBanner && <div className="mt-4">{alertBanner}</div>}
+
+              <div className="mt-6">{transportControls}</div>
+
+              <p className="mt-4 pt-mono text-center text-xs text-[var(--pt-ink-muted)]">
+                {copy.shortcutsHint}
+              </p>
+            </div>
+
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StatTile
                 label={copy.activeCount}
@@ -727,8 +872,8 @@ export function CountdownTimerTool() {
               />
               <StatTile label={copy.finishAtLabel} value={endsAtLabel} />
             </div>
-          )}
-        </ToolPanel>
+          </ToolPanel>
+        )}
       </div>
 
       {/* Presets + Custom Duration + Sound */}
@@ -740,12 +885,7 @@ export function CountdownTimerTool() {
                 <button
                   key={mins}
                   type="button"
-                  onClick={() => {
-                    setInputHours(0)
-                    setInputMinutes(mins)
-                    setInputSeconds(0)
-                    applyDurationToActive(mins * 60 * 1000)
-                  }}
+                  onClick={() => handleApplyPresetMinutes(mins)}
                   className="pt-chip px-3 py-1.5 font-semibold"
                 >
                   {copy.minuteShort(mins)}
@@ -758,28 +898,38 @@ export function CountdownTimerTool() {
             <ToolField label={copy.hours} className="sm:col-span-2">
               <ToolInput
                 type="number"
+                inputMode="numeric"
                 min={0}
                 max={99}
-                value={inputHours}
-                onChange={(e) => setInputHours(Math.max(0, Math.min(99, Number(e.target.value) || 0)))}
+                value={hoursDraft}
+                onChange={(e) => setHoursDraft(e.target.value)}
+                onBlur={() => setHoursDraft(String(parseClampedInt(hoursDraft, 0, 99)))}
               />
             </ToolField>
             <ToolField label={copy.minutes} className="sm:col-span-2">
               <ToolInput
                 type="number"
+                inputMode="numeric"
                 min={0}
                 max={59}
-                value={inputMinutes}
-                onChange={(e) => setInputMinutes(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
+                value={minutesDraft}
+                onChange={(e) => setMinutesDraft(e.target.value)}
+                onBlur={() =>
+                  setMinutesDraft(String(parseClampedInt(minutesDraft, 0, 59)))
+                }
               />
             </ToolField>
             <ToolField label={copy.seconds} className="sm:col-span-2">
               <ToolInput
                 type="number"
+                inputMode="numeric"
                 min={0}
                 max={59}
-                value={inputSeconds}
-                onChange={(e) => setInputSeconds(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
+                value={secondsDraft}
+                onChange={(e) => setSecondsDraft(e.target.value)}
+                onBlur={() =>
+                  setSecondsDraft(String(parseClampedInt(secondsDraft, 0, 59)))
+                }
               />
             </ToolField>
             <ToolField label={copy.labelInput} className="sm:col-span-6">
@@ -818,8 +968,9 @@ export function CountdownTimerTool() {
 
           <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-4 sm:grid-cols-2">
             <ToolField label={copy.soundLabel}>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <ToolSelect
+                  className="w-auto max-w-full"
                   value={soundPreset}
                   onChange={(e) => setSoundPreset(e.target.value as SoundPresetId)}
                 >
@@ -832,7 +983,10 @@ export function CountdownTimerTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
-                  onClick={() => playTonePreset(soundPreset, 0.7)}
+                  onClick={() => {
+                    unlockAudio()
+                    playTonePreset(soundPreset, 0.7)
+                  }}
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>{copy.testSound}</span>
@@ -841,6 +995,11 @@ export function CountdownTimerTool() {
             </ToolField>
 
             <div className="flex flex-col justify-center gap-2.5">
+              <ToolToggle
+                checked={dialSoundEnabled}
+                onChange={setDialSoundEnabled}
+                label={copy.dialTickSound}
+              />
               <ToolToggle
                 checked={syncTabTitle}
                 onChange={setSyncTabTitle}
@@ -868,7 +1027,13 @@ export function CountdownTimerTool() {
             const isSelected = timer.id === activeTimer?.id
             const pct =
               timer.totalMs > 0
-                ? Math.min(100, Math.max(0, ((timer.totalMs - timer.remainingMs) / timer.totalMs) * 100))
+                ? Math.min(
+                    100,
+                    Math.max(
+                      0,
+                      ((timer.totalMs - timer.remainingMs) / timer.totalMs) * 100,
+                    ),
+                  )
                 : 0
             return (
               <div
@@ -932,6 +1097,7 @@ export function CountdownTimerTool() {
                   <ToolButton
                     variant={timer.running ? 'secondary' : 'primary'}
                     size="sm"
+                    disabled={!timer.running && timer.remainingMs <= 0 && timer.totalMs <= 0}
                     onClick={() => toggleTimer(timer.id)}
                   >
                     {timer.running ? (
@@ -944,6 +1110,7 @@ export function CountdownTimerTool() {
                   <ToolButton
                     variant="ghost"
                     size="sm"
+                    disabled={timer.totalMs <= 0}
                     onClick={() => resetTimer(timer.id)}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
