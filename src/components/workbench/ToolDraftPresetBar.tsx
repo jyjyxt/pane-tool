@@ -44,6 +44,7 @@ const PRESET_BAR_COPY: Record<
   LocaleId,
   {
     presets: string
+    presetsShort: string
     savePreset: string
     saveTitle: string
     namePlaceholder: string
@@ -68,6 +69,7 @@ const PRESET_BAR_COPY: Record<
 > = {
   en: {
     presets: 'Presets',
+    presetsShort: 'Presets',
     savePreset: 'Save Preset',
     saveTitle: 'Save current tool parameters as a reusable preset',
     namePlaceholder: 'e.g. WebP 1200px, Pretty 2-space…',
@@ -91,6 +93,7 @@ const PRESET_BAR_COPY: Record<
   },
   'zh-CN': {
     presets: '参数模板',
+    presetsShort: '模板',
     savePreset: '存为模板',
     saveTitle: '将当前工具参数保存为一键复用的模板',
     namePlaceholder: '如：小红书出图、2空格排序…',
@@ -114,7 +117,8 @@ const PRESET_BAR_COPY: Record<
   },
   ja: {
     presets: 'プリセット',
-    savePreset: 'テンプレート保存',
+    presetsShort: 'プリセット',
+    savePreset: '保存',
     saveTitle: '現在のツール設定を再利用可能なプリセットとして保存',
     namePlaceholder: '例: WebP 1200px、整形2スペース…',
     includeInputs: '現在の入力テキストも保存',
@@ -143,12 +147,16 @@ export function ToolDraftPresetBar({
   stageRef,
   onResetEngine,
   compact = false,
+  align = 'left',
+  onNotice,
 }: {
   toolId: string
   toolName: string
   stageRef: React.RefObject<HTMLDivElement | null>
   onResetEngine: () => void
   compact?: boolean
+  align?: 'left' | 'right'
+  onNotice?: (message: string) => void
 }) {
   const copy = useLocalizedCopy(PRESET_BAR_COPY)
   const [presets, setPresets] = useState<ToolPresetRecord[]>([])
@@ -165,6 +173,30 @@ export function ToolDraftPresetBar({
   const menuRef = useRef<HTMLDivElement>(null)
   const isApplyingRef = useRef(false)
   const restoredForToolRef = useRef<string | null>(null)
+  const noticeTimerRef = useRef<number | null>(null)
+
+  const emitNotice = useCallback(
+    (msg: string) => {
+      setStatusNotice(msg)
+      onNotice?.(msg)
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current)
+      }
+      noticeTimerRef.current = window.setTimeout(() => {
+        setStatusNotice(null)
+        noticeTimerRef.current = null
+      }, 3500)
+    },
+    [onNotice],
+  )
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current)
+      }
+    }
+  }, [])
 
   const refreshPresets = useCallback(() => {
     setPresets(listToolPresets(toolId))
@@ -191,10 +223,21 @@ export function ToolDraftPresetBar({
     const onDocClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false)
+        setSaveDialogOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+        setSaveDialogOpen(false)
       }
     }
     document.addEventListener('mousedown', onDocClick)
-    return () => document.removeEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [menuOpen])
 
   const applyWithGuard = useCallback(
@@ -208,7 +251,7 @@ export function ToolDraftPresetBar({
       try {
         const count = fn(stage)
         if (notice && count > 0) {
-          setStatusNotice(notice)
+          emitNotice(notice)
         }
         return count > 0
       } finally {
@@ -217,7 +260,7 @@ export function ToolDraftPresetBar({
         }, 260)
       }
     },
-    [stageRef],
+    [stageRef, emitNotice],
   )
 
   // Auto-restore shared URL preset, pending CommandPalette preset, last draft, or default preset
@@ -376,7 +419,7 @@ export function ToolDraftPresetBar({
     setIncludeInputs(false)
     setAsDefault(false)
     setSaveDialogOpen(false)
-    setStatusNotice(copy.savedToast(saved.name))
+    emitNotice(copy.savedToast(saved.name))
   }
 
   const handleApplyPreset = (preset: ToolPresetRecord) => {
@@ -407,6 +450,8 @@ export function ToolDraftPresetBar({
     clearToolDraft(toolId)
     setHasDraft(false)
     setStatusNotice(null)
+    setMenuOpen(false)
+    setSaveDialogOpen(false)
     onResetEngine()
   }
 
@@ -416,109 +461,166 @@ export function ToolDraftPresetBar({
     setDraftAutoSaveEnabled(next)
   }
 
+  const popoverAlignClass =
+    align === 'right' ? 'left-0 sm:right-0 sm:left-auto' : 'left-0'
+
   return (
     <div
       data-pt-workbench-chrome="true"
-      className="relative flex flex-wrap items-center gap-1.5"
+      className="relative inline-flex items-center gap-1"
       ref={menuRef}
     >
-      {/* Preset picker button */}
+      {/* Unified Presets & Draft Popover Trigger */}
       <button
         type="button"
         onClick={() => {
-          setMenuOpen((o) => !o)
-          setSaveDialogOpen(false)
+          setMenuOpen((o) => {
+            if (o) setSaveDialogOpen(false)
+            return !o
+          })
         }}
+        data-active={menuOpen ? 'true' : 'false'}
+        aria-expanded={menuOpen}
+        aria-haspopup="dialog"
         className={cn(
-          'pt-tab inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-xs font-semibold transition-colors',
-          presets.length > 0 && 'border-[var(--pt-accent)]',
+          'pt-tab inline-flex min-h-[30px] cursor-pointer items-center justify-center gap-1 px-2 py-1 text-xs leading-tight font-semibold transition-colors',
+          !menuOpen && presets.length > 0 && 'border-[var(--pt-accent)]',
         )}
         title={copy.presets}
       >
-        <SlidersHorizontal className="h-3 w-3 shrink-0" />
-        <span>{copy.presets}</span>
+        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+        <span className={compact ? 'hidden sm:inline' : undefined}>
+          {copy.presetsShort}
+        </span>
         {presets.length > 0 && (
-          <span className="pt-mono text-[0.75rem] opacity-80">({presets.length})</span>
+          <span className="pt-mono text-[0.72rem] opacity-80">({presets.length})</span>
         )}
       </button>
 
-      {/* Save preset button */}
-      <button
-        type="button"
-        onClick={() => {
-          setSaveDialogOpen((o) => !o)
-          setMenuOpen(false)
-        }}
-        className="pt-tab inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-semibold transition-colors"
-        title={copy.saveTitle}
-      >
-        <BookmarkPlus className="h-3 w-3 shrink-0" />
-        {!compact && <span>{copy.savePreset}</span>}
-      </button>
-
-      {/* Auto-draft toggle */}
-      {!compact && (
+      {/* Subtle 1-click Reset icon when a restored/saved draft exists */}
+      {hasDraft && (
         <button
           type="button"
-          onClick={toggleAutoSave}
-          className={cn(
-            'pt-tab inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs transition-colors',
-            autoSave ? 'text-[var(--pt-ink)]' : 'opacity-60',
-          )}
-          title={autoSave ? copy.autoDraftOn : copy.autoDraftOff}
+          onClick={handleResetDraft}
+          aria-label={copy.resetDraft}
+          title={copy.resetDraft}
+          className="pt-tab inline-flex min-h-[30px] min-w-[30px] cursor-pointer items-center justify-center px-1.5 py-1 text-xs leading-tight text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-danger)] hover:text-[var(--pt-danger)]"
         >
-          <History className="h-3 w-3 shrink-0 text-[var(--pt-accent)]" />
-          <span className="hidden sm:inline">
-            {autoSave ? copy.autoDraftOn : copy.autoDraftOff}
-          </span>
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
         </button>
       )}
 
-      {/* Status notice + quick Reset */}
-      {(statusNotice || hasDraft) && (
-        <div className="inline-flex items-center gap-1.5 pl-1">
-          {statusNotice && (
-            <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
-              {statusNotice}
-            </span>
-          )}
-          {hasDraft && (
-            <button
-              type="button"
-              onClick={handleResetDraft}
-              className="inline-flex cursor-pointer items-center gap-1 text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
-              title={copy.resetDraft}
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>{copy.resetDraft}</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Presets dropdown popover */}
+      {/* Unified Presets, Save & Auto-Draft Popover */}
       {menuOpen && (
         <div
-          className="absolute left-0 top-full z-40 mt-1.5 w-72 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5 shadow-lg sm:w-80"
-          style={{ borderRadius: 'var(--pt-radius-panel)' }}
+          role="dialog"
+          aria-label={copy.presets}
+          className={cn(
+            'absolute top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5 shadow-lg sm:w-80',
+            popoverAlignClass,
+          )}
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="mb-2 flex items-center justify-between border-b border-[var(--pt-border-subtle)] pb-1.5">
+          {/* Popover Header */}
+          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-1.5">
             <span className="pt-label">{copy.presets}</span>
-            <button
-              type="button"
-              onClick={() => setMenuOpen(false)}
-              className="cursor-pointer p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSaveDialogOpen((o) => !o)}
+                data-active={saveDialogOpen ? 'true' : 'false'}
+                className="pt-tab inline-flex cursor-pointer items-center gap-1 px-2 py-0.5 text-xs font-semibold transition-colors"
+                title={copy.saveTitle}
+              >
+                <BookmarkPlus className="h-3 w-3 shrink-0" />
+                <span>{copy.savePreset}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setSaveDialogOpen(false)
+                }}
+                aria-label={copy.cancel}
+                className="cursor-pointer p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
+          {/* Inline Save Preset Form (toggled from header or empty state) */}
+          {saveDialogOpen && (
+            <div
+              className="mb-2.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] p-2.5"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <input
+                type="text"
+                value={presetName}
+                onChange={(e) => setPresetName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleSavePreset()
+                  }
+                }}
+                placeholder={copy.namePlaceholder}
+                autoFocus
+                className="pt-input mb-2 w-full px-2.5 py-1.5 text-xs"
+              />
+              <label className="mb-1 flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink-soft)]">
+                <input
+                  type="checkbox"
+                  checked={includeInputs}
+                  onChange={(e) => setIncludeInputs(e.target.checked)}
+                />
+                <span>{copy.includeInputs}</span>
+              </label>
+              <label className="mb-2.5 flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink-soft)]">
+                <input
+                  type="checkbox"
+                  checked={asDefault}
+                  onChange={(e) => setAsDefault(e.target.checked)}
+                />
+                <span>{copy.setAsDefault}</span>
+              </label>
+              <div className="flex justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSaveDialogOpen(false)}
+                  className="pt-btn-ghost cursor-pointer px-2.5 py-1 text-xs"
+                >
+                  {copy.cancel}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSavePreset}
+                  className="pt-btn-primary cursor-pointer px-3 py-1 text-xs"
+                >
+                  {copy.saveConfirm}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Presets List */}
           {presets.length === 0 ? (
-            <p className="py-3 text-center text-xs text-[var(--pt-ink-muted)]">
-              {copy.noPresets}
-            </p>
+            !saveDialogOpen && (
+              <div className="py-3 text-center">
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.noPresets}</p>
+                <button
+                  type="button"
+                  onClick={() => setSaveDialogOpen(true)}
+                  className="pt-btn-secondary mt-2 inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs"
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" />
+                  <span>{copy.savePreset}</span>
+                </button>
+              </div>
+            )
           ) : (
-            <ul className="max-h-60 space-y-1 overflow-y-auto">
+            <ul className="max-h-56 space-y-1 overflow-y-auto">
               {presets.map((preset) => (
                 <li
                   key={preset.id}
@@ -535,7 +637,7 @@ export function ToolDraftPresetBar({
                         {preset.name}
                       </span>
                       {preset.isDefault && (
-                        <span className="shrink-0 bg-[var(--pt-accent)] px-1 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
+                        <span className="shrink-0 bg-[var(--pt-accent)] px-1 py-0.5 pt-mono text-[0.72rem] font-bold text-[var(--pt-accent-ink)]">
                           {copy.defaultBadge}
                         </span>
                       )}
@@ -587,71 +689,46 @@ export function ToolDraftPresetBar({
               ))}
             </ul>
           )}
-        </div>
-      )}
 
-      {/* Save new preset popover */}
-      {saveDialogOpen && (
-        <div
-          className="absolute left-0 top-full z-40 mt-1.5 w-72 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3 shadow-lg sm:w-80"
-          style={{ borderRadius: 'var(--pt-radius-panel)' }}
-        >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="pt-label">{copy.savePreset}</span>
+          {/* Footer: Auto-Save Draft Toggle + Reset */}
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2">
             <button
               type="button"
-              onClick={() => setSaveDialogOpen(false)}
-              className="cursor-pointer p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+              onClick={toggleAutoSave}
+              aria-pressed={autoSave}
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1.5 text-xs transition-colors',
+                autoSave ? 'font-semibold text-[var(--pt-ink)]' : 'text-[var(--pt-ink-muted)]',
+              )}
+              title={autoSave ? copy.autoDraftOn : copy.autoDraftOff}
             >
-              <X className="h-3.5 w-3.5" />
+              <History
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0',
+                  autoSave ? 'text-[var(--pt-accent)]' : 'opacity-60',
+                )}
+              />
+              <span>{autoSave ? copy.autoDraftOn : copy.autoDraftOff}</span>
             </button>
+
+            {hasDraft && (
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-danger)]"
+                title={copy.resetDraft}
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>{copy.resetDraft}</span>
+              </button>
+            )}
           </div>
-          <input
-            type="text"
-            value={presetName}
-            onChange={(e) => setPresetName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleSavePreset()
-              }
-            }}
-            placeholder={copy.namePlaceholder}
-            autoFocus
-            className="pt-input mb-2.5 w-full px-2.5 py-1.5 text-xs"
-          />
-          <label className="mb-1.5 flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink-soft)]">
-            <input
-              type="checkbox"
-              checked={includeInputs}
-              onChange={(e) => setIncludeInputs(e.target.checked)}
-            />
-            <span>{copy.includeInputs}</span>
-          </label>
-          <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink-soft)]">
-            <input
-              type="checkbox"
-              checked={asDefault}
-              onChange={(e) => setAsDefault(e.target.checked)}
-            />
-            <span>{copy.setAsDefault}</span>
-          </label>
-          <div className="flex justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSaveDialogOpen(false)}
-              className="pt-btn-ghost cursor-pointer px-2.5 py-1 text-xs"
-            >
-              {copy.cancel}
-            </button>
-            <button
-              type="button"
-              onClick={handleSavePreset}
-              className="pt-btn-primary cursor-pointer px-3 py-1 text-xs"
-            >
-              {copy.saveConfirm}
-            </button>
-          </div>
+
+          {statusNotice && (
+            <div className="mt-1.5 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)]">
+              {statusNotice}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -13,7 +13,7 @@ import {
   focusToolCoCreationInput,
 } from '#/components/catalog/ToolCoCreationSection'
 import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
-import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
+import { ToolBadge, ToolPanel, cn } from '#/components/ui/Primitives'
 import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
 import { SplitPaneStage } from '#/components/workbench/SplitPaneStage'
 import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
@@ -46,6 +46,7 @@ const WORKSPACE_ENHANCE_COPY: Record<
   LocaleId,
   {
     autoCopy: string
+    autoCopyShort: string
     autoCopyTitle: string
     autoCopiedToast: string
     shortcutCopiedToast: (copyKey: string) => string
@@ -55,43 +56,50 @@ const WORKSPACE_ENHANCE_COPY: Record<
     autoFilledToast: string
     suggestImprove: string
     suggestImproveTitle: string
+    saveShort: string
   }
 > = {
   en: {
     autoCopy: 'Auto-Copy',
-    autoCopyTitle: 'When enabled, pasting into this tool automatically copies the output to your clipboard',
+    autoCopyShort: 'Auto-Copy',
+    autoCopyTitle: 'Auto-Copy: when enabled, pasting into this tool automatically copies the output to your clipboard',
     autoCopiedToast: '⚡ Output auto-copied to clipboard',
     shortcutCopiedToast: (copyKey) => `Copied primary output (${copyKey})`,
     splitPane: 'Split',
-    splitPaneClose: 'Close Split',
+    splitPaneClose: 'Close',
     splitPaneTitle: (splitKey) => `Toggle side-by-side split pane (${splitKey})`,
     autoFilledToast: 'Auto-filled carried payload',
     suggestImprove: 'Suggest',
     suggestImproveTitle: 'Suggest an improvement and get listed in this tool’s thank-you credits',
+    saveShort: 'Save',
   },
   'zh-CN': {
     autoCopy: '粘贴即复制',
-    autoCopyTitle: '开启后，在此工具中粘贴内容时会自动把输出结果写回剪贴板',
+    autoCopyShort: '自动复制',
+    autoCopyTitle: '粘贴即复制：开启后，在此工具中粘贴内容会自动把输出结果写回剪贴板',
     autoCopiedToast: '⚡ 已自动复制转换结果',
     shortcutCopiedToast: (copyKey) => `已复制主输出 (${copyKey})`,
-    splitPane: '双栏分屏',
-    splitPaneClose: '关闭分屏',
+    splitPane: '分屏',
+    splitPaneClose: '关分屏',
     splitPaneTitle: (splitKey) => `开关左右双栏分屏 (${splitKey})`,
     autoFilledToast: '已自动填入携带内容',
     suggestImprove: '提建议',
-    suggestImproveTitle: '说说这个工具怎么改更好用，改好后把你写进感谢名单',
+    suggestImproveTitle: '提建议：说说这个工具怎么改更好用，改好后把你写进感谢名单',
+    saveShort: '收藏',
   },
   ja: {
     autoCopy: '貼付即コピー',
-    autoCopyTitle: 'ON にすると、貼り付け時の変換結果を自動でクリップボードへコピーします',
+    autoCopyShort: '即コピー',
+    autoCopyTitle: '貼付即コピー：ON にすると貼り付け時の変換結果を自動でクリップボードへコピーします',
     autoCopiedToast: '⚡ 出力を自動コピーしました',
     shortcutCopiedToast: (copyKey) => `出力をコピーしました (${copyKey})`,
-    splitPane: '2画面分割',
-    splitPaneClose: '分割を閉じる',
+    splitPane: '分割',
+    splitPaneClose: '閉じる',
     splitPaneTitle: (splitKey) => `左右の2画面分割を切替 (${splitKey})`,
     autoFilledToast: '引き継ぎデータを自動入力しました',
     suggestImprove: '改善提案',
-    suggestImproveTitle: '改善アイデアを送る（反映後に感謝リストへ掲載）',
+    suggestImproveTitle: '改善提案：アイデアを送る（反映後に感謝リストへ掲載）',
+    saveShort: '保存',
   },
 }
 
@@ -167,10 +175,7 @@ export function ToolWorkspace({
     () => hydratedRelated.filter((t) => isToolVisible(t.id, t.category)),
     [hydratedRelated, isToolVisible],
   )
-  const displayedRelatedTools = useMemo(
-    () => visibleRelatedTools.slice(0, splitOpen ? 3 : 4),
-    [visibleRelatedTools, splitOpen],
-  )
+  const relatedSectionTitle = messages.workspace.relatedTools.replace(/[：:]\s*$/, '')
 
   // Universal zero-config relay auto-fill fallback:
   // If a tool hasn't natively wired `useRelayedText`/`useRelayedFiles`, inject directly after mount!
@@ -276,141 +281,137 @@ export function ToolWorkspace({
   const defaultRightToolId = visibleRelatedTools[0]?.id ?? 'text-diff'
 
   return (
-    <div className={splitOpen ? 'grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start' : 'space-y-5'}>
+    <div className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-4'}>
       <div
         data-pt-split-pane={splitOpen ? 'true' : undefined}
-        className="min-w-0 space-y-5"
+        className="min-w-0 space-y-4"
       >
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
 
-        <header className="pt-panel p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">
-                <ToolIcon name={tool.iconName} className="h-6 w-6 stroke-[1.6]" />
-              </div>
+        <header className="pt-panel px-4 py-3 sm:px-5 sm:py-3.5">
+          {/* Top Metadata & Compact Action Toolbar (single row on tablet/desktop) */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <nav aria-label="Breadcrumb" className="min-w-0">
+              <ol className="flex flex-wrap items-center gap-1.5">
+                <li>
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                  >
+                    <ArrowLeft className="h-3 w-3" />
+                    <span>{messages.nav.catalog}</span>
+                  </Link>
+                </li>
+                <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
+                  /
+                </li>
+                <li>
+                  <ToolBadge tone="accent">{tool.code}</ToolBadge>
+                </li>
+                <li>
+                  <Link
+                    to="/$categoryId"
+                    params={{ categoryId: tool.category }}
+                    className="transition-opacity hover:opacity-80"
+                  >
+                    <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
+                  </Link>
+                </li>
+              </ol>
+            </nav>
 
-              <div>
-                <nav aria-label="Breadcrumb">
-                  <ol className="flex flex-wrap items-center gap-2">
-                    <li>
-                      <Link
-                        to="/"
-                        className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
-                      >
-                        <ArrowLeft className="h-3 w-3" />
-                        <span>{messages.nav.catalog}</span>
-                      </Link>
-                    </li>
-                    <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
-                      /
-                    </li>
-                    <li>
-                      <ToolBadge tone="accent">{tool.code}</ToolBadge>
-                    </li>
-                    <li>
-                      <Link
-                        to="/$categoryId"
-                        params={{ categoryId: tool.category }}
-                        className="transition-opacity hover:opacity-80"
-                      >
-                        <ToolBadge tone="neutral">{categoryCopy.name}</ToolBadge>
-                      </Link>
-                    </li>
-                  </ol>
-                </nav>
+            <div className="flex flex-wrap items-center gap-1">
+              <ToolDraftPresetBar
+                toolId={tool.id}
+                toolName={toolCopy?.name ?? tool.name}
+                stageRef={primaryStageRef}
+                onResetEngine={() => setEngineResetKey((k) => k + 1)}
+                align="right"
+                onNotice={showWorkbenchToast}
+              />
 
-                <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
-                  {toolCopy?.name ?? tool.name}
-                </h1>
-                <p className="mt-1 text-sm text-[var(--pt-ink-soft)]">
-                  {toolCopy?.description ?? tool.description}
-                </p>
-              </div>
-            </div>
+              <span
+                aria-hidden="true"
+                className="mx-0.5 hidden h-4 w-px bg-[var(--pt-border-subtle)] sm:inline-block"
+              />
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToolButton
-                variant={autoCopyOn ? 'primary' : 'ghost'}
-                size="sm"
+              <button
+                type="button"
                 onClick={() => toggleAutoCopy(tool.id)}
+                data-active={autoCopyOn ? 'true' : 'false'}
+                aria-pressed={autoCopyOn}
+                aria-label={enhanceCopy.autoCopy}
                 title={enhanceCopy.autoCopyTitle}
+                className={cn(
+                  'pt-tab inline-flex min-h-[30px] cursor-pointer items-center justify-center gap-1 py-1 text-xs leading-tight font-semibold transition-colors',
+                  autoCopyOn ? 'px-2' : 'min-w-[30px] px-1.5',
+                )}
               >
-                <Zap className={`h-3.5 w-3.5 ${autoCopyOn ? 'fill-current' : ''}`} />
-                <span>{enhanceCopy.autoCopy}</span>
-              </ToolButton>
+                <Zap className={cn('h-3.5 w-3.5 shrink-0', autoCopyOn && 'fill-current')} />
+                {autoCopyOn && (
+                  <span className="hidden sm:inline">{enhanceCopy.autoCopyShort}</span>
+                )}
+              </button>
 
-              <ToolButton
-                variant={splitOpen ? 'primary' : 'secondary'}
-                size="sm"
+              <button
+                type="button"
                 onClick={() => toggleSplitPane(defaultRightToolId)}
+                data-active={splitOpen ? 'true' : 'false'}
+                aria-pressed={splitOpen}
+                aria-label={splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}
                 title={enhanceCopy.splitPaneTitle(shortcuts.split)}
+                className="pt-tab inline-flex min-h-[30px] cursor-pointer items-center justify-center gap-1 px-2 py-1 text-xs leading-tight font-semibold transition-colors"
               >
-                <Columns2 className="h-3.5 w-3.5" />
-                <span>{splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}</span>
-              </ToolButton>
+                <Columns2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}
+                </span>
+              </button>
 
               {!splitOpen && (
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={focusToolCoCreationInput}
+                  aria-label={enhanceCopy.suggestImprove}
                   title={enhanceCopy.suggestImproveTitle}
+                  className="pt-tab inline-flex min-h-[30px] min-w-[30px] cursor-pointer items-center justify-center px-1.5 py-1 text-xs leading-tight font-semibold transition-colors"
                 >
-                  <MessageSquarePlus className="h-3.5 w-3.5" />
-                  <span>{enhanceCopy.suggestImprove}</span>
-                </ToolButton>
+                  <MessageSquarePlus className="h-3.5 w-3.5 shrink-0" />
+                </button>
               )}
 
-              <ToolButton
-                variant={fav ? 'primary' : 'secondary'}
-                size="sm"
+              <button
+                type="button"
                 onClick={() => toggleFavorite(tool.id)}
+                data-active={fav ? 'true' : 'false'}
+                aria-pressed={fav}
+                aria-label={fav ? messages.common.saved : messages.common.saveTool}
+                title={fav ? messages.common.saved : messages.common.saveTool}
+                className="pt-tab inline-flex min-h-[30px] cursor-pointer items-center justify-center gap-1 px-2 py-1 text-xs leading-tight font-semibold transition-colors"
               >
-                <Bookmark className={`h-3.5 w-3.5 ${fav ? 'fill-current' : ''}`} />
-                <span>{fav ? messages.common.saved : messages.common.saveTool}</span>
-              </ToolButton>
+                <Bookmark className={cn('h-3.5 w-3.5 shrink-0', fav && 'fill-current')} />
+                <span className="hidden sm:inline">
+                  {fav ? messages.common.saved : enhanceCopy.saveShort}
+                </span>
+              </button>
             </div>
           </div>
 
-          {/* Draft Auto-Restore & Parameter Presets Bar */}
-          <div className="mt-3.5 border-t border-[var(--pt-border-subtle)] pt-3">
-            <ToolDraftPresetBar
-              toolId={tool.id}
-              toolName={toolCopy?.name ?? tool.name}
-              stageRef={primaryStageRef}
-              onResetEngine={() => setEngineResetKey((k) => k + 1)}
-            />
-          </div>
+          {/* Tool Identity Row */}
+          <div className="mt-2.5 flex items-start gap-3">
+            <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center">
+              <ToolIcon name={tool.iconName} className="h-5 w-5 stroke-[1.6]" />
+            </div>
 
-          {/* Bounded Related Tools Quick Strip (single row on desktop, max 2 compact rows on mobile) */}
-          <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5 lg:flex-nowrap lg:overflow-x-auto">
-            <span className="pt-label mr-0.5 shrink-0">{messages.workspace.relatedTools}</span>
-            {displayedRelatedTools.map((rel, index) => {
-              const relCopy = getToolCopy(rel)
-              return (
-                <Link
-                  key={rel.id}
-                  to="/tools/$toolId"
-                  params={{ toolId: rel.id }}
-                  className={`pt-tab shrink-0 items-center whitespace-nowrap px-2 py-0.5 text-[11px] transition-colors sm:px-2.5 sm:py-1 sm:text-xs ${
-                    index >= 3 ? 'hidden lg:inline-flex' : 'inline-flex'
-                  }`}
-                >
-                  <span className="hidden sm:inline">{rel.code}&nbsp;</span>
-                  <span>{relCopy?.shortName ?? rel.shortName}</span>
-                </Link>
-              )
-            })}
-            <Link
-              to="/$categoryId"
-              params={{ categoryId: tool.category }}
-              className="pt-tab inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] transition-colors sm:px-2.5 sm:py-1 sm:text-xs"
-            >
-              <span>{messages.workspace.viewAllInCategory(categoryCopy.shortName)}</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
+            <div className="min-w-0 flex-1">
+              <h1 className="pt-display text-xl font-bold leading-snug text-[var(--pt-ink)] sm:text-2xl">
+                {toolCopy?.name ?? tool.name}
+              </h1>
+              <p className="mt-0.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                {toolCopy?.description ?? tool.description}
+              </p>
+            </div>
           </div>
         </header>
 
@@ -466,6 +467,60 @@ export function ToolWorkspace({
             toolCode={tool.code}
             categoryId={tool.category}
           />
+        )}
+
+        {/* Related Tools (below Co-Creation / 一起打磨 to maximize above-the-fold tool space) */}
+        {!splitOpen && visibleRelatedTools.length > 0 && (
+          <section aria-label={relatedSectionTitle}>
+            <div className="pt-panel px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="pt-label">{relatedSectionTitle}</span>
+                <Link
+                  to="/$categoryId"
+                  params={{ categoryId: tool.category }}
+                  className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-accent)]"
+                >
+                  <span>{messages.workspace.viewAllInCategory(categoryCopy.shortName)}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleRelatedTools.map((rel) => {
+                  const relCopy = getToolCopy(rel)
+                  const relDesc = relCopy?.description ?? rel.description
+                  return (
+                    <Link
+                      key={rel.id}
+                      to="/tools/$toolId"
+                      params={{ toolId: rel.id }}
+                      className="pt-row-card group flex min-w-0 items-center gap-2.5 px-3 py-2 transition-colors hover:border-[var(--pt-accent)]"
+                    >
+                      <div className="pt-icon-box flex h-8 w-8 shrink-0 items-center justify-center">
+                        <ToolIcon name={rel.iconName} className="h-4 w-4 stroke-[1.6]" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="pt-mono shrink-0 text-[0.72rem] font-semibold text-[var(--pt-accent)]">
+                            {rel.code}
+                          </span>
+                          <span className="truncate text-xs font-semibold text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                            {relCopy?.shortName ?? rel.shortName}
+                          </span>
+                        </div>
+                        {relDesc && (
+                          <p className="truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
+                            {relDesc}
+                          </p>
+                        )}
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pt-accent)]" />
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
         )}
 
         {/* Capabilities & Workflow Reference (SSR-rendered immediately) */}

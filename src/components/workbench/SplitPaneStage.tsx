@@ -310,6 +310,8 @@ export function SplitPaneStage({
               stageRef={rightStageRef}
               onResetEngine={() => setEngineResetKey((k) => k + 1)}
               compact
+              align="right"
+              onNotice={showWorkbenchToast}
             />
           )}
         </div>
