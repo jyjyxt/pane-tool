@@ -4,7 +4,6 @@ import {
   FileWarning,
   Image as ImageIcon,
   Layers,
-  Loader2,
   Pin,
   PinOff,
   Search,
@@ -34,6 +33,7 @@ import {
   isConvertibleImageFile,
 } from './imageConverterEngine'
 import type { MagickEngineStatus } from './magickWasmDriver'
+import { VolvelleFormatWheel } from './VolvelleFormatWheel'
 
 export const CONVERTER_DEMO_DRAG_MIME = 'application/x-panetool-converter-demo'
 export const CONVERTER_QUEUE_ITEM_DRAG_MIME =
@@ -468,26 +468,21 @@ export function ConverterRotaryDial({
     [nativeAvifSupported, nativeWebpSupported],
   )
 
-  // Polar coordinates evenly distributed around 360deg for the pinned wheel formats
-  const petals = useMemo(() => {
-    const list =
-      wheelFormats.length > 0 ? wheelFormats : ALL_CONVERTER_FORMATS.slice(0, 7)
-    const count = list.length
-    const radiusPct = 39
-    return list.map((fmt, index) => {
-      const angleDeg = -90 + (index * 360) / count
-      const angleRad = (angleDeg * Math.PI) / 180
-      const xPct = 50 + radiusPct * Math.cos(angleRad)
-      const yPct = 50 + radiusPct * Math.sin(angleRad)
-      return {
-        fmt,
-        angleDeg,
-        xPct,
-        yPct,
-        label: CONVERTER_FORMAT_META[fmt].label,
-      }
-    })
-  }, [wheelFormats])
+  const activeWheelFormats = useMemo(
+    () =>
+      wheelFormats.length > 0
+        ? wheelFormats
+        : ALL_CONVERTER_FORMATS.slice(0, 7),
+    [wheelFormats],
+  )
+
+  const localizedFormatTags = useMemo(() => {
+    const map = {} as Record<ConverterOutputFormat, string>
+    for (const fmt of ALL_CONVERTER_FORMATS) {
+      map[fmt] = PETAL_SHORT_TAGS[fmt][locale] ?? PETAL_SHORT_TAGS[fmt].en
+    }
+    return map
+  }, [locale])
 
   const categoryCounts = useMemo(() => {
     const counts: Record<ConverterFormatCategory, number> = {
@@ -518,10 +513,6 @@ export function ConverterRotaryDial({
   const wheelSet = useMemo(() => new Set(wheelFormats), [wheelFormats])
 
   const focusedFormat = hoveredFormat ?? activeFormat
-  const focusedPetal = useMemo(
-    () => petals.find((p) => p.fmt === focusedFormat) ?? null,
-    [petals, focusedFormat],
-  )
 
   const emitHoverTick = useCallback(
     (key: string) => {
@@ -1062,10 +1053,15 @@ export function ConverterRotaryDial({
   }
 
   // Full Above-the-Fold 2-Column Hero: Left Rotary Wheel + Right 20-Format Cloud & 100+ Input Universe
-  const progressCircumference = 2 * Math.PI * 102
-  const progressDashOffset =
-    progressCircumference *
-    (1 - Math.max(0, Math.min(100, convertProgressPct)) / 100)
+  const wheelCenterPrompt = hoveringShowdown
+    ? copy.releaseToShowdown
+    : isDragOverStage && hoveredFormat
+      ? isDraggingQueueItem
+        ? copy.releaseToOverride(CONVERTER_FORMAT_META[hoveredFormat].label)
+        : copy.releaseToConvert(CONVERTER_FORMAT_META[hoveredFormat].label)
+      : isDragOverStage
+        ? copy.releaseToConvert(CONVERTER_FORMAT_META[activeFormat].label)
+        : copy.centerAction
 
   return (
     <div
@@ -1104,7 +1100,7 @@ export function ConverterRotaryDial({
 
       {/* Hero-First 2-Column Stage: Left (~64%) = Expansive Rotary Drop Stage, Right (~36%) = Compact Pro Format Rail */}
       <div className="grid grid-cols-1 items-stretch gap-4 @[780px]:grid-cols-[minmax(0,1fr)_316px] @[960px]:grid-cols-[minmax(0,1fr)_348px]">
-        {/* Left Hero Column: Generous Drop Well + Enlarged Rotary Aperture Wheel + Showdown Dock */}
+        {/* Left Hero Column: Generous Drop Well + Volvelle Fisheye Rotary Wheel + Showdown Dock */}
         <div
           className={`flex flex-col items-center justify-center border border-dashed px-3 py-5 transition-colors sm:px-6 sm:py-6 ${
             isDragOverStage
@@ -1113,199 +1109,45 @@ export function ConverterRotaryDial({
           }`}
           style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div
-            data-dragging={isDragOverStage}
-            className="pt-conv-dial-ring relative mx-auto aspect-square w-full max-w-[324px] rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none sm:max-w-[420px] @[780px]:max-w-[448px] @[960px]:max-w-[480px]"
-          >
-            <svg
-              viewBox="0 0 240 240"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              aria-hidden="true"
-            >
-              {Array.from({ length: 36 }).map((_, i) => {
-                const deg = i * 10
-                const major = i % 3 === 0
-                return (
-                  <line
-                    key={i}
-                    x1="120"
-                    y1={major ? '8' : '11'}
-                    x2="120"
-                    y2={major ? '16' : '15'}
-                    stroke="currentColor"
-                    strokeWidth={major ? '1.6' : '1'}
-                    className={
-                      major
-                        ? 'text-[var(--pt-border-strong,var(--pt-border))]'
-                        : 'text-[var(--pt-border)] opacity-50'
-                    }
-                    transform={`rotate(${deg} 120 120)`}
-                  />
-                )
-              })}
-
-              <circle
-                cx="120"
-                cy="120"
-                r="93"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-                strokeDasharray="4 6"
-                data-fast={isDragOverStage || converting}
-                className="pt-conv-orbit-dashed origin-center text-[var(--pt-border)] opacity-60"
-              />
-
-              {converting && (
-                <circle
-                  cx="120"
-                  cy="120"
-                  r="102"
-                  fill="none"
-                  stroke="var(--pt-accent)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray={progressCircumference}
-                  strokeDashoffset={progressDashOffset}
-                  transform="rotate(-90 120 120)"
-                  style={{ transition: 'stroke-dashoffset 160ms ease' }}
-                />
-              )}
-            </svg>
-
-            {/* Rotating Magnetic Pointer Needle (fades out cleanly when an off-wheel format is active) */}
-            <div
-              aria-hidden="true"
-              className={`pt-conv-needle pointer-events-none absolute inset-0 ${
-                focusedPetal ? 'opacity-100' : 'opacity-0'
-              }`}
-              style={{
-                transform: `rotate(${(focusedPetal?.angleDeg ?? -90) + 90}deg)`,
-              }}
-            >
-              <div className="absolute top-[18.5%] left-1/2 h-[13.5%] w-0.5 -translate-x-1/2 rounded-full bg-[var(--pt-accent)] opacity-80" />
-              <div className="absolute top-[17%] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[var(--pt-accent)]" />
-            </div>
-
-            {/* 7 Radial Magnetic Format Petals */}
-            {petals.map((petal) => {
-              const isActive = activeFormat === petal.fmt
-              const isHovered = hoveredFormat === petal.fmt
-              const isWasm = needsWasmBadge(petal.fmt)
-              const tag = PETAL_SHORT_TAGS[petal.fmt]
-              return (
-                <button
-                  key={petal.fmt}
-                  type="button"
-                  data-active={isActive}
-                  data-hovered={isHovered}
-                  onClick={() => {
-                    onPlaySound?.('tick')
-                    onSelectFormat(petal.fmt)
-                  }}
-                  onMouseEnter={() => setHoveredFormat(petal.fmt)}
-                  onMouseLeave={() => {
-                    setHoveredFormat((cur) => (cur === petal.fmt ? null : cur))
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setIsDragOverStage(true)
-                    setHoveringShowdown(false)
-                    setHoveredFormat(petal.fmt)
-                    emitHoverTick(`petal-${petal.fmt}`)
-                  }}
-                  onDragLeave={() => {
-                    setHoveredFormat((cur) => (cur === petal.fmt ? null : cur))
-                  }}
-                  onDrop={(e) => extractIncomingDrop(e, petal.fmt)}
-                  style={{
-                    left: `${petal.xPct}%`,
-                    top: `${petal.yPct}%`,
-                    transform: 'translate(-50%, -50%)',
-                  }}
-                  className={`pt-conv-petal absolute z-10 flex min-w-[66px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-2.5 py-1.5 text-center sm:min-w-[82px] sm:px-3 sm:py-2 ${
-                    isHovered
-                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
-                      : isActive
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
-                        : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-                  }`}
-                >
-                  <span className="flex items-center gap-0.5 pt-mono text-xs font-extrabold tracking-tight sm:text-[0.8125rem]">
-                    <span>{petal.label}</span>
-                    {isWasm && (
-                      <Zap
-                        className={`h-2.5 w-2.5 ${
-                          isHovered
-                            ? 'text-white'
-                            : magickStatus.phase === 'ready'
-                              ? 'text-[var(--pt-success,var(--pt-accent))]'
-                              : 'text-[var(--pt-accent)]'
-                        }`}
-                      />
-                    )}
-                  </span>
-                  <span
-                    className={`mt-0.5 text-[0.62rem] leading-none font-medium sm:text-[0.66rem] ${
-                      isHovered ? 'text-white/90' : 'text-[var(--pt-ink-muted)]'
-                    }`}
-                  >
-                    {tag[locale] ?? tag.en}
-                  </span>
-                </button>
+          <VolvelleFormatWheel
+            formats={activeWheelFormats}
+            activeFormat={activeFormat}
+            hoveredFormat={hoveredFormat}
+            formatTags={localizedFormatTags}
+            needsWasmBadge={needsWasmBadge}
+            wasmReady={magickStatus.phase === 'ready'}
+            isDragOverStage={isDragOverStage}
+            hoveringShowdown={hoveringShowdown}
+            converting={converting}
+            convertProgressPct={convertProgressPct}
+            centerPrompt={wheelCenterPrompt}
+            focusedFormatLabel={CONVERTER_FORMAT_META[focusedFormat].label}
+            ariaLabel={copy.eyebrow}
+            onSelectFormat={onSelectFormat}
+            onHoverFormatChange={setHoveredFormat}
+            onClickCenter={() => fileInputRef.current?.click()}
+            onWheelDragOver={(e, targetFmt) => {
+              if (!isDragOverStage) setIsDragOverStage(true)
+              if (hoveringShowdown) setHoveringShowdown(false)
+              const isQueueDrag = e.dataTransfer.types.includes(
+                CONVERTER_QUEUE_ITEM_DRAG_MIME,
               )
-            })}
-
-            {/* Enlarged Center Aperture Core */}
-            <button
-              type="button"
-              data-idle={!isDragOverStage && !converting}
-              data-hot={isDragOverStage || hoveringShowdown}
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                setIsDragOverStage(true)
-                setHoveredFormat(null)
-                setHoveringShowdown(false)
+              if (isQueueDrag !== isDraggingQueueItem) {
+                setIsDraggingQueueItem(isQueueDrag)
+              }
+              e.dataTransfer.dropEffect = isQueueDrag ? 'move' : 'copy'
+              if (targetFmt === null) {
                 emitHoverTick('core')
-              }}
-              onDrop={(e) => extractIncomingDrop(e)}
-              className="pt-conv-aperture-core absolute top-1/2 left-1/2 z-10 flex h-[44%] w-[44%] -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-dashed border-[var(--pt-border-strong,var(--pt-border))] bg-[var(--pt-surface-elevated)] p-3.5 text-center hover:border-[var(--pt-accent)] sm:p-4"
-            >
-              {converting ? (
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--pt-accent)] sm:h-7 sm:w-7" />
-              ) : (
-                <Upload className="h-5 w-5 text-[var(--pt-accent)] sm:h-6 sm:w-6" />
-              )}
-
-              <span className="mt-2 pt-mono text-xs leading-snug font-bold text-[var(--pt-ink)] sm:text-[0.8125rem]">
-                {hoveringShowdown
-                  ? copy.releaseToShowdown
-                  : isDragOverStage && hoveredFormat
-                    ? isDraggingQueueItem
-                      ? copy.releaseToOverride(
-                          CONVERTER_FORMAT_META[hoveredFormat].label,
-                        )
-                      : copy.releaseToConvert(
-                          CONVERTER_FORMAT_META[hoveredFormat].label,
-                        )
-                    : isDragOverStage
-                      ? copy.releaseToConvert(
-                          CONVERTER_FORMAT_META[activeFormat].label,
-                        )
-                      : copy.centerAction}
-              </span>
-
-              <span
-                className="mt-1.5 inline-flex items-center gap-1 bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.68rem] font-bold text-[var(--pt-accent)] sm:text-xs"
-                style={{ borderRadius: 'var(--pt-radius-pill)' }}
-              >
-                → {CONVERTER_FORMAT_META[focusedFormat].label}
-              </span>
-            </button>
-          </div>
+              }
+            }}
+            onWheelDragLeave={() => {
+              setHoveredFormat(null)
+            }}
+            onWheelDrop={(e, targetFmt) => {
+              extractIncomingDrop(e, targetFmt ?? undefined)
+            }}
+            onPlaySound={onPlaySound}
+          />
 
           {/* Dedicated 4-Format Showdown Drop Dock */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

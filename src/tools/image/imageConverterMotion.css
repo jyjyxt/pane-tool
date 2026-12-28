@@ -125,6 +125,85 @@
   box-shadow: 0 0 0 2px var(--pt-accent), 0 18px 46px -14px var(--pt-accent-soft);
 }
 
+/* Volvelle-inspired spring fisheye rotary wheel */
+.pt-volvelle-stage {
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 220ms ease;
+}
+
+.pt-volvelle-stage[data-dragging='true'] {
+  filter: drop-shadow(0 14px 28px var(--pt-accent-soft));
+}
+
+.pt-volvelle-sector-base {
+  fill: var(--pt-surface-alt);
+  stroke: var(--pt-border);
+  stroke-width: 1.2;
+}
+
+.pt-volvelle-sector-base[data-committed='true'] {
+  stroke: var(--pt-accent);
+  stroke-width: 2;
+}
+
+.pt-volvelle-sector-tint {
+  fill: var(--pt-accent);
+}
+
+.pt-volvelle-hub {
+  fill: var(--pt-surface-elevated);
+  stroke: var(--pt-border-strong, var(--pt-border));
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  transition: stroke 180ms ease, stroke-width 180ms ease;
+}
+
+.pt-volvelle-hub[data-hot='true'] {
+  stroke: var(--pt-accent);
+  stroke-width: 2.2;
+  stroke-dasharray: none;
+}
+
+.pt-volvelle-ticks-major {
+  fill: none;
+  stroke: var(--pt-border-strong, var(--pt-border));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.pt-volvelle-ticks-minor {
+  fill: none;
+  stroke: var(--pt-border);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.52;
+}
+
+.pt-volvelle-label {
+  pointer-events: none;
+}
+
+.pt-volvelle-title {
+  font-family: var(--pt-font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pt-volvelle-tag {
+  font-family: var(--pt-font-sans);
+  font-size: 9.6px;
+  font-weight: 500;
+}
+
+.pt-volvelle-center-btn:hover svg {
+  transform: translateY(-1.5px);
+}
+
+.pt-volvelle-center-btn svg {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 .pt-conv-aperture-core {
   transition:
     transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -274,7 +353,10 @@
   .pt-conv-demo-card,
   .pt-conv-demo-card[data-tilt='left'],
   .pt-conv-demo-card[data-tilt='center'],
-  .pt-conv-demo-card[data-tilt='right'] {
+  .pt-conv-demo-card[data-tilt='right'],
+  .pt-volvelle-stage,
+  .pt-volvelle-hub,
+  .pt-volvelle-center-btn svg {
     transition: none !important;
     transform: none !important;
   }
