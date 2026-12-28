@@ -42,11 +42,11 @@
 
 <br />
 
-<a href="https://panetool.com/?theme=nudge&mode=dark&lang=ja">
-  <img src="docs/screenshots/hero-nudge-dark.webp" alt="PaneTool — Nudge Dial ダークモード、オムニ入力、324 種のローカルツール" width="100%" />
+<a href="https://panetool.com/tools/image-converter?lang=ja">
+  <img src="docs/screenshots/image-converter-volvelle-demo.gif" alt="PaneTool 画像形式バッチ変換 —— ボルベル式スプリング魚眼ロータリーダイヤル・26 種のローカル出力形式・扇区ドロップ即変換" width="100%" />
 </a>
 
-*標準スタイル **Nudge Dial（ダーク）** —— マットなオブシディアン筐体、ライブダイヤル時計、5 スタイル即時切替デッキ、複数行オムニデスク、324 種の即戦力ツール。*
+*インタラクティブ [**画像形式バッチ変換（`/tools/image-converter`）**](https://panetool.com/tools/image-converter?lang=ja) —— ボルベル式スプリング魚眼ロータリーダイヤル、26 種のローカル出力形式（WebP・PNG・JPEG・AVIF・JXL・GIF・ICO・PSD・HEIC 等）、扇区へドロップして即変換。*
 
 </div>
 

@@ -42,11 +42,11 @@
 
 <br />
 
-<a href="https://panetool.com/?theme=nudge&mode=dark&lang=zh-CN">
-  <img src="docs/screenshots/hero-nudge-dark-zh.webp" alt="PaneTool — 旋钮触感深色模式首页、万能入口与 324 款纯本地工具" width="100%" />
+<a href="https://panetool.com/tools/image-converter?lang=zh-CN">
+  <img src="docs/screenshots/image-converter-volvelle-demo.gif" alt="PaneTool 图片格式批量转换 —— 星盘弹簧鱼眼格式转盘、26 种纯本地输出格式与拖入扇区即转" width="100%" />
 </a>
 
-*默认 **旋钮触感（深色）** —— 哑光曜石硬件机身、实时表盘时钟、首屏 5 套风格实体切换器、多行万能工作台与 324 款即开即用工具。*
+*交互式 [**图片格式批量转换（`/tools/image-converter`）**](https://panetool.com/tools/image-converter?lang=zh-CN) —— 星盘弹簧鱼眼格式转盘、26 种纯本地输出格式（WebP、PNG、JPEG、AVIF、JXL、GIF、ICO、PSD、HEIC 等），拖到对应扇区松手即转。*
 
 </div>
 

@@ -42,11 +42,11 @@
 
 <br />
 
-<a href="https://panetool.com/?theme=nudge&mode=dark">
-  <img src="docs/screenshots/hero-nudge-dark.webp" alt="PaneTool — Nudge Dial Dark visual style with Omni Entry and 324 local tools" width="100%" />
+<a href="https://panetool.com/tools/image-converter">
+  <img src="docs/screenshots/image-converter-volvelle-demo.gif" alt="PaneTool Image Format Converter — interactive Volvelle spring fisheye rotary dial with 26 local output formats and drag-to-slice conversion" width="100%" />
 </a>
 
-*Default **Nudge Dial (Dark)** — matte obsidian hardware chassis, live dial clock, 1-click 5-world style switcher, multi-line Omni Desk, and 324 instant utilities.*
+*Interactive [**Image Format Converter (`/tools/image-converter`)**](https://panetool.com/tools/image-converter) — Volvelle spring fisheye rotary dial, 26 local output formats (WebP, PNG, JPEG, AVIF, JXL, GIF, ICO, PSD, HEIC & more), and drag-to-slice instant conversion.*
 
 </div>
 
