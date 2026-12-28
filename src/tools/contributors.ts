@@ -33,8 +33,18 @@ export interface ToolContributorCredit {
   /**
    * Optional reward payout status shown on /feedback.
    * Use `'pending'` to mark valid submissions whose reward has not been sent yet.
+   * When `payoutAddress` is set without `payoutTxHash`, status is automatically `'pending'`.
    */
   rewardStatus?: RewardPayoutStatus
+  /**
+   * Optional Arc (0x...) payout wallet address for scheduled payouts.
+   * Having an address without `payoutTxHash` indicates the transfer has not been sent yet.
+   */
+  payoutAddress?: string
+  /**
+   * Optional Arc transaction hash (`0x` + 64 hex chars) once the payout is sent.
+   */
+  payoutTxHash?: string
   /**
    * When true, show this credit only on its own tool page (`getToolCredits`)
    * and omit it from global walls (`getAllToolCredits` / `getRecentToolCredits`).
@@ -132,6 +142,31 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-28 · Bq 反馈 JSON 格式化因经过 JSON.parse + JSON.stringify 往返，导致大整数精度丢失、
+  // 1e400 变为 null、-0 变为 0 以及按字母排序时数字键名顺序异常，促成重构为无损 RFC 8259 解析与序列化引擎。
+  'json-formatter': [
+    {
+      id: '2026-12-bq-lossless-json-numbers',
+      name: 'Bq',
+      kind: 'bug',
+      date: '2026-12-28',
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x6201B2b2ccDeeDe75b9bCceA91dAB72D4663DeB7',
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': 'JSON 格式化与压缩',
+        en: 'JSON Formatter & Minifier',
+        ja: 'JSON 整形 & 圧縮',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈 JSON 格式化经 JSON.parse / JSON.stringify 往返会导致大整数精度丢失、1e400 变为 null、-0 变为 0 及数字键名未按字母序排列，促成重构为无损 RFC 8259 解析与序列化引擎，并新增无损精度提示与报错定位体验',
+        en: 'Reported that JSON.parse / JSON.stringify round-tripping corrupted large 64-bit integers, turned 1e400 into null and -0 into 0, and misordered numeric-string keys when sorting — leading to a lossless RFC 8259 parser/formatter with precision notices and jump-to-error diagnostics',
+        ja: 'JSON.parse / JSON.stringify の往復により大きな整数の精度劣化、1e400 の null 化、-0 の 0 化、数値キーのソート順の乱れが発生する不具合を報告いただき、ロスレス RFC 8259 パーサー／フォーマッターへの刷新とエラー位置ジャンプ機能の追加につながりました',
+      },
+    },
+  ],
+
   // 2026-12-26 · 匿名用户反馈 Tailwind 色阶生成器的「Anchor Locking & Drift」（主色锁定与微调）问题，
   // 促成锚点亮度曲线平滑插值、手动指定锚点档位、以锚点为中心的冷暖色相偏移及色域感知色度增益修复（仅展示于该工具页）。
   'tailwind-color-shades': [
@@ -237,7 +272,8 @@ export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]>
       url: 'https://zm94.com/',
       kind: 'ux',
       date: '2026-12-23',
-      // 奖励暂未发放（待后续统一结算发放后改为 'sent' 并补充 coffeeUsd）
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x7362ad0b9d6ff076d81eCCB7fFFaC04A1aEEd8d5',
       rewardStatus: 'pending',
       toolLabel: {
         'zh-CN': '全站快捷键 · 反馈页',
@@ -357,5 +393,57 @@ export function getContributorUrlHost(raw?: string): string | null {
     return host || null
   } catch {
     return null
+  }
+}
+
+const ARC_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
+const ARC_TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/
+const ARC_EXPLORER_ORIGIN = 'https://explorer.arc.io'
+
+export function isArcAddress(value?: string): value is string {
+  return typeof value === 'string' && ARC_ADDRESS_RE.test(value.trim())
+}
+
+export function isArcTxHash(value?: string): value is string {
+  return typeof value === 'string' && ARC_TX_HASH_RE.test(value.trim())
+}
+
+export function formatShortHex(hex: string): string {
+  const trimmed = hex.trim()
+  if (trimmed.length <= 14) return trimmed
+  return `${trimmed.slice(0, 6)}…${trimmed.slice(-4)}`
+}
+
+export interface CreditPayoutInfo {
+  status: RewardPayoutStatus | null
+  address: string | null
+  addressUrl: string | null
+  txHash: string | null
+  txUrl: string | null
+}
+
+export function resolveCreditPayoutInfo(
+  credit: ToolContributorCredit,
+): CreditPayoutInfo {
+  const address = isArcAddress(credit.payoutAddress)
+    ? credit.payoutAddress.trim()
+    : null
+  const txHash = isArcTxHash(credit.payoutTxHash)
+    ? credit.payoutTxHash.trim()
+    : null
+
+  let status: RewardPayoutStatus | null = null
+  if (txHash || credit.rewardStatus === 'sent') {
+    status = 'sent'
+  } else if (credit.rewardStatus === 'pending' || address) {
+    status = 'pending'
+  }
+
+  return {
+    status,
+    address,
+    addressUrl: address ? `${ARC_EXPLORER_ORIGIN}/address/${address}` : null,
+    txHash,
+    txUrl: txHash ? `${ARC_EXPLORER_ORIGIN}/tx/${txHash}` : null,
   }
 }

@@ -36,11 +36,13 @@ import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import {
   COFFEE_THANK_YOU_STATUS,
+  formatShortHex,
   getAllToolCredits,
   getContributorUrlHost,
   getSafeContributorUrl,
   resolveCreditContribution,
   resolveCreditName,
+  resolveCreditPayoutInfo,
   resolveCreditToolLabel,
   type ContributionKind,
 } from '#/tools/contributors'
@@ -126,6 +128,8 @@ interface FeedbackHubCopy {
     kindLabels: Record<ContributionKind, string>
     coffeeBadge: (usd: number) => string
     rewardPendingBadge: string
+    payoutAddressLabel: string
+    payoutTxLabel: string
     emptyTitle: string
     emptyDesc: string
     emptySampleBadge: string
@@ -265,6 +269,8 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
       },
       coffeeBadge: (usd) => `$${usd} USDC`,
       rewardPendingBadge: '奖励暂未发放',
+      payoutAddressLabel: '待发放地址',
+      payoutTxLabel: '已发放交易',
       emptyTitle: '暂无记录',
       emptyDesc: '页面刚上线，目前还没有收录记录。提交有效 Bug 或建议即可列在这里。',
       emptySampleBadge: '展示样式',
@@ -402,6 +408,8 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
       },
       coffeeBadge: (usd) => `$${usd} USDC`,
       rewardPendingBadge: 'Reward not sent yet',
+      payoutAddressLabel: 'Payout address',
+      payoutTxLabel: 'Payout tx',
       emptyTitle: 'No entries yet',
       emptyDesc: 'This page just launched. Valid bug reports and suggestions will be listed here.',
       emptySampleBadge: 'Example',
@@ -539,6 +547,8 @@ const FEEDBACK_HUB_COPY: Record<LocaleId, FeedbackHubCopy> = {
       },
       coffeeBadge: (usd) => `$${usd} USDC`,
       rewardPendingBadge: '報酬未送付',
+      payoutAddressLabel: '送付予定アドレス',
+      payoutTxLabel: '送付トランザクション',
       emptyTitle: 'まだ記録がありません',
       emptyDesc: '公開直後のため未登録です。有効な報告・提案をここに掲載します。',
       emptySampleBadge: '表示例',
@@ -1174,6 +1184,7 @@ export function FeedbackHubView({
                 const toolLabel = resolveCreditToolLabel(toolId, credit, locale)
                 const contributionText = resolveCreditContribution(credit, locale)
                 const displayName = resolveCreditName(credit, locale)
+                const payout = resolveCreditPayoutInfo(credit)
 
                 return (
                   <article
@@ -1214,7 +1225,7 @@ export function FeedbackHubView({
                               {copy.wall.kindLabels[credit.kind]}
                             </span>
                           </ToolBadge>
-                          {credit.rewardStatus === 'pending' ? (
+                          {payout.status === 'pending' ? (
                             <ToolBadge tone="neutral">
                               <span className="inline-flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
@@ -1238,6 +1249,41 @@ export function FeedbackHubView({
                       <p className="text-sm leading-relaxed text-[var(--pt-ink-soft)]">
                         {contributionText}
                       </p>
+
+                      {payout.txHash && payout.txUrl ? (
+                        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                          <a
+                            href={payout.txUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={payout.txHash}
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--pt-accent)]"
+                          >
+                            <Wallet className="h-3 w-3 shrink-0" />
+                            <span>{copy.wall.payoutTxLabel}:</span>
+                            <span>{formatShortHex(payout.txHash)}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+                          </a>
+                        </div>
+                      ) : (
+                        payout.address &&
+                        payout.addressUrl && (
+                          <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                            <a
+                              href={payout.addressUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={payout.address}
+                              className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--pt-accent)]"
+                            >
+                              <Wallet className="h-3 w-3 shrink-0" />
+                              <span>{copy.wall.payoutAddressLabel}:</span>
+                              <span>{formatShortHex(payout.address)}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+                            </a>
+                          </div>
+                        )
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
