@@ -175,25 +175,27 @@
   {
     "id": "image-watermark",
     "code": "A-07",
-    "name": "Image Watermark Studio",
+    "name": "Image Watermark Maker",
     "shortName": "Watermark",
-    "description": "Stamp text or logo watermarks (single or batch ZIP) with 9-point placement or diagonal tiled protection.",
+    "description": "Free online image watermark maker for JPG, PNG, and WebP. Add custom text or logo stamps, diagonal full-frame tiling, or drag placement in batch ZIP.",
     "category": "images",
     "keywords": [
-      "image",
-      "watermark",
-      "stamp",
-      "copyright",
-      "logo",
-      "tile",
-      "brand",
-      "batch",
+      "image watermark",
+      "add watermark to photo",
+      "watermark maker",
+      "photo watermark",
+      "text watermark",
+      "logo watermark",
+      "tiled watermark",
+      "batch watermark",
+      "copyright stamp",
       "zip"
     ],
     "iconName": "stamp",
     "engineId": "image-watermark",
     "seo": {
-      "titleOverride": "Add Watermark to Images — Text & Logo Batch | PaneTool"
+      "titleOverride": "Free Image Watermark Maker — Text & Logo | PaneTool",
+      "descriptionOverride": "Add text or logo watermarks to JPG, PNG, and WebP images free online. Choose diagonal full-frame tiling or drag placement with batch ZIP and zero uploads."
     }
   },
   {

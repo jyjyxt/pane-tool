@@ -3,7 +3,7 @@ import type { LocalizedToolGuide } from '../types'
 const guide: LocalizedToolGuide = {
   en: {
     summary:
-      'Stamps multi-line text or logo watermarks with 1-click presets, drag-to-place positioning, staggered or grid full-frame tiling, repeat density, blend modes, outline strokes, and contrast backdrops.',
+      'Free online image watermark maker for JPG, PNG, and WebP. Stamp custom multi-line text or PNG/SVG logos with 1-click presets, drag-to-place positioning, diagonal full-frame tiling, blend modes, and batch ZIP export locally in your browser.',
     specs: [
       {
         label: 'Watermark Types',
@@ -11,75 +11,75 @@ const guide: LocalizedToolGuide = {
       },
       {
         label: 'Layout & Tiling',
-        value: '9-point anchor, drag-to-place, or staggered/grid full-frame tile',
+        value: 'Drag-to-place, 9-point anchor, or staggered/grid full-frame diagonal tiling',
       },
       {
-        label: 'Controls',
-        value: 'Repeat density, angle (-90°–90°), opacity, blend mode, outline & backdrop pill',
+        label: 'Controls & Batch',
+        value: 'Repeat density, rotation (-90°–90°), opacity, blend modes, outline/backdrop pill & batch ZIP',
       },
       {
         label: 'Privacy',
-        value: 'Stamps locally in browser with batch ZIP export — originals stay private',
+        value: '100% client-side — photos, proofs, and ID copies never leave your browser',
       },
     ],
     steps: [
-      'Drop one or multiple images (supports mixed landscape/portrait batch scaling).',
-      'Pick a 1-click preset or customize text/logo, repeat tiling density, rotation angle, blend mode, and contrast effects.',
-      'Drag directly on the preview to fine-tune placement, hold to compare with original, and copy or download.',
+      'Upload, drag & drop, or paste (⌘V / Ctrl+V) one or multiple photos to watermark.',
+      'Type watermark text or upload a logo in the floating dock, switch Single or Tiled mode, or pick a 1-click preset.',
+      'Drag directly on the canvas to fine-tune placement, hold to compare with original, and copy or download.',
     ],
   },
   'zh-CN': {
     summary:
-      '为图片添加多行文字或 Logo 水印，内置一键预设、预览图直接拖拽定位、全图交错/网格平铺、重复密度、旋转角度、混合模式、高对比描边与半透明底框。',
+      '免费在线图片加水印与批量版权保护工具，支持多行文字或透明 PNG/SVG Logo 水印、全图交错/网格防盗平铺、画布直接拖拽定位、混合模式与描边底框，纯本地处理并支持批量打包 ZIP。',
     specs: [
       {
         label: '水印类型',
-        value: '多行文字（5 种字体风格）或透明 PNG/SVG Logo',
+        value: '多行文字（5 种字体风格）或透明 PNG / SVG Logo',
       },
       {
         label: '排布与平铺',
-        value: '九宫格锚点、拖拽自由定位，或全画幅交错/网格平铺',
+        value: '画布拖拽自由定位、九宫格锚点，或全画幅斜向交错/网格平铺',
       },
       {
-        label: '精细调节',
-        value: '重复密度、旋转角度、透明度、混合模式、描边与半透底框',
+        label: '精细调节与批量',
+        value: '重复密度、旋转角度、透明度、混合模式、描边/半透底框与多图批量 ZIP',
       },
       {
         label: '隐私安全',
-        value: '纯本地处理并支持批量 ZIP 导出，原始素材绝不外传',
+        value: '100% 本地浏览器合成，身份证件与原始作品绝不上传服务器',
       },
     ],
     steps: [
-      '拖入单张或多张图片（横竖图混排自动按画幅自适应缩放）。',
-      '点选一键风格预设，或自定义文字/Logo、全图平铺密度、旋转角度、混合模式与描边/底框。',
-      '单印章模式可直接拖拽预览图微调位置，按住对比原图后复制或下载结果。',
+      '选择、拖入或按 ⌘V / Ctrl+V 粘贴单张或多张图片（横竖图混排自动按画幅等比缩放）。',
+      '在底部悬浮控制条直接输入水印文字或上传 Logo，切换单印章/全图平铺，或展开样式抽屉精调细节。',
+      '单印章模式下可直接拖拽画布微调位置，按住看原图确认后复制图片或下载成品。',
     ],
   },
   ja: {
     summary:
-      '複数行テキストやロゴ透かしをワンクリックプリセット、ドラッグ配置、千鳥/格子全面タイリング、繰り返し密度、描画モード、縁取り・背景バッジで自在に合成します。',
+      '登録不要・無料で使えるオンライン画像透かし（ウォーターマーク）作成ツール。複数行テキストや PNG/SVG ロゴ透かし、全面斜めタイル保護、ドラッグ自由配置、一括 ZIP 書き出しをブラウザ内で完結できます。',
     specs: [
       {
         label: '透かし種別',
-        value: '複数行テキスト（5種フォント）または透過PNG/SVGロゴ',
+        value: '複数行テキスト（5種フォント）または透過 PNG / SVG ロゴ',
       },
       {
         label: '配置とタイル',
-        value: '9点アンカー・ドラッグ自由配置、または全面千鳥/格子タイル',
+        value: 'ドラッグ自由配置、9点アンカー、全面千鳥/格子タイリング',
       },
       {
-        label: '詳細調整',
-        value: '繰り返し密度、回転角度、不透明度、描画モード、縁取り、背景バッジ',
+        label: '詳細調整・一括',
+        value: '繰り返し密度、回転角度、不透明度、描画モード、縁取り・背景バッジ、一括 ZIP',
       },
       {
         label: 'プライバシー',
-        value: '端末内完結＆一括ZIP書き出し対応で元画像は外部送信されません',
+        value: '完全ローカル処理 — 元画像や証明書が外部送信されることはありません',
       },
     ],
     steps: [
-      '透かしを入れたい画像を1枚または複数読み込みます。',
-      'プリセットまたはテキスト/ロゴ・タイル密度・角度・描画モード・縁取りを調整します。',
-      'プレビュー上でドラッグ微調整・長押し比較し、コピーまたは保存します。',
+      '画像をドロップ、選択、または ⌘V / Ctrl+V で貼り付けます（複数可）。',
+      '下部ドックで透かし文字入力・ロゴ選択、単一/タイル切替を行い、詳細設定でスタイルを整えます。',
+      'プレビュー上でドラッグ微調整・元画像比較を行い、コピーまたは保存します。',
     ],
   },
 }

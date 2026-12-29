@@ -140,9 +140,9 @@
     "description": "Adjust brightness, contrast, saturation, hue, sepia, blur, and vignette with instant presets."
   },
   "image-watermark": {
-    "name": "Image Watermark Studio",
+    "name": "Image Watermark Maker",
     "shortName": "Watermark",
-    "description": "Stamp text or logo watermarks (single or batch ZIP) with 9-point placement or diagonal tiled protection."
+    "description": "Free online image watermark maker for JPG, PNG, and WebP. Add custom text or logo stamps, diagonal full-frame tiling, or drag placement in batch ZIP."
   },
   "image-favicon": {
     "name": "Favicon & App Icon Generator",
