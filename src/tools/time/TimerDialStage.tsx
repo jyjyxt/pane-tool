@@ -708,8 +708,8 @@ export function TimerDialStage({
       : null
 
   const dialSizeClass = isFullscreen
-    ? 'h-[min(66vmin,570px)] w-[min(66vmin,570px)]'
-    : 'h-[min(74vw,320px)] w-[min(74vw,320px)] sm:h-[352px] sm:w-[352px]'
+    ? 'h-[min(68vmin,580px)] w-[min(68vmin,580px)]'
+    : 'aspect-square w-full max-w-[348px] sm:max-w-[396px] xl:max-w-[424px]'
 
   const centerBtnScale = Math.max(0, buttonSpring)
   const centerBtnInteractive = showCenterControl && centerBtnScale > 0.35
@@ -729,7 +729,7 @@ export function TimerDialStage({
   }
 
   return (
-    <div className="flex flex-col items-center select-none">
+    <div className="flex w-full flex-col items-center select-none">
       {/* Top Odometer Readout with Clickable Min / Sec Segments */}
       <div
         className={cn(
