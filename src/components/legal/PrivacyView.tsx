@@ -628,7 +628,7 @@ export function PrivacyView() {
       <div className="pt-top-rule" />
 
       {/* Header Banner */}
-      <header className="pt-panel p-4 sm:p-5">
+      <header className="pt-panel px-3 py-3.5 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">

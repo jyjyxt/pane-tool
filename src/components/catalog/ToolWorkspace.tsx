@@ -289,7 +289,7 @@ export function ToolWorkspace({
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
 
-        <header className="pt-panel px-4 py-3 sm:px-5 sm:py-3.5">
+        <header className="pt-panel px-3 py-2.5 sm:px-5 sm:py-3.5">
           {/* Top Metadata & Compact Action Toolbar (single row on tablet/desktop) */}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <nav aria-label="Breadcrumb" className="min-w-0">
@@ -472,7 +472,7 @@ export function ToolWorkspace({
         {/* Related Tools (below Co-Creation / 一起打磨 to maximize above-the-fold tool space) */}
         {!splitOpen && visibleRelatedTools.length > 0 && (
           <section aria-label={relatedSectionTitle}>
-            <div className="pt-panel px-4 py-3.5 sm:px-5 sm:py-4">
+            <div className="pt-panel px-3 py-3 sm:px-5 sm:py-4">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="pt-label">{relatedSectionTitle}</span>
                 <Link

@@ -564,7 +564,7 @@ export function CatalogView({
                         navigate,
                       })
                     }}
-                    className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-4 transition-all ${
+                    className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-3.5 transition-all sm:p-4 ${
                       isDragOver
                         ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
                         : ''

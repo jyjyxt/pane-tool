@@ -165,7 +165,7 @@ export function NewReleasesSection({
               }}
               className={`pt-tool-card group relative ${
                 hideOnMobile ? 'hidden sm:flex' : 'flex'
-              } flex-col justify-between overflow-hidden p-4 transition-all ${
+              } flex-col justify-between overflow-hidden p-3.5 transition-all sm:p-4 ${
                 isDragOver
                   ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
                   : ''

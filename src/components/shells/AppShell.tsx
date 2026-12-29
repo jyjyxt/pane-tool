@@ -553,7 +553,7 @@ export function AppShell({
   return (
     <div className="pt-paper-grain min-h-screen w-full">
       {/* Mobile Header Bar */}
-      <header className="pt-sidebar sticky top-0 z-30 flex items-center justify-between border-b-[1.5px] px-4 py-3 lg:hidden">
+      <header className="pt-sidebar sticky top-0 z-30 flex items-center justify-between border-b-[1.5px] px-3 py-2.5 lg:hidden">
         <Link
           to="/"
           onClick={handleBrandClick}
@@ -631,8 +631,8 @@ export function AppShell({
             isEmbeddedSidePanel
               ? 'px-3 py-3'
               : splitOpen
-                ? 'px-4 py-4 sm:px-6 sm:py-6'
-                : 'px-5 py-5 sm:px-8 sm:py-7 lg:px-10'
+                ? 'px-3 py-3 sm:px-6 sm:py-6'
+                : 'px-3 py-4 sm:px-6 sm:py-7 lg:px-10'
           }`}
         >
           {splitOpen && !pathname.startsWith('/tools/') ? (
@@ -650,7 +650,7 @@ export function AppShell({
             children
           )}
         </main>
-        <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-5 py-4 sm:px-8 lg:px-10">
+        <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-3 py-4 sm:px-6 lg:px-10">
           <div className="flex flex-col gap-3">
             <nav
               aria-label="Tool categories"

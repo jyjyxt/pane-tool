@@ -149,7 +149,7 @@ export function ToolGuideSection({
               {guide.faq.map((item) => (
                 <div
                   key={item.question}
-                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-4 py-3"
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-3 py-2.5 sm:px-4 sm:py-3"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
                   <dt className="text-xs font-bold leading-snug text-[var(--pt-ink)] sm:text-sm">

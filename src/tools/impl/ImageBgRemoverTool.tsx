@@ -815,7 +815,7 @@ export function ImageBgRemoverTool() {
 
       {/* ==================== STATE 1: WIDE LAYERED STUDIO COLLAGE ==================== */}
       {!image ? (
-        <div className="relative overflow-hidden py-2 sm:py-4">
+        <div className="relative overflow-x-clip py-2 sm:py-4">
           {/* Soft Theme-Harmonized Organic Glow */}
           <div
             aria-hidden="true"
@@ -829,7 +829,7 @@ export function ImageBgRemoverTool() {
           />
 
           {/* Centered Wide 3-Card Layered Collage */}
-          <div className="relative mx-auto flex max-w-[1160px] items-center justify-center px-1 sm:px-2">
+          <div className="relative mx-auto flex max-w-[1160px] items-center justify-center px-0 sm:px-2">
             {/* LEFT SATELLITE CARD: Tucked softly behind left edge of centerpiece */}
             <div className="relative z-10 -mr-4 hidden w-[186px] shrink-0 self-start pt-8 transition-all duration-200 hover:z-30 lg:block xl:-mr-3 xl:w-[206px]">
               <div
@@ -889,7 +889,7 @@ export function ImageBgRemoverTool() {
               style={{ width: 'min(100%, 680px, calc(56vh * 4 / 3))' }}
             >
               <div
-                className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5 shadow-[0_26px_64px_rgba(0,0,0,0.13)] sm:p-3"
+                className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_26px_64px_rgba(0,0,0,0.13)] sm:p-3"
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
                 {/* Full-Bleed Real Photo Before / After Comparison */}
@@ -1235,12 +1235,12 @@ export function ImageBgRemoverTool() {
           {/* Centerpiece Canvas Frame (viewport-adaptive so image + dock fit in one screen) */}
           <div className="relative">
             <div
-              className="relative flex min-h-[min(460px,54vh)] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:p-5"
+              className="relative flex min-h-[min(360px,50vh)] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:min-h-[min(460px,54vh)] sm:p-5"
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               {cutoutUrl ? (
                 <div
-                  className="flex w-full items-center justify-center overflow-hidden p-2 sm:p-4"
+                  className="flex w-full items-center justify-center overflow-hidden p-0 sm:p-4"
                   style={{
                     borderRadius: 'calc(var(--pt-radius-card) * 0.65)',
                     ...CHECKERBOARD_STYLE,
@@ -1311,7 +1311,7 @@ export function ImageBgRemoverTool() {
                 </div>
               ) : (
                 <div
-                  className="flex w-full items-center justify-center overflow-hidden p-2 sm:p-4"
+                  className="flex w-full items-center justify-center overflow-hidden p-0 sm:p-4"
                   style={{
                     borderRadius: 'calc(var(--pt-radius-card) * 0.65)',
                     ...CHECKERBOARD_STYLE,
@@ -1336,7 +1336,7 @@ export function ImageBgRemoverTool() {
             </div>
 
             {/* ==================== FLOATING HARDWARE PILL DOCK ==================== */}
-            <div className="relative z-10 -mt-5 flex justify-center px-2">
+            <div className="relative z-10 mt-3 flex justify-center px-0 sm:-mt-5 sm:px-2">
               {!cutoutUrl ? (
                 <div
                   className="inline-flex flex-wrap items-center justify-center gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2 shadow-[0_14px_34px_rgba(0,0,0,0.13)]"
