@@ -142,6 +142,34 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-29 · Aura0x 反馈 .env & INI Converter 的多处解析问题：
+  // 1) 多行引号值 KEY="line1\nline2"（真实换行）会截断并误报格式异常；
+  // 2) 双引号内的 \n / \r / \t 等转义序列未按 dotenv 规范展开；
+  // 3) INI [section] 内 host: localhost 等冒号分隔写法与 export<TAB>KEY=1 未被正确解析。
+  'env-ini-converter': [
+    {
+      id: '2026-12-aura0x-dotenv-quoted-multiline-escapes',
+      name: 'Aura0x',
+      url: 'https://x.com/FahmiIkball',
+      kind: 'bug',
+      date: '2026-12-29',
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x330e673FBF1ca4E7db6a927a0aF14AF9418E5C38',
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': '.env / INI 配置校验、比对与互转',
+        en: '.env & INI Converter',
+        ja: '.env / INI 設定検証・比較・変換',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈多行引号值被截断误报、双引号内 \\n / \\r / \\t 转义未展开，以及 INI 分区冒号分隔（key: value）与 export<TAB> 前缀解析异常，促成补齐多行引号解析、dotenv 双引号转义展开、INI 分区冒号分隔与任意空白 export 前缀支持',
+        en: 'Reported broken multiline quoted values, literal double-quoted \\n / \\r / \\t escapes, missing colon separators (key: value) in INI sections, and export<TAB> key parsing — leading to full multiline quote parsing, dotenv escape expansion, INI colon delimiter support, and whitespace-agnostic export handling',
+        ja: '複数行引用符値の分断・誤検出、二重引用符内 \\n / \\r / \\t の未展開、INI セクション内のコロン区切り（key: value）および export<TAB> 解析の不具合を報告いただき、複数行引用符解析・dotenv 準拠エスケープ展開・INI コロン区切り・空白対応 export 処理へ改善しました',
+      },
+    },
+  ],
+
   // 2026-12-28 · 匿名用户反馈艺术二维码缺少「扫码添加微信好友」场景支持，
   // 促成在艺术二维码工作室新增「微信 / 美化旧码」本地解码入口：上传微信名片码（或任意已有二维码）后纯本地识别原始链接并直接重绘为可扫码的艺术二维码。
   'qr-code': [
