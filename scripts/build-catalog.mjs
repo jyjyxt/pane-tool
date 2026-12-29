@@ -254,10 +254,31 @@ function resolveToolLastMods() {
   return map
 }
 
+function buildCodeAliases(code) {
+  if (typeof code !== 'string') return []
+  const trimmed = code.trim()
+  if (!trimmed) return []
+  const aliases = [trimmed]
+  const match = trimmed.match(/^([A-Za-z]+)-(\d+)$/)
+  if (match) {
+    const prefix = match[1]
+    const numStr = match[2]
+    const compact = `${prefix}${numStr}`
+    if (!aliases.includes(compact)) aliases.push(compact)
+    const unpadded = numStr.replace(/^0+(?=\d)/, '')
+    if (unpadded !== numStr) {
+      aliases.push(`${prefix}-${unpadded}`, `${prefix}${unpadded}`)
+    }
+  } else if (trimmed.includes('-')) {
+    aliases.push(trimmed.replace(/-/g, ''))
+  }
+  return aliases
+}
+
 function buildSearchBlob(spec, translations) {
   const parts = [
     spec.id,
-    spec.code,
+    ...buildCodeAliases(spec.code),
     spec.category,
     spec.family || '',
     spec.name,
@@ -482,7 +503,7 @@ export async function buildCatalogDatabase(options = {}) {
       insertFts.run(
         spec.id,
         spec.category,
-        spec.code,
+        buildCodeAliases(spec.code).join(' '),
         enCopy.name || '',
         enCopy.shortName || '',
         enCopy.description || '',

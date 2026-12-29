@@ -20,6 +20,7 @@ import {
   DEFAULT_RELATED_LIMIT,
   DEFAULT_SEARCH_LIMIT,
 } from './repository'
+import { parseToolCodeQuery } from './codeQuery'
 import type {
   CategoryToolsWithGuidesGroup,
   ListToolsParams,
@@ -63,6 +64,7 @@ let cachedDb: DatabaseSync | null = null
 let cachedDbPath = ''
 let cachedDbMtime = 0
 let cachedOverview: CatalogOverview | null = null
+let cachedCodeSet: Set<string> | null = null
 
 function resolveCatalogDbPath(): string {
   if (process.env.CATALOG_DB_PATH) {
@@ -107,7 +109,15 @@ function getDb(): DatabaseSync {
   cachedDbPath = dbPath
   cachedDbMtime = mtime
   cachedOverview = null
+  cachedCodeSet = null
   return db
+}
+
+function getValidCodeSet(db: DatabaseSync): Set<string> {
+  if (cachedCodeSet) return cachedCodeSet
+  const rows = db.prepare('SELECT code FROM tools').all() as Array<{ code: string }>
+  cachedCodeSet = new Set(rows.map((r) => r.code))
+  return cachedCodeSet
 }
 
 function mapSummaryRow(row: RawToolRow): ToolSummary {
@@ -438,6 +448,12 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
 
   // Query mode: FTS5 for Latin queries, LIKE on search_blob for CJK or FTS fallback
   if (rawQuery) {
+    const rawCodeQuery = parseToolCodeQuery(rawQuery)
+    const matchedCodeQuery =
+      rawCodeQuery && getValidCodeSet(db).has(rawCodeQuery.canonical)
+        ? rawCodeQuery
+        : null
+
     const useFtsFirst = !CJK_REGEX.test(rawQuery)
     if (useFtsFirst) {
       const ftsQuery = buildFtsMatchQuery(rawQuery)
@@ -473,6 +489,27 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
           const page = Math.min(requestedPage, totalPages)
           const offset = (page - 1) * pageSize
 
+          let orderByPrefix = ''
+          const orderParams: Array<string | number> = []
+          if (matchedCodeQuery) {
+            if (matchedCodeQuery.isExplicit) {
+              orderByPrefix = 'CASE WHEN t.code = ? THEN 0 ELSE 1 END, '
+              orderParams.push(matchedCodeQuery.canonical)
+            } else {
+              orderByPrefix = `CASE
+                WHEN ' ' || lower(t.name) || ' ' LIKE ? THEN 0
+                WHEN t.code = ? THEN 1
+                WHEN replace(lower(t.code), '-', '') NOT LIKE ? THEN 2
+                ELSE 3
+              END, `
+              orderParams.push(
+                `% ${matchedCodeQuery.compactLower} %`,
+                matchedCodeQuery.canonical,
+                `${matchedCodeQuery.compactLower}%`,
+              )
+            }
+          }
+
           const rows = db
             .prepare(
               `SELECT t.id, t.seq, t.code, t.name, t.short_name, t.description,
@@ -481,10 +518,10 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
                FROM tools_fts
                JOIN tools t ON t.id = tools_fts.tool_id
                WHERE ${whereSql}
-               ORDER BY bm25(tools_fts, 0, 0, 5.0, 8.0, 6.0, 2.0, 4.0, 8.0, 6.0, 2.0, 4.0, 8.0, 6.0, 2.0, 4.0), t.featured DESC, t.seq ASC
+               ORDER BY ${orderByPrefix}bm25(tools_fts, 0, 0, 5.0, 8.0, 6.0, 2.0, 4.0, 8.0, 6.0, 2.0, 4.0, 8.0, 6.0, 2.0, 4.0), t.featured DESC, t.seq ASC
                LIMIT ? OFFSET ?`,
             )
-            .all(...sqlParams, pageSize, offset) as unknown as RawToolRow[]
+            .all(...sqlParams, ...orderParams, pageSize, offset) as unknown as RawToolRow[]
 
           return {
             items: rows.map(mapSummaryRow),
@@ -527,12 +564,13 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
     const offset = (page - 1) * pageSize
 
     const lowerQ = rawQuery.toLowerCase()
+    const canonicalCode = matchedCodeQuery?.canonical ?? ''
     const rows = db
       .prepare(
         `SELECT ${SUMMARY_COLUMNS} FROM tools ${whereSql}
          ORDER BY
            CASE
-             WHEN lower(id) = ? OR lower(code) = ? THEN 0
+             WHEN lower(id) = ? OR lower(code) = ? OR code = ? THEN 0
              WHEN lower(name) LIKE ? THEN 1
              ELSE 2
            END,
@@ -544,6 +582,7 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
         ...sqlParams,
         lowerQ,
         lowerQ,
+        canonicalCode,
         `%${lowerQ}%`,
         pageSize,
         offset,

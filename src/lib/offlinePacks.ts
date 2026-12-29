@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import {
+  buildToolCodeAliases,
+  parseToolCodeQuery,
+} from '#/tools/catalog/codeQuery'
 import type {
   ListToolsParams,
   SearchToolsParams,
@@ -528,7 +532,7 @@ function matchesOfflineQuery(pageData: ToolPageData, rawQuery: string): boolean 
   const tokens = q.split(/\s+/).filter(Boolean)
   const haystackParts = [
     tool.id,
-    tool.code,
+    ...buildToolCodeAliases(tool.code),
     tool.name,
     tool.shortName,
     tool.description,
@@ -578,6 +582,26 @@ export async function listOfflineTools(
       if (params.query && !matchesOfflineQuery(entry, params.query)) continue
       matched.push(entry.tool)
     }
+
+    if (params.query) {
+      const codeQuery = parseToolCodeQuery(params.query)
+      if (codeQuery && matched.some((t) => t.code === codeQuery.canonical)) {
+        const rank = (t: ToolSummary): number => {
+          if (codeQuery.isExplicit) {
+            return t.code === codeQuery.canonical ? 0 : 1
+          }
+          if (` ${t.name.toLowerCase()} `.includes(` ${codeQuery.compactLower} `)) {
+            return 0
+          }
+          if (t.code === codeQuery.canonical) return 1
+          if (!t.code.toLowerCase().replace(/-/g, '').startsWith(codeQuery.compactLower)) {
+            return 2
+          }
+          return 3
+        }
+        matched.sort((a, b) => rank(a) - rank(b))
+      }
+    }
   } else {
     for (const entry of index.toolsById.values()) {
       if (!entry.tool) continue
@@ -587,6 +611,26 @@ export async function listOfflineTools(
       }
       if (params.query && !matchesOfflineQuery(entry, params.query)) continue
       matched.push(entry.tool)
+    }
+
+    if (params.query) {
+      const codeQuery = parseToolCodeQuery(params.query)
+      if (codeQuery && matched.some((t) => t.code === codeQuery.canonical)) {
+        const rank = (t: ToolSummary): number => {
+          if (codeQuery.isExplicit) {
+            return t.code === codeQuery.canonical ? 0 : 1
+          }
+          if (` ${t.name.toLowerCase()} `.includes(` ${codeQuery.compactLower} `)) {
+            return 0
+          }
+          if (t.code === codeQuery.canonical) return 1
+          if (!t.code.toLowerCase().replace(/-/g, '').startsWith(codeQuery.compactLower)) {
+            return 2
+          }
+          return 3
+        }
+        matched.sort((a, b) => rank(a) - rank(b))
+      }
     }
   }
 
