@@ -1,9 +1,10 @@
-import { ArrowLeftRight, Download, Layers, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, Download, Layers, ShieldCheck, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
   StatTile,
+  ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
@@ -14,10 +15,24 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import {
+  type AmbiguousKeyWarning,
+  type ArrayMode,
+  type FlattenCollision,
+  type UnflattenCollision,
+  defineOwnProp,
+  flattenJson,
+  unflattenJson,
+} from '#/tools/json/jsonFlatten'
 
 type Direction = 'flatten' | 'unflatten'
-type ArrayMode = 'dot-index' | 'bracket' | 'keep'
 type ExportFormat = 'json' | 'env' | 'csv' | 'ts-keys'
+
+const MAX_DISPLAY_WARNINGS = 20
+const MAX_DISPLAY_AMBIGUOUS = 12
+const MIN_DEPTH = 1
+const MAX_DEPTH = 50
+const DEFAULT_DEPTH = 20
 
 const SAMPLE_NESTED = JSON.stringify(
   {
@@ -60,157 +75,12 @@ const SAMPLE_FLAT = JSON.stringify(
   2,
 )
 
-function defineOwnProp(obj: Record<string, unknown>, key: string, value: unknown): void {
-  Object.defineProperty(obj, key, {
-    value,
-    enumerable: true,
-    writable: true,
-    configurable: true,
-  })
-}
-
-function flattenObject(
-  input: unknown,
-  delimiter: string,
-  arrayMode: ArrayMode,
-  maxDepth: number,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = Object.create(null)
-
-  const walk = (val: unknown, prefix: string, depth: number) => {
-    const isArray = Array.isArray(val)
-    const isPlainObj = val !== null && typeof val === 'object' && !isArray
-
-    if (depth >= maxDepth || (!isPlainObj && !(isArray && arrayMode !== 'keep'))) {
-      if (depth > 0) defineOwnProp(out, prefix, val)
-      return
-    }
-
-    if (isArray) {
-      if (val.length === 0) {
-        if (depth > 0) defineOwnProp(out, prefix, [])
-        return
-      }
-      val.forEach((item, idx) => {
-        const nextKey =
-          arrayMode === 'bracket'
-            ? `${prefix}[${idx}]`
-            : depth > 0
-              ? `${prefix}${delimiter}${idx}`
-              : String(idx)
-        walk(item, nextKey, depth + 1)
-      })
-      return
-    }
-
-    const entries = Object.entries(val as Record<string, unknown>)
-    if (entries.length === 0) {
-      if (depth > 0) defineOwnProp(out, prefix, {})
-      return
-    }
-    for (const [k, v] of entries) {
-      const nextKey = depth > 0 ? `${prefix}${delimiter}${k}` : k
-      walk(v, nextKey, depth + 1)
-    }
-  }
-
-  if (Array.isArray(input) && arrayMode === 'keep') {
-    defineOwnProp(out, 'value', input)
-  } else if (input !== null && typeof input === 'object') {
-    walk(input, '', 0)
-  } else {
-    defineOwnProp(out, 'value', input)
-  }
-  return out
-}
-
-const MAX_SAFE_ARRAY_INDEX = 100_000
-const MAX_SAFE_ARRAY_GAPS = 1_000
-
-function splitPathSegments(key: string, delimiter: string): string[] {
-  if (key === '') return ['']
-  // Support both delimiter and bracket syntax like a[0].b
-  const normalized = key.replace(/\[(\d+)\]/g, (_, idx: string) => `${delimiter}${idx}`)
-  const rawParts = delimiter ? normalized.split(delimiter) : [normalized]
-  return rawParts.filter((p) => p.length > 0)
-}
-
-function unflattenObject(flat: Record<string, unknown>, delimiter: string): unknown {
-  const entries = Object.entries(flat)
-  if (entries.length === 0) return {}
-
-  const createdContainers = new WeakSet<object>()
-  const root: Record<string, unknown> = Object.create(null)
-  createdContainers.add(root)
-
-  for (const [rawKey, value] of entries) {
-    const segs = splitPathSegments(rawKey, delimiter)
-    if (segs.length === 0) continue
-    let curr: Record<string, unknown> = root
-
-    for (let i = 0; i < segs.length; i++) {
-      const seg = segs[i]
-      const isLast = i === segs.length - 1
-      if (isLast) {
-        defineOwnProp(curr, seg, value)
-      } else {
-        const existing = Object.prototype.hasOwnProperty.call(curr, seg) ? curr[seg] : undefined
-        if (
-          existing === undefined ||
-          existing === null ||
-          typeof existing !== 'object' ||
-          !createdContainers.has(existing)
-        ) {
-          const nextObj: Record<string, unknown> = Object.create(null)
-          createdContainers.add(nextObj)
-          defineOwnProp(curr, seg, nextObj)
-          curr = nextObj
-        } else {
-          curr = existing as Record<string, unknown>
-        }
-      }
-    }
-  }
-
-  const finalize = (node: unknown): unknown => {
-    if (node === null || typeof node !== 'object' || !createdContainers.has(node)) {
-      return node
-    }
-    const rec = node as Record<string, unknown>
-    const keys = Object.keys(rec)
-    for (const k of keys) {
-      defineOwnProp(rec, k, finalize(rec[k]))
-    }
-
-    if (keys.length === 0) return rec
-
-    let allIndices = true
-    let maxIdx = -1
-    for (const k of keys) {
-      if (!/^(?:0|[1-9]\d*)$/.test(k)) {
-        allIndices = false
-        break
-      }
-      const idx = Number(k)
-      if (!Number.isSafeInteger(idx) || idx >= MAX_SAFE_ARRAY_INDEX) {
-        allIndices = false
-        break
-      }
-      if (idx > maxIdx) maxIdx = idx
-    }
-
-    if (allIndices && maxIdx >= 0 && maxIdx + 1 - keys.length <= MAX_SAFE_ARRAY_GAPS) {
-      const arr: unknown[] = new Array(maxIdx + 1).fill(null)
-      for (const k of keys) {
-        arr[Number(k)] = rec[k]
-      }
-      return arr
-    }
-
-    return rec
-  }
-
-  return finalize(root)
+function parseDepthValue(raw: string): number {
+  const trimmed = raw.trim()
+  if (!trimmed) return DEFAULT_DEPTH
+  const parsed = Number.parseInt(trimmed, 10)
+  if (!Number.isFinite(parsed)) return DEFAULT_DEPTH
+  return Math.min(MAX_DEPTH, Math.max(MIN_DEPTH, parsed))
 }
 
 const COPY: Record<
@@ -229,6 +99,8 @@ const COPY: Record<
     arrayKeep: string
     maxDepthLabel: string
     sortKeys: string
+    escapeKeysFlatten: string
+    escapeKeysUnflatten: string
     keyFilterLabel: string
     keyFilterPlaceholder: string
     exportFormat: string
@@ -237,11 +109,23 @@ const COPY: Record<
     fmtCsv: string
     fmtTs: string
     invalidJson: string
+    unflattenObjectOnly: string
     statKeys: string
     statBytes: string
+    statCollisions: string
     downloadBtn: string
     loadNested: string
     loadFlat: string
+    collisionTitle: (count: number) => string
+    collisionSubtitle: string
+    enableEscapingBtn: string
+    overwrittenTag: string
+    keptTag: string
+    ambiguousTitle: (count: number) => string
+    ambiguousSubtitle: (esc: string, delim: string) => string
+    unflattenCollisionTitle: (count: number) => string
+    unflattenCollisionSubtitle: string
+    moreItems: (count: number) => string
   }
 > = {
   en: {
@@ -258,6 +142,8 @@ const COPY: Record<
     arrayKeep: 'Keep Arrays Intact',
     maxDepthLabel: 'Max Depth',
     sortKeys: 'Sort Output Keys (A–Z)',
+    escapeKeysFlatten: 'Escape delimiter & brackets (lossless)',
+    escapeKeysUnflatten: 'Unescape escaped keys (lossless)',
     keyFilterLabel: 'Filter Keys by Substring',
     keyFilterPlaceholder: 'e.g. auth.login',
     exportFormat: 'Output Format',
@@ -266,11 +152,35 @@ const COPY: Record<
     fmtCsv: 'CSV (key,value)',
     fmtTs: 'TypeScript Key Union',
     invalidJson: 'Invalid JSON input',
+    unflattenObjectOnly: 'Unflatten expects a flat JSON object { "a.b": 1 }',
     statKeys: 'Output Keys',
     statBytes: 'Output Size',
+    statCollisions: 'Key Collisions',
     downloadBtn: 'Download',
     loadNested: 'Nested Sample',
     loadFlat: 'Flat Sample',
+    collisionTitle: (n) =>
+      n === 1
+        ? '1 flattened-key collision detected — an earlier value was overwritten'
+        : `${n} flattened-key collisions detected — earlier values were overwritten`,
+    collisionSubtitle:
+      'Multiple source paths resolved to the same output key. Enable key escaping to preserve every value losslessly.',
+    enableEscapingBtn: 'Enable Key Escaping',
+    overwrittenTag: 'overwritten',
+    keptTag: 'kept',
+    ambiguousTitle: (n) =>
+      n === 1
+        ? '1 key contains unescaped delimiter or bracket syntax'
+        : `${n} keys contain unescaped delimiter or bracket syntax`,
+    ambiguousSubtitle: (esc, delim) =>
+      `Unflattening this output will split keys containing "${delim}" or "[n]" into nested objects/arrays. Enable key escaping (${esc}) for lossless round-trips.`,
+    unflattenCollisionTitle: (n) =>
+      n === 1
+        ? '1 key path conflict detected during unflatten'
+        : `${n} key path conflicts detected during unflatten`,
+    unflattenCollisionSubtitle:
+      'Multiple flat keys mapped to the same or overlapping nested path; later entries overwrote earlier values.',
+    moreItems: (n) => `+${n} more`,
   },
   'zh-CN': {
     modeFlatten: '扁平化展开 (Flatten)',
@@ -286,6 +196,8 @@ const COPY: Record<
     arrayKeep: '保留数组不展开',
     maxDepthLabel: '最大展开深度',
     sortKeys: '按键名字母排序',
+    escapeKeysFlatten: '转义键名中的分隔符与方括号（无损往返）',
+    escapeKeysUnflatten: '解析转义键名（无损还原）',
     keyFilterLabel: '按前缀/关键字筛选键名',
     keyFilterPlaceholder: '例如：auth.login',
     exportFormat: '导出格式',
@@ -294,11 +206,24 @@ const COPY: Record<
     fmtCsv: 'CSV (key,value)',
     fmtTs: 'TypeScript 键名联合类型',
     invalidJson: 'JSON 格式错误',
+    unflattenObjectOnly: '还原嵌套结构需要输入扁平 JSON 对象，例如 { "a.b": 1 }',
     statKeys: '键数量',
     statBytes: '输出体积',
+    statCollisions: '键名冲突',
     downloadBtn: '下载文件',
     loadNested: '嵌套示例',
     loadFlat: '扁平示例',
+    collisionTitle: (n) => `检测到 ${n} 处扁平键名冲突——先前的键值已被覆盖`,
+    collisionSubtitle: '多个源路径展开后生成了相同的键名。开启「键名转义」可避免数据丢失并支持无损还原。',
+    enableEscapingBtn: '开启键名转义',
+    overwrittenTag: '被覆盖',
+    keptTag: '保留',
+    ambiguousTitle: (n) => `有 ${n} 个键名包含未转义的分隔符或方括号下标`,
+    ambiguousSubtitle: (esc, delim) =>
+      `直接还原时，含 "${delim}" 或 "[n]" 的原始键名会被拆成嵌套对象/数组。开启转义（${esc}）可确保无损往返。`,
+    unflattenCollisionTitle: (n) => `还原过程中检测到 ${n} 处路径冲突`,
+    unflattenCollisionSubtitle: '多个扁平键指向相同或重叠的嵌套路径，后续条目覆盖了先前的值。',
+    moreItems: (n) => `其余 ${n} 项未展开`,
   },
   ja: {
     modeFlatten: 'フラット化 (Flatten)',
@@ -314,6 +239,8 @@ const COPY: Record<
     arrayKeep: '配列をそのまま保持',
     maxDepthLabel: '最大展開階層',
     sortKeys: 'キーを昇順ソート',
+    escapeKeysFlatten: '区切り文字・ブラケットをエスケープ（可逆）',
+    escapeKeysUnflatten: 'エスケープ済みキーを復元（可逆）',
     keyFilterLabel: 'キー絞り込み',
     keyFilterPlaceholder: '例: auth.login',
     exportFormat: '出力形式',
@@ -322,12 +249,39 @@ const COPY: Record<
     fmtCsv: 'CSV (key,value)',
     fmtTs: 'TypeScript キー Union 型',
     invalidJson: 'JSON 構文エラー',
+    unflattenObjectOnly: 'ネスト復元にはフラットな JSON オブジェクト { "a.b": 1 } が必要です',
     statKeys: '出力キー数',
     statBytes: '出力サイズ',
+    statCollisions: 'キー衝突',
     downloadBtn: '保存',
     loadNested: 'ネスト例',
     loadFlat: 'フラット例',
+    collisionTitle: (n) => `フラット化キーの衝突を ${n} 件検出 — 先の値が上書きされました`,
+    collisionSubtitle:
+      '複数のパスが同一キーに展開されています。キーエスケープを有効にすると値を失わず可逆変換できます。',
+    enableEscapingBtn: 'キーエスケープを有効化',
+    overwrittenTag: '上書き',
+    keptTag: '保持',
+    ambiguousTitle: (n) => `未エスケープの区切り文字またはブラケットを含むキーが ${n} 件あります`,
+    ambiguousSubtitle: (esc, delim) =>
+      `復元時に "${delim}" や "[n]" がネスト構造として解釈されます。可逆変換にはエスケープ (${esc}) を有効にしてください。`,
+    unflattenCollisionTitle: (n) => `ネスト復元時に ${n} 件のパス衝突を検出しました`,
+    unflattenCollisionSubtitle:
+      '複数のフラットキーが同一または重複するネストパスにマッピングされ、後のエントリが先の値を上書きしました。',
+    moreItems: (n) => `他 ${n} 件`,
   },
+}
+
+interface ComputeResult {
+  ok: boolean
+  text: string
+  keyCount: number
+  jsonText: string
+  error: string
+  flattenCollisions: FlattenCollision[]
+  ambiguousKeys: AmbiguousKeyWarning[]
+  unflattenCollisions: UnflattenCollision[]
+  escapeChar: string
 }
 
 export function JsonFlattenUnflattenTool() {
@@ -337,20 +291,40 @@ export function JsonFlattenUnflattenTool() {
   const [input, setInput] = useState('')
   const [delimiter, setDelimiter] = useState('.')
   const [arrayMode, setArrayMode] = useState<ArrayMode>('dot-index')
-  const [maxDepth, setMaxDepth] = useState(20)
+  const [maxDepthDraft, setMaxDepthDraft] = useState(String(DEFAULT_DEPTH))
   const [sortKeys, setSortKeys] = useState(false)
+  const [escapeKeys, setEscapeKeys] = useState(false)
   const [keyFilter, setKeyFilter] = useState('')
   const [exportFormat, setExportFormat] = useState<ExportFormat>('json')
 
-  const result = useMemo(() => {
+  const maxDepth = useMemo(() => parseDepthValue(maxDepthDraft), [maxDepthDraft])
+  const effectiveDelimiter = delimiter || '.'
+
+  const result: ComputeResult = useMemo(() => {
     if (!input.trim()) {
-      return { ok: true as const, text: '', keyCount: 0, jsonText: '', error: '' }
+      return {
+        ok: true,
+        text: '',
+        keyCount: 0,
+        jsonText: '',
+        error: '',
+        flattenCollisions: [],
+        ambiguousKeys: [],
+        unflattenCollisions: [],
+        escapeChar: '\\',
+      }
     }
     try {
       const parsed = JSON.parse(input)
       if (direction === 'flatten') {
-        let flat = flattenObject(parsed, delimiter || '.', arrayMode, maxDepth)
-        let entries = Object.entries(flat)
+        const { flat: rawFlat, collisions, ambiguousKeys, escapeChar } = flattenJson(parsed, {
+          delimiter: effectiveDelimiter,
+          arrayMode,
+          maxDepth,
+          escapeKeys,
+        })
+
+        let entries = Object.entries(rawFlat)
         const q = keyFilter.trim().toLowerCase()
         if (q) {
           entries = entries.filter(([k]) => k.toLowerCase().includes(q))
@@ -358,11 +332,16 @@ export function JsonFlattenUnflattenTool() {
         if (sortKeys) {
           entries.sort(([a], [b]) => a.localeCompare(b))
         }
-        flat = Object.fromEntries(entries)
 
+        const flat: Record<string, unknown> = Object.create(null)
+        for (const [k, v] of entries) {
+          defineOwnProp(flat, k, v)
+        }
+
+        const jsonText = JSON.stringify(flat, null, 2)
         let text = ''
         if (exportFormat === 'json') {
-          text = JSON.stringify(flat, null, 2)
+          text = jsonText
         } else if (exportFormat === 'env') {
           text = entries
             .map(([k, v]) => {
@@ -373,7 +352,10 @@ export function JsonFlattenUnflattenTool() {
             .join('\n')
         } else if (exportFormat === 'csv') {
           const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
-          text = ['key,value', ...entries.map(([k, v]) => `${esc(k)},${esc(typeof v === 'string' ? v : JSON.stringify(v))}`)].join('\n')
+          text = [
+            'key,value',
+            ...entries.map(([k, v]) => `${esc(k)},${esc(typeof v === 'string' ? v : JSON.stringify(v))}`),
+          ].join('\n')
         } else {
           text =
             entries.length === 0
@@ -381,31 +363,80 @@ export function JsonFlattenUnflattenTool() {
               : `export type I18nKey =\n${entries.map(([k]) => `  | ${JSON.stringify(k)}`).join('\n')};`
         }
 
-        return { ok: true as const, text, keyCount: entries.length, jsonText: JSON.stringify(flat, null, 2), error: '' }
+        return {
+          ok: true,
+          text,
+          keyCount: entries.length,
+          jsonText,
+          error: '',
+          flattenCollisions: collisions,
+          ambiguousKeys,
+          unflattenCollisions: [],
+          escapeChar,
+        }
       }
 
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        return { ok: false as const, text: '', keyCount: 0, jsonText: '', error: 'Unflatten expects a flat JSON object { "a.b": 1 }' }
+        return {
+          ok: false,
+          text: '',
+          keyCount: 0,
+          jsonText: '',
+          error: copy.unflattenObjectOnly,
+          flattenCollisions: [],
+          ambiguousKeys: [],
+          unflattenCollisions: [],
+          escapeChar: '\\',
+        }
       }
-      const nested = unflattenObject(parsed as Record<string, unknown>, delimiter || '.')
+
+      const { nested, collisions, escapeChar } = unflattenJson(parsed as Record<string, unknown>, {
+        delimiter: effectiveDelimiter,
+        unescapeKeys: escapeKeys,
+      })
       const jsonText = JSON.stringify(nested, null, 2)
       return {
-        ok: true as const,
+        ok: true,
         text: jsonText,
         keyCount: Object.keys(parsed as Record<string, unknown>).length,
         jsonText,
         error: '',
+        flattenCollisions: [],
+        ambiguousKeys: [],
+        unflattenCollisions: collisions,
+        escapeChar,
       }
     } catch (err) {
       return {
-        ok: false as const,
+        ok: false,
         text: '',
         keyCount: 0,
         jsonText: '',
         error: err instanceof Error ? err.message : copy.invalidJson,
+        flattenCollisions: [],
+        ambiguousKeys: [],
+        unflattenCollisions: [],
+        escapeChar: '\\',
       }
     }
-  }, [input, direction, delimiter, arrayMode, maxDepth, sortKeys, keyFilter, exportFormat, copy.invalidJson])
+  }, [
+    input,
+    direction,
+    effectiveDelimiter,
+    arrayMode,
+    maxDepth,
+    sortKeys,
+    escapeKeys,
+    keyFilter,
+    exportFormat,
+    copy.invalidJson,
+    copy.unflattenObjectOnly,
+  ])
+
+  const collisionCount =
+    direction === 'flatten' ? result.flattenCollisions.length : result.unflattenCollisions.length
+
+  const outputBytes = useMemo(() => new TextEncoder().encode(result.text).byteLength, [result.text])
 
   const swapIo = () => {
     if (!result.ok || !result.jsonText) return
@@ -415,14 +446,21 @@ export function JsonFlattenUnflattenTool() {
 
   const downloadFile = () => {
     if (!result.ok || !result.text) return
-    const ext = direction === 'unflatten' || exportFormat === 'json' ? 'json' : exportFormat === 'env' ? 'env' : exportFormat === 'csv' ? 'csv' : 'ts'
+    const ext =
+      direction === 'unflatten' || exportFormat === 'json'
+        ? 'json'
+        : exportFormat === 'env'
+          ? 'env'
+          : exportFormat === 'csv'
+            ? 'csv'
+            : 'ts'
     const blob = new Blob([result.text], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = `panetool-${direction}.${ext}`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
@@ -451,9 +489,17 @@ export function JsonFlattenUnflattenTool() {
         </ToolButton>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <StatTile label={copy.statKeys} value={result.keyCount} />
-        <StatTile label={copy.statBytes} value={`${new Blob([result.text]).size.toLocaleString()} B`} />
+        <StatTile label={copy.statBytes} value={`${outputBytes.toLocaleString()} B`} />
+        <StatTile
+          label={copy.statCollisions}
+          value={
+            <span className={collisionCount > 0 ? 'text-[var(--pt-danger)]' : undefined}>
+              {collisionCount}
+            </span>
+          }
+        />
       </div>
 
       <ToolPanel title={copy.optionsTitle}>
@@ -514,23 +560,192 @@ export function JsonFlattenUnflattenTool() {
           )}
         </div>
 
-        {direction === 'flatten' && (
-          <div className="mt-3 flex flex-wrap items-center gap-6">
-            <ToolToggle checked={sortKeys} onChange={setSortKeys} label={copy.sortKeys} />
-            <div className="flex items-center gap-2 text-xs">
-              <span className="pt-label">{copy.maxDepthLabel}:</span>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={maxDepth}
-                onChange={(e) => setMaxDepth(Math.max(1, Number(e.target.value) || 1))}
-                className="pt-input pt-mono w-16 px-2 py-1 text-xs"
-              />
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2.5">
+          <ToolToggle
+            checked={escapeKeys}
+            onChange={setEscapeKeys}
+            label={direction === 'flatten' ? copy.escapeKeysFlatten : copy.escapeKeysUnflatten}
+          />
+          {direction === 'flatten' && (
+            <>
+              <ToolToggle checked={sortKeys} onChange={setSortKeys} label={copy.sortKeys} />
+              <div className="flex items-center gap-2 text-xs">
+                <span className="pt-label">{copy.maxDepthLabel}:</span>
+                <ToolInput
+                  type="number"
+                  size="sm"
+                  min={MIN_DEPTH}
+                  max={MAX_DEPTH}
+                  value={maxDepthDraft}
+                  onChange={(e) => setMaxDepthDraft(e.target.value)}
+                  onBlur={() => setMaxDepthDraft(String(parseDepthValue(maxDepthDraft)))}
+                  className="pt-mono w-16 text-center"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </ToolPanel>
+
+      {result.ok && direction === 'flatten' && result.flattenCollisions.length > 0 && (
+        <div
+          role="alert"
+          className="space-y-2.5 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 p-3.5 text-xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
+              <div>
+                <div className="font-bold text-[var(--pt-danger)]">
+                  {copy.collisionTitle(result.flattenCollisions.length)}
+                </div>
+                <div className="mt-0.5 text-[var(--pt-ink-soft)]">{copy.collisionSubtitle}</div>
+              </div>
+            </div>
+            {!escapeKeys && (
+              <ToolButton variant="secondary" size="sm" onClick={() => setEscapeKeys(true)}>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{copy.enableEscapingBtn}</span>
+              </ToolButton>
+            )}
+          </div>
+
+          <ul className="max-h-44 space-y-1.5 overflow-auto border-t border-[var(--pt-danger)]/25 pt-2 pt-mono">
+            {result.flattenCollisions.slice(0, MAX_DISPLAY_WARNINGS).map((item) => (
+              <li
+                key={item.flattenedKey}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--pt-ink)]"
+              >
+                <ToolBadge tone="danger" className="normal-case tracking-normal">
+                  {JSON.stringify(item.flattenedKey)}
+                </ToolBadge>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {item.entries.map((entry, idx) => {
+                    const isKept = idx === item.entries.length - 1
+                    return (
+                      <span
+                        key={`${entry.path}-${idx}`}
+                        className="inline-flex items-center gap-1 text-[var(--pt-ink-soft)]"
+                      >
+                        {idx > 0 && <span className="text-[var(--pt-ink-muted)]">→</span>}
+                        <span className="text-[var(--pt-ink)]">{entry.path}</span>
+                        <span className="text-[var(--pt-ink-muted)]">= {entry.valuePreview}</span>
+                        <span
+                          className={
+                            isKept
+                              ? 'font-semibold text-[var(--pt-success)]'
+                              : 'font-semibold text-[var(--pt-danger)]'
+                          }
+                        >
+                          [{isKept ? copy.keptTag : copy.overwrittenTag}]
+                        </span>
+                      </span>
+                    )
+                  })}
+                </div>
+              </li>
+            ))}
+            {result.flattenCollisions.length > MAX_DISPLAY_WARNINGS && (
+              <li className="text-[var(--pt-ink-muted)]">
+                {copy.moreItems(result.flattenCollisions.length - MAX_DISPLAY_WARNINGS)}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {result.ok && direction === 'flatten' && !escapeKeys && result.ambiguousKeys.length > 0 && (
+        <div
+          role="status"
+          className="space-y-2 border border-[var(--pt-warning)] bg-[var(--pt-warning)]/10 p-3.5 text-xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-warning)]" />
+              <div>
+                <div className="font-bold text-[var(--pt-warning)]">
+                  {copy.ambiguousTitle(result.ambiguousKeys.length)}
+                </div>
+                <div className="mt-0.5 text-[var(--pt-ink-soft)]">
+                  {copy.ambiguousSubtitle(result.escapeChar, effectiveDelimiter)}
+                </div>
+              </div>
+            </div>
+            {result.flattenCollisions.length === 0 && (
+              <ToolButton variant="secondary" size="sm" onClick={() => setEscapeKeys(true)}>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{copy.enableEscapingBtn}</span>
+              </ToolButton>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 border-t border-[var(--pt-warning)]/25 pt-2 pt-mono">
+            {result.ambiguousKeys.slice(0, MAX_DISPLAY_AMBIGUOUS).map((item, idx) => (
+              <span
+                key={`${item.path}-${idx}`}
+                className="border border-[var(--pt-warning)]/50 bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 text-[var(--pt-ink)]"
+              >
+                {item.path}
+              </span>
+            ))}
+            {result.ambiguousKeys.length > MAX_DISPLAY_AMBIGUOUS && (
+              <span className="self-center text-[var(--pt-ink-muted)]">
+                {copy.moreItems(result.ambiguousKeys.length - MAX_DISPLAY_AMBIGUOUS)}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {result.ok && direction === 'unflatten' && result.unflattenCollisions.length > 0 && (
+        <div
+          role="alert"
+          className="space-y-2.5 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 p-3.5 text-xs"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
+            <div>
+              <div className="font-bold text-[var(--pt-danger)]">
+                {copy.unflattenCollisionTitle(result.unflattenCollisions.length)}
+              </div>
+              <div className="mt-0.5 text-[var(--pt-ink-soft)]">{copy.unflattenCollisionSubtitle}</div>
             </div>
           </div>
-        )}
-      </ToolPanel>
+
+          <ul className="max-h-44 space-y-1.5 overflow-auto border-t border-[var(--pt-danger)]/25 pt-2 pt-mono">
+            {result.unflattenCollisions.slice(0, MAX_DISPLAY_WARNINGS).map((item, idx) => (
+              <li
+                key={`${item.targetPath}-${idx}`}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--pt-ink)]"
+              >
+                <ToolBadge tone="danger" className="normal-case tracking-normal">
+                  {item.targetPath}
+                </ToolBadge>
+                <span className="text-[var(--pt-ink-soft)]">
+                  <span className="text-[var(--pt-ink)]">{JSON.stringify(item.previousKey)}</span>
+                  <span className="text-[var(--pt-ink-muted)]"> = {item.previousPreview}</span>
+                  <span className="ml-1 font-semibold text-[var(--pt-danger)]">
+                    [{copy.overwrittenTag}]
+                  </span>
+                </span>
+                <span className="text-[var(--pt-ink-muted)]">→</span>
+                <span className="text-[var(--pt-ink-soft)]">
+                  <span className="text-[var(--pt-ink)]">{JSON.stringify(item.overwritingKey)}</span>
+                  <span className="text-[var(--pt-ink-muted)]"> = {item.overwritingPreview}</span>
+                  <span className="ml-1 font-semibold text-[var(--pt-success)]">
+                    [{copy.keptTag}]
+                  </span>
+                </span>
+              </li>
+            ))}
+            {result.unflattenCollisions.length > MAX_DISPLAY_WARNINGS && (
+              <li className="text-[var(--pt-ink-muted)]">
+                {copy.moreItems(result.unflattenCollisions.length - MAX_DISPLAY_WARNINGS)}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <ToolPanel

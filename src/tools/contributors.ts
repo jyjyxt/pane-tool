@@ -142,6 +142,32 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-29 · Aura0x 反馈 JSON Flatten / Unflatten 在键名含分隔符或方括号下标时会静默覆盖冲突键，
+  // 且反向还原无法恢复原始点号/方括号键名；促成新增冲突检测告警列表、未转义歧义键提示与可选无损转义/还原模式。
+  'json-flatten-unflatten': [
+    {
+      id: '2026-12-aura0x-flatten-key-collisions-escaping',
+      name: 'Aura0x',
+      url: 'https://x.com/FahmiIkball',
+      kind: 'bug',
+      date: '2026-12-29',
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x330e673FBF1ca4E7db6a927a0aF14AF9418E5C38',
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': 'JSON 嵌套对象扁平化与展开 (i18n 利器)',
+        en: 'JSON Flattener & Unflattener (i18n)',
+        ja: 'JSON フラット化・ネスト復元ツール (i18n)',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈扁平化遇到同名冲突键（如 "a.b" 与 a.b）会静默覆盖丢失数据，且含分隔符/方括号的键无法无损还原，促成新增冲突明细告警与可选键名转义无损往返模式',
+        en: 'Reported that flattening silently overwrote colliding keys and could not round-trip literal dotted/bracket keys — leading to collision warnings with overwritten path details and optional lossless key escaping',
+        ja: 'フラット化時に衝突キーが警告なく上書きされ、ドットやブラケットを含む元のキーを可逆復元できない問題を報告いただき、衝突詳細の警告表示とオプトインのキーエスケープ機能を追加しました',
+      },
+    },
+  ],
+
   // 2026-12-29 · Aura0x 反馈 A/B Test Significance Calc 当转化数大于访客数时会静默截断为 100% 转化率，
   // 导致多敲一个 0 也直接给出绿色的显著胜出结论，促成改为行内报错并阻断误导性结论与报告导出。
   'ab-test-significance-calc': [
