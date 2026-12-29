@@ -276,16 +276,19 @@
     ]
   },
   "image-resizer": {
-    "name": "图片尺寸缩放与预设",
-    "shortName": "尺寸缩放",
-    "description": "按像素、百分比或社媒预设缩放图片（支持单张与批量 ZIP），提供裁剪填充、留白适配与像素画模式。",
+    "name": "在线图片改尺寸",
+    "shortName": "图片改尺寸",
+    "description": "免费在线修改图片尺寸与分辨率，支持按像素、百分比或社媒封面预设批量调整 JPG、PNG、WebP 大小，支持锁定宽高比与裁切补边，无水印。",
     "keywords": [
-      "缩放",
-      "改尺寸",
-      "分辨率",
-      "社媒封面",
-      "头像",
-      "批量"
+      "在线图片改尺寸",
+      "图片改尺寸",
+      "修改图片尺寸",
+      "调整图片大小",
+      "图片缩放",
+      "修改分辨率",
+      "批量改尺寸",
+      "社媒封面尺寸",
+      "头像尺寸"
     ]
   },
   "image-cropper": {
@@ -367,17 +370,20 @@
     ]
   },
   "image-metadata": {
-    "name": "图片 EXIF 检测与隐私清除",
-    "shortName": "EXIF 与 Base64",
-    "description": "解析相机 EXIF 与 GPS 定位信息、无损清除隐私元数据（支持批量 ZIP），并生成 Base64 / HTML / CSS 代码。",
+    "name": "在线 EXIF 查看与隐私清除",
+    "shortName": "EXIF 与去隐私",
+    "description": "免费在线查看照片 EXIF 相机参数与 GPS 定位信息，一键无损清除 JPEG/PNG/WebP 隐私元数据（支持批量打包 ZIP），并可导出 Base64 / HTML / CSS 代码。",
     "keywords": [
-      "exif",
-      "元数据",
-      "去隐私",
-      "定位信息",
+      "exif查看",
+      "在线查看exif",
+      "照片元数据",
+      "清除exif",
+      "去除照片定位",
+      "照片去隐私",
+      "删除gps信息",
       "图片转base64",
       "data uri",
-      "批量"
+      "批量清除"
     ]
   },
   "video-converter": {

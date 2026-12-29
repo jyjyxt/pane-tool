@@ -2,81 +2,84 @@ import type { LocalizedToolGuide } from '../types'
 
 const guide: LocalizedToolGuide = {
   en: {
-    summary: "Inspects embedded EXIF camera and GPS tags, strips hidden metadata cleanly for privacy, and exports Base64 Data URI snippets.",
+    summary:
+      'Free online EXIF viewer and photo metadata remover. Inspect camera settings, GPS coordinates, and PNG/WebP chunks locally, strip hidden metadata losslessly in single or batch ZIP, or copy Base64 Data URI snippets.',
     specs: [
       {
-        label: "Inspection",
-        value: "Camera model, exposure, timestamps & GPS tags",
+        label: 'Inspection',
+        value: 'Camera make/model, exposure, timestamps, GPS coordinates, and JPEG/PNG/WebP chunks',
       },
       {
-        label: "Privacy Scrub",
-        value: "Re-encodes clean image with EXIF/GPS removed",
+        label: 'Lossless Scrub',
+        value: 'Removes JPEG APP1–APP13 & COM segments without re-encoding pixels (optional ICC preservation)',
       },
       {
-        label: "Developer Export",
-        value: "Base64 string, HTML <img> & CSS Data URI",
+        label: 'Developer Export',
+        value: 'Metadata JSON, Base64 Data URI, HTML <img>, and CSS background snippets',
       },
       {
-        label: "Privacy",
-        value: "Sensitive EXIF/GPS never leaves your browser",
+        label: 'Privacy',
+        value: '100% client-side — original photos and GPS coordinates never leave your browser',
       },
     ],
     steps: [
-      "Drop a photo to inspect its embedded EXIF, camera, and GPS tags.",
-      "Review detected metadata fields or switch to the Base64 / Data URI tab.",
-      "Download a metadata-stripped clean image or copy the Data URI snippet.",
+      'Upload, drag & drop, or paste (⌘V / Ctrl+V) one or multiple JPG, PNG, or WebP photos.',
+      'Review detected EXIF camera tags, GPS location links, binary segments, or Base64 embed code.',
+      'Click Strip Metadata to scrub hidden privacy tags losslessly and download clean photos or batch ZIP.',
     ],
   },
   'zh-CN': {
-    summary: "解析照片中隐藏的 EXIF 相机与 GPS 定位信息，一键无痕抹除敏感元数据并导出 Base64 Data URI。",
+    summary:
+      '免费在线 EXIF 查看与照片隐私清除工具，纯本地解析相机参数、GPS 定位坐标与 PNG/WebP 数据块，支持 JPEG 零重编码无损剥离元数据、批量打包 ZIP，以及 Base64 / HTML / CSS 代码导出。',
     specs: [
       {
-        label: "信息解析",
-        value: "相机型号、曝光参数、拍摄时间与 GPS 坐标",
+        label: '信息解析',
+        value: '相机品牌型号、曝光参数、拍摄时间、GPS 坐标及 JPEG/PNG/WebP 二进制数据段',
       },
       {
-        label: "隐私擦除",
-        value: "重新编码导出不含 EXIF/GPS 的纯净图片",
+        label: '无损清除',
+        value: '正向 JPEG 直接剥离 APP1–APP13 与 COM 段（零重编码），可选保留 ICC 色彩配置与固化旋转朝向',
       },
       {
-        label: "开发导出",
-        value: "Base64 字符串、HTML <img> 与 CSS Data URI",
+        label: '开发导出',
+        value: '元数据 JSON、Base64 Data URI、HTML <img> 与 CSS 背景代码',
       },
       {
-        label: "隐私安全",
-        value: "含 GPS 的原图绝不离开本地浏览器",
+        label: '隐私安全',
+        value: '全程在本地浏览器执行，含 GPS 定位的原图绝不上传服务器',
       },
     ],
     steps: [
-      "拖入照片立即解析其 EXIF、尺寸与色彩元数据。",
-      "查看检测到的相机或定位标签，或切换到 Base64 / Data URI 视图。",
-      "下载已清除隐私信息的纯净副本，或复制内联代码。",
+      '选择、拖入或按 ⌘V / Ctrl+V 粘贴单张或多张 JPG、PNG、WebP 照片。',
+      '查看解析出的 EXIF 相机信息、GPS 坐标与地图链接、二进制数据段或 Base64 嵌入代码。',
+      '点击「清除元数据」无损抹除隐私信息，下载单张纯净图片或批量 ZIP。',
     ],
   },
   ja: {
-    summary: "写真内のEXIFカメラ情報やGPS位置情報を解析し、メタデータを完全に削除した画像やBase64 Data URIを出力。",
+    summary:
+      '登録不要・無料で使えるオンライン EXIF ビューアー＆写真メタデータ削除ツール。カメラ情報・GPS 座標・PNG/WebP チャンクをローカル解析し、JPEG 無劣化での一括 ZIP 削除や Base64 Data URI 変換に対応します。',
     specs: [
       {
-        label: "解析項目",
-        value: "カメラ機種、撮影設定、日時、GPS座標",
+        label: '解析項目',
+        value: 'カメラ機種、露出・ISO・焦点距離、撮影日時、GPS 座標、バイナリセグメント',
       },
       {
-        label: "プライバシー保護",
-        value: "EXIF/GPSを除去したクリーン画像を再書き出し",
+        label: '無劣化削除',
+        value: 'JPEG の APP1〜APP13・COM を再圧縮なしで除去（ICC プロファイル保持・向き焼き込み対応）',
       },
       {
-        label: "開発者出力",
-        value: "Base64文字列、HTML <img>、CSS Data URI",
+        label: '開発者出力',
+        value: 'メタデータ JSON、Base64 Data URI、HTML <img>、CSS コード',
       },
       {
-        label: "プライバシー",
-        value: "位置情報を含む原画はブラウザ外に出ません",
+        label: 'プライバシー',
+        value: '完全ブラウザ完結 — 位置情報を含む写真が外部送信されることはありません',
       },
     ],
     steps: [
-      "写真をドロップするとEXIF・解像度・位置情報を即時解析します。",
-      "検出されたタグ一覧または Base64 / Data URI を確認します。",
-      "メタデータ除去済み画像を保存するか Data URI をコピーします。",
+      'JPG・PNG・WebP 画像を選択、ドロップ、または ⌘V / Ctrl+V で貼り付けます。',
+      '検出された EXIF タグ・GPS 座標・バイナリチャンク・Base64 コードを確認します。',
+      '「メタデータ削除」でプライバシー情報を除去し、クリーン画像または一括 ZIP を保存します。',
     ],
   },
 }

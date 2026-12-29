@@ -79,26 +79,27 @@
   {
     "id": "image-resizer",
     "code": "A-03",
-    "name": "Image Resizer & Presets",
-    "shortName": "Image Resize",
-    "description": "Scale images (single or batch ZIP) by exact pixels, percentage, or social presets with cover/contain fit and pixel-art mode.",
+    "name": "Image Resizer",
+    "shortName": "Resize Image",
+    "description": "Free online image resizer to change photo width, height, or aspect ratio. Resize JPG, PNG, and WebP by pixels, percentage, or social presets with batch ZIP.",
     "category": "images",
     "keywords": [
-      "image",
-      "resize",
-      "scale",
-      "dimensions",
-      "social",
-      "og",
-      "thumbnail",
-      "pixel",
-      "batch",
+      "image resizer",
+      "resize image",
+      "resize photo",
+      "change image size",
+      "resize png",
+      "resize jpg",
+      "social media image size",
+      "batch resize",
+      "pixel dimensions",
       "zip"
     ],
     "iconName": "maximize-2",
     "engineId": "image-resizer",
     "seo": {
-      "titleOverride": "Image Resizer — Resize by Pixels & Presets | PaneTool"
+      "titleOverride": "Free Image Resizer — Resize Photos by Pixels | PaneTool",
+      "descriptionOverride": "Resize JPG, PNG, and WebP images free online by exact pixels, percentage, or social presets. Supports batch ZIP, aspect lock, cover/contain fit, no watermark."
     }
   },
   {
@@ -244,19 +245,20 @@
   {
     "id": "image-metadata",
     "code": "A-10",
-    "name": "Image EXIF Inspector & Stripper",
-    "shortName": "EXIF & Base64",
-    "description": "Inspect EXIF camera/GPS metadata, scrub hidden privacy tags losslessly (single or batch ZIP), and export Data URI snippets.",
+    "name": "EXIF Viewer & Metadata Remover",
+    "shortName": "EXIF & Metadata",
+    "description": "Free online EXIF viewer and photo metadata remover. Inspect camera tags & GPS location, strip hidden EXIF losslessly in batch ZIP, or copy Base64 Data URI.",
     "category": "images",
     "keywords": [
-      "image",
-      "exif",
-      "metadata",
-      "gps",
-      "privacy",
-      "strip",
-      "remove",
-      "base64",
+      "exif viewer",
+      "remove exif",
+      "photo metadata remover",
+      "strip exif",
+      "image metadata",
+      "gps photo viewer",
+      "remove gps from photo",
+      "exif cleaner",
+      "image to base64",
       "data uri",
       "batch",
       "zip"
@@ -264,7 +266,8 @@
     "iconName": "info",
     "engineId": "image-metadata",
     "seo": {
-      "titleOverride": "EXIF Viewer & Photo Metadata Remover | PaneTool",
+      "titleOverride": "Free EXIF Viewer & Metadata Remover | PaneTool",
+      "descriptionOverride": "Inspect photo EXIF camera tags and GPS location free online. Strip hidden metadata losslessly (single or batch ZIP) or export Base64 Data URI.",
       "indexable": true
     }
   },

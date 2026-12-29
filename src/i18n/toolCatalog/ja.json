@@ -249,16 +249,17 @@
     ]
   },
   "image-resizer": {
-    "name": "画像リサイズ & プリセット",
-    "shortName": "リサイズ",
-    "description": "ピクセル・倍率・SNSプリセットで単体または複数一括ZIPリサイズ。Cover/Containやドット絵モード対応。",
+    "name": "画像リサイズ・サイズ変更",
+    "shortName": "画像リサイズ",
+    "description": "無料で使えるオンライン画像リサイズツール。JPG・PNG・WebP の幅・高さ・比率をピクセル指定・倍率・SNSプリセットで単体＆一括変更、透かしなし。",
     "keywords": [
-      "サイズ変更",
-      "縮小",
-      "拡大",
-      "解像度",
-      "SNS",
-      "一括"
+      "画像リサイズ",
+      "画像サイズ変更",
+      "無料 リサイズ",
+      "解像度変更",
+      "画像縮小",
+      "SNSサイズ",
+      "一括リサイズ"
     ]
   },
   "image-cropper": {
@@ -329,15 +330,19 @@
     ]
   },
   "image-metadata": {
-    "name": "EXIF 検査・削除 & Base64",
-    "shortName": "EXIF / Base64",
-    "description": "EXIF・GPS検査とメタデータ無劣化削除（複数一括ZIP対応）、Base64 Data URI 生成を実行。",
+    "name": "EXIF 確認・メタデータ削除",
+    "shortName": "EXIF 確認・削除",
+    "description": "無料で使えるオンライン EXIF ビューアー＆メタデータ削除ツール。写真のカメラ情報・GPS 位置情報を確認し、JPEG 無劣化で一括 ZIP 削除や Base64 Data URI 変換に対応。",
     "keywords": [
-      "メタデータ",
+      "EXIF 確認",
+      "EXIF 削除",
+      "メタデータ削除",
+      "写真 GPS 削除",
+      "位置情報 削除",
       "個人情報削除",
-      "GPS",
+      "Base64 変換",
       "データURI",
-      "一括"
+      "一括削除"
     ]
   },
   "video-converter": {
