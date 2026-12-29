@@ -1,4 +1,15 @@
-import { Bell, BellRing, Check, Pencil, Plus, Trash2, Volume2, X } from 'lucide-react'
+import {
+  Bell,
+  Check,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Plus,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ToolBadge,
@@ -12,6 +23,11 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import {
+  AlarmDialStage,
+  type AlarmDialStageCopy,
+  type DialAlarmMarker,
+} from '#/tools/time/AlarmDialStage'
 import {
   notifyLocal,
   playTonePreset,
@@ -28,7 +44,10 @@ import {
   safeLoadStorage,
   safeSaveStorage,
 } from '#/tools/time/timeFormat'
-import { useWakeLock } from '#/tools/time/useFullscreenWakeLock'
+import {
+  useFullscreenStage,
+  useWakeLock,
+} from '#/tools/time/useFullscreenWakeLock'
 
 interface AlarmItem {
   id: string
@@ -105,16 +124,6 @@ function formatTimeDisplay(hm: string, use12h: boolean): string {
   const period = parsed.h >= 12 ? 'PM' : 'AM'
   const h12 = parsed.h % 12 || 12
   return `${pad2(h12)}:${pad2(parsed.m)} ${period}`
-}
-
-function formatClockDisplay(date: Date, use12h: boolean): string {
-  const h24 = date.getHours()
-  const m = pad2(date.getMinutes())
-  const s = pad2(date.getSeconds())
-  if (!use12h) return `${pad2(h24)}:${m}:${s}`
-  const period = h24 >= 12 ? 'PM' : 'AM'
-  const h12 = pad2(h24 % 12 || 12)
-  return `${h12}:${m}:${s} ${period}`
 }
 
 function stripSnoozeSuffix(label: string): string {
@@ -305,6 +314,13 @@ const COPY: Record<
     deleteAlarmAria: (label: string) => string
     toggleAlarmAria: (label: string) => string
     snoozeBadge: string
+    fullscreen: string
+    exitFullscreen: string
+    dialSoundOn: string
+    dialSoundOff: string
+    toggle12hLabel: string
+    toggle24hLabel: string
+    dial: AlarmDialStageCopy
   }
 > = {
   en: {
@@ -372,6 +388,32 @@ const COPY: Record<
     deleteAlarmAria: (label) => `Delete alarm ${label}`,
     toggleAlarmAria: (label) => `Toggle alarm ${label}`,
     snoozeBadge: 'Snooze',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit',
+    dialSoundOn: 'Dial Sound',
+    dialSoundOff: 'Muted',
+    toggle12hLabel: '12H',
+    toggle24hLabel: '24H',
+    dial: {
+      dragHint: 'Drag ring to set alarm (5m snap · Shift for 1m)',
+      setAlarmCta: (timeStr) => `Set ${timeStr} Alarm`,
+      saveAlarmCta: (timeStr) => `Save ${timeStr}`,
+      draftEyebrow: 'Set Alarm',
+      ringingEyebrow: 'Alarm Ringing',
+      idleEyebrow: 'Alarm Dial',
+      cardNow: 'Now',
+      cardNext: 'Next Alarm',
+      cardLeft: 'Left',
+      cardNone: '—',
+      countdownPrefix: (text) => `in ${text}`,
+      snooze5: 'Snooze 5m',
+      snooze10: 'Snooze 10m',
+      dismiss: 'Stop Alarm',
+      dialAriaLabel: '24-hour alarm dial. Use arrow keys to adjust alarm time.',
+      nudgeMinusAria: 'Decrease alarm time by 1 minute',
+      nudgePlusAria: 'Increase alarm time by 1 minute',
+      alarmPinAria: (timeStr, label) => `Edit alarm at ${timeStr} (${label})`,
+    },
   },
   'zh-CN': {
     dateLocale: 'zh-CN',
@@ -437,6 +479,32 @@ const COPY: Record<
     deleteAlarmAria: (label) => `删除闹钟 ${label}`,
     toggleAlarmAria: (label) => `开关闹钟 ${label}`,
     snoozeBadge: '小睡',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    dialSoundOn: '拨盘音',
+    dialSoundOff: '已静音',
+    toggle12hLabel: '12H',
+    toggle24hLabel: '24H',
+    dial: {
+      dragHint: '拖动 24h 圆环设时（5 分钟吸附 · Shift 微调 1 分钟）',
+      setAlarmCta: (timeStr) => `设为 ${timeStr} 闹钟`,
+      saveAlarmCta: (timeStr) => `保存 ${timeStr}`,
+      draftEyebrow: '设定闹钟',
+      ringingEyebrow: '闹钟响铃中',
+      idleEyebrow: '24h 表盘',
+      cardNow: '当前时间',
+      cardNext: '下次响铃',
+      cardLeft: '剩余',
+      cardNone: '—',
+      countdownPrefix: (text) => `${text}后响铃`,
+      snooze5: '小睡 5 分钟',
+      snooze10: '小睡 10 分钟',
+      dismiss: '关闭闹钟',
+      dialAriaLabel: '24 小时闹钟表盘，可用方向键调节时间',
+      nudgeMinusAria: '闹钟时间减 1 分钟',
+      nudgePlusAria: '闹钟时间加 1 分钟',
+      alarmPinAria: (timeStr, label) => `编辑 ${timeStr} 闹钟（${label}）`,
+    },
   },
   ja: {
     dateLocale: 'ja-JP',
@@ -502,6 +570,32 @@ const COPY: Record<
     deleteAlarmAria: (label) => `アラーム ${label} を削除`,
     toggleAlarmAria: (label) => `アラーム ${label} を切替`,
     snoozeBadge: 'スヌーズ',
+    fullscreen: '全画面',
+    exitFullscreen: '終了',
+    dialSoundOn: '操作音',
+    dialSoundOff: 'ミュート',
+    toggle12hLabel: '12H',
+    toggle24hLabel: '24H',
+    dial: {
+      dragHint: '24時間リングをドラッグして時刻設定（5分刻み・Shiftで1分）',
+      setAlarmCta: (timeStr) => `${timeStr} にセット`,
+      saveAlarmCta: (timeStr) => `${timeStr} を保存`,
+      draftEyebrow: 'アラーム設定',
+      ringingEyebrow: 'アラーム鳴動中',
+      idleEyebrow: '24時間ダイヤル',
+      cardNow: '現在時刻',
+      cardNext: '次回アラーム',
+      cardLeft: '残り',
+      cardNone: '—',
+      countdownPrefix: (text) => `あと ${text}`,
+      snooze5: 'スヌーズ 5分',
+      snooze10: 'スヌーズ 10分',
+      dismiss: '停止',
+      dialAriaLabel: '24時間アラームダイヤル。矢印キーで時刻を調整できます。',
+      nudgeMinusAria: 'アラーム時刻を1分戻す',
+      nudgePlusAria: 'アラーム時刻を1分進める',
+      alarmPinAria: (timeStr, label) => `${timeStr} のアラーム（${label}）を編集`,
+    },
   },
 }
 
@@ -513,6 +607,11 @@ export function AlarmClockTool() {
   const alarmsRef = useRef<AlarmItem[]>([])
   const formPanelRef = useRef<HTMLDivElement>(null)
   const ringingBannerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const hudRef = useRef<HTMLDivElement>(null)
+  const hudHideTimerRef = useRef<number | null>(null)
+  const hudHoveredRef = useRef(false)
+  const hudFocusedRef = useRef(false)
   const originalTitleRef = useRef<string | null>(null)
 
   const [now, setNow] = useState<Date | null>(null)
@@ -525,6 +624,8 @@ export function AlarmClockTool() {
   const [soundInput, setSoundInput] = useState<SoundPresetId>('bell')
   const [daysInput, setDaysInput] = useState<number[]>([])
   const [volume, setVolume] = useState(0.75)
+  const [dialSoundOn, setDialSoundOn] = useState(true)
+  const [hudVisible, setHudVisible] = useState(true)
   const [enableNotify, setEnableNotify] = useState(false)
   const [notifyStatus, setNotifyStatus] = useState<
     'idle' | 'denied' | 'unsupported'
@@ -562,7 +663,77 @@ export function AlarmClockTool() {
   )
 
   const hasEnabled = useMemo(() => alarms.some((a) => a.enabled), [alarms])
-  const wakeLock = useWakeLock(keepAwake && (hasEnabled || Boolean(ringingAlarm)))
+  const fullscreen = useFullscreenStage(stageRef)
+  const wakeLock = useWakeLock(
+    keepAwake && (hasEnabled || Boolean(ringingAlarm) || fullscreen.isFullscreen),
+  )
+
+  const scheduleHudHide = useCallback(() => {
+    if (hudHideTimerRef.current !== null) {
+      window.clearTimeout(hudHideTimerRef.current)
+      hudHideTimerRef.current = null
+    }
+    if (!fullscreen.isFullscreen) return
+    hudHideTimerRef.current = window.setTimeout(() => {
+      hudHideTimerRef.current = null
+      if (!hudHoveredRef.current && !hudFocusedRef.current) {
+        setHudVisible(false)
+      }
+    }, 2400)
+  }, [fullscreen.isFullscreen])
+
+  // Auto-hide fullscreen floating HUD after brief idle (matching CountdownTimerTool)
+  useEffect(() => {
+    if (!fullscreen.isFullscreen) {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      hudHoveredRef.current = false
+      hudFocusedRef.current = false
+      setHudVisible(true)
+      return
+    }
+
+    const wakeHud = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent &&
+        e.key.toLowerCase() === 'h' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTypingTarget(e.target)
+      ) {
+        return
+      }
+      setHudVisible(true)
+      scheduleHudHide()
+    }
+
+    setHudVisible(true)
+    scheduleHudHide()
+    window.addEventListener('mousemove', wakeHud)
+    window.addEventListener('pointerdown', wakeHud)
+    window.addEventListener('touchstart', wakeHud)
+    window.addEventListener('keydown', wakeHud)
+    return () => {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      window.removeEventListener('mousemove', wakeHud)
+      window.removeEventListener('pointerdown', wakeHud)
+      window.removeEventListener('touchstart', wakeHud)
+      window.removeEventListener('keydown', wakeHud)
+    }
+  }, [fullscreen.isFullscreen, scheduleHudHide])
+
+  // Keep hidden fullscreen HUD non-interactive via `inert`
+  useEffect(() => {
+    const el = hudRef.current as (HTMLDivElement & { inert?: boolean }) | null
+    if (!el) return
+    el.inert = fullscreen.isFullscreen && !hudVisible
+  }, [fullscreen.isFullscreen, hudVisible])
 
   // Hydrate persisted alarms & preferences and set sensible default time
   useEffect(() => {
@@ -859,33 +1030,50 @@ export function AlarmClockTool() {
     [ringingAlarm, copy.defaultLabel, commitAlarms],
   )
 
-  // Keyboard shortcuts while ringing: Esc = Stop, Space / S = Snooze 5m
+  // Keyboard shortcuts: F = Fullscreen, H = Toggle HUD (in fullscreen), Esc = Stop, Space / S = Snooze 5m while ringing
   useEffect(() => {
-    if (!ringingAlarm) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'Escape') {
+      if (ringingAlarm) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          handleDismiss()
+          return
+        }
+        if (e.code === 'Space' || e.key.toLowerCase() === 's') {
+          e.preventDefault()
+          handleSnooze(5)
+          return
+        }
+      }
+      if (e.key.toLowerCase() === 'f') {
         e.preventDefault()
-        handleDismiss()
-      } else if (e.code === 'Space' || e.key.toLowerCase() === 's') {
+        fullscreen.toggle()
+      } else if (e.key.toLowerCase() === 'h' && fullscreen.isFullscreen) {
         e.preventDefault()
-        handleSnooze(5)
+        if (hudHideTimerRef.current !== null) {
+          window.clearTimeout(hudHideTimerRef.current)
+          hudHideTimerRef.current = null
+        }
+        setHudVisible((v) => !v)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [ringingAlarm, handleDismiss, handleSnooze])
+  }, [ringingAlarm, handleDismiss, handleSnooze, fullscreen])
 
-  const nextAlarmCountdown = useMemo(() => {
-    if (!now) return null
-    let minMs = Infinity
-    for (const alarm of alarms) {
-      const ms = getNextTriggerMs(alarm, now)
-      if (ms !== null && ms < minMs) minMs = ms
-    }
-    if (!Number.isFinite(minMs)) return null
-    return formatCountdown(minMs)
-  }, [alarms, now])
+  const dialMarkers = useMemo<DialAlarmMarker[]>(
+    () =>
+      alarms.map((a) => ({
+        id: a.id,
+        time: a.time,
+        label: a.label,
+        enabled: a.enabled,
+        isSnooze: a.isSnooze,
+        nextMs: now ? getNextTriggerMs(a, now) : null,
+      })),
+    [alarms, now],
+  )
 
   const handleSubmitAlarm = () => {
     unlockAudio()
@@ -1063,62 +1251,225 @@ export function AlarmClockTool() {
     )
   ) : null
 
+  const nextAlarmCountdown = useMemo(() => {
+    let minMs = Infinity
+    for (const marker of dialMarkers) {
+      if (marker.enabled && marker.nextMs !== null && marker.nextMs < minMs) {
+        minMs = marker.nextMs
+      }
+    }
+    if (!Number.isFinite(minMs)) return null
+    return formatCountdown(minMs)
+  }, [dialMarkers])
+
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      {wakeBadge}
+      <ToolBadge tone={ringingAlarm ? 'danger' : nextAlarmCountdown ? 'accent' : 'neutral'}>
+        {ringingAlarm
+          ? copy.ringingTitle
+          : nextAlarmCountdown
+            ? copy.nextAlarmIn(nextAlarmCountdown)
+            : copy.noActiveAlarm}
+      </ToolBadge>
+      <ToolButton
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          unlockAudio()
+          setDialSoundOn((prev) => !prev)
+        }}
+      >
+        {dialSoundOn ? (
+          <Volume2 className="h-3.5 w-3.5" />
+        ) : (
+          <VolumeX className="h-3.5 w-3.5" />
+        )}
+        <span>{dialSoundOn ? copy.dialSoundOn : copy.dialSoundOff}</span>
+      </ToolButton>
+      <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
+        {fullscreen.isFullscreen ? (
+          <Minimize2 className="h-3.5 w-3.5" />
+        ) : (
+          <Maximize2 className="h-3.5 w-3.5" />
+        )}
+        <span>
+          {fullscreen.isFullscreen ? copy.exitFullscreen : copy.fullscreen}
+        </span>
+      </ToolButton>
+    </div>
+  )
+
+  const dialStageNode = (
+    <AlarmDialStage
+      now={now}
+      alarms={dialMarkers}
+      draftTime={timeInput}
+      draftLabel={labelInput}
+      editingId={editingId}
+      ringingAlarm={
+        ringingAlarm
+          ? {
+              id: ringingAlarm.id,
+              time: ringingAlarm.time,
+              label: ringingAlarm.label,
+              queueCount: ringingQueue.length,
+            }
+          : null
+      }
+      use12h={use12h}
+      isFullscreen={fullscreen.isFullscreen}
+      dialSoundOn={dialSoundOn}
+      copy={copy.dial}
+      onDraftTimeChange={(hm) => {
+        setTimeInput(hm)
+        setSameMinuteNotice(false)
+      }}
+      onQuickCommit={handleSubmitAlarm}
+      onSelectAlarm={(id) => {
+        const target = alarms.find((a) => a.id === id)
+        if (target) startEditAlarm(target)
+      }}
+      onSnooze={handleSnooze}
+      onDismiss={handleDismiss}
+    />
+  )
+
   return (
     <div className="space-y-4">
-      {/* Ringing Alert Banner */}
-      {ringingAlarm && (
-        <div
-          ref={ringingBannerRef}
-          role="alert"
-          aria-live="assertive"
-          className="pt-panel border-2 border-[var(--pt-danger)] p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <BellRing className="h-7 w-7 shrink-0 animate-bounce text-[var(--pt-danger)]" />
-              <div>
-                <div className="pt-label text-[var(--pt-danger)]">
-                  {copy.ringingTitle}
+      {/* Main Display Stage (Supports Native OS Fullscreen & iOS/Fallback Fullscreen, matching CountdownTimerTool) */}
+      <div
+        ref={stageRef}
+        role={ringingAlarm ? 'alert' : undefined}
+        aria-live={ringingAlarm ? 'assertive' : undefined}
+        className={cn(
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+          fullscreen.isFullscreen && !hudVisible && !ringingAlarm && 'cursor-none',
+        )}
+      >
+        {fullscreen.isFullscreen ? (
+          <>
+            {/* Pure Fullscreen Centerpiece */}
+            <div ref={ringingBannerRef} className="flex w-full flex-col items-center justify-center">
+              {dialStageNode}
+            </div>
+
+            {/* Minimal Auto-Hiding Bottom HUD (identical pattern to CountdownTimerTool) */}
+            <div
+              ref={hudRef}
+              aria-hidden={!hudVisible}
+              onMouseEnter={() => {
+                hudHoveredRef.current = true
+                if (hudHideTimerRef.current !== null) {
+                  window.clearTimeout(hudHideTimerRef.current)
+                  hudHideTimerRef.current = null
+                }
+              }}
+              onMouseLeave={() => {
+                hudHoveredRef.current = false
+                scheduleHudHide()
+              }}
+              onFocusCapture={() => {
+                hudFocusedRef.current = true
+                setHudVisible(true)
+                if (hudHideTimerRef.current !== null) {
+                  window.clearTimeout(hudHideTimerRef.current)
+                  hudHideTimerRef.current = null
+                }
+              }}
+              onBlurCapture={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  hudFocusedRef.current = false
+                  scheduleHudHide()
+                }
+              }}
+              className={cn(
+                'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3 transition-opacity duration-300',
+                hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+              )}
+            >
+              <div className="pt-panel flex items-center gap-1.5 px-2.5 py-1.5">
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  <button
+                    type="button"
+                    aria-pressed={!use12h}
+                    onClick={() => setUse12h(false)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      !use12h
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.toggle24hLabel}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={use12h}
+                    onClick={() => setUse12h(true)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      use12h
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.toggle12hLabel}
+                  </button>
                 </div>
-                <div className="pt-mono text-2xl font-bold text-[var(--pt-ink)]">
-                  {formatTimeDisplay(ringingAlarm.time, use12h)} · {ringingAlarm.label}
-                  {ringingQueue.length > 1 && (
-                    <span className="ml-2 text-sm text-[var(--pt-danger)]">
-                      (+{ringingQueue.length - 1})
-                    </span>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    unlockAudio()
+                    setDialSoundOn((prev) => !prev)
+                  }}
+                >
+                  {dialSoundOn ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
                   )}
-                </div>
-                <div className="mt-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {copy.ringingShortcutHint}
-                </div>
+                  <span>{dialSoundOn ? copy.dialSoundOn : copy.dialSoundOff}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolButton
-                variant="secondary"
-                size="sm"
-                onClick={() => handleSnooze(5)}
-              >
-                {copy.snooze5}
-              </ToolButton>
-              <ToolButton
-                variant="secondary"
-                size="sm"
-                onClick={() => handleSnooze(10)}
-              >
-                {copy.snooze10}
-              </ToolButton>
-              <ToolButton
-                variant="primary"
-                size="sm"
-                onClick={handleDismiss}
-              >
-                {copy.dismiss}
-              </ToolButton>
-            </div>
+          </>
+        ) : (
+          <div ref={ringingBannerRef}>
+            <ToolPanel
+              eyebrow={copy.clockEyebrow}
+              title={copy.clockTitle}
+              actions={headerActions}
+            >
+              <div className="flex flex-col items-center py-2 sm:py-4">
+                {dialStageNode}
+                <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+                  {dateLine ? (
+                    <span className="text-xs text-[var(--pt-ink-soft)]">
+                      {dateLine}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    {ringingAlarm ? copy.ringingShortcutHint : copy.tabHint}
+                  </span>
+                </div>
+              </div>
+            </ToolPanel>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Missed / Auto-Stopped Alarms Subtle Notice */}
       {missedNotices.length > 0 && (
@@ -1151,34 +1502,6 @@ export function AlarmClockTool() {
           </div>
         </div>
       )}
-
-      {/* Live Clock Header */}
-      <ToolPanel
-        eyebrow={copy.clockEyebrow}
-        title={copy.clockTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {wakeBadge}
-            <ToolBadge tone={nextAlarmCountdown ? 'accent' : 'neutral'}>
-              {nextAlarmCountdown
-                ? copy.nextAlarmIn(nextAlarmCountdown)
-                : copy.noActiveAlarm}
-            </ToolBadge>
-          </div>
-        }
-      >
-        <div className="flex flex-col items-center py-4 text-center">
-          <div className="pt-mono select-none text-[clamp(2.4rem,9vw,5.4rem)] font-bold leading-none tabular-nums text-[var(--pt-ink)]">
-            {now ? formatClockDisplay(now, use12h) : '--:--:--'}
-          </div>
-          {dateLine && (
-            <div className="mt-3 text-sm text-[var(--pt-ink-soft)]">{dateLine}</div>
-          )}
-          <p className="mt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
-            {copy.tabHint}
-          </p>
-        </div>
-      </ToolPanel>
 
       {/* Add / Edit Alarm */}
       <div ref={formPanelRef}>
