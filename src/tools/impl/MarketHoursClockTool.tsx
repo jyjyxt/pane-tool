@@ -1,26 +1,46 @@
 import {
   Activity,
+  AlignLeft,
   Clock,
   Globe2,
-  Pause,
-  Play,
+  Maximize2,
+  Minimize2,
   RotateCcw,
-  Sparkles,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import {
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolPanel,
   ToolSelect,
+  ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import {
+  type MarketDialBar,
+  MarketHoursDial,
+  type MarketRingStatus,
+} from '#/tools/time/MarketHoursDial'
+import { isTypingTarget, pad2 } from '#/tools/time/timeFormat'
+import {
+  useFullscreenStage,
+  useWakeLock,
+} from '#/tools/time/useFullscreenWakeLock'
 
-type MarketKind = 'all' | 'equity' | 'forex'
+type MarketGroup = 'equity' | 'forex'
+type ViewMode = 'dial' | 'timeline'
 
 interface TradingSession {
   startMin: number // minutes since 00:00 in exchange local timezone
@@ -31,25 +51,24 @@ interface TradingSession {
 interface MarketSpec {
   id: string
   code: string
+  shortCode: string
   kind: 'equity' | 'forex'
-  region: 'americas' | 'europe' | 'asia'
+  core: boolean
   timeZone: string
-  color: string
   name: Record<LocaleId, string>
   city: Record<LocaleId, string>
-  /** Regular trading hours in local exchange minutes (supports split morning/afternoon lunch break) */
   sessions: TradingSession[]
   lunchBreak?: [number, number]
 }
 
-const MARKETS: MarketSpec[] = [
+const MARKETS: readonly MarketSpec[] = [
   {
     id: 'nyse',
     code: 'NYSE / NASDAQ',
+    shortCode: 'NYSE',
     kind: 'equity',
-    region: 'americas',
+    core: true,
     timeZone: 'America/New_York',
-    color: '#f5326f',
     name: {
       en: 'US Equities (NYSE & NASDAQ)',
       'zh-CN': '美股（纽交所 / 纳斯达克）',
@@ -65,10 +84,10 @@ const MARKETS: MarketSpec[] = [
   {
     id: 'lse',
     code: 'LSE',
+    shortCode: 'LSE',
     kind: 'equity',
-    region: 'europe',
+    core: true,
     timeZone: 'Europe/London',
-    color: '#8457ea',
     name: {
       en: 'London Stock Exchange',
       'zh-CN': '伦敦证券交易所',
@@ -78,27 +97,50 @@ const MARKETS: MarketSpec[] = [
     sessions: [{ startMin: 8 * 60, endMin: 16 * 60 + 30, kind: 'regular' }],
   },
   {
-    id: 'xetra',
-    code: 'XETRA',
+    id: 'hkex',
+    code: 'HKEX',
+    shortCode: 'HKEX',
     kind: 'equity',
-    region: 'europe',
-    timeZone: 'Europe/Berlin',
-    color: '#6366f1',
+    core: true,
+    timeZone: 'Asia/Hong_Kong',
     name: {
-      en: 'Frankfurt XETRA',
-      'zh-CN': '法兰克福 XETRA',
-      ja: 'フランクフルト XETRA',
+      en: 'Hong Kong Exchange',
+      'zh-CN': '香港交易所（港股）',
+      ja: '香港証券取引所',
     },
-    city: { en: 'Frankfurt', 'zh-CN': '法兰克福', ja: 'フランクフルト' },
-    sessions: [{ startMin: 9 * 60, endMin: 17 * 60 + 30, kind: 'regular' }],
+    city: { en: 'Hong Kong', 'zh-CN': '香港', ja: '香港' },
+    sessions: [
+      { startMin: 9 * 60 + 30, endMin: 12 * 60, kind: 'regular' },
+      { startMin: 13 * 60, endMin: 16 * 60, kind: 'regular' },
+    ],
+    lunchBreak: [12 * 60, 13 * 60],
+  },
+  {
+    id: 'sse',
+    code: 'SSE / SZSE',
+    shortCode: 'A-Share',
+    kind: 'equity',
+    core: true,
+    timeZone: 'Asia/Shanghai',
+    name: {
+      en: 'Shanghai & Shenzhen A-Shares',
+      'zh-CN': '沪深 A 股',
+      ja: '上海・深セン A株',
+    },
+    city: { en: 'Shanghai', 'zh-CN': '上海', ja: '上海' },
+    sessions: [
+      { startMin: 9 * 60 + 30, endMin: 11 * 60 + 30, kind: 'regular' },
+      { startMin: 13 * 60, endMin: 15 * 60, kind: 'regular' },
+    ],
+    lunchBreak: [11 * 60 + 30, 13 * 60],
   },
   {
     id: 'tse',
     code: 'TSE / JPX',
+    shortCode: 'TSE',
     kind: 'equity',
-    region: 'asia',
+    core: true,
     timeZone: 'Asia/Tokyo',
-    color: '#10a8cb',
     name: {
       en: 'Tokyo Stock Exchange',
       'zh-CN': '东京证券交易所',
@@ -112,50 +154,27 @@ const MARKETS: MarketSpec[] = [
     lunchBreak: [11 * 60 + 30, 12 * 60 + 30],
   },
   {
-    id: 'hkex',
-    code: 'HKEX',
+    id: 'xetra',
+    code: 'XETRA',
+    shortCode: 'XETRA',
     kind: 'equity',
-    region: 'asia',
-    timeZone: 'Asia/Hong_Kong',
-    color: '#f59e0b',
+    core: false,
+    timeZone: 'Europe/Berlin',
     name: {
-      en: 'Hong Kong Exchange',
-      'zh-CN': '香港交易所（港股）',
-      ja: '香港証券取引所 (HKEX)',
+      en: 'Frankfurt XETRA',
+      'zh-CN': '法兰克福 XETRA',
+      ja: 'フランクフルト XETRA',
     },
-    city: { en: 'Hong Kong', 'zh-CN': '香港', ja: '香港' },
-    sessions: [
-      { startMin: 9 * 60 + 30, endMin: 12 * 60, kind: 'regular' },
-      { startMin: 13 * 60, endMin: 16 * 60, kind: 'regular' },
-    ],
-    lunchBreak: [12 * 60, 13 * 60],
-  },
-  {
-    id: 'sse',
-    code: 'SSE / SZSE',
-    kind: 'equity',
-    region: 'asia',
-    timeZone: 'Asia/Shanghai',
-    color: '#ef4444',
-    name: {
-      en: 'Shanghai & Shenzhen A-Shares',
-      'zh-CN': '沪深 A 股（上交所 / 深交所）',
-      ja: '上海・深セン A株',
-    },
-    city: { en: 'Shanghai', 'zh-CN': '上海', ja: '上海' },
-    sessions: [
-      { startMin: 9 * 60 + 30, endMin: 11 * 60 + 30, kind: 'regular' },
-      { startMin: 13 * 60, endMin: 15 * 60, kind: 'regular' },
-    ],
-    lunchBreak: [11 * 60 + 30, 13 * 60],
+    city: { en: 'Frankfurt', 'zh-CN': '法兰克福', ja: 'フランクフルト' },
+    sessions: [{ startMin: 9 * 60, endMin: 17 * 60 + 30, kind: 'regular' }],
   },
   {
     id: 'sgx',
     code: 'SGX',
+    shortCode: 'SGX',
     kind: 'equity',
-    region: 'asia',
+    core: false,
     timeZone: 'Asia/Singapore',
-    color: '#14b8a6',
     name: {
       en: 'Singapore Exchange',
       'zh-CN': '新加坡交易所',
@@ -171,10 +190,10 @@ const MARKETS: MarketSpec[] = [
   {
     id: 'asx',
     code: 'ASX',
+    shortCode: 'ASX',
     kind: 'equity',
-    region: 'asia',
+    core: false,
     timeZone: 'Australia/Sydney',
-    color: '#22c55e',
     name: {
       en: 'Australian Securities Exchange',
       'zh-CN': '澳大利亚证券交易所',
@@ -184,42 +203,27 @@ const MARKETS: MarketSpec[] = [
     sessions: [{ startMin: 10 * 60, endMin: 16 * 60, kind: 'regular' }],
   },
   {
-    id: 'fx-sydney',
-    code: 'FX SYD',
+    id: 'fx-ny',
+    code: 'FX NYC',
+    shortCode: 'NYC',
     kind: 'forex',
-    region: 'asia',
-    timeZone: 'Australia/Sydney',
-    color: '#0ea5e9',
+    core: true,
+    timeZone: 'America/New_York',
     name: {
-      en: 'Forex · Sydney Session',
-      'zh-CN': '外汇 · 悉尼盘',
-      ja: 'FX・シドニー市場',
+      en: 'Forex · New York Session',
+      'zh-CN': '外汇 · 纽约盘',
+      ja: 'FX・ニューヨーク市場',
     },
-    city: { en: 'Sydney', 'zh-CN': '悉尼', ja: 'シドニー' },
+    city: { en: 'New York', 'zh-CN': '纽约', ja: 'ニューヨーク' },
     sessions: [{ startMin: 8 * 60, endMin: 17 * 60, kind: 'regular' }],
-  },
-  {
-    id: 'fx-tokyo',
-    code: 'FX TYO',
-    kind: 'forex',
-    region: 'asia',
-    timeZone: 'Asia/Tokyo',
-    color: '#06b6d4',
-    name: {
-      en: 'Forex · Tokyo Session',
-      'zh-CN': '外汇 · 东京盘',
-      ja: 'FX・東京市場',
-    },
-    city: { en: 'Tokyo', 'zh-CN': '东京', ja: '東京' },
-    sessions: [{ startMin: 9 * 60, endMin: 18 * 60, kind: 'regular' }],
   },
   {
     id: 'fx-london',
     code: 'FX LDN',
+    shortCode: 'LDN',
     kind: 'forex',
-    region: 'europe',
+    core: true,
     timeZone: 'Europe/London',
-    color: '#a855f7',
     name: {
       en: 'Forex · London Session',
       'zh-CN': '外汇 · 伦敦盘',
@@ -229,18 +233,33 @@ const MARKETS: MarketSpec[] = [
     sessions: [{ startMin: 8 * 60, endMin: 17 * 60, kind: 'regular' }],
   },
   {
-    id: 'fx-ny',
-    code: 'FX NYC',
+    id: 'fx-tokyo',
+    code: 'FX TYO',
+    shortCode: 'TYO',
     kind: 'forex',
-    region: 'americas',
-    timeZone: 'America/New_York',
-    color: '#ec4899',
+    core: true,
+    timeZone: 'Asia/Tokyo',
     name: {
-      en: 'Forex · New York Session',
-      'zh-CN': '外汇 · 纽约盘',
-      ja: 'FX・ニューヨーク市場',
+      en: 'Forex · Tokyo Session',
+      'zh-CN': '外汇 · 东京盘',
+      ja: 'FX・東京市場',
     },
-    city: { en: 'New York', 'zh-CN': '纽约', ja: 'ニューヨーク' },
+    city: { en: 'Tokyo', 'zh-CN': '东京', ja: '東京' },
+    sessions: [{ startMin: 9 * 60, endMin: 18 * 60, kind: 'regular' }],
+  },
+  {
+    id: 'fx-sydney',
+    code: 'FX SYD',
+    shortCode: 'SYD',
+    kind: 'forex',
+    core: true,
+    timeZone: 'Australia/Sydney',
+    name: {
+      en: 'Forex · Sydney Session',
+      'zh-CN': '外汇 · 悉尼盘',
+      ja: 'FX・シドニー市場',
+    },
+    city: { en: 'Sydney', 'zh-CN': '悉尼', ja: 'シドニー' },
     sessions: [{ startMin: 8 * 60, endMin: 17 * 60, kind: 'regular' }],
   },
 ]
@@ -256,7 +275,10 @@ const DISPLAY_TIMEZONES = [
   'Asia/Tokyo',
   'Asia/Singapore',
   'Australia/Sydney',
-]
+] as const
+
+// Deterministic SSR anchor (Monday 14:30 UTC — London & NY active) to avoid hydration mismatch
+const SSR_ANCHOR_MS = Date.UTC(2026, 0, 5, 14, 30, 0)
 
 interface ZonedParts {
   weekday: number // 0 Sun .. 6 Sat
@@ -264,6 +286,7 @@ interface ZonedParts {
   minute: number
   second: number
   totalMin: number
+  totalSec: number
   timeStr: string
   shortTz: string
 }
@@ -278,47 +301,98 @@ const WEEKDAY_MAP: Record<string, number> = {
   Sat: 6,
 }
 
+const dtfCache = new Map<string, Intl.DateTimeFormat>()
+const offsetDtfCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedDtf(timeZone: string): Intl.DateTimeFormat {
+  let dtf = dtfCache.get(timeZone)
+  if (!dtf) {
+    try {
+      dtf = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+        timeZoneName: 'short',
+      })
+    } catch {
+      dtf = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'UTC',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+        timeZoneName: 'short',
+      })
+    }
+    dtfCache.set(timeZone, dtf)
+  }
+  return dtf
+}
+
+function getCachedOffsetDtf(timeZone: string): Intl.DateTimeFormat {
+  let dtf = offsetDtfCache.get(timeZone)
+  if (!dtf) {
+    try {
+      dtf = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+    } catch {
+      dtf = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'UTC',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+    }
+    offsetDtfCache.set(timeZone, dtf)
+  }
+  return dtf
+}
+
 function getZonedParts(date: Date, timeZone: string): ZonedParts {
-  const dtf = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-    timeZoneName: 'short',
-  })
-  const parts = dtf.formatToParts(date)
+  const parts = getCachedDtf(timeZone).formatToParts(date)
   const get = (type: string) => parts.find((p) => p.type === type)?.value || ''
   const weekday = WEEKDAY_MAP[get('weekday')] ?? 1
-  const hour = Number(get('hour')) || 0
+  const hour = Number(get('hour')) % 24 || 0
   const minute = Number(get('minute')) || 0
   const second = Number(get('second')) || 0
-  const pad = (n: number) => String(n).padStart(2, '0')
+  const totalMin = hour * 60 + minute
   return {
     weekday,
     hour,
     minute,
     second,
-    totalMin: hour * 60 + minute,
-    timeStr: `${pad(hour)}:${pad(minute)}:${pad(second)}`,
+    totalMin,
+    totalSec: totalMin * 60 + second,
+    timeStr: `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`,
     shortTz: get('timeZoneName') || timeZone,
   }
 }
 
 function getOffsetDiffMinutes(date: Date, fromTz: string, toTz: string): number {
   const tzOffsetMin = (tz: string) => {
-    const p = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(date)
+    const p = getCachedOffsetDtf(tz).formatToParts(date)
     const val = (t: string) => Number(p.find((x) => x.type === t)?.value || 0)
-    const asUtc = Date.UTC(val('year'), val('month') - 1, val('day'), val('hour'), val('minute'))
+    const asUtc = Date.UTC(
+      val('year'),
+      val('month') - 1,
+      val('day'),
+      val('hour') % 24,
+      val('minute'),
+    )
     return Math.round((asUtc - date.getTime()) / 60000)
   }
   return tzOffsetMin(toTz) - tzOffsetMin(fromTz)
@@ -328,29 +402,44 @@ function formatMinHHMM(min: number): string {
   const m = ((Math.round(min) % 1440) + 1440) % 1440
   const hh = Math.floor(m / 60)
   const mm = m % 60
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+  return `${pad2(hh)}:${pad2(mm)}`
 }
 
-function formatCountdown(mins: number): string {
-  const total = Math.max(0, Math.round(mins))
-  const d = Math.floor(total / 1440)
-  const h = Math.floor((total % 1440) / 60)
-  const m = total % 60
-  if (d > 0) return `${d}d ${h}h ${m}m`
-  if (h > 0) return `${h}h ${m}m`
-  return `${m}m`
+function formatHeroCountdown(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds))
+  if (total >= 86400) {
+    const d = Math.floor(total / 86400)
+    const h = Math.floor((total % 86400) / 3600)
+    const m = Math.floor((total % 3600) / 60)
+    return `${d}d ${pad2(h)}h ${pad2(m)}m`
+  }
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`
 }
 
-type MarketStatus = 'open' | 'lunch' | 'pre' | 'after' | 'closed'
+function formatCompactCountdown(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds))
+  if (total >= 86400) {
+    const d = Math.floor(total / 86400)
+    const h = Math.floor((total % 86400) / 3600)
+    return `${d}d ${h}h`
+  }
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) return `${h}h ${pad2(m)}m`
+  return `${m}m ${pad2(s)}s`
+}
 
 interface EvaluatedMarket {
   spec: MarketSpec
   local: ZonedParts
-  status: MarketStatus
-  nextChangeLabel: string
-  countdownMin: number
-  /** Mapped regular session segments in [0, 1440] of displayTz */
-  displayBars: Array<{ startMin: number; endMin: number; kind: 'regular' | 'pre' | 'after' }>
+  status: MarketRingStatus
+  nextChange: 'opens' | 'closes' | 'resumes'
+  countdownSec: number
+  displayBars: MarketDialBar[]
   regularDisplayLabel: string
 }
 
@@ -362,7 +451,6 @@ function mapIntervalToDisplayDay(
   const s = startMin + offsetDiffMin
   const e = endMin + offsetDiffMin
   const intervals: Array<[number, number]> = []
-  // Project into [0, 1440] wrapping around midnight
   for (const shift of [-1440, 0, 1440]) {
     const a = Math.max(0, s + shift)
     const b = Math.min(1440, e + shift)
@@ -371,59 +459,72 @@ function mapIntervalToDisplayDay(
   return intervals
 }
 
-function evaluateMarket(spec: MarketSpec, now: Date, displayTz: string): EvaluatedMarket {
+function evaluateMarket(
+  spec: MarketSpec,
+  now: Date,
+  displayTz: string,
+): EvaluatedMarket {
   const local = getZonedParts(now, spec.timeZone)
   const isWeekend = local.weekday === 0 || local.weekday === 6
-  const m = local.totalMin
+  const sec = local.totalSec
   const regSessions = spec.sessions.filter((s) => s.kind === 'regular')
-  const firstOpen = regSessions[0].startMin
+  const firstOpenSec = regSessions[0].startMin * 60
 
-  let status: MarketStatus = 'closed'
-  let nextChangeLabel = 'opens'
-  let countdownMin = 0
+  let status: MarketRingStatus = 'closed'
+  let nextChange: 'opens' | 'closes' | 'resumes' = 'opens'
+  let countdownSec = 0
 
   if (!isWeekend) {
-    const activeReg = regSessions.find((s) => m >= s.startMin && m < s.endMin)
-    const activePre = spec.sessions.find((s) => s.kind === 'pre' && m >= s.startMin && m < s.endMin)
-    const activeAfter = spec.sessions.find((s) => s.kind === 'after' && m >= s.startMin && m < s.endMin)
-    const inLunch = spec.lunchBreak && m >= spec.lunchBreak[0] && m < spec.lunchBreak[1]
+    const activeReg = regSessions.find(
+      (s) => sec >= s.startMin * 60 && sec < s.endMin * 60,
+    )
+    const activePre = spec.sessions.find(
+      (s) => s.kind === 'pre' && sec >= s.startMin * 60 && sec < s.endMin * 60,
+    )
+    const activeAfter = spec.sessions.find(
+      (s) => s.kind === 'after' && sec >= s.startMin * 60 && sec < s.endMin * 60,
+    )
+    const inLunch =
+      spec.lunchBreak &&
+      sec >= spec.lunchBreak[0] * 60 &&
+      sec < spec.lunchBreak[1] * 60
 
     if (activeReg) {
       status = 'open'
-      nextChangeLabel = 'closes'
-      countdownMin = activeReg.endMin - m
+      nextChange = 'closes'
+      countdownSec = activeReg.endMin * 60 - sec
     } else if (inLunch && spec.lunchBreak) {
       status = 'lunch'
-      nextChangeLabel = 'resumes'
-      countdownMin = spec.lunchBreak[1] - m
+      nextChange = 'resumes'
+      countdownSec = spec.lunchBreak[1] * 60 - sec
     } else if (activePre) {
       status = 'pre'
-      nextChangeLabel = 'opens'
-      countdownMin = firstOpen - m
+      nextChange = 'opens'
+      countdownSec = firstOpenSec - sec
     } else if (activeAfter) {
       status = 'after'
-      nextChangeLabel = 'opens'
+      nextChange = 'opens'
       const daysUntilNext = local.weekday === 5 ? 3 : 1
-      countdownMin = daysUntilNext * 1440 - m + firstOpen
-    } else if (m < firstOpen) {
+      countdownSec = daysUntilNext * 86400 - sec + firstOpenSec
+    } else if (sec < firstOpenSec) {
       status = 'closed'
-      nextChangeLabel = 'opens'
-      countdownMin = firstOpen - m
+      nextChange = 'opens'
+      countdownSec = firstOpenSec - sec
     } else {
       status = 'closed'
-      nextChangeLabel = 'opens'
+      nextChange = 'opens'
       const daysUntilNext = local.weekday === 5 ? 3 : 1
-      countdownMin = daysUntilNext * 1440 - m + firstOpen
+      countdownSec = daysUntilNext * 86400 - sec + firstOpenSec
     }
   } else {
     status = 'closed'
-    nextChangeLabel = 'opens'
+    nextChange = 'opens'
     const daysToMon = local.weekday === 6 ? 2 : 1
-    countdownMin = daysToMon * 1440 - m + firstOpen
+    countdownSec = daysToMon * 86400 - sec + firstOpenSec
   }
 
   const offsetDiff = getOffsetDiffMinutes(now, spec.timeZone, displayTz)
-  const displayBars: EvaluatedMarket['displayBars'] = []
+  const displayBars: MarketDialBar[] = []
   for (const s of spec.sessions) {
     for (const [a, b] of mapIntervalToDisplayDay(s.startMin, s.endMin, offsetDiff)) {
       displayBars.push({ startMin: a, endMin: b, kind: s.kind })
@@ -441,8 +542,8 @@ function evaluateMarket(spec: MarketSpec, now: Date, displayTz: string): Evaluat
     spec,
     local,
     status,
-    nextChangeLabel,
-    countdownMin,
+    nextChange,
+    countdownSec,
     displayBars,
     regularDisplayLabel,
   }
@@ -451,22 +552,24 @@ function evaluateMarket(spec: MarketSpec, now: Date, displayTz: string): Evaluat
 const COPY: Record<
   LocaleId,
   {
-    controlsEyebrow: string
-    controlsTitle: string
+    eyebrow: string
+    stageTitle: string
+    groupEquity: string
+    groupForex: string
+    viewDial: string
+    viewTimeline: string
+    settingsBtn: string
+    settingsTitle: string
     tzLabel: string
     localTzLabel: string
-    filterAll: string
-    filterEquity: string
-    filterForex: string
-    liveBtn: string
-    simBtn: string
+    showExtended: string
+    keepAwake: string
+    wakeActive: string
+    copySchedule: string
+    fullscreen: string
+    exitFullscreen: string
     resetNow: string
-    scrubberLabel: string
-    timelineEyebrow: string
-    timelineTitle: string
-    overlapNote: string
-    cardsEyebrow: string
-    cardsTitle: string
+    liveBadge: string
     statusOpen: string
     statusLunch: string
     statusPre: string
@@ -475,107 +578,110 @@ const COPY: Record<
     opensIn: string
     closesIn: string
     resumesIn: string
-    localHoursLabel: string
-    exchangeClock: string
-    statOpenNow: string
-    statOverlap: string
-    statDisplayClock: string
-    statActivePeak: string
-    peakQuiet: string
-    peakModerate: string
-    peakHigh: string
-    copySchedule: string
+    openCount: (open: number, total: number) => string
+    goldenOverlap: string
+    peakWindow: string
+    overlapLegend: string
+    dragHintDial: string
+    dragHintTimeline: string
+    dialAriaLabel: string
+    shortcutsHint: string
+    dstHint: string
   }
 > = {
   en: {
-    controlsEyebrow: 'DST-Aware Global Clock',
-    controlsTitle: 'Timezone, Filter & Time-Shift Simulator',
+    eyebrow: 'DST-Aware Global Trading Clock',
+    stageTitle: 'Market Hours Clock',
+    groupEquity: 'Equities',
+    groupForex: 'Forex',
+    viewDial: '24h Dial',
+    viewTimeline: '24h Bar',
+    settingsBtn: 'Timezone & Display Settings',
+    settingsTitle: 'Timezone, Markets & Desk Display',
     tzLabel: 'Display Timezone',
-    localTzLabel: 'Browser Local Timezone',
-    filterAll: 'All Markets (12)',
-    filterEquity: 'Equities (8)',
-    filterForex: 'Forex Sessions (4)',
-    liveBtn: 'Live Clock',
-    simBtn: 'Simulate Time',
-    resetNow: 'Back to Now',
-    scrubberLabel: 'Time-Shift Scrubber (inspect what is open at any hour of the day)',
-    timelineEyebrow: '24-Hour Session Overlap Map',
-    timelineTitle: 'Visual Trading Hours & Liquidity Overlap',
-    overlapNote: 'Brighter density curve at the bottom highlights multi-market golden overlap windows (e.g. London × New York).',
-    cardsEyebrow: 'Live Exchange Board',
-    cardsTitle: 'Exchange Status & Countdowns',
+    localTzLabel: 'Local',
+    showExtended: 'Include Frankfurt (XETRA), Singapore (SGX) & Sydney (ASX)',
+    keepAwake: 'Keep screen awake while open',
+    wakeActive: 'Awake',
+    copySchedule: 'Copy Schedule',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit',
+    resetNow: 'Live',
+    liveBadge: 'LIVE',
     statusOpen: 'OPEN',
-    statusLunch: 'LUNCH BREAK',
-    statusPre: 'PRE-MARKET',
-    statusAfter: 'AFTER-HOURS',
+    statusLunch: 'LUNCH',
+    statusPre: 'PRE-MKT',
+    statusAfter: 'AFTER-HRS',
     statusClosed: 'CLOSED',
     opensIn: 'Opens in',
     closesIn: 'Closes in',
     resumesIn: 'Resumes in',
-    localHoursLabel: 'Hours in your TZ',
-    exchangeClock: 'Exchange local',
-    statOpenNow: 'Open Now',
-    statOverlap: 'Overlap Level',
-    statDisplayClock: 'Display Clock',
-    statActivePeak: 'Busiest Hour',
-    peakQuiet: 'Quiet',
-    peakModerate: 'Active',
-    peakHigh: 'Golden Overlap',
-    copySchedule: 'Copy Schedule',
+    openCount: (o, t) => `${o}/${t} Open`,
+    goldenOverlap: 'Golden Overlap',
+    peakWindow: 'Peak',
+    overlapLegend: 'Overlap',
+    dragHintDial: 'Drag clock hand or scroll to scrub ±12h · Tap any ring or card to focus',
+    dragHintTimeline: 'Drag across 24h ruler to scrub time · Tap any row to focus countdown',
+    dialAriaLabel: '24-hour global market clock scrubber',
+    shortcutsHint: '←→ ±15m · R Live · F Fullscreen',
+    dstHint: 'Auto-DST · Dotted wings = Pre/After-hours · Gaps = Asian lunch breaks',
   },
   'zh-CN': {
-    controlsEyebrow: '自动适配夏令时 / 冬令时',
-    controlsTitle: '时区切换、市场筛选与时间推演',
-    tzLabel: '展示参考时区',
-    localTzLabel: '浏览器本地时区',
-    filterAll: '全部市场 (12)',
-    filterEquity: '全球股市 (8)',
-    filterForex: '外汇盘口 (4)',
-    liveBtn: '实时模式',
-    simBtn: '模拟任意时刻',
-    resetNow: '回到当前时刻',
-    scrubberLabel: '24 小时时间滑块（拖动查看任意时刻全球哪些市场正在开盘）',
-    timelineEyebrow: '24 小时开盘与重叠图谱',
-    timelineTitle: '全球交易时段甘特图 & 黄金重叠窗口',
-    overlapNote: '底部热度条越高表示同一时刻重叠开盘的市场越多（如欧洲 × 美股重叠峰值、亚太开盘窗口）。',
-    cardsEyebrow: '全球交易所实时看板',
-    cardsTitle: '开闭市状态、午休与倒计时',
+    eyebrow: '自动夏令时全球交易时钟',
+    stageTitle: '全球市场开闭市时钟',
+    groupEquity: '全球股市',
+    groupForex: '外汇 4 大盘',
+    viewDial: '24h 圆盘',
+    viewTimeline: '24h 时间轴',
+    settingsBtn: '时区与展示设置',
+    settingsTitle: '参考时区、交易所与常亮设置',
+    tzLabel: '参考时区',
+    localTzLabel: '本地时区',
+    showExtended: '同时显示法兰克福 (XETRA)、新加坡 (SGX) 与悉尼 (ASX)',
+    keepAwake: '看盘期间保持屏幕常亮',
+    wakeActive: '常亮',
+    copySchedule: '复制时间表',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    resetNow: '回到实时',
+    liveBadge: '实时',
     statusOpen: '交易中',
-    statusLunch: '午间休市',
-    statusPre: '盘前交易',
-    statusAfter: '盘后交易',
-    statusClosed: '已休市',
+    statusLunch: '午休',
+    statusPre: '盘前',
+    statusAfter: '盘后',
+    statusClosed: '休市',
     opensIn: '距开盘',
     closesIn: '距收盘',
-    resumesIn: '距午后复盘',
-    localHoursLabel: '参考时区时段',
-    exchangeClock: '交易所当地时间',
-    statOpenNow: '当前开盘',
-    statOverlap: '流动性热度',
-    statDisplayClock: '参考时区时钟',
-    statActivePeak: '最繁忙重叠时段',
-    peakQuiet: '清淡',
-    peakModerate: '活跃',
-    peakHigh: '黄金重叠',
-    copySchedule: '复制开闭市表',
+    resumesIn: '距复盘',
+    openCount: (o, t) => `${o}/${t} 开盘中`,
+    goldenOverlap: '黄金重叠',
+    peakWindow: '峰值',
+    overlapLegend: '重叠热度',
+    dragHintDial: '拖动表盘指针或滚轮推演 ±12h · 点击任意圆环或市场卡切换焦点',
+    dragHintTimeline: '在 24h 时间轴上拖动推演任意时刻 · 点击任意行聚焦倒计时',
+    dialAriaLabel: '24 小时全球市场时钟指针',
+    shortcutsHint: '←→ 推演 · R 实时 · F 全屏',
+    dstHint: '自动适配夏/冬令时 · 虚线翼=盘前/盘后 · 缺口=亚太午休',
   },
   ja: {
-    controlsEyebrow: 'サマータイム自動対応',
-    controlsTitle: 'タイムゾーン切替＆時刻シミュレーター',
+    eyebrow: 'サマータイム自動対応グローバル市場時計',
+    stageTitle: '世界市場・FX取引時間クロック',
+    groupEquity: '株式市場',
+    groupForex: 'FX 4市場',
+    viewDial: '24h ダイヤル',
+    viewTimeline: '24h バー',
+    settingsBtn: 'タイムゾーン・表示設定',
+    settingsTitle: 'タイムゾーン・市場・常時表示設定',
     tzLabel: '表示タイムゾーン',
-    localTzLabel: 'ブラウザのローカル時刻',
-    filterAll: 'すべて (12)',
-    filterEquity: '株式市場 (8)',
-    filterForex: 'FX セッション (4)',
-    liveBtn: 'リアルタイム',
-    simBtn: '時刻シミュレーション',
-    resetNow: '現在時刻へ戻す',
-    scrubberLabel: '24時間スライダー（任意の時刻に開いている市場を確認）',
-    timelineEyebrow: '24時間セッション重複マップ',
-    timelineTitle: '世界市場タイムライン＆重複ピーク',
-    overlapNote: '下部の密度バーは同時開場している市場数（ロンドン×NYなどの高流動性時間帯）を可視化します。',
-    cardsEyebrow: 'ライブ取引所ボード',
-    cardsTitle: '開場ステータス・昼休み・カウントダウン',
+    localTzLabel: 'ローカル',
+    showExtended: 'フランクフルト (XETRA)・シンガポール (SGX)・シドニー (ASX) を追加',
+    keepAwake: '画面をスリープさせない',
+    wakeActive: '常時点灯',
+    copySchedule: '時間表をコピー',
+    fullscreen: '全画面',
+    exitFullscreen: '終了',
+    resetNow: '現在へ',
+    liveBadge: 'LIVE',
     statusOpen: '開場中',
     statusLunch: '昼休み',
     statusPre: 'プレ市場',
@@ -583,32 +689,56 @@ const COPY: Record<
     statusClosed: '休場',
     opensIn: '開場まで',
     closesIn: '閉場まで',
-    resumesIn: '後場再開まで',
-    localHoursLabel: '表示TZの取引時間',
-    exchangeClock: '現地時刻',
-    statOpenNow: '開場中の市場',
-    statOverlap: '重複レベル',
-    statDisplayClock: '表示クロック',
-    statActivePeak: '最多重複時間帯',
-    peakQuiet: '静穏',
-    peakModerate: '活発',
-    peakHigh: 'ゴールデン重複',
-    copySchedule: '時間表をコピー',
+    resumesIn: '後場まで',
+    openCount: (o, t) => `${o}/${t} 開場`,
+    goldenOverlap: 'ゴールデン重複',
+    peakWindow: 'ピーク',
+    overlapLegend: '重複度',
+    dragHintDial: '針をドラッグ・スクロールで ±12h シミュレート · リングやカードで市場選択',
+    dragHintTimeline: '24h バーをドラッグして時刻を移動 · 行をクリックしてカウントダウン表示',
+    dialAriaLabel: '24時間世界市場クロック',
+    shortcutsHint: '←→ ±15分 · R 現在 · F 全画面',
+    dstHint: 'DST自動対応 · 点線=プレ/時間外 · 切れ目=昼休み',
   },
 }
 
 export function MarketHoursClockTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
-  const browserTz = useMemo(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    [],
-  )
+
+  const [browserTz, setBrowserTz] = useState<string>('UTC')
   const [selectedTz, setSelectedTz] = useState<string>('local')
-  const [filterKind, setFilterKind] = useState<MarketKind>('all')
+  const [group, setGroup] = useState<MarketGroup>('equity')
+  const [showExtended, setShowExtended] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>('dial')
+  const [focusedId, setFocusedId] = useState<string>('nyse')
   const [isLive, setIsLive] = useState(true)
-  const [nowTs, setNowTs] = useState(() => Date.now())
+  const [nowTs, setNowTs] = useState<number>(SSR_ANCHOR_MS)
   const [simOffsetMin, setSimOffsetMin] = useState(0)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [keepAwake, setKeepAwake] = useState(false)
+
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const hudRef = useRef<HTMLDivElement | null>(null)
+  const timelineDragRef = useRef<number | null>(null)
+  const [hudVisible, setHudVisible] = useState(true)
+  const hudHideTimerRef = useRef<number | null>(null)
+  const hudHoveredRef = useRef(false)
+  const hudFocusedRef = useRef(false)
+
+  const fullscreen = useFullscreenStage(stageRef)
+  const wakeLock = useWakeLock(keepAwake && (isLive || fullscreen.isFullscreen))
+
+  // Hydrate browser local timezone & live timestamp safely on client mount
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (tz) setBrowserTz(tz)
+    } catch {
+      // fallback UTC
+    }
+    setNowTs(Date.now())
+  }, [])
 
   useEffect(() => {
     if (!isLive) return
@@ -616,33 +746,121 @@ export function MarketHoursClockTool() {
     return () => window.clearInterval(timer)
   }, [isLive])
 
+  // Auto-hiding fullscreen HUD (identical pattern to Countdown / Alarm / Metronome)
+  const scheduleHudHide = useCallback(() => {
+    if (hudHideTimerRef.current !== null) {
+      window.clearTimeout(hudHideTimerRef.current)
+      hudHideTimerRef.current = null
+    }
+    if (!fullscreen.isFullscreen) return
+    hudHideTimerRef.current = window.setTimeout(() => {
+      hudHideTimerRef.current = null
+      if (!hudHoveredRef.current && !hudFocusedRef.current) {
+        setHudVisible(false)
+      }
+    }, 2400)
+  }, [fullscreen.isFullscreen])
+
+  useEffect(() => {
+    if (!fullscreen.isFullscreen) {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      hudHoveredRef.current = false
+      hudFocusedRef.current = false
+      setHudVisible(true)
+      return
+    }
+
+    const wakeHud = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent &&
+        e.key.toLowerCase() === 'h' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTypingTarget(e.target)
+      ) {
+        return
+      }
+      setHudVisible(true)
+      scheduleHudHide()
+    }
+
+    setHudVisible(true)
+    scheduleHudHide()
+    window.addEventListener('mousemove', wakeHud)
+    window.addEventListener('pointerdown', wakeHud)
+    window.addEventListener('touchstart', wakeHud)
+    window.addEventListener('keydown', wakeHud)
+    return () => {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      window.removeEventListener('mousemove', wakeHud)
+      window.removeEventListener('pointerdown', wakeHud)
+      window.removeEventListener('touchstart', wakeHud)
+      window.removeEventListener('keydown', wakeHud)
+    }
+  }, [fullscreen.isFullscreen, scheduleHudHide])
+
+  useEffect(() => {
+    const el = hudRef.current as (HTMLDivElement & { inert?: boolean }) | null
+    if (!el) return
+    el.inert = fullscreen.isFullscreen && !hudVisible
+  }, [fullscreen.isFullscreen, hudVisible])
+
   const displayTz = selectedTz === 'local' ? browserTz : selectedTz
+
+  const liveDate = useMemo(() => new Date(nowTs), [nowTs])
   const effectiveDate = useMemo(
     () => new Date(nowTs + (isLive ? 0 : simOffsetMin * 60000)),
     [nowTs, isLive, simOffsetMin],
+  )
+
+  const liveDisplayParts = useMemo(
+    () => getZonedParts(liveDate, displayTz),
+    [liveDate, displayTz],
   )
   const displayParts = useMemo(
     () => getZonedParts(effectiveDate, displayTz),
     [effectiveDate, displayTz],
   )
 
-  const filteredMarkets = useMemo(
+  const visibleMarkets = useMemo(
     () =>
-      MARKETS.filter((m) => (filterKind === 'all' ? true : m.kind === filterKind)),
-    [filterKind],
+      MARKETS.filter((m) => {
+        if (m.kind !== group) return false
+        if (group === 'equity' && !showExtended && !m.core) return false
+        return true
+      }),
+    [group, showExtended],
   )
 
   const evaluated = useMemo(
-    () => filteredMarkets.map((m) => evaluateMarket(m, effectiveDate, displayTz)),
-    [filteredMarkets, effectiveDate, displayTz],
+    () => visibleMarkets.map((m) => evaluateMarket(m, effectiveDate, displayTz)),
+    [visibleMarkets, effectiveDate, displayTz],
   )
+
+  // Keep focusedId valid when switching between Equities / Forex
+  const activeFocused = useMemo(() => {
+    const direct = evaluated.find((e) => e.spec.id === focusedId)
+    if (direct) return direct
+    const firstOpen = evaluated.find((e) => e.status === 'open')
+    if (firstOpen) return firstOpen
+    return evaluated.reduce(
+      (best, cur) => (cur.countdownSec < best.countdownSec ? cur : best),
+      evaluated[0],
+    )
+  }, [evaluated, focusedId])
 
   const openCount = useMemo(
     () => evaluated.filter((e) => e.status === 'open').length,
     [evaluated],
   )
 
-  // Compute 48 half-hour overlap density buckets across the 24h display day
   const overlapBuckets = useMemo(() => {
     const counts = new Array<number>(48).fill(0)
     for (const item of evaluated) {
@@ -658,11 +876,93 @@ export function MarketHoursClockTool() {
   }, [evaluated])
 
   const maxOverlap = Math.max(1, ...overlapBuckets)
-  const peakBucketIdx = overlapBuckets.indexOf(maxOverlap)
-  const peakRangeText = `${formatMinHHMM(peakBucketIdx * 30)}–${formatMinHHMM(peakBucketIdx * 30 + 60)}`
+  const peakIdx = overlapBuckets.indexOf(maxOverlap)
+  const peakRange = `${formatMinHHMM(peakIdx * 30)}–${formatMinHHMM(peakIdx * 30 + 60)}`
 
-  const overlapLabel =
-    openCount >= 4 ? copy.peakHigh : openCount >= 2 ? copy.peakModerate : copy.peakQuiet
+  const resetLive = useCallback(() => {
+    setSimOffsetMin(0)
+    setIsLive(true)
+    setNowTs(Date.now())
+  }, [])
+
+  const handleScrubDisplayMinutes = useCallback(
+    (targetDisplayMin: number) => {
+      // Map target minute-of-day to shortest delta in [-720, +720] from live clock
+      let delta = targetDisplayMin - liveDisplayParts.totalMin
+      if (delta > 720) delta -= 1440
+      if (delta < -720) delta += 1440
+      const clamped = Math.max(-720, Math.min(720, Math.round(delta / 15) * 15))
+      setIsLive(false)
+      setSimOffsetMin(clamped)
+    },
+    [liveDisplayParts.totalMin],
+  )
+
+  const handleNudgeMinutes = useCallback((deltaMin: number) => {
+    setIsLive(false)
+    setSimOffsetMin((prev) => Math.max(-720, Math.min(720, prev + deltaMin)))
+  }, [])
+
+  // Keyboard shortcuts: ←/→ scrub time, R reset live, F fullscreen, H toggle HUD
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
+      const lower = e.key.toLowerCase()
+      if (lower === 'f') {
+        e.preventDefault()
+        fullscreen.toggle()
+        return
+      }
+      if (lower === 'r') {
+        e.preventDefault()
+        resetLive()
+        return
+      }
+      if (lower === 'h' && fullscreen.isFullscreen) {
+        e.preventDefault()
+        if (hudHideTimerRef.current !== null) {
+          window.clearTimeout(hudHideTimerRef.current)
+          hudHideTimerRef.current = null
+        }
+        setHudVisible((v) => !v)
+        return
+      }
+      // Avoid double-nudging when SVG dial itself holds focus
+      if (
+        e.target instanceof Element &&
+        e.target.getAttribute('role') === 'slider'
+      ) {
+        return
+      }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        const step = e.shiftKey ? 60 : 15
+        handleNudgeMinutes(e.key === 'ArrowRight' ? step : -step)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [fullscreen, handleNudgeMinutes, resetLive])
+
+  const statusLabelOf = useCallback(
+    (status: MarketRingStatus) => {
+      if (status === 'open') return copy.statusOpen
+      if (status === 'lunch') return copy.statusLunch
+      if (status === 'pre') return copy.statusPre
+      if (status === 'after') return copy.statusAfter
+      return copy.statusClosed
+    },
+    [copy],
+  )
+
+  const countdownPrefixOf = useCallback(
+    (nextChange: EvaluatedMarket['nextChange']) => {
+      if (nextChange === 'closes') return copy.closesIn
+      if (nextChange === 'resumes') return copy.resumesIn
+      return copy.opensIn
+    },
+    [copy],
+  )
 
   const scheduleSummary = useMemo(() => {
     const lines = [`Global Market Hours (${displayTz}) — ${displayParts.timeStr}`]
@@ -674,303 +974,722 @@ export function MarketHoursClockTool() {
     return lines.join('\n')
   }, [displayTz, displayParts, evaluated, locale])
 
-  const statusBadge = (status: MarketStatus) => {
-    if (status === 'open') return <ToolBadge tone="success">{copy.statusOpen}</ToolBadge>
-    if (status === 'lunch') return <ToolBadge tone="accent2">{copy.statusLunch}</ToolBadge>
-    if (status === 'pre') return <ToolBadge tone="accent">{copy.statusPre}</ToolBadge>
-    if (status === 'after') return <ToolBadge tone="accent2">{copy.statusAfter}</ToolBadge>
-    return <ToolBadge tone="neutral">{copy.statusClosed}</ToolBadge>
+  const dialRings = useMemo(
+    () =>
+      evaluated.map((e) => ({
+        id: e.spec.id,
+        shortCode: e.spec.shortCode,
+        label: `${e.spec.code} · ${e.regularDisplayLabel}`,
+        status: e.status,
+        displayBars: e.displayBars,
+      })),
+    [evaluated],
+  )
+
+  const isGoldenOverlap =
+    (group === 'forex' && openCount >= 2) || (group === 'equity' && openCount >= 2)
+
+  // Interactive scrub handler for the 24h horizontal bar view
+  const scrubTimelineFromEvent = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+    handleScrubDisplayMinutes(Math.round((ratio * 1440) / 15) * 15)
   }
 
+  const dialNode = (
+    <MarketHoursDial
+      rings={dialRings}
+      focusedId={activeFocused.spec.id}
+      displayMinutes={displayParts.totalMin + displayParts.second / 60}
+      displayClockStr={displayParts.timeStr}
+      shortTz={displayParts.shortTz}
+      overlapBuckets={overlapBuckets}
+      maxOverlap={maxOverlap}
+      isLive={isLive}
+      simOffsetMin={simOffsetMin}
+      isFullscreen={fullscreen.isFullscreen}
+      focusedCode={activeFocused.spec.shortCode}
+      focusedStatusLabel={statusLabelOf(activeFocused.status)}
+      focusedStatus={activeFocused.status}
+      countdownPrefix={countdownPrefixOf(activeFocused.nextChange)}
+      countdownValue={formatHeroCountdown(activeFocused.countdownSec)}
+      dragHint={copy.dragHintDial}
+      resetLiveLabel={copy.resetNow}
+      liveBadgeLabel={copy.liveBadge}
+      dialAriaLabel={copy.dialAriaLabel}
+      onSelectMarket={setFocusedId}
+      onScrubMinutes={handleScrubDisplayMinutes}
+      onNudgeMinutes={handleNudgeMinutes}
+      onResetLive={resetLive}
+    />
+  )
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile
-          label={copy.statDisplayClock}
-          value={displayParts.timeStr}
-          sub={displayTz}
-        />
-        <StatTile
-          label={copy.statOpenNow}
-          value={`${openCount} / ${evaluated.length}`}
-        />
-        <StatTile label={copy.statOverlap} value={overlapLabel} />
-        <StatTile
-          label={copy.statActivePeak}
-          value={peakRangeText}
-          sub={`${maxOverlap} concurrent`}
-        />
-      </div>
-
-      <ToolPanel
-        eyebrow={copy.controlsEyebrow}
-        title={copy.controlsTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <CopyButton value={scheduleSummary} label={copy.copySchedule} />
-            <ToolButton
-              variant={isLive ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => {
-                if (isLive) {
-                  setIsLive(false)
-                } else {
-                  setIsLive(true)
-                  setSimOffsetMin(0)
-                  setNowTs(Date.now())
-                }
-              }}
-            >
-              {isLive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              {copy.liveBtn}
-            </ToolButton>
-            {!isLive && (
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSimOffsetMin(0)
-                  setIsLive(true)
-                  setNowTs(Date.now())
-                }}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {copy.resetNow}
-              </ToolButton>
-            )}
-          </div>
-        }
-      >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <ToolField label={copy.tzLabel} className="md:col-span-5">
-            <ToolSelect value={selectedTz} onChange={(e) => setSelectedTz(e.target.value)}>
-              {DISPLAY_TIMEZONES.map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz === 'local' ? `${copy.localTzLabel} (${browserTz})` : tz}
-                </option>
-              ))}
-            </ToolSelect>
-          </ToolField>
-
-          <div className="flex flex-wrap items-end gap-1.5 md:col-span-7">
-            {(
-              [
-                ['all', copy.filterAll],
-                ['equity', copy.filterEquity],
-                ['forex', copy.filterForex],
-              ] as const
-            ).map(([k, label]) => (
-              <ToolButton
-                key={k}
-                variant={filterKind === k ? 'primary' : 'secondary'}
-                size="sm"
-                onClick={() => setFilterKind(k)}
-              >
-                {label}
-              </ToolButton>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-[var(--pt-ink)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-              {copy.scrubberLabel}
-            </span>
-            <span className="pt-mono font-bold text-[var(--pt-accent)]">
-              {isLive
-                ? `LIVE · ${displayParts.timeStr}`
-                : `${simOffsetMin >= 0 ? '+' : ''}${(simOffsetMin / 60).toFixed(1)}h · ${displayParts.timeStr}`}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={-720}
-            max={720}
-            step={15}
-            value={isLive ? 0 : simOffsetMin}
-            onChange={(e) => {
-              setIsLive(false)
-              setSimOffsetMin(Number(e.target.value))
-            }}
-            className="w-full accent-[var(--pt-accent)]"
-          />
-          <div className="pt-mono mt-1 flex justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
-            <span>-12h</span>
-            <span>-6h</span>
-            <span>NOW</span>
-            <span>+6h</span>
-            <span>+12h</span>
-          </div>
-        </div>
-      </ToolPanel>
-
-      {/* 24-Hour Timeline Visualization */}
-      <ToolPanel eyebrow={copy.timelineEyebrow} title={copy.timelineTitle}>
-        <div className="overflow-x-auto">
-          <div className="min-w-[640px] space-y-2">
-            {/* Hour ruler */}
-            <div className="grid grid-cols-[150px_1fr] items-center gap-3">
-              <div className="pt-label flex items-center gap-1">
-                <Globe2 className="h-3.5 w-3.5" /> {displayParts.shortTz}
-              </div>
-              <div className="relative h-5">
-                {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
-                  <span
-                    key={h}
-                    style={{ left: `${(h / 24) * 100}%` }}
-                    className="pt-mono absolute -translate-x-1/2 text-[0.75rem] text-[var(--pt-ink-muted)]"
-                  >
-                    {String(h).padStart(2, '0')}
-                  </span>
-                ))}
-              </div>
+    <div
+      ref={stageRef}
+      className={cn(
+        fullscreen.isFullscreen &&
+          'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+        fullscreen.isFullscreen && !hudVisible && 'cursor-none',
+      )}
+    >
+      {fullscreen.isFullscreen ? (
+        <>
+          {/* Pure Fullscreen Trader Desk Centerpiece */}
+          <div className="flex w-full flex-col items-center justify-center">
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+              <ToolBadge tone={openCount > 0 ? 'success' : 'neutral'}>
+                {copy.openCount(openCount, evaluated.length)}
+              </ToolBadge>
+              {isGoldenOverlap && (
+                <ToolBadge tone="accent">{copy.goldenOverlap}</ToolBadge>
+              )}
+              {wakeLock.active && (
+                <ToolBadge tone="neutral">{copy.wakeActive}</ToolBadge>
+              )}
             </div>
 
-            {/* Market tracks */}
-            <div className="relative space-y-1.5">
-              {evaluated.map((item) => (
-                <div
-                  key={item.spec.id}
-                  className="grid grid-cols-[150px_1fr] items-center gap-3"
-                >
-                  <div className="flex items-center justify-between gap-1 truncate text-xs">
-                    <span className="truncate font-semibold text-[var(--pt-ink)]">
-                      {item.spec.code}
-                    </span>
+            {dialNode}
+
+            {/* Ultra-clean interactive market focus strip under fullscreen dial */}
+            <div className="mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-1.5">
+              {evaluated.map((item) => {
+                const isFocused = item.spec.id === activeFocused.spec.id
+                return (
+                  <button
+                    key={item.spec.id}
+                    type="button"
+                    aria-pressed={isFocused}
+                    onClick={() => setFocusedId(item.spec.id)}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] border px-3 py-1 text-xs font-semibold transition-all active:scale-95',
+                      isFocused
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
                     <span
-                      className="h-2 w-2 shrink-0 rounded-full"
+                      className="h-1.5 w-1.5 rounded-full"
                       style={{
                         backgroundColor:
                           item.status === 'open'
                             ? 'var(--pt-success)'
-                            : item.status === 'lunch'
-                              ? 'var(--pt-accent-2)'
-                              : 'var(--pt-border-strong)',
+                            : item.status === 'pre'
+                              ? 'var(--pt-accent)'
+                              : item.status === 'lunch' || item.status === 'after'
+                                ? 'var(--pt-accent-2)'
+                                : 'var(--pt-border-strong)',
                       }}
                     />
-                  </div>
-                  <div className="relative h-6 overflow-hidden rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
-                    {/* Vertical 3h gridlines */}
-                    {[3, 6, 9, 12, 15, 18, 21].map((h) => (
-                      <div
-                        key={h}
-                        style={{ left: `${(h / 24) * 100}%` }}
-                        className="pointer-events-none absolute top-0 bottom-0 w-px bg-[var(--pt-border)] opacity-45"
-                      />
+                    <span className="pt-mono">{item.spec.shortCode}</span>
+                    <span className="pt-mono text-[11px] tabular-nums opacity-75">
+                      {formatCompactCountdown(item.countdownSec)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Auto-Hiding Bottom HUD */}
+          <div
+            ref={hudRef}
+            aria-hidden={!hudVisible}
+            onMouseEnter={() => {
+              hudHoveredRef.current = true
+              if (hudHideTimerRef.current !== null) {
+                window.clearTimeout(hudHideTimerRef.current)
+                hudHideTimerRef.current = null
+              }
+            }}
+            onMouseLeave={() => {
+              hudHoveredRef.current = false
+              scheduleHudHide()
+            }}
+            onFocusCapture={() => {
+              hudFocusedRef.current = true
+              setHudVisible(true)
+              if (hudHideTimerRef.current !== null) {
+                window.clearTimeout(hudHideTimerRef.current)
+                hudHideTimerRef.current = null
+              }
+            }}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                hudFocusedRef.current = false
+                scheduleHudHide()
+              }
+            }}
+            className={cn(
+              'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3 transition-opacity duration-300',
+              hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+            )}
+          >
+            <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                {(
+                  [
+                    ['equity', copy.groupEquity],
+                    ['forex', copy.groupForex],
+                  ] as const
+                ).map(([g, label]) => (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={group === g}
+                    onClick={() => setGroup(g)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      group === g
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {!isLive && (
+                <ToolButton variant="primary" size="sm" onClick={resetLive}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.resetNow}</span>
+                </ToolButton>
+              )}
+
+              <span className="pt-mono hidden px-2 text-xs text-[var(--pt-ink-muted)] sm:inline">
+                {displayTz}
+              </span>
+
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={fullscreen.toggle}
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>{copy.exitFullscreen}</span>
+              </ToolButton>
+            </div>
+          </div>
+        </>
+      ) : (
+        <ToolPanel
+          eyebrow={copy.eyebrow}
+          title={copy.stageTitle}
+          actions={
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <ToolBadge tone={openCount > 0 ? 'success' : 'neutral'}>
+                {copy.openCount(openCount, evaluated.length)}
+              </ToolBadge>
+
+              {isGoldenOverlap && (
+                <ToolBadge tone="accent">{copy.goldenOverlap}</ToolBadge>
+              )}
+
+              {!isLive && (
+                <ToolButton variant="primary" size="sm" onClick={resetLive}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.resetNow}</span>
+                </ToolButton>
+              )}
+
+              {/* Compact Dial | 24h Bar View Toggle */}
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'dial'}
+                  title={copy.viewDial}
+                  aria-label={copy.viewDial}
+                  onClick={() => setViewMode('dial')}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                    viewMode === 'dial'
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'timeline'}
+                  title={copy.viewTimeline}
+                  aria-label={copy.viewTimeline}
+                  onClick={() => setViewMode('timeline')}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                    viewMode === 'timeline'
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  <AlignLeft className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <ToolButton
+                variant={settingsOpen ? 'secondary' : 'ghost'}
+                size="sm"
+                aria-expanded={settingsOpen}
+                aria-label={copy.settingsBtn}
+                title={copy.settingsBtn}
+                onClick={() => setSettingsOpen((o) => !o)}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              </ToolButton>
+
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={fullscreen.toggle}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>{copy.fullscreen}</span>
+              </ToolButton>
+            </div>
+          }
+        >
+          {/* Progressive Settings Tray */}
+          {settingsOpen && (
+            <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="pt-label text-[var(--pt-ink-muted)]">
+                  {copy.settingsTitle}
+                </span>
+                <button
+                  type="button"
+                  aria-label={copy.settingsBtn}
+                  onClick={() => setSettingsOpen(false)}
+                  className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.tzLabel}
+                  </span>
+                  <ToolSelect
+                    size="sm"
+                    value={selectedTz}
+                    onChange={(e) => setSelectedTz(e.target.value)}
+                    className="w-auto max-w-full"
+                  >
+                    {DISPLAY_TIMEZONES.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz === 'local'
+                          ? `${copy.localTzLabel} (${browserTz})`
+                          : tz}
+                      </option>
                     ))}
-
-                    {item.displayBars.map((bar, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          left: `${(bar.startMin / 1440) * 100}%`,
-                          width: `${((bar.endMin - bar.startMin) / 1440) * 100}%`,
-                          backgroundColor: item.spec.color,
-                          opacity: bar.kind === 'regular' ? 0.85 : 0.28,
-                        }}
-                        title={`${item.spec.code}: ${formatMinHHMM(bar.startMin)}–${formatMinHHMM(bar.endMin)} (${bar.kind})`}
-                        className="absolute top-1 bottom-1 rounded-sm"
-                      />
-                    ))}
-
-                    {/* Current time indicator */}
-                    <div
-                      style={{ left: `${(displayParts.totalMin / 1440) * 100}%` }}
-                      className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[var(--pt-ink)] shadow"
-                    />
-                  </div>
+                  </ToolSelect>
                 </div>
-              ))}
 
-              {/* Overlap Density Row */}
-              <div className="grid grid-cols-[150px_1fr] items-center gap-3 pt-1">
-                <div className="pt-label flex items-center gap-1">
-                  <Activity className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                  Overlap
-                </div>
-                <div className="relative flex h-8 items-end gap-px overflow-hidden rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-0.5 pt-1">
-                  {overlapBuckets.map((count, idx) => (
-                    <div
-                      key={idx}
-                      title={`${formatMinHHMM(idx * 30)}–${formatMinHHMM((idx + 1) * 30)}: ${count} markets`}
-                      style={{
-                        height: `${Math.max(8, (count / maxOverlap) * 100)}%`,
-                        opacity: count === 0 ? 0.12 : 0.35 + (count / maxOverlap) * 0.65,
-                      }}
-                      className="flex-1 rounded-t-sm bg-[var(--pt-accent)]"
-                    />
-                  ))}
-                  <div
-                    style={{ left: `${(displayParts.totalMin / 1440) * 100}%` }}
-                    className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[var(--pt-ink)]"
+                <CopyButton value={scheduleSummary} label={copy.copySchedule} />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-3">
+                {group === 'equity' && (
+                  <ToolToggle
+                    checked={showExtended}
+                    onChange={setShowExtended}
+                    label={copy.showExtended}
                   />
+                )}
+                <ToolToggle
+                  checked={keepAwake}
+                  onChange={setKeepAwake}
+                  label={copy.keepAwake}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Dial Cockpit (Asymmetric Left-Right Desktop Layout) vs Full-Width 24h Bar */}
+          {viewMode === 'dial' ? (
+            <div className="grid grid-cols-1 items-center gap-6 py-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(310px,360px)] lg:gap-8">
+              {/* Left Column: Oversized 480px 24h Concentric Dial */}
+              <div className="flex flex-col items-center justify-center">
+                {dialNode}
+              </div>
+
+              {/* Right Column: Group Switcher + Vertical Market Radar List */}
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                    {(
+                      [
+                        ['equity', copy.groupEquity],
+                        ['forex', copy.groupForex],
+                      ] as const
+                    ).map(([g, label]) => (
+                      <button
+                        key={g}
+                        type="button"
+                        aria-pressed={group === g}
+                        onClick={() => setGroup(g)}
+                        className={cn(
+                          'cursor-pointer rounded-[var(--pt-radius-pill)] px-3 py-1.5 text-xs font-semibold transition-colors',
+                          group === g
+                            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <span className="pt-mono text-[11px] font-semibold tabular-nums text-[var(--pt-ink-muted)]">
+                    {copy.peakWindow} {peakRange}
+                  </span>
+                </div>
+
+                <div
+                  className={cn(
+                    'flex flex-col gap-2',
+                    evaluated.length > 5 && 'lg:max-h-[430px] lg:overflow-y-auto lg:pr-1',
+                  )}
+                >
+                  {evaluated.map((item) => {
+                    const isFocused = item.spec.id === activeFocused.spec.id
+                    return (
+                      <button
+                        key={item.spec.id}
+                        type="button"
+                        aria-pressed={isFocused}
+                        onClick={() => setFocusedId(item.spec.id)}
+                        className={cn(
+                          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--pt-radius-card)] border px-3.5 py-2.5 text-left transition-all active:scale-[0.99]',
+                          isFocused
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] hover:border-[var(--pt-border-strong)]',
+                        )}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{
+                                backgroundColor:
+                                  item.status === 'open'
+                                    ? 'var(--pt-success)'
+                                    : item.status === 'pre'
+                                      ? 'var(--pt-accent)'
+                                      : item.status === 'lunch' ||
+                                          item.status === 'after'
+                                        ? 'var(--pt-accent-2)'
+                                        : 'var(--pt-border-strong)',
+                              }}
+                            />
+                            <span
+                              className={cn(
+                                'pt-mono text-xs font-extrabold',
+                                isFocused
+                                  ? 'text-[var(--pt-accent)]'
+                                  : 'text-[var(--pt-ink)]',
+                              )}
+                            >
+                              {item.spec.shortCode}
+                            </span>
+                            <span className="truncate text-xs text-[var(--pt-ink-muted)]">
+                              {item.spec.city[locale]} · {item.local.timeStr.slice(0, 5)}
+                            </span>
+                          </div>
+                          <div className="pt-mono mt-1 truncate text-[11px] tabular-nums text-[var(--pt-ink-soft)]">
+                            {item.regularDisplayLabel} ({displayParts.shortTz})
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 flex-col items-end gap-0.5">
+                          <span
+                            className={cn(
+                              'pt-mono text-[10px] font-bold uppercase tracking-wide',
+                              item.status === 'open'
+                                ? 'text-[var(--pt-success)]'
+                                : item.status === 'pre'
+                                  ? 'text-[var(--pt-accent)]'
+                                  : item.status === 'lunch' ||
+                                      item.status === 'after'
+                                    ? 'text-[var(--pt-accent-2)]'
+                                    : 'text-[var(--pt-ink-muted)]',
+                            )}
+                          >
+                            {statusLabelOf(item.status)}
+                          </span>
+                          <span className="pt-mono text-xs font-extrabold tabular-nums text-[var(--pt-ink)]">
+                            {formatCompactCountdown(item.countdownSec)}
+                          </span>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             </div>
-
-            <p className="text-xs text-[var(--pt-ink-muted)]">{copy.overlapNote}</p>
-          </div>
-        </div>
-      </ToolPanel>
-
-      {/* Exchange Cards Grid */}
-      <ToolPanel eyebrow={copy.cardsEyebrow} title={copy.cardsTitle}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {evaluated.map((item) => {
-            const countdownPrefix =
-              item.nextChangeLabel === 'closes'
-                ? copy.closesIn
-                : item.nextChangeLabel === 'resumes'
-                  ? copy.resumesIn
-                  : copy.opensIn
-            return (
-              <div
-                key={item.spec.id}
-                className="flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5"
-                style={{ borderTopWidth: 3, borderTopColor: item.spec.color }}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
-                      {item.spec.code} · {item.spec.city[locale]}
-                    </div>
-                    <div className="mt-0.5 text-sm font-bold text-[var(--pt-ink)]">
-                      {item.spec.name[locale]}
-                    </div>
-                  </div>
-                  {statusBadge(item.status)}
-                </div>
-
-                <div className="space-y-1 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--pt-ink-muted)]">{copy.exchangeClock}</span>
-                    <span className="pt-mono font-bold text-[var(--pt-ink)]">
-                      {item.local.timeStr} ({item.local.shortTz})
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--pt-ink-muted)]">{copy.localHoursLabel}</span>
-                    <span className="pt-mono text-[var(--pt-ink-soft)]">
-                      {item.regularDisplayLabel}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-[var(--pt-border)] pt-2 text-xs">
-                  <span className="flex items-center gap-1 text-[var(--pt-ink-muted)]">
-                    <Clock className="h-3 w-3" /> {countdownPrefix}
-                  </span>
-                  <span className="pt-mono font-bold text-[var(--pt-accent)]">
-                    {formatCountdown(item.countdownMin)}
-                  </span>
-                </div>
+          ) : (
+            <div className="flex flex-col items-center py-1 sm:py-2">
+              <div className="mb-3 inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                {(
+                  [
+                    ['equity', copy.groupEquity],
+                    ['forex', copy.groupForex],
+                  ] as const
+                ).map(([g, label]) => (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={group === g}
+                    onClick={() => setGroup(g)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      group === g
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            )
-          })}
-        </div>
-      </ToolPanel>
+
+              <div className="w-full max-w-4xl space-y-3 py-1">
+                {/* Compact Focused Countdown Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                      {activeFocused.spec.code}
+                    </span>
+                    <ToolBadge
+                      tone={
+                        activeFocused.status === 'open'
+                          ? 'success'
+                          : activeFocused.status === 'pre'
+                            ? 'accent'
+                            : activeFocused.status === 'lunch' ||
+                                activeFocused.status === 'after'
+                              ? 'accent2'
+                              : 'neutral'
+                      }
+                    >
+                      {statusLabelOf(activeFocused.status)}
+                    </ToolBadge>
+                    <span className="text-xs text-[var(--pt-ink-muted)]">
+                      {countdownPrefixOf(activeFocused.nextChange)}
+                    </span>
+                    <span className="pt-mono text-sm font-extrabold tabular-nums text-[var(--pt-accent)]">
+                      {formatHeroCountdown(activeFocused.countdownSec)}
+                    </span>
+                  </div>
+                  <span className="pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-muted)]">
+                    {displayParts.timeStr} {displayParts.shortTz}
+                  </span>
+                </div>
+
+                {/* Interactive 24h Scrubbable Timeline */}
+                <div className="overflow-x-auto">
+                  <div className="min-w-[540px] space-y-2">
+                    <div className="grid grid-cols-[110px_1fr] items-center gap-3">
+                      <div className="pt-mono flex items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                        <Globe2 className="h-3 w-3" /> {displayParts.shortTz}
+                      </div>
+                      <div
+                        onPointerDown={(e) => {
+                          try {
+                            e.currentTarget.setPointerCapture(e.pointerId)
+                          } catch {
+                            // ignore
+                          }
+                          timelineDragRef.current = e.pointerId
+                          scrubTimelineFromEvent(e)
+                        }}
+                        onPointerMove={(e) => {
+                          if (timelineDragRef.current !== e.pointerId) return
+                          scrubTimelineFromEvent(e)
+                        }}
+                        onPointerUp={(e) => {
+                          if (timelineDragRef.current === e.pointerId) {
+                            timelineDragRef.current = null
+                          }
+                        }}
+                        onPointerCancel={(e) => {
+                          if (timelineDragRef.current === e.pointerId) {
+                            timelineDragRef.current = null
+                          }
+                        }}
+                        className="relative h-5 cursor-ew-resize touch-none select-none"
+                      >
+                        {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
+                          <span
+                            key={h}
+                            style={{ left: `${(h / 24) * 100}%` }}
+                            className="pt-mono pointer-events-none absolute -translate-x-1/2 text-[11px] text-[var(--pt-ink-muted)]"
+                          >
+                            {pad2(h)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {evaluated.map((item) => {
+                      const isFocused = item.spec.id === activeFocused.spec.id
+                      return (
+                        <div
+                          key={item.spec.id}
+                          onClick={() => setFocusedId(item.spec.id)}
+                          className="grid cursor-pointer grid-cols-[110px_1fr] items-center gap-3"
+                        >
+                          <div className="flex items-center justify-between gap-1 text-xs">
+                            <span
+                              className={cn(
+                                'pt-mono truncate font-bold',
+                                isFocused
+                                  ? 'text-[var(--pt-accent)]'
+                                  : 'text-[var(--pt-ink)]',
+                              )}
+                            >
+                              {item.spec.shortCode}
+                            </span>
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{
+                                backgroundColor:
+                                  item.status === 'open'
+                                    ? 'var(--pt-success)'
+                                    : item.status === 'pre'
+                                      ? 'var(--pt-accent)'
+                                      : item.status === 'lunch' ||
+                                          item.status === 'after'
+                                        ? 'var(--pt-accent-2)'
+                                        : 'var(--pt-border-strong)',
+                              }}
+                            />
+                          </div>
+
+                          <div
+                            onPointerDown={(e) => {
+                              try {
+                                e.currentTarget.setPointerCapture(e.pointerId)
+                              } catch {
+                                // ignore
+                              }
+                              timelineDragRef.current = e.pointerId
+                              scrubTimelineFromEvent(e)
+                            }}
+                            onPointerMove={(e) => {
+                              if (timelineDragRef.current !== e.pointerId) return
+                              scrubTimelineFromEvent(e)
+                            }}
+                            onPointerUp={(e) => {
+                              if (timelineDragRef.current === e.pointerId) {
+                                timelineDragRef.current = null
+                              }
+                            }}
+                            onPointerCancel={(e) => {
+                              if (timelineDragRef.current === e.pointerId) {
+                                timelineDragRef.current = null
+                              }
+                            }}
+                            className={cn(
+                              'relative h-6 cursor-ew-resize touch-none overflow-hidden rounded-md border bg-[var(--pt-surface-alt)]',
+                              isFocused
+                                ? 'border-[var(--pt-accent)]'
+                                : 'border-[var(--pt-border)]',
+                            )}
+                          >
+                            {[3, 6, 9, 12, 15, 18, 21].map((h) => (
+                              <div
+                                key={h}
+                                style={{ left: `${(h / 24) * 100}%` }}
+                                className="pointer-events-none absolute top-0 bottom-0 w-px bg-[var(--pt-border)] opacity-45"
+                              />
+                            ))}
+
+                            {item.displayBars.map((bar, idx) => (
+                              <div
+                                key={idx}
+                                style={{
+                                  left: `${(bar.startMin / 1440) * 100}%`,
+                                  width: `${((bar.endMin - bar.startMin) / 1440) * 100}%`,
+                                  backgroundColor: isFocused
+                                    ? 'var(--pt-accent)'
+                                    : item.status === 'open'
+                                      ? 'var(--pt-success)'
+                                      : 'var(--pt-ink-muted)',
+                                  opacity:
+                                    bar.kind === 'regular'
+                                      ? isFocused
+                                        ? 0.92
+                                        : 0.65
+                                      : 0.25,
+                                }}
+                                className="pointer-events-none absolute top-1 bottom-1 rounded-sm"
+                              />
+                            ))}
+
+                            <div
+                              style={{
+                                left: `${(displayParts.totalMin / 1440) * 100}%`,
+                              }}
+                              className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[var(--pt-ink)]"
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+
+                    {/* Compact Overlap Histogram */}
+                    <div className="grid grid-cols-[110px_1fr] items-center gap-3 pt-1">
+                      <div className="pt-mono flex items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                        <Activity className="h-3 w-3 text-[var(--pt-accent)]" />
+                        {copy.overlapLegend}
+                      </div>
+                      <div className="relative flex h-6 items-end gap-px overflow-hidden rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-0.5 pt-1">
+                        {overlapBuckets.map((count, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              height: `${Math.max(10, (count / maxOverlap) * 100)}%`,
+                              opacity:
+                                count === 0
+                                  ? 0.1
+                                  : 0.3 + (count / maxOverlap) * 0.7,
+                            }}
+                            className="flex-1 rounded-t-sm bg-[var(--pt-accent)]"
+                          />
+                        ))}
+                        <div
+                          style={{
+                            left: `${(displayParts.totalMin / 1440) * 100}%`,
+                          }}
+                          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[var(--pt-ink)]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="pt-mono text-center text-[11px] text-[var(--pt-ink-muted)]">
+                  {copy.dragHintTimeline}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Compact Footer */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+            <span className="text-xs text-[var(--pt-ink-muted)]">
+              {copy.peakWindow}: {peakRange} ({displayParts.shortTz}) · {copy.dstHint}
+            </span>
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+              {copy.shortcutsHint}
+            </span>
+          </div>
+        </ToolPanel>
+      )}
     </div>
   )
 }
