@@ -390,9 +390,9 @@
     "description": "Trace raster PNG/JPG logos, icons, and line art into clean, infinitely scalable multi-color or monochrome SVG vectors locally."
   },
   "image-bg-remover": {
-    "name": "Local AI Background Remover",
-    "shortName": "AI Cutout",
-    "description": "Automatically isolate people, products, and objects with in-browser AI segmentation and swap transparent, solid, or gradient backdrops."
+    "name": "Background Remover",
+    "shortName": "Remove BG",
+    "description": "Free online background remover to erase image backgrounds for portraits, products, and pets. Make transparent PNGs or swap white, solid, and gradient backdrops with no watermark."
   },
   "image-ocr": {
     "name": "Image OCR / Text Extractor",
