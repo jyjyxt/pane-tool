@@ -10,19 +10,20 @@ export const GA_DIRECT_SCRIPT_SRC = GA_MEASUREMENT_ID
   : ''
 
 const GA_DIRECT_CONFIG_LINE = GA_MEASUREMENT_ID
-  ? `\ngtag('config', ${JSON.stringify(GA_MEASUREMENT_ID)}, { send_page_view: false });`
+  ? `gtag('config',${JSON.stringify(GA_MEASUREMENT_ID)},{send_page_view:false});`
   : ''
+
+const GTM_INIT_HOST_GUARD = GA_MEASUREMENT_ID
+  ? `if(!h||h==='localhost'||h==='0.0.0.0'||h==='::1'||h==='[::1]'||/^127(?:\\.\\d{1,3}){3}$/.test(h)||h.endsWith('.localhost')||h.endsWith('.local'))return;`
+  : `if(h!=='panetool.com'&&h!=='www.panetool.com')return;`
 
 /**
  * Inline head bootstrap for Google Tag Manager + gtag.
  * Runs before gtm.js loads so the GTM container initialization event (`gtm.js`)
- * and `window.gtag` are always available.
+ * and `window.gtag` are always available on allowed production hosts, while
+ * remaining a no-op on localhost / loopback / unauthorized hosts.
  */
-export const GTM_INIT_SCRIPT = `window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-function gtag(){window.dataLayer.push(arguments);}
-window.gtag = gtag;
-gtag('js', new Date());${GA_DIRECT_CONFIG_LINE}`
+export const GTM_INIT_SCRIPT = `(function(){var h=(window.location&&window.location.hostname||'').toLowerCase();${GTM_INIT_HOST_GUARD}window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});function gtag(){window.dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());${GA_DIRECT_CONFIG_LINE}})();`
 
 declare global {
   interface Window {
@@ -34,13 +35,30 @@ declare global {
 let analyticsScriptsLoaded = false
 
 const OFFICIAL_ANALYTICS_HOSTS = new Set(['panetool.com', 'www.panetool.com'])
+const LOCAL_ANALYTICS_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]'])
+
+export function isLocalHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase()
+  if (!host) return true
+  return (
+    LOCAL_ANALYTICS_HOSTS.has(host) ||
+    /^127(?:\.\d{1,3}){3}$/.test(host) ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local')
+  )
+}
 
 /**
- * Analytics only runs on the official hosted domain (`panetool.com`) or when a
- * custom `VITE_GA_MEASUREMENT_ID` is explicitly configured, and is strictly
- * disabled whenever `SELF_HOSTED=true` / `PANETOOL_DISABLE_ANALYTICS=true`.
+ * Analytics only runs in production builds on non-local hosts: either the
+ * official hosted domain (`panetool.com`) or a non-local host when a custom
+ * `VITE_GA_MEASUREMENT_ID` is explicitly configured. Strictly disabled in dev
+ * mode, on localhost/loopback hosts, and whenever `SELF_HOSTED=true` /
+ * `PANETOOL_DISABLE_ANALYTICS=true`.
  */
 export function isAnalyticsAllowed(): boolean {
+  if (import.meta.env.DEV) {
+    return false
+  }
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false
   }
@@ -48,6 +66,9 @@ export function isAnalyticsAllowed(): boolean {
     return false
   }
   const host = window.location.hostname.toLowerCase()
+  if (isLocalHostname(host)) {
+    return false
+  }
   if (OFFICIAL_ANALYTICS_HOSTS.has(host)) {
     return true
   }

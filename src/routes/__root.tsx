@@ -27,7 +27,8 @@ function parseTruthyEnv(value: string | undefined): boolean {
 function readRuntimeDeploymentFlags() {
   const env = typeof process !== 'undefined' ? process.env : undefined
   const selfHosted = parseTruthyEnv(env?.SELF_HOSTED)
-  const disableAnalytics = selfHosted || parseTruthyEnv(env?.PANETOOL_DISABLE_ANALYTICS)
+  const disableAnalytics =
+    import.meta.env.DEV || selfHosted || parseTruthyEnv(env?.PANETOOL_DISABLE_ANALYTICS)
   const offlineFonts = parseTruthyEnv(env?.PANETOOL_OFFLINE_FONTS)
   return {
     selfHosted,
@@ -148,7 +149,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const rootMatch = useMatch({ from: '__root__', shouldThrow: false })
   const overview = rootMatch?.loaderData?.overview
   const runtimeFlags = rootMatch?.loaderData?.runtimeFlags
-  const analyticsEnabled = runtimeFlags?.analyticsEnabled ?? true
+  const analyticsEnabled = !import.meta.env.DEV && (runtimeFlags?.analyticsEnabled ?? true)
   const offlineFonts = runtimeFlags?.offlineFonts ?? false
 
   return (
