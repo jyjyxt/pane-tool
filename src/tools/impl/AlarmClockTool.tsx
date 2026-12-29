@@ -55,7 +55,6 @@ interface AlarmItem {
   label: string
   sound: SoundPresetId
   enabled: boolean
-  days: number[] // 0=Sun..6=Sat; empty = one-shot
   targetMs?: number // Exact trigger timestamp (used for snooze)
   isSnooze?: boolean
 }
@@ -87,10 +86,6 @@ const VALID_SOUNDS: readonly SoundPresetId[] = [
   'arpeggio',
   'soft',
 ]
-
-const WEEKDAYS_PRESET = [1, 2, 3, 4, 5]
-const WEEKENDS_PRESET = [0, 6]
-const EVERYDAY_PRESET = [0, 1, 2, 3, 4, 5, 6]
 
 let idCounter = 0
 function createAlarmId(prefix: 'alarm' | 'snooze'): string {
@@ -130,14 +125,6 @@ function stripSnoozeSuffix(label: string): string {
   return label.replace(/(?:\s*\(\+\d+m\))+$/u, '').trim()
 }
 
-function sameDays(a: readonly number[], b: readonly number[]): boolean {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false
-  }
-  return true
-}
-
 /**
  * Computes the exact next Date an enabled alarm will trigger strictly after `after`.
  * Shared between countdown display and the trigger loop so DST transitions stay 100% consistent.
@@ -151,7 +138,7 @@ function getNextTriggerDate(alarm: AlarmItem, after: Date): Date | null {
   if (!parsed) return null
 
   const afterMs = after.getTime()
-  for (let offset = 0; offset <= 8; offset++) {
+  for (let offset = 0; offset <= 2; offset++) {
     const candidate = new Date(
       after.getFullYear(),
       after.getMonth(),
@@ -161,8 +148,7 @@ function getNextTriggerDate(alarm: AlarmItem, after: Date): Date | null {
       0,
       0,
     )
-    if (candidate.getTime() <= afterMs) continue
-    if (alarm.days.length === 0 || alarm.days.includes(candidate.getDay())) {
+    if (candidate.getTime() > afterMs) {
       return candidate
     }
   }
@@ -201,16 +187,6 @@ function sanitizeAlarms(raw: unknown): AlarmItem[] {
     const label =
       typeof obj.label === 'string' ? obj.label.slice(0, MAX_LABEL_LENGTH) : ''
     const enabled = Boolean(obj.enabled)
-    const days = Array.isArray(obj.days)
-      ? Array.from(
-          new Set(
-            obj.days.filter(
-              (d): d is number =>
-                typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 6,
-            ),
-          ),
-        ).sort((a, b) => a - b)
-      : []
     const isSnooze = obj.isSnooze === true || id.startsWith('snooze-')
     const alarm: AlarmItem = {
       id,
@@ -218,7 +194,6 @@ function sanitizeAlarms(raw: unknown): AlarmItem[] {
       label,
       sound,
       enabled,
-      days,
       ...(isSnooze ? { isSnooze: true } : {}),
     }
     if (typeof obj.targetMs === 'number' && Number.isFinite(obj.targetMs)) {
@@ -273,12 +248,6 @@ const COPY: Record<
     soundOptions: Record<SoundPresetId, string>
     testSound: string
     volumeLabel: string
-    repeatLabel: string
-    onceLabel: string
-    weekdaysPreset: string
-    weekendsPreset: string
-    everyDayPreset: string
-    weekdays: string[]
     addAlarm: string
     saveChanges: string
     cancelEdit: string
@@ -346,12 +315,6 @@ const COPY: Record<
     },
     testSound: 'Preview',
     volumeLabel: 'Volume',
-    repeatLabel: 'Repeat Days (leave blank for one-time)',
-    onceLabel: 'Once',
-    weekdaysPreset: 'Weekdays',
-    weekendsPreset: 'Weekends',
-    everyDayPreset: 'Every Day',
-    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     addAlarm: 'Add Alarm',
     saveChanges: 'Save Changes',
     cancelEdit: 'Cancel',
@@ -438,12 +401,6 @@ const COPY: Record<
     },
     testSound: '试听',
     volumeLabel: '音量',
-    repeatLabel: '重复周期（不选则默认仅响铃一次）',
-    onceLabel: '单次',
-    weekdaysPreset: '工作日',
-    weekendsPreset: '周末',
-    everyDayPreset: '每天',
-    weekdays: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
     addAlarm: '添加闹钟',
     saveChanges: '保存修改',
     cancelEdit: '取消',
@@ -470,7 +427,7 @@ const COPY: Record<
     dismiss: '关闭闹钟',
     defaultLabel: '定时闹钟',
     tabHint: '请保持本网页标签页开启，以便到点准时响铃提醒。',
-    sameMinuteHint: '该时刻与当前分钟相同，已自动安排到下一次（明天或下一个重复日）响铃。',
+    sameMinuteHint: '该时刻与当前分钟相同，已自动安排到明天响铃。',
     missedNoticeTitle: '错过的闹钟提醒',
     missedReason: '标签页休眠期间已过时',
     autoStoppedReason: '响铃满 5 分钟后已自动停止',
@@ -529,12 +486,6 @@ const COPY: Record<
     },
     testSound: '試聴',
     volumeLabel: '音量',
-    repeatLabel: '繰り返し曜日（未選択なら1回のみ）',
-    onceLabel: '1回のみ',
-    weekdaysPreset: '平日',
-    weekendsPreset: '週末',
-    everyDayPreset: '毎日',
-    weekdays: ['日', '月', '火', '水', '木', '金', '土'],
     addAlarm: 'アラーム追加',
     saveChanges: '変更を保存',
     cancelEdit: 'キャンセル',
@@ -561,7 +512,7 @@ const COPY: Record<
     dismiss: '停止',
     defaultLabel: 'アラーム',
     tabHint: '設定時刻に鳴動させるため、このブラウザタブを開いたままにしてください。',
-    sameMinuteHint: '現在の分と一致するため、次回（明日または次の設定曜日）に予約されました。',
+    sameMinuteHint: '現在の分と一致するため、明日の同時刻に予約されました。',
     missedNoticeTitle: '見逃し／自動停止されたアラーム',
     missedReason: 'スリープ・非アクティブ中に時刻を経過',
     autoStoppedReason: '5分経過後に自動停止',
@@ -622,7 +573,6 @@ export function AlarmClockTool() {
   const [timeInput, setTimeInput] = useState('09:00')
   const [labelInput, setLabelInput] = useState('')
   const [soundInput, setSoundInput] = useState<SoundPresetId>('bell')
-  const [daysInput, setDaysInput] = useState<number[]>([])
   const [volume, setVolume] = useState(0.75)
   const [dialSoundOn, setDialSoundOn] = useState(true)
   const [hudVisible, setHudVisible] = useState(true)
@@ -860,15 +810,13 @@ export function AlarmClockTool() {
           if (!firedMinuteKeyRef.current.has(dedupeKey)) {
             firedMinuteKeyRef.current.add(dedupeKey)
             triggered.push(alarm)
-            if (alarm.days.length === 0) {
-              changed = true
-              nextAlarms.push({ ...alarm, enabled: false })
-              continue
-            }
+            changed = true
+            nextAlarms.push({ ...alarm, enabled: false })
+            continue
           }
           nextAlarms.push(alarm)
         } else {
-          // Missed by more than 15 minutes (e.g. laptop slept). Check if a newer recurrence fell within 15 min.
+          // Missed by more than 15 minutes (e.g. laptop slept). Check if a newer day fell within 15 min.
           const recentDue = getNextTriggerDate(
             alarm,
             new Date(nowMs - CATCHUP_WINDOW_MS),
@@ -879,11 +827,9 @@ export function AlarmClockTool() {
             if (!firedMinuteKeyRef.current.has(dedupeKey)) {
               firedMinuteKeyRef.current.add(dedupeKey)
               triggered.push(alarm)
-              if (alarm.days.length === 0) {
-                changed = true
-                nextAlarms.push({ ...alarm, enabled: false })
-                continue
-              }
+              changed = true
+              nextAlarms.push({ ...alarm, enabled: false })
+              continue
             }
             nextAlarms.push(alarm)
           } else {
@@ -893,12 +839,8 @@ export function AlarmClockTool() {
               label: alarm.label,
               reason: 'missed',
             })
-            if (alarm.days.length === 0) {
-              changed = true
-              nextAlarms.push({ ...alarm, enabled: false })
-              continue
-            }
-            nextAlarms.push(alarm)
+            changed = true
+            nextAlarms.push({ ...alarm, enabled: false })
           }
         }
       }
@@ -1017,7 +959,6 @@ export function AlarmClockTool() {
         label: `${baseLabel} (+${minutes}m)`,
         sound: ringingAlarm.sound,
         enabled: true,
-        days: [],
         targetMs,
         isSnooze: true,
       }
@@ -1081,7 +1022,6 @@ export function AlarmClockTool() {
     const current = new Date()
     const currentHm = formatHm(current)
     const cleanLabel = labelInput.trim().slice(0, MAX_LABEL_LENGTH) || copy.defaultLabel
-    const sortedDays = [...daysInput].sort((a, b) => a - b)
 
     if (editingId) {
       if (timeInput === currentHm) {
@@ -1098,7 +1038,6 @@ export function AlarmClockTool() {
             time: timeInput,
             label: cleanLabel,
             sound: soundInput,
-            days: sortedDays,
           }
           delete updated.targetMs
           delete updated.isSnooze
@@ -1107,7 +1046,6 @@ export function AlarmClockTool() {
       )
       setEditingId(null)
       setLabelInput('')
-      setDaysInput([])
       return
     }
 
@@ -1117,7 +1055,6 @@ export function AlarmClockTool() {
       label: cleanLabel,
       sound: soundInput,
       enabled: true,
-      days: sortedDays,
     }
     if (item.time === currentHm) {
       firedMinuteKeyRef.current.add(`${item.id}@${getMinuteStamp(current)}`)
@@ -1135,7 +1072,6 @@ export function AlarmClockTool() {
     setTimeInput(alarm.time)
     setLabelInput(alarm.label)
     setSoundInput(alarm.sound)
-    setDaysInput([...alarm.days])
     setSameMinuteNotice(false)
     formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
@@ -1143,15 +1079,6 @@ export function AlarmClockTool() {
   const cancelEdit = () => {
     setEditingId(null)
     setLabelInput('')
-    setDaysInput([])
-  }
-
-  const toggleDay = (d: number) => {
-    setDaysInput((prev) =>
-      prev.includes(d)
-        ? prev.filter((x) => x !== d)
-        : [...prev, d].sort((a, b) => a - b),
-    )
   }
 
   const toggleAlarmEnabled = (id: string) => {
@@ -1584,66 +1511,6 @@ export function AlarmClockTool() {
               </ToolField>
             </div>
 
-            <ToolField label={copy.repeatLabel}>
-              <div className="space-y-2">
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    aria-pressed={daysInput.length === 0}
-                    data-active={daysInput.length === 0 ? 'true' : 'false'}
-                    onClick={() => setDaysInput([])}
-                    className="pt-chip px-2.5 py-1 text-xs font-semibold"
-                  >
-                    {copy.onceLabel}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={sameDays(daysInput, WEEKDAYS_PRESET)}
-                    data-active={sameDays(daysInput, WEEKDAYS_PRESET) ? 'true' : 'false'}
-                    onClick={() => setDaysInput([...WEEKDAYS_PRESET])}
-                    className="pt-chip px-2.5 py-1 text-xs font-semibold"
-                  >
-                    {copy.weekdaysPreset}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={sameDays(daysInput, WEEKENDS_PRESET)}
-                    data-active={sameDays(daysInput, WEEKENDS_PRESET) ? 'true' : 'false'}
-                    onClick={() => setDaysInput([...WEEKENDS_PRESET])}
-                    className="pt-chip px-2.5 py-1 text-xs font-semibold"
-                  >
-                    {copy.weekendsPreset}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={sameDays(daysInput, EVERYDAY_PRESET)}
-                    data-active={sameDays(daysInput, EVERYDAY_PRESET) ? 'true' : 'false'}
-                    onClick={() => setDaysInput([...EVERYDAY_PRESET])}
-                    className="pt-chip px-2.5 py-1 text-xs font-semibold"
-                  >
-                    {copy.everyDayPreset}
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {copy.weekdays.map((wd, idx) => {
-                    const selected = daysInput.includes(idx)
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        aria-pressed={selected}
-                        data-active={selected ? 'true' : 'false'}
-                        onClick={() => toggleDay(idx)}
-                        className="pt-tab px-3 py-1.5 text-xs"
-                      >
-                        {wd}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            </ToolField>
-
             <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2">
               <ToolField
                 label={copy.volumeLabel}
@@ -1758,12 +1625,6 @@ export function AlarmClockTool() {
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                         <span>{copy.soundOptions[alarm.sound]}</span>
-                        <span>·</span>
-                        <span>
-                          {alarm.days.length === 0
-                            ? copy.onceLabel
-                            : alarm.days.map((d) => copy.weekdays[d]).join(' / ')}
-                        </span>
                         {alarm.enabled && nextMs !== null && (
                           <>
                             <span>·</span>

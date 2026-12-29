@@ -7898,7 +7898,7 @@
     "code": "G-08",
     "name": "Online Alarm Clock",
     "shortName": "Alarm Clock",
-    "description": "Schedule browser alarms with custom labels, synthesized ringtones, weekday repeats, snooze, and notifications.",
+    "description": "Schedule browser alarms on an interactive 24-hour dial with custom labels, synthesized ringtones, snooze, fullscreen mode, and desktop alerts.",
     "category": "time",
     "keywords": [
       "alarm",
@@ -7912,7 +7912,7 @@
     "engineId": "alarm-clock",
     "seo": {
       "titleOverride": "Free Online Alarm Clock with Custom Sounds | PaneTool",
-      "descriptionOverride": "Free online alarm clock right in your browser. Set alarms with custom labels, built-in ringtones, weekday repeats, snooze, and desktop alerts—no app needed."
+      "descriptionOverride": "Free online alarm clock right in your browser. Drag the 24-hour dial to set alarms with custom sounds, snooze, fullscreen mode, and desktop alerts."
     }
   },
   {
