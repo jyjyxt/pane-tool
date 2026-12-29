@@ -1,10 +1,13 @@
 import {
-  Bell,
+  BellRing,
   Check,
   Maximize2,
   Minimize2,
+  Moon,
   Pencil,
   Plus,
+  Sparkles,
+  Sun,
   Trash2,
   Volume2,
   VolumeX,
@@ -14,11 +17,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
-  ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -30,6 +30,7 @@ import {
 } from '#/tools/time/AlarmDialStage'
 import {
   notifyLocal,
+  playMechanicalClick,
   playTonePreset,
   requestNotificationPermission,
   stopAllAlarmSounds,
@@ -64,6 +65,7 @@ interface AlarmPreferences {
   enableNotify: boolean
   keepAwake: boolean
   use12h: boolean
+  gentleWake: boolean
 }
 
 interface MissedAlarmNotice {
@@ -77,6 +79,7 @@ const STORAGE_KEY = 'panetool:alarms:v1'
 const PREFS_STORAGE_KEY = 'panetool:alarms:prefs:v1'
 const CATCHUP_WINDOW_MS = 15 * 60 * 1000
 const AUTO_STOP_MS = 5 * 60 * 1000
+const GENTLE_RAMP_MS = 15 * 1000
 const MAX_LABEL_LENGTH = 80
 
 const VALID_SOUNDS: readonly SoundPresetId[] = [
@@ -119,6 +122,16 @@ function formatTimeDisplay(hm: string, use12h: boolean): string {
   const period = parsed.h >= 12 ? 'PM' : 'AM'
   const h12 = parsed.h % 12 || 12
   return `${pad2(h12)}:${pad2(parsed.m)} ${period}`
+}
+
+function formatLiveClock(date: Date, use12h: boolean): string {
+  const h24 = date.getHours()
+  const m = pad2(date.getMinutes())
+  const s = pad2(date.getSeconds())
+  if (!use12h) return `${pad2(h24)}:${m}:${s}`
+  const period = h24 >= 12 ? 'PM' : 'AM'
+  const h12 = h24 % 12 || 12
+  return `${h12}:${m}:${s} ${period}`
 }
 
 function stripSnoozeSuffix(label: string): string {
@@ -210,6 +223,7 @@ function sanitizePrefs(raw: unknown): AlarmPreferences {
     enableNotify: false,
     keepAwake: false,
     use12h: false,
+    gentleWake: true,
   }
   if (!raw || typeof raw !== 'object') return defaults
   const obj = raw as Record<string, unknown>
@@ -217,15 +231,13 @@ function sanitizePrefs(raw: unknown): AlarmPreferences {
     typeof obj.volume === 'number' && Number.isFinite(obj.volume)
       ? Math.min(1, Math.max(0.1, obj.volume))
       : defaults.volume
-  const canNotify =
-    typeof window !== 'undefined' &&
-    'Notification' in window &&
-    Notification.permission === 'granted'
   return {
     volume: vol,
-    enableNotify: Boolean(obj.enableNotify) && canNotify,
-    keepAwake: typeof obj.keepAwake === 'boolean' ? obj.keepAwake : defaults.keepAwake,
-    use12h: typeof obj.use12h === 'boolean' ? obj.use12h : defaults.use12h,
+    enableNotify: Boolean(obj.enableNotify),
+    keepAwake: Boolean(obj.keepAwake),
+    use12h: Boolean(obj.use12h),
+    gentleWake:
+      typeof obj.gentleWake === 'boolean' ? obj.gentleWake : defaults.gentleWake,
   }
 }
 
@@ -235,43 +247,34 @@ const COPY: Record<
     dateLocale: string
     clockEyebrow: string
     clockTitle: string
-    addEyebrow: string
-    addTitle: string
-    editEyebrow: string
-    editTitle: string
-    listEyebrow: string
-    listTitle: string
-    timeLabel: string
-    labelInput: string
+    presetNap: string
+    presetNapLabel: string
+    preset1h: string
+    presetNextHour: string
+    presetMorning: string
+    presetMorningLabel: string
     labelPlaceholder: string
-    soundLabel: string
     soundOptions: Record<SoundPresetId, string>
-    testSound: string
-    volumeLabel: string
-    addAlarm: string
-    saveChanges: string
+    soundHint: string
+    volumeAria: string
+    addAlarm: (timeStr: string) => string
+    saveChanges: (timeStr: string) => string
     cancelEdit: string
-    quickPresets: string
-    in15m: string
-    in30m: string
-    nextHour: string
-    desktopNotify: string
+    gentleWakeLabel: string
+    gentleWakeTitle: string
+    keepAwakeLabel: string
+    wakeActiveTitle: string
+    wakeUnsupportedTitle: string
+    notifyLabel: string
     notifyDeniedHint: string
     notifyUnsupportedHint: string
-    keepAwake: string
-    use12hLabel: string
-    wakeActive: string
-    wakePaused: string
-    wakeUnsupported: string
+    listTitle: (count: number) => string
     emptyAlarms: string
     nextAlarmIn: (str: string) => string
     perAlarmIn: (str: string) => string
     noActiveAlarm: string
     ringingTitle: string
     ringingShortcutHint: string
-    snooze5: string
-    snooze10: string
-    dismiss: string
     defaultLabel: string
     tabHint: string
     sameMinuteHint: string
@@ -287,62 +290,56 @@ const COPY: Record<
     exitFullscreen: string
     dialSoundOn: string
     dialSoundOff: string
+    dimMode: string
+    brightMode: string
     toggle12hLabel: string
     toggle24hLabel: string
+    toggleClockFormatTitle: string
     dial: AlarmDialStageCopy
   }
 > = {
   en: {
     dateLocale: 'en-US',
-    clockEyebrow: 'Live System Clock',
+    clockEyebrow: '24h Solar Alarm',
     clockTitle: 'Online Alarm Clock',
-    addEyebrow: 'Create Reminder',
-    addTitle: 'New Alarm',
-    editEyebrow: 'Update Reminder',
-    editTitle: 'Edit Alarm',
-    listEyebrow: 'Scheduled Alarms',
-    listTitle: 'Your Alarms',
-    timeLabel: 'Alarm Time',
-    labelInput: 'Label',
-    labelPlaceholder: 'e.g. Standup Meeting, Power Nap, Take Break…',
-    soundLabel: 'Ringtone',
+    presetNap: 'Nap 25m',
+    presetNapLabel: 'Power Nap',
+    preset1h: '+1 hour',
+    presetNextHour: 'Next Hour',
+    presetMorning: '07:30',
+    presetMorningLabel: 'Wake Up',
+    labelPlaceholder: 'Optional label (Meeting, Nap, Break…)',
     soundOptions: {
-      bell: 'Classic Bell',
-      chime: 'Warm Chime',
-      digital: 'Radar Beep',
-      arpeggio: 'Morning Arpeggio',
-      soft: 'Soft Tone',
+      bell: 'Bell',
+      chime: 'Chime',
+      digital: 'Radar',
+      arpeggio: 'Arpeggio',
+      soft: 'Soft',
     },
-    testSound: 'Preview',
-    volumeLabel: 'Volume',
-    addAlarm: 'Add Alarm',
-    saveChanges: 'Save Changes',
+    soundHint: 'Tap to preview',
+    volumeAria: 'Alarm volume',
+    addAlarm: (timeStr) => `Set ${timeStr}`,
+    saveChanges: (timeStr) => `Save ${timeStr}`,
     cancelEdit: 'Cancel',
-    quickPresets: 'Quick Fill',
-    in15m: '+15 min',
-    in30m: '+30 min',
-    nextHour: 'Next Hour',
-    desktopNotify: 'Desktop notifications',
+    gentleWakeLabel: 'Gentle Fade',
+    gentleWakeTitle: 'Smoothly ramps volume over 15 seconds when ringing',
+    keepAwakeLabel: 'Keep Awake',
+    wakeActiveTitle: 'Screen Wake Lock is active',
+    wakeUnsupportedTitle: 'Wake Lock is not supported in this browser',
+    notifyLabel: 'Notify',
     notifyDeniedHint: 'Browser notifications are blocked in site settings.',
     notifyUnsupportedHint: 'Desktop notifications are not supported in this browser.',
-    keepAwake: 'Keep screen awake while alarms armed',
-    use12hLabel: '12-hour clock display',
-    wakeActive: 'Screen Awake',
-    wakePaused: 'Wake Lock Paused',
-    wakeUnsupported: 'Wake Lock Unsupported',
-    emptyAlarms: 'No alarms set yet. Add a time above to schedule a browser alert.',
-    nextAlarmIn: (str) => `Next alarm in ${str}`,
+    listTitle: (count) => (count > 0 ? `Armed & Saved (${count})` : 'Alarms'),
+    emptyAlarms: 'Drag the 24h ring or tap a quick preset to arm your first alarm.',
+    nextAlarmIn: (str) => `Next in ${str}`,
     perAlarmIn: (str) => `in ${str}`,
-    noActiveAlarm: 'No armed alarms',
+    noActiveAlarm: 'No armed alarm',
     ringingTitle: 'Alarm Ringing!',
     ringingShortcutHint: 'Esc to stop · Space or S to snooze 5m',
-    snooze5: 'Snooze 5m',
-    snooze10: 'Snooze 10m',
-    dismiss: 'Stop Alarm',
     defaultLabel: 'Alarm',
-    tabHint: 'Keep this browser tab open so scheduled alarms can sound on time.',
+    tabHint: 'Keep this tab open · Press F for bedside fullscreen',
     sameMinuteHint:
-      'That time matches the current minute, so it was scheduled for the next occurrence (tomorrow).',
+      'That time matches the current minute, so it was scheduled for tomorrow.',
     missedNoticeTitle: 'Missed / Auto-Stopped Alarms',
     missedReason: 'Missed while tab was inactive',
     autoStoppedReason: 'Auto-stopped after 5 min',
@@ -355,20 +352,23 @@ const COPY: Record<
     exitFullscreen: 'Exit',
     dialSoundOn: 'Dial Sound',
     dialSoundOff: 'Muted',
+    dimMode: 'Dim',
+    brightMode: 'Bright',
     toggle12hLabel: '12H',
     toggle24hLabel: '24H',
+    toggleClockFormatTitle: 'Click to switch 12H / 24H display',
     dial: {
-      dragHint: 'Drag ring to set alarm (5m snap · Shift for 1m)',
-      setAlarmCta: (timeStr) => `Set ${timeStr} Alarm`,
-      saveAlarmCta: (timeStr) => `Save ${timeStr}`,
+      dragHint: 'Drag ring (5m snap · Shift for 1m)',
       draftEyebrow: 'Set Alarm',
       ringingEyebrow: 'Alarm Ringing',
-      idleEyebrow: 'Alarm Dial',
+      idleEyebrow: '24h Dial',
       cardNow: 'Now',
       cardNext: 'Next Alarm',
       cardLeft: 'Left',
       cardNone: '—',
       countdownPrefix: (text) => `in ${text}`,
+      powerNapTag: 'Power Nap',
+      sleepCyclesTag: (cycles) => `${cycles} Sleep Cycles`,
       snooze5: 'Snooze 5m',
       snooze10: 'Snooze 10m',
       dismiss: 'Stop Alarm',
@@ -380,53 +380,44 @@ const COPY: Record<
   },
   'zh-CN': {
     dateLocale: 'zh-CN',
-    clockEyebrow: '当前本地时间',
+    clockEyebrow: '24 小时太阳表盘',
     clockTitle: '在线闹钟',
-    addEyebrow: '新建提醒',
-    addTitle: '添加定点闹钟',
-    editEyebrow: '修改提醒',
-    editTitle: '编辑闹钟',
-    listEyebrow: '闹钟列表',
-    listTitle: '已设置的闹钟',
-    timeLabel: '响铃时刻',
-    labelInput: '备注标签',
-    labelPlaceholder: '例如：下午茶、线上会议、午休起床…',
-    soundLabel: '提示铃声',
+    presetNap: '午睡 25分',
+    presetNapLabel: '午休小憩',
+    preset1h: '1 小时后',
+    presetNextHour: '下整点',
+    presetMorning: '07:30',
+    presetMorningLabel: '早起闹钟',
+    labelPlaceholder: '备注标签（如：开会、午睡、下班…）',
     soundOptions: {
-      bell: '经典铃声',
-      chime: '柔和和弦',
-      digital: '电子蜂鸣',
-      arpeggio: '晨间琶音',
-      soft: '轻柔提示',
+      bell: '经典铃',
+      chime: '柔和弦',
+      digital: '电子音',
+      arpeggio: '晨琶音',
+      soft: '轻柔音',
     },
-    testSound: '试听',
-    volumeLabel: '音量',
-    addAlarm: '添加闹钟',
-    saveChanges: '保存修改',
+    soundHint: '点选即试听',
+    volumeAria: '闹钟音量',
+    addAlarm: (timeStr) => `设为 ${timeStr}`,
+    saveChanges: (timeStr) => `保存 ${timeStr}`,
     cancelEdit: '取消',
-    quickPresets: '快捷填入',
-    in15m: '15 分钟后',
-    in30m: '30 分钟后',
-    nextHour: '下一个整点',
-    desktopNotify: '开启系统桌面通知',
+    gentleWakeLabel: '渐强唤醒',
+    gentleWakeTitle: '响铃前 15 秒音量平滑渐强，不突然吓人',
+    keepAwakeLabel: '防熄屏',
+    wakeActiveTitle: '防熄屏已生效',
+    wakeUnsupportedTitle: '当前浏览器不支持防熄屏',
+    notifyLabel: '桌面通知',
     notifyDeniedHint: '浏览器已拒绝通知权限，请在站点设置中手动允许。',
     notifyUnsupportedHint: '当前浏览器不支持系统桌面通知。',
-    keepAwake: '有开启的闹钟时保持屏幕常亮',
-    use12hLabel: '12 小时制显示',
-    wakeActive: '防熄屏生效中',
-    wakePaused: '防熄屏待机',
-    wakeUnsupported: '不支持防熄屏',
-    emptyAlarms: '暂无闹钟，请在上方选择响铃时间并添加。',
-    nextAlarmIn: (str) => `距下次响铃还有 ${str}`,
+    listTitle: (count) => (count > 0 ? `已设闹钟 (${count})` : '闹钟列表'),
+    emptyAlarms: '拖动左侧 24h 圆环或点上方场景，3 秒设好第一个闹钟。',
+    nextAlarmIn: (str) => `${str} 后响铃`,
     perAlarmIn: (str) => `还有 ${str}`,
-    noActiveAlarm: '当前无启用中的闹钟',
+    noActiveAlarm: '未设闹钟',
     ringingTitle: '闹钟时间到！',
-    ringingShortcutHint: '按 Esc 停止 · 按空格或 S 小睡 5 分钟',
-    snooze5: '小睡 5 分钟',
-    snooze10: '小睡 10 分钟',
-    dismiss: '关闭闹钟',
+    ringingShortcutHint: 'Esc 关闭 · 空格或 S 小睡 5 分钟',
     defaultLabel: '定时闹钟',
-    tabHint: '请保持本网页标签页开启，以便到点准时响铃提醒。',
+    tabHint: '请保持本标签页开启 · 按 F 进入床头全屏',
     sameMinuteHint: '该时刻与当前分钟相同，已自动安排到明天响铃。',
     missedNoticeTitle: '错过的闹钟提醒',
     missedReason: '标签页休眠期间已过时',
@@ -440,12 +431,13 @@ const COPY: Record<
     exitFullscreen: '退出全屏',
     dialSoundOn: '拨盘音',
     dialSoundOff: '已静音',
+    dimMode: '暗夜调光',
+    brightMode: '恢复亮度',
     toggle12hLabel: '12H',
     toggle24hLabel: '24H',
+    toggleClockFormatTitle: '点击切换 12 / 24 小时制',
     dial: {
-      dragHint: '拖动 24h 圆环设时（5 分钟吸附 · Shift 微调 1 分钟）',
-      setAlarmCta: (timeStr) => `设为 ${timeStr} 闹钟`,
-      saveAlarmCta: (timeStr) => `保存 ${timeStr}`,
+      dragHint: '拖动圆环设时（5 分钟吸附 · Shift 微调 1 分钟）',
       draftEyebrow: '设定闹钟',
       ringingEyebrow: '闹钟响铃中',
       idleEyebrow: '24h 表盘',
@@ -454,6 +446,8 @@ const COPY: Record<
       cardLeft: '剩余',
       cardNone: '—',
       countdownPrefix: (text) => `${text}后响铃`,
+      powerNapTag: '黄金小憩',
+      sleepCyclesTag: (cycles) => `${cycles} 个睡眠周期`,
       snooze5: '小睡 5 分钟',
       snooze10: '小睡 10 分钟',
       dismiss: '关闭闹钟',
@@ -465,53 +459,44 @@ const COPY: Record<
   },
   ja: {
     dateLocale: 'ja-JP',
-    clockEyebrow: '現在のローカル時刻',
+    clockEyebrow: '24時間ソーラーダイヤル',
     clockTitle: 'オンライン目覚まし時計',
-    addEyebrow: 'リマインダー作成',
-    addTitle: '新しいアラーム',
-    editEyebrow: 'リマインダー編集',
-    editTitle: 'アラームを編集',
-    listEyebrow: '登録済みアラーム',
-    listTitle: 'アラーム一覧',
-    timeLabel: 'アラーム時刻',
-    labelInput: 'ラベル',
-    labelPlaceholder: '例：オンライン会議、仮眠、休憩…',
-    soundLabel: 'アラーム音',
+    presetNap: '仮眠 25分',
+    presetNapLabel: 'パワーナップ',
+    preset1h: '1時間後',
+    presetNextHour: '次の正時',
+    presetMorning: '07:30',
+    presetMorningLabel: '起床アラーム',
+    labelPlaceholder: 'ラベル（会議、仮眠、休憩…）',
     soundOptions: {
-      bell: 'クラシックベル',
+      bell: 'ベル',
       chime: 'チャイム',
       digital: '電子音',
-      arpeggio: 'モーニングアルペジオ',
-      soft: 'ソフトトーン',
+      arpeggio: 'アルペジオ',
+      soft: 'ソフト',
     },
-    testSound: '試聴',
-    volumeLabel: '音量',
-    addAlarm: 'アラーム追加',
-    saveChanges: '変更を保存',
+    soundHint: 'タップで試聴',
+    volumeAria: 'アラーム音量',
+    addAlarm: (timeStr) => `${timeStr} にセット`,
+    saveChanges: (timeStr) => `${timeStr} を保存`,
     cancelEdit: 'キャンセル',
-    quickPresets: 'クイック入力',
-    in15m: '15分後',
-    in30m: '30分後',
-    nextHour: '次の正時',
-    desktopNotify: 'デスクトップ通知を有効にする',
-    notifyDeniedHint: '通知がブロックされています。ブラウザのサイト設定から許可してください。',
-    notifyUnsupportedHint: 'このブラウザはデスクトップ通知に対応していません。',
-    keepAwake: 'アラーム待機中はスリープ防止',
-    use12hLabel: '12時間表記で表示',
-    wakeActive: 'スリープ防止中',
-    wakePaused: 'スリープ防止待機',
-    wakeUnsupported: 'スリープ防止非対応',
-    emptyAlarms: 'アラームはまだありません。上のフォームから時刻を登録してください。',
-    nextAlarmIn: (str) => `次のアラームまで ${str}`,
+    gentleWakeLabel: 'フェードイン',
+    gentleWakeTitle: '鳴動開始から15秒かけて音量を徐々に上げます',
+    keepAwakeLabel: 'スリープ防止',
+    wakeActiveTitle: 'スリープ防止が有効です',
+    wakeUnsupportedTitle: 'このブラウザはスリープ防止に非対応です',
+    notifyLabel: '通知',
+    notifyDeniedHint: '通知がブロックされています。サイト設定から許可してください。',
+    notifyUnsupportedHint: 'このブラウザはデスクトップ通知に非対応です。',
+    listTitle: (count) => (count > 0 ? `登録アラーム (${count})` : 'アラーム'),
+    emptyAlarms: '24時間リングをドラッグするか、上のプリセットで素早くセットできます。',
+    nextAlarmIn: (str) => `あと ${str}`,
     perAlarmIn: (str) => `あと ${str}`,
-    noActiveAlarm: '有効なアラームはありません',
+    noActiveAlarm: 'アラームなし',
     ringingTitle: 'アラーム鳴動中！',
-    ringingShortcutHint: 'Esc で停止 · Space または S で 5分スヌーズ',
-    snooze5: 'スヌーズ 5分',
-    snooze10: 'スヌーズ 10分',
-    dismiss: '停止',
+    ringingShortcutHint: 'Esc で停止 · Space / S で5分スヌーズ',
     defaultLabel: 'アラーム',
-    tabHint: '設定時刻に鳴動させるため、このブラウザタブを開いたままにしてください。',
+    tabHint: 'タブを開いたままにしてください · F でベッドサイド全画面',
     sameMinuteHint: '現在の分と一致するため、明日の同時刻に予約されました。',
     missedNoticeTitle: '見逃し／自動停止されたアラーム',
     missedReason: 'スリープ・非アクティブ中に時刻を経過',
@@ -525,12 +510,13 @@ const COPY: Record<
     exitFullscreen: '終了',
     dialSoundOn: '操作音',
     dialSoundOff: 'ミュート',
+    dimMode: '減光',
+    brightMode: '明るく',
     toggle12hLabel: '12H',
     toggle24hLabel: '24H',
+    toggleClockFormatTitle: 'クリックで 12時間 / 24時間表記を切替',
     dial: {
-      dragHint: '24時間リングをドラッグして時刻設定（5分刻み・Shiftで1分）',
-      setAlarmCta: (timeStr) => `${timeStr} にセット`,
-      saveAlarmCta: (timeStr) => `${timeStr} を保存`,
+      dragHint: 'リングをドラッグ（5分刻み・Shiftで1分）',
       draftEyebrow: 'アラーム設定',
       ringingEyebrow: 'アラーム鳴動中',
       idleEyebrow: '24時間ダイヤル',
@@ -539,6 +525,8 @@ const COPY: Record<
       cardLeft: '残り',
       cardNone: '—',
       countdownPrefix: (text) => `あと ${text}`,
+      powerNapTag: 'パワーナップ',
+      sleepCyclesTag: (cycles) => `睡眠 ${cycles} サイクル`,
       snooze5: 'スヌーズ 5分',
       snooze10: 'スヌーズ 10分',
       dismiss: '停止',
@@ -556,32 +544,34 @@ export function AlarmClockTool() {
   const lastMinuteStampRef = useRef<string>('')
   const lastTickMsRef = useRef<number | null>(null)
   const alarmsRef = useRef<AlarmItem[]>([])
-  const formPanelRef = useRef<HTMLDivElement>(null)
-  const ringingBannerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const hudRef = useRef<HTMLDivElement>(null)
   const hudHideTimerRef = useRef<number | null>(null)
   const hudHoveredRef = useRef(false)
   const hudFocusedRef = useRef(false)
   const originalTitleRef = useRef<string | null>(null)
+  const ringStartMsRef = useRef<number>(0)
 
   const [now, setNow] = useState<Date | null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [alarms, setAlarms] = useState<AlarmItem[]>([])
 
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [hoveredAlarmId, setHoveredAlarmId] = useState<string | null>(null)
   const [timeInput, setTimeInput] = useState('09:00')
   const [labelInput, setLabelInput] = useState('')
   const [soundInput, setSoundInput] = useState<SoundPresetId>('bell')
+  const [draftDirty, setDraftDirty] = useState(false)
+
   const [volume, setVolume] = useState(0.75)
   const [dialSoundOn, setDialSoundOn] = useState(true)
-  const [hudVisible, setHudVisible] = useState(true)
+  const [gentleWake, setGentleWake] = useState(true)
   const [enableNotify, setEnableNotify] = useState(false)
-  const [notifyStatus, setNotifyStatus] = useState<
-    'idle' | 'denied' | 'unsupported'
-  >('idle')
+  const [notifyStatus, setNotifyStatus] = useState<'idle' | 'denied' | 'unsupported'>('idle')
   const [keepAwake, setKeepAwake] = useState(false)
   const [use12h, setUse12h] = useState(false)
+  const [bedsideDim, setBedsideDim] = useState(false)
+  const [hudVisible, setHudVisible] = useState(true)
   const [sameMinuteNotice, setSameMinuteNotice] = useState(false)
   const [missedNotices, setMissedNotices] = useState<MissedAlarmNotice[]>([])
 
@@ -590,9 +580,11 @@ export function AlarmClockTool() {
   const ringingAlarmRef = useRef<AlarmItem | null>(null)
   ringingAlarmRef.current = ringingAlarm
 
-  // Live refs so changing volume/notify/copy never tears down running intervals
+  // Live refs so changing preferences never restarts running intervals
   const volumeRef = useRef(volume)
   volumeRef.current = volume
+  const gentleWakeRef = useRef(gentleWake)
+  gentleWakeRef.current = gentleWake
   const enableNotifyRef = useRef(enableNotify)
   enableNotifyRef.current = enableNotify
   const ringingTitleRef = useRef(copy.ringingTitle)
@@ -602,8 +594,7 @@ export function AlarmClockTool() {
 
   const commitAlarms = useCallback(
     (updater: AlarmItem[] | ((prev: AlarmItem[]) => AlarmItem[])) => {
-      const next =
-        typeof updater === 'function' ? updater(alarmsRef.current) : updater
+      const next = typeof updater === 'function' ? updater(alarmsRef.current) : updater
       const sorted = [...next].sort((a, b) => a.time.localeCompare(b.time))
       alarmsRef.current = sorted
       setAlarms(sorted)
@@ -632,7 +623,7 @@ export function AlarmClockTool() {
     }, 2400)
   }, [fullscreen.isFullscreen])
 
-  // Auto-hide fullscreen floating HUD after brief idle (matching CountdownTimerTool)
+  // Auto-hide fullscreen floating HUD after brief idle (identical to CountdownTimerTool)
   useEffect(() => {
     if (!fullscreen.isFullscreen) {
       if (hudHideTimerRef.current !== null) {
@@ -642,6 +633,7 @@ export function AlarmClockTool() {
       hudHoveredRef.current = false
       hudFocusedRef.current = false
       setHudVisible(true)
+      setBedsideDim(false)
       return
     }
 
@@ -678,22 +670,21 @@ export function AlarmClockTool() {
     }
   }, [fullscreen.isFullscreen, scheduleHudHide])
 
-  // Keep hidden fullscreen HUD non-interactive via `inert`
   useEffect(() => {
     const el = hudRef.current as (HTMLDivElement & { inert?: boolean }) | null
     if (!el) return
     el.inert = fullscreen.isFullscreen && !hudVisible
   }, [fullscreen.isFullscreen, hudVisible])
 
-  // Hydrate persisted alarms & preferences and set sensible default time
+  // Hydrate persisted alarms & preferences
   useEffect(() => {
     const d = new Date()
     setNow(d)
     lastTickMsRef.current = d.getTime()
     lastMinuteStampRef.current = getMinuteStamp(d)
 
-    const plus15 = new Date(d.getTime() + 15 * 60 * 1000)
-    setTimeInput(formatHm(plus15))
+    const plus25 = new Date(d.getTime() + 25 * 60 * 1000)
+    setTimeInput(formatHm(plus25))
 
     const loadedAlarms = sanitizeAlarms(safeLoadStorage<unknown>(STORAGE_KEY, []))
     const currentHm = formatHm(d)
@@ -711,6 +702,7 @@ export function AlarmClockTool() {
     setEnableNotify(prefs.enableNotify)
     setKeepAwake(prefs.keepAwake)
     setUse12h(prefs.use12h)
+    setGentleWake(prefs.gentleWake)
 
     if (typeof window === 'undefined' || !('Notification' in window)) {
       setNotifyStatus('unsupported')
@@ -733,9 +725,10 @@ export function AlarmClockTool() {
       enableNotify,
       keepAwake,
       use12h,
+      gentleWake,
     }
     safeSaveStorage(PREFS_STORAGE_KEY, prefs)
-  }, [hydrated, volume, enableNotify, keepAwake, use12h])
+  }, [hydrated, volume, enableNotify, keepAwake, use12h, gentleWake])
 
   // Live clock + background-tab catch-up alarm engine
   useEffect(() => {
@@ -796,7 +789,7 @@ export function AlarmClockTool() {
           continue
         }
 
-        // 2. Scheduled HH:MM alarm (handles normal tick, DST, and background-tab sleep catch-up)
+        // 2. Scheduled HH:MM one-shot alarm (DST & sleep catch-up safe)
         const firstDue = getNextTriggerDate(alarm, new Date(prevTickMs))
         if (!firstDue || firstDue.getTime() > nowMs) {
           nextAlarms.push(alarm)
@@ -816,11 +809,7 @@ export function AlarmClockTool() {
           }
           nextAlarms.push(alarm)
         } else {
-          // Missed by more than 15 minutes (e.g. laptop slept). Check if a newer day fell within 15 min.
-          const recentDue = getNextTriggerDate(
-            alarm,
-            new Date(nowMs - CATCHUP_WINDOW_MS),
-          )
+          const recentDue = getNextTriggerDate(alarm, new Date(nowMs - CATCHUP_WINDOW_MS))
           if (recentDue && recentDue.getTime() <= nowMs) {
             const dueStamp = getMinuteStamp(recentDue)
             const dedupeKey = `${alarm.id}@${dueStamp}`
@@ -854,11 +843,15 @@ export function AlarmClockTool() {
       }
 
       if (triggered.length > 0) {
+        ringStartMsRef.current = nowMs
         setRingingQueue((prev) => {
           const added = triggered.filter((t) => !prev.some((p) => p.id === t.id))
           return added.length > 0 ? [...prev, ...added] : prev
         })
-        playTonePreset(triggered[0].sound, volumeRef.current)
+        const initialVol = gentleWakeRef.current
+          ? volumeRef.current * 0.25
+          : volumeRef.current
+        playTonePreset(triggered[0].sound, initialVol)
         if (enableNotifyRef.current) {
           for (const t of triggered) {
             notifyLocal(
@@ -872,16 +865,20 @@ export function AlarmClockTool() {
     return () => window.clearInterval(id)
   }, [commitAlarms])
 
-  // Repeat alarm chime while ringing + auto-stop after 5 unattended minutes
+  // Repeat alarm chime while ringing (with optional 15s Gentle Fade-In) + 5m auto-stop
   const ringingId = ringingAlarm?.id ?? null
   const ringingSound = ringingAlarm?.sound ?? null
   useEffect(() => {
     if (!ringingId || !ringingSound) return
 
-    ringingBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    ringStartMsRef.current = Date.now()
 
     const chimeId = window.setInterval(() => {
-      playTonePreset(ringingSound, volumeRef.current)
+      const elapsed = Date.now() - ringStartMsRef.current
+      const ramp = gentleWakeRef.current
+        ? 0.25 + 0.75 * Math.min(1, elapsed / GENTLE_RAMP_MS)
+        : 1
+      playTonePreset(ringingSound, volumeRef.current * ramp)
     }, 2200)
 
     const autoStopId = window.setTimeout(() => {
@@ -911,7 +908,7 @@ export function AlarmClockTool() {
     }
   }, [ringingId, ringingSound, commitAlarms])
 
-  // Update browser tab title while an alarm is ringing
+  // Sync browser tab title while ringing
   useEffect(() => {
     if (typeof document === 'undefined') return
     if (ringingAlarm) {
@@ -971,7 +968,7 @@ export function AlarmClockTool() {
     [ringingAlarm, copy.defaultLabel, commitAlarms],
   )
 
-  // Keyboard shortcuts: F = Fullscreen, H = Toggle HUD (in fullscreen), Esc = Stop, Space / S = Snooze 5m while ringing
+  // Keyboard shortcuts: F = Fullscreen, H = HUD toggle, D = Bedside Dim, Esc = Stop, Space/S = Snooze 5m
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
@@ -987,16 +984,20 @@ export function AlarmClockTool() {
           return
         }
       }
-      if (e.key.toLowerCase() === 'f') {
+      const lower = e.key.toLowerCase()
+      if (lower === 'f') {
         e.preventDefault()
         fullscreen.toggle()
-      } else if (e.key.toLowerCase() === 'h' && fullscreen.isFullscreen) {
+      } else if (lower === 'h' && fullscreen.isFullscreen) {
         e.preventDefault()
         if (hudHideTimerRef.current !== null) {
           window.clearTimeout(hudHideTimerRef.current)
           hudHideTimerRef.current = null
         }
         setHudVisible((v) => !v)
+      } else if (lower === 'd' && fullscreen.isFullscreen) {
+        e.preventDefault()
+        setBedsideDim((d) => !d)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -1016,12 +1017,25 @@ export function AlarmClockTool() {
     [alarms, now],
   )
 
+  const nextAlarmCountdown = useMemo(() => {
+    let minMs = Infinity
+    for (const marker of dialMarkers) {
+      if (marker.enabled && marker.nextMs !== null && marker.nextMs < minMs) {
+        minMs = marker.nextMs
+      }
+    }
+    if (!Number.isFinite(minMs)) return null
+    return formatCountdown(minMs)
+  }, [dialMarkers])
+
   const handleSubmitAlarm = () => {
     unlockAudio()
     if (!isValidHm(timeInput)) return
     const current = new Date()
     const currentHm = formatHm(current)
     const cleanLabel = labelInput.trim().slice(0, MAX_LABEL_LENGTH) || copy.defaultLabel
+
+    if (dialSoundOn) playMechanicalClick('press', 0.3)
 
     if (editingId) {
       if (timeInput === currentHm) {
@@ -1038,6 +1052,7 @@ export function AlarmClockTool() {
             time: timeInput,
             label: cleanLabel,
             sound: soundInput,
+            enabled: true,
           }
           delete updated.targetMs
           delete updated.isSnooze
@@ -1046,6 +1061,7 @@ export function AlarmClockTool() {
       )
       setEditingId(null)
       setLabelInput('')
+      setDraftDirty(false)
       return
     }
 
@@ -1064,6 +1080,7 @@ export function AlarmClockTool() {
     }
     commitAlarms((prev) => [...prev, item])
     setLabelInput('')
+    setDraftDirty(false)
   }
 
   const startEditAlarm = (alarm: AlarmItem) => {
@@ -1072,17 +1089,19 @@ export function AlarmClockTool() {
     setTimeInput(alarm.time)
     setLabelInput(alarm.label)
     setSoundInput(alarm.sound)
+    setDraftDirty(true)
     setSameMinuteNotice(false)
-    formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
   const cancelEdit = () => {
     setEditingId(null)
     setLabelInput('')
+    setDraftDirty(false)
   }
 
   const toggleAlarmEnabled = (id: string) => {
     unlockAudio()
+    if (dialSoundOn) playMechanicalClick('switch', 0.25)
     const current = new Date()
     const currentHm = formatHm(current)
     const minuteStamp = getMinuteStamp(current)
@@ -1109,6 +1128,9 @@ export function AlarmClockTool() {
     if (editingId === id) {
       cancelEdit()
     }
+    if (hoveredAlarmId === id) {
+      setHoveredAlarmId(null)
+    }
     if (ringingAlarm?.id === id) {
       stopAllAlarmSounds()
     }
@@ -1116,39 +1138,50 @@ export function AlarmClockTool() {
     commitAlarms((prev) => prev.filter((a) => a.id !== id))
   }
 
-  const fillQuickOffset = (mode: '15m' | '30m' | 'nextHour') => {
+  const applySmartPreset = (preset: 'nap' | '1h' | 'nextHour' | 'morning') => {
     unlockAudio()
+    if (dialSoundOn) playMechanicalClick('switch', 0.26)
     const base = new Date()
-    if (mode === '15m') base.setMinutes(base.getMinutes() + 15)
-    else if (mode === '30m') base.setMinutes(base.getMinutes() + 30)
-    else {
+    if (preset === 'nap') {
+      base.setMinutes(base.getMinutes() + 25)
+      if (!labelInput.trim()) setLabelInput(copy.presetNapLabel)
+    } else if (preset === '1h') {
+      base.setMinutes(base.getMinutes() + 60)
+    } else if (preset === 'nextHour') {
       base.setHours(base.getHours() + 1, 0, 0, 0)
+    } else {
+      base.setHours(7, 30, 0, 0)
+      if (!labelInput.trim()) setLabelInput(copy.presetMorningLabel)
     }
+    setEditingId(null)
     setTimeInput(formatHm(base))
+    setDraftDirty(true)
     setSameMinuteNotice(false)
   }
 
-  const handleTestSound = () => {
+  const selectAndPreviewSound = (sound: SoundPresetId) => {
     unlockAudio()
+    setSoundInput(sound)
     stopAllAlarmSounds()
-    playTonePreset(soundInput, volume)
+    playTonePreset(sound, volume)
   }
 
-  const handleToggleNotify = async (next: boolean) => {
-    if (next) {
-      const perm = await requestNotificationPermission()
-      if (perm === 'granted') {
-        setEnableNotify(true)
-        setNotifyStatus('idle')
-      } else if (perm === 'unsupported') {
-        setEnableNotify(false)
-        setNotifyStatus('unsupported')
-      } else {
-        setEnableNotify(false)
-        setNotifyStatus('denied')
-      }
+  const handleToggleNotify = async () => {
+    unlockAudio()
+    if (enableNotify) {
+      setEnableNotify(false)
+      return
+    }
+    const perm = await requestNotificationPermission()
+    if (perm === 'granted') {
+      setEnableNotify(true)
+      setNotifyStatus('idle')
+    } else if (perm === 'unsupported') {
+      setEnableNotify(false)
+      setNotifyStatus('unsupported')
     } else {
       setEnableNotify(false)
+      setNotifyStatus('denied')
     }
   }
 
@@ -1168,31 +1201,29 @@ export function AlarmClockTool() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateKey, copy.dateLocale])
 
-  const wakeBadge = keepAwake ? (
-    !wakeLock.supported ? (
-      <ToolBadge tone="neutral">{copy.wakeUnsupported}</ToolBadge>
-    ) : wakeLock.active ? (
-      <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
-    ) : (
-      <ToolBadge tone="neutral">{copy.wakePaused}</ToolBadge>
-    )
-  ) : null
-
-  const nextAlarmCountdown = useMemo(() => {
-    let minMs = Infinity
-    for (const marker of dialMarkers) {
-      if (marker.enabled && marker.nextMs !== null && marker.nextMs < minMs) {
-        minMs = marker.nextMs
-      }
-    }
-    if (!Number.isFinite(minMs)) return null
-    return formatCountdown(minMs)
-  }, [dialMarkers])
+  const ctaTimeLabel = isValidHm(timeInput)
+    ? formatTimeDisplay(timeInput, use12h)
+    : timeInput
 
   const headerActions = (
     <div className="flex flex-wrap items-center gap-2">
-      {wakeBadge}
-      <ToolBadge tone={ringingAlarm ? 'danger' : nextAlarmCountdown ? 'accent' : 'neutral'}>
+      <button
+        type="button"
+        title={copy.toggleClockFormatTitle}
+        onClick={() => {
+          unlockAudio()
+          setUse12h((prev) => !prev)
+        }}
+        className="pt-mono inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-bold tabular-nums text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-border-strong)]"
+      >
+        <span>{now ? formatLiveClock(now, use12h) : '--:--:--'}</span>
+        <span className="text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+          {use12h ? copy.toggle12hLabel : copy.toggle24hLabel}
+        </span>
+      </button>
+      <ToolBadge
+        tone={ringingAlarm ? 'danger' : nextAlarmCountdown ? 'accent' : 'neutral'}
+      >
         {ringingAlarm
           ? copy.ringingTitle
           : nextAlarmCountdown
@@ -1234,6 +1265,8 @@ export function AlarmClockTool() {
       draftTime={timeInput}
       draftLabel={labelInput}
       editingId={editingId}
+      hoveredAlarmId={hoveredAlarmId}
+      draftDirty={draftDirty}
       ringingAlarm={
         ringingAlarm
           ? {
@@ -1246,10 +1279,12 @@ export function AlarmClockTool() {
       }
       use12h={use12h}
       isFullscreen={fullscreen.isFullscreen}
+      dimmed={bedsideDim}
       dialSoundOn={dialSoundOn}
       copy={copy.dial}
       onDraftTimeChange={(hm) => {
         setTimeInput(hm)
+        setDraftDirty(true)
         setSameMinuteNotice(false)
       }}
       onQuickCommit={handleSubmitAlarm}
@@ -1257,14 +1292,47 @@ export function AlarmClockTool() {
         const target = alarms.find((a) => a.id === id)
         if (target) startEditAlarm(target)
       }}
+      onHoverAlarm={setHoveredAlarmId}
       onSnooze={handleSnooze}
       onDismiss={handleDismiss}
     />
   )
 
   return (
-    <div className="space-y-4">
-      {/* Main Display Stage (Supports Native OS Fullscreen & iOS/Fallback Fullscreen, matching CountdownTimerTool) */}
+    <div className="space-y-3.5">
+      {/* Missed / Auto-Stopped Alarms Subtle Notice */}
+      {missedNotices.length > 0 && !fullscreen.isFullscreen && (
+        <div className="pt-panel border border-[var(--pt-border-strong)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-1">
+              <div className="pt-label text-[var(--pt-accent)]">
+                {copy.missedNoticeTitle}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {missedNotices.map((m) => (
+                  <ToolBadge key={m.id} tone="neutral">
+                    {formatTimeDisplay(m.time, use12h)} · {m.label} (
+                    {m.reason === 'autoStopped'
+                      ? copy.autoStoppedReason
+                      : copy.missedReason}
+                    )
+                  </ToolBadge>
+                ))}
+              </div>
+            </div>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setMissedNotices([])}
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>{copy.dismissNotice}</span>
+            </ToolButton>
+          </div>
+        </div>
+      )}
+
+      {/* Unified Cockpit Stage (Supports Pure Bedside Fullscreen matching CountdownTimerTool) */}
       <div
         ref={stageRef}
         role={ringingAlarm ? 'alert' : undefined}
@@ -1277,12 +1345,12 @@ export function AlarmClockTool() {
       >
         {fullscreen.isFullscreen ? (
           <>
-            {/* Pure Fullscreen Centerpiece */}
-            <div ref={ringingBannerRef} className="flex w-full flex-col items-center justify-center">
+            {/* Pure Fullscreen Centerpiece — Dial + 3 Serene Pills */}
+            <div className="flex w-full flex-col items-center justify-center">
               {dialStageNode}
             </div>
 
-            {/* Minimal Auto-Hiding Bottom HUD (identical pattern to CountdownTimerTool) */}
+            {/* Minimal Auto-Hiding Bottom HUD (identical pattern to CountdownTimerTool + Bedside Dim) */}
             <div
               ref={hudRef}
               aria-hidden={!hudVisible}
@@ -1348,6 +1416,18 @@ export function AlarmClockTool() {
                 <ToolButton
                   variant="ghost"
                   size="sm"
+                  onClick={() => setBedsideDim((d) => !d)}
+                >
+                  {bedsideDim ? (
+                    <Sun className="h-3.5 w-3.5" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" />
+                  )}
+                  <span>{bedsideDim ? copy.brightMode : copy.dimMode}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     unlockAudio()
                     setDialSoundOn((prev) => !prev)
@@ -1372,316 +1452,382 @@ export function AlarmClockTool() {
             </div>
           </>
         ) : (
-          <div ref={ringingBannerRef}>
-            <ToolPanel
-              eyebrow={copy.clockEyebrow}
-              title={copy.clockTitle}
-              actions={headerActions}
-            >
-              <div className="flex flex-col items-center py-2 sm:py-4">
+          <ToolPanel
+            eyebrow={copy.clockEyebrow}
+            title={copy.clockTitle}
+            actions={headerActions}
+          >
+            {/* Unified Zero-Scroll Two-Column Cockpit */}
+            <div className="grid grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-8">
+              {/* Left: 24h Solar Interactive Dial */}
+              <div className="flex flex-col items-center justify-center lg:col-span-6">
                 {dialStageNode}
-                <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-                  {dateLine ? (
-                    <span className="text-xs text-[var(--pt-ink-soft)]">
-                      {dateLine}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    {ringingAlarm ? copy.ringingShortcutHint : copy.tabHint}
-                  </span>
-                </div>
               </div>
-            </ToolPanel>
-          </div>
-        )}
-      </div>
 
-      {/* Missed / Auto-Stopped Alarms Subtle Notice */}
-      {missedNotices.length > 0 && (
-        <div className="pt-panel border border-[var(--pt-border-strong)] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="space-y-1">
-              <div className="pt-label text-[var(--pt-accent)]">
-                {copy.missedNoticeTitle}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {missedNotices.map((m) => (
-                  <ToolBadge key={m.id} tone="neutral">
-                    {formatTimeDisplay(m.time, use12h)} · {m.label} (
-                    {m.reason === 'autoStopped'
-                      ? copy.autoStoppedReason
-                      : copy.missedReason}
-                    )
-                  </ToolBadge>
-                ))}
-              </div>
-            </div>
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => setMissedNotices([])}
-            >
-              <X className="h-3.5 w-3.5" />
-              <span>{copy.dismissNotice}</span>
-            </ToolButton>
-          </div>
-        </div>
-      )}
-
-      {/* Add / Edit Alarm */}
-      <div ref={formPanelRef}>
-        <ToolPanel
-          eyebrow={editingId ? copy.editEyebrow : copy.addEyebrow}
-          title={editingId ? copy.editTitle : copy.addTitle}
-        >
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="pt-label">{copy.quickPresets}:</span>
-              <button
-                type="button"
-                onClick={() => fillQuickOffset('15m')}
-                className="pt-chip px-2.5 py-1 font-semibold"
-              >
-                {copy.in15m}
-              </button>
-              <button
-                type="button"
-                onClick={() => fillQuickOffset('30m')}
-                className="pt-chip px-2.5 py-1 font-semibold"
-              >
-                {copy.in30m}
-              </button>
-              <button
-                type="button"
-                onClick={() => fillQuickOffset('nextHour')}
-                className="pt-chip px-2.5 py-1 font-semibold"
-              >
-                {copy.nextHour}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-              <ToolField label={copy.timeLabel} className="sm:col-span-3">
-                <ToolInput
-                  type="time"
-                  value={timeInput}
-                  onChange={(e) => {
-                    setTimeInput(e.target.value)
-                    setSameMinuteNotice(false)
-                  }}
-                />
-              </ToolField>
-              <ToolField label={copy.labelInput} className="sm:col-span-4">
-                <ToolInput
-                  value={labelInput}
-                  maxLength={MAX_LABEL_LENGTH}
-                  onChange={(e) =>
-                    setLabelInput(e.target.value.slice(0, MAX_LABEL_LENGTH))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSubmitAlarm()
-                  }}
-                  placeholder={copy.labelPlaceholder}
-                />
-              </ToolField>
-              <ToolField label={copy.soundLabel} className="sm:col-span-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ToolSelect
-                    value={soundInput}
-                    onChange={(e) => setSoundInput(e.target.value as SoundPresetId)}
-                    className="w-auto max-w-full flex-1"
+              {/* Right: Quick Presets + Streamlined Composer + Pre-flight Strip + Armed Alarms */}
+              <div className="flex flex-col gap-3.5 lg:col-span-6">
+                {/* 1-Tap Smart Presets */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => applySmartPreset('nap')}
+                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
                   >
-                    {VALID_SOUNDS.map((k) => (
-                      <option key={k} value={k}>
-                        {copy.soundOptions[k]}
-                      </option>
-                    ))}
-                  </ToolSelect>
-                  <ToolButton
-                    variant="secondary"
-                    size="md"
-                    onClick={handleTestSound}
+                    {copy.presetNap}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applySmartPreset('1h')}
+                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    <span>{copy.testSound}</span>
-                  </ToolButton>
+                    {copy.preset1h}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applySmartPreset('nextHour')}
+                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {copy.presetNextHour}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applySmartPreset('morning')}
+                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {copy.presetMorning}
+                  </button>
                 </div>
-              </ToolField>
-            </div>
 
-            <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2">
-              <ToolField
-                label={copy.volumeLabel}
-                hint={`${Math.round(volume * 100)}%`}
-              >
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  aria-label={copy.volumeLabel}
-                  value={Math.round(volume * 100)}
-                  onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                  className="mt-2 w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-              <div className="flex flex-col justify-center gap-2">
-                <ToolToggle
-                  checked={enableNotify}
-                  onChange={(next) => void handleToggleNotify(next)}
-                  label={copy.desktopNotify}
-                />
-                {notifyStatus === 'denied' && (
-                  <p className="text-xs text-[var(--pt-danger)]">
-                    {copy.notifyDeniedHint}
-                  </p>
-                )}
-                {notifyStatus === 'unsupported' && (
-                  <p className="text-xs text-[var(--pt-ink-muted)]">
-                    {copy.notifyUnsupportedHint}
-                  </p>
-                )}
-                <ToolToggle
-                  checked={keepAwake}
-                  onChange={setKeepAwake}
-                  label={copy.keepAwake}
-                />
-                <ToolToggle
-                  checked={use12h}
-                  onChange={setUse12h}
-                  label={copy.use12hLabel}
-                />
-              </div>
-            </div>
-
-            {sameMinuteNotice && (
-              <p className="text-xs font-medium text-[var(--pt-accent)]">
-                {copy.sameMinuteHint}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolButton
-                variant="primary"
-                onClick={handleSubmitAlarm}
-                disabled={!isValidHm(timeInput)}
-              >
-                {editingId ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                <span>{editingId ? copy.saveChanges : copy.addAlarm}</span>
-              </ToolButton>
-              {editingId && (
-                <ToolButton variant="secondary" onClick={cancelEdit}>
-                  <X className="h-4 w-4" />
-                  <span>{copy.cancelEdit}</span>
-                </ToolButton>
-              )}
-            </div>
-          </div>
-        </ToolPanel>
-      </div>
-
-      {/* Scheduled Alarms List */}
-      <ToolPanel eyebrow={copy.listEyebrow} title={copy.listTitle}>
-        {alarms.length === 0 ? (
-          <p className="py-6 text-center text-xs text-[var(--pt-ink-muted)]">
-            {copy.emptyAlarms}
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {alarms.map((alarm) => {
-              const nextMs = now ? getNextTriggerMs(alarm, now) : null
-              const alarmDesc = `${formatTimeDisplay(alarm.time, use12h)} ${alarm.label}`
-              const isEditing = editingId === alarm.id
-              return (
-                <div
-                  key={alarm.id}
-                  className={cn(
-                    'pt-row-card flex flex-wrap items-center justify-between gap-3 px-4 py-3',
-                    !alarm.enabled && 'opacity-65',
-                    isEditing && 'border-[var(--pt-accent)]',
-                  )}
-                >
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <Bell
-                      className={cn(
-                        'h-4 w-4 shrink-0',
-                        alarm.enabled
-                          ? 'text-[var(--pt-accent)]'
-                          : 'text-[var(--pt-ink-muted)]',
-                      )}
+                {/* Compact Inline Composer Surface */}
+                <div className="space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                  {/* Row 1: Exact Time + Label + Primary Set CTA */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ToolInput
+                      type="time"
+                      size="sm"
+                      value={timeInput}
+                      aria-label={copy.clockTitle}
+                      onChange={(e) => {
+                        setTimeInput(e.target.value)
+                        setDraftDirty(true)
+                        setSameMinuteNotice(false)
+                      }}
+                      className="w-[116px] shrink-0 pt-mono font-bold tabular-nums"
                     />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="pt-mono text-2xl font-bold tabular-nums leading-none text-[var(--pt-ink)]">
-                          {formatTimeDisplay(alarm.time, use12h)}
-                        </span>
-                        <span className="break-words text-sm font-semibold text-[var(--pt-ink-soft)]">
-                          {alarm.label}
-                        </span>
-                        {alarm.isSnooze && (
-                          <ToolBadge tone="accent2">{copy.snoozeBadge}</ToolBadge>
+                    <ToolInput
+                      size="sm"
+                      value={labelInput}
+                      maxLength={MAX_LABEL_LENGTH}
+                      onChange={(e) => {
+                        setLabelInput(e.target.value.slice(0, MAX_LABEL_LENGTH))
+                        setDraftDirty(true)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSubmitAlarm()
+                      }}
+                      placeholder={copy.labelPlaceholder}
+                      className="min-w-[140px] flex-1"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <ToolButton
+                        variant="primary"
+                        size="sm"
+                        onClick={handleSubmitAlarm}
+                        disabled={!isValidHm(timeInput)}
+                      >
+                        {editingId ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
                         )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                        <span>{copy.soundOptions[alarm.sound]}</span>
-                        {alarm.enabled && nextMs !== null && (
-                          <>
-                            <span>·</span>
-                            <span className="text-[var(--pt-accent)]">
-                              {copy.perAlarmIn(formatCountdown(nextMs))}
-                            </span>
-                          </>
-                        )}
-                      </div>
+                        <span>
+                          {editingId
+                            ? copy.saveChanges(ctaTimeLabel)
+                            : copy.addAlarm(ctaTimeLabel)}
+                        </span>
+                      </ToolButton>
+                      {editingId && (
+                        <ToolButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={cancelEdit}
+                          aria-label={copy.cancelEdit}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </ToolButton>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={alarm.enabled}
-                      aria-label={copy.toggleAlarmAria(alarmDesc)}
-                      data-checked={alarm.enabled ? 'true' : 'false'}
-                      onClick={() => toggleAlarmEnabled(alarm.id)}
-                      className={cn(
-                        'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center transition-colors',
-                        alarm.enabled
-                          ? 'bg-[var(--pt-accent)]'
-                          : 'bg-[var(--pt-surface-alt)]',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
-                          alarm.enabled ? 'translate-x-4' : 'translate-x-0.5',
-                        )}
-                      />
-                    </button>
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      aria-label={copy.editAlarmAria(alarmDesc)}
-                      onClick={() => startEditAlarm(alarm)}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </ToolButton>
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      aria-label={copy.deleteAlarmAria(alarmDesc)}
-                      onClick={() => removeAlarm(alarm.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </ToolButton>
+                  {/* Row 2: Click-to-Preview Ringtone Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {VALID_SOUNDS.map((sound) => {
+                      const active = soundInput === sound
+                      return (
+                        <button
+                          key={sound}
+                          type="button"
+                          aria-pressed={active}
+                          data-active={active ? 'true' : 'false'}
+                          onClick={() => selectAndPreviewSound(sound)}
+                          className={cn(
+                            'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95',
+                            active
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                          )}
+                        >
+                          {active && <Volume2 className="h-3 w-3 shrink-0" />}
+                          <span>{copy.soundOptions[sound]}</span>
+                        </button>
+                      )
+                    })}
+                    <span className="ml-auto hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+                      {copy.soundHint}
+                    </span>
                   </div>
+
+                  {/* Row 3: Compact Volume + Pre-flight Readiness Pills */}
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                    <div className="flex min-w-[130px] flex-1 items-center gap-2">
+                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                      <input
+                        type="range"
+                        min={10}
+                        max={100}
+                        aria-label={copy.volumeAria}
+                        value={Math.round(volume * 100)}
+                        onChange={(e) => setVolume(Number(e.target.value) / 100)}
+                        className="w-full max-w-[130px] accent-[var(--pt-accent)]"
+                      />
+                      <span className="pt-mono w-8 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                        {Math.round(volume * 100)}%
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={gentleWake}
+                        title={copy.gentleWakeTitle}
+                        onClick={() => setGentleWake((v) => !v)}
+                        className={cn(
+                          'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                          gentleWake
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>{copy.gentleWakeLabel}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-pressed={keepAwake}
+                        title={
+                          !wakeLock.supported
+                            ? copy.wakeUnsupportedTitle
+                            : wakeLock.active
+                              ? copy.wakeActiveTitle
+                              : copy.keepAwakeLabel
+                        }
+                        onClick={() => setKeepAwake((v) => !v)}
+                        className={cn(
+                          'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                          keepAwake
+                            ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            keepAwake && wakeLock.active
+                              ? 'bg-[var(--pt-success)]'
+                              : keepAwake
+                                ? 'bg-[var(--pt-accent)]'
+                                : 'bg-[var(--pt-border-strong)]',
+                          )}
+                        />
+                        <span>{copy.keepAwakeLabel}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-pressed={enableNotify}
+                        title={
+                          notifyStatus === 'denied'
+                            ? copy.notifyDeniedHint
+                            : notifyStatus === 'unsupported'
+                              ? copy.notifyUnsupportedHint
+                              : copy.notifyLabel
+                        }
+                        onClick={() => void handleToggleNotify()}
+                        className={cn(
+                          'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                          enableNotify
+                            ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        <BellRing className="h-3 w-3" />
+                        <span>{copy.notifyLabel}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {sameMinuteNotice && (
+                    <p className="text-xs font-medium text-[var(--pt-accent)]">
+                      {copy.sameMinuteHint}
+                    </p>
+                  )}
+                  {notifyStatus === 'denied' && (
+                    <p className="text-xs text-[var(--pt-danger)]">
+                      {copy.notifyDeniedHint}
+                    </p>
+                  )}
                 </div>
-              )
-            })}
-          </div>
+
+                {/* Integrated Armed Alarms Deck (hover-synced with 24h dial arcs!) */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="pt-label text-[var(--pt-ink-muted)]">
+                      {copy.listTitle(alarms.length)}
+                    </span>
+                  </div>
+
+                  {alarms.length === 0 ? (
+                    <p className="rounded-[var(--pt-radius-card)] border border-dashed border-[var(--pt-border-subtle)] px-3.5 py-4 text-center text-xs text-[var(--pt-ink-muted)]">
+                      {copy.emptyAlarms}
+                    </p>
+                  ) : (
+                    <div className="max-h-[250px] space-y-2 overflow-y-auto pr-0.5">
+                      {alarms.map((alarm) => {
+                        const nextMs = now ? getNextTriggerMs(alarm, now) : null
+                        const alarmDesc = `${formatTimeDisplay(alarm.time, use12h)} ${alarm.label}`
+                        const isEditing = editingId === alarm.id
+                        const isHovered = hoveredAlarmId === alarm.id
+                        return (
+                          <div
+                            key={alarm.id}
+                            onMouseEnter={() => setHoveredAlarmId(alarm.id)}
+                            onMouseLeave={() =>
+                              setHoveredAlarmId((curr) =>
+                                curr === alarm.id ? null : curr,
+                              )
+                            }
+                            className={cn(
+                              'pt-row-card flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors',
+                              !alarm.enabled && 'opacity-60',
+                              (isEditing || isHovered) &&
+                                'border-[var(--pt-accent)]',
+                            )}
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={cn(
+                                  'h-2.5 w-2.5 shrink-0 rounded-full transition-transform',
+                                  alarm.enabled
+                                    ? 'bg-[var(--pt-accent)]'
+                                    : 'bg-[var(--pt-border-strong)]',
+                                  isHovered && 'scale-125',
+                                )}
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-baseline gap-2">
+                                  <span className="pt-mono text-lg font-bold tabular-nums leading-none text-[var(--pt-ink)]">
+                                    {formatTimeDisplay(alarm.time, use12h)}
+                                  </span>
+                                  <span className="truncate text-xs font-semibold text-[var(--pt-ink-soft)]">
+                                    {alarm.label}
+                                  </span>
+                                  {alarm.isSnooze && (
+                                    <ToolBadge tone="accent2">
+                                      {copy.snoozeBadge}
+                                    </ToolBadge>
+                                  )}
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                                  <span>{copy.soundOptions[alarm.sound]}</span>
+                                  {alarm.enabled && nextMs !== null && (
+                                    <>
+                                      <span>·</span>
+                                      <span className="text-[var(--pt-accent)]">
+                                        {copy.perAlarmIn(formatCountdown(nextMs))}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={alarm.enabled}
+                                aria-label={copy.toggleAlarmAria(alarmDesc)}
+                                data-checked={alarm.enabled ? 'true' : 'false'}
+                                onClick={() => toggleAlarmEnabled(alarm.id)}
+                                className={cn(
+                                  'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center transition-colors',
+                                  alarm.enabled
+                                    ? 'bg-[var(--pt-accent)]'
+                                    : 'bg-[var(--pt-surface-alt)]',
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
+                                    alarm.enabled
+                                      ? 'translate-x-4'
+                                      : 'translate-x-0.5',
+                                  )}
+                                />
+                              </button>
+                              <ToolButton
+                                variant="ghost"
+                                size="sm"
+                                aria-label={copy.editAlarmAria(alarmDesc)}
+                                onClick={() => startEditAlarm(alarm)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </ToolButton>
+                              <ToolButton
+                                variant="ghost"
+                                size="sm"
+                                aria-label={copy.deleteAlarmAria(alarmDesc)}
+                                onClick={() => removeAlarm(alarm.id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </ToolButton>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Subtle Footer Status Line */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+              {dateLine ? (
+                <span className="text-xs text-[var(--pt-ink-soft)]">
+                  {dateLine}
+                </span>
+              ) : (
+                <span />
+              )}
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                {ringingAlarm ? copy.ringingShortcutHint : copy.tabHint}
+              </span>
+            </div>
+          </ToolPanel>
         )}
-      </ToolPanel>
+      </div>
     </div>
   )
 }

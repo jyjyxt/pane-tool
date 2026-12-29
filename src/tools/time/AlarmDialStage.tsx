@@ -1,4 +1,4 @@
-import { Bell, BellRing, Check, Minus, Plus } from 'lucide-react'
+import { Bell, BellRing, Minus, Moon, Plus, Sun } from 'lucide-react'
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -26,8 +26,6 @@ export interface DialAlarmMarker {
 
 export interface AlarmDialStageCopy {
   dragHint: string
-  setAlarmCta: (timeStr: string) => string
-  saveAlarmCta: (timeStr: string) => string
   draftEyebrow: string
   ringingEyebrow: string
   idleEyebrow: string
@@ -36,6 +34,8 @@ export interface AlarmDialStageCopy {
   cardLeft: string
   cardNone: string
   countdownPrefix: (text: string) => string
+  powerNapTag: string
+  sleepCyclesTag: (cycles: number) => string
   snooze5: string
   snooze10: string
   dismiss: string
@@ -51,26 +51,30 @@ export interface AlarmDialStageProps {
   draftTime: string // HH:MM
   draftLabel: string
   editingId: string | null
+  hoveredAlarmId: string | null
+  draftDirty: boolean
   ringingAlarm: { id: string; time: string; label: string; queueCount: number } | null
   use12h: boolean
   isFullscreen: boolean
+  dimmed?: boolean
   dialSoundOn: boolean
   copy: AlarmDialStageCopy
   onDraftTimeChange: (hm: string) => void
   onQuickCommit: () => void
   onSelectAlarm: (id: string) => void
+  onHoverAlarm: (id: string | null) => void
   onSnooze: (minutes: number) => void
   onDismiss: () => void
 }
 
 const CX = 180
 const CY = 180
-const RING_R = 142
-const RING_STROKE = 15
-const TICK_OUTER_R = 131
-const TICK_MAJOR_INNER_R = 123
-const TICK_MINOR_INNER_R = 127
-const LABEL_R = 112
+const RING_R = 144
+const RING_STROKE = 16
+const TICK_OUTER_R = 132
+const TICK_MAJOR_INNER_R = 124
+const TICK_MINOR_INNER_R = 128
+const LABEL_R = 111
 
 const HOUR_LABELS: ReadonlyArray<{ hour: number; text: string }> = [
   { hour: 12, text: '12p' },
@@ -196,6 +200,29 @@ function computeDraftCountdownMs(targetHm: string, now: Date): number {
   return Math.max(0, candidate.getTime() - now.getTime())
 }
 
+/**
+ * Recognizes meaningful human sleep/nap windows from remaining duration
+ * without adding any extra UI chrome:
+ * - 15–35 min -> Power Nap
+ * - Within ±10 min of 90m × k (3..6 cycles, i.e. 4.5h / 6h / 7.5h / 9h) -> Sleep Cycles
+ */
+function detectSmartContext(
+  ms: number | null,
+  copy: AlarmDialStageCopy,
+): string | null {
+  if (ms === null || ms <= 0) return null
+  const totalMin = Math.round(ms / 60_000)
+  if (totalMin >= 15 && totalMin <= 35) {
+    return copy.powerNapTag
+  }
+  for (const cycles of [3, 4, 5, 6]) {
+    if (Math.abs(totalMin - cycles * 90) <= 10) {
+      return copy.sleepCyclesTag(cycles)
+    }
+  }
+  return null
+}
+
 function triggerHaptic(duration = 4) {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
@@ -212,14 +239,18 @@ export function AlarmDialStage({
   draftTime,
   draftLabel,
   editingId,
+  hoveredAlarmId,
+  draftDirty,
   ringingAlarm,
   use12h,
   isFullscreen,
+  dimmed = false,
   dialSoundOn,
   copy,
   onDraftTimeChange,
   onQuickCommit,
   onSelectAlarm,
+  onHoverAlarm,
   onSnooze,
   onDismiss,
 }: AlarmDialStageProps) {
@@ -231,7 +262,6 @@ export function AlarmDialStage({
 
   const svgRef = useRef<SVGSVGElement>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [hasDraftTouched, setHasDraftTouched] = useState(false)
 
   const dragStateRef = useRef<{
     pointerId: number
@@ -250,29 +280,41 @@ export function AlarmDialStage({
     return best
   }, [alarms])
 
+  const hoveredAlarm = useMemo(
+    () => (hoveredAlarmId ? alarms.find((a) => a.id === hoveredAlarmId) ?? null : null),
+    [alarms, hoveredAlarmId],
+  )
+
   const enabledAlarms = useMemo(
     () => alarms.filter((a) => a.enabled),
     [alarms],
   )
 
+  // Priority of what the center & primary amber/accent arc focus on:
+  // 1. Ringing alarm  2. Actively dragging/editing/dirty draft  3. Hovered alarm in list  4. Next armed alarm  5. Draft
   const showDraftMode = Boolean(
-    !ringingAlarm && (isDragging || editingId || hasDraftTouched || !nextAlarm),
+    !ringingAlarm && (isDragging || editingId || draftDirty || !nextAlarm),
   )
+
+  const focusedAlarm = ringingAlarm
+    ? null
+    : showDraftMode
+      ? null
+      : hoveredAlarm ?? nextAlarm
 
   const activeTimeHm = ringingAlarm
     ? ringingAlarm.time
-    : showDraftMode
-      ? draftTime
-      : nextAlarm
-        ? nextAlarm.time
-        : draftTime
+    : focusedAlarm
+      ? focusedAlarm.time
+      : draftTime
 
   const activeMinutes = hmToMinutes(activeTimeHm)
+  const isDaytimeTarget = activeMinutes >= 6 * 60 && activeMinutes < 18 * 60
   const nowMinutes = now
     ? now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60
     : 12 * 60
 
-  // Continuous unwrapped target angle so spring animation always takes the shortest arc
+  // Continuous unwrapped angle so spring always glides along the shortest arc
   const targetAngleRef = useRef<number>(hourToAngleDeg(activeMinutes))
   const rawAngle = hourToAngleDeg(activeMinutes)
   let delta = rawAngle - (((targetAngleRef.current % 360) + 360) % 360)
@@ -289,14 +331,13 @@ export function AlarmDialStage({
   const displayAlarmAngle = ((animatedAngle % 360) + 360) % 360
   const nowAngle = hourToAngleDeg(nowMinutes)
 
-  // Clear draft mode once a new alarm is saved
-  const prevAlarmsCountRef = useRef(alarms.length)
+  // Clear local drag state if an alarm starts ringing mid-drag
   useEffect(() => {
-    if (alarms.length > prevAlarmsCountRef.current && !editingId) {
-      setHasDraftTouched(false)
+    if (ringingAlarm && isDragging) {
+      dragStateRef.current = null
+      setIsDragging(false)
     }
-    prevAlarmsCountRef.current = alarms.length
-  }, [alarms.length, editingId])
+  }, [ringingAlarm, isDragging])
 
   const pointerToMinutes = useCallback(
     (clientX: number, clientY: number, fineMode: boolean): number | null => {
@@ -339,7 +380,6 @@ export function AlarmDialStage({
       lastMoveTime: performance.now(),
     }
     setIsDragging(true)
-    setHasDraftTouched(true)
     onDraftTimeChange(minutesToHm(mins))
     if (dialSoundOn) {
       playDialDetent(0.28, mins % 60 === 0, 1)
@@ -382,7 +422,6 @@ export function AlarmDialStage({
     unlockAudio()
     const base = hmToMinutes(activeTimeHm)
     const next = ((base + deltaMin) % 1440 + 1440) % 1440
-    setHasDraftTouched(true)
     onDraftTimeChange(minutesToHm(next))
     if (dialSoundOn) {
       playDialDetent(0.22, next % 60 === 0, 1)
@@ -403,7 +442,6 @@ export function AlarmDialStage({
       e.preventDefault()
       if (dialSoundOn) playMechanicalClick('press', 0.3)
       onQuickCommit()
-      setHasDraftTouched(false)
     }
   }
 
@@ -411,13 +449,13 @@ export function AlarmDialStage({
   const rawSweep = (displayAlarmAngle - nowAngle + 360) % 360
   const waitSweep = rawSweep < 0.5 ? 0 : rawSweep
 
-  // Luminous primary capsule highlight anchored at the target alarm
+  // Primary luminous capsule highlight ending at the target handle
   const primaryCapsuleSpan = 24
   const primaryCapsuleStart = (displayAlarmAngle - primaryCapsuleSpan + 360) % 360
 
-  // Subtle overnight band (22:00 -> 06:30)
-  const nightStartAngle = hourToAngleDeg(22 * 60)
-  const nightSweep = ((8.5 * 60) / 1440) * 360
+  // Solar hemisphere bands: Night (18:00 -> 06:00, bottom half) & subtle Day (06:00 -> 18:00, top half)
+  const nightStartAngle = hourToAngleDeg(18 * 60) // 90 deg (6p right) -> 270 deg (6a left) via 180 (12a bottom)
+  const nightSweep = 180
 
   const nowOrb = polar(CX, CY, RING_R, nowAngle)
   const alarmHandle = polar(CX, CY, RING_R, displayAlarmAngle)
@@ -430,23 +468,26 @@ export function AlarmDialStage({
   const activeCountdownMs = useMemo(() => {
     if (!now) return null
     if (ringingAlarm) return 0
-    if (showDraftMode) return computeDraftCountdownMs(draftTime, now)
-    return nextAlarm?.nextMs ?? null
-  }, [now, ringingAlarm, showDraftMode, draftTime, nextAlarm])
+    if (focusedAlarm) return focusedAlarm.nextMs ?? computeDraftCountdownMs(focusedAlarm.time, now)
+    return computeDraftCountdownMs(draftTime, now)
+  }, [now, ringingAlarm, focusedAlarm, draftTime])
+
+  const smartContextTag = useMemo(
+    () => (ringingAlarm ? null : detectSmartContext(activeCountdownMs, copy)),
+    [ringingAlarm, activeCountdownMs, copy],
+  )
 
   const nextAlarmShort = nextAlarm ? formatHmParts(nextAlarm.time, use12h) : null
 
   const heroEyebrow = ringingAlarm
     ? copy.ringingEyebrow
-    : showDraftMode
-      ? draftLabel.trim() || copy.draftEyebrow
-      : nextAlarm
-        ? nextAlarm.label
-        : copy.idleEyebrow
+    : focusedAlarm
+      ? focusedAlarm.label
+      : draftLabel.trim() || (showDraftMode ? copy.draftEyebrow : copy.idleEyebrow)
 
   const windowLine =
     nowShortHm && !ringingAlarm
-      ? `${nowShortHm.main}${nowShortHm.meridiem ? ` ${nowShortHm.meridiem}` : ''} – ${heroParts.main}${heroParts.meridiem ? ` ${heroParts.meridiem}` : ''}`
+      ? `${nowShortHm.main}${nowShortHm.meridiem ? ` ${nowShortHm.meridiem}` : ''} → ${heroParts.main}${heroParts.meridiem ? ` ${heroParts.meridiem}` : ''}`
       : ringingAlarm
         ? ringingAlarm.label
         : ''
@@ -456,34 +497,26 @@ export function AlarmDialStage({
   const orbGlowId = `pt-alarm-orb-glow-${uid}`
   const waitGradId = `pt-alarm-wait-grad-${uid}`
 
-  // 100% theme-integrated color tokens (adapts across nudge, eink, ukiyoe, doujin, ansi-bbs & light/dark)
   const primaryColor = ringingAlarm ? 'var(--pt-danger)' : 'var(--pt-accent)'
   const secondaryColor = isEink ? 'var(--pt-ink-soft)' : 'var(--pt-accent-2)'
   const ctaTimeLabel = `${heroParts.main}${heroParts.meridiem ? ` ${heroParts.meridiem}` : ''}`
 
   const dialSizeClass = isFullscreen
-    ? 'h-[min(60vmin,470px)] w-[min(60vmin,470px)]'
-    : 'h-[min(78vw,320px)] w-[min(78vw,320px)] sm:h-[352px] sm:w-[352px]'
+    ? 'h-[min(72vmin,600px)] w-[min(72vmin,600px)]'
+    : 'aspect-square w-full max-w-[380px] sm:max-w-[428px] xl:max-w-[456px]'
 
   return (
-    <div className="flex w-full flex-col items-center select-none">
-      {/* Subtle drag hint (hidden in pure fullscreen, matching TimerDialStage) */}
-      {!isFullscreen && (
-        <p
-          className={cn(
-            'pt-mono mb-2 text-center text-xs text-[var(--pt-ink-muted)] transition-opacity duration-200',
-            isDragging ? 'opacity-60' : 'opacity-95',
-          )}
-        >
-          {copy.dragHint}
-        </p>
+    <div
+      className={cn(
+        'flex w-full flex-col items-center select-none transition-opacity duration-500',
+        isFullscreen && dimmed && !ringingAlarm && 'opacity-40',
       )}
-
+    >
       {/* 24-Hour Interactive Solar Ring */}
       <div className={cn('relative flex items-center justify-center', dialSizeClass)}>
         <svg
           ref={svgRef}
-          viewBox="0 0 360 360"
+          viewBox="14 14 332 332"
           role="slider"
           tabIndex={0}
           aria-label={copy.dialAriaLabel}
@@ -528,12 +561,12 @@ export function AlarmDialStage({
               </>
             )}
             <linearGradient id={waitGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={secondaryColor} stopOpacity={isDark ? '0.24' : '0.18'} />
-              <stop offset="100%" stopColor={primaryColor} stopOpacity={isDark ? '0.46' : '0.32'} />
+              <stop offset="0%" stopColor={secondaryColor} stopOpacity={isDark ? '0.26' : '0.18'} />
+              <stop offset="100%" stopColor={primaryColor} stopOpacity={isDark ? '0.48' : '0.32'} />
             </linearGradient>
           </defs>
 
-          {/* Soft sonar ripples while ringing (consistent with TimerDialStage) */}
+          {/* Soft sonar ripples while ringing */}
           {ringingAlarm && (
             <>
               <circle
@@ -583,17 +616,17 @@ export function AlarmDialStage({
             strokeWidth="1"
           />
 
-          {/* Subtle overnight ambient arc (22:00 -> 06:30) */}
+          {/* Solar night hemisphere band (6p -> 6a, bottom half) for instant AM/PM intuition */}
           <path
             d={describeArc(CX, CY, RING_R, nightStartAngle, nightSweep)}
             fill="none"
             stroke="var(--pt-border-strong)"
             strokeWidth={RING_STROKE - 1}
             strokeLinecap="round"
-            opacity={isEink ? 0.22 : isDark ? 0.42 : 0.28}
+            opacity={isEink ? 0.2 : isDark ? 0.36 : 0.22}
           />
 
-          {/* Remaining wait arc from NOW -> Active Alarm */}
+          {/* Remaining wait arc from NOW -> Target Alarm */}
           {now && waitSweep > 1.5 && (
             <path
               d={describeArc(CX, CY, RING_R, nowAngle, waitSweep)}
@@ -652,12 +685,15 @@ export function AlarmDialStage({
             )
           })}
 
-          {/* Other enabled scheduled alarms as theme secondary accent capsule arcs */}
+          {/* Enabled alarms as interactive secondary-accent capsule arcs */}
           {enabledAlarms.map((alarm) => {
-            const isCurrentlyFocused = !showDraftMode && nextAlarm?.id === alarm.id
-            if (isCurrentlyFocused || ringingAlarm?.id === alarm.id) return null
+            const isPrimaryFocus =
+              (!showDraftMode && focusedAlarm?.id === alarm.id) ||
+              ringingAlarm?.id === alarm.id
+            if (isPrimaryFocus) return null
+            const isHovered = hoveredAlarmId === alarm.id
             const aAngle = hourToAngleDeg(hmToMinutes(alarm.time))
-            const pinSpan = 15
+            const pinSpan = isHovered ? 20 : 14
             const pinStart = (aAngle - pinSpan / 2 + 360) % 360
             const pinLabel = formatHmParts(alarm.time, use12h)
             const timeStr = `${pinLabel.main}${pinLabel.meridiem ? ` ${pinLabel.meridiem}` : ''}`
@@ -667,11 +703,12 @@ export function AlarmDialStage({
                 role="button"
                 tabIndex={-1}
                 aria-label={copy.alarmPinAria(timeStr, alarm.label)}
+                onPointerEnter={() => onHoverAlarm(alarm.id)}
+                onPointerLeave={() => onHoverAlarm(null)}
                 onPointerDown={(ev) => {
                   ev.stopPropagation()
                   unlockAudio()
                   if (dialSoundOn) playMechanicalClick('switch', 0.25)
-                  setHasDraftTouched(false)
                   onSelectAlarm(alarm.id)
                 }}
                 className="cursor-pointer"
@@ -680,17 +717,17 @@ export function AlarmDialStage({
                   d={describeArc(CX, CY, RING_R, pinStart, pinSpan)}
                   fill="none"
                   stroke={secondaryColor}
-                  strokeWidth={RING_STROKE}
+                  strokeWidth={isHovered ? RING_STROKE + 2 : RING_STROKE}
                   strokeLinecap="round"
                   filter={useGlow ? `url(#${secondaryGlowId})` : undefined}
-                  opacity={0.92}
+                  opacity={isHovered ? 1 : 0.88}
                 />
                 <title>{`${timeStr} · ${alarm.label}`}</title>
               </g>
             )
           })}
 
-          {/* Primary theme-accent capsule arc for the active / draft alarm */}
+          {/* Primary theme-accent luminous capsule arc for the active / draft alarm */}
           <path
             d={describeArc(CX, CY, RING_R, primaryCapsuleStart, primaryCapsuleSpan)}
             fill="none"
@@ -708,7 +745,7 @@ export function AlarmDialStage({
                 cy={nowOrb.y}
                 r={10.5}
                 fill="var(--pt-border-strong)"
-                opacity={isDark ? 0.72 : 0.35}
+                opacity={isDark ? 0.72 : 0.32}
               />
               <circle
                 cx={nowOrb.x}
@@ -727,7 +764,7 @@ export function AlarmDialStage({
               <circle
                 cx={alarmHandle.x}
                 cy={alarmHandle.y}
-                r={isDragging ? 11.5 : 8.5}
+                r={isDragging ? 12 : 8.8}
                 fill="var(--pt-surface-elevated)"
                 stroke={primaryColor}
                 strokeWidth={isDragging ? 3.5 : 2.8}
@@ -739,11 +776,14 @@ export function AlarmDialStage({
 
         {/* Centered Focal Readout Overlay */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-10 text-center">
+          {/* Day/Night subtle indicator + eyebrow */}
           <div className="flex items-center gap-1.5">
             {ringingAlarm ? (
               <BellRing className="h-3.5 w-3.5 animate-bounce text-[var(--pt-danger)]" />
+            ) : isDaytimeTarget ? (
+              <Sun className="h-3 w-3 text-[var(--pt-ink-muted)] opacity-80" />
             ) : (
-              <Bell className="h-3 w-3 text-[var(--pt-ink-muted)] opacity-75" />
+              <Moon className="h-3 w-3 text-[var(--pt-ink-muted)] opacity-80" />
             )}
             <span
               className={cn(
@@ -775,8 +815,8 @@ export function AlarmDialStage({
                 )}
                 style={{
                   fontSize: isFullscreen
-                    ? 'clamp(3.1rem, 8vw, 4.4rem)'
-                    : 'clamp(2.45rem, 8vw, 3.25rem)',
+                    ? 'clamp(3.6rem, 9vw, 5.1rem)'
+                    : 'clamp(2.85rem, 8.8vw, 3.85rem)',
                   fontFamily: 'var(--pt-font-display, var(--pt-font-sans))',
                 }}
               >
@@ -800,11 +840,11 @@ export function AlarmDialStage({
             )}
           </div>
 
-          {/* Theme-accent range / label line */}
+          {/* Theme-accent range line */}
           {windowLine && (
             <div
               className={cn(
-                'mt-1.5 max-w-[180px] truncate text-xs font-semibold tabular-nums sm:text-[13px]',
+                'mt-1.5 max-w-[185px] truncate text-xs font-semibold tabular-nums sm:text-[13px]',
                 ringingAlarm ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-accent)]',
               )}
             >
@@ -812,17 +852,36 @@ export function AlarmDialStage({
             </div>
           )}
 
-          {/* Soft countdown line */}
+          {/* Soft countdown + automatic Nap / Sleep-Cycle context */}
           {!ringingAlarm && activeCountdownMs !== null && (
-            <div className="mt-1 text-xs font-medium tabular-nums text-[var(--pt-ink-muted)]">
-              {copy.countdownPrefix(formatCompactDuration(activeCountdownMs))}
+            <div className="mt-1 flex flex-col items-center gap-1">
+              <span className="text-xs font-medium tabular-nums text-[var(--pt-ink-muted)]">
+                {copy.countdownPrefix(formatCompactDuration(activeCountdownMs))}
+              </span>
+              {smartContextTag && (
+                <span className="rounded-full bg-[var(--pt-accent-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-[var(--pt-accent)]">
+                  {smartContextTag}
+                </span>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Contextual Action Bar right under the dial: Ringing controls OR Quick Set CTA */}
-      {ringingAlarm ? (
+      {/* Subtle drag hint right beneath the dial in normal mode */}
+      {!isFullscreen && !ringingAlarm && (
+        <p
+          className={cn(
+            'pt-mono mt-2.5 text-center text-[11px] text-[var(--pt-ink-muted)] transition-opacity duration-200',
+            isDragging ? 'opacity-50' : 'opacity-85',
+          )}
+        >
+          {copy.dragHint}
+        </p>
+      )}
+
+      {/* Ringing Controls directly under the dial (both normal & fullscreen!) */}
+      {ringingAlarm && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <ToolButton variant="secondary" size="sm" onClick={() => onSnooze(5)}>
             {copy.snooze5}
@@ -831,82 +890,64 @@ export function AlarmDialStage({
             {copy.snooze10}
           </ToolButton>
           <ToolButton variant="primary" size="sm" onClick={onDismiss}>
-            {copy.dismiss}
-            {ringingAlarm.queueCount > 1 ? ` (+${ringingAlarm.queueCount - 1})` : ''}
-          </ToolButton>
-        </div>
-      ) : showDraftMode ? (
-        <div className="mt-3 flex justify-center">
-          <ToolButton
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              unlockAudio()
-              if (dialSoundOn) playMechanicalClick('press', 0.3)
-              onQuickCommit()
-              setHasDraftTouched(false)
-            }}
-          >
-            {editingId ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            <Bell className="h-3.5 w-3.5" />
             <span>
-              {editingId ? copy.saveAlarmCta(ctaTimeLabel) : copy.setAlarmCta(ctaTimeLabel)}
+              {copy.dismiss}
+              {ringingAlarm.queueCount > 1 ? ` (+${ringingAlarm.queueCount - 1})` : ''}
             </span>
           </ToolButton>
         </div>
-      ) : null}
+      )}
 
-      {/* Bottom 3 Theme-Integrated Metric Cards */}
-      <div
-        className={cn(
-          'grid w-full max-w-md grid-cols-3 gap-2.5 sm:gap-3',
-          isFullscreen ? 'mt-6' : 'mt-5',
-        )}
-      >
-        <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
-            {copy.cardNow}
+      {/* Serene 3 Metric Cards shown in Pure Fullscreen Nightstand Mode */}
+      {isFullscreen && (
+        <div className="mt-6 grid w-full max-w-md grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
+              {copy.cardNow}
+            </div>
+            <div className="pt-mono mt-1 text-sm font-bold tabular-nums text-[var(--pt-ink)] sm:text-base">
+              {now ? formatClockShort(now, use12h) : '--:--:--'}
+            </div>
           </div>
-          <div className="pt-mono mt-1 text-sm font-bold tabular-nums text-[var(--pt-ink)] sm:text-base">
-            {now ? formatClockShort(now, use12h) : '--:--:--'}
+
+          <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
+              {copy.cardNext}
+            </div>
+            <div
+              className={cn(
+                'pt-mono mt-1 text-sm font-bold tabular-nums sm:text-base',
+                nextAlarmShort ? 'text-[var(--pt-accent)]' : 'text-[var(--pt-ink-muted)]',
+              )}
+            >
+              {nextAlarmShort
+                ? `${nextAlarmShort.main}${nextAlarmShort.meridiem ? ` ${nextAlarmShort.meridiem}` : ''}`
+                : copy.cardNone}
+            </div>
+          </div>
+
+          <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
+              {copy.cardLeft}
+            </div>
+            <div
+              className={cn(
+                'pt-mono mt-1 text-sm font-bold tabular-nums sm:text-base',
+                nextAlarm && nextAlarm.nextMs !== null
+                  ? isEink
+                    ? 'text-[var(--pt-ink)]'
+                    : 'text-[var(--pt-accent-2)]'
+                  : 'text-[var(--pt-ink-muted)]',
+              )}
+            >
+              {nextAlarm && nextAlarm.nextMs !== null
+                ? formatCompactDuration(nextAlarm.nextMs)
+                : copy.cardNone}
+            </div>
           </div>
         </div>
-
-        <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
-            {copy.cardNext}
-          </div>
-          <div
-            className={cn(
-              'pt-mono mt-1 text-sm font-bold tabular-nums sm:text-base',
-              nextAlarmShort ? 'text-[var(--pt-accent)]' : 'text-[var(--pt-ink-muted)]',
-            )}
-          >
-            {nextAlarmShort
-              ? `${nextAlarmShort.main}${nextAlarmShort.meridiem ? ` ${nextAlarmShort.meridiem}` : ''}`
-              : copy.cardNone}
-          </div>
-        </div>
-
-        <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
-            {copy.cardLeft}
-          </div>
-          <div
-            className={cn(
-              'pt-mono mt-1 text-sm font-bold tabular-nums sm:text-base',
-              nextAlarm && nextAlarm.nextMs !== null
-                ? isEink
-                  ? 'text-[var(--pt-ink)]'
-                  : 'text-[var(--pt-accent-2)]'
-                : 'text-[var(--pt-ink-muted)]',
-            )}
-          >
-            {nextAlarm && nextAlarm.nextMs !== null
-              ? formatCompactDuration(nextAlarm.nextMs)
-              : copy.cardNone}
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   )
 }
