@@ -4,20 +4,18 @@
     "code": "A-01",
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Compress PNG, JPEG, WebP, and AVIF locally (single or batch ZIP) with keep-original mode, target KB auto-fit, and 100% split compare.",
+    "description": "Free online image compressor for JPG, PNG, WebP, and AVIF. Shrink photo file size to exact KB limits (50KB–1MB) or batch download ZIP with no watermark.",
     "category": "images",
     "keywords": [
-      "image",
-      "compress",
-      "optimize",
-      "shrink",
-      "webp",
-      "avif",
-      "jpeg",
-      "png",
-      "size",
-      "quality",
-      "batch",
+      "image compressor",
+      "compress image",
+      "reduce image size",
+      "compress jpg",
+      "compress png",
+      "compress to 200kb",
+      "compress to 100kb",
+      "webp compressor",
+      "batch image compress",
       "zip"
     ],
     "iconName": "image-down",
@@ -34,8 +32,8 @@
       "svg-to-png-batch"
     ],
     "seo": {
-      "titleOverride": "Image Compressor — Compress PNG, JPG, WebP | PaneTool",
-      "descriptionOverride": "Compress PNG, JPEG, and WebP images (single or batch ZIP) with quality slider, target KB auto-fit, and split compare. 100% local, zero uploads."
+      "titleOverride": "Free Image Compressor — Shrink JPG, PNG & WebP | PaneTool",
+      "descriptionOverride": "Compress JPG, PNG, WebP, and AVIF images free online. Hit exact KB limits like 100KB or 200KB, compare quality side-by-side, or batch ZIP with no watermark."
     }
   },
   {

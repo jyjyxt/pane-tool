@@ -2,7 +2,7 @@ import type { LocalizedToolGuide } from '../types'
 
 const guide: LocalizedToolGuide = {
   "en": {
-    "summary": "Compresses PNG, JPEG, WebP, and AVIF images locally in your browser with quality presets, Target KB auto-fit (with optional auto-downscale), and 1:1 split detail inspection.",
+    "summary": "Free online image compressor for JPG, PNG, WebP, and AVIF. Shrink photos with quality sliders, hit exact Target KB caps (50 KB–1 MB), inspect 100% sharpness side-by-side, or batch export ZIP with no watermark.",
     "specs": [
       {
         "label": "Formats",
@@ -43,7 +43,7 @@ const guide: LocalizedToolGuide = {
     ]
   },
   "zh-CN": {
-    "summary": "在浏览器本地压缩 PNG、JPEG、WebP 与 AVIF 图片，支持保持原格式、快捷目标 KB 自动拟合（含自动缩尺寸兜底）、100% 细节分屏对比与多图批量 ZIP。",
+    "summary": "免费在线图片压缩工具，支持 JPG、PNG、WebP 与 AVIF 单张及多图批量 ZIP 压缩。可一键压到 50KB/100KB/200KB 指定体积上限，支持 100% 细节分屏对比，免登录无水印。",
     "specs": [
       {
         "label": "输出格式",
@@ -84,7 +84,7 @@ const guide: LocalizedToolGuide = {
     ]
   },
   "ja": {
-    "summary": "PNG・JPEG・WebP・AVIF 画像をブラウザ内でローカル圧縮。元形式維持、目標 KB 自動フィット（自動縮小対応）、100% 等倍スプリット比較、一括 ZIP 書き出しに対応します。",
+    "summary": "登録不要・透かしなしで使える無料オンライン画像圧縮ツール。JPG・PNG・WebP・AVIF の単体・一括 ZIP 圧縮、100KB/200KB 以下の目標サイズ自動調整、100% 等倍分割比較に対応します。",
     "specs": [
       {
         "label": "出力形式",

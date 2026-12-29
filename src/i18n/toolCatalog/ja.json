@@ -220,16 +220,18 @@
     ]
   },
   "image-compressor": {
-    "name": "画像圧縮ツール",
+    "name": "画像圧縮・軽量化",
     "shortName": "画像圧縮",
-    "description": "PNG・JPEG・WebP・AVIF を単体または一括 ZIP でローカル圧縮。元形式維持・目標 KB 自動調整・100% 等倍分割比較に対応。",
+    "description": "無料で使えるオンライン画像圧縮ツール。JPG・PNG・WebP・AVIF の容量を単体・一括 ZIP で軽量化、100KB/200KB 以下の目標サイズ指定や画質比較も透かしなしで対応。",
     "keywords": [
       "画像圧縮",
-      "軽量化",
+      "画像軽量化",
+      "無料 画像圧縮",
+      "JPG圧縮",
+      "PNG圧縮",
       "容量削減",
-      "画質",
-      "一括",
-      "avif"
+      "一括圧縮",
+      "WebP"
     ]
   },
   "image-converter": {

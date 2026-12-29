@@ -112,7 +112,7 @@
   "image-compressor": {
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Compress PNG, JPEG, WebP, and AVIF locally (single or batch ZIP) with keep-original mode, target KB auto-fit, and 100% split compare."
+    "description": "Free online image compressor for JPG, PNG, WebP, and AVIF. Shrink photo file size to exact KB limits (50KB–1MB) or batch download ZIP with no watermark."
   },
   "image-converter": {
     "name": "Image Format Converter",
