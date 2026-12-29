@@ -5,16 +5,20 @@ import {
   Play,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ToolBadge,
   ToolButton,
+  ToolField,
   ToolInput,
   ToolPanel,
+  ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -42,7 +46,7 @@ interface CountdownItem {
   finished: boolean
 }
 
-const PRESETS_MIN = [1, 3, 5, 10, 15, 25, 30, 45, 60] as const
+const PRESETS_MIN = [1, 3, 5, 10, 15, 25] as const
 
 const COPY: Record<
   LocaleId,
@@ -63,6 +67,10 @@ const COPY: Record<
     minuteShort: (m: number) => string
     dialUnitMin: string
     dialUnitSec: string
+    dialUnitDual: string
+    customBtn: string
+    settingsBtn: string
+    addParallelShort: string
     sprintBadge: string
     dialDragHint: string
     dialAriaLabelMin: string
@@ -118,6 +126,10 @@ const COPY: Record<
     minuteShort: (m) => `${m}m`,
     dialUnitMin: 'Min',
     dialUnitSec: 'Sec',
+    dialUnitDual: 'Dual',
+    customBtn: 'Custom',
+    settingsBtn: 'Settings',
+    addParallelShort: 'Parallel',
     sprintBadge: 'FINAL 60S',
     dialDragHint: 'Tap min/sec to switch · Drag or scroll dial',
     dialAriaLabelMin: 'Countdown timer dial (0 to 60 minutes)',
@@ -178,6 +190,10 @@ const COPY: Record<
     minuteShort: (m) => `${m} 分钟`,
     dialUnitMin: '分',
     dialUnitSec: '秒',
+    dialUnitDual: '双盘',
+    customBtn: '自定义',
+    settingsBtn: '设置',
+    addParallelShort: '并行',
     sprintBadge: '最后 60 秒',
     dialDragHint: '点分 / 秒位切换 · 拖转或滚轮可组合设时长',
     dialAriaLabelMin: '倒计时旋转表盘（0 到 60 分钟）',
@@ -238,6 +254,10 @@ const COPY: Record<
     minuteShort: (m) => `${m}分`,
     dialUnitMin: '分',
     dialUnitSec: '秒',
+    dialUnitDual: 'デュアル',
+    customBtn: 'カスタム',
+    settingsBtn: '設定',
+    addParallelShort: '並列',
     sprintBadge: 'ラスト 60 秒',
     dialDragHint: '分・秒をタップで切替・ダイヤルを回して設定',
     dialAriaLabelMin: 'カウントダウンタイマーダイヤル（0〜60分）',
@@ -317,10 +337,13 @@ export function CountdownTimerTool() {
   const [minutesDraft, setMinutesDraft] = useState('5')
   const [secondsDraft, setSecondsDraft] = useState('0')
   const [inputLabel, setInputLabel] = useState('')
+  const [customOpen, setCustomOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const [soundPreset, setSoundPreset] = useState<SoundPresetId>('chime')
   const [muted, setMuted] = useState(false)
   const [dialUnit, setDialUnit] = useState<DialUnit>('min')
+  const [dualDial, setDualDial] = useState(false)
   const [dialSoundEnabled, setDialSoundEnabled] = useState(true)
   const [syncTabTitle, setSyncTabTitle] = useState(true)
   const [keepAwake, setKeepAwake] = useState(true)
@@ -680,21 +703,21 @@ export function CountdownTimerTool() {
     (inputHours * 3600 + inputMinutes * 60 + inputSeconds) * 1000
 
   const handleAddParallelTimer = () => {
-    if (computedInputMs <= 0) return
+    const durationMs = computedInputMs > 0 ? computedInputMs : 5 * 60 * 1000
     const n = nextIdRef.current++
     const id = `timer-${n}`
     const newItem: CountdownItem = {
       id,
       label: inputLabel.trim() || copy.defaultTimerName(n),
-      totalMs: computedInputMs,
-      remainingMs: computedInputMs,
+      totalMs: durationMs,
+      remainingMs: durationMs,
       running: false,
       endAt: null,
       finished: false,
     }
     setTimers((prev) => [...prev, newItem])
     setActiveId(id)
-    setDialUnit(computedInputMs < 60 * 1000 ? 'sec' : 'min')
+    setDialUnit(durationMs < 60 * 1000 ? 'sec' : 'min')
   }
 
   const removeTimer = (id: string) => {
@@ -806,7 +829,7 @@ export function CountdownTimerTool() {
       : copy.start
 
   const headerActions = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
       {endsAtLabel !== '—' && (
         <span className="pt-mono rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--pt-ink-soft)]">
           {copy.finishAtLabel}: {endsAtLabel}
@@ -814,13 +837,34 @@ export function CountdownTimerTool() {
       )}
       <ToolBadge tone={statusTone}>{statusText}</ToolBadge>
       {wakeLock.active && <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>}
+      <ToolButton
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          unlockAudio()
+          handleAddParallelTimer()
+        }}
+        title={copy.addTimer}
+      >
+        <Plus className="h-3.5 w-3.5" />
+        <span>{copy.addParallelShort}</span>
+      </ToolButton>
       <ToolButton variant="ghost" size="sm" onClick={() => setMuted((m) => !m)}>
         {muted ? (
           <VolumeX className="h-3.5 w-3.5" />
         ) : (
           <Volume2 className="h-3.5 w-3.5" />
         )}
-        <span>{muted ? copy.mute : copy.unmute}</span>
+      </ToolButton>
+      <ToolButton
+        variant={settingsOpen ? 'secondary' : 'ghost'}
+        size="sm"
+        aria-expanded={settingsOpen}
+        aria-label={copy.settingsBtn}
+        title={copy.settingsBtn}
+        onClick={() => setSettingsOpen((o) => !o)}
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" />
       </ToolButton>
       <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
         {fullscreen.isFullscreen ? (
@@ -835,13 +879,68 @@ export function CountdownTimerTool() {
     </div>
   )
 
+  const dialModeSwitch = (
+    <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+      <button
+        type="button"
+        aria-pressed={!dualDial && dialUnit === 'min'}
+        onClick={() => {
+          unlockAudio()
+          setDualDial(false)
+          setDialUnit('min')
+        }}
+        className={cn(
+          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+          !dualDial && dialUnit === 'min'
+            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+        )}
+      >
+        {copy.dialUnitMin}
+      </button>
+      <button
+        type="button"
+        aria-pressed={!dualDial && dialUnit === 'sec'}
+        onClick={() => {
+          unlockAudio()
+          setDualDial(false)
+          setDialUnit('sec')
+        }}
+        className={cn(
+          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+          !dualDial && dialUnit === 'sec'
+            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+        )}
+      >
+        {copy.dialUnitSec}
+      </button>
+      <button
+        type="button"
+        aria-pressed={dualDial}
+        onClick={() => {
+          unlockAudio()
+          setDualDial(true)
+        }}
+        className={cn(
+          'hidden cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors md:inline-flex',
+          dualDial
+            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+        )}
+      >
+        {copy.dialUnitDual}
+      </button>
+    </div>
+  )
+
   const transportControls = activeTimer && (
     <div className="flex flex-wrap items-center justify-center gap-2.5">
       <ToolButton
         variant="primary"
         disabled={!canStartOrPause}
         onClick={() => toggleTimer(activeTimer.id)}
-        className="min-w-[116px]"
+        className="min-w-[124px]"
       >
         {activeTimer.running ? (
           <Pause className="h-4 w-4" />
@@ -865,12 +964,6 @@ export function CountdownTimerTool() {
         onClick={() => bumpTimer(activeTimer.id, 60 * 1000)}
       >
         {copy.addOneMin}
-      </ToolButton>
-      <ToolButton
-        variant="ghost"
-        onClick={() => bumpTimer(activeTimer.id, 5 * 60 * 1000)}
-      >
-        {copy.addFiveMin}
       </ToolButton>
     </div>
   )
@@ -904,7 +997,7 @@ export function CountdownTimerTool() {
         {fullscreen.isFullscreen ? (
           <>
             {/* Pure Fullscreen Centerpiece — Dial Only */}
-            <div className="flex flex-col items-center justify-center gap-5">
+            <div className="flex w-full flex-col items-center justify-center gap-5">
               {activeTimer && (
                 <TimerDialStage
                   remainingMs={activeTimer.remainingMs}
@@ -916,7 +1009,11 @@ export function CountdownTimerTool() {
                   muted={muted}
                   dialSoundEnabled={dialSoundEnabled}
                   dialUnit={dialUnit}
-                  onDialUnitChange={(unit) => setDialUnit(unit)}
+                  dualDial={dualDial}
+                  onDialUnitChange={(unit) => {
+                    setDualDial(false)
+                    setDialUnit(unit)
+                  }}
                   onCommitMs={commitDialMs}
                   onPauseForScrub={() => pauseTimer(activeTimer.id)}
                   onToggleRun={() => toggleTimer(activeTimer.id)}
@@ -936,6 +1033,7 @@ export function CountdownTimerTool() {
                       ? copy.dialAriaLabelSec
                       : copy.dialAriaLabelMin
                   }
+                  dialAriaLabelSec={copy.dialAriaLabelSec}
                 />
               )}
               {alertBanner}
@@ -976,34 +1074,7 @@ export function CountdownTimerTool() {
               )}
             >
               <div className="pt-panel flex items-center gap-1.5 px-2.5 py-1.5">
-                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                  <button
-                    type="button"
-                    aria-pressed={dialUnit === 'min'}
-                    onClick={() => setDialUnit('min')}
-                    className={cn(
-                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                      dialUnit === 'min'
-                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                    )}
-                  >
-                    {copy.dialUnitMin}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={dialUnit === 'sec'}
-                    onClick={() => setDialUnit('sec')}
-                    className={cn(
-                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                      dialUnit === 'sec'
-                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                    )}
-                  >
-                    {copy.dialUnitSec}
-                  </button>
-                </div>
+                {dialModeSwitch}
                 {activeTimer && (
                   <ToolButton
                     variant="ghost"
@@ -1044,95 +1115,187 @@ export function CountdownTimerTool() {
             title={activeDisplayName}
             actions={headerActions}
           >
-            {/* Unified Zero-Scroll Two-Column Countdown Cockpit */}
-            <div className="grid grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-8">
-              {/* Left: Mechanical Rotating Dial + Transport Controls */}
-              <div className="flex flex-col items-center lg:col-span-6">
-                {activeTimer && (
-                  <TimerDialStage
-                    remainingMs={activeTimer.remainingMs}
-                    totalMs={activeTimer.totalMs}
-                    running={activeTimer.running}
-                    endAt={activeTimer.endAt}
-                    finished={activeTimer.finished}
-                    isFullscreen={false}
-                    muted={muted}
-                    dialSoundEnabled={dialSoundEnabled}
-                    dialUnit={dialUnit}
-                    onDialUnitChange={(unit) => setDialUnit(unit)}
-                    onCommitMs={commitDialMs}
-                    onPauseForScrub={() => pauseTimer(activeTimer.id)}
-                    onToggleRun={() => toggleTimer(activeTimer.id)}
-                    onResetFromFinished={() => {
-                      resetTimer(activeTimer.id)
-                      setDialUnit(activeTimer.totalMs <= 60_000 ? 'sec' : 'min')
-                    }}
-                    unitMinLabel={copy.dialUnitMin}
-                    unitSecLabel={copy.dialUnitSec}
-                    sprintBadgeLabel={copy.sprintBadge}
-                    dragHint={copy.dialDragHint}
-                    playLabel={copy.start}
-                    pauseLabel={copy.pause}
-                    resetLabel={copy.reset}
-                    dialAriaLabel={
-                      dialUnit === 'sec'
-                        ? copy.dialAriaLabelSec
-                        : copy.dialAriaLabelMin
-                    }
-                  />
-                )}
+            {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
+            {settingsOpen && (
+              <div className="mb-5 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.soundLabel}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={copy.settingsBtn}
+                    onClick={() => setSettingsOpen(false)}
+                    className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
 
-                {alertBanner && <div className="mt-4">{alertBanner}</div>}
-
-                <div className="mt-5">{transportControls}</div>
-              </div>
-
-              {/* Right: Quick Presets + Compact Setup & Ringtone Pills + Parallel Timers */}
-              <div className="flex flex-col gap-3.5 lg:col-span-6">
-                {/* 1-Tap Duration Presets */}
                 <div className="flex flex-wrap gap-1.5">
-                  {PRESETS_MIN.map((mins) => (
+                  {(Object.keys(copy.soundOptions) as SoundPresetId[]).map(
+                    (key) => {
+                      const active = soundPreset === key
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            unlockAudio()
+                            setSoundPreset(key)
+                            playTonePreset(key, 0.7)
+                          }}
+                          className={cn(
+                            'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95',
+                            active
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                          )}
+                        >
+                          {active && <Volume2 className="h-3 w-3 shrink-0" />}
+                          <span>{copy.soundOptions[key]}</span>
+                        </button>
+                      )
+                    },
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <ToolToggle
+                    checked={dialSoundEnabled}
+                    onChange={setDialSoundEnabled}
+                    label={copy.dialTickSound}
+                  />
+                  <ToolToggle
+                    checked={syncTabTitle}
+                    onChange={setSyncTabTitle}
+                    label={copy.syncTitle}
+                  />
+                  <ToolToggle
+                    checked={keepAwake}
+                    onChange={setKeepAwake}
+                    label={copy.keepAwake}
+                  />
+                  <ToolToggle
+                    checked={enableNotify}
+                    onChange={(next) => void handleToggleNotify(next)}
+                    label={copy.desktopNotify}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Single-Focus Hardware Centerpiece */}
+            <div className="flex flex-col items-center py-2 sm:py-4">
+              {activeTimer && (
+                <TimerDialStage
+                  remainingMs={activeTimer.remainingMs}
+                  totalMs={activeTimer.totalMs}
+                  running={activeTimer.running}
+                  endAt={activeTimer.endAt}
+                  finished={activeTimer.finished}
+                  isFullscreen={false}
+                  muted={muted}
+                  dialSoundEnabled={dialSoundEnabled}
+                  dialUnit={dialUnit}
+                  dualDial={dualDial}
+                  modeSlot={dialModeSwitch}
+                  onDialUnitChange={(unit) => {
+                    setDualDial(false)
+                    setDialUnit(unit)
+                  }}
+                  onCommitMs={commitDialMs}
+                  onPauseForScrub={() => pauseTimer(activeTimer.id)}
+                  onToggleRun={() => toggleTimer(activeTimer.id)}
+                  onResetFromFinished={() => {
+                    resetTimer(activeTimer.id)
+                    setDialUnit(activeTimer.totalMs <= 60_000 ? 'sec' : 'min')
+                  }}
+                  unitMinLabel={copy.dialUnitMin}
+                  unitSecLabel={copy.dialUnitSec}
+                  sprintBadgeLabel={copy.sprintBadge}
+                  dragHint={copy.dialDragHint}
+                  playLabel={copy.start}
+                  pauseLabel={copy.pause}
+                  resetLabel={copy.reset}
+                  dialAriaLabel={
+                    dialUnit === 'sec'
+                      ? copy.dialAriaLabelSec
+                      : copy.dialAriaLabelMin
+                  }
+                  dialAriaLabelSec={copy.dialAriaLabelSec}
+                />
+              )}
+
+              {alertBanner && <div className="mt-4">{alertBanner}</div>}
+
+              {/* Single-Row Clean Quick Preset Strip */}
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+                {PRESETS_MIN.map((mins) => {
+                  const isCurrentPreset =
+                    activeTimer &&
+                    activeTimer.totalMs === mins * 60 * 1000 &&
+                    !activeTimer.running
+                  return (
                     <button
                       key={mins}
                       type="button"
                       onClick={() => handleApplyPresetMinutes(mins)}
-                      className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
+                      className={cn(
+                        'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-3 py-1 text-xs font-semibold tabular-nums transition-all active:scale-95',
+                        isCurrentPreset
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                      )}
                     >
                       {copy.minuteShort(mins)}
                     </button>
-                  ))}
-                </div>
+                  )
+                })}
+                <button
+                  type="button"
+                  aria-expanded={customOpen}
+                  onClick={() => setCustomOpen((o) => !o)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] border px-3 py-1 text-xs font-semibold transition-all',
+                    customOpen
+                      ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                      : 'border-dashed border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  {copy.customBtn}
+                </button>
+              </div>
 
-                {/* Compact Duration + Click-to-Preview Sound + Readiness Toggles */}
-                <div className="space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
-                  {/* Row 1: Compact H / M / S + Label */}
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-4 sm:col-span-2">
+              {/* Progressive Inline Custom HH:MM:SS + Label Bar (only when expanded) */}
+              {customOpen && (
+                <div className="mt-3 w-full max-w-xl rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-12">
+                    <ToolField label={copy.hours} className="sm:col-span-2">
                       <ToolInput
                         size="sm"
                         type="number"
                         inputMode="numeric"
                         min={0}
                         max={99}
-                        aria-label={copy.hours}
-                        placeholder={copy.hours}
                         value={hoursDraft}
                         onChange={(e) => setHoursDraft(e.target.value)}
                         onBlur={() =>
-                          setHoursDraft(String(parseClampedInt(hoursDraft, 0, 99)))
+                          setHoursDraft(
+                            String(parseClampedInt(hoursDraft, 0, 99)),
+                          )
                         }
-                        className="pt-mono text-center font-bold tabular-nums"
+                        className="pt-mono font-bold tabular-nums"
                       />
-                    </div>
-                    <div className="col-span-4 sm:col-span-2">
+                    </ToolField>
+                    <ToolField label={copy.minutes} className="sm:col-span-2">
                       <ToolInput
                         size="sm"
                         type="number"
                         inputMode="numeric"
                         min={0}
                         max={59}
-                        aria-label={copy.minutes}
-                        placeholder={copy.minutes}
                         value={minutesDraft}
                         onChange={(e) => setMinutesDraft(e.target.value)}
                         onBlur={() =>
@@ -1140,18 +1303,16 @@ export function CountdownTimerTool() {
                             String(parseClampedInt(minutesDraft, 0, 59)),
                           )
                         }
-                        className="pt-mono text-center font-bold tabular-nums"
+                        className="pt-mono font-bold tabular-nums"
                       />
-                    </div>
-                    <div className="col-span-4 sm:col-span-2">
+                    </ToolField>
+                    <ToolField label={copy.seconds} className="sm:col-span-2">
                       <ToolInput
                         size="sm"
                         type="number"
                         inputMode="numeric"
                         min={0}
                         max={59}
-                        aria-label={copy.seconds}
-                        placeholder={copy.seconds}
                         value={secondsDraft}
                         onChange={(e) => setSecondsDraft(e.target.value)}
                         onBlur={() =>
@@ -1159,10 +1320,13 @@ export function CountdownTimerTool() {
                             String(parseClampedInt(secondsDraft, 0, 59)),
                           )
                         }
-                        className="pt-mono text-center font-bold tabular-nums"
+                        className="pt-mono font-bold tabular-nums"
                       />
-                    </div>
-                    <div className="col-span-12 sm:col-span-6">
+                    </ToolField>
+                    <ToolField
+                      label={copy.labelInput}
+                      className="col-span-3 sm:col-span-6"
+                    >
                       <ToolInput
                         size="sm"
                         value={inputLabel}
@@ -1173,182 +1337,89 @@ export function CountdownTimerTool() {
                               computedInputMs,
                               inputLabel.trim() || activeTimer?.label || '',
                             )
+                            setCustomOpen(false)
                           }
                         }}
                         placeholder={copy.labelPlaceholder}
                       />
-                    </div>
+                    </ToolField>
                   </div>
-
-                  {/* Row 2: Apply / Add Parallel */}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCustomOpen(false)}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </ToolButton>
                     <ToolButton
                       variant="primary"
                       size="sm"
                       disabled={computedInputMs <= 0}
-                      onClick={() =>
+                      onClick={() => {
                         applyDurationToActive(
                           computedInputMs,
                           inputLabel.trim() || activeTimer?.label || '',
                         )
-                      }
+                        setCustomOpen(false)
+                      }}
                     >
                       {copy.applyToActive}
                     </ToolButton>
-                    <ToolButton
-                      variant="secondary"
-                      size="sm"
-                      disabled={computedInputMs <= 0}
-                      onClick={handleAddParallelTimer}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{copy.addTimer}</span>
-                    </ToolButton>
-                    <span className="pt-mono ml-auto text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
-                      {copy.hours} : {copy.minutes} : {copy.seconds}
-                    </span>
-                  </div>
-
-                  {/* Row 3: Click-to-Preview Ringtone Pills */}
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
-                    {(Object.keys(copy.soundOptions) as SoundPresetId[]).map(
-                      (key) => {
-                        const active = soundPreset === key
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => {
-                              unlockAudio()
-                              setSoundPreset(key)
-                              playTonePreset(key, 0.7)
-                            }}
-                            className={cn(
-                              'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95',
-                              active
-                                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
-                                : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
-                            )}
-                          >
-                            {active && <Volume2 className="h-3 w-3 shrink-0" />}
-                            <span>{copy.soundOptions[key]}</span>
-                          </button>
-                        )
-                      },
-                    )}
-                  </div>
-
-                  {/* Row 4: Compact Preference Pills */}
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
-                    <button
-                      type="button"
-                      aria-pressed={dialSoundEnabled}
-                      onClick={() => setDialSoundEnabled((v) => !v)}
-                      className={cn(
-                        'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                        dialSoundEnabled
-                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
-                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.dialTickSound}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={syncTabTitle}
-                      onClick={() => setSyncTabTitle((v) => !v)}
-                      className={cn(
-                        'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                        syncTabTitle
-                          ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
-                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.syncTitle}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={keepAwake}
-                      onClick={() => setKeepAwake((v) => !v)}
-                      className={cn(
-                        'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                        keepAwake
-                          ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
-                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.keepAwake}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={enableNotify}
-                      onClick={() => void handleToggleNotify(!enableNotify)}
-                      className={cn(
-                        'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                        enableNotify
-                          ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
-                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.desktopNotify}
-                    </button>
                   </div>
                 </div>
+              )}
 
-                {/* Integrated Parallel Timers Stack */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="pt-label text-[var(--pt-ink-muted)]">
-                      {copy.titleMulti} ({timers.filter((t) => t.running).length} /{' '}
-                      {timers.length})
-                    </span>
-                    <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
-                      {copy.progressLabel}: {Math.round(progressPct)}%
-                    </span>
-                  </div>
+              {/* Primary Transport Bar */}
+              <div className="mt-5">{transportControls}</div>
+            </div>
 
-                  <div className="max-h-[230px] space-y-2 overflow-y-auto pr-0.5">
-                    {timers.map((timer, idx) => {
-                      const isSelected = timer.id === activeTimer?.id
-                      const pct =
-                        timer.totalMs > 0
-                          ? Math.min(
-                              100,
-                              Math.max(
-                                0,
-                                ((timer.totalMs - timer.remainingMs) /
-                                  timer.totalMs) *
-                                  100,
-                              ),
-                            )
-                          : 0
-                      return (
-                        <div
-                          key={timer.id}
-                          onClick={() => {
-                            if (!isSelected) {
-                              setActiveId(timer.id)
-                              if (timer.totalMs > 0) {
-                                setDialUnit(
-                                  timer.totalMs < 60 * 1000 ? 'sec' : 'min',
-                                )
-                              }
+            {/* Parallel Timers Dock — only shown when >= 2 timers exist (zero single-timer duplication!) */}
+            {timers.length >= 2 && (
+              <div className="mt-4 space-y-2 border-t border-[var(--pt-border-subtle)] pt-4">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.titleMulti} ({timers.filter((t) => t.running).length} /{' '}
+                    {timers.length})
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {timers.map((timer, idx) => {
+                    const isSelected = timer.id === activeTimer?.id
+                    const pct =
+                      timer.totalMs > 0
+                        ? Math.min(
+                            100,
+                            Math.max(
+                              0,
+                              ((timer.totalMs - timer.remainingMs) /
+                                timer.totalMs) *
+                                100,
+                            ),
+                          )
+                        : 0
+                    return (
+                      <div
+                        key={timer.id}
+                        onClick={() => {
+                          if (!isSelected) {
+                            setActiveId(timer.id)
+                            if (timer.totalMs > 0) {
+                              setDialUnit(
+                                timer.totalMs < 60 * 1000 ? 'sec' : 'min',
+                              )
                             }
-                          }}
-                          className={cn(
-                            'pt-row-card flex flex-col gap-2 px-3.5 py-2.5 transition-colors',
-                            !isSelected && 'cursor-pointer',
-                            isSelected && 'border-[var(--pt-accent)]',
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-baseline gap-2.5">
-                              <span className="pt-mono text-lg font-bold tabular-nums leading-none text-[var(--pt-ink)]">
-                                {formatDurationMs(timer.remainingMs, {
-                                  alwaysHours: timer.totalMs >= 3600 * 1000,
-                                })}
-                              </span>
+                          }
+                        }}
+                        className={cn(
+                          'pt-row-card flex flex-col gap-2 px-3.5 py-2.5 transition-colors',
+                          !isSelected && 'cursor-pointer',
+                          isSelected && 'border-[var(--pt-accent)]',
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
                               <span className="truncate text-xs font-semibold text-[var(--pt-ink-soft)]">
                                 {timer.label || copy.defaultTimerName(idx + 1)}
                               </span>
@@ -1357,71 +1428,63 @@ export function CountdownTimerTool() {
                                   {copy.statusFinished}
                                 </ToolBadge>
                               )}
-                              {timer.running && (
-                                <ToolBadge tone="accent">
-                                  {copy.statusRunning}
-                                </ToolBadge>
-                              )}
                             </div>
-
-                            <div
-                              className="flex shrink-0 items-center gap-1"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <ToolButton
-                                variant={timer.running ? 'secondary' : 'primary'}
-                                size="sm"
-                                disabled={
-                                  !timer.running &&
-                                  timer.remainingMs <= 0 &&
-                                  timer.totalMs <= 0
-                                }
-                                onClick={() => toggleTimer(timer.id)}
-                                aria-label={timer.running ? copy.pause : copy.start}
-                              >
-                                {timer.running ? (
-                                  <Pause className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Play className="h-3.5 w-3.5" />
-                                )}
-                              </ToolButton>
-                              <ToolButton
-                                variant="ghost"
-                                size="sm"
-                                disabled={timer.totalMs <= 0}
-                                onClick={() => resetTimer(timer.id)}
-                                aria-label={copy.reset}
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                              </ToolButton>
-                              {timers.length > 1 && (
-                                <ToolButton
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => removeTimer(timer.id)}
-                                  title={copy.removeTimer}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </ToolButton>
-                              )}
+                            <div className="pt-mono mt-0.5 text-lg font-bold tabular-nums leading-none text-[var(--pt-ink)]">
+                              {formatDurationMs(timer.remainingMs, {
+                                alwaysHours: timer.totalMs >= 3600 * 1000,
+                              })}
                             </div>
                           </div>
 
-                          <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--pt-surface-alt)]">
-                            <div
-                              className="h-full bg-[var(--pt-accent)] transition-[width] duration-150"
-                              style={{ width: `${pct}%` }}
-                            />
+                          <div
+                            className="flex shrink-0 items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <ToolButton
+                              variant={timer.running ? 'secondary' : 'primary'}
+                              size="sm"
+                              disabled={
+                                !timer.running &&
+                                timer.remainingMs <= 0 &&
+                                timer.totalMs <= 0
+                              }
+                              onClick={() => toggleTimer(timer.id)}
+                              aria-label={timer.running ? copy.pause : copy.start}
+                            >
+                              {timer.running ? (
+                                <Pause className="h-3.5 w-3.5" />
+                              ) : (
+                                <Play className="h-3.5 w-3.5" />
+                              )}
+                            </ToolButton>
+                            <ToolButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeTimer(timer.id)}
+                              title={copy.removeTimer}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </ToolButton>
                           </div>
                         </div>
-                      )
-                    })}
-                  </div>
+
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--pt-surface-alt)]">
+                          <div
+                            className="h-full bg-[var(--pt-accent)] transition-[width] duration-150"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="mt-3 border-t border-[var(--pt-border-subtle)] pt-3 text-right">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+              <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                {copy.progressLabel}: {Math.round(progressPct)}%
+              </span>
               <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {copy.shortcutsHint}
               </span>

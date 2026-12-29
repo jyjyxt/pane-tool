@@ -1,6 +1,6 @@
 import {
   Check,
-  ChevronDown,
+  ListTodo,
   Maximize2,
   Minimize2,
   Pause,
@@ -12,6 +12,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -122,6 +123,9 @@ const COPY: Record<
     minUnit: string
     dialUnitMin: string
     dialUnitSec: string
+    dialUnitDual: string
+    tasksBtn: string
+    settingsBtn: string
     sprintBadge: string
     dialDragHint: string
     dialAriaLabelMin: string
@@ -183,6 +187,9 @@ const COPY: Record<
     minUnit: 'min',
     dialUnitMin: 'Min',
     dialUnitSec: 'Sec',
+    dialUnitDual: 'Dual',
+    tasksBtn: 'Tasks',
+    settingsBtn: 'Settings',
     sprintBadge: 'FINAL 60S',
     dialDragHint: 'Drag or scroll dial to adjust · Tap min/sec to switch',
     dialAriaLabelMin: 'Pomodoro timer dial (0 to 60 minutes)',
@@ -241,8 +248,11 @@ const COPY: Record<
     notifyBreakDone: '休息结束，准备开始下一轮专注！',
     shortcutsHint: '快捷键：空格 = 开始/暂停 · R = 重置 · F = 全屏',
     minUnit: '分钟',
-    dialUnitMin: '分钟',
+    dialUnitMin: '分',
     dialUnitSec: '秒',
+    dialUnitDual: '双盘',
+    tasksBtn: '任务',
+    settingsBtn: '设置',
     sprintBadge: '最后 60 秒',
     dialDragHint: '拖拽或滚轮旋转表盘调时长 · 点击分/秒切换刻度',
     dialAriaLabelMin: '番茄钟分钟表盘（0 到 60 分钟）',
@@ -303,7 +313,10 @@ const COPY: Record<
     minUnit: '分',
     dialUnitMin: '分',
     dialUnitSec: '秒',
-    sprintBadge: '残り 60 秒',
+    dialUnitDual: 'デュアル',
+    tasksBtn: 'タスク',
+    settingsBtn: '設定',
+    sprintBadge: 'ラスト 60 秒',
     dialDragHint: 'ダイヤルをドラッグ・スクロールで調整 · 分/秒タップで切替',
     dialAriaLabelMin: 'ポモドーロダイヤル（0〜60分）',
     dialAriaLabelSec: 'ポモドーロダイヤル（0〜60秒）',
@@ -338,12 +351,14 @@ export function PomodoroTimerTool() {
   const [running, setRunning] = useState(false)
   const [endAt, setEndAt] = useState<number | null>(null)
   const [dialUnit, setDialUnit] = useState<DialUnit>('min')
+  const [dualDial, setDualDial] = useState(false)
 
   const [muted, setMuted] = useState(false)
   const [dialSoundEnabled, setDialSoundEnabled] = useState(true)
   const [autoBreak, setAutoBreak] = useState(false)
   const [autoFocus, setAutoFocus] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [tasksOpen, setTasksOpen] = useState(false)
   const [enableNotify, setEnableNotify] = useState(false)
   const [ambientKind, setAmbientKind] = useState<AmbientSoundKind>('off')
   const [ambientVol, setAmbientVol] = useState(0.45)
@@ -797,7 +812,7 @@ export function PomodoroTimerTool() {
         {fullscreen.isFullscreen ? (
           <>
             {/* Pure Fullscreen Centerpiece — Phase, Task, Dial & Cycle Dots */}
-            <div className="flex flex-col items-center justify-center gap-3 sm:gap-4">
+            <div className="flex w-full flex-col items-center justify-center gap-3 sm:gap-4">
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <ToolBadge tone={phase === 'focus' ? 'accent' : 'neutral'}>
                   {copy.phases[phase]}
@@ -819,8 +834,12 @@ export function PomodoroTimerTool() {
                 muted={muted}
                 dialSoundEnabled={dialSoundEnabled}
                 dialUnit={dialUnit}
+                dualDial={dualDial}
                 accentTone={accentTone}
-                onDialUnitChange={(unit) => setDialUnit(unit)}
+                onDialUnitChange={(unit) => {
+                  setDualDial(false)
+                  setDialUnit(unit)
+                }}
                 onCommitMs={commitDialMs}
                 onPauseForScrub={pauseForScrub}
                 onToggleRun={toggleRun}
@@ -837,6 +856,7 @@ export function PomodoroTimerTool() {
                     ? copy.dialAriaLabelSec
                     : copy.dialAriaLabelMin
                 }
+                dialAriaLabelSec={copy.dialAriaLabelSec}
               />
 
               <div className="mt-1">{cycleDots}</div>
@@ -894,6 +914,58 @@ export function PomodoroTimerTool() {
                     </button>
                   ))}
                 </div>
+                <div className="hidden items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5 md:inline-flex">
+                  <button
+                    type="button"
+                    aria-pressed={!dualDial && dialUnit === 'min'}
+                    onClick={() => {
+                      unlockAudio()
+                      setDualDial(false)
+                      setDialUnit('min')
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      !dualDial && dialUnit === 'min'
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.dialUnitMin}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!dualDial && dialUnit === 'sec'}
+                    onClick={() => {
+                      unlockAudio()
+                      setDualDial(false)
+                      setDialUnit('sec')
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      !dualDial && dialUnit === 'sec'
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.dialUnitSec}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={dualDial}
+                    onClick={() => {
+                      unlockAudio()
+                      setDualDial(true)
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      dualDial
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.dialUnitDual}
+                  </button>
+                </div>
                 <ToolButton variant="ghost" size="sm" onClick={resetCurrent}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{copy.reset}</span>
@@ -937,24 +1009,51 @@ export function PomodoroTimerTool() {
             eyebrow={copy.stageEyebrow}
             title={copy.stageTitle}
             actions={
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <ToolBadge tone={stats.sessions > 0 ? 'accent' : 'neutral'}>
                   🍅 {stats.sessions} · {stats.focusMinutes} {copy.minUnit}
                 </ToolBadge>
+                {ambientKind !== 'off' && (
+                  <ToolBadge tone="accent2">
+                    {copy.ambientOptions[ambientKind]}
+                  </ToolBadge>
+                )}
                 {wakeLock.active && (
                   <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
                 )}
                 <ToolButton
+                  variant={tasksOpen ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-expanded={tasksOpen}
+                  onClick={() => setTasksOpen((o) => !o)}
+                >
+                  <ListTodo className="h-3.5 w-3.5" />
+                  <span>
+                    {copy.tasksBtn}
+                    {tasks.length > 0 ? ` (${tasks.length})` : ''}
+                  </span>
+                </ToolButton>
+                <ToolButton
                   variant="ghost"
                   size="sm"
                   onClick={() => setMuted((m) => !m)}
+                  aria-label={muted ? copy.soundOff : copy.soundOn}
                 >
                   {muted ? (
                     <VolumeX className="h-3.5 w-3.5" />
                   ) : (
                     <Volume2 className="h-3.5 w-3.5" />
                   )}
-                  <span>{muted ? copy.soundOff : copy.soundOn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant={settingsOpen ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-expanded={settingsOpen}
+                  aria-label={copy.settingsBtn}
+                  title={copy.settingsBtn}
+                  onClick={() => setSettingsOpen((o) => !o)}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
                 </ToolButton>
                 <ToolButton
                   variant="secondary"
@@ -967,219 +1066,129 @@ export function PomodoroTimerTool() {
               </div>
             }
           >
-            {/* Unified Zero-Scroll Two-Column Focus Cockpit */}
-            <div className="grid grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-8">
-              {/* Left: Phase Tabs + Interactive Mechanical Dial + Transport */}
-              <div className="flex flex-col items-center lg:col-span-6">
-                <div className="flex flex-wrap justify-center gap-1.5">
-                  {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      data-active={phase === p ? 'true' : 'false'}
-                      onClick={() => switchPhase(p)}
-                      className="pt-tab px-3.5 py-1.5 text-xs"
-                    >
-                      {copy.phases[p]}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-2.5 mb-2.5 text-center text-xs text-[var(--pt-ink-soft)]">
-                  {activeTask ? (
-                    <span>
-                      <span className="pt-label mr-1.5">
-                        {copy.activeTaskPrefix}
-                      </span>
-                      <strong className="text-[var(--pt-ink)]">
-                        {activeTask.title}
-                      </strong>
-                    </span>
-                  ) : (
-                    <span className="text-[var(--pt-ink-muted)]">
-                      {copy.noActiveTask}
-                    </span>
-                  )}
-                </div>
-
-                <TimerDialStage
-                  remainingMs={remainingMs}
-                  totalMs={phaseTotalMs}
-                  running={running}
-                  endAt={endAt}
-                  finished={false}
-                  isFullscreen={false}
-                  muted={muted}
-                  dialSoundEnabled={dialSoundEnabled}
-                  dialUnit={dialUnit}
-                  accentTone={accentTone}
-                  onDialUnitChange={(unit) => setDialUnit(unit)}
-                  onCommitMs={commitDialMs}
-                  onPauseForScrub={pauseForScrub}
-                  onToggleRun={toggleRun}
-                  onResetFromFinished={resetCurrent}
-                  unitMinLabel={copy.dialUnitMin}
-                  unitSecLabel={copy.dialUnitSec}
-                  sprintBadgeLabel={copy.sprintBadge}
-                  dragHint={copy.dialDragHint}
-                  playLabel={copy.start}
-                  pauseLabel={copy.pause}
-                  resetLabel={copy.reset}
-                  dialAriaLabel={
-                    dialUnit === 'sec'
-                      ? copy.dialAriaLabelSec
-                      : copy.dialAriaLabelMin
-                  }
-                />
-
-                <div className="mt-4">{cycleDots}</div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <ToolButton
-                    variant="primary"
-                    onClick={toggleRun}
-                    className="min-w-[120px]"
+            {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
+            {settingsOpen && (
+              <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.configTitle}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={copy.settingsBtn}
+                    onClick={() => setSettingsOpen(false)}
+                    className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
                   >
-                    {running ? (
-                      <Pause className="h-4 w-4" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
-                    <span>
-                      {running
-                        ? copy.pause
-                        : remainingMs < phaseTotalMs && remainingMs > 0
-                          ? copy.resume
-                          : copy.start}
-                    </span>
-                  </ToolButton>
-                  <ToolButton variant="secondary" onClick={resetCurrent}>
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{copy.reset}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="ghost"
-                    onClick={() => {
-                      unlockAudio()
-                      advancePhase(false)
-                    }}
-                  >
-                    <SkipForward className="h-3.5 w-3.5" />
-                    <span>{copy.skip}</span>
-                  </ToolButton>
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-              </div>
 
-              {/* Right: Focus Tasks + Ambient Soundscape + Collapsible Cycle Config */}
-              <div className="flex flex-col gap-3.5 lg:col-span-6">
-                {/* Focus Task Queue */}
-                <div className="space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="pt-label text-[var(--pt-ink-muted)]">
-                      {copy.tasksTitle}
-                    </span>
-                    {tasks.some((t) => t.done) && (
-                      <button
-                        type="button"
-                        onClick={clearDoneTasks}
-                        className="cursor-pointer text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
-                      >
-                        {copy.clearDone}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <ToolField label={copy.focusMin}>
                     <ToolInput
                       size="sm"
-                      value={newTaskTitle}
-                      onChange={(e) => setNewTaskTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleAddTask()
-                      }}
-                      placeholder={copy.taskPlaceholder}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={120}
+                      value={focusDraft}
+                      onChange={(e) =>
+                        handleDraftChange('focus', e.target.value, 120)
+                      }
+                      onBlur={() =>
+                        handleDraftBlur('focus', focusDraft, 120, focusMins)
+                      }
                     />
-                    <ToolButton variant="primary" size="sm" onClick={handleAddTask}>
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{copy.addTask}</span>
-                    </ToolButton>
-                  </div>
-
-                  {tasks.length === 0 ? (
-                    <p className="py-3 text-center text-xs text-[var(--pt-ink-muted)]">
-                      {copy.emptyTasks}
-                    </p>
-                  ) : (
-                    <div className="max-h-[215px] space-y-1.5 overflow-y-auto pr-0.5">
-                      {tasks.map((task) => {
-                        const isActive = task.id === activeTaskId
-                        return (
-                          <div
-                            key={task.id}
-                            className={cn(
-                              'pt-row-card flex items-center justify-between gap-2 px-3 py-2 transition-colors',
-                              isActive && 'border-[var(--pt-accent)]',
-                            )}
-                          >
-                            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                              <button
-                                type="button"
-                                onClick={() => toggleTaskDone(task.id)}
-                                className={cn(
-                                  'flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--pt-border)] transition-colors',
-                                  task.done
-                                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                                    : 'bg-[var(--pt-surface)]',
-                                )}
-                              >
-                                {task.done && <Check className="h-3 w-3" />}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (!task.done) setActiveTaskId(task.id)
-                                }}
-                                className={cn(
-                                  'min-w-0 flex-1 truncate text-left text-xs font-medium',
-                                  !task.done && 'cursor-pointer hover:text-[var(--pt-accent)]',
-                                  task.done &&
-                                    'text-[var(--pt-ink-muted)] line-through',
-                                )}
-                              >
-                                {task.title}
-                              </button>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <ToolBadge tone={isActive ? 'accent' : 'neutral'}>
-                                🍅 {task.pomodoros}
-                              </ToolBadge>
-                              <ToolButton
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => removeTask(task.id)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </ToolButton>
-                            </div>
-                          </div>
+                  </ToolField>
+                  <ToolField label={copy.shortMin}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={60}
+                      value={shortDraft}
+                      onChange={(e) =>
+                        handleDraftChange('short', e.target.value, 60)
+                      }
+                      onBlur={() =>
+                        handleDraftBlur('short', shortDraft, 60, shortMins)
+                      }
+                    />
+                  </ToolField>
+                  <ToolField label={copy.longMin}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={90}
+                      value={longDraft}
+                      onChange={(e) =>
+                        handleDraftChange('long', e.target.value, 90)
+                      }
+                      onBlur={() =>
+                        handleDraftBlur('long', longDraft, 90, longMins)
+                      }
+                    />
+                  </ToolField>
+                  <ToolField label={copy.longInterval}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      inputMode="numeric"
+                      min={2}
+                      max={10}
+                      value={longEveryDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setLongEveryDraft(raw)
+                        const parsed = Number.parseInt(raw.trim(), 10)
+                        if (
+                          Number.isFinite(parsed) &&
+                          parsed >= 2 &&
+                          parsed <= 10
+                        ) {
+                          setLongEvery(parsed)
+                        }
+                      }}
+                      onBlur={() => {
+                        const clamped = parseClampedInt(
+                          longEveryDraft,
+                          2,
+                          10,
+                          longEvery,
                         )
-                      })}
-                    </div>
-                  )}
+                        setLongEvery(clamped)
+                        setLongEveryDraft(String(clamped))
+                      }}
+                    />
+                  </ToolField>
                 </div>
 
-                {/* One-Tap Ambient Soundscape */}
-                <div className="space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                {/* Ambient Soundscape Pills + Volume */}
+                <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="pt-label text-[var(--pt-ink-muted)]">
                       {copy.ambientLabel}
                     </span>
-                    <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
-                      {Math.round(ambientVol * 100)}%
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        aria-label={copy.ambientVolume}
+                        value={Math.round(ambientVol * 100)}
+                        onChange={(e) =>
+                          setAmbientVol(Number(e.target.value) / 100)
+                        }
+                        className="w-28 accent-[var(--pt-accent)]"
+                      />
+                      <span className="pt-mono w-8 text-right text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                        {Math.round(ambientVol * 100)}%
+                      </span>
+                    </div>
                   </div>
-
                   <div className="flex flex-wrap gap-1.5">
                     {(Object.keys(copy.ambientOptions) as AmbientSoundKind[]).map(
                       (k) => {
@@ -1209,159 +1218,312 @@ export function PomodoroTimerTool() {
                       },
                     )}
                   </div>
+                </div>
 
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    aria-label={copy.ambientVolume}
-                    value={Math.round(ambientVol * 100)}
-                    onChange={(e) => setAmbientVol(Number(e.target.value) / 100)}
-                    className="w-full accent-[var(--pt-accent)]"
+                <div className="grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <ToolToggle
+                    checked={dialSoundEnabled}
+                    onChange={setDialSoundEnabled}
+                    label={copy.dialSoundToggle}
+                  />
+                  <ToolToggle
+                    checked={autoBreak}
+                    onChange={setAutoBreak}
+                    label={copy.autoStartBreak}
+                  />
+                  <ToolToggle
+                    checked={autoFocus}
+                    onChange={setAutoFocus}
+                    label={copy.autoStartFocus}
+                  />
+                  <ToolToggle
+                    checked={enableNotify}
+                    onChange={(next) => void handleToggleNotify(next)}
+                    label={copy.desktopNotify}
                   />
                 </div>
+              </div>
+            )}
 
-                {/* Collapsible Durations & Automation Drawer */}
-                <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]">
+            {/* Single-Focus Zero-Distraction Centerpiece */}
+            <div className="flex flex-col items-center py-2 sm:py-4">
+              {/* Phase Switch Tabs */}
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
                   <button
+                    key={p}
                     type="button"
-                    aria-expanded={settingsOpen}
-                    onClick={() => setSettingsOpen((o) => !o)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:text-[var(--pt-ink)]"
+                    data-active={phase === p ? 'true' : 'false'}
+                    onClick={() => switchPhase(p)}
+                    className="pt-tab px-3.5 py-1.5 text-xs"
                   >
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--pt-ink-soft)]">
-                      <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
-                      <span>{copy.configTitle}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
-                        {focusMins}/{shortMins}/{longMins}{copy.minUnit} · {cyclePos}/{longEvery}
-                      </span>
-                      <ChevronDown
-                        className={cn(
-                          'h-3.5 w-3.5 text-[var(--pt-ink-muted)] transition-transform duration-200',
-                          settingsOpen && 'rotate-180',
-                        )}
-                      />
-                    </div>
+                    {copy.phases[p]}
                   </button>
+                ))}
+              </div>
 
-                  {settingsOpen && (
-                    <div className="space-y-3 border-t border-[var(--pt-border-subtle)] p-3.5">
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                        <ToolField label={copy.focusMin}>
-                          <ToolInput
-                            size="sm"
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={120}
-                            value={focusDraft}
-                            onChange={(e) =>
-                              handleDraftChange('focus', e.target.value, 120)
-                            }
-                            onBlur={() =>
-                              handleDraftBlur('focus', focusDraft, 120, focusMins)
-                            }
-                          />
-                        </ToolField>
-                        <ToolField label={copy.shortMin}>
-                          <ToolInput
-                            size="sm"
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={60}
-                            value={shortDraft}
-                            onChange={(e) =>
-                              handleDraftChange('short', e.target.value, 60)
-                            }
-                            onBlur={() =>
-                              handleDraftBlur('short', shortDraft, 60, shortMins)
-                            }
-                          />
-                        </ToolField>
-                        <ToolField label={copy.longMin}>
-                          <ToolInput
-                            size="sm"
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={90}
-                            value={longDraft}
-                            onChange={(e) =>
-                              handleDraftChange('long', e.target.value, 90)
-                            }
-                            onBlur={() =>
-                              handleDraftBlur('long', longDraft, 90, longMins)
-                            }
-                          />
-                        </ToolField>
-                        <ToolField label={copy.longInterval}>
-                          <ToolInput
-                            size="sm"
-                            type="number"
-                            inputMode="numeric"
-                            min={2}
-                            max={10}
-                            value={longEveryDraft}
-                            onChange={(e) => {
-                              const raw = e.target.value
-                              setLongEveryDraft(raw)
-                              const parsed = Number.parseInt(raw.trim(), 10)
-                              if (
-                                Number.isFinite(parsed) &&
-                                parsed >= 2 &&
-                                parsed <= 10
-                              ) {
-                                setLongEvery(parsed)
-                              }
-                            }}
-                            onBlur={() => {
-                              const clamped = parseClampedInt(
-                                longEveryDraft,
-                                2,
-                                10,
-                                longEvery,
-                              )
-                              setLongEvery(clamped)
-                              setLongEveryDraft(String(clamped))
-                            }}
-                          />
-                        </ToolField>
-                      </div>
+              {/* Active Task Caption (clickable to open/manage tasks) */}
+              <button
+                type="button"
+                onClick={() => setTasksOpen((o) => !o)}
+                className="mt-2.5 mb-2.5 cursor-pointer text-center text-xs text-[var(--pt-ink-soft)] transition-colors hover:text-[var(--pt-ink)]"
+              >
+                {activeTask ? (
+                  <span>
+                    <span className="pt-label mr-1.5">
+                      {copy.activeTaskPrefix}
+                    </span>
+                    <strong className="text-[var(--pt-ink)]">
+                      {activeTask.title}
+                    </strong>
+                  </span>
+                ) : (
+                  <span className="text-[var(--pt-ink-muted)] hover:underline">
+                    + {copy.tasksTitle}
+                  </span>
+                )}
+              </button>
 
-                      <div className="grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2">
-                        <ToolToggle
-                          checked={dialSoundEnabled}
-                          onChange={setDialSoundEnabled}
-                          label={copy.dialSoundToggle}
-                        />
-                        <ToolToggle
-                          checked={autoBreak}
-                          onChange={setAutoBreak}
-                          label={copy.autoStartBreak}
-                        />
-                        <ToolToggle
-                          checked={autoFocus}
-                          onChange={setAutoFocus}
-                          label={copy.autoStartFocus}
-                        />
-                        <ToolToggle
-                          checked={enableNotify}
-                          onChange={(next) => void handleToggleNotify(next)}
-                          label={copy.desktopNotify}
-                        />
-                      </div>
-                    </div>
+              {/* Interactive Mechanical Dial (Single or Desktop Dual MIN+SEC) */}
+              <TimerDialStage
+                remainingMs={remainingMs}
+                totalMs={phaseTotalMs}
+                running={running}
+                endAt={endAt}
+                finished={false}
+                isFullscreen={false}
+                muted={muted}
+                dialSoundEnabled={dialSoundEnabled}
+                dialUnit={dialUnit}
+                dualDial={dualDial}
+                accentTone={accentTone}
+                modeSlot={
+                  <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                    <button
+                      type="button"
+                      aria-pressed={!dualDial && dialUnit === 'min'}
+                      onClick={() => {
+                        unlockAudio()
+                        setDualDial(false)
+                        setDialUnit('min')
+                      }}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        !dualDial && dialUnit === 'min'
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.dialUnitMin}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!dualDial && dialUnit === 'sec'}
+                      onClick={() => {
+                        unlockAudio()
+                        setDualDial(false)
+                        setDialUnit('sec')
+                      }}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        !dualDial && dialUnit === 'sec'
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.dialUnitSec}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={dualDial}
+                      onClick={() => {
+                        unlockAudio()
+                        setDualDial(true)
+                      }}
+                      className={cn(
+                        'hidden cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors md:inline-flex',
+                        dualDial
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.dialUnitDual}
+                    </button>
+                  </div>
+                }
+                onDialUnitChange={(unit) => {
+                  setDualDial(false)
+                  setDialUnit(unit)
+                }}
+                onCommitMs={commitDialMs}
+                onPauseForScrub={pauseForScrub}
+                onToggleRun={toggleRun}
+                onResetFromFinished={resetCurrent}
+                unitMinLabel={copy.dialUnitMin}
+                unitSecLabel={copy.dialUnitSec}
+                sprintBadgeLabel={copy.sprintBadge}
+                dragHint={copy.dialDragHint}
+                playLabel={copy.start}
+                pauseLabel={copy.pause}
+                resetLabel={copy.reset}
+                dialAriaLabel={
+                  dialUnit === 'sec'
+                    ? copy.dialAriaLabelSec
+                    : copy.dialAriaLabelMin
+                }
+                dialAriaLabelSec={copy.dialAriaLabelSec}
+              />
+
+              {/* Cycle Progress Dots */}
+              <div className="mt-4">{cycleDots}</div>
+
+              {/* Primary Transport Controls */}
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <ToolButton
+                  variant="primary"
+                  onClick={toggleRun}
+                  className="min-w-[124px]"
+                >
+                  {running ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
                   )}
-                </div>
+                  <span>
+                    {running
+                      ? copy.pause
+                      : remainingMs < phaseTotalMs && remainingMs > 0
+                        ? copy.resume
+                        : copy.start}
+                  </span>
+                </ToolButton>
+                <ToolButton variant="secondary" onClick={resetCurrent}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.reset}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  onClick={() => {
+                    unlockAudio()
+                    advancePhase(false)
+                  }}
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                  <span>{copy.skip}</span>
+                </ToolButton>
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+            {/* Progressive Focus Tasks Dock (shown when Tasks toggled open or tasks exist) */}
+            {(tasksOpen || tasks.length > 0) && (
+              <div className="mx-auto mt-4 max-w-2xl space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-4">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.tasksTitle}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    {tasks.some((t) => t.done) && (
+                      <button
+                        type="button"
+                        onClick={clearDoneTasks}
+                        className="cursor-pointer text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                      >
+                        {copy.clearDone}
+                      </button>
+                    )}
+                    {tasks.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setTasksOpen(false)}
+                        className="cursor-pointer rounded-full p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <ToolInput
+                    size="sm"
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddTask()
+                    }}
+                    placeholder={copy.taskPlaceholder}
+                  />
+                  <ToolButton variant="primary" size="sm" onClick={handleAddTask}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{copy.addTask}</span>
+                  </ToolButton>
+                </div>
+
+                {tasks.length > 0 && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {tasks.map((task) => {
+                      const isActive = task.id === activeTaskId
+                      return (
+                        <div
+                          key={task.id}
+                          className={cn(
+                            'pt-row-card flex items-center justify-between gap-2 px-3 py-2 transition-colors',
+                            isActive && 'border-[var(--pt-accent)]',
+                          )}
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleTaskDone(task.id)}
+                              className={cn(
+                                'flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--pt-border)] transition-colors',
+                                task.done
+                                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                                  : 'bg-[var(--pt-surface)]',
+                              )}
+                            >
+                              {task.done && <Check className="h-3 w-3" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!task.done) setActiveTaskId(task.id)
+                              }}
+                              className={cn(
+                                'min-w-0 flex-1 truncate text-left text-xs font-medium',
+                                !task.done &&
+                                  'cursor-pointer hover:text-[var(--pt-accent)]',
+                                task.done &&
+                                  'text-[var(--pt-ink-muted)] line-through',
+                              )}
+                            >
+                              {task.title}
+                            </button>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <ToolBadge tone={isActive ? 'accent' : 'neutral'}>
+                              🍅 {task.pomodoros}
+                            </ToolBadge>
+                            <ToolButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeTask(task.id)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </ToolButton>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
               <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.statsCycle}: {cyclePos} / {longEvery}
+                {copy.statsCycle}: {cyclePos} / {longEvery} · {focusMins}/{shortMins}/{longMins}{copy.minUnit}
               </span>
               <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {copy.shortcutsHint}
