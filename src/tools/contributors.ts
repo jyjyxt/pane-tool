@@ -142,6 +142,33 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-29 · @block_piffer 反馈 PII Text Redactor 缺少尼日利亚与加密钱包场景规则：
+  // +234 / 0xxx 手机号格式与同号归一化、带标签 NIN/BVN 与 10 位 NUBAN 银行账号、EVM 0x / Solana Base58 地址、
+  // 64 位疑似私钥高危告警以及按检测器显示命中计数。
+  'pii-text-redactor': [
+    {
+      id: '2026-12-block-piffer-ng-ids-wallet-secrets',
+      name: '@block_piffer',
+      url: 'https://x.com/block_piffer',
+      kind: 'idea',
+      date: '2026-12-29',
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x959c7a56878bf1b42ab9f70dc07f43bea57a804c',
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': '文本脱敏打码 (PII)',
+        en: 'PII Text Redactor',
+        ja: 'PII テキスト保護',
+      },
+      contribution: {
+        'zh-CN':
+          '建议新增尼日利亚证件与钱包密钥检测：支持 +234 / 0xxx 手机号同号归一化、带标签的 NIN/BVN 与 10 位 NUBAN 银行账号、EVM 0x / Solana 地址、64 位疑似私钥高危提醒以及各检测器独立计数与开关',
+        en: 'Suggested Nigerian ID and crypto wallet detectors: +234 / 0xxx mobile normalization, label-gated NIN/BVN & 10-digit NUBAN accounts, EVM 0x & Solana Base58 addresses, 64-hex private key warnings, and per-detector counts',
+        ja: 'ナイジェリアの ID とウォレット秘密鍵検出を提案いただき、+234 / 0xxx 電話番号の正規化、ラベル付き NIN/BVN・10 桁 NUBAN 口座、EVM 0x／Solana アドレス、64 桁秘密鍵警告、検出器別カウントを追加しました',
+      },
+    },
+  ],
+
   // 2026-12-29 · Aura0x 反馈 JSON Flatten / Unflatten 在键名含分隔符或方括号下标时会静默覆盖冲突键，
   // 且反向还原无法恢复原始点号/方括号键名；促成新增冲突检测告警列表、未转义歧义键提示与可选无损转义/还原模式。
   'json-flatten-unflatten': [

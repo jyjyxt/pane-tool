@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Download,
   EyeOff,
   RotateCcw,
@@ -21,30 +22,31 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-
-type EntityKind = 'email' | 'phone' | 'ip' | 'card' | 'secret' | 'id' | 'custom'
-type MaskMode = 'placeholder' | 'partial' | 'block'
-
-interface DetectionMatch {
-  start: number
-  end: number
-  kind: EntityKind
-  raw: string
-  replacement: string
-}
+import {
+  DEFAULT_DETECTOR_RULES,
+  redactPiiText,
+  restoreRedactedReply,
+  type DetectorId,
+  type DetectorRules,
+  type MaskMode,
+} from '#/tools/text/piiRedactorEngine'
 
 const SAMPLE_API_TOKEN = ['sk', 'test', '51N9x82kExampleToken9920'].join('_')
 
 const SAMPLE_TEXT = `Support Ticket #4821 — Escalation Log
-Customer: Alex Rivera (alex.rivera@acme-corp.io) | Mobile: +1 (415) 890-4421 / 138-0013-8000
-Client IP: 203.0.113.45 | Billing Card: 4532-0151-1283-0366
+Customer: Alex Rivera (alex.rivera@acme-corp.io) | US: +1 (415) 890-4421
+NG Mobile: +234 801 234 5678 (alt: 0801 234 5678)
+NIN: 12345678901 | Ref #: 12345678901 | BVN: 22123456789
+GTBank: 0123456789 | Billing Card: 4532-0151-1283-0366
+Client IP: 203.0.113.45 | EVM: 0x71C7656EC7ab88b098defB751B7401B5f6d8976F
+Solana: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU
 Auth Debug: Bearer ${SAMPLE_API_TOKEN}
 JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfNDgyMSJ9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
 National ID Ref: 11010519900307281X`
 
 const SAMPLE_CUSTOM_WORDS = 'Acme Corp, Alex Rivera'
 const SAMPLE_REPLY =
-  'Please follow up with [CUSTOM_1] at [EMAIL_1] regarding invoice on card [CARD_1].'
+  'Please follow up with [CUSTOM_1] at [EMAIL_1] or [PHONE_2] regarding [NG_BANK_1] and wallet [EVM_ADDR_1].'
 
 const COPY: Record<
   LocaleId,
@@ -62,18 +64,28 @@ const COPY: Record<
     modeBlock: string
     customWordsLabel: string
     customWordsHint: string
+    groupCore: string
+    groupRegionalCrypto: string
     ruleEmail: string
     rulePhone: string
     ruleIp: string
     ruleCard: string
     ruleSecret: string
     ruleId: string
+    ruleNgId: string
+    ruleNgBank: string
+    ruleEvm: string
+    ruleSolana: string
+    rulePrivateKey: string
+    privKeyAlertTitle: string
+    privKeyAlertBody: string
     statTotal: string
     statUnique: string
     statChars: string
     statStatus: string
     statusClean: string
     statusRedacted: string
+    statusHighRisk: string
     downloadTxt: string
     mappingTitle: string
     restoreInputLabel: string
@@ -96,23 +108,35 @@ const COPY: Record<
     modeBlock: 'Solid Blocks (████████)',
     customWordsLabel: 'Custom Blocklist (comma-separated)',
     customWordsHint: 'e.g. Project Orion, Acme Corp, internal.corp',
+    groupCore: 'Core PII & Secrets',
+    groupRegionalCrypto: 'Nigerian IDs & Wallet Secrets',
     ruleEmail: 'Emails',
-    rulePhone: 'Phones',
+    rulePhone: 'Phones (+234 / 0xxx)',
     ruleIp: 'IPv4 / IPv6',
     ruleCard: 'Cards (Luhn)',
     ruleSecret: 'API Keys & JWT',
     ruleId: 'SSN / CN ID',
+    ruleNgId: 'NIN / BVN (labelled)',
+    ruleNgBank: 'NG Bank / NUBAN',
+    ruleEvm: 'EVM 0x Address',
+    ruleSolana: 'Solana Base58',
+    rulePrivateKey: '64-Hex Private Key',
+    privKeyAlertTitle: 'Potential 64-hex private key detected',
+    privKeyAlertBody:
+      'Never paste raw wallet private keys into AI prompts, tickets, or screenshots. Keep this redacted — if it was already exposed elsewhere, rotate the wallet and move funds immediately.',
     statTotal: 'Entities Masked',
     statUnique: 'Unique Values',
     statChars: 'Output Length',
     statStatus: 'Privacy Check',
     statusClean: 'No PII Found',
     statusRedacted: 'Sanitized',
+    statusHighRisk: 'Private Key Masked',
     downloadTxt: 'Download .txt',
     mappingTitle: 'Detected Entities & Replacement Map',
     restoreInputLabel: 'Paste LLM / External Reply Containing [TAGS]',
     restoreOutputLabel: 'Restored Original Text (Local Only)',
-    restoreHint: 'Works with Reversible Tags mode — paste an AI response using [EMAIL_1] to restore real values locally',
+    restoreHint:
+      'Works with Reversible Tags mode — paste an AI response using [EMAIL_1] to restore real values locally',
     noFindings: 'No sensitive entities matched the enabled detectors.',
   },
   'zh-CN': {
@@ -129,23 +153,35 @@ const COPY: Record<
     modeBlock: '实心色块遮盖 (████████)',
     customWordsLabel: '自定义敏感词 / 项目代号（逗号分隔）',
     customWordsHint: '例如：猎户座计划, 某某科技, internal.corp',
+    groupCore: '通用隐私与密钥',
+    groupRegionalCrypto: '尼日利亚证件与钱包密钥',
     ruleEmail: '电子邮箱',
-    rulePhone: '手机号 / 电话',
+    rulePhone: '手机号 (+234 / 0xxx)',
     ruleIp: 'IPv4 / IPv6',
     ruleCard: '银行卡 (Luhn校验)',
     ruleSecret: 'API Key / JWT',
     ruleId: '身份证 / SSN',
+    ruleNgId: 'NIN / BVN（带标签）',
+    ruleNgBank: '尼日利亚银行账号',
+    ruleEvm: 'EVM 0x 地址',
+    ruleSolana: 'Solana Base58 地址',
+    rulePrivateKey: '64 位十六进制私钥',
+    privKeyAlertTitle: '检测到疑似 64 位私钥',
+    privKeyAlertBody:
+      '切勿将原始钱包私钥发送给任何 AI 模型、工单或截图。请仅复制脱敏文本；若私钥此前已外泄，请立即转移资产并更换新钱包。',
     statTotal: '已脱敏实体',
     statUnique: '唯一敏感项',
     statChars: '输出字数',
     statStatus: '脱敏状态',
     statusClean: '未发现敏感项',
     statusRedacted: '已完成脱敏',
+    statusHighRisk: '已拦截疑似私钥',
     downloadTxt: '下载脱敏文本',
     mappingTitle: '命中的敏感实体与替换对照',
     restoreInputLabel: '粘贴包含 [EMAIL_1] 等占位符的大模型回复',
     restoreOutputLabel: '本地还原后的完整文本',
-    restoreHint: '在「可逆占位符」模式下，可将脱敏文本安全发给 AI，再把 AI 的回答粘到此处本地一键还原',
+    restoreHint:
+      '在「可逆占位符」模式下，可将脱敏文本安全发给 AI，再把 AI 的回答粘到此处本地一键还原',
     noFindings: '当前启用的检测规则未在原文中发现敏感信息。',
   },
   ja: {
@@ -162,89 +198,37 @@ const COPY: Record<
     modeBlock: '塗りつぶし (████████)',
     customWordsLabel: 'カスタム除外語（カンマ区切り）',
     customWordsHint: '例: Project Orion, 社外秘案件名',
+    groupCore: '基本 PII・シークレット',
+    groupRegionalCrypto: 'ナイジェリア ID・ウォレット秘密鍵',
     ruleEmail: 'メール',
-    rulePhone: '電話番号',
+    rulePhone: '電話番号 (+234 / 0xxx)',
     ruleIp: 'IPv4 / IPv6',
     ruleCard: 'クレカ (Luhn)',
     ruleSecret: 'APIキー / JWT',
     ruleId: '身分証 / SSN',
+    ruleNgId: 'NIN / BVN（ラベル付き）',
+    ruleNgBank: 'NG 銀行口座 (NUBAN)',
+    ruleEvm: 'EVM 0x アドレス',
+    ruleSolana: 'Solana Base58',
+    rulePrivateKey: '64桁 16進 秘密鍵',
+    privKeyAlertTitle: '64 桁の秘密鍵の可能性がある文字列を検出',
+    privKeyAlertBody:
+      '生のウォレット秘密鍵は AI プロンプト・チケット・スクショに絶対に貼らないでください。すでに外部へ露出した場合は直ちに資産を新ウォレットへ移行してください。',
     statTotal: '検出・保護数',
     statUnique: 'ユニーク数',
     statChars: '出力文字数',
     statStatus: 'ステータス',
     statusClean: '検出なし',
     statusRedacted: '匿名化済み',
+    statusHighRisk: '秘密鍵を保護',
     downloadTxt: '.txt 保存',
     mappingTitle: '検出エンティティと置換対応表',
     restoreInputLabel: '[EMAIL_1] 等を含む AI 応答を貼り付け',
     restoreOutputLabel: 'ローカル復元されたテキスト',
-    restoreHint: '可逆タグ方式で AI に質問した後、回答をここへ貼り付けると元の値をブラウザ内だけで復元できます',
+    restoreHint:
+      '可逆タグ方式で AI に質問した後、回答をここへ貼り付けると元の値をブラウザ内だけで復元できます',
     noFindings: '有効なルールに一致する機密情報は見つかりませんでした。',
   },
-}
-
-function luhnValid(digits: string): boolean {
-  if (digits.length < 13 || digits.length > 19) return false
-  let sum = 0
-  let alt = false
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let n = digits.charCodeAt(i) - 48
-    if (alt) {
-      n *= 2
-      if (n > 9) n -= 9
-    }
-    sum += n
-    alt = !alt
-  }
-  return sum % 10 === 0
-}
-
-const IPV4_SEGMENT_RE = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/
-const IPV6_HEX_GROUP_RE = /^[0-9A-Fa-f]{1,4}$/
-
-function isValidIpv6(candidate: string): boolean {
-  if (candidate === '::' || candidate.includes(':::')) return false
-  const halves = candidate.split('::')
-  if (halves.length > 2) return false
-
-  const hasCompression = halves.length === 2
-  const parseSide = (side: string, allowIpv4Tail: boolean): number | null => {
-    if (side === '') return 0
-    const parts = side.split(':')
-    let groups = 0
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i]
-      if (!part) return null
-      if (allowIpv4Tail && i === parts.length - 1 && part.includes('.')) {
-        if (!IPV4_SEGMENT_RE.test(part)) return null
-        groups += 2
-      } else if (IPV6_HEX_GROUP_RE.test(part)) {
-        groups += 1
-      } else {
-        return null
-      }
-    }
-    return groups
-  }
-
-  if (!hasCompression) {
-    const total = parseSide(halves[0], true)
-    return total === 8
-  }
-  const left = parseSide(halves[0], false)
-  const right = parseSide(halves[1], true)
-  if (left === null || right === null) return false
-  const total = left + right
-  return total >= 1 && total < 8
-}
-
-function partialMask(raw: string, kind: EntityKind): string {
-  if (kind === 'email') {
-    const [local, domain] = raw.split('@')
-    return `${local.slice(0, 1)}***@${domain ?? '***'}`
-  }
-  if (raw.length <= 4) return '*'.repeat(raw.length)
-  return `${raw.slice(0, 3)}${'*'.repeat(Math.min(8, Math.max(3, raw.length - 6)))}${raw.slice(-3)}`
 }
 
 export function PiiTextRedactorTool() {
@@ -252,133 +236,18 @@ export function PiiTextRedactorTool() {
   const [inputText, setInputText] = useState('')
   const [maskMode, setMaskMode] = useState<MaskMode>('placeholder')
   const [customWords, setCustomWords] = useState('')
-  const [rules, setRules] = useState({
-    email: true,
-    phone: true,
-    ip: true,
-    card: true,
-    secret: true,
-    id: true,
-  })
+  const [rules, setRules] = useState<DetectorRules>(() => ({ ...DEFAULT_DETECTOR_RULES }))
   const [replyToRestore, setReplyToRestore] = useState('')
 
-  const result = useMemo(() => {
-    const candidates: Array<{ start: number; end: number; kind: EntityKind; raw: string }> = []
+  const result = useMemo(
+    () => redactPiiText(inputText, rules, customWords, maskMode),
+    [inputText, rules, customWords, maskMode],
+  )
 
-    const scan = (re: RegExp, kind: EntityKind, filter?: (val: string) => boolean) => {
-      let m: RegExpExecArray | null
-      while ((m = re.exec(inputText)) !== null) {
-        const raw = m[0]
-        if (!filter || filter(raw)) {
-          candidates.push({ start: m.index, end: m.index + raw.length, kind, raw })
-        }
-      }
-    }
-
-    if (rules.secret) {
-      scan(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, 'secret')
-      scan(/\b(?:sk_(?:live|test)_[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, 'secret')
-    }
-    if (rules.email) {
-      scan(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'email')
-    }
-    if (rules.card) {
-      scan(/\b(?:\d[ -]*?){13,19}\b/g, 'card', (v) => {
-        const digits = v.replace(/\D/g, '')
-        return luhnValid(digits)
-      })
-    }
-    if (rules.id) {
-      scan(/\b\d{3}-\d{2}-\d{4}\b/g, 'id')
-      scan(/\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b/g, 'id')
-    }
-    if (rules.ip) {
-      scan(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, 'ip')
-      scan(
-        /(?<![A-Za-z0-9_:])(?:[0-9A-Fa-f]{0,4}:){2,7}(?:(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)|[0-9A-Fa-f]{0,4})(?![A-Za-z0-9_:])/g,
-        'ip',
-        isValidIpv6,
-      )
-    }
-    if (rules.phone) {
-      scan(/(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{3}[\s.-]?)\d{3,4}[\s.-]?\d{4}\b/g, 'phone')
-    }
-
-    const customList = customWords
-      .split(/[,，\n]/)
-      .map((s) => s.trim())
-      .filter((s) => s.length >= 2)
-    for (const term of customList) {
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      scan(new RegExp(escaped, 'gi'), 'custom')
-    }
-
-    // Resolve overlaps: prefer earlier start, then longer match
-    candidates.sort((a, b) => a.start - b.start || b.end - a.end)
-    const nonOverlapping: Array<{ start: number; end: number; kind: EntityKind; raw: string }> = []
-    let lastEnd = -1
-    for (const c of candidates) {
-      if (c.start >= lastEnd) {
-        nonOverlapping.push(c)
-        lastEnd = c.end
-      }
-    }
-
-    const counters: Record<EntityKind, number> = {
-      email: 0,
-      phone: 0,
-      ip: 0,
-      card: 0,
-      secret: 0,
-      id: 0,
-      custom: 0,
-    }
-    const rawToReplacement = new Map<string, string>()
-    const replacementToRaw = new Map<string, string>()
-    const matches: DetectionMatch[] = []
-
-    for (const item of nonOverlapping) {
-      let rep = rawToReplacement.get(item.raw)
-      if (!rep) {
-        if (maskMode === 'placeholder') {
-          counters[item.kind]++
-          rep = `[${item.kind.toUpperCase()}_${counters[item.kind]}]`
-        } else if (maskMode === 'partial') {
-          rep = partialMask(item.raw, item.kind)
-        } else {
-          rep = '█'.repeat(Math.min(12, Math.max(4, item.raw.length)))
-        }
-        rawToReplacement.set(item.raw, rep)
-        replacementToRaw.set(rep, item.raw)
-      }
-      matches.push({ ...item, replacement: rep })
-    }
-
-    let sanitized = ''
-    let cursor = 0
-    for (const m of matches) {
-      sanitized += inputText.slice(cursor, m.start) + m.replacement
-      cursor = m.end
-    }
-    sanitized += inputText.slice(cursor)
-
-    return {
-      sanitized,
-      matches,
-      uniqueMap: Array.from(rawToReplacement.entries()),
-      replacementToRaw,
-    }
-  }, [inputText, rules, customWords, maskMode])
-
-  const restoredText = useMemo(() => {
-    let out = replyToRestore
-    for (const [placeholder, original] of result.replacementToRaw.entries()) {
-      if (placeholder.startsWith('[')) {
-        out = out.replaceAll(placeholder, original)
-      }
-    }
-    return out
-  }, [replyToRestore, result.replacementToRaw])
+  const restoredText = useMemo(
+    () => restoreRedactedReply(replyToRestore, result.replacementToRaw),
+    [replyToRestore, result.replacementToRaw],
+  )
 
   const downloadSanitized = () => {
     const blob = new Blob([result.sanitized], { type: 'text/plain;charset=utf-8' })
@@ -387,19 +256,64 @@ export function PiiTextRedactorTool() {
     a.href = url
     a.download = 'redacted-text.txt'
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
+
+  const coreDetectors: ReadonlyArray<readonly [DetectorId, string]> = [
+    ['email', t.ruleEmail],
+    ['phone', t.rulePhone],
+    ['ip', t.ruleIp],
+    ['card', t.ruleCard],
+    ['secret', t.ruleSecret],
+    ['id', t.ruleId],
+  ]
+
+  const regionalCryptoDetectors: ReadonlyArray<readonly [DetectorId, string]> = [
+    ['ngId', t.ruleNgId],
+    ['ngBank', t.ruleNgBank],
+    ['evmAddress', t.ruleEvm],
+    ['solanaAddress', t.ruleSolana],
+    ['privateKey', t.rulePrivateKey],
+  ]
+
+  const renderDetectorToggle = ([key, label]: readonly [DetectorId, string]) => {
+    const count = result.detectorCounts[key]
+    return (
+      <div key={key} className="inline-flex items-center gap-1.5">
+        <ToolToggle
+          checked={rules[key]}
+          onChange={(v) => setRules((prev) => ({ ...prev, [key]: v }))}
+          label={label}
+        />
+        {count > 0 && (
+          <span
+            className={
+              key === 'privateKey'
+                ? 'rounded border border-[var(--pt-danger)] bg-[var(--pt-danger)] px-1.5 py-0.5 pt-mono text-[10px] font-semibold leading-none text-[#f5f2ea]'
+                : 'rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] font-semibold leading-none text-[var(--pt-accent)]'
+            }
+          >
+            {count}
+          </span>
+        )}
+      </div>
+    )
+  }
+
+  const statusText =
+    result.detectorCounts.privateKey > 0
+      ? t.statusHighRisk
+      : result.matches.length > 0
+        ? t.statusRedacted
+        : t.statusClean
 
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile label={t.statTotal} value={result.matches.length} />
-        <StatTile label={t.statUnique} value={result.uniqueMap.length} />
+        <StatTile label={t.statUnique} value={result.uniqueCount} />
         <StatTile label={t.statChars} value={result.sanitized.length} />
-        <StatTile
-          label={t.statStatus}
-          value={result.matches.length > 0 ? t.statusRedacted : t.statusClean}
-        />
+        <StatTile label={t.statStatus} value={statusText} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -434,34 +348,42 @@ export function PiiTextRedactorTool() {
                 </ToolSelect>
               </ToolField>
 
-              <ToolField label={t.customWordsLabel} hint={t.customWordsHint}>
+              <ToolField
+                label={t.customWordsLabel}
+                hint={t.customWordsHint}
+                actions={
+                  result.detectorCounts.custom > 0 ? (
+                    <ToolBadge tone="neutral">{result.detectorCounts.custom}</ToolBadge>
+                  ) : undefined
+                }
+              >
                 <ToolInput
+                  size="sm"
                   value={customWords}
                   onChange={(e) => setCustomWords(e.target.value)}
                   placeholder={SAMPLE_CUSTOM_WORDS}
-                  className="text-xs"
                 />
               </ToolField>
             </div>
 
-            <div className="flex flex-wrap gap-3 py-1">
-              {(
-                [
-                  ['email', t.ruleEmail],
-                  ['phone', t.rulePhone],
-                  ['ip', t.ruleIp],
-                  ['card', t.ruleCard],
-                  ['secret', t.ruleSecret],
-                  ['id', t.ruleId],
-                ] as const
-              ).map(([key, label]) => (
-                <ToolToggle
-                  key={key}
-                  checked={rules[key]}
-                  onChange={(v) => setRules((prev) => ({ ...prev, [key]: v }))}
-                  label={label}
-                />
-              ))}
+            <div className="space-y-2.5 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-2.5">
+              <div className="space-y-1.5">
+                <div className="pt-label text-[11px] text-[var(--pt-ink-muted)]">
+                  {t.groupCore}
+                </div>
+                <div className="flex flex-wrap gap-x-3.5 gap-y-2">
+                  {coreDetectors.map(renderDetectorToggle)}
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--pt-border-subtle)] pt-2 space-y-1.5">
+                <div className="pt-label text-[11px] text-[var(--pt-ink-muted)]">
+                  {t.groupRegionalCrypto}
+                </div>
+                <div className="flex flex-wrap gap-x-3.5 gap-y-2">
+                  {regionalCryptoDetectors.map(renderDetectorToggle)}
+                </div>
+              </div>
             </div>
 
             <ToolTextarea
@@ -493,27 +415,59 @@ export function PiiTextRedactorTool() {
           }
         >
           <div className="space-y-3">
-            <CodeOutput value={result.sanitized} copyable={false} className="max-h-60 overflow-y-auto" />
+            {result.detectorCounts.privateKey > 0 && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-lg border border-[var(--pt-danger)] bg-[color-mix(in_srgb,var(--pt-danger)_10%,var(--pt-surface))] px-3 py-2.5 text-xs text-[var(--pt-ink)]"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-danger)]" />
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-[var(--pt-danger)]">
+                    {t.privKeyAlertTitle} ({result.detectorCounts.privateKey})
+                  </div>
+                  <p className="leading-relaxed text-[var(--pt-ink-soft)]">
+                    {t.privKeyAlertBody}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <CodeOutput
+              value={result.sanitized}
+              copyable={false}
+              className="max-h-60 overflow-y-auto"
+            />
 
             <div>
               <div className="pt-label mb-2 flex items-center gap-1.5">
                 <EyeOff className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                 <span>
-                  {t.mappingTitle} ({result.uniqueMap.length})
+                  {t.mappingTitle} ({result.vault.length})
                 </span>
               </div>
 
-              {result.uniqueMap.length === 0 ? (
+              {result.vault.length === 0 ? (
                 <p className="text-xs text-[var(--pt-ink-muted)]">{t.noFindings}</p>
               ) : (
                 <div className="max-h-48 space-y-1.5 overflow-y-auto">
-                  {result.uniqueMap.map(([raw, rep]) => (
+                  {result.vault.map((entry) => (
                     <div
-                      key={`${raw}-${rep}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-xs"
+                      key={`${entry.replacement}-${entry.primaryRaw}`}
+                      className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-xs"
                     >
-                      <ToolBadge tone="accent">{rep}</ToolBadge>
-                      <span className="truncate text-[var(--pt-ink-soft)]">{raw}</span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <ToolBadge tone={entry.kind === 'privateKey' ? 'danger' : 'accent'}>
+                          {entry.replacement}
+                        </ToolBadge>
+                        {entry.count > 1 && (
+                          <span className="text-[10px] text-[var(--pt-ink-muted)]">
+                            ×{entry.count}
+                          </span>
+                        )}
+                      </div>
+                      <span className="min-w-0 flex-1 truncate text-right text-[var(--pt-ink-soft)]">
+                        {entry.variants.join(' / ')}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -538,7 +492,11 @@ export function PiiTextRedactorTool() {
             label={t.restoreInputLabel}
             hint={t.restoreHint}
             actions={
-              <ToolButton variant="ghost" size="sm" onClick={() => setReplyToRestore(result.sanitized)}>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setReplyToRestore(result.sanitized)}
+              >
                 <RotateCcw className="h-3 w-3" />
                 <span>Sync</span>
               </ToolButton>

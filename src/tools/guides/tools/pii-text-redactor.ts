@@ -6,8 +6,9 @@ const guide: LocalizedToolGuide = {
       'Privacy-first local PII redactor and reversible anonymizer for AI prompts, logs, tickets, and contracts. Detects emails, phone numbers, IP addresses, Luhn-verified credit cards, API keys/JWTs, national IDs, and custom blocklist terms with reversible [TAG_N] placeholders, partial masks, or solid blocks.',
     specs: [
       {
-        label: 'Multi-Entity PII & Secret Detectors',
-        value: 'Identifies emails, phones, IPv4, Luhn-validated payment cards, Stripe/GitHub/AWS tokens, JWTs, SSN/CN IDs, and custom comma-separated terms',
+        label: 'Multi-Entity PII, Regional ID & Crypto Detectors',
+        value:
+          'Identifies emails, international & Nigerian (+234 / 0xxx) phones, IPv4/IPv6, Luhn cards, API keys/JWTs, SSN/CN IDs, labelled NIN/BVN & 10-digit NUBAN accounts, EVM 0x & Solana addresses, 64-hex private keys (with high-risk warning), and custom terms',
       },
       {
         label: '3 Redaction Styles',
@@ -28,8 +29,9 @@ const guide: LocalizedToolGuide = {
       '隐私优先的纯本地敏感信息脱敏与可逆还原工具：自动识别邮箱、手机号、IP 地址、通过 Luhn 校验的银行卡号、API Key / JWT、身份证/SSN 及自定义敏感词，支持可逆占位符（配合大模型提问后本地一键还原）、部分星号打码与实心色块遮盖。',
     specs: [
       {
-        label: '多类型 PII 与密钥自动检测',
-        value: '内置邮箱、电话、IPv4、Luhn 校验银行卡、Stripe/GitHub/AWS 密钥、JWT、身份证/SSN 及自定义敏感词块检测',
+        label: '多类型 PII、地区证件与钱包密钥检测',
+        value:
+          '内置邮箱、国际及尼日利亚 (+234 / 0xxx) 手机号、IPv4/IPv6、Luhn 银行卡、API Key/JWT、身份证/SSN、带标签 NIN/BVN 与 10 位 NUBAN 银行账号、EVM 0x / Solana 地址、64 位疑似私钥（含高危告警）及自定义敏感词检测',
       },
       {
         label: '三种脱敏风格自由切换',
@@ -50,8 +52,9 @@ const guide: LocalizedToolGuide = {
       'AI プロンプト・問い合わせログ・契約書向けの完全ローカル PII マスキング＆可逆復元ツール。メール・電話番号・IP・Luhn 検証済みカード番号・API キー／JWT・身分証番号・カスタム語句を検出し、[TAG_N] 可逆タグ・部分伏せ字・塗りつぶしで保護します。',
     specs: [
       {
-        label: '多種類の個人情報＆シークレット検出',
-        value: 'メール・電話・IPv4・Luhn 検証カード・Stripe/GitHub/AWS トークン・JWT・身分証番号・カスタム除外語を自動検出',
+        label: '個人情報・地域 ID・暗号資産キー検出',
+        value:
+          'メール・国際／ナイジェリア (+234 / 0xxx) 電話・IPv4/IPv6・Luhn カード・API キー／JWT・身分証／SSN・ラベル付き NIN/BVN および 10 桁 NUBAN 口座・EVM 0x／Solana アドレス・64 桁秘密鍵（警告付き）・カスタム語句を検出',
       },
       {
         label: '3種類のマスキング形式',
