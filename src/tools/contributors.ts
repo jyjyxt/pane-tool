@@ -450,6 +450,57 @@ export function getContributorUrlHost(raw?: string): string | null {
   }
 }
 
+const SOCIAL_LINK_HOSTS = new Set([
+  'x.com',
+  'twitter.com',
+  'instagram.com',
+  'instagr.am',
+  'threads.net',
+  'threads.com',
+  'facebook.com',
+  'fb.com',
+  'tiktok.com',
+  'youtube.com',
+  'youtu.be',
+  'linkedin.com',
+  'reddit.com',
+  'bsky.app',
+  'mastodon.social',
+  't.me',
+  'telegram.me',
+  'discord.gg',
+  'discord.com',
+  'weibo.com',
+  'weibo.cn',
+  'xiaohongshu.com',
+  'xhslink.com',
+  'douyin.com',
+  'bilibili.com',
+  'zhihu.com',
+  'jike.city',
+  'okjike.com',
+  'twitch.tv',
+  'pinterest.com',
+  'snapchat.com',
+  'line.me',
+])
+
+export function isSocialContributorUrl(raw?: string): boolean {
+  const host = getContributorUrlHost(raw)?.toLowerCase()
+  if (!host) return false
+  if (SOCIAL_LINK_HOSTS.has(host)) return true
+  for (const domain of SOCIAL_LINK_HOSTS) {
+    if (host.endsWith(`.${domain}`)) return true
+  }
+  return false
+}
+
+export function getContributorLinkRel(raw?: string): string {
+  return isSocialContributorUrl(raw)
+    ? 'noopener noreferrer nofollow'
+    : 'noopener noreferrer'
+}
+
 const ARC_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
 const ARC_TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/
 const ARC_EXPLORER_ORIGIN = 'https://explorer.arc.io'

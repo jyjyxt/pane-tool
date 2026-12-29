@@ -38,6 +38,7 @@ import {
   COFFEE_THANK_YOU_STATUS,
   formatShortHex,
   getAllToolCredits,
+  getContributorLinkRel,
   getContributorUrlHost,
   getSafeContributorUrl,
   resolveCreditContribution,
@@ -1200,7 +1201,7 @@ export function FeedbackHubView({
                             <a
                               href={safeUrl}
                               target="_blank"
-                              rel="noopener noreferrer"
+                              rel={getContributorLinkRel(safeUrl)}
                               className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-[var(--pt-ink)] transition-colors hover:text-[var(--pt-accent)]"
                             >
                               <span className="truncate">{displayName}</span>

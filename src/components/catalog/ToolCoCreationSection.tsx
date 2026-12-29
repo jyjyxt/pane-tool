@@ -26,6 +26,7 @@ import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import {
   COFFEE_THANK_YOU_STATUS,
+  getContributorLinkRel,
   getContributorUrlHost,
   getSafeContributorUrl,
   getToolCredits,
@@ -454,7 +455,7 @@ function CreditRow({
           <a
             href={safeUrl}
             target="_blank"
-            rel="noopener noreferrer"
+            rel={getContributorLinkRel(safeUrl)}
             className="inline-flex min-w-0 items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
           >
             <span className="truncate">{displayName}</span>
