@@ -178,9 +178,9 @@
     ]
   },
   "case-converter": {
-    "name": "ケース変換 & 文字数計測",
+    "name": "大文字小文字・命名規則（camelCase/snake）変換",
     "shortName": "ケース変換",
-    "description": "camelCase・snake_case・kebab-case・PascalCase 変換とバイト数計測。",
+    "description": "大文字・タイトルケース・camelCase・PascalCase・snake_case・kebab-case を一括変換し、文字数・単語数・UTF-8 バイト数を即時計測。",
     "keywords": [
       "命名規則",
       "文字数",
@@ -188,8 +188,8 @@
     ]
   },
   "slug-lorem": {
-    "name": "スラッグ & ダミー文生成",
-    "shortName": "スラッグ生成",
+    "name": "URL スラッグ生成＆Lorem Ipsum ダミー文作成",
+    "shortName": "スラッグ＆ダミー文",
     "description": "タイトルからきれいな URL スラッグを生成し、組版用ダミー段落も作成します。",
     "keywords": [
       "スラッグ",
@@ -207,14 +207,14 @@
     ]
   },
   "qr-code": {
-    "name": "写真融合・アート QR コード作成スタジオ",
-    "shortName": "アート QR 作成",
-    "description": "写真ハーフトーン融合・カラーモザイク・中央ロゴ・9種ドット形状・6種コーナー・グラデーション・CTAフレーム・実スキャン読取検証に対応した高精細 PNG/SVG QR コード作成ツール。",
+    "name": "QRコード作成（写真融合・ロゴ・SVG対応）",
+    "shortName": "QRコード作成",
+    "description": "URL・Wi-Fi・連絡先に対応した無期限 QR コードを無料作成。写真ハーフトーン融合、中央ロゴ、ドット形状変更、実スキャン検証、高精細 SVG/PNG 保存に対応。",
     "keywords": [
+      "QRコード作成",
+      "QRコード生成 無料",
       "写真入りQRコード",
       "ロゴ入りQRコード",
-      "デザインQR作成",
-      "ハーフトーンQR",
       "Wi-Fi QRコード",
       "SVG QR"
     ]
@@ -389,12 +389,14 @@
     ]
   },
   "video-to-gif": {
-    "name": "動画から GIF 作成",
-    "shortName": "動画→GIF",
+    "name": "動画・MP4 から GIF 変換（透かしなし）",
+    "shortName": "MP4→GIF",
     "description": "動画の指定区間から FPS・幅・色数を調整したループ再生対応アニメーション GIF を生成します。",
     "keywords": [
+      "MP4 GIF 変換",
+      "動画 GIF 変換",
       "GIF作成",
-      "動画GIF",
+      "透かしなし",
       "アニメーション"
     ]
   },
@@ -446,13 +448,14 @@
     ]
   },
   "video-to-audio": {
-    "name": "動画から音声抽出",
-    "shortName": "音声抽出",
+    "name": "動画から音声抽出・MP4→MP3 変換",
+    "shortName": "MP4→MP3",
     "description": "動画ファイルから音声トラックのみを取り出し、WAV・MP3・M4A・OGG として書き出します。",
     "keywords": [
+      "MP4 MP3 変換",
+      "動画 音声抽出",
       "音声抽出",
-      "mp3変換",
-      "wav",
+      "wav変換",
       "サウンド"
     ]
   },
@@ -761,8 +764,8 @@
     ]
   },
   "image-collage": {
-    "name": "画像連結・グリッドコラージュ作成",
-    "shortName": "画像連結・コラージュ",
+    "name": "画像結合・長尺スクショ連結＆グリッドコラージュ",
+    "shortName": "画像結合・コラージュ",
     "description": "重複自動カット対応の縦横長尺連結、Bentoテンプレート、メイソンリー、映画字幕連結をブラウザ内でドラッグ調整・高画質出力します。",
     "keywords": [
       "画像結合",
@@ -933,7 +936,7 @@
     ]
   },
   "image-ocr": {
-    "name": "画像文字起こし（ローカル OCR）",
+    "name": "画像から文字起こし・ローカル OCR 抽出",
     "shortName": "画像 OCR",
     "description": "Tesseract WASM によりスクリーンショットや書類から日本語・英語・中国語のテキストをブラウザ内でローカル抽出します。",
     "keywords": [
@@ -1723,8 +1726,8 @@
     ]
   },
   "word-frequency-readability": {
-    "name": "単語出現頻度・キーワード密度・可読性分析",
-    "shortName": "単語頻度・可読性",
+    "name": "文字数・単語数カウント＆キーワード密度・可読性分析",
+    "shortName": "文字数・可読性",
     "description": "単語数・読了目安・Flesch 可読スコア・上位キーワード密度バーをリアルタイム分析。ストップワード除外と CSV コピーに対応。",
     "keywords": [
       "単語頻度",
@@ -2131,8 +2134,8 @@
     ]
   },
   "signature-pad": {
-    "name": "手書き電子サイン作成（透過 PNG / SVG）",
-    "shortName": "電子サイン",
+    "name": "オンライン電子サイン作成（透過 PNG / SVG）",
+    "shortName": "電子サイン作成",
     "description": "マウス・タッチ・スタイラスで滑らかな電子サインを作成。テキスト署名や余白自動トリミング付き透過 PNG・SVG 保存に対応。",
     "keywords": [
       "電子サイン",
@@ -2758,7 +2761,7 @@
     ]
   },
   "bcrypt-argon2-hasher": {
-    "name": "PBKDF2 / Scrypt パスワードハッシュ生成・検証ツール",
+    "name": "PBKDF2 / Scrypt ハッシュ生成＆Bcrypt/Argon2 解析",
     "shortName": "パスワード KDF",
     "description": "Web Crypto PBKDF2 と RFC 7914 Scrypt によるローカル KDF 生成・定数時間検証ツール。PHC 文字列出力、OWASP 強度評価、Bcrypt/Argon2 パラメータ解析に対応。",
     "keywords": [
@@ -2849,8 +2852,8 @@
     ]
   },
   "keyboard-nkro-tester": {
-    "name": "キーボード全キー・NKRO 同時押し＆チャタリング診断",
-    "shortName": "キーボード NKRO",
+    "name": "オンラインキーボードテスト（NKRO同時押し・チャタリング診断）",
+    "shortName": "キーボードテスト",
     "description": "ANSI 配列マトリクスで押下・確認済みキーを可視化。最大同時押し数（6KRO/NKRO）と 45ms 未満のメカニカルスイッチ二度打ち（チャタリング）を即検出。",
     "keywords": [
       "キーボードテスト",
@@ -2901,8 +2904,8 @@
     ]
   },
   "audio-waveform-trimmer": {
-    "name": "音声波形トリマー＆フェード・WAV 切り出しツール",
-    "shortName": "音声波形トリマー",
+    "name": "MP3・音声波形カット＆フェード・着信音トリマー",
+    "shortName": "MP3・音声カット",
     "description": "音声・動画のオーディオを波形可視化し、ハンドル操作で切り出しや中抜き削除、フェードイン／アウト、ノーマライズを適用して無圧縮 16-bit WAV をローカル出力。",
     "keywords": [
       "音声トリミング",
@@ -3044,8 +3047,8 @@
     ]
   },
   "audio-merger-normalizer": {
-    "name": "音声ファイル結合・クロスフェード＆LUFS正規化ツール",
-    "shortName": "音声結合＆LUFS正規化",
+    "name": "MP3・音声ファイル結合＆LUFS ラウドネス正規化",
+    "shortName": "音声結合＆LUFS",
     "description": "複数の音声ファイルをローカルで結合し、クロスフェードや無音挿入、ITU-R BS.1770 LUFS 計測・正規化（-14/-16/-23 LUFS）、ピークリミッター付きで 16/24-bit WAV を書き出し。",
     "keywords": [
       "音声結合オンライン",
@@ -3434,8 +3437,8 @@
     ]
   },
   "audio-channel-studio": {
-    "name": "オーディオステレオ・モノラル変換＆ボーカル除去・抽出ラボ",
-    "shortName": "ステレオ＆ボーカル分離",
+    "name": "ボーカル除去・ステレオモノラル変換＆L/R分離",
+    "shortName": "ボーカル除去・L/R",
     "description": "ブラウザ完結の音声チャンネル＆Mid/Side ステレオ加工ラボ。低域温存付きカラオケ（ボーカル除去）、中央ボーカル抽出、モノラル化、L/R 反転・個別 WAV 書き出しに対応。",
     "keywords": [
       "ボーカル除去ブラウザ",

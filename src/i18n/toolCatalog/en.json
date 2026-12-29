@@ -90,14 +90,14 @@
     "description": "Test regular expressions with live match highlights, capture groups, and replace."
   },
   "case-converter": {
-    "name": "Case Converter & Stats",
+    "name": "Text Case Converter & Word Stats",
     "shortName": "Case & Stats",
-    "description": "Switch between camelCase, snake_case, kebab-case, PascalCase, and count bytes."
+    "description": "Convert text between UPPERCASE, Title Case, camelCase, PascalCase, snake_case, kebab-case, and dot.case with live word, character, and UTF-8 byte counts."
   },
   "slug-lorem": {
-    "name": "Slug & Copy Generator",
-    "shortName": "Slug & Copy",
-    "description": "Turn titles into clean URL slugs and generate editorial placeholder paragraphs."
+    "name": "URL Slugify & Lorem Ipsum Generator",
+    "shortName": "Slug & Lorem",
+    "description": "Convert titles into clean SEO-friendly URL slugs (slugify) and generate Lorem Ipsum placeholder paragraphs for layouts locally."
   },
   "timestamp": {
     "name": "Unix Timestamp Converter",
@@ -105,9 +105,9 @@
     "description": "Live Unix clock and instant converter between epoch seconds, ms, ISO, and local time."
   },
   "qr-code": {
-    "name": "QR Code & Picture QR Art Studio",
-    "shortName": "QR & Picture Studio",
-    "description": "Design artistic QR codes with Halftone photo fusion, color mosaic blend, center logos, 9 dot patterns, 6 eye shapes, gradients, CTA frames, live scannability verification, and HD PNG/SVG export locally."
+    "name": "QR Code Generator & Picture QR Studio",
+    "shortName": "QR Generator",
+    "description": "Create permanent QR codes with Halftone photo fusion, center logos, Wi-Fi/vCard payloads, custom dots, live scan checks, and HD SVG/PNG export locally."
   },
   "image-compressor": {
     "name": "Image Compressor",
@@ -175,9 +175,9 @@
     "description": "Extract PNG, JPEG, or WebP image sequences by FPS, fixed frame count, or single snapshot with one-click ZIP download."
   },
   "video-to-gif": {
-    "name": "Video to GIF Maker",
+    "name": "MP4 & Video to GIF Maker",
     "shortName": "Video to GIF",
-    "description": "Turn any video clip into an optimized looping animated GIF with custom FPS, width, and palette colors."
+    "description": "Convert MP4, MOV, or WebM video clips into optimized looping GIFs locally with custom FPS, width, and palette colors—no watermark and zero uploads."
   },
   "video-trimmer": {
     "name": "Video Trimmer & Cutter",
@@ -195,14 +195,14 @@
     "description": "Rotate videos by 90°, 180°, or 270° and mirror horizontally or vertically with live preview."
   },
   "video-speed-mute": {
-    "name": "Video Speed & Mute",
+    "name": "Video Speed Changer & Mute Audio",
     "shortName": "Speed & Mute",
-    "description": "Change video playback speed from 0.25× to 4× with synced audio or strip the audio track completely."
+    "description": "Speed up or slow down MP4, MOV, and WebM videos from 0.25× to 4× with synced audio, or strip the audio track completely to mute video locally."
   },
   "video-to-audio": {
-    "name": "Video to Audio Extractor",
-    "shortName": "Extract Audio",
-    "description": "Extract audio tracks from video files into WAV, MP3, M4A (AAC), or OGG with optional clip trimming."
+    "name": "MP4 to MP3 & Video to Audio Extractor",
+    "shortName": "MP4 to MP3",
+    "description": "Extract audio tracks from MP4, MOV, or WebM videos into MP3, WAV, M4A (AAC), or OGG locally with optional clip trimming and zero uploads."
   },
   "video-inspector": {
     "name": "Video Inspector & Contact Sheet",
@@ -242,7 +242,7 @@
   "alarm-clock": {
     "name": "Online Alarm Clock",
     "shortName": "Alarm Clock",
-    "description": "Schedule browser alarms with custom labels, synthesized ringtones, weekday repeats, snooze, and notifications."
+    "description": "Schedule browser alarms on an interactive 24-hour dial with custom labels, synthesized ringtones, snooze, fullscreen mode, and desktop alerts."
   },
   "interval-timer": {
     "name": "Interval & HIIT Timer",
@@ -265,9 +265,9 @@
     "description": "Flip a fair CSPRNG coin with custom labels, single or 1,000× batch simulation, streak tracking, and distribution stats."
   },
   "spin-wheel": {
-    "name": "Spin the Wheel Picker",
+    "name": "Spin the Wheel & Weighted Wheel of Names",
     "shortName": "Spin Wheel",
-    "description": "Interactive weighted decision wheel with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio."
+    "description": "Interactive weighted wheel spinner for names, raffles, and decisions with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio."
   },
   "random-picker": {
     "name": "Random Name Picker & Raffle",
@@ -292,7 +292,7 @@
   "random-number": {
     "name": "Random Number Generator",
     "shortName": "Random Number",
-    "description": "Generate unbiased CSPRNG integers or decimals in uniform or normal Gaussian distributions with no-repeat mode, histogram, and CSV."
+    "description": "Pick fair random integers or decimals between any min and max with no-repeat mode, uniform or bell-curve normal distributions, live histogram, and CSV export."
   },
   "lottery-generator": {
     "name": "Lottery Number Generator",
@@ -330,9 +330,9 @@
     "description": "Mask faces, license plates, phone numbers, and private text with brush or box mosaic, blur, and blackout bars locally."
   },
   "image-collage": {
-    "name": "Image Stitcher & Collage Maker",
-    "shortName": "Stitch & Collage",
-    "description": "Merge images into vertical/horizontal long screenshots with overlap auto-trim, Bento templates, masonry grids, or movie subtitle strips locally."
+    "name": "Combine Images, Long Screenshot & Collage",
+    "shortName": "Combine & Collage",
+    "description": "Combine photos side-by-side or stitch vertical long screenshots with overlap auto-trim, movie subtitle strips, masonry grids, and Bento layouts locally."
   },
   "image-splitter": {
     "name": "Image Grid Splitter & Slicer",
@@ -395,9 +395,9 @@
     "description": "Free online background remover to erase image backgrounds for portraits, products, and pets. Make transparent PNGs or swap white, solid, and gradient backdrops with no watermark."
   },
   "image-ocr": {
-    "name": "Image OCR / Text Extractor",
-    "shortName": "Image OCR",
-    "description": "Extract editable text from screenshots, receipts, and documents locally in English, Simplified Chinese, and Japanese via Tesseract WASM."
+    "name": "Offline Image to Text (OCR) Extractor",
+    "shortName": "Image to Text",
+    "description": "Extract editable text from screenshots, receipts, and JPG/PNG documents offline in English, Simplified Chinese, and Japanese directly in your browser."
   },
   "image-id-photo": {
     "name": "ID Photo Maker & 6-Inch Print Sheet",
@@ -685,9 +685,9 @@
     "description": "Build SEO robots.txt with per-bot rules and AI crawler blocking alongside valid XML Sitemaps 0.9 with lastmod, changefreq, priority, and file download."
   },
   "word-frequency-readability": {
-    "name": "Word Frequency & Readability Analyzer",
+    "name": "Word Counter, Frequency & Readability Analyzer",
     "shortName": "Word & Readability",
-    "description": "Analyze multilingual word counts, reading time, Flesch readability scores, and top keyword density bars with stop-word filtering and CSV export."
+    "description": "Count words, characters, and reading time while analyzing Flesch readability scores and top keyword density bars with stop-word filtering and CSV export."
   },
   "business-days-calculator": {
     "name": "Business & Working Days Calculator",
@@ -845,9 +845,9 @@
     "description": "Two-player digital game clock supporting Fischer increment, Simple Delay, Japanese Byo-yomi periods, custom handicap times, keyboard controls, and Web Audio clicks."
   },
   "signature-pad": {
-    "name": "Handwritten Signature Pad",
-    "shortName": "Signature Pad",
-    "description": "Draw smooth velocity-sensitive electronic signatures or stylized calligraphy text locally, auto-trim margins, and export transparent PNG or SVG."
+    "name": "Online Signature Maker (Transparent PNG/SVG)",
+    "shortName": "Signature Maker",
+    "description": "Draw smooth handwritten electronic signatures or create typed signatures locally, auto-trim margins, and download transparent PNG or vector SVG for PDFs."
   },
   "css-mesh-gradient": {
     "name": "Mesh Gradient Background Studio",
@@ -1095,7 +1095,7 @@
     "description": "Design and audit colorblind-safe chart palettes with Okabe-Ito, Paul Tol, IBM, Viridis, and Cividis presets, real-time 5-vision CVD simulation on charts, CIE Lab ΔE separation checks, and CSS/Tailwind/Python/SVG export."
   },
   "bcrypt-argon2-hasher": {
-    "name": "PBKDF2 & Scrypt Password Hasher / Verifier",
+    "name": "PBKDF2 & Scrypt Hasher + Bcrypt/Argon2 Inspector",
     "shortName": "Password KDF Hasher",
     "description": "Derive and verify password hashes locally via Web Crypto PBKDF2 (SHA-256/512) and standard RFC 7914 Scrypt with PHC output, constant-time verification, OWASP strength rating, and Bcrypt/Argon2 parameter inspection."
   },
@@ -1130,8 +1130,8 @@
     "description": "Audit fine-tuning JSONL datasets offline for syntax errors, broken role alternation, empty replies, duplicates, and token limits, and convert losslessly between OpenAI Messages, ShareGPT, and Alpaca formats."
   },
   "keyboard-nkro-tester": {
-    "name": "Keyboard Key Rollover (NKRO) & Chatter Tester",
-    "shortName": "Keyboard NKRO Test",
+    "name": "Online Keyboard Tester — NKRO & Chatter Test",
+    "shortName": "Keyboard Tester",
     "description": "Test mechanical and laptop keyboards locally with an interactive ANSI key matrix, real-time Peak NKRO simultaneous key counter, sub-45ms switch chatter double-click detection, and optional click sound."
   },
   "prompt-template-batch": {
@@ -1150,9 +1150,9 @@
     "description": "Visually drag-and-drop reorder, rotate (90°/180°/270°), duplicate, reverse, and delete PDF pages 100% locally with PDF.js page thumbnails and lossless pdf-lib export."
   },
   "audio-waveform-trimmer": {
-    "name": "Audio Waveform Trimmer, Fade & WAV Cutter",
-    "shortName": "Audio Waveform Trimmer",
-    "description": "Visualize, trim, fade-in/out, peak-normalize, or cut out the middle of local audio and video soundtracks on an interactive waveform canvas with loop preview and lossless 16-bit WAV export."
+    "name": "MP3 & Audio Waveform Cutter, Fade & Trimmer",
+    "shortName": "MP3 / Audio Cutter",
+    "description": "Cut, trim, fade-in/out, peak-normalize, or remove middle sections from local MP3, WAV, M4A, and video audio on an interactive waveform with lossless WAV export."
   },
   "seating-chart-generator": {
     "name": "Random Seating Chart & Table Constraint Planner",
@@ -1205,9 +1205,9 @@
     "description": "Calculate running pace and race finish times bidirectionally (km/mi), build negative/even/positive split pace bands, compute 5 training pace zones, and predict cross-distance race times via Riegel’s formula."
   },
   "audio-merger-normalizer": {
-    "name": "Audio Merger, Crossfade & LUFS Normalizer",
-    "shortName": "Audio Merger & LUFS",
-    "description": "Merge multiple local audio clips with equal-power crossfades or silence gaps, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS with true-peak limiting, and export 16/24-bit WAV."
+    "name": "Audio & MP3 Merger, Crossfade & LUFS Normalizer",
+    "shortName": "Merge Audio & LUFS",
+    "description": "Merge MP3, WAV, or M4A audio clips locally with equal-power crossfades or silence gaps, normalize podcast loudness (-14/-16/-23 LUFS), and export lossless WAV."
   },
   "ghost-leg-lottery": {
     "name": "Ghost Leg & Amidakuji Ladder Picker",
@@ -1355,9 +1355,9 @@
     "description": "Mask emails, phones, IPs, Luhn cards, API keys, JWTs, and custom words locally with reversible [TAG] placeholders to safely sanitize AI prompts."
   },
   "audio-channel-studio": {
-    "name": "Audio Stereo, Mono & Vocal Isolator",
-    "shortName": "Audio Stereo & Vocal",
-    "description": "Adjust stereo width, downmix to mono, swap or split L/R channels, and remove or isolate center vocals locally with live meters and WAV export."
+    "name": "Vocal Remover, Stereo to Mono & Channel Splitter",
+    "shortName": "Vocal & Channels",
+    "description": "Remove center vocals for karaoke, isolate vocals, convert stereo to mono, adjust stereo width, or split L/R audio channels locally with lossless WAV export."
   },
   "slot-machine-picker": {
     "name": "Slot Machine Raffle & 3-Reel Picker",

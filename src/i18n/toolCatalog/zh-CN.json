@@ -196,24 +196,26 @@
     ]
   },
   "case-converter": {
-    "name": "命名风格转换与字数统计",
-    "shortName": "命名与统计",
-    "description": "一键互转 camelCase、snake_case、kebab-case、PascalCase 并统计字节数。",
+    "name": "英文大小写与命名风格转换（含字数统计）",
+    "shortName": "大小写与命名",
+    "description": "一键互转全大写、标题首字母大写、camelCase、PascalCase、snake_case 与 kebab-case，并实时统计字数、字符数与 UTF-8 字节数。",
     "keywords": [
-      "驼峰",
-      "下划线",
-      "大小写",
+      "英文大小写转换",
+      "大小写转换",
+      "驼峰转换",
+      "下划线命名",
       "字数统计"
     ]
   },
   "slug-lorem": {
-    "name": "URL Slug 与占位文案生成",
-    "shortName": "Slug 与文案",
-    "description": "将标题整理为规范的 URL Slug，并快速生成排版测试占位段落。",
+    "name": "URL Slug 生成与 Lorem Ipsum 占位文案",
+    "shortName": "Slug 与假文",
+    "description": "将标题转换为规范的 SEO URL Slug，并快速生成排版测试用的 Lorem Ipsum 占位段落。",
     "keywords": [
-      "别名",
+      "url slug生成",
+      "lorem ipsum生成",
       "占位文本",
-      "假文",
+      "假文生成",
       "排版"
     ]
   },
@@ -229,14 +231,15 @@
     ]
   },
   "qr-code": {
-    "name": "艺术二维码与图片融合 QR 工作室",
-    "shortName": "艺术二维码",
-    "description": "纯本地制作高颜值艺术二维码：支持半色调整图融合、炫彩像素融图、中心 Logo 徽章、9 种码点形态、6 种定位角眼、渐变色、扫码外框、实时真扫码可扫性校验，以及超清 PNG 与矢量 SVG 导出。",
+    "name": "在线二维码生成器（支持融图与 Logo）",
+    "shortName": "二维码生成器",
+    "description": "免费离线生成永久有效二维码，支持网址/Wi-Fi/名片、半色调图片融合、中心 Logo、自定义码点、实测可扫性校验与高清 PNG/SVG 导出，无水印不过期。",
     "keywords": [
-      "艺术二维码",
-      "图片融合二维码",
+      "在线二维码生成器",
+      "二维码生成",
       "带Logo二维码",
-      "半色调二维码",
+      "图片融合二维码",
+      "艺术二维码",
       "Wi-Fi二维码",
       "矢量SVG二维码"
     ]
@@ -433,14 +436,15 @@
     ]
   },
   "video-to-gif": {
-    "name": "视频转 GIF 动图",
+    "name": "在线视频转 GIF 动图（MP4 无水印）",
     "shortName": "视频转 GIF",
     "description": "截取任意视频片段制作循环 GIF 动图，可自定义宽度、帧率与调色板色彩数量。",
     "keywords": [
       "视频转gif",
-      "动图",
-      "表情包",
-      "gif制作"
+      "mp4转gif",
+      "无水印gif",
+      "动图制作",
+      "表情包"
     ]
   },
   "video-trimmer": {
@@ -493,15 +497,16 @@
     ]
   },
   "video-to-audio": {
-    "name": "视频提取音频",
-    "shortName": "提取音频",
+    "name": "视频提取音频 / MP4 转 MP3",
+    "shortName": "视频转 MP3",
     "description": "从视频中快速剥离音轨并导出 WAV、MP3、M4A (AAC) 或 OGG，支持仅提取选定片段。",
     "keywords": [
-      "提取音频",
       "视频转mp3",
+      "mp4转mp3",
+      "视频提取音频",
+      "提取音频",
       "视频转wav",
-      "分离声音",
-      "音轨"
+      "分离声音"
     ]
   },
   "video-inspector": {
@@ -841,7 +846,7 @@
     ]
   },
   "image-collage": {
-    "name": "长图拼接与网格拼图工坊",
+    "name": "在线长图拼接与多图拼图（滚动截图去重）",
     "shortName": "长图拼图",
     "description": "多图纵向/横向长图拼接（支持滚动截图智能去重与电影台词拼图），以及 Bento 杂志模板、自由网格、瀑布流与画布拖拽构图。",
     "keywords": [
@@ -1030,9 +1035,9 @@
     ]
   },
   "image-ocr": {
-    "name": "图片文字识别（本地 OCR）",
-    "shortName": "图片 OCR",
-    "description": "基于 Tesseract WASM 纯本地提取截图、发票与扫描件中的文字，支持简体中文、英文、日语及混合识别，一键复制导出 TXT。",
+    "name": "在线图片转文字（本地离线 OCR 识别）",
+    "shortName": "图片转文字",
+    "description": "纯本地离线提取截图、发票与扫描件中的可编辑文字，支持简体中文、英文、日语及混合识别，照片零上传，一键复制导出 TXT。",
     "keywords": [
       "ocr",
       "文字识别",
@@ -1882,17 +1887,17 @@
     ]
   },
   "word-frequency-readability": {
-    "name": "词频统计、关键词密度与可读性分析",
-    "shortName": "词频与可读性",
+    "name": "在线字数统计、词频与可读性分析",
+    "shortName": "字数与可读性",
     "description": "实时分析中英文章词数、预计阅读时长、Flesch 易读性评分与高频关键词密度柱状图，支持中英停用词过滤及 CSV 导出。",
     "keywords": [
+      "在线字数统计",
+      "字数统计",
+      "字符统计",
       "词频统计",
       "关键词密度",
       "可读性",
-      "阅读时间",
-      "flesch",
-      "停用词",
-      "seo文案"
+      "阅读时间"
     ]
   },
   "business-days-calculator": {
@@ -2324,16 +2329,16 @@
     ]
   },
   "signature-pad": {
-    "name": "电子手写签名板 (透明 PNG/SVG)",
-    "shortName": "手写签名板",
+    "name": "在线电子手写签名生成（透明 PNG/SVG）",
+    "shortName": "电子签名生成",
     "description": "支持鼠标、触屏与手写笔流畅签字并自带速度笔锋，另提供文字艺术签模式，自动裁切留白导出透明 PNG 与矢量 SVG。",
     "keywords": [
-      "电子签名",
-      "手写签名",
-      "透明签名",
-      "签章",
-      "png签名",
-      "svg签名"
+      "在线电子签名",
+      "手写签名生成",
+      "透明背景签名",
+      "透明png签名",
+      "svg签名",
+      "签章"
     ]
   },
   "css-mesh-gradient": {
@@ -2975,7 +2980,7 @@
     ]
   },
   "bcrypt-argon2-hasher": {
-    "name": "PBKDF2 / Scrypt 密码哈希与校验器",
+    "name": "PBKDF2 / Scrypt 密码哈希生成与 Bcrypt/Argon2 解析",
     "shortName": "密码 KDF 哈希",
     "description": "基于 Web Crypto PBKDF2 与标准 RFC 7914 Scrypt 的本地密码派生与校验工具，输出标准 PHC 字符串、评估 OWASP 强度并解析 Bcrypt/Argon2 参数。",
     "keywords": [
@@ -3066,8 +3071,8 @@
     ]
   },
   "keyboard-nkro-tester": {
-    "name": "键盘按键、全键无冲 (NKRO) 与连击检测仪",
-    "shortName": "键盘无冲连击测",
+    "name": "在线键盘按键测试、全键无冲 (NKRO) 与连击检测",
+    "shortName": "在线键盘测试",
     "description": "可视化 ANSI 键盘实时检测每颗按键触发状态、历史峰值同时按键数 (6KRO/NKRO) 与毫秒级机械轴双击连击故障，支持功能键拦截与音效反馈。",
     "keywords": [
       "在线键盘测试",
@@ -3118,15 +3123,15 @@
     ]
   },
   "audio-waveform-trimmer": {
-    "name": "音频波形可视化剪辑、淡入淡出与铃声裁剪",
-    "shortName": "音频波形剪辑",
+    "name": "在线音频裁剪、淡入淡出与铃声剪辑",
+    "shortName": "音频裁剪",
     "description": "拖入本地音频或视频文件，在交互式波形图上拖动首尾手柄精准截取或反向剪除中段，支持淡入淡出、响度归一化、循环试听与无损 16-bit WAV 导出。",
     "keywords": [
-      "音频剪辑工具",
+      "mp3剪辑",
+      "在线音频裁剪",
       "音频波形裁剪",
       "铃声制作截取",
       "音频淡入淡出",
-      "在线本地剪音频",
       "WAV导出"
     ]
   },
@@ -3261,16 +3266,16 @@
     ]
   },
   "audio-merger-normalizer": {
-    "name": "多段音频合并、交叉淡化与 LUFS 响度均衡器",
-    "shortName": "音频合并与响度均衡",
+    "name": "在线音频合并拼接与 LUFS 响度标准化",
+    "shortName": "音频合并与响度",
     "description": "100% 本地多格式音频拼接与响度标准化：支持单段裁剪与增益、等功率交叉淡化、ITU-R BS.1770 LUFS 测量与一键标准化（-14/-16/-23 LUFS）及防削波限幅，导出 16/24-bit 无损 WAV。",
     "keywords": [
-      "音频合并拼接",
-      "多段音频合成",
-      "交叉淡化过渡",
+      "音频合并",
+      "mp3合并",
+      "多段音频拼接",
+      "交叉淡化",
       "LUFS响度标准化",
-      "播客音量均衡",
-      "无损WAV导出"
+      "播客音量均衡"
     ]
   },
   "ghost-leg-lottery": {
@@ -3651,16 +3656,17 @@
     ]
   },
   "audio-channel-studio": {
-    "name": "音频声道分离、立体声扩展与人声消除/提取工坊",
-    "shortName": "声道与人声分离",
+    "name": "人声消除伴奏提取与声道分离",
+    "shortName": "人声消除与声道",
     "description": "纯本地音频声道处理与 Mid/Side 立体声工坊：支持人声消除伴奏（带低频保留）、中置人声提取、立体声转单声道、左右声道互换反相、声场宽窄调节及分离 WAV 导出。",
     "keywords": [
-      "人声消除伴奏提取",
+      "人声消除",
+      "提取伴奏",
+      "消人声",
       "立体声转单声道",
       "音频左右声道分离",
-      "Mid Side立体声扩展",
-      "人声提取中置分离",
-      "本地音频声道处理"
+      "人声提取",
+      "Mid Side立体声"
     ]
   },
   "slot-machine-picker": {

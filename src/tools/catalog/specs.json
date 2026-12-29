@@ -305,28 +305,25 @@
   {
     "id": "image-collage",
     "code": "A-12",
-    "name": "Image Stitcher & Collage Maker",
-    "shortName": "Stitch & Collage",
-    "description": "Merge images into vertical/horizontal long screenshots with overlap auto-trim, Bento templates, masonry grids, or movie subtitle strips locally.",
+    "name": "Combine Images, Long Screenshot & Collage",
+    "shortName": "Combine & Collage",
+    "description": "Combine photos side-by-side or stitch vertical long screenshots with overlap auto-trim, movie subtitle strips, masonry grids, and Bento layouts locally.",
     "category": "images",
     "keywords": [
-      "stitch",
-      "collage",
-      "merge",
-      "merge images",
-      "combine",
-      "long screenshot",
-      "grid",
-      "bento",
-      "masonry",
-      "subtitle stitch",
-      "join images"
+      "combine images online",
+      "merge photos side by side",
+      "long screenshot stitcher",
+      "photo collage maker no watermark",
+      "movie subtitle stitch",
+      "bento photo grid",
+      "join images vertically"
     ],
     "iconName": "layout-grid",
     "featured": true,
     "engineId": "image-collage",
     "seo": {
-      "titleOverride": "Image Stitcher & Photo Grid Collage Maker | PaneTool"
+      "titleOverride": "Combine Images, Long Screenshot & Photo Grid | PaneTool",
+      "descriptionOverride": "Combine photos side-by-side or stitch vertical long screenshots with auto overlap trim, movie subtitle strips, and Bento grids. No watermark, zero uploads."
     }
   },
   {
@@ -610,24 +607,25 @@
   {
     "id": "image-ocr",
     "code": "A-25",
-    "name": "Image OCR / Text Extractor",
-    "shortName": "Image OCR",
-    "description": "Extract editable text from screenshots, receipts, and documents locally in English, Simplified Chinese, and Japanese via Tesseract WASM.",
+    "name": "Offline Image to Text (OCR) Extractor",
+    "shortName": "Image to Text",
+    "description": "Extract editable text from screenshots, receipts, and JPG/PNG documents offline in English, Simplified Chinese, and Japanese directly in your browser.",
     "category": "images",
     "keywords": [
-      "ocr",
-      "image to text",
-      "extract text",
-      "tesseract",
-      "scan text",
-      "chinese ocr",
-      "japanese ocr"
+      "offline ocr",
+      "image to text no upload",
+      "extract text from screenshot",
+      "chinese ocr online",
+      "japanese ocr online",
+      "free ocr",
+      "tesseract"
     ],
     "iconName": "scan-text",
     "featured": true,
     "engineId": "image-ocr",
     "seo": {
-      "titleOverride": "Image to Text OCR — EN, Chinese & Japanese | PaneTool"
+      "titleOverride": "Offline Image to Text (OCR) — EN, ZH & JA | PaneTool",
+      "descriptionOverride": "Extract editable text from screenshots, receipts, and JPG/PNG images offline in English, Chinese, and Japanese. 100% private in your browser, zero uploads."
     }
   },
   {
@@ -822,18 +820,17 @@
   {
     "id": "signature-pad",
     "code": "A-34",
-    "name": "Handwritten Signature Pad",
-    "shortName": "Signature Pad",
-    "description": "Draw smooth velocity-sensitive electronic signatures or stylized calligraphy text locally, auto-trim margins, and export transparent PNG or SVG.",
+    "name": "Online Signature Maker (Transparent PNG/SVG)",
+    "shortName": "Signature Maker",
+    "description": "Draw smooth handwritten electronic signatures or create typed signatures locally, auto-trim margins, and download transparent PNG or vector SVG for PDFs.",
     "category": "images",
     "keywords": [
-      "signature",
-      "handwritten",
-      "esign",
-      "draw signature",
-      "transparent png",
-      "svg signature",
-      "autograph"
+      "transparent png signature maker",
+      "draw signature online no upload",
+      "electronic signature generator",
+      "handwritten signature svg",
+      "signature pad",
+      "sign pdf transparent png"
     ],
     "iconName": "pen-tool",
     "engineId": "signature-pad",
@@ -843,7 +840,8 @@
       "image-chroma"
     ],
     "seo": {
-      "titleOverride": "Online Signature Pad — Draw PNG & SVG | PaneTool"
+      "titleOverride": "Draw Transparent PNG & SVG Signature Online | PaneTool",
+      "descriptionOverride": "Create a handwritten or typed electronic signature online, auto-trim whitespace, and download transparent PNG or vector SVG for PDFs and Docs. Zero uploads."
     }
   },
   {
@@ -1373,7 +1371,8 @@
     "featured": true,
     "engineId": "video-compressor",
     "seo": {
-      "titleOverride": "Compress Video for Discord 8MB / 10MB & Gmail | PaneTool"
+      "titleOverride": "Compress MP4 for Discord 8MB / 10MB & Gmail | PaneTool",
+      "descriptionOverride": "Shrink MP4, MOV, and WebM videos under Discord 8MB / 10MB, Slack 15MB, or Gmail 25MB limits in one click. Free 8mb.video alternative, no watermark, zero upload."
     }
   },
   {
@@ -1403,23 +1402,24 @@
   {
     "id": "video-to-gif",
     "code": "V-04",
-    "name": "Video to GIF Maker",
+    "name": "MP4 & Video to GIF Maker",
     "shortName": "Video to GIF",
-    "description": "Turn any video clip into an optimized looping animated GIF with custom FPS, width, and palette colors.",
+    "description": "Convert MP4, MOV, or WebM video clips into optimized looping GIFs locally with custom FPS, width, and palette colors—no watermark and zero uploads.",
     "category": "videos",
     "keywords": [
-      "video",
-      "gif",
-      "animated",
-      "meme",
-      "clip",
-      "loop",
-      "convert"
+      "mp4 to gif",
+      "video to gif",
+      "mov to gif",
+      "video to gif no watermark",
+      "gif maker",
+      "animated gif",
+      "clip to gif"
     ],
     "iconName": "sparkles",
     "engineId": "video-to-gif",
     "seo": {
-      "titleOverride": "Video to Animated GIF Converter Online | PaneTool"
+      "titleOverride": "MP4 to GIF & Video to GIF (No Watermark) | PaneTool",
+      "descriptionOverride": "Convert MP4, MOV, or WebM clips into crisp looping GIFs locally. Customize FPS, width, and color palette with zero uploads, no watermark, and no signup."
     }
   },
   {
@@ -1493,48 +1493,50 @@
   {
     "id": "video-speed-mute",
     "code": "V-08",
-    "name": "Video Speed & Mute",
+    "name": "Video Speed Changer & Mute Audio",
     "shortName": "Speed & Mute",
-    "description": "Change video playback speed from 0.25× to 4× with synced audio or strip the audio track completely.",
+    "description": "Speed up or slow down MP4, MOV, and WebM videos from 0.25× to 4× with synced audio, or strip the audio track completely to mute video locally.",
     "category": "videos",
     "keywords": [
-      "video",
-      "speed",
+      "speed up video online",
+      "slow down video",
+      "remove audio from video",
+      "mute video online",
+      "video speed changer",
       "slow motion",
-      "fast forward",
       "timelapse",
-      "mute",
-      "remove audio",
-      "silent"
+      "silent video"
     ],
     "iconName": "gauge",
     "engineId": "video-speed-mute",
     "seo": {
-      "titleOverride": "Change Video Speed (0.25×–4×) or Mute Audio | PaneTool"
+      "titleOverride": "Speed Up, Slow Down or Mute Video (Local) | PaneTool",
+      "descriptionOverride": "Speed up or slow down MP4/MOV/WebM videos (0.25x–4x) with synced audio, or remove sound completely to mute video locally. Free, no watermark, zero uploads."
     }
   },
   {
     "id": "video-to-audio",
     "code": "V-09",
-    "name": "Video to Audio Extractor",
-    "shortName": "Extract Audio",
-    "description": "Extract audio tracks from video files into WAV, MP3, M4A (AAC), or OGG with optional clip trimming.",
+    "name": "MP4 to MP3 & Video to Audio Extractor",
+    "shortName": "MP4 to MP3",
+    "description": "Extract audio tracks from MP4, MOV, or WebM videos into MP3, WAV, M4A (AAC), or OGG locally with optional clip trimming and zero uploads.",
     "category": "videos",
     "keywords": [
-      "video",
-      "audio",
-      "extract",
-      "mp3",
+      "mp4 to mp3",
+      "video to mp3",
+      "extract audio from video",
+      "video to audio",
+      "extract audio no upload",
+      "mov to mp3",
       "wav",
       "m4a",
-      "aac",
-      "ogg",
-      "sound"
+      "ogg"
     ],
     "iconName": "music",
     "engineId": "video-to-audio",
     "seo": {
-      "titleOverride": "Extract Audio from Video — MP3, WAV & M4A | PaneTool"
+      "titleOverride": "MP4 to MP3 & Extract Audio Online (No Upload) | PaneTool",
+      "descriptionOverride": "Convert MP4, MOV, or WebM videos to MP3, WAV, M4A, or OGG directly in your browser. Trim audio clips with no file size limits, no watermark, and zero uploads."
     }
   },
   {
@@ -1702,17 +1704,17 @@
   {
     "id": "audio-waveform-trimmer",
     "code": "V-16",
-    "name": "Audio Waveform Trimmer, Fade & WAV Cutter",
-    "shortName": "Audio Waveform Trimmer",
-    "description": "Visualize, trim, fade-in/out, peak-normalize, or cut out the middle of local audio and video soundtracks on an interactive waveform canvas with loop preview and lossless 16-bit WAV export.",
+    "name": "MP3 & Audio Waveform Cutter, Fade & Trimmer",
+    "shortName": "MP3 / Audio Cutter",
+    "description": "Cut, trim, fade-in/out, peak-normalize, or remove middle sections from local MP3, WAV, M4A, and video audio on an interactive waveform with lossless WAV export.",
     "category": "videos",
     "keywords": [
+      "mp3 cutter online no upload",
       "audio waveform trimmer",
-      "audio cutter online local",
+      "audio cutter offline",
       "mp3 ringtone cutter",
       "audio fade in fade out",
-      "cut middle of audio",
-      "export wav web audio"
+      "cut middle of audio"
     ],
     "iconName": "music",
     "engineId": "audio-waveform-trimmer",
@@ -1722,8 +1724,8 @@
       "video-speed-mute"
     ],
     "seo": {
-      "descriptionOverride": "Visualize, trim, fade, normalize, or cut local audio and video soundtracks on an interactive waveform with lossless 16-bit WAV export. Zero uploads.",
-      "titleOverride": "Online Audio Trimmer, Cutter & Fade Editor | PaneTool"
+      "descriptionOverride": "Cut, trim, or remove middle sections from MP3, WAV, M4A, and video audio on an interactive waveform with fade-in/out and lossless WAV export. Zero uploads.",
+      "titleOverride": "MP3 & Audio Waveform Cutter (No Upload) | PaneTool"
     }
   },
   {
@@ -1756,17 +1758,17 @@
   {
     "id": "audio-merger-normalizer",
     "code": "V-18",
-    "name": "Audio Merger, Crossfade & LUFS Normalizer",
-    "shortName": "Audio Merger & LUFS",
-    "description": "Merge multiple local audio clips with equal-power crossfades or silence gaps, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS with true-peak limiting, and export 16/24-bit WAV.",
+    "name": "Audio & MP3 Merger, Crossfade & LUFS Normalizer",
+    "shortName": "Merge Audio & LUFS",
+    "description": "Merge MP3, WAV, or M4A audio clips locally with equal-power crossfades or silence gaps, normalize podcast loudness (-14/-16/-23 LUFS), and export lossless WAV.",
     "category": "videos",
     "keywords": [
-      "audio merger online",
+      "merge mp3 online no upload",
+      "combine audio files offline",
       "join mp3 wav locally",
       "audio crossfade combiner",
-      "lufs loudness normalizer",
-      "podcast -16 lufs normalize",
-      "true peak limiter wav"
+      "podcast -16 lufs normalizer",
+      "lufs loudness normalizer"
     ],
     "iconName": "music",
     "engineId": "audio-merger-normalizer",
@@ -1776,8 +1778,8 @@
       "video-to-audio"
     ],
     "seo": {
-      "descriptionOverride": "Merge audio clips with crossfades or silence, measure ITU-R BS.1770 LUFS loudness, normalize to -14/-16/-23 LUFS, and export WAV locally. Zero uploads.",
-      "titleOverride": "Audio Merger, Crossfade & LUFS Normalizer | PaneTool"
+      "descriptionOverride": "Join MP3, WAV, or M4A audio clips with crossfades or silence gaps and normalize podcast loudness (-14/-16/-23 LUFS) locally. Lossless WAV export, zero uploads.",
+      "titleOverride": "Merge MP3 & Audio Files + LUFS Normalizer | PaneTool"
     }
   },
   {
@@ -1889,16 +1891,17 @@
   {
     "id": "audio-channel-studio",
     "code": "V-23",
-    "name": "Audio Stereo, Mono & Vocal Isolator",
-    "shortName": "Audio Stereo & Vocal",
-    "description": "Adjust stereo width, downmix to mono, swap or split L/R channels, and remove or isolate center vocals locally with live meters and WAV export.",
+    "name": "Vocal Remover, Stereo to Mono & Channel Splitter",
+    "shortName": "Vocal & Channels",
+    "description": "Remove center vocals for karaoke, isolate vocals, convert stereo to mono, adjust stereo width, or split L/R audio channels locally with lossless WAV export.",
     "category": "videos",
     "keywords": [
-      "vocal remover browser",
+      "vocal remover online no upload",
+      "remove vocals from song offline",
+      "karaoke maker browser",
       "stereo to mono converter",
       "audio channel splitter wav",
       "mid side stereo width tool",
-      "karaoke center cancel local",
       "swap left right audio channels"
     ],
     "iconName": "sliders-horizontal",
@@ -1909,7 +1912,8 @@
       "audio-silence-remover"
     ],
     "seo": {
-      "titleOverride": "Stereo to Mono Converter & Vocal Isolator | PaneTool"
+      "titleOverride": "Vocal Remover & Stereo to Mono (No Upload) | PaneTool",
+      "descriptionOverride": "Remove vocals for karaoke, isolate center vocals, convert stereo to mono, or split L/R channels locally in your browser. Lossless WAV export, zero uploads."
     }
   },
   {
@@ -2142,25 +2146,26 @@
   {
     "id": "spin-wheel",
     "code": "R-03",
-    "name": "Spin the Wheel Picker",
+    "name": "Spin the Wheel & Weighted Wheel of Names",
     "shortName": "Spin Wheel",
-    "description": "Interactive weighted decision wheel with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio.",
+    "description": "Interactive weighted wheel spinner for names, raffles, and decisions with custom slices, auto-remove winners, fullscreen mode, presets, and peg click audio.",
     "category": "random",
     "keywords": [
-      "wheel",
-      "spin",
-      "roulette",
-      "picker",
-      "decision",
-      "lunch",
-      "raffle",
-      "random"
+      "spin the wheel",
+      "wheel of names",
+      "weighted wheel spinner",
+      "random wheel",
+      "name wheel picker",
+      "raffle wheel",
+      "decision wheel",
+      "roulette"
     ],
     "iconName": "disc-3",
     "featured": true,
     "engineId": "spin-wheel",
     "seo": {
-      "titleOverride": "Spin the Wheel — Random Decision Picker | PaneTool"
+      "titleOverride": "Spin the Wheel — Weighted Wheel of Names | PaneTool",
+      "descriptionOverride": "Free online wheel spinner for names, raffles, and classroom picks. Set custom slice weights, auto-remove winners, and present fullscreen with zero signup."
     }
   },
   {
@@ -2260,23 +2265,23 @@
     "code": "R-08",
     "name": "Random Number Generator",
     "shortName": "Random Number",
-    "description": "Generate unbiased CSPRNG integers or decimals in uniform or normal Gaussian distributions with no-repeat mode, histogram, and CSV.",
+    "description": "Pick fair random integers or decimals between any min and max with no-repeat mode, uniform or bell-curve normal distributions, live histogram, and CSV export.",
     "category": "random",
     "keywords": [
-      "random number",
-      "rng",
-      "integer",
-      "decimal",
-      "gaussian",
-      "normal",
+      "random number generator",
+      "random number no repeat",
+      "rng min max",
+      "random integer",
+      "random decimal",
+      "normal distribution generator",
       "histogram",
       "csv"
     ],
     "iconName": "shuffle",
     "engineId": "random-number",
     "seo": {
-      "titleOverride": "Random Number Generator (Uniform & Normal) | PaneTool",
-      "descriptionOverride": "Generate unbiased CSPRNG random integers or decimals (uniform or normal Gaussian) with no-repeat mode, histogram, and CSV export locally."
+      "titleOverride": "Random Number Generator — No Repeat & CSV | PaneTool",
+      "descriptionOverride": "Pick fair random integers or decimals between any min and max with no-repeat mode, uniform or bell-curve normal distributions, live histogram, and CSV export."
     }
   },
   {
@@ -2882,23 +2887,21 @@
   {
     "id": "qr-code",
     "code": "H-03",
-    "name": "QR Code & Picture QR Art Studio",
-    "shortName": "QR & Picture Studio",
-    "description": "Design artistic QR codes with Halftone photo fusion, color mosaic blend, center logos, 9 dot patterns, 6 eye shapes, gradients, CTA frames, live scannability verification, and HD PNG/SVG export locally.",
+    "name": "QR Code Generator & Picture QR Studio",
+    "shortName": "QR Generator",
+    "description": "Create permanent QR codes with Halftone photo fusion, center logos, Wi-Fi/vCard payloads, custom dots, live scan checks, and HD SVG/PNG export locally.",
     "category": "generators",
     "keywords": [
-      "qr",
-      "qrcode",
+      "qr code generator",
       "qr code with picture",
-      "halftone qr code generator",
       "qr code with logo",
+      "halftone qr code generator",
+      "static qr code svg",
+      "wifi qr code",
+      "vcard qr",
       "custom qr art studio",
-      "restyle qr code",
       "wechat qr beautify",
-      "telegram qr code",
-      "svg",
-      "wifi qr",
-      "vcard qr"
+      "telegram qr code"
     ],
     "iconName": "qr-code",
     "engineId": "qr-code",
@@ -2913,8 +2916,8 @@
       "svg-to-png-batch"
     ],
     "seo": {
-      "titleOverride": "QR Code with Picture, Logo & Art Studio (SVG/PNG) | PaneTool",
-      "descriptionOverride": "Design artistic QR codes with photo fusion, halftone art, center logos, custom dot styles, live scan checks, and HD PNG/SVG export. 100% local, zero uploads."
+      "titleOverride": "QR Code Generator with Picture & Logo (SVG) | PaneTool",
+      "descriptionOverride": "Create permanent QR codes with photo fusion, center logos, Wi-Fi/vCard payloads, custom dots, and live scan checks. Free SVG/PNG export, no signup, no expiry."
     }
   },
   {
@@ -4189,7 +4192,7 @@
   {
     "id": "bcrypt-argon2-hasher",
     "code": "B-20",
-    "name": "PBKDF2 & Scrypt Password Hasher / Verifier",
+    "name": "PBKDF2 & Scrypt Hasher + Bcrypt/Argon2 Inspector",
     "shortName": "Password KDF Hasher",
     "description": "Derive and verify password hashes locally via Web Crypto PBKDF2 (SHA-256/512) and standard RFC 7914 Scrypt with PHC output, constant-time verification, OWASP strength rating, and Bcrypt/Argon2 parameter inspection.",
     "category": "crypto",
@@ -4209,7 +4212,8 @@
       "password-generator"
     ],
     "seo": {
-      "descriptionOverride": "Derive and verify password hashes locally with PBKDF2 and RFC 7914 Scrypt (PHC format), OWASP strength ratings, and Bcrypt/Argon2 param inspection."
+      "descriptionOverride": "Generate and verify PBKDF2 & Scrypt hashes (PHC format) offline, check OWASP strength, and inspect Bcrypt or Argon2 hash parameters locally. Zero uploads.",
+      "titleOverride": "PBKDF2 & Scrypt Hasher + Bcrypt/Argon2 Check | PaneTool"
     }
   },
   {
@@ -6641,8 +6645,8 @@
       "cron-explainer"
     ],
     "seo": {
-      "titleOverride": "Backup & File Transfer Bandwidth Calculator | PaneTool",
-      "descriptionOverride": "Free backup & file transfer bandwidth calculator. Estimate download times with protocol overhead, convert Mbps/Gbps/MB/s, and calculate monthly CDN egress."
+      "titleOverride": "Download Time, Mbps to MB/s & CDN Calculator | PaneTool",
+      "descriptionOverride": "Estimate file download and transfer times with TCP overhead, convert Mbps/Gbps/MB/s speeds, and plan monthly CDN egress bandwidth locally in your browser."
     }
   },
   {
@@ -6702,8 +6706,8 @@
   {
     "id": "keyboard-nkro-tester",
     "code": "E-23",
-    "name": "Keyboard Key Rollover (NKRO) & Chatter Tester",
-    "shortName": "Keyboard NKRO Test",
+    "name": "Online Keyboard Tester — NKRO & Chatter Test",
+    "shortName": "Keyboard Tester",
     "description": "Test mechanical and laptop keyboards locally with an interactive ANSI key matrix, real-time Peak NKRO simultaneous key counter, sub-45ms switch chatter double-click detection, and optional click sound.",
     "category": "web",
     "keywords": [
@@ -6722,7 +6726,8 @@
       "bandwidth-transfer-calc"
     ],
     "seo": {
-      "descriptionOverride": "Test mechanical and laptop keyboards locally with an interactive ANSI matrix, real-time Peak NKRO counter, and sub-45ms switch chatter detection."
+      "descriptionOverride": "Test every key on mechanical or laptop keyboards locally. Check Peak NKRO key rollover, detect sub-45ms switch double-click chatter, and inspect key latency.",
+      "titleOverride": "Online Keyboard Tester — NKRO & Chatter Test | PaneTool"
     }
   },
   {
@@ -6963,45 +6968,48 @@
   {
     "id": "case-converter",
     "code": "F-02",
-    "name": "Case Converter & Stats",
+    "name": "Text Case Converter & Word Stats",
     "shortName": "Case & Stats",
-    "description": "Switch between camelCase, snake_case, kebab-case, PascalCase, and count bytes.",
+    "description": "Convert text between UPPERCASE, Title Case, camelCase, PascalCase, snake_case, kebab-case, and dot.case with live word, character, and UTF-8 byte counts.",
     "category": "text",
     "keywords": [
-      "case",
-      "camel",
-      "snake",
-      "kebab",
-      "pascal",
-      "word count"
+      "case converter",
+      "title case converter",
+      "uppercase converter",
+      "camelcase converter",
+      "snake case",
+      "kebab case",
+      "pascal case",
+      "character count"
     ],
     "iconName": "case-sensitive",
     "engineId": "case-converter",
     "seo": {
-      "titleOverride": "Case Converter — camelCase, snake_case & Stats | PaneTool",
-      "indexable": true
+      "titleOverride": "Text Case Converter — camelCase, snake & Title | PaneTool",
+      "indexable": true,
+      "descriptionOverride": "Convert text between UPPERCASE, Title Case, camelCase, PascalCase, snake_case, kebab-case, and dot.case with live word, character, and UTF-8 byte counts."
     }
   },
   {
     "id": "slug-lorem",
     "code": "F-03",
-    "name": "Slug & Copy Generator",
-    "shortName": "Slug & Copy",
-    "description": "Turn titles into clean URL slugs and generate editorial placeholder paragraphs.",
+    "name": "URL Slugify & Lorem Ipsum Generator",
+    "shortName": "Slug & Lorem",
+    "description": "Convert titles into clean SEO-friendly URL slugs (slugify) and generate Lorem Ipsum placeholder paragraphs for layouts locally.",
     "category": "text",
     "keywords": [
-      "slug",
-      "slugify",
-      "url",
-      "lorem",
-      "placeholder",
-      "copy"
+      "url slug generator",
+      "slugify online",
+      "lorem ipsum generator",
+      "placeholder text",
+      "seo url slug"
     ],
     "iconName": "sparkles",
     "engineId": "slug-lorem",
     "seo": {
-      "titleOverride": "URL Slug & Lorem Ipsum Text Generator | PaneTool",
-      "indexable": true
+      "titleOverride": "URL Slugify & Lorem Ipsum Text Generator | PaneTool",
+      "indexable": true,
+      "descriptionOverride": "Convert titles into SEO-friendly URL slugs (slugify) and generate clean Lorem Ipsum placeholder paragraphs for layouts. Free, 100% local with zero uploads."
     }
   },
   {
@@ -7216,17 +7224,17 @@
   {
     "id": "word-frequency-readability",
     "code": "F-12",
-    "name": "Word Frequency & Readability Analyzer",
+    "name": "Word Counter, Frequency & Readability Analyzer",
     "shortName": "Word & Readability",
-    "description": "Analyze multilingual word counts, reading time, Flesch readability scores, and top keyword density bars with stop-word filtering and CSV export.",
+    "description": "Count words, characters, and reading time while analyzing Flesch readability scores and top keyword density bars with stop-word filtering and CSV export.",
     "category": "text",
     "keywords": [
-      "word frequency",
-      "keyword density",
-      "readability",
-      "flesch",
       "word counter",
-      "reading time",
+      "character counter",
+      "keyword density checker",
+      "flesch readability calculator",
+      "word frequency analyzer",
+      "reading time calculator",
       "seo copy"
     ],
     "iconName": "gauge",
@@ -7237,7 +7245,8 @@
       "email-phone-url-extractor"
     ],
     "seo": {
-      "titleOverride": "Word Count, Keyword Density & Readability | PaneTool"
+      "titleOverride": "Word Counter, Keyword Density & Readability | PaneTool",
+      "descriptionOverride": "Count words, characters, and reading time with Flesch readability scores, word frequency, and SEO keyword density bars. Stop-word filter & CSV, zero uploads."
     }
   },
   {
@@ -7712,7 +7721,8 @@
       "word-frequency-readability"
     ],
     "seo": {
-      "titleOverride": "APA, MLA, IEEE, GB/T 7714 & BibTeX Formatter | PaneTool"
+      "titleOverride": "APA, MLA, IEEE & BibTeX Citation Generator | PaneTool",
+      "descriptionOverride": "Generate APA 7th, MLA 9th, IEEE, Chicago, GB/T 7714, BibTeX, and RIS citations offline for journals, books, theses, and web sources. Bulk export, zero uploads."
     }
   },
   {

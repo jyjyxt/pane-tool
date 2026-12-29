@@ -34,7 +34,7 @@ export function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
-const FALLBACK_TOTAL_TOOLS = 329
+const FALLBACK_TOTAL_TOOLS = 331
 
 export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string {
   return `Free open-source browser toolbox: ${totalTools} local tools for PDFs, images, videos, JSON, Base64, timers & crypto. 100% private, no signup, zero uploads.`
@@ -608,7 +608,10 @@ function buildToolDescription(tool: ToolSummary): string {
   if (override) return override
 
   const base = tool.description.trim()
-  const mentionsPrivacy = /\b(zero uploads?|no uploads?|offline)\b/i.test(base)
+  const mentionsPrivacy =
+    /\b(zero\s+(?:\w+\s+)?uploads?|no\s+(?:\w+\s+)?uploads?|offline)\b/i.test(
+      base,
+    )
   if (mentionsPrivacy) {
     if (base.length <= 160) return base
     return `${base.slice(0, 157).replace(/\s+\S*$/, '')}…`

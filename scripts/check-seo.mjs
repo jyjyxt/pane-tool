@@ -196,7 +196,7 @@ for (const fullUrl of sitemapUrls) {
     `${p}: description ends with orphan filler sentence: "${desc}"`,
   )
   assert(
-    !/zero uploads?\.\s*zero uploads?/i.test(desc),
+    !/zero(?:\s+\w+)?\s+uploads?\.\s*zero(?:\s+\w+)?\s+uploads?/i.test(desc),
     `${p}: description contains duplicated "Zero uploads": "${desc}"`,
   )
 
