@@ -2,58 +2,75 @@ import {
   Activity,
   Download,
   Headphones,
+  Maximize2,
+  Minimize2,
   Play,
+  SlidersHorizontal,
   Square,
   Volume2,
   Waves,
+  X,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
+import { useTheme } from '#/themes/ThemeProvider'
+import { AudioFrequencyDial } from '#/tools/audio/AudioFrequencyDial'
+import { isTypingTarget } from '#/tools/time/timeFormat'
+import { useFullscreenStage } from '#/tools/time/useFullscreenWakeLock'
 
 type Mode = 'tone' | 'sweep' | 'binaural'
-type WaveKind = OscillatorType
+type WaveKind = 'sine' | 'triangle' | 'square' | 'sawtooth'
 type StereoRoute = 'both' | 'left' | 'right' | 'out-of-phase'
 
-interface MusicalNotePreset {
+interface TonePreset {
   label: string
   hz: number
 }
 
-const NOTE_PRESETS: MusicalNotePreset[] = [
-  { label: 'C2 · 65.4 Hz', hz: 65.41 },
-  { label: 'Sub · 100 Hz', hz: 100 },
-  { label: 'C4 · 261.6 Hz', hz: 261.63 },
-  { label: 'A4 · 432 Hz', hz: 432 },
-  { label: 'A4 · 440 Hz', hz: 440 },
-  { label: '1 kHz Ref', hz: 1000 },
-  { label: '4 kHz Presence', hz: 4000 },
-  { label: '8 kHz Treble', hz: 8000 },
-  { label: '12 kHz Air', hz: 12000 },
-  { label: '16 kHz Hearing', hz: 16000 },
+const TONE_PRESETS: readonly TonePreset[] = [
+  { label: '65 Hz', hz: 65.4 },
+  { label: '100 Hz', hz: 100 },
+  { label: '432 Hz', hz: 432 },
+  { label: '440 Hz', hz: 440 },
+  { label: '1 kHz', hz: 1000 },
+  { label: '4 kHz', hz: 4000 },
+  { label: '12 kHz', hz: 12000 },
 ]
 
 const BINAURAL_PRESETS = [
-  { id: 'delta', hz: 2.5, en: 'Delta · 2.5 Hz (Deep Sleep)', zh: 'Delta · 2.5 Hz（深度睡眠）', ja: 'デルタ · 2.5 Hz（深い睡眠）' },
-  { id: 'theta', hz: 6, en: 'Theta · 6 Hz (Meditation)', zh: 'Theta · 6 Hz（冥想放松）', ja: 'シータ · 6 Hz（瞑想）' },
-  { id: 'alpha', hz: 10, en: 'Alpha · 10 Hz (Calm Focus)', zh: 'Alpha · 10 Hz（平静专注）', ja: 'アルファ · 10 Hz（集中）' },
-  { id: 'beta', hz: 18, en: 'Beta · 18 Hz (Active Alert)', zh: 'Beta · 18 Hz（清醒思考）', ja: 'ベータ · 18 Hz（覚醒）' },
-  { id: 'gamma', hz: 40, en: 'Gamma · 40 Hz (Peak Cognition)', zh: 'Gamma · 40 Hz（高阶认知）', ja: 'ガンマ · 40 Hz（高次認知）' },
-]
+  { id: 'delta', label: 'Delta', hz: 2.5 },
+  { id: 'theta', label: 'Theta', hz: 6 },
+  { id: 'alpha', label: 'Alpha', hz: 10 },
+  { id: 'beta', label: 'Beta', hz: 18 },
+  { id: 'gamma', label: 'Gamma', hz: 40 },
+] as const
+
+const EXPORT_DURATION_PRESETS = [3, 5, 10, 30] as const
+
+const STEREO_CYCLE: readonly StereoRoute[] = ['both', 'left', 'right', 'out-of-phase']
+
+const STEREO_SHORT: Record<StereoRoute, string> = {
+  both: 'L+R',
+  left: 'L',
+  right: 'R',
+  'out-of-phase': 'L−R',
+}
+
+const WAVE_KINDS: readonly WaveKind[] = ['sine', 'triangle', 'square', 'sawtooth']
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 function freqToNearestNote(hz: number): string {
-  if (hz < 16) return 'Sub-audible'
+  if (!Number.isFinite(hz) || hz < 16) return 'Sub-audible'
   const midi = Math.round(69 + 12 * Math.log2(hz / 440))
   const note = NOTE_NAMES[((midi % 12) + 12) % 12]
   const octave = Math.floor(midi / 12) - 1
@@ -61,6 +78,14 @@ function freqToNearestNote(hz: number): string {
   const cents = Math.round(1200 * Math.log2(hz / exactHz))
   const sign = cents > 0 ? '+' : ''
   return `${note}${octave} (${sign}${cents}¢)`
+}
+
+function formatCompactHz(hz: number): string {
+  if (hz >= 1000) {
+    const khz = hz / 1000
+    return Number.isInteger(khz) ? `${khz}k` : `${khz.toFixed(1)}k`
+  }
+  return `${Math.round(hz)}`
 }
 
 function sampleWave(kind: WaveKind, phase: number): number {
@@ -74,9 +99,54 @@ function sampleWave(kind: WaveKind, phase: number): number {
       return 2 * t - 1
     case 'triangle':
       return t < 0.25 ? 4 * t : t < 0.75 ? 2 - 4 * t : 4 * t - 4
-    default:
-      return Math.sin(2 * Math.PI * t)
   }
+}
+
+function WaveformGlyph({ kind }: { kind: WaveKind }) {
+  return (
+    <svg
+      viewBox="0 0 24 14"
+      fill="none"
+      aria-hidden="true"
+      className="h-3.5 w-5 shrink-0"
+    >
+      {kind === 'sine' && (
+        <path
+          d="M1 7 C4 1, 8 1, 12 7 C16 13, 20 13, 23 7"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      )}
+      {kind === 'triangle' && (
+        <path
+          d="M1 7 L6.5 2 L17.5 12 L23 7"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {kind === 'square' && (
+        <path
+          d="M1 7 L1 2.5 L12 2.5 L12 11.5 L23 11.5 L23 7"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {kind === 'sawtooth' && (
+        <path
+          d="M1 11.5 L12 2.5 L12 11.5 L23 2.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  )
 }
 
 function encodeStereoWav(
@@ -100,7 +170,7 @@ function encodeStereoWav(
   writeStr(8, 'WAVE')
   writeStr(12, 'fmt ')
   view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true) // PCM
+  view.setUint16(20, 1, true)
   view.setUint16(22, numChannels, true)
   view.setUint32(24, sampleRate, true)
   view.setUint32(28, sampleRate * numChannels * bytesPerSample, true)
@@ -124,179 +194,199 @@ function encodeStereoWav(
 const COPY: Record<
   LocaleId,
   {
+    eyebrow: string
+    stageTitle: string
     modeTone: string
     modeSweep: string
     modeBinaural: string
-    controlEyebrow: string
-    controlTitle: string
-    scopeEyebrow: string
-    scopeTitle: string
     playBtn: string
     stopBtn: string
-    exportWavBtn: string
-    freqLabel: string
-    waveLabel: string
-    volumeLabel: string
+    exportWavShort: string
+    exportWavTitle: string
+    fullscreen: string
+    exitFullscreen: string
+    settingsBtn: string
+    settingsTitle: string
+    waveNames: Record<WaveKind, string>
     stereoLabel: string
     stereoOptions: Record<StereoRoute, string>
-    waveOptions: Record<'sine' | 'square' | 'triangle' | 'sawtooth', string>
-    presetsLabel: string
+    volumeLabel: string
     sweepStart: string
     sweepEnd: string
     sweepDuration: string
-    sweepCurve: string
     curveLog: string
     curveLinear: string
+    sweepPresetHearing: string
+    sweepPresetSpeaker: string
     binauralBase: string
     binauralBeat: string
     binauralHint: string
     exportDurLabel: string
-    statLiveFreq: string
-    statPitch: string
-    statChannel: string
-    statState: string
     statePlaying: string
     stateIdle: string
+    scopeLive: string
+    scopePreview: string
+    dragHintTone: string
+    dragHintSweep: string
+    dragHintBinaural: string
+    dialAriaLabel: string
     safetyTip: string
+    shortcutsHint: string
+    audioUnsupported: string
   }
 > = {
   en: {
+    eyebrow: 'Studio Signal Generator',
+    stageTitle: 'Audio Tone Generator',
     modeTone: 'Pure Tone',
-    modeSweep: 'Frequency Sweep',
-    modeBinaural: 'Binaural Beats',
-    controlEyebrow: 'Web Audio Synthesizer',
-    controlTitle: 'Signal Generator Controls',
-    scopeEyebrow: 'Live Oscilloscope',
-    scopeTitle: 'Real-Time Waveform Monitor',
+    modeSweep: 'Sweep',
+    modeBinaural: 'Binaural',
     playBtn: 'Start Signal',
     stopBtn: 'Stop Signal',
-    exportWavBtn: 'Export 16-bit WAV',
-    freqLabel: 'Frequency (20 – 20,000 Hz)',
-    waveLabel: 'Waveform',
-    volumeLabel: 'Output Gain',
-    stereoLabel: 'Stereo Routing & Phase Check',
+    exportWavShort: 'WAV',
+    exportWavTitle: 'Export 16-bit stereo WAV',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit',
+    settingsBtn: 'Output & Export Settings',
+    settingsTitle: 'Routing & WAV Export',
+    waveNames: {
+      sine: 'Sine',
+      triangle: 'Triangle',
+      square: 'Square',
+      sawtooth: 'Sawtooth',
+    },
+    stereoLabel: 'Stereo Routing & Polarity',
     stereoOptions: {
-      both: 'Stereo (L + R In-Phase)',
-      left: 'Left Channel Only (L)',
-      right: 'Right Channel Only (R)',
-      'out-of-phase': 'Inverted Phase (L − R Polarity Check)',
+      both: 'Stereo (L+R)',
+      left: 'Left Only (L)',
+      right: 'Right Only (R)',
+      'out-of-phase': 'Inverted (L−R)',
     },
-    waveOptions: {
-      sine: 'Sine (Pure Fundamental)',
-      triangle: 'Triangle (Soft Odd Harmonics)',
-      square: 'Square (Crisp Odd Harmonics)',
-      sawtooth: 'Sawtooth (Full Harmonics)',
-    },
-    presetsLabel: 'Quick Reference & Tuning Presets',
-    sweepStart: 'Start Frequency (Hz)',
-    sweepEnd: 'End Frequency (Hz)',
-    sweepDuration: 'Sweep Duration (s)',
-    sweepCurve: 'Sweep Curve',
-    curveLog: 'Logarithmic (Octave-Linear · Recommended)',
-    curveLinear: 'Linear (Hz/sec)',
-    binauralBase: 'Carrier Base (Left Ear Hz)',
-    binauralBeat: 'Beat Offset (Right − Left Hz)',
-    binauralHint: 'Wear stereo headphones: Left ear hears Base Hz and Right ear hears Base + Beat Hz.',
-    exportDurLabel: 'WAV Export Length (s)',
-    statLiveFreq: 'Active Frequency',
-    statPitch: 'Musical Pitch',
-    statChannel: 'Stereo Output',
-    statState: 'Oscillator',
+    volumeLabel: 'Output Gain',
+    sweepStart: 'Start Hz',
+    sweepEnd: 'End Hz',
+    sweepDuration: 'Sec',
+    curveLog: 'Log',
+    curveLinear: 'Linear',
+    sweepPresetHearing: 'Hearing 20–20k',
+    sweepPresetSpeaker: 'Speaker 40–16k',
+    binauralBase: 'Base (L) Hz',
+    binauralBeat: 'Beat (Δ) Hz',
+    binauralHint: 'Stereo headphones required: Left = Base, Right = Base + Beat.',
+    exportDurLabel: 'WAV Length (s)',
     statePlaying: 'LIVE',
     stateIdle: 'STANDBY',
-    safetyTip: 'Start at low volume (15–30%), especially above 4 kHz or with square/sawtooth waves.',
+    scopeLive: 'LIVE SCOPE',
+    scopePreview: 'WAVE PREVIEW',
+    dragHintTone: 'Drag dial, scroll, or tap frequency to type exact Hz',
+    dragHintSweep: 'Press Start to run real-time logarithmic or linear sweep',
+    dragHintBinaural: 'Drag dial to tune carrier base · dot marks right-ear offset',
+    dialAriaLabel: 'Frequency dial in Hertz',
+    safetyTip: 'Start at low volume (15–30%) for >4 kHz or square/sawtooth waves.',
+    shortcutsHint: 'Space Play · ↑↓ Frequency · F Fullscreen',
+    audioUnsupported: 'Web Audio API is unavailable in this browser.',
   },
   'zh-CN': {
+    eyebrow: '精密音频信号发生器',
+    stageTitle: '音频纯音发生器',
     modeTone: '单频纯音',
-    modeSweep: '扫频听力/音箱测试',
+    modeSweep: '扫频测试',
     modeBinaural: '双耳节拍',
-    controlEyebrow: 'Web Audio 实时合成器',
-    controlTitle: '音频信号发生器控制面板',
-    scopeEyebrow: '实时示波器',
-    scopeTitle: '波形输出监测',
     playBtn: '开始发声',
     stopBtn: '停止发声',
-    exportWavBtn: '导出 16-bit WAV',
-    freqLabel: '目标频率（20 – 20,000 Hz）',
-    waveLabel: '波形类型',
-    volumeLabel: '输出音量',
-    stereoLabel: '左右声道与反相测试',
+    exportWavShort: 'WAV',
+    exportWavTitle: '导出 16-bit 立体声 WAV',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    settingsBtn: '声道与导出设置',
+    settingsTitle: '声道极性与 WAV 导出',
+    waveNames: {
+      sine: '正弦波',
+      triangle: '三角波',
+      square: '方波',
+      sawtooth: '锯齿波',
+    },
+    stereoLabel: '左右声道与反相极性检测',
     stereoOptions: {
-      both: '双声道同相 (L + R)',
-      left: '仅左声道 (Left Only)',
-      right: '仅右声道 (Right Only)',
-      'out-of-phase': '左右反相 (L − R 接线极性检测)',
+      both: '双声道同相 (L+R)',
+      left: '仅左声道 (L)',
+      right: '仅右声道 (R)',
+      'out-of-phase': '左右反相 (L−R)',
     },
-    waveOptions: {
-      sine: '正弦波 Sine（纯净基频）',
-      triangle: '三角波 Triangle（柔和奇次谐波）',
-      square: '方波 Square（明亮奇次谐波）',
-      sawtooth: '锯齿波 Sawtooth（全谐波）',
-    },
-    presetsLabel: '常用校准频点与乐器调音预设',
-    sweepStart: '起始频率 (Hz)',
-    sweepEnd: '终止频率 (Hz)',
-    sweepDuration: '扫频时长 (秒)',
-    sweepCurve: '扫频曲线',
-    curveLog: '对数曲线（按倍频程匀速 · 推荐）',
-    curveLinear: '线性曲线（按 Hz 匀速）',
-    binauralBase: '基准载波频率（左耳 Hz）',
-    binauralBeat: '双耳频率差（右耳 − 左耳 Hz）',
-    binauralHint: '请佩戴立体声耳机：左耳播放基准频率，右耳播放「基准 + 节拍差」频率。',
+    volumeLabel: '输出音量',
+    sweepStart: '起始 Hz',
+    sweepEnd: '终止 Hz',
+    sweepDuration: '时长 秒',
+    curveLog: '对数',
+    curveLinear: '线性',
+    sweepPresetHearing: '听力 20–20k',
+    sweepPresetSpeaker: '音箱 40–16k',
+    binauralBase: '左耳载波 Hz',
+    binauralBeat: '频差 Δ Hz',
+    binauralHint: '请佩戴立体声耳机：左耳为基准频，右耳为「基准 + 频差」。',
     exportDurLabel: '导出 WAV 时长 (秒)',
-    statLiveFreq: '当前频率',
-    statPitch: '对应音高',
-    statChannel: '声道模式',
-    statState: '信号状态',
     statePlaying: '输出中',
     stateIdle: '待机',
-    safetyTip: '测试高频（>4 kHz）或方波/锯齿波前请先将音量调至 15%–30%，注意保护听力。',
+    scopeLive: '实时示波器',
+    scopePreview: '波形预览',
+    dragHintTone: '拖动圆盘、滚轮微调，或点击数字输入精确频率',
+    dragHintSweep: '点击开始运行实时扫频，圆盘光弧同步追踪当前频点',
+    dragHintBinaural: '拖动圆盘调左耳基准频 · 副圆点标示右耳频差',
+    dialAriaLabel: '频率旋钮（赫兹）',
+    safetyTip: '高频 (>4 kHz) 或方波/锯齿波请从 15%–30% 低音量开始。',
+    shortcutsHint: 'Space 启停 · ↑↓ 调频 · F 全屏',
+    audioUnsupported: '当前浏览器不支持 Web Audio 音频合成。',
   },
   ja: {
+    eyebrow: 'スタジオ信号ジェネレーター',
+    stageTitle: 'オーディオトーンジェネレーター',
     modeTone: '純音トーン',
-    modeSweep: '周波数スイープ',
-    modeBinaural: 'バイノーラルビート',
-    controlEyebrow: 'Web Audio シンセサイザー',
-    controlTitle: '信号ジェネレーター設定',
-    scopeEyebrow: 'ライブオシロスコープ',
-    scopeTitle: 'リアルタイム波形モニター',
+    modeSweep: 'スイープ',
+    modeBinaural: 'バイノーラル',
     playBtn: '発振スタート',
     stopBtn: '停止',
-    exportWavBtn: '16-bit WAV 書き出し',
-    freqLabel: '周波数（20 – 20,000 Hz）',
-    waveLabel: '波形タイプ',
-    volumeLabel: '出力ゲイン',
-    stereoLabel: 'ステレオ出力＆位相反転テスト',
+    exportWavShort: 'WAV',
+    exportWavTitle: '16-bit ステレオ WAV を書き出し',
+    fullscreen: '全画面',
+    exitFullscreen: '終了',
+    settingsBtn: '出力・書き出し設定',
+    settingsTitle: 'ステレオ出力＆WAV 書き出し',
+    waveNames: {
+      sine: 'サイン波',
+      triangle: '三角波',
+      square: '矩形波',
+      sawtooth: 'ノコギリ波',
+    },
+    stereoLabel: 'ステレオ出力＆極性テスト',
     stereoOptions: {
-      both: 'ステレオ同相 (L + R)',
-      left: '左チャンネルのみ (L)',
-      right: '右チャンネルのみ (R)',
-      'out-of-phase': '逆位相 (L − R 極性チェック)',
+      both: '同相 (L+R)',
+      left: '左のみ (L)',
+      right: '右のみ (R)',
+      'out-of-phase': '逆位相 (L−R)',
     },
-    waveOptions: {
-      sine: 'サイン波（純音）',
-      triangle: '三角波（柔らかい倍音）',
-      square: '矩形波（強い奇数次倍音）',
-      sawtooth: 'ノコギリ波（豊かな倍音）',
-    },
-    presetsLabel: '基準周波数・チューニングプリセット',
-    sweepStart: '開始周波数 (Hz)',
-    sweepEnd: '終了周波数 (Hz)',
-    sweepDuration: 'スイープ時間 (秒)',
-    sweepCurve: 'スイープ曲線',
-    curveLog: '対数カーブ（オクターブ均等・推奨）',
-    curveLinear: 'リニアカーブ（Hz 均等）',
-    binauralBase: 'ベース周波数（左耳 Hz）',
-    binauralBeat: 'ビート差（右耳 − 左耳 Hz）',
-    binauralHint: 'ステレオヘッドホン推奨：左耳にベース周波数、右耳にベース＋ビート差を出力します。',
-    exportDurLabel: 'WAV 書き出し秒数',
-    statLiveFreq: '出力周波数',
-    statPitch: '音階・セント',
-    statChannel: 'チャンネル',
-    statState: 'ステータス',
+    volumeLabel: '出力ゲイン',
+    sweepStart: '開始 Hz',
+    sweepEnd: '終了 Hz',
+    sweepDuration: '秒',
+    curveLog: '対数',
+    curveLinear: 'リニア',
+    sweepPresetHearing: '聴力 20–20k',
+    sweepPresetSpeaker: 'スピーカー 40–16k',
+    binauralBase: 'ベース (L) Hz',
+    binauralBeat: 'ビート (Δ) Hz',
+    binauralHint: 'ステレオヘッドホン推奨：左耳＝ベース、右耳＝ベース＋ビート差。',
+    exportDurLabel: 'WAV 秒数',
     statePlaying: '発振中',
     stateIdle: '待機中',
-    safetyTip: '4 kHz 以上の高周波や矩形波・ノコギリ波は低い音量（15–30%）からお試しください。',
+    scopeLive: 'ライブ波形',
+    scopePreview: '波形プレビュー',
+    dragHintTone: 'ダイヤルをドラッグ・スクロール、または数値をクリックして直接入力',
+    dragHintSweep: 'スタートでリアルタイムスイープを実行します',
+    dragHintBinaural: 'ダイヤルで左耳ベースを調整・点が右耳オフセットを表示',
+    dialAriaLabel: '周波数ダイヤル（Hz）',
+    safetyTip: '4 kHz 以上や矩形波・ノコギリ波は 15–30% の低音量からお試しください。',
+    shortcutsHint: 'Space 再生/停止 · ↑↓ 周波数 · F 全画面',
+    audioUnsupported: 'このブラウザでは Web Audio API を利用できません。',
   },
 }
 
@@ -308,6 +398,7 @@ function ClampedNumberInput({
   fallback,
   onCommit,
   className,
+  ariaLabel,
 }: {
   value: number
   min: number
@@ -316,6 +407,7 @@ function ClampedNumberInput({
   fallback?: number
   onCommit: (next: number) => void
   className?: string
+  ariaLabel?: string
 }) {
   const [draft, setDraft] = useState(String(value))
   const [isFocused, setIsFocused] = useState(false)
@@ -337,10 +429,12 @@ function ClampedNumberInput({
 
   return (
     <ToolInput
+      size="sm"
       type="number"
       min={min}
       max={max}
       step={step}
+      aria-label={ariaLabel}
       value={isFocused ? draft : String(value)}
       onFocus={() => {
         setDraft(String(value))
@@ -374,11 +468,15 @@ function ClampedNumberInput({
 
 export function AudioToneGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
+  const { themeId, resolvedColorMode } = useTheme()
+
   const [mode, setMode] = useState<Mode>('tone')
   const [frequency, setFrequency] = useState(440)
-  const [wave, setWave] = useState<'sine' | 'square' | 'triangle' | 'sawtooth'>('sine')
+  const [wave, setWave] = useState<WaveKind>('sine')
   const [volume, setVolume] = useState(0.25)
   const [stereo, setStereo] = useState<StereoRoute>('both')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [audioError, setAudioError] = useState<string | null>(null)
 
   // Sweep settings
   const [sweepStart, setSweepStart] = useState(100)
@@ -409,6 +507,82 @@ export function AudioToneGeneratorTool() {
   const sweepStartedAtRef = useRef<number>(0)
   const stopTimersRef = useRef<Set<number>>(new Set())
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const scopeBoxRef = useRef<HTMLDivElement | null>(null)
+  const [scopeSize, setScopeSize] = useState({ width: 560, height: 88 })
+
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const hudRef = useRef<HTMLDivElement | null>(null)
+  const [hudVisible, setHudVisible] = useState(true)
+  const hudHideTimerRef = useRef<number | null>(null)
+  const hudHoveredRef = useRef(false)
+  const hudFocusedRef = useRef(false)
+
+  const fullscreen = useFullscreenStage(stageRef)
+
+  const scheduleHudHide = useCallback(() => {
+    if (hudHideTimerRef.current !== null) {
+      window.clearTimeout(hudHideTimerRef.current)
+      hudHideTimerRef.current = null
+    }
+    if (!fullscreen.isFullscreen) return
+    hudHideTimerRef.current = window.setTimeout(() => {
+      hudHideTimerRef.current = null
+      if (!hudHoveredRef.current && !hudFocusedRef.current) {
+        setHudVisible(false)
+      }
+    }, 2400)
+  }, [fullscreen.isFullscreen])
+
+  useEffect(() => {
+    if (!fullscreen.isFullscreen) {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      hudHoveredRef.current = false
+      hudFocusedRef.current = false
+      setHudVisible(true)
+      return
+    }
+
+    const wakeHud = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent &&
+        e.key.toLowerCase() === 'h' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTypingTarget(e.target)
+      ) {
+        return
+      }
+      setHudVisible(true)
+      scheduleHudHide()
+    }
+
+    setHudVisible(true)
+    scheduleHudHide()
+    window.addEventListener('mousemove', wakeHud)
+    window.addEventListener('pointerdown', wakeHud)
+    window.addEventListener('touchstart', wakeHud)
+    window.addEventListener('keydown', wakeHud)
+    return () => {
+      if (hudHideTimerRef.current !== null) {
+        window.clearTimeout(hudHideTimerRef.current)
+        hudHideTimerRef.current = null
+      }
+      window.removeEventListener('mousemove', wakeHud)
+      window.removeEventListener('pointerdown', wakeHud)
+      window.removeEventListener('touchstart', wakeHud)
+      window.removeEventListener('keydown', wakeHud)
+    }
+  }, [fullscreen.isFullscreen, scheduleHudHide])
+
+  useEffect(() => {
+    const el = hudRef.current as (HTMLDivElement & { inert?: boolean }) | null
+    if (!el) return
+    el.inert = fullscreen.isFullscreen && !hudVisible
+  }, [fullscreen.isFullscreen, hudVisible])
 
   const stopAudio = useCallback(() => {
     if (rafRef.current !== null) {
@@ -420,8 +594,8 @@ export function AudioToneGeneratorTool() {
       sweepTimerRef.current = null
     }
 
-    // Capture old node references and clear live refs synchronously so a rapid
-    // restart within 55ms cannot have its new nodes killed by this cleanup timer.
+    // Detach live refs synchronously so a rapid restart within 55ms cannot
+    // have its freshly created nodes disconnected by this fade-out timer.
     const oldOscL = oscLRef.current
     const oldOscR = oscRRef.current
     const oldGainL = gainLRef.current
@@ -485,33 +659,83 @@ export function AudioToneGeneratorTool() {
     }
   }, [])
 
-  // Draw static/idle or live oscilloscope
+  // Keep oscilloscope canvas crisp at HiDPI across viewport resizes
+  useEffect(() => {
+    const box = scopeBoxRef.current
+    if (!box || typeof ResizeObserver === 'undefined') return
+    const updateSize = () => {
+      const rect = box.getBoundingClientRect()
+      const w = Math.max(200, Math.round(rect.width))
+      const h = Math.max(76, Math.round(rect.height))
+      setScopeSize((prev) =>
+        prev.width === w && prev.height === h ? prev : { width: w, height: h },
+      )
+    }
+    updateSize()
+    const observer = new ResizeObserver(updateSize)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [fullscreen.isFullscreen])
+
   const drawScope = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx2d = canvas.getContext('2d')
     if (!ctx2d) return
 
-    const w = canvas.width
-    const h = canvas.height
-    ctx2d.clearRect(0, 0, w, h)
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const cssW = scopeSize.width
+    const cssH = scopeSize.height
+    const targetW = Math.round(cssW * dpr)
+    const targetH = Math.round(cssH * dpr)
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW
+      canvas.height = targetH
+    }
 
-    // Grid lines
-    ctx2d.strokeStyle = 'rgba(140, 140, 155, 0.2)'
+    ctx2d.save()
+    ctx2d.scale(dpr, dpr)
+    ctx2d.clearRect(0, 0, cssW, cssH)
+
+    const rootStyle = getComputedStyle(document.documentElement)
+    const accent =
+      themeId === 'eink'
+        ? rootStyle.getPropertyValue('--pt-ink').trim() || '#111111'
+        : rootStyle.getPropertyValue('--pt-accent').trim() || '#f5326f'
+    const gridColor =
+      resolvedColorMode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(20, 20, 30, 0.08)'
+    const centerLineColor =
+      resolvedColorMode === 'dark'
+        ? 'rgba(255, 255, 255, 0.14)'
+        : 'rgba(20, 20, 30, 0.14)'
+
+    // Vertical graticule lines
+    ctx2d.strokeStyle = gridColor
     ctx2d.lineWidth = 1
     ctx2d.beginPath()
-    ctx2d.moveTo(0, h / 2)
-    ctx2d.lineTo(w, h / 2)
     for (let x = 1; x < 8; x++) {
-      ctx2d.moveTo((w * x) / 8, 0)
-      ctx2d.lineTo((w * x) / 8, h)
+      const px = Math.round((cssW * x) / 8) + 0.5
+      ctx2d.moveTo(px, 0)
+      ctx2d.lineTo(px, cssH)
     }
     ctx2d.stroke()
 
-    const accent =
-      getComputedStyle(document.documentElement).getPropertyValue('--pt-accent').trim() || '#f5326f'
+    // Zero-axis line
+    ctx2d.strokeStyle = centerLineColor
+    ctx2d.beginPath()
+    const midY = Math.round(cssH / 2) + 0.5
+    ctx2d.moveTo(0, midY)
+    ctx2d.lineTo(cssW, midY)
+    ctx2d.stroke()
+
+    // Signal trace
     ctx2d.strokeStyle = accent
-    ctx2d.lineWidth = 2.2
+    ctx2d.lineWidth = isPlaying ? 2.1 : 1.75
+    ctx2d.lineJoin = 'round'
+    ctx2d.lineCap = 'round'
+    ctx2d.globalAlpha = isPlaying ? 1 : 0.72
     ctx2d.beginPath()
 
     const analyser = analyserRef.current
@@ -528,16 +752,20 @@ export function AudioToneGeneratorTool() {
       }
       const span = Math.min(data.length - trigger, 512)
       for (let i = 0; i < span; i++) {
-        const x = (i / (span - 1)) * w
+        const x = (i / (span - 1)) * cssW
         const v = (data[trigger + i] - 128) / 128
-        const y = h / 2 - v * (h * 0.42)
+        const y = cssH / 2 - v * (cssH * 0.42)
         if (i === 0) ctx2d.moveTo(x, y)
         else ctx2d.lineTo(x, y)
       }
       ctx2d.stroke()
+      ctx2d.restore()
 
       if (mode === 'sweep' && ctxRef.current) {
-        const elapsed = Math.max(0, ctxRef.current.currentTime - sweepStartedAtRef.current)
+        const elapsed = Math.max(
+          0,
+          ctxRef.current.currentTime - sweepStartedAtRef.current,
+        )
         const frac = Math.min(1, elapsed / Math.max(0.1, sweepDuration))
         const cur = sweepLog
           ? sweepStart * (sweepEnd / Math.max(1, sweepStart)) ** frac
@@ -547,18 +775,33 @@ export function AudioToneGeneratorTool() {
 
       rafRef.current = requestAnimationFrame(drawScope)
     } else {
-      // Render crisp synthetic preview of selected waveform
-      const cycles = 3
-      for (let i = 0; i <= w; i++) {
-        const phase = (i / w) * cycles
-        const amp = sampleWave(wave, phase) * Math.max(0.15, volume)
-        const y = h / 2 - amp * (h * 0.38)
+      const previewWave: WaveKind = mode === 'binaural' ? 'sine' : wave
+      const cycles = mode === 'binaural' ? 4 : 3
+      const ampScale = Math.max(0.22, Math.min(0.85, volume))
+      for (let i = 0; i <= cssW; i += 2) {
+        const phase = (i / cssW) * cycles
+        const amp = sampleWave(previewWave, phase) * ampScale
+        const y = cssH / 2 - amp * (cssH * 0.36)
         if (i === 0) ctx2d.moveTo(i, y)
         else ctx2d.lineTo(i, y)
       }
       ctx2d.stroke()
+      ctx2d.restore()
     }
-  }, [isPlaying, mode, sweepDuration, sweepEnd, sweepLog, sweepStart, volume, wave])
+  }, [
+    isPlaying,
+    mode,
+    resolvedColorMode,
+    scopeSize.height,
+    scopeSize.width,
+    sweepDuration,
+    sweepEnd,
+    sweepLog,
+    sweepStart,
+    themeId,
+    volume,
+    wave,
+  ])
 
   useEffect(() => {
     drawScope()
@@ -570,89 +813,123 @@ export function AudioToneGeneratorTool() {
     }
   }, [drawScope])
 
-  const startAudio = () => {
+  const startAudio = useCallback(() => {
     if (isPlaying) stopAudio()
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    if (!ctxRef.current) {
-      ctxRef.current = new AudioCtx()
+    setAudioError(null)
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext
+    if (!AudioCtx) {
+      setAudioError(copy.audioUnsupported)
+      return
     }
-    const ctx = ctxRef.current
-    if (ctx.state === 'suspended') {
-      void ctx.resume()
-    }
 
-    const now = ctx.currentTime
-    const oscL = ctx.createOscillator()
-    const oscR = ctx.createOscillator()
-    const gainL = ctx.createGain()
-    const gainR = ctx.createGain()
-    const merger = ctx.createChannelMerger(2)
-    const master = ctx.createGain()
-    const analyser = ctx.createAnalyser()
-    analyser.fftSize = 2048
-
-    oscL.type = mode === 'binaural' ? 'sine' : wave
-    oscR.type = mode === 'binaural' ? 'sine' : wave
-
-    if (mode === 'tone') {
-      oscL.frequency.setValueAtTime(frequency, now)
-      oscR.frequency.setValueAtTime(frequency, now)
-      setLiveFreqReadout(frequency)
-    } else if (mode === 'binaural') {
-      oscL.frequency.setValueAtTime(binauralBase, now)
-      oscR.frequency.setValueAtTime(binauralBase + binauralBeat, now)
-      setLiveFreqReadout(binauralBase)
-    } else {
-      const f0 = Math.max(20, sweepStart)
-      const f1 = Math.max(20, sweepEnd)
-      const dur = Math.max(0.5, sweepDuration)
-      oscL.frequency.setValueAtTime(f0, now)
-      oscR.frequency.setValueAtTime(f0, now)
-      if (sweepLog) {
-        oscL.frequency.exponentialRampToValueAtTime(f1, now + dur)
-        oscR.frequency.exponentialRampToValueAtTime(f1, now + dur)
-      } else {
-        oscL.frequency.linearRampToValueAtTime(f1, now + dur)
-        oscR.frequency.linearRampToValueAtTime(f1, now + dur)
+    try {
+      if (!ctxRef.current) {
+        ctxRef.current = new AudioCtx()
       }
-      sweepStartedAtRef.current = now
-      setLiveFreqReadout(f0)
-      sweepTimerRef.current = window.setTimeout(() => {
-        stopAudio()
-      }, dur * 1000 + 80)
-    }
+      const ctx = ctxRef.current
+      if (ctx.state === 'suspended') {
+        void ctx.resume()
+      }
 
-    const applyStereoGains = (route: StereoRoute) => {
+      const now = ctx.currentTime
+      const oscL = ctx.createOscillator()
+      const oscR = ctx.createOscillator()
+      const gainL = ctx.createGain()
+      const gainR = ctx.createGain()
+      const merger = ctx.createChannelMerger(2)
+      const master = ctx.createGain()
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 2048
+
+      oscL.type = mode === 'binaural' ? 'sine' : wave
+      oscR.type = mode === 'binaural' ? 'sine' : wave
+
+      if (mode === 'tone') {
+        oscL.frequency.setValueAtTime(frequency, now)
+        oscR.frequency.setValueAtTime(frequency, now)
+        setLiveFreqReadout(frequency)
+      } else if (mode === 'binaural') {
+        oscL.frequency.setValueAtTime(binauralBase, now)
+        oscR.frequency.setValueAtTime(binauralBase + binauralBeat, now)
+        setLiveFreqReadout(binauralBase)
+      } else {
+        const f0 = Math.max(20, sweepStart)
+        const f1 = Math.max(20, sweepEnd)
+        const dur = Math.max(0.5, sweepDuration)
+        oscL.frequency.setValueAtTime(f0, now)
+        oscR.frequency.setValueAtTime(f0, now)
+        if (sweepLog) {
+          oscL.frequency.exponentialRampToValueAtTime(f1, now + dur)
+          oscR.frequency.exponentialRampToValueAtTime(f1, now + dur)
+        } else {
+          oscL.frequency.linearRampToValueAtTime(f1, now + dur)
+          oscR.frequency.linearRampToValueAtTime(f1, now + dur)
+        }
+        sweepStartedAtRef.current = now
+        setLiveFreqReadout(f0)
+        sweepTimerRef.current = window.setTimeout(() => {
+          stopAudio()
+        }, dur * 1000 + 80)
+      }
+
       if (mode === 'binaural') {
         gainL.gain.setValueAtTime(1, now)
         gainR.gain.setValueAtTime(1, now)
-        return
+      } else {
+        gainL.gain.setValueAtTime(stereo === 'right' ? 0 : 1, now)
+        gainR.gain.setValueAtTime(
+          stereo === 'left' ? 0 : stereo === 'out-of-phase' ? -1 : 1,
+          now,
+        )
       }
-      gainL.gain.setValueAtTime(route === 'right' ? 0 : 1, now)
-      gainR.gain.setValueAtTime(route === 'left' ? 0 : route === 'out-of-phase' ? -1 : 1, now)
+
+      master.gain.setValueAtTime(0.0001, now)
+      master.gain.exponentialRampToValueAtTime(Math.max(0.01, volume), now + 0.03)
+
+      oscL.connect(gainL).connect(merger, 0, 0)
+      oscR.connect(gainR).connect(merger, 0, 1)
+      merger.connect(master)
+      master.connect(analyser)
+      analyser.connect(ctx.destination)
+
+      oscL.start(now)
+      oscR.start(now)
+
+      oscLRef.current = oscL
+      oscRRef.current = oscR
+      gainLRef.current = gainL
+      gainRRef.current = gainR
+      masterRef.current = master
+      analyserRef.current = analyser
+      setIsPlaying(true)
+    } catch {
+      setAudioError(copy.audioUnsupported)
     }
-    applyStereoGains(stereo)
+  }, [
+    binauralBase,
+    binauralBeat,
+    copy.audioUnsupported,
+    frequency,
+    isPlaying,
+    mode,
+    stereo,
+    stopAudio,
+    sweepDuration,
+    sweepEnd,
+    sweepLog,
+    sweepStart,
+    volume,
+    wave,
+  ])
 
-    master.gain.setValueAtTime(0.0001, now)
-    master.gain.exponentialRampToValueAtTime(Math.max(0.01, volume), now + 0.03)
-
-    oscL.connect(gainL).connect(merger, 0, 0)
-    oscR.connect(gainR).connect(merger, 0, 1)
-    merger.connect(master)
-    master.connect(analyser)
-    analyser.connect(ctx.destination)
-
-    oscL.start(now)
-    oscR.start(now)
-
-    oscLRef.current = oscL
-    oscRRef.current = oscR
-    gainLRef.current = gainL
-    gainRRef.current = gainR
-    masterRef.current = master
-    analyserRef.current = analyser
-    setIsPlaying(true)
-  }
+  const togglePlay = useCallback(() => {
+    if (isPlaying) stopAudio()
+    else startAudio()
+  }, [isPlaying, startAudio, stopAudio])
 
   // Live parameter updates while playing
   useEffect(() => {
@@ -683,9 +960,68 @@ export function AudioToneGeneratorTool() {
     }
   }, [frequency, wave, volume, stereo, binauralBase, binauralBeat, isPlaying, mode])
 
+  // Global keyboard shortcuts (Space = Start/Stop, F = Fullscreen, H = HUD, ↑↓ = nudge)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
+      const lower = e.key.toLowerCase()
+      if (e.code === 'Space') {
+        e.preventDefault()
+        togglePlay()
+        return
+      }
+      if (lower === 'f') {
+        e.preventDefault()
+        fullscreen.toggle()
+        return
+      }
+      if (lower === 'h' && fullscreen.isFullscreen) {
+        e.preventDefault()
+        if (hudHideTimerRef.current !== null) {
+          window.clearTimeout(hudHideTimerRef.current)
+          hudHideTimerRef.current = null
+        }
+        setHudVisible((v) => !v)
+        return
+      }
+      // Avoid double-nudging when the SVG dial slider itself holds focus
+      if (
+        e.target instanceof Element &&
+        e.target.getAttribute('role') === 'slider'
+      ) {
+        return
+      }
+      if (mode === 'sweep') return
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        const dir = e.key === 'ArrowUp' ? 1 : -1
+        if (mode === 'tone') {
+          setFrequency((prev) => {
+            const step = e.shiftKey
+              ? Math.max(10, Math.round(prev * 0.05))
+              : prev >= 1000
+                ? 10
+                : 1
+            return Math.max(20, Math.min(20000, Math.round((prev + dir * step) * 10) / 10))
+          })
+        } else if (mode === 'binaural') {
+          setBinauralBase((prev) => {
+            const step = e.shiftKey ? 10 : 1
+            return Math.max(80, Math.min(800, prev + dir * step))
+          })
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [fullscreen, mode, togglePlay])
+
   const handleExportWav = () => {
     const sampleRate = 44100
-    const dur = mode === 'sweep' ? Math.max(0.5, Math.min(60, sweepDuration)) : Math.max(1, Math.min(60, exportSec))
+    const dur =
+      mode === 'sweep'
+        ? Math.max(0.5, Math.min(60, sweepDuration))
+        : Math.max(1, Math.min(60, exportSec))
     const total = Math.floor(sampleRate * dur)
     const left = new Float32Array(total)
     const right = new Float32Array(total)
@@ -745,186 +1081,626 @@ export function AudioToneGeneratorTool() {
     document.body.appendChild(a)
     a.click()
     a.remove()
+    trackToolOutput('download', 'audio-tone-generator')
     setTimeout(() => URL.revokeObjectURL(url), 1800)
   }
 
-  // Logarithmic slider mapping: 0..1000 -> 20..20000 Hz
-  const freqSliderVal = useMemo(() => {
-    const clamped = Math.max(20, Math.min(20000, frequency))
-    return Math.round((Math.log(clamped / 20) / Math.log(1000)) * 1000)
-  }, [frequency])
+  const cycleStereo = () => {
+    setStereo((prev) => {
+      const idx = STEREO_CYCLE.indexOf(prev)
+      return STEREO_CYCLE[(idx + 1) % STEREO_CYCLE.length]
+    })
+  }
 
-  const displayFreq = isPlaying ? liveFreqReadout : mode === 'tone' ? frequency : mode === 'binaural' ? binauralBase : sweepStart
+  const displayFreq = isPlaying
+    ? liveFreqReadout
+    : mode === 'tone'
+      ? frequency
+      : mode === 'binaural'
+        ? binauralBase
+        : sweepStart
+
+  const pitchLabel =
+    mode === 'binaural'
+      ? `${freqToNearestNote(binauralBase)} · Δ${binauralBeat} Hz`
+      : freqToNearestNote(displayFreq)
+
+  const subBadge =
+    mode === 'tone'
+      ? `${copy.waveNames[wave]} · ${STEREO_SHORT[stereo]}`
+      : mode === 'sweep'
+        ? `${formatCompactHz(sweepStart)} → ${formatCompactHz(sweepEnd)} Hz · ${sweepDuration}s ${sweepLog ? copy.curveLog : copy.curveLinear}`
+        : `L ${binauralBase} Hz · R ${Math.round((binauralBase + binauralBeat) * 10) / 10} Hz`
+
+  const dragHint =
+    mode === 'tone'
+      ? copy.dragHintTone
+      : mode === 'sweep'
+        ? copy.dragHintSweep
+        : copy.dragHintBinaural
+
+  const modeLabel =
+    mode === 'tone'
+      ? copy.modeTone
+      : mode === 'sweep'
+        ? copy.modeSweep
+        : copy.modeBinaural
+
+  const dialNode = (
+    <AudioFrequencyDial
+      mode={mode}
+      frequency={frequency}
+      liveFreq={liveFreqReadout}
+      sweepStart={sweepStart}
+      sweepEnd={sweepEnd}
+      binauralBase={binauralBase}
+      binauralBeat={binauralBeat}
+      isPlaying={isPlaying}
+      isFullscreen={fullscreen.isFullscreen}
+      pitchLabel={pitchLabel}
+      subBadge={subBadge}
+      dragHint={dragHint}
+      dialAriaLabel={copy.dialAriaLabel}
+      onFrequencyChange={setFrequency}
+      onBinauralBaseChange={setBinauralBase}
+    />
+  )
+
+  const scopeNode = (
+    <div
+      ref={scopeBoxRef}
+      className={cn(
+        'relative w-full overflow-hidden rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+        fullscreen.isFullscreen
+          ? 'mt-5 h-[96px] max-w-2xl sm:h-[112px]'
+          : 'mt-4 h-[84px] max-w-xl sm:h-[96px]',
+      )}
+    >
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full"
+        aria-hidden="true"
+      />
+      <span className="pt-mono pointer-events-none absolute top-1.5 left-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--pt-ink-muted)] opacity-80">
+        {isPlaying ? copy.scopeLive : copy.scopePreview}
+      </span>
+    </div>
+  )
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile
-          label={copy.statLiveFreq}
-          value={`${Math.round(displayFreq * 10) / 10} Hz`}
-          sub={mode === 'binaural' ? `R: ${binauralBase + binauralBeat} Hz` : undefined}
-        />
-        <StatTile label={copy.statPitch} value={freqToNearestNote(displayFreq)} />
-        <StatTile
-          label={copy.statChannel}
-          value={mode === 'binaural' ? 'L ≠ R Binaural' : stereo.toUpperCase()}
-        />
-        <StatTile
-          label={copy.statState}
-          value={isPlaying ? copy.statePlaying : copy.stateIdle}
-          sub={`${Math.round(volume * 100)}% gain`}
-        />
-      </div>
-
-      <ToolPanel
-        eyebrow={copy.controlEyebrow}
-        title={copy.controlTitle}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <ToolButton
-              variant={isPlaying ? 'secondary' : 'primary'}
-              onClick={() => (isPlaying ? stopAudio() : startAudio())}
-            >
-              {isPlaying ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span>{isPlaying ? copy.stopBtn : copy.playBtn}</span>
-            </ToolButton>
-            <ToolButton variant="ghost" onClick={handleExportWav}>
-              <Download className="h-3.5 w-3.5" />
-              <span>{copy.exportWavBtn}</span>
-            </ToolButton>
+    <div
+      ref={stageRef}
+      className={cn(
+        fullscreen.isFullscreen &&
+          'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+        fullscreen.isFullscreen && !hudVisible && 'cursor-none',
+      )}
+    >
+      {fullscreen.isFullscreen ? (
+        <>
+          {/* Pure Fullscreen Studio Instrument Centerpiece */}
+          <div className="flex w-full flex-col items-center justify-center">
+            <div className="mb-3 flex items-center gap-2">
+              <ToolBadge tone={isPlaying ? 'accent' : 'neutral'}>
+                {isPlaying ? copy.statePlaying : copy.stateIdle} ·{' '}
+                {Math.round(volume * 100)}%
+              </ToolBadge>
+              <ToolBadge tone="neutral">{modeLabel}</ToolBadge>
+            </div>
+            {dialNode}
+            {scopeNode}
           </div>
-        }
-      >
-        {/* Mode Switcher */}
-        <div className="mb-4 flex flex-wrap gap-2">
+
+          {/* Auto-Hiding Bottom HUD (consistent with Countdown / Alarm / Metronome) */}
+          <div
+            ref={hudRef}
+            aria-hidden={!hudVisible}
+            onMouseEnter={() => {
+              hudHoveredRef.current = true
+              if (hudHideTimerRef.current !== null) {
+                window.clearTimeout(hudHideTimerRef.current)
+                hudHideTimerRef.current = null
+              }
+            }}
+            onMouseLeave={() => {
+              hudHoveredRef.current = false
+              scheduleHudHide()
+            }}
+            onFocusCapture={() => {
+              hudFocusedRef.current = true
+              setHudVisible(true)
+              if (hudHideTimerRef.current !== null) {
+                window.clearTimeout(hudHideTimerRef.current)
+                hudHideTimerRef.current = null
+              }
+            }}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                hudFocusedRef.current = false
+                scheduleHudHide()
+              }
+            }}
+            className={cn(
+              'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3 transition-opacity duration-300',
+              hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+            )}
+          >
+            <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
+              <ToolButton variant="primary" size="sm" onClick={togglePlay}>
+                {isPlaying ? (
+                  <Square className="h-3.5 w-3.5" />
+                ) : (
+                  <Play className="h-3.5 w-3.5" />
+                )}
+                <span>{isPlaying ? copy.stopBtn : copy.playBtn}</span>
+              </ToolButton>
+
+              <div className="hidden items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5 sm:inline-flex">
+                {(
+                  [
+                    ['tone', copy.modeTone],
+                    ['sweep', copy.modeSweep],
+                    ['binaural', copy.modeBinaural],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={mode === id}
+                    onClick={() => {
+                      if (isPlaying) stopAudio()
+                      setMode(id)
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      mode === id
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {mode !== 'binaural' && (
+                <div className="hidden items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5 md:inline-flex">
+                  {WAVE_KINDS.map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={wave === kind}
+                      title={copy.waveNames[kind]}
+                      aria-label={copy.waveNames[kind]}
+                      onClick={() => setWave(kind)}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center justify-center rounded-[var(--pt-radius-pill)] px-2 py-1 transition-colors',
+                        wave === kind
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      <WaveformGlyph kind={kind} />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1">
+                <Volume2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                <input
+                  type="range"
+                  min={0.02}
+                  max={0.85}
+                  step={0.01}
+                  aria-label={copy.volumeLabel}
+                  value={volume}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="w-20 accent-[var(--pt-accent)]"
+                />
+              </div>
+
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={fullscreen.toggle}
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>{copy.exitFullscreen}</span>
+              </ToolButton>
+            </div>
+          </div>
+        </>
+      ) : (
+        <ToolPanel
+          eyebrow={copy.eyebrow}
+          title={copy.stageTitle}
+          actions={
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <ToolBadge tone={isPlaying ? 'accent' : 'neutral'}>
+                {isPlaying ? copy.statePlaying : copy.stateIdle} ·{' '}
+                {Math.round(volume * 100)}%
+              </ToolBadge>
+
+              {mode !== 'binaural' && (
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={cycleStereo}
+                  title={copy.stereoOptions[stereo]}
+                  aria-label={copy.stereoOptions[stereo]}
+                  className="pt-mono min-w-[44px]"
+                >
+                  {STEREO_SHORT[stereo]}
+                </ToolButton>
+              )}
+
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={handleExportWav}
+                title={copy.exportWavTitle}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportWavShort}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant={settingsOpen ? 'secondary' : 'ghost'}
+                size="sm"
+                aria-expanded={settingsOpen}
+                aria-label={copy.settingsBtn}
+                title={copy.settingsBtn}
+                onClick={() => setSettingsOpen((o) => !o)}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              </ToolButton>
+
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={fullscreen.toggle}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>{copy.fullscreen}</span>
+              </ToolButton>
+            </div>
+          }
+        >
+      {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
+      {settingsOpen && (
+        <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="pt-label text-[var(--pt-ink-muted)]">
+              {copy.settingsTitle}
+            </span>
+            <button
+              type="button"
+              aria-label={copy.settingsBtn}
+              onClick={() => setSettingsOpen(false)}
+              className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {mode !== 'binaural' && (
+            <div className="space-y-1.5">
+              <span className="pt-label text-[var(--pt-ink-muted)]">
+                {copy.stereoLabel}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {STEREO_CYCLE.map((route) => {
+                  const active = stereo === route
+                  return (
+                    <button
+                      key={route}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setStereo(route)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] border px-3 py-1 text-xs font-semibold transition-all active:scale-95',
+                        active
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.stereoOptions[route]}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {mode !== 'sweep' && (
+            <div
+              className={cn(
+                'flex flex-wrap items-center justify-between gap-3',
+                mode !== 'binaural' &&
+                  'border-t border-[var(--pt-border-subtle)] pt-3',
+              )}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="pt-label text-[var(--pt-ink-muted)]">
+                  {copy.exportDurLabel}
+                </span>
+                <ClampedNumberInput
+                  min={1}
+                  max={60}
+                  value={exportSec}
+                  fallback={5}
+                  onCommit={setExportSec}
+                  ariaLabel={copy.exportDurLabel}
+                  className="pt-mono w-20 text-center"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {EXPORT_DURATION_PRESETS.map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => setExportSec(sec)}
+                    className={cn(
+                      'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors',
+                      exportSec === sec
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {sec}s
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Single-Focus Hardware Instrument Stage */}
+      <div className="flex flex-col items-center py-1 sm:py-2">
+        {/* Centered Mode Switcher */}
+        <div className="mb-3 inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
           {(
             [
               ['tone', copy.modeTone, Activity],
               ['sweep', copy.modeSweep, Waves],
               ['binaural', copy.modeBinaural, Headphones],
             ] as const
-          ).map(([id, label, Icon]) => (
-            <ToolButton
-              key={id}
-              size="sm"
-              variant={mode === id ? 'primary' : 'ghost'}
-              onClick={() => {
-                if (isPlaying) stopAudio()
-                setMode(id)
-              }}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
-            </ToolButton>
-          ))}
+          ).map(([id, label, Icon]) => {
+            const active = mode === id
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  if (isPlaying) stopAudio()
+                  setMode(id)
+                }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] px-3 py-1.5 text-xs font-semibold transition-colors',
+                  active
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            )
+          })}
         </div>
 
-        {mode === 'tone' && (
-          <div className="space-y-4">
-            <ToolField
-              label={copy.freqLabel}
-              hint={freqToNearestNote(frequency)}
-              actions={
-                <div className="flex items-center gap-1.5">
-                  <ClampedNumberInput
-                    min={20}
-                    max={20000}
-                    step={1}
-                    value={frequency}
-                    onCommit={setFrequency}
-                    className="w-28 py-1 text-right pt-mono text-xs"
-                  />
-                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">Hz</span>
-                </div>
-              }
-            >
-              <input
-                type="range"
-                min={0}
-                max={1000}
-                value={freqSliderVal}
-                onChange={(e) => {
-                  const s = Number(e.target.value)
-                  const hz = Math.round(20 * 1000 ** (s / 1000) * 10) / 10
-                  setFrequency(hz)
-                }}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </ToolField>
+        {/* Tactile 270° Logarithmic Frequency Dial */}
+        {dialNode}
 
-            <div>
-              <div className="pt-label mb-1.5">{copy.presetsLabel}</div>
-              <div className="flex flex-wrap gap-1.5">
-                {NOTE_PRESETS.map((p) => (
-                  <ToolButton
-                    key={p.label}
-                    size="sm"
-                    variant={Math.abs(frequency - p.hz) < 0.5 ? 'primary' : 'ghost'}
-                    onClick={() => setFrequency(p.hz)}
-                  >
-                    {p.label}
-                  </ToolButton>
-                ))}
-              </div>
-            </div>
+        {/* Integrated Mini Studio Oscilloscope */}
+        {scopeNode}
+
+        {/* Waveform Selector (Tone & Sweep modes) */}
+        {mode !== 'binaural' && (
+          <div className="mt-4 inline-flex flex-wrap items-center justify-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+            {WAVE_KINDS.map((kind) => {
+              const active = wave === kind
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setWave(kind)}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] px-3 py-1 text-xs font-semibold transition-colors',
+                    active
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  <WaveformGlyph kind={kind} />
+                  <span>{copy.waveNames[kind]}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Mode-Specific Compact Controls */}
+        {mode === 'tone' && (
+          <div className="mt-3 flex w-full max-w-xl flex-wrap items-center justify-center gap-1.5">
+            {TONE_PRESETS.map((preset) => {
+              const active = Math.abs(frequency - preset.hz) < 0.6
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFrequency(preset.hz)}
+                  className={cn(
+                    'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold tabular-nums transition-all active:scale-95',
+                    active
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                      : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
           </div>
         )}
 
         {mode === 'sweep' && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <ToolField label={copy.sweepStart}>
-              <ClampedNumberInput
-                min={20}
-                max={20000}
-                value={sweepStart}
-                fallback={20}
-                onCommit={setSweepStart}
-              />
-            </ToolField>
-            <ToolField label={copy.sweepEnd}>
-              <ClampedNumberInput
-                min={20}
-                max={20000}
-                value={sweepEnd}
-                fallback={2000}
-                onCommit={setSweepEnd}
-              />
-            </ToolField>
-            <ToolField label={copy.sweepDuration}>
-              <ClampedNumberInput
-                min={1}
-                max={60}
-                value={sweepDuration}
-                fallback={8}
-                onCommit={setSweepDuration}
-              />
-            </ToolField>
-            <ToolField label={copy.sweepCurve}>
-              <ToolSelect
-                value={sweepLog ? 'log' : 'linear'}
-                onChange={(e) => setSweepLog(e.target.value === 'log')}
+          <div className="mt-3 flex w-full max-w-xl flex-col items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <label className="flex items-center gap-1.5">
+                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                  {copy.sweepStart}
+                </span>
+                <ClampedNumberInput
+                  min={20}
+                  max={20000}
+                  value={sweepStart}
+                  fallback={20}
+                  onCommit={setSweepStart}
+                  ariaLabel={copy.sweepStart}
+                  className="pt-mono w-24 text-center"
+                />
+              </label>
+
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">→</span>
+
+              <label className="flex items-center gap-1.5">
+                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                  {copy.sweepEnd}
+                </span>
+                <ClampedNumberInput
+                  min={20}
+                  max={20000}
+                  value={sweepEnd}
+                  fallback={12000}
+                  onCommit={setSweepEnd}
+                  ariaLabel={copy.sweepEnd}
+                  className="pt-mono w-24 text-center"
+                />
+              </label>
+
+              <label className="flex items-center gap-1.5">
+                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                  {copy.sweepDuration}
+                </span>
+                <ClampedNumberInput
+                  min={1}
+                  max={60}
+                  value={sweepDuration}
+                  fallback={8}
+                  onCommit={setSweepDuration}
+                  ariaLabel={copy.sweepDuration}
+                  className="pt-mono w-16 text-center"
+                />
+              </label>
+
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={sweepLog}
+                  onClick={() => setSweepLog(true)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                    sweepLog
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  {copy.curveLog}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!sweepLog}
+                  onClick={() => setSweepLog(false)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                    !sweepLog
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  {copy.curveLinear}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSweepStart(20)
+                  setSweepEnd(20000)
+                  setSweepDuration(15)
+                  setSweepLog(true)
+                }}
+                className="pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]"
               >
-                <option value="log">{copy.curveLog}</option>
-                <option value="linear">{copy.curveLinear}</option>
-              </ToolSelect>
-            </ToolField>
+                {copy.sweepPresetHearing}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSweepStart(40)
+                  setSweepEnd(16000)
+                  setSweepDuration(10)
+                  setSweepLog(true)
+                }}
+                className="pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]"
+              >
+                {copy.sweepPresetSpeaker}
+              </button>
+            </div>
           </div>
         )}
 
         {mode === 'binaural' && (
-          <div className="space-y-3">
-            <p className="text-xs text-[var(--pt-ink-soft)]">{copy.binauralHint}</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <ToolField label={copy.binauralBase}>
+          <div className="mt-3 flex w-full max-w-xl flex-col items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {BINAURAL_PRESETS.map((p) => {
+                const active = Math.abs(binauralBeat - p.hz) < 0.05
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setBinauralBeat(p.hz)}
+                    className={cn(
+                      'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold tabular-nums transition-all active:scale-95',
+                      active
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {p.label} {p.hz}Hz
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <label className="flex items-center gap-1.5">
+                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                  {copy.binauralBase}
+                </span>
                 <ClampedNumberInput
                   min={80}
                   max={800}
                   value={binauralBase}
                   fallback={220}
                   onCommit={setBinauralBase}
+                  ariaLabel={copy.binauralBase}
+                  className="pt-mono w-20 text-center"
                 />
-              </ToolField>
-              <ToolField label={copy.binauralBeat}>
+              </label>
+              <label className="flex items-center gap-1.5">
+                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                  {copy.binauralBeat}
+                </span>
                 <ClampedNumberInput
                   min={0.5}
                   max={50}
@@ -932,100 +1708,67 @@ export function AudioToneGeneratorTool() {
                   value={binauralBeat}
                   fallback={10}
                   onCommit={setBinauralBeat}
+                  ariaLabel={copy.binauralBeat}
+                  className="pt-mono w-20 text-center"
                 />
-              </ToolField>
+              </label>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {BINAURAL_PRESETS.map((p) => (
-                <ToolButton
-                  key={p.id}
-                  size="sm"
-                  variant={binauralBeat === p.hz ? 'primary' : 'ghost'}
-                  onClick={() => setBinauralBeat(p.hz)}
-                >
-                  {p.hz} Hz · {p.id.toUpperCase()}
-                </ToolButton>
-              ))}
-            </div>
+
+            <p className="text-center text-xs text-[var(--pt-ink-muted)]">
+              {copy.binauralHint}
+            </p>
           </div>
         )}
 
-        {/* Shared controls */}
-        <div className="mt-4 grid grid-cols-1 gap-3.5 border-t border-[var(--pt-border)] pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          {mode !== 'binaural' && (
-            <ToolField label={copy.waveLabel}>
-              <ToolSelect
-                value={wave}
-                onChange={(e) => setWave(e.target.value as 'sine' | 'square' | 'triangle' | 'sawtooth')}
-              >
-                <option value="sine">{copy.waveOptions.sine}</option>
-                <option value="triangle">{copy.waveOptions.triangle}</option>
-                <option value="square">{copy.waveOptions.square}</option>
-                <option value="sawtooth">{copy.waveOptions.sawtooth}</option>
-              </ToolSelect>
-            </ToolField>
-          )}
-          {mode !== 'binaural' && (
-            <ToolField label={copy.stereoLabel}>
-              <ToolSelect
-                value={stereo}
-                onChange={(e) => setStereo(e.target.value as StereoRoute)}
-              >
-                <option value="both">{copy.stereoOptions.both}</option>
-                <option value="left">{copy.stereoOptions.left}</option>
-                <option value="right">{copy.stereoOptions.right}</option>
-                <option value="out-of-phase">{copy.stereoOptions['out-of-phase']}</option>
-              </ToolSelect>
-            </ToolField>
-          )}
-          <ToolField label={`${copy.volumeLabel} (${Math.round(volume * 100)}%)`}>
-            <div className="flex items-center gap-2 pt-1.5">
-              <Volume2 className="h-4 w-4 shrink-0 text-[var(--pt-ink-muted)]" />
-              <input
-                type="range"
-                min={0.02}
-                max={0.85}
-                step={0.01}
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </div>
-          </ToolField>
-          {mode !== 'sweep' && (
-            <ToolField label={copy.exportDurLabel}>
-              <ClampedNumberInput
-                min={1}
-                max={60}
-                value={exportSec}
-                fallback={5}
-                onCommit={setExportSec}
-              />
-            </ToolField>
-          )}
+        {/* Primary Action & Inline Output Gain */}
+        <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-center gap-3">
+          <ToolButton
+            variant="primary"
+            onClick={togglePlay}
+            className="min-w-[164px]"
+          >
+            {isPlaying ? (
+              <Square className="h-4 w-4" />
+            ) : (
+              <Play className="h-4 w-4" />
+            )}
+            <span>{isPlaying ? copy.stopBtn : copy.playBtn}</span>
+          </ToolButton>
+
+          <div className="flex items-center gap-2 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-1.5">
+            <Volume2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+            <input
+              type="range"
+              min={0.02}
+              max={0.85}
+              step={0.01}
+              aria-label={copy.volumeLabel}
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              className="w-24 accent-[var(--pt-accent)] sm:w-28"
+            />
+            <span className="pt-mono w-8 text-right text-xs font-semibold tabular-nums text-[var(--pt-ink-soft)]">
+              {Math.round(volume * 100)}%
+            </span>
+          </div>
         </div>
 
-        <p className="mt-3 text-xs text-[var(--pt-ink-muted)]">{copy.safetyTip}</p>
-      </ToolPanel>
+        {audioError && (
+          <p className="mt-3 text-center text-xs font-medium text-[var(--pt-danger)]">
+            {audioError}
+          </p>
+        )}
+      </div>
 
-      <ToolPanel
-        eyebrow={copy.scopeEyebrow}
-        title={copy.scopeTitle}
-        actions={
-          <ToolBadge tone={isPlaying ? 'accent' : 'neutral'}>
-            {isPlaying ? copy.statePlaying : copy.stateIdle}
-          </ToolBadge>
-        }
-      >
-        <div className="overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
-          <canvas
-            ref={canvasRef}
-            width={880}
-            height={190}
-            className="h-[160px] w-full sm:h-[190px]"
-          />
-        </div>
-      </ToolPanel>
+      {/* Compact Footer */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+        <span className="text-xs text-[var(--pt-ink-muted)]">{copy.safetyTip}</span>
+        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+          {copy.shortcutsHint}
+        </span>
+      </div>
+    </ToolPanel>
+      )}
     </div>
   )
 }
