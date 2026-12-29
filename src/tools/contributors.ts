@@ -142,6 +142,32 @@ export interface RecentToolCreditItem {
  *   ],
  */
 export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]> = {
+  // 2026-12-29 · Aura0x 反馈 A/B Test Significance Calc 当转化数大于访客数时会静默截断为 100% 转化率，
+  // 导致多敲一个 0 也直接给出绿色的显著胜出结论，促成改为行内报错并阻断误导性结论与报告导出。
+  'ab-test-significance-calc': [
+    {
+      id: '2026-12-aura0x-conversions-exceed-visitors',
+      name: 'Aura0x',
+      url: 'https://x.com/FahmiIkball',
+      kind: 'bug',
+      date: '2026-12-29',
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x330e673FBF1ca4E7db6a927a0aF14AF9418E5C38',
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': 'A/B 实验样本量与统计显著性计算器',
+        en: 'A/B Test Significance Calc',
+        ja: 'A/B テスト有意差検定＆サンプル計算機',
+      },
+      contribution: {
+        'zh-CN':
+          '反馈转化人数大于访客数时被静默截断为 100% 转化率并输出误导性显著胜出结论，促成改为行内错误提示、暂停无效结果与报告导出，并优化数字输入草稿态校验',
+        en: 'Reported that entering conversions greater than visitors was silently clamped to 100% with a confident verdict — leading to inline validation warnings, paused invalid verdicts/reports, and cleaner draft input handling',
+        ja: 'コンバージョン数が訪問数を超えても警告なく 100% に丸められ有意差ありと判定される問題を報告いただき、インライン警告表示と無効時の判定・レポート抑止に対応しました',
+      },
+    },
+  ],
+
   // 2026-12-29 · Aura0x 反馈 .env & INI Converter 的多处解析问题：
   // 1) 多行引号值 KEY="line1\nline2"（真实换行）会截断并误报格式异常；
   // 2) 双引号内的 \n / \r / \t 等转义序列未按 dotenv 规范展开；

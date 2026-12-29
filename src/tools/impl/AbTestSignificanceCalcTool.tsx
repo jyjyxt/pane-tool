@@ -1,4 +1,4 @@
-import { CheckCircle2, HelpCircle, Sparkles, TrendingUp } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, HelpCircle, Sparkles, TrendingUp } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
   CopyButton,
@@ -128,6 +128,11 @@ const COPY: Record<
     verdictSigWin: string
     verdictSigLoss: string
     verdictNotSig: string
+    verdictInvalidInput: string
+    errorExceedsVisitors: (conversions: number, visitors: number) => string
+    errorInvalidVisitors: string
+    errorInvalidConversions: string
+    chartInvalidHint: string
     chartTitle: string
     ciLabel: string
     copyReport: string
@@ -166,6 +171,13 @@ const COPY: Record<
     verdictSigWin: 'Statistically Significant Winner (Variant B outperforms Control A)',
     verdictSigLoss: 'Statistically Significant Regression (Variant B underperforms Control A)',
     verdictNotSig: 'Not Statistically Significant — Keep running or collect more samples',
+    verdictInvalidInput:
+      'Invalid Input — Fix the highlighted fields (conversions cannot exceed visitors)',
+    errorExceedsVisitors: (c, v) =>
+      `Conversions (${c.toLocaleString()}) cannot exceed visitors (${v.toLocaleString()}).`,
+    errorInvalidVisitors: 'Visitors must be a whole number ≥ 1.',
+    errorInvalidConversions: 'Conversions must be a whole number ≥ 0.',
+    chartInvalidHint: 'Fix the highlighted variant inputs to view the sampling distribution.',
     chartTitle: 'Sampling Distribution Curves (Control A vs Variant B)',
     ciLabel: 'Confidence Interval (Absolute Diff)',
     copyReport: 'Copy Markdown Report',
@@ -203,6 +215,12 @@ const COPY: Record<
     verdictSigWin: '统计显著正向胜出 — 实验组 B 显著优于对照组 A',
     verdictSigLoss: '统计显著负向回退 — 实验组 B 显著劣于对照组 A',
     verdictNotSig: '暂未达到统计显著 — 差异可能源于随机波动，建议继续积累样本',
+    verdictInvalidInput: '输入有误 — 请先修正标红字段（转化人数不能大于访客数）',
+    errorExceedsVisitors: (c, v) =>
+      `转化人数（${c.toLocaleString()}）不能大于访客数（${v.toLocaleString()}）。`,
+    errorInvalidVisitors: '访客数需为不小于 1 的整数。',
+    errorInvalidConversions: '转化人数需为不小于 0 的整数。',
+    chartInvalidHint: '请先修正标红分组的访客或转化数值，即可恢复正态分布曲线计算。',
     chartTitle: '对照组 A 与实验组 B 转化率抽样正态分布曲线',
     ciLabel: '绝对差值置信区间',
     copyReport: '复制 Markdown 实验结论',
@@ -240,6 +258,12 @@ const COPY: Record<
     verdictSigWin: '統計的に有意な改善 — テスト群 B が A を有意に上回っています',
     verdictSigLoss: '統計的に有意な悪化 — テスト群 B が A を有意に下回っています',
     verdictNotSig: '有意差なし — 偶然誤差の範囲内のため継続計測を推奨',
+    verdictInvalidInput: '入力エラー — 赤枠の項目を修正してください（コンバージョン数は訪問数以下）',
+    errorExceedsVisitors: (c, v) =>
+      `コンバージョン数（${c.toLocaleString()}）が訪問数（${v.toLocaleString()}）を超えています。`,
+    errorInvalidVisitors: '訪問数は 1 以上の整数を入力してください。',
+    errorInvalidConversions: 'コンバージョン数は 0 以上の整数を入力してください。',
+    chartInvalidHint: '赤枠の入力値を修正すると標本分布グラフが表示されます。',
     chartTitle: 'コンバージョン率の標本分布（A vs B）',
     ciLabel: '絶対差の信頼区間',
     copyReport: 'Markdown レポートをコピー',
@@ -259,12 +283,44 @@ const COPY: Record<
   },
 }
 
+type VariantValidation =
+  | { ok: true; visitors: number; conversions: number; rate: number }
+  | {
+      ok: false
+      error: 'invalidVisitors' | 'invalidConversions' | 'exceedsVisitors'
+      visitors: number | null
+      conversions: number | null
+    }
+
+function parseCountDraft(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const n = Number(trimmed)
+  if (!Number.isFinite(n)) return null
+  return n
+}
+
+function validateVariant(visitorsRaw: string, conversionsRaw: string): VariantValidation {
+  const visitors = parseCountDraft(visitorsRaw)
+  const conversions = parseCountDraft(conversionsRaw)
+  if (visitors === null || !Number.isSafeInteger(visitors) || visitors < 1) {
+    return { ok: false, error: 'invalidVisitors', visitors, conversions }
+  }
+  if (conversions === null || !Number.isSafeInteger(conversions) || conversions < 0) {
+    return { ok: false, error: 'invalidConversions', visitors, conversions }
+  }
+  if (conversions > visitors) {
+    return { ok: false, error: 'exceedsVisitors', visitors, conversions }
+  }
+  return { ok: true, visitors, conversions, rate: conversions / visitors }
+}
+
 export function AbTestSignificanceCalcTool() {
   const copy = useLocalizedCopy(COPY)
-  const [vA, setVA] = useState<number>(5200)
-  const [cA, setCA] = useState<number>(260)
-  const [vB, setVB] = useState<number>(5180)
-  const [cB, setCB] = useState<number>(296)
+  const [vAText, setVAText] = useState<string>('5200')
+  const [cAText, setCAText] = useState<string>('260')
+  const [vBText, setVBText] = useState<string>('5180')
+  const [cBText, setCBText] = useState<string>('296')
   const [alpha, setAlpha] = useState<number>(0.05)
   const [twoTailed, setTwoTailed] = useState<boolean>(true)
 
@@ -274,13 +330,30 @@ export function AbTestSignificanceCalcTool() {
   const [targetPower, setTargetPower] = useState<number>(0.8)
   const [dailyTraffic, setDailyTraffic] = useState<number>(2500)
 
+  const variantA = useMemo(() => validateVariant(vAText, cAText), [vAText, cAText])
+  const variantB = useMemo(() => validateVariant(vBText, cBText), [vBText, cBText])
+
+  const formatVariantError = (v: VariantValidation): string | null => {
+    if (v.ok) return null
+    if (v.error === 'exceedsVisitors' && v.conversions !== null && v.visitors !== null) {
+      return copy.errorExceedsVisitors(v.conversions, v.visitors)
+    }
+    if (v.error === 'invalidVisitors') return copy.errorInvalidVisitors
+    return copy.errorInvalidConversions
+  }
+
+  const errorA = formatVariantError(variantA)
+  const errorB = formatVariantError(variantB)
+
   const analysis = useMemo(() => {
-    const nA = Math.max(1, vA)
-    const nB = Math.max(1, vB)
-    const kA = Math.max(0, Math.min(nA, cA))
-    const kB = Math.max(0, Math.min(nB, cB))
-    const pA = kA / nA
-    const pB = kB / nB
+    if (!variantA.ok || !variantB.ok) return null
+
+    const nA = variantA.visitors
+    const nB = variantB.visitors
+    const kA = variantA.conversions
+    const kB = variantB.conversions
+    const pA = variantA.rate
+    const pB = variantB.rate
     const absDiff = pB - pA
     const relLift = pA > 0 ? absDiff / pA : 0
 
@@ -307,6 +380,10 @@ export function AbTestSignificanceCalcTool() {
       : 1 - normalCdf(zTestCrit - absDiff / safeSeDiff)
 
     return {
+      nA,
+      nB,
+      kA,
+      kB,
       pA,
       pB,
       seA,
@@ -320,7 +397,7 @@ export function AbTestSignificanceCalcTool() {
       ciHigh,
       observedPower,
     }
-  }, [vA, cA, vB, cB, alpha, twoTailed])
+  }, [variantA, variantB, alpha, twoTailed])
 
   const planner = useMemo(() => {
     const perVariant = calcSampleSizePerVariant(
@@ -345,6 +422,7 @@ export function AbTestSignificanceCalcTool() {
 
   // Build SVG bell curves for Control A and Variant B
   const curveSvg = useMemo(() => {
+    if (!analysis) return null
     const minX = Math.max(
       0,
       Math.min(analysis.pA - 4 * analysis.seA, analysis.pB - 4 * analysis.seB),
@@ -395,9 +473,10 @@ export function AbTestSignificanceCalcTool() {
       minX,
       maxX,
     }
-  }, [analysis.pA, analysis.pB, analysis.seA, analysis.seB])
+  }, [analysis])
 
   const markdownReport = useMemo(() => {
+    if (!analysis) return ''
     const verdict = analysis.significant
       ? analysis.absDiff >= 0
         ? 'Significant Win (B > A)'
@@ -405,15 +484,15 @@ export function AbTestSignificanceCalcTool() {
       : 'Not Statistically Significant'
     return [
       '### A/B Experiment Statistical Report',
-      `- **Control A**: ${cA.toLocaleString()} / ${vA.toLocaleString()} (**${(analysis.pA * 100).toFixed(2)}%**)`,
-      `- **Variant B**: ${cB.toLocaleString()} / ${vB.toLocaleString()} (**${(analysis.pB * 100).toFixed(2)}%**)`,
+      `- **Control A**: ${analysis.kA.toLocaleString()} / ${analysis.nA.toLocaleString()} (**${(analysis.pA * 100).toFixed(2)}%**)`,
+      `- **Variant B**: ${analysis.kB.toLocaleString()} / ${analysis.nB.toLocaleString()} (**${(analysis.pB * 100).toFixed(2)}%**)`,
       `- **Relative Lift**: ${(analysis.relLift * 100).toFixed(2)}% (${(analysis.absDiff * 100).toFixed(2)} pp)`,
       `- **Z-Score / p-value**: z = ${analysis.z.toFixed(3)}, p = ${analysis.pValue.toFixed(4)} (${twoTailed ? 'two-tailed' : 'one-tailed, B > A'}, α = ${alpha})`,
       `- **${Math.round((1 - alpha) * 100)}% CI (Abs Diff)**: [${(analysis.ciLow * 100).toFixed(2)}%, ${(analysis.ciHigh * 100).toFixed(2)}%]`,
       `- **Observed Power**: ${(analysis.observedPower * 100).toFixed(1)}%`,
       `- **Verdict**: **${verdict}**`,
     ].join('\n')
-  }, [cA, vA, cB, vB, analysis, twoTailed, alpha])
+  }, [analysis, twoTailed, alpha])
 
   return (
     <div className="space-y-4">
@@ -421,30 +500,52 @@ export function AbTestSignificanceCalcTool() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile
           label={copy.statLift}
-          value={`${analysis.relLift >= 0 ? '+' : ''}${(analysis.relLift * 100).toFixed(2)}%`}
-          sub={`${analysis.absDiff >= 0 ? '+' : ''}${(analysis.absDiff * 100).toFixed(2)} pp`}
+          value={
+            analysis
+              ? `${analysis.relLift >= 0 ? '+' : ''}${(analysis.relLift * 100).toFixed(2)}%`
+              : '—'
+          }
+          sub={
+            analysis
+              ? `${analysis.absDiff >= 0 ? '+' : ''}${(analysis.absDiff * 100).toFixed(2)} pp`
+              : undefined
+          }
         />
         <StatTile
           label={copy.statPValue}
-          value={analysis.pValue < 0.0001 ? '< 0.0001' : analysis.pValue.toFixed(4)}
+          value={
+            analysis
+              ? analysis.pValue < 0.0001
+                ? '< 0.0001'
+                : analysis.pValue.toFixed(4)
+              : '—'
+          }
           sub={`α = ${alpha}`}
         />
-        <StatTile label={copy.statZScore} value={analysis.z.toFixed(3)} />
-        <StatTile label={copy.statPower} value={`${(analysis.observedPower * 100).toFixed(1)}%`} />
+        <StatTile label={copy.statZScore} value={analysis ? analysis.z.toFixed(3) : '—'} />
+        <StatTile
+          label={copy.statPower}
+          value={analysis ? `${(analysis.observedPower * 100).toFixed(1)}%` : '—'}
+        />
       </div>
 
       {/* Verdict Banner */}
       <div
+        role={!analysis ? 'alert' : undefined}
         className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--pt-radius-card)] border px-4 py-3 ${
-          analysis.significant
-            ? analysis.absDiff >= 0
-              ? 'border-[var(--pt-success)]/50 bg-[var(--pt-success)]/12'
-              : 'border-[var(--pt-danger)]/50 bg-[var(--pt-danger)]/12'
-            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+          !analysis
+            ? 'border-[var(--pt-danger)]/50 bg-[var(--pt-danger)]/12'
+            : analysis.significant
+              ? analysis.absDiff >= 0
+                ? 'border-[var(--pt-success)]/50 bg-[var(--pt-success)]/12'
+                : 'border-[var(--pt-danger)]/50 bg-[var(--pt-danger)]/12'
+              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
         }`}
       >
         <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--pt-ink)]">
-          {analysis.significant ? (
+          {!analysis ? (
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--pt-danger)]" />
+          ) : analysis.significant ? (
             analysis.absDiff >= 0 ? (
               <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--pt-success)]" />
             ) : (
@@ -454,14 +555,16 @@ export function AbTestSignificanceCalcTool() {
             <HelpCircle className="h-5 w-5 shrink-0 text-[var(--pt-ink-muted)]" />
           )}
           <span>
-            {analysis.significant
-              ? analysis.absDiff >= 0
-                ? copy.verdictSigWin
-                : copy.verdictSigLoss
-              : copy.verdictNotSig}
+            {!analysis
+              ? copy.verdictInvalidInput
+              : analysis.significant
+                ? analysis.absDiff >= 0
+                  ? copy.verdictSigWin
+                  : copy.verdictSigLoss
+                : copy.verdictNotSig}
           </span>
         </div>
-        <CopyButton value={markdownReport} label={copy.copyReport} />
+        {analysis && <CopyButton value={markdownReport} label={copy.copyReport} />}
       </div>
 
       {/* Significance Analyzer */}
@@ -476,10 +579,10 @@ export function AbTestSignificanceCalcTool() {
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  setVA(p.vA)
-                  setCA(p.cA)
-                  setVB(p.vB)
-                  setCB(p.cB)
+                  setVAText(String(p.vA))
+                  setCAText(String(p.cA))
+                  setVBText(String(p.vB))
+                  setCBText(String(p.cB))
                 }}
               >
                 <Sparkles className="h-3 w-3" />
@@ -492,61 +595,125 @@ export function AbTestSignificanceCalcTool() {
         <div className="grid gap-4 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
             {/* Control A */}
-            <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            <div
+              className={`rounded-[var(--pt-radius-input)] border bg-[var(--pt-surface-alt)] p-3 ${
+                errorA ? 'border-[var(--pt-danger)]/60' : 'border-[var(--pt-border)]'
+              }`}
+            >
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-bold text-[#10A8CB]">{copy.controlTitle}</span>
-                <ToolBadge tone="neutral">{(analysis.pA * 100).toFixed(2)}%</ToolBadge>
+                <ToolBadge tone={variantA.ok ? 'neutral' : 'danger'}>
+                  {variantA.ok ? `${(variantA.rate * 100).toFixed(2)}%` : '—'}
+                </ToolBadge>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <ToolField label={copy.visitorsLabel}>
                   <ToolInput
                     type="number"
                     min={1}
-                    value={vA}
-                    onChange={(e) => setVA(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full pt-mono text-xs"
+                    step={1}
+                    value={vAText}
+                    aria-invalid={!variantA.ok && variantA.error === 'invalidVisitors'}
+                    onChange={(e) => setVAText(e.target.value)}
+                    className={`w-full pt-mono text-xs ${
+                      !variantA.ok && variantA.error === 'invalidVisitors'
+                        ? 'border-[var(--pt-danger)]'
+                        : ''
+                    }`}
                   />
                 </ToolField>
                 <ToolField label={copy.conversionsLabel}>
                   <ToolInput
                     type="number"
                     min={0}
-                    max={vA}
-                    value={cA}
-                    onChange={(e) => setCA(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full pt-mono text-xs"
+                    step={1}
+                    value={cAText}
+                    aria-invalid={
+                      !variantA.ok &&
+                      (variantA.error === 'exceedsVisitors' ||
+                        variantA.error === 'invalidConversions')
+                    }
+                    onChange={(e) => setCAText(e.target.value)}
+                    className={`w-full pt-mono text-xs ${
+                      !variantA.ok &&
+                      (variantA.error === 'exceedsVisitors' ||
+                        variantA.error === 'invalidConversions')
+                        ? 'border-[var(--pt-danger)]'
+                        : ''
+                    }`}
                   />
                 </ToolField>
               </div>
+              {errorA && (
+                <div
+                  role="alert"
+                  className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[var(--pt-danger)]"
+                >
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{errorA}</span>
+                </div>
+              )}
             </div>
 
             {/* Variant B */}
-            <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            <div
+              className={`rounded-[var(--pt-radius-input)] border bg-[var(--pt-surface-alt)] p-3 ${
+                errorB ? 'border-[var(--pt-danger)]/60' : 'border-[var(--pt-border)]'
+              }`}
+            >
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-bold text-[#F5326F]">{copy.variantTitle}</span>
-                <ToolBadge tone="accent">{(analysis.pB * 100).toFixed(2)}%</ToolBadge>
+                <ToolBadge tone={variantB.ok ? 'accent' : 'danger'}>
+                  {variantB.ok ? `${(variantB.rate * 100).toFixed(2)}%` : '—'}
+                </ToolBadge>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <ToolField label={copy.visitorsLabel}>
                   <ToolInput
                     type="number"
                     min={1}
-                    value={vB}
-                    onChange={(e) => setVB(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full pt-mono text-xs"
+                    step={1}
+                    value={vBText}
+                    aria-invalid={!variantB.ok && variantB.error === 'invalidVisitors'}
+                    onChange={(e) => setVBText(e.target.value)}
+                    className={`w-full pt-mono text-xs ${
+                      !variantB.ok && variantB.error === 'invalidVisitors'
+                        ? 'border-[var(--pt-danger)]'
+                        : ''
+                    }`}
                   />
                 </ToolField>
                 <ToolField label={copy.conversionsLabel}>
                   <ToolInput
                     type="number"
                     min={0}
-                    max={vB}
-                    value={cB}
-                    onChange={(e) => setCB(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full pt-mono text-xs"
+                    step={1}
+                    value={cBText}
+                    aria-invalid={
+                      !variantB.ok &&
+                      (variantB.error === 'exceedsVisitors' ||
+                        variantB.error === 'invalidConversions')
+                    }
+                    onChange={(e) => setCBText(e.target.value)}
+                    className={`w-full pt-mono text-xs ${
+                      !variantB.ok &&
+                      (variantB.error === 'exceedsVisitors' ||
+                        variantB.error === 'invalidConversions')
+                        ? 'border-[var(--pt-danger)]'
+                        : ''
+                    }`}
                   />
                 </ToolField>
               </div>
+              {errorB && (
+                <div
+                  role="alert"
+                  className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[var(--pt-danger)]"
+                >
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{errorB}</span>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -577,62 +744,69 @@ export function AbTestSignificanceCalcTool() {
                 <div className="flex items-center gap-3 text-xs">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#10A8CB]" /> A (
-                    {(analysis.pA * 100).toFixed(2)}%)
+                    {variantA.ok ? `${(variantA.rate * 100).toFixed(2)}%` : '—'})
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#F5326F]" /> B (
-                    {(analysis.pB * 100).toFixed(2)}%)
+                    {variantB.ok ? `${(variantB.rate * 100).toFixed(2)}%` : '—'})
                   </span>
                 </div>
               </div>
 
-              <svg
-                viewBox={`0 0 ${curveSvg.W} ${curveSvg.H}`}
-                className="h-44 w-full overflow-visible"
-              >
-                <path d={curveSvg.curveA.fill} fill="rgba(16, 168, 203, 0.22)" />
-                <path d={curveSvg.curveB.fill} fill="rgba(245, 50, 111, 0.22)" />
-                <path d={curveSvg.curveA.line} fill="none" stroke="#10A8CB" strokeWidth="2.2" />
-                <path d={curveSvg.curveB.line} fill="none" stroke="#F5326F" strokeWidth="2.2" />
-                <line
-                  x1={curveSvg.xA}
-                  y1={curveSvg.padT}
-                  x2={curveSvg.xA}
-                  y2={curveSvg.padT + curveSvg.plotH}
-                  stroke="#10A8CB"
-                  strokeDasharray="3 3"
-                  strokeWidth="1.2"
-                />
-                <line
-                  x1={curveSvg.xB}
-                  y1={curveSvg.padT}
-                  x2={curveSvg.xB}
-                  y2={curveSvg.padT + curveSvg.plotH}
-                  stroke="#F5326F"
-                  strokeDasharray="3 3"
-                  strokeWidth="1.2"
-                />
-                <text
-                  x={16}
-                  y={curveSvg.H - 6}
-                  fill="currentColor"
-                  opacity="0.6"
-                  fontSize="10"
-                  fontFamily="monospace"
+              {curveSvg ? (
+                <svg
+                  viewBox={`0 0 ${curveSvg.W} ${curveSvg.H}`}
+                  className="h-44 w-full overflow-visible"
                 >
-                  {(curveSvg.minX * 100).toFixed(2)}%
-                </text>
-                <text
-                  x={curveSvg.W - 58}
-                  y={curveSvg.H - 6}
-                  fill="currentColor"
-                  opacity="0.6"
-                  fontSize="10"
-                  fontFamily="monospace"
-                >
-                  {(curveSvg.maxX * 100).toFixed(2)}%
-                </text>
-              </svg>
+                  <path d={curveSvg.curveA.fill} fill="rgba(16, 168, 203, 0.22)" />
+                  <path d={curveSvg.curveB.fill} fill="rgba(245, 50, 111, 0.22)" />
+                  <path d={curveSvg.curveA.line} fill="none" stroke="#10A8CB" strokeWidth="2.2" />
+                  <path d={curveSvg.curveB.line} fill="none" stroke="#F5326F" strokeWidth="2.2" />
+                  <line
+                    x1={curveSvg.xA}
+                    y1={curveSvg.padT}
+                    x2={curveSvg.xA}
+                    y2={curveSvg.padT + curveSvg.plotH}
+                    stroke="#10A8CB"
+                    strokeDasharray="3 3"
+                    strokeWidth="1.2"
+                  />
+                  <line
+                    x1={curveSvg.xB}
+                    y1={curveSvg.padT}
+                    x2={curveSvg.xB}
+                    y2={curveSvg.padT + curveSvg.plotH}
+                    stroke="#F5326F"
+                    strokeDasharray="3 3"
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x={16}
+                    y={curveSvg.H - 6}
+                    fill="currentColor"
+                    opacity="0.6"
+                    fontSize="10"
+                    fontFamily="monospace"
+                  >
+                    {(curveSvg.minX * 100).toFixed(2)}%
+                  </text>
+                  <text
+                    x={curveSvg.W - 58}
+                    y={curveSvg.H - 6}
+                    fill="currentColor"
+                    opacity="0.6"
+                    fontSize="10"
+                    fontFamily="monospace"
+                  >
+                    {(curveSvg.maxX * 100).toFixed(2)}%
+                  </text>
+                </svg>
+              ) : (
+                <div className="flex h-44 flex-col items-center justify-center gap-2 text-center text-xs text-[var(--pt-ink-muted)]">
+                  <AlertTriangle className="h-5 w-5 text-[var(--pt-danger)]" />
+                  <span className="max-w-xs">{copy.chartInvalidHint}</span>
+                </div>
+              )}
             </div>
 
             <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5 text-xs">
@@ -641,9 +815,9 @@ export function AbTestSignificanceCalcTool() {
                   {Math.round((1 - alpha) * 100)}% {copy.ciLabel}
                 </span>
                 <span className="pt-mono font-bold text-[var(--pt-ink)]">
-                  [{analysis.ciLow >= 0 ? '+' : ''}
-                  {(analysis.ciLow * 100).toFixed(2)}%, {analysis.ciHigh >= 0 ? '+' : ''}
-                  {(analysis.ciHigh * 100).toFixed(2)}%]
+                  {analysis
+                    ? `[${analysis.ciLow >= 0 ? '+' : ''}${(analysis.ciLow * 100).toFixed(2)}%, ${analysis.ciHigh >= 0 ? '+' : ''}${(analysis.ciHigh * 100).toFixed(2)}%]`
+                    : '—'}
                 </span>
               </div>
             </div>
