@@ -11,11 +11,12 @@
     "dev": "vite dev --port 5539",
     "build:catalog": "node scripts/build-catalog.mjs",
     "build:extension": "node scripts/build-extension.mjs",
+    "build:offline-packs": "node scripts/build-offline-packs.mjs",
     "validate:catalog": "node scripts/validate-catalog.mjs",
     "check:seo": "node scripts/check-seo.mjs",
     "feedback:inbox": "node scripts/feedback-inbox.mjs",
     "benchmark:5k": "node scripts/benchmark-5k.mjs",
-    "build": "pnpm build:extension && vite build && pnpm build:catalog",
+    "build": "pnpm build:extension && vite build && pnpm build:catalog && pnpm build:offline-packs",
     "preview": "node server.mjs",
     "start": "node server.mjs"
   },

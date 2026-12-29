@@ -1,5 +1,6 @@
 import { Check, Copy, Download, FolderInput, PanelRight, Search, Share2, Smartphone } from 'lucide-react'
 import { useState } from 'react'
+import { OfflinePacksManager } from '#/components/settings/OfflinePacksManager'
 import { ToolBadge, ToolButton, ToolPanel } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -176,6 +177,8 @@ export function PwaEntryPanel() {
             </span>
           )}
         </div>
+
+        <OfflinePacksManager />
 
         <div className="grid gap-3 md:grid-cols-2">
           <div

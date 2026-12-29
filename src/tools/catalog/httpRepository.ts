@@ -1,3 +1,9 @@
+import {
+  getOfflineOverview,
+  getOfflineToolPageData,
+  listOfflineTools,
+  searchOfflineTools,
+} from '#/lib/offlinePacks'
 import type {
   CatalogOverview,
   CatalogPageResult,
@@ -66,9 +72,18 @@ function fetchGetDeduped<T>(url: string): Promise<T> {
 export const httpCatalogRepository: CatalogRepository = {
   async getOverview(): Promise<CatalogOverview> {
     if (cachedOverview) return cachedOverview
-    const data = await fetchGetDeduped<CatalogOverview>('/api/catalog/overview')
-    cachedOverview = data
-    return data
+    try {
+      const data = await fetchGetDeduped<CatalogOverview>('/api/catalog/overview')
+      cachedOverview = data
+      return data
+    } catch (err) {
+      const offline = await getOfflineOverview()
+      if (offline) {
+        cachedOverview = offline
+        return offline
+      }
+      throw err
+    }
   },
 
   async getToolPageData(
@@ -80,11 +95,20 @@ export const httpCatalogRepository: CatalogRepository = {
     if (cached) return cached
 
     const qs = new URLSearchParams({ relatedLimit: String(relatedLimit) })
-    const data = await fetchGetDeduped<ToolPageData>(
-      `/api/catalog/tools/${encodeURIComponent(id)}?${qs.toString()}`,
-    )
-    toolPageCache.set(cacheKey, data)
-    return data
+    try {
+      const data = await fetchGetDeduped<ToolPageData>(
+        `/api/catalog/tools/${encodeURIComponent(id)}?${qs.toString()}`,
+      )
+      toolPageCache.set(cacheKey, data)
+      return data
+    } catch (err) {
+      const offline = await getOfflineToolPageData(id)
+      if (offline) {
+        toolPageCache.set(cacheKey, offline)
+        return offline
+      }
+      throw err
+    }
   },
 
   async listTools(params: ListToolsParams = {}): Promise<CatalogPageResult> {
@@ -103,19 +127,25 @@ export const httpCatalogRepository: CatalogRepository = {
       (params.hiddenToolIds && params.hiddenToolIds.length > 10)
 
     if (hasPostPayload) {
-      return fetchJson<CatalogPageResult>('/api/catalog/tools', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category: params.category ?? 'all',
-          ids: params.ids,
-          page: params.page ?? 1,
-          pageSize: params.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE,
-          query: params.query ?? '',
-          hiddenToolIds: params.hiddenToolIds ?? [],
-          hiddenCategoryIds: params.hiddenCategoryIds ?? [],
-        }),
-      })
+      try {
+        return await fetchJson<CatalogPageResult>('/api/catalog/tools', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: params.category ?? 'all',
+            ids: params.ids,
+            page: params.page ?? 1,
+            pageSize: params.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE,
+            query: params.query ?? '',
+            hiddenToolIds: params.hiddenToolIds ?? [],
+            hiddenCategoryIds: params.hiddenCategoryIds ?? [],
+          }),
+        })
+      } catch (err) {
+        const offline = await listOfflineTools(params)
+        if (offline) return offline
+        throw err
+      }
     }
 
     const qs = new URLSearchParams()
@@ -134,9 +164,15 @@ export const httpCatalogRepository: CatalogRepository = {
     const cached = listCache.get(url)
     if (cached) return cached
 
-    const data = await fetchGetDeduped<CatalogPageResult>(url)
-    listCache.set(url, data)
-    return data
+    try {
+      const data = await fetchGetDeduped<CatalogPageResult>(url)
+      listCache.set(url, data)
+      return data
+    } catch (err) {
+      const offline = await listOfflineTools(params)
+      if (offline) return offline
+      throw err
+    }
   },
 
   async searchTools(params: SearchToolsParams): Promise<ToolSummary[]> {
@@ -171,8 +207,14 @@ export const httpCatalogRepository: CatalogRepository = {
     const cached = searchCache.get(url)
     if (cached) return cached
 
-    const data = await fetchGetDeduped<ToolSummary[]>(url)
-    searchCache.set(url, data)
-    return data
+    try {
+      const data = await fetchGetDeduped<ToolSummary[]>(url)
+      searchCache.set(url, data)
+      return data
+    } catch (err) {
+      const offline = await searchOfflineTools(params)
+      if (offline) return offline
+      throw err
+    }
   },
 }

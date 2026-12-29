@@ -151,14 +151,16 @@ async function tryServeStatic(req, res, pathname) {
 
   if (!fileStat.isFile()) return false
 
-  const isHashedAsset = pathname.startsWith('/assets/')
+  const isHashedAsset =
+    pathname.startsWith('/assets/') || pathname.startsWith('/offline-packs/catalog-')
   const isGalleryAsset = pathname.startsWith('/qr-gallery/')
   const isServiceWorker = pathname === '/sw.js'
+  const isNoCacheManifest = pathname === '/offline-packs/manifest.json'
   const cacheControl = isHashedAsset
     ? 'public, max-age=31536000, immutable'
     : isGalleryAsset
       ? 'public, max-age=604800, stale-while-revalidate=604800'
-      : isServiceWorker
+      : isServiceWorker || isNoCacheManifest
         ? 'no-cache'
         : 'public, max-age=3600'
 

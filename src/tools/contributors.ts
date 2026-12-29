@@ -347,6 +347,28 @@ export const TOOL_CONTRIBUTORS: Record<string, readonly ToolContributorCredit[]>
   // 2026-12-23 · 造梦橱窗 (https://zm94.com/) 反馈 Windows 设备下仍显示 macOS 快捷键
   // （⌘↵、⌘K、⌘\、⌘.），建议 Windows 显示 Ctrl + Enter 等、macOS 再显示 ⌘ + Enter 等。
   'site-feedback': [
+    // 2026-12-29 · @block_piffer 许愿 #18：面向低带宽与常断电地区推出按分类拆分的离线工具包，
+    // 下载前展示压缩体积、按需通过 Service Worker 缓存、完成后显示离线就绪徽章并支持增量更新。
+    {
+      id: '2026-12-block-piffer-offline-category-packs',
+      name: '@block_piffer',
+      kind: 'idea',
+      date: '2026-12-29',
+      // 仅登记了收款地址（未转账），后续转账完成后补充 payoutTxHash、coffeeUsd 并将 rewardStatus 改为 'sent'
+      payoutAddress: '0x959c7a56878bf1b42ab9f70dc07f43bea57a804c',
+      rewardStatus: 'pending',
+      toolLabel: {
+        'zh-CN': '离线分类工具包 · PWA',
+        en: 'Offline Category Packs · PWA',
+        ja: 'オフラインカテゴリパック・PWA',
+      },
+      contribution: {
+        'zh-CN':
+          '提出面向低带宽与停电地区的按分类离线工具包方案：下载前标注准确压缩体积、按需通过 Service Worker 预缓存对应工具与离线目录、支持离线就绪徽章与增量差量更新',
+        en: 'Suggested offline-first category packs for low-bandwidth regions with upfront download sizes, selective Service Worker caching, offline-ready badges, and delta updates',
+        ja: '低帯域・停電環境向けのカテゴリ別オフラインパックを提案いただき、事前サイズ表示・Service Worker による選択キャッシュ・オフライン対応バッジ・差分更新を実装しました',
+      },
+    },
     // 2026-12-24 · 匿名用户反馈日语界面出现「中华字体现象」（汉字以简体中文字形显示），
     // 建议检查并修复字体设置，促成全站按语言分离 CJK 字体栈并按需加载日语字体。
     {

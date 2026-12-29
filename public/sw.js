@@ -2,13 +2,14 @@
 /**
  * PaneTool Service Worker
  * - Intercepts Web Share Target POSTs 100% locally in the browser (zero server upload)
- * - Caches content-hashed static assets for instant reloads & offline use
- * - Uses Network-First for HTML navigations & catalog API so deploys stay fresh
+ * - Caches content-hashed static assets & user-installed offline category packs
+ * - Uses Network-First for HTML navigations, pack manifest, and catalog API so deploys stay fresh
  */
 
 const CACHE_VERSION = 'v1'
 const STATIC_CACHE = `panetool-static-${CACHE_VERSION}`
 const RUNTIME_CACHE = `panetool-runtime-${CACHE_VERSION}`
+const PACK_CACHE = 'panetool-packs-v1'
 const SHARE_DB_NAME = 'panetool-share-inbox'
 const SHARE_STORE_NAME = 'pending'
 
@@ -81,19 +82,28 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
+  const keep = new Set([STATIC_CACHE, RUNTIME_CACHE, PACK_CACHE])
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('panetool-') && k !== STATIC_CACHE && k !== RUNTIME_CACHE)
+            .filter((k) => k.startsWith('panetool-') && !keep.has(k))
             .map((k) => caches.delete(k)),
         ),
       )
       .then(() => self.clients.claim()),
   )
 })
+
+async function matchStaticOrPack(request) {
+  const packCache = await caches.open(PACK_CACHE)
+  const fromPack = await packCache.match(request)
+  if (fromPack) return fromPack
+  const staticCache = await caches.open(STATIC_CACHE)
+  return staticCache.match(request)
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
@@ -113,15 +123,45 @@ self.addEventListener('fetch', (event) => {
   // Never intercept sw.js itself
   if (url.pathname === '/sw.js') return
 
-  // 2. Content-hashed immutable assets -> Cache-First
-  if (url.pathname.startsWith('/assets/')) {
+  // 2. Offline pack manifest -> Network-First with PACK_CACHE fallback so delta updates stay fresh
+  if (url.pathname === '/offline-packs/manifest.json') {
     event.respondWith(
-      caches.open(STATIC_CACHE).then(async (cache) => {
-        const cached = await cache.match(request)
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone()
+            caches
+              .open(PACK_CACHE)
+              .then((c) => c.put(request, copy))
+              .catch(() => undefined)
+          }
+          return res
+        })
+        .catch(async () => {
+          const packCache = await caches.open(PACK_CACHE)
+          return (await packCache.match(request)) || Response.error()
+        }),
+    )
+    return
+  }
+
+  // 3. Content-hashed immutable assets & pack catalog snapshots -> Cache-First (checks PACK_CACHE + STATIC_CACHE)
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/offline-packs/catalog-')
+  ) {
+    event.respondWith(
+      matchStaticOrPack(request).then(async (cached) => {
         if (cached) return cached
         const res = await fetch(request)
         if (res.ok) {
-          cache.put(request, res.clone()).catch(() => undefined)
+          const targetCache = url.pathname.startsWith('/offline-packs/')
+            ? PACK_CACHE
+            : STATIC_CACHE
+          caches
+            .open(targetCache)
+            .then((cache) => cache.put(request, res.clone()))
+            .catch(() => undefined)
         }
         return res
       }),
@@ -129,7 +169,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 3. HTML navigations -> Network-First with offline shell fallback
+  // 4. HTML navigations -> Network-First with offline shell fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -147,6 +187,9 @@ self.addEventListener('fetch', (event) => {
           const runtime = await caches.open(RUNTIME_CACHE)
           const cachedPage = await runtime.match(request)
           if (cachedPage) return cachedPage
+          const packCache = await caches.open(PACK_CACHE)
+          const packShell = await packCache.match('/')
+          if (packShell) return packShell
           const staticCache = await caches.open(STATIC_CACHE)
           return (await staticCache.match('/')) || Response.error()
         }),
@@ -154,7 +197,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 4. Catalog API -> Network-First with offline cache fallback
+  // 5. Catalog API -> Network-First with offline cache fallback
   if (url.pathname.startsWith('/api/catalog/')) {
     event.respondWith(
       fetch(request)

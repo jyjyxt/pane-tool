@@ -18,6 +18,7 @@ const config = defineConfig({
   environments: {
     client: {
       build: {
+        manifest: true,
         rolldownOptions: {
           output: {
             codeSplitting: {
