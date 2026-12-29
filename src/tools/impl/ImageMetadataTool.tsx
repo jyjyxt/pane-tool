@@ -54,7 +54,7 @@ import {
 const AUTO_DATA_URI_LIMIT = 2 * 1024 * 1024 // 2 MB
 const MAX_CANVAS_PIXELS = 16_000_000 // Safari / iOS ~16.7 MP safe ceiling
 const MAX_CANVAS_DIM = 8192
-const DEMO_PHOTO_URL = '/demo/bg-remover/portrait-orig.webp'
+const DEMO_PHOTO_URL = '/demo/tools/metadata-tokyo.webp'
 
 const CHECKERBOARD_STYLE = {
   backgroundColor: 'var(--pt-surface-alt)',
@@ -900,7 +900,7 @@ export function ImageMetadataTool() {
         const withExif = buildSyntheticExifJpeg(jpegBytes)
         const sampleFile = new File(
           [withExif.buffer.slice(withExif.byteOffset, withExif.byteOffset + withExif.byteLength) as ArrayBuffer],
-          'tokyo-portrait-sample.jpg',
+          'tokyo-tower-sample.jpg',
           { type: 'image/jpeg' },
         )
         await handleFiles([sampleFile], false)

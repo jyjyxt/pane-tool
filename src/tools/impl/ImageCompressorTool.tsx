@@ -76,7 +76,7 @@ const CHECKERBOARD_STYLE = {
   backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
 } as const
 
-const DEMO_PHOTO_URL = '/demo/bg-remover/portrait-orig.webp'
+const DEMO_PHOTO_URL = '/demo/tools/compressor-coast.webp'
 const DEMO_ORIG_KB = 2480 // Representative 2.48 MB camera/phone photo size for landing demo
 
 interface CompressorCopy {
@@ -811,7 +811,7 @@ export function ImageCompressorTool() {
       const res = await fetch(DEMO_PHOTO_URL)
       if (!res.ok) throw new Error('fetch failed')
       const blob = await res.blob()
-      const sampleFile = new File([blob], 'sample-portrait.webp', {
+      const sampleFile = new File([blob], 'sample-coastline.webp', {
         type: blob.type || 'image/webp',
       })
       await handleFiles([sampleFile], false)

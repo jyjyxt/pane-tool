@@ -488,24 +488,28 @@
   {
     "id": "image-pdf",
     "code": "A-20",
-    "name": "Image ↔ PDF Converter",
+    "name": "Image to PDF & PDF to Image",
     "shortName": "Image / PDF",
-    "description": "Merge multiple images into an A4, Letter, or fit-to-image PDF, or render PDF pages into high-DPI PNG/JPEG/WebP ZIP archives.",
+    "description": "Free online Image to PDF and PDF to JPG/PNG converter. Merge photos into A4, Letter, or fit-size PDFs, or render PDF pages to high-DPI images in batch ZIP.",
     "category": "images",
     "keywords": [
       "image to pdf",
       "jpg to pdf",
       "png to pdf",
+      "photos to pdf",
       "pdf to image",
       "pdf to png",
       "pdf to jpg",
-      "merge pdf"
+      "merge images to pdf",
+      "convert pdf to image",
+      "zip"
     ],
     "iconName": "file-text",
     "featured": true,
     "engineId": "image-pdf",
     "seo": {
-      "titleOverride": "Image to PDF & PDF to JPG/PNG Converter | PaneTool"
+      "titleOverride": "Free Image to PDF & PDF to JPG Converter | PaneTool",
+      "descriptionOverride": "Convert JPG, PNG, and WebP images to A4 or Letter PDF, or extract PDF pages to high-DPI PNG/JPG ZIP free online. Reorder pages with no watermark."
     }
   },
   {
@@ -654,24 +658,28 @@
   {
     "id": "image-upscaler",
     "code": "A-27",
-    "name": "Image Upscaler & Detail Enhancer",
-    "shortName": "Upscaler",
-    "description": "Enlarge images 2×, 3×, or 4× locally with progressive Lanczos-3, edge-preserving denoise, AMD CAS sharpening, and EPX pixel-art scaling.",
+    "name": "Image Upscaler & Enhancer",
+    "shortName": "Image Upscaler",
+    "description": "Free online image upscaler to enlarge photos 2×, 3×, or 4× locally. Sharpen blurry images with Detail SR, Lanczos-3 CAS, or pixel-art EPX in batch ZIP.",
     "category": "images",
     "keywords": [
-      "upscale",
-      "enlarge",
+      "image upscaler",
+      "upscale image",
+      "enlarge image",
+      "photo enhancer",
+      "increase image resolution",
       "super resolution",
-      "enhance",
-      "sharpen",
+      "sharpen blurry image",
       "lanczos",
-      "scale2x",
-      "hd"
+      "pixel art upscaler",
+      "batch",
+      "zip"
     ],
     "iconName": "zoom-in",
     "engineId": "image-upscaler",
     "seo": {
-      "titleOverride": "Image Upscaler 2×/4× & Detail Enhancer | PaneTool"
+      "titleOverride": "Free Image Upscaler 2×/4× — Enlarge Photos | PaneTool",
+      "descriptionOverride": "Upscale and sharpen low-resolution JPG, PNG, and WebP photos 2× to 4× free online. Compare detail side-by-side or batch export ZIP with no watermark."
     }
   },
   {

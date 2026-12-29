@@ -370,9 +370,9 @@
     "description": "Build animated GIFs from multiple images, split GIFs into PNG frame ZIPs, or shrink GIF size by resizing and reducing colors."
   },
   "image-pdf": {
-    "name": "Image ↔ PDF Converter",
+    "name": "Image to PDF & PDF to Image",
     "shortName": "Image / PDF",
-    "description": "Merge multiple images into an A4, Letter, or fit-to-image PDF, or render PDF pages into high-DPI PNG/JPEG/WebP ZIP archives."
+    "description": "Free online Image to PDF and PDF to JPG/PNG converter. Merge photos into A4, Letter, or fit-size PDFs, or render PDF pages to high-DPI images in batch ZIP."
   },
   "image-heic": {
     "name": "HEIC / HEIF to JPG & PNG Converter",
@@ -405,9 +405,9 @@
     "description": "Create 300 DPI US 2×2\", UK, EU/Schengen, Japan, and Canada passport photos with AI background swap, dashed cut lines, and 4×6\" print sheets locally."
   },
   "image-upscaler": {
-    "name": "Image Upscaler & Detail Enhancer",
-    "shortName": "Upscaler",
-    "description": "Enlarge images 2×, 3×, or 4× locally with progressive Lanczos-3, edge-preserving denoise, AMD CAS sharpening, and EPX pixel-art scaling."
+    "name": "Image Upscaler & Enhancer",
+    "shortName": "Image Upscaler",
+    "description": "Free online image upscaler to enlarge photos 2×, 3×, or 4× locally. Sharpen blurry images with Detail SR, Lanczos-3 CAS, or pixel-art EPX in batch ZIP."
   },
   "image-qr-reader": {
     "name": "QR & Barcode Image Scanner",

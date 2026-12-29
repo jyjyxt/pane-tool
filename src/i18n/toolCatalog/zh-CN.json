@@ -952,16 +952,20 @@
     ]
   },
   "image-pdf": {
-    "name": "图片转 PDF 与 PDF 转图片",
+    "name": "在线图片转 PDF / PDF 转图片",
     "shortName": "图片/PDF 互转",
-    "description": "多张图片自由排序合并生成 A4/Letter/自适应 PDF 文档，或将本地 PDF 逐页高清渲染导出 PNG/JPG/WebP（ZIP 打包）。",
+    "description": "免费在线图片转 PDF 与 PDF 转图片工具，拖入图片自动合并 A4/Letter/自适应 PDF 并自由排页序，或将 PDF 逐页导出高清 PNG/JPG/WebP（ZIP 打包），无水印。",
     "keywords": [
       "图片转pdf",
-      "多图转pdf",
+      "在线图片转pdf",
+      "多图合并pdf",
+      "jpg转pdf",
+      "png转pdf",
       "pdf转图片",
       "pdf转png",
       "pdf转jpg",
-      "扫描件合并"
+      "扫描件合并pdf",
+      "免费图片转pdf"
     ]
   },
   "image-heic": {
@@ -1056,17 +1060,19 @@
     ]
   },
   "image-upscaler": {
-    "name": "图片高清放大与清晰化增强",
-    "shortName": "高清放大",
-    "description": "支持 2× / 3× / 4× 纯本地无损放大，内置保边降噪、渐进 Lanczos-3 + CAS 自适应锐化及像素画 EPX 放大引擎，带分屏对比。",
+    "name": "在线图片高清放大",
+    "shortName": "图片高清放大",
+    "description": "免费在线图片无损放大与变清晰工具，支持 2× / 3× / 4× 放大及多图批量 ZIP，内置细节超分、Lanczos-3 + CAS 锐化与像素画 EPX，带 100% 分屏对比，无水印。",
     "keywords": [
       "图片放大",
-      "无损放大",
-      "变清晰",
+      "在线图片放大",
+      "图片无损放大",
+      "图片变清晰",
+      "模糊照片变清晰",
       "超分辨率",
-      "锐化增强",
       "高清修复",
-      "像素画放大"
+      "像素画放大",
+      "批量放大图片"
     ]
   },
   "image-qr-reader": {

@@ -71,7 +71,7 @@ const SOCIAL_PRESETS: readonly { id: SocialPresetId; w: number; h: number }[] = 
 
 const BG_SWATCHES = ['#FFFFFF', '#111827', '#F3F4F6', '#2563EB'] as const
 const MAX_DIM = 8192
-const DEMO_PHOTO_URL = '/demo/bg-remover/portrait-orig.webp'
+const DEMO_PHOTO_URL = '/demo/tools/resizer-studio.webp'
 const DEMO_ORIG_W = 1920
 const DEMO_ORIG_H = 1440
 
@@ -436,7 +436,7 @@ export function ImageResizerTool({
       const res = await fetch(DEMO_PHOTO_URL)
       if (!res.ok) throw new Error('fetch failed')
       const blob = await res.blob()
-      const file = new File([blob], 'sample-portrait.webp', {
+      const file = new File([blob], 'sample-studio.webp', {
         type: blob.type || 'image/webp',
       })
       await handleFiles([file], false)

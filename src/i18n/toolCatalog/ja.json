@@ -861,15 +861,19 @@
     ]
   },
   "image-pdf": {
-    "name": "画像 ↔ PDF 相互変換",
+    "name": "画像 PDF 変換・PDF 画像化",
     "shortName": "画像・PDF変換",
-    "description": "複数画像をA4/Letter/画像サイズのPDFに結合、またはPDFの全ページを高解像度PNG/JPEG/WebP画像へ一括書き出しします。",
+    "description": "無料で使えるオンライン画像⇔PDF 変換ツール。JPG・PNG・WebP を A4/Letter/原寸 PDF に結合・並び替え、または PDF の全ページを高解像度 PNG/JPG/WebP で一括 ZIP 保存。",
     "keywords": [
-      "画像PDF変換",
-      "PDF画像化",
-      "JPGからPDF",
-      "PDFからPNG",
-      "ページ書き出し"
+      "画像 PDF 変換",
+      "JPG PDF 変換",
+      "PNG PDF 変換",
+      "PDF 画像化",
+      "PDF JPG 変換",
+      "PDF PNG 変換",
+      "無料 PDF 変換",
+      "ページ書き出し",
+      "一括保存"
     ]
   },
   "image-heic": {
@@ -953,16 +957,18 @@
     ]
   },
   "image-upscaler": {
-    "name": "画像高画質拡大・アップスケーラー",
-    "shortName": "高画質拡大",
-    "description": "画像を2〜4倍へローカル拡大。エッジ保持ノイズ除去＋Lanczos-3＋CASシャープ化やドット絵向けEPX拡大に対応します。",
+    "name": "画像高画質拡大・高解像度化",
+    "shortName": "画像高画質拡大",
+    "description": "無料で使えるオンライン画像アップスケーラー。JPG・PNG・WebP を 2×〜4× へ高画質拡大＆シャープ化、100% 等倍比較や一括 ZIP 保存に透かしなしで対応。",
     "keywords": [
       "画像拡大",
       "高画質化",
+      "画像 鮮明化",
       "アップスケール",
       "超解像",
-      "シャープ化",
-      "ドット絵拡大"
+      "無料 画像拡大",
+      "ドット絵拡大",
+      "一括拡大"
     ]
   },
   "image-qr-reader": {
