@@ -1,12 +1,20 @@
-import { Pause, Play, RotateCcw, Sparkles, Timer, Volume2, VolumeX } from 'lucide-react'
+import {
+  Pause,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Timer,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolPanel,
-  ToolSelect,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -289,51 +297,47 @@ function formatTimer(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+const SLEEP_TIMER_OPTIONS = [0, 15, 25, 45, 60] as const
+
 const COPY: Record<
   LocaleId,
   {
-    transportTitle: string
-    transportEyebrow: string
     playBtn: string
     pauseBtn: string
     resetBtn: string
+    settingsBtn: string
+    settingsTitle: string
     masterLabel: string
     sleepTimerLabel: string
     timerOff: string
     binauralLabel: string
     presetsLabel: string
-    mixerTitle: string
-    mixerEyebrow: string
-    statStatus: string
-    statActiveChannels: string
-    statMaster: string
-    statTimer: string
     statusPlaying: string
     statusPaused: string
+    activeShort: string
+    mutedShort: string
+    footerHint: string
     presets: Record<string, string>
     channels: Record<ChannelId, { name: string; desc: string }>
     binauralModes: Array<{ hz: number; label: string }>
   }
 > = {
   en: {
-    transportTitle: 'Master Console & Spectrum Visualizer',
-    transportEyebrow: '100% WEB AUDIO SYNTHESIS · ZERO AUDIO DOWNLOADS',
-    playBtn: 'Start Soundscape',
+    playBtn: 'Play',
     pauseBtn: 'Pause',
     resetBtn: 'Zero All',
+    settingsBtn: 'Timer & Binaural Settings',
+    settingsTitle: 'Sleep Timer & Binaural Frequency',
     masterLabel: 'Master Volume',
     sleepTimerLabel: 'Auto Fade-Out Timer',
-    timerOff: 'Continuous (No Timer)',
+    timerOff: 'Off',
     binauralLabel: 'Binaural Beat Freq (Headphones)',
-    presetsLabel: 'Curated Mix Presets',
-    mixerTitle: '8-Channel Ambient Noise Mixer',
-    mixerEyebrow: 'BLEND NOISE COLORS, NATURE & FOCUS TONES',
-    statStatus: 'Audio Engine',
-    statActiveChannels: 'Active Channels',
-    statMaster: 'Master Gain',
-    statTimer: 'Sleep Countdown',
-    statusPlaying: 'Playing',
-    statusPaused: 'Paused',
+    presetsLabel: 'Presets',
+    statusPlaying: 'LIVE',
+    statusPaused: 'PAUSED',
+    activeShort: 'CH',
+    mutedShort: 'MUTED',
+    footerHint: 'Use stereo headphones for Binaural Beat · Open settings to schedule an auto fade-out timer.',
     presets: {
       deepWork: 'Deep Work',
       rainyCafe: 'Rainy Study',
@@ -342,41 +346,38 @@ const COPY: Record<
       alphaFlow: 'Alpha Flow',
     },
     channels: {
-      white: { name: 'White Noise', desc: 'Crisp flat-spectrum acoustic masking' },
-      pink: { name: 'Pink Noise', desc: 'Balanced -3dB/oct warm focus hiss' },
-      brown: { name: 'Brown Noise', desc: 'Deep cabin rumble & low-end blanket' },
-      rain: { name: 'Steady Rain', desc: 'Soft filtered rainfall ambience' },
+      white: { name: 'White Noise', desc: 'Crisp flat-spectrum masking' },
+      pink: { name: 'Pink Noise', desc: 'Balanced -3dB/oct focus hiss' },
+      brown: { name: 'Brown Noise', desc: 'Deep cabin rumble blanket' },
+      rain: { name: 'Steady Rain', desc: 'Soft filtered rainfall' },
       wind: { name: 'Gentle Wind', desc: 'Slow-sweeping alpine breeze' },
-      ocean: { name: 'Ocean Surf', desc: 'Rhythmic 9-second rolling waves' },
-      drone: { name: 'Warm Drone', desc: 'Soft harmonic fifth focus pad' },
-      binaural: { name: 'Binaural Beat', desc: 'Stereo L/R beat for headphones' },
+      ocean: { name: 'Ocean Surf', desc: '9-second rolling waves' },
+      drone: { name: 'Warm Drone', desc: 'Harmonic fifth focus pad' },
+      binaural: { name: 'Binaural Beat', desc: 'Stereo L/R beat (headphones)' },
     },
     binauralModes: [
-      { hz: 4, label: '4 Hz Delta (Deep Sleep)' },
-      { hz: 6, label: '6 Hz Theta (Meditation)' },
-      { hz: 10, label: '10 Hz Alpha (Calm Focus)' },
-      { hz: 14, label: '14 Hz Beta (Alert Work)' },
+      { hz: 4, label: '4 Hz Delta · Sleep' },
+      { hz: 6, label: '6 Hz Theta · Meditate' },
+      { hz: 10, label: '10 Hz Alpha · Focus' },
+      { hz: 14, label: '14 Hz Beta · Alert' },
     ],
   },
   'zh-CN': {
-    transportTitle: '主控台与实时音频频谱',
-    transportEyebrow: '100% Web Audio 实时合成 · 零音频文件加载 · 离线可用',
-    playBtn: '开始播放环境音',
+    playBtn: '播放',
     pauseBtn: '暂停',
-    resetBtn: '全部归零',
+    resetBtn: '归零',
+    settingsBtn: '定时与双耳节拍设置',
+    settingsTitle: '定时渐弱与双耳节拍频率',
     masterLabel: '主音量',
     sleepTimerLabel: '定时渐弱关闭',
-    timerOff: '持续播放（不定时）',
+    timerOff: '关闭',
     binauralLabel: '双耳节拍频率（建议佩戴耳机）',
-    presetsLabel: '精选专注场景预设',
-    mixerTitle: '8 通道白噪音与专注环境音混音台',
-    mixerEyebrow: '自由调节白/粉/棕噪音、雨声、海浪与双耳节拍比例',
-    statStatus: '音频引擎状态',
-    statActiveChannels: '启用通道数',
-    statMaster: '主音量',
-    statTimer: '定时倒计时',
+    presetsLabel: '场景预设',
     statusPlaying: '播放中',
     statusPaused: '已暂停',
+    activeShort: '通道',
+    mutedShort: '静音',
+    footerHint: '双耳节拍需佩戴立体声耳机生效 · 点击右上角设置可开启定时渐弱关闭。',
     presets: {
       deepWork: '深度编码',
       rainyCafe: '雨夜书房',
@@ -385,41 +386,38 @@ const COPY: Record<
       alphaFlow: 'Alpha 心流',
     },
     channels: {
-      white: { name: '白噪音 White', desc: '均匀全频谱，强力遮蔽环境杂音' },
-      pink: { name: '粉红噪音 Pink', desc: '每倍频程衰减 3dB，更柔和耐听' },
-      brown: { name: '布朗噪音 Brown', desc: '低沉温厚，类似机舱与瀑布低鸣' },
+      white: { name: '白噪音 White', desc: '均匀全频谱，遮蔽环境杂音' },
+      pink: { name: '粉红噪音 Pink', desc: '每倍频程衰减 3dB，柔和耐听' },
+      brown: { name: '布朗噪音 Brown', desc: '低沉温厚，机舱与瀑布低鸣' },
       rain: { name: '细雨沙沙 Rain', desc: '滤波合成绵密柔和的雨幕声' },
-      wind: { name: '微风拂过 Wind', desc: '低频 LFO 缓慢摆动的山风呼吸感' },
+      wind: { name: '微风拂过 Wind', desc: '低频 LFO 缓慢摆动山风呼吸感' },
       ocean: { name: '潮汐海浪 Ocean', desc: '约 9 秒周期的舒缓拍岸浪涌' },
       drone: { name: '温暖音垫 Drone', desc: '柔和五度和声低频氛围铺底' },
-      binaural: { name: '双耳节拍 Binaural', desc: '左右耳微小频差辅助进入专注态' },
+      binaural: { name: '双耳节拍 Binaural', desc: '左右耳微小频差辅助专注' },
     },
     binauralModes: [
-      { hz: 4, label: '4 Hz Delta（深度助眠）' },
-      { hz: 6, label: '6 Hz Theta（冥想放松）' },
-      { hz: 10, label: '10 Hz Alpha（平静专注）' },
-      { hz: 14, label: '14 Hz Beta（高效清醒）' },
+      { hz: 4, label: '4 Hz Delta · 助眠' },
+      { hz: 6, label: '6 Hz Theta · 冥想' },
+      { hz: 10, label: '10 Hz Alpha · 专注' },
+      { hz: 14, label: '14 Hz Beta · 清醒' },
     ],
   },
   ja: {
-    transportTitle: 'マスターコンソール＆スペクトラム表示',
-    transportEyebrow: '100% Web Audio リアルタイム合成・音源ダウンロード不要',
-    playBtn: 'サウンド再生',
-    pauseBtn: '一時停止',
-    resetBtn: 'すべて 0 に戻す',
+    playBtn: '再生',
+    pauseBtn: '停止',
+    resetBtn: 'リセット',
+    settingsBtn: 'タイマー＆バイノーラル設定',
+    settingsTitle: 'スリープタイマー＆バイノーラル周波数',
     masterLabel: 'マスター音量',
     sleepTimerLabel: '自動フェードアウトタイマー',
-    timerOff: '連続再生（タイマーなし）',
+    timerOff: 'オフ',
     binauralLabel: 'バイノーラルビート周波数（ヘッドホン推奨）',
-    presetsLabel: 'おすすめプリセット',
-    mixerTitle: '8チャンネル環境音・ノイズミキサー',
-    mixerEyebrow: 'ホワイト/ピンク/ブラウンノイズ・雨・波音を自由にブレンド',
-    statStatus: 'エンジン状態',
-    statActiveChannels: '稼働チャンネル',
-    statMaster: 'マスター音量',
-    statTimer: 'スリープ残時間',
+    presetsLabel: 'プリセット',
     statusPlaying: '再生中',
     statusPaused: '停止中',
+    activeShort: 'CH',
+    mutedShort: 'ミュート',
+    footerHint: 'バイノーラルビートはステレオヘッドホン推奨・設定から自動フェードアウトタイマーを設定できます。',
     presets: {
       deepWork: 'ディープワーク',
       rainyCafe: '雨の書斎',
@@ -428,20 +426,20 @@ const COPY: Record<
       alphaFlow: 'アルファ集中',
     },
     channels: {
-      white: { name: 'ホワイトノイズ', desc: '均一な帯域で周囲の雑音をマスク' },
-      pink: { name: 'ピンクノイズ', desc: '自然で耳に優しい -3dB/oct 特性' },
-      brown: { name: 'ブラウンノイズ', desc: '深く落ち着いた低音域の包み込み' },
-      rain: { name: '穏やかな雨音', desc: 'フィルター合成による心地よい雨' },
-      wind: { name: 'そよ風', desc: 'LFO で緩やかに揺らぐ風の音' },
-      ocean: { name: '寄せる波音', desc: '約9秒周期のゆったりとした波' },
-      drone: { name: 'ウォームドローン', desc: '柔らかな五度ハーモニーパッド' },
-      binaural: { name: 'バイノーラルビート', desc: '左右の微小周波数差で集中支援' },
+      white: { name: 'ホワイトノイズ', desc: '均一な帯域で雑音をマスク' },
+      pink: { name: 'ピンクノイズ', desc: '自然で耳に優しい -3dB/oct' },
+      brown: { name: 'ブラウンノイズ', desc: '深く落ち着いた低音域' },
+      rain: { name: '穏やかな雨音', desc: 'フィルター合成の雨音' },
+      wind: { name: 'そよ風', desc: 'LFO で揺らぐ風の音' },
+      ocean: { name: '寄せる波音', desc: '約9秒周期のゆったり波' },
+      drone: { name: 'ウォームドローン', desc: '五度ハーモニーパッド' },
+      binaural: { name: 'バイノーラルビート', desc: '左右周波数差で集中支援' },
     },
     binauralModes: [
-      { hz: 4, label: '4 Hz デルタ（深い睡眠）' },
-      { hz: 6, label: '6 Hz シータ（瞑想）' },
-      { hz: 10, label: '10 Hz アルファ（穏やかな集中）' },
-      { hz: 14, label: '14 Hz ベータ（作業・覚醒）' },
+      { hz: 4, label: '4 Hz デルタ · 睡眠' },
+      { hz: 6, label: '6 Hz シータ · 瞑想' },
+      { hz: 10, label: '10 Hz アルファ · 集中' },
+      { hz: 14, label: '14 Hz ベータ · 覚醒' },
     ],
   },
 }
@@ -464,6 +462,7 @@ export function AmbientNoiseMixerTool() {
   const [binauralHz, setBinauralHz] = useState<number>(10)
   const [timerMinutes, setTimerMinutes] = useState<number>(0)
   const [remainingSec, setRemainingSec] = useState<number>(0)
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const remainingSecRef = useRef<number>(remainingSec)
   remainingSecRef.current = remainingSec
 
@@ -676,34 +675,79 @@ export function AmbientNoiseMixerTool() {
   const activeCount = CHANNELS.filter((c) => levels[c.id] > 0).length
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile
-          label={copy.statStatus}
-          value={isPlaying ? copy.statusPlaying : copy.statusPaused}
-        />
-        <StatTile label={copy.statActiveChannels} value={`${activeCount} / ${CHANNELS.length}`} />
-        <StatTile label={copy.statMaster} value={muted ? 'MUTED' : `${masterVol}%`} />
-        <StatTile
-          label={copy.statTimer}
-          value={remainingSec > 0 ? formatTimer(remainingSec) : '∞'}
-        />
-      </div>
-
-      {/* Master Console */}
-      <ToolPanel
-        eyebrow={copy.transportEyebrow}
-        title={copy.transportTitle}
-        actions={
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <ToolButton variant="primary" onClick={() => void handleTogglePlay()}>
-              {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {isPlaying ? copy.pauseBtn : copy.playBtn}
-            </ToolButton>
-            <ToolButton variant="ghost" onClick={() => setMuted((m) => !m)}>
-              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </ToolButton>
             <ToolButton
+              size="sm"
+              variant="primary"
+              onClick={() => void handleTogglePlay()}
+              className="min-w-[92px]"
+            >
+              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              <span>{isPlaying ? copy.pauseBtn : copy.playBtn}</span>
+            </ToolButton>
+
+            <ToolBadge tone={isPlaying ? 'accent' : 'neutral'}>
+              {isPlaying ? copy.statusPlaying : copy.statusPaused}
+            </ToolBadge>
+
+            <span className="pt-mono inline-flex items-center gap-2 text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {activeCount}/{CHANNELS.length} {copy.activeShort}
+              </span>
+              {remainingSec > 0 && (
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--pt-accent)]">
+                  <Timer className="h-3 w-3" />
+                  {formatTimer(remainingSec)}
+                </span>
+              )}
+              {levels.binaural > 0 && <span>Δ{binauralHz}Hz</span>}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1">
+              <button
+                type="button"
+                aria-label={copy.masterLabel}
+                onClick={() => setMuted((m) => !m)}
+                className="cursor-pointer text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+              >
+                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                aria-label={copy.masterLabel}
+                value={muted ? 0 : masterVol}
+                onChange={(e) => {
+                  setMasterVol(Number(e.target.value))
+                  if (muted) setMuted(false)
+                }}
+                className="w-20 accent-[var(--pt-accent)] sm:w-24"
+              />
+              <span className="pt-mono w-10 text-right text-xs font-semibold tabular-nums text-[var(--pt-ink-soft)]">
+                {muted ? copy.mutedShort : `${masterVol}%`}
+              </span>
+            </div>
+
+            <ToolButton
+              size="sm"
+              variant={settingsOpen || remainingSec > 0 ? 'secondary' : 'ghost'}
+              aria-expanded={settingsOpen}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+              onClick={() => setSettingsOpen((o) => !o)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+
+            <ToolButton
+              size="sm"
               variant="ghost"
               onClick={() => {
                 setActivePreset('custom')
@@ -720,134 +764,161 @@ export function AmbientNoiseMixerTool() {
               }}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              {copy.resetBtn}
+              <span>{copy.resetBtn}</span>
             </ToolButton>
           </div>
-        }
-      >
-        <div className="space-y-4">
+        </div>
+
+        {/* Progressive Settings Drawer (Sleep Timer & Binaural Frequency) */}
+        {settingsOpen && (
+          <div className="mb-3 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.settingsTitle}</span>
+              <button
+                type="button"
+                aria-label={copy.settingsBtn}
+                onClick={() => setSettingsOpen(false)}
+                className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <span className="pt-label flex items-center gap-1.5 text-[var(--pt-ink-muted)]">
+                  <Timer className="h-3 w-3" />
+                  {copy.sleepTimerLabel}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SLEEP_TIMER_OPTIONS.map((mins) => {
+                    const active = timerMinutes === mins
+                    return (
+                      <button
+                        key={mins}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setTimerMinutes(mins)
+                          setRemainingSec(mins > 0 ? mins * 60 : 0)
+                        }}
+                        className={cn(
+                          'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors',
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        {mins === 0 ? copy.timerOff : `${mins}m`}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="pt-label text-[var(--pt-ink-muted)]">{copy.binauralLabel}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {copy.binauralModes.map((m) => {
+                    const active = binauralHz === m.hz
+                    return (
+                      <button
+                        key={m.hz}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setBinauralHz(m.hz)}
+                        className={cn(
+                          'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-colors',
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        {m.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Centerpiece: Live Spectrum + Mix Presets + 8-Channel Fader Console */}
+        <div className="flex flex-col gap-3 lg:my-auto">
           <canvas
             ref={canvasRef}
             width={720}
-            height={92}
-            className="h-24 w-full rounded-[var(--pt-radius-input)] border border-[var(--pt-border)]"
+            height={84}
+            className="h-[clamp(56px,calc(100svh-35rem),88px)] w-full rounded-[var(--pt-radius-input)] border border-[var(--pt-border)]"
           />
 
-          <div className="grid gap-3 md:grid-cols-3">
-            <ToolField label={copy.masterLabel} hint={`${masterVol}%`}>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={masterVol}
-                onChange={(e) => {
-                  setMasterVol(Number(e.target.value))
-                  if (muted) setMuted(false)
-                }}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </ToolField>
-
-            <ToolField label={copy.sleepTimerLabel}>
-              <div className="flex items-center gap-2">
-                <Timer className="h-4 w-4 shrink-0 text-[var(--pt-ink-muted)]" />
-                <ToolSelect
-                  value={timerMinutes}
-                  onChange={(e) => {
-                    const mins = Number(e.target.value)
-                    setTimerMinutes(mins)
-                    setRemainingSec(mins > 0 ? mins * 60 : 0)
-                  }}
-                  className="flex-1"
-                >
-                  <option value={0}>{copy.timerOff}</option>
-                  <option value={15}>15 min</option>
-                  <option value={25}>25 min (Pomodoro)</option>
-                  <option value={45}>45 min</option>
-                  <option value={60}>60 min</option>
-                </ToolSelect>
-              </div>
-            </ToolField>
-
-            <ToolField label={copy.binauralLabel}>
-              <ToolSelect
-                value={binauralHz}
-                onChange={(e) => setBinauralHz(Number(e.target.value))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="pt-label mr-1 text-[var(--pt-ink-muted)]">{copy.presetsLabel}</span>
+            {Object.keys(PRESETS).map((pid) => (
+              <ToolButton
+                key={pid}
+                size="sm"
+                variant={activePreset === pid ? 'primary' : 'secondary'}
+                onClick={() => applyPreset(pid)}
               >
-                {copy.binauralModes.map((m) => (
-                  <option key={m.hz} value={m.hz}>
-                    {m.label}
-                  </option>
-                ))}
-              </ToolSelect>
-            </ToolField>
+                <Sparkles className="h-3 w-3" />
+                {copy.presets[pid]}
+              </ToolButton>
+            ))}
           </div>
 
-          <div className="space-y-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
-            <span className="pt-label">{copy.presetsLabel}</span>
-            <div className="flex flex-wrap gap-1.5">
-              {Object.keys(PRESETS).map((pid) => (
-                <ToolButton
-                  key={pid}
-                  size="sm"
-                  variant={activePreset === pid ? 'primary' : 'secondary'}
-                  onClick={() => applyPreset(pid)}
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {CHANNELS.map((ch) => {
+              const val = levels[ch.id]
+              const meta = copy.channels[ch.id]
+              const active = val > 0
+              return (
+                <div
+                  key={ch.id}
+                  className={cn(
+                    'rounded-[var(--pt-radius-input)] border p-3 transition-colors',
+                    active
+                      ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface)] opacity-80',
+                  )}
                 >
-                  <Sparkles className="h-3 w-3" />
-                  {copy.presets[pid]}
-                </ToolButton>
-              ))}
-            </div>
-          </div>
-        </div>
-      </ToolPanel>
-
-      {/* 8-Channel Faders */}
-      <ToolPanel eyebrow={copy.mixerEyebrow} title={copy.mixerTitle}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {CHANNELS.map((ch) => {
-            const val = levels[ch.id]
-            const meta = copy.channels[ch.id]
-            const active = val > 0
-            return (
-              <div
-                key={ch.id}
-                className={`rounded-[var(--pt-radius-input)] border p-3.5 transition-colors ${
-                  active
-                    ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]'
-                    : 'border-[var(--pt-border)] bg-[var(--pt-surface)] opacity-80'
-                }`}
-              >
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: ch.color, opacity: active ? 1 : 0.35 }}
-                    />
-                    <span className="text-xs font-bold text-[var(--pt-ink)]">{meta.name}</span>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: ch.color, opacity: active ? 1 : 0.35 }}
+                      />
+                      <span className="truncate text-xs font-bold text-[var(--pt-ink)]">
+                        {meta.name}
+                      </span>
+                    </div>
+                    <ToolBadge tone={active ? 'accent' : 'neutral'}>{val}%</ToolBadge>
                   </div>
-                  <ToolBadge tone={active ? 'accent' : 'neutral'}>{val}%</ToolBadge>
+                  <p className="mb-2.5 min-h-[28px] text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                    {meta.desc}
+                  </p>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    aria-label={meta.name}
+                    value={val}
+                    onChange={(e) => {
+                      const nextVal = Number(e.target.value)
+                      setActivePreset('custom')
+                      setLevels((prev) => ({ ...prev, [ch.id]: nextVal }))
+                    }}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
                 </div>
-                <p className="mb-3 min-h-[28px] text-xs leading-snug text-[var(--pt-ink-muted)]">
-                  {meta.desc}
-                </p>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={val}
-                  onChange={(e) => {
-                    const nextVal = Number(e.target.value)
-                    setActivePreset('custom')
-                    setLevels((prev) => ({ ...prev, [ch.id]: nextVal }))
-                  }}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
       </ToolPanel>
+
+      <p className="px-1 text-xs text-[var(--pt-ink-muted)]">{copy.footerHint}</p>
     </div>
   )
 }

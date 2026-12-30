@@ -4,7 +4,6 @@ import {
   CopyButton,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolInput,
   ToolPanel,
   cn,
@@ -13,6 +12,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { pickOne, weightedPickIndex } from '#/tools/random/randomEngine'
 import { playOracleChimeSound } from '#/tools/random/randomSound'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type OracleMode = 'yesno' | 'eightball' | 'omikuji'
 type Tone = 'positive' | 'neutral' | 'negative'
@@ -29,9 +29,6 @@ interface OracleResult {
 const COPY: Record<
   LocaleId,
   {
-    stageEyebrow: string
-    stageTitle: string
-    historyEyebrow: string
     historyTitle: string
     modeYesNo: string
     modeEightBall: string
@@ -41,32 +38,33 @@ const COPY: Record<
     askBtn: string
     divining: string
     emptyPrompt: string
+    readingsCount: string
     clearHistory: string
     soundOn: string
     soundOff: string
     copyAnswer: string
+    shortcutHint: string
     yesNoPool: Array<{ headline: string; subtext: string; tone: Tone }>
     eightBallPool: Array<{ headline: string; subtext: string; tone: Tone }>
     omikujiPool: Array<{ headline: string; subtext: string; tone: Tone; weight: number }>
   }
 > = {
   en: {
-    stageEyebrow: 'Instant Decision Oracle',
-    stageTitle: 'Yes / No & Fortune',
-    historyEyebrow: 'Reading Log',
     historyTitle: 'Past Answers',
     modeYesNo: 'Yes / No',
     modeEightBall: 'Magic 8-Ball',
     modeOmikuji: 'Omikuji Slip',
     questionLabel: 'Your Question (optional)',
-    questionPlaceholder: 'Should I ship this tonight?',
+    questionPlaceholder: 'Ask a question (optional) — e.g. Should I ship this tonight?',
     askBtn: 'Reveal Answer',
     divining: 'Consulting…',
-    emptyPrompt: 'Choose a mode and ask your question for an unbiased verdict.',
+    emptyPrompt: 'Click the oracle or press Space for an unbiased verdict.',
+    readingsCount: 'Readings',
     clearHistory: 'Clear Log',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     copyAnswer: 'Copy Answer',
+    shortcutHint: 'Space = Reveal Answer · Enter = Ask',
     yesNoPool: [
       { headline: 'YES', subtext: 'Clear green light — move forward with confidence.', tone: 'positive' },
       { headline: 'NO', subtext: 'Step back — skipping this is the wiser play.', tone: 'negative' },
@@ -95,22 +93,21 @@ const COPY: Record<
     ],
   },
   'zh-CN': {
-    stageEyebrow: '快速决策与求签',
-    stageTitle: 'Yes / No 与决策签',
-    historyEyebrow: '求签记录',
     historyTitle: '历史结果',
     modeYesNo: '极简 Yes / No',
     modeEightBall: '答案之球',
     modeOmikuji: '御神签',
     questionLabel: '心中所问（可选）',
-    questionPlaceholder: '今天晚上要不要发这个版本？',
+    questionPlaceholder: '心中所问（可选）— 例如：今天晚上要不要发这个版本？',
     askBtn: '揭晓答案',
     divining: '求签中…',
-    emptyPrompt: '选择模式，默念你的问题，点击即可获得一次无偏见的随机启示。',
+    emptyPrompt: '点击签盘或按空格键，立即获得一次无偏见的随机启示。',
+    readingsCount: '已求签',
     clearHistory: '清空记录',
     soundOn: '音效开',
     soundOff: '静音',
     copyAnswer: '复制结果',
+    shortcutHint: 'Space = 揭晓答案 · Enter = 提问求签',
     yesNoPool: [
       { headline: 'YES · 做！', subtext: '绿灯放行，顺势推进即可。', tone: 'positive' },
       { headline: 'NO · 暂缓', subtext: '先按兵不动，把精力留给更重要的事。', tone: 'negative' },
@@ -137,22 +134,21 @@ const COPY: Record<
     ],
   },
   ja: {
-    stageEyebrow: 'クイック意思決定オラクル',
-    stageTitle: 'Yes / No・おみくじ',
-    historyEyebrow: '履歴',
     historyTitle: '過去の結果',
     modeYesNo: 'Yes / No',
     modeEightBall: 'マジック8ボール',
     modeOmikuji: 'おみくじ',
     questionLabel: '質問・迷っていること（任意）',
-    questionPlaceholder: '今夜リリースすべき？',
+    questionPlaceholder: '質問を入力（任意）— 例: 今夜リリースすべき？',
     askBtn: '結果を見る',
     divining: '判定中…',
-    emptyPrompt: 'モードを選んでボタンを押すと、公平なランダム回答を表示します。',
+    emptyPrompt: 'ステージをクリックするか Space キーで公平なランダム回答を表示します。',
+    readingsCount: '回数',
     clearHistory: '履歴消去',
     soundOn: '効果音オン',
     soundOff: 'ミュート',
     copyAnswer: '結果をコピー',
+    shortcutHint: 'Space = 結果を見る · Enter = 質問して判定',
     yesNoPool: [
       { headline: 'YES', subtext: '迷わず進めて大丈夫です。', tone: 'positive' },
       { headline: 'NO', subtext: '今は見送るのが賢明です。', tone: 'negative' },
@@ -193,6 +189,7 @@ export function YesNoOracleTool() {
 
     if (timerRef.current) window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
       let picked: { headline: string; subtext: string; tone: Tone }
       if (mode === 'yesno') {
         picked = pickOne(copy.yesNoPool) ?? copy.yesNoPool[0]
@@ -227,19 +224,71 @@ export function YesNoOracleTool() {
     }
   }, [])
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+      if (event.code === 'Space') {
+        event.preventDefault()
+        ask()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [ask])
+
   const toneBadge = (tone: Tone) => {
     if (tone === 'positive') return 'success' as const
     if (tone === 'negative') return 'danger' as const
     return 'neutral' as const
   }
 
+  const modeLabel = (m: OracleMode) =>
+    m === 'yesno' ? copy.modeYesNo : m === 'eightball' ? copy.modeEightBall : copy.modeOmikuji
+
   return (
-    <div className="space-y-5">
-      <ToolPanel
-        eyebrow={copy.stageEyebrow}
-        title={copy.stageTitle}
-        actions={
-          <div className="flex items-center gap-2">
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Compact Single-Row Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  ['yesno', copy.modeYesNo],
+                  ['eightball', copy.modeEightBall],
+                  ['omikuji', copy.modeOmikuji],
+                ] as const
+              ).map(([m, label]) => {
+                const active = mode === m
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setMode(m)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {history.length > 0 && (
+              <span className="hidden pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)] sm:inline">
+                {copy.readingsCount}: <strong className="text-[var(--pt-ink)]">{history.length}</strong>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
             {current && (
               <CopyButton
                 value={
@@ -250,74 +299,47 @@ export function YesNoOracleTool() {
                 label={copy.copyAnswer}
               />
             )}
-            <ToolButton variant="ghost" size="sm" onClick={() => setMuted((m) => !m)}>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setMuted((m) => !m)}
+              aria-label={muted ? copy.soundOff : copy.soundOn}
+              title={muted ? copy.soundOff : copy.soundOn}
+            >
               {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              <span>{muted ? copy.soundOff : copy.soundOn}</span>
             </ToolButton>
           </div>
-        }
-      >
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['yesno', copy.modeYesNo],
-                ['eightball', copy.modeEightBall],
-                ['omikuji', copy.modeOmikuji],
-              ] as const
-            ).map(([m, label]) => (
-              <ToolButton
-                key={m}
-                variant={mode === m ? 'primary' : 'ghost'}
-                size="sm"
-                onClick={() => setMode(m)}
-              >
-                {label}
-              </ToolButton>
-            ))}
-          </div>
+        </div>
 
-          <ToolField label={copy.questionLabel}>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <ToolInput
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') ask()
-                }}
-                placeholder={copy.questionPlaceholder}
-                className="flex-1"
-              />
-              <ToolButton
-                variant="primary"
-                onClick={ask}
-                disabled={divining}
-                className="min-w-[140px]"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{divining ? copy.divining : copy.askBtn}</span>
-              </ToolButton>
-            </div>
-          </ToolField>
-
-          <div
+        {/* Centered Oracle Stage */}
+        <div className="flex w-full flex-col items-center py-2 lg:my-auto">
+          <button
+            type="button"
+            onClick={ask}
+            disabled={divining}
             className={cn(
-              'flex min-h-[220px] flex-col items-center justify-center border-2 bg-[var(--pt-surface-alt)] p-6 text-center transition-all',
+              'group flex w-full max-w-2xl cursor-pointer flex-col items-center justify-center rounded-[var(--pt-radius-card)] border-2 bg-[var(--pt-surface-alt)] px-6 py-8 text-center transition-all focus:outline-none disabled:cursor-wait',
+              'min-h-[clamp(190px,calc(100svh-30rem),270px)]',
               current?.tone === 'positive'
                 ? 'border-[var(--pt-success)]'
                 : current?.tone === 'negative'
                   ? 'border-[var(--pt-danger)]'
-                  : 'border-[var(--pt-border)]',
+                  : 'border-[var(--pt-border)] hover:border-[var(--pt-border-strong)]',
             )}
           >
             {current ? (
               <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <ToolBadge tone={toneBadge(current.tone)}>
+                    {modeLabel(current.mode)}
+                  </ToolBadge>
+                </div>
                 {current.question && (
                   <p className="text-xs text-[var(--pt-ink-muted)]">“{current.question}”</p>
                 )}
                 <div
                   className={cn(
-                    'pt-display text-4xl font-bold tracking-wide sm:text-5xl',
+                    'pt-display text-4xl font-extrabold tracking-wide transition-opacity sm:text-5xl lg:text-6xl',
                     divining && 'opacity-40',
                     current.tone === 'positive'
                       ? 'text-[var(--pt-success)]'
@@ -333,20 +355,53 @@ export function YesNoOracleTool() {
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-2 py-6">
-                <Compass className="h-10 w-10 text-[var(--pt-ink-muted)] opacity-60" />
-                <p className="max-w-sm text-xs text-[var(--pt-ink-muted)]">
+              <div className="flex flex-col items-center gap-3 py-4">
+                <Compass
+                  className={cn(
+                    'h-12 w-12 text-[var(--pt-accent)] opacity-75 transition-transform duration-300 group-hover:rotate-12',
+                    divining && 'animate-spin',
+                  )}
+                />
+                <p className="max-w-sm text-sm text-[var(--pt-ink-soft)]">
                   {copy.emptyPrompt}
                 </p>
               </div>
             )}
+          </button>
+
+          {/* Question Input + Primary Reveal Action */}
+          <div className="mt-5 flex w-full max-w-2xl flex-col gap-2 sm:flex-row">
+            <ToolInput
+              aria-label={copy.questionLabel}
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') ask()
+              }}
+              placeholder={copy.questionPlaceholder}
+              className="flex-1"
+            />
+            <ToolButton
+              variant="primary"
+              onClick={ask}
+              disabled={divining}
+              className="min-w-[152px]"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{divining ? copy.divining : copy.askBtn}</span>
+            </ToolButton>
           </div>
         </div>
       </ToolPanel>
 
+      {/* Shortcut Hint (outside primary ToolPanel) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Reading History (shown once at least one reading exists) */}
       {history.length > 0 && (
         <ToolPanel
-          eyebrow={copy.historyEyebrow}
           title={copy.historyTitle}
           actions={
             <ToolButton variant="ghost" size="sm" onClick={() => setHistory([])}>
@@ -368,7 +423,7 @@ export function YesNoOracleTool() {
                   )}
                   <span className="text-[var(--pt-ink-muted)]">— {item.subtext}</span>
                 </div>
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
                   {item.time}
                 </span>
               </div>

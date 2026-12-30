@@ -1,8 +1,8 @@
 import {
   Download,
-  History,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Volume2,
@@ -11,14 +11,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -280,10 +279,9 @@ function playBambooRattle(muted: boolean) {
 const COPY: Record<
   LocaleId,
   {
-    stageTitle: string
-    stageEyebrow: string
     modeCustom: string
     modeFortune: string
+    setupBtn: string
     shakeBtn: string
     shakingBtn: string
     drawCount: string
@@ -303,20 +301,17 @@ const COPY: Record<
     historyTitle: string
     exportCsv: string
     clearHistory: string
-    noHistory: string
     statDraws: string
     statRemaining: string
     statLastStick: string
-    statTotalWeight: string
     stickPrefix: string
     cylinderLabel: string
   }
 > = {
   en: {
-    stageTitle: 'Bamboo Lot Cylinder',
-    stageEyebrow: 'CSPRNG Fair Draw · Web Crypto',
-    modeCustom: 'Custom Raffle Lots',
-    modeFortune: 'Classic Omikuji / Fortune',
+    modeCustom: 'Custom Lots',
+    modeFortune: 'Omikuji Fortune',
+    setupBtn: 'Lots & Odds',
     shakeBtn: 'Shake & Draw Stick',
     shakingBtn: 'Shaking Cylinder…',
     drawCount: 'Sticks per Draw',
@@ -328,27 +323,24 @@ const COPY: Record<
     emptyPoolMsg: 'All sticks have been drawn — click Refill Cylinder to start a new round.',
     entriesTitle: 'Lot Entries & Optional Weights',
     entriesHint: 'One item per line. Add *weight (e.g. Grand Prize *3) for weighted odds.',
-    presetStandup: 'Standup Order',
-    presetLunch: 'Lunch Picker',
-    presetPrizes: 'Weighted Prizes',
+    presetStandup: 'Standup',
+    presetLunch: 'Lunch',
+    presetPrizes: 'Prizes',
     fortuneTitle: 'Traditional Fortune Odds',
     fortuneSubtitle: 'Uses CSPRNG weighted probability across 5 classic tiers & 100 stick numbers.',
     historyTitle: 'Draw History Log',
     exportCsv: 'Export CSV',
     clearHistory: 'Clear',
-    noHistory: 'Shake the cylinder to draw your first stick.',
-    statDraws: 'Total Draws',
-    statRemaining: 'Sticks in Pool',
-    statLastStick: 'Last Stick #',
-    statTotalWeight: 'Total Weight',
+    statDraws: 'Draws',
+    statRemaining: 'Pool',
+    statLastStick: 'Last',
     stickPrefix: 'STICK',
     cylinderLabel: 'LOT TUBE',
   },
   'zh-CN': {
-    stageTitle: '摇签筒 · 抽签舞台',
-    stageEyebrow: 'CSPRNG 加密真随机 · Web Crypto',
-    modeCustom: '自定义名单 / 奖品抽签',
-    modeFortune: '经典灵签 / 运势签筒',
+    modeCustom: '自定义签筒',
+    modeFortune: '经典灵签',
+    setupBtn: '签文与概率',
     shakeBtn: '摇动签筒抽签',
     shakingBtn: '正在摇签…',
     drawCount: '单次抽出签数',
@@ -360,27 +352,24 @@ const COPY: Record<
     emptyPoolMsg: '签筒中的签已全部抽完，请点击「重新装满签筒」开始新一轮。',
     entriesTitle: '签文 / 名单列表（支持权重）',
     entriesHint: '每行一条；可在末尾加 *权重（如「特等奖 *1」或「拉面 *3」）。',
-    presetStandup: '站会发言顺序',
-    presetLunch: '午饭吃什么',
-    presetPrizes: '分级权重抽奖',
+    presetStandup: '站会',
+    presetLunch: '午饭',
+    presetPrizes: '奖池',
     fortuneTitle: '经典灵签权重分布',
     fortuneSubtitle: '基于 CSPRNG 按 5 档传统吉凶权重与 01–100 签号公平摇出。',
     historyTitle: '抽签历史记录',
     exportCsv: '导出 CSV',
     clearHistory: '清空',
-    noHistory: '还没有抽签记录，快摇动签筒抽出第一支签吧。',
-    statDraws: '累计抽签',
-    statRemaining: '剩余签数',
-    statLastStick: '最近签号',
-    statTotalWeight: '当前总权重',
+    statDraws: '已抽',
+    statRemaining: '剩余',
+    statLastStick: '签号',
     stickPrefix: '第',
     cylinderLabel: '灵签筒',
   },
   ja: {
-    stageTitle: 'おみくじ筒・竹くじ抽選',
-    stageEyebrow: 'CSPRNG 暗号学的乱数 · Web Crypto',
-    modeCustom: 'カスタム抽選くじ',
-    modeFortune: '定番おみくじモード',
+    modeCustom: 'カスタムくじ',
+    modeFortune: '定番おみくじ',
+    setupBtn: '設定・確率',
     shakeBtn: '筒を振って引く',
     shakingBtn: 'シャッフル中…',
     drawCount: '1回の本数',
@@ -392,19 +381,17 @@ const COPY: Record<
     emptyPoolMsg: 'すべてのくじを引き切りました。「筒を補充」で再開できます。',
     entriesTitle: 'くじ項目・重み設定',
     entriesHint: '1行につき1項目。末尾に *重み（例：ラーメン *2）で確率を調整できます。',
-    presetStandup: '朝会発表順',
-    presetLunch: 'ランチ決め',
-    presetPrizes: '重み付き景品',
+    presetStandup: '朝会',
+    presetLunch: 'ランチ',
+    presetPrizes: '景品',
     fortuneTitle: 'おみくじ排出バランス',
     fortuneSubtitle: 'CSPRNG により5段階の運勢と1〜100番の竹くじ番号を公平に抽選します。',
     historyTitle: '抽選履歴ログ',
     exportCsv: 'CSV 出力',
     clearHistory: '履歴消去',
-    noHistory: '筒を振って最初の1本を引いてみましょう。',
-    statDraws: '累計回数',
-    statRemaining: '残り本数',
-    statLastStick: '直近番号',
-    statTotalWeight: '合計重み',
+    statDraws: '回数',
+    statRemaining: '残り',
+    statLastStick: '直近',
     stickPrefix: '第',
     cylinderLabel: 'おみくじ',
   },
@@ -429,6 +416,7 @@ export function FortuneStickPickerTool() {
   }, [c.cylinderLabel])
 
   const [mode, setMode] = useState<PickerMode>('custom')
+  const [setupOpen, setSetupOpen] = useState(false)
   const [rawEntries, setRawEntries] = useState(CUSTOM_PRESETS.en.lunch)
   const [noRepeat, setNoRepeat] = useState(true)
   const [drawCount, setDrawCount] = useState(1)
@@ -596,69 +584,232 @@ export function FortuneStickPickerTool() {
     a.href = url
     a.download = `fortune-sticks-${Date.now()}.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const lastStickStr =
     latestResults.length > 0 ? `#${String(latestResults[0].stickNo).padStart(2, '0')}` : '—'
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <StatTile label={c.statDraws} value={history.length} />
-        <StatTile
-          label={c.statRemaining}
-          value={mode === 'custom' ? `${availableEntries.length} / ${allEntries.length}` : '100'}
-        />
-        <StatTile label={c.statLastStick} value={lastStickStr} />
-        <StatTile label={c.statTotalWeight} value={Number(totalWeight.toFixed(1))} />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(310px,1fr)]">
-        {/* Left: Interactive Bamboo Cylinder Stage */}
-        <ToolPanel
-          title={c.stageTitle}
-          eyebrow={c.stageEyebrow}
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToolButton
-                size="sm"
-                variant={mode === 'custom' ? 'primary' : 'ghost'}
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              <button
+                type="button"
+                aria-pressed={mode === 'custom'}
                 onClick={() => {
                   cancelPendingShake()
                   setMode('custom')
                 }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  mode === 'custom'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
               >
                 <Shuffle className="h-3.5 w-3.5" />
                 <span>{c.modeCustom}</span>
-              </ToolButton>
-              <ToolButton
-                size="sm"
-                variant={mode === 'fortune' ? 'primary' : 'ghost'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === 'fortune'}
                 onClick={() => {
                   cancelPendingShake()
                   setMode('fortune')
                 }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  mode === 'fortune'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{c.modeFortune}</span>
-              </ToolButton>
-              <ToolButton size="sm" variant="ghost" onClick={() => setMuted((m) => !m)}>
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                <span>{muted ? c.soundOff : c.soundOn}</span>
-              </ToolButton>
+              </button>
             </div>
-          }
-        >
-          {/* SVG Interactive Cylinder */}
-          <div className="flex flex-col items-center">
-            <button
-              type="button"
-              onClick={handleShakeAndDraw}
-              disabled={shaking || (mode === 'custom' && availableEntries.length === 0)}
-              className="group relative w-full max-w-[360px] cursor-pointer rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3 transition-colors hover:border-[var(--pt-border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+
+            {mode === 'custom' && (
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                {(
+                  [
+                    [c.presetStandup, CUSTOM_PRESETS[localeGuess].standup],
+                    [c.presetLunch, CUSTOM_PRESETS[localeGuess].lunch],
+                    [c.presetPrizes, CUSTOM_PRESETS[localeGuess].prizes],
+                  ] as const
+                ).map(([label, presetStr]) => {
+                  const active = rawEntries.trim() === presetStr.trim()
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        cancelPendingShake()
+                        userEditedRef.current = true
+                        setRawEntries(presetStr)
+                        setDrawnIds([])
+                      }}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                        active
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {c.statDraws} {history.length}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {c.statRemaining}{' '}
+                {mode === 'custom' ? `${availableEntries.length}/${allEntries.length}` : '100'}
+              </span>
+              {latestResults.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {c.statLastStick} {lastStickStr}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant="ghost"
+              onClick={() => setMuted((m) => !m)}
+              aria-label={muted ? c.soundOff : c.soundOn}
+              title={muted ? c.soundOff : c.soundOn}
             >
-              <svg viewBox="0 0 300 320" className="mx-auto h-64 w-full select-none">
+              {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            </ToolButton>
+
+            <ToolButton
+              size="sm"
+              variant={setupOpen ? 'primary' : 'secondary'}
+              onClick={() => setSetupOpen((v) => !v)}
+              aria-expanded={setupOpen}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{c.setupBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Lots / Fortune Odds Drawer */}
+        {setupOpen && (
+          <div className="mb-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            {mode === 'custom' ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2">
+                  <ToolToggle checked={noRepeat} onChange={setNoRepeat} label={c.noRepeat} />
+                  {noRepeat && drawnIds.length > 0 && (
+                    <ToolButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        cancelPendingShake()
+                        setDrawnIds([])
+                      }}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{c.resetPool}</span>
+                    </ToolButton>
+                  )}
+                </div>
+
+                <ToolField label={c.entriesTitle} hint={c.entriesHint}>
+                  <ToolTextarea
+                    rows={5}
+                    value={rawEntries}
+                    onChange={(e) => {
+                      cancelPendingShake()
+                      userEditedRef.current = true
+                      setRawEntries(e.target.value)
+                      setDrawnIds([])
+                    }}
+                    className="pt-mono text-xs"
+                  />
+                </ToolField>
+
+                {allEntries.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {allEntries.slice(0, 18).map((entry) => {
+                      const isDrawn = noRepeat && drawnIds.includes(entry.id)
+                      const pct =
+                        totalWeight > 0 && !isDrawn
+                          ? ((entry.weight / totalWeight) * 100).toFixed(1)
+                          : '0'
+                      return (
+                        <span
+                          key={entry.id}
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs',
+                            isDrawn
+                              ? 'border-[var(--pt-border-subtle)] text-[var(--pt-ink-muted)] line-through opacity-55'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink)]',
+                          )}
+                        >
+                          <span>{entry.label}</span>
+                          {!isDrawn && (
+                            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                              {pct}%
+                            </span>
+                          )}
+                        </span>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="pt-label">{c.fortuneTitle}</span>
+                  <span className="text-xs text-[var(--pt-ink-muted)]">{c.fortuneSubtitle}</span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-5">
+                  {FORTUNE_TIERS.map((tier) => (
+                    <div
+                      key={tier.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-2"
+                    >
+                      <ToolBadge tone={tier.tone}>{tier.name[localeGuess]}</ToolBadge>
+                      <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
+                        {tier.weight}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Centered Bamboo Cylinder Stage */}
+        <div className="flex flex-col items-center justify-center gap-3 py-1 lg:my-auto">
+          <button
+            type="button"
+            onClick={handleShakeAndDraw}
+            disabled={shaking || (mode === 'custom' && availableEntries.length === 0)}
+            className="group relative w-full max-w-[290px] cursor-pointer rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3 transition-colors hover:border-[var(--pt-border-strong)] disabled:cursor-not-allowed disabled:opacity-60 lg:w-[clamp(230px,calc(100svh-27rem),320px)] lg:max-w-full"
+          >
+            <svg viewBox="0 0 300 320" className="mx-auto aspect-[300/320] h-auto w-full select-none">
                 <defs>
                   <linearGradient id="pt-bamboo-body" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="#6b3410" />
@@ -793,65 +944,77 @@ export function FortuneStickPickerTool() {
                     {c.cylinderLabel}
                   </text>
                 </g>
-              </svg>
-              <div className="mt-1 text-center text-xs text-[var(--pt-ink-muted)]">
-                {c.clickCylinderHint}
-              </div>
-            </button>
+            </svg>
+          </button>
 
-            {/* Primary Controls */}
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <ToolButton
-                variant="primary"
-                onClick={handleShakeAndDraw}
-                disabled={shaking || (mode === 'custom' && availableEntries.length === 0)}
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{shaking ? c.shakingBtn : c.shakeBtn}</span>
-              </ToolButton>
+          {/* Primary Controls */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ToolButton
+              variant="primary"
+              onClick={handleShakeAndDraw}
+              disabled={shaking || (mode === 'custom' && availableEntries.length === 0)}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{shaking ? c.shakingBtn : c.shakeBtn}</span>
+            </ToolButton>
 
-              <ToolSelect
-                value={drawCount}
-                onChange={(e) => setDrawCount(Number(e.target.value))}
-                className="w-28"
-                aria-label={c.drawCount}
-              >
-                <option value={1}>× 1</option>
-                <option value={2}>× 2</option>
-                <option value={3}>× 3</option>
-                <option value={5}>× 5</option>
-              </ToolSelect>
-
-              {mode === 'custom' && noRepeat && drawnIds.length > 0 && (
-                <ToolButton
-                  variant="secondary"
-                  onClick={() => {
-                    cancelPendingShake()
-                    setDrawnIds([])
-                  }}
+            <div
+              className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5"
+              role="group"
+              aria-label={c.drawCount}
+            >
+              {[1, 2, 3, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={drawCount === n}
+                  onClick={() => setDrawCount(n)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 pt-mono text-xs font-semibold transition-colors',
+                    drawCount === n
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{c.resetPool}</span>
-                </ToolButton>
-              )}
+                  ×{n}
+                </button>
+              ))}
             </div>
 
-            {/* Empty pool notice */}
-            {mode === 'custom' && availableEntries.length === 0 && (
-              <div className="mt-3 w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5 text-center text-xs text-[var(--pt-ink-soft)]">
+            {mode === 'custom' && noRepeat && drawnIds.length > 0 && (
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  cancelPendingShake()
+                  setDrawnIds([])
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{c.resetPool}</span>
+              </ToolButton>
+            )}
+          </div>
+
+          {/* Reserved-Height Result / Empty Pool Shelf */}
+          <div className="min-h-[64px] w-full max-w-[640px]">
+            {mode === 'custom' && availableEntries.length === 0 ? (
+              <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5 text-center text-xs text-[var(--pt-ink-soft)]">
                 {c.emptyPoolMsg}
               </div>
-            )}
-
-            {/* Revealed Sticks Banner */}
-            {latestResults.length > 0 && (
-              <div className="mt-4 w-full space-y-2">
+            ) : latestResults.length > 0 ? (
+              <div
+                className={cn(
+                  'grid gap-2',
+                  latestResults.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1',
+                )}
+              >
                 {latestResults.map((res) => {
                   const matchedTier = FORTUNE_TIERS.find((t) => t.id === res.tier)
                   return (
                     <div
                       key={res.id}
-                      className="rounded-xl border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] p-3.5"
+                      className="rounded-xl border border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <ToolBadge tone={matchedTier?.tone ?? 'accent'}>
@@ -861,7 +1024,7 @@ export function FortuneStickPickerTool() {
                           {res.timestamp}
                         </span>
                       </div>
-                      <div className="pt-display mt-2 text-lg font-bold text-[var(--pt-ink)]">
+                      <div className="pt-display mt-1.5 text-base font-bold text-[var(--pt-ink)] sm:text-lg">
                         {res.label}
                       </div>
                       {res.detail && (
@@ -873,190 +1036,74 @@ export function FortuneStickPickerTool() {
                   )
                 })}
               </div>
-            )}
+            ) : null}
+          </div>
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Operation Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {c.clickCylinderHint}
+      </p>
+
+      {/* Draw History Log (shown only when populated) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={c.historyTitle}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <CopyButton value={markdownHistory} label="MD" />
+              <ToolButton size="sm" variant="ghost" onClick={handleExportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{c.exportCsv}</span>
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setHistory([])
+                  setLatestResults([])
+                  setStickPopped(false)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{c.clearHistory}</span>
+              </ToolButton>
+            </div>
+          }
+        >
+          <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+            {history.map((item, idx) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                      #{history.length - idx}
+                    </span>
+                    <span className="pt-mono rounded bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-semibold text-[var(--pt-accent)]">
+                      #{String(item.stickNo).padStart(2, '0')}
+                    </span>
+                    <span className="truncate font-semibold text-[var(--pt-ink)]">
+                      {item.label}
+                    </span>
+                  </div>
+                  {item.detail && (
+                    <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">
+                      {item.detail}
+                    </div>
+                  )}
+                </div>
+                <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                  {item.timestamp}
+                </span>
+              </div>
+            ))}
           </div>
         </ToolPanel>
-
-        {/* Right: Entries Editor + History */}
-        <div className="space-y-4">
-          {mode === 'custom' ? (
-            <ToolPanel
-              title={c.entriesTitle}
-              actions={
-                <ToolToggle checked={noRepeat} onChange={setNoRepeat} label={c.noRepeat} />
-              }
-            >
-              <div className="mb-2.5 flex flex-wrap gap-1.5">
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    cancelPendingShake()
-                    userEditedRef.current = true
-                    setRawEntries(CUSTOM_PRESETS[localeGuess].standup)
-                    setDrawnIds([])
-                  }}
-                >
-                  {c.presetStandup}
-                </ToolButton>
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    cancelPendingShake()
-                    userEditedRef.current = true
-                    setRawEntries(CUSTOM_PRESETS[localeGuess].lunch)
-                    setDrawnIds([])
-                  }}
-                >
-                  {c.presetLunch}
-                </ToolButton>
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    cancelPendingShake()
-                    userEditedRef.current = true
-                    setRawEntries(CUSTOM_PRESETS[localeGuess].prizes)
-                    setDrawnIds([])
-                  }}
-                >
-                  {c.presetPrizes}
-                </ToolButton>
-              </div>
-
-              <ToolField label={c.entriesTitle} hint={c.entriesHint}>
-                <ToolTextarea
-                  rows={8}
-                  value={rawEntries}
-                  onChange={(e) => {
-                    cancelPendingShake()
-                    userEditedRef.current = true
-                    setRawEntries(e.target.value)
-                    setDrawnIds([])
-                  }}
-                />
-              </ToolField>
-
-              {allEntries.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {allEntries.slice(0, 18).map((entry) => {
-                    const isDrawn = noRepeat && drawnIds.includes(entry.id)
-                    const pct =
-                      totalWeight > 0 && !isDrawn
-                        ? ((entry.weight / totalWeight) * 100).toFixed(1)
-                        : '0'
-                    return (
-                      <span
-                        key={entry.id}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${
-                          isDrawn
-                            ? 'border-[var(--pt-border-subtle)] text-[var(--pt-ink-muted)] line-through opacity-55'
-                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]'
-                        }`}
-                      >
-                        <span>{entry.label}</span>
-                        {!isDrawn && (
-                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                            {pct}%
-                          </span>
-                        )}
-                      </span>
-                    )
-                  })}
-                </div>
-              )}
-            </ToolPanel>
-          ) : (
-            <ToolPanel title={c.fortuneTitle}>
-              <p className="mb-3 text-xs text-[var(--pt-ink-soft)]">{c.fortuneSubtitle}</p>
-              <div className="space-y-2">
-                {FORTUNE_TIERS.map((tier) => (
-                  <div
-                    key={tier.id}
-                    className="flex items-center justify-between rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2"
-                  >
-                    <ToolBadge tone={tier.tone}>{tier.name[localeGuess]}</ToolBadge>
-                    <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
-                      {tier.weight}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </ToolPanel>
-          )}
-
-          {/* History Log */}
-          <ToolPanel
-            title={c.historyTitle}
-            actions={
-              <div className="flex items-center gap-1.5">
-                <CopyButton value={markdownHistory} label="MD" />
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  disabled={history.length === 0}
-                  onClick={handleExportCsv}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{c.exportCsv}</span>
-                </ToolButton>
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  disabled={history.length === 0}
-                  onClick={() => {
-                    setHistory([])
-                    setLatestResults([])
-                    setStickPopped(false)
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>{c.clearHistory}</span>
-                </ToolButton>
-              </div>
-            }
-          >
-            {history.length === 0 ? (
-              <div className="flex items-center gap-2 py-4 text-xs text-[var(--pt-ink-muted)]">
-                <History className="h-4 w-4" />
-                <span>{c.noHistory}</span>
-              </div>
-            ) : (
-              <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
-                {history.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className="flex items-start justify-between gap-2 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                          #{history.length - idx}
-                        </span>
-                        <span className="pt-mono rounded bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-semibold text-[var(--pt-accent)]">
-                          #{String(item.stickNo).padStart(2, '0')}
-                        </span>
-                        <span className="truncate font-semibold text-[var(--pt-ink)]">
-                          {item.label}
-                        </span>
-                      </div>
-                      {item.detail && (
-                        <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">
-                          {item.detail}
-                        </div>
-                      )}
-                    </div>
-                    <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                      {item.timestamp}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ToolPanel>
-        </div>
-      </div>
+      )}
     </div>
   )
 }

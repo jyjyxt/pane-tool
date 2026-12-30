@@ -6,7 +6,7 @@ import {
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
+  ToolToggle,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -85,16 +85,14 @@ const PRESETS: MeshPreset[] = [
 ]
 
 const EXPORT_SIZES = [
-  { id: '1920x1080', label: '1920 × 1080 (Full HD)', w: 1920, h: 1080 },
-  { id: '2560x1440', label: '2560 × 1440 (2K QHD)', w: 2560, h: 1440 },
-  { id: '1200x630', label: '1200 × 630 (OG Card)', w: 1200, h: 630 },
-  { id: '1080x1080', label: '1080 × 1080 (Square)', w: 1080, h: 1080 },
-  { id: '1080x1920', label: '1080 × 1920 (Portrait)', w: 1080, h: 1920 },
+  { id: '1920x1080', short: '1080p', label: '1920×1080', w: 1920, h: 1080 },
+  { id: '2560x1440', short: '2K', label: '2560×1440', w: 2560, h: 1440 },
+  { id: '1200x630', short: 'OG', label: '1200×630', w: 1200, h: 630 },
+  { id: '1080x1080', short: '1:1', label: '1080×1080', w: 1080, h: 1080 },
+  { id: '1080x1920', short: '9:16', label: '1080×1920', w: 1080, h: 1920 },
 ]
 
 interface Copy {
-  eyebrow: string
-  title: string
   dragHint: string
   randomize: string
   addNode: string
@@ -104,62 +102,48 @@ interface Copy {
   exportSize: string
   exportPng: string
   exportSvg: string
-  nodesTitle: string
-  cssTitle: string
-  presetsLabel: string
+  copyCss: string
   radiusLabel: string
 }
 
 const COPY: Record<LocaleId, Copy> = {
   en: {
-    eyebrow: 'H-18 · Organic Fluid Mesh',
-    title: 'Mesh Gradient Studio',
-    dragHint: 'Drag color orbs directly on the canvas to sculpt the gradient flow',
+    dragHint: 'Drag numbered color orbs directly on the canvas to sculpt the gradient flow.',
     randomize: 'Randomize',
     addNode: 'Add Orb',
     baseColor: 'Base Color',
     grainLabel: 'Film Grain',
-    showHandles: 'Show draggable handles',
+    showHandles: 'Show handles',
     exportSize: 'Export Resolution',
-    exportPng: 'Download PNG',
-    exportSvg: 'Download SVG',
-    nodesTitle: 'Color Stops',
-    cssTitle: 'CSS Background Snippet',
-    presetsLabel: 'Curated Presets',
+    exportPng: 'PNG',
+    exportSvg: 'SVG',
+    copyCss: 'Copy CSS',
     radiusLabel: 'Spread',
   },
   'zh-CN': {
-    eyebrow: 'H-18 · 流体弥散背景',
-    title: '弥散渐变工坊',
-    dragHint: '在画布上直接拖拽光点位置，实时塑形流体渐变光影',
+    dragHint: '在画布上直接拖拽光点位置，实时塑形流体渐变光影。',
     randomize: '随机灵感',
     addNode: '添加光点',
     baseColor: '画布底色',
     grainLabel: '胶片噪点',
-    showHandles: '显示可拖拽控制点',
+    showHandles: '显示控制点',
     exportSize: '导出分辨率',
-    exportPng: '导出高清 PNG',
-    exportSvg: '导出矢量 SVG',
-    nodesTitle: '弥散光点参数',
-    cssTitle: 'CSS 背景代码',
-    presetsLabel: '精选预设',
+    exportPng: '导出 PNG',
+    exportSvg: '导出 SVG',
+    copyCss: '复制 CSS',
     radiusLabel: '扩散半径',
   },
   ja: {
-    eyebrow: 'H-18 · メッシュグラデーション',
-    title: 'メッシュグラデーション工房',
-    dragHint: 'キャンバス上のカラーポイントをドラッグして自在に形を調整できます',
-    randomize: 'ランダム生成',
+    dragHint: 'キャンバス上のカラーポイントをドラッグして自在に形を調整できます。',
+    randomize: 'ランダム',
     addNode: 'ポイント追加',
     baseColor: 'ベース色',
     grainLabel: 'ノイズ質感',
-    showHandles: '操作ハンドルを表示',
+    showHandles: 'ハンドル表示',
     exportSize: '書き出し解像度',
-    exportPng: 'PNG 書き出し',
-    exportSvg: 'SVG 書き出し',
-    nodesTitle: 'カラーポイント',
-    cssTitle: 'CSS コード',
-    presetsLabel: 'プリセット',
+    exportPng: 'PNG',
+    exportSvg: 'SVG',
+    copyCss: 'CSS コピー',
     radiusLabel: '広がり',
   },
 }
@@ -308,6 +292,7 @@ export function CssMeshGradientTool() {
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingId || !stageRef.current) return
     const rect = stageRef.current.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
     const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100))
     const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100))
     updateNode(draggingId, { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })
@@ -364,32 +349,51 @@ export function CssMeshGradientTool() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(310px,1fr)]">
-        {/* Interactive Mesh Stage */}
-        <ToolPanel
-          eyebrow={copy.eyebrow}
-          title={copy.title}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolButton variant="secondary" size="sm" onClick={handleRandomize}>
-                <Shuffle className="h-3.5 w-3.5" />
-                <span>{copy.randomize}</span>
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-row studio top bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {PRESETS.map((preset) => (
+              <ToolButton
+                key={preset.id}
+                size="sm"
+                variant="secondary"
+                onClick={() => applyPreset(preset)}
+              >
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full border border-white/50"
+                  style={{
+                    background: `linear-gradient(135deg, ${preset.nodes[0].color}, ${preset.nodes[1].color})`,
+                  }}
+                />
+                <span>{preset.label[locale]}</span>
               </ToolButton>
-              <ToolButton variant="secondary" size="sm" onClick={addNode} disabled={nodes.length >= 7}>
-                <Plus className="h-3.5 w-3.5" />
-                <span>{copy.addNode}</span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div className="space-y-4">
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton variant="secondary" size="sm" onClick={handleRandomize}>
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{copy.randomize}</span>
+            </ToolButton>
+            <ToolButton variant="secondary" size="sm" onClick={addNode} disabled={nodes.length >= 7}>
+              <Plus className="h-3.5 w-3.5" />
+              <span>{copy.addNode}</span>
+            </ToolButton>
+            <CopyButton value={cssCode} label={copy.copyCss} />
+          </div>
+        </div>
+
+        {/* Main 2-column studio grid */}
+        <div className="grid gap-5 lg:my-auto lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,1fr)] lg:items-center">
+          {/* Interactive Mesh Stage + Compact CSS Strip */}
+          <div className="space-y-3">
             <div
               ref={stageRef}
               onPointerMove={handleStagePointerMove}
               onPointerUp={() => setDraggingId(null)}
               onPointerCancel={() => setDraggingId(null)}
-              className="relative aspect-[16/10] w-full touch-none overflow-hidden border border-[var(--pt-border)] select-none"
+              className="relative h-[clamp(240px,calc(100svh-24rem),420px)] w-full touch-none overflow-hidden border border-[var(--pt-border)] select-none"
               style={{
                 borderRadius: 'var(--pt-radius-card)',
                 backgroundColor: baseColor,
@@ -428,144 +432,125 @@ export function CssMeshGradientTool() {
                 ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pt-ink-muted)]">
-              <span>{copy.dragHint}</span>
-              <label className="flex cursor-pointer items-center gap-2 text-[var(--pt-ink-soft)]">
-                <input
-                  type="checkbox"
-                  checked={showHandles}
-                  onChange={(e) => setShowHandles(e.target.checked)}
-                />
-                <span>{copy.showHandles}</span>
-              </label>
+            <div className="flex items-center justify-between gap-2">
+              <ToolToggle
+                checked={showHandles}
+                onChange={setShowHandles}
+                label={copy.showHandles}
+              />
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums">
+                {exportSize.label}
+              </span>
             </div>
 
-            <ToolField label={copy.presetsLabel}>
-              <div className="flex flex-wrap gap-1.5">
-                {PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyPreset(preset)}
-                    className="pt-tab inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
-                  >
-                    <span
-                      className="inline-block h-3 w-3 rounded-full border border-white/50"
-                      style={{
-                        background: `linear-gradient(135deg, ${preset.nodes[0].color}, ${preset.nodes[1].color})`,
-                      }}
+            <CodeOutput value={cssCode} className="max-h-24 overflow-y-auto whitespace-pre" />
+          </div>
+
+          {/* Controls Inspector */}
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-3">
+              <ToolField label={copy.baseColor}>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={baseColor}
+                    onChange={(e) => setBaseColor(e.target.value)}
+                    className="h-8 w-10 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                  />
+                  <span className="pt-mono text-xs text-[var(--pt-ink-soft)] uppercase">{baseColor}</span>
+                </div>
+              </ToolField>
+              <ToolField label={`${copy.grainLabel}: ${grain}%`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={60}
+                  step={2}
+                  value={grain}
+                  onChange={(e) => setGrain(Number(e.target.value))}
+                  className="mt-2 w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+            </div>
+
+            <div className="max-h-[240px] space-y-1.5 overflow-y-auto pr-1">
+              {nodes.map((node, idx) => (
+                <div
+                  key={node.id}
+                  className="flex items-center gap-2.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
+                    #{idx + 1}
+                  </span>
+                  <input
+                    type="color"
+                    value={node.color}
+                    onChange={(e) => updateNode(node.id, { color: e.target.value })}
+                    className="h-6 w-8 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
+                      <span>{copy.radiusLabel}</span>
+                      <span className="pt-mono tabular-nums">
+                        {Math.round(node.x)}%, {Math.round(node.y)}% · {node.radius}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={28}
+                      max={92}
+                      step={1}
+                      value={node.radius}
+                      onChange={(e) => updateNode(node.id, { radius: Number(e.target.value) })}
+                      className="w-full accent-[var(--pt-accent)]"
                     />
-                    <span>{preset.label[locale]}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeNode(node.id)}
+                    disabled={nodes.length <= 2}
+                    className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)] disabled:opacity-35"
+                    aria-label="Remove orb"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
+                </div>
+              ))}
+            </div>
+
+            <ToolField label={copy.exportSize}>
+              <div className="grid grid-cols-5 gap-1">
+                {EXPORT_SIZES.map((s) => (
+                  <ToolButton
+                    key={s.id}
+                    size="sm"
+                    variant={sizeId === s.id ? 'primary' : 'secondary'}
+                    onClick={() => setSizeId(s.id)}
+                    title={s.label}
+                    className="px-1.5"
+                  >
+                    {s.short}
+                  </ToolButton>
                 ))}
               </div>
             </ToolField>
-          </div>
-        </ToolPanel>
 
-        {/* Controls */}
-        <div className="space-y-4">
-          <ToolPanel title={copy.nodesTitle}>
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <ToolField label={copy.baseColor}>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={baseColor}
-                      onChange={(e) => setBaseColor(e.target.value)}
-                      className="h-8 w-10 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                    />
-                    <span className="pt-mono text-xs text-[var(--pt-ink-soft)] uppercase">{baseColor}</span>
-                  </div>
-                </ToolField>
-                <ToolField label={`${copy.grainLabel}: ${grain}%`}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={60}
-                    step={2}
-                    value={grain}
-                    onChange={(e) => setGrain(Number(e.target.value))}
-                    className="mt-2 w-full"
-                  />
-                </ToolField>
-              </div>
-
-              <div className="space-y-2">
-                {nodes.map((node, idx) => (
-                  <div
-                    key={node.id}
-                    className="flex items-center gap-2.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-2"
-                    style={{ borderRadius: 'var(--pt-radius-input)' }}
-                  >
-                    <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
-                      #{idx + 1}
-                    </span>
-                    <input
-                      type="color"
-                      value={node.color}
-                      onChange={(e) => updateNode(node.id, { color: e.target.value })}
-                      className="h-6 w-8 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                    />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between text-[0.75rem] text-[var(--pt-ink-muted)]">
-                        <span>{copy.radiusLabel}</span>
-                        <span className="pt-mono">
-                          {Math.round(node.x)}%, {Math.round(node.y)}% · {node.radius}%
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={28}
-                        max={92}
-                        step={1}
-                        value={node.radius}
-                        onChange={(e) => updateNode(node.id, { radius: Number(e.target.value) })}
-                        className="w-full"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeNode(node.id)}
-                      disabled={nodes.length <= 2}
-                      className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)] disabled:opacity-35"
-                      aria-label="Remove orb"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <ToolField label={copy.exportSize}>
-                <ToolSelect value={sizeId} onChange={(e) => setSizeId(e.target.value)}>
-                  {EXPORT_SIZES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <div className="grid grid-cols-2 gap-2">
-                <ToolButton variant="primary" size="sm" onClick={handleExportPng}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportPng}</span>
-                </ToolButton>
-                <ToolButton variant="secondary" size="sm" onClick={handleExportSvg}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportSvg}</span>
-                </ToolButton>
-              </div>
+            <div className="grid grid-cols-2 gap-2">
+              <ToolButton variant="primary" size="sm" onClick={handleExportPng}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportPng}</span>
+              </ToolButton>
+              <ToolButton variant="secondary" size="sm" onClick={handleExportSvg}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportSvg}</span>
+              </ToolButton>
             </div>
-          </ToolPanel>
+          </div>
         </div>
-      </div>
-
-      <ToolPanel title={copy.cssTitle} actions={<CopyButton value={cssCode} />}>
-        <CodeOutput value={cssCode} />
       </ToolPanel>
+
+      <p className="text-center text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
     </div>
   )
 }

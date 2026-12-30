@@ -8,12 +8,12 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
 type ShapeMode = 'polygon' | 'circle' | 'ellipse' | 'inset'
+type CodeTab = 'css' | 'tailwind'
 
 interface Point {
   x: number
@@ -226,11 +226,7 @@ function formatPct(n: number): string {
 const COPY: Record<
   LocaleId,
   {
-    stageTitle: string
     stageHint: string
-    controlsTitle: string
-    outputTitle: string
-    mode: string
     modePolygon: string
     modeCircle: string
     modeEllipse: string
@@ -255,30 +251,26 @@ const COPY: Record<
     bottom: string
     left: string
     roundRadius: string
-    cssCode: string
-    tailwindCode: string
+    cssTab: string
+    tailwindTab: string
     backdrop: string
   }
 > = {
   en: {
-    stageTitle: 'Interactive Clip-Path Canvas',
     stageHint: 'Drag numbered handles to reshape. Click faint edge midpoints (+) to insert a vertex.',
-    controlsTitle: 'Shape & Vertex Controls',
-    outputTitle: 'Generated CSS & Tailwind',
-    mode: 'Shape Function',
     modePolygon: 'polygon()',
     modeCircle: 'circle()',
     modeEllipse: 'ellipse()',
     modeInset: 'inset()',
     presets: 'Polygon Presets',
-    snapGrid: 'Snap to Grid',
-    snapOff: 'Free (0.1%)',
+    snapGrid: 'Snap Grid',
+    snapOff: 'Free',
     flipH: 'Flip H',
     flipV: 'Flip V',
-    uploadImg: 'Custom Image',
-    clearImg: 'Clear Image',
+    uploadImg: 'Image',
+    clearImg: 'Clear',
     vertices: 'Vertices',
-    addVertex: 'Add Vertex',
+    addVertex: 'Add',
     reset: 'Reset',
     radius: 'Radius',
     radiusX: 'Radius X',
@@ -290,29 +282,25 @@ const COPY: Record<
     bottom: 'Bottom Inset',
     left: 'Left Inset',
     roundRadius: 'Border Radius',
-    cssCode: 'CSS Rule',
-    tailwindCode: 'Tailwind Arbitrary Utility',
-    backdrop: 'Preview Fill',
+    cssTab: 'CSS',
+    tailwindTab: 'Tailwind',
+    backdrop: 'Fill',
   },
   'zh-CN': {
-    stageTitle: '交互式 Clip-Path 裁切画布',
     stageHint: '拖拽顶点手柄实时变形；点击边线上的白色中点（+）可在该边插入新顶点。',
-    controlsTitle: '形状与顶点参数',
-    outputTitle: '生成的 CSS 与 Tailwind 代码',
-    mode: '裁切函数模式',
-    modePolygon: '多边形 polygon()',
-    modeCircle: '圆形 circle()',
-    modeEllipse: '椭圆 ellipse()',
-    modeInset: '矩形内缩 inset()',
-    presets: '常用多边形预设',
-    snapGrid: '网格吸附步长',
-    snapOff: '自由 (0.1%)',
+    modePolygon: 'polygon()',
+    modeCircle: 'circle()',
+    modeEllipse: 'ellipse()',
+    modeInset: 'inset()',
+    presets: '多边形预设',
+    snapGrid: '网格吸附',
+    snapOff: '自由',
     flipH: '水平翻转',
     flipV: '垂直翻转',
-    uploadImg: '上传预览图',
-    clearImg: '移除图片',
-    vertices: '顶点坐标列表',
-    addVertex: '新增顶点',
+    uploadImg: '预览图',
+    clearImg: '移除',
+    vertices: '顶点坐标',
+    addVertex: '新增',
     reset: '重置',
     radius: '半径',
     radiusX: '水平半径 X',
@@ -324,29 +312,25 @@ const COPY: Record<
     bottom: '下边距 Bottom',
     left: '左边距 Left',
     roundRadius: '圆角半径 round',
-    cssCode: '标准 CSS 代码',
-    tailwindCode: 'Tailwind 任意值类名',
-    backdrop: '预览填充背景',
+    cssTab: 'CSS',
+    tailwindTab: 'Tailwind',
+    backdrop: '填充',
   },
   ja: {
-    stageTitle: 'インタラクティブ Clip-Path キャンバス',
     stageHint: '頂点ハンドルをドラッグして変形。辺の中点（+）をクリックすると新しい頂点を追加できます。',
-    controlsTitle: 'シェイプ＆頂点設定',
-    outputTitle: '生成された CSS / Tailwind',
-    mode: 'シェイプ関数',
     modePolygon: 'polygon()',
     modeCircle: 'circle()',
     modeEllipse: 'ellipse()',
     modeInset: 'inset()',
     presets: 'ポリゴンプリセット',
-    snapGrid: 'グリッドスナップ',
-    snapOff: '自由 (0.1%)',
+    snapGrid: 'スナップ',
+    snapOff: '自由',
     flipH: '左右反転',
     flipV: '上下反転',
-    uploadImg: '画像を読み込み',
-    clearImg: '画像をクリア',
+    uploadImg: '画像',
+    clearImg: 'クリア',
     vertices: '頂点リスト',
-    addVertex: '頂点を追加',
+    addVertex: '追加',
     reset: 'リセット',
     radius: '半径',
     radiusX: '横半径 X',
@@ -358,9 +342,9 @@ const COPY: Record<
     bottom: '下余白 Bottom',
     left: '左余白 Left',
     roundRadius: '角丸 round',
-    cssCode: 'CSS ルール',
-    tailwindCode: 'Tailwind 任意値クラス',
-    backdrop: 'プレビュー背景',
+    cssTab: 'CSS',
+    tailwindTab: 'Tailwind',
+    backdrop: '背景',
   },
 }
 
@@ -371,12 +355,12 @@ export function CssClipPathTool() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [mode, setMode] = useState<ShapeMode>('polygon')
+  const [codeTab, setCodeTab] = useState<CodeTab>('css')
   const [points, setPoints] = useState<Point[]>(POLYGON_PRESETS[0].points)
   const [selectedIdx, setSelectedIdx] = useState<number>(0)
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null)
   const [snapStep, setSnapStep] = useState<number>(1)
 
-  // Circle / Ellipse / Inset params
   const [circleR, setCircleR] = useState(42)
   const [circleCx, setCircleCx] = useState(50)
   const [circleCy, setCircleCy] = useState(50)
@@ -526,171 +510,66 @@ export function CssClipPathTool() {
       }
     : { background: activeBg.css }
 
+  const activeCode = codeTab === 'css' ? cssOutput : tailwindOutput
+
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel
-          title={copy.stageTitle}
-          className="lg:col-span-7"
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5">
-              {mode === 'polygon' && (
-                <>
-                  <ToolButton variant="ghost" size="sm" onClick={flipHorizontal} title={copy.flipH}>
-                    <FlipHorizontal2 className="h-3.5 w-3.5" />
-                    <span>{copy.flipH}</span>
-                  </ToolButton>
-                  <ToolButton variant="ghost" size="sm" onClick={flipVertical} title={copy.flipV}>
-                    <FlipVertical2 className="h-3.5 w-3.5" />
-                    <span>{copy.flipV}</span>
-                  </ToolButton>
-                </>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageUpload}
-              />
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-row studio top bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ['polygon', copy.modePolygon],
+                ['circle', copy.modeCircle],
+                ['ellipse', copy.modeEllipse],
+                ['inset', copy.modeInset],
+              ] as Array<[ShapeMode, string]>
+            ).map(([id, label]) => (
               <ToolButton
-                variant="secondary"
+                key={id}
                 size="sm"
-                onClick={() => fileInputRef.current?.click()}
+                variant={mode === id ? 'primary' : 'secondary'}
+                onClick={() => setMode(id)}
               >
-                <ImagePlus className="h-3.5 w-3.5" />
-                <span>{copy.uploadImg}</span>
+                <span className="pt-mono">{label}</span>
               </ToolButton>
-              {customImageUrl && (
-                <ToolButton variant="ghost" size="sm" onClick={clearCustomImage}>
-                  {copy.clearImg}
-                </ToolButton>
-              )}
-            </div>
-          }
-        >
-          <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
-
-          <div className="mx-auto max-w-[440px]">
-            <div
-              ref={stageRef}
-              className="relative aspect-square w-full select-none border border-[var(--pt-border)]"
-              style={{
-                backgroundImage:
-                  'linear-gradient(45deg, var(--pt-surface-alt) 25%, transparent 25%), linear-gradient(-45deg, var(--pt-surface-alt) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--pt-surface-alt) 75%), linear-gradient(-45deg, transparent 75%, var(--pt-surface-alt) 75%)',
-                backgroundSize: '20px 20px',
-                backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0',
-              }}
-            >
-              {/* Ghost unclipped backdrop */}
-              <div
-                className="pointer-events-none absolute inset-0 opacity-20"
-                style={stageFillStyle}
-              />
-
-              {/* Clipped shape preview */}
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  ...stageFillStyle,
-                  clipPath: clipPathValue,
-                  WebkitClipPath: clipPathValue,
-                }}
-              />
-
-              {/* Polygon outline & edge midpoints */}
-              {mode === 'polygon' && (
-                <>
-                  <svg
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-0 h-full w-full"
-                  >
-                    <polygon
-                      points={points.map((p) => `${p.x},${p.y}`).join(' ')}
-                      fill="none"
-                      stroke="rgba(255,255,255,0.9)"
-                      strokeWidth="0.6"
-                      strokeDasharray="2 1.5"
-                    />
-                  </svg>
-
-                  {/* Edge midpoint insertion dots */}
-                  {points.map((p, idx) => {
-                    const nextPt = points[(idx + 1) % points.length]
-                    const mx = (p.x + nextPt.x) / 2
-                    const my = (p.y + nextPt.y) / 2
-                    return (
-                      <button
-                        key={`mid-${idx}`}
-                        type="button"
-                        onClick={() => insertVertexAtEdge(idx)}
-                        title={copy.addVertex}
-                        className="absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/90 bg-black/55 text-[0.75rem] font-bold text-white opacity-60 transition hover:scale-125 hover:opacity-100"
-                        style={{ left: `${mx}%`, top: `${my}%` }}
-                      >
-                        +
-                      </button>
-                    )
-                  })}
-
-                  {/* Draggable vertex handles */}
-                  {points.map((p, idx) => {
-                    const isSelected = idx === selectedIdx
-                    return (
-                      <button
-                        key={`pt-${idx}`}
-                        type="button"
-                        onPointerDown={(e) => handlePointerDown(idx, e)}
-                        onPointerMove={(e) => handlePointerMove(idx, e)}
-                        onPointerUp={(e) => handlePointerUp(idx, e)}
-                        onPointerCancel={(e) => handlePointerUp(idx, e)}
-                        style={{ left: `${p.x}%`, top: `${p.y}%`, touchAction: 'none' }}
-                        className={`absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 pt-mono text-[0.75rem] font-bold shadow-md transition-transform active:cursor-grabbing ${
-                          isSelected
-                            ? 'z-20 scale-115 border-white bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                            : 'z-10 border-white bg-slate-900/90 text-white hover:scale-110'
-                        }`}
-                      >
-                        {idx + 1}
-                      </button>
-                    )
-                  })}
-                </>
-              )}
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="pt-label">{copy.backdrop}</span>
-                {STAGE_BACKGROUNDS.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => {
-                      clearCustomImage()
-                      setBgId(b.id)
-                    }}
-                    className={`h-6 w-6 cursor-pointer border ${
-                      !customImageUrl && bgId === b.id
-                        ? 'border-2 border-[var(--pt-accent)]'
-                        : 'border-[var(--pt-border)]'
-                    }`}
-                    style={{ background: b.css }}
-                  />
-                ))}
-              </div>
-              {mode === 'polygon' && (
-                <ToolBadge tone="neutral">{`${points.length} ${copy.vertices}`}</ToolBadge>
-              )}
-            </div>
+            ))}
           </div>
-        </ToolPanel>
 
-        <ToolPanel
-          title={copy.controlsTitle}
-          className="lg:col-span-5"
-          actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            {mode === 'polygon' && (
+              <>
+                <ToolButton variant="ghost" size="sm" onClick={flipHorizontal} title={copy.flipH}>
+                  <FlipHorizontal2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{copy.flipH}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={flipVertical} title={copy.flipV}>
+                  <FlipVertical2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{copy.flipV}</span>
+                </ToolButton>
+              </>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageUpload}
+            />
+            <ToolButton
+              variant="secondary"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImagePlus className="h-3.5 w-3.5" />
+              <span>{copy.uploadImg}</span>
+            </ToolButton>
+            {customImageUrl && (
+              <ToolButton variant="ghost" size="sm" onClick={clearCustomImage}>
+                {copy.clearImg}
+              </ToolButton>
+            )}
             <ToolButton
               variant="ghost"
               size="sm"
@@ -703,36 +582,179 @@ export function CssClipPathTool() {
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{copy.reset}</span>
             </ToolButton>
-          }
-        >
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ToolField label={copy.mode}>
-                <ToolSelect value={mode} onChange={(e) => setMode(e.target.value as ShapeMode)}>
-                  <option value="polygon">{copy.modePolygon}</option>
-                  <option value="circle">{copy.modeCircle}</option>
-                  <option value="ellipse">{copy.modeEllipse}</option>
-                  <option value="inset">{copy.modeInset}</option>
-                </ToolSelect>
-              </ToolField>
+            <CopyButton value={cssOutput} label={copy.cssTab} />
+          </div>
+        </div>
 
-              {mode === 'polygon' && (
-                <ToolField label={copy.snapGrid}>
-                  <ToolSelect
-                    value={String(snapStep)}
-                    onChange={(e) => setSnapStep(Number(e.target.value))}
-                  >
-                    <option value="0">{copy.snapOff}</option>
-                    <option value="1">1%</option>
-                    <option value="5">5%</option>
-                    <option value="10">10%</option>
-                  </ToolSelect>
-                </ToolField>
-              )}
+        {/* Main 2-column studio grid */}
+        <div className="grid gap-5 lg:my-auto lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,1fr)] lg:items-center">
+          {/* Interactive Clip-Path Canvas + Compact Code Strip */}
+          <div className="space-y-3">
+            <div className="mx-auto w-full max-w-[clamp(230px,calc(100svh-25rem),400px)]">
+              <div
+                ref={stageRef}
+                className="relative aspect-square w-full select-none border border-[var(--pt-border)]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(45deg, var(--pt-surface-alt) 25%, transparent 25%), linear-gradient(-45deg, var(--pt-surface-alt) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--pt-surface-alt) 75%), linear-gradient(-45deg, transparent 75%, var(--pt-surface-alt) 75%)',
+                  backgroundSize: '20px 20px',
+                  backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0',
+                }}
+              >
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-20"
+                  style={stageFillStyle}
+                />
+
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    ...stageFillStyle,
+                    clipPath: clipPathValue,
+                    WebkitClipPath: clipPathValue,
+                  }}
+                />
+
+                {mode === 'polygon' && (
+                  <>
+                    <svg
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute inset-0 h-full w-full"
+                    >
+                      <polygon
+                        points={points.map((p) => `${p.x},${p.y}`).join(' ')}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.9)"
+                        strokeWidth="0.6"
+                        strokeDasharray="2 1.5"
+                      />
+                    </svg>
+
+                    {points.map((p, idx) => {
+                      const nextPt = points[(idx + 1) % points.length]
+                      const mx = (p.x + nextPt.x) / 2
+                      const my = (p.y + nextPt.y) / 2
+                      return (
+                        <button
+                          key={`mid-${idx}`}
+                          type="button"
+                          onClick={() => insertVertexAtEdge(idx)}
+                          title={copy.addVertex}
+                          className="absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/90 bg-black/55 text-[0.75rem] font-bold text-white opacity-60 transition hover:scale-125 hover:opacity-100"
+                          style={{ left: `${mx}%`, top: `${my}%` }}
+                        >
+                          +
+                        </button>
+                      )
+                    })}
+
+                    {points.map((p, idx) => {
+                      const isSelected = idx === selectedIdx
+                      return (
+                        <button
+                          key={`pt-${idx}`}
+                          type="button"
+                          onPointerDown={(e) => handlePointerDown(idx, e)}
+                          onPointerMove={(e) => handlePointerMove(idx, e)}
+                          onPointerUp={(e) => handlePointerUp(idx, e)}
+                          onPointerCancel={(e) => handlePointerUp(idx, e)}
+                          style={{ left: `${p.x}%`, top: `${p.y}%`, touchAction: 'none' }}
+                          className={`absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 pt-mono text-[0.75rem] font-bold shadow-md transition-transform active:cursor-grabbing ${
+                            isSelected
+                              ? 'z-20 scale-115 border-white bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                              : 'z-10 border-white bg-slate-900/90 text-white hover:scale-110'
+                          }`}
+                        >
+                          {idx + 1}
+                        </button>
+                      )
+                    })}
+                  </>
+                )}
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="pt-label">{copy.backdrop}</span>
+                  {STAGE_BACKGROUNDS.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        clearCustomImage()
+                        setBgId(b.id)
+                      }}
+                      className={`h-5 w-5 cursor-pointer border ${
+                        !customImageUrl && bgId === b.id
+                          ? 'border-2 border-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border)]'
+                      }`}
+                      style={{ background: b.css }}
+                    />
+                  ))}
+                </div>
+                {mode === 'polygon' && (
+                  <ToolBadge tone="neutral">{`${points.length} ${copy.vertices}`}</ToolBadge>
+                )}
+              </div>
             </div>
 
+            {/* Compact CSS / Tailwind snippet strip */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={codeTab === 'css' ? 'primary' : 'secondary'}
+                    onClick={() => setCodeTab('css')}
+                  >
+                    {copy.cssTab}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={codeTab === 'tailwind' ? 'primary' : 'secondary'}
+                    onClick={() => setCodeTab('tailwind')}
+                  >
+                    {copy.tailwindTab}
+                  </ToolButton>
+                </div>
+                <CopyButton value={activeCode} />
+              </div>
+              <CodeOutput
+                value={activeCode}
+                copyable={false}
+                className="max-h-24 overflow-y-auto"
+              />
+            </div>
+          </div>
+
+          {/* Controls Inspector */}
+          <div className="space-y-3.5">
             {mode === 'polygon' && (
               <>
+                <ToolField label={copy.snapGrid}>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(
+                      [
+                        [0, copy.snapOff],
+                        [1, '1%'],
+                        [5, '5%'],
+                        [10, '10%'],
+                      ] as Array<[number, string]>
+                    ).map(([step, label]) => (
+                      <ToolButton
+                        key={step}
+                        size="sm"
+                        variant={snapStep === step ? 'primary' : 'secondary'}
+                        onClick={() => setSnapStep(step)}
+                      >
+                        {label}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+
                 <ToolField label={copy.presets}>
                   <div className="flex flex-wrap gap-1.5">
                     {POLYGON_PRESETS.map((preset) => (
@@ -744,6 +766,7 @@ export function CssClipPathTool() {
                           setPoints(preset.points.map((p) => ({ ...p })))
                           setSelectedIdx(0)
                         }}
+                        className="px-2.5 py-1"
                       >
                         {preset.label[locale] ?? preset.label.en}
                       </ToolButton>
@@ -764,12 +787,12 @@ export function CssClipPathTool() {
                     </ToolButton>
                   }
                 >
-                  <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                  <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
                     {points.map((pt, idx) => (
                       <div
                         key={idx}
                         onClick={() => setSelectedIdx(idx)}
-                        className={`flex items-center gap-2 border px-2 py-1.5 text-xs ${
+                        className={`flex items-center gap-2 border px-2 py-1 text-xs ${
                           idx === selectedIdx
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
@@ -793,7 +816,7 @@ export function CssClipPathTool() {
                                 prev.map((p, i) => (i === idx ? { ...p, x: val } : p)),
                               )
                             }}
-                            className="py-1 pt-mono"
+                            className="w-full py-1 pt-mono"
                           />
                         </label>
                         <label className="flex flex-1 items-center gap-1">
@@ -811,7 +834,7 @@ export function CssClipPathTool() {
                                 prev.map((p, i) => (i === idx ? { ...p, y: val } : p)),
                               )
                             }}
-                            className="py-1 pt-mono"
+                            className="w-full py-1 pt-mono"
                           />
                         </label>
                         <ToolButton
@@ -822,7 +845,7 @@ export function CssClipPathTool() {
                             e.stopPropagation()
                             removeVertex(idx)
                           }}
-                          className="!px-1.5"
+                          className="px-1.5"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </ToolButton>
@@ -970,22 +993,10 @@ export function CssClipPathTool() {
               </div>
             )}
           </div>
-        </ToolPanel>
-      </div>
-
-      <ToolPanel
-        title={copy.outputTitle}
-        actions={<CopyButton value={cssOutput} />}
-      >
-        <div className="grid gap-3 md:grid-cols-2">
-          <ToolField label={copy.cssCode}>
-            <CodeOutput value={cssOutput} />
-          </ToolField>
-          <ToolField label={copy.tailwindCode}>
-            <CodeOutput value={tailwindOutput} />
-          </ToolField>
         </div>
       </ToolPanel>
+
+      <p className="text-center text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
     </div>
   )
 }

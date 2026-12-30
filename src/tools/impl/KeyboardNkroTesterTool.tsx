@@ -1,13 +1,19 @@
-import { AlertTriangle, Keyboard, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import {
+  AlertTriangle,
+  RotateCcw,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolInput,
   ToolPanel,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -143,12 +149,14 @@ function playClickBeep(ctxRef: React.MutableRefObject<AudioContext | null>) {
   }
 }
 
+const CHATTER_PRESETS = [30, 45, 60, 80] as const
+
 const COPY: Record<
   LocaleId,
   {
-    boardTitle: string
-    boardEyebrow: string
     resetBtn: string
+    settingsBtn: string
+    settingsTitle: string
     captureToggle: string
     soundOn: string
     soundOff: string
@@ -157,12 +165,12 @@ const COPY: Record<
     statPeakNkro: string
     statTested: string
     statChatter: string
+    statusReady: string
     legendActive: string
     legendTested: string
     legendChatter: string
     logTitle: string
     logEyebrow: string
-    emptyLog: string
     colCode: string
     colKey: string
     colGap: string
@@ -174,23 +182,23 @@ const COPY: Record<
   }
 > = {
   en: {
-    boardTitle: 'Interactive Keyboard Matrix & NKRO Rollover Deck',
-    boardEyebrow: 'PRESS MULTIPLE KEYS TOGETHER TO TEST ANTI-GHOSTING & CHATTER',
-    resetBtn: 'Reset Test',
+    resetBtn: 'Reset',
+    settingsBtn: 'Capture & Chatter Settings',
+    settingsTitle: 'Key Capture & Chatter Threshold',
     captureToggle: 'Capture Tab / Space / Arrows / Function Keys',
-    soundOn: 'Click Sound On',
-    soundOff: 'Click Sound Off',
-    chatterThresholdLabel: 'Chatter Alert Threshold (ms)',
-    statCurrentHeld: 'Keys Held Now',
-    statPeakNkro: 'Peak NKRO',
-    statTested: 'Keys Tested',
-    statChatter: 'Chatter Alerts',
+    soundOn: 'Sound On',
+    soundOff: 'Sound Off',
+    chatterThresholdLabel: 'Chatter Threshold (ms)',
+    statCurrentHeld: 'Held',
+    statPeakNkro: 'Peak',
+    statTested: 'Tested',
+    statChatter: 'Chatter',
+    statusReady: 'READY',
     legendActive: 'Currently Pressed',
     legendTested: 'Tested OK',
     legendChatter: 'Chatter Detected',
     logTitle: 'Real-Time Keydown & Switch Chatter Log',
     logEyebrow: 'DETECTS DOUBLE-TRIGGERING MECHANICAL SWITCHES (< THRESHOLD MS)',
-    emptyLog: 'Press any key on your physical keyboard to start testing…',
     colCode: 'Physical Code',
     colKey: 'Key Value',
     colGap: 'Re-trigger Gap',
@@ -198,26 +206,26 @@ const COPY: Record<
     colStatus: 'Status',
     chatterAlert: 'CHATTER!',
     okBadge: 'Clean',
-    nkroHint: 'Tip: Hold down 6–10+ keys simultaneously (e.g. A S D F J K L ;) to check if your keyboard supports 6KRO or full NKRO.',
+    nkroHint: 'Press any key to start · Hold 6–10+ keys together (e.g. A S D F J K L ;) to test 6KRO vs full NKRO.',
   },
   'zh-CN': {
-    boardTitle: '可视化机械键盘矩阵与全键无冲 (NKRO) 检测仪',
-    boardEyebrow: '同时按下多颗按键测试无冲能力 · 自动捕获轴体连击（双击）故障',
-    resetBtn: '重置测试',
+    resetBtn: '重置',
+    settingsBtn: '按键拦截与连击阈值设置',
+    settingsTitle: '拦截行为与连击判定阈值',
     captureToggle: '拦截 Tab / 空格 / 方向键与 F1–F12 默认行为',
-    soundOn: '按键音效：开',
-    soundOff: '按键音效：关',
-    chatterThresholdLabel: '连击（双击）判定阈值 (ms)',
-    statCurrentHeld: '当前同时按下',
-    statPeakNkro: '历史峰值无冲',
-    statTested: '已测按键数',
-    statChatter: '连击异常次数',
+    soundOn: '音效开',
+    soundOff: '音效关',
+    chatterThresholdLabel: '连击判定阈值 (ms)',
+    statCurrentHeld: '当前同按',
+    statPeakNkro: '峰值',
+    statTested: '已测',
+    statChatter: '连击',
+    statusReady: '待输入',
     legendActive: '正在按下',
     legendTested: '已触发正常',
     legendChatter: '检测到连击',
     logTitle: '实时按键事件与轴体防抖检测日志',
     logEyebrow: '自动记录同一物理按键两次触发间隔，排查机械轴双击故障',
-    emptyLog: '请直接敲击您的物理键盘开始测试…',
     colCode: '物理键码 (code)',
     colKey: '键值 (key)',
     colGap: '连击间隔',
@@ -225,26 +233,26 @@ const COPY: Record<
     colStatus: '轴体状态',
     chatterAlert: '疑似连击!',
     okBadge: '正常',
-    nkroHint: '提示：同时按住 6–10 个以上按键（例如 A S D F J K L ;）即可快速验证键盘是 6 键无冲还是全键无冲（NKRO）。',
+    nkroHint: '敲击任意物理按键开始测试 · 同时按住 6–10 键（如 A S D F J K L ;）可验证 6 键无冲或全键无冲 (NKRO)。',
   },
   ja: {
-    boardTitle: 'キーボード全キー動作確認＆NKRO・チャタリング診断',
-    boardEyebrow: '同時押しテスト（6KRO/NKRO）＆メカニカルスイッチのチャタリング検出',
     resetBtn: 'リセット',
+    settingsBtn: 'キー抑制＆チャタリング設定',
+    settingsTitle: 'キー抑制とチャタリング閾値',
     captureToggle: 'Tab / Space / 矢印 / Fn キーの既定動作を抑制',
-    soundOn: 'クリック音 ON',
-    soundOff: 'クリック音 OFF',
-    chatterThresholdLabel: 'チャタリング検出閾値 (ms)',
-    statCurrentHeld: '現在押下中',
-    statPeakNkro: '最大同時押し',
-    statTested: '確認済みキー',
-    statChatter: 'チャタリング警告',
+    soundOn: '音 ON',
+    soundOff: '音 OFF',
+    chatterThresholdLabel: 'チャタリング閾値 (ms)',
+    statCurrentHeld: '押下中',
+    statPeakNkro: '最大',
+    statTested: '確認済',
+    statChatter: '異常',
+    statusReady: '待機中',
     legendActive: '押下中',
     legendTested: '確認済',
     legendChatter: 'チャタリング検出',
     logTitle: 'リアルタイムキー入力＆チャタリングログ',
     logEyebrow: '同一スイッチの極短再入力（二度打ち）を自動監視',
-    emptyLog: '物理キーボードの任意のキーを押してテストを開始してください…',
     colCode: '物理コード',
     colKey: 'キー値',
     colGap: '再入力間隔',
@@ -252,7 +260,7 @@ const COPY: Record<
     colStatus: '状態',
     chatterAlert: 'チャタリング!',
     okBadge: '正常',
-    nkroHint: 'ヒント：A S D F J K L ; など6〜10キー以上を同時に押すと、6KRO かフル NKRO かを確認できます。',
+    nkroHint: '物理キーボードの任意のキーを押して開始 · A S D F J K L ; 等を同時押しして 6KRO / フル NKRO を確認できます。',
   },
 }
 
@@ -266,6 +274,7 @@ export function KeyboardNkroTesterTool() {
   const [chatterThresholdInput, setChatterThresholdInput] = useState<string>('45')
   const [captureKeys, setCaptureKeys] = useState<boolean>(true)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false)
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const [logs, setLogs] = useState<KeyLogEntry[]>([])
 
   const chatterThresholdMs = (() => {
@@ -371,63 +380,153 @@ export function KeyboardNkroTesterTool() {
     setLogs([])
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statCurrentHeld} value={pressedCodes.size} />
-        <StatTile label={copy.statPeakNkro} value={`${peakNkro}KRO`} />
-        <StatTile
-          label={copy.statTested}
-          value={`${layoutTestedCount} / ${TOTAL_LAYOUT_KEYS}`}
-          sub={extraTestedCount > 0 ? `+${extraTestedCount}` : undefined}
-        />
-        <StatTile label={copy.statChatter} value={chatterCount} />
-      </div>
+  const latestEntry = logs[0] ?? null
 
-      {/* Visual Keyboard Deck */}
-      <ToolPanel
-        eyebrow={copy.boardEyebrow}
-        title={copy.boardTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ToolButton
-              size="sm"
-              variant="secondary"
-              onClick={() => setSoundEnabled((s) => !s)}
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Unified Primary Keyboard Deck Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolBadge
+              tone={
+                chatterCount > 0
+                  ? 'danger'
+                  : pressedCodes.size > 0
+                    ? 'accent'
+                    : testedCodes.size > 0
+                      ? 'success'
+                      : 'neutral'
+              }
             >
-              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              {soundEnabled ? copy.soundOn : copy.soundOff}
-            </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={handleReset}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              {copy.resetBtn}
-            </ToolButton>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ToolToggle
-              checked={captureKeys}
-              onChange={setCaptureKeys}
-              label={copy.captureToggle}
-            />
-            <div className="flex items-center gap-2">
-              <ToolField label={copy.chatterThresholdLabel}>
-                <ToolInput
-                  type="number"
-                  min={10}
-                  max={150}
-                  value={chatterThresholdInput}
-                  onChange={(e) => setChatterThresholdInput(e.target.value)}
-                  onBlur={() => setChatterThresholdInput(String(chatterThresholdMs))}
-                  className="w-24 pt-mono text-xs"
-                />
-              </ToolField>
+              {pressedCodes.size > 0
+                ? `${pressedCodes.size} ${copy.statCurrentHeld}`
+                : peakNkro > 0
+                  ? `${peakNkro}KRO`
+                  : copy.statusReady}
+            </ToolBadge>
+
+            <div className="pt-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {copy.statPeakNkro}{' '}
+                <strong className="text-[var(--pt-ink)]">{peakNkro}KRO</strong>
+              </span>
+              <span>
+                {copy.statTested}{' '}
+                <strong className="text-[var(--pt-ink)]">
+                  {layoutTestedCount}/{TOTAL_LAYOUT_KEYS}
+                </strong>
+                {extraTestedCount > 0 && (
+                  <span className="ml-0.5 text-[var(--pt-accent)]">+{extraTestedCount}</span>
+                )}
+              </span>
+              <span>
+                {copy.statChatter}{' '}
+                <strong
+                  className={
+                    chatterCount > 0 ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-ink)]'
+                  }
+                >
+                  {chatterCount}
+                </strong>
+              </span>
             </div>
           </div>
 
-          {/* ANSI Keyboard Matrix */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant={soundEnabled ? 'secondary' : 'ghost'}
+              onClick={() => setSoundEnabled((s) => !s)}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+              <span>{soundEnabled ? copy.soundOn : copy.soundOff}</span>
+            </ToolButton>
+
+            <ToolButton
+              size="sm"
+              variant={settingsOpen ? 'secondary' : 'ghost'}
+              aria-expanded={settingsOpen}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+              onClick={() => setSettingsOpen((o) => !o)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+
+            <ToolButton size="sm" variant="ghost" onClick={handleReset}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{copy.resetBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Progressive Settings Drawer */}
+        {settingsOpen && (
+          <div className="mb-3 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.settingsTitle}</span>
+              <button
+                type="button"
+                aria-label={copy.settingsBtn}
+                onClick={() => setSettingsOpen(false)}
+                className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ToolToggle
+                checked={captureKeys}
+                onChange={setCaptureKeys}
+                label={copy.captureToggle}
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="pt-label text-[var(--pt-ink-muted)]">
+                  {copy.chatterThresholdLabel}
+                </span>
+                <ToolInput
+                  size="sm"
+                  type="number"
+                  min={10}
+                  max={150}
+                  aria-label={copy.chatterThresholdLabel}
+                  value={chatterThresholdInput}
+                  onChange={(e) => setChatterThresholdInput(e.target.value)}
+                  onBlur={() => setChatterThresholdInput(String(chatterThresholdMs))}
+                  className="pt-mono w-20 text-center text-xs"
+                />
+                <div className="flex items-center gap-1">
+                  {CHATTER_PRESETS.map((ms) => (
+                    <button
+                      key={ms}
+                      type="button"
+                      onClick={() => setChatterThresholdInput(String(ms))}
+                      className={cn(
+                        'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-2 py-0.5 text-xs font-semibold tabular-nums transition-colors',
+                        chatterThresholdMs === ms
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {ms}ms
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Centerpiece: ANSI Keyboard Matrix + Compact Legend / Latest Event Strip */}
+        <div className="flex flex-col gap-3 lg:my-auto">
           <div className="overflow-x-auto rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[#0c0c0f] p-3 sm:p-4">
             <div className="min-w-[680px] space-y-1.5">
               {KEYBOARD_ROWS.map((row, rIdx) => (
@@ -440,15 +539,16 @@ export function KeyboardNkroTesterTool() {
                       <div
                         key={k.code}
                         style={{ flex: k.w ?? 1 }}
-                        className={`flex h-11 select-none flex-col items-center justify-center rounded-lg border pt-mono text-xs font-bold transition-all ${
+                        className={cn(
+                          'pt-mono flex h-[clamp(2.35rem,calc((100svh-25rem)/6),3.35rem)] select-none flex-col items-center justify-center rounded-lg border text-xs font-bold transition-all',
                           isPressed
                             ? 'translate-y-[1px] border-[#F5326F] bg-[#F5326F] text-white shadow-[0_0_14px_rgba(245,50,111,0.55)]'
                             : isChatter
                               ? 'border-amber-400 bg-amber-500/25 text-amber-200'
                               : isTested
                                 ? 'border-[#10A8CB] bg-[#10A8CB]/22 text-[#e0f7fc]'
-                                : 'border-white/12 bg-[#1a1a20] text-white/75'
-                        }`}
+                                : 'border-white/12 bg-[#1a1a20] text-white/75',
+                        )}
                       >
                         <span>{k.label}</span>
                       </div>
@@ -459,34 +559,45 @@ export function KeyboardNkroTesterTool() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex min-h-[24px] flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5 text-[var(--pt-ink-soft)]">
-                <span className="h-3 w-3 rounded bg-[#F5326F]" />
+                <span className="h-2.5 w-2.5 rounded bg-[#F5326F]" />
                 {copy.legendActive}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[var(--pt-ink-soft)]">
-                <span className="h-3 w-3 rounded border border-[#10A8CB] bg-[#10A8CB]/30" />
+                <span className="h-2.5 w-2.5 rounded border border-[#10A8CB] bg-[#10A8CB]/30" />
                 {copy.legendTested}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[var(--pt-ink-soft)]">
-                <span className="h-3 w-3 rounded border border-amber-400 bg-amber-500/35" />
+                <span className="h-2.5 w-2.5 rounded border border-amber-400 bg-amber-500/35" />
                 {copy.legendChatter}
               </span>
             </div>
-            <span className="text-xs text-[var(--pt-ink-muted)]">{copy.nkroHint}</span>
+
+            {latestEntry && (
+              <div className="pt-mono flex items-center gap-2 text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                <span className="font-semibold text-[var(--pt-ink)]">{latestEntry.code}</span>
+                <span>({latestEntry.key})</span>
+                {latestEntry.gapMs !== null && <span>{latestEntry.gapMs} ms</span>}
+                {latestEntry.chatter && (
+                  <ToolBadge tone="danger">
+                    <AlertTriangle className="h-3 w-3" />
+                    {copy.chatterAlert}
+                  </ToolBadge>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </ToolPanel>
 
-      {/* Event & Chatter Log */}
-      <ToolPanel eyebrow={copy.logEyebrow} title={copy.logTitle}>
-        {logs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-xs text-[var(--pt-ink-muted)]">
-            <Keyboard className="h-7 w-7 opacity-55" />
-            <span>{copy.emptyLog}</span>
-          </div>
-        ) : (
+      {/* Externalized Usage Hint */}
+      <p className="px-1 text-xs text-[var(--pt-ink-muted)]">{copy.nkroHint}</p>
+
+      {/* Event & Chatter Log (revealed once keys are pressed) */}
+      {logs.length > 0 && (
+        <ToolPanel eyebrow={copy.logEyebrow} title={copy.logTitle}>
           <div className="max-h-72 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -524,8 +635,8 @@ export function KeyboardNkroTesterTool() {
               </tbody>
             </table>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

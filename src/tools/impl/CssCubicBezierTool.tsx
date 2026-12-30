@@ -3,7 +3,6 @@ import { useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -96,12 +95,10 @@ function fromSvgPoint(
 const COPY: Record<
   LocaleId,
   {
-    editorTitle: string
     editorHint: string
-    presetsTitle: string
-    previewTitle: string
     playBtn: string
     resetBtn: string
+    copyFnBtn: string
     durationLabel: string
     compareLabel: string
     trackSlide: string
@@ -113,80 +110,66 @@ const COPY: Record<
     codeTitle: string
     statPeak: string
     statOvershoot: string
-    statDuration: string
-    statFunction: string
     yes: string
     no: string
   }
 > = {
   en: {
-    editorTitle: 'Interactive Bezier Curve Canvas',
-    editorHint: 'Drag the Rose (P1) and Violet (P2) handles — pull outside the box for spring overshoot',
-    presetsTitle: 'Curated Easing Presets',
-    previewTitle: 'Live Motion Comparison',
-    playBtn: 'Replay Animation',
+    editorHint: 'Drag the Rose (P1) and Violet (P2) handles — pull outside the box for spring overshoot.',
+    playBtn: 'Replay',
     resetBtn: 'Reset',
-    durationLabel: 'Duration (ms)',
-    compareLabel: 'Compare Against',
+    copyFnBtn: 'Copy CSS',
+    durationLabel: 'Duration',
+    compareLabel: 'Compare',
     trackSlide: 'Translate X',
     trackScale: 'Scale Pulse',
-    trackRotate: 'Rotation 180°',
+    trackRotate: 'Rotate 180°',
     trackOpacity: 'Fade & Lift',
-    customCurve: 'Your Curve',
-    compareCurve: 'Reference',
+    customCurve: 'Custom',
+    compareCurve: 'Ref',
     codeTitle: 'CSS, Tailwind & Web Animations Snippets',
-    statPeak: 'Max Progress',
-    statOvershoot: 'Overshoot',
-    statDuration: 'Duration',
-    statFunction: 'CSS Value',
-    yes: 'Yes (Springy)',
-    no: 'No (Clamped)',
+    statPeak: 'Peak',
+    statOvershoot: 'Spring',
+    yes: 'Overshoot',
+    no: 'Clamped',
   },
   'zh-CN': {
-    editorTitle: '交互式贝塞尔曲线画布',
-    editorHint: '拖动玫红 (P1) 与紫罗兰 (P2) 控制手柄——拖出方框上下边界可实现回弹过冲效果',
-    presetsTitle: '精选缓动曲线预设',
-    previewTitle: '实时动画对比预览',
-    playBtn: '播放 / 重播动画',
-    resetBtn: '重置默认',
-    durationLabel: '动画时长 (ms)',
-    compareLabel: '参照对比曲线',
+    editorHint: '拖动玫红 (P1) 与紫罗兰 (P2) 控制手柄——拖出方框上下边界可实现回弹过冲效果。',
+    playBtn: '播放动画',
+    resetBtn: '重置',
+    copyFnBtn: '复制曲线',
+    durationLabel: '时长',
+    compareLabel: '参照曲线',
     trackSlide: '水平位移',
     trackScale: '弹性缩放',
     trackRotate: '180° 旋转',
     trackOpacity: '渐显上浮',
-    customCurve: '当前曲线',
-    compareCurve: '参照曲线',
+    customCurve: '当前',
+    compareCurve: '参照',
     codeTitle: 'CSS / Tailwind / Web Animations 代码导出',
-    statPeak: '峰值进度',
-    statOvershoot: '是否过冲回弹',
-    statDuration: '持续时长',
-    statFunction: 'CSS 函数',
-    yes: '是（含弹性回弹）',
-    no: '否（平滑收敛）',
+    statPeak: '峰值',
+    statOvershoot: '弹性',
+    yes: '含回弹',
+    no: '平滑收敛',
   },
   ja: {
-    editorTitle: 'インタラクティブ Bezier 曲線キャンバス',
-    editorHint: 'ローズ (P1) とバイオレット (P2) のハンドルをドラッグ（枠外に出すとスプリング跳ね返りになります）',
-    presetsTitle: 'イージングプリセット',
-    previewTitle: 'モーション比較プレビュー',
-    playBtn: '再生 / リプレイ',
+    editorHint: 'ローズ (P1) とバイオレット (P2) のハンドルをドラッグ（枠外に出すとスプリング跳ね返りになります）。',
+    playBtn: '再生',
     resetBtn: 'リセット',
-    durationLabel: '再生時間 (ms)',
-    compareLabel: '比較カーブ',
-    trackSlide: '横移動 (Translate)',
-    trackScale: 'スケール拡大',
+    copyFnBtn: 'コピー',
+    durationLabel: '時間',
+    compareLabel: '比較',
+    trackSlide: '横移動',
+    trackScale: 'スケール',
     trackRotate: '180° 回転',
-    trackOpacity: 'フェード＆上昇',
-    customCurve: 'カスタム曲線',
+    trackOpacity: 'フェード上昇',
+    customCurve: 'カスタム',
     compareCurve: '比較対象',
     codeTitle: 'CSS / Tailwind / JS コード出力',
-    statPeak: '最大進捗',
-    statOvershoot: 'オーバーシュート',
-    statDuration: '再生時間',
-    statFunction: 'CSS 値',
-    yes: 'あり（バネ効果）',
-    no: 'なし（通常）',
+    statPeak: '最大',
+    statOvershoot: 'バネ',
+    yes: 'バネ効果',
+    no: '通常',
   },
 }
 
@@ -197,6 +180,8 @@ export function CssCubicBezierTool() {
   const [compareId, setCompareId] = useState('linear')
   const [toggled, setToggled] = useState(false)
   const [dragging, setDragging] = useState<null | 'p1' | 'p2'>(null)
+  const [editingIdx, setEditingIdx] = useState<number | null>(null)
+  const [editingDraft, setEditingDraft] = useState('')
   const svgRef = useRef<SVGSVGElement | null>(null)
   const dragSessionRef = useRef<{
     vbTop: number
@@ -290,7 +275,9 @@ export function CssCubicBezierTool() {
   }
 
   const updateIndex = (idx: 0 | 1 | 2 | 3, raw: string) => {
-    const n = Number(raw)
+    const trimmed = raw.trim()
+    if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') return
+    const n = Number(trimmed)
     if (!Number.isFinite(n)) return
     const next: BezierTuple = [...points]
     next[idx] = idx === 0 || idx === 2 ? clamp(round2(n), 0, 1) : clamp(round2(n), -1.5, 2.5)
@@ -298,33 +285,58 @@ export function CssCubicBezierTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel
-          className="lg:col-span-6"
-          eyebrow="BEZIER CANVAS"
-          title={copy.editorTitle}
-          actions={
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Unified Primary Bezier Studio Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolBadge tone="accent" className="pt-mono">
+              {cssFn}
+            </ToolBadge>
+            <span className="pt-mono hidden items-center gap-2.5 text-xs tabular-nums text-[var(--pt-ink-muted)] sm:inline-flex">
+              <span>
+                {copy.statPeak}{' '}
+                <strong className="text-[var(--pt-ink)]">{curveStats.maxPct}</strong>
+              </span>
+              <span>
+                {copy.statOvershoot}{' '}
+                <strong className="text-[var(--pt-ink)]">
+                  {curveStats.overshoot ? copy.yes : copy.no}
+                </strong>
+              </span>
+              <span>{durationMs}ms</span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton size="sm" variant="primary" onClick={() => setToggled((prev) => !prev)}>
+              <Play className="h-3.5 w-3.5" />
+              <span>{copy.playBtn}</span>
+            </ToolButton>
+            <CopyButton value={cssFn} label={copy.copyFnBtn} />
             <ToolButton
               size="sm"
               variant="ghost"
               onClick={() => setPoints([0.34, 1.56, 0.64, 1])}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              {copy.resetBtn}
+              <span>{copy.resetBtn}</span>
             </ToolButton>
-          }
-        >
-          <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.editorHint}</p>
+          </div>
+        </div>
 
-          <div className="flex flex-col items-center">
+        {/* Centerpiece: Interactive Bezier Graph + Live Motion Tracks + Presets */}
+        <div className="grid items-center gap-4 lg:my-auto lg:grid-cols-12">
+          {/* Left: Bezier Curve SVG + 4 Numeric Coordinate Inputs */}
+          <div className="flex flex-col items-center gap-3 lg:col-span-5">
             <svg
               ref={svgRef}
               viewBox={`0 ${vbTop} ${SVG_W} ${vbHeight}`}
               onPointerMove={handlePointerMove}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
-              className="w-full max-w-[340px] touch-none select-none rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
+              className="h-[clamp(240px,calc(100svh-24rem),360px)] w-full max-w-[320px] touch-none select-none rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
             >
               {/* Unit Square Grid */}
               <rect
@@ -379,8 +391,24 @@ export function CssCubicBezierTool() {
               />
 
               {/* Tangent Handle Lines */}
-              <line x1={p0x} y1={p0y} x2={p1x} y2={p1y} stroke="var(--pt-accent)" strokeWidth="1.5" strokeOpacity="0.7" />
-              <line x1={p3x} y1={p3y} x2={p2x} y2={p2y} stroke="var(--pt-accent-2)" strokeWidth="1.5" strokeOpacity="0.7" />
+              <line
+                x1={p0x}
+                y1={p0y}
+                x2={p1x}
+                y2={p1y}
+                stroke="var(--pt-accent)"
+                strokeWidth="1.5"
+                strokeOpacity="0.7"
+              />
+              <line
+                x1={p3x}
+                y1={p3y}
+                x2={p2x}
+                y2={p2y}
+                stroke="var(--pt-accent-2)"
+                strokeWidth="1.5"
+                strokeOpacity="0.7"
+              />
 
               {/* Main Cubic Bezier Path */}
               <path
@@ -445,36 +473,40 @@ export function CssCubicBezierTool() {
               </text>
             </svg>
 
-            <div className="mt-4 grid w-full grid-cols-4 gap-2">
+            <div className="grid w-full max-w-[320px] grid-cols-4 gap-2">
               {(['x1', 'y1', 'x2', 'y2'] as const).map((label, idx) => (
                 <ToolField key={label} label={label.toUpperCase()}>
                   <ToolInput
+                    size="sm"
                     type="number"
                     step="0.01"
                     min={idx === 0 || idx === 2 ? 0 : -1.5}
                     max={idx === 0 || idx === 2 ? 1 : 2.5}
-                    value={points[idx]}
-                    onChange={(e) => updateIndex(idx as 0 | 1 | 2 | 3, e.target.value)}
-                    className="pt-mono px-2 py-1.5 text-center text-xs"
+                    value={editingIdx === idx ? editingDraft : String(points[idx])}
+                    onFocus={() => {
+                      setEditingIdx(idx)
+                      setEditingDraft(String(points[idx]))
+                    }}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setEditingDraft(raw)
+                      updateIndex(idx as 0 | 1 | 2 | 3, raw)
+                    }}
+                    onBlur={(e) => {
+                      updateIndex(idx as 0 | 1 | 2 | 3, e.target.value)
+                      setEditingIdx(null)
+                    }}
+                    className="pt-mono px-1.5 text-center text-xs"
                   />
                 </ToolField>
               ))}
             </div>
           </div>
-        </ToolPanel>
 
-        <div className="space-y-4 lg:col-span-6">
-          <ToolPanel
-            eyebrow="LIVE TRACKS"
-            title={copy.previewTitle}
-            actions={
-              <ToolButton size="sm" onClick={() => setToggled((prev) => !prev)}>
-                <Play className="h-3.5 w-3.5" />
-                {copy.playBtn}
-              </ToolButton>
-            }
-          >
-            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          {/* Right: Live Motion Tracks + Timing Controls + Easing Presets */}
+          <div className="flex flex-col gap-3 lg:col-span-7">
+            {/* Compact Timing & Comparison Controls */}
+            <div className="grid items-end gap-3 sm:grid-cols-2">
               <ToolField label={`${copy.durationLabel}: ${durationMs}ms`}>
                 <input
                   type="range"
@@ -483,15 +515,16 @@ export function CssCubicBezierTool() {
                   step={50}
                   value={durationMs}
                   onChange={(e) => setDurationMs(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
+                  className="mt-1.5 w-full accent-[var(--pt-accent)]"
                 />
               </ToolField>
 
               <ToolField label={copy.compareLabel}>
                 <ToolSelect
+                  size="sm"
                   value={compareId}
                   onChange={(e) => setCompareId(e.target.value)}
-                  className="py-1.5 text-xs"
+                  className="w-full"
                 >
                   {PRESETS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -502,85 +535,84 @@ export function CssCubicBezierTool() {
               </ToolField>
             </div>
 
-            <div className="space-y-3">
-              {/* Translate X Racing Track */}
-              <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--pt-ink)]">{copy.trackSlide}</span>
-                  <div className="flex items-center gap-2">
-                    <ToolBadge tone="accent">{copy.customCurve}</ToolBadge>
-                    <ToolBadge tone="neutral">{copy.compareCurve}</ToolBadge>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="relative h-8 rounded-full bg-[var(--pt-surface)] px-1.5 py-1">
-                    <div
-                      className="h-6 w-6 rounded-full bg-[var(--pt-accent)] shadow-sm"
-                      style={{
-                        transform: toggled ? 'translateX(calc(100% + 180px))' : 'translateX(0)',
-                        transition: `transform ${durationMs}ms ${cssFn}`,
-                      }}
-                    />
-                  </div>
-                  <div className="relative h-8 rounded-full bg-[var(--pt-surface)] px-1.5 py-1">
-                    <div
-                      className="h-6 w-6 rounded-full bg-[var(--pt-ink-muted)]/70"
-                      style={{
-                        transform: toggled ? 'translateX(calc(100% + 180px))' : 'translateX(0)',
-                        transition: `transform ${durationMs}ms ${compareCssFn}`,
-                      }}
-                    />
-                  </div>
+            {/* Translate X Racing Track */}
+            <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="font-semibold text-[var(--pt-ink)]">{copy.trackSlide}</span>
+                <div className="flex items-center gap-1.5">
+                  <ToolBadge tone="accent">{copy.customCurve}</ToolBadge>
+                  <ToolBadge tone="neutral">{copy.compareCurve}</ToolBadge>
                 </div>
               </div>
-
-              {/* Scale / Rotate / Lift Cards */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <span className="mb-3 text-xs text-[var(--pt-ink-muted)]">
-                    {copy.trackScale}
-                  </span>
+              <div className="space-y-2">
+                <div className="relative h-8 overflow-hidden rounded-full bg-[var(--pt-surface)] px-5 py-1">
                   <div
-                    className="h-10 w-10 rounded-xl bg-[var(--pt-accent)]"
+                    className="w-full"
                     style={{
-                      transform: toggled ? 'scale(1.28)' : 'scale(0.85)',
-                      transition: `transform ${durationMs}ms ${cssFn}`,
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <span className="mb-3 text-xs text-[var(--pt-ink-muted)]">
-                    {copy.trackRotate}
-                  </span>
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--pt-accent-2)] text-white"
-                    style={{
-                      transform: toggled ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transform: toggled ? 'translateX(calc(100% - 1.5rem))' : 'translateX(0)',
                       transition: `transform ${durationMs}ms ${cssFn}`,
                     }}
                   >
-                    <Spline className="h-5 w-5" />
+                    <div className="h-6 w-6 rounded-full bg-[var(--pt-accent)] shadow-sm" />
                   </div>
                 </div>
-                <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <span className="mb-3 text-xs text-[var(--pt-ink-muted)]">
-                    {copy.trackOpacity}
-                  </span>
+                <div className="relative h-8 overflow-hidden rounded-full bg-[var(--pt-surface)] px-5 py-1">
                   <div
-                    className="h-10 w-10 rounded-xl border-2 border-[var(--pt-accent)] bg-[var(--pt-surface)]"
+                    className="w-full"
                     style={{
-                      opacity: toggled ? 1 : 0.35,
-                      transform: toggled ? 'translateY(-6px)' : 'translateY(6px)',
-                      transition: `transform ${durationMs}ms ${cssFn}, opacity ${durationMs}ms ${cssFn}`,
+                      transform: toggled ? 'translateX(calc(100% - 1.5rem))' : 'translateX(0)',
+                      transition: `transform ${durationMs}ms ${compareCssFn}`,
                     }}
-                  />
+                  >
+                    <div className="h-6 w-6 rounded-full bg-[var(--pt-ink-muted)]/70" />
+                  </div>
                 </div>
               </div>
             </div>
-          </ToolPanel>
 
-          <ToolPanel eyebrow="PRESETS" title={copy.presetsTitle}>
-            <div className="flex flex-wrap gap-1.5">
+            {/* Scale / Rotate / Lift Cards */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5">
+                <span className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">{copy.trackScale}</span>
+                <div
+                  className="h-9 w-9 rounded-xl bg-[var(--pt-accent)]"
+                  style={{
+                    transform: toggled ? 'scale(1.26)' : 'scale(0.84)',
+                    transition: `transform ${durationMs}ms ${cssFn}`,
+                  }}
+                />
+              </div>
+              <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5">
+                <span className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
+                  {copy.trackRotate}
+                </span>
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--pt-accent-2)] text-white"
+                  style={{
+                    transform: toggled ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: `transform ${durationMs}ms ${cssFn}`,
+                  }}
+                >
+                  <Spline className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="flex flex-col items-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5">
+                <span className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
+                  {copy.trackOpacity}
+                </span>
+                <div
+                  className="h-9 w-9 rounded-xl border-2 border-[var(--pt-accent)] bg-[var(--pt-surface)]"
+                  style={{
+                    opacity: toggled ? 1 : 0.35,
+                    transform: toggled ? 'translateY(-5px)' : 'translateY(5px)',
+                    transition: `transform ${durationMs}ms ${cssFn}, opacity ${durationMs}ms ${cssFn}`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Compact Easing Presets Strip */}
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {PRESETS.map((preset) => {
                 const active = preset.points.every((v, i) => v === points[i])
                 return (
@@ -592,7 +624,7 @@ export function CssCubicBezierTool() {
                       setToggled((prev) => !prev)
                     }}
                     className={cn(
-                      'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                      'cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                       active
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]',
@@ -603,17 +635,14 @@ export function CssCubicBezierTool() {
                 )
               })}
             </div>
-          </ToolPanel>
+          </div>
         </div>
-      </div>
+      </ToolPanel>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statFunction} value={`${x1}, ${y1}, ${x2}, ${y2}`} />
-        <StatTile label={copy.statPeak} value={curveStats.maxPct} />
-        <StatTile label={copy.statOvershoot} value={curveStats.overshoot ? copy.yes : copy.no} />
-        <StatTile label={copy.statDuration} value={`${durationMs} ms`} />
-      </div>
+      {/* Externalized Drag Hint */}
+      <p className="px-1 text-xs text-[var(--pt-ink-muted)]">{copy.editorHint}</p>
 
+      {/* Below-the-Fold Export Code Panel */}
       <ToolPanel
         eyebrow="EXPORT"
         title={copy.codeTitle}

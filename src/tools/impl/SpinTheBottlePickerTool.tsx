@@ -1,8 +1,8 @@
 import {
   Download,
-  History,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Users,
@@ -12,17 +12,17 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type PointerSkin = 'bottle' | 'compass' | 'arrow' | 'pen'
 type DeckPreset = 'standup' | 'party' | 'retro' | 'lunch'
@@ -138,11 +138,12 @@ const PRESET_PROMPTS: Record<DeckPreset, Record<LocaleId, string>> = {
 const COPY: Record<
   LocaleId,
   {
-    stageEyebrow: string
     stageTitle: string
     spinBtn: string
     spinningBtn: string
     resetEliminated: string
+    seatsBtn: string
+    settingsBtn: string
     soundOn: string
     soundOff: string
     skinLabel: string
@@ -157,9 +158,6 @@ const COPY: Record<
     oppositeLabel: string
     promptLabel: string
     clickToSpin: string
-    configEyebrow: string
-    configTitle: string
-    presetLabel: string
     presetStandup: string
     presetParty: string
     presetRetro: string
@@ -168,145 +166,119 @@ const COPY: Record<
     seatsHint: string
     promptsInputLabel: string
     shuffleSeats: string
-    historyEyebrow: string
     historyTitle: string
     clearHistory: string
     exportCsv: string
-    emptyHistory: string
-    statActive: string
-    statSpins: string
-    statTopSeat: string
-    statLastAngle: string
+    spinsCount: (n: number) => string
     allEliminated: string
     needTwoSeats: string
   }
 > = {
   en: {
-    stageEyebrow: 'CSPRNG Physics Table',
     stageTitle: 'Interactive Circle Pointer Stage',
-    spinBtn: 'Spin Bottle (Space)',
+    spinBtn: 'Spin Bottle',
     spinningBtn: 'Spinning…',
     resetEliminated: 'Restore All Seats',
+    seatsBtn: 'Edit Seats',
+    settingsBtn: 'Pointer & Rules',
     soundOn: 'Sound On',
     soundOff: 'Muted',
-    skinLabel: 'Pointer Skin',
-    skinBottle: 'Emerald Glass Bottle',
-    skinCompass: 'Brass Compass Needle',
-    skinArrow: 'Studio Neon Arrow',
-    skinPen: 'Fountain Pen',
+    skinLabel: 'Pointer',
+    skinBottle: 'Bottle',
+    skinCompass: 'Compass',
+    skinArrow: 'Arrow',
+    skinPen: 'Pen',
     pairModeLabel: 'Opposite-Seat Pairing (Tip → Base)',
     noRepeatLabel: 'No-Repeat Elimination',
     promptDeckLabel: 'Draw Prompt Card',
-    selectedLabel: 'Pointer Tip Selected',
-    oppositeLabel: 'Base Partner',
-    promptLabel: 'Drawn Prompt',
-    clickToSpin: 'Click the bottle or press Space to spin',
-    configEyebrow: 'Seats & Prompt Deck',
-    configTitle: 'Circle Setup',
-    presetLabel: 'Quick Preset',
-    presetStandup: 'Team Standup',
-    presetParty: 'Party / Truth & Dare',
-    presetRetro: 'Sprint Retro',
-    presetLunch: 'Weighted Lunch Picker',
+    selectedLabel: 'Selected',
+    oppositeLabel: 'Partner',
+    promptLabel: 'Prompt',
+    clickToSpin: 'Click the table center or press Space to spin',
+    presetStandup: 'Standup',
+    presetParty: 'Party',
+    presetRetro: 'Retro',
+    presetLunch: 'Lunch',
     seatsLabel: 'Seats Around Table (2–16, supports Name * weight)',
     seatsHint: 'One per line · e.g. Ramen * 2',
-    promptsInputLabel: 'Optional Prompt / Question Cards (one per line)',
+    promptsInputLabel: 'Prompt / Question Cards (one per line)',
     shuffleSeats: 'Shuffle Seats',
-    historyEyebrow: 'Spin Log & Fairness',
     historyTitle: 'Round History & Hit Counts',
     clearHistory: 'Clear Log',
     exportCsv: 'Export CSV',
-    emptyHistory: 'No spins yet — launch your first spin to record results.',
-    statActive: 'Active Seats',
-    statSpins: 'Total Spins',
-    statTopSeat: 'Most Picked',
-    statLastAngle: 'Last Bearing',
+    spinsCount: (n) => `${n} spins`,
     allEliminated: 'All seats picked! Click Restore All Seats to start a new round.',
     needTwoSeats: 'Add at least 2 seats to spin the bottle.',
   },
   'zh-CN': {
-    stageEyebrow: 'CSPRNG 物理惯性圆桌',
     stageTitle: '转瓶子与圆桌指向抽签台',
-    spinBtn: '开始旋转 (Space)',
+    spinBtn: '开始旋转',
     spinningBtn: '旋转减速中…',
     resetEliminated: '恢复全部席位',
+    seatsBtn: '编辑席位',
+    settingsBtn: '指针与规则',
     soundOn: '音效开启',
     soundOff: '已静音',
     skinLabel: '指针外观',
-    skinBottle: '复古绿玻璃瓶',
-    skinCompass: '黄铜罗盘指针',
-    skinArrow: '极简霓虹箭头',
-    skinPen: '钢笔指针',
+    skinBottle: '玻璃瓶',
+    skinCompass: '罗盘针',
+    skinArrow: '霓虹箭头',
+    skinPen: '钢笔',
     pairModeLabel: '对向双人配对（瓶口 → 瓶底）',
     noRepeatLabel: '不重复淘汰模式',
     promptDeckLabel: '联动抽取任务/问题卡',
-    selectedLabel: '瓶口指向（主选中）',
-    oppositeLabel: '瓶底对向（搭档/回应者）',
-    promptLabel: '本轮抽取卡片',
+    selectedLabel: '瓶口指向',
+    oppositeLabel: '对向搭档',
+    promptLabel: '本轮题卡',
     clickToSpin: '点击圆桌中心或按 Space 键立即旋转',
-    configEyebrow: '席位与题卡配置',
-    configTitle: '圆桌参与者与规则',
-    presetLabel: '场景预设',
-    presetStandup: '团队站会轮流发言',
-    presetParty: '聚会真心话大冒险',
-    presetRetro: '敏捷复盘提问',
-    presetLunch: '加权午餐决策',
+    presetStandup: '站会轮流',
+    presetParty: '聚会破冰',
+    presetRetro: '复盘提问',
+    presetLunch: '午饭决策',
     seatsLabel: '圆桌席位（2–16 项，支持 名称 * 权重）',
     seatsHint: '每行一项 · 如 拉面 * 2',
-    promptsInputLabel: '可选问题 / 任务牌库（每行一条）',
-    shuffleSeats: '打乱座位顺序',
-    historyEyebrow: '抽签日志与统计',
+    promptsInputLabel: '问题 / 任务牌库（每行一条）',
+    shuffleSeats: '打乱座位',
     historyTitle: '历史记录与命中分布',
     clearHistory: '清空记录',
     exportCsv: '导出 CSV',
-    emptyHistory: '尚未开始旋转，点击“开始旋转”记录每一轮抽签结果。',
-    statActive: '可选席位',
-    statSpins: '累计旋转',
-    statTopSeat: '最高频命中',
-    statLastAngle: '上次停靠角度',
+    spinsCount: (n) => `已转 ${n} 次`,
     allEliminated: '全部席位均已抽完！点击“恢复全部席位”开启新一轮。',
     needTwoSeats: '请至少输入 2 个席位后再开始旋转。',
   },
   ja: {
-    stageEyebrow: 'CSPRNG 慣性スピンテーブル',
     stageTitle: 'ボトルスピン＆円卓ピッカー',
-    spinBtn: 'スピン開始 (Space)',
+    spinBtn: 'スピン開始',
     spinningBtn: '回転中…',
     resetEliminated: '全員を復活',
+    seatsBtn: '席を編集',
+    settingsBtn: 'ポインター・設定',
     soundOn: '効果音 ON',
     soundOff: 'ミュート',
-    skinLabel: 'ポインター種別',
-    skinBottle: 'エメラルドガラス瓶',
-    skinCompass: '真鍮コンパス針',
-    skinArrow: 'スタジオアロー',
-    skinPen: '万年筆ポインター',
+    skinLabel: 'ポインター',
+    skinBottle: 'ガラス瓶',
+    skinCompass: 'コンパス',
+    skinArrow: 'アロー',
+    skinPen: '万年筆',
     pairModeLabel: '対角ペアリング（先端 → 反対側）',
     noRepeatLabel: '重複なし除外モード',
     promptDeckLabel: 'お題カードを同時抽選',
-    selectedLabel: '先端が指した席',
-    oppositeLabel: '反対側のペア',
-    promptLabel: '引いたお題',
+    selectedLabel: '選択',
+    oppositeLabel: 'ペア',
+    promptLabel: 'お題',
     clickToSpin: 'テーブル中央をクリック、または Space キーで回転',
-    configEyebrow: '席順＆お題デッキ',
-    configTitle: '参加者・ルール設定',
-    presetLabel: 'プリセット',
-    presetStandup: '朝会・スタンドアップ',
-    presetParty: 'パーティー / トーク',
-    presetRetro: '振り返り会',
-    presetLunch: '重み付きランチ決め',
+    presetStandup: '朝会',
+    presetParty: 'パーティー',
+    presetRetro: '振り返り',
+    presetLunch: 'ランチ',
     seatsLabel: '円卓の席（2〜16件・名前 * 重み に対応）',
     seatsHint: '1行1件 · 例: ラーメン * 2',
     promptsInputLabel: 'お題・質問カード（1行1件）',
-    shuffleSeats: '席をシャッフル',
-    historyEyebrow: '抽選ログ＆集計',
+    shuffleSeats: 'シャッフル',
     historyTitle: '履歴と当選カウント',
     clearHistory: '履歴を消去',
     exportCsv: 'CSV 出力',
-    emptyHistory: 'まだ結果がありません。スピンを実行すると履歴が記録されます。',
-    statActive: '残りの席',
-    statSpins: '総スピン回数',
-    statTopSeat: '最多当選',
-    statLastAngle: '停止角度',
+    spinsCount: (n) => `${n} 回`,
     allEliminated: 'すべての席が選ばれました！「全員を復活」で再開できます。',
     needTwoSeats: 'スピンを開始するには2つ以上の席を入力してください。',
   },
@@ -315,7 +287,7 @@ const COPY: Record<
 export function SpinTheBottlePickerTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
-  const [preset, setPreset] = useState<DeckPreset>('standup')
+  const [preset, setPreset] = useState<DeckPreset | null>('standup')
   const [seatsInput, setSeatsInput] = useState(() => PRESET_SEATS.standup[locale])
   const [promptsInput, setPromptsInput] = useState(() => PRESET_PROMPTS.standup[locale])
   const [skin, setSkin] = useState<PointerSkin>('bottle')
@@ -323,6 +295,8 @@ export function SpinTheBottlePickerTool() {
   const [noRepeat, setNoRepeat] = useState(false)
   const [drawPrompt, setDrawPrompt] = useState(true)
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [showSeats, setShowSeats] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
 
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([])
   const [angleDeg, setAngleDeg] = useState(0)
@@ -530,8 +504,7 @@ export function SpinTheBottlePickerTool() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.code === 'Space') {
         e.preventDefault()
         launchSpin()
@@ -585,397 +558,462 @@ export function SpinTheBottlePickerTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statActive} value={`${activeArcs.length} / ${seats.length}`} />
-        <StatTile label={copy.statSpins} value={history.length} />
-        <StatTile
-          label={copy.statTopSeat}
-          value={hitCounts[0] ? hitCounts[0][0] : '—'}
-          sub={hitCounts[0] ? `${hitCounts[0][1]}×` : undefined}
-        />
-        <StatTile
-          label={copy.statLastAngle}
-          value={lastResult ? `${lastResult.angleDeg}°` : '—'}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Interactive SVG Stage */}
-        <ToolPanel
-          eyebrow={copy.stageEyebrow}
-          title={copy.stageTitle}
-          className="lg:col-span-7"
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setSoundEnabled((v) => !v)}
-              >
-                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                {soundEnabled ? copy.soundOn : copy.soundOff}
-              </ToolButton>
-              {eliminatedIds.length > 0 && (
-                <ToolButton variant="secondary" size="sm" onClick={() => setEliminatedIds([])}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  {copy.resetEliminated}
-                </ToolButton>
-              )}
-            </div>
-          }
-        >
-          <div className="flex flex-col items-center gap-4">
-            {/* SVG Circular Table */}
-            <div className="relative w-full max-w-[440px] select-none">
-              <svg
-                viewBox="0 0 420 420"
-                className={
-                  seats.length >= 2 && activeArcs.length > 0 && !isSpinning
-                    ? 'h-auto w-full cursor-pointer'
-                    : 'h-auto w-full cursor-default'
-                }
-                onClick={launchSpin}
-                role="img"
-                aria-label={copy.stageTitle}
-              >
-                <defs>
-                  <radialGradient id="ptTableGrad" cx="50%" cy="45%" r="55%">
-                    <stop offset="0%" stopColor="var(--pt-surface-elevated)" />
-                    <stop offset="100%" stopColor="var(--pt-surface-alt)" />
-                  </radialGradient>
-                  <linearGradient id="ptBottleGlass" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#0f766e" />
-                    <stop offset="35%" stopColor="#14b8a6" />
-                    <stop offset="65%" stopColor="#10b981" />
-                    <stop offset="100%" stopColor="#065f46" />
-                  </linearGradient>
-                  <filter id="ptPointerShadow" x="-25%" y="-25%" width="150%" height="150%">
-                    <feDropShadow dx="0" dy="5" stdDeviation="4" floodOpacity="0.28" />
-                  </filter>
-                </defs>
-
-                {/* Outer degree ring */}
-                <circle
-                  cx="210"
-                  cy="210"
-                  r="196"
-                  fill="url(#ptTableGrad)"
-                  stroke="var(--pt-border)"
-                  strokeWidth="2"
-                />
-
-                {/* Proportional sector slices */}
-                {seatArcs.map((arc) => {
-                  const rOuter = 192
-                  const rInner = 118
-                  const rad = (d: number) => ((d - 90) * Math.PI) / 180
-                  const x1 = 210 + rOuter * Math.cos(rad(arc.startDeg))
-                  const y1 = 210 + rOuter * Math.sin(rad(arc.startDeg))
-                  const x2 = 210 + rOuter * Math.cos(rad(arc.endDeg))
-                  const y2 = 210 + rOuter * Math.sin(rad(arc.endDeg))
-                  const ix1 = 210 + rInner * Math.cos(rad(arc.endDeg))
-                  const iy1 = 210 + rInner * Math.sin(rad(arc.endDeg))
-                  const ix2 = 210 + rInner * Math.cos(rad(arc.startDeg))
-                  const iy2 = 210 + rInner * Math.sin(rad(arc.startDeg))
-                  const largeArc = arc.span > 180 ? 1 : 0
-
-                  const pathD =
-                    seats.length === 1
-                      ? ''
-                      : `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${x2} ${y2} L ${ix1} ${iy1} A ${rInner} ${rInner} 0 ${largeArc} 0 ${ix2} ${iy2} Z`
-
-                  const labelR = 156
-                  const lx = 210 + labelR * Math.cos(rad(arc.midDeg))
-                  const ly = 210 + labelR * Math.sin(rad(arc.midDeg))
-                  const isWinner =
-                    !isSpinning && lastResult?.pickedLabel === arc.label
-                  const isOpp =
-                    !isSpinning && pairMode && lastResult?.oppositeLabel === arc.label
-
-                  return (
-                    <g key={arc.id} opacity={arc.eliminated ? 0.25 : 1}>
-                      {pathD && (
-                        <path
-                          d={pathD}
-                          fill={arc.color}
-                          fillOpacity={isWinner ? 0.42 : isOpp ? 0.26 : 0.14}
-                          stroke={isWinner ? arc.color : 'var(--pt-border)'}
-                          strokeWidth={isWinner ? 2.5 : 1}
-                        />
-                      )}
-                      <circle
-                        cx={210 + 186 * Math.cos(rad(arc.midDeg))}
-                        cy={210 + 186 * Math.sin(rad(arc.midDeg))}
-                        r={isWinner ? 5.5 : 3.5}
-                        fill={arc.color}
-                      />
-                      <text
-                        x={lx}
-                        y={ly}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fill="var(--pt-ink)"
-                        fontSize={seats.length > 10 ? 10 : 11.5}
-                        fontWeight={isWinner ? 800 : 600}
-                        textDecoration={arc.eliminated ? 'line-through' : undefined}
-                      >
-                        {arc.label.length > 12 ? `${arc.label.slice(0, 11)}…` : arc.label}
-                      </text>
-                    </g>
-                  )
-                })}
-
-                {/* Inner felt / studio dial */}
-                <circle
-                  cx="210"
-                  cy="210"
-                  r="116"
-                  fill="var(--pt-surface)"
-                  stroke="var(--pt-border-strong)"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="210"
-                  cy="210"
-                  r="98"
-                  fill="none"
-                  stroke="var(--pt-border)"
-                  strokeDasharray="3 5"
-                  strokeWidth="1"
-                />
-
-                {/* Rotatable pointer (0 deg = pointing UP / 12 o'clock) */}
-                <g
-                  transform={`rotate(${angleDeg} 210 210)`}
-                  filter="url(#ptPointerShadow)"
-                >
-                  {skin === 'bottle' && (
-                    <g>
-                      {/* Bottle neck & lip */}
-                      <rect x="200" y="108" width="20" height="8" rx="3" fill="#d9f99d" stroke="#064e3b" strokeWidth="1.5" />
-                      <path
-                        d="M 202 116 L 200 156 C 186 168 184 186 184 205 L 184 282 C 184 294 192 300 210 300 C 228 300 236 294 236 282 L 236 205 C 236 186 234 168 220 156 L 218 116 Z"
-                        fill="url(#ptBottleGlass)"
-                        stroke="#064e3b"
-                        strokeWidth="2"
-                      />
-                      {/* Specular highlight */}
-                      <path
-                        d="M 196 176 L 194 282"
-                        stroke="#ecfdf5"
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                        opacity="0.55"
-                      />
-                      {/* Paper label */}
-                      <rect x="190" y="206" width="40" height="48" rx="5" fill="#fef3c7" stroke="#b45309" strokeWidth="1.2" />
-                      <line x1="197" y1="222" x2="223" y2="222" stroke="#92400e" strokeWidth="2" />
-                      <line x1="201" y1="232" x2="219" y2="232" stroke="#b45309" strokeWidth="1.5" />
-                      <circle cx="210" cy="242" r="3" fill="#f5326f" />
-                    </g>
-                  )}
-
-                  {skin === 'compass' && (
-                    <g>
-                      <polygon points="210,104 224,210 210,224 196,210" fill="#f5326f" stroke="#7f1d1d" strokeWidth="1.5" />
-                      <polygon points="210,312 224,210 210,196 196,210" fill="#d4d4d8" stroke="#52525b" strokeWidth="1.5" />
-                      <circle cx="210" cy="210" r="11" fill="#eab308" stroke="#713f12" strokeWidth="2" />
-                    </g>
-                  )}
-
-                  {skin === 'arrow' && (
-                    <g>
-                      <path
-                        d="M 210 102 L 232 146 L 218 142 L 218 292 L 228 308 L 210 298 L 192 308 L 202 292 L 202 142 L 188 146 Z"
-                        fill="var(--pt-accent)"
-                        stroke="var(--pt-ink)"
-                        strokeWidth="1.5"
-                      />
-                      <circle cx="210" cy="210" r="7" fill="var(--pt-surface)" />
-                    </g>
-                  )}
-
-                  {skin === 'pen' && (
-                    <g>
-                      <polygon points="210,104 218,136 202,136" fill="#eab308" stroke="#713f12" strokeWidth="1.2" />
-                      <rect x="200" y="136" width="20" height="148" rx="6" fill="#1e293b" stroke="#0f172a" strokeWidth="1.5" />
-                      <rect x="199" y="180" width="22" height="8" fill="#eab308" />
-                      <rect x="219" y="188" width="4" height="58" rx="2" fill="#eab308" />
-                      <circle cx="210" cy="124" r="2" fill="#1e293b" />
-                    </g>
-                  )}
-                </g>
-
-                {/* Center pivot cap */}
-                <circle cx="210" cy="210" r="5" fill="var(--pt-ink)" />
-              </svg>
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Primary Interactive Circle Pointer Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  ['standup', copy.presetStandup],
+                  ['party', copy.presetParty],
+                  ['retro', copy.presetRetro],
+                  ['lunch', copy.presetLunch],
+                ] as const
+              ).map(([key, label]) => {
+                const active = preset === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyPreset(key)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
             </div>
 
-            {seats.length < 2 ? (
-              <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2.5 text-center text-xs text-[var(--pt-ink-muted)]">
-                {copy.needTwoSeats}
-              </div>
-            ) : activeArcs.length === 0 ? (
-              <div className="rounded-xl border border-[var(--pt-accent)]/40 bg-[var(--pt-accent)]/10 px-4 py-2.5 text-center text-xs text-[var(--pt-ink)]">
-                {copy.allEliminated}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <ToolButton
-                  variant="primary"
-                  disabled={isSpinning || seats.length < 2}
-                  onClick={launchSpin}
-                  className="px-6 py-2.5 text-sm"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  {isSpinning ? copy.spinningBtn : copy.spinBtn}
-                </ToolButton>
-                <span className="text-xs text-[var(--pt-ink-muted)]">{copy.clickToSpin}</span>
-              </div>
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">
+                {activeArcs.length}/{seats.length}
+              </span>
+            </ToolBadge>
+            {history.length > 0 && (
+              <ToolBadge tone="neutral">
+                <span className="pt-mono tabular-nums">{copy.spinsCount(history.length)}</span>
+              </ToolBadge>
             )}
-
-            {/* Result Banner */}
             {lastResult && (
-              <div className="w-full space-y-2 rounded-xl border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="pt-label">{copy.selectedLabel}</div>
-                    <div className="pt-display mt-0.5 text-xl font-extrabold text-[var(--pt-accent)]">
-                      {lastResult.pickedLabel}
-                    </div>
-                  </div>
-                  {lastResult.oppositeLabel && (
-                    <div className="text-right">
-                      <div className="pt-label flex items-center justify-end gap-1">
-                        <Users className="h-3 w-3" /> {copy.oppositeLabel}
-                      </div>
-                      <div className="pt-display mt-0.5 text-base font-bold text-[var(--pt-ink)]">
-                        {lastResult.oppositeLabel}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                {lastResult.prompt && (
-                  <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 py-2 text-xs text-[var(--pt-ink)]">
-                    <span className="pt-label mr-2">{copy.promptLabel}:</span>
-                    {lastResult.prompt}
-                  </div>
-                )}
-              </div>
+              <ToolBadge tone="accent2">
+                <span className="pt-mono tabular-nums">{lastResult.angleDeg}°</span>
+              </ToolBadge>
             )}
           </div>
-        </ToolPanel>
 
-        {/* Configuration Panel */}
-        <ToolPanel
-          eyebrow={copy.configEyebrow}
-          title={copy.configTitle}
-          className="lg:col-span-5"
-          actions={
-            <ToolButton variant="ghost" size="sm" onClick={handleShuffleSeats}>
-              <Shuffle className="h-3.5 w-3.5" />
-              {copy.shuffleSeats}
-            </ToolButton>
-          }
-        >
-          <div className="space-y-3.5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <ToolField label={copy.presetLabel}>
-                <ToolSelect
-                  value={preset}
-                  onChange={(e) => applyPreset(e.target.value as DeckPreset)}
-                >
-                  <option value="standup">{copy.presetStandup}</option>
-                  <option value="party">{copy.presetParty}</option>
-                  <option value="retro">{copy.presetRetro}</option>
-                  <option value="lunch">{copy.presetLunch}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.skinLabel}>
-                <ToolSelect
-                  value={skin}
-                  onChange={(e) => setSkin(e.target.value as PointerSkin)}
-                >
-                  <option value="bottle">{copy.skinBottle}</option>
-                  <option value="compass">{copy.skinCompass}</option>
-                  <option value="arrow">{copy.skinArrow}</option>
-                  <option value="pen">{copy.skinPen}</option>
-                </ToolSelect>
-              </ToolField>
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-              <ToolToggle checked={pairMode} onChange={setPairMode} label={copy.pairModeLabel} />
-              <ToolToggle checked={noRepeat} onChange={setNoRepeat} label={copy.noRepeatLabel} />
-              <ToolToggle checked={drawPrompt} onChange={setDrawPrompt} label={copy.promptDeckLabel} />
-            </div>
-
-            <ToolField label={copy.seatsLabel} hint={copy.seatsHint}>
-              <ToolTextarea
-                rows={6}
-                value={seatsInput}
-                onChange={(e) => {
-                  cancelSpin()
-                  setSeatsInput(e.target.value)
-                  setEliminatedIds([])
-                }}
-                className="pt-mono text-xs"
-              />
-            </ToolField>
-
-            {drawPrompt && (
-              <ToolField label={copy.promptsInputLabel}>
-                <ToolTextarea
-                  rows={4}
-                  value={promptsInput}
-                  onChange={(e) => setPromptsInput(e.target.value)}
-                  className="text-xs"
-                />
-              </ToolField>
-            )}
-          </div>
-        </ToolPanel>
-      </div>
-
-      {/* History & Fairness Distribution */}
-      <ToolPanel
-        eyebrow={copy.historyEyebrow}
-        title={copy.historyTitle}
-        actions={
-          <div className="flex items-center gap-1.5">
-            <CopyButton value={csvOutput} />
+          <div className="flex flex-wrap items-center gap-1.5">
             <ToolButton
-              variant="secondary"
+              variant={showSeats ? 'primary' : 'secondary'}
               size="sm"
-              disabled={history.length === 0}
-              onClick={handleExportCsv}
+              onClick={() => {
+                setShowSeats((v) => !v)
+                setShowSettings(false)
+              }}
             >
-              <Download className="h-3.5 w-3.5" />
-              {copy.exportCsv}
+              <Users className="h-3.5 w-3.5" />
+              <span>{copy.seatsBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant={showSettings ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setShowSettings((v) => !v)
+                setShowSeats(false)
+              }}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
               variant="ghost"
               size="sm"
-              disabled={history.length === 0}
-              onClick={() => {
-                setHistory([])
-                setLastResult(null)
-              }}
+              onClick={() => setSoundEnabled((v) => !v)}
+              aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
+              title={soundEnabled ? copy.soundOn : copy.soundOff}
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              {copy.clearHistory}
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
             </ToolButton>
+            {eliminatedIds.length > 0 && (
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => setEliminatedIds([])}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.resetEliminated}</span>
+              </ToolButton>
+            )}
           </div>
-        }
-      >
-        {history.length === 0 ? (
-          <div className="flex items-center gap-2 text-xs text-[var(--pt-ink-muted)]">
-            <History className="h-4 w-4" />
-            <span>{copy.emptyHistory}</span>
+        </div>
+
+        {/* Collapsible Pointer Skin & Rules Tray */}
+        {showSettings && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.skinLabel}</span>
+              <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                {(
+                  [
+                    ['bottle', copy.skinBottle],
+                    ['compass', copy.skinCompass],
+                    ['arrow', copy.skinArrow],
+                    ['pen', copy.skinPen],
+                  ] as const
+                ).map(([sk, label]) => (
+                  <button
+                    key={sk}
+                    type="button"
+                    aria-pressed={skin === sk}
+                    onClick={() => setSkin(sk)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      skin === sk
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <ToolToggle checked={pairMode} onChange={setPairMode} label={copy.pairModeLabel} />
+              <ToolToggle checked={noRepeat} onChange={setNoRepeat} label={copy.noRepeatLabel} />
+              <ToolToggle checked={drawPrompt} onChange={setDrawPrompt} label={copy.promptDeckLabel} />
+            </div>
           </div>
-        ) : (
+        )}
+
+        {/* Collapsible Seats & Prompts Drawer */}
+        {showSeats && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex items-center justify-end">
+              <ToolButton variant="ghost" size="sm" onClick={handleShuffleSeats}>
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>{copy.shuffleSeats}</span>
+              </ToolButton>
+            </div>
+            <div className={cn('grid gap-3', drawPrompt && 'sm:grid-cols-2')}>
+              <ToolField label={copy.seatsLabel} hint={copy.seatsHint}>
+                <ToolTextarea
+                  rows={6}
+                  value={seatsInput}
+                  onChange={(e) => {
+                    cancelSpin()
+                    setPreset(null)
+                    setSeatsInput(e.target.value)
+                    setEliminatedIds([])
+                  }}
+                  className="pt-mono text-xs"
+                />
+              </ToolField>
+
+              {drawPrompt && (
+                <ToolField label={copy.promptsInputLabel}>
+                  <ToolTextarea
+                    rows={6}
+                    value={promptsInput}
+                    onChange={(e) => setPromptsInput(e.target.value)}
+                    className="text-xs"
+                  />
+                </ToolField>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Centerpiece: SVG Circular Table + Result Band + Spin Button */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          <div className="relative w-full max-w-[330px] select-none sm:max-w-[380px] lg:w-[clamp(300px,calc(100svh-25rem),430px)] lg:max-w-full">
+            <svg
+              viewBox="0 0 420 420"
+              className={
+                seats.length >= 2 && activeArcs.length > 0 && !isSpinning
+                  ? 'aspect-square h-auto w-full cursor-pointer'
+                  : 'aspect-square h-auto w-full cursor-default'
+              }
+              onClick={launchSpin}
+              role="img"
+              aria-label={copy.stageTitle}
+            >
+              <defs>
+                <radialGradient id="ptTableGrad" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stopColor="var(--pt-surface-elevated)" />
+                  <stop offset="100%" stopColor="var(--pt-surface-alt)" />
+                </radialGradient>
+                <linearGradient id="ptBottleGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#0f766e" />
+                  <stop offset="35%" stopColor="#14b8a6" />
+                  <stop offset="65%" stopColor="#10b981" />
+                  <stop offset="100%" stopColor="#065f46" />
+                </linearGradient>
+                <filter id="ptPointerShadow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feDropShadow dx="0" dy="5" stdDeviation="4" floodOpacity="0.28" />
+                </filter>
+              </defs>
+
+              {/* Outer degree ring */}
+              <circle
+                cx="210"
+                cy="210"
+                r="196"
+                fill="url(#ptTableGrad)"
+                stroke="var(--pt-border)"
+                strokeWidth="2"
+              />
+
+              {/* Proportional sector slices */}
+              {seatArcs.map((arc) => {
+                const rOuter = 192
+                const rInner = 118
+                const rad = (d: number) => ((d - 90) * Math.PI) / 180
+                const x1 = 210 + rOuter * Math.cos(rad(arc.startDeg))
+                const y1 = 210 + rOuter * Math.sin(rad(arc.startDeg))
+                const x2 = 210 + rOuter * Math.cos(rad(arc.endDeg))
+                const y2 = 210 + rOuter * Math.sin(rad(arc.endDeg))
+                const ix1 = 210 + rInner * Math.cos(rad(arc.endDeg))
+                const iy1 = 210 + rInner * Math.sin(rad(arc.endDeg))
+                const ix2 = 210 + rInner * Math.cos(rad(arc.startDeg))
+                const iy2 = 210 + rInner * Math.sin(rad(arc.startDeg))
+                const largeArc = arc.span > 180 ? 1 : 0
+
+                const pathD =
+                  seats.length === 1
+                    ? ''
+                    : `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${x2} ${y2} L ${ix1} ${iy1} A ${rInner} ${rInner} 0 ${largeArc} 0 ${ix2} ${iy2} Z`
+
+                const labelR = 156
+                const lx = 210 + labelR * Math.cos(rad(arc.midDeg))
+                const ly = 210 + labelR * Math.sin(rad(arc.midDeg))
+                const isWinner =
+                  !isSpinning && lastResult?.pickedLabel === arc.label
+                const isOpp =
+                  !isSpinning && pairMode && lastResult?.oppositeLabel === arc.label
+
+                return (
+                  <g key={arc.id} opacity={arc.eliminated ? 0.25 : 1}>
+                    {pathD && (
+                      <path
+                        d={pathD}
+                        fill={arc.color}
+                        fillOpacity={isWinner ? 0.42 : isOpp ? 0.26 : 0.14}
+                        stroke={isWinner ? arc.color : 'var(--pt-border)'}
+                        strokeWidth={isWinner ? 2.5 : 1}
+                      />
+                    )}
+                    <circle
+                      cx={210 + 186 * Math.cos(rad(arc.midDeg))}
+                      cy={210 + 186 * Math.sin(rad(arc.midDeg))}
+                      r={isWinner ? 5.5 : 3.5}
+                      fill={arc.color}
+                    />
+                    <text
+                      x={lx}
+                      y={ly}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="var(--pt-ink)"
+                      fontSize={seats.length > 10 ? 10 : 11.5}
+                      fontWeight={isWinner ? 800 : 600}
+                      textDecoration={arc.eliminated ? 'line-through' : undefined}
+                    >
+                      {arc.label.length > 12 ? `${arc.label.slice(0, 11)}…` : arc.label}
+                    </text>
+                  </g>
+                )
+              })}
+
+              {/* Inner felt / studio dial */}
+              <circle
+                cx="210"
+                cy="210"
+                r="116"
+                fill="var(--pt-surface)"
+                stroke="var(--pt-border-strong)"
+                strokeWidth="1.5"
+              />
+              <circle
+                cx="210"
+                cy="210"
+                r="98"
+                fill="none"
+                stroke="var(--pt-border)"
+                strokeDasharray="3 5"
+                strokeWidth="1"
+              />
+
+              {/* Rotatable pointer (0 deg = pointing UP / 12 o'clock) */}
+              <g
+                transform={`rotate(${angleDeg} 210 210)`}
+                filter="url(#ptPointerShadow)"
+              >
+                {skin === 'bottle' && (
+                  <g>
+                    {/* Bottle neck & lip */}
+                    <rect x="200" y="108" width="20" height="8" rx="3" fill="#d9f99d" stroke="#064e3b" strokeWidth="1.5" />
+                    <path
+                      d="M 202 116 L 200 156 C 186 168 184 186 184 205 L 184 282 C 184 294 192 300 210 300 C 228 300 236 294 236 282 L 236 205 C 236 186 234 168 220 156 L 218 116 Z"
+                      fill="url(#ptBottleGlass)"
+                      stroke="#064e3b"
+                      strokeWidth="2"
+                    />
+                    {/* Specular highlight */}
+                    <path
+                      d="M 196 176 L 194 282"
+                      stroke="#ecfdf5"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      opacity="0.55"
+                    />
+                    {/* Paper label */}
+                    <rect x="190" y="206" width="40" height="48" rx="5" fill="#fef3c7" stroke="#b45309" strokeWidth="1.2" />
+                    <line x1="197" y1="222" x2="223" y2="222" stroke="#92400e" strokeWidth="2" />
+                    <line x1="201" y1="232" x2="219" y2="232" stroke="#b45309" strokeWidth="1.5" />
+                    <circle cx="210" cy="242" r="3" fill="#f5326f" />
+                  </g>
+                )}
+
+                {skin === 'compass' && (
+                  <g>
+                    <polygon points="210,104 224,210 210,224 196,210" fill="#f5326f" stroke="#7f1d1d" strokeWidth="1.5" />
+                    <polygon points="210,312 224,210 210,196 196,210" fill="#d4d4d8" stroke="#52525b" strokeWidth="1.5" />
+                    <circle cx="210" cy="210" r="11" fill="#eab308" stroke="#713f12" strokeWidth="2" />
+                  </g>
+                )}
+
+                {skin === 'arrow' && (
+                  <g>
+                    <path
+                      d="M 210 102 L 232 146 L 218 142 L 218 292 L 228 308 L 210 298 L 192 308 L 202 292 L 202 142 L 188 146 Z"
+                      fill="var(--pt-accent)"
+                      stroke="var(--pt-ink)"
+                      strokeWidth="1.5"
+                    />
+                    <circle cx="210" cy="210" r="7" fill="var(--pt-surface)" />
+                  </g>
+                )}
+
+                {skin === 'pen' && (
+                  <g>
+                    <polygon points="210,104 218,136 202,136" fill="#eab308" stroke="#713f12" strokeWidth="1.2" />
+                    <rect x="200" y="136" width="20" height="148" rx="6" fill="#1e293b" stroke="#0f172a" strokeWidth="1.5" />
+                    <rect x="199" y="180" width="22" height="8" fill="#eab308" />
+                    <rect x="219" y="188" width="4" height="58" rx="2" fill="#eab308" />
+                    <circle cx="210" cy="124" r="2" fill="#1e293b" />
+                  </g>
+                )}
+              </g>
+
+              {/* Center pivot cap */}
+              <circle cx="210" cy="210" r="5" fill="var(--pt-ink)" />
+            </svg>
+          </div>
+
+          {/* Reserved Result / Notice Band (zero CLS) */}
+          <div className="flex min-h-[44px] w-full max-w-lg flex-col items-center justify-center gap-1.5 text-center">
+            {seats.length < 2 ? (
+              <span className="text-xs font-medium text-[var(--pt-danger)]">
+                {copy.needTwoSeats}
+              </span>
+            ) : activeArcs.length === 0 ? (
+              <span className="text-xs font-medium text-[var(--pt-ink)]">
+                {copy.allEliminated}
+              </span>
+            ) : lastResult ? (
+              <div className="w-full space-y-1.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] px-3.5 py-2">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <ToolBadge tone="accent">{copy.selectedLabel}</ToolBadge>
+                  <span className="pt-display text-lg font-extrabold text-[var(--pt-ink)]">
+                    {lastResult.pickedLabel}
+                  </span>
+                  {lastResult.oppositeLabel && (
+                    <>
+                      <span className="text-xs text-[var(--pt-ink-muted)]">↔</span>
+                      <ToolBadge tone="neutral">{copy.oppositeLabel}</ToolBadge>
+                      <span className="text-sm font-bold text-[var(--pt-ink)]">
+                        {lastResult.oppositeLabel}
+                      </span>
+                    </>
+                  )}
+                </div>
+                {lastResult.prompt && (
+                  <div className="text-xs text-[var(--pt-ink-soft)]">
+                    <span className="pt-label mr-1.5">{copy.promptLabel}:</span>
+                    {lastResult.prompt}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Primary Spin Control */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {activeArcs.length === 0 && seats.length >= 2 ? (
+              <ToolButton variant="primary" onClick={() => setEliminatedIds([])}>
+                <RotateCcw className="h-4 w-4" />
+                <span>{copy.resetEliminated}</span>
+              </ToolButton>
+            ) : (
+              <ToolButton
+                variant="primary"
+                disabled={isSpinning || seats.length < 2}
+                onClick={launchSpin}
+                className="min-w-[168px]"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>{isSpinning ? copy.spinningBtn : copy.spinBtn}</span>
+              </ToolButton>
+            )}
+          </div>
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Click / Keyboard Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.clickToSpin}
+      </p>
+
+      {/* History & Fairness Distribution (rendered only once a spin completes) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={copy.historyTitle}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <CopyButton value={csvOutput} />
+              <ToolButton variant="secondary" size="sm" onClick={handleExportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportCsv}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setHistory([])
+                  setLastResult(null)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.clearHistory}</span>
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="space-y-1.5 lg:col-span-7">
               {history.slice(0, 12).map((item) => (
@@ -1024,8 +1062,8 @@ export function SpinTheBottlePickerTool() {
               })}
             </div>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

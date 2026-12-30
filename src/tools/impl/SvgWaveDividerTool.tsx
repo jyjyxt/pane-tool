@@ -8,8 +8,8 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -92,15 +92,12 @@ const COLOR_PRESETS = [
   { label: 'Paper Light', from: '#18181B', to: '#52525B', bg: '#F4F4F1' },
 ]
 
+const SHAPE_OPTIONS: readonly ShapeKind[] = ['wave', 'layered-peaks', 'arc', 'tilt']
+
 const COPY: Record<
   LocaleId,
   {
-    controlsTitle: string
-    shapeLabel: string
-    shapeWave: string
-    shapePeaks: string
-    shapeArc: string
-    shapeTilt: string
+    shapeLabels: Record<ShapeKind, string>
     layersLabel: string
     complexityLabel: string
     amplitudeLabel: string
@@ -111,77 +108,77 @@ const COPY: Record<
     useGradient: string
     flipY: string
     randomize: string
-    previewTitle: string
     exportTitle: string
     downloadSvg: string
+    copySvg: string
     palettes: string
   }
 > = {
   en: {
-    controlsTitle: 'Wave Geometry & Palette',
-    shapeLabel: 'Divider Style',
-    shapeWave: 'Smooth Organic Wave',
-    shapePeaks: 'Layered Mountain Peaks',
-    shapeArc: 'Clean Curve / Arc',
-    shapeTilt: 'Diagonal Tilt',
-    layersLabel: 'Wave Layers',
-    complexityLabel: 'Wave Complexity',
+    shapeLabels: {
+      wave: 'Wave',
+      'layered-peaks': 'Peaks',
+      arc: 'Arc',
+      tilt: 'Tilt',
+    },
+    layersLabel: 'Layers',
+    complexityLabel: 'Complexity',
     amplitudeLabel: 'Amplitude',
-    heightLabel: 'SVG Height (px)',
-    colorFrom: 'Fill / Start Color',
+    heightLabel: 'Height (px)',
+    colorFrom: 'Start Color',
     colorTo: 'Gradient End',
-    bgColor: 'Backdrop Preview',
-    useGradient: 'Linear Gradient Fill',
-    flipY: 'Flip Vertically (Top Divider)',
-    randomize: 'Randomize Seed',
-    previewTitle: 'Live Section Divider Preview',
+    bgColor: 'Backdrop',
+    useGradient: 'Linear Gradient',
+    flipY: 'Flip Vertically',
+    randomize: 'Randomize',
     exportTitle: 'Export SVG / CSS / React JSX',
     downloadSvg: 'Download .svg',
-    palettes: 'Color Presets',
+    copySvg: 'Copy SVG',
+    palettes: 'Palettes',
   },
   'zh-CN': {
-    controlsTitle: '波浪几何形态与配色',
-    shapeLabel: '分割线样式',
-    shapeWave: '平滑有机波浪 (Wave)',
-    shapePeaks: '多层折线山峰 (Peaks)',
-    shapeArc: '柔和拱形弧线 (Arc)',
-    shapeTilt: '现代斜切边 (Tilt)',
+    shapeLabels: {
+      wave: '有机波浪',
+      'layered-peaks': '多层山峰',
+      arc: '柔和弧线',
+      tilt: '现代斜切',
+    },
     layersLabel: '叠加层数',
     complexityLabel: '波峰密度',
     amplitudeLabel: '波浪振幅',
     heightLabel: '画布高度 (px)',
-    colorFrom: '主色 / 渐变起色',
+    colorFrom: '主色 / 起色',
     colorTo: '渐变终色',
-    bgColor: '预览背景色',
-    useGradient: '启用线性渐变填充',
-    flipY: '垂直翻转（顶部过渡）',
-    randomize: '随机换一组波纹',
-    previewTitle: '页面分区过渡实时预览',
+    bgColor: '预览背景',
+    useGradient: '线性渐变',
+    flipY: '垂直翻转',
+    randomize: '随机换一组',
     exportTitle: '导出 SVG / CSS 背景 / React JSX',
     downloadSvg: '下载 .svg',
-    palettes: '精选配色',
+    copySvg: '复制 SVG',
+    palettes: '配色',
   },
   ja: {
-    controlsTitle: '波形パラメータ＆配色',
-    shapeLabel: '区切りスタイル',
-    shapeWave: 'なめらかウェーブ',
-    shapePeaks: 'レイヤー山脈ピーク',
-    shapeArc: 'カーブ / アーチ',
-    shapeTilt: '斜めティルト',
+    shapeLabels: {
+      wave: 'ウェーブ',
+      'layered-peaks': '山脈ピーク',
+      arc: 'アーチ',
+      tilt: 'ティルト',
+    },
     layersLabel: 'レイヤー数',
     complexityLabel: '波の数',
     amplitudeLabel: '振幅',
     heightLabel: '高さ (px)',
-    colorFrom: '開始カラー',
-    colorTo: '終了カラー',
-    bgColor: 'プレビュー背景',
-    useGradient: '線形グラデーション',
+    colorFrom: '開始色',
+    colorTo: '終了色',
+    bgColor: '背景色',
+    useGradient: 'グラデーション',
     flipY: '上下反転',
-    randomize: 'ランダム生成',
-    previewTitle: 'セクション区切りプレビュー',
+    randomize: 'ランダム',
     exportTitle: 'SVG / CSS / JSX エクスポート',
     downloadSvg: '.svg 保存',
-    palettes: 'カラープリセット',
+    copySvg: 'SVG コピー',
+    palettes: '配色',
   },
 }
 
@@ -268,190 +265,244 @@ export function SvgWaveDividerTool() {
     a.href = url
     a.download = `wave-divider-${shape}-${seed}.svg`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="pt-label mr-1">{copy.palettes}</span>
-          {COLOR_PRESETS.map((p) => (
-            <ToolButton
-              key={p.label}
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setColorFrom(p.from)
-                setColorTo(p.to)
-                setBgColor(p.bg)
-              }}
-            >
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full"
-                style={{ background: `linear-gradient(135deg, ${p.from}, ${p.to})` }}
-              />
-              {p.label}
-            </ToolButton>
-          ))}
-        </div>
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Unified Primary Wave Divider Studio Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {SHAPE_OPTIONS.map((id) => {
+                const active = shape === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setShape(id)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.shapeLabels[id]}
+                  </button>
+                )
+              })}
+            </div>
 
-        <ToolButton size="sm" onClick={() => setSeed((s) => (s * 31 + 17) % 99991)}>
-          <Shuffle className="h-3.5 w-3.5" />
-          {copy.randomize}
-        </ToolButton>
-      </div>
-
-      <ToolPanel eyebrow="LIVE PREVIEW" title={copy.previewTitle}>
-        <div
-          className="overflow-hidden rounded-2xl border border-[var(--pt-border)]"
-          style={{ backgroundColor: bgColor }}
-        >
-          <div className="flex items-center justify-between px-4 py-3 text-xs font-semibold text-white/70">
-            <span>HERO / SECTION BACKDROP</span>
-            <ToolBadge tone="neutral">
-              {width} × {height}
+            <ToolBadge tone="neutral" className="pt-mono">
+              {width}×{height} · {layers}L
             </ToolBadge>
           </div>
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            preserveAspectRatio="none"
-            className="block w-full"
-            style={{ height: `${Math.min(260, Math.max(100, height))}px` }}
-          >
-            {useGradient && (
-              <defs>
-                <linearGradient id="pt-wave-preview-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor={colorFrom} />
-                  <stop offset="100%" stopColor={colorTo} />
-                </linearGradient>
-              </defs>
-            )}
-            {layerPaths.map((p, idx) => (
-              <path
-                key={idx}
-                d={p.d}
-                fill={useGradient ? 'url(#pt-wave-preview-grad)' : colorFrom}
-                fillOpacity={p.opacity}
-              />
-            ))}
-          </svg>
-        </div>
-      </ToolPanel>
 
-      <ToolPanel eyebrow="PARAMETERS" title={copy.controlsTitle}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <ToolField label={copy.shapeLabel}>
-            <ToolSelect
-              value={shape}
-              onChange={(e) => setShape(e.target.value as ShapeKind)}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant="secondary"
+              onClick={() => setSeed((s) => (s * 31 + 17) % 99991)}
             >
-              <option value="wave">{copy.shapeWave}</option>
-              <option value="layered-peaks">{copy.shapePeaks}</option>
-              <option value="arc">{copy.shapeArc}</option>
-              <option value="tilt">{copy.shapeTilt}</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={`${copy.layersLabel}: ${layers}`}>
-            <input
-              type="range"
-              min={1}
-              max={4}
-              value={layers}
-              onChange={(e) => setLayers(Number(e.target.value))}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <ToolField label={`${copy.complexityLabel}: ${segments}`}>
-            <input
-              type="range"
-              min={3}
-              max={14}
-              value={segments}
-              onChange={(e) => setSegments(Number(e.target.value))}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <ToolField label={`${copy.amplitudeLabel}: ${amplitude}px`}>
-            <input
-              type="range"
-              min={12}
-              max={100}
-              value={amplitude}
-              onChange={(e) => setAmplitude(Number(e.target.value))}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{copy.randomize}</span>
+            </ToolButton>
+            <CopyButton value={svgMarkup} label={copy.copySvg} />
+            <ToolButton size="sm" variant="primary" onClick={handleDownload}>
+              <Download className="h-3.5 w-3.5" />
+              <span>{copy.downloadSvg}</span>
+            </ToolButton>
+          </div>
         </div>
 
-        <div className="mt-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <ToolField label={copy.heightLabel}>
-            <ToolInput
-              type="number"
-              min={80}
-              max={480}
-              value={heightInput}
-              onChange={(e) => {
-                const raw = e.target.value
-                setHeightInput(raw)
-                const parsed = Number(raw)
-                if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 80 && parsed <= 480) {
-                  setHeight(Math.round(parsed))
-                }
-              }}
-              onBlur={commitHeight}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitHeight()
-              }}
-            />
-          </ToolField>
-
-          <ToolField label={copy.colorFrom}>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={colorFrom}
-                onChange={(e) => setColorFrom(e.target.value)}
-                className="h-9 w-11 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent"
-              />
-              <ToolInput value={colorFrom} onChange={(e) => setColorFrom(e.target.value)} className="pt-mono text-xs" />
+        {/* Centerpiece: Live Divider Preview + Palette Strip + Geometry Controls */}
+        <div className="flex flex-col gap-3 lg:my-auto">
+          <div
+            className="overflow-hidden rounded-xl border border-[var(--pt-border)]"
+            style={{ backgroundColor: bgColor }}
+          >
+            <div className="flex items-center justify-between px-4 py-2 text-[11px] font-semibold tracking-wider text-white/70">
+              <span>HERO / SECTION BACKDROP</span>
+              <span className="pt-mono">#{seed}</span>
             </div>
-          </ToolField>
+            <svg
+              viewBox={`0 0 ${width} ${height}`}
+              preserveAspectRatio="none"
+              className="block h-[clamp(124px,calc(100svh-33rem),216px)] w-full"
+            >
+              {useGradient && (
+                <defs>
+                  <linearGradient id="pt-wave-preview-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor={colorFrom} />
+                    <stop offset="100%" stopColor={colorTo} />
+                  </linearGradient>
+                </defs>
+              )}
+              {layerPaths.map((p, idx) => (
+                <path
+                  key={idx}
+                  d={p.d}
+                  fill={useGradient ? 'url(#pt-wave-preview-grad)' : colorFrom}
+                  fillOpacity={p.opacity}
+                />
+              ))}
+            </svg>
+          </div>
 
-          <ToolField label={copy.colorTo}>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={colorTo}
-                onChange={(e) => setColorTo(e.target.value)}
-                className="h-9 w-11 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent"
-              />
-              <ToolInput value={colorTo} onChange={(e) => setColorTo(e.target.value)} className="pt-mono text-xs" />
+          {/* Palette Presets & Gradient / Flip Toggles */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="pt-label mr-1 text-[var(--pt-ink-muted)]">{copy.palettes}</span>
+              {COLOR_PRESETS.map((p) => (
+                <ToolButton
+                  key={p.label}
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setColorFrom(p.from)
+                    setColorTo(p.to)
+                    setBgColor(p.bg)
+                  }}
+                >
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-full"
+                    style={{ background: `linear-gradient(135deg, ${p.from}, ${p.to})` }}
+                  />
+                  {p.label}
+                </ToolButton>
+              ))}
             </div>
-          </ToolField>
 
-          <ToolField label={copy.bgColor}>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={bgColor}
-                onChange={(e) => setBgColor(e.target.value)}
-                className="h-9 w-11 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent"
-              />
-              <ToolInput value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="pt-mono text-xs" />
+            <div className="flex flex-wrap items-center gap-4">
+              <ToolToggle checked={useGradient} onChange={setUseGradient} label={copy.useGradient} />
+              <ToolToggle checked={flipY} onChange={setFlipY} label={copy.flipY} />
             </div>
-          </ToolField>
-        </div>
+          </div>
 
-        <div className="mt-3.5 flex flex-wrap gap-4 border-t border-[var(--pt-border-subtle)] pt-3">
-          <ToolToggle checked={useGradient} onChange={setUseGradient} label={copy.useGradient} />
-          <ToolToggle checked={flipY} onChange={setFlipY} label={copy.flipY} />
+          {/* Wave Geometry & Color Controls */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ToolField label={`${copy.layersLabel}: ${layers}`}>
+              <input
+                type="range"
+                min={1}
+                max={4}
+                value={layers}
+                onChange={(e) => setLayers(Number(e.target.value))}
+                className="mt-1.5 w-full accent-[var(--pt-accent)]"
+              />
+            </ToolField>
+
+            <ToolField label={`${copy.complexityLabel}: ${segments}`}>
+              <input
+                type="range"
+                min={3}
+                max={14}
+                value={segments}
+                onChange={(e) => setSegments(Number(e.target.value))}
+                className="mt-1.5 w-full accent-[var(--pt-accent)]"
+              />
+            </ToolField>
+
+            <ToolField label={`${copy.amplitudeLabel}: ${amplitude}px`}>
+              <input
+                type="range"
+                min={12}
+                max={100}
+                value={amplitude}
+                onChange={(e) => setAmplitude(Number(e.target.value))}
+                className="mt-1.5 w-full accent-[var(--pt-accent)]"
+              />
+            </ToolField>
+
+            <ToolField label={copy.heightLabel}>
+              <ToolInput
+                size="sm"
+                type="number"
+                min={80}
+                max={480}
+                value={heightInput}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setHeightInput(raw)
+                  const parsed = Number(raw)
+                  if (
+                    raw.trim() !== '' &&
+                    Number.isFinite(parsed) &&
+                    parsed >= 80 &&
+                    parsed <= 480
+                  ) {
+                    setHeight(Math.round(parsed))
+                  }
+                }}
+                onBlur={commitHeight}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitHeight()
+                }}
+                className="pt-mono text-xs"
+              />
+            </ToolField>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <ToolField label={copy.colorFrom}>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={colorFrom}
+                  onChange={(e) => setColorFrom(e.target.value)}
+                  className="h-8 w-10 shrink-0 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent p-0.5"
+                />
+                <ToolInput
+                  size="sm"
+                  value={colorFrom}
+                  onChange={(e) => setColorFrom(e.target.value)}
+                  className="pt-mono text-xs"
+                />
+              </div>
+            </ToolField>
+
+            <ToolField label={copy.colorTo}>
+              <div className={cn('flex items-center gap-2', !useGradient && 'opacity-50')}>
+                <input
+                  type="color"
+                  value={colorTo}
+                  onChange={(e) => setColorTo(e.target.value)}
+                  className="h-8 w-10 shrink-0 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent p-0.5"
+                />
+                <ToolInput
+                  size="sm"
+                  value={colorTo}
+                  onChange={(e) => setColorTo(e.target.value)}
+                  className="pt-mono text-xs"
+                />
+              </div>
+            </ToolField>
+
+            <ToolField label={copy.bgColor}>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={bgColor}
+                  onChange={(e) => setBgColor(e.target.value)}
+                  className="h-8 w-10 shrink-0 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent p-0.5"
+                />
+                <ToolInput
+                  size="sm"
+                  value={bgColor}
+                  onChange={(e) => setBgColor(e.target.value)}
+                  className="pt-mono text-xs"
+                />
+              </div>
+            </ToolField>
+          </div>
         </div>
       </ToolPanel>
 
+      {/* Below-the-Fold Export Code Panel */}
       <ToolPanel
         eyebrow="CODE"
         title={copy.exportTitle}

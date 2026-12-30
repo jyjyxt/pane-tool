@@ -4,6 +4,7 @@ import {
   Lock,
   LockOpen,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
@@ -14,19 +15,18 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
   ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type SlotMode = 'raffle' | 'combo'
 type RafflePresetKey = 'lunch' | 'prizes' | 'icebreaker' | 'lucky'
@@ -137,10 +137,9 @@ function escapeCsvCell(value: string): string {
 }
 
 interface CopyBundle {
-  cabinetEyebrow: string
-  cabinetTitle: string
   modeRaffle: string
   modeCombo: string
+  setupBtn: string
   spinBtn: string
   spinningBtn: string
   drawFiveBtn: string
@@ -154,28 +153,17 @@ interface CopyBundle {
   readyBanner: string
   emptyPoolBanner: string
   allLockedBanner: string
-  statPool: string
-  statPoolCombo: string
   statSpins: string
-  statRemaining: string
-  statUnlockedReels: string
-  statLastWinner: string
-  noneYet: string
-  controlsEyebrow: string
-  controlsTitle: string
+  statCombos: string
   toggleRemoveWinner: string
   toggleInstantSpin: string
   toggleSound: string
-  presetFieldLabel: string
   raffleEntriesLabel: string
   raffleEntriesHint: string
   eliminatedNote: (count: number) => string
-  totalWeightSub: (w: string) => string
   reelTitlePlaceholder: (n: number) => string
   reelItemsHint: (count: number) => string
-  historyEyebrow: string
   historyTitle: string
-  historyEmpty: string
   clearHistory: string
   copyHistory: string
   exportCsv: string
@@ -184,6 +172,7 @@ interface CopyBundle {
   colResult: string
   colDetail: string
   colTime: string
+  shortcutHint: string
   weightDetail: (weight: number, pct: string) => string
   heldDetail: (count: number) => string
   rafflePresets: Record<RafflePresetKey, { label: string; raw: string }>
@@ -195,10 +184,9 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    cabinetEyebrow: 'CSPRNG 3-Reel Machine',
-    cabinetTitle: 'Slot Machine Raffle & Combo Picker',
     modeRaffle: 'Raffle / Jackpot',
     modeCombo: '3-Column Combo',
+    setupBtn: 'Entries & Setup',
     spinBtn: 'Pull Lever / Spin',
     spinningBtn: 'Spinning...',
     drawFiveBtn: 'Draw 5x',
@@ -212,28 +200,17 @@ const COPY: Record<LocaleId, CopyBundle> = {
     readyBanner: 'Pull the lever or press Draw 5x to spin the reels.',
     emptyPoolBanner: 'All entries have been drawn — click Restore Pool to spin again.',
     allLockedBanner: 'All 3 reels are locked — unlock at least one reel to re-spin.',
-    statPool: 'Pool Size',
-    statPoolCombo: 'Combinations',
-    statSpins: 'Total Spins',
-    statRemaining: 'Remaining',
-    statUnlockedReels: 'Active Reels',
-    statLastWinner: 'Last Winner',
-    noneYet: '—',
-    controlsEyebrow: 'Reel Setup & Rules',
-    controlsTitle: 'Entries, Weights & Controls',
+    statSpins: 'spins',
+    statCombos: 'combos',
     toggleRemoveWinner: 'Remove winner after draw',
     toggleInstantSpin: 'Instant spin',
     toggleSound: 'Mechanical clicks & chime',
-    presetFieldLabel: 'Load Preset',
     raffleEntriesLabel: 'Participants / Prizes',
     raffleEntriesHint: 'One per line · optional Name *3 weight syntax',
     eliminatedNote: (count) => `${count} removed`,
-    totalWeightSub: (w) => `Total weight ${w}`,
     reelTitlePlaceholder: (n) => `Reel ${n} Title`,
     reelItemsHint: (count) => `${count} items`,
-    historyEyebrow: 'Audit Trail',
     historyTitle: 'Draw History',
-    historyEmpty: 'No spins yet. Your timestamped winners and combos will appear here.',
     clearHistory: 'Clear',
     copyHistory: 'Copy List',
     exportCsv: 'Export CSV',
@@ -242,6 +219,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     colResult: 'Result',
     colDetail: 'Notes',
     colTime: 'Time',
+    shortcutHint: 'Space = Pull Lever / Spin · Use HOLD buttons to lock reels in Combo mode',
     weightDetail: (w, pct) => `Weight ×${w} (${pct}%)`,
     heldDetail: (count) => (count > 0 ? `${count} reel locked` : 'All 3 reels spun'),
     rafflePresets: {
@@ -340,7 +318,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
         reels: [
           {
             title: 'Feature',
-            raw: 'Habit Tracker\nVoice Memo Vault\nOffline Calendar\nFocus Timer\nReading Queue\nExpense Splitter',
+            raw: 'Habit Tracker\nVoice Memo Vault\nDaily Planner\nFocus Timer\nReading Queue\nExpense Splitter',
           },
           {
             title: 'Audience',
@@ -348,17 +326,16 @@ const COPY: Record<LocaleId, CopyBundle> = {
           },
           {
             title: 'Twist',
-            raw: 'Zero-UI Keyboard Only\nRetro E-Ink Aesthetic\nMultiplayer Co-op\nOne-Minute Daily Cap\n100% Local-First\nVoice-Driven',
+            raw: 'Zero-UI Keyboard Only\nRetro E-Ink Aesthetic\nMultiplayer Co-op\nOne-Minute Daily Cap\nZero-Latency Instant\nVoice-Driven',
           },
         ],
       },
     },
   },
   'zh-CN': {
-    cabinetEyebrow: 'CSPRNG 三滚轮抽奖机',
-    cabinetTitle: '老虎机抽奖与三列组合器',
     modeRaffle: '抽奖 / 三连大奖',
     modeCombo: '三列组合模式',
+    setupBtn: '名单与设置',
     spinBtn: '拉动摇杆 / 开始',
     spinningBtn: '滚轮转动中...',
     drawFiveBtn: '批量 5 连抽',
@@ -372,28 +349,17 @@ const COPY: Record<LocaleId, CopyBundle> = {
     readyBanner: '拉动摇杆或点击「批量 5 连抽」启动三滚轮。',
     emptyPoolBanner: '奖池已全部抽完，点击「恢复奖池」即可重新开始。',
     allLockedBanner: '三列均已锁定，请至少解锁一列后再摇奖。',
-    statPool: '奖池总数',
-    statPoolCombo: '组合总数',
-    statSpins: '累计抽取',
-    statRemaining: '剩余可抽',
-    statUnlockedReels: '可转动列',
-    statLastWinner: '最近结果',
-    noneYet: '—',
-    controlsEyebrow: '滚轮配置与规则',
-    controlsTitle: '名单、权重与运行开关',
+    statSpins: '次抽取',
+    statCombos: '种组合',
     toggleRemoveWinner: '抽中后自动移出（不重复）',
     toggleInstantSpin: '极速直出（跳过动画）',
     toggleSound: '机械棘轮与中奖音效',
-    presetFieldLabel: '快速预设',
     raffleEntriesLabel: '参与者 / 奖品列表',
     raffleEntriesHint: '每行一项 · 支持「名称 *3」权重语法',
     eliminatedNote: (count) => `已移出 ${count} 项`,
-    totalWeightSub: (w) => `总权重 ${w}`,
     reelTitlePlaceholder: (n) => `第 ${n} 列标题`,
     reelItemsHint: (count) => `${count} 项`,
-    historyEyebrow: '抽奖记录',
     historyTitle: '历史开奖日志',
-    historyEmpty: '暂无抽取记录，开奖后会自动在此记录时间戳与结果。',
     clearHistory: '清空',
     copyHistory: '复制列表',
     exportCsv: '导出 CSV',
@@ -402,6 +368,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     colResult: '结果',
     colDetail: '备注',
     colTime: '时间',
+    shortcutHint: 'Space = 拉动摇杆开始 · 组合模式下可点击「锁定」固定单列滚轮',
     weightDetail: (w, pct) => `权重 ×${w} (${pct}%)`,
     heldDetail: (count) => (count > 0 ? `锁定 ${count} 列` : '三列全转'),
     rafflePresets: {
@@ -500,7 +467,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
         reels: [
           {
             title: '功能',
-            raw: '习惯打卡器\n语音备忘录\n离线日历\n番茄专注钟\n稍后阅读清单\n旅行 AA 记账',
+            raw: '习惯打卡器\n语音备忘录\n每日日程表\n番茄专注钟\n稍后阅读清单\n旅行 AA 记账',
           },
           {
             title: '人群',
@@ -508,17 +475,16 @@ const COPY: Record<LocaleId, CopyBundle> = {
           },
           {
             title: '脑洞',
-            raw: '纯键盘零界面\n复古墨水屏风\n多人联机协作\n每天限用一分钟\n100% 本地优先\n全语音交互',
+            raw: '纯键盘零界面\n复古墨水屏风\n多人联机协作\n每天限用一分钟\n零延迟极速响应\n全语音交互',
           },
         ],
       },
     },
   },
   ja: {
-    cabinetEyebrow: 'CSPRNG 3 リール抽選機',
-    cabinetTitle: 'スロット抽選＆3 列コンボピッカー',
     modeRaffle: '抽選 / ジャックポット',
     modeCombo: '3 列コンボモード',
+    setupBtn: '設定・編集',
     spinBtn: 'レバーを引く / 回転',
     spinningBtn: '回転中...',
     drawFiveBtn: '5 回まとめて抽選',
@@ -532,28 +498,17 @@ const COPY: Record<LocaleId, CopyBundle> = {
     readyBanner: 'レバーを引くか「5 回まとめて抽選」を押してスタート。',
     emptyPoolBanner: 'すべての項目が当選済みです。「プールを復元」で再開できます。',
     allLockedBanner: '全 3 リールがロック中です。少なくとも 1 列のロックを解除してください。',
-    statPool: '総エントリ数',
-    statPoolCombo: '組み合わせ数',
-    statSpins: '累計回転数',
-    statRemaining: '残り候補',
-    statUnlockedReels: '回転対象',
-    statLastWinner: '直近の結果',
-    noneYet: '—',
-    controlsEyebrow: 'リール設定とルール',
-    controlsTitle: '候補リスト・重み・オプション',
+    statSpins: '回転',
+    statCombos: '通り',
     toggleRemoveWinner: '当選後にリストから除外',
     toggleInstantSpin: '即時結果（演出スキップ）',
     toggleSound: 'クリック音＆ファンファーレ',
-    presetFieldLabel: 'プリセット読込',
     raffleEntriesLabel: '参加者 / 景品リスト',
     raffleEntriesHint: '1 行 1 項目 · 「名前 *3」形式で重み指定可',
     eliminatedNote: (count) => `${count} 件除外済み`,
-    totalWeightSub: (w) => `合計重み ${w}`,
     reelTitlePlaceholder: (n) => `リール ${n} 見出し`,
     reelItemsHint: (count) => `${count} 件`,
-    historyEyebrow: '抽選ログ',
     historyTitle: '当選履歴',
-    historyEmpty: 'まだ履歴がありません。回転すると時刻付きの結果がここに記録されます。',
     clearHistory: 'クリア',
     copyHistory: 'リストをコピー',
     exportCsv: 'CSV 出力',
@@ -562,6 +517,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     colResult: '結果',
     colDetail: '詳細',
     colTime: '時刻',
+    shortcutHint: 'Space = レバーを引いて回転 · コンボモードでは各列をホールド可能',
     weightDetail: (w, pct) => `重み ×${w} (${pct}%)`,
     heldDetail: (count) => (count > 0 ? `${count} 列ロック` : '全 3 列回転'),
     rafflePresets: {
@@ -660,7 +616,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
         reels: [
           {
             title: '機能',
-            raw: '習慣トラッカー\n音声メモ金庫\nオフライン予定表\n集中タイマー\nあとで読むリスト\n割り勘メモ',
+            raw: '習慣トラッカー\n音声メモ金庫\nデイリー予定表\n集中タイマー\nあとで読むリスト\n割り勘メモ',
           },
           {
             title: '対象',
@@ -668,7 +624,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
           },
           {
             title: 'ひねり',
-            raw: '完全キーボード操作\nレトロ電子ペーパー風\nマルチ協力プレイ\n1日1分だけ使える\n100%ローカル完結\n音声コマンド専用',
+            raw: '完全キーボード操作\nレトロ電子ペーパー風\nマルチ協力プレイ\n1日1分だけ使える\nゼロ遅延・即応\n音声コマンド専用',
           },
         ],
       },
@@ -687,6 +643,7 @@ export function SlotMachinePickerTool() {
   const copy = useLocalizedCopy(COPY)
 
   const [mode, setMode] = useState<SlotMode>('raffle')
+  const [setupOpen, setSetupOpen] = useState(false)
   const [rafflePreset, setRafflePreset] = useState<RafflePresetKey>('lunch')
   const [comboPreset, setComboPreset] = useState<ComboPresetKey>('story')
 
@@ -1344,506 +1301,515 @@ export function SlotMachinePickerTool() {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const lastWinnerLabel = history.length > 0 ? history[0].result : copy.noneYet
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+      if (event.code === 'Space') {
+        event.preventDefault()
+        handleSpin()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleSpin])
 
   return (
-    <div className="space-y-4">
-      {/* Main 3-Reel Slot Machine Cabinet */}
-      <ToolPanel
-        eyebrow={copy.cabinetEyebrow}
-        title={copy.cabinetTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ToolButton
-              variant={mode === 'raffle' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => handleModeChange('raffle')}
-            >
-              <Trophy className="h-3.5 w-3.5" />
-              <span>{copy.modeRaffle}</span>
-            </ToolButton>
-            <ToolButton
-              variant={mode === 'combo' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => handleModeChange('combo')}
-            >
-              <Dices className="h-3.5 w-3.5" />
-              <span>{copy.modeCombo}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        {/* Celebratory / Status Banner */}
-        <div
-          className={cn(
-            'mb-4 flex flex-wrap items-center justify-between gap-2 border px-3.5 py-2.5 transition-colors',
-            winBanner
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/10 text-[var(--pt-ink)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
-          )}
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            {winBanner ? (
-              <>
-                <ToolBadge tone="accent">
-                  <Sparkles className="h-3 w-3" />
-                  <span>{winBanner.mode === 'raffle' ? copy.jackpotTag : copy.comboTag}</span>
-                </ToolBadge>
-                <span className="truncate text-sm font-bold text-[var(--pt-ink)] sm:text-base">
-                  {winBanner.headline}
-                </span>
-              </>
-            ) : (
-              <span className="text-xs font-medium">
-                {mode === 'raffle' && activeEntries.length === 0
-                  ? copy.emptyPoolBanner
-                  : mode === 'combo' && unlockedReelCount === 0
-                    ? copy.allLockedBanner
-                    : copy.readyBanner}
-              </span>
-            )}
-          </div>
-          {winBanner && (
-            <div className="flex items-center gap-2">
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {winBanner.detail}
-              </span>
-              <CopyButton value={winBanner.headline} size="sm" />
-            </div>
-          )}
-        </div>
-
-        {/* 3-Reel Slot Window + Lever */}
-        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-stretch">
-          <div className="relative flex-1 overflow-hidden border-2 border-[var(--pt-border-strong,var(--pt-border))] bg-[var(--pt-surface-alt)] p-3 sm:p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <ToolBadge tone="neutral">{copy.paylineTag}</ToolBadge>
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {mode === 'raffle'
-                  ? `${activeEntries.length} / ${parsedEntries.length}`
-                  : `${unlockedReelCount} / 3`}
-              </span>
-            </div>
-
-            {/* Reel Column Headers */}
-            <div className="mb-1.5 grid grid-cols-3 gap-2 sm:gap-3">
-              {REEL_INDICES.map((reelIdx) => {
-                const locked = mode === 'combo' && lockedReels[reelIdx]
-                const headerLabel =
-                  mode === 'combo'
-                    ? comboReels[reelIdx].title || copy.reelTitlePlaceholder(reelIdx + 1)
-                    : `REEL ${reelIdx + 1}`
-
-                return (
-                  <div key={reelIdx} className="flex items-center justify-between gap-1 px-0.5">
-                    <span className="pt-label truncate">{headerLabel}</span>
-                    {locked && (
-                      <ToolBadge tone="accent2" className="px-1.5 py-0 text-[0.75rem]">
-                        {copy.holdLocked}
-                      </ToolBadge>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-            {/* 3 Vertical Reels + Centered Payline Bar */}
-            <div className="relative">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-2 top-1/2 z-10 -translate-y-1/2"
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Main 3-Reel Slot Machine Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              <button
+                type="button"
+                aria-pressed={mode === 'raffle'}
+                onClick={() => handleModeChange('raffle')}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  mode === 'raffle'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
               >
-                <div className="flex items-center justify-between">
-                  <span className="h-3.5 w-1.5 bg-[var(--pt-accent)]" />
-                  <div className="h-14 flex-1 border-y-2 border-[var(--pt-accent)] bg-[var(--pt-accent)]/10" />
-                  <span className="h-3.5 w-1.5 bg-[var(--pt-accent)]" />
-                </div>
-              </div>
+                <Trophy className="h-3.5 w-3.5" />
+                <span>{copy.modeRaffle}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === 'combo'}
+                onClick={() => handleModeChange('combo')}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  mode === 'combo'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
+              >
+                <Dices className="h-3.5 w-3.5" />
+                <span>{copy.modeCombo}</span>
+              </button>
+            </div>
 
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                {REEL_INDICES.map((reelIdx) => {
-                  const items = reelDisplayLists[reelIdx]
-                  const centerIdx = reelIndices[reelIdx]
-                  const prevItem = wrapAt(items, centerIdx - 1) ?? '—'
-                  const activeItem = wrapAt(items, centerIdx) ?? '—'
-                  const nextItem = wrapAt(items, centerIdx + 1) ?? '—'
-                  const spinning = reelSpinning[reelIdx]
-                  const locked = mode === 'combo' && lockedReels[reelIdx]
-
-                  return (
-                    <div
-                      key={reelIdx}
+            {/* Quick Presets */}
+            <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {mode === 'raffle'
+                ? (Object.keys(copy.rafflePresets) as RafflePresetKey[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={rafflePreset === key}
+                      onClick={() => handleRafflePresetChange(key)}
                       className={cn(
-                        'relative flex h-44 flex-col justify-between overflow-hidden border bg-[var(--pt-surface-elevated)] px-2 py-2.5 text-center transition-all',
-                        locked
-                          ? 'border-[var(--pt-accent-2)] ring-1 ring-[var(--pt-accent-2)]'
-                          : winBanner && !isSpinning
-                            ? 'border-[var(--pt-accent)]'
-                            : 'border-[var(--pt-border)]',
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                        rafflePreset === key
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
                       )}
                     >
-                      {/* Previous Item */}
-                      <div
-                        className={cn(
-                          'truncate pt-mono text-xs text-[var(--pt-ink-muted)] opacity-55 transition-all duration-75',
-                          spinning && 'translate-y-1 blur-[0.6px]',
-                        )}
-                        title={prevItem}
-                      >
-                        {prevItem}
-                      </div>
+                      {copy.rafflePresets[key].label}
+                    </button>
+                  ))
+                : (Object.keys(copy.comboPresets) as ComboPresetKey[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={comboPreset === key}
+                      onClick={() => handleComboPresetChange(key)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                        comboPreset === key
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.comboPresets[key].label}
+                    </button>
+                  ))}
+            </div>
 
-                      {/* Active Center Payline Item */}
-                      <div
-                        className={cn(
-                          'relative z-20 flex h-12 items-center justify-center px-1 text-xs font-bold leading-snug text-[var(--pt-ink)] transition-transform duration-75 sm:text-sm',
-                          spinning && 'scale-95 blur-[0.8px]',
-                          !spinning && winBanner && 'text-[var(--pt-accent)]',
-                        )}
-                        title={activeItem}
-                      >
-                        <span className="line-clamp-2 break-words">{activeItem}</span>
-                      </div>
+            {/* Compact Tabular Telemetry */}
+            <div className="hidden items-center gap-1.5 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)] xl:flex">
+              <span>
+                {mode === 'raffle'
+                  ? `${activeEntries.length}/${parsedEntries.length}`
+                  : `${totalCombinations.toLocaleString()} ${copy.statCombos}`}
+              </span>
+              {mode === 'raffle' && eliminatedIds.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{copy.eliminatedNote(eliminatedIds.length)}</span>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span>
+                {totalSpins} {copy.statSpins}
+              </span>
+            </div>
+          </div>
 
-                      {/* Next Item */}
-                      <div
-                        className={cn(
-                          'truncate pt-mono text-xs text-[var(--pt-ink-muted)] opacity-55 transition-all duration-75',
-                          spinning && '-translate-y-1 blur-[0.6px]',
-                        )}
-                        title={nextItem}
-                      >
-                        {nextItem}
-                      </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              aria-label={copy.toggleSound}
+              title={copy.toggleSound}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </ToolButton>
+
+            <ToolButton
+              variant={setupOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSetupOpen((v) => !v)}
+              aria-expanded={setupOpen}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.setupBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Entries & Rules Drawer */}
+        {setupOpen && (
+          <div className="mb-3 space-y-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              {mode === 'raffle' && (
+                <ToolToggle
+                  checked={removeWinner}
+                  onChange={setRemoveWinner}
+                  label={copy.toggleRemoveWinner}
+                />
+              )}
+              <ToolToggle
+                checked={instantSpin}
+                onChange={setInstantSpin}
+                label={copy.toggleInstantSpin}
+              />
+              <ToolToggle
+                checked={soundEnabled}
+                onChange={setSoundEnabled}
+                label={copy.toggleSound}
+              />
+            </div>
+
+            {mode === 'raffle' ? (
+              <ToolField
+                label={copy.raffleEntriesLabel}
+                hint={copy.raffleEntriesHint}
+                actions={
+                  eliminatedIds.length > 0 ? (
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEliminatedIds([])}
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>{copy.resetPoolBtn}</span>
+                    </ToolButton>
+                  ) : undefined
+                }
+              >
+                <ToolTextarea
+                  rows={5}
+                  value={raffleRaw}
+                  onChange={(e) => {
+                    clearScheduledTimers()
+                    setIsSpinning(false)
+                    setReelSpinning([false, false, false])
+                    setLeverPulled(false)
+                    setRaffleRaw(e.target.value)
+                    setEliminatedIds([])
+                  }}
+                  className="pt-mono text-xs leading-relaxed"
+                />
+              </ToolField>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-3">
+                {REEL_INDICES.map((reelIdx) => (
+                  <div key={reelIdx} className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
+                    <ToolField
+                      label={`REEL ${reelIdx + 1}`}
+                      hint={copy.reelItemsHint(comboLists[reelIdx].length)}
+                      actions={
+                        lockedReels[reelIdx] ? (
+                          <ToolBadge tone="accent2">{copy.holdLocked}</ToolBadge>
+                        ) : undefined
+                      }
+                    >
+                      <ToolInput
+                        size="sm"
+                        value={comboReels[reelIdx].title}
+                        placeholder={copy.reelTitlePlaceholder(reelIdx + 1)}
+                        onChange={(e) => updateComboReel(reelIdx, { title: e.target.value })}
+                        className="font-semibold"
+                      />
+                    </ToolField>
+                    <ToolTextarea
+                      rows={5}
+                      value={comboReels[reelIdx].raw}
+                      onChange={(e) => updateComboReel(reelIdx, { raw: e.target.value })}
+                      className="pt-mono text-xs leading-relaxed"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Centered Slot Cabinet Centerpiece */}
+        <div className="mx-auto flex w-full max-w-[820px] flex-col gap-3 py-1 lg:my-auto">
+          {/* Celebratory / Status Banner */}
+          <div
+            className={cn(
+              'flex min-h-[46px] flex-wrap items-center justify-between gap-2 border px-3.5 py-2 transition-colors',
+              winBanner
+                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/10 text-[var(--pt-ink)]'
+                : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              {winBanner ? (
+                <>
+                  <ToolBadge tone="accent">
+                    <Sparkles className="h-3 w-3" />
+                    <span>{winBanner.mode === 'raffle' ? copy.jackpotTag : copy.comboTag}</span>
+                  </ToolBadge>
+                  <span className="truncate text-sm font-bold text-[var(--pt-ink)] sm:text-base">
+                    {winBanner.headline}
+                  </span>
+                </>
+              ) : (
+                <span className="text-xs font-medium">
+                  {mode === 'raffle' && activeEntries.length === 0
+                    ? copy.emptyPoolBanner
+                    : mode === 'combo' && unlockedReelCount === 0
+                      ? copy.allLockedBanner
+                      : copy.readyBanner}
+                </span>
+              )}
+            </div>
+            {winBanner && (
+              <div className="flex items-center gap-2">
+                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {winBanner.detail}
+                </span>
+                <CopyButton value={winBanner.headline} size="sm" />
+              </div>
+            )}
+          </div>
+
+          {/* 3-Reel Slot Window + Lever */}
+          <div className="relative flex flex-col gap-3 sm:flex-row sm:items-stretch">
+            <div className="relative flex-1 overflow-hidden border-2 border-[var(--pt-border-strong,var(--pt-border))] bg-[var(--pt-surface-alt)] p-3 sm:p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <ToolBadge tone="neutral">{copy.paylineTag}</ToolBadge>
+                <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                  {mode === 'raffle'
+                    ? `${activeEntries.length} / ${parsedEntries.length}`
+                    : `${unlockedReelCount} / 3`}
+                </span>
+              </div>
+
+              {/* Reel Column Headers */}
+              <div className="mb-1.5 grid grid-cols-3 gap-2 sm:gap-3">
+                {REEL_INDICES.map((reelIdx) => {
+                  const locked = mode === 'combo' && lockedReels[reelIdx]
+                  const headerLabel =
+                    mode === 'combo'
+                      ? comboReels[reelIdx].title || copy.reelTitlePlaceholder(reelIdx + 1)
+                      : `REEL ${reelIdx + 1}`
+
+                  return (
+                    <div key={reelIdx} className="flex items-center justify-between gap-1 px-0.5">
+                      <span className="pt-label truncate">{headerLabel}</span>
+                      {locked && (
+                        <ToolBadge tone="accent2" className="px-1.5 py-0 text-[0.75rem]">
+                          {copy.holdLocked}
+                        </ToolBadge>
+                      )}
                     </div>
                   )
                 })}
               </div>
+
+              {/* 3 Vertical Reels + Centered Payline Bar */}
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-x-2 top-1/2 z-10 -translate-y-1/2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="h-3.5 w-1.5 bg-[var(--pt-accent)]" />
+                    <div className="h-14 flex-1 border-y-2 border-[var(--pt-accent)] bg-[var(--pt-accent)]/10" />
+                    <span className="h-3.5 w-1.5 bg-[var(--pt-accent)]" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  {REEL_INDICES.map((reelIdx) => {
+                    const items = reelDisplayLists[reelIdx]
+                    const centerIdx = reelIndices[reelIdx]
+                    const prevItem = wrapAt(items, centerIdx - 1) ?? '—'
+                    const activeItem = wrapAt(items, centerIdx) ?? '—'
+                    const nextItem = wrapAt(items, centerIdx + 1) ?? '—'
+                    const spinning = reelSpinning[reelIdx]
+                    const locked = mode === 'combo' && lockedReels[reelIdx]
+
+                    return (
+                      <div
+                        key={reelIdx}
+                        className={cn(
+                          'relative flex h-44 flex-col justify-between overflow-hidden border bg-[var(--pt-surface-elevated)] px-2 py-2.5 text-center transition-all lg:h-[clamp(11rem,calc(100svh-31rem),14.5rem)]',
+                          locked
+                            ? 'border-[var(--pt-accent-2)] ring-1 ring-[var(--pt-accent-2)]'
+                            : winBanner && !isSpinning
+                              ? 'border-[var(--pt-accent)]'
+                              : 'border-[var(--pt-border)]',
+                        )}
+                      >
+                        {/* Previous Item */}
+                        <div
+                          className={cn(
+                            'truncate pt-mono text-xs text-[var(--pt-ink-muted)] opacity-55 transition-all duration-75',
+                            spinning && 'translate-y-1 blur-[0.6px]',
+                          )}
+                          title={prevItem}
+                        >
+                          {prevItem}
+                        </div>
+
+                        {/* Active Center Payline Item */}
+                        <div
+                          className={cn(
+                            'relative z-20 flex h-12 items-center justify-center px-1 text-xs font-bold leading-snug text-[var(--pt-ink)] transition-transform duration-75 sm:text-sm',
+                            spinning && 'scale-95 blur-[0.8px]',
+                            !spinning && winBanner && 'text-[var(--pt-accent)]',
+                          )}
+                          title={activeItem}
+                        >
+                          <span className="line-clamp-2 break-words">{activeItem}</span>
+                        </div>
+
+                        {/* Next Item */}
+                        <div
+                          className={cn(
+                            'truncate pt-mono text-xs text-[var(--pt-ink-muted)] opacity-55 transition-all duration-75',
+                            spinning && '-translate-y-1 blur-[0.6px]',
+                          )}
+                          title={nextItem}
+                        >
+                          {nextItem}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Per-Reel Hold / Lock Controls (Combo Mode) */}
+              {mode === 'combo' && (
+                <div className="mt-2.5 grid grid-cols-3 gap-2 sm:gap-3">
+                  {REEL_INDICES.map((reelIdx) => {
+                    const locked = lockedReels[reelIdx]
+                    return (
+                      <ToolButton
+                        key={reelIdx}
+                        variant={locked ? 'primary' : 'secondary'}
+                        size="sm"
+                        disabled={isSpinning}
+                        onClick={() => toggleLockReel(reelIdx)}
+                        className="w-full"
+                      >
+                        {locked ? (
+                          <Lock className="h-3.5 w-3.5" />
+                        ) : (
+                          <LockOpen className="h-3.5 w-3.5" />
+                        )}
+                        <span>{locked ? copy.holdLocked : copy.holdUnlocked}</span>
+                      </ToolButton>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
-            {/* Per-Reel Hold / Lock Controls (Combo Mode) */}
-            {mode === 'combo' && (
-              <div className="mt-2.5 grid grid-cols-3 gap-2 sm:gap-3">
-                {REEL_INDICES.map((reelIdx) => {
-                  const locked = lockedReels[reelIdx]
-                  return (
-                    <ToolButton
-                      key={reelIdx}
-                      variant={locked ? 'primary' : 'secondary'}
-                      size="sm"
-                      disabled={isSpinning}
-                      onClick={() => toggleLockReel(reelIdx)}
-                      className="w-full"
-                    >
-                      {locked ? (
-                        <Lock className="h-3.5 w-3.5" />
-                      ) : (
-                        <LockOpen className="h-3.5 w-3.5" />
-                      )}
-                      <span>{locked ? copy.holdLocked : copy.holdUnlocked}</span>
-                    </ToolButton>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Side Lever / Action Column */}
-          <div className="flex flex-row items-stretch justify-between gap-2 sm:w-44 sm:flex-col">
-            <button
-              type="button"
-              onClick={handleSpin}
-              disabled={!canSpin}
-              className={cn(
-                'pt-btn-primary group relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-2 px-4 py-3 text-center transition-transform disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[144px]',
-                leverPulled && 'translate-y-1 scale-[0.98]',
-              )}
-            >
-              <span
+            {/* Side Lever / Action Column */}
+            <div className="flex flex-row items-stretch justify-between gap-2 sm:w-44 sm:flex-col">
+              <button
+                type="button"
+                onClick={handleSpin}
+                disabled={!canSpin}
+                style={{ borderRadius: 'var(--pt-radius-card)' }}
                 className={cn(
-                  'flex h-9 w-9 items-center justify-center rounded-full border border-current/35 bg-current/10 transition-transform duration-200',
-                  leverPulled && 'translate-y-2',
-                  isSpinning && 'animate-spin',
+                  'pt-btn-primary group relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-2 px-4 py-3 text-center transition-transform disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[144px]',
+                  leverPulled && 'translate-y-1 scale-[0.98]',
                 )}
               >
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <span className="text-xs font-bold uppercase tracking-wider">
-                {isSpinning ? copy.spinningBtn : copy.spinBtn}
-              </span>
-            </button>
+                <span
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-full border border-current/35 bg-current/10 transition-transform duration-200',
+                    leverPulled && 'translate-y-2',
+                    isSpinning && 'animate-spin',
+                  )}
+                >
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  {isSpinning ? copy.spinningBtn : copy.spinBtn}
+                </span>
+              </button>
 
-            <div className="flex flex-col gap-2 sm:w-full">
-              <ToolButton
-                variant="secondary"
-                size="sm"
-                onClick={handleBatchDraw}
-                disabled={!canSpin}
-                className="w-full"
-              >
-                <Zap className="h-3.5 w-3.5" />
-                <span>{copy.drawFiveBtn}</span>
-              </ToolButton>
-
-              {mode === 'raffle' && eliminatedIds.length > 0 && (
+              <div className="flex flex-col gap-2 sm:w-full">
                 <ToolButton
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  onClick={() => {
-                    setEliminatedIds([])
-                    setWinBanner(null)
-                  }}
+                  onClick={handleBatchDraw}
+                  disabled={!canSpin}
                   className="w-full"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{copy.resetPoolBtn}</span>
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>{copy.drawFiveBtn}</span>
                 </ToolButton>
-              )}
 
-              {mode === 'combo' && lockedReels.some(Boolean) && (
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  disabled={isSpinning}
-                  onClick={() => setLockedReels([false, false, false])}
-                  className="w-full"
-                >
-                  <LockOpen className="h-3.5 w-3.5" />
-                  <span>{copy.unlockAllBtn}</span>
-                </ToolButton>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Stats Bar */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <StatTile
-            label={mode === 'raffle' ? copy.statPool : copy.statPoolCombo}
-            value={mode === 'raffle' ? parsedEntries.length : totalCombinations.toLocaleString()}
-            sub={
-              mode === 'raffle'
-                ? copy.totalWeightSub(Number(totalActiveWeight.toFixed(1)).toString())
-                : `${comboLists[0].length}×${comboLists[1].length}×${comboLists[2].length}`
-            }
-          />
-          <StatTile label={copy.statSpins} value={totalSpins} />
-          <StatTile
-            label={mode === 'raffle' ? copy.statRemaining : copy.statUnlockedReels}
-            value={mode === 'raffle' ? activeEntries.length : `${unlockedReelCount} / 3`}
-            sub={
-              mode === 'raffle' && eliminatedIds.length > 0
-                ? copy.eliminatedNote(eliminatedIds.length)
-                : undefined
-            }
-          />
-          <StatTile
-            label={copy.statLastWinner}
-            value={
-              lastWinnerLabel.length > 18
-                ? `${lastWinnerLabel.slice(0, 17)}…`
-                : lastWinnerLabel
-            }
-          />
-        </div>
-      </ToolPanel>
-
-      {/* Configuration & Preset Controls */}
-      <ToolPanel
-        eyebrow={copy.controlsEyebrow}
-        title={copy.controlsTitle}
-        actions={
-          <div className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
-            {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-          </div>
-        }
-      >
-        <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-[var(--pt-border)] pb-3.5">
-          {mode === 'raffle' && (
-            <ToolToggle
-              checked={removeWinner}
-              onChange={setRemoveWinner}
-              label={copy.toggleRemoveWinner}
-            />
-          )}
-          <ToolToggle
-            checked={instantSpin}
-            onChange={setInstantSpin}
-            label={copy.toggleInstantSpin}
-          />
-          <ToolToggle
-            checked={soundEnabled}
-            onChange={setSoundEnabled}
-            label={copy.toggleSound}
-          />
-        </div>
-
-        {mode === 'raffle' ? (
-          <div className="grid gap-4 md:grid-cols-[220px_1fr]">
-            <div className="space-y-3">
-              <ToolField label={copy.presetFieldLabel}>
-                <ToolSelect
-                  value={rafflePreset}
-                  onChange={(e) => handleRafflePresetChange(e.target.value as RafflePresetKey)}
-                >
-                  {(Object.keys(copy.rafflePresets) as RafflePresetKey[]).map((key) => (
-                    <option key={key} value={key}>
-                      {copy.rafflePresets[key].label}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <div className="flex flex-wrap gap-1.5">
-                {(Object.keys(copy.rafflePresets) as RafflePresetKey[]).map((key) => (
-                  <ToolButton
-                    key={key}
-                    variant={rafflePreset === key ? 'primary' : 'ghost'}
-                    size="sm"
-                    onClick={() => handleRafflePresetChange(key)}
-                  >
-                    {copy.rafflePresets[key].label}
-                  </ToolButton>
-                ))}
-              </div>
-            </div>
-
-            <ToolField
-              label={copy.raffleEntriesLabel}
-              hint={copy.raffleEntriesHint}
-              actions={
-                eliminatedIds.length > 0 ? (
+                {mode === 'raffle' && eliminatedIds.length > 0 && (
                   <ToolButton
                     variant="ghost"
                     size="sm"
-                    onClick={() => setEliminatedIds([])}
+                    onClick={() => {
+                      setEliminatedIds([])
+                      setWinBanner(null)
+                    }}
+                    className="w-full"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                     <span>{copy.resetPoolBtn}</span>
                   </ToolButton>
-                ) : undefined
-              }
-            >
-              <ToolTextarea
-                rows={7}
-                value={raffleRaw}
-                onChange={(e) => {
-                  clearScheduledTimers()
-                  setIsSpinning(false)
-                  setReelSpinning([false, false, false])
-                  setLeverPulled(false)
-                  setRaffleRaw(e.target.value)
-                  setEliminatedIds([])
-                }}
-                className="pt-mono text-xs leading-relaxed"
-              />
-            </ToolField>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <ToolField label={copy.presetFieldLabel} className="min-w-[220px]">
-                <ToolSelect
-                  value={comboPreset}
-                  onChange={(e) => handleComboPresetChange(e.target.value as ComboPresetKey)}
-                >
-                  {(Object.keys(copy.comboPresets) as ComboPresetKey[]).map((key) => (
-                    <option key={key} value={key}>
-                      {copy.comboPresets[key].label}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
+                )}
 
-              <div className="flex flex-wrap gap-1.5">
-                {(Object.keys(copy.comboPresets) as ComboPresetKey[]).map((key) => (
+                {mode === 'combo' && lockedReels.some(Boolean) && (
                   <ToolButton
-                    key={key}
-                    variant={comboPreset === key ? 'primary' : 'ghost'}
+                    variant="ghost"
                     size="sm"
-                    onClick={() => handleComboPresetChange(key)}
+                    disabled={isSpinning}
+                    onClick={() => setLockedReels([false, false, false])}
+                    className="w-full"
                   >
-                    {copy.comboPresets[key].label}
+                    <LockOpen className="h-3.5 w-3.5" />
+                    <span>{copy.unlockAllBtn}</span>
                   </ToolButton>
-                ))}
+                )}
               </div>
             </div>
-
-            <div className="grid gap-3 md:grid-cols-3">
-              {REEL_INDICES.map((reelIdx) => (
-                <div key={reelIdx} className="space-y-2 border border-[var(--pt-border)] p-3">
-                  <ToolField
-                    label={`REEL ${reelIdx + 1}`}
-                    hint={copy.reelItemsHint(comboLists[reelIdx].length)}
-                    actions={
-                      lockedReels[reelIdx] ? (
-                        <ToolBadge tone="accent2">{copy.holdLocked}</ToolBadge>
-                      ) : undefined
-                    }
-                  >
-                    <ToolInput
-                      value={comboReels[reelIdx].title}
-                      placeholder={copy.reelTitlePlaceholder(reelIdx + 1)}
-                      onChange={(e) => updateComboReel(reelIdx, { title: e.target.value })}
-                      className="text-xs font-semibold"
-                    />
-                  </ToolField>
-                  <ToolTextarea
-                    rows={6}
-                    value={comboReels[reelIdx].raw}
-                    onChange={(e) => updateComboReel(reelIdx, { raw: e.target.value })}
-                    className="pt-mono text-xs leading-relaxed"
-                  />
-                </div>
-              ))}
-            </div>
           </div>
-        )}
+        </div>
       </ToolPanel>
 
-      {/* Draw History Panel */}
-      <ToolPanel
-        eyebrow={copy.historyEyebrow}
-        title={copy.historyTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <CopyButton value={historyCopyText} label={copy.copyHistory} />
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              disabled={history.length === 0}
-              onClick={handleExportCsv}
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{copy.exportCsv}</span>
-            </ToolButton>
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              disabled={history.length === 0}
-              onClick={() => {
-                setHistory([])
-                setWinBanner(null)
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{copy.clearHistory}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        {history.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[var(--pt-ink-muted)]">
-            {copy.historyEmpty}
-          </p>
-        ) : (
+      {/* Externalized Shortcut Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Draw History Panel (shown only when populated) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={copy.historyTitle}
+          actions={
+            <div className="flex flex-wrap items-center gap-1.5">
+              <CopyButton value={historyCopyText} label={copy.copyHistory} />
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={handleExportCsv}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportCsv}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setHistory([])
+                  setWinBanner(null)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.clearHistory}</span>
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="max-h-72 overflow-auto border border-[var(--pt-border)]">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="sticky top-0 bg-[var(--pt-surface-alt)] text-xs uppercase tracking-wider text-[var(--pt-ink-muted)]">
@@ -1883,8 +1849,8 @@ export function SlotMachinePickerTool() {
               </tbody>
             </table>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import {
   Download,
+  ListOrdered,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Volume2,
@@ -9,16 +11,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type PoolMode = 'finite' | 'weighted'
 type RarityTier = 'SSR' | 'SR' | 'R' | 'N'
@@ -60,11 +62,6 @@ const RARITY_COLORS: Record<RarityTier, string> = {
 const COPY: Record<
   LocaleId,
   {
-    eyebrowMachine: string
-    titleMachine: string
-    eyebrowPool: string
-    titlePool: string
-    eyebrowLog: string
     titleLog: string
     modeLabel: string
     modeFinite: string
@@ -72,6 +69,8 @@ const COPY: Record<
     turnOne: string
     turnFive: string
     refillBtn: string
+    poolBtn: string
+    settingsBtn: string
     soundOn: string
     soundOff: string
     poolInputLabel: string
@@ -80,18 +79,14 @@ const COPY: Record<
     presetLunch: string
     presetClassroom: string
     presetGacha: string
-    statRemaining: string
-    statPulled: string
-    statSsrCount: string
-    statLast: string
+    globeCount: (n: string | number) => string
+    pullsCount: (n: number) => string
     crankHint: string
     spinningLabel: string
     emptyPoolMsg: string
-    latestBanner: string
     exportCsv: string
     copyMd: string
     clearLog: string
-    noLog: string
     colIndex: string
     colRarity: string
     colPrize: string
@@ -103,38 +98,31 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowMachine: 'Interactive Capsule Dispenser',
-    titleMachine: 'Capsule Gachapon Raffle Machine',
-    eyebrowPool: 'Capsule Pool & Odds',
-    titlePool: 'Configure Prizes, Counts & Rarity',
-    eyebrowLog: 'Dispensed Capsules',
     titleLog: 'Draw History & Audit Log',
     modeLabel: 'Draw Mode',
-    modeFinite: 'Finite Raffle (No Repeat Until Refill)',
-    modeWeighted: 'Infinite Weighted Gacha (Odds)',
+    modeFinite: 'Finite Raffle (No Repeat)',
+    modeWeighted: 'Infinite Weighted Gacha',
     turnOne: 'Turn Crank ×1',
     turnFive: 'Multi-Pull ×5',
     refillBtn: 'Refill Globe',
+    poolBtn: 'Edit Pool',
+    settingsBtn: 'Mode & Odds',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     poolInputLabel: 'Entries (Name * Count or [SSR] Name * Weight)',
     poolInputHint: 'Optional rarity tag [SSR]/[SR]/[R]/[N] and * number',
-    presetParty: 'Event Prizes',
-    presetLunch: 'Team Lunch',
+    presetParty: 'Event',
+    presetLunch: 'Lunch',
     presetClassroom: 'Classroom',
     presetGacha: 'Collectibles',
-    statRemaining: 'In Globe',
-    statPulled: 'Total Pulls',
-    statSsrCount: 'SSR Hits',
-    statLast: 'Last Drop',
-    crankHint: 'Click the crank or button to dispense a CSPRNG capsule',
-    spinningLabel: 'Clack-clack... Dispensing!',
+    globeCount: (n) => `${n} in globe`,
+    pullsCount: (n) => `${n} pulls`,
+    crankHint: 'Click the crank, button, or press Space to dispense a CSPRNG capsule',
+    spinningLabel: 'Dispensing…',
     emptyPoolMsg: 'Globe is empty! Click Refill Globe to reload all capsules.',
-    latestBanner: 'Capsule Cracked Open',
     exportCsv: 'Export CSV',
     copyMd: 'Copy Markdown',
     clearLog: 'Clear Log',
-    noLog: 'Turn the crank to drop your first capsule into the tray.',
     colIndex: '#',
     colRarity: 'Tier',
     colPrize: 'Capsule Item',
@@ -149,38 +137,31 @@ const COPY: Record<
       '[SSR] Golden Mecha Cat * 3\n[SR] Neon Cyber Fox * 12\n[R] Retro Pixel Frog * 30\n[N] Pocket Sloth * 55',
   },
   'zh-CN': {
-    eyebrowMachine: '互动实体感扭蛋机',
-    titleMachine: '扭蛋机随机抽奖与概率扭蛋模拟器',
-    eyebrowPool: '扭蛋池与权重配置',
-    titlePool: '自定义奖品、颗数与稀有度',
-    eyebrowLog: '出蛋记录',
     titleLog: '历史抽签流水与审计表',
     modeLabel: '抽奖模式',
-    modeFinite: '有限扭蛋池（抽完即止 / 不重复）',
-    modeWeighted: '无限概率扭蛋（按权重放回抽取）',
+    modeFinite: '有限扭蛋池（不重复）',
+    modeWeighted: '无限概率扭蛋（权重）',
     turnOne: '拧动把手 ×1',
     turnFive: '五连扭蛋 ×5',
-    refillBtn: '重新装满扭蛋',
+    refillBtn: '重新装满',
+    poolBtn: '编辑扭蛋池',
+    settingsBtn: '模式与概率',
     soundOn: '音效开',
     soundOff: '已静音',
     poolInputLabel: '每行一项（支持 [SSR] 奖品 * 数量/权重）',
     poolInputHint: '可选前缀 [SSR]/[SR]/[R]/[N] 与 * 颗数，默认 1 颗',
     presetParty: '年会抽奖',
-    presetLunch: '今天吃什么',
+    presetLunch: '午饭盲盒',
     presetClassroom: '课堂激励',
     presetGacha: '潮玩图鉴',
-    statRemaining: '球仓剩余',
-    statPulled: '累计扭蛋',
-    statSsrCount: 'SSR 命中',
-    statLast: '最新出蛋',
-    crankHint: '点击旋钮或按钮，通过加密随机数 (CSPRNG) 掉出一颗扭蛋',
-    spinningLabel: '咔哒咔哒… 扭蛋滚落中！',
-    emptyPoolMsg: '球仓已空！点击“重新装满扭蛋”即可重置全部胶囊。',
-    latestBanner: '扭蛋已打开',
+    globeCount: (n) => `球仓 ${n}`,
+    pullsCount: (n) => `已抽 ${n} 次`,
+    crankHint: '点击旋钮、按钮或按 Space 键，通过加密随机数掉出一颗扭蛋',
+    spinningLabel: '滚落中…',
+    emptyPoolMsg: '球仓已空！点击“重新装满”即可重置全部胶囊。',
     exportCsv: '导出 CSV',
     copyMd: '复制 Markdown',
     clearLog: '清空记录',
-    noLog: '拧动扭蛋机把手，掉落你的第一颗惊喜扭蛋。',
     colIndex: '序号',
     colRarity: '稀有度',
     colPrize: '扭蛋内容',
@@ -195,38 +176,31 @@ const COPY: Record<
       '[SSR] 鎏金机甲招财猫 * 3\n[SR] 赛博霓虹狐 * 12\n[R] 复古像素蛙 * 30\n[N] 摸鱼小树懒 * 55',
   },
   ja: {
-    eyebrowMachine: 'インタラクティブ抽選機',
-    titleMachine: 'カプセルガチャポン抽選マシン',
-    eyebrowPool: 'カプセル構成＆確率',
-    titlePool: '景品・個数・レアリティ設定',
-    eyebrowLog: '排出ログ',
     titleLog: '抽選履歴＆監査テーブル',
     modeLabel: '抽選モード',
-    modeFinite: '有限カプセル（在庫消費・重複なし）',
-    modeWeighted: '無限重み付けガチャ（確率抽選）',
+    modeFinite: '有限カプセル（重複なし）',
+    modeWeighted: '無限重み付けガチャ',
     turnOne: 'ハンドルを回す ×1',
     turnFive: '5連ガチャ ×5',
-    refillBtn: 'カプセル補充',
+    refillBtn: '補充する',
+    poolBtn: 'カプセル編集',
+    settingsBtn: 'モード・確率',
     soundOn: '効果音 ON',
     soundOff: 'ミュート',
     poolInputLabel: '1行1項目（[SSR] 景品名 * 個数/重み）',
     poolInputHint: '任意タグ [SSR]/[SR]/[R]/[N] と * 数量を指定可能',
-    presetParty: 'イベント景品',
-    presetLunch: '今日のランチ',
-    presetClassroom: 'クラスご褒美',
+    presetParty: 'イベント',
+    presetLunch: 'ランチ',
+    presetClassroom: 'クラス',
     presetGacha: 'コレクション',
-    statRemaining: '残りカプセル',
-    statPulled: '累計回数',
-    statSsrCount: 'SSR 排出',
-    statLast: '直近の結果',
-    crankHint: 'ハンドルまたはボタンをクリックすると CSPRNG で公平に排出します',
-    spinningLabel: 'ガチャガチャ… 排出中！',
-    emptyPoolMsg: 'カプセルが空になりました！「カプセル補充」で補充できます。',
-    latestBanner: 'カプセル開封！',
+    globeCount: (n) => `残 ${n}`,
+    pullsCount: (n) => `${n} 回`,
+    crankHint: 'ハンドル／ボタンをクリック、または Space キーで公平に排出',
+    spinningLabel: '排出中…',
+    emptyPoolMsg: 'カプセルが空になりました！「補充する」で補充できます。',
     exportCsv: 'CSV 書き出し',
     copyMd: 'Markdown コピー',
     clearLog: '履歴クリア',
-    noLog: 'ハンドルを回して最初のカプセルを排出してみましょう。',
     colIndex: '#',
     colRarity: 'レア度',
     colPrize: '排出アイテム',
@@ -294,6 +268,8 @@ export function CapsuleGachaponPickerTool() {
   const [mode, setMode] = useState<PoolMode>('finite')
   const [rawInput, setRawInput] = useState(c.sampleParty)
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [showPool, setShowPool] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [crankAngle, setCrankAngle] = useState(0)
   const [isDispensing, setIsDispensing] = useState(false)
   const [consumedMap, setConsumedMap] = useState<Record<string, number>>({})
@@ -420,69 +396,86 @@ export function CapsuleGachaponPickerTool() {
     [soundEnabled],
   )
 
-  const handleDispense = (times: number) => {
-    if (isDispensing || remainingSpecs.length === 0) return
-    setIsDispensing(true)
-    setCrankAngle((a) => a + 360)
-    playSound('ratchet')
+  const handleDispense = useCallback(
+    (times: number) => {
+      if (isDispensing || remainingSpecs.length === 0) return
+      setIsDispensing(true)
+      setCrankAngle((a) => a + 360)
+      playSound('ratchet')
 
-    dispenseTimerRef.current = window.setTimeout(() => {
-      dispenseTimerRef.current = null
-      const localConsumed = { ...consumedMap }
-      const drawn: PullRecord[] = []
-      const nowStr = new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      })
+      dispenseTimerRef.current = window.setTimeout(() => {
+        dispenseTimerRef.current = null
+        const localConsumed = { ...consumedMap }
+        const drawn: PullRecord[] = []
+        const nowStr = new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
 
-      for (let i = 0; i < times; i++) {
-        const pool = specs
-          .map((s) => ({
-            ...s,
-            weight:
-              mode === 'finite'
-                ? Math.max(0, s.count - (localConsumed[s.id] ?? 0))
-                : s.count,
-          }))
-          .filter((s) => s.weight > 0)
+        for (let i = 0; i < times; i++) {
+          const pool = specs
+            .map((s) => ({
+              ...s,
+              weight:
+                mode === 'finite'
+                  ? Math.max(0, s.count - (localConsumed[s.id] ?? 0))
+                  : s.count,
+            }))
+            .filter((s) => s.weight > 0)
 
-        const totalWeight = pool.reduce((sum, s) => sum + s.weight, 0)
-        if (totalWeight <= 0) break
+          const totalWeight = pool.reduce((sum, s) => sum + s.weight, 0)
+          if (totalWeight <= 0) break
 
-        let pick = secureRandomInt(totalWeight)
-        let chosen = pool[0]
-        for (const item of pool) {
-          if (pick < item.weight) {
-            chosen = item
-            break
+          let pick = secureRandomInt(totalWeight)
+          let chosen = pool[0]
+          for (const item of pool) {
+            if (pick < item.weight) {
+              chosen = item
+              break
+            }
+            pick -= item.weight
           }
-          pick -= item.weight
+
+          if (mode === 'finite') {
+            localConsumed[chosen.id] = (localConsumed[chosen.id] ?? 0) + 1
+          }
+
+          drawn.push({
+            id: nextIdRef.current++,
+            label: chosen.label,
+            rarity: chosen.rarity,
+            color: chosen.color,
+            time: nowStr,
+          })
         }
 
         if (mode === 'finite') {
-          localConsumed[chosen.id] = (localConsumed[chosen.id] ?? 0) + 1
+          setConsumedMap(localConsumed)
         }
+        const reversedDrawn = [...drawn].reverse()
+        setLatestBatch(drawn)
+        setHistory((prev) => [...reversedDrawn, ...prev])
+        setIsDispensing(false)
+        playSound(drawn.some((d) => d.rarity === 'SSR') ? 'ssr' : 'drop')
+      }, 520)
+    },
+    [consumedMap, isDispensing, mode, playSound, remainingSpecs.length, specs],
+  )
 
-        drawn.push({
-          id: nextIdRef.current++,
-          label: chosen.label,
-          rarity: chosen.rarity,
-          color: chosen.color,
-          time: nowStr,
-        })
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
       }
-
-      if (mode === 'finite') {
-        setConsumedMap(localConsumed)
+      if (event.code === 'Space') {
+        event.preventDefault()
+        handleDispense(1)
       }
-      const reversedDrawn = [...drawn].reverse()
-      setLatestBatch(drawn)
-      setHistory((prev) => [...reversedDrawn, ...prev])
-      setIsDispensing(false)
-      playSound(drawn.some((d) => d.rarity === 'SSR') ? 'ssr' : 'drop')
-    }, 520)
-  }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleDispense])
 
   const handleRefill = () => {
     cancelDispense()
@@ -527,401 +520,430 @@ export function CapsuleGachaponPickerTool() {
     a.href = url
     a.download = 'gachapon-results.csv'
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Left: Gachapon Machine Visual */}
-        <div className="space-y-4 lg:col-span-7">
-          <ToolPanel
-            eyebrow={c.eyebrowMachine}
-            title={c.titleMachine}
-            actions={
-              <div className="flex items-center gap-2">
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSoundEnabled((s) => !s)}
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <VolumeX className="h-3.5 w-3.5" />
-                  )}
-                  <span>{soundEnabled ? c.soundOn : c.soundOff}</span>
-                </ToolButton>
-                {mode === 'finite' && (
-                  <ToolButton variant="ghost" size="sm" onClick={handleRefill}>
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{c.refillBtn}</span>
-                  </ToolButton>
-                )}
-              </div>
-            }
-          >
-            <div className="flex flex-col items-center gap-4">
-              {/* Interactive Gachapon SVG */}
-              <div className="relative flex w-full max-w-[340px] justify-center">
-                <svg
-                  viewBox="0 0 300 370"
-                  className="h-auto w-full select-none"
-                  role="img"
-                  aria-label="Capsule Gachapon Machine"
-                >
-                  {/* Top cap */}
-                  <rect
-                    x="86"
-                    y="10"
-                    width="128"
-                    height="26"
-                    rx="12"
-                    fill="var(--pt-accent)"
-                    stroke="var(--pt-border-strong)"
-                    strokeWidth="2.5"
-                  />
-                  <circle cx="150" cy="10" r="8" fill="var(--pt-accent-2)" />
-
-                  {/* Glass dome */}
-                  <rect
-                    x="38"
-                    y="32"
-                    width="224"
-                    height="176"
-                    rx="46"
-                    fill="var(--pt-surface-elevated)"
-                    stroke="var(--pt-border-strong)"
-                    strokeWidth="3"
-                  />
-
-                  {/* Capsules inside dome */}
-                  <g
-                    style={{
-                      transform: isDispensing ? 'translateY(-4px) rotate(1.5deg)' : 'none',
-                      transformOrigin: '150px 120px',
-                      transition: 'transform 120ms ease',
-                    }}
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Primary Interactive Gachapon Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  [c.presetParty, c.sampleParty, 'finite'],
+                  [c.presetLunch, c.sampleLunch, 'weighted'],
+                  [c.presetClassroom, c.sampleClassroom, 'finite'],
+                  [c.presetGacha, c.sampleGacha, 'weighted'],
+                ] as const
+              ).map(([label, sample, targetMode]) => {
+                const active = rawInput.trim() === sample.trim()
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyPreset(sample, targetMode)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
                   >
-                    {globeCapsules.map((cap) => (
-                      <g
-                        key={cap.key}
-                        transform={`translate(${cap.x}, ${cap.y}) rotate(${cap.rot})`}
-                      >
-                        <circle
-                          r="16"
-                          fill="#ffffff"
-                          stroke="var(--pt-border-strong)"
-                          strokeWidth="1.5"
-                        />
-                        <path d="M -16 0 A 16 16 0 0 1 16 0 Z" fill={cap.color} />
-                        <line
-                          x1="-15"
-                          y1="0"
-                          x2="15"
-                          y2="0"
-                          stroke="var(--pt-border-strong)"
-                          strokeWidth="1.5"
-                        />
-                        <circle cx="-5" cy="-6" r="3" fill="rgba(255,255,255,0.45)" />
-                      </g>
-                    ))}
-                  </g>
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
 
-                  {/* Glass specular reflection */}
-                  <path
-                    d="M 62 58 Q 52 95 62 145"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.45)"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                  />
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">
+                {c.globeCount(mode === 'finite' ? totalRemaining : '∞')}
+              </span>
+            </ToolBadge>
+            {history.length > 0 && (
+              <ToolBadge tone="neutral">
+                <span className="pt-mono tabular-nums">{c.pullsCount(history.length)}</span>
+              </ToolBadge>
+            )}
+            {ssrHits > 0 && <ToolBadge tone="accent">SSR ×{ssrHits}</ToolBadge>}
+          </div>
 
-                  {/* Machine body */}
-                  <rect
-                    x="44"
-                    y="202"
-                    width="212"
-                    height="152"
-                    rx="20"
-                    fill="var(--pt-accent)"
-                    stroke="var(--pt-border-strong)"
-                    strokeWidth="3"
-                  />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant={showPool ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setShowPool((v) => !v)
+                setShowSettings(false)
+              }}
+            >
+              <ListOrdered className="h-3.5 w-3.5" />
+              <span>{c.poolBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant={showSettings ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setShowSettings((v) => !v)
+                setShowPool(false)
+              }}
+              aria-label={c.settingsBtn}
+              title={c.settingsBtn}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((s) => !s)}
+              aria-label={soundEnabled ? c.soundOn : c.soundOff}
+              title={soundEnabled ? c.soundOn : c.soundOff}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </ToolButton>
+            {mode === 'finite' && (
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={handleRefill}
+                aria-label={c.refillBtn}
+                title={c.refillBtn}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </ToolButton>
+            )}
+          </div>
+        </div>
 
-                  {/* Chrome control plate */}
-                  <rect
-                    x="74"
-                    y="218"
-                    width="152"
-                    height="70"
-                    rx="14"
-                    fill="var(--pt-surface)"
-                    stroke="var(--pt-border-strong)"
-                    strokeWidth="2"
-                  />
-
-                  {/* Rotary Crank (clickable) */}
-                  <g
-                    onClick={() => handleDispense(1)}
-                    className="cursor-pointer"
-                    style={{
-                      transform: `rotate(${crankAngle}deg)`,
-                      transformOrigin: '150px 253px',
-                      transition: 'transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+        {/* Collapsible Mode & Live Odds Tray */}
+        {showSettings && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{c.modeLabel}</span>
+              <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                {(
+                  [
+                    ['finite', c.modeFinite],
+                    ['weighted', c.modeWeighted],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={mode === m}
+                    onClick={() => {
+                      cancelDispense()
+                      setMode(m)
+                      setConsumedMap({})
                     }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      mode === m
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {remainingSpecs.map((item) => {
+                const pct =
+                  totalRemaining > 0
+                    ? ((item.remaining / totalRemaining) * 100).toFixed(1)
+                    : '0.0'
+                return (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="max-w-[140px] truncate">{item.label}</span>
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                      {item.remaining} ({pct}%)
+                    </span>
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Collapsible Pool Editor Drawer */}
+        {showPool && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <ToolField label={c.poolInputLabel} hint={c.poolInputHint}>
+              <ToolTextarea
+                rows={6}
+                value={rawInput}
+                onChange={(e) => {
+                  cancelDispense()
+                  setRawInput(e.target.value)
+                  setConsumedMap({})
+                }}
+                className="pt-mono text-xs"
+              />
+            </ToolField>
+          </div>
+        )}
+
+        {/* Centerpiece: Gachapon Machine SVG + Primary Action Row + Cracked Capsule Reveal */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          <div className="relative flex w-full max-w-[260px] justify-center sm:max-w-[290px] lg:max-w-[min(310px,calc((100svh-25rem)*0.811))]">
+            <svg
+              viewBox="0 0 300 370"
+              className="h-auto w-full select-none"
+              role="img"
+              aria-label="Capsule Gachapon Machine"
+            >
+              {/* Top cap */}
+              <rect
+                x="86"
+                y="10"
+                width="128"
+                height="26"
+                rx="12"
+                fill="var(--pt-accent)"
+                stroke="var(--pt-border-strong)"
+                strokeWidth="2.5"
+              />
+              <circle cx="150" cy="10" r="8" fill="var(--pt-accent-2)" />
+
+              {/* Glass dome */}
+              <rect
+                x="38"
+                y="32"
+                width="224"
+                height="176"
+                rx="46"
+                fill="var(--pt-surface-elevated)"
+                stroke="var(--pt-border-strong)"
+                strokeWidth="3"
+              />
+
+              {/* Capsules inside dome */}
+              <g
+                style={{
+                  transform: isDispensing ? 'translateY(-4px) rotate(1.5deg)' : 'none',
+                  transformOrigin: '150px 120px',
+                  transition: 'transform 120ms ease',
+                }}
+              >
+                {globeCapsules.map((cap) => (
+                  <g
+                    key={cap.key}
+                    transform={`translate(${cap.x}, ${cap.y}) rotate(${cap.rot})`}
                   >
                     <circle
-                      cx="150"
-                      cy="253"
-                      r="25"
-                      fill="var(--pt-surface-elevated)"
-                      stroke="var(--pt-border-strong)"
-                      strokeWidth="2.5"
-                    />
-                    <rect
-                      x="124"
-                      y="247"
-                      width="52"
-                      height="12"
-                      rx="6"
-                      fill="var(--pt-accent-2)"
+                      r="16"
+                      fill="#ffffff"
                       stroke="var(--pt-border-strong)"
                       strokeWidth="1.5"
                     />
-                    <circle cx="150" cy="253" r="5" fill="var(--pt-surface)" />
+                    <path d="M -16 0 A 16 16 0 0 1 16 0 Z" fill={cap.color} />
+                    <line
+                      x1="-15"
+                      y1="0"
+                      x2="15"
+                      y2="0"
+                      stroke="var(--pt-border-strong)"
+                      strokeWidth="1.5"
+                    />
+                    <circle cx="-5" cy="-6" r="3" fill="rgba(255,255,255,0.45)" />
                   </g>
+                ))}
+              </g>
 
-                  {/* Dispenser chute */}
-                  <rect
-                    x="108"
-                    y="298"
-                    width="84"
-                    height="44"
-                    rx="10"
-                    fill="var(--pt-surface-dark)"
-                    stroke="var(--pt-border-strong)"
-                    strokeWidth="2"
-                  />
+              {/* Glass specular reflection */}
+              <path
+                d="M 62 58 Q 52 95 62 145"
+                fill="none"
+                stroke="rgba(255,255,255,0.45)"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
 
-                  {/* Dropped capsule preview inside chute */}
-                  {latestBatch.length > 0 && !isDispensing && (
-                    <g transform="translate(150, 322)">
-                      <circle r="14" fill="#ffffff" stroke="#111" strokeWidth="1.5" />
-                      <path
-                        d="M -14 0 A 14 14 0 0 1 14 0 Z"
-                        fill={latestBatch[0].color}
-                      />
-                      <line x1="-13" y1="0" x2="13" y2="0" stroke="#111" strokeWidth="1.5" />
-                    </g>
-                  )}
-                </svg>
-              </div>
+              {/* Machine body */}
+              <rect
+                x="44"
+                y="202"
+                width="212"
+                height="152"
+                rx="20"
+                fill="var(--pt-accent)"
+                stroke="var(--pt-border-strong)"
+                strokeWidth="3"
+              />
 
-              {/* Action buttons */}
-              <div className="flex flex-wrap justify-center gap-2">
-                <ToolButton
-                  variant="primary"
-                  onClick={() => handleDispense(1)}
-                  disabled={isDispensing || totalRemaining === 0}
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>{isDispensing ? c.spinningLabel : c.turnOne}</span>
-                </ToolButton>
+              {/* Chrome control plate */}
+              <rect
+                x="74"
+                y="218"
+                width="152"
+                height="70"
+                rx="14"
+                fill="var(--pt-surface)"
+                stroke="var(--pt-border-strong)"
+                strokeWidth="2"
+              />
 
-                <ToolButton
-                  variant="secondary"
-                  onClick={() => handleDispense(5)}
-                  disabled={isDispensing || totalRemaining === 0}
-                >
-                  <span>{c.turnFive}</span>
-                </ToolButton>
-              </div>
-
-              <p className="text-center text-xs text-[var(--pt-ink-muted)]">
-                {totalRemaining === 0 ? c.emptyPoolMsg : c.crankHint}
-              </p>
-
-              {/* Revealed capsule cards */}
-              {latestBatch.length > 0 && (
-                <div className="w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <div className="pt-label mb-2">{c.latestBanner}</div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {latestBatch.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-2"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="inline-block h-4 w-4 shrink-0 rounded-full border border-black/20"
-                            style={{
-                              background: `linear-gradient(180deg, ${item.color} 50%, #ffffff 50%)`,
-                            }}
-                          />
-                          <span className="text-sm font-semibold text-[var(--pt-ink)]">
-                            {item.label}
-                          </span>
-                        </div>
-                        <ToolBadge
-                          tone={
-                            item.rarity === 'SSR'
-                              ? 'accent'
-                              : item.rarity === 'SR'
-                                ? 'accent2'
-                                : 'neutral'
-                          }
-                        >
-                          {item.rarity}
-                        </ToolBadge>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </ToolPanel>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
-              label={c.statRemaining}
-              value={mode === 'finite' ? totalRemaining : '∞'}
-            />
-            <StatTile label={c.statPulled} value={history.length} />
-            <StatTile label={c.statSsrCount} value={ssrHits} />
-            <StatTile
-              label={c.statLast}
-              value={history[0] ? history[0].rarity : '—'}
-            />
-          </div>
-        </div>
-
-        {/* Right: Pool Editor & Presets */}
-        <div className="space-y-4 lg:col-span-5">
-          <ToolPanel eyebrow={c.eyebrowPool} title={c.titlePool}>
-            <div className="space-y-3">
-              <ToolField label={c.modeLabel}>
-                <ToolSelect
-                  value={mode}
-                  onChange={(e) => {
-                    cancelDispense()
-                    setMode(e.target.value as PoolMode)
-                    setConsumedMap({})
-                  }}
-                >
-                  <option value="finite">{c.modeFinite}</option>
-                  <option value="weighted">{c.modeWeighted}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <div className="flex flex-wrap gap-1.5">
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => applyPreset(c.sampleParty, 'finite')}
-                >
-                  {c.presetParty}
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => applyPreset(c.sampleLunch, 'weighted')}
-                >
-                  {c.presetLunch}
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => applyPreset(c.sampleClassroom, 'finite')}
-                >
-                  {c.presetClassroom}
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => applyPreset(c.sampleGacha, 'weighted')}
-                >
-                  {c.presetGacha}
-                </ToolButton>
-              </div>
-
-              <ToolField label={c.poolInputLabel} hint={c.poolInputHint}>
-                <ToolTextarea
-                  rows={8}
-                  value={rawInput}
-                  onChange={(e) => {
-                    cancelDispense()
-                    setRawInput(e.target.value)
-                    setConsumedMap({})
-                  }}
-                  className="pt-mono text-xs"
+              {/* Rotary Crank (clickable) */}
+              <g
+                onClick={() => handleDispense(1)}
+                className="cursor-pointer"
+                style={{
+                  transform: `rotate(${crankAngle}deg)`,
+                  transformOrigin: '150px 253px',
+                  transition: 'transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                }}
+              >
+                <circle
+                  cx="150"
+                  cy="253"
+                  r="25"
+                  fill="var(--pt-surface-elevated)"
+                  stroke="var(--pt-border-strong)"
+                  strokeWidth="2.5"
                 />
-              </ToolField>
+                <rect
+                  x="124"
+                  y="247"
+                  width="52"
+                  height="12"
+                  rx="6"
+                  fill="var(--pt-accent-2)"
+                  stroke="var(--pt-border-strong)"
+                  strokeWidth="1.5"
+                />
+                <circle cx="150" cy="253" r="5" fill="var(--pt-surface)" />
+              </g>
 
-              {/* Live probability / stock breakdown */}
-              <div className="space-y-1.5 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                {remainingSpecs.map((item) => {
-                  const pct =
-                    totalRemaining > 0
-                      ? ((item.remaining / totalRemaining) * 100).toFixed(1)
-                      : '0.0'
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="truncate text-[var(--pt-ink)]">
-                          {item.label}
-                        </span>
-                      </div>
-                      <span className="pt-mono shrink-0 text-[var(--pt-ink-muted)]">
-                        {item.remaining} ({pct}%)
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </ToolPanel>
-        </div>
-      </div>
+              {/* Dispenser chute */}
+              <rect
+                x="108"
+                y="298"
+                width="84"
+                height="44"
+                rx="10"
+                fill="var(--pt-surface-dark)"
+                stroke="var(--pt-border-strong)"
+                strokeWidth="2"
+              />
 
-      {/* Audit Log */}
-      <ToolPanel
-        eyebrow={c.eyebrowLog}
-        title={c.titleLog}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton value={markdownTable} label={c.copyMd} />
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={handleExportCsv}
-              disabled={history.length === 0}
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{c.exportCsv}</span>
-            </ToolButton>
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => setHistory([])}
-              disabled={history.length === 0}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{c.clearLog}</span>
-            </ToolButton>
+              {/* Dropped capsule preview inside chute */}
+              {latestBatch.length > 0 && !isDispensing && (
+                <g transform="translate(150, 322)">
+                  <circle r="14" fill="#ffffff" stroke="#111" strokeWidth="1.5" />
+                  <path
+                    d="M -14 0 A 14 14 0 0 1 14 0 Z"
+                    fill={latestBatch[0].color}
+                  />
+                  <line x1="-13" y1="0" x2="13" y2="0" stroke="#111" strokeWidth="1.5" />
+                </g>
+              )}
+            </svg>
           </div>
-        }
-      >
-        {history.length === 0 ? (
-          <p className="text-xs text-[var(--pt-ink-muted)]">{c.noLog}</p>
-        ) : (
+
+          {/* Primary Dispense Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ToolButton
+              variant="primary"
+              onClick={() => handleDispense(1)}
+              disabled={isDispensing || totalRemaining === 0}
+              className="min-w-[152px]"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{isDispensing ? c.spinningLabel : c.turnOne}</span>
+            </ToolButton>
+
+            <ToolButton
+              variant="secondary"
+              onClick={() => handleDispense(5)}
+              disabled={isDispensing || totalRemaining === 0}
+            >
+              <span>{c.turnFive}</span>
+            </ToolButton>
+
+            {mode === 'finite' && totalRemaining === 0 && (
+              <ToolButton variant="secondary" onClick={handleRefill}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{c.refillBtn}</span>
+              </ToolButton>
+            )}
+          </div>
+
+          {/* Empty Pool Warning or Latest Cracked Capsule Cards */}
+          {totalRemaining === 0 ? (
+            <p className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {c.emptyPoolMsg}
+            </p>
+          ) : latestBatch.length > 0 ? (
+            <div className="flex w-full max-w-xl flex-wrap items-center justify-center gap-2">
+              {latestBatch.map((item) => (
+                <div
+                  key={item.id}
+                  className="inline-flex items-center gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] px-3 py-1.5"
+                >
+                  <span
+                    className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/20"
+                    style={{
+                      background: `linear-gradient(180deg, ${item.color} 50%, #ffffff 50%)`,
+                    }}
+                  />
+                  <span className="text-xs font-semibold text-[var(--pt-ink)]">{item.label}</span>
+                  <ToolBadge
+                    tone={
+                      item.rarity === 'SSR'
+                        ? 'accent'
+                        : item.rarity === 'SR'
+                          ? 'accent2'
+                          : 'neutral'
+                    }
+                  >
+                    {item.rarity}
+                  </ToolBadge>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Crank & Keyboard Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">{c.crankHint}</p>
+
+      {/* Audit Log (rendered only once a capsule is dispensed) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={c.titleLog}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <CopyButton value={markdownTable} label={c.copyMd} />
+              <ToolButton variant="ghost" size="sm" onClick={handleExportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{c.exportCsv}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={() => setHistory([])}>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{c.clearLog}</span>
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="max-h-64 overflow-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
@@ -938,9 +960,7 @@ export function CapsuleGachaponPickerTool() {
                     key={row.id}
                     className="border-b border-[var(--pt-border-subtle)]"
                   >
-                    <td className="pt-mono py-2 pr-3 text-[var(--pt-ink-muted)]">
-                      #{row.id}
-                    </td>
+                    <td className="pt-mono py-2 pr-3 text-[var(--pt-ink-muted)]">#{row.id}</td>
                     <td className="py-2 pr-3">
                       <ToolBadge
                         tone={
@@ -954,19 +974,15 @@ export function CapsuleGachaponPickerTool() {
                         {row.rarity}
                       </ToolBadge>
                     </td>
-                    <td className="py-2 pr-3 font-medium text-[var(--pt-ink)]">
-                      {row.label}
-                    </td>
-                    <td className="pt-mono py-2 text-[var(--pt-ink-muted)]">
-                      {row.time}
-                    </td>
+                    <td className="py-2 pr-3 font-medium text-[var(--pt-ink)]">{row.label}</td>
+                    <td className="pt-mono py-2 text-[var(--pt-ink-muted)]">{row.time}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

@@ -1,7 +1,9 @@
 import {
   Download,
+  ListOrdered,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Volume2,
   VolumeX,
@@ -9,13 +11,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
   ToolSelect,
   ToolTextarea,
+  cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -24,6 +26,7 @@ import {
   playWheelTickSound,
   playWinFanfareSound,
 } from '#/tools/random/randomSound'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type PresetKey = 'prizes' | 'lunch' | 'galton' | 'dares'
 
@@ -126,137 +129,121 @@ const PRESETS: Record<LocaleId, Record<PresetKey, { rows: number; slots: string[
 }
 
 interface CopyBundle {
-  presetsTitle: string
-  presetsEyebrow: string
   presetNames: Record<PresetKey, string>
-  boardTitle: string
-  boardEyebrow: string
   drop1Btn: string
   drop10Btn: string
   drop100FastBtn: string
   clearStatsBtn: string
+  editSlotsBtn: string
+  settingsBtn: string
   rowsLabel: string
   biasLabel: string
-  soundLabel: string
-  statDrops: string
-  statLastSlot: string
-  statTopSlot: string
-  statExpectedMean: string
+  soundOn: string
+  soundOff: string
+  dropsCount: (n: number) => string
+  topLabel: (slot: string, hits: number) => string
   distTitle: string
-  distEyebrow: string
   colSlot: string
   colCount: string
   colActual: string
   colTheory: string
   slotsTitle: string
-  slotsEyebrow: string
   slotsHint: string
   copyMd: string
   exportCsv: string
+  shortcutHint: string
 }
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    presetsTitle: 'Quick Board Presets',
-    presetsEyebrow: 'PARTY PICKER OR CLASSIC GALTON PROBABILITY BOARD',
     presetNames: {
-      prizes: 'Plinko Prizes (7 slots)',
-      lunch: 'Lunch Picker (6 slots)',
-      galton: 'Galton Bell Curve (9 slots)',
-      dares: 'Party Prompts (5 slots)',
+      prizes: 'Prizes',
+      lunch: 'Lunch',
+      galton: 'Galton',
+      dares: 'Prompts',
     },
-    boardTitle: 'Interactive Plinko Pegboard',
-    boardEyebrow: 'CSPRNG PEG BOUNCES · REAL-TIME BINOMIAL HISTOGRAM',
     drop1Btn: 'Drop 1 Ball',
-    drop10Btn: 'Drop 10 Balls',
-    drop100FastBtn: 'Sim +100 Instant',
-    clearStatsBtn: 'Reset Counts',
+    drop10Btn: 'Drop 10',
+    drop100FastBtn: 'Sim +100',
+    clearStatsBtn: 'Reset',
+    editSlotsBtn: 'Edit Slots',
+    settingsBtn: 'Board Settings',
     rowsLabel: 'Peg Rows (Slots = Rows + 1)',
     biasLabel: 'Right-Bounce Bias',
-    soundLabel: 'Sound',
-    statDrops: 'Total Landed',
-    statLastSlot: 'Last Landing',
-    statTopSlot: 'Most Frequent',
-    statExpectedMean: 'Theoretical Mean',
+    soundOn: 'Sound On',
+    soundOff: 'Muted',
+    dropsCount: (n) => `${n} drops`,
+    topLabel: (slot, hits) => `Top: ${slot} (${hits})`,
     distTitle: 'Empirical vs Theoretical Binomial Distribution',
-    distEyebrow: 'LIVE HIT COUNTS COMPARED AGAINST PASCAL TRIANGLE ODDS',
     colSlot: 'Slot',
     colCount: 'Hits',
     colActual: 'Actual %',
     colTheory: 'Theory %',
-    slotsTitle: 'Customize Bottom Slot Labels',
-    slotsEyebrow: 'ONE LABEL PER LINE (MATCHES ROWS + 1 SLOTS)',
+    slotsTitle: 'Bottom Slot Labels (1 per line)',
     slotsHint: 'Editing lines automatically adjusts slot labels left-to-right.',
     copyMd: 'Copy Markdown',
     exportCsv: 'Export CSV',
+    shortcutHint: 'Space = Drop 1 Ball · CSPRNG peg bounces · Live binomial histogram',
   },
   'zh-CN': {
-    presetsTitle: '场景预设与高尔顿板模式',
-    presetsEyebrow: '支持派对弹珠抽奖与经典二项分布概率实验',
     presetNames: {
-      prizes: '弹珠奖池 (7格)',
-      lunch: '今天吃什么 (6格)',
-      galton: '高尔顿正态分布 (9格)',
-      dares: '聚会真心话/惩罚 (5格)',
+      prizes: '弹珠奖池',
+      lunch: '今天吃什么',
+      galton: '高尔顿板',
+      dares: '聚会挑战',
     },
-    boardTitle: '交互式 Plinko 弹珠钉板',
-    boardEyebrow: '基于 Web Crypto 随机弹跳 · 底部实时对比理论二项分布',
     drop1Btn: '投 1 颗球',
     drop10Btn: '连投 10 颗',
-    drop100FastBtn: '瞬时模拟 +100',
-    clearStatsBtn: '清空统计',
+    drop100FastBtn: '瞬时 +100',
+    clearStatsBtn: '清空',
+    editSlotsBtn: '编辑槽位',
+    settingsBtn: '钉板设置',
     rowsLabel: '钉子行数（底部槽位 = 行数 + 1）',
     biasLabel: '向右弹跳概率 (p)',
-    soundLabel: '音效',
-    statDrops: '累计落球数',
-    statLastSlot: '最新落点',
-    statTopSlot: '最高频槽位',
-    statExpectedMean: '理论均值位置',
+    soundOn: '音效开',
+    soundOff: '静音',
+    dropsCount: (n) => `已落 ${n} 球`,
+    topLabel: (slot, hits) => `最高频: ${slot} (${hits})`,
     distTitle: '实测频次 vs 理论二项分布对比',
-    distEyebrow: '实时验证大数定律与帕斯卡三角概率曲线',
     colSlot: '底部槽位',
     colCount: '落球数',
     colActual: '实测占比',
     colTheory: '理论概率',
-    slotsTitle: '自定义底部槽位文案',
-    slotsEyebrow: '每行一个槽位名称（对应 行数 + 1 个落点）',
+    slotsTitle: '底部槽位文案（每行一个，从左到右）',
     slotsHint: '按从左到右顺序对应每个落槽，不足时自动补全编号。',
     copyMd: '复制 Markdown',
     exportCsv: '导出 CSV',
+    shortcutHint: 'Space = 投 1 颗球 · Web Crypto 随机弹跳 · 实时对比二项分布',
   },
   ja: {
-    presetsTitle: 'プリセット＆ゴルトンボード',
-    presetsEyebrow: 'パーティー抽選から二項分布シミュレーションまで対応',
     presetNames: {
-      prizes: '景品プリンコ (7枠)',
-      lunch: 'ランチ決め (6枠)',
-      galton: 'ゴルトン正規分布 (9枠)',
-      dares: 'パーティーお題 (5枠)',
+      prizes: '景品',
+      lunch: 'ランチ',
+      galton: 'ゴルトン',
+      dares: 'お題',
     },
-    boardTitle: 'インタラクティブ Plinko ピンボード',
-    boardEyebrow: '暗号論的乱数によるピン分岐 · 二項分布リアルタイム比較',
     drop1Btn: '1球ドロップ',
-    drop10Btn: '10球連続ドロップ',
-    drop100FastBtn: '+100 高速試行',
-    clearStatsBtn: '集計リセット',
+    drop10Btn: '10球連続',
+    drop100FastBtn: '+100 高速',
+    clearStatsBtn: 'リセット',
+    editSlotsBtn: 'スロット編集',
+    settingsBtn: 'ボード設定',
     rowsLabel: 'ピンの段数（スロット数 = 段数 + 1）',
     biasLabel: '右分岐確率 (p)',
-    soundLabel: '効果音',
-    statDrops: '合計着地数',
-    statLastSlot: '直近の結果',
-    statTopSlot: '最多スロット',
-    statExpectedMean: '理論平均位置',
+    soundOn: '効果音オン',
+    soundOff: 'ミュート',
+    dropsCount: (n) => `${n} 球`,
+    topLabel: (slot, hits) => `最多: ${slot} (${hits})`,
     distTitle: '実測値 vs 理論二項分布テーブル',
-    distEyebrow: 'パスカルの三角形に基づく理論確率とリアルタイム比較',
     colSlot: 'スロット',
     colCount: '回数',
     colActual: '実測 %',
     colTheory: '理論 %',
-    slotsTitle: '下部スロットラベルの編集',
-    slotsEyebrow: '1行につき1スロット（左から順）',
+    slotsTitle: '下部スロットラベル（1行1スロット）',
     slotsHint: '行を追加・編集するとボード下部のスロット名が即座に反映されます。',
     copyMd: 'Markdown コピー',
     exportCsv: 'CSV 書き出し',
+    shortcutHint: 'Space = 1球ドロップ · 暗号論的乱数ピン分岐 · リアルタイム二項分布',
   },
 }
 
@@ -264,10 +251,13 @@ export function PlinkoDropPickerTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
 
+  const [activePreset, setActivePreset] = useState<PresetKey | null>('prizes')
   const [rows, setRows] = useState(6)
   const [rightBias, setRightBias] = useState(0.5)
   const [slotsText, setSlotsText] = useState(() => PRESETS.en.prizes.slots.join('\n'))
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [showSlots, setShowSlots] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [counts, setCounts] = useState<number[]>(() => new Array(7).fill(0))
   const [lastSlot, setLastSlot] = useState<number | null>(null)
 
@@ -505,20 +495,37 @@ export function PlinkoDropPickerTool() {
     }
   }, [drawFrame])
 
-  const dropAnimated = (n: number) => {
-    for (let i = 0; i < n; i++) {
-      const { path, slotIndex } = generateBallPath(rows, rightBias)
-      ballsRef.current.push({
-        id: nextBallIdRef.current++,
-        path,
-        rowFloat: -i * 0.35,
-        speed: 4.8 + randomFloat() * 0.9,
-        slotIndex,
-        color: BALL_COLORS[nextBallIdRef.current % BALL_COLORS.length],
-        lastRowSound: -1,
-      })
+  const dropAnimated = useCallback(
+    (n: number) => {
+      for (let i = 0; i < n; i++) {
+        const { path, slotIndex } = generateBallPath(rows, rightBias)
+        ballsRef.current.push({
+          id: nextBallIdRef.current++,
+          path,
+          rowFloat: -i * 0.35,
+          speed: 4.8 + randomFloat() * 0.9,
+          slotIndex,
+          color: BALL_COLORS[nextBallIdRef.current % BALL_COLORS.length],
+          lastRowSound: -1,
+        })
+      }
+    },
+    [rightBias, rows],
+  )
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+      if (event.code === 'Space') {
+        event.preventDefault()
+        dropAnimated(1)
+      }
     }
-  }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [dropAnimated])
 
   const simulateInstant = (n: number) => {
     const adds = new Array(slotCount).fill(0)
@@ -534,6 +541,7 @@ export function PlinkoDropPickerTool() {
 
   const handleRowsChange = (nextRows: number) => {
     ballsRef.current = []
+    setActivePreset(null)
     setRows(nextRows)
     setCounts(new Array(nextRows + 1).fill(0))
     setLastSlot(null)
@@ -542,6 +550,7 @@ export function PlinkoDropPickerTool() {
   const handleApplyPreset = (key: PresetKey) => {
     const p = PRESETS[locale][key]
     ballsRef.current = []
+    setActivePreset(key)
     setRows(p.rows)
     setRightBias(0.5)
     setSlotsText(p.slots.join('\n'))
@@ -586,57 +595,80 @@ export function PlinkoDropPickerTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <ToolPanel title={copy.presetsTitle} eyebrow={copy.presetsEyebrow}>
-        <div className="flex flex-wrap gap-2">
-          {(['prizes', 'lunch', 'galton', 'dares'] as PresetKey[]).map((key) => (
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Primary Interactive Plinko Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(['prizes', 'lunch', 'galton', 'dares'] as PresetKey[]).map((key) => {
+                const active = activePreset === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleApplyPreset(key)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.presetNames[key]}
+                  </button>
+                )
+              })}
+            </div>
+
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">{copy.dropsCount(totalLanded)}</span>
+            </ToolBadge>
+            {topSlotIdx >= 0 && (
+              <ToolBadge tone="accent2">
+                {copy.topLabel(slotLabels[topSlotIdx] ?? `#${topSlotIdx + 1}`, counts[topSlotIdx])}
+              </ToolBadge>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             <ToolButton
-              key={key}
-              variant="secondary"
+              variant={showSlots ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => handleApplyPreset(key)}
+              onClick={() => {
+                setShowSlots((v) => !v)
+                setShowSettings(false)
+              }}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{copy.presetNames[key]}</span>
+              <ListOrdered className="h-3.5 w-3.5" />
+              <span>{copy.editSlotsBtn}</span>
             </ToolButton>
-          ))}
-        </div>
-      </ToolPanel>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statDrops} value={totalLanded} />
-        <StatTile
-          label={copy.statLastSlot}
-          value={lastSlot !== null ? (slotLabels[lastSlot] ?? `#${lastSlot + 1}`) : '—'}
-        />
-        <StatTile
-          label={copy.statTopSlot}
-          value={topSlotIdx >= 0 ? (slotLabels[topSlotIdx] ?? `#${topSlotIdx + 1}`) : '—'}
-          sub={topSlotIdx >= 0 ? `${counts[topSlotIdx]} hits` : undefined}
-        />
-        <StatTile
-          label={copy.statExpectedMean}
-          value={(rows * rightBias).toFixed(2)}
-          sub={`n=${rows}, p=${rightBias.toFixed(2)}`}
-        />
-      </div>
-
-      <ToolPanel
-        title={copy.boardTitle}
-        eyebrow={copy.boardEyebrow}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolButton variant="primary" size="sm" onClick={() => dropAnimated(1)}>
-              <Play className="h-3.5 w-3.5" />
-              <span>{copy.drop1Btn}</span>
+            <ToolButton
+              variant={showSettings ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setShowSettings((v) => !v)
+                setShowSlots(false)
+              }}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
             </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={() => dropAnimated(10)}>
-              <Play className="h-3.5 w-3.5" />
-              <span>{copy.drop10Btn}</span>
-            </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={() => simulateInstant(100)}>
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{copy.drop100FastBtn}</span>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((v) => !v)}
+              aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
+              title={soundEnabled ? copy.soundOn : copy.soundOff}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
             </ToolButton>
             <ToolButton
               variant="ghost"
@@ -646,71 +678,105 @@ export function PlinkoDropPickerTool() {
                 setCounts(new Array(slotCount).fill(0))
                 setLastSlot(null)
               }}
+              aria-label={copy.clearStatsBtn}
+              title={copy.clearStatsBtn}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.clearStatsBtn}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        <div className="mb-3 grid gap-4 border-b border-[var(--pt-border)] pb-3 sm:grid-cols-3">
-          <ToolField label={copy.rowsLabel}>
-            <ToolSelect
-              value={String(rows)}
-              onChange={(e) => handleRowsChange(Number(e.target.value))}
-            >
-              {[4, 5, 6, 7, 8, 9, 10, 11, 12].map((r) => (
-                <option key={r} value={String(r)}>
-                  {r} rows ({r + 1} slots)
-                </option>
-              ))}
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={`${copy.biasLabel}: ${(rightBias * 100).toFixed(0)}%`}>
-            <input
-              type="range"
-              min={0.15}
-              max={0.85}
-              step={0.05}
-              value={rightBias}
-              onChange={(e) => setRightBias(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <div className="flex items-end">
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => setSoundEnabled((v) => !v)}
-            >
-              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span>{copy.soundLabel}</span>
             </ToolButton>
           </div>
         </div>
 
-        <canvas
-          ref={canvasRef}
-          className="h-[420px] w-full rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
-        />
+        {/* Collapsible Board Settings Tray */}
+        {showSettings && (
+          <div className="mb-3 grid gap-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3 sm:grid-cols-2">
+            <ToolField label={copy.rowsLabel}>
+              <ToolSelect
+                size="sm"
+                className="w-auto max-w-full"
+                value={String(rows)}
+                onChange={(e) => handleRowsChange(Number(e.target.value))}
+              >
+                {[4, 5, 6, 7, 8, 9, 10, 11, 12].map((r) => (
+                  <option key={r} value={String(r)}>
+                    {r} rows ({r + 1} slots)
+                  </option>
+                ))}
+              </ToolSelect>
+            </ToolField>
+
+            <ToolField
+              label={`${copy.biasLabel}: ${(rightBias * 100).toFixed(0)}% (μ = ${(rows * rightBias).toFixed(2)})`}
+            >
+              <input
+                type="range"
+                min={0.15}
+                max={0.85}
+                step={0.05}
+                value={rightBias}
+                onChange={(e) => setRightBias(Number(e.target.value))}
+                className="mt-1.5 w-full accent-[var(--pt-accent)]"
+              />
+            </ToolField>
+          </div>
+        )}
+
+        {/* Collapsible Slot Labels Drawer */}
+        {showSlots && (
+          <div className="mb-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <ToolField label={copy.slotsTitle} hint={copy.slotsHint}>
+              <ToolTextarea
+                rows={6}
+                value={slotsText}
+                onChange={(e) => {
+                  setActivePreset(null)
+                  setSlotsText(e.target.value)
+                }}
+                className="pt-mono text-xs"
+              />
+            </ToolField>
+          </div>
+        )}
+
+        {/* Centerpiece: Responsive Plinko Canvas + Primary Drop Controls */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          <div className="w-full max-w-[min(860px,calc((100svh-24rem)*1.85))]">
+            <canvas
+              ref={canvasRef}
+              className="h-[340px] w-full rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] lg:h-[clamp(290px,calc(100svh-24rem),450px)]"
+            />
+          </div>
+
+          <div className="flex min-h-[40px] flex-wrap items-center justify-center gap-2">
+            <ToolButton variant="primary" onClick={() => dropAnimated(1)}>
+              <Play className="h-3.5 w-3.5" />
+              <span>{copy.drop1Btn}</span>
+            </ToolButton>
+            <ToolButton variant="secondary" onClick={() => dropAnimated(10)}>
+              <Play className="h-3.5 w-3.5" />
+              <span>{copy.drop10Btn}</span>
+            </ToolButton>
+            <ToolButton variant="ghost" size="sm" onClick={() => simulateInstant(100)}>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{copy.drop100FastBtn}</span>
+            </ToolButton>
+            {lastSlot !== null && (
+              <ToolBadge tone="accent">
+                {slotLabels[lastSlot] ?? `#${lastSlot + 1}`}
+              </ToolBadge>
+            )}
+          </div>
+        </div>
       </ToolPanel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ToolPanel title={copy.slotsTitle} eyebrow={copy.slotsEyebrow}>
-          <ToolTextarea
-            rows={8}
-            value={slotsText}
-            onChange={(e) => setSlotsText(e.target.value)}
-            className="text-xs"
-          />
-          <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">{copy.slotsHint}</p>
-        </ToolPanel>
+      {/* Externalized Shortcut & Physics Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
 
+      {/* Empirical vs Theoretical Binomial Distribution (shown once balls land) */}
+      {totalLanded > 0 && (
         <ToolPanel
           title={copy.distTitle}
-          eyebrow={copy.distEyebrow}
           actions={
             <div className="flex items-center gap-2">
               <CopyButton value={markdownTable} label={copy.copyMd} />
@@ -755,7 +821,7 @@ export function PlinkoDropPickerTool() {
             </table>
           </div>
         </ToolPanel>
-      </div>
+      )}
     </div>
   )
 }

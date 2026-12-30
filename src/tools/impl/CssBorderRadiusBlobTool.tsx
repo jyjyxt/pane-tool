@@ -10,15 +10,16 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/tools/image/imageUtils'
 
 type Mode = 'border-radius' | 'svg-blob'
+type BlobCodeTab = 'svg' | 'css-uri'
 
 interface RadiusState {
-  top: number // 0..100 (tl-x = top, tr-x = 100 - top)
-  bottom: number // 0..100 (bl-x = bottom, br-x = 100 - bottom)
-  left: number // 0..100 (tl-y = left, bl-y = 100 - left)
-  right: number // 0..100 (tr-y = right, br-y = 100 - right)
-  // Full 8-point override toggle
+  top: number
+  bottom: number
+  left: number
+  right: number
   fullControl: boolean
   tlx: number
   trx: number
@@ -93,24 +94,11 @@ function buildOrganicBlobPath(
   return `${d} Z`
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 const COPY: Record<
   LocaleId,
   {
     modeRadius: string
     modeBlob: string
-    previewTitle: string
-    controlsTitle: string
     randomize: string
     presetsLabel: string
     full8Label: string
@@ -118,7 +106,6 @@ const COPY: Record<
     edgeBottom: string
     edgeLeft: string
     edgeRight: string
-    boxSizeLabel: string
     colorStart: string
     colorEnd: string
     useGradient: string
@@ -126,18 +113,16 @@ const COPY: Record<
     blobContrast: string
     blobSeed: string
     layeredBlob: string
-    cssOutputTitle: string
-    svgOutputTitle: string
-    cssBgUriLabel: string
+    svgTab: string
+    cssBgUriTab: string
+    copyCss: string
     downloadSvg: string
     downloadPng: string
   }
 > = {
   en: {
-    modeRadius: '8-Point CSS Border-Radius',
-    modeBlob: 'Organic SVG Blob Studio',
-    previewTitle: 'Live Shape Preview',
-    controlsTitle: 'Shape Geometry & Styling',
+    modeRadius: '8-Point Border-Radius',
+    modeBlob: 'SVG Blob Studio',
     randomize: 'Randomize',
     presetsLabel: 'Organic Presets',
     full8Label: 'Independent 8-Corner Sliders',
@@ -145,77 +130,71 @@ const COPY: Record<
     edgeBottom: 'Bottom Edge Split',
     edgeLeft: 'Left Edge Split',
     edgeRight: 'Right Edge Split',
-    boxSizeLabel: 'Preview Aspect',
-    colorStart: 'Primary Color',
+    colorStart: 'Primary',
     colorEnd: 'Gradient End',
     useGradient: 'Linear Gradient Fill',
-    blobPoints: 'Complexity (Vertices)',
+    blobPoints: 'Vertices',
     blobContrast: 'Organic Irregularity',
-    blobSeed: 'Deterministic Seed',
+    blobSeed: 'Seed',
     layeredBlob: 'Dual Layered Shadow Blob',
-    cssOutputTitle: 'CSS Border-Radius Snippet',
-    svgOutputTitle: 'Clean Vector SVG Markup',
-    cssBgUriLabel: 'CSS background-image Data URI',
-    downloadSvg: 'Download SVG',
-    downloadPng: 'Download PNG (800px)',
+    svgTab: 'SVG Markup',
+    cssBgUriTab: 'CSS Data URI',
+    copyCss: 'Copy CSS',
+    downloadSvg: 'SVG',
+    downloadPng: 'PNG',
   },
   'zh-CN': {
-    modeRadius: '8 点 CSS 不规则圆角',
-    modeBlob: '有机 SVG Blob 图形',
-    previewTitle: '实时形状预览',
-    controlsTitle: '形态几何与配色控制',
+    modeRadius: '8 点不规则圆角',
+    modeBlob: '有机 SVG Blob',
     randomize: '随机灵感',
-    presetsLabel: '常用有机预设',
+    presetsLabel: '有机预设',
     full8Label: '开启 8 角独立微调',
     edgeTop: '顶边分割点',
     edgeBottom: '底边分割点',
     edgeLeft: '左边分割点',
     edgeRight: '右边分割点',
-    boxSizeLabel: '预览容器尺寸',
     colorStart: '主色',
     colorEnd: '渐变尾色',
     useGradient: '线性渐变填充',
-    blobPoints: '曲线节点数 (复杂度)',
+    blobPoints: '曲线节点数',
     blobContrast: '有机不规则度',
-    blobSeed: '随机种子 (Seed)',
-    layeredBlob: '双层半透明叠加效果',
-    cssOutputTitle: 'CSS border-radius 代码',
-    svgOutputTitle: '精简 SVG 矢量源码',
-    cssBgUriLabel: 'CSS background-image 编码',
-    downloadSvg: '下载 SVG',
-    downloadPng: '下载高清 PNG (800px)',
+    blobSeed: '随机种子',
+    layeredBlob: '双层半透明叠加',
+    svgTab: 'SVG 源码',
+    cssBgUriTab: 'CSS Data URI',
+    copyCss: '复制 CSS',
+    downloadSvg: 'SVG',
+    downloadPng: 'PNG',
   },
   ja: {
-    modeRadius: '8点 CSS Border-Radius',
-    modeBlob: '有機 SVG Blob 生成',
-    previewTitle: 'リアルタイムプレビュー',
-    controlsTitle: '形状・カラー設定',
-    randomize: 'ランダム生成',
-    presetsLabel: '定番プリセット',
+    modeRadius: '8点 Border-Radius',
+    modeBlob: '有機 SVG Blob',
+    randomize: 'ランダム',
+    presetsLabel: 'プリセット',
     full8Label: '8方向を個別に調整',
-    edgeTop: '上辺の分割位置',
-    edgeBottom: '下辺の分割位置',
-    edgeLeft: '左辺の分割位置',
-    edgeRight: '右辺の分割位置',
-    boxSizeLabel: 'プレビュー比率',
+    edgeTop: '上辺の分割',
+    edgeBottom: '下辺の分割',
+    edgeLeft: '左辺の分割',
+    edgeRight: '右辺の分割',
     colorStart: 'ベース色',
-    colorEnd: 'グラデーション終端',
+    colorEnd: '終端色',
     useGradient: 'グラデーション塗り',
-    blobPoints: '頂点数（複雑さ）',
-    blobContrast: 'ゆがみ・有機度',
-    blobSeed: 'シード値 (Seed)',
+    blobPoints: '頂点数',
+    blobContrast: '有機度',
+    blobSeed: 'シード値',
     layeredBlob: '2層レイヤー演出',
-    cssOutputTitle: 'CSS border-radius コード',
-    svgOutputTitle: 'SVG ベクターコード',
-    cssBgUriLabel: 'CSS background-image Data URI',
-    downloadSvg: 'SVG を保存',
-    downloadPng: 'PNG を保存 (800px)',
+    svgTab: 'SVG コード',
+    cssBgUriTab: 'CSS Data URI',
+    copyCss: 'CSS コピー',
+    downloadSvg: 'SVG',
+    downloadPng: 'PNG',
   },
 }
 
 export function CssBorderRadiusBlobTool() {
   const copy = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<Mode>('border-radius')
+  const [blobCodeTab, setBlobCodeTab] = useState<BlobCodeTab>('svg')
 
   const [radius, setRadius] = useState<RadiusState>({
     top: 38,
@@ -237,7 +216,6 @@ export function CssBorderRadiusBlobTool() {
   const [color2, setColor2] = useState('#8457ea')
   const [useGradient, setUseGradient] = useState(true)
 
-  // SVG Blob controls
   const [points, setPoints] = useState(7)
   const [contrast, setContrast] = useState(32)
   const [seed, setSeed] = useState(42)
@@ -346,114 +324,156 @@ export function CssBorderRadiusBlobTool() {
           if (png) downloadBlob(png, `blob-seed-${seed}-800px.png`)
         }, 'image/png')
       }
-      URL.revokeObjectURL(url)
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+    img.onerror = () => {
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
     img.src = url
   }
 
+  const activeBlobCode = blobCodeTab === 'svg' ? svgMarkup : cssBgDataUri
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          <ToolButton
-            variant={mode === 'border-radius' ? 'primary' : 'secondary'}
-            onClick={() => setMode('border-radius')}
-          >
-            {copy.modeRadius}
-          </ToolButton>
-          <ToolButton
-            variant={mode === 'svg-blob' ? 'primary' : 'secondary'}
-            onClick={() => setMode('svg-blob')}
-          >
-            {copy.modeBlob}
-          </ToolButton>
-        </div>
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-row studio top bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant={mode === 'border-radius' ? 'primary' : 'secondary'}
+              onClick={() => setMode('border-radius')}
+            >
+              {copy.modeRadius}
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={mode === 'svg-blob' ? 'primary' : 'secondary'}
+              onClick={() => setMode('svg-blob')}
+            >
+              {copy.modeBlob}
+            </ToolButton>
+          </div>
 
-        <ToolButton variant="secondary" size="sm" onClick={randomizeShape}>
-          <Shuffle className="h-3.5 w-3.5" />
-          {copy.randomize}
-        </ToolButton>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
-        <ToolPanel
-          title={copy.previewTitle}
-          actions={
-            mode === 'svg-blob' ? (
-              <div className="flex gap-1.5">
-                <ToolButton variant="secondary" size="sm" onClick={handleDownloadSvg}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton variant="secondary" size="sm" onClick={randomizeShape}>
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{copy.randomize}</span>
+            </ToolButton>
+            {mode === 'border-radius' ? (
+              <CopyButton value={cssSnippet} label={copy.copyCss} />
+            ) : (
+              <>
+                <ToolButton variant="primary" size="sm" onClick={handleDownloadSvg}>
                   <Download className="h-3.5 w-3.5" />
-                  {copy.downloadSvg}
+                  <span>{copy.downloadSvg}</span>
                 </ToolButton>
                 <ToolButton variant="secondary" size="sm" onClick={handleDownloadPng}>
                   <Download className="h-3.5 w-3.5" />
-                  PNG
+                  <span>{copy.downloadPng}</span>
                 </ToolButton>
-              </div>
-            ) : (
-              <CopyButton value={`border-radius: ${borderRadiusValue};`} />
-            )
-          }
-        >
-          <div className="flex min-h-[320px] items-center justify-center rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-6">
-            {mode === 'border-radius' ? (
-              <div className="relative h-60 w-60 border border-dashed border-[var(--pt-border-strong)]">
-                <div
-                  className="h-full w-full shadow-lg transition-[border-radius] duration-150"
-                  style={{
-                    borderRadius: borderRadiusValue,
-                    background: cssFill,
-                  }}
-                />
-                {/* Visual indicator pips on 4 edges */}
-                {!radius.fullControl && (
-                  <>
-                    <div
-                      className="pointer-events-none absolute -top-1.5 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-[var(--pt-accent)] shadow"
-                      style={{ left: `${radius.top}%` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute -bottom-1.5 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-[var(--pt-accent)] shadow"
-                      style={{ left: `${radius.bottom}%` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute -left-1.5 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--pt-accent-2)] shadow"
-                      style={{ top: `${radius.left}%` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute -right-1.5 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--pt-accent-2)] shadow"
-                      style={{ top: `${radius.right}%` }}
-                    />
-                  </>
-                )}
-              </div>
-            ) : (
-              <svg viewBox="0 0 400 400" className="h-64 w-64 drop-shadow-md">
-                {useGradient && (
-                  <defs>
-                    <linearGradient id="previewBlobGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor={color1} />
-                      <stop offset="100%" stopColor={color2} />
-                    </linearGradient>
-                  </defs>
-                )}
-                {layered && (
-                  <path
-                    d={blobBackPath}
-                    fill={useGradient ? 'url(#previewBlobGrad)' : color1}
-                    opacity={0.28}
-                  />
-                )}
-                <path
-                  d={blobPrimaryPath}
-                  fill={useGradient ? 'url(#previewBlobGrad)' : color1}
-                />
-              </svg>
+              </>
             )}
           </div>
-        </ToolPanel>
+        </div>
 
-        <ToolPanel title={copy.controlsTitle}>
+        {/* Main 2-column studio grid */}
+        <div className="grid gap-5 lg:my-auto lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,1fr)] lg:items-center">
+          {/* Live Shape Preview Stage + Compact Code Strip */}
+          <div className="space-y-3">
+            <div
+              className="flex h-[clamp(240px,calc(100svh-24rem),400px)] items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-6"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              {mode === 'border-radius' ? (
+                <div className="relative aspect-square h-full max-h-60 border border-dashed border-[var(--pt-border-strong)]">
+                  <div
+                    className="h-full w-full shadow-lg transition-[border-radius] duration-150"
+                    style={{
+                      borderRadius: borderRadiusValue,
+                      background: cssFill,
+                    }}
+                  />
+                  {!radius.fullControl && (
+                    <>
+                      <div
+                        className="pointer-events-none absolute -top-1.5 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-[var(--pt-accent)] shadow"
+                        style={{ left: `${radius.top}%` }}
+                      />
+                      <div
+                        className="pointer-events-none absolute -bottom-1.5 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-[var(--pt-accent)] shadow"
+                        style={{ left: `${radius.bottom}%` }}
+                      />
+                      <div
+                        className="pointer-events-none absolute -left-1.5 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--pt-accent-2)] shadow"
+                        style={{ top: `${radius.left}%` }}
+                      />
+                      <div
+                        className="pointer-events-none absolute -right-1.5 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--pt-accent-2)] shadow"
+                        style={{ top: `${radius.right}%` }}
+                      />
+                    </>
+                  )}
+                </div>
+              ) : (
+                <svg viewBox="0 0 400 400" className="aspect-square h-full max-h-64 drop-shadow-md">
+                  {useGradient && (
+                    <defs>
+                      <linearGradient id="previewBlobGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor={color1} />
+                        <stop offset="100%" stopColor={color2} />
+                      </linearGradient>
+                    </defs>
+                  )}
+                  {layered && (
+                    <path
+                      d={blobBackPath}
+                      fill={useGradient ? 'url(#previewBlobGrad)' : color1}
+                      opacity={0.28}
+                    />
+                  )}
+                  <path
+                    d={blobPrimaryPath}
+                    fill={useGradient ? 'url(#previewBlobGrad)' : color1}
+                  />
+                </svg>
+              )}
+            </div>
+
+            {mode === 'border-radius' ? (
+              <CodeOutput value={cssSnippet} className="max-h-28 overflow-y-auto whitespace-pre" />
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <ToolButton
+                      size="sm"
+                      variant={blobCodeTab === 'svg' ? 'primary' : 'secondary'}
+                      onClick={() => setBlobCodeTab('svg')}
+                    >
+                      {copy.svgTab}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant={blobCodeTab === 'css-uri' ? 'primary' : 'secondary'}
+                      onClick={() => setBlobCodeTab('css-uri')}
+                    >
+                      {copy.cssBgUriTab}
+                    </ToolButton>
+                  </div>
+                  <CopyButton value={activeBlobCode} />
+                </div>
+                <CodeOutput
+                  value={activeBlobCode}
+                  copyable={false}
+                  className="max-h-24 overflow-y-auto"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Controls Inspector */}
           <div className="space-y-4">
             {mode === 'border-radius' ? (
               <>
@@ -483,7 +503,7 @@ export function CssBorderRadiusBlobTool() {
                         }
                       >
                         <Sparkles className="h-3 w-3" />
-                        {p.name}
+                        <span>{p.name}</span>
                       </ToolButton>
                     ))}
                   </div>
@@ -606,7 +626,7 @@ export function CssBorderRadiusBlobTool() {
                     type="color"
                     value={color1}
                     onChange={(e) => setColor1(e.target.value)}
-                    className="h-7 w-10 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
+                    className="h-7 w-10 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                   />
                 </label>
                 {useGradient && (
@@ -616,30 +636,15 @@ export function CssBorderRadiusBlobTool() {
                       type="color"
                       value={color2}
                       onChange={(e) => setColor2(e.target.value)}
-                      className="h-7 w-10 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
+                      className="h-7 w-10 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                     />
                   </label>
                 )}
               </div>
             </div>
           </div>
-        </ToolPanel>
-      </div>
-
-      {mode === 'border-radius' ? (
-        <ToolPanel title={copy.cssOutputTitle} actions={<CopyButton value={cssSnippet} />}>
-          <CodeOutput value={cssSnippet} />
-        </ToolPanel>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <ToolPanel title={copy.svgOutputTitle} actions={<CopyButton value={svgMarkup} />}>
-            <CodeOutput value={svgMarkup} className="max-h-[220px]" />
-          </ToolPanel>
-          <ToolPanel title={copy.cssBgUriLabel} actions={<CopyButton value={cssBgDataUri} />}>
-            <CodeOutput value={cssBgDataUri} className="max-h-[220px]" />
-          </ToolPanel>
         </div>
-      )}
+      </ToolPanel>
     </div>
   )
 }

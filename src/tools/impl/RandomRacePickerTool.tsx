@@ -3,21 +3,21 @@ import {
   Flag,
   Play,
   RotateCcw,
-  Sparkles,
+  SlidersHorizontal,
   Trophy,
+  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
+  cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -26,6 +26,7 @@ import {
   playWheelTickSound,
   playWinFanfareSound,
 } from '#/tools/random/randomSound'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type ThemeKey = 'ducks' | 'marbles' | 'rockets' | 'runners'
 type RaceMode = 'winner' | 'elimination'
@@ -93,13 +94,11 @@ const PRESETS: Record<LocaleId, Record<PresetKey, string[]>> = {
 const COPY: Record<
   LocaleId,
   {
-    trackEyebrow: string
-    trackTitle: string
-    setupEyebrow: string
-    setupTitle: string
     startBtn: string
     racingBtn: string
     resetBtn: string
+    rosterBtn: string
+    settingsBtn: string
     soundOn: string
     soundOff: string
     racersLabel: string
@@ -107,18 +106,13 @@ const COPY: Record<
     themeLabel: string
     themes: Record<ThemeKey, string>
     durationLabel: string
+    paceLabels: Record<4 | 8 | 14, string>
     modeLabel: string
     modeWinner: string
     modeElimination: string
-    presetsLabel: string
     presetNames: Record<PresetKey, string>
-    statRacers: string
-    statLeader: string
-    statElapsed: string
-    statWinner: string
-    podiumEyebrow: string
+    lanesCount: (n: number) => string
     podiumTitle: string
-    podiumEmpty: string
     eliminatedBanner: (name: string) => string
     winnerBanner: (name: string) => string
     removeEliminatedBtn: string
@@ -128,92 +122,88 @@ const COPY: Record<
     nameCol: string
     timeCol: string
     minTwoErr: string
+    shortcutHint: string
   }
 > = {
   en: {
-    trackEyebrow: 'CSPRNG Physics Track',
-    trackTitle: 'Live Photo-Finish Race Arena',
-    setupEyebrow: 'Race Roster & Rules',
-    setupTitle: 'Configure Racers & Track',
     startBtn: 'Start Race',
-    racingBtn: 'Racing...',
-    resetBtn: 'Reset Track',
+    racingBtn: 'Racing…',
+    resetBtn: 'Reset',
+    rosterBtn: 'Edit Racers',
+    settingsBtn: 'Track Rules',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     racersLabel: 'Participants (1 per line, 2–16 lanes)',
     racersHint: 'Fair Web Crypto speed bursts & rubber-band drama keep finishes exciting.',
     themeLabel: 'Racer Style',
     themes: {
-      ducks: 'Rubber Ducks',
-      marbles: 'Glass Marbles',
-      rockets: 'Boost Rockets',
-      runners: 'Track Sprinters',
+      ducks: 'Ducks',
+      marbles: 'Marbles',
+      rockets: 'Rockets',
+      runners: 'Sprinters',
     },
-    durationLabel: 'Target Race Pace',
+    durationLabel: 'Race Pace',
+    paceLabels: {
+      4: '4s Sprint',
+      8: '8s Standard',
+      14: '14s Suspense',
+    },
     modeLabel: 'Finish Rule',
-    modeWinner: 'First Across Wins (Top Podium)',
-    modeElimination: 'Elimination (Last Place Out)',
-    presetsLabel: 'Quick Presets',
+    modeWinner: 'First Wins',
+    modeElimination: 'Last Out',
     presetNames: {
-      standup: 'Standup Order',
-      lunch: 'Lunch Picker',
-      prizes: 'Giveaway Raffle',
-      teams: '8-Team Heat',
+      standup: 'Standup',
+      lunch: 'Lunch',
+      prizes: 'Raffle',
+      teams: '8-Team',
     },
-    statRacers: 'Lanes',
-    statLeader: 'Current Leader',
-    statElapsed: 'Race Clock',
-    statWinner: '1st Place',
-    podiumEyebrow: 'Official Photo Finish',
+    lanesCount: (n) => `${n} lanes`,
     podiumTitle: 'Podium & Finish Times',
-    podiumEmpty: 'Launch a race to record official finish rankings and split times.',
     eliminatedBanner: (name) => `Last across the line (Eliminated): ${name}`,
     winnerBanner: (name) => `Winner: ${name}!`,
-    removeEliminatedBtn: 'Remove Last Place & Race Again',
+    removeEliminatedBtn: 'Remove Last & Race Again',
     exportMd: 'Copy Markdown',
     exportCsv: 'Export CSV',
     rankCol: 'Rank',
     nameCol: 'Participant',
     timeCol: 'Finish Time',
     minTwoErr: 'Enter at least 2 participants to race.',
+    shortcutHint: 'Space = Start Race · R = Reset Track',
   },
   'zh-CN': {
-    trackEyebrow: '加密随机物理赛道',
-    trackTitle: '实时冲线赛场与终点摄影',
-    setupEyebrow: '选手名单与赛制',
-    setupTitle: '配置参赛者与赛道主题',
     startBtn: '发令开跑',
-    racingBtn: '激烈竞速中...',
-    resetBtn: '重置赛道',
+    racingBtn: '竞速中…',
+    resetBtn: '重置',
+    rosterBtn: '编辑选手',
+    settingsBtn: '赛道规则',
     soundOn: '音效开',
     soundOff: '已静音',
     racersLabel: '参赛名单（每行 1 位，支持 2–16 条赛道）',
     racersHint: '基于 Web Crypto 真随机加速爆发与尾流波动，不到冲线前充满悬念。',
     themeLabel: '赛道角色',
     themes: {
-      ducks: '经典小黄鸭竞速',
-      marbles: '彩色玻璃弹珠',
+      ducks: '小黄鸭',
+      marbles: '玻璃弹珠',
       rockets: '推进火箭',
-      runners: '田径短跑健将',
+      runners: '短跑健将',
     },
-    durationLabel: '比赛时长节奏',
+    durationLabel: '比赛时长',
+    paceLabels: {
+      4: '4秒 冲刺',
+      8: '8秒 标准',
+      14: '14秒 悬念',
+    },
     modeLabel: '胜负模式',
-    modeWinner: '冠军冲线（记录完整名次）',
-    modeElimination: '末位淘汰（最后一名出局）',
-    presetsLabel: '一键场景预设',
+    modeWinner: '冠军冲线',
+    modeElimination: '末位淘汰',
     presetNames: {
       standup: '站会顺序',
-      lunch: '午饭吃什么',
+      lunch: '午饭决策',
       prizes: '年会抽奖',
-      teams: '8 队小组赛',
+      teams: '8队小组',
     },
-    statRacers: '参赛赛道',
-    statLeader: '实时领先',
-    statElapsed: '比赛计时',
-    statWinner: '冠军得主',
-    podiumEyebrow: '终点裁判榜单',
+    lanesCount: (n) => `${n} 条赛道`,
     podiumTitle: '领奖台与冲线用时',
-    podiumEmpty: '点击「发令开跑」开始竞速，完赛后自动生成完整名次与时间榜。',
     eliminatedBanner: (name) => `本轮末位淘汰：${name}`,
     winnerBanner: (name) => `本轮冠军：${name}！`,
     removeEliminatedBtn: '移出末位并开启下一轮',
@@ -223,44 +213,42 @@ const COPY: Record<
     nameCol: '参赛者',
     timeCol: '冲线耗时',
     minTwoErr: '请至少输入 2 位参赛者。',
+    shortcutHint: 'Space = 发令开跑 · R = 重置赛道',
   },
   ja: {
-    trackEyebrow: 'CSPRNG 物理トラック',
-    trackTitle: 'ライブ写真判定レースアリーナ',
-    setupEyebrow: '参加者とルール設定',
-    setupTitle: 'レーサー・トラック構成',
     startBtn: 'レース開始',
-    racingBtn: 'レース中...',
+    racingBtn: 'レース中…',
     resetBtn: 'リセット',
+    rosterBtn: '参加者編集',
+    settingsBtn: 'ルール設定',
     soundOn: '効果音 ON',
     soundOff: 'ミュート',
     racersLabel: '参加者（1行に1名・2〜16レーン）',
     racersHint: 'Web Crypto 暗号乱数による加速ブーストで最後まで結果が読めない白熱レース。',
-    themeLabel: 'レーサースタイル',
+    themeLabel: 'スタイル',
     themes: {
-      ducks: 'アヒルレース',
-      marbles: 'ビー玉レース',
-      rockets: 'ロケット競争',
-      runners: '短距離スプリンター',
+      ducks: 'アヒル',
+      marbles: 'ビー玉',
+      rockets: 'ロケット',
+      runners: 'スプリンター',
     },
     durationLabel: 'レース時間',
-    modeLabel: '勝敗ルール',
-    modeWinner: '1着優勝（全順位を記録）',
-    modeElimination: '脱落戦（最下位が脱落）',
-    presetsLabel: 'プリセット',
-    presetNames: {
-      standup: '朝会順番',
-      lunch: 'ランチ決め',
-      prizes: '景品抽選',
-      teams: '8チーム対抗',
+    paceLabels: {
+      4: '4秒 短距離',
+      8: '8秒 標準',
+      14: '14秒 白熱',
     },
-    statRacers: 'レーン数',
-    statLeader: '現在トップ',
-    statElapsed: '経過タイム',
-    statWinner: '1位優勝',
-    podiumEyebrow: '公式フィニッシュ結果',
+    modeLabel: '勝敗ルール',
+    modeWinner: '1着優勝',
+    modeElimination: '最下位脱落',
+    presetNames: {
+      standup: '朝会順',
+      lunch: 'ランチ',
+      prizes: '景品抽選',
+      teams: '8チーム',
+    },
+    lanesCount: (n) => `${n} レーン`,
     podiumTitle: '表彰台＆タイム一覧',
-    podiumEmpty: 'レースを開始すると順位とフィニッシュタイムがここに記録されます。',
     eliminatedBanner: (name) => `最下位（脱落）：${name}`,
     winnerBanner: (name) => `優勝：${name}！`,
     removeEliminatedBtn: '最下位を外して次のラウンドへ',
@@ -270,17 +258,21 @@ const COPY: Record<
     nameCol: '参加者',
     timeCol: 'タイム',
     minTwoErr: '2名以上の参加者を入力してください。',
+    shortcutHint: 'Space = レース開始 · R = リセット',
   },
 }
 
 export function RandomRacePickerTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
+  const [activePreset, setActivePreset] = useState<PresetKey | null>('lunch')
   const [rawList, setRawList] = useState(() => PRESETS.en.lunch.join('\n'))
   const [theme, setTheme] = useState<ThemeKey>('ducks')
-  const [paceSec, setPaceSec] = useState<number>(8)
+  const [paceSec, setPaceSec] = useState<4 | 8 | 14>(8)
   const [mode, setMode] = useState<RaceMode>('winner')
   const [soundOn, setSoundOn] = useState(true)
+  const [showRoster, setShowRoster] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [racing, setRacing] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(0)
   const [racers, setRacers] = useState<RacerState[]>([])
@@ -453,8 +445,8 @@ export function RandomRacePickerTool() {
     }
   }, [])
 
-  const startRace = () => {
-    if (parsedNames.length < 2) return
+  const startRace = useCallback(() => {
+    if (racingRef.current || parsedNames.length < 2) return
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
 
     const fresh = buildInitialRacers(parsedNames)
@@ -524,9 +516,9 @@ export function RandomRacePickerTool() {
     }
 
     rafRef.current = requestAnimationFrame(step)
-  }
+  }, [buildInitialRacers, drawTrack, paceSec, parsedNames])
 
-  const resetTrack = () => {
+  const resetTrack = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = null
@@ -538,7 +530,24 @@ export function RandomRacePickerTool() {
     setRacers(next)
     setElapsedMs(0)
     setLeaderName('—')
-  }
+  }, [buildInitialRacers, parsedNames])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+      if (event.code === 'Space') {
+        event.preventDefault()
+        startRace()
+      } else if (event.key.toLowerCase() === 'r') {
+        event.preventDefault()
+        resetTrack()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [resetTrack, startRace])
 
   const rankings = useMemo(() => {
     return racers
@@ -575,202 +584,309 @@ export function RandomRacePickerTool() {
   const handleRemoveLastPlace = () => {
     if (!lastPlace) return
     const nextNames = parsedNames.filter((n, idx) => !(n === lastPlace.name && idx === lastPlace.id))
+    setActivePreset(null)
     setRawList(nextNames.join('\n'))
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statRacers} value={parsedNames.length} />
-        <StatTile label={copy.statLeader} value={winner ? winner.name : leaderName} />
-        <StatTile label={copy.statElapsed} value={`${(elapsedMs / 1000).toFixed(2)}s`} />
-        <StatTile label={copy.statWinner} value={winner ? winner.name : '—'} />
-      </div>
-
-      <ToolPanel
-        eyebrow={copy.trackEyebrow}
-        title={copy.trackTitle}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <ToolButton onClick={startRace} disabled={racing || parsedNames.length < 2}>
-              <Play className="h-3.5 w-3.5" />
-              <span>{racing ? copy.racingBtn : copy.startBtn}</span>
-            </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={resetTrack}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.resetBtn}</span>
-            </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={() => setSoundOn((v) => !v)}>
-              {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span>{soundOn ? copy.soundOn : copy.soundOff}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        <div className="overflow-x-auto rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
-          <canvas
-            ref={canvasRef}
-            width={880}
-            height={260}
-            className="w-full min-w-[540px]"
-          />
-        </div>
-
-        {winner && !racing && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
-            <div className="flex items-center gap-2 text-sm font-bold text-[var(--pt-ink)]">
-              <Trophy className="h-4 w-4 text-[var(--pt-accent)]" />
-              <span>
-                {mode === 'elimination' && lastPlace
-                  ? copy.eliminatedBanner(lastPlace.name)
-                  : copy.winnerBanner(winner.name)}
-              </span>
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Primary Interactive Race Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(['standup', 'lunch', 'prizes', 'teams'] as PresetKey[]).map((key) => {
+                const active = activePreset === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={racing}
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (racing) return
+                      setActivePreset(key)
+                      setRawList(PRESETS[locale][key].join('\n'))
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.presetNames[key]}
+                  </button>
+                )
+              })}
             </div>
-            {mode === 'elimination' && lastPlace && parsedNames.length > 2 && (
-              <ToolButton size="sm" variant="secondary" onClick={handleRemoveLastPlace}>
-                <Flag className="h-3.5 w-3.5" />
-                <span>{copy.removeEliminatedBtn}</span>
-              </ToolButton>
+
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">{copy.lanesCount(parsedNames.length)}</span>
+            </ToolBadge>
+            <ToolBadge tone={racing ? 'accent' : 'neutral'}>
+              <span className="pt-mono tabular-nums">{(elapsedMs / 1000).toFixed(2)}s</span>
+            </ToolBadge>
+            {(racing || winner) && leaderName !== '—' && (
+              <ToolBadge tone="accent2">{winner ? winner.name : leaderName}</ToolBadge>
             )}
           </div>
-        )}
-      </ToolPanel>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ToolPanel eyebrow={copy.setupEyebrow} title={copy.setupTitle} className="lg:col-span-6">
-          <div className="space-y-3.5">
-            <div>
-              <div className="pt-label mb-1.5">{copy.presetsLabel}</div>
-              <div className="flex flex-wrap gap-1.5">
-                {(['standup', 'lunch', 'prizes', 'teams'] as PresetKey[]).map((key) => (
-                  <ToolButton
-                    key={key}
-                    size="sm"
-                    variant="ghost"
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant={showRoster ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setShowRoster((v) => !v)
+                setShowSettings(false)
+              }}
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>{copy.rosterBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant={showSettings ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setShowSettings((v) => !v)
+                setShowRoster(false)
+              }}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundOn((v) => !v)}
+              aria-label={soundOn ? copy.soundOn : copy.soundOff}
+              title={soundOn ? copy.soundOn : copy.soundOff}
+            >
+              {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={resetTrack}
+              aria-label={copy.resetBtn}
+              title={copy.resetBtn}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Track Rules & Theme Tray */}
+        {showSettings && (
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.themeLabel}</span>
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                {(['ducks', 'marbles', 'rockets', 'runners'] as ThemeKey[]).map((tk) => (
+                  <button
+                    key={tk}
+                    type="button"
                     disabled={racing}
-                    onClick={() => setRawList(PRESETS[locale][key].join('\n'))}
+                    aria-pressed={theme === tk}
+                    onClick={() => setTheme(tk)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                      theme === tk
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
                   >
-                    <Sparkles className="h-3 w-3" />
-                    <span>{copy.presetNames[key]}</span>
-                  </ToolButton>
+                    {THEME_GLYPHS[tk]} {copy.themes[tk]}
+                  </button>
                 ))}
               </div>
             </div>
 
-            <ToolField label={copy.racersLabel} hint={copy.racersHint}>
-              <ToolTextarea
-                rows={7}
-                value={rawList}
-                disabled={racing}
-                onChange={(e) => setRawList(e.target.value)}
-              />
-            </ToolField>
-            {parsedNames.length < 2 && (
-              <p className="text-xs font-medium text-[var(--pt-danger)]">{copy.minTwoErr}</p>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.durationLabel}</span>
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                {([4, 8, 14] as const).map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    disabled={racing}
+                    aria-pressed={paceSec === sec}
+                    onClick={() => setPaceSec(sec)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                      paceSec === sec
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.paceLabels[sec]}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <ToolField label={copy.themeLabel}>
-                <ToolSelect
-                  value={theme}
-                  disabled={racing}
-                  onChange={(e) => setTheme(e.target.value as ThemeKey)}
-                >
-                  <option value="ducks">{copy.themes.ducks}</option>
-                  <option value="marbles">{copy.themes.marbles}</option>
-                  <option value="rockets">{copy.themes.rockets}</option>
-                  <option value="runners">{copy.themes.runners}</option>
-                </ToolSelect>
-              </ToolField>
-              <ToolField label={copy.durationLabel}>
-                <ToolSelect
-                  value={String(paceSec)}
-                  disabled={racing}
-                  onChange={(e) => setPaceSec(Number(e.target.value))}
-                >
-                  <option value="4">4s (Sprint)</option>
-                  <option value="8">8s (Standard)</option>
-                  <option value="14">14s (Suspense)</option>
-                </ToolSelect>
-              </ToolField>
-              <ToolField label={copy.modeLabel}>
-                <ToolSelect
-                  value={mode}
-                  disabled={racing}
-                  onChange={(e) => setMode(e.target.value as RaceMode)}
-                >
-                  <option value="winner">{copy.modeWinner}</option>
-                  <option value="elimination">{copy.modeElimination}</option>
-                </ToolSelect>
-              </ToolField>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.modeLabel}</span>
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                {(
+                  [
+                    ['winner', copy.modeWinner],
+                    ['elimination', copy.modeElimination],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    disabled={racing}
+                    aria-pressed={mode === m}
+                    onClick={() => setMode(m)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                      mode === m
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </ToolPanel>
+        )}
 
-        <ToolPanel
-          eyebrow={copy.podiumEyebrow}
-          title={copy.podiumTitle}
-          className="lg:col-span-6"
-          actions={
-            rankings.length > 0 && (
-              <div className="flex gap-1.5">
-                <CopyButton value={markdownTable} label={copy.exportMd} />
-                <ToolButton variant="ghost" size="sm" onClick={exportCsv}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportCsv}</span>
-                </ToolButton>
+        {/* Collapsible Roster Drawer */}
+        {showRoster && (
+          <div className="mb-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <ToolField label={copy.racersLabel} hint={copy.racersHint}>
+              <ToolTextarea
+                rows={6}
+                value={rawList}
+                disabled={racing}
+                onChange={(e) => {
+                  setActivePreset(null)
+                  setRawList(e.target.value)
+                }}
+                className="pt-mono text-xs"
+              />
+            </ToolField>
+          </div>
+        )}
+
+        {/* Centerpiece: Live Photo-Finish Track + Result Band + Primary Controls */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          <div className="w-full max-w-[min(920px,calc((100svh-24rem)*2.35))] overflow-x-auto rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
+            <canvas
+              ref={canvasRef}
+              width={880}
+              height={260}
+              className="block w-full min-w-[520px]"
+            />
+          </div>
+
+          {/* Reserved Result / Validation Band (zero CLS) */}
+          <div className="flex min-h-[40px] flex-wrap items-center justify-center gap-2 text-center">
+            {winner && !racing ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3.5 py-1.5">
+                <Trophy className="h-4 w-4 text-[var(--pt-accent)]" />
+                <span className="text-sm font-bold text-[var(--pt-ink)]">
+                  {mode === 'elimination' && lastPlace
+                    ? copy.eliminatedBanner(lastPlace.name)
+                    : copy.winnerBanner(winner.name)}
+                </span>
+                {mode === 'elimination' && lastPlace && parsedNames.length > 2 && (
+                  <ToolButton size="sm" variant="secondary" onClick={handleRemoveLastPlace}>
+                    <Flag className="h-3.5 w-3.5" />
+                    <span>{copy.removeEliminatedBtn}</span>
+                  </ToolButton>
+                )}
               </div>
-            )
+            ) : parsedNames.length < 2 ? (
+              <span className="text-xs font-medium text-[var(--pt-danger)]">{copy.minTwoErr}</span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ToolButton
+              variant="primary"
+              onClick={startRace}
+              disabled={racing || parsedNames.length < 2}
+              className="min-w-[156px]"
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>{racing ? copy.racingBtn : copy.startBtn}</span>
+            </ToolButton>
+            <ToolButton variant="secondary" onClick={resetTrack}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{copy.resetBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Keyboard Shortcut Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Official Podium & Finish Times (rendered only once a race completes) */}
+      {rankings.length > 0 && (
+        <ToolPanel
+          title={copy.podiumTitle}
+          actions={
+            <div className="flex gap-1.5">
+              <CopyButton value={markdownTable} label={copy.exportMd} />
+              <ToolButton variant="ghost" size="sm" onClick={exportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportCsv}</span>
+              </ToolButton>
+            </div>
           }
         >
-          {rankings.length === 0 ? (
-            <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-[var(--pt-border)] p-4 text-center text-xs text-[var(--pt-ink-muted)]">
-              {copy.podiumEmpty}
-            </div>
-          ) : (
-            <div className="max-h-[340px] overflow-auto rounded-lg border border-[var(--pt-border)]">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase text-[var(--pt-ink-muted)]">
-                  <tr>
-                    <th className="px-3 py-2">{copy.rankCol}</th>
-                    <th className="px-3 py-2">{copy.nameCol}</th>
-                    <th className="px-3 py-2 text-right">{copy.timeCol}</th>
+          <div className="max-h-[340px] overflow-auto rounded-lg border border-[var(--pt-border)]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase text-[var(--pt-ink-muted)]">
+                <tr>
+                  <th className="px-3 py-2">{copy.rankCol}</th>
+                  <th className="px-3 py-2">{copy.nameCol}</th>
+                  <th className="px-3 py-2 text-right">{copy.timeCol}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--pt-border)]">
+                {rankings.map((r) => (
+                  <tr key={r.id} className="hover:bg-[var(--pt-surface-alt)]/50">
+                    <td className="px-3 py-2 pt-mono font-bold">
+                      <ToolBadge
+                        tone={
+                          r.rank === 1
+                            ? 'accent'
+                            : mode === 'elimination' && r.rank === rankings.length
+                              ? 'danger'
+                              : 'neutral'
+                        }
+                      >
+                        #{r.rank}
+                      </ToolBadge>
+                    </td>
+                    <td className="px-3 py-2 font-medium text-[var(--pt-ink)]">
+                      <span
+                        className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"
+                        style={{ background: r.color }}
+                      />
+                      {r.name}
+                    </td>
+                    <td className="px-3 py-2 text-right pt-mono text-[var(--pt-ink-soft)]">
+                      {((r.finishedAt ?? 0) / 1000).toFixed(2)}s
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--pt-border)]">
-                  {rankings.map((r) => (
-                    <tr key={r.id} className="hover:bg-[var(--pt-surface-alt)]/50">
-                      <td className="px-3 py-2 pt-mono font-bold">
-                        <ToolBadge
-                          tone={
-                            r.rank === 1
-                              ? 'accent'
-                              : mode === 'elimination' && r.rank === rankings.length
-                                ? 'danger'
-                                : 'neutral'
-                          }
-                        >
-                          #{r.rank}
-                        </ToolBadge>
-                      </td>
-                      <td className="px-3 py-2 font-medium text-[var(--pt-ink)]">
-                        <span
-                          className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"
-                          style={{ background: r.color }}
-                        />
-                        {r.name}
-                      </td>
-                      <td className="px-3 py-2 text-right pt-mono text-[var(--pt-ink-soft)]">
-                        {((r.finishedAt ?? 0) / 1000).toFixed(2)}s
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
         </ToolPanel>
-      </div>
+      )}
     </div>
   )
 }

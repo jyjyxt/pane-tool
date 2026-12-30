@@ -11,15 +11,14 @@ import {
   ToolBadge,
   ToolButton,
   ToolField,
-  ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 
 type StageSubject = 'card' | 'cube' | 'tile'
+type CodeTab = 'css' | 'tailwind' | 'hover'
 
 interface TransformState {
   perspective: number
@@ -84,81 +83,53 @@ const PRESETS: Array<{ id: string; label: string; state: Partial<TransformState>
 const COPY: Record<
   LocaleId,
   {
-    eyebrowStage: string
-    titleStage: string
-    eyebrowControls: string
-    titleControls: string
-    eyebrowCode: string
-    titleCode: string
     dragHint: string
-    subjectLabel: string
     subjectCard: string
     subjectCube: string
     subjectTile: string
     resetBtn: string
-    presets: string
     hideBackface: string
     cssLabel: string
     tailwindLabel: string
     hoverSnippetLabel: string
+    copyCss: string
   }
 > = {
   en: {
-    eyebrowStage: 'Interactive 3D Viewport',
-    titleStage: 'Live CSS 3D Perspective Stage',
-    eyebrowControls: 'Transform Parameters',
-    titleControls: 'Rotation, Perspective, Skew & Origin',
-    eyebrowCode: 'Production Stylesheets',
-    titleCode: 'Copyable CSS, Tailwind & Hover Transition',
-    dragHint: 'Drag directly on the 3D stage to orbit Rotate X / Rotate Y interactively',
-    subjectLabel: 'Preview Object',
-    subjectCard: 'Two-Sided Glass Card',
-    subjectCube: '3D Solid Cube',
-    subjectTile: 'UI Product Tile',
+    dragHint: 'Drag directly on the 3D stage to orbit Rotate X / Rotate Y interactively.',
+    subjectCard: 'Glass Card',
+    subjectCube: '3D Cube',
+    subjectTile: 'UI Tile',
     resetBtn: 'Reset',
-    presets: 'Presets',
     hideBackface: 'backface-visibility: hidden',
-    cssLabel: 'Standard CSS',
-    tailwindLabel: 'Tailwind CSS Arbitrary Classes',
-    hoverSnippetLabel: 'Interactive Hover Card CSS',
+    cssLabel: 'CSS',
+    tailwindLabel: 'Tailwind',
+    hoverSnippetLabel: 'Hover Card CSS',
+    copyCss: 'Copy CSS',
   },
   'zh-CN': {
-    eyebrowStage: '实时 3D 视口舞台',
-    titleStage: 'CSS 3D 透视与立体变换预览',
-    eyebrowControls: '变换参数调节',
-    titleControls: '旋转、景深透视、倾斜与锚点',
-    eyebrowCode: '可直接使用的样式代码',
-    titleCode: '标准 CSS、Tailwind 与悬浮过渡代码',
-    dragHint: '在 3D 预览区按住鼠标拖拽，可直接旋转调节 Rotate X / Rotate Y 视角',
-    subjectLabel: '预览载体',
-    subjectCard: '双面磨砂卡片（支持翻转）',
-    subjectCube: '六面体 3D 立方体',
-    subjectTile: 'UI 界面卡片',
-    resetBtn: '重置参数',
-    presets: '快捷预设',
+    dragHint: '在 3D 预览区按住鼠标拖拽，可直接旋转调节 Rotate X / Rotate Y 视角。',
+    subjectCard: '双面卡片',
+    subjectCube: '3D 立方体',
+    subjectTile: 'UI 卡片',
+    resetBtn: '重置',
     hideBackface: '隐藏背面 (backface-visibility: hidden)',
-    cssLabel: '标准 CSS 代码',
-    tailwindLabel: 'Tailwind CSS 类名',
-    hoverSnippetLabel: '悬浮立体交互 CSS 模板',
+    cssLabel: 'CSS',
+    tailwindLabel: 'Tailwind',
+    hoverSnippetLabel: '悬浮交互 CSS',
+    copyCss: '复制 CSS',
   },
   ja: {
-    eyebrowStage: '対話型 3D ステージ',
-    titleStage: 'CSS 3D パース＆立体変形プレビュー',
-    eyebrowControls: 'トランスフォーム設定',
-    titleControls: '回転・遠近感・傾き・基点調整',
-    eyebrowCode: 'プロダクション用コード',
-    titleCode: 'CSS・Tailwind・ホバー演出スニペット',
-    dragHint: 'ステージ上をドラッグすると Rotate X / Rotate Y を直感的に回転できます',
-    subjectLabel: 'プレビュー対象',
-    subjectCard: '両面カード（反転対応）',
+    dragHint: 'ステージ上をドラッグすると Rotate X / Rotate Y を直感的に回転できます。',
+    subjectCard: '両面カード',
     subjectCube: '3D キューブ',
-    subjectTile: 'UI モーダルカード',
+    subjectTile: 'UI カード',
     resetBtn: 'リセット',
-    presets: 'プリセット',
     hideBackface: 'backface-visibility: hidden',
-    cssLabel: '標準 CSS',
-    tailwindLabel: 'Tailwind CSS クラス',
-    hoverSnippetLabel: 'ホバー 3D カード CSS',
+    cssLabel: 'CSS',
+    tailwindLabel: 'Tailwind',
+    hoverSnippetLabel: 'ホバー CSS',
+    copyCss: 'CSS コピー',
   },
 }
 
@@ -166,6 +137,7 @@ export function CssTransform3dStudioTool() {
   const t = useLocalizedCopy(COPY)
   const [state, setState] = useState<TransformState>(DEFAULT_STATE)
   const [subject, setSubject] = useState<StageSubject>('card')
+  const [codeTab, setCodeTab] = useState<CodeTab>('css')
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; rx: number; ry: number }>({
     active: false,
     startX: 0,
@@ -223,31 +195,45 @@ export function CssTransform3dStudioTool() {
     return `.tilt-card {\n  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);\n  transform-origin: ${state.originX}% ${state.originY}%;\n  transform-style: preserve-3d;\n}\n.tilt-card:hover {\n  transform: ${hoverTransform};\n}`
   }, [state.perspective, state.originX, state.originY, transformString])
 
+  const activeCode =
+    codeTab === 'css' ? standardCss : codeTab === 'tailwind' ? tailwindClasses : hoverCss
+
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <ToolPanel
-          eyebrow={t.eyebrowStage}
-          title={t.titleStage}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolSelect
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-row studio top bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ['card', t.subjectCard],
+                ['cube', t.subjectCube],
+                ['tile', t.subjectTile],
+              ] as Array<[StageSubject, string]>
+            ).map(([id, label]) => (
+              <ToolButton
+                key={id}
                 size="sm"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value as StageSubject)}
-                className="w-auto max-w-full"
+                variant={subject === id ? 'primary' : 'secondary'}
+                onClick={() => setSubject(id)}
               >
-                <option value="card">{t.subjectCard}</option>
-                <option value="cube">{t.subjectCube}</option>
-                <option value="tile">{t.subjectTile}</option>
-              </ToolSelect>
-              <ToolButton variant="ghost" size="sm" onClick={() => setState(DEFAULT_STATE)}>
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>{t.resetBtn}</span>
+                {label}
               </ToolButton>
-            </div>
-          }
-        >
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton variant="ghost" size="sm" onClick={() => setState(DEFAULT_STATE)}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{t.resetBtn}</span>
+            </ToolButton>
+            <CopyButton value={standardCss} label={t.copyCss} />
+          </div>
+        </div>
+
+        {/* Main 2-column studio grid */}
+        <div className="grid gap-5 lg:my-auto lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,1fr)] lg:items-center">
+          {/* Interactive 3D Stage + Presets + Code Strip */}
           <div className="space-y-3">
             <div
               onPointerDown={(e) => {
@@ -285,14 +271,19 @@ export function CssTransform3dStudioTool() {
               onLostPointerCapture={() => {
                 dragRef.current.active = false
               }}
-              className="relative flex h-80 cursor-grab touch-none items-center justify-center overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none active:cursor-grabbing"
+              className="relative flex h-[clamp(240px,calc(100svh-25rem),400px)] cursor-grab touch-none items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] select-none active:cursor-grabbing"
               style={{
+                borderRadius: 'var(--pt-radius-card)',
                 perspective: `${state.perspective}px`,
                 backgroundImage:
                   'radial-gradient(circle at 1px 1px, var(--pt-border) 1px, transparent 0)',
                 backgroundSize: '20px 20px',
               }}
             >
+              <span className="pointer-events-none absolute top-2.5 right-3 pt-mono text-[0.7rem] text-[var(--pt-ink-muted)] tabular-nums">
+                p:{state.perspective}px · rx:{state.rotateX}° · ry:{state.rotateY}° · rz:{state.rotateZ}°
+              </span>
+
               {subject === 'card' && (
                 <div
                   className="relative h-44 w-72 transition-transform duration-75"
@@ -393,83 +384,102 @@ export function CssTransform3dStudioTool() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-[var(--pt-ink-muted)]">{t.dragHint}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {PRESETS.map((p) => (
+            {/* Quick Presets */}
+            <div className="flex flex-wrap gap-1.5">
+              {PRESETS.map((p) => (
+                <ToolButton
+                  key={p.id}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setState({ ...DEFAULT_STATE, ...p.state })}
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>{p.label}</span>
+                </ToolButton>
+              ))}
+            </div>
+
+            {/* Compact Code Readout Strip */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <ToolButton
-                    key={p.id}
-                    variant="ghost"
                     size="sm"
-                    onClick={() => setState({ ...DEFAULT_STATE, ...p.state })}
+                    variant={codeTab === 'css' ? 'primary' : 'secondary'}
+                    onClick={() => setCodeTab('css')}
                   >
-                    <Sparkles className="h-3 w-3" />
-                    <span>{p.label}</span>
+                    {t.cssLabel}
                   </ToolButton>
-                ))}
+                  <ToolButton
+                    size="sm"
+                    variant={codeTab === 'tailwind' ? 'primary' : 'secondary'}
+                    onClick={() => setCodeTab('tailwind')}
+                  >
+                    {t.tailwindLabel}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={codeTab === 'hover' ? 'primary' : 'secondary'}
+                    onClick={() => setCodeTab('hover')}
+                  >
+                    {t.hoverSnippetLabel}
+                  </ToolButton>
+                </div>
+                <CopyButton value={activeCode} />
               </div>
+              <CodeOutput
+                value={activeCode}
+                copyable={false}
+                className="max-h-24 overflow-y-auto whitespace-pre"
+              />
             </div>
           </div>
-        </ToolPanel>
 
-        <ToolPanel eyebrow={t.eyebrowControls} title={t.titleControls}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                ['perspective', 'Perspective (px)', 200, 2000, 10],
-                ['scale', 'Scale', 0.4, 1.6, 0.02],
-                ['rotateX', 'Rotate X (deg)', -180, 180, 1],
-                ['rotateY', 'Rotate Y (deg)', -180, 180, 1],
-                ['rotateZ', 'Rotate Z (deg)', -180, 180, 1],
-                ['translateZ', 'Translate Z (px)', -160, 160, 2],
-                ['translateX', 'Translate X (px)', -120, 120, 2],
-                ['translateY', 'Translate Y (px)', -120, 120, 2],
-                ['skewX', 'Skew X (deg)', -45, 45, 1],
-                ['skewY', 'Skew Y (deg)', -45, 45, 1],
-                ['originX', 'Origin X (%)', 0, 100, 5],
-                ['originY', 'Origin Y (%)', 0, 100, 5],
-              ] as const
-            ).map(([key, label, min, max, step]) => (
-              <ToolField key={key} label={`${label}: ${state[key]}`}>
-                <ToolInput
-                  type="range"
-                  min={min}
-                  max={max}
-                  step={step}
-                  value={state[key]}
-                  onChange={(e) => update(key, Number(e.target.value))}
-                />
-              </ToolField>
-            ))}
+          {/* Controls Inspector */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-x-3.5 gap-y-2.5">
+              {(
+                [
+                  ['perspective', 'Perspective (px)', 200, 2000, 10],
+                  ['scale', 'Scale', 0.4, 1.6, 0.02],
+                  ['rotateX', 'Rotate X (deg)', -180, 180, 1],
+                  ['rotateY', 'Rotate Y (deg)', -180, 180, 1],
+                  ['rotateZ', 'Rotate Z (deg)', -180, 180, 1],
+                  ['translateZ', 'Translate Z (px)', -160, 160, 2],
+                  ['translateX', 'Translate X (px)', -120, 120, 2],
+                  ['translateY', 'Translate Y (px)', -120, 120, 2],
+                  ['skewX', 'Skew X (deg)', -45, 45, 1],
+                  ['skewY', 'Skew Y (deg)', -45, 45, 1],
+                  ['originX', 'Origin X (%)', 0, 100, 5],
+                  ['originY', 'Origin Y (%)', 0, 100, 5],
+                ] as const
+              ).map(([key, label, min, max, step]) => (
+                <ToolField key={key} label={`${label}: ${state[key]}`}>
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={state[key]}
+                    onChange={(e) => update(key, Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              ))}
+            </div>
+
+            <div className="border-t border-[var(--pt-border-subtle)] pt-2.5">
+              <ToolToggle
+                checked={state.hideBackface}
+                onChange={(v) => update('hideBackface', v)}
+                label={t.hideBackface}
+              />
+            </div>
           </div>
-
-          <div className="mt-3">
-            <ToolToggle
-              checked={state.hideBackface}
-              onChange={(v) => update('hideBackface', v)}
-              label={t.hideBackface}
-            />
-          </div>
-        </ToolPanel>
-      </div>
-
-      <ToolPanel
-        eyebrow={t.eyebrowCode}
-        title={t.titleCode}
-        actions={<CopyButton value={standardCss} />}
-      >
-        <div className="grid gap-4 lg:grid-cols-3">
-          <ToolField label={t.cssLabel}>
-            <CodeOutput value={standardCss} />
-          </ToolField>
-          <ToolField label={t.tailwindLabel}>
-            <CodeOutput value={tailwindClasses} />
-          </ToolField>
-          <ToolField label={t.hoverSnippetLabel}>
-            <CodeOutput value={hoverCss} />
-          </ToolField>
         </div>
       </ToolPanel>
+
+      <p className="text-center text-xs text-[var(--pt-ink-muted)]">{t.dragHint}</p>
     </div>
   )
 }

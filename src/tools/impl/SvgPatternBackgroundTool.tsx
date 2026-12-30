@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
-  StatTile,
+  ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
@@ -154,8 +154,6 @@ const COPY: Record<
   LocaleId,
   {
     patternsTitle: string
-    controlsTitle: string
-    previewTitle: string
     codeTitle: string
     sizeLabel: string
     strokeLabel: string
@@ -164,78 +162,60 @@ const COPY: Record<
     fgLabel: string
     bgLabel: string
     randomizeBtn: string
+    copyCssBtn: string
     downloadSvg: string
     downloadPng: string
     tabCss: string
     tabSvg: string
-    statTile: string
-    statBytes: string
-    statRotation: string
-    statOpacity: string
   }
 > = {
   en: {
-    patternsTitle: 'Geometric Pattern Library',
-    controlsTitle: 'Scale, Stroke & Palette',
-    previewTitle: 'Seamless Tile Preview',
+    patternsTitle: 'Pattern',
     codeTitle: 'Export CSS Data URI / Raw SVG',
-    sizeLabel: 'Tile Scale (px)',
-    strokeLabel: 'Stroke / Dot Weight',
-    opacityLabel: 'Pattern Opacity',
-    rotateLabel: 'Angle (°)',
+    sizeLabel: 'Tile Scale',
+    strokeLabel: 'Stroke / Dot',
+    opacityLabel: 'Opacity',
+    rotateLabel: 'Angle',
     fgLabel: 'Ink / Stroke',
     bgLabel: 'Canvas Fill',
     randomizeBtn: 'Randomize',
-    downloadSvg: 'Download SVG',
-    downloadPng: 'Export PNG',
+    copyCssBtn: 'Copy CSS',
+    downloadSvg: 'SVG',
+    downloadPng: 'PNG',
     tabCss: 'CSS Background',
     tabSvg: 'Raw SVG',
-    statTile: 'Tile Unit',
-    statBytes: 'URI Size',
-    statRotation: 'Angle',
-    statOpacity: 'Opacity',
   },
   'zh-CN': {
-    patternsTitle: '几何无缝底纹库（9 种）',
-    controlsTitle: '尺寸、线宽、旋转与配色',
-    previewTitle: '无缝平铺实时画布',
+    patternsTitle: '底纹图案',
     codeTitle: '导出 CSS Data URI 与原始 SVG',
-    sizeLabel: '单元尺寸（px）',
+    sizeLabel: '单元尺寸',
     strokeLabel: '线宽 / 点径',
-    opacityLabel: '纹理不透明度',
-    rotateLabel: '旋转角度（°）',
+    opacityLabel: '不透明度',
+    rotateLabel: '旋转角度',
     fgLabel: '纹理前景色',
     bgLabel: '底色背景',
     randomizeBtn: '随机灵感',
-    downloadSvg: '下载 SVG',
-    downloadPng: '导出高清 PNG',
+    copyCssBtn: '复制 CSS',
+    downloadSvg: 'SVG',
+    downloadPng: '导出 PNG',
     tabCss: 'CSS 代码',
     tabSvg: '原始 SVG',
-    statTile: '平铺单元',
-    statBytes: '代码体积',
-    statRotation: '旋转角',
-    statOpacity: '不透明度',
   },
   ja: {
-    patternsTitle: 'シームレス幾何学パターン（9種）',
-    controlsTitle: 'サイズ・線幅・配色設定',
-    previewTitle: 'リアルタイムタイルプレビュー',
+    patternsTitle: 'パターン',
     codeTitle: 'CSS Data URI / SVG コード出力',
-    sizeLabel: 'タイルサイズ (px)',
-    strokeLabel: '線幅 / ドット径',
+    sizeLabel: 'タイルサイズ',
+    strokeLabel: '線幅 / ドット',
     opacityLabel: '不透明度',
-    rotateLabel: '回転角度 (°)',
+    rotateLabel: '回転角度',
     fgLabel: 'パターン色',
     bgLabel: '背景色',
     randomizeBtn: 'ランダム',
-    downloadSvg: 'SVG 保存',
-    downloadPng: 'PNG 書き出し',
+    copyCssBtn: 'CSS コピー',
+    downloadSvg: 'SVG',
+    downloadPng: 'PNG',
     tabCss: 'CSS 背景',
     tabSvg: 'SVG ソース',
-    statTile: 'タイル寸法',
-    statBytes: 'URI サイズ',
-    statRotation: '角度',
-    statOpacity: '不透明度',
   },
 }
 
@@ -313,155 +293,175 @@ export function SvgPatternBackgroundTool() {
     img.src = encodeSvgDataUri(exportSvg)
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statTile} value={`${width}×${height}px`} />
-        <StatTile label={copy.statBytes} value={`${dataUri.length} B`} />
-        <StatTile label={copy.statRotation} value={`${rotate}°`} />
-        <StatTile label={copy.statOpacity} value={`${Math.round(opacity * 100)}%`} />
-      </div>
+  const activePatternLabel =
+    PATTERNS.find((p) => p.id === patternId)?.label[locale] ?? patternId
 
-      <ToolPanel
-        title={copy.previewTitle}
-        actions={
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Unified Primary Seamless Pattern Studio Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolBadge tone="accent">{activePatternLabel}</ToolBadge>
+            <span className="pt-mono inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {width}×{height}px
+              </span>
+              <span>{dataUri.length} B</span>
+              <span>{rotate}°</span>
+              <span>{Math.round(opacity * 100)}%</span>
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-1.5">
             <ToolButton size="sm" variant="secondary" onClick={handleRandomize}>
               <Shuffle className="h-3.5 w-3.5" />
-              {copy.randomizeBtn}
+              <span>{copy.randomizeBtn}</span>
             </ToolButton>
+            <CopyButton value={cssSnippet} label={copy.copyCssBtn} />
             <ToolButton size="sm" variant="ghost" onClick={handleDownloadSvg}>
               <Download className="h-3.5 w-3.5" />
-              {copy.downloadSvg}
+              <span>{copy.downloadSvg}</span>
             </ToolButton>
             <ToolButton size="sm" variant="primary" onClick={handleDownloadPng}>
               <Download className="h-3.5 w-3.5" />
-              {copy.downloadPng}
+              <span>{copy.downloadPng}</span>
             </ToolButton>
           </div>
-        }
-      >
-        <div
-          style={{
-            backgroundColor: bgColor,
-            backgroundImage: `url("${dataUri}")`,
-            backgroundRepeat: rotate === 0 ? 'repeat' : 'no-repeat',
-            ...(rotate !== 0 ? { backgroundSize: '100% 100%' } : {}),
-          }}
-          className="h-56 w-full rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] sm:h-64"
-        />
+        </div>
+
+        {/* Centerpiece: Seamless Tile Live Preview + Compact Pattern & Control Studio */}
+        <div className="grid gap-4 lg:my-auto lg:grid-cols-12">
+          {/* Live Tile Canvas */}
+          <div className="lg:col-span-7">
+            <div
+              style={{
+                backgroundColor: bgColor,
+                backgroundImage: `url("${dataUri}")`,
+                backgroundRepeat: rotate === 0 ? 'repeat' : 'no-repeat',
+                ...(rotate !== 0 ? { backgroundSize: '100% 100%' } : {}),
+              }}
+              className="h-[clamp(220px,calc(100svh-24rem),360px)] w-full rounded-xl border border-[var(--pt-border)] lg:h-full lg:min-h-[310px]"
+            />
+          </div>
+
+          {/* Right Control Column: 9 Patterns + Palette + Sliders */}
+          <div className="flex flex-col gap-3 lg:col-span-5">
+            <div className="space-y-1.5">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.patternsTitle}</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {PATTERNS.map((p) => (
+                  <ToolButton
+                    key={p.id}
+                    size="sm"
+                    variant={patternId === p.id ? 'primary' : 'secondary'}
+                    onClick={() => setPatternId(p.id)}
+                    className="justify-start px-2"
+                  >
+                    <Grid2x2 className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{p.label[locale]}</span>
+                  </ToolButton>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--pt-border-subtle)] py-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {COLOR_PRESETS.map((c, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      setBgColor(c.bg)
+                      setFgColor(c.fg)
+                    }}
+                    className="flex h-6 cursor-pointer items-center gap-1 rounded-full border border-[var(--pt-border)] px-1.5"
+                    style={{ backgroundColor: c.bg }}
+                    title={`${c.bg} / ${c.fg}`}
+                  >
+                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: c.fg }} />
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
+                  <span>{copy.fgLabel}</span>
+                  <input
+                    type="color"
+                    aria-label={copy.fgLabel}
+                    value={fgColor}
+                    onChange={(e) => setFgColor(e.target.value)}
+                    className="h-7 w-8 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0.5"
+                  />
+                </label>
+                <label className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
+                  <span>{copy.bgLabel}</span>
+                  <input
+                    type="color"
+                    aria-label={copy.bgLabel}
+                    value={bgColor}
+                    onChange={(e) => setBgColor(e.target.value)}
+                    className="h-7 w-8 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0.5"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <ToolField label={copy.sizeLabel} hint={`${size}px`}>
+                <input
+                  type="range"
+                  min={12}
+                  max={96}
+                  step={2}
+                  value={size}
+                  onChange={(e) => setSize(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+              <ToolField label={copy.strokeLabel} hint={`${strokeWidth}px`}>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={6}
+                  step={0.25}
+                  value={strokeWidth}
+                  onChange={(e) => setStrokeWidth(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+              <ToolField label={copy.opacityLabel} hint={`${Math.round(opacity * 100)}%`}>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+              <ToolField label={copy.rotateLabel} hint={`${rotate}°`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={90}
+                  step={5}
+                  value={rotate}
+                  onChange={(e) => setRotate(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+            </div>
+          </div>
+        </div>
       </ToolPanel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ToolPanel title={copy.patternsTitle}>
-          <div className="grid grid-cols-3 gap-2">
-            {PATTERNS.map((p) => (
-              <ToolButton
-                key={p.id}
-                size="sm"
-                variant={patternId === p.id ? 'primary' : 'secondary'}
-                onClick={() => setPatternId(p.id)}
-                className="justify-start"
-              >
-                <Grid2x2 className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{p.label[locale]}</span>
-              </ToolButton>
-            ))}
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-            {COLOR_PRESETS.map((c, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setBgColor(c.bg)
-                  setFgColor(c.fg)
-                }}
-                className="flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--pt-border)] px-2"
-                style={{ backgroundColor: c.bg }}
-                title={`${c.bg} / ${c.fg}`}
-              >
-                <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: c.fg }} />
-              </button>
-            ))}
-          </div>
-        </ToolPanel>
-
-        <ToolPanel title={copy.controlsTitle}>
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <ToolField label={copy.sizeLabel} hint={`${size}px`}>
-              <input
-                type="range"
-                min={12}
-                max={96}
-                step={2}
-                value={size}
-                onChange={(e) => setSize(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </ToolField>
-            <ToolField label={copy.strokeLabel} hint={`${strokeWidth}px`}>
-              <input
-                type="range"
-                min={0.5}
-                max={6}
-                step={0.25}
-                value={strokeWidth}
-                onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </ToolField>
-            <ToolField label={copy.opacityLabel} hint={`${Math.round(opacity * 100)}%`}>
-              <input
-                type="range"
-                min={0.05}
-                max={1}
-                step={0.05}
-                value={opacity}
-                onChange={(e) => setOpacity(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </ToolField>
-            <ToolField label={copy.rotateLabel} hint={`${rotate}°`}>
-              <input
-                type="range"
-                min={0}
-                max={90}
-                step={5}
-                value={rotate}
-                onChange={(e) => setRotate(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-            </ToolField>
-
-            <ToolField label={copy.fgLabel}>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={fgColor}
-                  onChange={(e) => setFgColor(e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
-                />
-                <span className="pt-mono text-xs">{fgColor}</span>
-              </div>
-            </ToolField>
-            <ToolField label={copy.bgLabel}>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={bgColor}
-                  onChange={(e) => setBgColor(e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
-                />
-                <span className="pt-mono text-xs">{bgColor}</span>
-              </div>
-            </ToolField>
-          </div>
-        </ToolPanel>
-      </div>
-
+      {/* Below-the-Fold Export Code Panel */}
       <ToolPanel
+        eyebrow="CODE"
         title={copy.codeTitle}
         actions={
           <div className="flex items-center gap-1.5">

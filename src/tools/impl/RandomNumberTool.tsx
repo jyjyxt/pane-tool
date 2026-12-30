@@ -1,15 +1,14 @@
-import { Download, Hash, Sparkles } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { Download, Hash, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -19,6 +18,7 @@ import {
   randomGaussian,
   randomInt,
 } from '#/tools/random/randomEngine'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type NumberKind = 'integer' | 'decimal'
 type Distribution = 'uniform' | 'gaussian'
@@ -28,16 +28,11 @@ type SeparatorKind = 'comma' | 'newline' | 'space'
 const COPY: Record<
   LocaleId,
   {
-    configEyebrow: string
-    configTitle: string
-    resultEyebrow: string
-    resultTitle: string
-    distEyebrow: string
+    settingsTitle: string
+    settingsBtn: string
     distTitle: string
-    kindLabel: string
     kindInt: string
     kindDec: string
-    distLabel: string
     distUniform: string
     distGaussian: string
     minLabel: string
@@ -58,116 +53,105 @@ const COPY: Record<
     generateBtn: string
     copyBtn: string
     exportCsv: string
-    statCount: string
     statMean: string
-    statMin: string
-    statMax: string
     uniqueCapWarning: (maxPossible: number) => string
     noIntegerInRange: (lo: number, hi: number) => string
     invalidRangeWarning: string
     emptyPrompt: string
+    shortcutHint: string
+    moreOverflow: (n: number) => string
+    presetSingle: string
+    presetDecimal: string
   }
 > = {
   en: {
-    configEyebrow: 'CSPRNG Parameters',
-    configTitle: 'Random Number Settings',
-    resultEyebrow: 'Generated Numbers',
-    resultTitle: 'Output',
-    distEyebrow: 'Frequency Buckets',
+    settingsTitle: 'Output Format & Sampling Rules',
+    settingsBtn: 'Options',
     distTitle: 'Distribution Histogram',
-    kindLabel: 'Number Type',
     kindInt: 'Integer',
     kindDec: 'Decimal',
-    distLabel: 'Distribution',
-    distUniform: 'Uniform (Flat)',
-    distGaussian: 'Normal (Gaussian)',
-    minLabel: 'Minimum',
-    maxLabel: 'Maximum',
+    distUniform: 'Uniform',
+    distGaussian: 'Gaussian',
+    minLabel: 'Min',
+    maxLabel: 'Max',
     meanLabel: 'Mean (μ)',
     stdDevLabel: 'Std Dev (σ)',
-    decimalsLabel: 'Decimal Places',
-    countLabel: 'Quantity (1–5000)',
+    decimalsLabel: 'Decimals (1–8)',
+    countLabel: 'Count',
     sortLabel: 'Sort Order',
-    sortNone: 'As Generated',
-    sortAsc: 'Ascending',
-    sortDesc: 'Descending',
+    sortNone: 'Random',
+    sortAsc: 'Asc',
+    sortDesc: 'Desc',
     sepLabel: 'Copy Separator',
     sepComma: 'Comma (, )',
     sepNewline: 'New Line',
     sepSpace: 'Space',
     allowDupLabel: 'Allow duplicate values',
-    generateBtn: 'Generate Numbers',
-    copyBtn: 'Copy All',
-    exportCsv: 'Export CSV',
-    statCount: 'Count',
-    statMean: 'Mean',
-    statMin: 'Minimum',
-    statMax: 'Maximum',
+    generateBtn: 'Generate',
+    copyBtn: 'Copy',
+    exportCsv: 'CSV',
+    statMean: 'μ',
     uniqueCapWarning: (n) => `Range only contains ${n} unique integers — capped to ${n}.`,
     noIntegerInRange: (lo, hi) => `No integers exist within [${lo}, ${hi}].`,
     invalidRangeWarning:
       'Range must use finite numbers within safe integer bounds (±9,007,199,254,740,991).',
-    emptyPrompt: 'Configure your range and press Generate Numbers.',
+    emptyPrompt: 'Configure your range and press Generate (Space).',
+    shortcutHint: 'Space = Generate Numbers',
+    moreOverflow: (n) => `+${n} more (use Copy / CSV)`,
+    presetSingle: '1–100 (×1)',
+    presetDecimal: '0–1 (0.00)',
   },
   'zh-CN': {
-    configEyebrow: '真随机参数配置',
-    configTitle: '随机数生成器',
-    resultEyebrow: '生成结果',
-    resultTitle: '数值列表',
-    distEyebrow: '区间直方图',
-    distTitle: '分布统计',
-    kindLabel: '数值类型',
+    settingsTitle: '输出格式与采样规则',
+    settingsBtn: '更多选项',
+    distTitle: '分布直方图',
     kindInt: '整数',
     kindDec: '小数',
-    distLabel: '概率分布',
     distUniform: '均匀分布',
-    distGaussian: '正态分布（高斯）',
+    distGaussian: '正态分布',
     minLabel: '最小值',
     maxLabel: '最大值',
     meanLabel: '均值 (μ)',
     stdDevLabel: '标准差 (σ)',
-    decimalsLabel: '小数位数',
-    countLabel: '生成数量 (1–5000)',
+    decimalsLabel: '小数位 (1–8)',
+    countLabel: '数量',
     sortLabel: '排序方式',
-    sortNone: '保持随机顺序',
-    sortAsc: '升序排列',
-    sortDesc: '降序排列',
+    sortNone: '随机顺序',
+    sortAsc: '升序',
+    sortDesc: '降序',
     sepLabel: '复制分隔符',
     sepComma: '逗号 (, )',
     sepNewline: '换行符',
     sepSpace: '空格',
     allowDupLabel: '允许重复数字',
     generateBtn: '生成随机数',
-    copyBtn: '复制全部',
-    exportCsv: '导出 CSV',
-    statCount: '数量',
-    statMean: '平均值',
-    statMin: '最小值',
-    statMax: '最大值',
+    copyBtn: '复制',
+    exportCsv: 'CSV',
+    statMean: '均值',
     uniqueCapWarning: (n) => `当前区间仅有 ${n} 个不重复整数，已自动限制为 ${n} 个。`,
     noIntegerInRange: (lo, hi) => `区间 [${lo}, ${hi}] 内不包含任何整数。`,
-    invalidRangeWarning: '请输入有限数值，且整数范围需在安全整数范围内（±9,007,199,254,740,991）。',
-    emptyPrompt: '设置区间与分布后点击「生成随机数」。',
+    invalidRangeWarning:
+      '请输入有限数值，且整数范围需在安全整数范围内（±9,007,199,254,740,991）。',
+    emptyPrompt: '设置区间后点击「生成随机数」或按空格键。',
+    shortcutHint: 'Space = 重新生成随机数',
+    moreOverflow: (n) => `+${n} 项未展开（请复制或导出 CSV）`,
+    presetSingle: '1–100 (单个)',
+    presetDecimal: '0–1 小数',
   },
   ja: {
-    configEyebrow: 'CSPRNG パラメータ',
-    configTitle: '乱数ジェネレーター',
-    resultEyebrow: '生成された乱数',
-    resultTitle: '出力結果',
-    distEyebrow: '度数分布',
-    distTitle: 'ヒストグラム',
-    kindLabel: '数値タイプ',
+    settingsTitle: '出力形式・サンプリング設定',
+    settingsBtn: '設定',
+    distTitle: '度数分布ヒストグラム',
     kindInt: '整数',
     kindDec: '小数',
-    distLabel: '確率分布',
     distUniform: '一様分布',
-    distGaussian: '正規分布（ガウス）',
-    minLabel: '最小値',
-    maxLabel: '最大値',
+    distGaussian: '正規分布',
+    minLabel: '最小',
+    maxLabel: '最大',
     meanLabel: '平均 (μ)',
     stdDevLabel: '標準偏差 (σ)',
-    decimalsLabel: '小数点以下の桁数',
-    countLabel: '生成個数 (1–5000)',
+    decimalsLabel: '小数桁 (1–8)',
+    countLabel: '個数',
     sortLabel: '並び替え',
     sortNone: '生成順',
     sortAsc: '昇順',
@@ -178,18 +162,39 @@ const COPY: Record<
     sepSpace: 'スペース',
     allowDupLabel: '重複を許可する',
     generateBtn: '乱数を生成',
-    copyBtn: 'すべてコピー',
-    exportCsv: 'CSV 出力',
-    statCount: '個数',
-    statMean: '平均値',
-    statMin: '最小',
-    statMax: '最大',
+    copyBtn: 'コピー',
+    exportCsv: 'CSV',
+    statMean: '平均',
     uniqueCapWarning: (n) => `範囲内のユニーク整数は最大 ${n} 個のため自動調整しました。`,
     noIntegerInRange: (lo, hi) => `範囲 [${lo}, ${hi}] 内に整数が存在しません。`,
     invalidRangeWarning:
       '有効な有限数（整数モードでは安全な整数範囲 ±9,007,199,254,740,991 以内）を入力してください。',
-    emptyPrompt: '範囲を設定して「乱数を生成」を押してください。',
+    emptyPrompt: '範囲を設定して「乱数を生成」（Space）を押してください。',
+    shortcutHint: 'Space = 乱数を生成',
+    moreOverflow: (n) => `+${n} 件（コピーまたは CSV 出力を利用）`,
+    presetSingle: '1–100 (1個)',
+    presetDecimal: '0–1 小数',
   },
+}
+
+interface GenerateParams {
+  kind: NumberKind
+  distribution: Distribution
+  minVal: number
+  maxVal: number
+  mean: number
+  stdDev: number
+  decimals: number
+  count: number
+  allowDuplicates: boolean
+  sortOrder: SortOrder
+}
+
+function parseFinite(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed === '-' || trimmed === '.' || trimmed === '-.') return null
+  const n = Number(trimmed)
+  return Number.isFinite(n) ? n : null
 }
 
 export function RandomNumberTool() {
@@ -197,14 +202,21 @@ export function RandomNumberTool() {
   const [kind, setKind] = useState<NumberKind>('integer')
   const [distribution, setDistribution] = useState<Distribution>('uniform')
   const [minVal, setMinVal] = useState(1)
+  const [minDraft, setMinDraft] = useState('1')
   const [maxVal, setMaxVal] = useState(100)
+  const [maxDraft, setMaxDraft] = useState('100')
   const [mean, setMean] = useState(50)
+  const [meanDraft, setMeanDraft] = useState('50')
   const [stdDev, setStdDev] = useState(15)
+  const [stdDevDraft, setStdDevDraft] = useState('15')
   const [decimals, setDecimals] = useState(2)
+  const [decimalsDraft, setDecimalsDraft] = useState('2')
   const [count, setCount] = useState(10)
+  const [countDraft, setCountDraft] = useState('10')
   const [allowDuplicates, setAllowDuplicates] = useState(true)
   const [sortOrder, setSortOrder] = useState<SortOrder>('none')
   const [separator, setSeparator] = useState<SeparatorKind>('comma')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const [results, setResults] = useState<number[]>([])
 
@@ -213,110 +225,214 @@ export function RandomNumberTool() {
     Math.min(8, Math.floor(Number.isFinite(decimals) ? decimals : 2) || 2),
   )
 
-  const generate = useCallback(() => {
-    const qty = Math.max(1, Math.min(5000, Math.floor(Number.isFinite(count) ? count : 1) || 1))
-    const factor = 10 ** safeDecimals
-    setWarning(null)
+  const runGenerate = useCallback(
+    (params: GenerateParams) => {
+      const qty = Math.max(
+        1,
+        Math.min(5000, Math.floor(Number.isFinite(params.count) ? params.count : 1) || 1),
+      )
+      const dec = Math.max(
+        1,
+        Math.min(8, Math.floor(Number.isFinite(params.decimals) ? params.decimals : 2) || 2),
+      )
+      const factor = 10 ** dec
+      setWarning(null)
 
-    let out: number[] = []
+      let out: number[] = []
 
-    if (distribution === 'uniform') {
-      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
-        setWarning(copy.invalidRangeWarning)
-        setResults([])
-        return
-      }
-      const lo = Math.min(minVal, maxVal)
-      const hi = Math.max(minVal, maxVal)
-
-      if (kind === 'integer') {
-        if (lo < Number.MIN_SAFE_INTEGER || hi > Number.MAX_SAFE_INTEGER) {
+      if (params.distribution === 'uniform') {
+        if (!Number.isFinite(params.minVal) || !Number.isFinite(params.maxVal)) {
           setWarning(copy.invalidRangeWarning)
           setResults([])
           return
         }
-        const intLo = Math.ceil(lo) || 0
-        const intHi = Math.floor(hi) || 0
-        if (intLo > intHi) {
-          setWarning(copy.noIntegerInRange(lo, hi))
-          setResults([])
-          return
-        }
-        const span = intHi - intLo + 1
+        const lo = Math.min(params.minVal, params.maxVal)
+        const hi = Math.max(params.minVal, params.maxVal)
 
-        if (!allowDuplicates) {
-          const target = Math.min(qty, span)
-          if (qty > span) {
-            setWarning(copy.uniqueCapWarning(span))
+        if (params.kind === 'integer') {
+          if (lo < Number.MIN_SAFE_INTEGER || hi > Number.MAX_SAFE_INTEGER) {
+            setWarning(copy.invalidRangeWarning)
+            setResults([])
+            return
           }
-          // Floyd's algorithm for unbiased unique sampling without allocating giant arrays
-          const chosen = new Set<number>()
-          const start = intHi - target + 1
-          for (let k = 0; k < target; k++) {
-            const j = start + k
-            const t = randomInt(intLo, j)
-            if (chosen.has(t)) chosen.add(j)
-            else chosen.add(t)
+          const intLo = Math.ceil(lo) || 0
+          const intHi = Math.floor(hi) || 0
+          if (intLo > intHi) {
+            setWarning(copy.noIntegerInRange(lo, hi))
+            setResults([])
+            return
           }
-          out = Array.from(chosen)
-          // Shuffle Floyd output so order is uniform
-          for (let i = out.length - 1; i > 0; i--) {
-            const j = randomInt(0, i)
-            const tmp = out[i]
-            out[i] = out[j]
-            out[j] = tmp
+          const span = intHi - intLo + 1
+
+          if (!params.allowDuplicates) {
+            const target = Math.min(qty, span)
+            if (qty > span) {
+              setWarning(copy.uniqueCapWarning(span))
+            }
+            // Floyd's algorithm for unbiased unique sampling without allocating giant arrays
+            const chosen = new Set<number>()
+            const start = intHi - target + 1
+            for (let k = 0; k < target; k++) {
+              const j = start + k
+              const t = randomInt(intLo, j)
+              if (chosen.has(t)) chosen.add(j)
+              else chosen.add(t)
+            }
+            out = Array.from(chosen)
+            // Shuffle Floyd output so order is uniform
+            for (let i = out.length - 1; i > 0; i--) {
+              const j = randomInt(0, i)
+              const tmp = out[i]
+              out[i] = out[j]
+              out[j] = tmp
+            }
+          } else {
+            for (let i = 0; i < qty; i++) {
+              out.push(randomInt(intLo, intHi))
+            }
           }
         } else {
-          for (let i = 0; i < qty; i++) {
-            out.push(randomInt(intLo, intHi))
+          if (!Number.isFinite(hi - lo)) {
+            setWarning(copy.invalidRangeWarning)
+            setResults([])
+            return
+          }
+          const seen = new Set<number>()
+          let attempts = 0
+          while (out.length < qty && attempts < qty * 20) {
+            attempts++
+            const raw = lo + randomFloat() * (hi - lo)
+            const rounded = Math.round(raw * factor) / factor || 0
+            if (!params.allowDuplicates) {
+              if (seen.has(rounded)) continue
+              seen.add(rounded)
+            }
+            out.push(rounded)
           }
         }
       } else {
-        if (!Number.isFinite(hi - lo)) {
+        // Gaussian
+        if (!Number.isFinite(params.mean) || !Number.isFinite(params.stdDev)) {
           setWarning(copy.invalidRangeWarning)
           setResults([])
           return
         }
+        const sd = Math.max(0.0001, Math.abs(params.stdDev) || 1)
         const seen = new Set<number>()
         let attempts = 0
         while (out.length < qty && attempts < qty * 20) {
           attempts++
-          const raw = lo + randomFloat() * (hi - lo)
-          const rounded = Math.round(raw * factor) / factor || 0
-          if (!allowDuplicates) {
-            if (seen.has(rounded)) continue
-            seen.add(rounded)
+          const g = randomGaussian(params.mean, sd)
+          const val =
+            params.kind === 'integer'
+              ? Math.round(g) || 0
+              : Math.round(g * factor) / factor || 0
+          if (!params.allowDuplicates) {
+            if (seen.has(val)) continue
+            seen.add(val)
           }
-          out.push(rounded)
+          out.push(val)
         }
       }
-    } else {
-      // Gaussian
-      if (!Number.isFinite(mean) || !Number.isFinite(stdDev)) {
-        setWarning(copy.invalidRangeWarning)
-        setResults([])
+
+      if (params.sortOrder === 'asc') out.sort((a, b) => a - b)
+      else if (params.sortOrder === 'desc') out.sort((a, b) => b - a)
+
+      setResults(out)
+    },
+    [copy],
+  )
+
+  const generate = useCallback(() => {
+    runGenerate({
+      kind,
+      distribution,
+      minVal,
+      maxVal,
+      mean,
+      stdDev,
+      decimals: safeDecimals,
+      count,
+      allowDuplicates,
+      sortOrder,
+    })
+  }, [
+    allowDuplicates,
+    count,
+    distribution,
+    kind,
+    maxVal,
+    mean,
+    minVal,
+    runGenerate,
+    safeDecimals,
+    sortOrder,
+    stdDev,
+  ])
+
+  // Auto-generate initial numbers on client mount so stage opens alive (hydration-safe)
+  useEffect(() => {
+    runGenerate({
+      kind: 'integer',
+      distribution: 'uniform',
+      minVal: 1,
+      maxVal: 100,
+      mean: 50,
+      stdDev: 15,
+      decimals: 2,
+      count: 10,
+      allowDuplicates: true,
+      sortOrder: 'none',
+    })
+  }, [runGenerate])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
         return
       }
-      const sd = Math.max(0.0001, Math.abs(stdDev) || 1)
-      const seen = new Set<number>()
-      let attempts = 0
-      while (out.length < qty && attempts < qty * 20) {
-        attempts++
-        const g = randomGaussian(mean, sd)
-        const val = kind === 'integer' ? Math.round(g) || 0 : Math.round(g * factor) / factor || 0
-        if (!allowDuplicates) {
-          if (seen.has(val)) continue
-          seen.add(val)
-        }
-        out.push(val)
+      if (event.code === 'Space') {
+        event.preventDefault()
+        generate()
       }
     }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [generate])
 
-    if (sortOrder === 'asc') out.sort((a, b) => a - b)
-    else if (sortOrder === 'desc') out.sort((a, b) => b - a)
-
-    setResults(out)
-  }, [allowDuplicates, copy, count, distribution, kind, maxVal, mean, minVal, safeDecimals, sortOrder, stdDev])
+  const applyPreset = (preset: {
+    kind: NumberKind
+    min: number
+    max: number
+    qty: number
+    dec?: number
+  }) => {
+    const nextDec = preset.dec ?? safeDecimals
+    setKind(preset.kind)
+    setDistribution('uniform')
+    setMinVal(preset.min)
+    setMinDraft(String(preset.min))
+    setMaxVal(preset.max)
+    setMaxDraft(String(preset.max))
+    setCount(preset.qty)
+    setCountDraft(String(preset.qty))
+    if (preset.dec) {
+      setDecimals(preset.dec)
+      setDecimalsDraft(String(preset.dec))
+    }
+    runGenerate({
+      kind: preset.kind,
+      distribution: 'uniform',
+      minVal: preset.min,
+      maxVal: preset.max,
+      mean,
+      stdDev,
+      decimals: nextDec,
+      count: preset.qty,
+      allowDuplicates,
+      sortOrder,
+    })
+  }
 
   const formattedValues = useMemo(
     () => results.map((n) => (kind === 'decimal' ? n.toFixed(safeDecimals) : String(n))),
@@ -367,146 +483,77 @@ export function RandomNumberTool() {
   }, [kind, results])
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        <ToolPanel eyebrow={copy.configEyebrow} title={copy.configTitle}>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <ToolField label={copy.kindLabel}>
-                <ToolSelect
-                  value={kind}
-                  onChange={(e) => setKind(e.target.value as NumberKind)}
-                >
-                  <option value="integer">{copy.kindInt}</option>
-                  <option value="decimal">{copy.kindDec}</option>
-                </ToolSelect>
-              </ToolField>
-              <ToolField label={copy.distLabel}>
-                <ToolSelect
-                  value={distribution}
-                  onChange={(e) => setDistribution(e.target.value as Distribution)}
-                >
-                  <option value="uniform">{copy.distUniform}</option>
-                  <option value="gaussian">{copy.distGaussian}</option>
-                </ToolSelect>
-              </ToolField>
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Compact Single-Row Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Number Kind Segmented Control */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  ['integer', copy.kindInt],
+                  ['decimal', copy.kindDec],
+                ] as const
+              ).map(([k, label]) => {
+                const active = kind === k
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setKind(k)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
             </div>
 
-            {distribution === 'uniform' ? (
-              <div className="grid grid-cols-2 gap-3">
-                <ToolField label={copy.minLabel}>
-                  <ToolInput
-                    type="number"
-                    value={minVal}
-                    onChange={(e) => setMinVal(Number(e.target.value))}
-                  />
-                </ToolField>
-                <ToolField label={copy.maxLabel}>
-                  <ToolInput
-                    type="number"
-                    value={maxVal}
-                    onChange={(e) => setMaxVal(Number(e.target.value))}
-                  />
-                </ToolField>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <ToolField label={copy.meanLabel}>
-                  <ToolInput
-                    type="number"
-                    value={mean}
-                    onChange={(e) => setMean(Number(e.target.value))}
-                  />
-                </ToolField>
-                <ToolField label={copy.stdDevLabel}>
-                  <ToolInput
-                    type="number"
-                    step="0.5"
-                    value={stdDev}
-                    onChange={(e) => setStdDev(Number(e.target.value))}
-                  />
-                </ToolField>
-              </div>
+            {/* Distribution Segmented Control */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  ['uniform', copy.distUniform],
+                  ['gaussian', copy.distGaussian],
+                ] as const
+              ).map(([d, label]) => {
+                const active = distribution === d
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setDistribution(d)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {stats && (
+              <span className="hidden pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)] xl:inline">
+                {stats.count} · {copy.statMean} <strong className="text-[var(--pt-ink)]">{stats.mean}</strong> · [{stats.min}..{stats.max}]
+              </span>
             )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <ToolField label={copy.countLabel}>
-                <ToolInput
-                  type="number"
-                  min={1}
-                  max={5000}
-                  value={count}
-                  onChange={(e) => setCount(Number(e.target.value))}
-                />
-              </ToolField>
-              {kind === 'decimal' ? (
-                <ToolField label={copy.decimalsLabel}>
-                  <ToolInput
-                    type="number"
-                    min={1}
-                    max={8}
-                    value={decimals}
-                    onChange={(e) => setDecimals(Number(e.target.value))}
-                  />
-                </ToolField>
-              ) : (
-                <ToolField label={copy.sortLabel}>
-                  <ToolSelect
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-                  >
-                    <option value="none">{copy.sortNone}</option>
-                    <option value="asc">{copy.sortAsc}</option>
-                    <option value="desc">{copy.sortDesc}</option>
-                  </ToolSelect>
-                </ToolField>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              {kind === 'decimal' && (
-                <ToolField label={copy.sortLabel}>
-                  <ToolSelect
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-                  >
-                    <option value="none">{copy.sortNone}</option>
-                    <option value="asc">{copy.sortAsc}</option>
-                    <option value="desc">{copy.sortDesc}</option>
-                  </ToolSelect>
-                </ToolField>
-              )}
-              <ToolField label={copy.sepLabel}>
-                <ToolSelect
-                  value={separator}
-                  onChange={(e) => setSeparator(e.target.value as SeparatorKind)}
-                >
-                  <option value="comma">{copy.sepComma}</option>
-                  <option value="newline">{copy.sepNewline}</option>
-                  <option value="space">{copy.sepSpace}</option>
-                </ToolSelect>
-              </ToolField>
-            </div>
-
-            <ToolToggle
-              checked={allowDuplicates}
-              onChange={setAllowDuplicates}
-              label={copy.allowDupLabel}
-            />
-
-            <ToolButton variant="primary" className="w-full" onClick={generate}>
-              <Sparkles className="h-4 w-4" />
-              <span>{copy.generateBtn}</span>
-            </ToolButton>
           </div>
-        </ToolPanel>
 
-        <ToolPanel
-          eyebrow={copy.resultEyebrow}
-          title={copy.resultTitle}
-          actions={
-            results.length > 0 && (
-              <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {results.length > 0 && (
+              <>
                 <CopyButton value={copyPayload} label={copy.copyBtn} />
                 <ToolButton
                   variant="ghost"
@@ -522,57 +569,343 @@ export function RandomNumberTool() {
                   <Download className="h-3.5 w-3.5" />
                   <span>{copy.exportCsv}</span>
                 </ToolButton>
-              </div>
-            )
-          }
-        >
+              </>
+            )}
+            <ToolButton
+              variant={settingsOpen ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-expanded={settingsOpen}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+              onClick={() => setSettingsOpen((o) => !o)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Format & Sampling Options Drawer */}
+        {settingsOpen && (
+          <div className="mb-4 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.settingsTitle}</span>
+              <button
+                type="button"
+                aria-label={copy.settingsBtn}
+                onClick={() => setSettingsOpen(false)}
+                className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:items-end">
+              <ToolField label={copy.sortLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['none', copy.sortNone],
+                      ['asc', copy.sortAsc],
+                      ['desc', copy.sortDesc],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      aria-pressed={sortOrder === val}
+                      onClick={() => setSortOrder(val)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-colors',
+                        sortOrder === val
+                          ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.sepLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['comma', copy.sepComma],
+                      ['newline', copy.sepNewline],
+                      ['space', copy.sepSpace],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      aria-pressed={separator === val}
+                      onClick={() => setSeparator(val)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-colors',
+                        separator === val
+                          ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+
+              {kind === 'decimal' && (
+                <ToolField label={copy.decimalsLabel}>
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    min={1}
+                    max={8}
+                    step={1}
+                    value={decimalsDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setDecimalsDraft(raw)
+                      const parsed = parseFinite(raw)
+                      if (parsed !== null && parsed >= 1 && parsed <= 8) {
+                        setDecimals(Math.trunc(parsed))
+                      }
+                    }}
+                    onBlur={() => {
+                      const parsed = parseFinite(decimalsDraft)
+                      const next = parsed !== null ? Math.max(1, Math.min(8, Math.trunc(parsed))) : 2
+                      setDecimals(next)
+                      setDecimalsDraft(String(next))
+                    }}
+                  />
+                </ToolField>
+              )}
+            </div>
+
+            <ToolToggle
+              checked={allowDuplicates}
+              onChange={setAllowDuplicates}
+              label={copy.allowDupLabel}
+            />
+          </div>
+        )}
+
+        {/* Centered Output Stage + Inline Core Range Bar */}
+        <div className="flex w-full flex-col items-center py-2 lg:my-auto">
           {warning && (
-            <div className="mb-3 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink)]">
+            <div className="mb-3 w-full max-w-3xl rounded-[var(--pt-radius-input)] border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-2 text-center text-xs text-[var(--pt-ink)]">
               {warning}
             </div>
           )}
 
-          {stats && (
-            <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <StatTile label={copy.statCount} value={stats.count} />
-              <StatTile label={copy.statMean} value={stats.mean} />
-              <StatTile label={copy.statMin} value={stats.min} />
-              <StatTile label={copy.statMax} value={stats.max} />
-            </div>
-          )}
-
-          {results.length === 0 ? (
-            <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-6 text-center">
-              <Hash className="h-9 w-9 text-[var(--pt-ink-muted)] opacity-60" />
-              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.emptyPrompt}</p>
-            </div>
-          ) : results.length === 1 ? (
-            <div className="flex min-h-[200px] items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-6">
-              <span className="pt-display text-6xl font-bold tabular-nums text-[var(--pt-accent)] sm:text-7xl">
+          <div
+            className={cn(
+              'flex w-full max-w-3xl flex-col items-center justify-center overflow-y-auto rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-5 py-6',
+              'min-h-[clamp(175px,calc(100svh-32rem),255px)] max-h-[calc(100svh-24rem)]',
+            )}
+          >
+            {results.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 py-4 text-center">
+                <Hash className="h-10 w-10 text-[var(--pt-ink-muted)] opacity-60" />
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.emptyPrompt}</p>
+              </div>
+            ) : results.length === 1 ? (
+              <span className="pt-display text-6xl font-extrabold tabular-nums text-[var(--pt-accent)] sm:text-7xl lg:text-8xl">
                 {formattedValues[0]}
               </span>
-            </div>
-          ) : (
-            <div className="max-h-72 overflow-y-auto border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-              <div className="flex flex-wrap gap-1.5">
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {formattedValues.slice(0, 400).map((val, idx) => (
-                  <ToolBadge key={idx} tone={idx === 0 ? 'accent' : 'neutral'}>
+                  <span
+                    key={idx}
+                    className={cn(
+                      'pt-mono inline-flex items-center rounded-[var(--pt-radius-input)] border px-3 py-1.5 text-sm font-bold tabular-nums',
+                      idx === 0
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]',
+                    )}
+                  >
                     {val}
-                  </ToolBadge>
+                  </span>
                 ))}
                 {formattedValues.length > 400 && (
                   <ToolBadge tone="accent2">
-                    +{formattedValues.length - 400} more (use Copy / CSV)
+                    {copy.moreOverflow(formattedValues.length - 400)}
                   </ToolBadge>
                 )}
               </div>
-            </div>
-          )}
-        </ToolPanel>
-      </div>
+            )}
+          </div>
 
+          {/* Inline Core Parameter Controls + Generate Button */}
+          <div className="mt-5 flex w-full max-w-3xl flex-wrap items-end justify-center gap-2.5">
+            {distribution === 'uniform' ? (
+              <>
+                <ToolField label={copy.minLabel} className="w-24 sm:w-28">
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    value={minDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setMinDraft(raw)
+                      const parsed = parseFinite(raw)
+                      if (parsed !== null) setMinVal(parsed)
+                    }}
+                    onBlur={() => {
+                      const parsed = parseFinite(minDraft)
+                      const next = parsed ?? 1
+                      setMinVal(next)
+                      setMinDraft(String(next))
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') generate()
+                    }}
+                    className="pt-mono text-center"
+                  />
+                </ToolField>
+                <ToolField label={copy.maxLabel} className="w-24 sm:w-28">
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    value={maxDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setMaxDraft(raw)
+                      const parsed = parseFinite(raw)
+                      if (parsed !== null) setMaxVal(parsed)
+                    }}
+                    onBlur={() => {
+                      const parsed = parseFinite(maxDraft)
+                      const next = parsed ?? 100
+                      setMaxVal(next)
+                      setMaxDraft(String(next))
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') generate()
+                    }}
+                    className="pt-mono text-center"
+                  />
+                </ToolField>
+              </>
+            ) : (
+              <>
+                <ToolField label={copy.meanLabel} className="w-24 sm:w-28">
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    value={meanDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setMeanDraft(raw)
+                      const parsed = parseFinite(raw)
+                      if (parsed !== null) setMean(parsed)
+                    }}
+                    onBlur={() => {
+                      const parsed = parseFinite(meanDraft)
+                      const next = parsed ?? 50
+                      setMean(next)
+                      setMeanDraft(String(next))
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') generate()
+                    }}
+                    className="pt-mono text-center"
+                  />
+                </ToolField>
+                <ToolField label={copy.stdDevLabel} className="w-24 sm:w-28">
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    step="0.5"
+                    value={stdDevDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setStdDevDraft(raw)
+                      const parsed = parseFinite(raw)
+                      if (parsed !== null) setStdDev(parsed)
+                    }}
+                    onBlur={() => {
+                      const parsed = parseFinite(stdDevDraft)
+                      const next = parsed !== null && parsed > 0 ? parsed : 15
+                      setStdDev(next)
+                      setStdDevDraft(String(next))
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') generate()
+                    }}
+                    className="pt-mono text-center"
+                  />
+                </ToolField>
+              </>
+            )}
+
+            <ToolField label={copy.countLabel} className="w-24 sm:w-24">
+              <ToolInput
+                size="sm"
+                type="number"
+                min={1}
+                max={5000}
+                step={1}
+                value={countDraft}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setCountDraft(raw)
+                  const parsed = parseFinite(raw)
+                  if (parsed !== null && parsed >= 1 && parsed <= 5000) {
+                    setCount(Math.trunc(parsed))
+                  }
+                }}
+                onBlur={() => {
+                  const parsed = parseFinite(countDraft)
+                  const next = parsed !== null ? Math.max(1, Math.min(5000, Math.trunc(parsed))) : 1
+                  setCount(next)
+                  setCountDraft(String(next))
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') generate()
+                }}
+                className="pt-mono text-center"
+              />
+            </ToolField>
+
+            <ToolButton variant="primary" onClick={generate} className="min-w-[144px]">
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.generateBtn}</span>
+            </ToolButton>
+          </div>
+
+          {/* Quick Range Presets */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            {(
+              [
+                { label: copy.presetSingle, kind: 'integer', min: 1, max: 100, qty: 1 },
+                { label: '1–100 (×10)', kind: 'integer', min: 1, max: 100, qty: 10 },
+                { label: '1–1000 (×5)', kind: 'integer', min: 1, max: 1000, qty: 5 },
+                { label: copy.presetDecimal, kind: 'decimal', min: 0, max: 1, qty: 10, dec: 2 },
+              ] as const
+            ).map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                className="pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-ink-soft)] transition-all hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)] active:scale-95"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </ToolPanel>
+
+      {/* Shortcut Hint (outside primary ToolPanel) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Distribution Histogram (below the fold once 5+ distinct values exist) */}
       {histogram.length > 0 && (
-        <ToolPanel eyebrow={copy.distEyebrow} title={copy.distTitle}>
+        <ToolPanel title={copy.distTitle}>
           <div className="space-y-1.5">
             {histogram.map((bar, idx) => (
               <div key={idx} className="grid grid-cols-[110px_1fr_48px] items-center gap-2 text-xs">
@@ -585,7 +918,7 @@ export function RandomNumberTool() {
                     style={{ width: `${bar.pct}%` }}
                   />
                 </div>
-                <span className="pt-mono text-right text-xs font-bold text-[var(--pt-ink)]">
+                <span className="pt-mono text-right text-xs font-bold tabular-nums text-[var(--pt-ink)]">
                   {bar.count}
                 </span>
               </div>

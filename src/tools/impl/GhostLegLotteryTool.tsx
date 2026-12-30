@@ -1,12 +1,10 @@
 import {
   Download,
-  Eye,
-  EyeOff,
   Play,
   Plus,
   RotateCcw,
   Shuffle,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
   Volume2,
   VolumeX,
@@ -14,13 +12,12 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -277,11 +274,9 @@ const PRESETS_BY_LOCALE: Record<LocaleId, Record<PresetKey, PresetDef>> = {
 }
 
 interface CopyBundle {
-  presetsTitle: string
-  presetsEyebrow: string
   presetNames: Record<PresetKey, string>
   stageTitle: string
-  stageEyebrow: string
+  setupBtn: string
   traceAllBtn: string
   newLadderBtn: string
   shuffleOutcomesBtn: string
@@ -299,16 +294,11 @@ interface CopyBundle {
   statLanes: string
   statRungs: string
   statRevealed: string
-  statBijection: string
-  bijectionValue: string
   editorTitle: string
-  editorEyebrow: string
   addLaneBtn: string
   playerHeader: string
   outcomeHeader: string
   resultsTitle: string
-  resultsEyebrow: string
-  resultsEmpty: string
   colPlayer: string
   colOutcome: string
   colCrossings: string
@@ -319,8 +309,6 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    presetsTitle: 'Quick Scenarios',
-    presetsEyebrow: 'ONE-CLICK AMIDAKUJI TEMPLATES',
     presetNames: {
       coffee: 'Coffee Run',
       prizes: 'Party Prizes',
@@ -328,7 +316,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
       teams: 'Presentation Order',
     },
     stageTitle: 'Interactive Ghost Leg Ladder',
-    stageEyebrow: 'CLICK ANY TOP PARTICIPANT TO TRACE · BIJECTIVE 1-TO-1 MATCHING',
+    setupBtn: 'Lanes & Setup',
     traceAllBtn: 'Trace All',
     newLadderBtn: 'New Rungs',
     shuffleOutcomesBtn: 'Shuffle Bottom',
@@ -344,18 +332,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     editHint: 'Manual edit mode: click between two vertical lines to add a rung, or click a rung to remove it.',
     curtainText: 'RUNGS HIDDEN — TRACE TO REVEAL',
     statLanes: 'Lanes',
-    statRungs: 'Horizontal Rungs',
+    statRungs: 'Rungs',
     statRevealed: 'Revealed',
-    statBijection: 'Guarantee',
-    bijectionValue: '1-to-1 Fair',
-    editorTitle: 'Participants & Bottom Outcomes',
-    editorEyebrow: 'SUPPORTING 2 TO 12 LANES',
+    editorTitle: 'Participants & Bottom Outcomes (2–12 Lanes)',
     addLaneBtn: 'Add Lane',
     playerHeader: 'Top (Participant)',
     outcomeHeader: 'Bottom (Outcome / Prize)',
     resultsTitle: 'Match Results',
-    resultsEyebrow: 'REVEALED PAIRINGS & RUNG CROSSINGS',
-    resultsEmpty: 'Click a participant on the ladder or press "Trace All" to reveal pairings.',
     colPlayer: 'Participant',
     colOutcome: 'Matched Outcome',
     colCrossings: 'Crossings',
@@ -364,8 +347,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     traceBtn: 'Trace',
   },
   'zh-CN': {
-    presetsTitle: '常用场景预设',
-    presetsEyebrow: '一键加载爬梯子抽签模板',
     presetNames: {
       coffee: '谁请喝奶茶',
       prizes: '派对奖品池',
@@ -373,7 +354,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
       teams: '分享出场顺序',
     },
     stageTitle: '交互式画鬼脚 / 爬梯子画布',
-    stageEyebrow: '点击上方任意参与者开始追踪 · 数学严格 1 对 1 双射公平匹配',
+    setupBtn: '名单与设置',
     traceAllBtn: '全部揭晓',
     newLadderBtn: '重绘横杠',
     shuffleOutcomesBtn: '打乱底部结果',
@@ -388,19 +369,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     clickHint: '点击顶部任意参与者卡片，即可沿梯子动画追踪最终落点。',
     editHint: '手动编辑模式已开启：点击两条竖线之间可新增横杠，点击已有横杠可删除。',
     curtainText: '横杠已遮蔽 — 揭晓路径时查看结果',
-    statLanes: '通道数量',
-    statRungs: '横杠总数',
+    statLanes: '通道',
+    statRungs: '横杠',
     statRevealed: '已揭晓',
-    statBijection: '公平保障',
-    bijectionValue: '严格 1 对 1',
-    editorTitle: '参与者与底部结果配置',
-    editorEyebrow: '支持 2–12 条通道自由增删',
+    editorTitle: '参与者与底部结果配置（2–12 条通道）',
     addLaneBtn: '新增通道',
     playerHeader: '顶部（参与者）',
     outcomeHeader: '底部（结果 / 奖项）',
     resultsTitle: '匹配结果清单',
-    resultsEyebrow: '已揭晓配对与经过横杠次数',
-    resultsEmpty: '点击梯子顶部的参与者，或点击「全部揭晓」查看完整结果。',
     colPlayer: '参与者',
     colOutcome: '最终结果',
     colCrossings: '转折次数',
@@ -409,8 +385,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     traceBtn: '追踪',
   },
   ja: {
-    presetsTitle: 'クイックプリセット',
-    presetsEyebrow: 'ワンクリックあみだくじテンプレート',
     presetNames: {
       coffee: 'コーヒー奢り決め',
       prizes: 'パーティー景品',
@@ -418,7 +392,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
       teams: '発表順番決め',
     },
     stageTitle: 'インタラクティブあみだくじ盤面',
-    stageEyebrow: '上の参加者をクリックしてトレース · 厳密な1対1対応（全単射）',
+    setupBtn: '設定・編集',
     traceAllBtn: '全員まとめて発表',
     newLadderBtn: '横線を再生成',
     shuffleOutcomesBtn: '当たりをシャッフル',
@@ -433,19 +407,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     clickHint: '上部の参加者ボタンをクリックすると、あみだくじのルートをアニメーション追跡します。',
     editHint: '手動編集モード：縦線の間をクリックで横線追加、既存の横線をクリックで削除できます。',
     curtainText: '横線を隠しています — トレースで結果を確認',
-    statLanes: 'レーン数',
-    statRungs: '横線の本数',
+    statLanes: 'レーン',
+    statRungs: '横線',
     statRevealed: '発表済み',
-    statBijection: '公平性',
-    bijectionValue: '厳密1対1',
-    editorTitle: '参加者と下部結果の編集',
-    editorEyebrow: '2〜12 レーンに対応',
+    editorTitle: '参加者と下部結果の編集（2〜12 レーン）',
     addLaneBtn: 'レーン追加',
     playerHeader: '上部（参加者）',
     outcomeHeader: '下部（結果・景品）',
     resultsTitle: '抽選結果一覧',
-    resultsEyebrow: '確定した組み合わせと横線通過回数',
-    resultsEmpty: '上の参加者をクリックするか「全員まとめて発表」を押してください。',
     colPlayer: '参加者',
     colOutcome: '結果',
     colCrossings: '曲がった回数',
@@ -460,6 +429,8 @@ export function GhostLegLotteryTool() {
   const copy = useLocalizedCopy(COPY)
   const localePresets = PRESETS_BY_LOCALE[locale]
 
+  const [activePreset, setActivePreset] = useState<PresetKey | null>('coffee')
+  const [setupOpen, setSetupOpen] = useState(false)
   const [players, setPlayers] = useState<string[]>(() => [...PRESETS_BY_LOCALE.en.coffee.players])
   const [outcomes, setOutcomes] = useState<string[]>(() => [...PRESETS_BY_LOCALE.en.coffee.outcomes])
   const [density, setDensity] = useState<DensityLevel>('medium')
@@ -569,6 +540,7 @@ export function GhostLegLotteryTool() {
   const handleApplyPreset = (key: PresetKey) => {
     const p = localePresets[key]
     clearTraces()
+    setActivePreset(key)
     setPlayers([...p.players])
     setOutcomes([...p.outcomes])
     setRungs(generateRungs(p.players.length, density))
@@ -588,6 +560,7 @@ export function GhostLegLotteryTool() {
     if (count >= 12) return
     const nextCount = count + 1
     clearTraces()
+    setActivePreset(null)
     setPlayers((prev) => [...prev, `#${nextCount}`])
     setOutcomes((prev) => [...prev, `Option ${nextCount}`])
     setRungs(generateRungs(nextCount, density))
@@ -597,6 +570,7 @@ export function GhostLegLotteryTool() {
     if (count <= 2) return
     const nextCount = count - 1
     clearTraces()
+    setActivePreset(null)
     setPlayers((prev) => prev.filter((_, i) => i !== idx))
     setOutcomes((prev) => prev.filter((_, i) => i !== idx))
     setRungs(generateRungs(nextCount, density))
@@ -685,119 +659,218 @@ export function GhostLegLotteryTool() {
   const activeSet = useMemo(() => new Set(activeIndices), [activeIndices])
 
   return (
-    <div className="space-y-4">
-      <ToolPanel title={copy.presetsTitle} eyebrow={copy.presetsEyebrow}>
-        <div className="flex flex-wrap gap-2">
-          {(['coffee', 'prizes', 'chores', 'teams'] as PresetKey[]).map((key) => (
-            <ToolButton key={key} variant="secondary" size="sm" onClick={() => handleApplyPreset(key)}>
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{copy.presetNames[key]}</span>
-            </ToolButton>
-          ))}
-        </div>
-      </ToolPanel>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statLanes} value={count} />
-        <StatTile label={copy.statRungs} value={rungs.length} />
-        <StatTile label={copy.statRevealed} value={`${revealedSet.size} / ${count}`} />
-        <StatTile label={copy.statBijection} value={copy.bijectionValue} />
-      </div>
-
-      <ToolPanel
-        title={copy.stageTitle}
-        eyebrow={copy.stageEyebrow}
-        actions={
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(['coffee', 'prizes', 'chores', 'teams'] as PresetKey[]).map((key) => {
+                const active = activePreset === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleApplyPreset(key)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.presetNames[key]}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {count} {copy.statLanes}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {rungs.length} {copy.statRungs}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {copy.statRevealed} {revealedSet.size}/{count}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             <ToolButton
-              variant="primary"
+              variant="ghost"
               size="sm"
-              onClick={() => startTrace(Array.from({ length: count }, (_, i) => i))}
+              onClick={() => setSoundEnabled((v) => !v)}
+              aria-label={copy.soundLabel}
+              title={copy.soundLabel}
             >
-              <Play className="h-3.5 w-3.5" />
-              <span>{copy.traceAllBtn}</span>
+              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={() => handleRegenerateRungs()}>
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>{copy.newLadderBtn}</span>
-            </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={handleShuffleOutcomes}>
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>{copy.shuffleOutcomesBtn}</span>
-            </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={clearTraces}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.resetTraceBtn}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        <div className="mb-4 flex flex-wrap items-center gap-4 border-b border-[var(--pt-border)] pb-3">
-          <div className="flex items-center gap-2">
-            <span className="pt-label">{copy.densityLabel}</span>
-            <ToolSelect
-              value={density}
-              onChange={(e) => {
-                const next = e.target.value as DensityLevel
-                setDensity(next)
-                handleRegenerateRungs(next, count)
-              }}
-              className="py-1 text-xs"
-            >
-              <option value="low">{copy.densityNames.low}</option>
-              <option value="medium">{copy.densityNames.medium}</option>
-              <option value="high">{copy.densityNames.high}</option>
-            </ToolSelect>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <span className="pt-label">{copy.speedLabel}</span>
-            <ToolSelect
-              value={String(speedMultiplier)}
-              onChange={(e) => setSpeedMultiplier(Number(e.target.value))}
-              className="py-1 text-xs"
+            <ToolButton
+              variant={setupOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSetupOpen((v) => !v)}
+              aria-expanded={setupOpen}
             >
-              <option value="0.6">0.6×</option>
-              <option value="1">1.0×</option>
-              <option value="1.8">1.8×</option>
-              <option value="3">3.0×</option>
-            </ToolSelect>
-          </div>
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.setupBtn}</span>
+            </ToolButton>
 
-          <ToolToggle checked={hideMiddle} onChange={setHideMiddle} label={copy.hideMiddleLabel} />
-          <ToolToggle
-            checked={hideOutcomes}
-            onChange={setHideOutcomes}
-            label={copy.hideOutcomesLabel}
-          />
-          <ToolToggle
-            checked={manualEdit}
-            onChange={setManualEdit}
-            label={copy.manualEditLabel}
-          />
-          <ToolButton
-            variant="ghost"
-            size="sm"
-            onClick={() => setSoundEnabled((v) => !v)}
-            aria-label={copy.soundLabel}
-          >
-            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span>{copy.soundLabel}</span>
-          </ToolButton>
+            {(revealedSet.size > 0 || isAnimating) && (
+              <ToolButton variant="ghost" size="sm" onClick={clearTraces} title={copy.resetTraceBtn}>
+                <RotateCcw className="h-3.5 w-3.5" />
+              </ToolButton>
+            )}
+          </div>
         </div>
 
-        <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">
-          {manualEdit ? copy.editHint : copy.clickHint}
-        </p>
+        {/* Collapsible Setup & Lanes Drawer */}
+        {setupOpen && (
+          <div className="mb-3 space-y-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="pt-label">{copy.densityLabel}</span>
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                  {(['low', 'medium', 'high'] as DensityLevel[]).map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      aria-pressed={density === level}
+                      onClick={() => {
+                        setDensity(level)
+                        handleRegenerateRungs(level, count)
+                      }}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-0.5 text-xs font-semibold transition-colors',
+                        density === level
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.densityNames[level]}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-        <div className="overflow-x-auto rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
-          <svg
-            ref={svgRef}
-            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            onClick={handleSvgClick}
-            className={`mx-auto block w-full min-w-[540px] select-none ${
-              manualEdit ? 'cursor-crosshair' : ''
-            }`}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="pt-label">{copy.speedLabel}</span>
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                  {[0.6, 1, 1.8, 3].map((spd) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      aria-pressed={speedMultiplier === spd}
+                      onClick={() => setSpeedMultiplier(spd)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-0.5 pt-mono text-xs font-semibold transition-colors',
+                        speedMultiplier === spd
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {spd === 1 ? '1.0×' : `${spd}×`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ToolToggle checked={hideMiddle} onChange={setHideMiddle} label={copy.hideMiddleLabel} />
+              <ToolToggle checked={hideOutcomes} onChange={setHideOutcomes} label={copy.hideOutcomesLabel} />
+              <ToolToggle checked={manualEdit} onChange={setManualEdit} label={copy.manualEditLabel} />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="pt-label">{copy.editorTitle}</span>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAddLane}
+                  disabled={count >= 12}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{copy.addLaneBtn}</span>
+                </ToolButton>
+              </div>
+              <div className="grid max-h-56 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                {players.map((p, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-[20px_1fr_1fr_auto] items-center gap-1.5"
+                  >
+                    <span
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-full pt-mono text-[0.75rem] font-bold text-white"
+                      style={{ backgroundColor: LANE_COLORS[idx % LANE_COLORS.length] }}
+                    >
+                      {idx + 1}
+                    </span>
+                    <ToolInput
+                      size="sm"
+                      value={p}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setActivePreset(null)
+                        setPlayers((prev) => prev.map((item, i) => (i === idx ? val : item)))
+                      }}
+                      aria-label={`${copy.playerHeader} ${idx + 1}`}
+                    />
+                    <ToolInput
+                      size="sm"
+                      value={outcomes[idx] ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setActivePreset(null)
+                        setOutcomes((prev) => prev.map((item, i) => (i === idx ? val : item)))
+                      }}
+                      aria-label={`${copy.outcomeHeader} ${idx + 1}`}
+                    />
+                    <div className="flex items-center gap-0.5">
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => startTrace([idx])}
+                        title={copy.traceBtn}
+                        className="px-1.5"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                      </ToolButton>
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveLane(idx)}
+                        disabled={count <= 2}
+                        aria-label="Remove lane"
+                        className="px-1.5"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </ToolButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Centered Interactive Ladder Stage */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          <div className="w-full overflow-x-auto rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+              onClick={handleSvgClick}
+              style={{ maxWidth: 'min(100%, calc((100svh - 22rem) * 1.9545))' }}
+              className={cn(
+                'mx-auto block h-auto w-full min-w-[500px] select-none lg:min-w-0',
+                manualEdit && 'cursor-crosshair',
+              )}
             role="img"
             aria-label={copy.stageTitle}
           >
@@ -1019,138 +1092,93 @@ export function GhostLegLotteryTool() {
               )
             })}
           </svg>
+          </div>
+
+          {/* Primary Actions Beneath Ladder */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ToolButton
+              variant="primary"
+              onClick={() => startTrace(Array.from({ length: count }, (_, i) => i))}
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>{copy.traceAllBtn}</span>
+            </ToolButton>
+            <ToolButton variant="secondary" onClick={() => handleRegenerateRungs()}>
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{copy.newLadderBtn}</span>
+            </ToolButton>
+            <ToolButton variant="secondary" onClick={handleShuffleOutcomes}>
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{copy.shuffleOutcomesBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={clearTraces}
+              disabled={revealedSet.size === 0 && !isAnimating}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{copy.resetTraceBtn}</span>
+            </ToolButton>
+          </div>
         </div>
       </ToolPanel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ToolPanel
-          title={copy.editorTitle}
-          eyebrow={copy.editorEyebrow}
-          actions={
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              onClick={handleAddLane}
-              disabled={count >= 12}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{copy.addLaneBtn}</span>
-            </ToolButton>
-          }
-        >
-          <div className="space-y-2">
-            <div className="grid grid-cols-[24px_1fr_1fr_auto] items-center gap-2 px-1">
-              <span />
-              <span className="pt-label">{copy.playerHeader}</span>
-              <span className="pt-label">{copy.outcomeHeader}</span>
-              <span />
-            </div>
-            {players.map((p, idx) => (
-              <div key={idx} className="grid grid-cols-[24px_1fr_1fr_auto] items-center gap-2">
-                <span
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full pt-mono text-[0.75rem] font-bold text-white"
-                  style={{ backgroundColor: LANE_COLORS[idx % LANE_COLORS.length] }}
-                >
-                  {idx + 1}
-                </span>
-                <ToolInput
-                  value={p}
-                  onChange={(e) => {
-                    const val = e.target.value
-                    setPlayers((prev) => prev.map((item, i) => (i === idx ? val : item)))
-                  }}
-                  aria-label={`${copy.playerHeader} ${idx + 1}`}
-                />
-                <ToolInput
-                  value={outcomes[idx] ?? ''}
-                  onChange={(e) => {
-                    const val = e.target.value
-                    setOutcomes((prev) => prev.map((item, i) => (i === idx ? val : item)))
-                  }}
-                  aria-label={`${copy.outcomeHeader} ${idx + 1}`}
-                />
-                <div className="flex items-center gap-1">
-                  <ToolButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => startTrace([idx])}
-                    title={copy.traceBtn}
-                  >
-                    <Play className="h-3.5 w-3.5" />
-                  </ToolButton>
-                  <ToolButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveLane(idx)}
-                    disabled={count <= 2}
-                    aria-label="Remove lane"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </ToolButton>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ToolPanel>
+      {/* Externalized Operation Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {manualEdit ? copy.editHint : copy.clickHint}
+      </p>
 
+      {/* Match Results Shelf (shown once at least one path is revealed) */}
+      {revealedRows.length > 0 && (
         <ToolPanel
           title={copy.resultsTitle}
-          eyebrow={copy.resultsEyebrow}
           actions={
-            revealedRows.length > 0 && (
-              <div className="flex items-center gap-2">
-                <CopyButton value={markdownTable} label={copy.copyMd} />
-                <ToolButton variant="ghost" size="sm" onClick={handleExportCsv}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportCsv}</span>
-                </ToolButton>
-              </div>
-            )
+            <div className="flex items-center gap-2">
+              <CopyButton value={markdownTable} label={copy.copyMd} />
+              <ToolButton variant="ghost" size="sm" onClick={handleExportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportCsv}</span>
+              </ToolButton>
+            </div>
           }
         >
-          {revealedRows.length === 0 ? (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded border border-dashed border-[var(--pt-border)] p-6 text-center text-xs text-[var(--pt-ink-muted)]">
-              {hideOutcomes ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              <p>{copy.resultsEmpty}</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--pt-border)]">
-                    <th className="py-2 pr-2 pt-label">{copy.colPlayer}</th>
-                    <th className="py-2 px-2 pt-label">{copy.colOutcome}</th>
-                    <th className="py-2 pl-2 text-right pt-label">{copy.colCrossings}</th>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--pt-border)]">
+                  <th className="py-2 pr-2 pt-label">{copy.colPlayer}</th>
+                  <th className="py-2 px-2 pt-label">{copy.colOutcome}</th>
+                  <th className="py-2 pl-2 text-right pt-label">{copy.colCrossings}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {revealedRows.map((row) => (
+                  <tr
+                    key={row.startIdx}
+                    onClick={() => setFocusedIndex(row.startIdx)}
+                    className="cursor-pointer border-b border-[var(--pt-border)]/50 transition-colors hover:bg-[var(--pt-surface-alt)]"
+                  >
+                    <td className="py-2 pr-2 font-semibold text-[var(--pt-ink)]">
+                      <span
+                        className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: row.color }}
+                      />
+                      {row.player}
+                    </td>
+                    <td className="py-2 px-2">
+                      <ToolBadge tone="neutral">{row.outcome}</ToolBadge>
+                    </td>
+                    <td className="py-2 pl-2 text-right pt-mono text-[var(--pt-ink-muted)]">
+                      {row.rungsCrossed}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {revealedRows.map((row) => (
-                    <tr
-                      key={row.startIdx}
-                      onClick={() => setFocusedIndex(row.startIdx)}
-                      className="cursor-pointer border-b border-[var(--pt-border)]/50 transition-colors hover:bg-[var(--pt-surface-alt)]"
-                    >
-                      <td className="py-2 pr-2 font-semibold text-[var(--pt-ink)]">
-                        <span
-                          className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: row.color }}
-                        />
-                        {row.player}
-                      </td>
-                      <td className="py-2 px-2">
-                        <ToolBadge tone="neutral">{row.outcome}</ToolBadge>
-                      </td>
-                      <td className="py-2 pl-2 text-right pt-mono text-[var(--pt-ink-muted)]">
-                        {row.rungsCrossed}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
         </ToolPanel>
-      </div>
+      )}
     </div>
   )
 }

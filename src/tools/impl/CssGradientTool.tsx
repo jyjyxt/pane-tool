@@ -2,14 +2,15 @@ import { Download, Plus, Shuffle, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
   CodeOutput,
+  CopyButton,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/tools/image/imageUtils'
 
 interface ColorStop {
   id: number
@@ -30,49 +31,53 @@ const PRESETS: Array<{ name: string; type: GradientType; angle: number; stops: A
 const COPY: Record<
   LocaleId,
   {
-    eyebrow: string
-    title: string
     typeLabel: string
+    typeLinear: string
+    typeRadial: string
+    typeConic: string
     angleLabel: string
     addStop: string
     randomBtn: string
     downloadPng: string
     stopsTitle: string
-    cssTitle: string
+    copyCss: string
   }
 > = {
   en: {
-    eyebrow: 'CSS Gradient Studio',
-    title: 'Linear, Radial & Conic Gradient Generator',
     typeLabel: 'Gradient Type',
+    typeLinear: 'Linear',
+    typeRadial: 'Radial',
+    typeConic: 'Conic',
     angleLabel: 'Angle',
     addStop: 'Add Stop',
     randomBtn: 'Randomize',
-    downloadPng: 'Export PNG (1920×1080)',
+    downloadPng: 'PNG (1920×1080)',
     stopsTitle: 'Color Stops',
-    cssTitle: 'CSS Background Code',
+    copyCss: 'Copy CSS',
   },
   'zh-CN': {
-    eyebrow: 'CSS 渐变工坊',
-    title: 'CSS 线性 / 径向 / 锥形渐变生成器',
     typeLabel: '渐变类型',
+    typeLinear: '线性 Linear',
+    typeRadial: '径向 Radial',
+    typeConic: '锥形 Conic',
     angleLabel: '角度',
     addStop: '添加色标',
     randomBtn: '随机灵感',
-    downloadPng: '导出高清 PNG 壁纸',
-    stopsTitle: '颜色节点配置',
-    cssTitle: 'CSS 渐变代码',
+    downloadPng: '导出 PNG',
+    stopsTitle: '颜色节点',
+    copyCss: '复制 CSS',
   },
   ja: {
-    eyebrow: 'CSS グラデーション',
-    title: '線形・放射・円錐グラデーション生成器',
     typeLabel: '種類',
+    typeLinear: '線形 Linear',
+    typeRadial: '放射 Radial',
+    typeConic: '円錐 Conic',
     angleLabel: '角度',
     addStop: '色を追加',
     randomBtn: 'ランダム',
-    downloadPng: 'PNG 書き出し (1920×1080)',
+    downloadPng: 'PNG 保存',
     stopsTitle: 'カラーストップ',
-    cssTitle: 'CSS コード',
+    copyCss: 'CSS コピー',
   },
 }
 
@@ -155,24 +160,22 @@ export function CssGradientTool() {
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, w, h)
 
-    const a = document.createElement('a')
-    a.href = canvas.toDataURL('image/png')
-    a.download = `panetool-gradient-${type}.png`
-    a.click()
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, `panetool-gradient-${type}.png`)
+    }, 'image/png')
   }
 
   return (
-    <div className="space-y-4">
-      <ToolPanel
-        eyebrow={copy.eyebrow}
-        title={copy.title}
-        actions={
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-row studio top bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {PRESETS.map((p) => (
               <ToolButton
                 key={p.name}
                 size="sm"
-                variant="ghost"
+                variant="secondary"
                 onClick={() => {
                   setType(p.type)
                   setAngle(p.angle)
@@ -180,115 +183,148 @@ export function CssGradientTool() {
                   setNextId(p.stops.length + 1)
                 }}
               >
-                {p.name}
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full border border-white/50"
+                  style={{
+                    background: `linear-gradient(135deg, ${p.stops[0][0]}, ${p.stops[p.stops.length - 1][0]})`,
+                  }}
+                />
+                <span>{p.name}</span>
               </ToolButton>
             ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
             <ToolButton size="sm" variant="secondary" onClick={handleRandom}>
               <Shuffle className="h-3.5 w-3.5" />
               <span>{copy.randomBtn}</span>
             </ToolButton>
+            <CopyButton value={cssCode} label={copy.copyCss} />
             <ToolButton size="sm" variant="primary" onClick={handleDownloadPng}>
               <Download className="h-3.5 w-3.5" />
               <span>{copy.downloadPng}</span>
             </ToolButton>
           </div>
-        }
-      >
-        <div
-          className="h-56 w-full border border-[var(--pt-border)] sm:h-64"
-          style={{ background: gradientExpr, borderRadius: 'var(--pt-radius-input)' }}
-        />
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ToolField label={copy.typeLabel}>
-            <ToolSelect value={type} onChange={(e) => setType(e.target.value as GradientType)}>
-              <option value="linear">Linear (linear-gradient)</option>
-              <option value="radial">Radial (radial-gradient)</option>
-              <option value="conic">Conic (conic-gradient)</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={`${copy.angleLabel}: ${angle}°`}>
-            <input
-              type="range"
-              min={0}
-              max={360}
-              value={angle}
-              disabled={type === 'radial'}
-              onChange={(e) => setAngle(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
         </div>
-      </ToolPanel>
 
-      <ToolPanel
-        eyebrow="Stops"
-        title={copy.stopsTitle}
-        actions={
-          <ToolButton
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              setStops((prev) => [...prev, { id: nextId, color: randomHex(), pos: 50 }])
-              setNextId((n) => n + 1)
-            }}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{copy.addStop}</span>
-          </ToolButton>
-        }
-      >
-        <div className="space-y-3">
-          {stops.map((stop) => (
-            <div key={stop.id} className="flex flex-wrap items-center gap-3">
-              <input
-                type="color"
-                value={stop.color}
-                onChange={(e) =>
-                  setStops((prev) =>
-                    prev.map((s) => (s.id === stop.id ? { ...s, color: e.target.value } : s)),
-                  )
-                }
-                className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-              />
-              <ToolInput
-                value={stop.color}
-                onChange={(e) =>
-                  setStops((prev) =>
-                    prev.map((s) => (s.id === stop.id ? { ...s, color: e.target.value } : s)),
-                  )
-                }
-                className="w-28 pt-mono text-xs"
-              />
+        {/* Main 2-column studio grid */}
+        <div className="grid gap-5 lg:my-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,1fr)] lg:items-center">
+          {/* Preview Stage + Compact CSS Strip */}
+          <div className="space-y-3">
+            <div
+              className="h-[clamp(240px,calc(100svh-23rem),440px)] w-full border border-[var(--pt-border)]"
+              style={{ background: gradientExpr, borderRadius: 'var(--pt-radius-card)' }}
+            />
+            <CodeOutput value={cssCode} className="max-h-24 overflow-y-auto whitespace-pre" />
+          </div>
+
+          {/* Controls Inspector */}
+          <div className="space-y-4">
+            <ToolField label={copy.typeLabel}>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ['linear', copy.typeLinear],
+                    ['radial', copy.typeRadial],
+                    ['conic', copy.typeConic],
+                  ] as Array<[GradientType, string]>
+                ).map(([id, label]) => (
+                  <ToolButton
+                    key={id}
+                    size="sm"
+                    variant={type === id ? 'primary' : 'secondary'}
+                    onClick={() => setType(id)}
+                  >
+                    {label}
+                  </ToolButton>
+                ))}
+              </div>
+            </ToolField>
+
+            <ToolField label={`${copy.angleLabel}: ${angle}°`}>
               <input
                 type="range"
                 min={0}
-                max={100}
-                value={stop.pos}
-                onChange={(e) =>
-                  setStops((prev) =>
-                    prev.map((s) => (s.id === stop.id ? { ...s, pos: Number(e.target.value) } : s)),
-                  )
-                }
-                className="min-w-[140px] flex-1 accent-[var(--pt-accent)]"
+                max={360}
+                value={angle}
+                disabled={type === 'radial'}
+                onChange={(e) => setAngle(Number(e.target.value))}
+                className="w-full accent-[var(--pt-accent)] disabled:opacity-40"
               />
-              <span className="w-12 text-right pt-mono text-xs">{stop.pos}%</span>
-              <ToolButton
-                size="sm"
-                variant="ghost"
-                disabled={stops.length <= 2}
-                onClick={() => setStops((prev) => prev.filter((s) => s.id !== stop.id))}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </ToolButton>
-            </div>
-          ))}
-        </div>
-      </ToolPanel>
+            </ToolField>
 
-      <ToolPanel eyebrow="CSS" title={copy.cssTitle}>
-        <CodeOutput value={cssCode} />
+            <ToolField
+              label={copy.stopsTitle}
+              actions={
+                <ToolButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setStops((prev) => [...prev, { id: nextId, color: randomHex(), pos: 50 }])
+                    setNextId((n) => n + 1)
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{copy.addStop}</span>
+                </ToolButton>
+              }
+            >
+              <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
+                {stops.map((stop) => (
+                  <div
+                    key={stop.id}
+                    className="flex items-center gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <input
+                      type="color"
+                      value={stop.color}
+                      onChange={(e) =>
+                        setStops((prev) =>
+                          prev.map((s) => (s.id === stop.id ? { ...s, color: e.target.value } : s)),
+                        )
+                      }
+                      className="h-7 w-9 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                    />
+                    <ToolInput
+                      size="sm"
+                      value={stop.color}
+                      onChange={(e) =>
+                        setStops((prev) =>
+                          prev.map((s) => (s.id === stop.id ? { ...s, color: e.target.value } : s)),
+                        )
+                      }
+                      className="w-24 pt-mono text-xs"
+                    />
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={stop.pos}
+                      onChange={(e) =>
+                        setStops((prev) =>
+                          prev.map((s) =>
+                            s.id === stop.id ? { ...s, pos: Number(e.target.value) } : s,
+                          ),
+                        )
+                      }
+                      className="min-w-[80px] flex-1 accent-[var(--pt-accent)]"
+                    />
+                    <span className="w-9 text-right pt-mono text-xs tabular-nums">{stop.pos}%</span>
+                    <ToolButton
+                      size="sm"
+                      variant="ghost"
+                      disabled={stops.length <= 2}
+                      onClick={() => setStops((prev) => prev.filter((s) => s.id !== stop.id))}
+                      className="px-1.5"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </ToolButton>
+                  </div>
+                ))}
+              </div>
+            </ToolField>
+          </div>
+        </div>
       </ToolPanel>
     </div>
   )

@@ -3,6 +3,7 @@ import {
   Download,
   History,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
@@ -12,13 +13,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
   ToolTextarea,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -194,12 +195,9 @@ const COPY: Record<
   {
     modeRaffle: string
     modeClassic: string
-    eyebrowBoard: string
-    titleBoard: string
-    eyebrowEntries: string
-    titleEntries: string
-    eyebrowHistory: string
+    setupBtn: string
     titleHistory: string
+    logTitle: string
     entriesLabel: string
     entriesHint: string
     throwOne: string
@@ -217,8 +215,6 @@ const COPY: Record<
     presetDecisions: string
     statThrows: string
     statRemaining: string
-    statLastHit: string
-    statScore: string
     bullseyeLabel: string
     outerBullLabel: string
     treblePrefix: string
@@ -229,7 +225,6 @@ const COPY: Record<
     emptyPoolMsg: string
     restorePool: string
     distributionTitle: string
-    noHitsYet: string
     exportCsv: string
     copyLog: string
     classicTotalLabel: string
@@ -243,14 +238,11 @@ const COPY: Record<
   }
 > = {
   en: {
-    modeRaffle: 'Custom Raffle Board',
-    modeClassic: 'Classic 1–20 Dartboard',
-    eyebrowBoard: 'CSPRNG Interactive Dartboard',
-    titleBoard: 'Throw Darts at the Target',
-    eyebrowEntries: 'Target Sectors & Rules',
-    titleEntries: 'Entries, Weights & Presets',
-    eyebrowHistory: 'Throw Log & Hit Frequency',
+    modeRaffle: 'Custom Raffle',
+    modeClassic: 'Classic 1–20',
+    setupBtn: 'Sectors & Setup',
     titleHistory: 'Landing Results & Distribution',
+    logTitle: 'Throw Log',
     entriesLabel: 'One entry per line (optional weight: Name * 3)',
     entriesHint: 'Arc angle scales with weight; CSPRNG picks exact landing',
     throwOne: 'Throw 1 Dart',
@@ -262,30 +254,27 @@ const COPY: Record<
     bullseyeBonusToggle: 'Include Bullseye Jackpot (5%)',
     soundOn: 'Sound FX On',
     soundOff: 'Muted',
-    presetLunch: 'Lunch Spots',
-    presetStandup: 'Team Standup',
-    presetPrizes: 'Weighted Prizes',
-    presetDecisions: 'Quick Decision',
-    statThrows: 'Total Throws',
-    statRemaining: 'Active Sectors',
-    statLastHit: 'Latest Hit',
-    statScore: 'Leg Score',
+    presetLunch: 'Lunch',
+    presetStandup: 'Standup',
+    presetPrizes: 'Prizes',
+    presetDecisions: 'Decision',
+    statThrows: 'Throws',
+    statRemaining: 'Active',
     bullseyeLabel: 'BULLSEYE!',
     outerBullLabel: 'Outer Bull (25)',
     treblePrefix: 'Treble',
     doublePrefix: 'Double',
     singlePrefix: 'Single',
     jackpotBadge: 'BULLSEYE JACKPOT',
-    clickToThrowHint: 'Click anywhere on the dartboard or use the throw buttons below.',
+    clickToThrowHint: 'Click anywhere on the dartboard or press Enter / Space when focused to throw.',
     emptyPoolMsg: 'All sectors have been eliminated! Restore the pool to throw again.',
     restorePool: 'Restore All Sectors',
     distributionTitle: 'Hit Frequency Breakdown',
-    noHitsYet: 'Throw a dart to see landing coordinates, scores, and hit counts.',
     exportCsv: 'Export CSV',
     copyLog: 'Copy Log',
-    classicTotalLabel: 'Total Points',
-    classicAvgLabel: 'Avg / Dart',
-    classicHighLabel: 'Best Dart',
+    classicTotalLabel: 'Score',
+    classicAvgLabel: 'Avg',
+    classicHighLabel: 'Best',
     defaultEntries: 'Ramen\nSushi\nTacos\nPizza\nBurgers\nCurry\nPho\nSalad Bowl',
     presetLunchText: 'Ramen\nSushi\nTacos\nPizza\nBurgers\nCurry\nPho\nSalad Bowl',
     presetStandupText: 'Alice\nBob\nCharlie\nDiana\nEvan\nFiona\nGeorge\nHannah',
@@ -293,14 +282,11 @@ const COPY: Record<
     presetDecisionsText: 'Ship It Now\nRefactor First\nWrite More Tests\nGrab Coffee\nAsk the Team\nSleep on It',
   },
   'zh-CN': {
-    modeRaffle: '自定义抽奖靶盘',
-    modeClassic: '经典 1–20 飞镖盘',
-    eyebrowBoard: 'CSPRNG 加密随机飞镖靶',
-    titleBoard: '投掷飞镖随机命中目标',
-    eyebrowEntries: '扇区配置与规则',
-    titleEntries: '候选项、权重与快捷预设',
-    eyebrowHistory: '投掷记录与落点分布',
+    modeRaffle: '自定义抽奖靶',
+    modeClassic: '经典 1–20',
+    setupBtn: '扇区与设置',
     titleHistory: '命中历史与概率统计',
+    logTitle: '投掷记录',
     entriesLabel: '每行一个候选扇区（可选权重：名称 * 3）',
     entriesHint: '扇区弧度按权重比例分配，底层采用 CSPRNG 加密随机',
     throwOne: '投掷 1 镖',
@@ -312,14 +298,12 @@ const COPY: Record<
     bullseyeBonusToggle: '启用红心大奖区（5% 概率）',
     soundOn: '音效开启',
     soundOff: '已静音',
-    presetLunch: '午餐吃什么',
-    presetStandup: '站会发言顺序',
-    presetPrizes: '权重奖池',
-    presetDecisions: '快速决策',
-    statThrows: '已投飞镖',
-    statRemaining: '剩余扇区',
-    statLastHit: '最新命中',
-    statScore: '累计得分',
+    presetLunch: '午餐',
+    presetStandup: '站会',
+    presetPrizes: '奖池',
+    presetDecisions: '决策',
+    statThrows: '已投',
+    statRemaining: '剩余',
     bullseyeLabel: '正中红心！',
     outerBullLabel: '外红心 (25)',
     treblePrefix: '三倍区 T',
@@ -330,12 +314,11 @@ const COPY: Record<
     emptyPoolMsg: '所有扇区都已抽完！点击恢复全部候选扇区即可继续。',
     restorePool: '恢复全部扇区',
     distributionTitle: '各目标命中频次统计',
-    noHitsYet: '投掷第一支飞镖后，这里将展示命中结果与分布条形图。',
     exportCsv: '导出 CSV',
     copyLog: '复制记录',
-    classicTotalLabel: '累计总分',
-    classicAvgLabel: '镖均得分',
-    classicHighLabel: '单镖最高',
+    classicTotalLabel: '总分',
+    classicAvgLabel: '均分',
+    classicHighLabel: '最高',
     defaultEntries: '拉面\n寿司\n火锅\n披萨\n汉堡\n咖喱饭\n烤肉\n轻食沙拉',
     presetLunchText: '拉面\n寿司\n火锅\n披萨\n汉堡\n咖喱饭\n烤肉\n轻食沙拉',
     presetStandupText: '小李\n小王\n小张\n小陈\n小赵\n小周\n小吴\n小林',
@@ -343,14 +326,11 @@ const COPY: Record<
     presetDecisionsText: '立刻上线\n先重构一轮\n补单元测试\n先喝杯咖啡\n拉团队对齐\n明天再定',
   },
   ja: {
-    modeRaffle: 'カスタム抽選ボード',
-    modeClassic: 'クラシック 1–20 ダーツ',
-    eyebrowBoard: 'CSPRNG インタラクティブ・ダーツボード',
-    titleBoard: 'ダーツを投げてターゲット決定',
-    eyebrowEntries: 'セクター設定＆ルール',
-    titleEntries: '候補リスト・重み・プリセット',
-    eyebrowHistory: '投擲履歴＆ヒット分布',
+    modeRaffle: 'カスタム抽選',
+    modeClassic: 'クラシック 1–20',
+    setupBtn: '設定・編集',
     titleHistory: '的中ログと出現統計',
+    logTitle: '投擲ログ',
     entriesLabel: '1 行につき 1 項目（重み指定可：項目名 * 3）',
     entriesHint: '扇形の幅は重みに比例し、CSPRNG で公平に抽選します',
     throwOne: '1 本投げる',
@@ -362,14 +342,12 @@ const COPY: Record<
     bullseyeBonusToggle: 'ブルズアイ特別枠（5%）を有効化',
     soundOn: '効果音オン',
     soundOff: 'ミュート',
-    presetLunch: 'ランチ候補',
-    presetStandup: '朝会順番',
-    presetPrizes: '重み付き景品',
-    presetDecisions: '即決ルーレット',
-    statThrows: '総投擲数',
-    statRemaining: '残りセクター',
-    statLastHit: '直近ヒット',
-    statScore: '合計スコア',
+    presetLunch: 'ランチ',
+    presetStandup: '朝会',
+    presetPrizes: '景品',
+    presetDecisions: '即決',
+    statThrows: '投擲',
+    statRemaining: '残り',
     bullseyeLabel: 'ブルズアイ！',
     outerBullLabel: 'アウターブル (25)',
     treblePrefix: 'トリプル T',
@@ -380,12 +358,11 @@ const COPY: Record<
     emptyPoolMsg: 'すべてのセクターが選出されました！復元して再抽選できます。',
     restorePool: '全セクターを復元',
     distributionTitle: '的中回数ランキング',
-    noHitsYet: 'ダーツを投げると的中結果と分布グラフが表示されます。',
     exportCsv: 'CSV 出力',
     copyLog: '履歴をコピー',
-    classicTotalLabel: '合計ポイント',
-    classicAvgLabel: '1 本平均',
-    classicHighLabel: '最高スコア',
+    classicTotalLabel: '合計',
+    classicAvgLabel: '平均',
+    classicHighLabel: '最高',
     defaultEntries: 'ラーメン\n寿司\nカレー\nピザ\nハンバーガー\nうどん\n焼肉\nサラダボウル',
     presetLunchText: 'ラーメン\n寿司\nカレー\nピザ\nハンバーガー\nうどん\n焼肉\nサラダボウル',
     presetStandupText: '佐藤\n鈴木\n高橋\n田中\n伊藤\n渡辺\n山本\n中村',
@@ -397,6 +374,7 @@ const COPY: Record<
 export function DartboardRafflePickerTool() {
   const c = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<BoardMode>('raffle')
+  const [setupOpen, setSetupOpen] = useState(false)
   const [rawEntries, setRawEntries] = useState<string>(c.defaultEntries)
   const [eliminatedIds, setEliminatedIds] = useState<Set<string>>(() => new Set())
   const [eliminateOnHit, setEliminateOnHit] = useState(false)
@@ -717,7 +695,7 @@ export function DartboardRafflePickerTool() {
     a.href = url
     a.download = `dartboard-${mode}-log.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const applyPreset = (text: string) => {
@@ -737,123 +715,225 @@ export function DartboardRafflePickerTool() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Mode Switch & Sound Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <ToolButton
-            variant={mode === 'raffle' ? 'primary' : 'secondary'}
-            onClick={() => {
-              clearPendingThrows()
-              setMode('raffle')
-              setBoardDarts([])
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {c.modeRaffle}
-          </ToolButton>
-          <ToolButton
-            variant={mode === 'classic' ? 'primary' : 'secondary'}
-            onClick={() => {
-              clearPendingThrows()
-              setMode('classic')
-              setBoardDarts([])
-            }}
-          >
-            <Crosshair className="h-3.5 w-3.5" />
-            {c.modeClassic}
-          </ToolButton>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <ToolButton
-            variant="ghost"
-            size="sm"
-            onClick={() => setSoundEnabled((prev) => !prev)}
-          >
-            {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-            {soundEnabled ? c.soundOn : c.soundOff}
-          </ToolButton>
-          <ToolButton variant="ghost" size="sm" onClick={handleResetAll}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            {c.resetAll}
-          </ToolButton>
-        </div>
-      </div>
-
-      {/* Stats Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={c.statThrows} value={modeHistory.length} />
-        {mode === 'raffle' ? (
-          <StatTile
-            label={c.statRemaining}
-            value={`${activeEntries.length} / ${allEntries.length}`}
-          />
-        ) : (
-          <StatTile label={c.classicTotalLabel} value={classicStats.total} />
-        )}
-        <StatTile
-          label={c.statLastHit}
-          value={latestHit ? latestHit.label : '—'}
-          sub={latestHit?.detail}
-        />
-        {mode === 'classic' ? (
-          <StatTile
-            label={c.classicAvgLabel}
-            value={classicStats.avg}
-            sub={`${c.classicHighLabel}: ${classicStats.best}`}
-          />
-        ) : (
-          <StatTile
-            label={c.statScore}
-            value={distribution.length}
-            sub={distribution[0] ? `#1 ${distribution[0].label} (${distribution[0].count})` : undefined}
-          />
-        )}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Interactive Dartboard Stage */}
-        <ToolPanel
-          className="lg:col-span-7"
-          eyebrow={c.eyebrowBoard}
-          title={c.titleBoard}
-          actions={
-            latestHit ? (
-              <ToolBadge
-                tone={
-                  latestHit.ring === 'inner-bull' || latestHit.ring === 'treble'
-                    ? 'accent'
-                    : 'neutral'
-                }
-              >
-                <Trophy className="h-3 w-3" />
-                {latestHit.label}
-              </ToolBadge>
-            ) : null
-          }
-        >
-          <div className="flex flex-col items-center">
-            <div className="relative w-full max-w-[420px]">
-              <svg
-                viewBox="0 0 400 400"
-                className="h-auto w-full select-none drop-shadow-md"
-                role="button"
-                tabIndex={0}
-                aria-label={c.throwOne}
-                onClick={() => handleThrowBatch(1)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    handleThrowBatch(1)
-                  }
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              <button
+                type="button"
+                aria-pressed={mode === 'raffle'}
+                onClick={() => {
+                  clearPendingThrows()
+                  setMode('raffle')
+                  setBoardDarts([])
                 }}
-                style={{ cursor: 'crosshair' }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  mode === 'raffle'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
               >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{c.modeRaffle}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === 'classic'}
+                onClick={() => {
+                  clearPendingThrows()
+                  setMode('classic')
+                  setBoardDarts([])
+                }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  mode === 'classic'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
+              >
+                <Crosshair className="h-3.5 w-3.5" />
+                <span>{c.modeClassic}</span>
+              </button>
+            </div>
+
+            {mode === 'raffle' && (
+              <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                {(
+                  [
+                    [c.presetLunch, c.presetLunchText],
+                    [c.presetStandup, c.presetStandupText],
+                    [c.presetPrizes, c.presetPrizesText],
+                    [c.presetDecisions, c.presetDecisionsText],
+                  ] as const
+                ).map(([label, text]) => {
+                  const active = rawEntries.trim() === text.trim()
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => applyPreset(text)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                        active
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {c.statThrows} {modeHistory.length}
+              </span>
+              <span aria-hidden="true">·</span>
+              {mode === 'raffle' ? (
+                <span>
+                  {c.statRemaining} {activeEntries.length}/{allEntries.length}
+                </span>
+              ) : (
+                <span>
+                  {c.classicTotalLabel} {classicStats.total} · {c.classicAvgLabel} {classicStats.avg} · {c.classicHighLabel} {classicStats.best}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              aria-label={soundEnabled ? c.soundOn : c.soundOff}
+              title={soundEnabled ? c.soundOn : c.soundOff}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </ToolButton>
+
+            <ToolButton
+              variant={setupOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSetupOpen((v) => !v)}
+              aria-expanded={setupOpen}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{c.setupBtn}</span>
+            </ToolButton>
+
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={handleResetAll}
+              title={c.resetAll}
+              aria-label={c.resetAll}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Setup / Scoring Drawer */}
+        {setupOpen && (
+          <div className="mb-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            {mode === 'raffle' ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+                  <ToolToggle
+                    checked={eliminateOnHit}
+                    onChange={setEliminateOnHit}
+                    label={c.eliminationToggle}
+                  />
+                  <ToolToggle
+                    checked={includeBullseye}
+                    onChange={setIncludeBullseye}
+                    label={c.bullseyeBonusToggle}
+                  />
+                </div>
+
+                <ToolField label={c.entriesLabel} hint={c.entriesHint}>
+                  <ToolTextarea
+                    rows={5}
+                    value={rawEntries}
+                    onChange={(e) => {
+                      clearPendingThrows()
+                      setRawEntries(e.target.value)
+                      setEliminatedIds(new Set())
+                    }}
+                    className="pt-mono text-xs"
+                  />
+                </ToolField>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {slices.slice(0, 16).map((s) => (
+                    <span
+                      key={s.id}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: s.color }}
+                      />
+                      <span className="max-w-[110px] truncate font-medium">{s.label}</span>
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                        {s.sharePct.toFixed(0)}%
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 text-xs text-[var(--pt-ink-soft)] sm:grid-cols-4">
+                <div className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-2 pt-mono">
+                  <span>{c.bullseyeLabel}</span>
+                  <ToolBadge tone="danger">50</ToolBadge>
+                </div>
+                <div className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-2 pt-mono">
+                  <span>{c.outerBullLabel}</span>
+                  <ToolBadge tone="success">25</ToolBadge>
+                </div>
+                <div className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-2 pt-mono">
+                  <span>{c.treblePrefix}20</span>
+                  <ToolBadge tone="accent">60</ToolBadge>
+                </div>
+                <div className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-2 pt-mono">
+                  <span>{c.doublePrefix}20</span>
+                  <ToolBadge tone="accent2">40</ToolBadge>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Centered Interactive Dartboard Stage */}
+        <div className="flex flex-col items-center justify-center gap-2.5 py-1 lg:my-auto">
+          <div className="relative w-full max-w-[330px] sm:max-w-[380px] lg:w-[clamp(290px,calc(100svh-24rem),450px)] lg:max-w-full">
+            <svg
+              viewBox="0 0 400 400"
+              className="aspect-square h-auto w-full select-none drop-shadow-md"
+              role="button"
+              tabIndex={0}
+              aria-label={c.throwOne}
+              onClick={() => handleThrowBatch(1)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  handleThrowBatch(1)
+                }
+              }}
+              style={{ cursor: 'crosshair' }}
+            >
                 {/* Outer Surround Chassis */}
                 <circle cx="200" cy="200" r="194" fill="#16161A" stroke="#3F3F46" strokeWidth="4" />
                 <circle cx="200" cy="200" r="164" fill="#0B0B0D" stroke="#52525B" strokeWidth="1.5" />
@@ -1109,12 +1189,14 @@ export function DartboardRafflePickerTool() {
                     </g>
                   )
                 })}
-              </svg>
-            </div>
+            </svg>
+          </div>
 
+          {/* Reserved-Height Hit Readout / Empty Pool CTA */}
+          <div className="flex min-h-[38px] flex-wrap items-center justify-center gap-2 text-center">
             {mode === 'raffle' && activeEntries.length === 0 ? (
-              <div className="mt-3 flex flex-col items-center gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3 text-center text-xs text-[var(--pt-ink-soft)]">
-                <span>{c.emptyPoolMsg}</span>
+              <>
+                <span className="text-xs text-[var(--pt-ink-soft)]">{c.emptyPoolMsg}</span>
                 <ToolButton
                   size="sm"
                   variant="primary"
@@ -1123,192 +1205,104 @@ export function DartboardRafflePickerTool() {
                   <RotateCcw className="h-3.5 w-3.5" />
                   {c.restorePool}
                 </ToolButton>
-              </div>
-            ) : (
-              <p className="mt-2 text-center text-xs text-[var(--pt-ink-muted)]">
-                {c.clickToThrowHint}
-              </p>
-            )}
+              </>
+            ) : latestHit ? (
+              <>
+                <ToolBadge
+                  tone={
+                    latestHit.ring === 'inner-bull' || latestHit.ring === 'treble'
+                      ? 'accent'
+                      : 'neutral'
+                  }
+                >
+                  <Trophy className="h-3 w-3" />
+                  <span>{latestHit.detail}</span>
+                </ToolBadge>
+                <span className="pt-display text-xl font-bold text-[var(--pt-ink)]">
+                  {latestHit.label}
+                </span>
+                {mode === 'classic' && modeHistory.length > 1 && (
+                  <div className="flex items-center gap-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    {modeHistory.slice(1, 3).map((h) => (
+                      <span
+                        key={h.id}
+                        className="rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5"
+                      >
+                        {h.label} (+{h.points})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : null}
+          </div>
 
-            {/* Action Throw Controls */}
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <ToolButton
-                variant="primary"
-                disabled={isThrowing || (mode === 'raffle' && activeEntries.length === 0)}
-                onClick={() => handleThrowBatch(1)}
-              >
-                <Crosshair className="h-3.5 w-3.5" />
-                {c.throwOne}
-              </ToolButton>
-              <ToolButton
-                variant="secondary"
-                disabled={isThrowing || (mode === 'raffle' && activeEntries.length === 0)}
-                onClick={() => handleThrowBatch(3)}
-              >
-                {c.throwThree}
-              </ToolButton>
-              <ToolButton
-                variant="secondary"
-                disabled={isThrowing || (mode === 'raffle' && activeEntries.length === 0)}
-                onClick={() => handleThrowBatch(10)}
-              >
-                {c.throwTen}
-              </ToolButton>
+          {/* Action Throw Controls */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ToolButton
+              variant="primary"
+              disabled={isThrowing || (mode === 'raffle' && activeEntries.length === 0)}
+              onClick={() => handleThrowBatch(1)}
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              {c.throwOne}
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              disabled={isThrowing || (mode === 'raffle' && activeEntries.length === 0)}
+              onClick={() => handleThrowBatch(3)}
+            >
+              {c.throwThree}
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              disabled={isThrowing || (mode === 'raffle' && activeEntries.length === 0)}
+              onClick={() => handleThrowBatch(10)}
+            >
+              {c.throwTen}
+            </ToolButton>
+            {boardDarts.length > 0 && (
               <ToolButton
                 variant="ghost"
                 size="sm"
-                disabled={boardDarts.length === 0}
                 onClick={() => setBoardDarts([])}
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {c.clearDarts}
               </ToolButton>
-            </div>
-          </div>
-        </ToolPanel>
-
-        {/* Entries & Controls Panel */}
-        <ToolPanel
-          className="lg:col-span-5"
-          eyebrow={c.eyebrowEntries}
-          title={c.titleEntries}
-        >
-          <div className="space-y-3.5">
-            {mode === 'raffle' ? (
-              <>
-                <div className="flex flex-wrap gap-1.5">
-                  <ToolButton size="sm" variant="ghost" onClick={() => applyPreset(c.presetLunchText)}>
-                    {c.presetLunch}
-                  </ToolButton>
-                  <ToolButton size="sm" variant="ghost" onClick={() => applyPreset(c.presetStandupText)}>
-                    {c.presetStandup}
-                  </ToolButton>
-                  <ToolButton size="sm" variant="ghost" onClick={() => applyPreset(c.presetPrizesText)}>
-                    {c.presetPrizes}
-                  </ToolButton>
-                  <ToolButton size="sm" variant="ghost" onClick={() => applyPreset(c.presetDecisionsText)}>
-                    {c.presetDecisions}
-                  </ToolButton>
-                </div>
-
-                <ToolField label={c.entriesLabel} hint={c.entriesHint}>
-                  <ToolTextarea
-                    rows={8}
-                    value={rawEntries}
-                    onChange={(e) => {
-                      clearPendingThrows()
-                      setRawEntries(e.target.value)
-                      setEliminatedIds(new Set())
-                    }}
-                    className="pt-mono text-xs"
-                  />
-                </ToolField>
-
-                <div className="flex flex-col gap-2.5 pt-1">
-                  <ToolToggle
-                    checked={eliminateOnHit}
-                    onChange={setEliminateOnHit}
-                    label={c.eliminationToggle}
-                  />
-                  <ToolToggle
-                    checked={includeBullseye}
-                    onChange={setIncludeBullseye}
-                    label={c.bullseyeBonusToggle}
-                  />
-                </div>
-
-                {/* Active Weight Preview Pills */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {slices.slice(0, 16).map((s) => (
-                    <span
-                      key={s.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: s.color }}
-                      />
-                      <span className="max-w-[110px] truncate font-medium">{s.label}</span>
-                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                        {s.sharePct.toFixed(0)}%
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="space-y-3 text-xs text-[var(--pt-ink-soft)]">
-                <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3 space-y-1.5">
-                  <div className="flex items-center justify-between pt-mono">
-                    <span>{c.bullseyeLabel}</span>
-                    <ToolBadge tone="danger">50 PTS</ToolBadge>
-                  </div>
-                  <div className="flex items-center justify-between pt-mono">
-                    <span>{c.outerBullLabel}</span>
-                    <ToolBadge tone="success">25 PTS</ToolBadge>
-                  </div>
-                  <div className="flex items-center justify-between pt-mono">
-                    <span>{c.treblePrefix}20</span>
-                    <ToolBadge tone="accent">60 PTS</ToolBadge>
-                  </div>
-                  <div className="flex items-center justify-between pt-mono">
-                    <span>{c.doublePrefix}20</span>
-                    <ToolBadge tone="accent2">40 PTS</ToolBadge>
-                  </div>
-                </div>
-
-                {/* Recent 3-dart leg breakdown */}
-                <div className="grid grid-cols-3 gap-2">
-                  {modeHistory.slice(0, 3).map((hit, idx) => (
-                    <div
-                      key={hit.id}
-                      className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5 text-center"
-                    >
-                      <div className="text-[0.75rem] text-[var(--pt-ink-muted)]">#{modeHistory.length - idx}</div>
-                      <div className="pt-mono mt-0.5 text-sm font-bold text-[var(--pt-ink)]">
-                        {hit.label}
-                      </div>
-                      <div className="pt-mono text-xs text-[var(--pt-accent)]">
-                        +{hit.points}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             )}
           </div>
-        </ToolPanel>
-      </div>
+        </div>
+      </ToolPanel>
 
-      {/* Distribution & History Panel */}
-      <ToolPanel
-        eyebrow={c.eyebrowHistory}
-        title={c.titleHistory}
-        actions={
-          <div className="flex items-center gap-1.5">
-            <CopyButton value={logText} label={c.copyLog} />
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              disabled={modeHistory.length === 0}
-              onClick={exportCsv}
-            >
-              <Download className="h-3.5 w-3.5" />
-              {c.exportCsv}
-            </ToolButton>
-          </div>
-        }
-      >
-        {modeHistory.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[var(--pt-ink-muted)]">
-            {c.noHitsYet}
-          </p>
-        ) : (
+      {/* Externalized Operation Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {c.clickToThrowHint}
+      </p>
+
+      {/* Distribution & History Panel (shown only when populated) */}
+      {modeHistory.length > 0 && (
+        <ToolPanel
+          title={c.titleHistory}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <CopyButton value={logText} label={c.copyLog} />
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={exportCsv}
+              >
+                <Download className="h-3.5 w-3.5" />
+                {c.exportCsv}
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="grid gap-4 md:grid-cols-2">
             {/* Frequency Bars */}
             <div className="space-y-2">
               <div className="pt-label">{c.distributionTitle}</div>
-              <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+              <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
                 {distribution.map((item) => {
                   const pct = (item.count / modeHistory.length) * 100
                   return (
@@ -1340,7 +1334,7 @@ export function DartboardRafflePickerTool() {
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 pt-label">
                 <History className="h-3.5 w-3.5" />
-                <span>{c.eyebrowHistory}</span>
+                <span>{c.logTitle}</span>
               </div>
               <div className="max-h-60 space-y-1 overflow-y-auto pr-1">
                 {modeHistory.slice(0, 40).map((hit, idx) => (
@@ -1348,7 +1342,7 @@ export function DartboardRafflePickerTool() {
                     key={hit.id}
                     className="flex items-center justify-between rounded-md border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-xs"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         #{modeHistory.length - idx}
                       </span>
@@ -1360,7 +1354,7 @@ export function DartboardRafflePickerTool() {
                         {hit.label}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    <div className="flex shrink-0 items-center gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       <span>{hit.detail}</span>
                       <span>{hit.timestamp}</span>
                     </div>
@@ -1369,8 +1363,8 @@ export function DartboardRafflePickerTool() {
               </div>
             </div>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

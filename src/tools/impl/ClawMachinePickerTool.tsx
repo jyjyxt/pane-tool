@@ -2,7 +2,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
+  ListOrdered,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
@@ -12,17 +14,18 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
   ToolTextarea,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { exportTextFile } from '#/tools/random/randomEngine'
+import { isTypingTarget } from '#/tools/time/timeFormat'
 
 interface PrizeItem {
   id: string
@@ -104,38 +107,29 @@ const PLAY_CENTER_X = Math.round((PLAY_LEFT + PLAY_RIGHT) / 2)
 const COPY: Record<
   LocaleId,
   {
-    eyebrowStage: string
-    titleStage: string
-    eyebrowConfig: string
-    titleConfig: string
-    eyebrowHistory: string
     titleHistory: string
     autoGrab: string
     dropHere: string
     moveLeft: string
     moveRight: string
     resetBin: string
+    poolBtn: string
+    settingsBtn: string
     soundOn: string
     soundOff: string
     removeWinner: string
     manualHint: string
     entriesLabel: string
     entriesHint: string
-    presets: string
     presetLunch: string
     presetRaffle: string
     presetTeam: string
-    statPool: string
-    statDraws: string
-    statLatest: string
-    statRemaining: string
-    noneYet: string
+    grabsCount: (n: number) => string
     winnerBanner: string
     emptyPool: string
     exportCsv: string
     copyMd: string
     clearHistory: string
-    noHistory: string
     rarityCommon: string
     rarityRare: string
     rarityEpic: string
@@ -153,38 +147,29 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowStage: 'Arcade Cabinet',
-    titleStage: 'CSPRNG Claw Machine',
-    eyebrowConfig: 'Capsule Pool',
-    titleConfig: 'Prizes & Weights',
-    eyebrowHistory: 'Prize Chute Log',
     titleHistory: 'Grab History',
     autoGrab: 'Auto-Aim Grab',
     dropHere: 'Drop Claw Here',
     moveLeft: 'Left',
     moveRight: 'Right',
     resetBin: 'Refill Capsules',
+    poolBtn: 'Edit Pool',
+    settingsBtn: 'Rules & Odds',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     removeWinner: 'Remove winner after grab',
-    manualHint: 'Use Left/Right buttons or Arrow keys + Spacebar to aim & drop, or click Auto-Aim Grab.',
+    manualHint: '← / → = Move Gantry · Space = Drop Claw · Or click Auto-Aim Grab',
     entriesLabel: 'One entry per line (optional weight: Name * 3)',
     entriesHint: 'Weights adjust CSPRNG odds; rarer items get gold/violet capsules',
-    presets: 'Quick Presets',
-    presetLunch: 'Lunch Ideas',
-    presetRaffle: 'Event Raffle',
-    presetTeam: 'Standup Speaker',
-    statPool: 'Active Prizes',
-    statDraws: 'Total Grabs',
-    statLatest: 'Last Catch',
-    statRemaining: 'Weight Sum',
-    noneYet: '—',
-    winnerBanner: 'Caught in the chute!',
+    presetLunch: 'Lunch',
+    presetRaffle: 'Raffle',
+    presetTeam: 'Standup',
+    grabsCount: (n) => `${n} grabs`,
+    winnerBanner: 'Caught in chute',
     emptyPool: 'Add at least 1 prize or refill capsules to play.',
     exportCsv: 'Export CSV',
     copyMd: 'Copy Markdown',
     clearHistory: 'Clear Log',
-    noHistory: 'No capsules dropped yet. Pull the claw to record winners here.',
     rarityCommon: 'Standard',
     rarityRare: 'Rare',
     rarityEpic: 'Jackpot',
@@ -192,10 +177,10 @@ const COPY: Record<
     colPrize: 'Caught Prize',
     colTier: 'Capsule',
     colTime: 'Time',
-    statusIdle: 'Ready — Aim or Auto-Grab',
-    statusMoving: 'Positioning gantry…',
-    statusGrabbing: 'Lowering claw…',
-    statusReturning: 'Carrying to prize chute…',
+    statusIdle: 'Ready',
+    statusMoving: 'Moving…',
+    statusGrabbing: 'Grabbing…',
+    statusReturning: 'Delivering…',
     sampleLunch:
       'Ramen Bowl * 3\nSushi Bento * 2\nSpicy Tacos * 3\nThai Green Curry * 2\nWood-Fired Pizza * 3\nPoke Bowl * 2\nWagyu Burger * 1\nDim Sum Feast * 1',
     sampleRaffle:
@@ -203,38 +188,29 @@ const COPY: Record<
     sampleTeam: 'Alex\nMaya\nKenji\nSofia\nLiam\nChloe\nNoah\nHana',
   },
   'zh-CN': {
-    eyebrowStage: '街机抓娃娃机',
-    titleStage: '加密随机抓扭蛋机',
-    eyebrowConfig: '扭蛋奖池',
-    titleConfig: '奖项与权重列表',
-    eyebrowHistory: '出货口记录',
     titleHistory: '抓取历史榜单',
     autoGrab: '自动瞄准抓取',
     dropHere: '当前位置下爪',
     moveLeft: '左移',
     moveRight: '右移',
     resetBin: '补满扭蛋',
+    poolBtn: '编辑奖池',
+    settingsBtn: '规则与概率',
     soundOn: '音效开启',
     soundOff: '已静音',
     removeWinner: '抓中后从奖池移除（不重复）',
-    manualHint: '可用方向键 ←/→ 移动天车、空格键下爪，或直接点击「自动瞄准抓取」。',
+    manualHint: '← / → = 移动天车 · Space = 当前位置下爪 · 或直接点击自动瞄准抓取',
     entriesLabel: '每行一个奖项或名单（支持权重：名称 * 3）',
     entriesHint: '权重越高加密抽中概率越大；低权重稀有项自动装入金/紫稀有扭蛋',
-    presets: '快捷模板',
-    presetLunch: '今天吃什么',
+    presetLunch: '午饭决策',
     presetRaffle: '年会抽奖',
-    presetTeam: '晨会发言顺序',
-    statPool: '剩余奖项',
-    statDraws: '累计抓取',
-    statLatest: '最近抓中',
-    statRemaining: '总权重',
-    noneYet: '—',
-    winnerBanner: '成功掉入出货口！',
+    presetTeam: '晨会顺序',
+    grabsCount: (n) => `已抓 ${n} 次`,
+    winnerBanner: '掉入出货口',
     emptyPool: '请至少输入 1 个奖项或点击「补满扭蛋」重新开始。',
     exportCsv: '导出 CSV',
     copyMd: '复制 Markdown',
     clearHistory: '清空记录',
-    noHistory: '还没有抓到扭蛋，移动天车或点击自动抓取开始抽奖。',
     rarityCommon: '普通蛋',
     rarityRare: '稀有蛋',
     rarityEpic: '隐藏大奖',
@@ -242,10 +218,10 @@ const COPY: Record<
     colPrize: '抓中奖项',
     colTier: '扭蛋等级',
     colTime: '时间',
-    statusIdle: '待命中 — 移动天车或自动抓取',
-    statusMoving: '正在移动天车…',
-    statusGrabbing: '爪子下降抓取中…',
-    statusReturning: '运送至左侧出货口…',
+    statusIdle: '待命中',
+    statusMoving: '移动天车…',
+    statusGrabbing: '下降抓取…',
+    statusReturning: '运送出货…',
     sampleLunch:
       '豚骨拉面 * 3\n寿司便当 * 2\n川味麻辣香锅 * 3\n泰式青咖喱 * 2\n窑烤披萨 * 3\n轻食波奇饭 * 2\n和牛汉堡 * 1\n广式早茶 * 1',
     sampleRaffle:
@@ -253,38 +229,29 @@ const COPY: Record<
     sampleTeam: '林晨\n周明\n陈语\n赵阳\n吴桐\n苏晴\n陆远\n夏安',
   },
   ja: {
-    eyebrowStage: 'アーケード筐体',
-    titleStage: '暗号乱数クレーン抽選機',
-    eyebrowConfig: 'カプセル設定',
-    titleConfig: '景品リスト＆重み',
-    eyebrowHistory: '取り出し口ログ',
     titleHistory: '獲得履歴',
     autoGrab: 'オート狙いキャッチ',
     dropHere: 'ここでアーム降下',
     moveLeft: '左へ',
     moveRight: '右へ',
     resetBin: 'カプセル補充',
+    poolBtn: '景品編集',
+    settingsBtn: 'ルール・確率',
     soundOn: '効果音 ON',
     soundOff: 'ミュート',
     removeWinner: '獲得後にプールから除外',
-    manualHint: '左右ボタンまたは矢印キー＋Spaceで手動操作、またはオート狙いキャッチで即抽選できます。',
+    manualHint: '← / → = クレーン移動 · Space = アーム降下 · またはオート狙いキャッチ',
     entriesLabel: '1行に1件（重み指定可：景品名 * 3）',
     entriesHint: '重みで暗号乱数の確率を調整。希少項目はゴールド／パープルカプセルになります',
-    presets: 'プリセット',
-    presetLunch: 'ランチ選び',
-    presetRaffle: 'イベント抽選',
-    presetTeam: '発表順決め',
-    statPool: '有効景品数',
-    statDraws: '総キャッチ数',
-    statLatest: '直近の獲得',
-    statRemaining: '重み合計',
-    noneYet: '—',
-    winnerBanner: '取り出し口にドロップ！',
+    presetLunch: 'ランチ',
+    presetRaffle: 'イベント',
+    presetTeam: '発表順',
+    grabsCount: (n) => `${n} 回`,
+    winnerBanner: '取り出し口へドロップ',
     emptyPool: '景品を1件以上入力するか、カプセルを補充してください。',
     exportCsv: 'CSV 書き出し',
     copyMd: 'Markdown コピー',
     clearHistory: '履歴クリア',
-    noHistory: 'まだ獲得履歴がありません。アームを動かして抽選を開始しましょう。',
     rarityCommon: '通常',
     rarityRare: 'レア',
     rarityEpic: '特賞',
@@ -292,10 +259,10 @@ const COPY: Record<
     colPrize: '獲得景品',
     colTier: 'カプセル',
     colTime: '時刻',
-    statusIdle: '待機中 — 位置調整またはオート抽選',
-    statusMoving: 'クレーン移動中…',
-    statusGrabbing: 'アーム降下・キャッチ中…',
-    statusReturning: '取り出し口へ搬送中…',
+    statusIdle: '待機中',
+    statusMoving: '移動中…',
+    statusGrabbing: 'キャッチ中…',
+    statusReturning: '搬送中…',
     sampleLunch:
       'ラーメン * 3\nお寿司セット * 2\nタコス * 3\nグリーンカレー * 2\n石窯ピザ * 3\nポキボウル * 2\n和牛バーガー * 1\n飲茶コース * 1',
     sampleRaffle:
@@ -422,6 +389,8 @@ export function ClawMachinePickerTool() {
   const [rawInput, setRawInput] = useState(t.sampleLunch)
   const [removeWinner, setRemoveWinner] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [showPool, setShowPool] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set())
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [latestWinner, setLatestWinner] = useState<HistoryEntry | null>(null)
@@ -566,8 +535,7 @@ export function ClawMachinePickerTool() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'TEXTAREA' || tag === 'INPUT') return
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'ArrowLeft') {
         e.preventDefault()
         nudgeClaw(-28)
@@ -975,176 +943,118 @@ export function ClawMachinePickerTool() {
     rarity === 'epic' ? t.rarityEpic : rarity === 'rare' ? t.rarityRare : t.rarityCommon
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label={t.statPool} value={activePrizes.length} sub={`/ ${allPrizes.length}`} />
-        <StatTile label={t.statDraws} value={history.length} />
-        <StatTile label={t.statLatest} value={latestWinner?.label ?? t.noneYet} />
-        <StatTile label={t.statRemaining} value={Number(totalWeight.toFixed(1))} />
-      </div>
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Primary Arcade Cabinet Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  [t.presetLunch, t.sampleLunch],
+                  [t.presetRaffle, t.sampleRaffle],
+                  [t.presetTeam, t.sampleTeam],
+                ] as const
+              ).map(([label, sample]) => {
+                const active = rawInput.trim() === sample.trim()
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setRawInput(sample)
+                      setRemovedIds(new Set())
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <ToolPanel
-          eyebrow={t.eyebrowStage}
-          title={t.titleStage}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolBadge tone={phaseUi === 'idle' ? 'neutral' : 'accent'}>
-                {statusText}
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">
+                {activePrizes.length}/{allPrizes.length}
+              </span>
+            </ToolBadge>
+            {history.length > 0 && (
+              <ToolBadge tone="neutral">
+                <span className="pt-mono tabular-nums">{t.grabsCount(history.length)}</span>
               </ToolBadge>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setSoundEnabled((prev) => !prev)}
-              >
-                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                <span>{soundEnabled ? t.soundOn : t.soundOff}</span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div className="space-y-3">
-            <div className="overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[#0f131f]">
-              <canvas
-                ref={canvasRef}
-                className="block h-auto w-full select-none"
-                style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
-              />
-            </div>
-
-            {latestWinner && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
-                <div className="flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-[var(--pt-accent)]" />
-                  <span className="text-xs font-semibold text-[var(--pt-ink-muted)]">
-                    {t.winnerBanner}
-                  </span>
-                  <span className="text-sm font-bold text-[var(--pt-ink)]">
-                    {latestWinner.label}
-                  </span>
-                </div>
-                <ToolBadge
-                  tone={
-                    latestWinner.rarity === 'epic'
-                      ? 'accent'
-                      : latestWinner.rarity === 'rare'
-                        ? 'accent2'
-                        : 'neutral'
-                  }
-                >
-                  {rarityLabel(latestWinner.rarity)}
-                </ToolBadge>
-              </div>
             )}
-
-            {activePrizes.length === 0 && (
-              <div className="rounded-lg border border-[var(--pt-danger)] px-3 py-2 text-xs text-[var(--pt-danger)]">
-                {t.emptyPool}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolButton
-                variant="primary"
-                onClick={() => startGrab(true)}
-                disabled={phaseUi !== 'idle' || activePrizes.length === 0}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{t.autoGrab}</span>
-              </ToolButton>
-              <ToolButton
-                variant="secondary"
-                onClick={() => startGrab(false)}
-                disabled={phaseUi !== 'idle' || activePrizes.length === 0}
-              >
-                <span>{t.dropHere}</span>
-              </ToolButton>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => nudgeClaw(-36)}
-                disabled={phaseUi !== 'idle'}
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{t.moveLeft}</span>
-              </ToolButton>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => nudgeClaw(36)}
-                disabled={phaseUi !== 'idle'}
-              >
-                <span>{t.moveRight}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </ToolButton>
-              <ToolButton variant="ghost" size="sm" onClick={handleRefill}>
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>{t.resetBin}</span>
-              </ToolButton>
-            </div>
-
-            <p className="text-xs text-[var(--pt-ink-muted)]">{t.manualHint}</p>
+            <ToolBadge tone={phaseUi === 'idle' ? 'neutral' : 'accent'}>{statusText}</ToolBadge>
           </div>
-        </ToolPanel>
 
-        <ToolPanel eyebrow={t.eyebrowConfig} title={t.titleConfig}>
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="pt-label mr-1">{t.presets}:</span>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setRawInput(t.sampleLunch)
-                  setRemovedIds(new Set())
-                }}
-              >
-                {t.presetLunch}
-              </ToolButton>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setRawInput(t.sampleRaffle)
-                  setRemovedIds(new Set())
-                }}
-              >
-                {t.presetRaffle}
-              </ToolButton>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setRawInput(t.sampleTeam)
-                  setRemovedIds(new Set())
-                }}
-              >
-                {t.presetTeam}
-              </ToolButton>
-            </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant={showPool ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setShowPool((v) => !v)
+                setShowSettings(false)
+              }}
+            >
+              <ListOrdered className="h-3.5 w-3.5" />
+              <span>{t.poolBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant={showSettings ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setShowSettings((v) => !v)
+                setShowPool(false)
+              }}
+              aria-label={t.settingsBtn}
+              title={t.settingsBtn}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              aria-label={soundEnabled ? t.soundOn : t.soundOff}
+              title={soundEnabled ? t.soundOn : t.soundOff}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={handleRefill}
+              aria-label={t.resetBin}
+              title={t.resetBin}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </ToolButton>
+          </div>
+        </div>
 
-            <ToolField label={t.entriesLabel} hint={t.entriesHint}>
-              <ToolTextarea
-                rows={9}
-                value={rawInput}
-                onChange={(e) => {
-                  setRawInput(e.target.value)
-                  setRemovedIds(new Set())
-                }}
-              />
-            </ToolField>
-
+        {/* Collapsible Rules & Odds Settings Tray */}
+        {showSettings && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
             <ToolToggle
               checked={removeWinner}
               onChange={setRemoveWinner}
               label={t.removeWinner}
             />
-
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {activePrizes.slice(0, 12).map((p) => (
+            <div className="flex flex-wrap gap-1.5">
+              {activePrizes.slice(0, 14).map((p) => (
                 <span
                   key={p.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-0.5 text-xs text-[var(--pt-ink)]"
                 >
                   <span
                     className="inline-block h-2 w-2 rounded-full"
@@ -1158,42 +1068,137 @@ export function ClawMachinePickerTool() {
               ))}
             </div>
           </div>
-        </ToolPanel>
-      </div>
+        )}
 
-      <ToolPanel
-        eyebrow={t.eyebrowHistory}
-        title={t.titleHistory}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton value={markdownHistory} label={t.copyMd} />
+        {/* Collapsible Prize Pool Drawer */}
+        {showPool && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <ToolField label={t.entriesLabel} hint={t.entriesHint}>
+              <ToolTextarea
+                rows={7}
+                value={rawInput}
+                onChange={(e) => {
+                  setRawInput(e.target.value)
+                  setRemovedIds(new Set())
+                }}
+                className="pt-mono text-xs"
+              />
+            </ToolField>
+            <ToolToggle
+              checked={removeWinner}
+              onChange={setRemoveWinner}
+              label={t.removeWinner}
+            />
+          </div>
+        )}
+
+        {/* Centerpiece: Arcade Cabinet Canvas + Winner Band + Controls */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          <div className="w-full max-w-[min(700px,calc((100svh-25rem)*1.619))] overflow-hidden rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[#0f131f]">
+            <canvas
+              ref={canvasRef}
+              className="block h-auto w-full select-none"
+              style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
+            />
+          </div>
+
+          {/* Reserved Winner / Empty Status Band (zero CLS) */}
+          <div className="flex min-h-[38px] flex-wrap items-center justify-center gap-2 text-center">
+            {latestWinner ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3.5 py-1.5">
+                <Trophy className="h-4 w-4 text-[var(--pt-accent)]" />
+                <span className="text-xs font-semibold text-[var(--pt-ink-muted)]">
+                  {t.winnerBanner}
+                </span>
+                <span className="text-sm font-bold text-[var(--pt-ink)]">
+                  {latestWinner.label}
+                </span>
+                <ToolBadge
+                  tone={
+                    latestWinner.rarity === 'epic'
+                      ? 'accent'
+                      : latestWinner.rarity === 'rare'
+                        ? 'accent2'
+                        : 'neutral'
+                  }
+                >
+                  {rarityLabel(latestWinner.rarity)}
+                </ToolBadge>
+              </div>
+            ) : activePrizes.length === 0 ? (
+              <span className="text-xs font-medium text-[var(--pt-danger)]">{t.emptyPool}</span>
+            ) : null}
+          </div>
+
+          {/* Primary Arcade Controls */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <ToolButton
-              variant="ghost"
+              variant="secondary"
               size="sm"
-              onClick={exportCsv}
-              disabled={history.length === 0}
+              onClick={() => nudgeClaw(-36)}
+              disabled={phaseUi !== 'idle'}
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>{t.exportCsv}</span>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{t.moveLeft}</span>
             </ToolButton>
             <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setHistory([])
-                setLatestWinner(null)
-              }}
-              disabled={history.length === 0}
+              variant="primary"
+              onClick={() => startGrab(true)}
+              disabled={phaseUi !== 'idle' || activePrizes.length === 0}
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{t.clearHistory}</span>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{t.autoGrab}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              onClick={() => startGrab(false)}
+              disabled={phaseUi !== 'idle' || activePrizes.length === 0}
+            >
+              <span>{t.dropHere}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              size="sm"
+              onClick={() => nudgeClaw(36)}
+              disabled={phaseUi !== 'idle'}
+            >
+              <span>{t.moveRight}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </ToolButton>
           </div>
-        }
-      >
-        {history.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[var(--pt-ink-muted)]">{t.noHistory}</p>
-        ) : (
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Keyboard / Aim Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {t.manualHint}
+      </p>
+
+      {/* Grab History (rendered only once a capsule is caught) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={t.titleHistory}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <CopyButton value={markdownHistory} label={t.copyMd} />
+              <ToolButton variant="ghost" size="sm" onClick={exportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{t.exportCsv}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setHistory([])
+                  setLatestWinner(null)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{t.clearHistory}</span>
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -1206,7 +1211,10 @@ export function ClawMachinePickerTool() {
               </thead>
               <tbody>
                 {history.map((item) => (
-                  <tr key={`${item.round}-${item.timestamp}`} className="border-b border-[var(--pt-border-subtle)]">
+                  <tr
+                    key={`${item.round}-${item.timestamp}`}
+                    className="border-b border-[var(--pt-border-subtle)]"
+                  >
                     <td className="py-2 pr-3 pt-mono text-[var(--pt-ink-muted)]">#{item.round}</td>
                     <td className="py-2 pr-3 font-semibold text-[var(--pt-ink)]">{item.label}</td>
                     <td className="py-2 pr-3">
@@ -1228,8 +1236,8 @@ export function ClawMachinePickerTool() {
               </tbody>
             </table>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

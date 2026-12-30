@@ -1,24 +1,24 @@
 import {
   Download,
   Eye,
+  ListOrdered,
   Plus,
   Shuffle,
-  Sparkles,
-  Ticket,
+  SlidersHorizontal,
   Trash2,
   Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
   ToolSelect,
-  ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -46,27 +46,20 @@ interface ScratchCardItem {
 }
 
 interface CopyBundle {
-  presetsTitle: string
-  presetsEyebrow: string
   presets: Record<PresetKey, string>
-  boardTitle: string
-  boardEyebrow: string
   reshuffleBtn: string
   revealAllBtn: string
+  poolBtn: string
+  settingsBtn: string
   foilLabel: string
   foilNames: Record<FoilTheme, string>
   brushLabel: string
-  soundLabel: string
+  soundOn: string
+  soundOff: string
   scratchPrompt: string
   quickReveal: string
-  statTotal: string
-  statRevealed: string
-  statRemaining: string
-  statGrandLeft: string
-  inventoryTitle: string
-  inventoryEyebrow: string
+  grandLeftLabel: (n: number) => string
   configTitle: string
-  configEyebrow: string
   addPrizeBtn: string
   colEmoji: string
   colLabel: string
@@ -74,46 +67,38 @@ interface CopyBundle {
   colTone: string
   tones: Record<PrizeTone, string>
   logTitle: string
-  logEyebrow: string
-  logEmpty: string
   exportCsv: string
   copyMd: string
   maxCardsHint: string
+  stageHint: string
 }
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    presetsTitle: 'Quick Board Presets',
-    presetsEyebrow: 'INSTANT SCRATCH-OFF SCENARIOS',
     presets: {
-      classroom: 'Classroom Rewards',
-      giveaway: 'Stream Giveaway',
-      lunch: 'Team Lunch Mystery',
-      party: 'Party Icebreaker',
+      classroom: 'Classroom',
+      giveaway: 'Giveaway',
+      lunch: 'Lunch',
+      party: 'Party',
     },
-    boardTitle: 'Interactive Scratch-Off Board',
-    boardEyebrow: 'DRAG TO SCRATCH FOIL · AUTO-REVEALS AT 50% CLEARED',
-    reshuffleBtn: 'Reshuffle & Recoat',
+    reshuffleBtn: 'Reshuffle',
     revealAllBtn: 'Reveal All',
+    poolBtn: 'Prize Pool',
+    settingsBtn: 'Foil & Brush',
     foilLabel: 'Foil Coating',
     foilNames: {
       gold: 'Gold Foil',
-      silver: 'Silver Metallic',
-      rose: 'Rose Holographic',
-      obsidian: 'Obsidian Matte',
+      silver: 'Silver',
+      rose: 'Rose Holo',
+      obsidian: 'Obsidian',
     },
     brushLabel: 'Brush Size',
-    soundLabel: 'Reveal Chime',
+    soundOn: 'Sound On',
+    soundOff: 'Muted',
     scratchPrompt: 'SCRATCH HERE',
     quickReveal: 'Reveal',
-    statTotal: 'Total Cards',
-    statRevealed: 'Revealed',
-    statRemaining: 'Unscratched',
-    statGrandLeft: 'Grand Prizes Left',
-    inventoryTitle: 'Live Prize Inventory',
-    inventoryEyebrow: 'REMAINING VS. REVEALED POOL',
+    grandLeftLabel: (n) => `${n} grand left`,
     configTitle: 'Prize Pool Configuration',
-    configEyebrow: 'CUSTOMIZE TIERS, COUNTS & RARITY (UP TO 36 CARDS)',
     addPrizeBtn: 'Add Prize Tier',
     colEmoji: 'Icon',
     colLabel: 'Prize Name',
@@ -126,25 +111,22 @@ const COPY: Record<LocaleId, CopyBundle> = {
       blank: 'Neutral / Try Again',
     },
     logTitle: 'Reveal History Log',
-    logEyebrow: 'ORDERED AUDIT TRAIL',
-    logEmpty: 'Scratch any foil card above to start recording reveals.',
     exportCsv: 'Export CSV',
     copyMd: 'Copy Markdown',
     maxCardsHint: 'Board supports 2 to 36 cards automatically based on total prize count.',
+    stageHint: 'Drag across any foil card to scratch · Auto-reveals at 50% cleared',
   },
   'zh-CN': {
-    presetsTitle: '快速主题预设',
-    presetsEyebrow: '一键载入常见刮刮乐场景',
     presets: {
-      classroom: '课堂积分奖励',
-      giveaway: '直播粉丝抽奖',
-      lunch: '今天吃什么盲盒',
-      party: '聚会破冰挑战',
+      classroom: '课堂奖励',
+      giveaway: '粉丝抽奖',
+      lunch: '午饭盲盒',
+      party: '聚会破冰',
     },
-    boardTitle: '交互式金属涂层刮刮乐面板',
-    boardEyebrow: '按住鼠标或手指涂抹刮开 · 刮开超 50% 自动全显',
-    reshuffleBtn: '重新洗牌并覆膜',
-    revealAllBtn: '一键全部刮开',
+    reshuffleBtn: '重新洗牌',
+    revealAllBtn: '全部刮开',
+    poolBtn: '编辑奖池',
+    settingsBtn: '涂层设置',
     foilLabel: '刮奖涂层质感',
     foilNames: {
       gold: '流沙金箔',
@@ -153,17 +135,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
       obsidian: '哑光黑曜石',
     },
     brushLabel: '刮片粗细',
-    soundLabel: '中奖提示音',
+    soundOn: '音效开',
+    soundOff: '静音',
     scratchPrompt: '按住此处刮开',
-    quickReveal: '直接翻开',
-    statTotal: '卡片总数',
-    statRevealed: '已刮开',
-    statRemaining: '剩余未刮',
-    statGrandLeft: '剩余大奖',
-    inventoryTitle: '奖池实时余量',
-    inventoryEyebrow: '各奖项剩余与已开出统计',
+    quickReveal: '翻开',
+    grandLeftLabel: (n) => `大奖剩 ${n}`,
     configTitle: '自定义奖池配置',
-    configEyebrow: '自由增删奖项、数量与稀有度（最多 36 张）',
     addPrizeBtn: '新增奖项',
     colEmoji: '图标',
     colLabel: '奖项名称',
@@ -176,44 +153,36 @@ const COPY: Record<LocaleId, CopyBundle> = {
       blank: '鼓励/谢谢参与',
     },
     logTitle: '开奖顺序记录',
-    logEyebrow: '可用于活动公示与留档',
-    logEmpty: '刮开上方任意一张涂层卡后，开奖记录会实时出现在这里。',
     exportCsv: '导出 CSV',
     copyMd: '复制 Markdown',
     maxCardsHint: '总卡片数根据各奖项张数自动汇总（支持 2–36 张）。',
+    stageHint: '按住鼠标或手指涂抹刮开涂层 · 刮开超 50% 自动全显',
   },
   ja: {
-    presetsTitle: 'クイックプリセット',
-    presetsEyebrow: '用途別スクラッチ抽選ボード',
     presets: {
-      classroom: '教室のごほうび',
-      giveaway: '配信リスナー抽選',
-      lunch: 'ランチおみくじ',
-      party: 'パーティーお題',
+      classroom: '教室',
+      giveaway: '配信抽選',
+      lunch: 'ランチ',
+      party: 'パーティー',
     },
-    boardTitle: 'インタラクティブ・スクラッチ抽選ボード',
-    boardEyebrow: 'ドラッグ／なぞって削る · 50% 以上削ると自動オープン',
-    reshuffleBtn: 'シャッフル＆再コート',
+    reshuffleBtn: 'シャッフル',
     revealAllBtn: 'すべて開く',
+    poolBtn: '賞品編集',
+    settingsBtn: '箔・設定',
     foilLabel: 'スクラッチ銀箔',
     foilNames: {
       gold: 'ゴールド箔',
-      silver: 'シルバーメタリック',
-      rose: 'ローズホログラム',
-      obsidian: 'マットブラック',
+      silver: 'シルバー',
+      rose: 'ローズホロ',
+      obsidian: 'ブラック',
     },
     brushLabel: 'コインサイズ',
-    soundLabel: '効果音',
+    soundOn: '効果音オン',
+    soundOff: 'ミュート',
     scratchPrompt: 'ここを削る',
     quickReveal: '開く',
-    statTotal: '総カード数',
-    statRevealed: '開封済み',
-    statRemaining: '残り枚数',
-    statGrandLeft: '特賞の残り',
-    inventoryTitle: '賞品在庫カウンター',
-    inventoryEyebrow: '残り本数と開封状況',
+    grandLeftLabel: (n) => `特賞 残${n}`,
     configTitle: '賞品プール設定',
-    configEyebrow: '賞品・本数・レア度を自由に編集（最大 36 枚）',
     addPrizeBtn: '賞品を追加',
     colEmoji: '絵文字',
     colLabel: '賞品名',
@@ -226,11 +195,10 @@ const COPY: Record<LocaleId, CopyBundle> = {
       blank: 'ハズレ・参加賞',
     },
     logTitle: '開封ログ',
-    logEyebrow: '抽選履歴の記録',
-    logEmpty: '上のカードを削ると、ここに開封順の履歴が記録されます。',
     exportCsv: 'CSV 書出し',
     copyMd: 'Markdown コピー',
     maxCardsHint: '合計枚数に応じて 2〜36 枚のスクラッチカードを自動配置します。',
+    stageHint: 'カード上をドラッグ／なぞって削る · 50% 以上削ると自動オープン',
   },
 }
 
@@ -537,9 +505,11 @@ function ScratchCardTile({
 
   return (
     <div
-      className={`relative h-[148px] overflow-hidden rounded-[var(--pt-radius-card)] border-2 transition-transform ${bgAccent} ${
-        card.revealed && card.tone === 'grand' ? 'ring-2 ring-[var(--pt-accent)]' : ''
-      }`}
+      className={cn(
+        'relative h-[130px] overflow-hidden rounded-[var(--pt-radius-card)] border-2 transition-transform lg:h-[clamp(108px,calc((100svh-27rem)/3),148px)]',
+        bgAccent,
+        card.revealed && card.tone === 'grand' && 'ring-2 ring-[var(--pt-accent)]',
+      )}
     >
       {/* Underlying Prize Content */}
       <div className="flex h-full flex-col items-center justify-center p-3 text-center select-none">
@@ -599,12 +569,15 @@ function ScratchCardTile({
 export function ScratchCardRaffleTool() {
   const copy = useLocalizedCopy(COPY)
   const [presetLocaleSeed, setPresetLocaleSeed] = useState<LocaleId>('en')
+  const [activePreset, setActivePreset] = useState<PresetKey | null>('giveaway')
   const [tiers, setTiers] = useState<PrizeTier[]>(() => PRESET_DATA.en.giveaway)
   const [deck, setDeck] = useState<ScratchCardItem[]>(() => buildDeck(PRESET_DATA.en.giveaway))
   const [boardEpoch, setBoardEpoch] = useState(1)
   const [foil, setFoil] = useState<FoilTheme>('gold')
   const [brushRadius, setBrushRadius] = useState<number>(22)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true)
+  const [showPool, setShowPool] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [revealOrder, setRevealOrder] = useState<ScratchCardItem[]>([])
   const deckRef = useRef<ScratchCardItem[]>(deck)
 
@@ -636,6 +609,7 @@ export function ScratchCardRaffleTool() {
 
   const applyPreset = (key: PresetKey) => {
     const next = PRESET_DATA[activeLocale][key].map((item) => ({ ...item }))
+    setActivePreset(key)
     setTiers(next)
     reshuffleWithTiers(next)
   }
@@ -688,6 +662,7 @@ export function ScratchCardRaffleTool() {
 
   const updateTier = (id: string, patch: Partial<PrizeTier>) => {
     const next = tiers.map((t) => (t.id === id ? { ...t, ...patch } : t))
+    setActivePreset(null)
     setTiers(next)
     reshuffleWithTiers(next)
   }
@@ -703,6 +678,7 @@ export function ScratchCardRaffleTool() {
         tone: 'standard',
       },
     ]
+    setActivePreset(null)
     setTiers(next)
     reshuffleWithTiers(next)
   }
@@ -710,6 +686,7 @@ export function ScratchCardRaffleTool() {
   const removeTier = (id: string) => {
     if (tiers.length <= 1) return
     const next = tiers.filter((t) => t.id !== id)
+    setActivePreset(null)
     setTiers(next)
     reshuffleWithTiers(next)
   }
@@ -760,212 +737,297 @@ export function ScratchCardRaffleTool() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Presets & Summary Stats */}
-      <ToolPanel title={copy.presetsTitle} eyebrow={copy.presetsEyebrow}>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(copy.presets) as PresetKey[]).map((key) => (
-            <ToolButton key={key} variant="secondary" size="sm" onClick={() => applyPreset(key)}>
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.presets[key]}
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Primary Interactive Scratch-Off Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Control Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(Object.keys(copy.presets) as PresetKey[]).map((key) => {
+                const active = activePreset === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyPreset(key)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {copy.presets[key]}
+                  </button>
+                )
+              })}
+            </div>
+
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">
+                {stats.revealed}/{stats.total}
+              </span>
+            </ToolBadge>
+            {stats.grandLeft > 0 && (
+              <ToolBadge tone="accent">{copy.grandLeftLabel(stats.grandLeft)}</ToolBadge>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant={showPool ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setShowPool((v) => !v)
+                setShowSettings(false)
+              }}
+            >
+              <ListOrdered className="h-3.5 w-3.5" />
+              <span>{copy.poolBtn}</span>
             </ToolButton>
-          ))}
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <StatTile label={copy.statTotal} value={stats.total} />
-          <StatTile label={copy.statRevealed} value={stats.revealed} />
-          <StatTile label={copy.statRemaining} value={stats.remaining} />
-          <StatTile label={copy.statGrandLeft} value={stats.grandLeft} />
-        </div>
-      </ToolPanel>
-
-      {/* Main Interactive Scratch-Off Board */}
-      <ToolPanel
-        title={copy.boardTitle}
-        eyebrow={copy.boardEyebrow}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolButton variant="secondary" size="sm" onClick={() => reshuffleWithTiers(tiers)}>
+            <ToolButton
+              variant={showSettings ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setShowSettings((v) => !v)
+                setShowPool(false)
+              }}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((v) => !v)}
+              aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
+              title={soundEnabled ? copy.soundOn : copy.soundOff}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => reshuffleWithTiers(tiers)}
+              aria-label={copy.reshuffleBtn}
+              title={copy.reshuffleBtn}
+            >
               <Shuffle className="h-3.5 w-3.5" />
-              {copy.reshuffleBtn}
-            </ToolButton>
-            <ToolButton
-              variant="primary"
-              size="sm"
-              onClick={handleRevealAll}
-              disabled={stats.remaining === 0}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              {copy.revealAllBtn}
             </ToolButton>
           </div>
-        }
-      >
-        <div className="mb-4 flex flex-wrap items-end gap-4">
-          <ToolField label={copy.foilLabel} className="min-w-[160px]">
-            <ToolSelect value={foil} onChange={(e) => setFoil(e.target.value as FoilTheme)}>
-              {(Object.keys(copy.foilNames) as FoilTheme[]).map((k) => (
-                <option key={k} value={k}>
-                  {copy.foilNames[k]}
-                </option>
+        </div>
+
+        {/* Collapsible Foil & Brush Settings Tray */}
+        {showSettings && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.foilLabel}</span>
+              <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                {(Object.keys(copy.foilNames) as FoilTheme[]).map((k) => {
+                  const active = foil === k
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFoil(k)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        active
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.foilNames[k]}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <ToolField
+              label={`${copy.brushLabel}: ${brushRadius}px`}
+              className="min-w-[160px] flex-1 sm:max-w-[220px]"
+            >
+              <input
+                type="range"
+                min={12}
+                max={36}
+                step={2}
+                value={brushRadius}
+                onChange={(e) => setBrushRadius(Number(e.target.value))}
+                className="mt-1 w-full accent-[var(--pt-accent)]"
+              />
+            </ToolField>
+          </div>
+        )}
+
+        {/* Collapsible Prize Pool Editor Drawer */}
+        {showPool && (
+          <div className="mb-3 space-y-2.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="pt-label text-[var(--pt-ink-muted)]">{copy.configTitle}</div>
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.maxCardsHint}</p>
+              </div>
+              <ToolButton variant="secondary" size="sm" onClick={addTier}>
+                <Plus className="h-3.5 w-3.5" />
+                <span>{copy.addPrizeBtn}</span>
+              </ToolButton>
+            </div>
+            <div className="space-y-1.5">
+              {tiers.map((tier) => (
+                <div
+                  key={tier.id}
+                  className="grid grid-cols-12 items-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5"
+                >
+                  <div className="col-span-2 sm:col-span-1">
+                    <ToolInput
+                      size="sm"
+                      value={tier.emoji}
+                      onChange={(e) => updateTier(tier.id, { emoji: e.target.value.slice(0, 4) })}
+                      aria-label={copy.colEmoji}
+                      className="w-full text-center"
+                    />
+                  </div>
+                  <div className="col-span-10 sm:col-span-5">
+                    <ToolInput
+                      size="sm"
+                      value={tier.label}
+                      onChange={(e) => updateTier(tier.id, { label: e.target.value })}
+                      aria-label={copy.colLabel}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="col-span-4 sm:col-span-2">
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={0}
+                      max={24}
+                      value={tier.count}
+                      onChange={(e) =>
+                        updateTier(tier.id, {
+                          count: Math.max(0, Math.min(24, Number(e.target.value) || 0)),
+                        })
+                      }
+                      aria-label={copy.colCount}
+                      className="w-full pt-mono"
+                    />
+                  </div>
+                  <div className="col-span-6 sm:col-span-3">
+                    <ToolSelect
+                      size="sm"
+                      value={tier.tone}
+                      onChange={(e) => updateTier(tier.id, { tone: e.target.value as PrizeTone })}
+                      aria-label={copy.colTone}
+                      className="w-full"
+                    >
+                      {(Object.keys(copy.tones) as PrizeTone[]).map((tk) => (
+                        <option key={tk} value={tk}>
+                          {copy.tones[tk]}
+                        </option>
+                      ))}
+                    </ToolSelect>
+                  </div>
+                  <div className="col-span-2 flex justify-end sm:col-span-1">
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeTier(tier.id)}
+                      disabled={tiers.length <= 1}
+                      aria-label="Delete"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </ToolButton>
+                  </div>
+                </div>
               ))}
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={copy.brushLabel} hint={`${brushRadius}px`} className="min-w-[150px]">
-            <input
-              type="range"
-              min={12}
-              max={36}
-              step={2}
-              value={brushRadius}
-              onChange={(e) => setBrushRadius(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <div className="pb-1.5">
-            <ToolToggle checked={soundEnabled} onChange={setSoundEnabled} label={copy.soundLabel} />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {deck.map((card) => (
-            <ScratchCardTile
-              key={`${boardEpoch}-${card.cardIndex}`}
-              card={card}
-              foil={foil}
-              brushRadius={brushRadius}
-              boardEpoch={boardEpoch}
-              promptText={copy.scratchPrompt}
-              quickRevealLabel={copy.quickReveal}
-              toneLabel={copy.tones[card.tone]}
-              onReveal={handleRevealCard}
-            />
-          ))}
-        </div>
-      </ToolPanel>
-
-      {/* Live Inventory */}
-      <ToolPanel title={copy.inventoryTitle} eyebrow={copy.inventoryEyebrow}>
-        <div className="flex flex-wrap gap-2">
-          {inventory.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center gap-2 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-1.5 text-xs"
-            >
-              <span>{item.emoji}</span>
-              <span className="font-semibold text-[var(--pt-ink)]">{item.label}</span>
-              <ToolBadge tone={item.left === 0 ? 'neutral' : item.tone === 'grand' ? 'accent' : 'accent2'}>
-                {item.left}/{item.total}
-              </ToolBadge>
             </div>
-          ))}
-        </div>
-      </ToolPanel>
+          </div>
+        )}
 
-      {/* Prize Pool Configuration */}
-      <ToolPanel
-        title={copy.configTitle}
-        eyebrow={copy.configEyebrow}
-        actions={
-          <ToolButton variant="secondary" size="sm" onClick={addTier}>
-            <Plus className="h-3.5 w-3.5" />
-            {copy.addPrizeBtn}
-          </ToolButton>
-        }
-      >
-        <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.maxCardsHint}</p>
-        <div className="space-y-2">
-          {tiers.map((tier) => (
-            <div
-              key={tier.id}
-              className="grid grid-cols-12 items-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2"
-            >
-              <div className="col-span-2 sm:col-span-1">
-                <ToolInput
-                  value={tier.emoji}
-                  onChange={(e) => updateTier(tier.id, { emoji: e.target.value.slice(0, 4) })}
-                  aria-label={copy.colEmoji}
-                  className="w-full text-center"
-                />
-              </div>
-              <div className="col-span-10 sm:col-span-5">
-                <ToolInput
-                  value={tier.label}
-                  onChange={(e) => updateTier(tier.id, { label: e.target.value })}
-                  aria-label={copy.colLabel}
-                  className="w-full"
-                />
-              </div>
-              <div className="col-span-4 sm:col-span-2">
-                <ToolInput
-                  type="number"
-                  min={0}
-                  max={24}
-                  value={tier.count}
-                  onChange={(e) => updateTier(tier.id, { count: Math.max(0, Math.min(24, Number(e.target.value) || 0)) })}
-                  aria-label={copy.colCount}
-                  className="w-full pt-mono"
-                />
-              </div>
-              <div className="col-span-6 sm:col-span-3">
-                <ToolSelect
-                  value={tier.tone}
-                  onChange={(e) => updateTier(tier.id, { tone: e.target.value as PrizeTone })}
-                  aria-label={copy.colTone}
-                  className="w-full"
+        {/* Centerpiece: Scratch-Off Grid + Live Inventory & Primary Actions */}
+        <div className="flex flex-col gap-3 py-1 lg:my-auto">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {deck.map((card) => (
+              <ScratchCardTile
+                key={`${boardEpoch}-${card.cardIndex}`}
+                card={card}
+                foil={foil}
+                brushRadius={brushRadius}
+                boardEpoch={boardEpoch}
+                promptText={copy.scratchPrompt}
+                quickRevealLabel={copy.quickReveal}
+                toneLabel={copy.tones[card.tone]}
+                onReveal={handleRevealCard}
+              />
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {inventory.map((item) => (
+                <div
+                  key={item.id}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs"
                 >
-                  {(Object.keys(copy.tones) as PrizeTone[]).map((tk) => (
-                    <option key={tk} value={tk}>
-                      {copy.tones[tk]}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </div>
-              <div className="col-span-2 flex justify-end sm:col-span-1">
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => removeTier(tier.id)}
-                  disabled={tiers.length <= 1}
-                  aria-label="Delete"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </ToolButton>
-              </div>
+                  <span>{item.emoji}</span>
+                  <span className="max-w-[110px] truncate font-semibold text-[var(--pt-ink)]">
+                    {item.label}
+                  </span>
+                  <span className="pt-mono tabular-nums text-[var(--pt-ink-muted)]">
+                    {item.left}/{item.total}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton variant="secondary" size="sm" onClick={() => reshuffleWithTiers(tiers)}>
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>{copy.reshuffleBtn}</span>
+              </ToolButton>
+              <ToolButton
+                variant="primary"
+                size="sm"
+                onClick={handleRevealAll}
+                disabled={stats.remaining === 0}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>{copy.revealAllBtn}</span>
+              </ToolButton>
+            </div>
+          </div>
         </div>
       </ToolPanel>
 
-      {/* Reveal Audit Log */}
-      <ToolPanel
-        title={copy.logTitle}
-        eyebrow={copy.logEyebrow}
-        actions={
-          <div className="flex items-center gap-2">
-            <CopyButton value={markdownLog} label={copy.copyMd} />
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              onClick={exportCsv}
-              disabled={revealOrder.length === 0}
-            >
-              <Download className="h-3.5 w-3.5" />
-              {copy.exportCsv}
-            </ToolButton>
-          </div>
-        }
-      >
-        {revealOrder.length === 0 ? (
-          <div className="flex items-center gap-2 py-4 text-xs text-[var(--pt-ink-muted)]">
-            <Ticket className="h-4 w-4" />
-            <span>{copy.logEmpty}</span>
-            {soundEnabled && <Volume2 className="ml-auto h-3.5 w-3.5 opacity-60" />}
-          </div>
-        ) : (
+      {/* Externalized Scratch Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.stageHint}
+      </p>
+
+      {/* Reveal Audit Log (rendered only once at least one card is revealed) */}
+      {revealOrder.length > 0 && (
+        <ToolPanel
+          title={copy.logTitle}
+          actions={
+            <div className="flex items-center gap-2">
+              <CopyButton value={markdownLog} label={copy.copyMd} />
+              <ToolButton variant="secondary" size="sm" onClick={exportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportCsv}</span>
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="max-h-60 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -1014,8 +1076,8 @@ export function ScratchCardRaffleTool() {
               </tbody>
             </table>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

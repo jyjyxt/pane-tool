@@ -6,23 +6,21 @@ import {
   CheckCircle2,
   Download,
   Gauge,
-  Mouse,
   Pause,
   Play,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
-  ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
@@ -32,6 +30,7 @@ import type { LocaleId } from '#/i18n/types'
 type MouseButtonId = 0 | 2 | 1 | 3 | 4
 type ButtonHealth = 'idle' | 'pass' | 'suspect' | 'fault'
 type ExportFormat = 'markdown' | 'json'
+type StationId = 'polling' | 'chatter' | 'scroll'
 
 interface RawButtonStat {
   id: MouseButtonId
@@ -180,8 +179,11 @@ function isSupportedButton(button: number): button is MouseButtonId {
 }
 
 interface CopySchema {
-  pollingTitle: string
-  pollingEyebrow: string
+  tabPolling: string
+  tabChatter: string
+  tabScroll: string
+  settingsBtn: string
+  settingsTitle: string
   startBtn: string
   pauseBtn: string
   resetBtn: string
@@ -191,7 +193,6 @@ interface CopySchema {
   padPromptActive: string
   padPromptPaused: string
   padSubHint: string
-  statCurrentHz: string
   statPeakHz: string
   statAvgHz: string
   statAvgInterval: string
@@ -201,10 +202,7 @@ interface CopySchema {
   stabilityTitle: string
   stabilityScoreLabel: string
   tiers: Record<PollingTierKey, string>
-  chatterTitle: string
-  chatterEyebrow: string
   thresholdLabel: string
-  thresholdHint: string
   arenaPrompt: string
   arenaHint: string
   mouseLegendPressed: string
@@ -220,7 +218,6 @@ interface CopySchema {
   colHealth: string
   healthLabels: Record<ButtonHealth, string>
   logTitle: string
-  logEmpty: string
   logColIndex: string
   logColTime: string
   logColBtn: string
@@ -229,8 +226,6 @@ interface CopySchema {
   logColResult: string
   logOk: string
   logFaultPrefix: string
-  scrollTitle: string
-  scrollEyebrow: string
   scrollZonePrompt: string
   scrollZoneHint: string
   statUpTicks: string
@@ -244,8 +239,6 @@ interface CopySchema {
   scrollFault: string
   scrollStripLabel: string
   scrollStripEmpty: string
-  exportTitle: string
-  exportEyebrow: string
   formatLabel: string
   formatMd: string
   formatJson: string
@@ -256,33 +249,34 @@ interface CopySchema {
   verdictPass: string
   verdictSuspect: string
   verdictFault: string
-  verdictUntested: string
 }
 
 const COPY: Record<LocaleId, CopySchema> = {
   en: {
-    pollingTitle: 'Polling Rate (Hz) & Frame-Time Oscilloscope',
-    pollingEyebrow: 'HIGH-SENSITIVITY POINTER TRACKING · 125HZ TO 8000HZ COALESCED CAPTURE',
+    tabPolling: 'Polling Hz',
+    tabChatter: 'Double-Click',
+    tabScroll: 'Scroll Wheel',
+    settingsBtn: 'Sampling & Report Settings',
+    settingsTitle: 'Hardware Sampling & Export Settings',
     startBtn: 'Resume',
     pauseBtn: 'Pause',
     resetBtn: 'Reset',
     coalescedLabel: 'Coalesced Events (Raw Hardware)',
     coalescedSupported: 'getCoalescedEvents Active',
     coalescedFallback: 'Standard Pointer Fallback',
-    padPromptActive: 'Move mouse continuously in smooth circles inside this pad',
-    padPromptPaused: 'Sampling paused — click Resume to continue capturing',
-    padSubHint: 'Fast steady circles reveal true 1000Hz–8000Hz USB/wireless report rates',
-    statCurrentHz: 'Current Rate',
-    statPeakHz: 'Peak Rate',
-    statAvgHz: 'Rolling 1s Avg',
-    statAvgInterval: 'Avg Interval',
-    statJitter: 'Jitter (σ)',
+    padPromptActive: 'Move mouse in smooth circles inside this pad',
+    padPromptPaused: 'Sampling paused — click Resume to continue',
+    padSubHint: 'Fast steady circles reveal true 1000Hz–8000Hz USB/wireless report rates.',
+    statPeakHz: 'Peak',
+    statAvgHz: 'Avg',
+    statAvgInterval: 'Interval',
+    statJitter: 'σ',
     statSamples: 'Samples',
     oscilloscopeTitle: 'Live Polling Waveform (Hz)',
     stabilityTitle: 'Interval Stability Distribution',
     stabilityScoreLabel: 'Consistency',
     tiers: {
-      idle: 'Waiting for Motion',
+      idle: 'Waiting',
       '125': '125Hz Office',
       '250': '250Hz Standard',
       '500': '500Hz Performance',
@@ -291,12 +285,9 @@ const COPY: Record<LocaleId, CopySchema> = {
       '4000': '4000Hz Ultra',
       '8000': '8000Hz Esports',
     },
-    chatterTitle: 'Micro-Switch Double-Click (Chatter) Fault Detector',
-    chatterEyebrow: '5-BUTTON HARDWARE DEBOUNCE AUDIT · LMB / RMB / MMB / X1 / X2',
-    thresholdLabel: 'Chatter Fault Threshold',
-    thresholdHint: 'Intervals below this threshold flag double-click bounce',
-    arenaPrompt: 'Click any mouse button rapidly or normally inside this arena',
-    arenaHint: 'Right-click menu & middle-click autoscroll are safely blocked here',
+    thresholdLabel: 'Chatter Threshold',
+    arenaPrompt: 'Click any mouse button inside this arena',
+    arenaHint: 'Right-click menu & middle-click autoscroll are safely blocked inside the test arena.',
     mouseLegendPressed: 'Pressed',
     mouseLegendFault: 'Chatter Fault',
     mouseLegendPass: 'Tested OK',
@@ -312,7 +303,7 @@ const COPY: Record<LocaleId, CopySchema> = {
     colFaults: 'Faults',
     colMinGap: 'Min Gap',
     colLastGap: 'Last Gap',
-    colHold: 'Hold Time',
+    colHold: 'Hold',
     colHealth: 'Health',
     healthLabels: {
       idle: 'IDLE',
@@ -321,7 +312,6 @@ const COPY: Record<LocaleId, CopySchema> = {
       fault: 'FAULT',
     },
     logTitle: 'Chronological Click Event Log',
-    logEmpty: 'Click inside the test arena above to inspect micro-switch intervals…',
     logColIndex: '#',
     logColTime: 'Time',
     logColBtn: 'Button',
@@ -330,58 +320,55 @@ const COPY: Record<LocaleId, CopySchema> = {
     logColResult: 'Diagnosis',
     logOk: 'CLEAN',
     logFaultPrefix: 'FAULT <',
-    scrollTitle: 'Scroll Wheel Encoder Glitch / Reverse-Bounce Tester',
-    scrollEyebrow: 'ROTARY ENCODER INTEGRITY · DETECTS OPPOSITE-DIRECTION BOUNCE SPIKES (<120MS)',
     scrollZonePrompt: 'Hover here & scroll steadily in one direction',
-    scrollZoneHint: 'Page scroll is locked inside this zone — rapid opposite-tick spikes indicate worn encoders',
+    scrollZoneHint: 'Page scroll is locked inside this zone — rapid opposite-tick spikes (<120ms) flag worn encoders.',
     statUpTicks: 'Up Ticks',
     statDownTicks: 'Down Ticks',
     statTotalTicks: 'Total Ticks',
-    statGlitches: 'Reverse Glitches',
+    statGlitches: 'Glitches',
     scrollDirIdle: 'IDLE',
     scrollDirUp: 'SCROLL UP',
     scrollDirDown: 'SCROLL DOWN',
     scrollPass: 'ENCODER CLEAN',
     scrollFault: 'GLITCH DETECTED',
     scrollStripLabel: 'Recent Encoder Pulse Strip (last 36 ticks)',
-    scrollStripEmpty: 'Scroll wheel up or down continuously inside the pad to populate pulse strip…',
-    exportTitle: 'Hardware Diagnostic Report Export',
-    exportEyebrow: 'SNAPSHOT POLLING TIER, JITTER, MICRO-SWITCH CHATTER & SCROLL ENCODER HEALTH',
+    scrollStripEmpty: 'Scroll up or down continuously inside the pad to populate pulse strip…',
     formatLabel: 'Report Format',
-    formatMd: 'Markdown (.md)',
-    formatJson: 'JSON (.json)',
+    formatMd: 'Markdown',
+    formatJson: 'JSON',
     copyReportBtn: 'Copy Report',
-    downloadReportBtn: 'Download Report',
-    resetAllBtn: 'Reset All Tests',
-    verdictLabel: 'Overall Hardware Health',
-    verdictPass: 'HEALTHY — NO FAULTS',
-    verdictSuspect: 'SUSPECT — RETEST ADVISED',
-    verdictFault: 'HARDWARE FAULT CAUGHT',
-    verdictUntested: 'AWAITING TEST DATA',
+    downloadReportBtn: 'Export',
+    resetAllBtn: 'Reset All',
+    verdictLabel: 'Hardware Verdict',
+    verdictPass: 'HEALTHY',
+    verdictSuspect: 'SUSPECT',
+    verdictFault: 'FAULT CAUGHT',
   },
   'zh-CN': {
-    pollingTitle: '鼠标回报率 (Hz) 与帧间隔示波器',
-    pollingEyebrow: '高灵敏度轨迹采样区 · 支持 125HZ–8000HZ 合并事件 (COALESCED) 原始捕获',
-    startBtn: '继续采样',
+    tabPolling: '回报率 Hz',
+    tabChatter: '微动双击',
+    tabScroll: '滚轮编码器',
+    settingsBtn: '采样与报告设置',
+    settingsTitle: '硬件采样与诊断报告设置',
+    startBtn: '继续',
     pauseBtn: '暂停',
     resetBtn: '重置',
     coalescedLabel: '合并事件 (硬件原始回报)',
     coalescedSupported: '已启用 getCoalescedEvents',
     coalescedFallback: '标准指针回退模式',
-    padPromptActive: '请在此区域内持续快速画圈移动鼠标',
-    padPromptPaused: '采样已暂停 — 点击“继续采样”恢复检测',
-    padSubHint: '匀速连续画圈可准确测出 1000Hz–8000Hz 有线/无线真实回报率',
-    statCurrentHz: '实时回报率',
-    statPeakHz: '峰值回报率',
-    statAvgHz: '1秒滚动均值',
-    statAvgInterval: '平均间隔',
-    statJitter: '抖动标准差 (σ)',
-    statSamples: '采样点数',
+    padPromptActive: '在此区域内持续匀速画圈移动鼠标',
+    padPromptPaused: '采样已暂停 — 点击“继续”恢复检测',
+    padSubHint: '匀速连续画圈可准确测出 1000Hz–8000Hz 有线/无线真实回报率。',
+    statPeakHz: '峰值',
+    statAvgHz: '均值',
+    statAvgInterval: '间隔',
+    statJitter: 'σ',
+    statSamples: '采样',
     oscilloscopeTitle: '实时回报率示波波形 (Hz)',
     stabilityTitle: '采样间隔稳定性分布',
     stabilityScoreLabel: '稳定度',
     tiers: {
-      idle: '等待移动检测',
+      idle: '等待移动',
       '125': '125Hz 办公级',
       '250': '250Hz 标准级',
       '500': '500Hz 性能级',
@@ -390,14 +377,11 @@ const COPY: Record<LocaleId, CopySchema> = {
       '4000': '4000Hz 超高刷',
       '8000': '8000Hz 旗舰电竞',
     },
-    chatterTitle: '微动开关双击（连击 / Chatter）故障检测器',
-    chatterEyebrow: '5 键硬件防抖体检 · 左键 / 右键 / 中键 / 侧键后退 / 侧键前进',
-    thresholdLabel: '双击异常判定阈值',
-    thresholdHint: '同键连续按下间隔小于该阈值即判定为微动双击抖动',
-    arenaPrompt: '请在此点击区内正常或快速点击鼠标各按键',
-    arenaHint: '测试区内已安全拦截右键菜单与中键自动滚屏',
+    thresholdLabel: '双击阈值',
+    arenaPrompt: '在此点击区内正常或快速点击各鼠标按键',
+    arenaHint: '测试区内已安全拦截右键菜单与中键自动滚屏；同键连击间隔低于阈值即标记微动故障。',
     mouseLegendPressed: '按下中',
-    mouseLegendFault: '检出双击故障',
+    mouseLegendFault: '双击故障',
     mouseLegendPass: '测试正常',
     btnNames: {
       0: { short: 'LMB', full: '左键' },
@@ -407,12 +391,12 @@ const COPY: Record<LocaleId, CopySchema> = {
       4: { short: 'X2', full: '前进侧键' },
     },
     colButton: '按键',
-    colClicks: '点击数',
-    colFaults: '异常双击',
-    colMinGap: '最短间隔',
-    colLastGap: '上次间隔',
-    colHold: '按住时长',
-    colHealth: '健康状态',
+    colClicks: '点击',
+    colFaults: '双击',
+    colMinGap: '最短',
+    colLastGap: '上次',
+    colHold: '按住',
+    colHealth: '状态',
     healthLabels: {
       idle: '待测',
       pass: '正常',
@@ -420,7 +404,6 @@ const COPY: Record<LocaleId, CopySchema> = {
       fault: '故障',
     },
     logTitle: '实时按键时间轴日志',
-    logEmpty: '请在上方测试区点击鼠标按键以检测微动间隔…',
     logColIndex: '#',
     logColTime: '时间',
     logColBtn: '按键',
@@ -429,58 +412,55 @@ const COPY: Record<LocaleId, CopySchema> = {
     logColResult: '诊断结果',
     logOk: '正常',
     logFaultPrefix: '双击故障 <',
-    scrollTitle: '滚轮编码器回滚 / 跳帧故障测试',
-    scrollEyebrow: '机械编码器体检 · 捕获单向连续滚动时的瞬间反向跳动 (<120MS)',
-    scrollZonePrompt: '将光标悬停在此处并沿同一方向持续滚动滚轮',
-    scrollZoneHint: '区内已锁定页面滚动 — 连续单向滚动时出现反向单格尖峰即为编码器老化回滚',
+    scrollZonePrompt: '将光标悬停此处并沿同一方向持续滚动',
+    scrollZoneHint: '区内已锁定页面滚动 — 单向连续滚动时出现 <120ms 反向尖峰即为滚轮编码器老化回滚。',
     statUpTicks: '向上格数',
     statDownTicks: '向下格数',
-    statTotalTicks: '总滚动格数',
-    statGlitches: '反向回滚故障',
+    statTotalTicks: '总格数',
+    statGlitches: '反向回滚',
     scrollDirIdle: '静止',
     scrollDirUp: '向上滚动',
     scrollDirDown: '向下滚动',
     scrollPass: '编码器正常',
-    scrollFault: '检出回滚异常',
+    scrollFault: '检出回滚',
     scrollStripLabel: '近期编码器脉冲序列（最近 36 格）',
     scrollStripEmpty: '在左侧滚轮区单向持续滚动以生成编码器脉冲条…',
-    exportTitle: '硬件诊断报告导出',
-    exportEyebrow: '一键汇总回报率档位、抖动、微动双击与滚轮编码器健康数据',
-    formatLabel: '导出格式',
-    formatMd: 'Markdown (.md)',
-    formatJson: 'JSON (.json)',
+    formatLabel: '报告格式',
+    formatMd: 'Markdown',
+    formatJson: 'JSON',
     copyReportBtn: '复制报告',
-    downloadReportBtn: '下载报告',
-    resetAllBtn: '重置全部测试',
-    verdictLabel: '综合硬件结论',
-    verdictPass: '健康 — 未检出异常',
-    verdictSuspect: '疑似异常 — 建议复测',
+    downloadReportBtn: '导出',
+    resetAllBtn: '重置全部',
+    verdictLabel: '硬件结论',
+    verdictPass: '健康无异常',
+    verdictSuspect: '疑似异常',
     verdictFault: '检出硬件故障',
-    verdictUntested: '等待测试数据',
   },
   ja: {
-    pollingTitle: 'ポーリングレート (Hz) ＆ フレーム間隔オシロスコープ',
-    pollingEyebrow: '高感度トラッキングパッド · 125HZ〜8000HZ COALESCED RAW 計測対応',
+    tabPolling: 'ポーリング Hz',
+    tabChatter: 'チャタリング',
+    tabScroll: 'ホイール',
+    settingsBtn: '計測＆レポート設定',
+    settingsTitle: 'サンプリング＆レポート出力設定',
     startBtn: '再開',
     pauseBtn: '一時停止',
     resetBtn: 'リセット',
     coalescedLabel: 'Coalesced Events（生ハードウェア入力）',
     coalescedSupported: 'getCoalescedEvents 有効',
-    coalescedFallback: '標準ポインターフォールバック',
-    padPromptActive: 'このエリア内でマウスを滑らかに円を描いて動かし続けてください',
-    padPromptPaused: '計測を一時停止中 — 「再開」をクリックして続行',
-    padSubHint: '一定速度で円を描くと 1000Hz〜8000Hz の実測レートが安定表示されます',
-    statCurrentHz: '現在レート',
-    statPeakHz: 'ピーク値',
-    statAvgHz: '1秒平均',
-    statAvgInterval: '平均間隔',
-    statJitter: 'ジッター (σ)',
-    statSamples: 'サンプル数',
+    coalescedFallback: '標準ポインター',
+    padPromptActive: 'このエリア内でマウスを滑らかに円を描いて動かしてください',
+    padPromptPaused: '計測を一時停止中 — 「再開」をクリック',
+    padSubHint: '一定速度で円を描くと 1000Hz〜8000Hz の実測レートが安定表示されます。',
+    statPeakHz: 'ピーク',
+    statAvgHz: '平均',
+    statAvgInterval: '間隔',
+    statJitter: 'σ',
+    statSamples: 'サンプル',
     oscilloscopeTitle: 'リアルタイムポーリング波形 (Hz)',
     stabilityTitle: '入力間隔の安定性分布',
     stabilityScoreLabel: '安定度',
     tiers: {
-      idle: '移動待機中',
+      idle: '待機中',
       '125': '125Hz オフィス',
       '250': '250Hz スタンダード',
       '500': '500Hz パフォーマンス',
@@ -489,14 +469,11 @@ const COPY: Record<LocaleId, CopySchema> = {
       '4000': '4000Hz ウルトラ',
       '8000': '8000Hz eスポーツ',
     },
-    chatterTitle: 'マイクロスイッチ チャタリング（二重クリック）診断',
-    chatterEyebrow: '5ボタン デバウンス検査 · 左 / 右 / 中央 / 戻る(X1) / 進む(X2)',
-    thresholdLabel: 'チャタリング判定閾値',
-    thresholdHint: 'この閾値未満の再クリック間隔をチャタリング異常として記録します',
-    arenaPrompt: 'このテストエリア内で各マウスボタンをクリックしてください',
-    arenaHint: '右クリックメニューと中クリック自動スクロールは安全に無効化されます',
+    thresholdLabel: '判定閾値',
+    arenaPrompt: 'このテストエリア内で各マウスボタンをクリック',
+    arenaHint: '右クリックメニューと中クリック自動スクロールは安全に無効化されます。',
     mouseLegendPressed: '押下中',
-    mouseLegendFault: 'チャタリング検出',
+    mouseLegendFault: 'チャタリング',
     mouseLegendPass: '正常',
     btnNames: {
       0: { short: 'LMB', full: '左クリック' },
@@ -507,10 +484,10 @@ const COPY: Record<LocaleId, CopySchema> = {
     },
     colButton: 'ボタン',
     colClicks: 'クリック',
-    colFaults: '異常数',
-    colMinGap: '最短間隔',
-    colLastGap: '直近間隔',
-    colHold: '押下時間',
+    colFaults: '異常',
+    colMinGap: '最短',
+    colLastGap: '直近',
+    colHold: '押下',
     colHealth: '状態',
     healthLabels: {
       idle: '未計測',
@@ -519,7 +496,6 @@ const COPY: Record<LocaleId, CopySchema> = {
       fault: '異常',
     },
     logTitle: 'クリックイベント時系列ログ',
-    logEmpty: '上のテストエリアをクリックするとスイッチ間隔が記録されます…',
     logColIndex: '#',
     logColTime: '時刻',
     logColBtn: 'ボタン',
@@ -528,14 +504,12 @@ const COPY: Record<LocaleId, CopySchema> = {
     logColResult: '判定',
     logOk: '正常',
     logFaultPrefix: '異常 <',
-    scrollTitle: 'ホイールエンコーダー 逆戻り・チャタリング検査',
-    scrollEyebrow: 'ロータリーエンコーダー診断 · 一方向スクロール中の逆転スパイク (<120MS) を検出',
-    scrollZonePrompt: 'ここにカーソルを置き、一方向へ連続スクロールしてください',
-    scrollZoneHint: 'ページスクロールは無効化されます — 連続回転中の逆方向スパイクはエンコーダー劣化の兆候です',
+    scrollZonePrompt: 'カーソルを置き一方向へ連続スクロール',
+    scrollZoneHint: 'ページスクロールは無効化 — 連続回転中の逆方向スパイク (<120ms) はエンコーダー劣化の兆候です。',
     statUpTicks: '上ノッチ',
     statDownTicks: '下ノッチ',
-    statTotalTicks: '合計ノッチ',
-    statGlitches: '逆戻り異常',
+    statTotalTicks: '合計',
+    statGlitches: '逆戻り',
     scrollDirIdle: '待機中',
     scrollDirUp: '上スクロール',
     scrollDirDown: '下スクロール',
@@ -543,19 +517,16 @@ const COPY: Record<LocaleId, CopySchema> = {
     scrollFault: '逆戻り検出',
     scrollStripLabel: '直近エンコーダーパルス波形（最新36ノッチ）',
     scrollStripEmpty: '左のゾーンでホイールを連続回転させるとパルスが表示されます…',
-    exportTitle: '診断レポート出力',
-    exportEyebrow: 'ポーリング帯域・ジッター・各ボタンチャタリング・ホイール健全性を一括出力',
     formatLabel: '出力形式',
-    formatMd: 'Markdown (.md)',
-    formatJson: 'JSON (.json)',
-    copyReportBtn: 'レポートをコピー',
-    downloadReportBtn: 'ダウンロード',
-    resetAllBtn: '全テストをリセット',
-    verdictLabel: '総合ハードウェア判定',
-    verdictPass: '良好 — 異常なし',
-    verdictSuspect: '要注意 — 再計測推奨',
-    verdictFault: 'ハードウェア異常を検出',
-    verdictUntested: '計測データ待機中',
+    formatMd: 'Markdown',
+    formatJson: 'JSON',
+    copyReportBtn: 'コピー',
+    downloadReportBtn: '出力',
+    resetAllBtn: '全てリセット',
+    verdictLabel: '総合判定',
+    verdictPass: '良好',
+    verdictSuspect: '要注意',
+    verdictFault: '異常検出',
   },
 }
 
@@ -597,7 +568,7 @@ function MouseSilhouetteSvg({
   return (
     <svg
       viewBox="0 0 210 280"
-      className="h-56 w-auto select-none"
+      className="h-[clamp(170px,calc(100svh-29rem),236px)] w-auto select-none"
       role="img"
       aria-label="Interactive mouse button diagram"
     >
@@ -780,6 +751,10 @@ function MouseSilhouetteSvg({
 
 export function MousePollingDoubleclickTestTool() {
   const copy = useLocalizedCopy(COPY)
+
+  // --- Active Station & Settings Drawer ---
+  const [station, setStation] = useState<StationId>('polling')
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // --- Polling Rate State ---
   const [isPaused, setIsPaused] = useState(false)
@@ -987,6 +962,7 @@ export function MousePollingDoubleclickTestTool() {
 
   // --- Native high-frequency PointerEvent listener for Tracking Pad ---
   useEffect(() => {
+    if (station !== 'polling') return
     const pad = padRef.current
     if (!pad) return
 
@@ -1070,10 +1046,11 @@ export function MousePollingDoubleclickTestTool() {
       pad.removeEventListener('pointermove', handlePointerMove)
       pad.removeEventListener('pointerleave', handlePointerLeave)
     }
-  }, [])
+  }, [station])
 
   // --- 60fps Canvas Oscilloscope + Throttled (~15Hz) UI Telemetry Flush ---
   useEffect(() => {
+    if (station !== 'polling') return
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -1407,7 +1384,7 @@ export function MousePollingDoubleclickTestTool() {
       window.cancelAnimationFrame(rafId)
       resizeObserver?.disconnect()
     }
-  }, [])
+  }, [station])
 
   // --- Micro-Switch Double-Click Global Release Listener (handles drag-out release) ---
   useEffect(() => {
@@ -1496,6 +1473,7 @@ export function MousePollingDoubleclickTestTool() {
 
   // --- Native non-passive wheel listener for Scroll Encoder Glitch Tester ---
   useEffect(() => {
+    if (station !== 'scroll') return
     const zone = scrollZoneRef.current
     if (!zone) return
 
@@ -1555,7 +1533,7 @@ export function MousePollingDoubleclickTestTool() {
     return () => {
       zone.removeEventListener('wheel', handleWheel)
     }
-  }, [])
+  }, [station])
 
   // --- Derived Diagnostics & Summary Report ---
   const tierKey = classifyPollingTier(Math.max(polling.peakHz, polling.avgHz))
@@ -1703,7 +1681,7 @@ export function MousePollingDoubleclickTestTool() {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }, [exportFormat, reportText])
 
   const totalBucketCount = polling.buckets.reduce((s, n) => s + n, 0)
@@ -1717,490 +1695,565 @@ export function MousePollingDoubleclickTestTool() {
     'var(--pt-danger)',
   ]
 
+  const resetActiveStation = () => {
+    if (station === 'polling') resetPolling()
+    else if (station === 'chatter') resetChatter()
+    else resetScroll()
+  }
+
+  const activeHint =
+    station === 'polling'
+      ? copy.padSubHint
+      : station === 'chatter'
+        ? copy.arenaHint
+        : copy.scrollZoneHint
+
   return (
-    <div className="flex flex-col gap-5">
-      {/* =================================================================== */}
-      {/* PANEL 1: POLLING RATE (HZ) & FRAME-TIME OSCILLOSCOPE                */}
-      {/* =================================================================== */}
-      <ToolPanel
-        title={copy.pollingTitle}
-        eyebrow={copy.pollingEyebrow}
-        actions={
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Unified Primary Mouse Hardware Diagnostic Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <ToolBadge tone={tierBadgeTone}>
-              <Gauge className="h-3 w-3" />
-              {copy.tiers[tierKey]}
-            </ToolBadge>
-            <ToolButton
-              size="sm"
-              variant={isPaused ? 'primary' : 'secondary'}
-              onClick={() => setIsPaused((p) => !p)}
-            >
-              {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-              <span>{isPaused ? copy.startBtn : copy.pauseBtn}</span>
-            </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={resetPolling}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.resetBtn}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        {/* Top Control & Feature Support Strip */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--pt-border-subtle)] pb-3">
-          <ToolToggle
-            checked={useCoalesced}
-            onChange={(next) => {
-              setUseCoalesced(next)
-              resetPolling()
-            }}
-            label={copy.coalescedLabel}
-          />
-          <ToolBadge tone={coalescedSupported && useCoalesced ? 'success' : 'neutral'}>
-            <Activity className="h-3 w-3" />
-            {coalescedSupported && useCoalesced
-              ? copy.coalescedSupported
-              : copy.coalescedFallback}
-          </ToolBadge>
-        </div>
-
-        {/* Live Telemetry Stats Grid */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          <StatTile
-            label={copy.statCurrentHz}
-            value={`${polling.currentHz} Hz`}
-            sub={polling.isMoving ? 'ACTIVE' : 'IDLE'}
-          />
-          <StatTile
-            label={copy.statPeakHz}
-            value={`${polling.peakHz} Hz`}
-            sub={copy.tiers[tierKey]}
-          />
-          <StatTile label={copy.statAvgHz} value={`${polling.avgHz} Hz`} />
-          <StatTile
-            label={copy.statAvgInterval}
-            value={formatMs(polling.avgIntervalMs)}
-          />
-          <StatTile
-            label={copy.statJitter}
-            value={formatMs(polling.jitterMs)}
-          />
-          <StatTile
-            label={copy.statSamples}
-            value={polling.totalSamples.toLocaleString()}
-          />
-        </div>
-
-        {/* Interactive Tracking Pad + Live Canvas Oscilloscope */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* High-Sensitivity Tracking Pad */}
-          <div
-            ref={padRef}
-            className={cn(
-              'relative flex min-h-[210px] cursor-crosshair select-none flex-col items-center justify-center overflow-hidden border p-4 text-center transition-colors lg:col-span-5',
-              isPaused
-                ? 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] opacity-75'
-                : polling.isMoving
-                  ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
-                  : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]',
-            )}
-            style={{
-              borderRadius: 'var(--pt-radius-input)',
-              backgroundImage:
-                'radial-gradient(var(--pt-border-subtle) 1px, transparent 1px)',
-              backgroundSize: '18px 18px',
-            }}
-          >
-            {/* Dynamic reticle updated purely via DOM ref (0 React re-renders) */}
-            <div
-              ref={reticleRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 -mt-3 -ml-3 h-6 w-6 rounded-full border-2 border-[var(--pt-accent)] opacity-0 transition-opacity duration-150"
-              style={{ willChange: 'transform' }}
-            />
-
-            <div className="pointer-events-none relative z-10 flex flex-col items-center gap-1.5">
-              <div className="pt-mono text-4xl font-extrabold tracking-tight text-[var(--pt-ink)]">
-                {polling.currentHz}
-                <span className="ml-1 text-base font-semibold text-[var(--pt-ink-muted)]">
-                  Hz
-                </span>
-              </div>
-              <p className="max-w-xs text-xs font-semibold text-[var(--pt-ink)]">
-                {isPaused ? copy.padPromptPaused : copy.padPromptActive}
-              </p>
-              <p className="max-w-xs text-xs text-[var(--pt-ink-muted)]">
-                {copy.padSubHint}
-              </p>
-            </div>
-          </div>
-
-          {/* Real-Time Canvas Oscilloscope & Stability Distribution */}
-          <div className="flex flex-col gap-3 lg:col-span-7">
-            <div
-              className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <div className="flex items-center justify-between border-b border-[var(--pt-border-subtle)] px-3 py-1.5">
-                <span className="pt-label">{copy.oscilloscopeTitle}</span>
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  PEAK {polling.peakHz} Hz
-                </span>
-              </div>
-              <canvas
-                ref={canvasRef}
-                className="block h-[168px] w-full"
-                aria-label={copy.oscilloscopeTitle}
-              />
-            </div>
-
-            {/* Interval Stability Distribution Bar */}
-            <div
-              className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="pt-label">{copy.stabilityTitle}</span>
-                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
-                  {copy.stabilityScoreLabel}:{' '}
-                  {polling.stabilityScore !== null ? `${polling.stabilityScore}%` : '—'}
-                </span>
-              </div>
-
-              <div className="flex h-3 w-full overflow-hidden bg-[var(--pt-surface)]">
-                {totalBucketCount > 0 ? (
-                  polling.buckets.map((count, idx) => {
-                    if (count === 0) return null
-                    const pct = (count / totalBucketCount) * 100
-                    return (
-                      <div
-                        key={BUCKET_LABELS[idx]}
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor: bucketColors[idx],
-                        }}
-                        title={`${BUCKET_LABELS[idx]}: ${pct.toFixed(1)}% (${count})`}
-                      />
-                    )
-                  })
-                ) : (
-                  <div className="h-full w-full bg-[var(--pt-border-subtle)] opacity-40" />
-                )}
-              </div>
-
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                {BUCKET_LABELS.map((label, idx) => {
-                  const pct =
-                    totalBucketCount > 0
-                      ? ((polling.buckets[idx] / totalBucketCount) * 100).toFixed(0)
-                      : '0'
-                  return (
-                    <span key={label} className="inline-flex items-center gap-1">
+            {/* 3-Station Mode Switcher */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  [
+                    'polling',
+                    copy.tabPolling,
+                    polling.peakHz > 0 ? `${polling.peakHz}Hz` : null,
+                  ],
+                  [
+                    'chatter',
+                    copy.tabChatter,
+                    totalChatterFaults > 0
+                      ? `${totalChatterFaults}!`
+                      : totalClicks > 0
+                        ? `${totalClicks}`
+                        : null,
+                  ],
+                  [
+                    'scroll',
+                    copy.tabScroll,
+                    scrollState.glitches > 0
+                      ? `${scrollState.glitches}!`
+                      : scrollState.totalTicks > 0
+                        ? `${scrollState.totalTicks}`
+                        : null,
+                  ],
+                ] as const
+              ).map(([id, label, pill]) => {
+                const active = station === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStation(id)}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    <span>{label}</span>
+                    {pill && (
                       <span
-                        className="inline-block h-2 w-2 shrink-0"
-                        style={{ backgroundColor: bucketColors[idx] }}
-                      />
-                      <span>
-                        {label} ({pct}%)
-                      </span>
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </ToolPanel>
-
-      {/* =================================================================== */}
-      {/* PANEL 2: MICRO-SWITCH DOUBLE-CLICK (CHATTER) FAULT DETECTOR         */}
-      {/* =================================================================== */}
-      <ToolPanel
-        title={copy.chatterTitle}
-        eyebrow={copy.chatterEyebrow}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {totalChatterFaults > 0 ? (
-              <ToolBadge tone="danger">
-                <AlertTriangle className="h-3 w-3" />
-                {totalChatterFaults} FAULT{totalChatterFaults > 1 ? 'S' : ''}
-              </ToolBadge>
-            ) : totalClicks > 0 ? (
-              <ToolBadge tone="success">
-                <CheckCircle2 className="h-3 w-3" />
-                {copy.healthLabels.pass}
-              </ToolBadge>
-            ) : (
-              <ToolBadge tone="neutral">{copy.healthLabels.idle}</ToolBadge>
-            )}
-            <ToolButton size="sm" variant="ghost" onClick={resetChatter}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.resetBtn}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        {/* Threshold Controls */}
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--pt-border-subtle)] pb-3.5">
-          <ToolField
-            label={`${copy.thresholdLabel}: ${thresholdMs} ms`}
-            hint={copy.thresholdHint}
-            className="min-w-[240px] flex-1"
-          >
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={40}
-                max={150}
-                step={5}
-                value={thresholdMs}
-                onChange={(e) => {
-                  const next = Number(e.target.value)
-                  setThresholdMs(next)
-                  setThresholdInput(String(next))
-                }}
-                className="h-2 flex-1 cursor-pointer accent-[var(--pt-accent)]"
-                aria-label={copy.thresholdLabel}
-              />
-              <ToolInput
-                type="number"
-                min={40}
-                max={150}
-                step={5}
-                value={thresholdInput}
-                onChange={(e) => {
-                  const raw = e.target.value
-                  setThresholdInput(raw)
-                  const trimmed = raw.trim()
-                  if (trimmed !== '') {
-                    const v = Number(trimmed)
-                    if (Number.isFinite(v) && v >= 40 && v <= 150) {
-                      setThresholdMs(Math.round(v))
-                    }
-                  }
-                }}
-                onBlur={(e) => commitThresholdInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    commitThresholdInput(e.currentTarget.value)
-                  }
-                }}
-                className="w-20 pt-mono text-center text-xs"
-                aria-label="Threshold milliseconds"
-              />
-            </div>
-          </ToolField>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--pt-ink-muted)]">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 bg-[var(--pt-accent)]" />
-              {copy.mouseLegendPressed}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 bg-[var(--pt-danger)]" />
-              {copy.mouseLegendFault}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 bg-[var(--pt-success)]" />
-              {copy.mouseLegendPass}
-            </span>
-          </div>
-        </div>
-
-        {/* Interactive Click Arena + SVG Mouse Silhouette + Per-Button Audit Table */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Interactive Click Arena */}
-          <div
-            onMouseDown={handleArenaMouseDown}
-            onMouseUp={handleArenaBlockEvent}
-            onContextMenu={handleArenaBlockEvent}
-            onAuxClick={handleArenaBlockEvent}
-            role="button"
-            tabIndex={0}
-            aria-label={copy.arenaPrompt}
-            className={cn(
-              'flex cursor-pointer select-none flex-col items-center justify-center gap-3 border p-4 text-center transition-colors lg:col-span-5',
-              totalChatterFaults > 0
-                ? 'border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)]'
-                : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
-            )}
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
-          >
-            <MouseSilhouetteSvg
-              pressed={pressedButtons}
-              stats={buttonStats}
-              scrollDir={scrollState.lastDir}
-              scrollGlitches={scrollState.glitches}
-              btnNames={copy.btnNames}
-            />
-            <div className="space-y-0.5">
-              <p className="text-xs font-semibold text-[var(--pt-ink)]">
-                {copy.arenaPrompt}
-              </p>
-              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.arenaHint}</p>
-            </div>
-          </div>
-
-          {/* Right Column: Per-Button Table + Live Chronological Click Log */}
-          <div className="flex flex-col gap-4 lg:col-span-7">
-            {/* Per-Button Telemetry Table */}
-            <div
-              className="overflow-x-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] p-2.5"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
-                    <th className="py-1.5 pr-2">{copy.colButton}</th>
-                    <th className="py-1.5 pr-2 text-right">{copy.colClicks}</th>
-                    <th className="py-1.5 pr-2 text-right">{copy.colFaults}</th>
-                    <th className="py-1.5 pr-2 text-right">{copy.colMinGap}</th>
-                    <th className="py-1.5 pr-2 text-right">{copy.colLastGap}</th>
-                    <th className="py-1.5 pr-2 text-right">{copy.colHold}</th>
-                    <th className="py-1.5 text-right">{copy.colHealth}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono">
-                  {BUTTON_ORDER.map((id) => {
-                    const s = buttonStats[id]
-                    const health = getButtonHealth(s)
-                    const badgeTone =
-                      health === 'fault'
-                        ? 'danger'
-                        : health === 'suspect'
-                          ? 'accent'
-                          : health === 'pass'
-                            ? 'success'
-                            : 'neutral'
-
-                    return (
-                      <tr
-                        key={id}
                         className={cn(
-                          'transition-colors',
-                          pressedButtons[id] && 'bg-[var(--pt-accent-soft)]',
-                          !pressedButtons[id] &&
-                            s.faults > 0 &&
-                            'bg-[var(--pt-diff-del-bg)]',
+                          'pt-mono text-[11px] tabular-nums',
+                          active ? 'opacity-80' : 'text-[var(--pt-accent)]',
                         )}
                       >
-                        <td className="py-1.5 pr-2 font-semibold text-[var(--pt-ink)]">
-                          <span>{copy.btnNames[id].short}</span>
-                          <span className="ml-1.5 font-sans text-[0.75rem] font-normal text-[var(--pt-ink-muted)]">
-                            {copy.btnNames[id].full}
-                          </span>
-                        </td>
-                        <td className="py-1.5 pr-2 text-right text-[var(--pt-ink)]">
-                          {s.clicks}
-                        </td>
-                        <td
-                          className={cn(
-                            'py-1.5 pr-2 text-right font-bold',
-                            s.faults > 0
-                              ? 'text-[var(--pt-danger)]'
-                              : 'text-[var(--pt-ink-muted)]',
-                          )}
-                        >
-                          {s.faults}
-                        </td>
-                        <td
-                          className={cn(
-                            'py-1.5 pr-2 text-right',
-                            s.minIntervalMs !== null && s.minIntervalMs < thresholdMs
-                              ? 'font-bold text-[var(--pt-danger)]'
-                              : 'text-[var(--pt-ink-soft)]',
-                          )}
-                        >
-                          {formatMs(s.minIntervalMs, 1)}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right text-[var(--pt-ink-soft)]">
-                          {formatMs(s.lastIntervalMs, 1)}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right text-[var(--pt-ink-muted)]">
-                          {formatMs(s.lastHoldMs, 1)}
-                        </td>
-                        <td className="py-1.5 text-right">
-                          <ToolBadge tone={badgeTone}>
-                            {copy.healthLabels[health]}
-                          </ToolBadge>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                        {pill}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
 
-            {/* Live Chronological Click Event Log */}
-            <div
-              className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] p-2.5"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <span className="pt-label">{copy.logTitle}</span>
-                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                  {clickLogs.length}/80
+            {/* Compact Live Telemetry Strip for Active Station */}
+            {station === 'polling' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone={tierBadgeTone}>
+                  <Gauge className="h-3 w-3" />
+                  {copy.tiers[tierKey]}
+                </ToolBadge>
+                <span className="pt-mono hidden items-center gap-2.5 text-xs tabular-nums text-[var(--pt-ink-muted)] xl:inline-flex">
+                  <span>
+                    {copy.statPeakHz}{' '}
+                    <strong className="text-[var(--pt-ink)]">{polling.peakHz}Hz</strong>
+                  </span>
+                  <span>
+                    {copy.statAvgHz}{' '}
+                    <strong className="text-[var(--pt-ink)]">{polling.avgHz}Hz</strong>
+                  </span>
+                  <span>{formatMs(polling.avgIntervalMs)}</span>
+                  <span>
+                    {copy.statJitter} {formatMs(polling.jitterMs)}
+                  </span>
                 </span>
               </div>
+            )}
 
-              {clickLogs.length === 0 ? (
-                <div className="flex items-center gap-2 py-5 text-xs text-[var(--pt-ink-muted)]">
-                  <Mouse className="h-4 w-4 shrink-0" />
-                  <span>{copy.logEmpty}</span>
+            {station === 'chatter' && (
+              <div className="flex flex-wrap items-center gap-2">
+                {totalChatterFaults > 0 ? (
+                  <ToolBadge tone="danger">
+                    <AlertTriangle className="h-3 w-3" />
+                    {totalChatterFaults} {copy.healthLabels.fault}
+                  </ToolBadge>
+                ) : totalClicks > 0 ? (
+                  <ToolBadge tone="success">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {copy.healthLabels.pass}
+                  </ToolBadge>
+                ) : (
+                  <ToolBadge tone="neutral">{copy.healthLabels.idle}</ToolBadge>
+                )}
+                <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                  &lt;{thresholdMs}ms
+                </span>
+              </div>
+            )}
+
+            {station === 'scroll' && (
+              <div className="flex flex-wrap items-center gap-2">
+                {scrollState.totalTicks === 0 ? (
+                  <ToolBadge tone="neutral">{copy.scrollDirIdle}</ToolBadge>
+                ) : scrollState.glitches > 0 ? (
+                  <ToolBadge tone="danger">
+                    <AlertTriangle className="h-3 w-3" />
+                    {copy.scrollFault}
+                  </ToolBadge>
+                ) : (
+                  <ToolBadge tone="success">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {copy.scrollPass}
+                  </ToolBadge>
+                )}
+                <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                  ↑{scrollState.upTicks} ↓{scrollState.downTicks}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {station === 'polling' && (
+              <ToolButton
+                size="sm"
+                variant={isPaused ? 'primary' : 'secondary'}
+                onClick={() => setIsPaused((p) => !p)}
+              >
+                {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                <span>{isPaused ? copy.startBtn : copy.pauseBtn}</span>
+              </ToolButton>
+            )}
+
+            <CopyButton value={reportText} label={copy.copyReportBtn} />
+
+            <ToolButton size="sm" variant="ghost" onClick={handleDownloadReport}>
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.downloadReportBtn}</span>
+            </ToolButton>
+
+            <ToolButton
+              size="sm"
+              variant={settingsOpen ? 'secondary' : 'ghost'}
+              aria-expanded={settingsOpen}
+              aria-label={copy.settingsBtn}
+              title={copy.settingsBtn}
+              onClick={() => setSettingsOpen((o) => !o)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+
+            <ToolButton size="sm" variant="ghost" onClick={resetActiveStation}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{copy.resetBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Progressive Settings & Report Options Drawer */}
+        {settingsOpen && (
+          <div className="mb-3 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="pt-label text-[var(--pt-ink-muted)]">{copy.settingsTitle}</span>
+              <button
+                type="button"
+                aria-label={copy.settingsBtn}
+                onClick={() => setSettingsOpen(false)}
+                className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ToolToggle
+                  checked={useCoalesced}
+                  onChange={(next) => {
+                    setUseCoalesced(next)
+                    resetPolling()
+                  }}
+                  label={copy.coalescedLabel}
+                />
+                <ToolBadge tone={coalescedSupported && useCoalesced ? 'success' : 'neutral'}>
+                  <Activity className="h-3 w-3" />
+                  {coalescedSupported && useCoalesced
+                    ? copy.coalescedSupported
+                    : copy.coalescedFallback}
+                </ToolBadge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="pt-label text-[var(--pt-ink-muted)]">{copy.formatLabel}</span>
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                  {(
+                    [
+                      ['markdown', copy.formatMd],
+                      ['json', copy.formatJson],
+                    ] as const
+                  ).map(([fmt, lbl]) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      aria-pressed={exportFormat === fmt}
+                      onClick={() => setExportFormat(fmt)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-0.5 text-xs font-semibold transition-colors',
+                        exportFormat === fmt
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <div className="max-h-52 overflow-y-auto">
+
+                <ToolButton size="sm" variant="ghost" onClick={resetAll}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.resetAllBtn}</span>
+                </ToolButton>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Centerpiece: Active Hardware Diagnostic Station */}
+        <div className="flex flex-col gap-3 lg:my-auto">
+          {/* STATION 1: POLLING RATE (HZ) & FRAME-TIME OSCILLOSCOPE */}
+          {station === 'polling' && (
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+              {/* High-Sensitivity Tracking Pad */}
+              <div
+                ref={padRef}
+                className={cn(
+                  'relative flex min-h-[210px] cursor-crosshair select-none flex-col items-center justify-center overflow-hidden border p-4 text-center transition-colors lg:col-span-5',
+                  isPaused
+                    ? 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] opacity-75'
+                    : polling.isMoving
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]',
+                )}
+                style={{
+                  borderRadius: 'var(--pt-radius-input)',
+                  backgroundImage:
+                    'radial-gradient(var(--pt-border-subtle) 1px, transparent 1px)',
+                  backgroundSize: '18px 18px',
+                }}
+              >
+                <div
+                  ref={reticleRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 -mt-3 -ml-3 h-6 w-6 rounded-full border-2 border-[var(--pt-accent)] opacity-0 transition-opacity duration-150"
+                  style={{ willChange: 'transform' }}
+                />
+
+                <div className="pointer-events-none relative z-10 flex flex-col items-center gap-1.5">
+                  <div className="pt-mono text-5xl font-extrabold tracking-tight tabular-nums text-[var(--pt-ink)]">
+                    {polling.currentHz}
+                    <span className="ml-1 text-base font-semibold text-[var(--pt-ink-muted)]">
+                      Hz
+                    </span>
+                  </div>
+                  <p className="max-w-xs text-xs font-semibold text-[var(--pt-ink)]">
+                    {isPaused ? copy.padPromptPaused : copy.padPromptActive}
+                  </p>
+                  <div className="pt-mono mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                    <span>
+                      {copy.statPeakHz} {polling.peakHz}Hz
+                    </span>
+                    <span>
+                      {copy.statAvgHz} {polling.avgHz}Hz
+                    </span>
+                    <span>
+                      {copy.statSamples} {polling.totalSamples.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Real-Time Canvas Oscilloscope & Stability Distribution */}
+              <div className="flex flex-col gap-3 lg:col-span-7">
+                <div
+                  className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <div className="flex items-center justify-between border-b border-[var(--pt-border-subtle)] px-3 py-1.5">
+                    <span className="pt-label">{copy.oscilloscopeTitle}</span>
+                    <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                      {copy.statAvgInterval} {formatMs(polling.avgIntervalMs)} · {copy.statJitter}{' '}
+                      {formatMs(polling.jitterMs)}
+                    </span>
+                  </div>
+                  <canvas
+                    ref={canvasRef}
+                    className="block h-[clamp(156px,calc(100svh-28rem),232px)] w-full"
+                    aria-label={copy.oscilloscopeTitle}
+                  />
+                </div>
+
+                {/* Interval Stability Distribution Bar */}
+                <div
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="pt-label">{copy.stabilityTitle}</span>
+                    <span className="pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink)]">
+                      {copy.stabilityScoreLabel}:{' '}
+                      {polling.stabilityScore !== null ? `${polling.stabilityScore}%` : '—'}
+                    </span>
+                  </div>
+
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--pt-surface)]">
+                    {totalBucketCount > 0 ? (
+                      polling.buckets.map((count, idx) => {
+                        if (count === 0) return null
+                        const pct = (count / totalBucketCount) * 100
+                        return (
+                          <div
+                            key={BUCKET_LABELS[idx]}
+                            style={{
+                              width: `${pct}%`,
+                              backgroundColor: bucketColors[idx],
+                            }}
+                            title={`${BUCKET_LABELS[idx]}: ${pct.toFixed(1)}% (${count})`}
+                          />
+                        )
+                      })
+                    ) : (
+                      <div className="h-full w-full bg-[var(--pt-border-subtle)] opacity-40" />
+                    )}
+                  </div>
+
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                    {BUCKET_LABELS.map((label, idx) => {
+                      const pct =
+                        totalBucketCount > 0
+                          ? ((polling.buckets[idx] / totalBucketCount) * 100).toFixed(0)
+                          : '0'
+                      return (
+                        <span key={label} className="inline-flex items-center gap-1">
+                          <span
+                            className="inline-block h-2 w-2 shrink-0"
+                            style={{ backgroundColor: bucketColors[idx] }}
+                          />
+                          <span>
+                            {label} ({pct}%)
+                          </span>
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STATION 2: MICRO-SWITCH DOUBLE-CLICK (CHATTER) FAULT DETECTOR */}
+          {station === 'chatter' && (
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+              {/* Interactive Click Arena + 5-Button SVG Silhouette */}
+              <div
+                onMouseDown={handleArenaMouseDown}
+                onMouseUp={handleArenaBlockEvent}
+                onContextMenu={handleArenaBlockEvent}
+                onAuxClick={handleArenaBlockEvent}
+                role="button"
+                tabIndex={0}
+                aria-label={copy.arenaPrompt}
+                className={cn(
+                  'flex cursor-pointer select-none flex-col items-center justify-center gap-2.5 border p-4 text-center transition-colors lg:col-span-5',
+                  totalChatterFaults > 0
+                    ? 'border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)]'
+                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
+                )}
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <MouseSilhouetteSvg
+                  pressed={pressedButtons}
+                  stats={buttonStats}
+                  scrollDir={scrollState.lastDir}
+                  scrollGlitches={scrollState.glitches}
+                  btnNames={copy.btnNames}
+                />
+                <p className="text-xs font-semibold text-[var(--pt-ink)]">{copy.arenaPrompt}</p>
+                <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
+                    {copy.mouseLegendPressed}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-danger)]" />
+                    {copy.mouseLegendFault}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-success)]" />
+                    {copy.mouseLegendPass}
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Column: Compact Threshold Bar + Per-Button Audit Table */}
+              <div className="flex flex-col justify-between gap-3 lg:col-span-7">
+                <div
+                  className="flex flex-wrap items-center gap-3 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <span className="pt-label shrink-0 text-[var(--pt-ink-muted)]">
+                    {copy.thresholdLabel}
+                  </span>
+                  <input
+                    type="range"
+                    min={40}
+                    max={150}
+                    step={5}
+                    value={thresholdMs}
+                    onChange={(e) => {
+                      const next = Number(e.target.value)
+                      setThresholdMs(next)
+                      setThresholdInput(String(next))
+                    }}
+                    className="h-2 min-w-[120px] flex-1 cursor-pointer accent-[var(--pt-accent)]"
+                    aria-label={copy.thresholdLabel}
+                  />
+                  <div className="flex items-center gap-1">
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={40}
+                      max={150}
+                      step={5}
+                      value={thresholdInput}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setThresholdInput(raw)
+                        const trimmed = raw.trim()
+                        if (trimmed !== '') {
+                          const v = Number(trimmed)
+                          if (Number.isFinite(v) && v >= 40 && v <= 150) {
+                            setThresholdMs(Math.round(v))
+                          }
+                        }
+                      }}
+                      onBlur={(e) => commitThresholdInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitThresholdInput(e.currentTarget.value)
+                        }
+                      }}
+                      className="pt-mono w-16 text-center text-xs"
+                      aria-label="Threshold milliseconds"
+                    />
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">ms</span>
+                  </div>
+                </div>
+
+                <div
+                  className="flex-1 overflow-x-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] p-2.5"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
-                        <th className="py-1 pr-2">{copy.logColIndex}</th>
-                        <th className="py-1 pr-2">{copy.logColTime}</th>
-                        <th className="py-1 pr-2">{copy.logColBtn}</th>
-                        <th className="py-1 pr-2 text-right">{copy.logColGap}</th>
-                        <th className="py-1 pr-2 text-right">{copy.logColHold}</th>
-                        <th className="py-1 text-right">{copy.logColResult}</th>
+                      <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                        <th className="py-1.5 pr-2">{copy.colButton}</th>
+                        <th className="py-1.5 pr-2 text-right">{copy.colClicks}</th>
+                        <th className="py-1.5 pr-2 text-right">{copy.colFaults}</th>
+                        <th className="py-1.5 pr-2 text-right">{copy.colMinGap}</th>
+                        <th className="py-1.5 pr-2 text-right">{copy.colLastGap}</th>
+                        <th className="py-1.5 pr-2 text-right">{copy.colHold}</th>
+                        <th className="py-1.5 text-right">{copy.colHealth}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
-                      {clickLogs.map((entry) => {
-                        const isFault =
-                          entry.intervalMs !== null && entry.intervalMs < thresholdMs
+                    <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono tabular-nums">
+                      {BUTTON_ORDER.map((id) => {
+                        const s = buttonStats[id]
+                        const health = getButtonHealth(s)
+                        const badgeTone =
+                          health === 'fault'
+                            ? 'danger'
+                            : health === 'suspect'
+                              ? 'accent'
+                              : health === 'pass'
+                                ? 'success'
+                                : 'neutral'
+
                         return (
                           <tr
-                            key={entry.id}
-                            className={isFault ? 'bg-[var(--pt-diff-del-bg)]' : ''}
+                            key={id}
+                            className={cn(
+                              'transition-colors',
+                              pressedButtons[id] && 'bg-[var(--pt-accent-soft)]',
+                              !pressedButtons[id] &&
+                                s.faults > 0 &&
+                                'bg-[var(--pt-diff-del-bg)]',
+                            )}
                           >
-                            <td className="py-1 pr-2 text-[var(--pt-ink-muted)]">
-                              {entry.id}
+                            <td className="py-2 pr-2 font-semibold text-[var(--pt-ink)]">
+                              <span>{copy.btnNames[id].short}</span>
+                              <span className="ml-1.5 font-sans text-[11px] font-normal text-[var(--pt-ink-muted)]">
+                                {copy.btnNames[id].full}
+                              </span>
                             </td>
-                            <td className="py-1 pr-2 text-[var(--pt-ink-muted)]">
-                              {entry.timeLabel}
-                            </td>
-                            <td className="py-1 pr-2 font-semibold text-[var(--pt-ink)]">
-                              {copy.btnNames[entry.btn].short}
+                            <td className="py-2 pr-2 text-right text-[var(--pt-ink)]">
+                              {s.clicks}
                             </td>
                             <td
                               className={cn(
-                                'py-1 pr-2 text-right',
-                                isFault
+                                'py-2 pr-2 text-right font-bold',
+                                s.faults > 0
+                                  ? 'text-[var(--pt-danger)]'
+                                  : 'text-[var(--pt-ink-muted)]',
+                              )}
+                            >
+                              {s.faults}
+                            </td>
+                            <td
+                              className={cn(
+                                'py-2 pr-2 text-right',
+                                s.minIntervalMs !== null && s.minIntervalMs < thresholdMs
                                   ? 'font-bold text-[var(--pt-danger)]'
                                   : 'text-[var(--pt-ink-soft)]',
                               )}
                             >
-                              {formatMs(entry.intervalMs, 1)}
+                              {formatMs(s.minIntervalMs, 1)}
                             </td>
-                            <td className="py-1 pr-2 text-right text-[var(--pt-ink-muted)]">
-                              {formatMs(entry.holdMs, 1)}
+                            <td className="py-2 pr-2 text-right text-[var(--pt-ink-soft)]">
+                              {formatMs(s.lastIntervalMs, 1)}
                             </td>
-                            <td className="py-1 text-right">
-                              {isFault ? (
-                                <ToolBadge tone="danger">
-                                  <AlertTriangle className="h-2.5 w-2.5" />
-                                  {`${copy.logFaultPrefix}${thresholdMs}ms`}
-                                </ToolBadge>
-                              ) : (
-                                <ToolBadge tone="success">{copy.logOk}</ToolBadge>
-                              )}
+                            <td className="py-2 pr-2 text-right text-[var(--pt-ink-muted)]">
+                              {formatMs(s.lastHoldMs, 1)}
+                            </td>
+                            <td className="py-2 text-right">
+                              <ToolBadge tone={badgeTone}>{copy.healthLabels[health]}</ToolBadge>
                             </td>
                           </tr>
                         )
@@ -2208,241 +2261,255 @@ export function MousePollingDoubleclickTestTool() {
                     </tbody>
                   </table>
                 </div>
-              )}
+              </div>
             </div>
-          </div>
-        </div>
-      </ToolPanel>
+          )}
 
-      {/* =================================================================== */}
-      {/* PANEL 3: SCROLL WHEEL ENCODER GLITCH / REVERSE-BOUNCE TESTER        */}
-      {/* =================================================================== */}
-      <ToolPanel
-        title={copy.scrollTitle}
-        eyebrow={copy.scrollEyebrow}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {scrollState.totalTicks === 0 ? (
-              <ToolBadge tone="neutral">{copy.scrollDirIdle}</ToolBadge>
-            ) : scrollState.glitches > 0 ? (
-              <ToolBadge tone="danger">
-                <AlertTriangle className="h-3 w-3" />
-                {copy.scrollFault}
-              </ToolBadge>
-            ) : (
-              <ToolBadge tone="success">
-                <CheckCircle2 className="h-3 w-3" />
-                {copy.scrollPass}
-              </ToolBadge>
-            )}
-            <ToolButton size="sm" variant="ghost" onClick={resetScroll}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.resetBtn}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Dedicated Scroll Test Zone (wheel locked via non-passive listener) */}
-          <div
-            ref={scrollZoneRef}
-            className={cn(
-              'relative flex min-h-[172px] select-none items-center justify-between gap-4 overflow-hidden border p-4 transition-colors lg:col-span-5',
-              scrollState.glitches > 0
-                ? 'border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)]'
-                : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
-            )}
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
-          >
-            {/* Virtual Rotary Encoder Drum */}
-            <div className="flex flex-col items-center gap-2">
-              <ArrowUp
-                className={cn(
-                  'h-5 w-5 transition-transform',
-                  scrollState.lastDir === 'up'
-                    ? '-translate-y-0.5 text-[var(--pt-accent)]'
-                    : 'text-[var(--pt-ink-muted)] opacity-50',
-                )}
-              />
+          {/* STATION 3: SCROLL WHEEL ENCODER GLITCH TESTER */}
+          {station === 'scroll' && (
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+              {/* Dedicated Scroll Test Zone (wheel locked via non-passive listener) */}
               <div
-                className="relative h-20 w-10 overflow-hidden border-2 border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
-                style={{ borderRadius: '10px' }}
-              >
-                <div
-                  className="absolute inset-x-0 -top-24 -bottom-24 transition-transform duration-75"
-                  style={{
-                    transform: `translateY(${((scrollState.wheelOffset % 24) + 24) % 24}px)`,
-                    backgroundImage:
-                      'repeating-linear-gradient(to bottom, var(--pt-border) 0px, var(--pt-border) 2px, transparent 2px, transparent 12px)',
-                  }}
-                />
-              </div>
-              <ArrowDown
+                ref={scrollZoneRef}
                 className={cn(
-                  'h-5 w-5 transition-transform',
-                  scrollState.lastDir === 'down'
-                    ? 'translate-y-0.5 text-[var(--pt-accent)]'
-                    : 'text-[var(--pt-ink-muted)] opacity-50',
+                  'relative flex min-h-[210px] select-none items-center justify-between gap-4 overflow-hidden border p-5 transition-colors lg:col-span-5',
+                  scrollState.glitches > 0
+                    ? 'border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)]'
+                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
                 )}
-              />
-            </div>
-
-            <div className="flex-1 space-y-1.5">
-              <ToolBadge
-                tone={
-                  scrollState.lastDir === 'up'
-                    ? 'accent'
-                    : scrollState.lastDir === 'down'
-                      ? 'accent2'
-                      : 'neutral'
-                }
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                {scrollState.lastDir === 'up'
-                  ? copy.scrollDirUp
-                  : scrollState.lastDir === 'down'
-                    ? copy.scrollDirDown
-                    : copy.scrollDirIdle}
-              </ToolBadge>
-              <p className="text-xs font-semibold text-[var(--pt-ink)]">
-                {copy.scrollZonePrompt}
-              </p>
-              <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
-                {copy.scrollZoneHint}
-              </p>
-            </div>
-          </div>
+                <div className="flex flex-col items-center gap-2">
+                  <ArrowUp
+                    className={cn(
+                      'h-5 w-5 transition-transform',
+                      scrollState.lastDir === 'up'
+                        ? '-translate-y-0.5 text-[var(--pt-accent)]'
+                        : 'text-[var(--pt-ink-muted)] opacity-50',
+                    )}
+                  />
+                  <div
+                    className="relative h-24 w-11 overflow-hidden border-2 border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
+                    style={{ borderRadius: '10px' }}
+                  >
+                    <div
+                      className="absolute inset-x-0 -top-24 -bottom-24 transition-transform duration-75"
+                      style={{
+                        transform: `translateY(${((scrollState.wheelOffset % 24) + 24) % 24}px)`,
+                        backgroundImage:
+                          'repeating-linear-gradient(to bottom, var(--pt-border) 0px, var(--pt-border) 2px, transparent 2px, transparent 12px)',
+                      }}
+                    />
+                  </div>
+                  <ArrowDown
+                    className={cn(
+                      'h-5 w-5 transition-transform',
+                      scrollState.lastDir === 'down'
+                        ? 'translate-y-0.5 text-[var(--pt-accent)]'
+                        : 'text-[var(--pt-ink-muted)] opacity-50',
+                    )}
+                  />
+                </div>
 
-          {/* Right: Scroll Counters + Pulse History Strip */}
-          <div className="flex flex-col justify-between gap-3 lg:col-span-7">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <StatTile label={copy.statUpTicks} value={scrollState.upTicks} />
-              <StatTile label={copy.statDownTicks} value={scrollState.downTicks} />
-              <StatTile label={copy.statTotalTicks} value={scrollState.totalTicks} />
-              <StatTile
-                label={copy.statGlitches}
-                value={scrollState.glitches}
-                sub={
-                  scrollState.lastGlitchGapMs !== null
-                    ? `${scrollState.lastGlitchGapMs.toFixed(0)} ms`
-                    : undefined
-                }
-              />
-            </div>
-
-            {/* Encoder Pulse Strip */}
-            <div
-              className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <span className="pt-label">{copy.scrollStripLabel}</span>
-                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                  ↑ UP · ↓ DOWN · ! BOUNCE
-                </span>
+                <div className="flex-1 space-y-2">
+                  <ToolBadge
+                    tone={
+                      scrollState.lastDir === 'up'
+                        ? 'accent'
+                        : scrollState.lastDir === 'down'
+                          ? 'accent2'
+                          : 'neutral'
+                    }
+                  >
+                    {scrollState.lastDir === 'up'
+                      ? copy.scrollDirUp
+                      : scrollState.lastDir === 'down'
+                        ? copy.scrollDirDown
+                        : copy.scrollDirIdle}
+                  </ToolBadge>
+                  <p className="text-sm font-semibold text-[var(--pt-ink)]">
+                    {copy.scrollZonePrompt}
+                  </p>
+                </div>
               </div>
 
-              {scrollState.history.length === 0 ? (
-                <div className="py-3 text-xs text-[var(--pt-ink-muted)]">
-                  {copy.scrollStripEmpty}
-                </div>
-              ) : (
-                <div className="relative flex h-16 items-center gap-1 overflow-hidden border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2">
-                  {/* Center baseline */}
-                  <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[var(--pt-border-subtle)]" />
-                  {scrollState.history.map((tick) => {
-                    const isUp = tick.dir === 'up'
-                    const barColor = tick.glitch
-                      ? 'var(--pt-danger)'
-                      : isUp
-                        ? 'var(--pt-accent)'
-                        : 'var(--pt-accent-2)'
-                    return (
+              {/* Right: Compact Scroll Telemetry + Encoder Pulse Strip */}
+              <div className="flex flex-col justify-between gap-3 lg:col-span-7">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {(
+                    [
+                      [copy.statUpTicks, scrollState.upTicks, false],
+                      [copy.statDownTicks, scrollState.downTicks, false],
+                      [copy.statTotalTicks, scrollState.totalTicks, false],
+                      [copy.statGlitches, scrollState.glitches, scrollState.glitches > 0],
+                    ] as const
+                  ).map(([lbl, val, isDanger]) => (
+                    <div
+                      key={lbl}
+                      className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+                    >
+                      <div className="pt-label text-[var(--pt-ink-muted)]">{lbl}</div>
                       <div
-                        key={tick.id}
-                        className="relative flex h-full flex-1 items-center justify-center"
-                        title={`${tick.dir.toUpperCase()}${tick.glitch ? ' (REVERSE-BOUNCE GLITCH)' : ''}${tick.gapMs !== null ? ` · ${tick.gapMs.toFixed(0)}ms` : ''}`}
+                        className={cn(
+                          'pt-mono mt-0.5 text-xl font-bold tabular-nums',
+                          isDanger ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-ink)]',
+                        )}
                       >
-                        <div
-                          className="w-full max-w-[10px]"
-                          style={{
-                            height: tick.glitch ? '26px' : '20px',
-                            backgroundColor: barColor,
-                            transform: isUp ? 'translateY(-11px)' : 'translateY(11px)',
-                          }}
-                        />
+                        {val}
                       </div>
-                    )
-                  })}
+                    </div>
+                  ))}
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </ToolPanel>
 
-      {/* =================================================================== */}
-      {/* PANEL 4: DIAGNOSTIC SUMMARY EXPORT                                  */}
-      {/* =================================================================== */}
-      <ToolPanel
-        title={copy.exportTitle}
-        eyebrow={copy.exportEyebrow}
-        actions={
-          <ToolButton size="sm" variant="ghost" onClick={resetAll}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{copy.resetAllBtn}</span>
-          </ToolButton>
-        }
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex flex-col gap-1">
-              <span className="pt-label">{copy.verdictLabel}</span>
-              <div>
-                {overallVerdict === 'pass' && (
-                  <ToolBadge tone="success">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    {copy.verdictPass}
-                  </ToolBadge>
-                )}
-                {overallVerdict === 'suspect' && (
-                  <ToolBadge tone="accent">
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                    {copy.verdictSuspect}
-                  </ToolBadge>
-                )}
-                {overallVerdict === 'fault' && (
-                  <ToolBadge tone="danger">
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    {copy.verdictFault}
-                  </ToolBadge>
-                )}
-                {overallVerdict === 'untested' && (
-                  <ToolBadge tone="neutral">{copy.verdictUntested}</ToolBadge>
-                )}
+                {/* Encoder Pulse Strip */}
+                <div
+                  className="flex flex-1 flex-col justify-center border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="pt-label">{copy.scrollStripLabel}</span>
+                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      ↑ UP · ↓ DOWN · ! BOUNCE
+                    </span>
+                  </div>
+
+                  {scrollState.history.length === 0 ? (
+                    <div className="py-4 text-xs text-[var(--pt-ink-muted)]">
+                      {copy.scrollStripEmpty}
+                    </div>
+                  ) : (
+                    <div className="relative flex h-20 items-center gap-1 overflow-hidden border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2">
+                      <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[var(--pt-border-subtle)]" />
+                      {scrollState.history.map((tick) => {
+                        const isUp = tick.dir === 'up'
+                        const barColor = tick.glitch
+                          ? 'var(--pt-danger)'
+                          : isUp
+                            ? 'var(--pt-accent)'
+                            : 'var(--pt-accent-2)'
+                        return (
+                          <div
+                            key={tick.id}
+                            className="relative flex h-full flex-1 items-center justify-center"
+                            title={`${tick.dir.toUpperCase()}${tick.glitch ? ' (REVERSE-BOUNCE GLITCH)' : ''}${tick.gapMs !== null ? ` · ${tick.gapMs.toFixed(0)}ms` : ''}`}
+                          >
+                            <div
+                              className="w-full max-w-[10px]"
+                              style={{
+                                height: tick.glitch ? '30px' : '22px',
+                                backgroundColor: barColor,
+                                transform: isUp ? 'translateY(-13px)' : 'translateY(13px)',
+                              }}
+                            />
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-
-            <ToolField label={copy.formatLabel}>
-              <ToolSelect
-                value={exportFormat}
-                onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
-                className="min-w-[160px] text-xs"
-              >
-                <option value="markdown">{copy.formatMd}</option>
-                <option value="json">{copy.formatJson}</option>
-              </ToolSelect>
-            </ToolField>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton value={reportText} label={copy.copyReportBtn} size="md" />
-            <ToolButton variant="primary" size="md" onClick={handleDownloadReport}>
-              <Download className="h-3.5 w-3.5" />
-              <span>{copy.downloadReportBtn}</span>
-            </ToolButton>
-          </div>
+          )}
         </div>
       </ToolPanel>
+
+      {/* Externalized Station Hint & Overall Hardware Verdict */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--pt-ink-muted)]">
+        <span>{activeHint}</span>
+        {overallVerdict !== 'untested' && (
+          <div className="flex items-center gap-1.5">
+            <span>{copy.verdictLabel}:</span>
+            {overallVerdict === 'pass' && (
+              <ToolBadge tone="success">
+                <ShieldCheck className="h-3 w-3" />
+                {copy.verdictPass}
+              </ToolBadge>
+            )}
+            {overallVerdict === 'suspect' && (
+              <ToolBadge tone="accent">
+                <AlertTriangle className="h-3 w-3" />
+                {copy.verdictSuspect}
+              </ToolBadge>
+            )}
+            {overallVerdict === 'fault' && (
+              <ToolBadge tone="danger">
+                <ShieldAlert className="h-3 w-3" />
+                {copy.verdictFault}
+              </ToolBadge>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Below-the-Fold Click Event Log (revealed only once clicks occur) */}
+      {clickLogs.length > 0 && (
+        <ToolPanel
+          title={copy.logTitle}
+          actions={
+            <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              {clickLogs.length}/80
+            </span>
+          }
+        >
+          <div className="max-h-60 overflow-y-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                  <th className="py-1.5 pr-2">{copy.logColIndex}</th>
+                  <th className="py-1.5 pr-2">{copy.logColTime}</th>
+                  <th className="py-1.5 pr-2">{copy.logColBtn}</th>
+                  <th className="py-1.5 pr-2 text-right">{copy.logColGap}</th>
+                  <th className="py-1.5 pr-2 text-right">{copy.logColHold}</th>
+                  <th className="py-1.5 text-right">{copy.logColResult}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs tabular-nums">
+                {clickLogs.map((entry) => {
+                  const isFault =
+                    entry.intervalMs !== null && entry.intervalMs < thresholdMs
+                  return (
+                    <tr
+                      key={entry.id}
+                      className={isFault ? 'bg-[var(--pt-diff-del-bg)]' : ''}
+                    >
+                      <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">{entry.id}</td>
+                      <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">
+                        {entry.timeLabel}
+                      </td>
+                      <td className="py-1.5 pr-2 font-semibold text-[var(--pt-ink)]">
+                        {copy.btnNames[entry.btn].short}
+                      </td>
+                      <td
+                        className={cn(
+                          'py-1.5 pr-2 text-right',
+                          isFault
+                            ? 'font-bold text-[var(--pt-danger)]'
+                            : 'text-[var(--pt-ink-soft)]',
+                        )}
+                      >
+                        {formatMs(entry.intervalMs, 1)}
+                      </td>
+                      <td className="py-1.5 pr-2 text-right text-[var(--pt-ink-muted)]">
+                        {formatMs(entry.holdMs, 1)}
+                      </td>
+                      <td className="py-1.5 text-right">
+                        {isFault ? (
+                          <ToolBadge tone="danger">
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            {`${copy.logFaultPrefix}${thresholdMs}ms`}
+                          </ToolBadge>
+                        ) : (
+                          <ToolBadge tone="success">{copy.logOk}</ToolBadge>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </ToolPanel>
+      )}
     </div>
   )
 }

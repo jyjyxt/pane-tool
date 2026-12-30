@@ -17,19 +17,18 @@ import {
   RefreshCw,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
@@ -1127,12 +1126,7 @@ function exportPngFromSvg(svg: string, width: number, height: number, filename: 
 interface CopyShape {
   tabMaze: string
   tabSudoku: string
-  studioEyebrow: string
-  studioTitle: string
-  controlsEyebrow: string
-  controlsTitle: string
-  exportEyebrow: string
-  exportTitle: string
+  setupBtn: string
   seedLabel: string
   seedPlaceholder: string
   copySeed: string
@@ -1158,28 +1152,23 @@ interface CopyShape {
   newRandomMaze: string
   showSolution: string
   resetWalk: string
-  mazePlayEyebrow: string
   mazePlayTitle: string
   mazePlayHint: string
   statOptimalPath: string
   statDeadEnds: string
   statCells: string
   statSteps: string
-  statTime: string
   mazeWonTitle: string
   mazeWonDesc: (steps: number, optimal: number, timeStr: string) => string
-  dpadLabel: string
   printMazePuzzle: string
   printMazeSolution: string
   // Sudoku
-  sudokuDiffLabel: string
-  diffEasy: string
-  diffMedium: string
-  diffHard: string
-  diffExpert: string
+  diffShortEasy: string
+  diffShortMedium: string
+  diffShortHard: string
+  diffShortExpert: string
   symmetryLabel: string
   newRandomSudoku: string
-  sudokuPlayEyebrow: string
   sudokuPlayTitle: string
   sudokuPlayHint: string
   notesMode: string
@@ -1205,75 +1194,65 @@ interface CopyShape {
 
 const COPY: Record<LocaleId, CopyShape> = {
   en: {
-    tabMaze: 'Maze Studio',
-    tabSudoku: 'Sudoku Studio',
-    studioEyebrow: 'Interactive Puzzle Workbench',
-    studioTitle: 'Maze & Sudoku Generator',
-    controlsEyebrow: 'Generator Parameters',
-    controlsTitle: 'Algorithm & Geometry',
-    exportEyebrow: 'Print-Ready Exports',
-    exportTitle: 'SVG Vector & High-Res PNG',
+    tabMaze: 'Maze',
+    tabSudoku: 'Sudoku',
+    setupBtn: 'Setup & Export',
     seedLabel: 'Deterministic Seed',
     seedPlaceholder: 'e.g. 20261218',
     copySeed: 'Copy Seed',
     exportLayoutLabel: 'Print Sheet Layout',
     exportPuzzleOnly: 'Puzzle Only',
-    exportSideBySide: 'Side-by-Side (Puzzle + Key)',
-    exportSvg: 'Export SVG',
-    exportPng: 'Export High-Res PNG',
+    exportSideBySide: 'Puzzle + Key',
+    exportSvg: 'SVG',
+    exportPng: 'PNG',
     mazeShapeLabel: 'Maze Geometry',
-    shapeRect: 'Rectangular Grid',
-    shapePolar: 'Circular / Polar',
+    shapeRect: 'Rect',
+    shapePolar: 'Polar',
     mazeAlgoLabel: 'Carving Algorithm',
-    algoDfs: 'Recursive Backtracker (DFS)',
+    algoDfs: 'DFS Backtracker',
     algoDfsDesc: 'Long, winding corridors with deep twists and fewer junctions.',
     algoPrim: "Randomized Prim's",
     algoPrimDesc: 'Organic, radial branching with abundant short dead-ends.',
-    algoKruskal: "Randomized Kruskal's",
+    algoKruskal: "Kruskal's",
     algoKruskalDesc: 'Balanced union-find spanning tree with even texture everywhere.',
     rowsLabel: 'Rows (8–36)',
     colsLabel: 'Cols (8–36)',
     ringsLabel: 'Rings (4–12)',
-    newRandomMaze: 'New Random Maze',
-    showSolution: 'Show BFS Solution',
+    newRandomMaze: 'New Maze',
+    showSolution: 'BFS Path',
     resetWalk: 'Reset Walk',
-    mazePlayEyebrow: 'Playable Labyrinth',
     mazePlayTitle: 'Navigate Start (S) → Exit (E)',
-    mazePlayHint: 'Use Arrow keys / WASD, the D-pad, or click an adjacent open cell to move.',
-    statOptimalPath: 'Shortest Path',
+    mazePlayHint: 'Arrow keys / WASD, on-screen D-pad, or click an adjacent open cell to move.',
+    statOptimalPath: 'BFS',
     statDeadEnds: 'Dead Ends',
-    statCells: 'Total Cells',
-    statSteps: 'Your Steps',
-    statTime: 'Elapsed',
+    statCells: 'Cells',
+    statSteps: 'Steps',
     mazeWonTitle: 'Maze Escaped!',
     mazeWonDesc: (steps, optimal, timeStr) =>
       `Solved in ${steps} steps (optimal BFS: ${optimal}) · Time ${timeStr}`,
-    dpadLabel: 'Touch / On-Screen D-Pad',
     printMazePuzzle: 'MAZE PUZZLE',
     printMazeSolution: 'SOLUTION KEY',
-    sudokuDiffLabel: 'Difficulty Tier',
-    diffEasy: 'Easy (~38 clues)',
-    diffMedium: 'Medium (~31 clues)',
-    diffHard: 'Hard (~26 clues)',
-    diffExpert: 'Expert (~22 clues)',
+    diffShortEasy: 'Easy',
+    diffShortMedium: 'Medium',
+    diffShortHard: 'Hard',
+    diffShortExpert: 'Expert',
     symmetryLabel: '180° Rotational Symmetry',
-    newRandomSudoku: 'New Random Sudoku',
-    sudokuPlayEyebrow: 'Unique-Solution 9×9 Grid',
+    newRandomSudoku: 'New Sudoku',
     sudokuPlayTitle: 'Interactive Sudoku Board',
-    sudokuPlayHint: 'Select a cell and press 1–9 (or tap pad). Press N to toggle Pencil Notes.',
-    notesMode: 'Pencil Notes (N)',
+    sudokuPlayHint: 'Select a cell and press 1–9 (or tap pad) · Arrows to move · N = Pencil Notes',
+    notesMode: 'Notes (N)',
     hintBtn: 'Hint',
-    checkBtn: 'Check Progress',
-    showAnswer: 'Show Solution',
-    hideAnswer: 'Hide Solution',
+    checkBtn: 'Check',
+    showAnswer: 'Show Answer',
+    hideAnswer: 'Hide Answer',
     resetBoard: 'Reset',
     eraseBtn: 'Erase',
     stringLabel: '81-Character Puzzle String',
     copyString: 'Copy 81-Char',
-    statClues: 'Given Clues',
-    statRemaining: 'Cells Left',
+    statClues: 'Clues',
+    statRemaining: 'Left',
     statConflicts: 'Conflicts',
-    statHints: 'Hints Used',
+    statHints: 'Hints',
     sudokuWonTitle: 'Sudoku Solved!',
     sudokuWonDesc: (timeStr, hints) =>
       `Completed cleanly in ${timeStr} with ${hints} hint${hints === 1 ? '' : 's'}.`,
@@ -1285,75 +1264,65 @@ const COPY: Record<LocaleId, CopyShape> = {
     printSudokuSolution: 'ANSWER KEY',
   },
   'zh-CN': {
-    tabMaze: '迷宫工坊',
-    tabSudoku: '数独工坊',
-    studioEyebrow: '交互式益智谜题工作室',
-    studioTitle: '迷宫与数独生成器',
-    controlsEyebrow: '生成参数',
-    controlsTitle: '算法与网格规格',
-    exportEyebrow: '打印级导出',
-    exportTitle: '矢量 SVG 与高清 PNG',
+    tabMaze: '迷宫',
+    tabSudoku: '数独',
+    setupBtn: '参数与导出',
     seedLabel: '确定性随机种子',
     seedPlaceholder: '例如 20261218',
     copySeed: '复制种子',
     exportLayoutLabel: '打印排版模式',
     exportPuzzleOnly: '仅题目',
-    exportSideBySide: '左右对照（题目 + 答案）',
-    exportSvg: '导出 SVG',
-    exportPng: '导出高清 PNG',
+    exportSideBySide: '题目 + 答案',
+    exportSvg: 'SVG',
+    exportPng: 'PNG',
     mazeShapeLabel: '迷宫形状',
-    shapeRect: '矩形网格',
-    shapePolar: '圆形 / 极坐标迷宫',
+    shapeRect: '矩形',
+    shapePolar: '圆形',
     mazeAlgoLabel: '生成算法',
-    algoDfs: '递归回溯（DFS）',
+    algoDfs: '递归回溯 DFS',
     algoDfsDesc: '生成蜿蜒狭长的主通道，转折深、岔路较少。',
-    algoPrim: '随机 Prim 算法',
+    algoPrim: '随机 Prim',
     algoPrimDesc: '呈有机放射状分支，短死胡同分布丰富。',
-    algoKruskal: '随机 Kruskal 算法（并查集）',
+    algoKruskal: '随机 Kruskal',
     algoKruskalDesc: '全局均衡连通的生成树，各区域纹理均匀。',
     rowsLabel: '行数 (8–36)',
     colsLabel: '列数 (8–36)',
     ringsLabel: '环数 (4–12)',
-    newRandomMaze: '生成随机新迷宫',
-    showSolution: '显示 BFS 最短路径',
+    newRandomMaze: '新迷宫',
+    showSolution: 'BFS 路径',
     resetWalk: '重置路线',
-    mazePlayEyebrow: '浏览器可玩迷宫',
     mazePlayTitle: '从起点 (S) 走到出口 (E)',
     mazePlayHint: '支持方向键 / WASD、屏幕方向键，或直接点击相邻可通行格移动。',
-    statOptimalPath: '最短步数',
-    statDeadEnds: '死胡同数',
-    statCells: '格子总数',
-    statSteps: '已走步数',
-    statTime: '用时',
+    statOptimalPath: '最优',
+    statDeadEnds: '死胡同',
+    statCells: '格子',
+    statSteps: '步数',
     mazeWonTitle: '成功走出迷宫！',
     mazeWonDesc: (steps, optimal, timeStr) =>
       `共走 ${steps} 步（BFS 最优解 ${optimal} 步）· 用时 ${timeStr}`,
-    dpadLabel: '屏幕方向键',
     printMazePuzzle: '迷宫题目',
     printMazeSolution: '参考答案',
-    sudokuDiffLabel: '难度分级',
-    diffEasy: '简单（约 38 提示数）',
-    diffMedium: '中等（约 31 提示数）',
-    diffHard: '困难（约 26 提示数）',
-    diffExpert: '专家（约 22 提示数）',
+    diffShortEasy: '简单',
+    diffShortMedium: '中等',
+    diffShortHard: '困难',
+    diffShortExpert: '专家',
     symmetryLabel: '180° 中心旋转对称挖空',
-    newRandomSudoku: '生成随机新数独',
-    sudokuPlayEyebrow: '真唯一解 9×9 棋盘',
+    newRandomSudoku: '新数独',
     sudokuPlayTitle: '交互式数独盘面',
-    sudokuPlayHint: '选中格子后按键盘 1–9 或点击数字键输入；按 N 键切换候选笔记模式。',
-    notesMode: '候选笔记 (N)',
-    hintBtn: '提示一格',
-    checkBtn: '检查进度',
+    sudokuPlayHint: '选中格子后按 1–9 或点击数字键输入 · 方向键移动 · N = 候选笔记',
+    notesMode: '笔记 (N)',
+    hintBtn: '提示',
+    checkBtn: '检查',
     showAnswer: '显示答案',
     hideAnswer: '隐藏答案',
-    resetBoard: '清空重填',
+    resetBoard: '重置',
     eraseBtn: '擦除',
     stringLabel: '81 位标准数独字符串',
     copyString: '复制 81 位串',
-    statClues: '初始提示数',
-    statRemaining: '剩余空格',
-    statConflicts: '规则冲突',
-    statHints: '已用提示',
+    statClues: '提示',
+    statRemaining: '剩余',
+    statConflicts: '冲突',
+    statHints: '已提示',
     sudokuWonTitle: '恭喜完成数独！',
     sudokuWonDesc: (timeStr, hints) => `完美通关！用时 ${timeStr}，共使用 ${hints} 次提示。`,
     checkAllGood: (correct, empty) => `已填的 ${correct} 格全部正确！还剩 ${empty} 个空格。`,
@@ -1362,75 +1331,65 @@ const COPY: Record<LocaleId, CopyShape> = {
     printSudokuSolution: '标准答案',
   },
   ja: {
-    tabMaze: '迷路スタジオ',
-    tabSudoku: '数独スタジオ',
-    studioEyebrow: 'インタラクティブパズル工房',
-    studioTitle: '迷路＆数独ジェネレーター',
-    controlsEyebrow: '生成パラメータ',
-    controlsTitle: 'アルゴリズムと形状',
-    exportEyebrow: '印刷対応エクスポート',
-    exportTitle: 'SVG ベクター＆高解像度 PNG',
+    tabMaze: '迷路',
+    tabSudoku: '数独',
+    setupBtn: '設定・出力',
     seedLabel: '再現シード値',
     seedPlaceholder: '例: 20261218',
     copySeed: 'シードをコピー',
     exportLayoutLabel: '印刷レイアウト',
     exportPuzzleOnly: '問題のみ',
-    exportSideBySide: '左右並び（問題＋解答）',
-    exportSvg: 'SVG を書き出し',
-    exportPng: '高解像度 PNG を書き出し',
+    exportSideBySide: '問題＋解答',
+    exportSvg: 'SVG',
+    exportPng: 'PNG',
     mazeShapeLabel: '迷路の形状',
-    shapeRect: '長方形グリッド',
-    shapePolar: '円形 / 極座標迷路',
+    shapeRect: '長方形',
+    shapePolar: '円形',
     mazeAlgoLabel: '生成アルゴリズム',
-    algoDfs: '再帰バックトラッカー (DFS)',
+    algoDfs: 'DFS バックトラック',
     algoDfsDesc: '長く曲がりくねった通路が特徴で、分岐が少なめです。',
-    algoPrim: 'ランダム化プリム法',
+    algoPrim: 'ランダム Prim',
     algoPrimDesc: '有機的に放射分岐し、短い行き止まりが豊富に生まれます。',
-    algoKruskal: 'ランダム化クラスカル法',
+    algoKruskal: 'ランダム Kruskal',
     algoKruskalDesc: 'Union-Find による均整の取れた全域木で均一な手触りです。',
     rowsLabel: '行数 (8–36)',
     colsLabel: '列数 (8–36)',
     ringsLabel: 'リング数 (4–12)',
-    newRandomMaze: '新しい迷路を生成',
-    showSolution: 'BFS 最短経路を表示',
-    resetWalk: '位置をリセット',
-    mazePlayEyebrow: 'プレイ可能な迷路',
+    newRandomMaze: '新しい迷路',
+    showSolution: 'BFS 経路',
+    resetWalk: 'リセット',
     mazePlayTitle: 'スタート (S) → ゴール (E)',
-    mazePlayHint: '矢印キー / WASD、画面十字キー、または隣接する通行可能セルのクリックで移動。',
-    statOptimalPath: '最短手数',
+    mazePlayHint: '矢印キー / WASD、十字キー、または隣接する通行可能セルのクリックで移動。',
+    statOptimalPath: '最短',
     statDeadEnds: '行き止まり',
-    statCells: '総セル数',
-    statSteps: '移動歩数',
-    statTime: '経過時間',
+    statCells: '総セル',
+    statSteps: '歩数',
     mazeWonTitle: '迷路クリア！',
     mazeWonDesc: (steps, optimal, timeStr) =>
       `${steps} 歩でゴール（最短 BFS: ${optimal} 歩）・タイム ${timeStr}`,
-    dpadLabel: '画面コントロール',
     printMazePuzzle: 'MAZE PUZZLE',
     printMazeSolution: 'SOLUTION KEY',
-    sudokuDiffLabel: '難易度',
-    diffEasy: '初級（ヒント約38）',
-    diffMedium: '中級（ヒント約31）',
-    diffHard: '上級（ヒント約26）',
-    diffExpert: '達人（ヒント約22）',
+    diffShortEasy: '初級',
+    diffShortMedium: '中級',
+    diffShortHard: '上級',
+    diffShortExpert: '達人',
     symmetryLabel: '180° 点対称配置',
-    newRandomSudoku: '新しい数独を生成',
-    sudokuPlayEyebrow: '唯一解保証 9×9 盤面',
+    newRandomSudoku: '新しい数独',
     sudokuPlayTitle: 'インタラクティブ数独',
-    sudokuPlayHint: 'マスを選んで 1〜9 を入力（またはキーパッド）。N キーでメモ切替。',
-    notesMode: '候補メモ (N)',
+    sudokuPlayHint: 'マスを選んで 1〜9 を入力（またはキーパッド）・矢印移動・N = メモ切替',
+    notesMode: 'メモ (N)',
     hintBtn: 'ヒント',
-    checkBtn: '進捗チェック',
-    showAnswer: '解答を表示',
-    hideAnswer: '解答を隠す',
+    checkBtn: 'チェック',
+    showAnswer: '解答表示',
+    hideAnswer: '解答非表示',
     resetBoard: 'リセット',
     eraseBtn: '消去',
     stringLabel: '81文字パズル文字列',
     copyString: '81文字コピー',
-    statClues: '初期ヒント',
-    statRemaining: '残り空マス',
-    statConflicts: '重複エラー',
-    statHints: 'ヒント回数',
+    statClues: 'ヒント',
+    statRemaining: '残り',
+    statConflicts: '重複',
+    statHints: '使用ヒント',
     sudokuWonTitle: '数独クリア！',
     sudokuWonDesc: (timeStr, hints) => `タイム ${timeStr}（ヒント ${hints} 回）で完全制覇！`,
     checkAllGood: (correct, empty) =>
@@ -1449,6 +1408,7 @@ const COPY: Record<LocaleId, CopyShape> = {
 export function MazePuzzleGeneratorTool() {
   const copy = useLocalizedCopy(COPY)
   const [activeTab, setActiveTab] = useState<StudioTab>('maze')
+  const [setupOpen, setSetupOpen] = useState(false)
 
   /* -------------------- MAZE STATE -------------------- */
   const [mazeShape, setMazeShape] = useState<MazeShape>('rect')
@@ -1987,251 +1947,409 @@ export function MazePuzzleGeneratorTool() {
         : boardValues[selectedCell]
       : 0
 
+  const mazeAspect = maze.viewWidth / Math.max(1, maze.viewHeight)
+
   return (
-    <div className="space-y-4">
-      {/* Studio Mode Switcher */}
-      <ToolPanel
-        eyebrow={copy.studioEyebrow}
-        title={copy.studioTitle}
-        actions={
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <ToolButton
-              variant={activeTab === 'maze' ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => setActiveTab('maze')}
-            >
-              <Compass className="h-3.5 w-3.5" />
-              <span>{copy.tabMaze}</span>
-            </ToolButton>
-            <ToolButton
-              variant={activeTab === 'sudoku' ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => setActiveTab('sudoku')}
-            >
-              <Grid3X3 className="h-3.5 w-3.5" />
-              <span>{copy.tabSudoku}</span>
-            </ToolButton>
-          </div>
-        }
-      >
-        {activeTab === 'maze' ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-            <StatTile label={copy.statOptimalPath} value={optimalSteps} sub="BFS" />
-            <StatTile label={copy.statDeadEnds} value={maze.deadEnds} />
-            <StatTile label={copy.statCells} value={maze.cells.length} />
-            <StatTile label={copy.statSteps} value={mazeSteps} />
-            <StatTile label={copy.statTime} value={formatTimer(mazeElapsed)} />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-            <StatTile label={copy.statClues} value={sudoku.clues} sub="/ 81" />
-            <StatTile label={copy.statRemaining} value={remainingCells} />
-            <StatTile label={copy.statConflicts} value={conflicts.size} />
-            <StatTile label={copy.statHints} value={hintsUsed} />
-            <StatTile label={copy.statTime} value={formatTimer(sudokuElapsed)} />
-          </div>
-        )}
-      </ToolPanel>
+            {/* Maze / Sudoku Studio Switcher */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              <button
+                type="button"
+                aria-pressed={activeTab === 'maze'}
+                onClick={() => setActiveTab('maze')}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  activeTab === 'maze'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
+              >
+                <Compass className="h-3.5 w-3.5" />
+                <span>{copy.tabMaze}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === 'sudoku'}
+                onClick={() => setActiveTab('sudoku')}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                  activeTab === 'sudoku'
+                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                )}
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                <span>{copy.tabSudoku}</span>
+              </button>
+            </div>
 
-      {/* ====================================================================
-          MAZE STUDIO
-         ==================================================================== */}
-      {activeTab === 'maze' && (
-        <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-          {/* Left Column: Controls & Exports */}
-          <div className="space-y-4">
-            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-              <div className="space-y-3.5">
-                <ToolField label={copy.mazeShapeLabel}>
-                  <div className="grid grid-cols-2 gap-2">
-                    <ToolButton
-                      variant={mazeShape === 'rect' ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setMazeShape('rect')}
-                      className="w-full"
-                    >
-                      <Grid3X3 className="h-3.5 w-3.5" />
-                      <span>{copy.shapeRect}</span>
-                    </ToolButton>
-                    <ToolButton
-                      variant={mazeShape === 'polar' ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setMazeShape('polar')}
-                      className="w-full"
-                    >
-                      <Circle className="h-3.5 w-3.5" />
-                      <span>{copy.shapePolar}</span>
-                    </ToolButton>
-                  </div>
-                </ToolField>
-
-                <ToolField label={copy.mazeAlgoLabel}>
-                  <ToolSelect
-                    value={mazeAlgo}
-                    onChange={(e) => setMazeAlgo(e.target.value as MazeAlgorithm)}
-                    className="w-full"
+            {activeTab === 'maze' ? (
+              <>
+                <div
+                  className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5"
+                  role="group"
+                  aria-label={copy.mazeShapeLabel}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={mazeShape === 'rect'}
+                    onClick={() => setMazeShape('rect')}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                      mazeShape === 'rect'
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
                   >
-                    <option value="dfs">{copy.algoDfs}</option>
-                    <option value="prim">{copy.algoPrim}</option>
-                    <option value="kruskal">{copy.algoKruskal}</option>
-                  </ToolSelect>
-                  <p className="text-xs leading-snug text-[var(--pt-ink-muted)]">
-                    {mazeAlgo === 'dfs'
-                      ? copy.algoDfsDesc
-                      : mazeAlgo === 'prim'
-                        ? copy.algoPrimDesc
-                        : copy.algoKruskalDesc}
-                  </p>
-                </ToolField>
+                    <Grid3X3 className="h-3 w-3" />
+                    <span>{copy.shapeRect}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mazeShape === 'polar'}
+                    onClick={() => setMazeShape('polar')}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                      mazeShape === 'polar'
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    <Circle className="h-3 w-3" />
+                    <span>{copy.shapePolar}</span>
+                  </button>
+                </div>
 
-                {mazeShape === 'rect' ? (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <ToolField label={copy.rowsLabel}>
-                      <ToolInput
-                        type="number"
-                        min={8}
-                        max={36}
-                        value={mazeRowsInput}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          setMazeRowsInput(raw)
-                          if (raw.trim() !== '') {
-                            const parsed = Number(raw)
-                            if (Number.isFinite(parsed) && parsed >= 8 && parsed <= 36) {
-                              setMazeRows(Math.round(parsed))
+                <div className="flex items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                  <span>
+                    {maze.shape === 'rect' ? `${maze.rows}×${maze.cols}` : `${maze.rings}R`}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {copy.statOptimalPath} {optimalSteps}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {copy.statSteps} {mazeSteps}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{formatTimer(mazeElapsed)}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {(
+                    [
+                      ['easy', copy.diffShortEasy],
+                      ['medium', copy.diffShortMedium],
+                      ['hard', copy.diffShortHard],
+                      ['expert', copy.diffShortExpert],
+                    ] as const
+                  ).map(([diff, label]) => (
+                    <button
+                      key={diff}
+                      type="button"
+                      aria-pressed={sudokuDifficulty === diff}
+                      onClick={() => setSudokuDifficulty(diff)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors',
+                        sudokuDifficulty === diff
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                  <span>
+                    {copy.statClues} {sudoku.clues}/81
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {copy.statRemaining} {remainingCells}
+                  </span>
+                  {conflicts.size > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[var(--pt-danger)]">
+                        {copy.statConflicts} {conflicts.size}
+                      </span>
+                    </>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span>{formatTimer(sudokuElapsed)}</span>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                activeTab === 'maze' ? handleExportMaze('svg') : handleExportSudoku('svg')
+              }
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{copy.exportSvg}</span>
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                activeTab === 'maze' ? handleExportMaze('png') : handleExportSudoku('png')
+              }
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              <span>{copy.exportPng}</span>
+            </ToolButton>
+            <ToolButton
+              variant={setupOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSetupOpen((v) => !v)}
+              aria-expanded={setupOpen}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.setupBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Setup & Print Export Drawer */}
+        {setupOpen && (
+          <div className="mb-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            {activeTab === 'maze' ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-2.5">
+                  <ToolField label={copy.mazeAlgoLabel}>
+                    <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                      {(
+                        [
+                          ['dfs', copy.algoDfs],
+                          ['prim', copy.algoPrim],
+                          ['kruskal', copy.algoKruskal],
+                        ] as const
+                      ).map(([algo, label]) => (
+                        <button
+                          key={algo}
+                          type="button"
+                          aria-pressed={mazeAlgo === algo}
+                          onClick={() => setMazeAlgo(algo)}
+                          className={cn(
+                            'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                            mazeAlgo === algo
+                              ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                              : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                          )}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs leading-snug text-[var(--pt-ink-muted)]">
+                      {mazeAlgo === 'dfs'
+                        ? copy.algoDfsDesc
+                        : mazeAlgo === 'prim'
+                          ? copy.algoPrimDesc
+                          : copy.algoKruskalDesc}
+                    </p>
+                  </ToolField>
+
+                  {mazeShape === 'rect' ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <ToolField label={copy.rowsLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={8}
+                          max={36}
+                          value={mazeRowsInput}
+                          onChange={(e) => {
+                            const raw = e.target.value
+                            setMazeRowsInput(raw)
+                            if (raw.trim() !== '') {
+                              const parsed = Number(raw)
+                              if (Number.isFinite(parsed) && parsed >= 8 && parsed <= 36) {
+                                setMazeRows(Math.round(parsed))
+                              }
                             }
-                          }
-                        }}
-                        onBlur={commitMazeRows}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') commitMazeRows()
-                        }}
+                          }}
+                          onBlur={commitMazeRows}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitMazeRows()
+                          }}
+                        />
+                      </ToolField>
+                      <ToolField label={copy.colsLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={8}
+                          max={36}
+                          value={mazeColsInput}
+                          onChange={(e) => {
+                            const raw = e.target.value
+                            setMazeColsInput(raw)
+                            if (raw.trim() !== '') {
+                              const parsed = Number(raw)
+                              if (Number.isFinite(parsed) && parsed >= 8 && parsed <= 36) {
+                                setMazeCols(Math.round(parsed))
+                              }
+                            }
+                          }}
+                          onBlur={commitMazeCols}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitMazeCols()
+                          }}
+                        />
+                      </ToolField>
+                    </div>
+                  ) : (
+                    <ToolField label={copy.ringsLabel} hint={`${mazeRings}`}>
+                      <input
+                        type="range"
+                        min={4}
+                        max={12}
+                        value={mazeRings}
+                        onChange={(e) => setMazeRings(clampInt(Number(e.target.value), 4, 12))}
+                        className="w-full accent-[var(--pt-accent)]"
                       />
                     </ToolField>
-                    <ToolField label={copy.colsLabel}>
-                      <ToolInput
-                        type="number"
-                        min={8}
-                        max={36}
-                        value={mazeColsInput}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          setMazeColsInput(raw)
-                          if (raw.trim() !== '') {
-                            const parsed = Number(raw)
-                            if (Number.isFinite(parsed) && parsed >= 8 && parsed <= 36) {
-                              setMazeCols(Math.round(parsed))
-                            }
-                          }
-                        }}
-                        onBlur={commitMazeCols}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') commitMazeCols()
-                        }}
-                      />
-                    </ToolField>
-                  </div>
-                ) : (
-                  <ToolField label={copy.ringsLabel} hint={`${mazeRings}`}>
-                    <input
-                      type="range"
-                      min={4}
-                      max={12}
-                      value={mazeRings}
-                      onChange={(e) => setMazeRings(clampInt(Number(e.target.value), 4, 12))}
-                      className="w-full accent-[var(--pt-accent)]"
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  <ToolField
+                    label={copy.seedLabel}
+                    actions={<CopyButton value={maze.seed} label={copy.copySeed} size="sm" />}
+                  >
+                    <ToolInput
+                      size="sm"
+                      value={mazeSeed}
+                      onChange={(e) => setMazeSeed(e.target.value)}
+                      placeholder={copy.seedPlaceholder}
+                      className="pt-mono w-full"
                     />
                   </ToolField>
-                )}
+
+                  <ToolField label={copy.exportLayoutLabel}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                        {(
+                          [
+                            ['puzzle', copy.exportPuzzleOnly],
+                            ['both', copy.exportSideBySide],
+                          ] as const
+                        ).map(([layout, label]) => (
+                          <button
+                            key={layout}
+                            type="button"
+                            aria-pressed={mazeExportLayout === layout}
+                            onClick={() => setMazeExportLayout(layout)}
+                            className={cn(
+                              'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                              mazeExportLayout === layout
+                                ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                                : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                            )}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <ToolBadge tone="neutral">
+                        {copy.statCells} {maze.cells.length}
+                      </ToolBadge>
+                      <ToolBadge tone="neutral">
+                        {copy.statDeadEnds} {maze.deadEnds}
+                      </ToolBadge>
+                    </div>
+                  </ToolField>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-2.5">
+                  <ToolToggle
+                    checked={sudokuSymmetric}
+                    onChange={setSudokuSymmetric}
+                    label={copy.symmetryLabel}
+                  />
+
+                  <ToolField
+                    label={copy.seedLabel}
+                    actions={<CopyButton value={sudoku.seed} label={copy.copySeed} size="sm" />}
+                  >
+                    <ToolInput
+                      size="sm"
+                      value={sudokuSeed}
+                      onChange={(e) => setSudokuSeed(e.target.value)}
+                      placeholder={copy.seedPlaceholder}
+                      className="pt-mono w-full"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.exportLayoutLabel}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5">
+                        {(
+                          [
+                            ['puzzle', copy.exportPuzzleOnly],
+                            ['both', copy.exportSideBySide],
+                          ] as const
+                        ).map(([layout, label]) => (
+                          <button
+                            key={layout}
+                            type="button"
+                            aria-pressed={sudokuExportLayout === layout}
+                            onClick={() => setSudokuExportLayout(layout)}
+                            className={cn(
+                              'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                              sudokuExportLayout === layout
+                                ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                                : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                            )}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <ToolBadge tone="neutral">
+                        {copy.statHints} {hintsUsed}
+                      </ToolBadge>
+                    </div>
+                  </ToolField>
+                </div>
 
                 <ToolField
-                  label={copy.seedLabel}
-                  actions={<CopyButton value={maze.seed} label={copy.copySeed} size="sm" />}
+                  label={copy.stringLabel}
+                  actions={<CopyButton value={sudokuString81} label={copy.copyString} size="sm" />}
                 >
-                  <ToolInput
-                    value={mazeSeed}
-                    onChange={(e) => setMazeSeed(e.target.value)}
-                    placeholder={copy.seedPlaceholder}
-                    className="pt-mono w-full"
-                  />
+                  <div className="pt-code-output pt-mono break-all p-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                    {sudokuString81}
+                  </div>
                 </ToolField>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <ToolToggle
-                    checked={showMazeSolution}
-                    onChange={setShowMazeSolution}
-                    label={copy.showSolution}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 pt-1">
-                  <ToolButton
-                    variant="primary"
-                    onClick={() => setMazeSeed(makeFreshRandomSeed())}
-                    className="w-full"
-                  >
-                    <Shuffle className="h-3.5 w-3.5" />
-                    <span>{copy.newRandomMaze}</span>
-                  </ToolButton>
-                  <ToolButton variant="secondary" onClick={resetMazeWalk} className="w-full">
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{copy.resetWalk}</span>
-                  </ToolButton>
-                </div>
               </div>
-            </ToolPanel>
-
-            <ToolPanel eyebrow={copy.exportEyebrow} title={copy.exportTitle}>
-              <div className="space-y-3">
-                <ToolField label={copy.exportLayoutLabel}>
-                  <ToolSelect
-                    value={mazeExportLayout}
-                    onChange={(e) => setMazeExportLayout(e.target.value as ExportLayout)}
-                    className="w-full"
-                  >
-                    <option value="puzzle">{copy.exportPuzzleOnly}</option>
-                    <option value="both">{copy.exportSideBySide}</option>
-                  </ToolSelect>
-                </ToolField>
-                <div className="grid grid-cols-2 gap-2">
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleExportMaze('svg')}
-                    className="w-full"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>{copy.exportSvg}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleExportMaze('png')}
-                    className="w-full"
-                  >
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    <span>{copy.exportPng}</span>
-                  </ToolButton>
-                </div>
-              </div>
-            </ToolPanel>
+            )}
           </div>
+        )}
 
-          {/* Right Column: Interactive Playable Maze Canvas */}
-          <ToolPanel
-            eyebrow={copy.mazePlayEyebrow}
-            title={copy.mazePlayTitle}
-            actions={
-              <div className="flex items-center gap-1.5">
-                <ToolBadge tone="neutral">
-                  {maze.shape === 'rect' ? `${maze.rows}×${maze.cols}` : `${maze.rings} RINGS`}
-                </ToolBadge>
-                <ToolBadge tone="accent2">{maze.algorithm.toUpperCase()}</ToolBadge>
-              </div>
-            }
-          >
+        {/* ====================================================================
+            CENTERPIECE: MAZE STUDIO
+           ==================================================================== */}
+        {activeTab === 'maze' && (
+          <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
             {mazeWon && (
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border border-[var(--pt-success)] bg-[var(--pt-diff-add-bg)] px-3.5 py-2.5 text-[var(--pt-ink)]">
+              <div className="flex w-full max-w-[580px] flex-wrap items-center justify-between gap-2 border border-[var(--pt-success)] bg-[var(--pt-diff-add-bg)] px-3.5 py-2 text-[var(--pt-ink)]">
                 <div className="flex items-center gap-2">
                   <Trophy className="h-4 w-4 shrink-0 text-[var(--pt-success)]" />
                   <div>
@@ -2252,12 +2370,13 @@ export function MazePuzzleGeneratorTool() {
               </div>
             )}
 
-            <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.mazePlayHint}</p>
-
-            <div className="flex justify-center overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3">
+            <div className="flex w-full justify-center overflow-auto border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2.5">
               <svg
                 viewBox={`0 0 ${maze.viewWidth} ${maze.viewHeight}`}
-                className="h-auto max-h-[560px] w-full max-w-[580px] select-none"
+                style={{
+                  width: `min(100%, min(540px, calc((100svh - 22rem) * ${mazeAspect.toFixed(4)})))`,
+                }}
+                className="h-auto select-none"
                 role="img"
                 aria-label={copy.mazePlayTitle}
               >
@@ -2406,165 +2525,79 @@ export function MazePuzzleGeneratorTool() {
               </svg>
             </div>
 
-            {/* On-Screen D-Pad */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-3.5">
-              <div className="text-xs font-medium text-[var(--pt-ink-muted)]">
-                {copy.dpadLabel}
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <div />
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => moveMazeDirection(0, -1)}
-                  aria-label="Up"
-                  className="px-2.5"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </ToolButton>
-                <div />
+            {/* Primary Maze Actions + Compact Inline D-Pad */}
+            <div className="flex w-full flex-wrap items-center justify-center gap-2">
+              <ToolButton
+                variant="primary"
+                onClick={() => setMazeSeed(makeFreshRandomSeed())}
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>{copy.newRandomMaze}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant={showMazeSolution ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setShowMazeSolution((v) => !v)}
+              >
+                {showMazeSolution ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                <span>{copy.showSolution}</span>
+              </ToolButton>
+
+              <ToolButton variant="ghost" size="sm" onClick={resetMazeWalk}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.resetWalk}</span>
+              </ToolButton>
+
+              <div className="inline-flex items-center gap-1 border-l border-[var(--pt-border-subtle)] pl-2">
                 <ToolButton
                   variant="secondary"
                   size="sm"
                   onClick={() => moveMazeDirection(-1, 0)}
                   aria-label="Left"
-                  className="px-2.5"
+                  className="px-2"
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => moveMazeDirection(0, -1)}
+                  aria-label="Up"
+                  className="px-2"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
                 </ToolButton>
                 <ToolButton
                   variant="secondary"
                   size="sm"
                   onClick={() => moveMazeDirection(0, 1)}
                   aria-label="Down"
-                  className="px-2.5"
+                  className="px-2"
                 >
-                  <ArrowDown className="h-4 w-4" />
+                  <ArrowDown className="h-3.5 w-3.5" />
                 </ToolButton>
                 <ToolButton
                   variant="secondary"
                   size="sm"
                   onClick={() => moveMazeDirection(1, 0)}
                   aria-label="Right"
-                  className="px-2.5"
+                  className="px-2"
                 >
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </ToolButton>
               </div>
             </div>
-          </ToolPanel>
-        </div>
-      )}
-
-      {/* ====================================================================
-          SUDOKU STUDIO
-         ==================================================================== */}
-      {activeTab === 'sudoku' && (
-        <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-          {/* Left Column: Sudoku Controls & Exports */}
-          <div className="space-y-4">
-            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-              <div className="space-y-3.5">
-                <ToolField label={copy.sudokuDiffLabel}>
-                  <ToolSelect
-                    value={sudokuDifficulty}
-                    onChange={(e) => setSudokuDifficulty(e.target.value as SudokuDifficulty)}
-                    className="w-full"
-                  >
-                    <option value="easy">{copy.diffEasy}</option>
-                    <option value="medium">{copy.diffMedium}</option>
-                    <option value="hard">{copy.diffHard}</option>
-                    <option value="expert">{copy.diffExpert}</option>
-                  </ToolSelect>
-                </ToolField>
-
-                <ToolToggle
-                  checked={sudokuSymmetric}
-                  onChange={setSudokuSymmetric}
-                  label={copy.symmetryLabel}
-                />
-
-                <ToolField
-                  label={copy.seedLabel}
-                  actions={<CopyButton value={sudoku.seed} label={copy.copySeed} size="sm" />}
-                >
-                  <ToolInput
-                    value={sudokuSeed}
-                    onChange={(e) => setSudokuSeed(e.target.value)}
-                    placeholder={copy.seedPlaceholder}
-                    className="pt-mono w-full"
-                  />
-                </ToolField>
-
-                <ToolButton
-                  variant="primary"
-                  onClick={() => setSudokuSeed(makeFreshRandomSeed())}
-                  className="w-full"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>{copy.newRandomSudoku}</span>
-                </ToolButton>
-
-                <ToolField
-                  label={copy.stringLabel}
-                  actions={<CopyButton value={sudokuString81} label={copy.copyString} size="sm" />}
-                >
-                  <div className="pt-code-output pt-mono break-all p-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                    {sudokuString81}
-                  </div>
-                </ToolField>
-              </div>
-            </ToolPanel>
-
-            <ToolPanel eyebrow={copy.exportEyebrow} title={copy.exportTitle}>
-              <div className="space-y-3">
-                <ToolField label={copy.exportLayoutLabel}>
-                  <ToolSelect
-                    value={sudokuExportLayout}
-                    onChange={(e) => setSudokuExportLayout(e.target.value as ExportLayout)}
-                    className="w-full"
-                  >
-                    <option value="puzzle">{copy.exportPuzzleOnly}</option>
-                    <option value="both">{copy.exportSideBySide}</option>
-                  </ToolSelect>
-                </ToolField>
-                <div className="grid grid-cols-2 gap-2">
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleExportSudoku('svg')}
-                    className="w-full"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>{copy.exportSvg}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleExportSudoku('png')}
-                    className="w-full"
-                  >
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    <span>{copy.exportPng}</span>
-                  </ToolButton>
-                </div>
-              </div>
-            </ToolPanel>
           </div>
+        )}
 
-          {/* Right Column: Interactive Playable 9x9 Sudoku Board */}
-          <ToolPanel
-            eyebrow={copy.sudokuPlayEyebrow}
-            title={copy.sudokuPlayTitle}
-            actions={
-              <div className="flex flex-wrap items-center gap-1.5">
-                <ToolBadge tone="accent2">{sudoku.difficulty.toUpperCase()}</ToolBadge>
-                <ToolBadge tone="neutral">{sudoku.clues} CLUES</ToolBadge>
-              </div>
-            }
-          >
+        {/* ====================================================================
+            CENTERPIECE: SUDOKU STUDIO
+           ==================================================================== */}
+        {activeTab === 'sudoku' && (
+          <div className="flex flex-col items-center gap-2.5 py-1 lg:my-auto">
             {sudokuWon && (
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border border-[var(--pt-success)] bg-[var(--pt-diff-add-bg)] px-3.5 py-2.5 text-[var(--pt-ink)]">
+              <div className="flex w-full max-w-[440px] flex-wrap items-center justify-between gap-2 border border-[var(--pt-success)] bg-[var(--pt-diff-add-bg)] px-3.5 py-2 text-[var(--pt-ink)]">
                 <div className="flex items-center gap-2">
                   <Trophy className="h-4 w-4 shrink-0 text-[var(--pt-success)]" />
                   <div>
@@ -2588,7 +2621,7 @@ export function MazePuzzleGeneratorTool() {
             {checkFeedback && !sudokuWon && (
               <div
                 className={cn(
-                  'mb-3 flex items-center gap-2 border px-3 py-2 text-xs font-medium',
+                  'flex w-full max-w-[440px] items-center gap-2 border px-3 py-1.5 text-xs font-medium',
                   checkFeedback.wrong > 0
                     ? 'border-[var(--pt-danger)] bg-[var(--pt-diff-del-bg)] text-[var(--pt-ink)]'
                     : 'border-[var(--pt-success)] bg-[var(--pt-diff-add-bg)] text-[var(--pt-ink)]',
@@ -2610,10 +2643,8 @@ export function MazePuzzleGeneratorTool() {
               </div>
             )}
 
-            <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.sudokuPlayHint}</p>
-
-            {/* 9x9 Grid */}
-            <div className="mx-auto w-full max-w-[468px]">
+            {/* 9x9 Grid constrained to fit 1280x800 & 1440x900 */}
+            <div className="mx-auto w-full max-w-[380px] sm:max-w-[420px] lg:w-[clamp(290px,calc(100svh-27rem),430px)] lg:max-w-full">
               <div
                 className="grid grid-cols-9 border-2 border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] select-none"
                 role="grid"
@@ -2659,7 +2690,7 @@ export function MazePuzzleGeneratorTool() {
                       {shownVal !== 0 ? (
                         <span
                           className={cn(
-                            'pt-mono text-base sm:text-xl leading-none tabular-nums',
+                            'pt-mono text-base leading-none tabular-nums sm:text-xl',
                             isGiven
                               ? 'font-bold text-[var(--pt-ink)]'
                               : showSudokuSolution && boardValues[idx] !== sudoku.solution[idx]
@@ -2676,7 +2707,7 @@ export function MazePuzzleGeneratorTool() {
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                             <span
                               key={n}
-                              className="pt-mono flex items-center justify-center text-[0.75rem] sm:text-[0.75rem] leading-none text-[var(--pt-ink-muted)]"
+                              className="pt-mono flex items-center justify-center text-[0.75rem] leading-none text-[var(--pt-ink-muted)]"
                             >
                               {(cellNotes & (1 << n)) !== 0 ? n : ''}
                             </span>
@@ -2687,92 +2718,106 @@ export function MazePuzzleGeneratorTool() {
                   )
                 })}
               </div>
-
-              {/* Number Pad */}
-              <div className="mt-3.5 grid grid-cols-5 gap-1.5 sm:grid-cols-10">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
-                  const completed = digitCounts[digit] >= 9
-                  return (
-                    <ToolButton
-                      key={digit}
-                      variant={notesMode ? 'secondary' : 'ghost'}
-                      size="sm"
-                      onClick={() => applySudokuDigit(digit)}
-                      disabled={selectedCell === null || showSudokuSolution || sudokuWon}
-                      className={cn(
-                        'pt-mono flex-col gap-0 py-2 text-sm font-bold',
-                        completed && 'opacity-50',
-                      )}
-                    >
-                      <span>{digit}</span>
-                    </ToolButton>
-                  )
-                })}
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => applySudokuDigit(0)}
-                  disabled={selectedCell === null || showSudokuSolution || sudokuWon}
-                  title={copy.eraseBtn}
-                  className="py-2"
-                >
-                  <Eraser className="h-4 w-4" />
-                </ToolButton>
-              </div>
-
-              {/* Action Toolbar */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <ToolButton
-                  variant={notesMode ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={() => setNotesMode((v) => !v)}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>{copy.notesMode}</span>
-                </ToolButton>
-
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleSudokuHint}
-                  disabled={sudokuWon || showSudokuSolution}
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  <span>{copy.hintBtn}</span>
-                </ToolButton>
-
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleCheckProgress}
-                  disabled={sudokuWon || showSudokuSolution}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>{copy.checkBtn}</span>
-                </ToolButton>
-
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowSudokuSolution((v) => !v)}
-                >
-                  {showSudokuSolution ? (
-                    <EyeOff className="h-3.5 w-3.5" />
-                  ) : (
-                    <Eye className="h-3.5 w-3.5" />
-                  )}
-                  <span>{showSudokuSolution ? copy.hideAnswer : copy.showAnswer}</span>
-                </ToolButton>
-
-                <ToolButton variant="ghost" size="sm" onClick={handleResetSudokuBoard}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{copy.resetBoard}</span>
-                </ToolButton>
-              </div>
             </div>
-          </ToolPanel>
-        </div>
-      )}
+
+            {/* Number Pad */}
+            <div className="grid w-full max-w-[430px] grid-cols-5 gap-1.5 sm:grid-cols-10">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
+                const completed = digitCounts[digit] >= 9
+                return (
+                  <ToolButton
+                    key={digit}
+                    variant={notesMode ? 'secondary' : 'ghost'}
+                    size="sm"
+                    onClick={() => applySudokuDigit(digit)}
+                    disabled={selectedCell === null || showSudokuSolution || sudokuWon}
+                    className={cn(
+                      'pt-mono flex-col gap-0 py-1.5 text-sm font-bold',
+                      completed && 'opacity-50',
+                    )}
+                  >
+                    <span>{digit}</span>
+                  </ToolButton>
+                )
+              })}
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => applySudokuDigit(0)}
+                disabled={selectedCell === null || showSudokuSolution || sudokuWon}
+                title={copy.eraseBtn}
+                className="py-1.5"
+              >
+                <Eraser className="h-4 w-4" />
+              </ToolButton>
+            </div>
+
+            {/* Action Toolbar */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <ToolButton
+                variant="primary"
+                size="sm"
+                onClick={() => setSudokuSeed(makeFreshRandomSeed())}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{copy.newRandomSudoku}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant={notesMode ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setNotesMode((v) => !v)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>{copy.notesMode}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={handleSudokuHint}
+                disabled={sudokuWon || showSudokuSolution}
+              >
+                <Lightbulb className="h-3.5 w-3.5" />
+                <span>{copy.hintBtn}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={handleCheckProgress}
+                disabled={sudokuWon || showSudokuSolution}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{copy.checkBtn}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowSudokuSolution((v) => !v)}
+              >
+                {showSudokuSolution ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                <span>{showSudokuSolution ? copy.hideAnswer : copy.showAnswer}</span>
+              </ToolButton>
+
+              <ToolButton variant="ghost" size="sm" onClick={handleResetSudokuBoard}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.resetBoard}</span>
+              </ToolButton>
+            </div>
+          </div>
+        )}
+      </ToolPanel>
+
+      {/* Externalized Keyboard / Operation Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {activeTab === 'maze' ? copy.mazePlayHint : copy.sudokuPlayHint}
+      </p>
     </div>
   )
 }

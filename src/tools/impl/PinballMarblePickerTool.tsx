@@ -3,10 +3,10 @@ import {
   FastForward,
   Flag,
   Gauge,
-  History,
   Play,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
@@ -17,12 +17,10 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
   ToolToggle,
   cn,
@@ -238,8 +236,7 @@ const PRESETS: Record<PresetId, Record<LocaleId, string>> = {
 }
 
 interface ToolCopy {
-  arenaEyebrow: string
-  arenaTitle: string
+  setupBtn: string
   dropBtn: string
   droppingBtn: string
   dropAgainBtn: string
@@ -252,20 +249,21 @@ interface ToolCopy {
   statusRacing: string
   statusPodium: string
   statusFinished: string
-  courseLabel: string
   courseClassic: string
   courseWindmill: string
   courseGauntlet: string
-  modeLabel: string
+  courseShortClassic: string
+  courseShortWindmill: string
+  courseShortGauntlet: string
   modeFirst: string
   modeLast: string
+  modeShortFirst: string
+  modeShortLast: string
   noRepeatLabel: string
   slowMoLabel: string
   resetRoster: string
   allEliminated: string
   needTwoWarning: string
-  configEyebrow: string
-  configTitle: string
   presetsLabel: string
   presetStandup: string
   presetLunch: string
@@ -277,33 +275,22 @@ interface ToolCopy {
   entriesPlaceholder: string
   shuffleEntries: string
   cappedNotice: string
-  rosterEyebrow: string
   rosterTitle: string
   winnerBannerFirst: string
   winnerBannerLast: string
   podiumTitle: string
   eliminatedFeedTitle: string
-  liveStandingsEyebrow: string
   liveStandingsTitle: string
-  waitingDrop: string
   place1: string
   place2: string
   place3: string
   outTag: string
   survivorTag: string
   hitCountsTitle: string
-  noHitsYet: string
-  historyEyebrow: string
   historyTitle: string
   copyResults: string
   exportCsv: string
   clearHistory: string
-  emptyHistory: string
-  statActiveMarbles: string
-  statRounds: string
-  statTopWinner: string
-  statLastTime: string
-  noneYet: string
   colRound: string
   colWinner: string
   colCourse: string
@@ -313,16 +300,16 @@ interface ToolCopy {
   colTimestamp: string
   msUnit: string
   winsUnit: string
-  remainingSub: string
+  roundsUnit: string
   marblesUnit: string
   gateLabel: string
   finishLabel: string
+  stageHint: string
 }
 
 const COPY: Record<LocaleId, ToolCopy> = {
   en: {
-    arenaEyebrow: '2D Physics Arena',
-    arenaTitle: 'Pinball Marble Run',
+    setupBtn: 'Roster & Setup',
     dropBtn: 'Drop Marbles',
     droppingBtn: 'Racing…',
     dropAgainBtn: 'Drop Again',
@@ -331,24 +318,25 @@ const COPY: Record<LocaleId, ToolCopy> = {
     soundOn: 'Sound On',
     soundOff: 'Muted',
     slowMoBadge: 'SLOW-MO 0.35×',
-    statusReady: 'Ready at Gate',
-    statusRacing: 'Live Race',
-    statusPodium: 'Podium Settling',
-    statusFinished: 'Race Complete',
-    courseLabel: 'Course Map',
+    statusReady: 'Ready',
+    statusRacing: 'Racing',
+    statusPodium: 'Podium',
+    statusFinished: 'Finished',
     courseClassic: 'Classic Pinball Funnel',
     courseWindmill: 'Twin Windmill Arena',
     courseGauntlet: 'Chaos Bumper Gauntlet',
-    modeLabel: 'Win Mode',
+    courseShortClassic: 'Classic',
+    courseShortWindmill: 'Windmill',
+    courseShortGauntlet: 'Gauntlet',
     modeFirst: 'First Across Finish',
     modeLast: 'Last Marble Standing',
+    modeShortFirst: '1st Wins',
+    modeShortLast: 'Last Standing',
     noRepeatLabel: 'No-repeat elimination',
     slowMoLabel: 'Slow-mo photo finish',
     resetRoster: 'Reset Roster',
     allEliminated: 'Every participant has already won! Click Reset Roster to start a fresh cycle.',
     needTwoWarning: 'Add at least 1 active participant to drop marbles (2+ recommended for races).',
-    configEyebrow: 'Roster & Course',
-    configTitle: 'Participants & Rules',
     presetsLabel: 'Quick Presets',
     presetStandup: 'Team Standup',
     presetLunch: 'Lunch Pick',
@@ -360,33 +348,22 @@ const COPY: Record<LocaleId, ToolCopy> = {
     entriesPlaceholder: 'Alex\nMaya * 2\nKenji',
     shuffleEntries: 'Shuffle List',
     cappedNotice: 'Total marbles capped at 36 for smooth physics.',
-    rosterEyebrow: 'Active Roster',
     rosterTitle: 'Marble Lineup',
     winnerBannerFirst: 'Race Champion',
     winnerBannerLast: 'Last Marble Standing',
     podiumTitle: 'Top 3 Podium',
     eliminatedFeedTitle: 'Elimination Order',
-    liveStandingsEyebrow: 'Timing Gate',
-    liveStandingsTitle: 'Live Standings & Hits',
-    waitingDrop: 'Press Drop Marbles to release the start gate.',
+    liveStandingsTitle: 'Live Standings & Hit Distribution',
     place1: '1st',
     place2: '2nd',
     place3: '3rd',
     outTag: 'OUT',
     survivorTag: 'WINNER',
     hitCountsTitle: 'Win Distribution Across Rounds',
-    noHitsYet: 'Complete a race to track participant hit counts.',
-    historyEyebrow: 'Race Telemetry',
     historyTitle: 'Round History',
     copyResults: 'Copy Results',
     exportCsv: 'Export CSV',
     clearHistory: 'Clear',
-    emptyHistory: 'No races recorded yet. Drop the marbles to log your first round.',
-    statActiveMarbles: 'Active Marbles',
-    statRounds: 'Rounds Run',
-    statTopWinner: 'Top Winner',
-    statLastTime: 'Last Finish',
-    noneYet: '—',
     colRound: 'Round',
     colWinner: 'Winner',
     colCourse: 'Course',
@@ -396,14 +373,14 @@ const COPY: Record<LocaleId, ToolCopy> = {
     colTimestamp: 'Time of Day',
     msUnit: 'ms',
     winsUnit: 'wins',
-    remainingSub: 'participants active',
+    roundsUnit: 'rounds',
     marblesUnit: 'marbles',
     gateLabel: 'START GATE',
     finishLabel: 'FINISH',
+    stageHint: 'Switch courses or win rules in the top bar · Open Roster & Setup to edit entries & weights',
   },
   'zh-CN': {
-    arenaEyebrow: '2D 物理弹珠赛道',
-    arenaTitle: '弹珠大冒险抽签机',
+    setupBtn: '名单与设置',
     dropBtn: '释放弹珠',
     droppingBtn: '竞速中…',
     dropAgainBtn: '再来一局',
@@ -412,24 +389,25 @@ const COPY: Record<LocaleId, ToolCopy> = {
     soundOn: '音效开启',
     soundOff: '已静音',
     slowMoBadge: '慢动作 0.35×',
-    statusReady: '起点待发',
-    statusRacing: '激烈竞速',
-    statusPodium: '领奖台结算',
-    statusFinished: '本轮结束',
-    courseLabel: '赛道地图',
+    statusReady: '待发',
+    statusRacing: '竞速中',
+    statusPodium: '结算中',
+    statusFinished: '已结束',
     courseClassic: '经典弹珠漏斗',
     courseWindmill: '双风车竞技场',
     courseGauntlet: '狂暴弹射阵',
-    modeLabel: '获胜规则',
+    courseShortClassic: '经典漏斗',
+    courseShortWindmill: '双风车',
+    courseShortGauntlet: '弹射阵',
     modeFirst: '率先冲线夺冠',
     modeLast: '最后存活获胜',
+    modeShortFirst: '率先冲线',
+    modeShortLast: '最后存活',
     noRepeatLabel: '不重复淘汰模式',
     slowMoLabel: '冲线慢动作特写',
     resetRoster: '重置名单',
     allEliminated: '所有参与者均已中签！点击「重置名单」开启新一轮循环。',
     needTwoWarning: '请至少保留 1 名有效参与者（推荐 2 名及以上开启竞速）。',
-    configEyebrow: '名单与赛制',
-    configTitle: '参与者与赛道设置',
     presetsLabel: '内置场景预设',
     presetStandup: '团队站会',
     presetLunch: '午餐吃什么',
@@ -441,33 +419,22 @@ const COPY: Record<LocaleId, ToolCopy> = {
     entriesPlaceholder: '阿林\n小周 * 2\n思琪',
     shuffleEntries: '打乱顺序',
     cappedNotice: '为保证物理流畅，弹珠总数上限为 36 颗。',
-    rosterEyebrow: '出场阵容',
     rosterTitle: '弹珠编号对照',
     winnerBannerFirst: '本轮冠军',
     winnerBannerLast: '最终幸存者',
     podiumTitle: '前三名领奖台',
     eliminatedFeedTitle: '出局与决胜顺序',
-    liveStandingsEyebrow: '终点计时门',
     liveStandingsTitle: '实时排名与命中统计',
-    waitingDrop: '点击「释放弹珠」开启起点闸门。',
     place1: '第1名',
     place2: '第2名',
     place3: '第3名',
     outTag: '淘汰',
     survivorTag: '胜出',
     hitCountsTitle: '累计中签次数分布',
-    noHitsYet: '完成首轮竞速后将自动统计各参与者命中次数。',
-    historyEyebrow: '赛事遥测',
     historyTitle: '历史回合记录',
     copyResults: '复制结果',
     exportCsv: '导出 CSV',
     clearHistory: '清空',
-    emptyHistory: '暂无记录，释放弹珠即可记录第一轮结果。',
-    statActiveMarbles: '在场弹珠',
-    statRounds: '已完成回合',
-    statTopWinner: '最高频胜者',
-    statLastTime: '上轮用时',
-    noneYet: '—',
     colRound: '回合',
     colWinner: '胜者',
     colCourse: '赛道',
@@ -477,14 +444,14 @@ const COPY: Record<LocaleId, ToolCopy> = {
     colTimestamp: '时间',
     msUnit: 'ms',
     winsUnit: '次',
-    remainingSub: '位参与者待抽',
+    roundsUnit: '轮',
     marblesUnit: '颗弹珠',
     gateLabel: '起点闸门',
     finishLabel: '终点线',
+    stageHint: '可在顶栏切换赛道地图与胜负规则 · 点击「名单与设置」编辑参与者和权重',
   },
   ja: {
-    arenaEyebrow: '2D 物理アリーナ',
-    arenaTitle: 'ピンボール・マーブル抽選',
+    setupBtn: '参加者・設定',
     dropBtn: 'マーブル投下',
     droppingBtn: 'レース中…',
     dropAgainBtn: 'もう一度投下',
@@ -493,24 +460,25 @@ const COPY: Record<LocaleId, ToolCopy> = {
     soundOn: '効果音 ON',
     soundOff: 'ミュート',
     slowMoBadge: 'スロー 0.35×',
-    statusReady: 'ゲート待機中',
-    statusRacing: 'レース進行中',
-    statusPodium: '表彰台確定中',
-    statusFinished: 'レース終了',
-    courseLabel: 'コースマップ',
+    statusReady: '待機',
+    statusRacing: 'レース中',
+    statusPodium: '確定中',
+    statusFinished: '終了',
     courseClassic: 'クラシック・ピンボール',
     courseWindmill: 'ツイン風車アリーナ',
     courseGauntlet: 'カオス・バンパー試練',
-    modeLabel: '勝利ルール',
+    courseShortClassic: 'クラシック',
+    courseShortWindmill: 'ツイン風車',
+    courseShortGauntlet: 'カオス陣',
     modeFirst: '1着ゴール勝利',
     modeLast: 'ラスト1個サバイバル',
+    modeShortFirst: '1着勝利',
+    modeShortLast: 'ラスト生存',
     noRepeatLabel: '重複なし除外モード',
     slowMoLabel: 'ゴール直前スロー演出',
     resetRoster: '名簿をリセット',
     allEliminated: '全員が当選済みです！「名簿をリセット」で新しいサイクルを開始してください。',
     needTwoWarning: '有効な参加者を1名以上入力してください（レースは2名以上推奨）。',
-    configEyebrow: '参加者＆ルール',
-    configTitle: 'エントリー・コース設定',
     presetsLabel: 'プリセット',
     presetStandup: '朝会チーム',
     presetLunch: 'ランチ選び',
@@ -522,33 +490,22 @@ const COPY: Record<LocaleId, ToolCopy> = {
     entriesPlaceholder: '佐藤\n鈴木 * 2\n高橋',
     shuffleEntries: '並び替え',
     cappedNotice: '物理演算の安定性のため最大36球に制限されます。',
-    rosterEyebrow: 'エントリー',
     rosterTitle: 'マーブル一覧',
     winnerBannerFirst: 'レース優勝',
     winnerBannerLast: '最終サバイバー',
     podiumTitle: 'トップ3 表彰台',
     eliminatedFeedTitle: '脱落・決着順',
-    liveStandingsEyebrow: 'フィニッシュ計測',
     liveStandingsTitle: 'ライブ順位＆当選集計',
-    waitingDrop: '「マーブル投下」を押してスタートゲートを開放します。',
     place1: '1位',
     place2: '2位',
     place3: '3位',
     outTag: '脱落',
     survivorTag: '勝者',
     hitCountsTitle: 'ラウンド通算の当選分布',
-    noHitsYet: 'レースを完了すると参加者ごとの当選回数が集計されます。',
-    historyEyebrow: 'レース記録',
     historyTitle: '履歴ログ',
     copyResults: '結果をコピー',
     exportCsv: 'CSV 出力',
     clearHistory: 'クリア',
-    emptyHistory: 'まだ履歴がありません。マーブルを投下して最初のレースを始めましょう。',
-    statActiveMarbles: '出走マーブル',
-    statRounds: '実施ラウンド',
-    statTopWinner: '最多当選',
-    statLastTime: '前回タイム',
-    noneYet: '—',
     colRound: '回',
     colWinner: '勝者',
     colCourse: 'コース',
@@ -558,10 +515,11 @@ const COPY: Record<LocaleId, ToolCopy> = {
     colTimestamp: '時刻',
     msUnit: 'ms',
     winsUnit: '勝',
-    remainingSub: '名が有効',
+    roundsUnit: '回',
     marblesUnit: '球',
     gateLabel: 'スタートゲート',
     finishLabel: 'ゴール',
+    stageHint: '上部バーでコースや勝利ルールを切替 · 「参加者・設定」で名簿と重みを編集できます',
   },
 }
 
@@ -1087,6 +1045,7 @@ export function PinballMarblePickerTool() {
   const copy = useLocalizedCopy(COPY)
 
   const [preset, setPreset] = useState<PresetId>('standup')
+  const [setupOpen, setSetupOpen] = useState(false)
   const [entriesText, setEntriesText] = useState<string>(() => PRESETS.standup[locale])
   const [hasCustomInput, setHasCustomInput] = useState(false)
 
@@ -2311,13 +2270,6 @@ export function PinballMarblePickerTool() {
   // -------------------------------------------------------------------------
   // Derived Stats, Copy Text & CSV Export
   // -------------------------------------------------------------------------
-  const topWinnerEntry = useMemo(() => {
-    const entries = Object.entries(hitCounts)
-    if (entries.length === 0) return null
-    entries.sort((a, b) => b[1] - a[1])
-    return { name: entries[0][0], count: entries[0][1] }
-  }, [hitCounts])
-
   const hitDistribution = useMemo(() => {
     const totalWins = Object.values(hitCounts).reduce((a, b) => a + b, 0)
     if (totalWins === 0) return []
@@ -2408,263 +2360,145 @@ export function PinballMarblePickerTool() {
   }, [finishEntries, displayWinMode])
 
   return (
-    <div className="space-y-5">
-      {/* Top KPI Tiles */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
-          label={copy.statActiveMarbles}
-          value={`${marbleAllocation.total} / ${MAX_MARBLES}`}
-          sub={`${activeParticipants.length} ${copy.remainingSub}`}
-        />
-        <StatTile label={copy.statRounds} value={history.length} />
-        <StatTile
-          label={copy.statTopWinner}
-          value={topWinnerEntry ? topWinnerEntry.name : copy.noneYet}
-          sub={
-            topWinnerEntry
-              ? `${topWinnerEntry.count} ${copy.winsUnit}`
-              : undefined
-          }
-        />
-        <StatTile
-          label={copy.statLastTime}
-          value={
-            roundWinner
-              ? `${roundWinner.finishTimeMs.toLocaleString()} ${copy.msUnit}`
-              : isRunning
-                ? `${elapsedMsUi.toLocaleString()} ${copy.msUnit}`
-                : copy.noneYet
-          }
-        />
-      </div>
-
-      {/* Main Split: Physics Arena (Left) + Controls & Standings (Right) */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* Left: Interactive 2D Canvas Physics Arena */}
-        <ToolPanel
-          eyebrow={copy.arenaEyebrow}
-          title={copy.arenaTitle}
-          className="lg:col-span-7"
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolBadge
-                tone={
-                  slowMoActive
-                    ? 'danger'
-                    : isRunning
-                      ? 'accent'
-                      : racePhase === 'finished'
-                        ? 'success'
-                        : 'neutral'
-                }
-              >
-                {slowMoActive ? copy.slowMoBadge : statusLabel}
-              </ToolBadge>
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setSoundEnabled((prev) => !prev)}
-                aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
-              >
-                {soundEnabled ? (
-                  <Volume2 className="h-3.5 w-3.5" />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5" />
-                )}
-                <span>{soundEnabled ? copy.soundOn : copy.soundOff}</span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div className="flex flex-col items-center gap-4">
-            {/* Responsive HiDPI Canvas */}
-            <div className="relative w-full max-w-[540px] overflow-hidden border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] shadow-sm">
-              <canvas
-                ref={canvasRef}
-                width={ARENA_W}
-                height={ARENA_H}
-                className="block aspect-[640/720] w-full"
-              />
-            </div>
-
-            {/* Alerts when roster exhausted */}
-            {noRepeat && activeParticipants.length === 0 && allParticipants.length > 0 && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-2 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--pt-ink)]">
-                <span>{copy.allEliminated}</span>
-                <ToolButton variant="primary" size="sm" onClick={handleResetRoster}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{copy.resetRoster}</span>
-                </ToolButton>
-              </div>
-            )}
-
-            {allParticipants.length === 0 && (
-              <div className="w-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5 text-xs text-[var(--pt-ink-muted)]">
-                {copy.needTwoWarning}
-              </div>
-            )}
-
-            {/* Primary Arena Action Bar */}
-            <div className="flex w-full flex-wrap items-center justify-center gap-2.5">
-              <ToolButton
-                variant="primary"
-                disabled={
-                  activeParticipants.length === 0 ||
-                  racePhase === 'racing'
-                }
-                onClick={handleDropMarbles}
-                className="px-6 py-2.5 text-sm"
-              >
-                <Play className="h-4 w-4" />
-                <span>
-                  {racePhase === 'racing'
-                    ? copy.droppingBtn
-                    : racePhase === 'finished' || racePhase === 'podium'
-                      ? copy.dropAgainBtn
-                      : copy.dropBtn}
-                </span>
-              </ToolButton>
-
-              {isRunning && (
-                <ToolButton
-                  variant="secondary"
-                  onClick={handleInstantFinish}
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Main Interactive 2D Canvas Physics Arena */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Course Switcher */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  ['classic', copy.courseShortClassic],
+                  ['windmill', copy.courseShortWindmill],
+                  ['gauntlet', copy.courseShortGauntlet],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={course === id}
+                  onClick={() => handleCourseChange(id)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                    course === id
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
                 >
-                  <FastForward className="h-4 w-4" />
-                  <span>{copy.skipBtn}</span>
-                </ToolButton>
-              )}
-
-              <ToolButton
-                variant="ghost"
-                onClick={() => stageReadyArena(activeParticipants, course)}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>{copy.resetArenaBtn}</span>
-              </ToolButton>
+                  {label}
+                </button>
+              ))}
             </div>
 
-            {/* Winner & Podium Highlight Banner */}
-            {roundWinner && (
-              <div className="w-full space-y-3 border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white/70 pt-mono text-sm font-extrabold text-white shadow"
-                      style={{ backgroundColor: roundWinner.color }}
-                    >
-                      #{roundWinner.marbleNumber}
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <Trophy className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                        <span className="pt-label">
-                          {displayWinMode === 'first'
-                            ? copy.winnerBannerFirst
-                            : copy.winnerBannerLast}
-                        </span>
-                      </div>
-                      <div className="pt-display mt-0.5 text-2xl font-extrabold text-[var(--pt-accent)]">
-                        {roundWinner.name}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ToolBadge tone="accent2">
-                      {roundWinner.finishTimeMs.toLocaleString()} {copy.msUnit}
-                    </ToolBadge>
-                    <ToolBadge tone="neutral">{courseName(course)}</ToolBadge>
-                  </div>
-                </div>
+            {/* Win Mode Switcher */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  ['first', copy.modeShortFirst],
+                  ['last', copy.modeShortLast],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={isRunning}
+                  aria-pressed={winMode === id}
+                  onClick={() => handleWinModeChange(id)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                    winMode === id
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-                {/* Top 3 Podium Cards */}
-                {podiumTop3.length > 0 && (
-                  <div className="border-t border-[var(--pt-border-subtle)] pt-3">
-                    <div className="pt-label mb-2">{copy.podiumTitle}</div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      {podiumTop3.map((entry, idx) => (
-                        <div
-                          key={entry.marbleId}
-                          className={cn(
-                            'flex items-center justify-between gap-2 border px-2.5 py-2 text-xs',
-                            idx === 0
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)]',
-                          )}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
-                              {idx === 0
-                                ? copy.place1
-                                : idx === 1
-                                  ? copy.place2
-                                  : copy.place3}
-                            </span>
-                            <span
-                              className="h-3 w-3 shrink-0 rounded-full"
-                              style={{ backgroundColor: entry.color }}
-                            />
-                            <span className="truncate font-semibold text-[var(--pt-ink)]">
-                              {entry.name}
-                            </span>
-                          </div>
-                          <span className="pt-mono shrink-0 text-xs text-[var(--pt-ink-muted)]">
-                            {entry.finishTimeMs}
-                            {copy.msUnit}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            <ToolBadge
+              tone={
+                slowMoActive
+                  ? 'danger'
+                  : isRunning
+                    ? 'accent'
+                    : racePhase === 'finished'
+                      ? 'success'
+                      : 'neutral'
+              }
+            >
+              {slowMoActive ? copy.slowMoBadge : statusLabel}
+            </ToolBadge>
+
+            {/* Compact Tabular Telemetry */}
+            <div className="flex items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+              <span>
+                {marbleAllocation.total}/{MAX_MARBLES} {copy.marblesUnit}
+              </span>
+              {history.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {history.length} {copy.roundsUnit}
+                  </span>
+                </>
+              )}
+              {(isRunning || roundWinner) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {(roundWinner ? roundWinner.finishTimeMs : elapsedMsUi).toLocaleString()}{' '}
+                    {copy.msUnit}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
-        </ToolPanel>
 
-        {/* Right Column: Configuration + Live Standings */}
-        <div className="flex flex-col gap-5 lg:col-span-5">
-          {/* Course, Rules & Participants */}
-          <ToolPanel
-            eyebrow={copy.configEyebrow}
-            title={copy.configTitle}
-            actions={
-              noRepeat && eliminatedNames.size > 0 ? (
-                <ToolButton variant="ghost" size="sm" onClick={handleResetRoster}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{copy.resetRoster}</span>
-                </ToolButton>
-              ) : undefined
-            }
-          >
-            <div className="space-y-4">
-              {/* Course Map & Win Mode */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <ToolField label={copy.courseLabel}>
-                  <ToolSelect
-                    value={course}
-                    onChange={(e) => handleCourseChange(e.target.value as CourseId)}
-                  >
-                    <option value="classic">{copy.courseClassic}</option>
-                    <option value="windmill">{copy.courseWindmill}</option>
-                    <option value="gauntlet">{copy.courseGauntlet}</option>
-                  </ToolSelect>
-                </ToolField>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
+              title={soundEnabled ? copy.soundOn : copy.soundOff}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </ToolButton>
 
-                <ToolField label={copy.modeLabel}>
-                  <ToolSelect
-                    value={winMode}
-                    disabled={isRunning}
-                    onChange={(e) => handleWinModeChange(e.target.value as WinMode)}
-                  >
-                    <option value="first">{copy.modeFirst}</option>
-                    <option value="last">{copy.modeLast}</option>
-                  </ToolSelect>
-                </ToolField>
-              </div>
+            <ToolButton
+              variant={setupOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSetupOpen((v) => !v)}
+              aria-expanded={setupOpen}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.setupBtn}</span>
+            </ToolButton>
 
-              {/* Rule Toggles */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5">
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => stageReadyArena(activeParticipants, course)}
+              title={copy.resetArenaBtn}
+              aria-label={copy.resetArenaBtn}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Roster & Rules Drawer */}
+        {setupOpen && (
+          <div className="mb-3 space-y-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <ToolToggle
                   checked={noRepeat}
                   onChange={(next) => {
@@ -2680,63 +2514,72 @@ export function PinballMarblePickerTool() {
                 />
               </div>
 
-              {/* Presets */}
-              <ToolField label={copy.presetsLabel}>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      ['standup', copy.presetStandup],
-                      ['lunch', copy.presetLunch],
-                      ['raffle', copy.presetRaffle],
-                      ['classroom', copy.presetClassroom],
-                      ['grandprix', copy.presetGrandprix],
-                    ] as Array<[PresetId, string]>
-                  ).map(([id, label]) => (
-                    <ToolButton
-                      key={id}
-                      variant={!hasCustomInput && preset === id ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => handleSelectPreset(id)}
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      <span>{label}</span>
-                    </ToolButton>
-                  ))}
-                </div>
-              </ToolField>
-
-              {/* Participants Textarea */}
-              <ToolField
-                label={copy.entriesLabel}
-                hint={copy.entriesHint}
-                actions={
-                  <ToolButton variant="ghost" size="sm" onClick={handleShuffleList}>
-                    <Shuffle className="h-3.5 w-3.5" />
-                    <span>{copy.shuffleEntries}</span>
-                  </ToolButton>
-                }
-              >
-                <ToolTextarea
-                  rows={6}
-                  value={entriesText}
-                  onChange={(e) => {
-                    setHasCustomInput(true)
-                    setEntriesText(e.target.value)
-                  }}
-                  placeholder={copy.entriesPlaceholder}
-                />
-              </ToolField>
-
-              {(marbleAllocation.capped || participantsTruncated) && (
-                <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--pt-warning)]">
-                  <Gauge className="h-3.5 w-3.5 shrink-0" />
-                  <span>{copy.cappedNotice}</span>
-                </div>
+              {noRepeat && eliminatedNames.size > 0 && (
+                <ToolButton variant="ghost" size="sm" onClick={handleResetRoster}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.resetRoster}</span>
+                </ToolButton>
               )}
+            </div>
 
-              {/* Compact Marble Lineup Chips */}
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="space-y-2.5">
+                <ToolField label={copy.presetsLabel}>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ['standup', copy.presetStandup],
+                        ['lunch', copy.presetLunch],
+                        ['raffle', copy.presetRaffle],
+                        ['classroom', copy.presetClassroom],
+                        ['grandprix', copy.presetGrandprix],
+                      ] as Array<[PresetId, string]>
+                    ).map(([id, label]) => (
+                      <ToolButton
+                        key={id}
+                        variant={!hasCustomInput && preset === id ? 'primary' : 'ghost'}
+                        size="sm"
+                        onClick={() => handleSelectPreset(id)}
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>{label}</span>
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+
+                <ToolField
+                  label={copy.entriesLabel}
+                  hint={copy.entriesHint}
+                  actions={
+                    <ToolButton variant="ghost" size="sm" onClick={handleShuffleList}>
+                      <Shuffle className="h-3.5 w-3.5" />
+                      <span>{copy.shuffleEntries}</span>
+                    </ToolButton>
+                  }
+                >
+                  <ToolTextarea
+                    rows={5}
+                    value={entriesText}
+                    onChange={(e) => {
+                      setHasCustomInput(true)
+                      setEntriesText(e.target.value)
+                    }}
+                    placeholder={copy.entriesPlaceholder}
+                    className="pt-mono text-xs"
+                  />
+                </ToolField>
+
+                {(marbleAllocation.capped || participantsTruncated) && (
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--pt-warning)]">
+                    <Gauge className="h-3.5 w-3.5 shrink-0" />
+                    <span>{copy.cappedNotice}</span>
+                  </div>
+                )}
+              </div>
+
               {allParticipants.length > 0 && (
-                <div>
+                <div className="flex flex-col">
                   <div className="mb-1.5 flex items-center justify-between">
                     <span className="pt-label flex items-center gap-1">
                       <Users className="h-3 w-3" />
@@ -2746,14 +2589,14 @@ export function PinballMarblePickerTool() {
                       {marbleAllocation.total} {copy.marblesUnit}
                     </span>
                   </div>
-                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-2">
+                  <div className="flex max-h-44 flex-wrap content-start gap-1.5 overflow-y-auto border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] p-2">
                     {allParticipants.map((p) => {
                       const isOut = noRepeat && eliminatedNames.has(p.name)
                       return (
                         <span
                           key={p.id}
                           className={cn(
-                            'inline-flex items-center gap-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 text-xs font-medium text-[var(--pt-ink)]',
+                            'inline-flex items-center gap-1.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 text-xs font-medium text-[var(--pt-ink)]',
                             isOut && 'line-through opacity-40',
                           )}
                         >
@@ -2774,15 +2617,163 @@ export function PinballMarblePickerTool() {
                 </div>
               )}
             </div>
-          </ToolPanel>
+          </div>
+        )}
 
-          {/* Live Standings & Hit Counts */}
-          <ToolPanel
-            eyebrow={copy.liveStandingsEyebrow}
-            title={copy.liveStandingsTitle}
+        {/* Centered Physics Arena Centerpiece */}
+        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+          {/* Responsive HiDPI Canvas constrained to fit 1280x800 & 1440x900 with zero clipping */}
+          <div
+            className="relative overflow-hidden border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] shadow-sm"
+            style={{ width: 'min(100%, min(480px, calc((100svh - 21rem) * 0.8889)))' }}
           >
-            <div className="space-y-4">
-              {/* Live Gate Crossings */}
+            <canvas
+              ref={canvasRef}
+              width={ARENA_W}
+              height={ARENA_H}
+              className="block aspect-[640/720] w-full"
+            />
+          </div>
+
+          {/* Alerts when roster exhausted */}
+          {noRepeat && activeParticipants.length === 0 && allParticipants.length > 0 && (
+            <div className="flex w-full max-w-[540px] flex-wrap items-center justify-between gap-2 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-3.5 py-2 text-xs text-[var(--pt-ink)]">
+              <span>{copy.allEliminated}</span>
+              <ToolButton variant="primary" size="sm" onClick={handleResetRoster}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.resetRoster}</span>
+              </ToolButton>
+            </div>
+          )}
+
+          {allParticipants.length === 0 && (
+            <div className="w-full max-w-[540px] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2 text-center text-xs text-[var(--pt-ink-muted)]">
+              {copy.needTwoWarning}
+            </div>
+          )}
+
+          {/* Primary Arena Action Bar */}
+          <div className="flex w-full flex-wrap items-center justify-center gap-2">
+            <ToolButton
+              variant="primary"
+              disabled={activeParticipants.length === 0 || racePhase === 'racing'}
+              onClick={handleDropMarbles}
+              className="px-6"
+            >
+              <Play className="h-4 w-4" />
+              <span>
+                {racePhase === 'racing'
+                  ? copy.droppingBtn
+                  : racePhase === 'finished' || racePhase === 'podium'
+                    ? copy.dropAgainBtn
+                    : copy.dropBtn}
+              </span>
+            </ToolButton>
+
+            {isRunning && (
+              <ToolButton variant="secondary" onClick={handleInstantFinish}>
+                <FastForward className="h-4 w-4" />
+                <span>{copy.skipBtn}</span>
+              </ToolButton>
+            )}
+
+            <ToolButton
+              variant="ghost"
+              size="sm"
+              onClick={() => stageReadyArena(activeParticipants, course)}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{copy.resetArenaBtn}</span>
+            </ToolButton>
+          </div>
+
+          {/* Winner & Podium Highlight Banner (rendered only after a round winner is crowned) */}
+          {roundWinner && (
+            <div className="w-full max-w-[680px] space-y-2.5 border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white/70 pt-mono text-xs font-extrabold text-white shadow"
+                    style={{ backgroundColor: roundWinner.color }}
+                  >
+                    #{roundWinner.marbleNumber}
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Trophy className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                      <span className="pt-label">
+                        {displayWinMode === 'first'
+                          ? copy.winnerBannerFirst
+                          : copy.winnerBannerLast}
+                      </span>
+                    </div>
+                    <div className="pt-display text-xl font-extrabold text-[var(--pt-accent)]">
+                      {roundWinner.name}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolBadge tone="accent2">
+                    {roundWinner.finishTimeMs.toLocaleString()} {copy.msUnit}
+                  </ToolBadge>
+                  <ToolBadge tone="neutral">{courseName(course)}</ToolBadge>
+                </div>
+              </div>
+
+              {podiumTop3.length > 0 && (
+                <div className="border-t border-[var(--pt-border-subtle)] pt-2.5">
+                  <div className="pt-label mb-1.5">{copy.podiumTitle}</div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {podiumTop3.map((entry, idx) => (
+                      <div
+                        key={entry.marbleId}
+                        className={cn(
+                          'flex items-center justify-between gap-2 border px-2.5 py-1.5 text-xs',
+                          idx === 0
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)]',
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
+                            {idx === 0
+                              ? copy.place1
+                              : idx === 1
+                                ? copy.place2
+                                : copy.place3}
+                          </span>
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: entry.color }}
+                          />
+                          <span className="truncate font-semibold text-[var(--pt-ink)]">
+                            {entry.name}
+                          </span>
+                        </div>
+                        <span className="pt-mono shrink-0 text-xs text-[var(--pt-ink-muted)]">
+                          {entry.finishTimeMs}
+                          {copy.msUnit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Stage Hint */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.stageHint}
+      </p>
+
+      {/* Live Standings & Win Distribution (shown only when populated) */}
+      {(finishEntries.length > 0 || hitDistribution.length > 0) && (
+        <ToolPanel title={copy.liveStandingsTitle}>
+          <div className="grid gap-4 md:grid-cols-2">
+            {finishEntries.length > 0 && (
               <div>
                 <div className="pt-label mb-1.5 flex items-center gap-1.5">
                   <Flag className="h-3 w-3" />
@@ -2792,138 +2783,115 @@ export function PinballMarblePickerTool() {
                       : copy.eliminatedFeedTitle}
                   </span>
                 </div>
-                {finishEntries.length === 0 ? (
-                  <div className="border border-dashed border-[var(--pt-border-subtle)] px-3 py-4 text-center text-xs text-[var(--pt-ink-muted)]">
-                    {copy.waitingDrop}
-                  </div>
-                ) : (
-                  <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
-                    {finishEntries.map((entry, idx) => {
-                      const isWinnerRow = roundWinner?.marbleId === entry.marbleId
-                      const isLastModeOut = displayWinMode === 'last' && !isWinnerRow
-                      return (
-                        <div
-                          key={entry.marbleId}
-                          className={cn(
-                            'flex items-center justify-between gap-2 border px-2.5 py-1.5 text-xs',
-                            isWinnerRow
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] font-semibold'
-                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]',
-                          )}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="pt-mono w-10 shrink-0 text-xs font-bold text-[var(--pt-ink-muted)]">
-                              {displayWinMode === 'first'
-                                ? `#${idx + 1}`
-                                : isWinnerRow
-                                  ? copy.survivorTag
-                                  : `${copy.outTag} ${idx + 1}`}
-                            </span>
-                            <span
-                              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full pt-mono text-[0.75rem] font-bold text-white"
-                              style={{ backgroundColor: entry.color }}
-                            >
-                              {entry.marbleNumber}
-                            </span>
-                            <span
-                              className={cn(
-                                'truncate text-[var(--pt-ink)]',
-                                isLastModeOut && 'line-through opacity-65',
-                              )}
-                            >
-                              {entry.name}
-                            </span>
-                          </div>
-                          <span className="pt-mono shrink-0 text-xs text-[var(--pt-ink-muted)]">
-                            {entry.finishTimeMs.toLocaleString()} {copy.msUnit}
+                <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+                  {finishEntries.map((entry, idx) => {
+                    const isWinnerRow = roundWinner?.marbleId === entry.marbleId
+                    const isLastModeOut = displayWinMode === 'last' && !isWinnerRow
+                    return (
+                      <div
+                        key={entry.marbleId}
+                        className={cn(
+                          'flex items-center justify-between gap-2 border px-2.5 py-1.5 text-xs',
+                          isWinnerRow
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] font-semibold'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]',
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="pt-mono w-10 shrink-0 text-xs font-bold text-[var(--pt-ink-muted)]">
+                            {displayWinMode === 'first'
+                              ? `#${idx + 1}`
+                              : isWinnerRow
+                                ? copy.survivorTag
+                                : `${copy.outTag} ${idx + 1}`}
+                          </span>
+                          <span
+                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full pt-mono text-[0.75rem] font-bold text-white"
+                            style={{ backgroundColor: entry.color }}
+                          >
+                            {entry.marbleNumber}
+                          </span>
+                          <span
+                            className={cn(
+                              'truncate text-[var(--pt-ink)]',
+                              isLastModeOut && 'line-through opacity-65',
+                            )}
+                          >
+                            {entry.name}
                           </span>
                         </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Cross-Round Participant Hit Counts */}
-              <div className="border-t border-[var(--pt-border-subtle)] pt-3">
-                <div className="pt-label mb-2">{copy.hitCountsTitle}</div>
-                {hitDistribution.length === 0 ? (
-                  <p className="text-xs text-[var(--pt-ink-muted)]">
-                    {copy.noHitsYet}
-                  </p>
-                ) : (
-                  <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
-                    {hitDistribution.map((row) => (
-                      <div key={row.name} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="flex items-center gap-1.5 font-medium text-[var(--pt-ink)]">
-                            <span
-                              className="h-2.5 w-2.5 rounded-full"
-                              style={{ backgroundColor: row.color }}
-                            />
-                            <span className="truncate">{row.name}</span>
-                          </span>
-                          <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                            {row.count} {copy.winsUnit} ({row.pct}%)
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden bg-[var(--pt-surface-alt)]">
-                          <div
-                            className="h-full transition-all"
-                            style={{
-                              width: `${Math.max(4, row.pct)}%`,
-                              backgroundColor: row.color,
-                            }}
-                          />
-                        </div>
+                        <span className="pt-mono shrink-0 text-xs text-[var(--pt-ink-muted)]">
+                          {entry.finishTimeMs.toLocaleString()} {copy.msUnit}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    )
+                  })}
+                </div>
               </div>
-            </div>
-          </ToolPanel>
-        </div>
-      </div>
+            )}
 
-      {/* Round History & Export Panel */}
-      <ToolPanel
-        eyebrow={copy.historyEyebrow}
-        title={copy.historyTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton value={copySummaryText} label={copy.copyResults} />
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              disabled={history.length === 0}
-              onClick={handleExportCsv}
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{copy.exportCsv}</span>
-            </ToolButton>
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              disabled={history.length === 0}
-              onClick={() => {
-                setHistory([])
-                setHitCounts({})
-                roundCounterRef.current = 0
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{copy.clearHistory}</span>
-            </ToolButton>
+            {hitDistribution.length > 0 && (
+              <div>
+                <div className="pt-label mb-2">{copy.hitCountsTitle}</div>
+                <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
+                  {hitDistribution.map((row) => (
+                    <div key={row.name} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-1.5 font-medium text-[var(--pt-ink)]">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: row.color }}
+                          />
+                          <span className="truncate">{row.name}</span>
+                        </span>
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                          {row.count} {copy.winsUnit} ({row.pct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden bg-[var(--pt-surface-alt)]">
+                        <div
+                          className="h-full transition-all"
+                          style={{
+                            width: `${Math.max(4, row.pct)}%`,
+                            backgroundColor: row.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        }
-      >
-        {history.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-xs text-[var(--pt-ink-muted)]">
-            <History className="h-4 w-4" />
-            <span>{copy.emptyHistory}</span>
-          </div>
-        ) : (
+        </ToolPanel>
+      )}
+
+      {/* Round History & Export Panel (shown only when populated) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={copy.historyTitle}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <CopyButton value={copySummaryText} label={copy.copyResults} />
+              <ToolButton variant="secondary" size="sm" onClick={handleExportCsv}>
+                <Download className="h-3.5 w-3.5" />
+                <span>{copy.exportCsv}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setHistory([])
+                  setHitCounts({})
+                  roundCounterRef.current = 0
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.clearHistory}</span>
+              </ToolButton>
+            </div>
+          }
+        >
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
@@ -2976,8 +2944,8 @@ export function PinballMarblePickerTool() {
               </tbody>
             </table>
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }
