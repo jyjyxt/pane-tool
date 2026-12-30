@@ -1,4 +1,5 @@
 import { registerAirlockDetectors } from './airlockDetectors'
+import { registerEverydayTextDetectors } from './everydayDetectors'
 import { registerBuiltinFileRoutes } from './fileRoutes'
 import { registerBuiltinTextDetectors } from './textDetectors'
 
@@ -14,5 +15,6 @@ export function ensureBuiltinOmniDetectors(): void {
   initialized = true
   registerAirlockDetectors()
   registerBuiltinTextDetectors()
+  registerEverydayTextDetectors()
   registerBuiltinFileRoutes()
 }

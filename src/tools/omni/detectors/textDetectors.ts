@@ -1432,10 +1432,11 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
 
       if (trimmed.startsWith('<') && trimmed.endsWith('>') && /<\/[a-zA-Z][\w:-]*>$/.test(trimmed)) {
         const isSvg = /^<svg[\s>]/i.test(trimmed)
+        const isHtml = !isSvg && /<(?:html|body|div|p|span|a|ul|ol|li|h[1-6]|table|article|section)\b/i.test(trimmed)
         return {
           kind: 'structured-doc',
-          badge: isSvg ? 'SVG' : 'XML / HTML',
-          title: isSvg ? 'SVG Markup' : 'XML / HTML Markup',
+          badge: isSvg ? 'SVG' : isHtml ? 'HTML' : 'XML / HTML',
+          title: isSvg ? 'SVG Markup' : isHtml ? 'HTML Snippet' : 'XML / HTML Markup',
           summary: `${lines.length} lines · ${formatByteSize(new Blob([trimmed]).size)}`,
           fields: [{ label: sizeLabel, value: formatByteSize(new Blob([trimmed]).size), tone: 'accent' }],
           previewCode: trimmed.slice(0, 360),
@@ -1446,10 +1447,15 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
                 action('image-svg-optimizer', { en: 'SVG Optimizer', 'zh-CN': 'SVG 压缩优化', ja: 'SVG 最適化' }, trimmed, locale),
                 action('xml-formatter-converter', { en: 'XML Formatter', 'zh-CN': 'XML 格式化', ja: 'XML 整形' }, trimmed, locale),
               ]
-            : [
-                action('xml-formatter-converter', { en: 'XML Formatter', 'zh-CN': 'XML 格式化', ja: 'XML 整形' }, trimmed, locale),
-                action('text-diff', { en: 'Text Diff', 'zh-CN': '文本代码 Diff', ja: 'テキスト Diff' }, trimmed, locale),
-              ],
+            : isHtml
+              ? [
+                  action('html-to-markdown', { en: 'HTML → Markdown', 'zh-CN': 'HTML 转 Markdown', ja: 'HTML → Markdown' }, trimmed, locale),
+                  action('xml-formatter-converter', { en: 'XML / HTML Formatter', 'zh-CN': 'HTML 格式化', ja: 'HTML 整形' }, trimmed, locale),
+                ]
+              : [
+                  action('xml-formatter-converter', { en: 'XML Formatter', 'zh-CN': 'XML 格式化', ja: 'XML 整形' }, trimmed, locale),
+                  action('text-diff', { en: 'Text Diff', 'zh-CN': '文本代码 Diff', ja: 'テキスト Diff' }, trimmed, locale),
+                ],
         }
       }
 
