@@ -1,4 +1,4 @@
-import { Download, Grid3X3, Package } from 'lucide-react'
+import { Download, Grid3X3, Package, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
@@ -10,7 +10,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
-import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
+import { ImageFormatPicker, getImageFormatLabel } from '#/tools/image/ImageFormatPicker'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -21,6 +21,7 @@ import {
 } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type SplitMode = 'grid' | 'pixels'
 type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp'
@@ -330,237 +331,462 @@ export function ImageSplitterTool() {
     }
   }
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
+
+  const previewGridCols = mode === 'grid' ? clampGridCount(cols) : 3
+  const previewGridRows = mode === 'grid' ? clampGridCount(rows) : 2
+  const previewTileTotal = previewGridCols * previewGridRows
+
   return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-            tiles.forEach((t) => URL.revokeObjectURL(t.url))
-            setResult({ cols: 0, rows: 0, tiles: [] })
-          }}
-        />
-      )}
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Grid3X3 className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-              <div className="space-y-3.5">
-                <ToolField label={copy.presetsLabel}>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { label: '3×3', r: 3, c: 3 },
-                      { label: '2×2', r: 2, c: 2 },
-                      { label: '1×3', r: 1, c: 3 },
-                      { label: '3×1', r: 3, c: 1 },
-                      { label: '2×3', r: 2, c: 3 },
-                      { label: '4×4', r: 4, c: 4 },
-                    ].map((p) => (
-                      <ToolButton
-                        key={p.label}
-                        variant={
-                          mode === 'grid' && rows === p.r && cols === p.c
-                            ? 'primary'
-                            : 'secondary'
-                        }
-                        size="sm"
-                        onClick={() => applyPreset(p.r, p.c)}
-                      >
-                        {p.label}
-                      </ToolButton>
-                    ))}
-                  </div>
-                </ToolField>
-
-                <ToolField label={copy.modeLabel}>
-                  <ToolSelect
-                    value={mode}
-                    onChange={(e) => setMode(e.target.value as SplitMode)}
-                  >
-                    <option value="grid">{copy.modeGrid}</option>
-                    <option value="pixels">{copy.modePixels}</option>
-                  </ToolSelect>
-                </ToolField>
-
-                {mode === 'grid' ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <ToolField label={copy.colsLabel}>
-                      <ToolInput
-                        type="number"
-                        min={1}
-                        max={12}
-                        step={1}
-                        value={cols}
-                        onChange={(e) => setCols(clampGridCount(Number(e.target.value) || 1))}
-                      />
-                    </ToolField>
-                    <ToolField label={copy.rowsLabel}>
-                      <ToolInput
-                        type="number"
-                        min={1}
-                        max={12}
-                        step={1}
-                        value={rows}
-                        onChange={(e) => setRows(clampGridCount(Number(e.target.value) || 1))}
-                      />
-                    </ToolField>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <ToolField label={copy.tileWidthLabel}>
-                      <ToolInput
-                        type="number"
-                        min={16}
-                        max={4096}
-                        step={1}
-                        value={tileWInput}
-                        onChange={(e) => setTileWInput(e.target.value)}
-                        onBlur={() => setTileWInput(String(parseTileSizeInput(tileWInput)))}
-                      />
-                    </ToolField>
-                    <ToolField label={copy.tileHeightLabel}>
-                      <ToolInput
-                        type="number"
-                        min={16}
-                        max={4096}
-                        step={1}
-                        value={tileHInput}
-                        onChange={(e) => setTileHInput(e.target.value)}
-                        onBlur={() => setTileHInput(String(parseTileSizeInput(tileHInput)))}
-                      />
-                    </ToolField>
-                  </div>
-                )}
-
-                <ToolField label={copy.formatLabel}>
-                  <ImageFormatPicker
-                    value={format}
-                    onChange={setFormat}
-                    ariaLabel={copy.formatLabel}
-                  />
-                </ToolField>
-
-                <ToolButton
-                  variant="secondary"
-                  className="w-full"
-                  disabled={!image || busy}
-                  onClick={() =>
-                    image &&
-                    void runSplit(image, mode, rows, cols, tileW, tileH, format)
-                  }
-                >
-                  <Grid3X3 className="h-4 w-4" />
-                  <span>{copy.splitNow}</span>
-                </ToolButton>
-
-                <ToolButton
-                  variant="primary"
-                  className="w-full"
-                  disabled={!image || tiles.length === 0 || busy}
-                  onClick={handleDownloadZip}
-                >
-                  <Package className="h-4 w-4" />
-                  <span>{copy.downloadZip(tiles.length)}</span>
-                </ToolButton>
+      {/* STATE 1: EMPTY — Grid & Tile Splitter Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Grid Cut-Lines Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Grid3X3 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.previewEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {mode === 'grid'
+                    ? `${previewGridCols}×${previewGridRows}`
+                    : `${tileW}×${tileH} px`}
+                </span>
               </div>
-            </ToolPanel>
-        </div>
 
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel
-            eyebrow={copy.previewEyebrow}
-            title={
-              image
-                ? copy.previewTitle(
-                    effectiveCols,
-                    effectiveRows,
-                    effectiveCols * effectiveRows,
-                  )
-                : copy.previewEyebrow
-            }
-          >
-            {image ? (
-              <CheckerboardStage className="min-h-[300px]">
-                <div className="relative inline-block max-w-full">
-                  <img
-                    src={image.url}
-                    alt={image.name}
-                    className="block max-h-[520px] max-w-full"
-                  />
-                  {/* Live dashed grid overlay */}
-                  <div
-                    className="pointer-events-none absolute inset-0 grid"
-                    style={{
-                      gridTemplateColumns: previewColTracks,
-                      gridTemplateRows: previewRowTracks,
-                    }}
-                  >
-                    {Array.from({ length: effectiveCols * effectiveRows }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-center overflow-hidden border border-dashed border-white/85 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.45)]"
-                      >
-                        <span className="rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
-                          {idx + 1}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </CheckerboardStage>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
-          </ToolPanel>
-        </div>
-      </div>
-
-      {image && tiles.length > 0 && (
-        <ToolPanel eyebrow={copy.tilesEyebrow} title={copy.tilesTitle(tiles.length)}>
-          <div
-            className="grid gap-2.5"
-            style={{
-              gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, result.cols))}, minmax(0, 1fr))`,
-            }}
-          >
-            {tiles.map((t) => (
               <div
-                key={t.filename}
-                className="flex flex-col gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2"
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#141720] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <img
-                  src={t.url}
-                  alt={t.filename}
-                  className="aspect-square w-full border border-[var(--pt-border)] object-contain bg-[var(--pt-surface-alt)]"
-                />
-                <div className="flex items-center justify-between gap-1">
-                  <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                    R{t.row}C{t.col} · {formatBytes(t.blob.size)}
-                  </span>
-                  <ToolButton
-                    variant="ghost"
-                    size="sm"
-                    className="px-1.5 py-1"
-                    onClick={() => downloadBlob(t.blob, t.filename)}
-                  >
-                    <Download className="h-3 w-3" />
-                  </ToolButton>
+                <div
+                  className="grid h-full w-full max-w-[260px] overflow-hidden rounded border border-white/25 bg-gradient-to-br from-indigo-500/40 via-sky-500/35 to-emerald-400/40"
+                  style={{
+                    gridTemplateColumns: `repeat(${Math.min(6, previewGridCols)}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${Math.min(6, previewGridRows)}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({
+                    length: Math.min(36, Math.min(6, previewGridCols) * Math.min(6, previewGridRows)),
+                  }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-center border border-dashed border-white/70"
+                    >
+                      <span className="rounded bg-black/50 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
+                        {idx + 1}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{stage.stageCopy.dropOrPasteHint}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Grid3X3 className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {mode === 'grid' ? `${previewTileTotal} TILES` : 'FIXED PX'} · {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Presets & Mode Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.presetsLabel}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { label: '3×3', r: 3, c: 3 },
+                    { label: '2×2', r: 2, c: 2 },
+                    { label: '1×3', r: 1, c: 3 },
+                    { label: '3×1', r: 3, c: 1 },
+                    { label: '2×3', r: 2, c: 3 },
+                    { label: '4×4', r: 4, c: 4 },
+                  ].map((p) => (
+                    <ToolButton
+                      key={p.label}
+                      variant={
+                        mode === 'grid' && rows === p.r && cols === p.c ? 'primary' : 'secondary'
+                      }
+                      size="sm"
+                      onClick={() => applyPreset(p.r, p.c)}
+                    >
+                      {p.label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.modeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={mode === 'grid' ? 'primary' : 'secondary'}
+                    onClick={() => setMode('grid')}
+                  >
+                    {copy.modeGrid}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={mode === 'pixels' ? 'primary' : 'secondary'}
+                    onClick={() => setMode('pixels')}
+                  >
+                    {copy.modePixels}
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.formatLabel}>
+                <ImageFormatPicker
+                  value={format}
+                  onChange={setFormat}
+                  ariaLabel={copy.formatLabel}
+                />
+              </ToolField>
+            </div>
           </div>
-        </ToolPanel>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Grid3X3 className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { label: '3×3', r: 3, c: 3 },
+                { label: '2×2', r: 2, c: 2 },
+                { label: '1×3', r: 1, c: 3 },
+              ].map((p) => (
+                <ToolButton
+                  key={p.label}
+                  size="sm"
+                  variant={mode === 'grid' && rows === p.r && cols === p.c ? 'primary' : 'secondary'}
+                  onClick={() => applyPreset(p.r, p.c)}
+                >
+                  {p.label}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Image Loaded Splitter Workspace */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+              tiles.forEach((t) => URL.revokeObjectURL(t.url))
+              setResult({ cols: 0, rows: 0, tiles: [] })
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-3.5">
+                  <ToolField label={copy.presetsLabel}>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { label: '3×3', r: 3, c: 3 },
+                        { label: '2×2', r: 2, c: 2 },
+                        { label: '1×3', r: 1, c: 3 },
+                        { label: '3×1', r: 3, c: 1 },
+                        { label: '2×3', r: 2, c: 3 },
+                        { label: '4×4', r: 4, c: 4 },
+                      ].map((p) => (
+                        <ToolButton
+                          key={p.label}
+                          variant={
+                            mode === 'grid' && rows === p.r && cols === p.c
+                              ? 'primary'
+                              : 'secondary'
+                          }
+                          size="sm"
+                          onClick={() => applyPreset(p.r, p.c)}
+                        >
+                          {p.label}
+                        </ToolButton>
+                      ))}
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.modeLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={mode}
+                      onChange={(e) => setMode(e.target.value as SplitMode)}
+                    >
+                      <option value="grid">{copy.modeGrid}</option>
+                      <option value="pixels">{copy.modePixels}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  {mode === 'grid' ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <ToolField label={copy.colsLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={1}
+                          max={12}
+                          step={1}
+                          value={cols}
+                          onChange={(e) => setCols(clampGridCount(Number(e.target.value) || 1))}
+                        />
+                      </ToolField>
+                      <ToolField label={copy.rowsLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={1}
+                          max={12}
+                          step={1}
+                          value={rows}
+                          onChange={(e) => setRows(clampGridCount(Number(e.target.value) || 1))}
+                        />
+                      </ToolField>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <ToolField label={copy.tileWidthLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={16}
+                          max={4096}
+                          step={1}
+                          value={tileWInput}
+                          onChange={(e) => setTileWInput(e.target.value)}
+                          onBlur={() => setTileWInput(String(parseTileSizeInput(tileWInput)))}
+                        />
+                      </ToolField>
+                      <ToolField label={copy.tileHeightLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={16}
+                          max={4096}
+                          step={1}
+                          value={tileHInput}
+                          onChange={(e) => setTileHInput(e.target.value)}
+                          onBlur={() => setTileHInput(String(parseTileSizeInput(tileHInput)))}
+                        />
+                      </ToolField>
+                    </div>
+                  )}
+
+                  <ToolField label={copy.formatLabel}>
+                    <ImageFormatPicker
+                      value={format}
+                      onChange={setFormat}
+                      ariaLabel={copy.formatLabel}
+                    />
+                  </ToolField>
+
+                  <ToolButton
+                    variant="secondary"
+                    className="w-full"
+                    disabled={busy}
+                    onClick={() =>
+                      void runSplit(image, mode, rows, cols, tileW, tileH, format)
+                    }
+                  >
+                    <Grid3X3 className="h-4 w-4" />
+                    <span>{copy.splitNow}</span>
+                  </ToolButton>
+
+                  <ToolButton
+                    variant="primary"
+                    className="w-full"
+                    disabled={tiles.length === 0 || busy}
+                    onClick={handleDownloadZip}
+                  >
+                    <Package className="h-4 w-4" />
+                    <span>{copy.downloadZip(tiles.length)}</span>
+                  </ToolButton>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel
+                eyebrow={copy.previewEyebrow}
+                title={copy.previewTitle(
+                  effectiveCols,
+                  effectiveRows,
+                  effectiveCols * effectiveRows,
+                )}
+              >
+                <CheckerboardStage className="min-h-[300px]">
+                  <div className="relative inline-block max-w-full">
+                    <img
+                      src={image.url}
+                      alt={image.name}
+                      className="block max-h-[54svh] max-w-full"
+                    />
+                    {/* Live dashed grid overlay */}
+                    <div
+                      className="pointer-events-none absolute inset-0 grid"
+                      style={{
+                        gridTemplateColumns: previewColTracks,
+                        gridTemplateRows: previewRowTracks,
+                      }}
+                    >
+                      {Array.from({ length: effectiveCols * effectiveRows }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-center overflow-hidden border border-dashed border-white/85 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.45)]"
+                        >
+                          <span className="rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
+                            {idx + 1}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </CheckerboardStage>
+              </ToolPanel>
+            </div>
+          </div>
+
+          {tiles.length > 0 && (
+            <ToolPanel eyebrow={copy.tilesEyebrow} title={copy.tilesTitle(tiles.length)}>
+              <div
+                className="grid gap-2.5"
+                style={{
+                  gridTemplateColumns: `repeat(${Math.min(6, Math.max(1, result.cols))}, minmax(0, 1fr))`,
+                }}
+              >
+                {tiles.map((t) => (
+                  <div
+                    key={t.filename}
+                    className="flex flex-col gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-2"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <img
+                      src={t.url}
+                      alt={t.filename}
+                      className="aspect-square w-full border border-[var(--pt-border)] object-contain bg-[var(--pt-surface-alt)]"
+                    />
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                        R{t.row}C{t.col} · {formatBytes(t.blob.size)}
+                      </span>
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        className="px-1.5 py-1"
+                        onClick={() => downloadBlob(t.blob, t.filename)}
+                      >
+                        <Download className="h-3 w-3" />
+                      </ToolButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ToolPanel>
+          )}
+        </>
       )}
     </div>
   )

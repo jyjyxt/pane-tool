@@ -1,4 +1,4 @@
-import { Download, Sparkles } from 'lucide-react'
+import { Download, PenTool, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import {
   CopyButton,
@@ -20,6 +20,7 @@ import {
 } from '#/tools/image/imageUtils'
 import { svgToDataUri, traceCanvasToSvg } from '#/tools/image/svgUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type TracePreset = 'logo' | 'lineart' | 'poster' | 'crisp'
 
@@ -230,190 +231,420 @@ export function ImageToSvgTool() {
     if (image) runTrace(image, next)
   }
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+    sampleVariant: 'emblem',
+  })
+
   return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          sampleVariant="emblem"
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-            setTraced(null)
-          }}
-        />
-      )}
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <PenTool className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      {image && traced && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <StatTile label={copy.statPaths} value={String(traced.pathCount)} />
-          <StatTile label={copy.statSvgSize} value={formatBytes(traced.bytes)} />
-          <StatTile label={copy.statColors} value={String(traced.palette.length)} />
-        </div>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-              <div className="space-y-3.5">
-                <ToolField label={copy.presetLabel}>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('logo')}>
-                      {copy.presetLogo}
-                    </ToolButton>
-                    <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('lineart')}>
-                      {copy.presetLineart}
-                    </ToolButton>
-                    <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('poster')}>
-                      {copy.presetPoster}
-                    </ToolButton>
-                    <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('crisp')}>
-                      {copy.presetCrisp}
-                    </ToolButton>
-                  </div>
-                </ToolField>
-
-                <ToolField label={copy.modeLabel}>
-                  <ToolSelect
-                    value={mode}
-                    onChange={(e) => setMode(e.target.value as 'color' | 'monochrome')}
-                  >
-                    <option value="color">{copy.modeColor}</option>
-                    <option value="monochrome">{copy.modeMono}</option>
-                  </ToolSelect>
-                </ToolField>
-
-                {mode === 'color' ? (
-                  <ToolField label={copy.colorsLabel(colors)}>
-                    <input
-                      type="range"
-                      min={2}
-                      max={16}
-                      value={colors}
-                      onChange={(e) => setColors(Number(e.target.value))}
-                      className="w-full accent-[var(--pt-accent)]"
-                    />
-                  </ToolField>
-                ) : (
-                  <ToolField label={copy.thresholdLabel(threshold)}>
-                    <input
-                      type="range"
-                      min={30}
-                      max={235}
-                      value={threshold}
-                      onChange={(e) => setThreshold(Number(e.target.value))}
-                      className="w-full accent-[var(--pt-accent)]"
-                    />
-                  </ToolField>
-                )}
-
-                <ToolField label={copy.detailLabel(maxDimension)}>
-                  <input
-                    type="range"
-                    min={64}
-                    max={260}
-                    step={8}
-                    value={maxDimension}
-                    onChange={(e) => setMaxDimension(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-
-                <ToolField label={copy.smoothingLabel(smoothing)}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={2}
-                    value={smoothing}
-                    onChange={(e) => setSmoothing(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-
-                <ToolField label={copy.minRegionLabel(minRegion)}>
-                  <input
-                    type="range"
-                    min={1}
-                    max={24}
-                    value={minRegion}
-                    onChange={(e) => setMinRegion(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-
-                {mode === 'color' && (
-                  <label className="flex cursor-pointer items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={ignoreWhiteBg}
-                      onChange={(e) => setIgnoreWhiteBg(e.target.checked)}
-                      className="accent-[var(--pt-accent)]"
-                    />
-                    <span>{copy.ignoreWhite}</span>
-                  </label>
-                )}
-
-                <ToolButton
-                  variant="secondary"
-                  className="w-full"
-                  disabled={!image}
-                  onClick={() =>
-                    image &&
-                    runTrace(image, {
-                      mode,
-                      colors,
-                      threshold,
-                      maxDimension,
-                      smoothing,
-                      minRegion,
-                      ignoreWhiteBg,
-                    })
-                  }
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>{copy.traceBtn}</span>
-                </ToolButton>
-
-                {image && traced && (
-                  <div className="flex gap-2">
-                    <CopyButton value={traced.svg} />
-                    <ToolButton
-                      variant="primary"
-                      className="flex-1"
-                      onClick={() =>
-                        downloadBlob(
-                          new Blob([traced.svg], { type: 'image/svg+xml' }),
-                          replaceExtension(image.name, 'svg'),
-                        )
-                      }
-                    >
-                      <Download className="h-4 w-4" />
-                      <span>{copy.downloadSvg}</span>
-                    </ToolButton>
-                  </div>
-                )}
+      {/* STATE 1: EMPTY — Raster to SVG Vectorizer Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Pixel to Vector Split Diagram */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <PenTool className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.controlsEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {mode === 'color' ? `${colors} COLORS` : 'MONO'}
+                </span>
               </div>
-            </ToolPanel>
-        </div>
 
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel title={copy.previewTitle}>
-            {image ? (
-              <>
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#141720] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <svg viewBox="0 0 240 130" className="h-full w-full max-w-[260px]">
+                  {/* Left: Pixel grid emblem */}
+                  <g opacity="0.85">
+                    <rect x="18" y="24" width="16" height="16" fill={mode === 'monochrome' ? '#e2e8f0' : '#38bdf8'} />
+                    <rect x="34" y="24" width="16" height="16" fill={mode === 'monochrome' ? '#94a3b8' : '#818cf8'} />
+                    <rect x="18" y="40" width="16" height="16" fill={mode === 'monochrome' ? '#64748b' : '#f472b6'} />
+                    <rect x="34" y="40" width="16" height="16" fill={mode === 'monochrome' ? '#f8fafc' : '#fbbf24'} />
+                    <rect x="50" y="40" width="16" height="16" fill={mode === 'monochrome' ? '#94a3b8' : '#34d399'} />
+                    <rect x="34" y="56" width="16" height="16" fill={mode === 'monochrome' ? '#e2e8f0' : '#38bdf8'} />
+                    <text x="42" y="98" textAnchor="middle" fill="#94a3b8" fontSize="9" fontFamily="monospace">RASTER</text>
+                  </g>
+                  {/* Arrow */}
+                  <path d="M92 56 L128 56" stroke="var(--pt-accent)" strokeWidth="2" strokeDasharray="4 3" />
+                  <polygon points="128,51 138,56 128,61" fill="var(--pt-accent)" />
+                  {/* Right: Crisp Bezier Vector */}
+                  <g>
+                    <circle
+                      cx="184"
+                      cy="54"
+                      r="28"
+                      fill="none"
+                      stroke={mode === 'monochrome' ? '#f8fafc' : '#38bdf8'}
+                      strokeWidth="3"
+                    />
+                    <path
+                      d="M168 56 L179 67 L202 42"
+                      fill="none"
+                      stroke={mode === 'monochrome' ? '#f8fafc' : '#f472b6'}
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="168" cy="56" r="3" fill="var(--pt-accent)" />
+                    <circle cx="179" cy="67" r="3" fill="var(--pt-accent)" />
+                    <circle cx="202" cy="42" r="3" fill="var(--pt-accent)" />
+                    <text x="184" y="98" textAnchor="middle" fill="#e2e8f0" fontSize="9" fontFamily="monospace">VECTOR SVG</text>
+                  </g>
+                </svg>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{stage.stageCopy.dropOrPasteHint}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                PNG → .SVG
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Tracing Preset Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.presetLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('logo')}>
+                    {copy.presetLogo}
+                  </ToolButton>
+                  <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('lineart')}>
+                    {copy.presetLineart}
+                  </ToolButton>
+                  <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('poster')}>
+                    {copy.presetPoster}
+                  </ToolButton>
+                  <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('crisp')}>
+                    {copy.presetCrisp}
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.modeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={mode === 'color' ? 'primary' : 'secondary'}
+                    onClick={() => setMode('color')}
+                  >
+                    {copy.modeColor}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={mode === 'monochrome' ? 'primary' : 'secondary'}
+                    onClick={() => setMode('monochrome')}
+                  >
+                    {copy.modeMono}
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              {mode === 'color' ? (
+                <ToolField label={copy.colorsLabel(colors)}>
+                  <input
+                    type="range"
+                    min={2}
+                    max={16}
+                    value={colors}
+                    onChange={(e) => setColors(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              ) : (
+                <ToolField label={copy.thresholdLabel(threshold)}>
+                  <input
+                    type="range"
+                    min={30}
+                    max={235}
+                    value={threshold}
+                    onChange={(e) => setThreshold(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <PenTool className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Image SVG Tracer */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            sampleVariant="emblem"
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+              setTraced(null)
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          {traced && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <StatTile label={copy.statPaths} value={String(traced.pathCount)} />
+              <StatTile label={copy.statSvgSize} value={formatBytes(traced.bytes)} />
+              <StatTile label={copy.statColors} value={String(traced.palette.length)} />
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-3.5">
+                  <ToolField label={copy.presetLabel}>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('logo')}>
+                        {copy.presetLogo}
+                      </ToolButton>
+                      <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('lineart')}>
+                        {copy.presetLineart}
+                      </ToolButton>
+                      <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('poster')}>
+                        {copy.presetPoster}
+                      </ToolButton>
+                      <ToolButton variant="secondary" size="sm" onClick={() => applyPreset('crisp')}>
+                        {copy.presetCrisp}
+                      </ToolButton>
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.modeLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={mode}
+                      onChange={(e) => setMode(e.target.value as 'color' | 'monochrome')}
+                    >
+                      <option value="color">{copy.modeColor}</option>
+                      <option value="monochrome">{copy.modeMono}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  {mode === 'color' ? (
+                    <ToolField label={copy.colorsLabel(colors)}>
+                      <input
+                        type="range"
+                        min={2}
+                        max={16}
+                        value={colors}
+                        onChange={(e) => setColors(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  ) : (
+                    <ToolField label={copy.thresholdLabel(threshold)}>
+                      <input
+                        type="range"
+                        min={30}
+                        max={235}
+                        value={threshold}
+                        onChange={(e) => setThreshold(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
+
+                  <ToolField label={copy.detailLabel(maxDimension)}>
+                    <input
+                      type="range"
+                      min={64}
+                      max={260}
+                      step={8}
+                      value={maxDimension}
+                      onChange={(e) => setMaxDimension(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.smoothingLabel(smoothing)}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={2}
+                      value={smoothing}
+                      onChange={(e) => setSmoothing(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.minRegionLabel(minRegion)}>
+                    <input
+                      type="range"
+                      min={1}
+                      max={24}
+                      value={minRegion}
+                      onChange={(e) => setMinRegion(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  {mode === 'color' && (
+                    <label className="flex cursor-pointer items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={ignoreWhiteBg}
+                        onChange={(e) => setIgnoreWhiteBg(e.target.checked)}
+                        className="accent-[var(--pt-accent)]"
+                      />
+                      <span>{copy.ignoreWhite}</span>
+                    </label>
+                  )}
+
+                  <ToolButton
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() =>
+                      runTrace(image, {
+                        mode,
+                        colors,
+                        threshold,
+                        maxDimension,
+                        smoothing,
+                        minRegion,
+                        ignoreWhiteBg,
+                      })
+                    }
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>{copy.traceBtn}</span>
+                  </ToolButton>
+
+                  {traced && (
+                    <div className="flex gap-2">
+                      <CopyButton value={traced.svg} />
+                      <ToolButton
+                        variant="primary"
+                        className="flex-1"
+                        onClick={() =>
+                          downloadBlob(
+                            new Blob([traced.svg], { type: 'image/svg+xml' }),
+                            replaceExtension(image.name, 'svg'),
+                          )
+                        }
+                      >
+                        <Download className="h-4 w-4" />
+                        <span>{copy.downloadSvg}</span>
+                      </ToolButton>
+                    </div>
+                  )}
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel title={copy.previewTitle}>
                 <CheckerboardStage className="min-h-[340px]">
                   {traced && (
                     <img
                       src={traced.dataUri}
                       alt="Traced SVG"
-                      className="max-h-[540px] max-w-full object-contain"
+                      className="max-h-[54svh] max-w-full object-contain"
                     />
                   )}
                 </CheckerboardStage>
@@ -433,13 +664,11 @@ export function ImageToSvgTool() {
                     ))}
                   </div>
                 )}
-              </>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} sampleVariant="emblem" />
-            )}
-          </ToolPanel>
-        </div>
-      </div>
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

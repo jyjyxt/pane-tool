@@ -149,6 +149,8 @@ export function ImageSvgOptimizerTool() {
   const [strokeColor, setStrokeColor] = useState('#e63946')
   const [componentName, setComponentName] = useState('CustomIcon')
   const [outTab, setOutTab] = useState<OutputTab>('svg')
+  const [draggingSvg, setDraggingSvg] = useState(false)
+  const dragDepthRef = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const result = useMemo(() => {
@@ -214,20 +216,63 @@ export function ImageSvgOptimizerTool() {
   }
 
   return (
-    <div className="space-y-4">
-      {result.ok && (
-        <div className="grid gap-3 sm:grid-cols-4">
-          <StatTile label={copy.statOriginal} value={formatBytes(result.data.originalBytes)} />
-          <StatTile label={copy.statOptimized} value={formatBytes(result.data.optimizedBytes)} />
-          <StatTile
-            label={copy.statSaved}
-            value={`${result.data.savedPercent >= 0 ? '-' : '+'}${Math.abs(result.data.savedPercent).toFixed(1)}%`}
-          />
-          <StatTile label={copy.statNodes} value={String(result.data.elementCount)} />
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDraggingSvg(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDraggingSvg(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDraggingSvg(false)
+        const f = Array.from(e.dataTransfer.files).find(
+          (item) => item.type === 'image/svg+xml' || item.name.toLowerCase().endsWith('.svg'),
+        )
+        if (f) void handleUpload(f)
+      }}
+    >
+      {draggingSvg && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Upload className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.uploadSvg}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <div className={`space-y-4 ${result.empty ? 'lg:my-auto' : ''}`}>
+        {result.ok && (
+          <div className="grid gap-3 sm:grid-cols-4">
+            <StatTile label={copy.statOriginal} value={formatBytes(result.data.originalBytes)} />
+            <StatTile label={copy.statOptimized} value={formatBytes(result.data.optimizedBytes)} />
+            <StatTile
+              label={copy.statSaved}
+              value={`${result.data.savedPercent >= 0 ? '-' : '+'}${Math.abs(result.data.savedPercent).toFixed(1)}%`}
+            />
+            <StatTile label={copy.statNodes} value={String(result.data.elementCount)} />
+          </div>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <ToolPanel title={copy.optionsTitle}>
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
@@ -324,6 +369,7 @@ export function ImageSvgOptimizerTool() {
             {outTab === 'jsx' && (
               <ToolField label={copy.componentName}>
                 <ToolInput
+                  size="sm"
                   value={componentName}
                   onChange={(e) => setComponentName(e.target.value.replace(/[^a-zA-Z0-9_]/g, ''))}
                 />
@@ -416,6 +462,7 @@ export function ImageSvgOptimizerTool() {
             </ToolPanel>
           )}
         </div>
+      </div>
       </div>
     </div>
   )

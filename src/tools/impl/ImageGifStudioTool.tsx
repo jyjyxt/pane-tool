@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Download, Film, Package, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, Film, Package, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   StatTile,
@@ -15,6 +15,7 @@ import { decodeGifFrames, encodeAnimatedGif } from '#/tools/image/gifUtils'
 import type { DecodedGifFrame } from '#/tools/image/gifUtils'
 import {
   canvasToBlob,
+  createSampleImageFile,
   downloadBlob,
   formatBytes,
   loadImageFromFile,
@@ -107,7 +108,7 @@ const COPY: Record<LocaleId, GifCopy> = {
     tabMake: '多图合成 GIF',
     tabSplit: 'GIF 拆帧与压缩优化',
     makeDropTitle: '拖入多张图片，一键合成为循环 GIF 动图',
-    makeDropSub: '支持 PNG / JPEG / WebP，自由排序、调帧率与色彩数，100% 本地编码',
+    makeDropSub: '支持 PNG / JPEG / WebP，自由排序、调帧率与色彩数',
     splitDropTitle: '拖入 GIF 动图，进行逐帧拆解、变速或体积压缩',
     splitDropSub: '纯前端无损解帧导出 PNG/ZIP，支持缩放尺寸、抽帧与降色压缩',
     widthLabel: '输出宽度（px）',
@@ -259,6 +260,10 @@ export function ImageGifStudioTool() {
   const [optBlob, setOptBlob] = useState<Blob | null>(null)
   const [optUrl, setOptUrl] = useState<string | null>(null)
   const [optPct, setOptPct] = useState<number | null>(null)
+  const [draggingFile, setDraggingFile] = useState(false)
+  const [loadingSample, setLoadingSample] = useState(false)
+  const dragDepthRef = useRef(0)
+  const landingInputRef = useRef<HTMLInputElement | null>(null)
 
   const inputsRef = useRef<GifFrameInput[]>([])
   const madeUrlRef = useRef<string | null>(null)
@@ -407,60 +412,378 @@ export function ImageGifStudioTool() {
     }
   }
 
+  const isLanding = (tab === 'make' && inputs.length === 0) || (tab === 'split' && !decoded)
+
+  const handleLandingSample = async () => {
+    if (loadingSample) return
+    setLoadingSample(true)
+    try {
+      if (tab === 'split') {
+        const sampleGif = await createSampleAnimatedGifFile()
+        await handleGifUpload([sampleGif])
+      } else {
+        const [f1, f2] = await Promise.all([
+          createSampleImageFile('scene'),
+          createSampleImageFile('emblem'),
+        ])
+        await handleMakeFiles([f1, f2])
+      }
+    } finally {
+      setLoadingSample(false)
+    }
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <ToolButton
-          variant={tab === 'make' ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => setTab('make')}
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{copy.tabMake}</span>
-        </ToolButton>
-        <ToolButton
-          variant={tab === 'split' ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => setTab('split')}
-        >
-          <Film className="h-3.5 w-3.5" />
-          <span>{copy.tabSplit}</span>
-        </ToolButton>
-      </div>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDraggingFile(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDraggingFile(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDraggingFile(false)
+        const files = Array.from(e.dataTransfer.files)
+        if (files.length === 0) return
+        if (tab === 'split') {
+          void handleGifUpload(files)
+        } else {
+          void handleMakeFiles(files)
+        }
+      }}
+    >
+      <input
+        ref={landingInputRef}
+        type="file"
+        accept={tab === 'split' ? 'image/gif,.gif' : 'image/*'}
+        multiple={tab === 'make'}
+        className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? [])
+          if (files.length > 0) {
+            if (tab === 'split') void handleGifUpload(files)
+            else void handleMakeFiles(files)
+          }
+          e.target.value = ''
+        }}
+      />
 
-      {tab === 'make' ? (
-        <div className="space-y-4">
-          <ImageDropzone
-            multiple
-            onFiles={handleMakeFiles}
-            title={copy.makeDropTitle}
-            subtitle={copy.makeDropSub}
-          />
+      {draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Film className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {tab === 'split' ? copy.splitDropTitle : copy.makeDropTitle}
+          </div>
+        </div>
+      )}
 
-          {inputs.length > 0 && (
-            <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-              <ToolPanel title={copy.framesCount(inputs.length)}>
-                <div className="space-y-3.5">
+      {/* STATE 1: EMPTY — GIF Studio Deck */}
+      {isLanding && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="flex flex-wrap justify-center gap-2">
+            <ToolButton
+              variant={tab === 'make' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setTab('make')}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{copy.tabMake}</span>
+            </ToolButton>
+            <ToolButton
+              variant={tab === 'split' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setTab('split')}
+            >
+              <Film className="h-3.5 w-3.5" />
+              <span>{copy.tabSplit}</span>
+            </ToolButton>
+          </div>
+
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Filmstrip Preview */}
+            <button
+              type="button"
+              onClick={() => landingInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Film className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {tab === 'make' ? copy.tabMake : copy.tabSplit}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {tab === 'make'
+                    ? `${(1000 / Math.max(20, delayMs)).toFixed(1)} FPS`
+                    : `${speedMult.toFixed(2)}×`}
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#141720] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="grid flex-1 grid-cols-4 items-center gap-2">
+                  {[1, 2, 3, 4].map((f) => (
+                    <div
+                      key={f}
+                      className="flex aspect-square flex-col justify-between rounded border border-white/15 bg-gradient-to-br from-white/12 to-white/4 p-2"
+                    >
+                      <span className="pt-mono text-[9px] font-bold text-[var(--pt-accent)]">
+                        F{f}
+                      </span>
+                      <div className="mx-auto h-5 w-5 rounded-full bg-white/20" />
+                      <span className="pt-mono text-[8px] text-white/50">
+                        {tab === 'make' ? `${delayMs}ms` : 'PNG'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2.5 flex items-center justify-between pt-mono text-[10px] text-white/60">
+                  <span className="truncate">
+                    {tab === 'make' ? copy.makeDropTitle : copy.splitDropTitle}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">
+                  {tab === 'make' ? 'PNG · JPEG · WEBP → GIF' : 'GIF → PNG ZIP / COMPRESS'}
+                </span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {tab === 'make' ? '+ FRAMES →' : 'LOAD GIF →'}
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Film className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {tab === 'make' ? 'IMG → GIF' : 'GIF → ZIP'}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load GIF Settings Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              {tab === 'make' ? (
+                <>
+                  <ToolField label={copy.delayLabel(delayMs)}>
+                    <input
+                      type="range"
+                      min={40}
+                      max={2000}
+                      step={10}
+                      value={delayMs}
+                      onChange={(e) => setDelayMs(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={copy.colorsLabel(maxColors)}>
+                    <input
+                      type="range"
+                      min={16}
+                      max={256}
+                      step={8}
+                      value={maxColors}
+                      onChange={(e) => setMaxColors(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
                   <div className="grid grid-cols-2 gap-2">
-                    <ToolField label={copy.widthLabel}>
-                      <ToolInput
-                        type="number"
-                        min={32}
-                        max={1280}
-                        value={outW}
-                        onChange={(e) => setOutW(Number(e.target.value) || 480)}
-                      />
+                    <ToolField label={copy.loopLabel}>
+                      <ToolSelect
+                        size="sm"
+                        value={String(repeat)}
+                        onChange={(e) => setRepeat(Number(e.target.value))}
+                      >
+                        <option value="0">{copy.loopForever}</option>
+                        <option value="-1">{copy.loopOnce}</option>
+                      </ToolSelect>
                     </ToolField>
-                    <ToolField label={copy.heightLabel}>
-                      <ToolInput
-                        type="number"
-                        min={32}
-                        max={1280}
-                        value={outH}
-                        onChange={(e) => setOutH(Number(e.target.value) || 480)}
-                      />
+                    <ToolField label={copy.fitLabel}>
+                      <ToolSelect
+                        size="sm"
+                        value={fit}
+                        onChange={(e) => setFit(e.target.value as 'contain' | 'cover')}
+                      >
+                        <option value="contain">{copy.fitContain}</option>
+                        <option value="cover">{copy.fitCover}</option>
+                      </ToolSelect>
                     </ToolField>
                   </div>
+                </>
+              ) : (
+                <>
+                  <ToolField label={copy.speedLabel(speedMult)}>
+                    <input
+                      type="range"
+                      min={0.25}
+                      max={4}
+                      step={0.25}
+                      value={speedMult}
+                      onChange={(e) => setSpeedMult(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={copy.colorsLabel(optColors)}>
+                    <input
+                      type="range"
+                      min={16}
+                      max={256}
+                      step={8}
+                      value={optColors}
+                      onChange={(e) => setOptColors(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={copy.dropEveryLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={String(dropStep)}
+                      onChange={(e) => setDropStep(Number(e.target.value) as 1 | 2 | 3)}
+                    >
+                      <option value="1">{copy.dropNone}</option>
+                      <option value="2">{copy.dropEvery2}</option>
+                      <option value="3">{copy.dropEvery3}</option>
+                    </ToolSelect>
+                  </ToolField>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => landingInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Film className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {tab === 'make' ? copy.makeDropTitle : copy.splitDropTitle}
+              </div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">
+                {tab === 'make' ? copy.makeDropSub : copy.splitDropSub}
+              </p>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => landingInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{tab === 'make' ? copy.tabMake : copy.tabSplit}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={loadingSample}
+              onClick={() => void handleLandingSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{loadingSample ? '…' : 'Sample'}</span>
+            </ToolButton>
+          </div>
+
+          {splitError && tab === 'split' && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {splitError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Active GIF Maker / Splitter Studio */}
+      {!isLanding && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <ToolButton
+              variant={tab === 'make' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setTab('make')}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{copy.tabMake}</span>
+            </ToolButton>
+            <ToolButton
+              variant={tab === 'split' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setTab('split')}
+            >
+              <Film className="h-3.5 w-3.5" />
+              <span>{copy.tabSplit}</span>
+            </ToolButton>
+          </div>
+
+          {tab === 'make' ? (
+            <div className="space-y-4">
+              <ImageDropzone
+                multiple
+                onFiles={handleMakeFiles}
+                title={copy.makeDropTitle}
+                subtitle={copy.makeDropSub}
+              />
+
+              {inputs.length > 0 && (
+                <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+                  <ToolPanel title={copy.framesCount(inputs.length)}>
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <ToolField label={copy.widthLabel}>
+                          <ToolInput
+                            size="sm"
+                            type="number"
+                            min={32}
+                            max={1280}
+                            value={outW}
+                            onChange={(e) => setOutW(Number(e.target.value) || 480)}
+                          />
+                        </ToolField>
+                        <ToolField label={copy.heightLabel}>
+                          <ToolInput
+                            size="sm"
+                            type="number"
+                            min={32}
+                            max={1280}
+                            value={outH}
+                            onChange={(e) => setOutH(Number(e.target.value) || 480)}
+                          />
+                        </ToolField>
+                      </div>
 
                   <ToolField label={copy.delayLabel(delayMs)}>
                     <input
@@ -702,6 +1025,7 @@ export function ImageGifStudioTool() {
 
                     <ToolField label={copy.dropEveryLabel}>
                       <ToolSelect
+                        size="sm"
                         value={String(dropStep)}
                         onChange={(e) => setDropStep(Number(e.target.value) as 1 | 2 | 3)}
                       >
@@ -792,6 +1116,8 @@ export function ImageGifStudioTool() {
             </>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   )

@@ -1,4 +1,4 @@
-import { Download, Eye, RotateCcw } from 'lucide-react'
+import { Download, Eye, RotateCcw, SlidersHorizontal, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ToolButton,
@@ -8,7 +8,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
-import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
+import { ImageFormatPicker, getImageFormatLabel } from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -19,6 +19,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage, OutputImageFormat } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 interface FilterState {
   brightness: number
@@ -694,91 +695,147 @@ export function ImageFiltersTool() {
     downloadBlob(outBlob, `${base}-filtered.${ext}`)
   }
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(source),
+  })
+
+  const activePresetId =
+    PRESETS.find((p) => {
+      const merged = { ...DEFAULT_FILTERS, ...p.values }
+      return (Object.keys(DEFAULT_FILTERS) as Array<keyof FilterState>).every(
+        (k) => merged[k] === filters[k],
+      )
+    })?.id ?? null
+
   return (
-    <div className="space-y-4">
-      {source && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={source}
-          onClear={() => {
-            setSource((prev) => {
-              revokeLoadedImage(prev)
-              return null
-            })
-          }}
-        />
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <SlidersHorizontal className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
       )}
 
-      {source && outBlob && (
-        <ImageRelayBar
-          currentToolId="image-filters"
-          getOutputFiles={() => {
-            const ext = resolveBlobExt(outBlob, format)
-            const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
-            return [
-              new File([outBlob], `${base}-filtered.${ext}`, {
-                type: outBlob.type || format,
-              }),
-            ]
-          }}
-        />
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-        <div className={source ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel
-            eyebrow={copy.controlsEyebrow}
-            title={copy.controlsTitle}
-            actions={
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setFilters(DEFAULT_FILTERS)}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>{copy.reset}</span>
-              </ToolButton>
-            }
-          >
-            <div className="space-y-4">
-              <div>
-                <div className="pt-label mb-1.5">{copy.quickPresets}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setFilters({ ...DEFAULT_FILTERS, ...p.values })}
-                      className="pt-chip px-2.5 py-1 text-xs"
-                    >
-                      {copy.presets[p.id]}
-                    </button>
-                  ))}
-                </div>
+      {/* STATE 1: EMPTY — Photo Filter Studio Deck */}
+      {!source && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Filter Preview Landscape */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.controlsEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {activePresetId ? copy.presets[activePresetId] : 'CUSTOM'}
+                </span>
               </div>
 
-              <div className="space-y-2.5">
-                {SLIDER_CONFIGS.map((s) => (
-                  <div key={s.key} className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="pt-label">{copy.sliders[s.key]}</span>
-                      <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
-                        {filters[s.key]}
-                        {s.unit}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={s.min}
-                      max={s.max}
-                      value={filters[s.key]}
-                      aria-label={copy.sliders[s.key]}
-                      onChange={(e) => update(s.key, Number(e.target.value))}
-                      className="w-full accent-[var(--pt-accent)]"
-                    />
-                  </div>
-                ))}
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {/* Live filtered scenic card */}
+                <div
+                  className="absolute inset-0 transition-all duration-200"
+                  style={{
+                    filter: buildCssFilter(filters),
+                    background:
+                      'linear-gradient(180deg, #1d3557 0%, #e07a5f 52%, #f4a261 74%, #264653 74%, #1b2838 100%)',
+                  }}
+                >
+                  <div className="absolute top-[22%] right-[22%] h-14 w-14 rounded-full bg-[#fef3c7]/95 shadow-lg" />
+                  <div
+                    className="absolute bottom-[26%] left-0 right-0 h-20 bg-[#2a3f54]"
+                    style={{ clipPath: 'polygon(0 100%, 26% 24%, 52% 82%, 78% 12%, 100% 100%)' }}
+                  />
+                </div>
+                {filters.vignette > 0 && (
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: `radial-gradient(circle, rgba(0,0,0,0) 35%, rgba(0,0,0,${(filters.vignette / 100) * 0.85}) 100%)`,
+                    }}
+                  />
+                )}
+                <span className="relative z-10 rounded-full bg-black/55 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                  {stage.stageCopy.dropOrPasteHint}
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>9 ADJUSTMENTS · 7 PRESETS</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <SlidersHorizontal className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                FILTER → {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Quick Preset & Format Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-2">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.quickPresets}
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {PRESETS.map((p) => {
+                    const active = activePresetId === p.id
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setFilters({ ...DEFAULT_FILTERS, ...p.values })}
+                        className={`cursor-pointer border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {copy.presets[p.id]}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
               <ToolField label={copy.outputFormat}>
@@ -790,51 +847,200 @@ export function ImageFiltersTool() {
                 />
               </ToolField>
             </div>
-          </ToolPanel>
-        </div>
+          </div>
 
-        <div className={source ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel
-            eyebrow={copy.previewEyebrow}
-            title={showOriginal ? copy.previewOriginalTitle : copy.previewFilteredTitle}
-            actions={
-              source && (
-                <div className="flex items-center gap-2">
-                  <ToolButton
-                    variant={showOriginal ? 'primary' : 'secondary'}
-                    size="sm"
-                    onClick={() => setShowOriginal((v) => !v)}
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    <span>{showOriginal ? copy.viewingOriginal : copy.compareOriginal}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="primary"
-                    size="sm"
-                    onClick={handleDownload}
-                    disabled={!outBlob}
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>{outBlob ? copy.saveWithSize(formatBytes(outBlob.size)) : copy.save}</span>
-                  </ToolButton>
-                </div>
-              )
-            }
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
-            {source ? (
-              <CheckerboardStage className="min-h-[380px]">
-                <img
-                  src={showOriginal ? source.url : (previewUrl ?? source.url)}
-                  alt={showOriginal ? copy.originalPreviewAlt : copy.filteredPreviewAlt}
-                  className="max-h-[500px] max-w-full object-contain"
-                />
-              </CheckerboardStage>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
-          </ToolPanel>
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <SlidersHorizontal className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="flex flex-wrap gap-1.5">
+              {PRESETS.map((p) => (
+                <ToolButton
+                  key={p.id}
+                  size="sm"
+                  variant={activePresetId === p.id ? 'primary' : 'secondary'}
+                  onClick={() => setFilters({ ...DEFAULT_FILTERS, ...p.values })}
+                >
+                  {copy.presets[p.id]}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Image Loaded Filter Studio */}
+      {source && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={source}
+            onClear={() => {
+              setSource((prev) => {
+                revokeLoadedImage(prev)
+                return null
+              })
+            }}
+          />
+
+          {outBlob && (
+            <ImageRelayBar
+              currentToolId="image-filters"
+              getOutputFiles={() => {
+                const ext = resolveBlobExt(outBlob, format)
+                const base = source.name.replace(/\.[^/.]+$/, '') || 'image'
+                return [
+                  new File([outBlob], `${base}-filtered.${ext}`, {
+                    type: outBlob.type || format,
+                  }),
+                ]
+              }}
+            />
+          )}
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
+            <div>
+              <ToolPanel
+                eyebrow={copy.controlsEyebrow}
+                title={copy.controlsTitle}
+                actions={
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFilters(DEFAULT_FILTERS)}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{copy.reset}</span>
+                  </ToolButton>
+                }
+              >
+                <div className="space-y-4">
+                  <div>
+                    <div className="pt-label mb-1.5">{copy.quickPresets}</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESETS.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setFilters({ ...DEFAULT_FILTERS, ...p.values })}
+                          className="pt-chip px-2.5 py-1 text-xs"
+                        >
+                          {copy.presets[p.id]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {SLIDER_CONFIGS.map((s) => (
+                      <div key={s.key} className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="pt-label">{copy.sliders[s.key]}</span>
+                          <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
+                            {filters[s.key]}
+                            {s.unit}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={s.min}
+                          max={s.max}
+                          value={filters[s.key]}
+                          aria-label={copy.sliders[s.key]}
+                          onChange={(e) => update(s.key, Number(e.target.value))}
+                          className="w-full accent-[var(--pt-accent)]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <ToolField label={copy.outputFormat}>
+                    <ImageFormatPicker
+                      value={format}
+                      onChange={setFormat}
+                      webpSupported={webpSupported}
+                      ariaLabel={copy.outputFormat}
+                    />
+                  </ToolField>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel
+                eyebrow={copy.previewEyebrow}
+                title={showOriginal ? copy.previewOriginalTitle : copy.previewFilteredTitle}
+                actions={
+                  <div className="flex items-center gap-2">
+                    <ToolButton
+                      variant={showOriginal ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => setShowOriginal((v) => !v)}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>{showOriginal ? copy.viewingOriginal : copy.compareOriginal}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="primary"
+                      size="sm"
+                      onClick={handleDownload}
+                      disabled={!outBlob}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{outBlob ? copy.saveWithSize(formatBytes(outBlob.size)) : copy.save}</span>
+                    </ToolButton>
+                  </div>
+                }
+              >
+                <CheckerboardStage className="min-h-[380px]">
+                  <img
+                    src={showOriginal ? source.url : (previewUrl ?? source.url)}
+                    alt={showOriginal ? copy.originalPreviewAlt : copy.filteredPreviewAlt}
+                    className="max-h-[54svh] max-w-full object-contain"
+                  />
+                </CheckerboardStage>
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

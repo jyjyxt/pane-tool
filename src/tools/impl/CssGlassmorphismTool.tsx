@@ -329,10 +329,11 @@ export function CssGlassmorphismTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <ToolPanel
-        eyebrow={copy.eyebrow}
-        title={copy.title}
+    <div className="flex flex-1 flex-col gap-4">
+      <div className="space-y-4 lg:my-auto">
+        <ToolPanel
+          eyebrow={copy.eyebrow}
+          title={copy.title}
         actions={
           <div className="flex flex-wrap gap-1.5">
             {PRESETS.map((preset) => (
@@ -379,7 +380,7 @@ export function CssGlassmorphismTool() {
             </div>
 
             <div
-              className={`relative flex min-h-[340px] items-center justify-center overflow-hidden rounded-2xl border border-[var(--pt-border)] p-6 sm:p-10 ${sceneClass[scene]}`}
+              className={`relative flex min-h-[340px] lg:min-h-[380px] items-center justify-center overflow-hidden rounded-2xl border border-[var(--pt-border)] p-6 sm:p-10 ${sceneClass[scene]}`}
             >
               {/* Crisp geometric shapes behind glass to showcase blur refraction */}
               <div
@@ -463,6 +464,7 @@ export function CssGlassmorphismTool() {
                     className="h-9 w-11 cursor-pointer rounded-lg border border-[var(--pt-border)] bg-transparent p-0.5"
                   />
                   <ToolInput
+                    size="sm"
                     value={state.tintColor}
                     onChange={(e) => update('tintColor', e.target.value)}
                     className="pt-mono w-full text-xs"
@@ -586,6 +588,7 @@ export function CssGlassmorphismTool() {
         >
           <CodeOutput value={tailwindCode} copyable={false} />
         </ToolPanel>
+      </div>
       </div>
     </div>
   )
