@@ -1,10 +1,16 @@
-import { Lock, Palette, Shuffle, Unlock } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Check,
+  Copy,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Shuffle,
+  Unlock,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
-  CopyButton,
   ToolButton,
-  ToolField,
   ToolPanel,
   ToolSelect,
   cn,
@@ -13,6 +19,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { randomInt } from '#/tools/random/randomEngine'
 import { isTypingTarget } from '#/tools/time/timeFormat'
+import { useFullscreenStage } from '#/tools/time/useFullscreenWakeLock'
 
 type HarmonyMode =
   | 'balanced'
@@ -148,8 +155,6 @@ const INITIAL_SWATCHES: Swatch[] = [
 const COPY: Record<
   LocaleId,
   {
-    controlsEyebrow: string
-    controlsTitle: string
     exportEyebrow: string
     exportTitle: string
     harmonyLabel: string
@@ -158,23 +163,29 @@ const COPY: Record<
     unlockAll: string
     locked: string
     unlocked: string
+    copiedHex: string
+    copyHexTitle: string
+    fullscreen: string
+    exitFullscreen: string
     shortcutHint: string
     harmonies: Record<HarmonyMode, string>
     exportFormats: Record<ExportFormat, string>
   }
 > = {
   en: {
-    controlsEyebrow: 'Color Harmony Generator',
-    controlsTitle: 'Random Color Palette',
     exportEyebrow: 'Developer Snippets',
     exportTitle: 'Export Palette',
     harmonyLabel: 'Harmony Rule',
     countLabel: 'Swatches',
-    generateBtn: 'Generate Palette',
+    generateBtn: 'Generate',
     unlockAll: 'Unlock All',
     locked: 'Locked',
     unlocked: 'Lock',
-    shortcutHint: 'Press Space to regenerate unlocked swatches.',
+    copiedHex: 'Copied',
+    copyHexTitle: 'Click to copy HEX',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit',
+    shortcutHint: 'Space = Generate unlocked colors · Click HEX to copy · F = Fullscreen',
     harmonies: {
       balanced: 'Balanced Random',
       analogous: 'Analogous',
@@ -192,17 +203,19 @@ const COPY: Record<
     },
   },
   'zh-CN': {
-    controlsEyebrow: '和谐配色生成',
-    controlsTitle: '随机配色方案',
     exportEyebrow: '代码导出',
     exportTitle: '导出色板',
     harmonyLabel: '配色规则',
     countLabel: '色块数量',
-    generateBtn: '生成新配色',
+    generateBtn: '换一批配色',
     unlockAll: '全部解锁',
     locked: '已锁定',
     unlocked: '锁定',
-    shortcutHint: '按空格键快速刷新未锁定的色块。',
+    copiedHex: '已复制',
+    copyHexTitle: '点击复制 HEX',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    shortcutHint: 'Space = 刷新未锁定色块 · 点击色值直接复制 · F = 全屏',
     harmonies: {
       balanced: '均衡随机',
       analogous: '类似色',
@@ -220,8 +233,6 @@ const COPY: Record<
     },
   },
   ja: {
-    controlsEyebrow: 'カラーハーモニー生成',
-    controlsTitle: 'ランダム配色パレット',
     exportEyebrow: 'コード出力',
     exportTitle: 'パレットをエクスポート',
     harmonyLabel: '配色ルール',
@@ -230,7 +241,11 @@ const COPY: Record<
     unlockAll: 'すべて解除',
     locked: '固定中',
     unlocked: '固定',
-    shortcutHint: 'Space キーで固定されていない色をすばやく再生成できます。',
+    copiedHex: 'コピー済',
+    copyHexTitle: 'クリックして HEX をコピー',
+    fullscreen: '全画面',
+    exitFullscreen: '終了',
+    shortcutHint: 'Space = 再生成 · HEX クリックでコピー · F = 全画面',
     harmonies: {
       balanced: 'バランスランダム',
       analogous: '類似色',
@@ -249,12 +264,19 @@ const COPY: Record<
   },
 }
 
+const SWATCH_COUNTS = [3, 4, 5, 6, 7, 8] as const
+
 export function RandomPaletteTool() {
   const copy = useLocalizedCopy(COPY)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const fullscreen = useFullscreenStage(stageRef)
+
   const [harmony, setHarmony] = useState<HarmonyMode>('balanced')
   const [count, setCount] = useState(5)
   const [swatches, setSwatches] = useState<Swatch[]>(INITIAL_SWATCHES)
   const [exportFormat, setExportFormat] = useState<ExportFormat>('css')
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
 
   const regenerate = useCallback(
     (nextCount = count, nextHarmony = harmony) => {
@@ -263,17 +285,61 @@ export function RandomPaletteTool() {
     [count, harmony],
   )
 
+  const handleCopySwatch = useCallback((hex: string, idx: number) => {
+    const markCopied = () => {
+      setCopiedIdx(idx)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedIdx(null)
+        copyTimerRef.current = null
+      }, 1500)
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      void navigator.clipboard.writeText(hex).then(markCopied).catch(() => {})
+    } else {
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = hex
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+        markCopied()
+      } catch {
+        // ignore
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
       if (event.code === 'Space') {
         event.preventDefault()
         regenerate()
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        fullscreen.toggle()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [regenerate])
+  }, [regenerate, fullscreen])
 
   const exportSnippet = useMemo(() => {
     if (exportFormat === 'css') {
@@ -301,133 +367,224 @@ export function RandomPaletteTool() {
 
   const hasLocked = swatches.some((s) => s.locked)
 
-  return (
-    <div className="space-y-5">
-      <ToolPanel
-        eyebrow={copy.controlsEyebrow}
-        title={copy.controlsTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {hasLocked && (
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setSwatches((prev) => prev.map((s) => ({ ...s, locked: false })))
-                }
+  const columnsStage = (
+    <div
+      className={cn(
+        'flex flex-1 flex-col overflow-hidden border border-[var(--pt-border)] sm:flex-row',
+        fullscreen.isFullscreen
+          ? 'h-full w-full rounded-none border-0'
+          : 'min-h-[380px] rounded-[var(--pt-radius-card)] sm:min-h-[420px]',
+      )}
+    >
+      {swatches.map((swatch, idx) => {
+        const fg = contrastTextColor(swatch.hex)
+        const [r, g, b] = hslToRgb(swatch.h, swatch.s, swatch.l)
+        const isCopied = copiedIdx === idx
+
+        return (
+          <div
+            key={idx}
+            className="group relative flex flex-1 flex-row items-center justify-between gap-2 px-4 py-4 transition-[flex-grow,background-color] duration-200 sm:flex-col sm:items-center sm:justify-between sm:px-3 sm:py-6 lg:hover:flex-[1.15]"
+            style={{ backgroundColor: swatch.hex, color: fg }}
+          >
+            {/* Top: Lock Toggle */}
+            <button
+              type="button"
+              aria-pressed={swatch.locked}
+              onClick={() =>
+                setSwatches((prev) =>
+                  prev.map((s, i) => (i === idx ? { ...s, locked: !s.locked } : s)),
+                )
+              }
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 pt-mono text-[11px] font-bold uppercase transition-opacity',
+                swatch.locked
+                  ? 'opacity-100'
+                  : 'opacity-75 hover:opacity-100 sm:opacity-60 sm:group-hover:opacity-100',
+              )}
+              style={{
+                borderColor: `${fg}45`,
+                backgroundColor: swatch.locked ? `${fg}22` : 'transparent',
+                color: fg,
+              }}
+            >
+              {swatch.locked ? (
+                <Lock className="h-3 w-3" />
+              ) : (
+                <Unlock className="h-3 w-3" />
+              )}
+              <span>{swatch.locked ? copy.locked : copy.unlocked}</span>
+            </button>
+
+            {/* Bottom / Center: Clickable HEX + Compact RGB/HSL */}
+            <div className="flex flex-col items-end gap-1 sm:items-center sm:text-center">
+              <button
+                type="button"
+                title={copy.copyHexTitle}
+                onClick={() => handleCopySwatch(swatch.hex, idx)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 pt-mono text-lg font-extrabold tracking-wide transition-transform active:scale-95 sm:text-xl lg:text-2xl"
+                style={{
+                  backgroundColor: isCopied ? `${fg}22` : 'transparent',
+                  color: fg,
+                }}
               >
-                <Unlock className="h-3.5 w-3.5" />
-                <span>{copy.unlockAll}</span>
-              </ToolButton>
-            )}
-            <ToolButton variant="primary" size="sm" onClick={() => regenerate()}>
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>{copy.generateBtn}</span>
-            </ToolButton>
+                <span>{isCopied ? copy.copiedHex : swatch.hex}</span>
+                {isCopied ? (
+                  <Check className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-80" />
+                )}
+              </button>
+
+              <div className="hidden flex-col items-center gap-0.5 pt-mono text-[11px] opacity-80 sm:flex">
+                <span>
+                  {r}, {g}, {b}
+                </span>
+                <span>
+                  {swatch.h}° {swatch.s}% {swatch.l}%
+                </span>
+              </div>
+            </div>
           </div>
-        }
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <div className="space-y-3">
+      <div
+        ref={stageRef}
+        className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col overflow-hidden bg-[var(--pt-bg)]',
+        )}
       >
-        <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
-          <ToolField label={copy.harmonyLabel}>
-            <ToolSelect
-              value={harmony}
-              onChange={(e) => {
-                const next = e.target.value as HarmonyMode
-                setHarmony(next)
-                regenerate(count, next)
-              }}
-            >
-              {(Object.keys(copy.harmonies) as HarmonyMode[]).map((mode) => (
-                <option key={mode} value={mode}>
-                  {copy.harmonies[mode]}
-                </option>
-              ))}
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={copy.countLabel}>
-            <ToolSelect
-              value={count}
-              onChange={(e) => {
-                const next = Number(e.target.value)
-                setCount(next)
-                regenerate(next, harmony)
-              }}
-            >
-              {[3, 4, 5, 6, 7, 8].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </ToolSelect>
-          </ToolField>
-        </div>
-
-        {/* Swatch Grid */}
-        <div
-          className="grid gap-3"
-          style={{ gridTemplateColumns: `repeat(auto-fit, minmax(150px, 1fr))` }}
-        >
-          {swatches.map((swatch, idx) => {
-            const fg = contrastTextColor(swatch.hex)
-            const [r, g, b] = hslToRgb(swatch.h, swatch.s, swatch.l)
-            return (
-              <div
-                key={idx}
-                className="flex flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]"
-              >
-                <div
-                  className="flex min-h-[140px] flex-col justify-between p-3"
-                  style={{ backgroundColor: swatch.hex, color: fg }}
+        {fullscreen.isFullscreen ? (
+          <>
+            {columnsStage}
+            <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3">
+              <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
+                <ToolButton variant="primary" size="sm" onClick={() => regenerate()}>
+                  <Shuffle className="h-3.5 w-3.5" />
+                  <span>{copy.generateBtn}</span>
+                </ToolButton>
+                {hasLocked && (
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setSwatches((prev) => prev.map((s) => ({ ...s, locked: false })))
+                    }
+                  >
+                    <Unlock className="h-3.5 w-3.5" />
+                    <span>{copy.unlockAll}</span>
+                  </ToolButton>
+                )}
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
                 >
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSwatches((prev) =>
-                          prev.map((s, i) => (i === idx ? { ...s, locked: !s.locked } : s)),
-                        )
-                      }
-                      className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-[0.75rem] font-bold uppercase',
-                      )}
-                      style={{
-                        borderColor: `${fg}55`,
-                        backgroundColor: swatch.locked ? `${fg}22` : 'transparent',
-                        color: fg,
-                      }}
-                    >
-                      {swatch.locked ? (
-                        <Lock className="h-3 w-3" />
-                      ) : (
-                        <Unlock className="h-3 w-3" />
-                      )}
-                      <span>{swatch.locked ? copy.locked : copy.unlocked}</span>
-                    </button>
-                  </div>
-                  <div className="pt-mono text-lg font-bold tracking-wide">{swatch.hex}</div>
-                </div>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
+              </div>
+            </div>
+          </>
+        ) : (
+          <ToolPanel className="flex flex-col lg:flex-1">
+            {/* Compact Single-Row Control Bar */}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolSelect
+                  size="sm"
+                  aria-label={copy.harmonyLabel}
+                  value={harmony}
+                  onChange={(e) => {
+                    const next = e.target.value as HarmonyMode
+                    setHarmony(next)
+                    regenerate(count, next)
+                  }}
+                  className="w-auto max-w-full"
+                >
+                  {(Object.keys(copy.harmonies) as HarmonyMode[]).map((mode) => (
+                    <option key={mode} value={mode}>
+                      {copy.harmonies[mode]}
+                    </option>
+                  ))}
+                </ToolSelect>
 
-                <div className="space-y-1.5 p-2.5">
-                  <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    rgb({r}, {g}, {b})
-                  </div>
-                  <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    hsl({swatch.h}°, {swatch.s}%, {swatch.l}%)
-                  </div>
-                  <CopyButton value={swatch.hex} label={swatch.hex} className="w-full" />
+                <div
+                  role="radiogroup"
+                  aria-label={copy.countLabel}
+                  className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5"
+                >
+                  {SWATCH_COUNTS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={count === n}
+                      onClick={() => {
+                        setCount(n)
+                        regenerate(n, harmony)
+                      }}
+                      className={cn(
+                        'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] px-2 py-0.5 text-xs font-semibold transition-colors',
+                        count === n
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {n}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )
-          })}
-        </div>
 
-        <p className="mt-3 flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
-          <Palette className="h-3.5 w-3.5" />
-          <span>{copy.shortcutHint}</span>
-        </p>
-      </ToolPanel>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {hasLocked && (
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setSwatches((prev) => prev.map((s) => ({ ...s, locked: false })))
+                    }
+                  >
+                    <Unlock className="h-3.5 w-3.5" />
+                    <span>{copy.unlockAll}</span>
+                  </ToolButton>
+                )}
+                <ToolButton variant="primary" size="sm" onClick={() => regenerate()}>
+                  <Shuffle className="h-3.5 w-3.5" />
+                  <span>{copy.generateBtn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{copy.fullscreen}</span>
+                </ToolButton>
+              </div>
+            </div>
 
+            {/* Full-Height Interactive Color Columns */}
+            {columnsStage}
+          </ToolPanel>
+        )}
+      </div>
+
+      {/* Shortcut Hint (outside the tool panel for a distraction-free first screen) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Export Code Panel (naturally below the first-screen fold) */}
       <ToolPanel
         eyebrow={copy.exportEyebrow}
         title={copy.exportTitle}

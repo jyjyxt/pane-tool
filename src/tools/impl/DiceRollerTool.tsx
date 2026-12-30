@@ -1,4 +1,13 @@
-import { Dices, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
+import {
+  Dices,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CopyButton,
@@ -19,6 +28,7 @@ import {
 } from '#/tools/random/randomEngine'
 import { playDiceRollSound } from '#/tools/random/randomSound'
 import { isTypingTarget } from '#/tools/time/timeFormat'
+import { useFullscreenStage } from '#/tools/time/useFullscreenWakeLock'
 
 interface HistoryEntry {
   id: number
@@ -42,21 +52,18 @@ const QUICK_PRESETS = [
 const COPY: Record<
   LocaleId,
   {
-    trayEyebrow: string
-    trayTitle: string
-    builderEyebrow: string
     builderTitle: string
-    historyEyebrow: string
+    settingsBtn: string
     historyTitle: string
     rollNow: string
     rolling: string
     clearHistory: string
     soundOn: string
     soundOff: string
+    fullscreen: string
+    exitFullscreen: string
     expressionLabel: string
     expressionHint: string
-    quickDice: string
-    presets: string
     diceCount: string
     modifier: string
     advantage: string
@@ -69,29 +76,24 @@ const COPY: Record<
     minResult: string
     critMax: string
     critMin: string
-    dropped: string
     emptyPrompt: string
-    emptyHistory: string
     shortcutsHint: string
     copyLast: string
   }
 > = {
   en: {
-    trayEyebrow: 'CSPRNG Dice Tray',
-    trayTitle: 'Dice Roller',
-    builderEyebrow: 'Polyhedral Builder & Notation',
-    builderTitle: 'Configure Roll',
-    historyEyebrow: 'Session Log',
-    historyTitle: 'Roll History',
+    builderTitle: 'Polyhedral Builder & Modifiers',
+    settingsBtn: 'Configure Roll',
+    historyTitle: 'Roll History & Stats',
     rollNow: 'Roll Dice',
     rolling: 'Rolling…',
     clearHistory: 'Clear Log',
     soundOn: 'Sound On',
     soundOff: 'Muted',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit',
     expressionLabel: 'Dice Formula',
     expressionHint: 'Supports 2d6+3, 4d6kh3, 2d20kl1, 1d8+1d6',
-    quickDice: 'Standard Polyhedral Dice',
-    presets: 'Quick Presets',
     diceCount: 'Count',
     modifier: 'Modifier',
     advantage: 'Advantage (kh1)',
@@ -99,84 +101,72 @@ const COPY: Record<
     normalMode: 'Standard',
     totalLabel: 'Total',
     rollsCount: 'Rolls',
-    avgResult: 'Average',
+    avgResult: 'Avg',
     maxResult: 'Highest',
     minResult: 'Lowest',
     critMax: 'MAX',
     critMin: 'MIN',
-    dropped: 'dropped',
     emptyPrompt: 'Pick a die or press Roll Dice (Space) to cast your first roll.',
-    emptyHistory: 'No rolls yet. Your roll history and session statistics will appear here.',
-    shortcutsHint: 'Shortcut: Space or Enter = Roll',
-    copyLast: 'Copy Result',
+    shortcutsHint: 'Space = Roll Dice · F = Fullscreen',
+    copyLast: 'Copy',
   },
   'zh-CN': {
-    trayEyebrow: '真随机骰盘',
-    trayTitle: '多面骰子与 TRPG 掷骰',
-    builderEyebrow: '多面骰与表达式',
-    builderTitle: '配置骰子',
-    historyEyebrow: '本次记录',
-    historyTitle: '掷骰历史',
+    builderTitle: '骰子数量、修正与优势模式',
+    settingsBtn: '配置骰子',
+    historyTitle: '掷骰历史与统计',
     rollNow: '开始掷骰',
     rolling: '滚动中…',
     clearHistory: '清空记录',
     soundOn: '音效开',
     soundOff: '静音',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
     expressionLabel: '骰子表达式',
     expressionHint: '支持 2d6+3、4d6kh3（取高3）、2d20kl1（劣势）、1d8+1d6',
-    quickDice: '常用多面骰',
-    presets: '快捷预设',
     diceCount: '骰子数量',
     modifier: '加值修正',
     advantage: '优势 (2取高)',
     disadvantage: '劣势 (2取低)',
     normalMode: '普通',
     totalLabel: '总点数',
-    rollsCount: '掷骰次数',
-    avgResult: '平均值',
+    rollsCount: '次数',
+    avgResult: '均值',
     maxResult: '最高',
     minResult: '最低',
     critMax: '大成功',
     critMin: '大失败',
-    dropped: '舍弃',
     emptyPrompt: '选择骰子或点击「开始掷骰」（空格键）开始。',
-    emptyHistory: '暂无记录，掷骰后将自动统计历史与分布。',
-    shortcutsHint: '快捷键：空格键 = 重新掷骰',
-    copyLast: '复制结果',
+    shortcutsHint: 'Space = 重新掷骰 · F = 全屏',
+    copyLast: '复制',
   },
   ja: {
-    trayEyebrow: 'CSPRNG ダイストレイ',
-    trayTitle: 'ダイスローラー',
-    builderEyebrow: '多面体ダイス・式ビルダー',
-    builderTitle: 'ロール設定',
-    historyEyebrow: 'セッション履歴',
-    historyTitle: 'ロール履歴',
+    builderTitle: '個数・修正値・有利/不利設定',
+    settingsBtn: 'ロール設定',
+    historyTitle: 'ロール履歴と統計',
     rollNow: 'ダイスを振る',
     rolling: 'ロール中…',
     clearHistory: '履歴をクリア',
     soundOn: '効果音オン',
     soundOff: 'ミュート',
+    fullscreen: '全画面',
+    exitFullscreen: '終了',
     expressionLabel: 'ダイス式',
     expressionHint: '2d6+3, 4d6kh3, 2d20kl1, 1d8+1d6 に対応',
-    quickDice: '標準多面体ダイス',
-    presets: 'クイックプリセット',
     diceCount: '個数',
     modifier: '修正値',
     advantage: '有利 (kh1)',
     disadvantage: '不利 (kl1)',
     normalMode: '通常',
     totalLabel: '合計',
-    rollsCount: 'ロール数',
-    avgResult: '平均値',
+    rollsCount: '回数',
+    avgResult: '平均',
     maxResult: '最大',
     minResult: '最小',
     critMax: 'MAX',
     critMin: 'MIN',
-    dropped: '除外',
     emptyPrompt: 'ダイスを選ぶか「ダイスを振る」（Space）を押してください。',
-    emptyHistory: 'まだ履歴がありません。ロール結果と統計がここに表示されます。',
-    shortcutsHint: 'ショートカット: Space = ロール',
-    copyLast: '結果をコピー',
+    shortcutsHint: 'Space = ロール · F = 全画面',
+    copyLast: 'コピー',
   },
 }
 
@@ -273,11 +263,17 @@ function DieFaceVisual({ die, rolling }: { die: DiceRollDie; rolling: boolean })
 
 export function DiceRollerTool() {
   const copy = useLocalizedCopy(COPY)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const fullscreen = useFullscreenStage(stageRef)
+
   const [expression, setExpression] = useState('2d6')
   const [selectedSides, setSelectedSides] = useState<number>(6)
   const [count, setCount] = useState<number>(2)
+  const [countDraft, setCountDraft] = useState('2')
   const [modifier, setModifier] = useState<number>(0)
+  const [modifierDraft, setModifierDraft] = useState('0')
   const [rollMode, setRollMode] = useState<'normal' | 'adv' | 'dis'>('normal')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [muted, setMuted] = useState(false)
   const [rolling, setRolling] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -335,15 +331,20 @@ export function DiceRollerTool() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
       if (event.code === 'Space') {
         event.preventDefault()
         executeRoll()
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        fullscreen.toggle()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [executeRoll])
+  }, [executeRoll, fullscreen])
 
   const stats = useMemo(() => {
     if (history.length === 0) return null
@@ -361,253 +362,377 @@ export function DiceRollerTool() {
     ? `${current.expression} = ${current.total} [${current.allDice.map((d) => (d.kept ? d.value : `(${d.value})`)).join(', ')}]`
     : ''
 
+  const diceCenterpiece = (
+    <div className="flex w-full max-w-3xl flex-col items-center py-2">
+      <div
+        className={cn(
+          'flex w-full flex-col items-center justify-center rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-5 py-7 sm:py-9',
+          fullscreen.isFullscreen ? 'min-h-[340px] max-w-2xl' : 'min-h-[260px] sm:min-h-[300px]',
+        )}
+      >
+        {current ? (
+          <>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <ToolBadge tone="accent">{current.expression}</ToolBadge>
+              {current.allDice.some((d) => d.kept && d.isCritMax && d.sides === 20) && (
+                <ToolBadge tone="success">NAT 20 · {copy.critMax}</ToolBadge>
+              )}
+              {current.allDice.some((d) => d.kept && d.isCritMin && d.sides === 20) && (
+                <ToolBadge tone="danger">NAT 1 · {copy.critMin}</ToolBadge>
+              )}
+            </div>
+
+            <div className="my-5 text-center">
+              <div className="pt-label">{copy.totalLabel}</div>
+              <div
+                className={cn(
+                  'pt-display mt-1 font-extrabold leading-none tabular-nums text-[var(--pt-ink)] transition-transform duration-150',
+                  fullscreen.isFullscreen
+                    ? 'text-[clamp(4.5rem,14svh,8.5rem)]'
+                    : 'text-6xl sm:text-7xl lg:text-8xl',
+                  rolling && 'scale-90 opacity-60',
+                )}
+              >
+                {current.total}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {current.allDice.slice(0, 24).map((die, idx) => (
+                <DieFaceVisual key={idx} die={die} rolling={rolling} />
+              ))}
+              {current.allDice.length > 24 && (
+                <ToolBadge>+{current.allDice.length - 24}</ToolBadge>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
+              {current.terms.map((term, idx) => (
+                <span key={idx} className="inline-flex items-center gap-1">
+                  {idx > 0 && <span>{term.sign === -1 ? '−' : '+'}</span>}
+                  {idx === 0 && term.sign === -1 && <span>−</span>}
+                  <span className="rounded border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[var(--pt-ink)]">
+                    {term.kind === 'dice'
+                      ? `${term.label} (${term.dice?.map((d) => (d.kept ? d.value : `~${d.value}~`)).join(', ')})`
+                      : term.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="my-auto flex flex-col items-center gap-3 py-8 text-center">
+            <Dices className="h-14 w-14 text-[var(--pt-accent)] opacity-75" />
+            <p className="max-w-sm text-sm text-[var(--pt-ink-soft)]">
+              {copy.emptyPrompt}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Primary Formula Input + Roll Button */}
+      <div className="mt-5 flex w-full max-w-md flex-wrap items-center justify-center gap-2.5">
+        <ToolInput
+          size="sm"
+          aria-label={copy.expressionLabel}
+          value={expression}
+          onChange={(e) => setExpression(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') executeRoll(e.currentTarget.value)
+          }}
+          placeholder="2d6+3"
+          className="pt-mono w-36 text-center font-bold sm:w-44"
+        />
+        <ToolButton
+          variant="primary"
+          onClick={() => executeRoll()}
+          disabled={rolling}
+          className="min-w-[152px]"
+        >
+          <Dices className="h-4 w-4" />
+          <span>{rolling ? copy.rolling : copy.rollNow}</span>
+        </ToolButton>
+      </div>
+
+      {error && (
+        <div className="mt-2 pt-mono text-xs text-[var(--pt-danger)]">{error}</div>
+      )}
+
+      {/* Single Compact Row of Quick RPG Presets */}
+      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
+        {QUICK_PRESETS.map((preset) => {
+          const active = expression.trim().toLowerCase() === preset.expr.toLowerCase()
+          return (
+            <button
+              key={preset.expr}
+              type="button"
+              onClick={() => {
+                setExpression(preset.expr)
+                executeRoll(preset.expr)
+              }}
+              className={cn(
+                'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95',
+                active
+                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                  : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+              )}
+            >
+              {preset.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        {/* Left: Dice Tray Stage */}
-        <ToolPanel
-          eyebrow={copy.trayEyebrow}
-          title={copy.trayTitle}
-          actions={
-            <div className="flex items-center gap-2">
-              {current && <CopyButton value={lastSummaryText} label={copy.copyLast} />}
+    <div className="space-y-3">
+      <div
+        ref={stageRef}
+        className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+        )}
+      >
+        {fullscreen.isFullscreen ? (
+          <>
+            <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex items-center gap-1.5">
               <ToolButton
                 variant="ghost"
                 size="sm"
                 onClick={() => setMuted((m) => !m)}
+                aria-label={muted ? copy.soundOff : copy.soundOn}
               >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                <span>{muted ? copy.soundOff : copy.soundOn}</span>
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+              </ToolButton>
+              <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>{copy.exitFullscreen}</span>
               </ToolButton>
             </div>
-          }
-        >
-          <div className="flex min-h-[260px] flex-col items-center justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-5">
-            {current ? (
-              <>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <ToolBadge tone="accent">{current.expression}</ToolBadge>
-                  {current.allDice.some((d) => d.kept && d.isCritMax && d.sides === 20) && (
-                    <ToolBadge tone="success">NAT 20 · {copy.critMax}</ToolBadge>
-                  )}
-                  {current.allDice.some((d) => d.kept && d.isCritMin && d.sides === 20) && (
-                    <ToolBadge tone="danger">NAT 1 · {copy.critMin}</ToolBadge>
-                  )}
+            {diceCenterpiece}
+          </>
+        ) : (
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar */}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex flex-wrap items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {STANDARD_DICE.map((sides) => {
+                    const active = selectedSides === sides
+                    return (
+                      <button
+                        key={sides}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setSelectedSides(sides)
+                          syncExpressionFromBuilder(count, sides, modifier, rollMode)
+                        }}
+                        className={cn(
+                          'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                          active
+                            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        d{sides}
+                      </button>
+                    )
+                  })}
                 </div>
 
-                <div className="my-5 text-center">
-                  <div className="pt-label">{copy.totalLabel}</div>
-                  <div
-                    className={cn(
-                      'pt-display mt-1 text-6xl font-bold leading-none tabular-nums text-[var(--pt-ink)] transition-transform duration-150 sm:text-7xl',
-                      rolling && 'scale-90 opacity-60',
-                    )}
+                {stats && (
+                  <span className="hidden pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)] xl:inline">
+                    {copy.rollsCount}: <strong className="text-[var(--pt-ink)]">{stats.count}</strong>
+                    {' · '}
+                    {copy.avgResult}: <strong className="text-[var(--pt-ink)]">{stats.avg}</strong>
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {current && <CopyButton value={lastSummaryText} label={copy.copyLast} />}
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMuted((m) => !m)}
+                  aria-label={muted ? copy.soundOff : copy.soundOn}
+                  title={muted ? copy.soundOff : copy.soundOn}
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                </ToolButton>
+                <ToolButton
+                  variant={settingsOpen ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-expanded={settingsOpen}
+                  aria-label={copy.settingsBtn}
+                  title={copy.settingsBtn}
+                  onClick={() => setSettingsOpen((o) => !o)}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </ToolButton>
+                <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{copy.fullscreen}</span>
+                </ToolButton>
+              </div>
+            </div>
+
+            {/* Progressive Builder Tray (Count, Modifier, Advantage / Disadvantage) */}
+            {settingsOpen && (
+              <div className="mb-4 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.builderTitle}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={copy.settingsBtn}
+                    onClick={() => setSettingsOpen(false)}
+                    className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
                   >
-                    {current.total}
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+                  <ToolField label={copy.diceCount}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={1}
+                      max={50}
+                      step={1}
+                      value={countDraft}
+                      onChange={(e) => {
+                        const rawStr = e.target.value
+                        setCountDraft(rawStr)
+                        const parsed = Math.trunc(Number(rawStr))
+                        if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 50) {
+                          setCount(parsed)
+                          syncExpressionFromBuilder(parsed, selectedSides, modifier, rollMode)
+                        }
+                      }}
+                      onBlur={() => {
+                        const parsed = Math.trunc(Number(countDraft))
+                        const next = Number.isFinite(parsed)
+                          ? Math.max(1, Math.min(50, parsed))
+                          : 1
+                        setCount(next)
+                        setCountDraft(String(next))
+                        syncExpressionFromBuilder(next, selectedSides, modifier, rollMode)
+                      }}
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.modifier}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={-100}
+                      max={100}
+                      step={1}
+                      value={modifierDraft}
+                      onChange={(e) => {
+                        const rawStr = e.target.value
+                        setModifierDraft(rawStr)
+                        if (rawStr.trim() === '' || rawStr === '-') return
+                        const parsed = Math.trunc(Number(rawStr))
+                        if (Number.isFinite(parsed) && parsed >= -100 && parsed <= 100) {
+                          setModifier(parsed)
+                          syncExpressionFromBuilder(count, selectedSides, parsed, rollMode)
+                        }
+                      }}
+                      onBlur={() => {
+                        const parsed = Math.trunc(Number(modifierDraft))
+                        const next = Number.isFinite(parsed)
+                          ? Math.max(-100, Math.min(100, parsed))
+                          : 0
+                        setModifier(next)
+                        setModifierDraft(String(next))
+                        syncExpressionFromBuilder(count, selectedSides, next, rollMode)
+                      }}
+                    />
+                  </ToolField>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ['normal', copy.normalMode],
+                        ['adv', copy.advantage],
+                        ['dis', copy.disadvantage],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <ToolButton
+                        key={mode}
+                        variant={rollMode === mode ? 'primary' : 'ghost'}
+                        size="sm"
+                        onClick={() => {
+                          setRollMode(mode)
+                          const nextCount = mode === 'normal' ? count : Math.max(2, count)
+                          if (nextCount !== count) {
+                            setCount(nextCount)
+                            setCountDraft(String(nextCount))
+                          }
+                          syncExpressionFromBuilder(nextCount, selectedSides, modifier, mode)
+                        }}
+                      >
+                        {label}
+                      </ToolButton>
+                    ))}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  {current.allDice.slice(0, 24).map((die, idx) => (
-                    <DieFaceVisual key={idx} die={die} rolling={rolling} />
-                  ))}
-                  {current.allDice.length > 24 && (
-                    <ToolBadge>+{current.allDice.length - 24}</ToolBadge>
-                  )}
-                </div>
-
-                {/* Term breakdown */}
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {current.terms.map((term, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1">
-                      {idx > 0 && <span>{term.sign === -1 ? '−' : '+'}</span>}
-                      {idx === 0 && term.sign === -1 && <span>−</span>}
-                      <span className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[var(--pt-ink)]">
-                        {term.kind === 'dice'
-                          ? `${term.label} (${term.dice?.map((d) => (d.kept ? d.value : `~${d.value}~`)).join(', ')})`
-                          : term.label}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="my-auto flex flex-col items-center gap-3 py-10 text-center">
-                <Dices className="h-12 w-12 text-[var(--pt-ink-muted)] opacity-60" />
-                <p className="max-w-sm text-sm text-[var(--pt-ink-soft)]">
-                  {copy.emptyPrompt}
+                <p className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  {copy.expressionHint}
                 </p>
               </div>
             )}
-          </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-              {copy.shortcutsHint}
-            </span>
-            <ToolButton
-              variant="primary"
-              size="md"
-              onClick={() => executeRoll()}
-              disabled={rolling}
-              className="min-w-[150px]"
-            >
-              <Dices className="h-4 w-4" />
-              <span>{rolling ? copy.rolling : copy.rollNow}</span>
-            </ToolButton>
-          </div>
-        </ToolPanel>
-
-        {/* Right: Builder & Formula */}
-        <ToolPanel eyebrow={copy.builderEyebrow} title={copy.builderTitle}>
-          <div className="space-y-4">
-            <ToolField label={copy.expressionLabel} hint={copy.expressionHint}>
-              <div className="flex gap-2">
-                <ToolInput
-                  value={expression}
-                  onChange={(e) => setExpression(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') executeRoll(e.currentTarget.value)
-                  }}
-                  placeholder="2d6+3"
-                  className="pt-mono flex-1"
-                />
-                <ToolButton variant="secondary" onClick={() => executeRoll()}>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{copy.rollNow}</span>
-                </ToolButton>
-              </div>
-              {error && (
-                <div className="pt-mono text-xs text-[var(--pt-danger)]">{error}</div>
-              )}
-            </ToolField>
-
-            <ToolField label={copy.quickDice}>
-              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
-                {STANDARD_DICE.map((sides) => {
-                  const active = selectedSides === sides
-                  return (
-                    <ToolButton
-                      key={sides}
-                      variant={active ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => {
-                        setSelectedSides(sides)
-                        syncExpressionFromBuilder(count, sides, modifier, rollMode)
-                      }}
-                    >
-                      d{sides}
-                    </ToolButton>
-                  )
-                })}
-              </div>
-            </ToolField>
-
-            <div className="grid grid-cols-2 gap-3">
-              <ToolField label={copy.diceCount}>
-                <ToolInput
-                  type="number"
-                  min={1}
-                  max={50}
-                  step={1}
-                  value={count}
-                  onChange={(e) => {
-                    const raw = Math.trunc(Number(e.target.value))
-                    const next = Number.isFinite(raw) ? Math.max(1, Math.min(50, raw)) : 1
-                    setCount(next)
-                    syncExpressionFromBuilder(next, selectedSides, modifier, rollMode)
-                  }}
-                />
-              </ToolField>
-              <ToolField label={copy.modifier}>
-                <ToolInput
-                  type="number"
-                  min={-100}
-                  max={100}
-                  step={1}
-                  value={modifier}
-                  onChange={(e) => {
-                    const raw = Math.trunc(Number(e.target.value))
-                    const next = Number.isFinite(raw) ? Math.max(-100, Math.min(100, raw)) || 0 : 0
-                    setModifier(next)
-                    syncExpressionFromBuilder(count, selectedSides, next, rollMode)
-                  }}
-                />
-              </ToolField>
+            {/* Centered Dice Tray Stage */}
+            <div className="flex flex-col items-center lg:my-auto">
+              {diceCenterpiece}
             </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ['normal', copy.normalMode],
-                  ['adv', copy.advantage],
-                  ['dis', copy.disadvantage],
-                ] as const
-              ).map(([mode, label]) => (
-                <ToolButton
-                  key={mode}
-                  variant={rollMode === mode ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onClick={() => {
-                    setRollMode(mode)
-                    const nextCount = mode === 'normal' ? count : Math.max(2, count)
-                    if (nextCount !== count) setCount(nextCount)
-                    syncExpressionFromBuilder(nextCount, selectedSides, modifier, mode)
-                  }}
-                >
-                  {label}
-                </ToolButton>
-              ))}
-            </div>
-
-            <ToolField label={copy.presets}>
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_PRESETS.map((preset) => (
-                  <ToolButton
-                    key={preset.expr}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setExpression(preset.expr)
-                      executeRoll(preset.expr)
-                    }}
-                  >
-                    {preset.label}
-                  </ToolButton>
-                ))}
-              </div>
-            </ToolField>
-          </div>
-        </ToolPanel>
+          </ToolPanel>
+        )}
       </div>
 
-      {/* Bottom: Stats & History */}
-      <ToolPanel
-        eyebrow={copy.historyEyebrow}
-        title={copy.historyTitle}
-        actions={
-          history.length > 0 && (
+      {/* Shortcut Hint (outside the tool panel for a distraction-free first screen) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutsHint}
+      </p>
+
+      {/* Roll History & Stats (shown once rolling begins; zero empty placeholder clutter) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={copy.historyTitle}
+          actions={
             <ToolButton variant="ghost" size="sm" onClick={() => setHistory([])}>
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{copy.clearHistory}</span>
             </ToolButton>
-          )
-        }
-      >
-        {stats && (
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label={copy.rollsCount} value={stats.count} />
-            <StatTile label={copy.avgResult} value={stats.avg} />
-            <StatTile label={copy.maxResult} value={stats.max} />
-            <StatTile label={copy.minResult} value={stats.min} />
-          </div>
-        )}
+          }
+        >
+          {stats && (
+            <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <StatTile label={copy.rollsCount} value={stats.count} />
+              <StatTile label={copy.avgResult} value={stats.avg} />
+              <StatTile label={copy.maxResult} value={stats.max} />
+              <StatTile label={copy.minResult} value={stats.min} />
+            </div>
+          )}
 
-        {history.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[var(--pt-ink-muted)]">
-            {copy.emptyHistory}
-          </p>
-        ) : (
           <div className="max-h-64 divide-y divide-[var(--pt-border-subtle)] overflow-y-auto border border-[var(--pt-border-subtle)]">
             {history.map((entry) => (
               <div
@@ -620,7 +745,11 @@ export function DiceRollerTool() {
                   </span>
                   <ToolBadge>{entry.result.expression}</ToolBadge>
                   <span className="pt-mono text-[var(--pt-ink-soft)]">
-                    [{entry.result.allDice.map((d) => (d.kept ? d.value : `(${d.value})`)).join(', ')}]
+                    [
+                    {entry.result.allDice
+                      .map((d) => (d.kept ? d.value : `(${d.value})`))
+                      .join(', ')}
+                    ]
                   </span>
                 </div>
                 <span className="pt-mono text-sm font-bold text-[var(--pt-ink)]">
@@ -629,8 +758,8 @@ export function DiceRollerTool() {
               </div>
             ))}
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

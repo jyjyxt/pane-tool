@@ -36,7 +36,6 @@ import {
 } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -871,10 +870,6 @@ export function TextMagnifierTool() {
     () => charTokens.filter((t) => !t.isNewline).length,
     [charTokens],
   )
-  const lineCount = useMemo(
-    () => (text ? text.replace(/\r\n?/g, '\n').split('\n').length : 0),
-    [text],
-  )
 
   // Clear character spotlight when text changes out of bounds
   useEffect(() => {
@@ -1286,13 +1281,122 @@ export function TextMagnifierTool() {
   const isEmpty = text.trim().length === 0
 
   return (
-    <div className="space-y-4">
-      {/* Top Quick Input Panel */}
-      <ToolPanel
-        title={copy.inputTitle}
-        eyebrow={copy.inputEyebrow}
-        actions={
+    <div className="space-y-3">
+      {/* Unified Desktop Viewport-Stage Panel (Top Control Bar + Inline Input + Auto-Expanding Giant Canvas) */}
+      <ToolPanel className="flex flex-col gap-3 lg:min-h-[calc(100svh-11rem)]">
+        {/* Compact Single-Row Control Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Stage Mode Switcher */}
+            <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+              {(
+                [
+                  { id: 'large', label: copy.modeLarge, icon: Maximize2 },
+                  { id: 'inspect', label: copy.modeInspect, icon: Grid2X2 },
+                  { id: 'marquee', label: copy.modeMarquee, icon: MoveHorizontal },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={stageMode === id}
+                  onClick={() => setStageMode(id)}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                    stageMode === id
+                      ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                      : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* 1-Click High-Contrast Theme Swatch Dots */}
+            <div className="hidden items-center gap-1 sm:flex">
+              {STAGE_PALETTES.map((p) => {
+                const active = !useCustomColors && paletteId === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={active}
+                    title={copy.paletteNames[p.id] ?? p.id}
+                    aria-label={copy.paletteNames[p.id] ?? p.id}
+                    onClick={() => handleSelectPalette(p)}
+                    style={{ backgroundColor: p.bg, color: p.fg }}
+                    className={cn(
+                      'flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border text-[10px] font-black transition-transform hover:scale-110',
+                      active
+                        ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)] ring-offset-1 ring-offset-[var(--pt-surface)]'
+                        : 'border-[var(--pt-border-strong)]/60',
+                    )}
+                  >
+                    A
+                  </button>
+                )
+              })}
+            </div>
+
+            <span className="hidden pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)] xl:inline">
+              {visibleCharCount} ·{' '}
+              {stageMode === 'inspect' ? inspectCellFontPx : effectiveFontPx}px ·{' '}
+              {contrastRatio.toFixed(1)}:1 {contrastBadge.grade}
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-1.5">
+            {wakeLock.active && (
+              <ToolBadge tone="success">
+                <Eye className="h-3 w-3" />
+                {copy.wakeLockActive}
+              </ToolBadge>
+            )}
+            <ToolButton
+              variant={flip180 ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setFlip180((v) => !v)}
+              title={`${copy.flip180} (R)`}
+              aria-label={copy.flip180}
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              variant={mirrorX ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setMirrorX((v) => !v)}
+              title={copy.mirrorX}
+              aria-label={copy.mirrorX}
+            >
+              <FlipHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              variant={pulseAttention ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setPulseAttention((v) => !v)}
+              title={copy.pulseMode}
+              aria-label={copy.pulseMode}
+            >
+              <Sun className="h-3.5 w-3.5" />
+            </ToolButton>
+            {speechSupported && (
+              <ToolButton
+                variant={isSpeaking ? 'secondary' : 'ghost'}
+                size="sm"
+                onClick={handleSpeak}
+                disabled={isEmpty && !isSpeaking}
+                title={isSpeaking ? copy.stopSpeak : copy.speak}
+                aria-label={isSpeaking ? copy.stopSpeak : copy.speak}
+              >
+                {isSpeaking ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+              </ToolButton>
+            )}
             <ToolButton
               variant="primary"
               size="sm"
@@ -1306,70 +1410,29 @@ export function TextMagnifierTool() {
               )}
               <span>{fullscreen.isFullscreen ? copy.exitFullscreen : copy.fullscreen}</span>
             </ToolButton>
-            {speechSupported && (
-              <ToolButton
-                variant={isSpeaking ? 'secondary' : 'ghost'}
-                size="sm"
-                onClick={handleSpeak}
-                disabled={isEmpty && !isSpeaking}
-              >
-                {isSpeaking ? (
-                  <VolumeX className="h-3.5 w-3.5" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5" />
-                )}
-                <span>{isSpeaking ? copy.stopSpeak : copy.speak}</span>
-              </ToolButton>
-            )}
-            <ToolButton variant="ghost" size="sm" onClick={handlePaste}>
-              <ClipboardPaste className="h-3.5 w-3.5" />
-              <span>{copy.paste}</span>
-            </ToolButton>
-            <CopyButton value={text} />
           </div>
-        }
-      >
-        <div className="space-y-3">
-          <ToolTextarea
-            rows={2}
-            value={text}
-            onChange={(e) => {
-              setHasEdited(true)
-              setText(e.target.value)
-            }}
-            placeholder={copy.inputPlaceholder}
-            className="w-full text-base font-medium leading-snug"
-            aria-label={copy.inputTitle}
-          />
+        </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Quick scenario presets */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="pt-label mr-1">{copy.presetsLabel}</span>
-              {presets.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => {
-                    setHasEdited(true)
-                    setText(preset.text)
-                    if (preset.mode) setStageMode(preset.mode)
-                    if (preset.fontStyle) setFontStyle(preset.fontStyle)
-                    if (preset.paletteId) {
-                      const pal = STAGE_PALETTES.find((p) => p.id === preset.paletteId)
-                      if (pal) handleSelectPalette(pal)
-                    }
-                    setSelectedTokenIndex(null)
-                  }}
-                  className="cursor-pointer rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Quick text helpers */}
-            <div className="flex flex-wrap items-center gap-1.5">
+        {/* Compact Inline Text Input + Scenario Presets */}
+        <div className="space-y-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <ToolTextarea
+              rows={1}
+              value={text}
+              onChange={(e) => {
+                setHasEdited(true)
+                setText(e.target.value)
+              }}
+              placeholder={copy.inputPlaceholder}
+              className="min-h-[40px] flex-1 text-sm font-medium leading-snug sm:text-base"
+              aria-label={copy.inputTitle}
+            />
+            <div className="flex shrink-0 flex-wrap items-center gap-1">
+              <ToolButton variant="ghost" size="sm" onClick={handlePaste} title={copy.paste}>
+                <ClipboardPaste className="h-3.5 w-3.5" />
+                <span className="sm:hidden">{copy.paste}</span>
+              </ToolButton>
+              <CopyButton value={text} />
               <ToolButton
                 variant="ghost"
                 size="sm"
@@ -1378,18 +1441,19 @@ export function TextMagnifierTool() {
                   setText((prev) => groupByFour(prev))
                 }}
                 disabled={isEmpty}
+                title={copy.group4}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{copy.group4}</span>
+                <span className="hidden xl:inline">{copy.group4}</span>
               </ToolButton>
               <ToolButton
                 variant={justSaved ? 'secondary' : 'ghost'}
                 size="sm"
                 onClick={handleSavePhrase}
                 disabled={isEmpty}
+                title={copy.savePhrase}
               >
                 <Bookmark className="h-3.5 w-3.5" />
-                <span>{justSaved ? copy.savedToast : copy.savePhrase}</span>
               </ToolButton>
               <ToolButton
                 variant="ghost"
@@ -1408,100 +1472,67 @@ export function TextMagnifierTool() {
                   setSelectedTokenIndex(null)
                 }}
                 disabled={text.length === 0}
+                title={copy.clear}
+                aria-label={copy.clear}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>{copy.clear}</span>
               </ToolButton>
             </div>
           </div>
-        </div>
-      </ToolPanel>
 
-      {/* Stage Mode & Instant Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: 'large', label: copy.modeLarge, icon: Maximize2 },
-              { id: 'inspect', label: copy.modeInspect, icon: Grid2X2 },
-              { id: 'marquee', label: copy.modeMarquee, icon: MoveHorizontal },
-            ] as const
-          ).map(({ id, label, icon: Icon }) => (
-            <ToolButton
-              key={id}
-              variant={stageMode === id ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => setStageMode(id)}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
-            </ToolButton>
-          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="pt-label mr-0.5 text-[11px]">{copy.presetsLabel}</span>
+            {presets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setHasEdited(true)
+                  setText(preset.text)
+                  if (preset.mode) setStageMode(preset.mode)
+                  if (preset.fontStyle) setFontStyle(preset.fontStyle)
+                  if (preset.paletteId) {
+                    const pal = STAGE_PALETTES.find((p) => p.id === preset.paletteId)
+                    if (pal) handleSelectPalette(pal)
+                  }
+                  setSelectedTokenIndex(null)
+                }}
+                className="cursor-pointer rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 text-xs font-medium text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ToolButton
-            variant={flip180 ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setFlip180((v) => !v)}
-            title="R"
-          >
-            <RotateCw className="h-3.5 w-3.5" />
-            <span>{copy.flip180}</span>
-          </ToolButton>
-          <ToolButton
-            variant={mirrorX ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setMirrorX((v) => !v)}
-          >
-            <FlipHorizontal className="h-3.5 w-3.5" />
-            <span>{copy.mirrorX}</span>
-          </ToolButton>
-          <ToolButton
-            variant={pulseAttention ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setPulseAttention((v) => !v)}
-          >
-            <Sun className="h-3.5 w-3.5" />
-            <span>{copy.pulseMode}</span>
-          </ToolButton>
-          {wakeLock.active && (
-            <ToolBadge tone="success">
-              <Eye className="h-3 w-3" />
-              {copy.wakeLockActive}
-            </ToolBadge>
+        {/* Hero Fullscreen-Capable Large Display Stage (auto-stretches to fill remaining viewport height on desktop) */}
+        <div
+          ref={stageRef}
+          onMouseMove={fullscreen.isFullscreen ? bumpHud : undefined}
+          onClick={() => {
+            if (fullscreen.isFullscreen && !inlineEditing) {
+              setHudVisible((v) => !v)
+            }
+          }}
+          onDoubleClick={() => {
+            if (!fullscreen.isFullscreen) {
+              void fullscreen.enter()
+            }
+          }}
+          style={{
+            backgroundColor: activePalette.bg,
+            color: activePalette.fg,
+          }}
+          className={cn(
+            'relative flex select-text flex-col items-center justify-center overflow-hidden transition-colors duration-200',
+            fullscreen.isPseudoFullscreen
+              ? 'fixed inset-0 z-[9999] h-dvh w-screen rounded-none border-0'
+              : fullscreen.isNativeFullscreen
+                ? 'h-full w-full rounded-none border-0'
+                : 'min-h-[280px] w-full flex-1 rounded-2xl border border-[var(--pt-border)] shadow-sm sm:min-h-[360px]',
+            pulseAttention && 'ring-4 ring-inset ring-current/40',
           )}
-        </div>
-      </div>
-
-      {/* Hero Fullscreen-Capable Large Display Stage */}
-      <div
-        ref={stageRef}
-        onMouseMove={fullscreen.isFullscreen ? bumpHud : undefined}
-        onClick={() => {
-          if (fullscreen.isFullscreen && !inlineEditing) {
-            setHudVisible((v) => !v)
-          }
-        }}
-        onDoubleClick={() => {
-          if (!fullscreen.isFullscreen) {
-            void fullscreen.enter()
-          }
-        }}
-        style={{
-          backgroundColor: activePalette.bg,
-          color: activePalette.fg,
-        }}
-        className={cn(
-          'relative flex select-text flex-col items-center justify-center overflow-hidden transition-colors duration-200',
-          fullscreen.isPseudoFullscreen
-            ? 'fixed inset-0 z-50 h-dvh w-screen rounded-none border-0'
-            : fullscreen.isNativeFullscreen
-              ? 'h-full w-full rounded-none border-0'
-              : 'h-[300px] w-full rounded-2xl border border-[var(--pt-border)] shadow-sm sm:h-[380px]',
-          pulseAttention && 'ring-4 ring-inset ring-current/40',
-        )}
-      >
+        >
         {/* Hidden measurement probe for accurate auto-fit font sizing */}
         <div
           ref={probeRef}
@@ -1924,24 +1955,14 @@ export function TextMagnifierTool() {
           </div>
         )}
       </div>
+      </ToolPanel>
 
-      {/* Live Quick Readout Tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statChars} value={visibleCharCount} />
-        <StatTile label={copy.statLines} value={lineCount} />
-        <StatTile
-          label={copy.statFontSize}
-          value={`${stageMode === 'inspect' ? inspectCellFontPx : effectiveFontPx}px`}
-          sub={`${scalePct}%`}
-        />
-        <StatTile
-          label={copy.statContrast}
-          value={`${contrastRatio.toFixed(1)}:1`}
-          sub={`WCAG ${contrastBadge.grade}`}
-        />
-      </div>
+      {/* Shortcut Hint (outside the tool panel for a distraction-free first screen) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutsHint}
+      </p>
 
-      {/* Controls Deck: Colors + Typography */}
+      {/* Controls Deck: Colors + Typography (naturally below the first-screen fold) */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* High-Contrast Themes & Custom Colors */}
         <ToolPanel
@@ -2252,21 +2273,17 @@ export function TextMagnifierTool() {
         </ToolPanel>
       </div>
 
-      {/* Pinned / Local Quick Phrases */}
-      <ToolPanel
-        title={copy.savedTitle}
-        actions={
-          savedPhrases.length > 0 ? (
+      {/* Pinned / Local Quick Phrases (shown once at least one phrase is saved) */}
+      {savedPhrases.length > 0 && (
+        <ToolPanel
+          title={copy.savedTitle}
+          actions={
             <ToolButton variant="ghost" size="sm" onClick={handleClearSaved}>
               <Trash2 className="h-3.5 w-3.5" />
               <span>{copy.clearSaved}</span>
             </ToolButton>
-          ) : null
-        }
-      >
-        {savedPhrases.length === 0 ? (
-          <p className="text-xs text-[var(--pt-ink-muted)]">{copy.savedEmpty}</p>
-        ) : (
+          }
+        >
           <div className="flex flex-wrap gap-2">
             {savedPhrases.map((item) => (
               <div
@@ -2295,11 +2312,8 @@ export function TextMagnifierTool() {
               </div>
             ))}
           </div>
-        )}
-      </ToolPanel>
-
-      {/* Shortcut Footer Hint */}
-      <p className="text-center text-xs text-[var(--pt-ink-muted)]">{copy.shortcutsHint}</p>
+        </ToolPanel>
+      )}
     </div>
   )
 }

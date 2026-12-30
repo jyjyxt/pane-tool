@@ -59,11 +59,8 @@ const SLICE_PALETTE = [
 const COPY: Record<
   LocaleId,
   {
-    wheelEyebrow: string
     wheelTitle: string
-    entriesEyebrow: string
     entriesTitle: string
-    historyEyebrow: string
     historyTitle: string
     spin: string
     spinning: string
@@ -72,7 +69,6 @@ const COPY: Record<
     removeAutoLabel: string
     entriesLabel: string
     entriesHint: string
-    presets: string
     presetLunch: string
     presetLunchItems: string
     presetTeam: string
@@ -87,16 +83,13 @@ const COPY: Record<
     soundOff: string
     needTwoEntries: string
     shortcutHint: string
-    emptyHistory: string
     copyHistory: string
+    slicesCount: (n: number) => string
   }
 > = {
   en: {
-    wheelEyebrow: 'Interactive Decision Wheel',
     wheelTitle: 'Spin the Wheel',
-    entriesEyebrow: 'Slices & Weights',
     entriesTitle: 'Wheel Entries',
-    historyEyebrow: 'Spin Results',
     historyTitle: 'Winner Log',
     spin: 'Spin Wheel',
     spinning: 'Spinning…',
@@ -105,30 +98,26 @@ const COPY: Record<
     removeAutoLabel: 'Auto-remove winner after spin',
     entriesLabel: 'One entry per line',
     entriesHint: 'Add ":weight" for weighted odds (e.g. Pizza:3)',
-    presets: 'Quick Presets',
     presetLunch: 'Lunch Ideas',
     presetLunchItems: 'Ramen\nSushi\nTacos\nPizza\nPoke Bowl\nBurgers\nCurry\nSalad',
     presetTeam: 'Standup Order',
     presetTeamItems: 'Alex\nMaya\nKenji\nPriya\nLiam\nSofia',
     presetYesNo: 'Decision',
     presetYesNoItems: 'Definitely Yes\nGo For It\nWait & See\nAsk Again\nProbably No\nSkip Today',
-    shuffleEntries: 'Shuffle Slices',
+    shuffleEntries: 'Shuffle',
     clearHistory: 'Clear Log',
     fullscreen: 'Fullscreen',
-    exitFullscreen: 'Exit Fullscreen',
+    exitFullscreen: 'Exit',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     needTwoEntries: 'Add at least 2 non-empty entries to spin.',
-    shortcutHint: 'Shortcut: Space = Spin Wheel',
-    emptyHistory: 'No spins yet.',
+    shortcutHint: 'Space = Spin Wheel · F = Fullscreen',
     copyHistory: 'Copy Log',
+    slicesCount: (n) => `${n} slices`,
   },
   'zh-CN': {
-    wheelEyebrow: '互动决策大转盘',
     wheelTitle: '幸运大转盘',
-    entriesEyebrow: '选项与权重',
     entriesTitle: '转盘名单',
-    historyEyebrow: '转动记录',
     historyTitle: '中奖历史',
     spin: '开始转动',
     spinning: '转动中…',
@@ -136,31 +125,27 @@ const COPY: Record<
     removeWinner: '移除此项',
     removeAutoLabel: '抽中后自动从转盘移除',
     entriesLabel: '每行一个选项',
-    entriesHint: '支持用「:权重」加权（如 火锅:3）',
-    presets: '快捷预设',
+    entriesHint: '支持「:权重」加权（如 火锅:3）',
     presetLunch: '今天吃什么',
     presetLunchItems: '火锅\n日料寿司\n烧烤\n麻辣烫\n拉面\n轻食沙拉\n汉堡\n川菜',
     presetTeam: '谁来分享',
     presetTeamItems: '小明\n小红\n阿杰\n琳琳\n大伟\n思琪',
     presetYesNo: '纠结决策',
     presetYesNoItems: '立刻行动\n再想想\n问问朋友\n明天决定\n果断放弃\n试一次',
-    shuffleEntries: '打乱顺序',
+    shuffleEntries: '打乱',
     clearHistory: '清空记录',
-    fullscreen: '全屏演示',
+    fullscreen: '全屏',
     exitFullscreen: '退出全屏',
     soundOn: '音效开',
     soundOff: '静音',
     needTwoEntries: '请至少输入 2 个有效选项。',
-    shortcutHint: '快捷键：空格键 = 转动转盘',
-    emptyHistory: '暂无转动记录。',
+    shortcutHint: 'Space = 开始转动 · F = 全屏',
     copyHistory: '复制记录',
+    slicesCount: (n) => `${n} 个选项`,
   },
   ja: {
-    wheelEyebrow: 'インタラクティブルーレット',
     wheelTitle: '抽選ルーレット',
-    entriesEyebrow: '項目と重み付け',
     entriesTitle: 'ルーレット項目',
-    historyEyebrow: '抽選ログ',
     historyTitle: '当選履歴',
     spin: 'ルーレットを回す',
     spinning: '回転中…',
@@ -169,23 +154,22 @@ const COPY: Record<
     removeAutoLabel: '抽選後に自動で項目を除外',
     entriesLabel: '1行に1項目',
     entriesHint: '「:重み」で確率調整可能（例: ラーメン:3）',
-    presets: 'プリセット',
     presetLunch: '今日のランチ',
     presetLunchItems: 'ラーメン\n寿司\nカレー\nパスタ\n定食\nうどん\nハンバーガー\n焼肉',
     presetTeam: '発表順',
     presetTeamItems: '佐藤\n鈴木\n高橋\n田中\n伊藤\n渡辺',
     presetYesNo: '迷ったとき',
     presetYesNoItems: 'すぐ実行\nもう一度検討\n誰かに相談\n明日にする\n見送る\n試してみる',
-    shuffleEntries: '項目をシャッフル',
+    shuffleEntries: 'シャッフル',
     clearHistory: 'ログ消去',
     fullscreen: '全画面',
-    exitFullscreen: '全画面終了',
+    exitFullscreen: '終了',
     soundOn: '効果音オン',
     soundOff: 'ミュート',
     needTwoEntries: '2つ以上の項目を入力してください。',
-    shortcutHint: 'ショートカット: Space = 回転',
-    emptyHistory: 'まだ結果がありません。',
+    shortcutHint: 'Space = 回転 · F = 全画面',
     copyHistory: '履歴をコピー',
+    slicesCount: (n) => `${n} 項目`,
   },
 }
 
@@ -244,8 +228,7 @@ export function SpinWheelTool() {
   const [history, setHistory] = useState<Array<{ id: number; time: string; value: string }>>([])
 
   const stageRef = useRef<HTMLDivElement>(null)
-  const { isFullscreen, isPseudoFullscreen, toggle: toggleFullscreen } =
-    useFullscreenStage(stageRef)
+  const { isFullscreen, toggle: toggleFullscreen } = useFullscreenStage(stageRef)
   const rafRef = useRef<number | null>(null)
   const rotationRef = useRef(0)
   const nextIdRef = useRef(1)
@@ -389,289 +372,335 @@ export function SpinWheelTool() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return
+      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
       if (event.code === 'Space') {
         event.preventDefault()
         spin()
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        toggleFullscreen()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [spin])
+  }, [spin, toggleFullscreen])
 
-  return (
-    <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        {/* Wheel Stage */}
-        <ToolPanel
-          eyebrow={copy.wheelEyebrow}
-          title={copy.wheelTitle}
-          actions={
-            <div className="flex items-center gap-2">
-              <ToolButton variant="ghost" size="sm" onClick={toggleFullscreen}>
-                {isFullscreen ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )}
-                <span>{isFullscreen ? copy.exitFullscreen : copy.fullscreen}</span>
-              </ToolButton>
-              <ToolButton variant="ghost" size="sm" onClick={toggleMuted}>
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                <span>{muted ? copy.soundOff : copy.soundOn}</span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div
-            ref={stageRef}
-            className={cn(
-              'flex flex-col items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-5',
-              isFullscreen && 'h-screen w-screen bg-[var(--pt-surface)] p-8',
-              isPseudoFullscreen ? 'fixed inset-0 z-50' : isFullscreen && 'relative',
-            )}
-          >
-            {isFullscreen && (
-              <div className="absolute top-4 right-4 z-20">
-                <ToolButton variant="secondary" size="sm" onClick={toggleFullscreen}>
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  <span>{copy.exitFullscreen}</span>
-                </ToolButton>
-              </div>
-            )}
-            {/* Pointer + SVG Wheel */}
-            <div className="relative flex w-full max-w-[360px] flex-col items-center">
-              {/* Top pointer triangle */}
-              <div
-                className="z-10 -mb-3 h-0 w-0"
-                style={{
-                  borderLeft: '12px solid transparent',
-                  borderRight: '12px solid transparent',
-                  borderTop: '22px solid var(--pt-accent)',
-                  filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.35))',
-                }}
-              />
+  const wheelSvgNode = (
+    <div
+      className={cn(
+        'relative flex w-full flex-col items-center',
+        isFullscreen
+          ? 'max-w-[min(560px,62dvh)]'
+          : 'max-w-[340px] sm:max-w-[400px] lg:w-[clamp(330px,calc(100svh-24rem),490px)] lg:max-w-full',
+      )}
+    >
+      {/* Top pointer triangle */}
+      <div
+        className="z-10 -mb-3 h-0 w-0"
+        style={{
+          borderLeft: '12px solid transparent',
+          borderRight: '12px solid transparent',
+          borderTop: '22px solid var(--pt-accent)',
+          filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.35))',
+        }}
+      />
 
-              <svg
-                viewBox="0 0 320 320"
-                className="h-auto w-full max-w-[340px] select-none"
-                role="img"
-                aria-label={copy.wheelTitle}
-              >
-                <g transform={`rotate(${rotation} 160 160)`}>
-                  {slices.length >= 2 ? (
-                    slices.map((slice, idx) => {
-                      const midAngle = (slice.startAngle + slice.endAngle) / 2
-                      const textPos = polarToCartesian(160, 160, 102, midAngle)
-                      const labelText =
-                        slice.label.length > 14 ? `${slice.label.slice(0, 13)}…` : slice.label
-                      return (
-                        <g key={`${slice.label}-${idx}`}>
-                          <path
-                            d={describeSector(160, 160, 152, slice.startAngle, slice.endAngle)}
-                            fill={slice.color}
-                            stroke="var(--pt-surface)"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x={textPos.x}
-                            y={textPos.y}
-                            fill="#faf7f0"
-                            fontSize={slices.length > 14 ? 9 : slices.length > 8 ? 11 : 13}
-                            fontWeight="700"
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            transform={`rotate(${midAngle - 90} ${textPos.x} ${textPos.y})`}
-                          >
-                            {labelText}
-                          </text>
-                        </g>
-                      )
-                    })
-                  ) : (
-                    <circle
-                      cx="160"
-                      cy="160"
-                      r="152"
-                      fill="var(--pt-surface-elevated)"
-                      stroke="var(--pt-border)"
-                      strokeWidth="2"
-                    />
-                  )}
-                  <circle
-                    cx="160"
-                    cy="160"
-                    r="152"
-                    fill="none"
-                    stroke="var(--pt-border)"
-                    strokeWidth="4"
+      <svg
+        viewBox="0 0 320 320"
+        className="aspect-square h-auto w-full select-none"
+        role="img"
+        aria-label={copy.wheelTitle}
+      >
+        <g transform={`rotate(${rotation} 160 160)`}>
+          {slices.length >= 2 ? (
+            slices.map((slice, idx) => {
+              const midAngle = (slice.startAngle + slice.endAngle) / 2
+              const textPos = polarToCartesian(160, 160, 102, midAngle)
+              const labelText =
+                slice.label.length > 14 ? `${slice.label.slice(0, 13)}…` : slice.label
+              return (
+                <g key={`${slice.label}-${idx}`}>
+                  <path
+                    d={describeSector(160, 160, 152, slice.startAngle, slice.endAngle)}
+                    fill={slice.color}
+                    stroke="var(--pt-surface)"
+                    strokeWidth="2"
                   />
+                  <text
+                    x={textPos.x}
+                    y={textPos.y}
+                    fill="#faf7f0"
+                    fontSize={slices.length > 14 ? 9 : slices.length > 8 ? 11 : 13}
+                    fontWeight="700"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    transform={`rotate(${midAngle - 90} ${textPos.x} ${textPos.y})`}
+                  >
+                    {labelText}
+                  </text>
                 </g>
-
-                {/* Center Hub */}
-                <circle
-                  cx="160"
-                  cy="160"
-                  r="26"
-                  fill="var(--pt-surface-elevated)"
-                  stroke="var(--pt-border)"
-                  strokeWidth="3"
-                  className="cursor-pointer"
-                  onClick={spin}
-                />
-                <text
-                  x="160"
-                  y="160"
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="var(--pt-ink)"
-                  fontSize="10"
-                  fontWeight="800"
-                  className="pointer-events-none select-none"
-                >
-                  GO
-                </text>
-              </svg>
-            </div>
-
-            {/* Result Banner */}
-            <div className="mt-4 flex min-h-[52px] flex-wrap items-center justify-center gap-2 text-center">
-              {winner ? (
-                <>
-                  <ToolBadge tone="accent">{copy.winnerLabel}</ToolBadge>
-                  <span className="pt-display text-2xl font-bold text-[var(--pt-ink)]">
-                    {winner}
-                  </span>
-                  {winnerIdx !== null && !autoRemove && slices.length > 2 && (
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        removeEntryByIndex(winnerIdx)
-                        setWinnerIdx(null)
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>{copy.removeWinner}</span>
-                    </ToolButton>
-                  )}
-                </>
-              ) : slices.length < 2 ? (
-                <span className="text-xs text-[var(--pt-danger)]">{copy.needTwoEntries}</span>
-              ) : (
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {copy.shortcutHint}
-                </span>
-              )}
-            </div>
-
-            <div className="mt-3">
-              <ToolButton
-                variant="primary"
-                onClick={spin}
-                disabled={spinning || slices.length < 2}
-                className="min-w-[160px]"
-              >
-                <Disc3 className={cn('h-4 w-4', spinning && 'animate-spin')} />
-                <span>{spinning ? copy.spinning : copy.spin}</span>
-              </ToolButton>
-            </div>
-          </div>
-        </ToolPanel>
-
-        {/* Entries Panel */}
-        <ToolPanel
-          eyebrow={copy.entriesEyebrow}
-          title={copy.entriesTitle}
-          actions={
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              disabled={spinning}
-              onClick={() => {
-                if (spinning) return
-                const lines = rawEntries
-                  .split('\n')
-                  .map((l) => l.trim())
-                  .filter(Boolean)
-                updateEntries(shuffleArray(lines).join('\n'))
-              }}
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>{copy.shuffleEntries}</span>
-            </ToolButton>
-          }
-        >
-          <div className="space-y-4">
-            <ToolField label={copy.entriesLabel} hint={copy.entriesHint}>
-              <ToolTextarea
-                rows={9}
-                value={rawEntries}
-                disabled={spinning}
-                onChange={(e) => {
-                  if (spinning) return
-                  updateEntries(e.target.value)
-                }}
-                className="pt-mono text-xs"
-              />
-            </ToolField>
-
-            <ToolToggle
-              checked={autoRemove}
-              onChange={handleAutoRemoveChange}
-              label={copy.removeAutoLabel}
+              )
+            })
+          ) : (
+            <circle
+              cx="160"
+              cy="160"
+              r="152"
+              fill="var(--pt-surface-elevated)"
+              stroke="var(--pt-border)"
+              strokeWidth="2"
             />
+          )}
+          <circle
+            cx="160"
+            cy="160"
+            r="152"
+            fill="none"
+            stroke="var(--pt-border)"
+            strokeWidth="4"
+          />
+        </g>
 
-            <ToolField label={copy.presets}>
-              <div className="flex flex-wrap gap-1.5">
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  disabled={spinning}
-                  onClick={() => {
-                    if (spinning) return
-                    updateEntries(copy.presetLunchItems)
-                  }}
-                >
-                  {copy.presetLunch}
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  disabled={spinning}
-                  onClick={() => {
-                    if (spinning) return
-                    updateEntries(copy.presetTeamItems)
-                  }}
-                >
-                  {copy.presetTeam}
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  disabled={spinning}
-                  onClick={() => {
-                    if (spinning) return
-                    updateEntries(copy.presetYesNoItems)
-                  }}
-                >
-                  {copy.presetYesNo}
-                </ToolButton>
-              </div>
-            </ToolField>
-          </div>
-        </ToolPanel>
+        {/* Center Hub */}
+        <circle
+          cx="160"
+          cy="160"
+          r="26"
+          fill="var(--pt-surface-elevated)"
+          stroke="var(--pt-border)"
+          strokeWidth="3"
+          className="cursor-pointer"
+          onClick={spin}
+        />
+        <text
+          x="160"
+          y="160"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="var(--pt-ink)"
+          fontSize="10"
+          fontWeight="800"
+          className="pointer-events-none select-none"
+        >
+          GO
+        </text>
+      </svg>
+    </div>
+  )
+
+  const resultAndSpinControls = (
+    <>
+      {/* Result Banner */}
+      <div className="mt-3 flex min-h-[44px] flex-wrap items-center justify-center gap-2 text-center">
+        {winner ? (
+          <>
+            <ToolBadge tone="accent">{copy.winnerLabel}</ToolBadge>
+            <span className="pt-display text-2xl font-bold text-[var(--pt-ink)]">
+              {winner}
+            </span>
+            {winnerIdx !== null && !autoRemove && slices.length > 2 && (
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  removeEntryByIndex(winnerIdx)
+                  setWinnerIdx(null)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.removeWinner}</span>
+              </ToolButton>
+            )}
+          </>
+        ) : slices.length < 2 ? (
+          <span className="text-xs text-[var(--pt-danger)]">{copy.needTwoEntries}</span>
+        ) : null}
       </div>
 
-      {/* Winner History */}
-      <ToolPanel
-        eyebrow={copy.historyEyebrow}
-        title={copy.historyTitle}
-        actions={
-          history.length > 0 && (
+      <div className="mt-2">
+        <ToolButton
+          variant="primary"
+          onClick={spin}
+          disabled={spinning || slices.length < 2}
+          className="min-w-[168px]"
+        >
+          <Disc3 className={cn('h-4 w-4', spinning && 'animate-spin')} />
+          <span>{spinning ? copy.spinning : copy.spin}</span>
+        </ToolButton>
+      </div>
+    </>
+  )
+
+  return (
+    <div className="space-y-3">
+      <div
+        ref={stageRef}
+        className={cn(
+          !isFullscreen && 'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+        )}
+      >
+        {isFullscreen ? (
+          <>
+            <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex items-center gap-1.5">
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={toggleMuted}
+                aria-label={muted ? copy.soundOff : copy.soundOn}
+              >
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+              </ToolButton>
+              <ToolButton variant="secondary" size="sm" onClick={toggleFullscreen}>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>{copy.exitFullscreen}</span>
+              </ToolButton>
+            </div>
+            <div className="flex w-full flex-col items-center justify-center">
+              {wheelSvgNode}
+              {resultAndSpinControls}
+            </div>
+          </>
+        ) : (
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar */}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {(
+                    [
+                      [copy.presetLunch, copy.presetLunchItems],
+                      [copy.presetTeam, copy.presetTeamItems],
+                      [copy.presetYesNo, copy.presetYesNoItems],
+                    ] as const
+                  ).map(([label, itemsStr]) => {
+                    const active = rawEntries.trim() === itemsStr.trim()
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        disabled={spinning}
+                        aria-pressed={active}
+                        onClick={() => {
+                          if (spinning) return
+                          updateEntries(itemsStr)
+                        }}
+                        className={cn(
+                          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                          active
+                            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <ToolBadge tone="neutral">{copy.slicesCount(slices.length)}</ToolBadge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleMuted}
+                  aria-label={muted ? copy.soundOff : copy.soundOn}
+                  title={muted ? copy.soundOff : copy.soundOn}
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                </ToolButton>
+                <ToolButton variant="secondary" size="sm" onClick={toggleFullscreen}>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{copy.fullscreen}</span>
+                </ToolButton>
+              </div>
+            </div>
+
+            {/* Asymmetric Hero Wheel + Directly Editable Entries Rail */}
+            <div className="grid grid-cols-1 items-center gap-5 py-1 lg:my-auto lg:grid-cols-[minmax(0,1.35fr)_minmax(272px,316px)] lg:gap-7">
+              <div className="flex flex-col items-center justify-center">
+                {wheelSvgNode}
+                {resultAndSpinControls}
+              </div>
+
+              <div
+                className="flex flex-col gap-3 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5"
+                style={{ borderRadius: 'var(--pt-radius-card)' }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.entriesTitle}
+                  </span>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    disabled={spinning}
+                    onClick={() => {
+                      if (spinning) return
+                      const lines = rawEntries
+                        .split('\n')
+                        .map((l) => l.trim())
+                        .filter(Boolean)
+                      updateEntries(shuffleArray(lines).join('\n'))
+                    }}
+                  >
+                    <Shuffle className="h-3.5 w-3.5" />
+                    <span>{copy.shuffleEntries}</span>
+                  </ToolButton>
+                </div>
+
+                <ToolField label={copy.entriesLabel} hint={copy.entriesHint}>
+                  <ToolTextarea
+                    rows={8}
+                    value={rawEntries}
+                    disabled={spinning}
+                    onChange={(e) => {
+                      if (spinning) return
+                      updateEntries(e.target.value)
+                    }}
+                    className="pt-mono text-xs"
+                  />
+                </ToolField>
+
+                <ToolToggle
+                  checked={autoRemove}
+                  onChange={handleAutoRemoveChange}
+                  label={copy.removeAutoLabel}
+                />
+              </div>
+            </div>
+          </ToolPanel>
+        )}
+      </div>
+
+      {/* Shortcut Hint (outside the tool panel for a distraction-free first screen) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Winner History (shown once a spin completes; zero empty placeholder clutter) */}
+      {history.length > 0 && (
+        <ToolPanel
+          title={copy.historyTitle}
+          actions={
             <div className="flex items-center gap-2">
               <CopyButton
-                value={history.map((h, i) => `${history.length - i}. ${h.value} (${h.time})`).join('\n')}
+                value={history
+                  .map((h, i) => `${history.length - i}. ${h.value} (${h.time})`)
+                  .join('\n')}
                 label={copy.copyHistory}
               />
               <ToolButton variant="ghost" size="sm" onClick={() => setHistory([])}>
@@ -679,14 +708,8 @@ export function SpinWheelTool() {
                 <span>{copy.clearHistory}</span>
               </ToolButton>
             </div>
-          )
-        }
-      >
-        {history.length === 0 ? (
-          <p className="py-3 text-center text-xs text-[var(--pt-ink-muted)]">
-            {copy.emptyHistory}
-          </p>
-        ) : (
+          }
+        >
           <div className="flex flex-wrap gap-2">
             {history.map((item, idx) => (
               <ToolBadge key={item.id} tone={idx === 0 ? 'accent' : 'neutral'}>
@@ -696,8 +719,8 @@ export function SpinWheelTool() {
               </ToolBadge>
             ))}
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }
