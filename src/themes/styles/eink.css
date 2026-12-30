@@ -197,10 +197,6 @@
   border-color: var(--pt-border);
 }
 
-[data-theme='eink'] .pt-brand-meta {
-  border-top: 1px dashed var(--pt-border-subtle);
-}
-
 /* Hand-Drawn Pill Navigation Items */
 [data-theme='eink'] .pt-nav-item {
   border-radius: var(--pt-eink-r-pill);

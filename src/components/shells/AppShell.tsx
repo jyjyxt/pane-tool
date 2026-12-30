@@ -274,11 +274,6 @@ export function AppShell({
               </div>
             </div>
           </div>
-
-          <div className="pt-brand-meta mt-3 flex items-center justify-between pt-2 pt-mono text-[0.75rem] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
-            <span>NO.{String(visibleToolCount).padStart(2, '0')}</span>
-            <span className="text-[var(--pt-ink-soft)]">{theme.nativeName}</span>
-          </div>
         </Link>
 
         {/* Clean Grouped Navigation */}
@@ -293,7 +288,9 @@ export function AppShell({
               <Home className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{messages.nav.catalog}</span>
               <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
-                {visibleToolCount}/{totalToolCount}
+                {visibleToolCount === totalToolCount
+                  ? totalToolCount
+                  : `${visibleToolCount}/${totalToolCount}`}
               </span>
             </Link>
 

@@ -247,10 +247,6 @@
   box-shadow: 1.5px 1.5px 0 var(--pt-border);
 }
 
-[data-theme='doujin'] .pt-brand-meta {
-  border-top-style: dashed;
-}
-
 [data-theme='doujin'] .pt-nav-item[data-active='true'] {
   box-shadow:
     inset 4px 0 0 var(--pt-accent),

@@ -122,10 +122,6 @@
     0 3px 8px rgba(0, 0, 0, 0.22);
 }
 
-[data-theme='nudge'] .pt-brand-meta {
-  border-top: 1px solid var(--pt-border-subtle);
-}
-
 /* Tactile Pill Sidebar Navigation */
 [data-theme='nudge'] .pt-nav-item {
   border-radius: var(--pt-radius-btn);

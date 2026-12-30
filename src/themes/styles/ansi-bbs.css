@@ -342,10 +342,6 @@
   box-shadow: 0 0 8px var(--pt-bbs-glow);
 }
 
-[data-theme='ansi-bbs'] .pt-brand-meta {
-  border-top: 1px dotted var(--pt-border);
-}
-
 [data-theme='ansi-bbs'] .pt-nav-item[data-active='true'] {
   box-shadow:
     inset 3px 0 0 var(--pt-accent),

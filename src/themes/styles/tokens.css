@@ -891,10 +891,6 @@
   transform: translate(1.4px, 0);
 }
 
-.pt-brand-meta {
-  border-top: 1px solid var(--pt-border-subtle);
-}
-
 .pt-nav-item {
   display: flex;
   align-items: center;
