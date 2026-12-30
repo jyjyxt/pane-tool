@@ -52,13 +52,9 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import {
   type CursedEcLevel,
-  DOODLE_PALETTES,
-  type DoodleArtStyle,
   type DualSplitAxis,
-  type ResolvedDoodleStyle,
   buildDualQrPair,
   buildDualQrSvg,
-  buildMatrixModel,
   buildMatrixSvg,
   buildPaddingArtMatrix,
   buildPaddingStampOverrides,
@@ -71,7 +67,6 @@ import {
   renderDualQrToCanvas,
   renderEccXrayToCanvas,
   renderPaddingArtToCanvas,
-  resolveDoodleStyle,
   verifyCanvasWithJsQr,
   verifyDualQrWithJsQr,
 } from '#/tools/image/cursedQrEngine'
@@ -82,12 +77,11 @@ type XrayTool = 'logo' | 'brush'
 type PaddingPaintMode = 'dark' | 'light'
 
 const DOODLE_SWATCHES = [
+  '#141518',
   '#F5326F',
   '#2563EB',
-  '#8B5CF6',
   '#10B981',
   '#F59E0B',
-  '#111114',
 ] as const
 
 interface DualPresetItem {
@@ -144,28 +138,17 @@ interface CursedCopy {
 
   // Doodle mode
   randomizeDoodle: (seed: number) => string
-  styleAuto: string
-  styleLabels: Record<ResolvedDoodleStyle, string>
+  doodlePureChip: string
+  doodleSampleChips: readonly string[]
   seedLabel: string
-  paletteLabel: string
-  paletteAuto: string
-  densityLabel: string
-  densityRich: string
-  densityLight: string
   drawToolBrush: string
   drawToolEraser: string
-  textToggle: string
   overlayTextPlaceholder: string
   undo: string
   clearStrokes: string
-  toggleSeedArt: string
   protectCentersShort: string
   protectCentersHint: string
   brushSizeLabel: (px: number) => string
-  dotScaleLabel: (pct: number) => string
-  dotShapeLabel: string
-  dotShapeSquare: string
-  dotShapeCircle: string
   doodleHint: string
 
   // X-Ray mode
@@ -274,35 +257,19 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     sideALabel: 'A',
     sideBLabel: 'B',
 
-    randomizeDoodle: (seed) => `Random #${seed}`,
-    styleAuto: 'Mix All',
-    styleLabels: {
-      pen: 'Pen Doodle',
-      twotone: 'Two-Tone',
-      cursive: 'Flowing Ink',
-      marker: 'Bold Marker',
-    },
+    randomizeDoodle: (seed) => `Shuffle Doodles #${seed}`,
+    doodlePureChip: 'Doodles Only',
+    doodleSampleChips: ['hi 2027, bye 2026', 'SCAN ME'],
     seedLabel: 'Doodle Seed',
-    paletteLabel: 'Ink Palette',
-    paletteAuto: 'Auto (Seed)',
-    densityLabel: 'Doodle Density',
-    densityRich: 'Rich',
-    densityLight: 'Airy',
     drawToolBrush: 'Draw',
     drawToolEraser: 'Erase',
-    textToggle: 'Text',
-    overlayTextPlaceholder: 'Embed word once (e.g. HI 2027)',
+    overlayTextPlaceholder: 'Optional words (empty = pure doodles), e.g. hi 2027, bye 2026',
     undo: 'Undo',
     clearStrokes: 'Clear Ink',
-    toggleSeedArt: 'Auto Doodle',
-    protectCentersShort: 'Safe White',
-    protectCentersHint: 'Keep white module centers clear — zero dots on dark doodles',
+    protectCentersShort: 'Scan Guard',
+    protectCentersHint: 'Keep every RS error-correction block safely scannable with zero plain dots',
     brushSizeLabel: (px) => `Brush ${px}px`,
-    dotScaleLabel: (pct) => `Stroke ${pct}%`,
-    dotShapeLabel: 'Dot Shape',
-    dotShapeSquare: 'Square',
-    dotShapeCircle: 'Round',
-    doodleHint: 'Hand-drawn doodles + your text (once, never repeated) directly form the QR',
+    doodleHint: 'Hand-drawn monochrome doodles + optional handwritten words — zero plain dots, still scans!',
 
     surgicalKillBtn: (px) => `Kill 30% with ${px}px`,
     safeSpreadBtn: (px) => `Spread ${px}px Safely`,
@@ -406,35 +373,19 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     sideALabel: 'A',
     sideBLabel: 'B',
 
-    randomizeDoodle: (seed) => `随机涂鸦 #${seed}`,
-    styleAuto: '全风格盲盒',
-    styleLabels: {
-      pen: '钢笔涂鸦',
-      twotone: '双色手账',
-      cursive: '连笔草书',
-      marker: '粗马克笔',
-    },
+    randomizeDoodle: (seed) => `随机换一批涂鸦 #${seed}`,
+    doodlePureChip: '纯涂鸦',
+    doodleSampleChips: ['hi 2027, bye 2026', '再见2026 你好2027'],
     seedLabel: '涂鸦种子 Seed',
-    paletteLabel: '手绘配色',
-    paletteAuto: '跟随 Seed',
-    densityLabel: '涂鸦密度',
-    densityRich: '丰富',
-    densityLight: '轻盈',
     drawToolBrush: '画笔',
     drawToolEraser: '橡皮',
-    textToggle: '改文字',
-    overlayTextPlaceholder: '嵌入二维码的文字（只出现一次，如 HI 2027）',
+    overlayTextPlaceholder: '输入手写词（留空则全用涂鸦），如 hi 2027, bye 2026',
     undo: '撤销',
     clearStrokes: '清手绘',
-    toggleSeedArt: '随机底画',
-    protectCentersShort: '白格护心',
-    protectCentersHint: '仅保护白色码元中心不被误侵，黑格完全由涂鸦与文字构成（无圆点）',
+    protectCentersShort: '扫码护航',
+    protectCentersHint: '按 RS 纠错块预算护航可扫性，全码零普通黑点',
     brushSizeLabel: (px) => `笔刷 ${px}px`,
-    dotScaleLabel: (pct) => `笔画粗细 ${pct}%`,
-    dotShapeLabel: '采样点形状',
-    dotShapeSquare: '方形',
-    dotShapeCircle: '圆形',
-    doodleHint: '零圆点：随机手绘涂鸦与笔画直接拼出二维码，输入文字只嵌入一次不重复',
+    doodleHint: '纯黑白手绘涂鸦 + 可选手写文字拼满全码，彻底零黑点、依然秒扫',
 
     surgicalKillBtn: (px) => `${px} 像素秒杀 30%`,
     safeSpreadBtn: (px) => `同 ${px} 像素复活`,
@@ -538,35 +489,19 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     sideALabel: 'A',
     sideBLabel: 'B',
 
-    randomizeDoodle: (seed) => `ランダム #${seed}`,
-    styleAuto: 'おまかせ',
-    styleLabels: {
-      pen: 'ペン落書き',
-      twotone: '2色ノート',
-      cursive: '筆記体',
-      marker: '太マーカー',
-    },
+    randomizeDoodle: (seed) => `落書きシャッフル #${seed}`,
+    doodlePureChip: '落書きのみ',
+    doodleSampleChips: ['hi 2027, bye 2026', 'SCAN ME'],
     seedLabel: 'シード値',
-    paletteLabel: 'パレット',
-    paletteAuto: 'シード自動',
-    densityLabel: '密度',
-    densityRich: 'にぎやか',
-    densityLight: 'すっきり',
     drawToolBrush: 'ペン',
     drawToolEraser: '消しゴム',
-    textToggle: '文字',
-    overlayTextPlaceholder: '1回だけ埋め込む文字 (例: HI 2027)',
+    overlayTextPlaceholder: '任意の手書き文字（空欄なら落書きのみ）例: hi 2027, bye 2026',
     undo: '戻す',
     clearStrokes: '手描き消去',
-    toggleSeedArt: '自動落書き',
-    protectCentersShort: '白セル保護',
-    protectCentersHint: '白セル中央のみ保護し、黒セルは手描き落書きと文字だけで構成します',
+    protectCentersShort: '読取ガード',
+    protectCentersHint: 'RS 訂正ブロック予算を守り、通常のドットなしで読み取り可能にします',
     brushSizeLabel: (px) => `太さ ${px}px`,
-    dotScaleLabel: (pct) => `線の太さ ${pct}%`,
-    dotShapeLabel: 'ドット形',
-    dotShapeSquare: '四角',
-    dotShapeCircle: '丸',
-    doodleHint: 'ドットなし：ランダム手描き落書き＋入力文字（1回のみ）で QR を構成',
+    doodleHint: 'モノクロ手描き落書き＋任意の手書き文字で構成。ドットゼロでもそのままスキャン可能',
 
     surgicalKillBtn: (px) => `${px}px で 30% 破壊`,
     safeSpreadBtn: (px) => `${px}px を安全分散`,
@@ -648,17 +583,14 @@ export function CursedQrCodeTool() {
     right: string | null
   }>({ checking: false, left: null, right: null })
 
-  // ---- Mode 2: Random Seeded Doodle + Freehand ----
+  // ---- Mode 2: Random Monochrome Ink Doodles + Optional Handwritten Words ----
   const [doodlePayload, setDoodlePayload] = useState('')
   const [doodleEc, setDoodleEc] = useState<CursedEcLevel>('H')
   const [doodleSeed, setDoodleSeed] = useState<number>(45300)
   const [doodleSeedDraft, setDoodleSeedDraft] = useState<string>('45300')
-  const [doodleStyle, setDoodleStyle] = useState<DoodleArtStyle>('pen')
-  const [doodlePaletteId, setDoodlePaletteId] = useState<string>('auto')
-  const [dotScale, setDotScale] = useState(100)
   const [protectCenters, setProtectCenters] = useState(true)
   const [drawTool, setDrawTool] = useState<'brush' | 'eraser'>('brush')
-  const [brushColor, setBrushColor] = useState('#F5326F')
+  const [brushColor, setBrushColor] = useState('#141518')
   const [brushSize, setBrushSize] = useState(26)
   const [overlayText, setOverlayText] = useState('')
   const [doodleRev, setDoodleRev] = useState(0)
@@ -757,17 +689,22 @@ export function CursedQrCodeTool() {
     copy.encodingError,
   ])
 
-  const doodleModel = useMemo(() => {
-    if (mode !== 'doodle') return { model: null, error: null as string | null }
+  const doodleLayoutResult = useMemo(() => {
+    if (mode !== 'doodle') return { layout: null, error: null as string | null }
     try {
+      const minVer = overlayText.trim() ? 3 : 2
       return {
-        model: buildMatrixModel(doodlePayload, doodleEc),
+        layout: buildQrEccLayout(
+          doodlePayload.trim() || 'https://panetool.com',
+          doodleEc,
+          minVer,
+        ),
         error: null as string | null,
       }
     } catch {
-      return { model: null, error: copy.encodingError }
+      return { layout: null, error: copy.encodingError }
     }
-  }, [mode, doodlePayload, doodleEc, copy.encodingError])
+  }, [mode, doodlePayload, doodleEc, overlayText, copy.encodingError])
 
   const xrayLayoutResult = useMemo(() => {
     if (mode !== 'xray') return { layout: null, error: null as string | null }
@@ -884,7 +821,7 @@ export function CursedQrCodeTool() {
 
   const activeError =
     dualResult.error ??
-    doodleModel.error ??
+    doodleLayoutResult.error ??
     xrayLayoutResult.error ??
     paddingLayoutResult.error
 
@@ -931,19 +868,14 @@ export function CursedQrCodeTool() {
     }
 
     if (mode === 'doodle') {
-      const model = doodleModel.model
-      if (!model) return
-      renderDoodleQrToCanvas(canvas, model, px, {
-        dotScale: dotScale / 100,
-        dotShape: 'square',
+      const layout = doodleLayoutResult.layout
+      if (!layout) return
+      renderDoodleQrToCanvas(canvas, layout, px, {
         fgColor,
         bgColor,
         seed: doodleSeed,
-        style: doodleStyle,
-        paletteId: doodlePaletteId === 'auto' ? undefined : doodlePaletteId,
         doodleCanvas: getDoodleCanvas(),
         overlayText,
-        overlayTextColor: brushColor,
         protectCenters,
       })
 
@@ -1046,13 +978,9 @@ export function CursedQrCodeTool() {
     splitAxis,
     splitRatio,
     activeDualBias,
-    doodleModel.model,
-    dotScale,
+    doodleLayoutResult.layout,
     doodleSeed,
-    doodleStyle,
-    doodlePaletteId,
     overlayText,
-    brushColor,
     protectCenters,
     doodleRev,
     getDoodleCanvas,
@@ -1161,8 +1089,8 @@ export function CursedQrCodeTool() {
       return
     }
 
-    if (mode === 'doodle' && doodleModel.model) {
-      const pt = getDoodlePointFromPointer(e, doodleModel.model.size)
+    if (mode === 'doodle' && doodleLayoutResult.layout) {
+      const pt = getDoodlePointFromPointer(e, doodleLayoutResult.layout.size)
       if (!pt) return
       e.currentTarget.setPointerCapture(e.pointerId)
       pushDoodleUndo()
@@ -1254,8 +1182,8 @@ export function CursedQrCodeTool() {
 
     if (!drawingRef.current) return
 
-    if (mode === 'doodle' && doodleModel.model) {
-      const pt = getDoodlePointFromPointer(e, doodleModel.model.size)
+    if (mode === 'doodle' && doodleLayoutResult.layout) {
+      const pt = getDoodlePointFromPointer(e, doodleLayoutResult.layout.size)
       if (!pt) return
       const prev = lastDrawPtRef.current ?? pt
       strokeDoodleSegment(prev, pt)
@@ -1338,18 +1266,13 @@ export function CursedQrCodeTool() {
       return out
     }
 
-    if (mode === 'doodle' && doodleModel.model) {
-      renderDoodleQrToCanvas(out, doodleModel.model, exportPx, {
-        dotScale: dotScale / 100,
-        dotShape: 'square',
+    if (mode === 'doodle' && doodleLayoutResult.layout) {
+      renderDoodleQrToCanvas(out, doodleLayoutResult.layout, exportPx, {
         fgColor,
         bgColor,
         seed: doodleSeed,
-        style: doodleStyle,
-        paletteId: doodlePaletteId === 'auto' ? undefined : doodlePaletteId,
         doodleCanvas: getDoodleCanvas(),
         overlayText,
-        overlayTextColor: brushColor,
         protectCenters,
       })
       return out
@@ -1527,13 +1450,11 @@ export function CursedQrCodeTool() {
     return null
   }, [mode, activeDualBias, leftPayload, rightPayload, copy.dualPlaceholderA, copy.dualPlaceholderB])
 
-  const activeResolvedStyle = resolveDoodleStyle(doodleSeed, doodleStyle)
-
   const exhibitStamp =
     mode === 'dual'
       ? copy.exhibitDual
       : mode === 'doodle'
-        ? `${copy.exhibitDoodle(doodleSeed)} · ${copy.styleLabels[activeResolvedStyle]}`
+        ? copy.exhibitDoodle(doodleSeed)
         : mode === 'xray'
           ? copy.exhibitXray
           : copy.exhibitPadding
@@ -1766,14 +1687,26 @@ export function CursedQrCodeTool() {
             </ToolButton>
 
             <div className="flex flex-wrap gap-1.5">
-              {(['pen', 'twotone', 'cursive', 'marker', 'auto'] as const).map((st) => {
-                const active = doodleStyle === st
-                const label = st === 'auto' ? copy.styleAuto : copy.styleLabels[st]
+              <button
+                type="button"
+                onClick={() => setOverlayText('')}
+                className={cn(
+                  'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                  overlayText.trim() === ''
+                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                    : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
+                )}
+                style={{ borderRadius: 'var(--pt-radius-pill)' }}
+              >
+                {copy.doodlePureChip}
+              </button>
+              {copy.doodleSampleChips.map((sample) => {
+                const active = overlayText.trim() === sample
                 return (
                   <button
-                    key={st}
+                    key={sample}
                     type="button"
-                    onClick={() => setDoodleStyle(st)}
+                    onClick={() => setOverlayText(sample)}
                     className={cn(
                       'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
                       active
@@ -1782,7 +1715,7 @@ export function CursedQrCodeTool() {
                     )}
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
-                    {label}
+                    {sample}
                   </button>
                 )
               })}
@@ -2744,32 +2677,6 @@ export function CursedQrCodeTool() {
                           }
                         }}
                         onBlur={() => setDoodleSeedDraft(String(doodleSeed))}
-                      />
-                    </ToolField>
-
-                    <ToolField label={copy.paletteLabel}>
-                      <ToolSelect
-                        size="sm"
-                        value={doodlePaletteId}
-                        onChange={(e) => setDoodlePaletteId(e.target.value)}
-                      >
-                        <option value="auto">{copy.paletteAuto}</option>
-                        {DOODLE_PALETTES.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </ToolSelect>
-                    </ToolField>
-
-                    <ToolField label={copy.dotScaleLabel(dotScale)}>
-                      <input
-                        type="range"
-                        min={75}
-                        max={130}
-                        value={dotScale}
-                        onChange={(e) => setDotScale(Number(e.target.value))}
-                        className="mt-1.5 w-full accent-[var(--pt-accent)]"
                       />
                     </ToolField>
 

@@ -1,4 +1,9 @@
 import QRCode from 'qrcode'
+import {
+  LARGE_INK_DOODLES,
+  type LargeInkDoodle,
+  MICRO_SILHOUETTE_DOODLES,
+} from './cursedDoodleLibrary'
 
 function sanitizeHexColor(value: string, fallback: string): string {
   const trimmed = value.trim()
@@ -484,340 +489,422 @@ export function buildDualQrSvg(
 }
 
 /* ============================================================================
- * MODE 2: CENTER-DOT DOODLE & TEXT QR
+ * MODE 2: MONOCHROME HAND-DRAWN DOODLE + HANDWRITTEN WORDS QR (ZERO DOTS!)
  * ========================================================================== */
 
-export type DoodleArtStyle = 'auto' | 'pen' | 'twotone' | 'cursive' | 'marker'
-export type ResolvedDoodleStyle = Exclude<DoodleArtStyle, 'auto'>
+// ISO/IEC 18004 alignment pattern center coordinates (versions 1..20)
+const ALIGNMENT_COORDS: readonly (readonly number[])[] = [
+  [],
+  [],
+  [6, 18],
+  [6, 22],
+  [6, 26],
+  [6, 30],
+  [6, 34],
+  [6, 22, 38],
+  [6, 24, 42],
+  [6, 26, 46],
+  [6, 28, 50],
+  [6, 30, 54],
+  [6, 32, 58],
+  [6, 34, 62],
+  [6, 26, 46, 66],
+  [6, 26, 48, 70],
+  [6, 26, 50, 74],
+  [6, 30, 54, 78],
+  [6, 30, 56, 82],
+  [6, 30, 58, 86],
+  [6, 34, 62, 90],
+]
 
-export const DOODLE_ART_STYLES: readonly ResolvedDoodleStyle[] = [
-  'pen',
-  'twotone',
-  'cursive',
-  'marker',
-] as const
-
-export interface DoodleRenderOptions {
-  /** Ink stroke / doodle fullness scale (0.75..1.3) */
-  dotScale: number
-  dotShape: DoodleDotShape
-  fgColor: string
-  bgColor: string
-  /** Deterministic seed driving random doodles, chain routing & hand-drawn wobble */
-  seed: number
-  /** Zero-dot hand-drawn ink style */
-  style: DoodleArtStyle
-  /** Optional accent palette override ('auto' rolls from seed) */
-  paletteId?: string
-  /** Optional hand-drawn overlay canvas (in normalized 1024x1024 space) */
-  doodleCanvas: HTMLCanvasElement | null
-  /** Optional user text woven ONCE into dark modules (NEVER repeated!) */
-  overlayText: string
-  overlayTextColor: string
-  /** When true, protects light-module centers from stray ink overhangs */
-  protectCenters: boolean
-  quietZone?: number
-}
-
-// Offscreen cache measuring each glyph's real solid ink stroke offset so characters
-// like 'O', 'C', 'H', '2', '7' align their ink stroke squarely over the module center!
-const glyphOffsetCache = new Map<string, { dx: number; dy: number }>()
-
-function measureGlyphInkOffset(
-  ch: string,
-  fontSpec: string,
-): { dx: number; dy: number } {
-  const key = `${fontSpec}|${ch}`
-  const cached = glyphOffsetCache.get(key)
-  if (cached) return cached
-  if (typeof document === 'undefined') return { dx: 0, dy: 0 }
-
-  const S = 32
-  const half = S / 2
-  const c = document.createElement('canvas')
-  c.width = S
-  c.height = S
-  const gctx = c.getContext('2d', { willReadFrequently: true })
-  if (!gctx) return { dx: 0, dy: 0 }
-
-  gctx.clearRect(0, 0, S, S)
-  gctx.fillStyle = '#000000'
-  gctx.font = fontSpec
-  gctx.textAlign = 'center'
-  gctx.textBaseline = 'middle'
-  gctx.fillText(ch, half, half + 1)
-
-  const data = gctx.getImageData(0, 0, S, S).data
-  const alphaAt = (x: number, y: number) =>
-    x >= 0 && x < S && y >= 0 && y < S ? data[(y * S + x) * 4 + 3] : 0
-
-  if (alphaAt(half, half) > 160) {
-    const res = { dx: 0, dy: 0 }
-    glyphOffsetCache.set(key, res)
-    return res
-  }
-
-  let bestDist = Number.POSITIVE_INFINITY
-  let bestX = half
-  let bestY = half
-  for (let y = 2; y < S - 2; y++) {
-    for (let x = 2; x < S - 2; x++) {
-      if (alphaAt(x, y) < 180) continue
-      const coreScore =
-        alphaAt(x - 1, y) +
-        alphaAt(x + 1, y) +
-        alphaAt(x, y - 1) +
-        alphaAt(x, y + 1)
-      if (coreScore < 420) continue
-      const dist = Math.hypot(x - half, y - half)
-      if (dist < bestDist) {
-        bestDist = dist
-        bestX = x
-        bestY = y
-      }
+function getAlignmentCenters(version: number, size: number): Array<[number, number]> {
+  const coords = ALIGNMENT_COORDS[version]
+  if (!coords || coords.length === 0) return []
+  const centers: Array<[number, number]> = []
+  for (const r of coords) {
+    for (const c of coords) {
+      if (r <= 8 && c <= 8) continue
+      if (r <= 8 && c >= size - 9) continue
+      if (r >= size - 9 && c <= 8) continue
+      centers.push([r, c])
     }
   }
-
-  const res =
-    bestDist < Number.POSITIVE_INFINITY
-      ? {
-          dx: Math.max(-0.34, Math.min(0.34, (half - bestX) / S)),
-          dy: Math.max(-0.34, Math.min(0.34, (half - bestY) / S)),
-        }
-      : { dx: 0, dy: 0 }
-
-  if (glyphOffsetCache.size > 400) glyphOffsetCache.clear()
-  glyphOffsetCache.set(key, res)
-  return res
+  return centers
 }
 
-function drawWobblyLine(
+function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  jitter: number,
-  rng: () => number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
 ) {
-  const segs = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 20))
+  const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)
   ctx.beginPath()
-  ctx.moveTo(x0 + (rng() - 0.5) * jitter, y0 + (rng() - 0.5) * jitter)
-  for (let i = 1; i <= segs; i++) {
-    const t = i / segs
-    const px = x0 + (x1 - x0) * t + (rng() - 0.5) * jitter
-    const py = y0 + (y1 - y0) * t + (rng() - 0.5) * jitter
-    ctx.lineTo(px, py)
-  }
-  ctx.stroke()
+  ctx.moveTo(x + rr, y)
+  ctx.lineTo(x + w - rr, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr)
+  ctx.lineTo(x + w, y + h - rr)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h)
+  ctx.lineTo(x + rr, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr)
+  ctx.lineTo(x, y + rr)
+  ctx.quadraticCurveTo(x, y, x + rr, y)
+  ctx.closePath()
 }
 
-function drawHandInkedFinder(
+function drawCleanRoundedFinder(
   ctx: CanvasRenderingContext2D,
   ox: number,
   oy: number,
   cellPx: number,
   fg: string,
   bg: string,
-  accent: string | null,
-  rng: () => number,
 ) {
+  // Clean paper quiet border around 7x7 finder
   ctx.fillStyle = bg
-  ctx.fillRect(ox - cellPx * 0.6, oy - cellPx * 0.6, cellPx * 8.2, cellPx * 8.2)
+  ctx.fillRect(ox - cellPx * 0.85, oy - cellPx * 0.85, cellPx * 8.7, cellPx * 8.7)
 
-  const jitter = cellPx * 0.1
-  ctx.save()
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-
-  const x0 = ox + cellPx * 0.5
-  const y0 = oy + cellPx * 0.5
-  const span = cellPx * 6
-  ctx.strokeStyle = fg
-  ctx.lineWidth = cellPx * 1.02
-  for (let pass = 0; pass < 2; pass++) {
-    const j = pass === 0 ? jitter : jitter * 0.65
-    drawWobblyLine(ctx, x0, y0, x0 + span, y0, j, rng)
-    drawWobblyLine(ctx, x0 + span, y0, x0 + span, y0 + span, j, rng)
-    drawWobblyLine(ctx, x0 + span, y0 + span, x0, y0 + span, j, rng)
-    drawWobblyLine(ctx, x0, y0 + span, x0, y0, j, rng)
-  }
-
-  const cx0 = ox + cellPx * 2.05
-  const cy0 = oy + cellPx * 2.05
-  const cSpan = cellPx * 2.9
-  ctx.fillStyle = accent ?? fg
-  ctx.beginPath()
-  if (typeof ctx.roundRect === 'function') {
-    ctx.roundRect(cx0, cy0, cSpan, cSpan, cellPx * 0.35)
-  } else {
-    ctx.rect(cx0, cy0, cSpan, cSpan)
-  }
+  // Outer 7x7 rounded dark square
+  ctx.fillStyle = fg
+  drawRoundedRect(ctx, ox, oy, cellPx * 7, cellPx * 7, cellPx * 0.78)
   ctx.fill()
-  ctx.restore()
+
+  // Inner 5x5 rounded white cutout
+  ctx.fillStyle = bg
+  drawRoundedRect(
+    ctx,
+    ox + cellPx,
+    oy + cellPx,
+    cellPx * 5,
+    cellPx * 5,
+    cellPx * 0.5,
+  )
+  ctx.fill()
+
+  // Center 3x3 rounded dark core
+  ctx.fillStyle = fg
+  drawRoundedRect(
+    ctx,
+    ox + cellPx * 2,
+    oy + cellPx * 2,
+    cellPx * 3,
+    cellPx * 3,
+    cellPx * 0.44,
+  )
+  ctx.fill()
+}
+
+function drawCleanRoundedAlignment(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  centerY: number,
+  cellPx: number,
+  fg: string,
+  bg: string,
+) {
+  const ox = centerX - cellPx * 2.5
+  const oy = centerY - cellPx * 2.5
+  // Outer 5x5 rounded dark ring
+  ctx.fillStyle = fg
+  drawRoundedRect(ctx, ox, oy, cellPx * 5, cellPx * 5, cellPx * 0.56)
+  ctx.fill()
+
+  // Inner 3x3 rounded white ring
+  ctx.fillStyle = bg
+  drawRoundedRect(
+    ctx,
+    ox + cellPx,
+    oy + cellPx,
+    cellPx * 3,
+    cellPx * 3,
+    cellPx * 0.34,
+  )
+  ctx.fill()
+
+  // Center 1x1 rounded dark pip
+  ctx.fillStyle = fg
+  drawRoundedRect(
+    ctx,
+    ox + cellPx * 2,
+    oy + cellPx * 2,
+    cellPx,
+    cellPx,
+    cellPx * 0.26,
+  )
+  ctx.fill()
+}
+
+export interface DoodleRenderOptions {
+  fgColor: string
+  bgColor: string
+  /** Deterministic seed driving random monochrome doodle composition & hand-lettering */
+  seed: number
+  /** Optional hand-drawn overlay canvas (in normalized 1024x1024 space) */
+  doodleCanvas: HTMLCanvasElement | null
+  /** Optional user words written by hand inside the QR; empty = 100% pure doodles */
+  overlayText: string
+  /** When true (default), enforces RS-block error budget so QR always scans cleanly */
+  protectCenters: boolean
+  quietZone?: number
+}
+
+const DOODLE_MASK_RES = 24
+const doodleMaskCache = new Map<string, Uint8Array>()
+
+function getLargeDoodleMask(doodle: LargeInkDoodle): Uint8Array {
+  const cached = doodleMaskCache.get(doodle.id)
+  if (cached) return cached
+
+  const mask = new Uint8Array(DOODLE_MASK_RES * DOODLE_MASK_RES)
+  if (typeof document === 'undefined') {
+    mask.fill(1)
+    return mask
+  }
+  const off = document.createElement('canvas')
+  off.width = DOODLE_MASK_RES
+  off.height = DOODLE_MASK_RES
+  const octx = off.getContext('2d', { willReadFrequently: true })
+  if (!octx) return mask
+
+  octx.fillStyle = '#FFFFFF'
+  octx.fillRect(0, 0, DOODLE_MASK_RES, DOODLE_MASK_RES)
+  octx.save()
+  octx.translate(DOODLE_MASK_RES / 2, DOODLE_MASK_RES / 2)
+  octx.scale(DOODLE_MASK_RES * 0.48, DOODLE_MASK_RES * 0.48)
+  doodle.draw(octx, '#000000', '#FFFFFF')
+  octx.restore()
+
+  const data = octx.getImageData(0, 0, DOODLE_MASK_RES, DOODLE_MASK_RES).data
+  for (let i = 0; i < DOODLE_MASK_RES * DOODLE_MASK_RES; i++) {
+    mask[i] = data[i * 4] < 145 ? 1 : 0
+  }
+  doodleMaskCache.set(doodle.id, mask)
+  return mask
 }
 
 /**
- * Draws a single-cell hand-drawn mini doodle glyph whose REAL ink passes squarely
- * through (0, 0) — zero hollow centers, zero boring computer dots!
+ * Splits optional user text into 1..4 short hand-lettered tokens (matching the
+ * organic multi-band layout: e.g. "hi 2027, bye 2026" -> ["hi", "2027", "bye", "2026"]).
+ * Returns [] when input is empty so 100% of the QR fills with random doodles.
  */
-function drawCenterInkedMiniDoodle(
+function splitHandwrittenTokens(raw: string): string[] {
+  const trimmed = raw.trim()
+  if (!trimmed) return []
+
+  // Split by newlines, commas, slashes, or whitespace
+  const pieces = trimmed
+    .split(/[\n,，、/|]+/)
+    .flatMap((seg) => seg.trim().split(/\s+/))
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  if (pieces.length === 0) return []
+
+  // If a single long CJK/no-space token (>= 6 graphemes), split into 2..3 balanced chunks
+  if (pieces.length === 1) {
+    const chars = Array.from(pieces[0])
+    if (chars.length >= 6) {
+      const chunkCount = chars.length >= 10 ? 3 : 2
+      const chunkSize = Math.ceil(chars.length / chunkCount)
+      const out: string[] = []
+      for (let i = 0; i < chars.length; i += chunkSize) {
+        out.push(chars.slice(i, i + chunkSize).join(''))
+      }
+      return out.slice(0, 4)
+    }
+    return [pieces[0]]
+  }
+
+  // Merge excess tokens down to at most 4 readable bands
+  const tokens = [...pieces]
+  while (tokens.length > 4) {
+    let bestIdx = 0
+    let bestLen = Number.POSITIVE_INFINITY
+    for (let i = 0; i < tokens.length - 1; i++) {
+      const combined = tokens[i].length + tokens[i + 1].length
+      if (combined < bestLen) {
+        bestLen = combined
+        bestIdx = i
+      }
+    }
+    tokens.splice(bestIdx, 2, `${tokens[bestIdx]} ${tokens[bestIdx + 1]}`)
+  }
+  return tokens
+}
+
+interface WordSlot {
+  r0: number
+  r1: number
+  c0: number
+  c1: number
+}
+
+function hexToLuma(hex: string): number {
+  const clean = hex.replace('#', '')
+  const full =
+    clean.length === 3
+      ? clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2]
+      : clean
+  const r = Number.parseInt(full.slice(0, 2), 16) || 0
+  const g = Number.parseInt(full.slice(2, 4), 16) || 0
+  const b = Number.parseInt(full.slice(4, 6), 16) || 0
+  return r * 0.299 + g * 0.587 + b * 0.114
+}
+
+function buildWordSlots(tokenCount: number, n: number, rng: () => number): WordSlot[] {
+  const topGap: WordSlot = { r0: 0.6, r1: 5.4, c0: 9.0, c1: n - 8.4 }
+  const upperMid: WordSlot = {
+    r0: Math.max(9.2, n * 0.31),
+    r1: Math.min(n - 9.4, n * 0.5),
+    c0: 4.0,
+    c1: n - 4.0,
+  }
+  const lowerMid: WordSlot = {
+    r0: Math.max(13.2, n * 0.52),
+    r1: Math.min(n - 6.6, n * 0.71),
+    c0: 4.0,
+    c1: n - 4.0,
+  }
+  // Keep bottom slot clear of bottom-left finder + format col 8 and bottom-right alignment
+  const bottomGap: WordSlot = {
+    r0: n - 5.4,
+    r1: n - 0.6,
+    c0: 9.0,
+    c1: n - 8.6,
+  }
+
+  if (tokenCount >= 4) {
+    return [topGap, upperMid, lowerMid, bottomGap]
+  }
+  if (tokenCount === 3) {
+    return rng() > 0.5
+      ? [topGap, upperMid, lowerMid]
+      : [upperMid, lowerMid, bottomGap]
+  }
+  if (tokenCount === 2) {
+    return [
+      { ...upperMid, c0: 5.0, c1: n - 5.0 },
+      { ...lowerMid, c0: 5.0, c1: n - 5.0 },
+    ]
+  }
+  return [
+    {
+      r0: n * 0.38,
+      r1: n * 0.62,
+      c0: 4.5,
+      c1: n - 4.5,
+    },
+  ]
+}
+
+function drawHandwrittenWord(
   ctx: CanvasRenderingContext2D,
-  kind: number,
+  word: string,
+  centerX: number,
+  centerY: number,
+  fontPx: number,
+  fg: string,
+  rng: () => number,
+): { widthPx: number; heightPx: number } {
+  const fontFamily =
+    '"Shantell Sans", "Fredoka", "Comic Neue", "Chalkboard SE", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans SC", cursive, sans-serif'
+  const chars = Array.from(word)
+
+  ctx.save()
+  ctx.font = `700 ${Math.round(fontPx)}px ${fontFamily}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+
+  const advances = chars.map((ch) => {
+    const w = ctx.measureText(ch).width
+    return Math.max(fontPx * 0.34, w * 1.04)
+  })
+  const totalW = advances.reduce((a, b) => a + b, 0)
+  let cursorX = centerX - totalW / 2
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]
+    const adv = advances[i]
+    const cx = cursorX + adv / 2
+    cursorX += adv
+    if (!ch.trim()) continue
+
+    const angle = (rng() - 0.5) * 0.14
+    const dy = (rng() - 0.5) * fontPx * 0.08
+    const sx = 0.94 + rng() * 0.12
+    const sy = 0.95 + rng() * 0.12
+
+    ctx.save()
+    ctx.translate(cx, centerY + dy)
+    ctx.rotate(angle)
+    ctx.scale(sx, sy)
+    ctx.font = `700 ${Math.round(fontPx)}px ${fontFamily}`
+    // Bold rounded hand-drawn marker stroke + fill (pure monochrome ink, zero messy halo)
+    ctx.strokeStyle = fg
+    ctx.lineWidth = Math.max(2.5, fontPx * 0.065)
+    ctx.strokeText(ch, 0, 0)
+    ctx.fillStyle = fg
+    ctx.fillText(ch, 0, 0)
+    ctx.restore()
+  }
+  ctx.restore()
+
+  return { widthPx: totalW, heightPx: fontPx * 0.94 }
+}
+
+function drawMicroSilhouetteAt(
+  ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  cellPx: number,
-  scale: number,
-  color: string,
+  sizePx: number,
+  fg: string,
+  bg: string,
   rng: () => number,
+) {
+  const micro =
+    MICRO_SILHOUETTE_DOODLES[
+      Math.floor(rng() * MICRO_SILHOUETTE_DOODLES.length)
+    ]
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((rng() - 0.5) * 0.44)
+  ctx.scale(sizePx, sizePx)
+  micro.draw(ctx, fg, bg)
+  ctx.restore()
+}
+
+function drawWhiteSparkleCutout(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radiusPx: number,
+  bg: string,
 ) {
   ctx.save()
   ctx.translate(cx, cy)
-  ctx.rotate((rng() - 0.5) * 0.7)
-  ctx.fillStyle = color
-  ctx.strokeStyle = color
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-
-  const r = cellPx * 0.44 * scale
-  const lw = Math.max(2, cellPx * 0.24 * scale)
-  ctx.lineWidth = lw
-
-  switch (kind % 10) {
-    case 0: {
-      // Filled sketchy 5-point star (solid center!)
-      ctx.beginPath()
-      for (let i = 0; i < 10; i++) {
-        const ang = (i / 10) * Math.PI * 2 - Math.PI / 2
-        const rad = i % 2 === 0 ? r * 1.15 : r * 0.56
-        const x = Math.cos(ang) * rad
-        const y = Math.sin(ang) * rad
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      }
-      ctx.closePath()
-      ctx.fill()
-      break
-    }
-    case 1: {
-      // Filled sketchy heart (solid center!)
-      ctx.beginPath()
-      ctx.moveTo(0, r * 0.95)
-      ctx.bezierCurveTo(-r * 1.25, r * 0.2, -r * 1.05, -r * 0.9, -r * 0.45, -r * 0.9)
-      ctx.bezierCurveTo(-r * 0.1, -r * 0.9, 0, -r * 0.45, 0, -r * 0.3)
-      ctx.bezierCurveTo(0, -r * 0.45, r * 0.1, -r * 0.9, r * 0.45, -r * 0.9)
-      ctx.bezierCurveTo(r * 1.05, -r * 0.9, r * 1.25, r * 0.2, 0, r * 0.95)
-      ctx.closePath()
-      ctx.fill()
-      break
-    }
-    case 2: {
-      // Tight ink spiral starting right at (0, 0)
-      ctx.lineWidth = lw * 1.08
-      ctx.beginPath()
-      const steps = 22
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps
-        const ang = t * Math.PI * 4.2
-        const rad = t * r * 0.95
-        const x = Math.cos(ang) * rad
-        const y = Math.sin(ang) * rad
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      }
-      ctx.stroke()
-      break
-    }
-    case 3: {
-      // 4-point filled sparkle burst
-      ctx.beginPath()
-      ctx.moveTo(0, -r * 1.15)
-      ctx.quadraticCurveTo(0, 0, r * 1.15, 0)
-      ctx.quadraticCurveTo(0, 0, 0, r * 1.15)
-      ctx.quadraticCurveTo(0, 0, -r * 1.15, 0)
-      ctx.quadraticCurveTo(0, 0, 0, -r * 1.15)
-      ctx.closePath()
-      ctx.fill()
-      break
-    }
-    case 4: {
-      // Playful hand-drawn X / asterisk cross
-      ctx.beginPath()
-      ctx.moveTo(-r * 0.85, -r * 0.78)
-      ctx.lineTo(r * 0.85, r * 0.78)
-      ctx.moveTo(r * 0.8, -r * 0.82)
-      ctx.lineTo(-r * 0.8, r * 0.82)
-      ctx.stroke()
-      break
-    }
-    case 5: {
-      // Hand-drawn lightning bolt crossing (0, 0)
-      ctx.beginPath()
-      ctx.moveTo(r * 0.28, -r * 1.05)
-      ctx.lineTo(-r * 0.65, r * 0.08)
-      ctx.lineTo(r * 0.12, r * 0.08)
-      ctx.lineTo(-r * 0.28, r * 1.05)
-      ctx.lineTo(r * 0.68, -r * 0.12)
-      ctx.lineTo(-r * 0.08, -r * 0.12)
-      ctx.closePath()
-      ctx.fill()
-      break
-    }
-    case 6: {
-      // Mini solid cat head silhouette
-      ctx.beginPath()
-      ctx.moveTo(-r * 0.85, -r * 0.15)
-      ctx.lineTo(-r * 0.78, -r * 1.05)
-      ctx.lineTo(-r * 0.2, -r * 0.65)
-      ctx.lineTo(r * 0.2, -r * 0.65)
-      ctx.lineTo(r * 0.78, -r * 1.05)
-      ctx.lineTo(r * 0.85, -r * 0.15)
-      ctx.quadraticCurveTo(r * 0.9, r * 0.9, 0, r * 0.9)
-      ctx.quadraticCurveTo(-r * 0.9, r * 0.9, -r * 0.85, -r * 0.15)
-      ctx.closePath()
-      ctx.fill()
-      break
-    }
-    case 7: {
-      // 4-petal mini clover / flower meeting at (0, 0)
-      for (let i = 0; i < 4; i++) {
-        const ang = (i / 4) * Math.PI * 2 + Math.PI / 4
-        ctx.beginPath()
-        ctx.arc(Math.cos(ang) * r * 0.44, Math.sin(ang) * r * 0.44, r * 0.48, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      break
-    }
-    case 8: {
-      // Energetic ink tilde / wave passing straight through (0, 0)
-      ctx.lineWidth = lw * 1.25
-      ctx.beginPath()
-      ctx.moveTo(-r * 1.05, r * 0.32)
-      ctx.bezierCurveTo(-r * 0.45, -r * 0.85, r * 0.45, r * 0.85, r * 1.05, -r * 0.32)
-      ctx.stroke()
-      break
-    }
-    default: {
-      // Sketchy ribbon bow / infinity crossing (0, 0)
-      ctx.lineWidth = lw * 1.1
-      ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.bezierCurveTo(-r * 1.15, -r * 0.95, -r * 1.15, r * 0.95, 0, 0)
-      ctx.bezierCurveTo(r * 1.15, -r * 0.95, r * 1.15, r * 0.95, 0, 0)
-      ctx.stroke()
-      break
-    }
-  }
-
+  ctx.fillStyle = bg
+  ctx.beginPath()
+  ctx.moveTo(0, -radiusPx)
+  ctx.quadraticCurveTo(radiusPx * 0.38, -radiusPx * 0.38, radiusPx, 0)
+  ctx.quadraticCurveTo(radiusPx * 0.38, radiusPx * 0.38, 0, radiusPx)
+  ctx.quadraticCurveTo(-radiusPx * 0.38, radiusPx * 0.38, -radiusPx, 0)
+  ctx.quadraticCurveTo(-radiusPx * 0.38, -radiusPx * 0.38, 0, -radiusPx)
+  ctx.closePath()
+  ctx.fill()
   ctx.restore()
 }
 
 export function renderDoodleQrToCanvas(
   canvas: HTMLCanvasElement,
-  model: QrMatrixModel,
+  layout: QrEccLayout,
   pixelSize: number,
   options: DoodleRenderOptions,
 ): void {
+  const model = layout.model
   const quiet = options.quietZone ?? 1.25
   const n = model.size
   const totalCells = n + quiet * 2
@@ -826,294 +913,220 @@ export function renderDoodleQrToCanvas(
 
   canvas.width = safePx
   canvas.height = safePx
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return
 
-  const fg = sanitizeHexColor(options.fgColor, '#111114')
+  const fg = sanitizeHexColor(options.fgColor, '#141518')
   const bg = sanitizeHexColor(options.bgColor, '#FFFFFF')
   const rng = mulberry32(options.seed)
-  const resolvedStyle = resolveDoodleStyle(options.seed, options.style)
-  const palette =
-    DOODLE_PALETTES.find((p) => p.id === options.paletteId) ??
-    DOODLE_PALETTES[Math.abs(options.seed * 7 + 3) % DOODLE_PALETTES.length]
-  const strokeScale = Math.max(0.75, Math.min(1.35, options.dotScale))
 
-  const isTwoTone = resolvedStyle === 'twotone'
-  const isCursive = resolvedStyle === 'cursive'
-  const isMarker = resolvedStyle === 'marker'
+  const qrStart = quiet * cellPx
+  const qrSpan = n * cellPx
 
-  const cellCenter = (r: number, c: number) => ({
-    x: (c + quiet + 0.5) * cellPx,
-    y: (r + quiet + 0.5) * cellPx,
-  })
-
-  // 1. Clean paper canvas
+  // 1. Clean crisp paper background
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, safePx, safePx)
 
-  // 2. Place user's custom text ONCE (never repeated!) into a natural reading-order run of dark cells
-  const userChars = Array.from(options.overlayText.replace(/\s+/g, '').trim())
-  const textCellMap = new Map<number, string>()
+  // 2. Build structural masks (Finders, Alignment patterns, Format Info vs Timing Pattern)
+  //    occupied values: 0 = open, 1 = finder/alignment, 2 = handwritten word, 3 = large/medium doodle
+  const occupied = new Uint8Array(n * n)
+  const isStructuralEye = new Uint8Array(n * n)
+  const isFormatCell = new Uint8Array(n * n)
 
-  if (userChars.length > 0) {
-    // Collect dark non-finder cells in natural left-to-right reading order, prioritizing the middle band
-    const midStart = Math.max(2, Math.floor(n * 0.28))
-    const midEnd = Math.min(n - 3, Math.ceil(n * 0.76))
-    const candidateCells: number[] = []
-    for (let r = midStart; r <= midEnd; r++) {
-      for (let c = 1; c < n - 1; c++) {
-        const idx = r * n + c
-        if (model.modules[idx] && !isFinderCell(n, r, c)) {
-          candidateCells.push(idx)
-        }
-      }
-    }
-    // Fallback to whole QR if very short version
-    if (candidateCells.length < userChars.length) {
-      candidateCells.length = 0
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          const idx = r * n + c
-          if (model.modules[idx] && !isFinderCell(n, r, c)) {
-            candidateCells.push(idx)
-          }
-        }
-      }
-    }
-
-    // Pick a single contiguous slice near the center of candidateCells (seed-shifted slightly)
-    const maxOffset = Math.max(0, candidateCells.length - userChars.length)
-    const centerOffset = Math.floor(maxOffset / 2)
-    const jitterOffset =
-      maxOffset > 4 ? Math.floor((rng() - 0.5) * Math.min(8, maxOffset)) : 0
-    const startIdx = Math.max(0, Math.min(maxOffset, centerOffset + jitterOffset))
-
-    for (let i = 0; i < userChars.length && startIdx + i < candidateCells.length; i++) {
-      textCellMap.set(candidateCells[startIdx + i], userChars[i])
-    }
-  }
-
-  // 3. Trace connected chains among all REMAINING dark cells (organic random doodles + flowing strokes!)
-  const visited = new Uint8Array(n * n)
-  for (const idx of textCellMap.keys()) visited[idx] = 1
-
-  const chains: Array<Array<{ r: number; c: number }>> = []
+  const alignCenters = getAlignmentCenters(model.version, n)
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const idx = r * n + c
-      if (visited[idx] || !model.modules[idx] || isFinderCell(n, r, c)) continue
+      if (isFinderCell(n, r, c)) {
+        occupied[idx] = 1
+        isStructuralEye[idx] = 1
+      } else if (model.reserved[idx] === 1) {
+        // Timing pattern (row 6 / col 6) can host Hero/Medium doodles cleanly (just like cho.sh!);
+        // only Format/Version info cells need strict protection for scanner lock.
+        const isTiming =
+          (r === 6 && c >= 8 && c <= n - 9) ||
+          (c === 6 && r >= 8 && r <= n - 9)
+        if (!isTiming) {
+          isFormatCell[idx] = 1
+        }
+      }
+    }
+  }
+  for (const [ar, ac] of alignCenters) {
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        const rr = ar + dr
+        const cc = ac + dc
+        if (rr >= 0 && rr < n && cc >= 0 && cc < n) {
+          occupied[rr * n + cc] = 1
+          isStructuralEye[rr * n + cc] = 1
+          isFormatCell[rr * n + cc] = 0
+        }
+      }
+    }
+  }
 
-      // Randomly leave ~22% of cells as standalone mini-doodle glyphs for charming variety!
-      const forceSingle = !isCursive && rng() < 0.22
-      const chain: Array<{ r: number; c: number }> = [{ r, c }]
-      visited[idx] = 1
+  // 3. Optional Handwritten Words (ONLY when user entered text; empty = 100% pure doodles!)
+  const tokens = splitHandwrittenTokens(options.overlayText)
+  if (tokens.length > 0) {
+    const slots = buildWordSlots(tokens.length, n, rng)
+    for (let i = 0; i < tokens.length && i < slots.length; i++) {
+      const token = tokens[i]
+      const slot = slots[i]
+      const slotWCells = Math.max(4, slot.c1 - slot.c0)
+      const slotHCells = Math.max(3, slot.r1 - slot.r0)
+      const charCount = Math.max(1, Array.from(token).length)
 
-      if (!forceSingle) {
-        let cr = r
-        let cc = c
-        const maxLen = isCursive ? 6 + Math.floor(rng() * 8) : 3 + Math.floor(rng() * 5)
-        while (chain.length < maxLen) {
-          const neighbors: Array<{ r: number; c: number; w: number }> = [
-            { r: cr, c: cc + 1, w: 4.5 },
-            { r: cr + 1, c: cc, w: 2.5 },
-            { r: cr - 1, c: cc + 1, w: isCursive ? 1.8 : 1.0 },
-            { r: cr + 1, c: cc + 1, w: isCursive ? 1.8 : 1.0 },
-            { r: cr, c: cc - 1, w: 0.9 },
-            { r: cr - 1, c: cc, w: 0.9 },
-          ]
-          let best: { r: number; c: number } | null = null
-          let bestScore = -1
-          for (const nb of neighbors) {
-            if (nb.r < 0 || nb.r >= n || nb.c < 0 || nb.c >= n) continue
-            const ni = nb.r * n + nb.c
-            if (visited[ni] || !model.modules[ni] || isFinderCell(n, nb.r, nb.c)) continue
-            const sc = nb.w * (0.6 + rng() * 0.8)
-            if (sc > bestScore) {
-              bestScore = sc
-              best = { r: nb.r, c: nb.c }
-            }
+      // Match bold hand-lettered scale (~3.5..4.6 modules tall, never overflowing slot width)
+      const maxFontByH = slotHCells * cellPx * 0.94
+      const maxFontByW = (slotWCells * cellPx * 0.96) / Math.max(1.8, charCount * 0.66)
+      const fontPx = Math.max(cellPx * 2.3, Math.min(maxFontByH, maxFontByW, cellPx * 4.7))
+
+      const jitterCol = (rng() - 0.5) * Math.min(1.8, Math.max(0, slotWCells - charCount * 2.2) * 0.35)
+      const jitterRow = (rng() - 0.5) * 0.45
+      const centerCol = (slot.c0 + slot.c1) / 2 + jitterCol
+      const centerRow = (slot.r0 + slot.r1) / 2 + jitterRow
+
+      const measured = drawHandwrittenWord(
+        ctx,
+        token,
+        (centerCol + quiet) * cellPx,
+        (centerRow + quiet) * cellPx,
+        fontPx,
+        fg,
+        rng,
+      )
+
+      // Mark the word's bounding region occupied with breathing room so doodles frame it cleanly
+      const halfWCells = measured.widthPx / cellPx / 2 + 0.55
+      const halfHCells = measured.heightPx / cellPx / 2 + 0.42
+      const wr0 = Math.max(0, Math.floor(centerRow - halfHCells))
+      const wr1 = Math.min(n - 1, Math.ceil(centerRow + halfHCells))
+      const wc0 = Math.max(0, Math.floor(centerCol - halfWCells))
+      const wc1 = Math.min(n - 1, Math.ceil(centerCol + halfWCells))
+      for (let r = wr0; r <= wr1; r++) {
+        for (let c = wc0; c <= wc1; c++) {
+          const idx = r * n + c
+          if (occupied[idx] === 0) occupied[idx] = 2
+        }
+      }
+    }
+  }
+
+  // 4. Dramatic Two-Tier Unique Monochrome Doodle Packing (GIANT Hero 6x6/5x5 + Clean Medium 4x4)
+  //    Strict no-duplicate rule + generous sizing so big expressive illustrations dominate the code
+  //    (just like cho.sh!) and ZERO cramped mini-doodles or duplicate icons appear.
+  const usedDoodleIds = new Set<string>()
+  const doodleList = [...LARGE_INK_DOODLES]
+
+  const packSpans: ReadonlyArray<{ span: number; maxCount: number; drawScale: number }> = [
+    { span: Math.min(7, Math.max(6, Math.round(n * 0.22))), maxCount: tokens.length >= 3 ? 2 : 3, drawScale: 0.48 },
+    { span: 5, maxCount: tokens.length >= 3 ? 3 : 5, drawScale: 0.47 },
+    { span: 4, maxCount: tokens.length >= 3 ? 7 : 11, drawScale: 0.45 },
+  ]
+
+  for (const { span, maxCount, drawScale } of packSpans) {
+    // Build all candidate top-left positions and Fisher-Yates shuffle deterministically
+    const positions: Array<[number, number]> = []
+    for (let r = 0; r <= n - span; r++) {
+      for (let c = 0; c <= n - span; c++) {
+        positions.push([r, c])
+      }
+    }
+    for (let i = positions.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1))
+      const tmp = positions[i]
+      positions[i] = positions[j]
+      positions[j] = tmp
+    }
+
+    let placedInTier = 0
+    for (const [r0, c0] of positions) {
+      if (placedInTier >= maxCount) break
+
+      // Ensure pocket is completely free of finders, alignment eyes, words, and other doodles
+      let free = true
+      for (let r = r0; r < r0 + span && free; r++) {
+        for (let c = c0; c < c0 + span; c++) {
+          if (occupied[r * n + c] !== 0) {
+            free = false
+            break
           }
-          if (!best) break
-          visited[best.r * n + best.c] = 1
-          chain.push(best)
-          cr = best.r
-          cc = best.c
+        }
+      }
+      if (!free) continue
+
+      // Evaluate ALL unused doodles (normal & h-flipped) to pick the best QR-bit match!
+      let bestDoodle: LargeInkDoodle | null = null
+      let bestFlipX = false
+      let bestScore = -1e9
+
+      for (const cand of doodleList) {
+        if (usedDoodleIds.has(cand.id)) continue
+        const mask = getLargeDoodleMask(cand)
+        for (const flipX of [false, true]) {
+          let score = rng() * 1.2
+          let formatConflicts = 0
+
+          for (let r = r0; r < r0 + span; r++) {
+            const ny = (r - r0 + 0.5) / span
+            const my = Math.min(DOODLE_MASK_RES - 1, Math.floor(ny * DOODLE_MASK_RES))
+            for (let c = c0; c < c0 + span; c++) {
+              const nx = (c - c0 + 0.5) / span
+              const mxRaw = Math.min(DOODLE_MASK_RES - 1, Math.floor(nx * DOODLE_MASK_RES))
+              const mx = flipX ? DOODLE_MASK_RES - 1 - mxRaw : mxRaw
+              const idx = r * n + c
+              const inkBit = mask[my * DOODLE_MASK_RES + mx]
+              const qrBit = model.modules[idx]
+
+              if (isFormatCell[idx] === 1 && inkBit !== qrBit) {
+                formatConflicts++
+                if (formatConflicts > 1) break
+              }
+
+              if (qrBit === 1 && inkBit === 1) score += 2.6
+              else if (qrBit === 0 && inkBit === 0) score += 1.7
+              else if (qrBit === 1 && inkBit === 0) score -= 0.7
+              else score -= 3.0
+            }
+            if (formatConflicts > 1) break
+          }
+
+          if (formatConflicts <= 1 && score > bestScore) {
+            bestScore = score
+            bestDoodle = cand
+            bestFlipX = flipX
+          }
         }
       }
 
-      chains.push(chain)
-    }
-  }
+      if (!bestDoodle) continue
 
-  // 4. Render every chain as varied hand-drawn ink doodles & organic strokes (ZERO polka dots!)
-  ctx.save()
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-
-  for (let ci = 0; ci < chains.length; ci++) {
-    const chain = chains[ci]
-    const useAccent = isTwoTone && rng() < 0.24
-    const strokeColor = useAccent ? palette.accents[ci % palette.accents.length] : fg
-
-    if (chain.length === 1) {
-      const p = cellCenter(chain[0].r, chain[0].c)
-      drawCenterInkedMiniDoodle(
-        ctx,
-        Math.floor(rng() * 10),
-        p.x,
-        p.y,
-        cellPx,
-        strokeScale * (isMarker ? 1.12 : 0.98),
-        strokeColor,
-        rng,
-      )
-      continue
-    }
-
-    const pts = chain.map((cell) => {
-      const p = cellCenter(cell.r, cell.c)
-      return {
-        x: p.x + (rng() - 0.5) * cellPx * 0.14,
-        y: p.y + (rng() - 0.5) * cellPx * 0.14,
-      }
-    })
-
-    const baseWidth =
-      cellPx * (isMarker ? 0.72 : isCursive ? 0.62 : 0.58) * strokeScale
-    const strokeKind = Math.floor(rng() * 4)
-
-    ctx.strokeStyle = strokeColor
-    ctx.lineWidth = baseWidth
-
-    if (strokeKind === 0 || isCursive) {
-      // Smooth flowing cursive ink ribbon with subtle calligraphic tails
-      ctx.beginPath()
-      const dx0 = pts[0].x - pts[1].x
-      const dy0 = pts[0].y - pts[1].y
-      ctx.moveTo(pts[0].x + dx0 * 0.16, pts[0].y + dy0 * 0.16)
-      ctx.lineTo(pts[0].x, pts[0].y)
-      for (let i = 1; i < pts.length; i++) {
-        const prev = pts[i - 1]
-        const cur = pts[i]
-        const mx = (prev.x + cur.x) / 2 + (rng() - 0.5) * cellPx * 0.2
-        const my = (prev.y + cur.y) / 2 + (rng() - 0.5) * cellPx * 0.2
-        ctx.quadraticCurveTo(mx, my, cur.x, cur.y)
-      }
-      ctx.stroke()
-    } else if (strokeKind === 1) {
-      // Double-traced sketchy notebook ink path
-      for (let pass = 0; pass < 2; pass++) {
-        ctx.lineWidth = pass === 0 ? baseWidth * 0.9 : baseWidth * 0.45
-        ctx.beginPath()
-        ctx.moveTo(
-          pts[0].x + (rng() - 0.5) * cellPx * 0.12,
-          pts[0].y + (rng() - 0.5) * cellPx * 0.12,
-        )
-        for (let i = 1; i < pts.length; i++) {
-          ctx.lineTo(
-            pts[i].x + (rng() - 0.5) * cellPx * 0.12,
-            pts[i].y + (rng() - 0.5) * cellPx * 0.12,
-          )
-        }
-        ctx.stroke()
-      }
-    } else if (strokeKind === 2) {
-      // Wavy doodle vine + occasional mini leaf/sparkle accent on end cell
-      ctx.beginPath()
-      ctx.moveTo(pts[0].x, pts[0].y)
-      for (let i = 1; i < pts.length; i++) {
-        const prev = pts[i - 1]
-        const cur = pts[i]
-        const sign = i % 2 === 0 ? 1 : -1
-        const nx = -(cur.y - prev.y)
-        const ny = cur.x - prev.x
-        const len = Math.max(1, Math.hypot(nx, ny))
-        const amp = cellPx * 0.22 * sign
-        ctx.quadraticCurveTo(
-          (prev.x + cur.x) / 2 + (nx / len) * amp,
-          (prev.y + cur.y) / 2 + (ny / len) * amp,
-          cur.x,
-          cur.y,
-        )
-      }
-      ctx.stroke()
-    } else {
-      // Bold hand-drawn zigzag / marker stroke with cute doodle tip on first cell
-      ctx.beginPath()
-      ctx.moveTo(pts[0].x, pts[0].y)
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x, pts[i].y)
-      }
-      ctx.stroke()
-      drawCenterInkedMiniDoodle(
-        ctx,
-        ci % 4,
-        pts[0].x,
-        pts[0].y,
-        cellPx,
-        strokeScale * 0.92,
-        strokeColor,
-        rng,
-      )
-    }
-  }
-
-  // 5. Render the user's single non-repeating handwritten text directly AS QR modules!
-  if (textCellMap.size > 0) {
-    const fontFamily = '"Shantell Sans", "Caveat", "Plus Jakarta Sans", "Noto Sans SC", cursive, sans-serif'
-    const measureFont = `900 26px ${fontFamily}`
-    const textColor = isTwoTone ? palette.accents[0] : fg
-
-    for (const [cellIdx, ch] of textCellMap) {
-      const r = Math.floor(cellIdx / n)
-      const c = cellIdx % n
-      const center = cellCenter(r, c)
-      const off = measureGlyphInkOffset(ch, measureFont)
-      const fontPx = Math.max(12, Math.round(cellPx * 1.18 * strokeScale))
-      const angle = (rng() - 0.5) * 0.22
+      // Draw winning bold hand-drawn monochrome doodle!
+      const drawCx = (c0 + span / 2 + quiet) * cellPx
+      const drawCy = (r0 + span / 2 + quiet) * cellPx
+      const scaleX = (span * cellPx * drawScale) * (bestFlipX ? -1 : 1)
+      const scaleY = span * cellPx * drawScale
 
       ctx.save()
-      ctx.translate(center.x, center.y)
-      ctx.rotate(angle)
-      ctx.font = `900 ${fontPx}px ${fontFamily}`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-
-      const ox = off.dx * fontPx
-      const oy = off.dy * fontPx
-      ctx.fillStyle = textColor
-      ctx.fillText(ch, ox, oy)
-      ctx.strokeStyle = textColor
-      ctx.lineWidth = Math.max(1, cellPx * 0.08)
-      ctx.strokeText(ch, ox, oy)
+      ctx.translate(drawCx, drawCy)
+      ctx.rotate((rng() - 0.5) * 0.1)
+      ctx.scale(scaleX, scaleY)
+      bestDoodle.draw(ctx, fg, bg)
       ctx.restore()
+
+      usedDoodleIds.add(bestDoodle.id)
+      placedInTier++
+      for (let r = r0; r < r0 + span; r++) {
+        for (let c = c0; c < c0 + span; c++) {
+          occupied[r * n + c] = 3
+        }
+      }
     }
   }
 
-  // 6. Hand-inked 3 Finder Eyes
-  const finderCoords = [
-    [0, 0],
-    [0, n - 7],
-    [n - 7, 0],
-  ] as const
-  for (const [fr, fc] of finderCoords) {
-    drawHandInkedFinder(
-      ctx,
-      (fc + quiet) * cellPx,
-      (fr + quiet) * cellPx,
-      cellPx,
-      fg,
-      bg,
-      isTwoTone ? palette.accents[0] : null,
-      rng,
-    )
-  }
-  ctx.restore()
-
-  // 7. Optional user freehand strokes on top
+  // 5. Optional user freehand strokes on top
   if (options.doodleCanvas) {
-    const qrStart = quiet * cellPx
-    const qrSpan = n * cellPx
     ctx.drawImage(
       options.doodleCanvas,
       0,
@@ -1127,19 +1140,154 @@ export function renderDoodleQrToCanvas(
     )
   }
 
-  // 8. Light-Cell Center Guard ONLY (keeps white cells cleanly scannable, ZERO dots on dark doodles!)
-  if (options.protectCenters) {
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        const idx = r * n + c
-        if (isFinderCell(n, r, c) || model.modules[idx] === 1) continue
-        const p = cellCenter(r, c)
-        ctx.fillStyle = bg
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, cellPx * 0.24, 0, Math.PI * 2)
-        ctx.fill()
+  // 6. ZERO-DOT 1x1 MICRO-SILHOUETTE FILL + EXACT RS-BLOCK SCAN GUARANTEE!
+  const imgData = ctx.getImageData(0, 0, safePx, safePx).data
+  const sampleLuminance = (cx: number, cy: number): number => {
+    const ix = Math.max(1, Math.min(safePx - 2, Math.round(cx)))
+    const iy = Math.max(1, Math.min(safePx - 2, Math.round(cy)))
+    let sum = 0
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const p = ((iy + dy) * safePx + (ix + dx)) * 4
+        sum += imgData[p] * 0.299 + imgData[p + 1] * 0.587 + imgData[p + 2] * 0.114
       }
     }
+    return sum / 9
+  }
+
+  // Track rendered bit at every cell center (1 = matches fg ink, 0 = matches bg paper)
+  const fgLuma = hexToLuma(fg)
+  const bgLuma = hexToLuma(bg)
+  const actualBit = new Uint8Array(n * n)
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const idx = r * n + c
+      if (isStructuralEye[idx] === 1) {
+        actualBit[idx] = model.modules[idx]
+        continue
+      }
+      const cx = (c + quiet + 0.5) * cellPx
+      const cy = (r + quiet + 0.5) * cellPx
+      const luma = sampleLuminance(cx, cy)
+      actualBit[idx] =
+        Math.abs(luma - fgLuma) < Math.abs(luma - bgLuma) ? 1 : 0
+    }
+  }
+
+  // Step 6A: Fill ONLY the remaining uncovered open-crevice black cells & Format Info cells
+  //          with crisp 1x1 silhouettes (ZERO plain dots!). Consumes 0% RS budget so the entire
+  //          30% ECC-H budget is reserved to keep Hero/Medium doodles & words completely clean!
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const idx = r * n + c
+      if (isStructuralEye[idx] === 1) continue
+      const target = model.modules[idx]
+      const cx = (c + quiet + 0.5) * cellPx
+      const cy = (r + quiet + 0.5) * cellPx
+
+      if (occupied[idx] === 0 || isFormatCell[idx] === 1) {
+        if (target === 1 && actualBit[idx] === 0) {
+          const microPx = cellPx * (0.76 + rng() * 0.14)
+          drawMicroSilhouetteAt(ctx, cx, cy, microPx, fg, bg, rng)
+          actualBit[idx] = 1
+        } else if (
+          options.protectCenters &&
+          isFormatCell[idx] === 1 &&
+          target === 0 &&
+          actualBit[idx] === 1
+        ) {
+          drawWhiteSparkleCutout(ctx, cx, cy, cellPx * 0.34, bg)
+          actualBit[idx] = 0
+        }
+      }
+    }
+  }
+
+  // Step 6B: Exact ISO/IEC 18004 RS-Block Error Budget Enforcement!
+  // With 0% RS spent on open crevices, up to 68% of ECC-H keeps big doodles & words pristine!
+  if (options.protectCenters) {
+    for (const block of layout.blocks) {
+      const safeLimit = Math.max(1, Math.floor(block.maxCorrectable * 0.68))
+      const cwMap = new Map<
+        number,
+        { cells: number[]; touchesWord: boolean }
+      >()
+
+      for (let i = 0; i < layout.cells.length; i++) {
+        const meta = layout.cells[i]
+        if (meta.reserved || meta.blockIndex !== block.blockIndex) continue
+        if (actualBit[i] !== model.modules[i]) {
+          let entry = cwMap.get(meta.codewordInBlock)
+          if (!entry) {
+            entry = { cells: [], touchesWord: false }
+            cwMap.set(meta.codewordInBlock, entry)
+          }
+          entry.cells.push(i)
+          if (occupied[i] === 2) entry.touchesWord = true
+        }
+      }
+
+      if (cwMap.size <= safeLimit) continue
+
+      // Prioritize fixing codewords inside doodles first (leaving handwritten words pristine!)
+      // and codewords with fewest mismatched bits first (maximum RS recovery per tiny detail!)
+      const candidates = Array.from(cwMap.values()).sort((a, b) => {
+        if (a.touchesWord !== b.touchesWord) return a.touchesWord ? 1 : -1
+        return a.cells.length - b.cells.length
+      })
+
+      let remaining = cwMap.size
+      for (const cw of candidates) {
+        if (remaining <= safeLimit) break
+        for (const idx of cw.cells) {
+          const r = Math.floor(idx / n)
+          const c = idx % n
+          const cx = (c + quiet + 0.5) * cellPx
+          const cy = (r + quiet + 0.5) * cellPx
+          if (model.modules[idx] === 1) {
+            if (occupied[idx] === 0) {
+              drawMicroSilhouetteAt(ctx, cx, cy, cellPx * 0.78, fg, bg, rng)
+            } else {
+              // Inside a large doodle or word: subtle tiny 4-point ink sparkle (never a plain dot or stray animal!)
+              drawWhiteSparkleCutout(ctx, cx, cy, cellPx * 0.32, fg)
+            }
+            actualBit[idx] = 1
+          } else {
+            // Subtle white ink glint only where strictly required for RS safety
+            drawWhiteSparkleCutout(ctx, cx, cy, cellPx * 0.26, bg)
+            actualBit[idx] = 0
+          }
+        }
+        remaining--
+      }
+    }
+  }
+
+  // 7. Crisp Rounded-Square Finder Eyes (3) & Alignment Patterns on Top!
+  const finderCoords = [
+    [0, 0],
+    [0, n - 7],
+    [n - 7, 0],
+  ] as const
+  for (const [fr, fc] of finderCoords) {
+    drawCleanRoundedFinder(
+      ctx,
+      (fc + quiet) * cellPx,
+      (fr + quiet) * cellPx,
+      cellPx,
+      fg,
+      bg,
+    )
+  }
+  for (const [ar, ac] of alignCenters) {
+    drawCleanRoundedAlignment(
+      ctx,
+      (ac + quiet + 0.5) * cellPx,
+      (ar + quiet + 0.5) * cellPx,
+      cellPx,
+      fg,
+      bg,
+    )
   }
 }
 
@@ -2207,48 +2355,8 @@ export function findSafestLogoPosition(
 }
 
 /* ============================================================================
- * DOODLE INK PALETTES & PRNG
+ * DETERMINISTIC PRNG
  * ========================================================================== */
-
-export interface DoodlePalette {
-  id: string
-  name: string
-  ink: string
-  accents: readonly [string, string, string, string]
-}
-
-export const DOODLE_PALETTES: readonly DoodlePalette[] = [
-  {
-    id: 'riso',
-    name: 'Riso Pop',
-    ink: '#111116',
-    accents: ['#FF2A6D', '#05D9E8', '#FFC800', '#7B2CBF'],
-  },
-  {
-    id: 'street',
-    name: 'Street',
-    ink: '#121214',
-    accents: ['#FF4D00', '#FFE600', '#00E5FF', '#FF007F'],
-  },
-  {
-    id: 'acid',
-    name: 'Acid',
-    ink: '#0F172A',
-    accents: ['#A3E635', '#F43F5E', '#38BDF8', '#C084FC'],
-  },
-  {
-    id: 'bauhaus',
-    name: 'Bauhaus',
-    ink: '#18181B',
-    accents: ['#E11D48', '#2563EB', '#FACC15', '#10B981'],
-  },
-  {
-    id: 'sumi',
-    name: 'Sumi',
-    ink: '#141413',
-    accents: ['#DC2626', '#1E293B', '#D97706', '#475569'],
-  },
-] as const
 
 function mulberry32(seed: number): () => number {
   let a = (seed >>> 0) || 1
@@ -2259,11 +2367,4 @@ function mulberry32(seed: number): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-}
-export function resolveDoodleStyle(
-  seed: number,
-  requested: DoodleArtStyle,
-): ResolvedDoodleStyle {
-  if (requested !== 'auto') return requested
-  return DOODLE_ART_STYLES[Math.abs(seed) % DOODLE_ART_STYLES.length]
 }
