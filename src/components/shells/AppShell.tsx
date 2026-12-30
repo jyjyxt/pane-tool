@@ -9,14 +9,12 @@ import {
   Flame,
   GitBranch,
   Home,
-  Lock,
   Menu,
   Radio,
   Search,
   Settings,
   ShieldCheck,
   Unplug,
-  Webhook,
   X,
 } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
@@ -50,13 +48,11 @@ const WORKFLOWS_NAV_COPY: Record<
     label: string
     badge: string
     airlockLabel: string
-    airlockBadge: string
     airpaneLabel: string
     airpaneBadge: string
     dropLabel: string
     dropBadge: string
     hookbinLabel: string
-    hookbinBadge: string
     airpaneLive: string
     airpaneReconnecting: string
     airpaneWaiting: string
@@ -75,13 +71,11 @@ const WORKFLOWS_NAV_COPY: Record<
     label: 'Image Recipes',
     badge: 'FLOW',
     airlockLabel: 'AI Privacy Airlock',
-    airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
     dropLabel: 'GhostDrop',
     dropBadge: 'BURN',
     hookbinLabel: 'HookBin Catcher',
-    hookbinBadge: 'HOOK',
     airpaneLive: 'LIVE',
     airpaneReconnecting: 'RECONNECTING',
     airpaneWaiting: 'WAIT',
@@ -99,13 +93,11 @@ const WORKFLOWS_NAV_COPY: Record<
     label: '配方流水线',
     badge: 'FLOW',
     airlockLabel: 'AI 隐私气闸舱',
-    airlockBadge: 'SAFE',
     airpaneLabel: '双屏虫洞 P2P',
     airpaneBadge: 'P2P',
     dropLabel: '无痕闪传',
     dropBadge: '即焚',
     hookbinLabel: 'Webhook 捕获箱',
-    hookbinBadge: 'HOOK',
     airpaneLive: '已连',
     airpaneReconnecting: '自动重连中',
     airpaneWaiting: '待连',
@@ -123,13 +115,11 @@ const WORKFLOWS_NAV_COPY: Record<
     label: '画像レシピ',
     badge: 'FLOW',
     airlockLabel: 'AI エアロック',
-    airlockBadge: 'SAFE',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
     dropLabel: 'ゴースト転送',
     dropBadge: '焼却',
     hookbinLabel: 'HookBin 受信箱',
-    hookbinBadge: 'HOOK',
     airpaneLive: '接続中',
     airpaneReconnecting: '再接続中',
     airpaneWaiting: '待機',
@@ -217,10 +207,8 @@ export function AppShell({
   const isHome = pathname === '/'
   const isSaved = pathname === '/saved'
   const isWorkflows = pathname === '/workflows'
-  const isAirlock = pathname === '/airlock'
   const isAirpane = pathname === '/airpane'
   const isDrop = pathname === '/drop'
-  const isHookbin = pathname === '/hookbin'
   const isSettings = pathname === '/settings'
   const isFeedback = pathname === '/feedback'
   const isPrivacy = pathname === '/privacy'
@@ -377,36 +365,6 @@ export function AppShell({
                 <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
                 <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
                   {workflowsNavCopy.badge}
-                </span>
-              </Link>
-            )}
-
-            {isModuleVisible('airlock') && (
-              <Link
-                to="/airlock"
-                className="pt-nav-item"
-                data-active={isAirlock}
-                onClick={closeMobile}
-              >
-                <Lock className="h-4 w-4 shrink-0" />
-                <span className="flex-1 truncate">{workflowsNavCopy.airlockLabel}</span>
-                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                  {workflowsNavCopy.airlockBadge}
-                </span>
-              </Link>
-            )}
-
-            {isModuleVisible('hookbin') && (
-              <Link
-                to="/hookbin"
-                className="pt-nav-item"
-                data-active={isHookbin}
-                onClick={closeMobile}
-              >
-                <Webhook className="h-4 w-4 shrink-0" />
-                <span className="flex-1 truncate">{workflowsNavCopy.hookbinLabel}</span>
-                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
-                  {workflowsNavCopy.hookbinBadge}
                 </span>
               </Link>
             )}
