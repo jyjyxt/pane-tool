@@ -591,9 +591,6 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
               <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
                 {copy.title}
               </h1>
-              <p className="mt-1 max-w-3xl text-sm text-[var(--pt-ink-soft)]">
-                {copy.description}
-              </p>
             </div>
           </div>
 
@@ -1313,6 +1310,10 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
           </div>
         </div>
       </div>
+
+      <p className="px-1 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+        {copy.description}
+      </p>
 
       <ToolCoCreationSection
         toolId="workflows"

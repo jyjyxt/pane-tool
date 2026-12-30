@@ -1677,14 +1677,11 @@ export function BurnDropView({
       {/* Calm Human Hero */}
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1.5">
+          <div>
             <h1 className="pt-display flex items-center gap-2.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
               <Flame className="h-6 w-6 text-[var(--pt-accent)]" />
               <span>{copy.title}</span>
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-[var(--pt-ink-soft)]">
-              {copy.subtitle}
-            </p>
           </div>
 
           {/* Clean 2-way switch */}
@@ -3242,6 +3239,10 @@ export function BurnDropView({
           <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--pt-success)]" />
           <span>{copy.howHeading}</span>
         </div>
+
+        <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+          {copy.subtitle}
+        </p>
 
         <div className="grid gap-3 md:grid-cols-3">
           {copy.howSteps.map((step, idx) => (

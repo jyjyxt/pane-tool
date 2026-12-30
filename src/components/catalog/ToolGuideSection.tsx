@@ -188,12 +188,18 @@ export function ToolGuideSection({
 
 export function CategoryGuideSection({
   categoryId,
+  categoryDescription,
 }: {
   categoryId: ToolCategoryId
+  categoryDescription?: string
 }) {
   const meta = useGuideMeta()
   const guide = meta.categories[categoryId]
   if (!guide) return null
+
+  const normalizedDesc = categoryDescription?.trim()
+  const showDistinctDesc =
+    Boolean(normalizedDesc) && normalizedDesc !== guide.summary.trim()
 
   return (
     <section aria-label={meta.labels.categoryCapabilitiesTitle}>
@@ -201,6 +207,11 @@ export function CategoryGuideSection({
         eyebrow={meta.labels.categoryCapabilitiesEyebrow}
         title={meta.labels.categoryCapabilitiesTitle}
       >
+        {showDistinctDesc && (
+          <p className="mb-2 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
+            {normalizedDesc}
+          </p>
+        )}
         <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
           {guide.summary}
         </p>

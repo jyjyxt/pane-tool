@@ -370,11 +370,6 @@ export function CatalogView({
                 ? ` · ${messages.catalog.pageIndicator(pageData.page, pageData.totalPages)}`
                 : ''}
             </DirectoryHeading>
-            {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
-              <p className="mt-1 text-xs leading-relaxed text-[var(--pt-ink-soft)] sm:text-sm">
-                {getCategoryCopy(selectedCategory).description}
-              </p>
-            )}
           </div>
 
           {/* Inline Search Input */}
@@ -725,7 +720,10 @@ export function CatalogView({
       </section>
 
       {selectedCategory !== 'all' && selectedCategory !== 'favorites' && (
-        <CategoryGuideSection categoryId={selectedCategory} />
+        <CategoryGuideSection
+          categoryId={selectedCategory}
+          categoryDescription={getCategoryCopy(selectedCategory).description}
+        />
       )}
 
       {selectedCategory !== 'favorites' && (

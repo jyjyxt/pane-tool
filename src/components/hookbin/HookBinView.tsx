@@ -843,16 +843,13 @@ export function HookBinView() {
       </div>
 
       {/* Hero */}
-      <header className="space-y-2.5">
+      <header className="space-y-1.5">
         <div className="pt-mono text-xs font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
           {copy.eyebrow}
         </div>
         <h1 className="pt-display text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
           {copy.title}
         </h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-[var(--pt-ink-soft)]">
-          {copy.subtitle}
-        </p>
       </header>
 
       {/* Stat Strip */}
@@ -1375,6 +1372,9 @@ export function HookBinView() {
 
       {/* Info Footer */}
       <ToolPanel eyebrow={copy.limitsEyebrow} title={copy.limitsTitle}>
+        <p className="mb-3.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+          {copy.subtitle}
+        </p>
         <div className="grid gap-3 md:grid-cols-3">
           {copy.limitsItems.map((item, idx) => (
             <div

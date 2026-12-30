@@ -529,9 +529,6 @@ export function AirlockView() {
           <h1 className="pt-display text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
             {copy.title}
           </h1>
-          <p className="max-w-3xl text-sm leading-relaxed text-[var(--pt-ink-soft)]">
-            {copy.subtitle}
-          </p>
         </div>
 
         {/* Mode Switcher */}
@@ -856,6 +853,10 @@ export function AirlockView() {
           </ToolPanel>
         </>
       )}
+
+      <p className="px-1 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+        {copy.subtitle}
+      </p>
 
       <ToolCoCreationSection
         toolId="airlock"

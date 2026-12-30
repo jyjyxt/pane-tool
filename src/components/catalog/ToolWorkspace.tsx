@@ -169,6 +169,7 @@ export function ToolWorkspace({
   const autoCopyOn = isAutoCopyEnabled(tool.id)
   const categoryCopy = getCategoryCopy(tool.category)
   const toolCopy = getToolCopy(hydratedTool)
+  const toolDescription = toolCopy?.description ?? tool.description
   const ToolEngine = resolveToolEngine(tool.engineId)
 
   const visibleRelatedTools = useMemo(
@@ -399,19 +400,14 @@ export function ToolWorkspace({
           </div>
 
           {/* Tool Identity Row */}
-          <div className="mt-2.5 flex items-start gap-3">
-            <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center">
-              <ToolIcon name={tool.iconName} className="h-5 w-5 stroke-[1.6]" />
+          <div className="mt-2 flex items-center gap-2.5 sm:gap-3">
+            <div className="pt-icon-box flex h-9 w-9 shrink-0 items-center justify-center">
+              <ToolIcon name={tool.iconName} className="h-[18px] w-[18px] stroke-[1.6]" />
             </div>
 
-            <div className="min-w-0 flex-1">
-              <h1 className="pt-display text-xl font-bold leading-snug text-[var(--pt-ink)] sm:text-2xl">
-                {toolCopy?.name ?? tool.name}
-              </h1>
-              <p className="mt-0.5 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                {toolCopy?.description ?? tool.description}
-              </p>
-            </div>
+            <h1 className="pt-display min-w-0 flex-1 text-xl font-bold leading-snug text-[var(--pt-ink)] sm:text-2xl">
+              {toolCopy?.name ?? tool.name}
+            </h1>
           </div>
         </header>
 
@@ -458,6 +454,13 @@ export function ToolWorkspace({
           categoryId={tool.category}
           stageRef={primaryStageRef}
         />
+
+        {/* Tool Description (below stage for clean above-the-fold focus & full SSR SEO/AEO) */}
+        {!splitOpen && toolDescription && (
+          <p className="px-1 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+            {toolDescription}
+          </p>
+        )}
 
         {/* Co-Creation Credits & Lightweight Improvement Loop */}
         {!splitOpen && (
