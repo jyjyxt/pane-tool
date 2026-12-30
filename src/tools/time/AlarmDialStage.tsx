@@ -56,6 +56,7 @@ export interface AlarmDialStageProps {
   ringingAlarm: { id: string; time: string; label: string; queueCount: number } | null
   use12h: boolean
   isFullscreen: boolean
+  fitViewport?: boolean
   dimmed?: boolean
   dialSoundOn: boolean
   copy: AlarmDialStageCopy
@@ -244,6 +245,7 @@ export function AlarmDialStage({
   ringingAlarm,
   use12h,
   isFullscreen,
+  fitViewport = false,
   dimmed = false,
   dialSoundOn,
   copy,
@@ -503,7 +505,9 @@ export function AlarmDialStage({
 
   const dialSizeClass = isFullscreen
     ? 'h-[min(72vmin,600px)] w-[min(72vmin,600px)]'
-    : 'aspect-square w-full max-w-[380px] sm:max-w-[428px] xl:max-w-[456px]'
+    : fitViewport
+      ? 'aspect-square w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[clamp(290px,calc(100svh-21.5rem),480px)]'
+      : 'aspect-square w-full max-w-[380px] sm:max-w-[428px] xl:max-w-[456px]'
 
   return (
     <div
@@ -868,8 +872,8 @@ export function AlarmDialStage({
         </div>
       </div>
 
-      {/* Subtle drag hint right beneath the dial in normal mode */}
-      {!isFullscreen && !ringingAlarm && (
+      {/* Subtle drag hint right beneath the dial (suppressed when tool renders hints outside panel) */}
+      {!isFullscreen && !ringingAlarm && !fitViewport && (
         <p
           className={cn(
             'pt-mono mt-2.5 text-center text-[11px] text-[var(--pt-ink-muted)] transition-opacity duration-200',

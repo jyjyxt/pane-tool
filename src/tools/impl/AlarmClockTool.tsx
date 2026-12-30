@@ -6,6 +6,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Trash2,
@@ -245,8 +246,8 @@ const COPY: Record<
   LocaleId,
   {
     dateLocale: string
-    clockEyebrow: string
     clockTitle: string
+    settingsBtn: string
     presetNap: string
     presetNapLabel: string
     preset1h: string
@@ -269,7 +270,6 @@ const COPY: Record<
     notifyDeniedHint: string
     notifyUnsupportedHint: string
     listTitle: (count: number) => string
-    emptyAlarms: string
     nextAlarmIn: (str: string) => string
     perAlarmIn: (str: string) => string
     noActiveAlarm: string
@@ -300,8 +300,8 @@ const COPY: Record<
 > = {
   en: {
     dateLocale: 'en-US',
-    clockEyebrow: '24h Solar Alarm',
     clockTitle: 'Online Alarm Clock',
+    settingsBtn: 'Sound & Alerts',
     presetNap: 'Nap 25m',
     presetNapLabel: 'Power Nap',
     preset1h: '+1 hour',
@@ -330,7 +330,6 @@ const COPY: Record<
     notifyDeniedHint: 'Browser notifications are blocked in site settings.',
     notifyUnsupportedHint: 'Desktop notifications are not supported in this browser.',
     listTitle: (count) => (count > 0 ? `Armed & Saved (${count})` : 'Alarms'),
-    emptyAlarms: 'Drag the 24h ring or tap a quick preset to arm your first alarm.',
     nextAlarmIn: (str) => `Next in ${str}`,
     perAlarmIn: (str) => `in ${str}`,
     noActiveAlarm: 'No armed alarm',
@@ -380,8 +379,8 @@ const COPY: Record<
   },
   'zh-CN': {
     dateLocale: 'zh-CN',
-    clockEyebrow: '24 小时太阳表盘',
     clockTitle: '在线闹钟',
+    settingsBtn: '铃声与提醒',
     presetNap: '午睡 25分',
     presetNapLabel: '午休小憩',
     preset1h: '1 小时后',
@@ -410,7 +409,6 @@ const COPY: Record<
     notifyDeniedHint: '浏览器已拒绝通知权限，请在站点设置中手动允许。',
     notifyUnsupportedHint: '当前浏览器不支持系统桌面通知。',
     listTitle: (count) => (count > 0 ? `已设闹钟 (${count})` : '闹钟列表'),
-    emptyAlarms: '拖动左侧 24h 圆环或点上方场景，3 秒设好第一个闹钟。',
     nextAlarmIn: (str) => `${str} 后响铃`,
     perAlarmIn: (str) => `还有 ${str}`,
     noActiveAlarm: '未设闹钟',
@@ -459,8 +457,8 @@ const COPY: Record<
   },
   ja: {
     dateLocale: 'ja-JP',
-    clockEyebrow: '24時間ソーラーダイヤル',
     clockTitle: 'オンライン目覚まし時計',
+    settingsBtn: 'サウンドと通知',
     presetNap: '仮眠 25分',
     presetNapLabel: 'パワーナップ',
     preset1h: '1時間後',
@@ -489,7 +487,6 @@ const COPY: Record<
     notifyDeniedHint: '通知がブロックされています。サイト設定から許可してください。',
     notifyUnsupportedHint: 'このブラウザはデスクトップ通知に非対応です。',
     listTitle: (count) => (count > 0 ? `登録アラーム (${count})` : 'アラーム'),
-    emptyAlarms: '24時間リングをドラッグするか、上のプリセットで素早くセットできます。',
     nextAlarmIn: (str) => `あと ${str}`,
     perAlarmIn: (str) => `あと ${str}`,
     noActiveAlarm: 'アラームなし',
@@ -571,6 +568,7 @@ export function AlarmClockTool() {
   const [keepAwake, setKeepAwake] = useState(false)
   const [use12h, setUse12h] = useState(false)
   const [bedsideDim, setBedsideDim] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [hudVisible, setHudVisible] = useState(true)
   const [sameMinuteNotice, setSameMinuteNotice] = useState(false)
   const [missedNotices, setMissedNotices] = useState<MissedAlarmNotice[]>([])
@@ -1206,30 +1204,7 @@ export function AlarmClockTool() {
     : timeInput
 
   const headerActions = (
-    <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        title={copy.toggleClockFormatTitle}
-        onClick={() => {
-          unlockAudio()
-          setUse12h((prev) => !prev)
-        }}
-        className="pt-mono inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-bold tabular-nums text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-border-strong)]"
-      >
-        <span>{now ? formatLiveClock(now, use12h) : '--:--:--'}</span>
-        <span className="text-[10px] font-semibold text-[var(--pt-ink-muted)]">
-          {use12h ? copy.toggle12hLabel : copy.toggle24hLabel}
-        </span>
-      </button>
-      <ToolBadge
-        tone={ringingAlarm ? 'danger' : nextAlarmCountdown ? 'accent' : 'neutral'}
-      >
-        {ringingAlarm
-          ? copy.ringingTitle
-          : nextAlarmCountdown
-            ? copy.nextAlarmIn(nextAlarmCountdown)
-            : copy.noActiveAlarm}
-      </ToolBadge>
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
       <ToolButton
         variant="ghost"
         size="sm"
@@ -1237,13 +1212,24 @@ export function AlarmClockTool() {
           unlockAudio()
           setDialSoundOn((prev) => !prev)
         }}
+        aria-label={dialSoundOn ? copy.dialSoundOn : copy.dialSoundOff}
+        title={dialSoundOn ? copy.dialSoundOn : copy.dialSoundOff}
       >
         {dialSoundOn ? (
           <Volume2 className="h-3.5 w-3.5" />
         ) : (
           <VolumeX className="h-3.5 w-3.5" />
         )}
-        <span>{dialSoundOn ? copy.dialSoundOn : copy.dialSoundOff}</span>
+      </ToolButton>
+      <ToolButton
+        variant={settingsOpen ? 'secondary' : 'ghost'}
+        size="sm"
+        aria-expanded={settingsOpen}
+        aria-label={copy.settingsBtn}
+        title={copy.settingsBtn}
+        onClick={() => setSettingsOpen((o) => !o)}
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" />
       </ToolButton>
       <ToolButton variant="secondary" size="sm" onClick={fullscreen.toggle}>
         {fullscreen.isFullscreen ? (
@@ -1279,6 +1265,7 @@ export function AlarmClockTool() {
       }
       use12h={use12h}
       isFullscreen={fullscreen.isFullscreen}
+      fitViewport={!fullscreen.isFullscreen}
       dimmed={bedsideDim}
       dialSoundOn={dialSoundOn}
       copy={copy.dial}
@@ -1338,6 +1325,8 @@ export function AlarmClockTool() {
         role={ringingAlarm ? 'alert' : undefined}
         aria-live={ringingAlarm ? 'assertive' : undefined}
         className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
           fullscreen.isFullscreen && !hudVisible && !ringingAlarm && 'cursor-none',
@@ -1452,382 +1441,414 @@ export function AlarmClockTool() {
             </div>
           </>
         ) : (
-          <ToolPanel
-            eyebrow={copy.clockEyebrow}
-            title={copy.clockTitle}
-            actions={headerActions}
-          >
-            {/* Unified Zero-Scroll Two-Column Cockpit */}
-            <div className="grid grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-8">
-              {/* Left: 24h Solar Interactive Dial */}
-              <div className="flex flex-col items-center justify-center lg:col-span-6">
-                {dialStageNode}
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  title={copy.toggleClockFormatTitle}
+                  onClick={() => {
+                    unlockAudio()
+                    setUse12h((prev) => !prev)
+                  }}
+                  className="pt-mono inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-bold tabular-nums text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-border-strong)]"
+                >
+                  <span>{now ? formatLiveClock(now, use12h) : '--:--:--'}</span>
+                  <span className="text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                    {use12h ? copy.toggle12hLabel : copy.toggle24hLabel}
+                  </span>
+                </button>
+                <ToolBadge
+                  tone={ringingAlarm ? 'danger' : nextAlarmCountdown ? 'accent' : 'neutral'}
+                >
+                  {ringingAlarm
+                    ? copy.ringingTitle
+                    : nextAlarmCountdown
+                      ? copy.nextAlarmIn(nextAlarmCountdown)
+                      : copy.noActiveAlarm}
+                </ToolBadge>
+                {dateLine && (
+                  <span className="hidden text-xs text-[var(--pt-ink-muted)] xl:inline">
+                    {dateLine}
+                  </span>
+                )}
               </div>
+              {headerActions}
+            </div>
 
-              {/* Right: Quick Presets + Streamlined Composer + Pre-flight Strip + Armed Alarms */}
-              <div className="flex flex-col gap-3.5 lg:col-span-6">
-                {/* 1-Tap Smart Presets */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => applySmartPreset('nap')}
-                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {copy.presetNap}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySmartPreset('1h')}
-                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {copy.preset1h}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySmartPreset('nextHour')}
-                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {copy.presetNextHour}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applySmartPreset('morning')}
-                    className="pt-chip cursor-pointer px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {copy.presetMorning}
-                  </button>
-                </div>
-
-                {/* Compact Inline Composer Surface */}
-                <div className="space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
-                  {/* Row 1: Exact Time + Label + Primary Set CTA */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ToolInput
-                      type="time"
-                      size="sm"
-                      value={timeInput}
-                      aria-label={copy.clockTitle}
-                      onChange={(e) => {
-                        setTimeInput(e.target.value)
-                        setDraftDirty(true)
-                        setSameMinuteNotice(false)
-                      }}
-                      className="w-[116px] shrink-0 pt-mono font-bold tabular-nums"
-                    />
-                    <ToolInput
-                      size="sm"
-                      value={labelInput}
-                      maxLength={MAX_LABEL_LENGTH}
-                      onChange={(e) => {
-                        setLabelInput(e.target.value.slice(0, MAX_LABEL_LENGTH))
-                        setDraftDirty(true)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleSubmitAlarm()
-                      }}
-                      placeholder={copy.labelPlaceholder}
-                      className="min-w-[140px] flex-1"
-                    />
-                    <div className="flex items-center gap-1.5">
-                      <ToolButton
-                        variant="primary"
-                        size="sm"
-                        onClick={handleSubmitAlarm}
-                        disabled={!isValidHm(timeInput)}
-                      >
-                        {editingId ? (
-                          <Check className="h-3.5 w-3.5" />
-                        ) : (
-                          <Plus className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {editingId
-                            ? copy.saveChanges(ctaTimeLabel)
-                            : copy.addAlarm(ctaTimeLabel)}
-                        </span>
-                      </ToolButton>
-                      {editingId && (
-                        <ToolButton
-                          variant="ghost"
-                          size="sm"
-                          onClick={cancelEdit}
-                          aria-label={copy.cancelEdit}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </ToolButton>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Row 2: Click-to-Preview Ringtone Pills */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {VALID_SOUNDS.map((sound) => {
-                      const active = soundInput === sound
-                      return (
-                        <button
-                          key={sound}
-                          type="button"
-                          aria-pressed={active}
-                          data-active={active ? 'true' : 'false'}
-                          onClick={() => selectAndPreviewSound(sound)}
-                          className={cn(
-                            'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95',
-                            active
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
-                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
-                          )}
-                        >
-                          {active && <Volume2 className="h-3 w-3 shrink-0" />}
-                          <span>{copy.soundOptions[sound]}</span>
-                        </button>
-                      )
-                    })}
-                    <span className="ml-auto hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+            {/* Progressive Sound & Alert Settings Tray (toggled by header ⚙ icon) */}
+            {settingsOpen && (
+              <div className="mb-4 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.settingsBtn}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
                       {copy.soundHint}
                     </span>
+                    <button
+                      type="button"
+                      aria-label={copy.settingsBtn}
+                      onClick={() => setSettingsOpen(false)}
+                      className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-
-                  {/* Row 3: Compact Volume + Pre-flight Readiness Pills */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
-                    <div className="flex min-w-[130px] flex-1 items-center gap-2">
-                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
-                      <input
-                        type="range"
-                        min={10}
-                        max={100}
-                        aria-label={copy.volumeAria}
-                        value={Math.round(volume * 100)}
-                        onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                        className="w-full max-w-[130px] accent-[var(--pt-accent)]"
-                      />
-                      <span className="pt-mono w-8 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
-                        {Math.round(volume * 100)}%
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-pressed={gentleWake}
-                        title={copy.gentleWakeTitle}
-                        onClick={() => setGentleWake((v) => !v)}
-                        className={cn(
-                          'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                          gentleWake
-                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
-                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                        )}
-                      >
-                        <Sparkles className="h-3 w-3" />
-                        <span>{copy.gentleWakeLabel}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        aria-pressed={keepAwake}
-                        title={
-                          !wakeLock.supported
-                            ? copy.wakeUnsupportedTitle
-                            : wakeLock.active
-                              ? copy.wakeActiveTitle
-                              : copy.keepAwakeLabel
-                        }
-                        onClick={() => setKeepAwake((v) => !v)}
-                        className={cn(
-                          'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                          keepAwake
-                            ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
-                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'h-1.5 w-1.5 rounded-full',
-                            keepAwake && wakeLock.active
-                              ? 'bg-[var(--pt-success)]'
-                              : keepAwake
-                                ? 'bg-[var(--pt-accent)]'
-                                : 'bg-[var(--pt-border-strong)]',
-                          )}
-                        />
-                        <span>{copy.keepAwakeLabel}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        aria-pressed={enableNotify}
-                        title={
-                          notifyStatus === 'denied'
-                            ? copy.notifyDeniedHint
-                            : notifyStatus === 'unsupported'
-                              ? copy.notifyUnsupportedHint
-                              : copy.notifyLabel
-                        }
-                        onClick={() => void handleToggleNotify()}
-                        className={cn(
-                          'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                          enableNotify
-                            ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
-                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                        )}
-                      >
-                        <BellRing className="h-3 w-3" />
-                        <span>{copy.notifyLabel}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {sameMinuteNotice && (
-                    <p className="text-xs font-medium text-[var(--pt-accent)]">
-                      {copy.sameMinuteHint}
-                    </p>
-                  )}
-                  {notifyStatus === 'denied' && (
-                    <p className="text-xs text-[var(--pt-danger)]">
-                      {copy.notifyDeniedHint}
-                    </p>
-                  )}
                 </div>
 
-                {/* Integrated Armed Alarms Deck (hover-synced with 24h dial arcs!) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="pt-label text-[var(--pt-ink-muted)]">
-                      {copy.listTitle(alarms.length)}
+                {/* Click-to-Preview Ringtone Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {VALID_SOUNDS.map((sound) => {
+                    const active = soundInput === sound
+                    return (
+                      <button
+                        key={sound}
+                        type="button"
+                        aria-pressed={active}
+                        data-active={active ? 'true' : 'false'}
+                        onClick={() => selectAndPreviewSound(sound)}
+                        className={cn(
+                          'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-all active:scale-95',
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        {active && <Volume2 className="h-3 w-3 shrink-0" />}
+                        <span>{copy.soundOptions[sound]}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Volume + Pre-flight Readiness Pills */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                  <div className="flex min-w-[130px] flex-1 items-center gap-2">
+                    <Volume2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      aria-label={copy.volumeAria}
+                      value={Math.round(volume * 100)}
+                      onChange={(e) => setVolume(Number(e.target.value) / 100)}
+                      className="w-full max-w-[160px] accent-[var(--pt-accent)]"
+                    />
+                    <span className="pt-mono w-8 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                      {Math.round(volume * 100)}%
                     </span>
                   </div>
 
-                  {alarms.length === 0 ? (
-                    <p className="rounded-[var(--pt-radius-card)] border border-dashed border-[var(--pt-border-subtle)] px-3.5 py-4 text-center text-xs text-[var(--pt-ink-muted)]">
-                      {copy.emptyAlarms}
-                    </p>
-                  ) : (
-                    <div className="max-h-[250px] space-y-2 overflow-y-auto pr-0.5">
-                      {alarms.map((alarm) => {
-                        const nextMs = now ? getNextTriggerMs(alarm, now) : null
-                        const alarmDesc = `${formatTimeDisplay(alarm.time, use12h)} ${alarm.label}`
-                        const isEditing = editingId === alarm.id
-                        const isHovered = hoveredAlarmId === alarm.id
-                        return (
-                          <div
-                            key={alarm.id}
-                            onMouseEnter={() => setHoveredAlarmId(alarm.id)}
-                            onMouseLeave={() =>
-                              setHoveredAlarmId((curr) =>
-                                curr === alarm.id ? null : curr,
-                              )
-                            }
-                            className={cn(
-                              'pt-row-card flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors',
-                              !alarm.enabled && 'opacity-60',
-                              (isEditing || isHovered) &&
-                                'border-[var(--pt-accent)]',
-                            )}
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={cn(
-                                  'h-2.5 w-2.5 shrink-0 rounded-full transition-transform',
-                                  alarm.enabled
-                                    ? 'bg-[var(--pt-accent)]'
-                                    : 'bg-[var(--pt-border-strong)]',
-                                  isHovered && 'scale-125',
-                                )}
-                              />
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-baseline gap-2">
-                                  <span className="pt-mono text-lg font-bold tabular-nums leading-none text-[var(--pt-ink)]">
-                                    {formatTimeDisplay(alarm.time, use12h)}
-                                  </span>
-                                  <span className="truncate text-xs font-semibold text-[var(--pt-ink-soft)]">
-                                    {alarm.label}
-                                  </span>
-                                  {alarm.isSnooze && (
-                                    <ToolBadge tone="accent2">
-                                      {copy.snoozeBadge}
-                                    </ToolBadge>
-                                  )}
-                                </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-                                  <span>{copy.soundOptions[alarm.sound]}</span>
-                                  {alarm.enabled && nextMs !== null && (
-                                    <>
-                                      <span>·</span>
-                                      <span className="text-[var(--pt-accent)]">
-                                        {copy.perAlarmIn(formatCountdown(nextMs))}
-                                      </span>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-pressed={gentleWake}
+                      title={copy.gentleWakeTitle}
+                      onClick={() => setGentleWake((v) => !v)}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        gentleWake
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>{copy.gentleWakeLabel}</span>
+                    </button>
 
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={alarm.enabled}
-                                aria-label={copy.toggleAlarmAria(alarmDesc)}
-                                data-checked={alarm.enabled ? 'true' : 'false'}
-                                onClick={() => toggleAlarmEnabled(alarm.id)}
-                                className={cn(
-                                  'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center transition-colors',
-                                  alarm.enabled
-                                    ? 'bg-[var(--pt-accent)]'
-                                    : 'bg-[var(--pt-surface-alt)]',
-                                )}
-                              >
-                                <span
-                                  className={cn(
-                                    'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
-                                    alarm.enabled
-                                      ? 'translate-x-4'
-                                      : 'translate-x-0.5',
-                                  )}
-                                />
-                              </button>
-                              <ToolButton
-                                variant="ghost"
-                                size="sm"
-                                aria-label={copy.editAlarmAria(alarmDesc)}
-                                onClick={() => startEditAlarm(alarm)}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </ToolButton>
-                              <ToolButton
-                                variant="ghost"
-                                size="sm"
-                                aria-label={copy.deleteAlarmAria(alarmDesc)}
-                                onClick={() => removeAlarm(alarm.id)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </ToolButton>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
+                    <button
+                      type="button"
+                      aria-pressed={keepAwake}
+                      title={
+                        !wakeLock.supported
+                          ? copy.wakeUnsupportedTitle
+                          : wakeLock.active
+                            ? copy.wakeActiveTitle
+                            : copy.keepAwakeLabel
+                      }
+                      onClick={() => setKeepAwake((v) => !v)}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        keepAwake
+                          ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          keepAwake && wakeLock.active
+                            ? 'bg-[var(--pt-success)]'
+                            : keepAwake
+                              ? 'bg-[var(--pt-accent)]'
+                              : 'bg-[var(--pt-border-strong)]',
+                        )}
+                      />
+                      <span>{copy.keepAwakeLabel}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={enableNotify}
+                      title={
+                        notifyStatus === 'denied'
+                          ? copy.notifyDeniedHint
+                          : notifyStatus === 'unsupported'
+                            ? copy.notifyUnsupportedHint
+                            : copy.notifyLabel
+                      }
+                      onClick={() => void handleToggleNotify()}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        enableNotify
+                          ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      <BellRing className="h-3 w-3" />
+                      <span>{copy.notifyLabel}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {notifyStatus === 'denied' && (
+                  <p className="text-xs text-[var(--pt-danger)]">
+                    {copy.notifyDeniedHint}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Single-Focus Centered 24h Solar Dial Centerpiece */}
+            <div className="flex flex-col items-center py-1 lg:my-auto">
+              {dialStageNode}
+
+              {/* Streamlined Inline Set Bar directly under the dial */}
+              <div className="mt-4 flex w-full max-w-xl flex-wrap items-center justify-center gap-2">
+                <ToolInput
+                  type="time"
+                  size="sm"
+                  value={timeInput}
+                  aria-label={copy.clockTitle}
+                  onChange={(e) => {
+                    setTimeInput(e.target.value)
+                    setDraftDirty(true)
+                    setSameMinuteNotice(false)
+                  }}
+                  className="w-[116px] shrink-0 pt-mono font-bold tabular-nums"
+                />
+                <ToolInput
+                  size="sm"
+                  value={labelInput}
+                  maxLength={MAX_LABEL_LENGTH}
+                  onChange={(e) => {
+                    setLabelInput(e.target.value.slice(0, MAX_LABEL_LENGTH))
+                    setDraftDirty(true)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSubmitAlarm()
+                  }}
+                  placeholder={copy.labelPlaceholder}
+                  className="min-w-[150px] flex-1"
+                />
+                <div className="flex items-center gap-1.5">
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    onClick={handleSubmitAlarm}
+                    disabled={!isValidHm(timeInput)}
+                  >
+                    {editingId ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {editingId
+                        ? copy.saveChanges(ctaTimeLabel)
+                        : copy.addAlarm(ctaTimeLabel)}
+                    </span>
+                  </ToolButton>
+                  {editingId && (
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={cancelEdit}
+                      aria-label={copy.cancelEdit}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </ToolButton>
                   )}
                 </div>
               </div>
+
+              {sameMinuteNotice && (
+                <p className="mt-2 text-center text-xs font-medium text-[var(--pt-accent)]">
+                  {copy.sameMinuteHint}
+                </p>
+              )}
+
+              {/* 1-Tap Smart Presets */}
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => applySmartPreset('nap')}
+                  className="pt-chip cursor-pointer px-3 py-1 text-xs font-semibold"
+                >
+                  {copy.presetNap}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applySmartPreset('1h')}
+                  className="pt-chip cursor-pointer px-3 py-1 text-xs font-semibold"
+                >
+                  {copy.preset1h}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applySmartPreset('nextHour')}
+                  className="pt-chip cursor-pointer px-3 py-1 text-xs font-semibold"
+                >
+                  {copy.presetNextHour}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applySmartPreset('morning')}
+                  className="pt-chip cursor-pointer px-3 py-1 text-xs font-semibold"
+                >
+                  {copy.presetMorning}
+                </button>
+              </div>
             </div>
 
-            {/* Subtle Footer Status Line */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-              {dateLine ? (
-                <span className="text-xs text-[var(--pt-ink-soft)]">
-                  {dateLine}
-                </span>
-              ) : (
-                <span />
-              )}
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {ringingAlarm ? copy.ringingShortcutHint : copy.tabHint}
-              </span>
-            </div>
+            {/* Integrated Armed Alarms Dock — only rendered when >= 1 alarm exists (hover-synced with 24h dial arcs) */}
+            {alarms.length > 0 && (
+              <div className="mt-4 space-y-2 border-t border-[var(--pt-border-subtle)] pt-4">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.listTitle(alarms.length)}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {alarms.map((alarm) => {
+                    const nextMs = now ? getNextTriggerMs(alarm, now) : null
+                    const alarmDesc = `${formatTimeDisplay(alarm.time, use12h)} ${alarm.label}`
+                    const isEditing = editingId === alarm.id
+                    const isHovered = hoveredAlarmId === alarm.id
+                    return (
+                      <div
+                        key={alarm.id}
+                        onMouseEnter={() => setHoveredAlarmId(alarm.id)}
+                        onMouseLeave={() =>
+                          setHoveredAlarmId((curr) =>
+                            curr === alarm.id ? null : curr,
+                          )
+                        }
+                        className={cn(
+                          'pt-row-card flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors',
+                          !alarm.enabled && 'opacity-60',
+                          (isEditing || isHovered) &&
+                            'border-[var(--pt-accent)]',
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={cn(
+                              'h-2.5 w-2.5 shrink-0 rounded-full transition-transform',
+                              alarm.enabled
+                                ? 'bg-[var(--pt-accent)]'
+                                : 'bg-[var(--pt-border-strong)]',
+                              isHovered && 'scale-125',
+                            )}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-baseline gap-2">
+                              <span className="pt-mono text-lg font-bold tabular-nums leading-none text-[var(--pt-ink)]">
+                                {formatTimeDisplay(alarm.time, use12h)}
+                              </span>
+                              <span className="truncate text-xs font-semibold text-[var(--pt-ink-soft)]">
+                                {alarm.label}
+                              </span>
+                              {alarm.isSnooze && (
+                                <ToolBadge tone="accent2">
+                                  {copy.snoozeBadge}
+                                </ToolBadge>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                              <span>{copy.soundOptions[alarm.sound]}</span>
+                              {alarm.enabled && nextMs !== null && (
+                                <>
+                                  <span>·</span>
+                                  <span className="text-[var(--pt-accent)]">
+                                    {copy.perAlarmIn(formatCountdown(nextMs))}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={alarm.enabled}
+                            aria-label={copy.toggleAlarmAria(alarmDesc)}
+                            data-checked={alarm.enabled ? 'true' : 'false'}
+                            onClick={() => toggleAlarmEnabled(alarm.id)}
+                            className={cn(
+                              'pt-toggle-track relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center transition-colors',
+                              alarm.enabled
+                                ? 'bg-[var(--pt-accent)]'
+                                : 'bg-[var(--pt-surface-alt)]',
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'pt-toggle-thumb inline-block h-3.5 w-3.5 bg-[var(--pt-surface-elevated)] transition-transform',
+                                alarm.enabled
+                                  ? 'translate-x-4'
+                                  : 'translate-x-0.5',
+                              )}
+                            />
+                          </button>
+                          <ToolButton
+                            variant="ghost"
+                            size="sm"
+                            aria-label={copy.editAlarmAria(alarmDesc)}
+                            onClick={() => startEditAlarm(alarm)}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </ToolButton>
+                          <ToolButton
+                            variant="ghost"
+                            size="sm"
+                            aria-label={copy.deleteAlarmAria(alarmDesc)}
+                            onClick={() => removeAlarm(alarm.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </ToolButton>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </ToolPanel>
         )}
       </div>
+
+      {/* Operation Hint & Fullscreen Shortcut (outside the tool panel for a distraction-free first screen) */}
+      <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        <span>{copy.dial.dragHint}</span>
+        <span>{ringingAlarm ? copy.ringingShortcutHint : copy.tabHint}</span>
+      </p>
     </div>
   )
 }
