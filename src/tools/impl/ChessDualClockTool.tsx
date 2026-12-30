@@ -1,14 +1,17 @@
 import {
   Flag,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -16,9 +19,12 @@ import {
   ToolPanel,
   ToolSelect,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { isTypingTarget } from '#/tools/time/timeFormat'
+import { useFullscreenStage, useWakeLock } from '#/tools/time/useFullscreenWakeLock'
 
 type ClockMode = 'fischer' | 'delay' | 'byoyomi'
 type Side = 'p1' | 'p2'
@@ -59,6 +65,174 @@ function formatClockMs(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+const CHESS_DIAL_R = 98
+const CHESS_DIAL_C = 2 * Math.PI * CHESS_DIAL_R
+
+const CHESS_DIAL_TICKS = Array.from({ length: 60 }, (_, idx) => {
+  const angleRad = ((idx * 6 - 90) * Math.PI) / 180
+  const isMajor = idx % 5 === 0
+  const rInner = isMajor ? 79 : 84
+  const rOuter = 89
+  return {
+    idx,
+    isMajor,
+    x1: 120 + rInner * Math.cos(angleRad),
+    y1: 120 + rInner * Math.sin(angleRad),
+    x2: 120 + rOuter * Math.cos(angleRad),
+    y2: 120 + rOuter * Math.sin(angleRad),
+  }
+})
+
+function ChessClockDial({
+  ms,
+  totalMs,
+  isActive,
+  isLow,
+  isFlagged,
+  inFullscreen,
+}: {
+  ms: number
+  totalMs: number
+  isActive: boolean
+  isLow: boolean
+  isFlagged: boolean
+  inFullscreen: boolean
+}) {
+  const safeMs = Math.max(0, ms)
+  const ratio = Math.min(1, Math.max(0, safeMs / Math.max(1, totalMs)))
+  // Authentic tournament chess clock: hands sweep clockwise toward 12:00 where the red flag drops
+  const secRem = (safeMs / 1000) % 60
+  const minRem = (safeMs / 60_000) % 60
+  const secAngle = safeMs <= 0 ? 0 : ((60 - secRem) % 60) * 6
+  const minAngle = safeMs <= 0 ? 0 : ((60 - minRem) % 60) * 6
+  const flagTilt = isFlagged ? 46 : isLow ? -20 : 0
+
+  const strokeColor = isFlagged || isLow
+    ? 'var(--pt-danger)'
+    : isActive
+      ? 'var(--pt-accent)'
+      : 'var(--pt-border-strong)'
+
+  return (
+    <div
+      className={cn(
+        'relative flex aspect-square max-w-full items-center justify-center',
+        inFullscreen
+          ? 'h-[clamp(220px,44vmin,380px)] w-[clamp(220px,44vmin,380px)]'
+          : 'h-[clamp(160px,33svh,310px)] w-[clamp(160px,33svh,310px)]',
+      )}
+    >
+      <svg
+        viewBox="0 0 240 240"
+        className="h-full w-full overflow-visible"
+        aria-hidden="true"
+      >
+        {/* Outer bezel & recessed face */}
+        <circle
+          cx={120}
+          cy={120}
+          r={CHESS_DIAL_R}
+          fill="var(--pt-surface)"
+          stroke="var(--pt-border-subtle)"
+          strokeWidth={7}
+        />
+
+        {/* Remaining time perimeter arc */}
+        <circle
+          cx={120}
+          cy={120}
+          r={CHESS_DIAL_R}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={7}
+          strokeLinecap="round"
+          strokeDasharray={CHESS_DIAL_C}
+          strokeDashoffset={CHESS_DIAL_C * (1 - ratio)}
+          transform="rotate(-90 120 120)"
+          className="transition-[stroke-dashoffset,stroke] duration-75"
+        />
+
+        {/* 60-tick precision dial ring */}
+        {CHESS_DIAL_TICKS.map((t) => (
+          <line
+            key={t.idx}
+            x1={t.x1}
+            y1={t.y1}
+            x2={t.x2}
+            y2={t.y2}
+            stroke={
+              t.idx === 0
+                ? 'var(--pt-danger)'
+                : t.isMajor
+                  ? 'var(--pt-ink-soft)'
+                  : 'var(--pt-border-strong)'
+            }
+            strokeWidth={t.idx === 0 ? 2.5 : t.isMajor ? 1.8 : 1}
+            opacity={t.idx === 0 ? 0.95 : t.isMajor ? 0.72 : 0.35}
+          />
+        ))}
+
+        {/* Classic mechanical red fall-flag near 12 o'clock */}
+        <g
+          transform={`rotate(${flagTilt} 109 33)`}
+          className="transition-transform duration-300"
+        >
+          <path
+            d="M 109 33 L 118 33 L 116 54 L 106 50 Z"
+            fill="var(--pt-danger)"
+            opacity={isFlagged || isLow ? 0.95 : 0.42}
+          />
+          <circle cx={109} cy={33} r={2.2} fill="var(--pt-ink)" />
+        </g>
+
+        {/* Minute hand (creeping clockwise toward 12:00) */}
+        <g transform={`rotate(${minAngle.toFixed(2)} 120 120)`}>
+          <line
+            x1={120}
+            y1={128}
+            x2={120}
+            y2={62}
+            stroke="var(--pt-ink)"
+            strokeWidth={4}
+            strokeLinecap="round"
+            opacity={isActive ? 0.95 : 0.6}
+          />
+        </g>
+
+        {/* Live sweeping second hand */}
+        <g transform={`rotate(${secAngle.toFixed(2)} 120 120)`}>
+          <line
+            x1={120}
+            y1={134}
+            x2={120}
+            y2={44}
+            stroke={isFlagged || isLow ? 'var(--pt-danger)' : 'var(--pt-accent)'}
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            opacity={isActive || isFlagged ? 1 : 0.55}
+          />
+          <circle
+            cx={120}
+            cy={44}
+            r={2.4}
+            fill={isFlagged || isLow ? 'var(--pt-danger)' : 'var(--pt-accent)'}
+          />
+        </g>
+
+        {/* Center mechanical arbor cap */}
+        <circle
+          cx={120}
+          cy={120}
+          r={5.5}
+          fill="var(--pt-surface-elevated)"
+          stroke={isActive ? 'var(--pt-accent)' : 'var(--pt-border-strong)'}
+          strokeWidth={2.5}
+        />
+      </svg>
+    </div>
+  )
+}
+
 function playBeep(freq = 540, durationMs = 45) {
   try {
     const ctx = new AudioContext()
@@ -82,7 +256,12 @@ const COPY: Record<
   LocaleId,
   {
     settingsTitle: string
-    presetsLabel: string
+    settingsBtn: string
+    customBtn: string
+    fullscreen: string
+    exitFullscreen: string
+    soundOn: string
+    soundOff: string
     modeLabel: string
     modeFischer: string
     modeDelay: string
@@ -104,19 +283,23 @@ const COPY: Record<
     shortcutsHint: string
     player1: string
     player2: string
-    statMode: string
     statMoves: string
-    statState: string
-    statWinner: string
     ready: string
     running: string
     paused: string
     gameOver: string
+    modeSummary: (mode: ClockMode, min: number, inc: number, periods: number) => string
+    incrementAdded: (sec: number) => string
   }
 > = {
   en: {
     settingsTitle: 'Time Control & Handicap Settings',
-    presetsLabel: 'Quick Presets',
+    settingsBtn: 'Time Control Settings',
+    customBtn: 'Custom',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit Fullscreen',
+    soundOn: 'Sound On',
+    soundOff: 'Muted',
     modeLabel: 'Clock Mode',
     modeFischer: 'Fischer Increment (+sec per move)',
     modeDelay: 'Simple Delay (grace period)',
@@ -135,21 +318,34 @@ const COPY: Record<
     moves: 'Moves',
     delaying: 'Delay',
     byoLeft: 'Byo-yomi',
-    shortcutsHint: 'Space / Enter = Hit clock · P = Pause/Resume · R = Reset',
+    shortcutsHint: 'Shortcuts: Space / Enter = Hit clock · P = Pause/Resume · R = Reset · F = Fullscreen',
     player1: 'White / Player 1',
     player2: 'Black / Player 2',
-    statMode: 'Time Control',
-    statMoves: 'Total Moves',
-    statState: 'Clock State',
-    statWinner: 'Flag Status',
+    statMoves: 'Moves',
     ready: 'Ready',
     running: 'Running',
     paused: 'Paused',
     gameOver: 'Flag Fallen',
+    modeSummary: (m, min, inc, periods) =>
+      m === 'byoyomi'
+        ? `${min}m + ${periods}×${inc}s`
+        : m === 'delay'
+          ? inc > 0
+            ? `${min}m · ${inc}s delay`
+            : `${min}m`
+          : inc > 0
+            ? `${min}m +${inc}s/move`
+            : `${min}m`,
+    incrementAdded: (sec) => `+${sec}s`,
   },
   'zh-CN': {
     settingsTitle: '时限规则与让子时间配置',
-    presetsLabel: '常用比赛预设',
+    settingsBtn: '时限与让子设置',
+    customBtn: '自定义',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    soundOn: '音效开',
+    soundOff: '已静音',
     modeLabel: '计时模式',
     modeFischer: '菲舍尔加秒（每步加秒 Fischer）',
     modeDelay: '延时保护（每步宽限 Delay）',
@@ -168,21 +364,34 @@ const COPY: Record<
     moves: '步数',
     delaying: '延时保护',
     byoLeft: '读秒剩余',
-    shortcutsHint: '快捷键：Space / Enter 拍钟换手 · P 暂停/继续 · R 重置',
+    shortcutsHint: '快捷键：空格 / Enter = 拍钟换手 · P = 暂停/继续 · R = 重置 · F = 全屏',
     player1: '白方 / 玩家 1',
     player2: '黑方 / 玩家 2',
-    statMode: '计时制式',
-    statMoves: '总回合步数',
-    statState: '棋钟状态',
-    statWinner: '超时状态',
+    statMoves: '总步数',
     ready: '就绪',
     running: '计时中',
     paused: '已暂停',
     gameOver: '超时结束',
+    modeSummary: (m, min, inc, periods) =>
+      m === 'byoyomi'
+        ? `${min}分 + ${periods}×${inc}秒`
+        : m === 'delay'
+          ? inc > 0
+            ? `${min}分 · 延时${inc}秒`
+            : `${min}分包干`
+          : inc > 0
+            ? `${min}分 +${inc}秒/步`
+            : `${min}分包干`,
+    incrementAdded: (sec) => `+${sec}秒`,
   },
   ja: {
     settingsTitle: '持ち時間・ハンデ設定',
-    presetsLabel: '定番プリセット',
+    settingsBtn: '持ち時間・ハンデ設定',
+    customBtn: 'カスタム',
+    fullscreen: '全画面',
+    exitFullscreen: '全画面終了',
+    soundOn: '音声オン',
+    soundOff: 'ミュート',
     modeLabel: '計測方式',
     modeFischer: 'フィッシャー加算（1手ごと加算）',
     modeDelay: 'シンプルディレイ（猶予時間）',
@@ -201,22 +410,31 @@ const COPY: Record<
     moves: '手数',
     delaying: 'ディレイ',
     byoLeft: '秒読み残',
-    shortcutsHint: 'Space / Enter = 切替 · P = 一時停止 · R = リセット',
+    shortcutsHint: 'ショートカット：Space / Enter = 切替 · P = 一時停止 · R = リセット · F = 全画面',
     player1: '先手 / Player 1',
     player2: '後手 / Player 2',
-    statMode: '計測方式',
     statMoves: '合計手数',
-    statState: '状態',
-    statWinner: '切れ負け',
     ready: '待機中',
     running: '計測中',
     paused: '一時停止',
     gameOver: '時間切れ',
+    modeSummary: (m, min, inc, periods) =>
+      m === 'byoyomi'
+        ? `${min}分 + ${periods}×${inc}秒`
+        : m === 'delay'
+          ? inc > 0
+            ? `${min}分 · 猶予${inc}秒`
+            : `${min}分切れ負け`
+          : inc > 0
+            ? `${min}分 +${inc}秒/手`
+            : `${min}分切れ負け`,
+    incrementAdded: (sec) => `+${sec}秒`,
   },
 }
 
 export function ChessDualClockTool() {
   const copy = useLocalizedCopy(COPY)
+  const stageRef = useRef<HTMLDivElement>(null)
 
   const [mode, setMode] = useState<ClockMode>('fischer')
   const [p1BaseMin, setP1BaseMin] = useState(5)
@@ -228,6 +446,7 @@ export function ChessDualClockTool() {
   const [incSecDraft, setIncSecDraft] = useState('2')
   const [byoPeriodsDraft, setByoPeriodsDraft] = useState('3')
   const [soundOn, setSoundOn] = useState(true)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const [p1Ms, setP1Ms] = useState(300_000)
   const [p2Ms, setP2Ms] = useState(300_000)
@@ -241,6 +460,19 @@ export function ChessDualClockTool() {
   const [activeSide, setActiveSide] = useState<Side | null>(null)
   const [isPaused, setIsPaused] = useState(false)
   const [flaggedSide, setFlaggedSide] = useState<Side | null>(null)
+  const [incFlash, setIncFlash] = useState<{ side: Side; sec: number; seq: number } | null>(null)
+  const incFlashTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (incFlashTimerRef.current !== null) {
+        window.clearTimeout(incFlashTimerRef.current)
+      }
+    }
+  }, [])
+
+  const fullscreen = useFullscreenStage(stageRef)
+  useWakeLock(Boolean(activeSide && !isPaused && !flaggedSide) || fullscreen.isFullscreen)
 
   const lastTickRef = useRef<number>(0)
   const delayLeftRef = useRef<number>(0)
@@ -296,6 +528,11 @@ export function ChessDualClockTool() {
       setActiveSide(null)
       setIsPaused(false)
       setFlaggedSide(null)
+      setIncFlash(null)
+      if (incFlashTimerRef.current !== null) {
+        window.clearTimeout(incFlashTimerRef.current)
+        incFlashTimerRef.current = null
+      }
     },
     [],
   )
@@ -321,11 +558,23 @@ export function ChessDualClockTool() {
       if (isPaused || activeSide !== pressedSide) return
 
       // Apply increment or reset current byo-yomi period for the side that just finished moving
+      const triggerIncFlash = (side: Side, sec: number) => {
+        if (incFlashTimerRef.current !== null) {
+          window.clearTimeout(incFlashTimerRef.current)
+        }
+        setIncFlash((prev) => ({ side, sec, seq: (prev?.seq ?? 0) + 1 }))
+        incFlashTimerRef.current = window.setTimeout(() => {
+          setIncFlash(null)
+          incFlashTimerRef.current = null
+        }, 1200)
+      }
+
       if (pressedSide === 'p1') {
         setMovesP1((c) => c + 1)
         if (mode === 'fischer' && incSec > 0) {
           clockRef.current.p1Ms += incSec * 1000
           setP1Ms(clockRef.current.p1Ms)
+          triggerIncFlash('p1', incSec)
         }
         if (mode === 'byoyomi' && clockRef.current.p1InByo) {
           clockRef.current.p1Ms = incSec * 1000
@@ -336,6 +585,7 @@ export function ChessDualClockTool() {
         if (mode === 'fischer' && incSec > 0) {
           clockRef.current.p2Ms += incSec * 1000
           setP2Ms(clockRef.current.p2Ms)
+          triggerIncFlash('p2', incSec)
         }
         if (mode === 'byoyomi' && clockRef.current.p2InByo) {
           clockRef.current.p2Ms = incSec * 1000
@@ -456,21 +706,39 @@ export function ChessDualClockTool() {
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault()
         if (activeSide === null) hitClock('p2') // White/P1 starts first
         else hitClock(activeSide)
       } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault()
         if (activeSide && !flaggedSide) setIsPaused((v) => !v)
       } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault()
         handleReset()
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault()
+        fullscreen.toggle()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activeSide, flaggedSide, hitClock, handleReset])
+  }, [activeSide, flaggedSide, hitClock, handleReset, fullscreen])
+
+  const stateTone = flaggedSide
+    ? 'danger'
+    : activeSide && !isPaused
+      ? 'accent'
+      : 'neutral'
+
+  const stateText = flaggedSide
+    ? copy.gameOver
+    : !activeSide
+      ? copy.ready
+      : isPaused
+        ? copy.paused
+        : copy.running
 
   const renderPad = (
     side: Side,
@@ -479,51 +747,106 @@ export function ChessDualClockTool() {
     moves: number,
     inByo: boolean,
     byoLeft: number,
+    inFullscreen = false,
   ) => {
     const isActive = activeSide === side && !isPaused && !flaggedSide
+    const isPressedDown = activeSide !== null && activeSide !== side && !flaggedSide
     const isFlagged = flaggedSide === side
     const isLow = ms > 0 && ms < 20_000
+    const baseTotalMs = inByo
+      ? Math.max(1, incSec * 1000)
+      : Math.max(1, (side === 'p1' ? p1BaseMin : p2BaseMin) * 60_000)
 
     return (
       <button
         type="button"
         onClick={() => hitClock(side)}
         disabled={Boolean(flaggedSide) || (activeSide !== null && activeSide !== side)}
-        className={`flex min-h-[220px] flex-col items-center justify-between rounded-[var(--pt-radius-card)] border-2 p-6 text-center transition-all select-none ${
+        className={cn(
+          'group relative flex flex-col items-center justify-between rounded-[var(--pt-radius-card)] border-2 px-5 pt-4 pb-5 text-center transition-all duration-150 select-none',
+          inFullscreen
+            ? 'h-full min-h-0 p-6 sm:p-8'
+            : 'min-h-[300px] lg:min-h-[clamp(360px,calc(100svh-21rem),540px)]',
           isFlagged
-            ? 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/15'
+            ? 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 text-[var(--pt-ink)]'
             : isActive
-              ? 'cursor-pointer border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg'
+              ? 'cursor-pointer border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-lg ring-2 ring-[var(--pt-accent)]/20 active:translate-y-0.5'
               : activeSide === null
-                ? 'cursor-pointer border-[var(--pt-border)] bg-[var(--pt-surface-alt)] hover:border-[var(--pt-accent)]'
-                : 'cursor-not-allowed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] opacity-60'
-        }`}
+                ? 'cursor-pointer border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
+                : 'cursor-not-allowed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] opacity-65',
+        )}
       >
-        <div className="flex w-full items-center justify-between text-xs font-semibold">
-          <span>{label}</span>
-          <span className="pt-mono">
-            {copy.moves}: {moves}
-          </span>
+        {/* Physical See-Saw Plunger Indicator Bar */}
+        <div className="mb-2 flex w-full flex-col items-center gap-2">
+          <div
+            aria-hidden="true"
+            className={cn(
+              'h-2 w-24 rounded-full transition-all duration-150',
+              isFlagged
+                ? 'bg-[var(--pt-danger)]'
+                : isActive
+                  ? 'translate-y-0 bg-[var(--pt-accent)] shadow-sm'
+                  : isPressedDown
+                    ? 'translate-y-1 bg-[var(--pt-border)] opacity-45'
+                    : 'bg-[var(--pt-border-strong)]/60 group-hover:bg-[var(--pt-accent)]/60',
+            )}
+          />
+          <div className="flex w-full items-center justify-between text-xs font-semibold">
+            <span className={cn(isActive && 'text-[var(--pt-accent)]')}>{label}</span>
+            <span className="pt-mono tabular-nums text-[var(--pt-ink-muted)]">
+              {copy.moves}: {moves}
+            </span>
+          </div>
         </div>
 
-        <div className="my-4">
-          <div
-            className={`pt-mono text-5xl font-black tracking-tight tabular-nums sm:text-6xl ${
-              isFlagged ? 'text-[var(--pt-danger)]' : isLow && !isActive ? 'text-[var(--pt-danger)]' : ''
-            }`}
-          >
-            {formatClockMs(ms)}
+        {/* Mechanical Chess Clock Dial + Crisp Digital Readout */}
+        <div className="my-2 flex flex-col items-center gap-2.5">
+          <ChessClockDial
+            ms={ms}
+            totalMs={baseTotalMs}
+            isActive={isActive}
+            isLow={isLow}
+            isFlagged={isFlagged}
+            inFullscreen={inFullscreen}
+          />
+
+          <div>
+            <div className="relative inline-flex items-center justify-center">
+              <div
+                className={cn(
+                  'pt-mono font-black leading-none tracking-tight tabular-nums',
+                  inFullscreen
+                    ? 'text-[clamp(2.6rem,7.5vmin,5rem)]'
+                    : 'text-4xl sm:text-5xl',
+                  isFlagged || isLow
+                    ? 'text-[var(--pt-danger)]'
+                    : isActive
+                      ? 'text-[var(--pt-ink)]'
+                      : 'text-[var(--pt-ink-soft)]',
+                )}
+              >
+                {formatClockMs(ms)}
+              </div>
+              {incFlash && incFlash.side === side && (
+                <span
+                  key={incFlash.seq}
+                  className="pt-mono pointer-events-none absolute -top-2 left-full ml-2 whitespace-nowrap rounded-full border border-[var(--pt-success)] bg-[var(--pt-surface-elevated)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--pt-success)] shadow-sm"
+                >
+                  {copy.incrementAdded(incFlash.sec)}
+                </span>
+              )}
+            </div>
+            {isActive && mode === 'delay' && delayLeftMs > 0 && (
+              <div className="mt-1.5 pt-mono text-xs font-bold text-[var(--pt-accent)]">
+                {copy.delaying}: {(delayLeftMs / 1000).toFixed(1)}s
+              </div>
+            )}
+            {mode === 'byoyomi' && (
+              <div className="mt-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                {copy.byoLeft}: {byoLeft}×{incSec}s {inByo ? '• LIVE' : ''}
+              </div>
+            )}
           </div>
-          {isActive && mode === 'delay' && delayLeftMs > 0 && (
-            <div className="mt-2 pt-mono text-xs font-bold opacity-90">
-              {copy.delaying}: {(delayLeftMs / 1000).toFixed(1)}s
-            </div>
-          )}
-          {mode === 'byoyomi' && (
-            <div className="mt-2 pt-mono text-xs opacity-85">
-              {copy.byoLeft}: {byoLeft}×{incSec}s {inByo ? '• LIVE' : ''}
-            </div>
-          )}
         </div>
 
         <div className="text-xs font-semibold uppercase tracking-wider opacity-85">
@@ -533,7 +856,7 @@ export function ChessDualClockTool() {
               {copy.flagged}
             </span>
           ) : isActive ? (
-            copy.activeTurn
+            <span className="text-[var(--pt-accent)]">{copy.activeTurn}</span>
           ) : (
             copy.tapToSwitch
           )}
@@ -543,223 +866,391 @@ export function ChessDualClockTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statMode} value={`${p1BaseMin}+${incSec} ${mode}`} />
-        <StatTile label={copy.statMoves} value={movesP1 + movesP2} />
-        <StatTile
-          label={copy.statState}
-          value={
-            flaggedSide
-              ? copy.gameOver
-              : !activeSide
-                ? copy.ready
-                : isPaused
-                  ? copy.paused
-                  : copy.running
-          }
-        />
-        <StatTile
-          label={copy.statWinner}
-          value={
-            flaggedSide === 'p1'
-              ? `${copy.player2} 🏆`
-              : flaggedSide === 'p2'
-                ? `${copy.player1} 🏆`
-                : '—'
-          }
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {renderPad('p1', copy.player1, p1Ms, movesP1, p1InByo, p1Byo)}
-        {renderPad('p2', copy.player2, p2Ms, movesP2, p2InByo, p2Byo)}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <ToolButton
-            size="sm"
-            variant="primary"
-            disabled={!activeSide || Boolean(flaggedSide)}
-            onClick={() => setIsPaused((v) => !v)}
-          >
-            {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-            {isPaused ? copy.resumeBtn : copy.pauseBtn}
-          </ToolButton>
-          <ToolButton size="sm" variant="secondary" onClick={handleReset}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            {copy.resetBtn}
-          </ToolButton>
-          <ToolButton size="sm" variant="ghost" onClick={() => setSoundOn((v) => !v)}>
-            {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-          </ToolButton>
-        </div>
-        <span className="text-xs text-[var(--pt-ink-muted)]">{copy.shortcutsHint}</span>
-      </div>
-
-      <ToolPanel title={copy.settingsTitle}>
-        <div className="mb-4 flex flex-wrap gap-1.5">
-          {PRESETS.map((p) => (
-            <ToolButton
-              key={p.id}
-              size="sm"
-              variant={
-                mode === p.mode && p1BaseMin === p.baseSec / 60 && incSec === p.incSec
-                  ? 'primary'
-                  : 'ghost'
-              }
-              onClick={() =>
-                resetWith(p.mode, p.baseSec / 60, p.baseSec / 60, p.incSec, p.byoPeriods ?? 3)
-              }
-            >
-              {p.label}
-            </ToolButton>
-          ))}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ToolField label={copy.modeLabel}>
-            <ToolSelect
-              value={mode}
-              onChange={(e) => resetWith(e.target.value as ClockMode, p1BaseMin, p2BaseMin, incSec, byoPeriodsCfg)}
-              className="w-full"
-            >
-              <option value="fischer">{copy.modeFischer}</option>
-              <option value="delay">{copy.modeDelay}</option>
-              <option value="byoyomi">{copy.modeByoyomi}</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={copy.p1Minutes}>
-            <ToolInput
-              type="number"
-              min={0.5}
-              max={180}
-              step={0.5}
-              value={p1MinDraft}
-              onChange={(e) => {
-                const raw = e.target.value
-                setP1MinDraft(raw)
-                const trimmed = raw.trim()
-                if (trimmed === '') return
-                const parsed = Number(trimmed)
-                if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 180) {
-                  resetWith(mode, parsed, p2BaseMin, incSec, byoPeriodsCfg, false)
-                }
-              }}
-              onBlur={() => {
-                const trimmed = p1MinDraft.trim()
-                const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
-                const next = Number.isFinite(parsed) ? Math.min(180, Math.max(0.5, parsed)) : p1BaseMin
-                setP1MinDraft(String(next))
-                if (next !== p1BaseMin) {
-                  resetWith(mode, next, p2BaseMin, incSec, byoPeriodsCfg, false)
-                }
-              }}
-              className="w-full pt-mono"
-            />
-          </ToolField>
-
-          <ToolField label={copy.p2Minutes}>
-            <ToolInput
-              type="number"
-              min={0.5}
-              max={180}
-              step={0.5}
-              value={p2MinDraft}
-              onChange={(e) => {
-                const raw = e.target.value
-                setP2MinDraft(raw)
-                const trimmed = raw.trim()
-                if (trimmed === '') return
-                const parsed = Number(trimmed)
-                if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 180) {
-                  resetWith(mode, p1BaseMin, parsed, incSec, byoPeriodsCfg, false)
-                }
-              }}
-              onBlur={() => {
-                const trimmed = p2MinDraft.trim()
-                const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
-                const next = Number.isFinite(parsed) ? Math.min(180, Math.max(0.5, parsed)) : p2BaseMin
-                setP2MinDraft(String(next))
-                if (next !== p2BaseMin) {
-                  resetWith(mode, p1BaseMin, next, incSec, byoPeriodsCfg, false)
-                }
-              }}
-              className="w-full pt-mono"
-            />
-          </ToolField>
-
-          <ToolField label={copy.incSeconds}>
-            <ToolInput
-              type="number"
-              min={0}
-              max={120}
-              value={incSecDraft}
-              onChange={(e) => {
-                const raw = e.target.value
-                setIncSecDraft(raw)
-                const trimmed = raw.trim()
-                if (trimmed === '') return
-                const parsed = Number(trimmed)
-                if (!Number.isNaN(parsed) && Number.isFinite(parsed) && parsed >= 0 && parsed <= 120) {
-                  resetWith(mode, p1BaseMin, p2BaseMin, parsed, byoPeriodsCfg, false)
-                }
-              }}
-              onBlur={() => {
-                const trimmed = incSecDraft.trim()
-                const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
-                const next = Number.isFinite(parsed) ? Math.min(120, Math.max(0, parsed)) : incSec
-                setIncSecDraft(String(next))
-                if (next !== incSec) {
-                  resetWith(mode, p1BaseMin, p2BaseMin, next, byoPeriodsCfg, false)
-                }
-              }}
-              className="w-full pt-mono"
-            />
-          </ToolField>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--pt-border-subtle)] pt-3.5">
-          {mode === 'byoyomi' && (
-            <div className="flex items-center gap-2">
-              <span className="pt-label">{copy.byoPeriodsLabel}</span>
-              <ToolInput
-                type="number"
-                min={1}
-                max={10}
-                step={1}
-                value={byoPeriodsDraft}
-                onChange={(e) => {
-                  const raw = e.target.value
-                  setByoPeriodsDraft(raw)
-                  const trimmed = raw.trim()
-                  if (trimmed === '') return
-                  const parsed = Number(trimmed)
-                  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 10) {
-                    resetWith(mode, p1BaseMin, p2BaseMin, incSec, parsed, false)
-                  }
-                }}
-                onBlur={() => {
-                  const trimmed = byoPeriodsDraft.trim()
-                  const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
-                  const next = Number.isFinite(parsed)
-                    ? Math.min(10, Math.max(1, Math.trunc(parsed)))
-                    : byoPeriodsCfg
-                  setByoPeriodsDraft(String(next))
-                  if (next !== byoPeriodsCfg) {
-                    resetWith(mode, p1BaseMin, p2BaseMin, incSec, next, false)
-                  }
-                }}
-                className="w-20 pt-mono text-xs"
-              />
+    <div className="space-y-3">
+      <div
+        ref={stageRef}
+        className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+        )}
+      >
+        {fullscreen.isFullscreen ? (
+          <>
+            <div className="flex h-full w-full max-w-6xl flex-col items-center justify-center pb-16">
+              <div className="grid h-full w-full gap-4 sm:grid-cols-2">
+                {renderPad('p1', copy.player1, p1Ms, movesP1, p1InByo, p1Byo, true)}
+                {renderPad('p2', copy.player2, p2Ms, movesP2, p2InByo, p2Byo, true)}
+              </div>
             </div>
-          )}
-          <ToolToggle checked={soundOn} onChange={setSoundOn} label={copy.soundLabel} />
-          <ToolBadge tone="neutral">100% Offline Precision Timer</ToolBadge>
-        </div>
-      </ToolPanel>
+
+            <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-3">
+              <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
+                <ToolButton
+                  variant="primary"
+                  size="sm"
+                  disabled={!activeSide || Boolean(flaggedSide)}
+                  onClick={() => setIsPaused((v) => !v)}
+                >
+                  {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                  <span>{isPaused ? copy.resumeBtn : copy.pauseBtn}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={handleReset}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.resetBtn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSoundOn((v) => !v)}
+                >
+                  {soundOn ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                  <span>{soundOn ? copy.soundOn : copy.soundOff}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>{copy.exitFullscreen}</span>
+                </ToolButton>
+              </div>
+            </div>
+          </>
+        ) : (
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone="neutral">
+                  {copy.modeSummary(mode, p1BaseMin, incSec, byoPeriodsCfg)}
+                </ToolBadge>
+                <ToolBadge tone={stateTone}>{stateText}</ToolBadge>
+                <span className="pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-soft)]">
+                  {copy.statMoves}: {movesP1 + movesP2}
+                </span>
+                {flaggedSide && (
+                  <ToolBadge tone="success">
+                    {flaggedSide === 'p1' ? copy.player2 : copy.player1} 🏆
+                  </ToolBadge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSoundOn((v) => !v)}
+                  aria-label={soundOn ? copy.soundOn : copy.soundOff}
+                >
+                  {soundOn ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                </ToolButton>
+                <ToolButton
+                  variant={settingsOpen ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-expanded={settingsOpen}
+                  aria-label={copy.settingsBtn}
+                  title={copy.settingsBtn}
+                  onClick={() => setSettingsOpen((o) => !o)}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={fullscreen.toggle}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{copy.fullscreen}</span>
+                </ToolButton>
+              </div>
+            </div>
+
+            {/* Progressive Settings Tray (toggled by ⚙ or Custom pill) */}
+            {settingsOpen && (
+              <div className="mb-4 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {copy.settingsTitle}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={copy.settingsBtn}
+                    onClick={() => setSettingsOpen(false)}
+                    className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <ToolField label={copy.modeLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={mode}
+                      onChange={(e) =>
+                        resetWith(
+                          e.target.value as ClockMode,
+                          p1BaseMin,
+                          p2BaseMin,
+                          incSec,
+                          byoPeriodsCfg,
+                        )
+                      }
+                      className="w-full"
+                    >
+                      <option value="fischer">{copy.modeFischer}</option>
+                      <option value="delay">{copy.modeDelay}</option>
+                      <option value="byoyomi">{copy.modeByoyomi}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  <ToolField label={copy.p1Minutes}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={0.5}
+                      max={180}
+                      step={0.5}
+                      value={p1MinDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setP1MinDraft(raw)
+                        const trimmed = raw.trim()
+                        if (trimmed === '') return
+                        const parsed = Number(trimmed)
+                        if (
+                          !Number.isNaN(parsed) &&
+                          Number.isFinite(parsed) &&
+                          parsed >= 0.5 &&
+                          parsed <= 180
+                        ) {
+                          resetWith(mode, parsed, p2BaseMin, incSec, byoPeriodsCfg, false)
+                        }
+                      }}
+                      onBlur={() => {
+                        const trimmed = p1MinDraft.trim()
+                        const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                        const next = Number.isFinite(parsed)
+                          ? Math.min(180, Math.max(0.5, parsed))
+                          : p1BaseMin
+                        setP1MinDraft(String(next))
+                        if (next !== p1BaseMin) {
+                          resetWith(mode, next, p2BaseMin, incSec, byoPeriodsCfg, false)
+                        }
+                      }}
+                      className="w-full pt-mono"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.p2Minutes}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={0.5}
+                      max={180}
+                      step={0.5}
+                      value={p2MinDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setP2MinDraft(raw)
+                        const trimmed = raw.trim()
+                        if (trimmed === '') return
+                        const parsed = Number(trimmed)
+                        if (
+                          !Number.isNaN(parsed) &&
+                          Number.isFinite(parsed) &&
+                          parsed >= 0.5 &&
+                          parsed <= 180
+                        ) {
+                          resetWith(mode, p1BaseMin, parsed, incSec, byoPeriodsCfg, false)
+                        }
+                      }}
+                      onBlur={() => {
+                        const trimmed = p2MinDraft.trim()
+                        const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                        const next = Number.isFinite(parsed)
+                          ? Math.min(180, Math.max(0.5, parsed))
+                          : p2BaseMin
+                        setP2MinDraft(String(next))
+                        if (next !== p2BaseMin) {
+                          resetWith(mode, p1BaseMin, next, incSec, byoPeriodsCfg, false)
+                        }
+                      }}
+                      className="w-full pt-mono"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.incSeconds}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={0}
+                      max={120}
+                      value={incSecDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setIncSecDraft(raw)
+                        const trimmed = raw.trim()
+                        if (trimmed === '') return
+                        const parsed = Number(trimmed)
+                        if (
+                          !Number.isNaN(parsed) &&
+                          Number.isFinite(parsed) &&
+                          parsed >= 0 &&
+                          parsed <= 120
+                        ) {
+                          resetWith(mode, p1BaseMin, p2BaseMin, parsed, byoPeriodsCfg, false)
+                        }
+                      }}
+                      onBlur={() => {
+                        const trimmed = incSecDraft.trim()
+                        const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                        const next = Number.isFinite(parsed)
+                          ? Math.min(120, Math.max(0, parsed))
+                          : incSec
+                        setIncSecDraft(String(next))
+                        if (next !== incSec) {
+                          resetWith(mode, p1BaseMin, p2BaseMin, next, byoPeriodsCfg, false)
+                        }
+                      }}
+                      className="w-full pt-mono"
+                    />
+                  </ToolField>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 border-t border-[var(--pt-border-subtle)] pt-3">
+                  {mode === 'byoyomi' && (
+                    <div className="flex items-center gap-2">
+                      <span className="pt-label">{copy.byoPeriodsLabel}</span>
+                      <ToolInput
+                        size="sm"
+                        type="number"
+                        min={1}
+                        max={10}
+                        step={1}
+                        value={byoPeriodsDraft}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setByoPeriodsDraft(raw)
+                          const trimmed = raw.trim()
+                          if (trimmed === '') return
+                          const parsed = Number(trimmed)
+                          if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 10) {
+                            resetWith(mode, p1BaseMin, p2BaseMin, incSec, parsed, false)
+                          }
+                        }}
+                        onBlur={() => {
+                          const trimmed = byoPeriodsDraft.trim()
+                          const parsed = trimmed === '' ? Number.NaN : Number(trimmed)
+                          const next = Number.isFinite(parsed)
+                            ? Math.min(10, Math.max(1, Math.trunc(parsed)))
+                            : byoPeriodsCfg
+                          setByoPeriodsDraft(String(next))
+                          if (next !== byoPeriodsCfg) {
+                            resetWith(mode, p1BaseMin, p2BaseMin, incSec, next, false)
+                          }
+                        }}
+                        className="w-20 pt-mono"
+                      />
+                    </div>
+                  )}
+                  <ToolToggle checked={soundOn} onChange={setSoundOn} label={copy.soundLabel} />
+                </div>
+              </div>
+            )}
+
+            {/* Centered Chess Clock Centerpiece */}
+            <div className="flex flex-1 flex-col items-center justify-center py-1">
+              <div className="grid w-full gap-4 sm:grid-cols-2">
+                {renderPad('p1', copy.player1, p1Ms, movesP1, p1InByo, p1Byo)}
+                {renderPad('p2', copy.player2, p2Ms, movesP2, p2InByo, p2Byo)}
+              </div>
+
+              {/* Primary Transport Row */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <ToolButton
+                  variant="primary"
+                  disabled={!activeSide || Boolean(flaggedSide)}
+                  onClick={() => setIsPaused((v) => !v)}
+                  className="min-w-[120px]"
+                >
+                  {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  <span>{isPaused ? copy.resumeBtn : copy.pauseBtn}</span>
+                </ToolButton>
+                <ToolButton variant="secondary" onClick={handleReset}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{copy.resetBtn}</span>
+                </ToolButton>
+              </div>
+
+              {/* Single-Row Quick Time Control Preset Pills */}
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
+                {PRESETS.map((p) => {
+                  const active =
+                    mode === p.mode &&
+                    p1BaseMin === p.baseSec / 60 &&
+                    p2BaseMin === p.baseSec / 60 &&
+                    incSec === p.incSec &&
+                    (p.mode !== 'byoyomi' || byoPeriodsCfg === (p.byoPeriods ?? 3))
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        resetWith(
+                          p.mode,
+                          p.baseSec / 60,
+                          p.baseSec / 60,
+                          p.incSec,
+                          p.byoPeriods ?? 3,
+                        )
+                      }
+                      className={cn(
+                        'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] border px-3 py-1 text-xs font-semibold tabular-nums transition-all active:scale-95',
+                        active
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {p.label}
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  aria-expanded={settingsOpen}
+                  onClick={() => setSettingsOpen((o) => !o)}
+                  className={cn(
+                    'cursor-pointer rounded-[var(--pt-radius-pill)] border px-3 py-1 text-xs font-semibold transition-all',
+                    settingsOpen
+                      ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                      : 'border-dashed border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                  )}
+                >
+                  {copy.customBtn}
+                </button>
+              </div>
+            </div>
+          </ToolPanel>
+        )}
+      </div>
+
+      {/* Shortcuts Hint (outside ToolPanel for a clean first screen) */}
+      <p className="px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutsHint}
+      </p>
     </div>
   )
 }

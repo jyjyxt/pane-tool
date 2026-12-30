@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  cn,
   CopyButton,
   StatTile,
   ToolBadge,
@@ -35,6 +36,7 @@ interface CueSegment {
 }
 
 type StageZone = 'idle' | 'ok' | 'warn' | 'final' | 'overtime'
+type PresetId = 'lightning' | 'pitch' | 'standup' | 'keynote'
 
 function formatClock(totalSeconds: number): string {
   const neg = totalSeconds < 0
@@ -109,8 +111,6 @@ function estimateScriptSeconds(text: string, wpm: number): { words: number; cjk:
 const COPY: Record<
   LocaleId,
   {
-    eyebrowStage: string
-    titleStage: string
     eyebrowAgenda: string
     titleAgenda: string
     eyebrowScript: string
@@ -166,8 +166,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowStage: 'Stage Confidence Monitor',
-    titleStage: 'Live Countdown & Traffic-Light Cue Display',
     eyebrowAgenda: 'Run-of-Show Cue Sheet',
     titleAgenda: 'Timed Segments & Presets',
     eyebrowScript: 'Speaking Pace Calculator',
@@ -243,11 +241,9 @@ const COPY: Record<
       { title: 'Audience Q&A', seconds: 240, note: 'Repeat mic questions clearly' },
     ],
     sampleScript:
-      'Good morning everyone. Today I want to show how moving everyday developer tools directly into the browser eliminates upload latency and privacy risk at the same time. In the next two minutes, we will inspect a live workflow, measure real performance, and walk away with three practical design rules.',
+      'Good morning everyone. Today I want to share how our team cut release cycles in half over the past quarter. In the next two minutes, we will walk through the main bottleneck we uncovered, look at a live demo of the new workflow, and finish with three practical lessons you can apply right away.',
   },
   'zh-CN': {
-    eyebrowStage: '舞台提词计时台',
-    titleStage: '大屏倒计时与红黄绿三色超时预警',
     eyebrowAgenda: '分段 Cue 流程表',
     titleAgenda: '演讲议程分段与场景预设',
     eyebrowScript: '语速与讲稿时长估算',
@@ -323,11 +319,9 @@ const COPY: Record<
       { title: '现场互动 Q&A', seconds: 240, note: '复述听众提问再回答' },
     ],
     sampleScript:
-      '大家好！今天我想用五分钟分享一个实践经验：当我们把日常高频的图片处理、视频对比和开发调试工具全部放进本地浏览器运行时，不仅零上传保护了隐私，响应速度也提升了数倍。接下来我们通过两个真实案例拆解背后的设计原则。',
+      '大家好！今天我想用五分钟分享一个团队实践经验：过去一个季度，我们如何把核心版本的交付周期缩短了一半。接下来我会先拆解最关键的瓶颈，再通过一个现场演示展示新的协作流程，最后总结三条可直接落地的经验。',
   },
   ja: {
-    eyebrowStage: 'ステージ進行モニター',
-    titleStage: '大型カウントダウン＆信号カラー警告',
     eyebrowAgenda: '進行キューシート',
     titleAgenda: 'セクション構成とテンプレート',
     eyebrowScript: '原稿読み上げ時間計算',
@@ -403,7 +397,7 @@ const COPY: Record<
       { title: '会場 Q&A', seconds: 240, note: '質問を復唱してから回答' },
     ],
     sampleScript:
-      '皆様おはようございます。本日は、日常の開発ツールをすべてブラウザ上でローカル完結させることで、プライバシー保護と高速な操作体験をどう両立できるかをご紹介します。まずは実際のデモをご覧いただき、最後に3つの設計原則をまとめます。',
+      '皆様おはようございます。本日は、直近の四半期で私たちがリリースサイクルを半分に短縮した実践事例をご紹介します。まずは現場で見つけた最大のボトルネックを共有し、新しいワークフローのデモをご覧いただいたあと、すぐ活かせる3つの学びをまとめます。',
   },
 }
 
@@ -413,6 +407,7 @@ export function SpeechCueTimerTool() {
   const [segments, setSegments] = useState<CueSegment[]>(() =>
     c.defaultCues.map((item, idx) => ({ ...item, id: `seg-${idx + 1}` })),
   )
+  const [activePreset, setActivePreset] = useState<PresetId | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [segRemaining, setSegRemaining] = useState(c.defaultCues[0]?.seconds ?? 90)
   const [elapsedTotal, setElapsedTotal] = useState(0)
@@ -426,6 +421,8 @@ export function SpeechCueTimerTool() {
 
   const stageRef = useRef<HTMLDivElement | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
+  const segRemainingRef = useRef(segRemaining)
+  segRemainingRef.current = segRemaining
   const firedFlagsRef = useRef<{ warn: boolean; overtime: boolean }>({
     warn: false,
     overtime: false,
@@ -454,11 +451,17 @@ export function SpeechCueTimerTool() {
     return 'ok'
   }, [isRunning, elapsedTotal, segRemaining, finalAtSec, warnAtSec])
 
-  // Track browser fullscreen changes
+  // Track browser fullscreen changes & clean up Web Audio on unmount
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
     document.addEventListener('fullscreenchange', onFsChange)
-    return () => document.removeEventListener('fullscreenchange', onFsChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange)
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close()
+        audioCtxRef.current = null
+      }
+    }
   }, [])
 
   // 1-second accurate ticker
@@ -466,20 +469,19 @@ export function SpeechCueTimerTool() {
     if (!isRunning) return
     const interval = window.setInterval(() => {
       setElapsedTotal((e) => e + 1)
-      setSegRemaining((prev) => {
-        const next = prev - 1
-        if (soundEnabled) {
-          if (next <= 0 && !firedFlagsRef.current.overtime) {
-            firedFlagsRef.current.overtime = true
-            firedFlagsRef.current.warn = true
-            playCueBell(audioCtxRef, 'overtime')
-          } else if (next <= warnAtSec && !firedFlagsRef.current.warn) {
-            firedFlagsRef.current.warn = true
-            playCueBell(audioCtxRef, 'warn')
-          }
+      const next = segRemainingRef.current - 1
+      segRemainingRef.current = next
+      setSegRemaining(next)
+      if (soundEnabled) {
+        if (next <= 0 && !firedFlagsRef.current.overtime) {
+          firedFlagsRef.current.overtime = true
+          firedFlagsRef.current.warn = true
+          playCueBell(audioCtxRef, 'overtime')
+        } else if (next <= warnAtSec && !firedFlagsRef.current.warn) {
+          firedFlagsRef.current.warn = true
+          playCueBell(audioCtxRef, 'warn')
         }
-        return next
-      })
+      }
     }, 1000)
     return () => window.clearInterval(interval)
   }, [isRunning, soundEnabled, warnAtSec])
@@ -487,8 +489,10 @@ export function SpeechCueTimerTool() {
   const jumpToSegment = useCallback(
     (idx: number) => {
       const clamped = Math.max(0, Math.min(segments.length - 1, idx))
+      const nextSec = segments[clamped]?.seconds ?? 60
       setActiveIndex(clamped)
-      setSegRemaining(segments[clamped]?.seconds ?? 60)
+      segRemainingRef.current = nextSec
+      setSegRemaining(nextSec)
       firedFlagsRef.current = { warn: false, overtime: false }
       if (soundEnabled && isRunning) {
         playCueBell(audioCtxRef, 'cue')
@@ -498,19 +502,27 @@ export function SpeechCueTimerTool() {
   )
 
   const handleReset = () => {
+    const firstSec = segments[0]?.seconds ?? 60
     setIsRunning(false)
     setActiveIndex(0)
-    setSegRemaining(segments[0]?.seconds ?? 60)
+    segRemainingRef.current = firstSec
+    setSegRemaining(firstSec)
     setElapsedTotal(0)
     firedFlagsRef.current = { warn: false, overtime: false }
   }
 
-  const loadPreset = (items: Array<{ title: string; seconds: number; note: string }>) => {
+  const loadPreset = (
+    items: Array<{ title: string; seconds: number; note: string }>,
+    presetId: PresetId,
+  ) => {
     setIsRunning(false)
     const next = items.map((item, i) => ({ ...item, id: `seg-${Date.now()}-${i}` }))
+    const firstSec = next[0]?.seconds ?? 60
     setSegments(next)
+    setActivePreset(presetId)
     setActiveIndex(0)
-    setSegRemaining(next[0]?.seconds ?? 60)
+    segRemainingRef.current = firstSec
+    setSegRemaining(firstSec)
     setElapsedTotal(0)
     firedFlagsRef.current = { warn: false, overtime: false }
   }
@@ -529,19 +541,19 @@ export function SpeechCueTimerTool() {
   }
 
   const updateSegment = (id: string, patch: Partial<CueSegment>) => {
+    const targetIdx = segments.findIndex((seg) => seg.id === id)
+    setActivePreset(null)
     setSegments((prev) =>
-      prev.map((seg, idx) => {
-        if (seg.id !== id) return seg
-        const updated = { ...seg, ...patch }
-        if (idx === activeIndex && !isRunning && patch.seconds !== undefined) {
-          setSegRemaining(updated.seconds)
-        }
-        return updated
-      }),
+      prev.map((seg) => (seg.id === id ? { ...seg, ...patch } : seg)),
     )
+    if (targetIdx === activeIndex && !isRunning && patch.seconds !== undefined) {
+      segRemainingRef.current = patch.seconds
+      setSegRemaining(patch.seconds)
+    }
   }
 
   const addSegment = (title = 'New Segment', seconds = 120, note = '') => {
+    setActivePreset(null)
     setSegments((prev) => [
       ...prev,
       { id: `seg-${Date.now()}`, title, seconds, note },
@@ -549,16 +561,15 @@ export function SpeechCueTimerTool() {
   }
 
   const adjustRemaining = (delta: number) => {
-    setSegRemaining((prev) => {
-      const next = prev + delta
-      if (next > warnAtSec) {
-        firedFlagsRef.current.warn = false
-      }
-      if (next > 0) {
-        firedFlagsRef.current.overtime = false
-      }
-      return next
-    })
+    const next = segRemainingRef.current + delta
+    segRemainingRef.current = next
+    if (next > warnAtSec) {
+      firedFlagsRef.current.warn = false
+    }
+    if (next > 0) {
+      firedFlagsRef.current.overtime = false
+    }
+    setSegRemaining(next)
   }
 
   const removeSegment = (id: string) => {
@@ -566,12 +577,14 @@ export function SpeechCueTimerTool() {
     const removedIdx = segments.findIndex((s) => s.id === id)
     if (removedIdx === -1) return
     const next = segments.filter((s) => s.id !== id)
+    setActivePreset(null)
     setSegments(next)
     if (removedIdx < activeIndex) {
       setActiveIndex(activeIndex - 1)
     } else if (removedIdx === activeIndex) {
       const newIdx = Math.min(activeIndex, next.length - 1)
       setActiveIndex(newIdx)
+      segRemainingRef.current = next[newIdx].seconds
       setSegRemaining(next[newIdx].seconds)
       firedFlagsRef.current = { warn: false, overtime: false }
     }
@@ -628,98 +641,147 @@ export function SpeechCueTimerTool() {
     },
   }[zone]
 
+  const presets: Array<{
+    id: PresetId
+    label: string
+    items: Array<{ title: string; seconds: number; note: string }>
+  }> = [
+    { id: 'lightning', label: c.presetLightning, items: c.lightningCues },
+    { id: 'pitch', label: c.presetPitch, items: c.pitchCues },
+    { id: 'standup', label: c.presetStandup, items: c.standupCues },
+    { id: 'keynote', label: c.presetKeynote, items: c.keynoteCues },
+  ]
+
   const progressPct = currentSeg
     ? Math.max(0, Math.min(100, ((currentSeg.seconds - segRemaining) / Math.max(1, currentSeg.seconds)) * 100))
     : 0
 
   return (
     <div className="space-y-4">
-      {/* Stage Monitor Panel */}
-      <ToolPanel
-        eyebrow={c.eyebrowStage}
-        title={c.titleStage}
-        actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ToolButton
-              size="sm"
-              variant="ghost"
-              onClick={() => setSoundEnabled((prev) => !prev)}
-            >
-              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              {soundEnabled ? c.soundOn : c.soundOff}
-            </ToolButton>
-            <ToolButton size="sm" variant="secondary" onClick={toggleFullscreen}>
-              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              {isFullscreen ? c.exitFullscreen : c.fullscreen}
-            </ToolButton>
-          </div>
-        }
-      >
-        <div
-          ref={stageRef}
-          className={`flex flex-col justify-between rounded-2xl border-2 p-6 transition-colors duration-300 ${stageTheme.bg} ${
-            isFullscreen ? 'min-h-screen justify-center gap-8 p-12' : ''
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+      {/* Primary PC First-Screen Viewport Stage */}
+      <div className="lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col">
+        <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+          {/* Compact Single-Row Control Bar */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <ToolBadge tone={stageTheme.badge}>{stageTheme.label}</ToolBadge>
-              <span className="pt-mono text-xs opacity-80">
+              <span className="pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-soft)]">
                 {activeIndex + 1} / {segments.length}
               </span>
+              <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                · {c.totalRemaining}:{' '}
+                <strong className="font-semibold text-[var(--pt-ink)]">
+                  {formatClock(totalRemaining)}
+                </strong>
+              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                {presets.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={activePreset === p.id}
+                    onClick={() => loadPreset(p.items, p.id)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-medium transition-colors active:scale-95',
+                      activePreset === p.id
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="pt-mono text-xs opacity-85">
-              {c.totalRemaining}: <strong>{formatClock(totalRemaining)}</strong>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ToolButton
+                size="sm"
+                variant="ghost"
+                onClick={() => setSoundEnabled((prev) => !prev)}
+              >
+                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                {soundEnabled ? c.soundOn : c.soundOff}
+              </ToolButton>
+              <ToolButton size="sm" variant="secondary" onClick={toggleFullscreen}>
+                {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                {isFullscreen ? c.exitFullscreen : c.fullscreen}
+              </ToolButton>
             </div>
           </div>
 
-          <div className="my-4 text-center">
-            <div className="text-xs font-semibold uppercase tracking-widest opacity-75">
-              {c.currentCueLabel}
-            </div>
-            <div className="mt-1 text-xl font-bold sm:text-2xl">
-              {currentSeg?.title}
-            </div>
-            {currentSeg?.note && (
-              <div className="mx-auto mt-1 max-w-xl text-xs opacity-85 sm:text-sm">
-                {currentSeg.note}
+          {/* Full-Height Centered Confidence Monitor */}
+          <div
+            ref={stageRef}
+            className={cn(
+              'flex flex-1 flex-col justify-between rounded-2xl border-2 p-6 transition-colors duration-300 lg:p-8',
+              stageTheme.bg,
+              isFullscreen && 'min-h-screen gap-8 p-12',
+            )}
+          >
+            {isFullscreen && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ToolBadge tone={stageTheme.badge}>{stageTheme.label}</ToolBadge>
+                  <span className="pt-mono text-xs opacity-80">
+                    {activeIndex + 1} / {segments.length}
+                  </span>
+                </div>
+                <div className="pt-mono text-xs opacity-85">
+                  {c.totalRemaining}: <strong>{formatClock(totalRemaining)}</strong>
+                </div>
               </div>
             )}
 
-            <div
-              className={`pt-mono mt-4 font-extrabold tracking-tight tabular-nums ${
-                isFullscreen ? 'text-8xl sm:text-9xl' : 'text-6xl sm:text-7xl'
-              }`}
-            >
-              {formatClock(segRemaining)}
-            </div>
+            <div className="my-auto py-4 text-center">
+              <div className="text-xs font-semibold uppercase tracking-widest opacity-75">
+                {c.currentCueLabel}
+              </div>
+              <div className="mt-1 text-xl font-bold sm:text-2xl lg:text-3xl">
+                {currentSeg?.title}
+              </div>
+              {currentSeg?.note && (
+                <div className="mx-auto mt-1.5 max-w-xl text-xs opacity-85 sm:text-sm">
+                  {currentSeg.note}
+                </div>
+              )}
 
-            {/* Segment Progress Bar */}
-            <div className="mx-auto mt-4 h-2.5 w-full max-w-xl overflow-hidden rounded-full bg-white/15">
               <div
-                className={`h-full transition-all duration-500 ${stageTheme.bar}`}
-                style={{ width: `${progressPct}%` }}
-              />
+                className={cn(
+                  'pt-mono mt-4 font-extrabold leading-none tracking-tight tabular-nums',
+                  isFullscreen
+                    ? 'text-8xl sm:text-9xl'
+                    : 'text-6xl sm:text-7xl lg:text-[clamp(5rem,13svh,8.5rem)]',
+                )}
+              >
+                {formatClock(segRemaining)}
+              </div>
+
+              {/* Segment Progress Bar */}
+              <div className="mx-auto mt-5 h-2.5 w-full max-w-xl overflow-hidden rounded-full bg-white/15">
+                <div
+                  className={`h-full transition-all duration-500 ${stageTheme.bar}`}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs">
+              <div className="opacity-85">
+                <span className="font-semibold">{c.nextCueLabel}:</span>{' '}
+                {nextSeg ? `${nextSeg.title} (${formatClock(nextSeg.seconds)})` : c.noNextCue}
+              </div>
+              {isFullscreen && (
+                <ToolButton size="sm" variant="secondary" onClick={toggleFullscreen}>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  {c.exitFullscreen}
+                </ToolButton>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs">
-            <div className="opacity-85">
-              <span className="font-semibold">{c.nextCueLabel}:</span>{' '}
-              {nextSeg ? `${nextSeg.title} (${formatClock(nextSeg.seconds)})` : c.noNextCue}
-            </div>
-            {isFullscreen && (
-              <ToolButton size="sm" variant="secondary" onClick={toggleFullscreen}>
-                <Minimize2 className="h-3.5 w-3.5" />
-                {c.exitFullscreen}
-              </ToolButton>
-            )}
-          </div>
-        </div>
-
-        {/* Transport Bar */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Centered Transport Bar */}
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
             <ToolButton variant="primary" onClick={() => setIsRunning((r) => !r)}>
               {isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               {isRunning ? c.pause : c.start}
@@ -744,9 +806,10 @@ export function SpeechCueTimerTool() {
               <RotateCcw className="h-3.5 w-3.5" />
               {c.reset}
             </ToolButton>
-          </div>
-
-          <div className="flex items-center gap-1.5">
+            <span
+              className="hidden h-4 w-px bg-[var(--pt-border)] sm:inline-block"
+              aria-hidden="true"
+            />
             <ToolButton size="sm" variant="ghost" onClick={() => adjustRemaining(-60)}>
               {c.minusMin}
             </ToolButton>
@@ -754,8 +817,8 @@ export function SpeechCueTimerTool() {
               {c.plusMin}
             </ToolButton>
           </div>
-        </div>
-      </ToolPanel>
+        </ToolPanel>
+      </div>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -779,45 +842,30 @@ export function SpeechCueTimerTool() {
           </div>
         }
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <ToolButton size="sm" variant="ghost" onClick={() => loadPreset(c.lightningCues)}>
-              {c.presetLightning}
-            </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={() => loadPreset(c.pitchCues)}>
-              {c.presetPitch}
-            </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={() => loadPreset(c.standupCues)}>
-              {c.presetStandup}
-            </ToolButton>
-            <ToolButton size="sm" variant="ghost" onClick={() => loadPreset(c.keynoteCues)}>
-              {c.presetKeynote}
-            </ToolButton>
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-[var(--pt-ink-muted)]">{c.warnAtLabel}</span>
+            <ToolInput
+              size="sm"
+              type="number"
+              min={5}
+              max={600}
+              value={warnAtSec}
+              onChange={(e) => setWarnAtSec(Math.max(5, Number(e.target.value) || 30))}
+              className="w-16 text-center pt-mono"
+            />
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--pt-ink-muted)]">{c.warnAtLabel}</span>
-              <ToolInput
-                type="number"
-                min={5}
-                max={600}
-                value={warnAtSec}
-                onChange={(e) => setWarnAtSec(Math.max(5, Number(e.target.value) || 30))}
-                className="w-16 py-1 text-center pt-mono text-xs"
-              />
-            </div>
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--pt-ink-muted)]">{c.finalAtLabel}</span>
-              <ToolInput
-                type="number"
-                min={3}
-                max={300}
-                value={finalAtSec}
-                onChange={(e) => setFinalAtSec(Math.max(3, Number(e.target.value) || 10))}
-                className="w-16 py-1 text-center pt-mono text-xs"
-              />
-            </div>
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-[var(--pt-ink-muted)]">{c.finalAtLabel}</span>
+            <ToolInput
+              size="sm"
+              type="number"
+              min={3}
+              max={300}
+              value={finalAtSec}
+              onChange={(e) => setFinalAtSec(Math.max(3, Number(e.target.value) || 10))}
+              className="w-16 text-center pt-mono"
+            />
           </div>
         </div>
 
