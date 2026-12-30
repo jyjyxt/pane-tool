@@ -3,15 +3,15 @@ import type { LocalizedToolGuide } from '../types'
 const guide: LocalizedToolGuide = {
   en: {
     summary:
-      'Interactive 40C3-inspired Cursed QR Code Lab: build Dual-Scan Left/Right Split QR codes that decode two different URLs from one image, paint freehand Doodle & Text QR art using center-dot module sampling, inspect exact ISO/IEC 18004 Reed-Solomon error-correction blocks to place logos safely (or see 9 pixels kill 30% EC), and draw lossless Padding Pixel Art with 0% error budget consumed.',
+      'Interactive 40C3-inspired Cursed QR Code Lab: build Dual-Scan Left/Right Split QR codes that decode two different URLs from one image, generate dot-free monochrome hand-drawn Doodle & Handwritten Text QR art, inspect exact ISO/IEC 18004 Reed-Solomon error-correction blocks to place logos safely (or see 9 pixels kill 30% EC), and draw lossless Padding Pixel Art with 0% error budget consumed.',
     specs: [
       {
         label: 'Dual-Scan Split QR',
         value: 'Splits differing modules left/right (or top/bottom) while optimizing a shared QR mask for maximum identical modules and camera lock-on',
       },
       {
-        label: 'Center-Dot Doodle QR',
-        value: 'Preserves module center sampling dots while freeing ~88% of canvas area for hand drawing and bold typography',
+        label: 'Monochrome Doodle & Text QR',
+        value: 'Packs hand-drawn ink doodles, optional handwritten words, and 1×1 silhouette micro-doodles with zero plain dots while enforcing RS-block scan budgets',
       },
       {
         label: 'Reed-Solomon Block X-Ray',
@@ -53,15 +53,15 @@ const guide: LocalizedToolGuide = {
   },
   'zh-CN': {
     summary:
-      '灵感源自 40C3 演讲的硬核「邪门二维码实验室」：支持制作同一张码左偏/右偏扫出两个不同链接的「左右双面码」、利用中心采样点自由手绘与叠大字的「涂鸦码」、基于精确 ISO/IEC 18004 规范的「Reed-Solomon 纠错块透视 + 安全放 Logo 定位器」，以及 0% 容错消耗的「Padding 区无损像素画」，全程纯前端运行并附实时 jsQR 解码校验。',
+      '灵感源自 40C3 演讲的硬核「邪门二维码实验室」：支持制作同一张码左偏/右偏扫出两个不同链接的「左右双面码」、全码零普通黑点的纯黑白「手绘涂鸦与手写文字码」、基于精确 ISO/IEC 18004 规范的「Reed-Solomon 纠错块透视 + 安全放 Logo 定位器」，以及 0% 容错消耗的「Padding 区无损像素画」，全程纯前端运行并附实时 jsQR 解码校验。',
     specs: [
       {
         label: '左右双面码',
         value: '自动搜索最优共享掩码最大化重叠像素，仅劈分差异码元，内置左右视角模拟器与双面实时解码校验',
       },
       {
-        label: '手绘 / 文字涂鸦码',
-        value: '仅保留码元正中心采样点与定位角，释放近 88% 画布面积供自由手绘涂鸦或叠加醒目大字',
+        label: '手绘涂鸦 / 手写文字码',
+        value: '用大/中号黑白手绘线稿、可选手写粗体词与 1×1 迷你剪影拼满全码，彻底零黑点并按 RS 纠错块预算护航秒扫',
       },
       {
         label: 'RS 纠错块透视',
@@ -103,15 +103,15 @@ const guide: LocalizedToolGuide = {
   },
   ja: {
     summary:
-      '40C3 講演に着想を得たハードコア QR 実験室。1枚で左右から別々の URL を読み取れる「左右デュアルQR」、中央サンプリング点のみ残して自由に描ける「手描き落書きQR」、ISO/IEC 18004 準拠の「Reed-Solomon 誤り訂正ブロック透視＆安全なロゴ配置」、そして誤り訂正を一切消費しない「Padding 無劣化ドット絵」をブラウザ内で完結生成できます。',
+      '40C3 講演に着想を得たハードコア QR 実験室。1枚で左右から別々の URL を読み取れる「左右デュアルQR」、通常ドットゼロのモノクロ「手描き落書き＆手書き文字QR」、ISO/IEC 18004 準拠の「Reed-Solomon 誤り訂正ブロック透視＆安全なロゴ配置」、そして誤り訂正を一切消費しない「Padding 無劣化ドット絵」をブラウザ内で完結生成できます。',
     specs: [
       {
         label: '左右デュアル QR',
         value: '最適な共通マスクを自動探索して共通セルを最大化し、差分セルのみ左右/上下に分割',
       },
       {
-        label: '手描き・文字落書き QR',
-        value: 'セル中央のサンプリング点とファインダーを保護し、自由な手描きイラストや太字テキストを重畳',
+        label: 'モノクロ手描き・文字 QR',
+        value: '大小のモノクロ手描きイラストと任意の手書き文字、1×1 シルエットで構成し、通常ドットなしで RS 訂正予算内の読取精度を確保',
       },
       {
         label: 'RS ブロック透視',
